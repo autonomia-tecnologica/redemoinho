@@ -1,0 +1,215 @@
+"""The permission catalogue — the closed list of what may be done (§4).
+
+A permission is `object:action`. A role is a row of `role` carrying a set of
+them, and the actor points at the role. A role that names a permission that does
+not exist **does not take Bill down**: it says so, and the saying is what gets
+read (§4) — which is why this module answers `is_known`, and whoever reads a role
+asks here instead of trusting the row.
+
+**What the catalogue is FOR is `carries`.** Every route of the API demands a
+permission, and the ceiling of that route is the answer this module gives about
+the role the acting actor points at: the entry IS the grant, there is no
+hierarchy and no wildcard, and a permission the role does not name is one the
+route is refused for. Resolving the actor into its role is the ACTOR's question
+and lives beside it (`actors.may`); what lives here is what a role carries.
+
+**Where the closed list lives.** A table's actions are the ENGINE's
+(`tables.ACTIONS`): an action the engine does not have is not a permission that
+exists, and writing the six of them here again would be the second copy that
+drifts. The objects that ARE a table come from the DECLARED tables, for the same
+reason the help reads them from there (`tree.table_nodes`): declaring a table is
+what makes it one. What is not a table — the settings, today, and the services,
+the plugins and the interpreter's vocabulary with  — is declared HERE,
+because there is no other place where it exists.
+
+The labels are `i18n` keys like everything else (§3): this module writes no
+sentence, and a permission without a label of its own is composed out of the
+object's and the action's.
+"""
+
+from __future__ import annotations
+
+from bill.core import tables
+from bill.data import schema
+from bill.i18n import tr
+
+# The objects that are not a table, and the actions each one accepts. §4 names
+# the settings with all the letters; the other two are what the WebApp's routes
+# reach and no table answers for — `prose` is the layer that manages every file
+# that is not structured data, and `nlu` is the interpreter's door, which
+# proposes and never writes. They are named here because there is no other place
+# where they exist.
+#
+# **The last three are reached by NO route yet, and they are declared all the
+# same.** §4 lists them among the objects — "the settings, the services, the
+# plugins and the interpreter's vocabulary" — and the screens that move them
+# (items 13, 15 and 16) are what will demand them. Declaring them here is not
+# anticipation: the catalogue is the CLOSED list a role is written against, and a
+# role that names `service:edit` today names a permission that EXISTS that
+# nothing has yet been refused for — which is a different thing, and the
+# difference is the whole of `is_known`. Leaving them out would have the screens
+# arrive into a catalogue that has to grow under a live role.
+EXTRA: dict[str, tuple[str, ...]] = {
+    "setting": ("read", "edit"),
+    "prose": ("read", "edit"),
+    "nlu": ("ask",),
+    "service": ("read", "edit"),
+    "plugin": ("read", "edit"),
+    "vocabulary": ("read", "edit"),
+}
+
+# ------------------------------------------------------------------- risk ---
+#
+# The risk each entry DECLARES (§4, ), and the whole of the scale: the
+# four numbers below are the ones the item closed, and the product declares
+# nothing at `1` — the top of the ruler is a demand nobody may leave to an
+# automatic act.
+#
+# **The number belongs to the ACTION**, with the objects that change what the
+# SYSTEM allows lifted above them: a read is `0`, creating or editing a row is
+# `0.2`, and overwriting or removing what existed is `0.5`. Changing the ceiling
+# itself — the settings, the roles, the actors, and the services, plugins and
+# vocabulary that decide what Bill understands and does — is `0.8`, and it is
+# where  puts `setting:edit` by name: "the bar does not lower itself".
+#
+# **This is not the filter, and it is not the whole of the rule.** The demand's
+# risk is the highest among the action and the arguments it carries, and a FIELD
+# may raise it ('s second slice): what is declared here is the floor every
+# demand of this entry starts from, which is what the ruler on the page draws.
+RISK_READ = 0.0
+RISK_WRITE = 0.2
+RISK_REMOVE = 0.5
+RISK_ALLOW = 0.8
+
+RISK_BY_ACTION: dict[str, float] = {
+    "list": RISK_READ,
+    "view": RISK_READ,
+    "read": RISK_READ,
+    "create": RISK_WRITE,
+    "edit": RISK_WRITE,
+    "ask": RISK_WRITE,
+    "cancel": RISK_REMOVE,
+    "delete": RISK_REMOVE,
+}
+
+# The objects whose change is "what the system allows". A read of one of them is
+# a read like any other — knowing what the ceiling is, is not moving it.
+ALLOWING = ("setting", "role", "actor", "service", "plugin", "vocabulary")
+
+
+def risk(permission: str) -> float:
+    """The number this catalogue entry declares (§4, ).
+
+    An entry the catalogue does not name answers with nothing — a role a hand
+    edited is read by the screen that shows it, and this is asked about the same
+    names `is_known` is. The value is never a refusal: it is what the demand
+    filter compares against the threshold, and the screen draws it.
+    """
+    obj, _, action = permission.partition(":")
+    if not is_known(permission):
+        return RISK_READ
+    if obj in ALLOWING and RISK_BY_ACTION.get(action, RISK_READ) > RISK_READ:
+        return RISK_ALLOW
+    return RISK_BY_ACTION.get(action, RISK_READ)
+
+
+def catalogue() -> dict[str, tuple[str, ...]]:
+    """Every object and the actions it accepts, in the catalogue's order."""
+    found: dict[str, tuple[str, ...]] = {
+        str(declared["id"]): tables.ACTIONS
+        for declared in schema.declared()
+        if isinstance(declared.get("id"), str)
+    }
+    found.update(EXTRA)
+    return found
+
+
+def all_permissions() -> list[str]:
+    """The whole closed list, `object:action`, in the catalogue's order."""
+    return [
+        f"{obj}:{action}" for obj, actions in catalogue().items() for action in actions
+    ]
+
+
+def is_known(permission: str) -> bool:
+    """Whether the catalogue names this permission. Never raises: a role a hand
+    edited is a row this door has to answer about, and an exception would take
+    down the read that found it."""
+    obj, _, action = permission.partition(":")
+    return action in catalogue().get(obj, ())
+
+
+def carried(role: object) -> list[str]:
+    """The permissions a role row carries, as the row declares them.
+
+    The row is READ and never trusted: `permissions` is a list by declaration
+    (§4), and a row a hand edited to something else carries nothing — a read is
+    not the place to raise about it, and no surface is left with a screen it
+    cannot draw. What a NAME means is `is_known`'s question and not this one: a
+    role may name a permission the catalogue does not have, and it is the read
+    that shows the role which ones those are. Here they carry exactly what they
+    say, which is nothing a route demands.
+    """
+    declared = role.get("permissions") if isinstance(role, dict) else None
+    if not isinstance(declared, list):
+        return []
+    return [entry for entry in declared if isinstance(entry, str)]
+
+
+def carries(role: object, permission: str) -> bool:
+    """Whether this role carries a permission — the ceiling of the actor that
+    points at it (§4).
+
+    A plain membership, and the whole of it: the catalogue entry IS the grant,
+    the row names them one by one, and a permission the role does not name is
+    one it does not carry. A `task:*` shape is not a permission the catalogue
+    names, and the day one is wanted it will be a decision taken here and not a
+    guess made by whoever reads a role.
+
+    **A role that is not there carries nothing**, and that is the rule failing
+    CLOSED: an actor whose row points at no role — or at a number nobody wears —
+    reaches nothing at all, instead of everything. The `engine`'s row is the
+    one born that way, and it is right for it: it does not enter, and its
+    ceiling is the engine's own (§4).
+    """
+    return permission in carried(role)
+
+
+def label(permission: str) -> str:
+    """The display name: a key of its own when one exists, and the object and the
+    action composed when it does not.
+
+    `tr` answers the key itself when the catalog lacks it, so an absent label is
+    the signal to compose — the same way the engine falls back to the field's
+    name.
+    """
+    key = f"permission.{permission.replace(':', '.')}"
+    written = tr(key)
+    if written != key:
+        return written
+    obj, _, action = permission.partition(":")
+    return tr("permission.line", object=object_label(obj), action=action_label(action))
+
+
+def object_label(name: str) -> str:
+    """The word for the OBJECT of a permission — `Tarefas`, `Configurações`.
+
+    A table is named the way every surface names it; anything else answers with
+    its own key, and with the raw word when there is not even that. It is public
+    because the screen that moves a role GROUPS the closed list by object, and a
+    second reading of the same key would be the second home this module refuses.
+    """
+    if schema.of(name) is not None:
+        return tables.table_name(name, many=True)
+    key = f"permission.object.{name}"
+    written = tr(key)
+    return written if written != key else name
+
+
+def action_label(name: str) -> str:
+    """The word for the ACTION of a permission — `Ler`, `Criar`."""
+    if name in tables.ACTIONS:
+        return tr(f"table.action.{name}")
+    key = f"permission.action.{name}"
+    written = tr(key)
+    return written if written != key else name

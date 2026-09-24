@@ -15,6 +15,9 @@ import ChatView from "./views/ChatView.vue";
 import ProjectView from "./views/ProjectView.vue";
 import OrphansView from "./views/OrphansView.vue";
 import FileView from "./views/FileView.vue";
+import ActorView from "./views/ActorView.vue";
+import RoleView from "./views/RoleView.vue";
+import PeopleView from "./views/PeopleView.vue";
 
 // The pages that are a SINGLE key (no rest): the chat, Settings and the "no
 // project". The chat has an address like every other view, which is what makes a
@@ -22,6 +25,16 @@ import FileView from "./views/FileView.vue";
 registerView("chat", ChatView);
 registerView("settings", SettingsView);
 registerView("orphans", OrphansView);
+// THE PEOPLE ENTRY (§5): the actors and the roles behind one line, each row
+// opening its own screen (`/actor/3`, `/role/2`).
+registerView("people", PeopleView);
+// THE TWO SYSTEM TABLES THAT ARE MORE THAN A TABLE (). A role is a SET,
+// and the closed list it is written against is drawn as checks; an actor that is
+// a machine carries a credential Bill MINTS. Both keep the table's own address —
+// `/actor`, `/actor/3` — because the page is the SAME view with a record open,
+// and the frame is what says which (`nav.current.id`).
+registerView("actor", ActorView);
+registerView("role", RoleView);
 // The ones that name a RECORD: the rest of the key is the id or the path.
 registerView("project:", ProjectView, "id");
 registerView("file:", FileView, "path");
