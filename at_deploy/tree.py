@@ -1,0 +1,67 @@
+"""The deploy's word tree — the single declaration its surfaces read.
+
+It is the same shape as `at`'s (`at/ui/words.py`) and a different list: the
+environment of §7 is this artifact's, and the words that reach it left `at`'s
+tree with it (). One declaration, read by the help and by the dispatch at
+once — a word can never dispatch without being offered, nor the other way round.
+"""
+
+from __future__ import annotations
+
+from at import __version__
+from at.i18n import tr
+from at.ui.words import Node, section, width
+
+
+WORDS: tuple[Node, ...] = (
+    # The environment of the container path, and everything a person does with
+    # one. `up`, `down` and `status` are the environment itself, and the
+    # wordless `services` answers with the status.
+    # `switch` is §6's TRANSACTIONAL change from the hosted path to the
+    # container one and `forms` is the way back — both local, which is the whole
+    # point of the return existing (`at_deploy/switch.py`).
+    # `notify` is §7f's, and it is the one word that proves the delivery by hand:
+    # one alert, through the credential `up` created, to the topic.
+    #
+    # `phone` and `credential` are the OPERATOR's acts (), and they are
+    # the environment's because the two things they change are: §7f's other end
+    # of the topic's ACL, and the credential §7b's gate proves. `credential` is
+    # the one word of this artifact that takes an argument — a NAME.
+    Node(
+        "services",
+        "deploy.services.about",
+        (
+            Node("up", "deploy.services.up.about"),
+            Node("down", "deploy.services.down.about"),
+            Node("status", "deploy.services.status.about"),
+            Node("switch", "deploy.services.switch.about"),
+            Node("forms", "deploy.services.forms.about"),
+            Node("notify", "deploy.services.notify.about"),
+            Node("phone", "deploy.services.phone.about"),
+            Node("credential", "deploy.services.credential.about"),
+        ),
+    ),
+    Node("help", "deploy.help.about"),
+    Node("version", "deploy.version.about"),
+)
+
+
+def roots() -> tuple[Node, ...]:
+    return WORDS
+
+
+def find(name: str) -> Node | None:
+    return next((node for node in roots() if node.name == name), None)
+
+
+def as_text() -> str:
+    """The help, in the active language."""
+    lines = [
+        tr("deploy.help.title", version=__version__),
+        "",
+        tr("deploy.help.usage"),
+        *section(WORDS, width(WORDS), "deploy.help.words"),
+        "",
+        tr("deploy.help.no_args"),
+    ]
+    return "\n".join(lines)

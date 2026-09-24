@@ -1,0 +1,701 @@
+"""The migration framework: a folder that already exists changes under it.
+
+Updating AT is replacing the binary inside the folder, so a release that
+changes the folder's structure has to bring the change with it and apply it on
+the first start after the swap (§3). These tests build folders in the shapes
+earlier releases left them in and prove three things:
+
+- a folder that has NOT migrated is still read as a Working Folder — never as a
+  folder that is new, which is the defect migration number one exists for;
+- the rename that touches the person's own folders asks first, says what breaks
+  outside, and whoever declines keeps the name they had;
+- the stamp keeps a migration from running twice, and a read-only run from
+  running at all;
+- a folder that already existed gains the note that presents it, and a note the
+  folder already carried is never overwritten.
+
+Every test aims AT at a throwaway folder with `AT_ROOT`.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from unittest import mock
+
+from at import i18n
+from at.core import boot, migrations, paths, settings, tables
+from at.data import schema, store
+
+
+class FolderCase(unittest.TestCase):
+    """A throwaway folder, and the answers a person would give."""
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.root = Path(self.scratch.name)
+        self.answers: list[str] = []
+        self.env = mock.patch.dict(
+            os.environ, {"AT_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+        )
+        self.env.start()
+        i18n.reset()
+
+    def tearDown(self):
+        self.env.stop()
+        i18n.reset()
+        schema.reset()
+        store.reset()
+        self.scratch.cleanup()
+
+    def answer(self, question: str) -> str:
+        """What a person reads so far, kept at the moment of the question — the
+        whole point of the notice is that it comes BEFORE the answer."""
+        self.answers.append(question)
+        self.said.append(self.buffer.getvalue())
+        return self.asked.pop(0) if self.asked else "s"
+
+    def caught_up(self, *answers: str) -> str:
+        self.asked = list(answers)
+        self.answers = []
+        self.said = []
+        self.buffer = StringIO()
+        with redirect_stdout(self.buffer):
+            boot.ensure_working_folder(ask=self.answer)
+        return self.buffer.getvalue()
+
+    def born(self, language: str = "pt_BR") -> None:
+        """A folder in the shape this release writes: the CURRENT structure."""
+        with redirect_stdout(StringIO()):
+            boot.create_working_folder()
+        (self.root / "App" / "i18n" / "active").write_text(
+            language + "\n", encoding="utf-8"
+        )
+        i18n.reset()
+
+    def forgotten(self) -> None:
+        """Forget the stamp, so every migration runs as on the first start after
+        a binary swap — which is the state the whole door exists for."""
+        (self.root / "App" / "migrations").unlink()
+        schema.reset()
+
+    def declaration(self, table: str) -> Path:
+        """The folder's copy of a table's declaration, where a person edits it."""
+        return self.root / "Tabelas" / "schema" / f"{table}.json"
+
+    def rewrite(self, where: Path, declared: dict) -> None:
+        """A declaration written the way a hand would write it: the folder's, and
+        not AT's. The indent is deliberately not the one `seed` writes, so a
+        test that says "the file was not touched" reads the bytes and not the
+        content."""
+        where.write_text(
+            json.dumps(declared, ensure_ascii=False, indent=4) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        schema.reset()
+
+    def legacy(self, instance: str = "app", language: str = "pt_BR") -> None:
+        """A folder as an earlier release left it: the instance in `instance/`
+        and the person's folders under their OLD spelling."""
+        where = self.root / instance
+        (where / "i18n").mkdir(parents=True)
+        (where / "settings.json").write_text('{"schema": 1}\n', encoding="utf-8")
+        (where / "i18n" / "active").write_text(language + "\n", encoding="utf-8")
+        for name in ("data", "prose"):
+            (self.root / name).mkdir(exist_ok=True)
+        # The system tables an earlier release seeded, under their OLD spelling:
+        # the declaration carries the internal name `data/`, so it travels with
+        # the rename without being rewritten.
+        schema.seed(self.root / "data" / schema.SCHEMA_DIR)
+        (self.root / "data" / "tasks.jsonl").write_text(
+            json.dumps({"id": 1, "text": "café", "status": "todo"}) + "\n",
+            encoding="utf-8",
+        )
+        i18n.reset()
+
+
+# --------------------------------------------------- a folder is found ---
+
+
+class AnOldFolderIsStillAWorkingFolder(FolderCase):
+    """The defect the framework exists to close: a folder that has not migrated
+    must never read as a folder that is new — AT would otherwise offer to
+    create a Working Folder on top of the one that is already there."""
+
+    def test_the_old_instance_folder_is_read_as_configured(self):
+        self.legacy(".bill")
+        self.assertTrue(boot.is_configured())
+
+    def test_the_first_run_is_never_offered(self):
+        self.legacy("app")
+        output = self.caught_up()
+        self.assertNotIn(i18n.tr("boot.first_run.notice", folder=self.root), output)
+
+    def test_the_settings_survive_the_move(self):
+        self.legacy("app")
+        self.caught_up()
+        self.assertTrue((self.root / "App" / "settings.json").is_file())
+        self.assertEqual(settings.load()["schema"], settings.SCHEMA)
+
+
+# ------------------------------------------------------------ the moves ---
+
+
+class TheInstanceFolderMoves(FolderCase):
+    def test_the_hidden_spelling_becomes_the_visible_one(self):
+        self.legacy(".bill")
+        output = self.caught_up()
+        self.assertFalse((self.root / ".bill").exists())
+        self.assertTrue((self.root / "App" / "settings.json").is_file())
+        self.assertIn(i18n.tr("boot.migration.legacy.moved"), output)
+
+    def test_both_moves_land_in_one_start(self):
+        # `.bill/` is two renames away from `App/`, and a folder that jumped
+        # both used to be told about neither.
+        self.legacy(".bill")
+        output = self.caught_up()
+        self.assertIn(i18n.tr("boot.migration.legacy.moved"), output)
+        self.assertIn(i18n.tr("boot.migration.capital.moved"), output)
+
+    def test_a_folder_already_named_right_is_not_touched(self):
+        # A folder from a release between the two renames: `App/` already, and
+        # the person's folders still under their old spelling.
+        self.legacy("App")
+        output = self.caught_up("s")
+        self.assertIn(i18n.tr("boot.migration.capital.kept"), output)
+        self.assertTrue((self.root / "App" / "settings.json").is_file())
+
+    def test_a_filesystem_that_cannot_tell_the_two_spellings_apart(self):
+        # macOS and Windows: `App/` and `app/` are ONE name, so the second
+        # exists before there is anything to move. A symlink is that case made
+        # portable — `samefile` is what tells it from a real collision.
+        self.legacy("app")
+        (self.root / "App").symlink_to(self.root / "app", target_is_directory=True)
+        output = self.caught_up("s")
+        self.assertIn(i18n.tr("boot.migration.capital.same"), output)
+        self.assertTrue((self.root / "App" / "settings.json").is_file())
+
+    def test_two_folders_with_one_name_are_reported_and_not_merged(self):
+        self.legacy("app")
+        (self.root / "App").mkdir()
+        (self.root / "App" / "settings.json").write_text('{"schema": 9}\n', encoding="utf-8")
+        output = self.caught_up("s")
+        self.assertIn(i18n.tr("boot.migration.capital.collision"), output)
+        # Neither wins: the migration does not choose between two instances, and
+        # both are left exactly where they were for the person to settle.
+        self.assertEqual(
+            (self.root / "app" / "settings.json").read_text(encoding="utf-8"),
+            '{"schema": 1}\n',
+        )
+        self.assertEqual(
+            (self.root / "App" / "settings.json").read_text(encoding="utf-8"),
+            '{"schema": 9}\n',
+        )
+
+
+# ------------------------------------------------ the person's folders ---
+
+
+class TheFoldersFollowTheLanguage(FolderCase):
+    def test_each_report_arrives_with_its_own_migration(self):
+        # The notice belongs to the third migration. A report collected into a
+        # list and printed at the end arrives AFTER the question it does not
+        # belong to — which is what the folders migration would then be
+        # explaining backwards.
+        self.legacy("app")
+        output = self.caught_up("s")
+        self.assertLess(
+            output.index(i18n.tr("boot.migration.capital.moved")),
+            output.index(i18n.tr("boot.migration.folders.notice", names="data → Tabelas, prose → Arquivos")),
+        )
+
+    def test_the_rename_is_offered_and_applied(self):
+        self.legacy("app")
+        output = self.caught_up("s")
+        self.assertTrue((self.root / "Tabelas").is_dir())
+        self.assertTrue((self.root / "Arquivos").is_dir())
+        self.assertFalse((self.root / "data").exists())
+        self.assertFalse((self.root / "prose").exists())
+        self.assertIn("data → Tabelas", output)
+
+    def test_what_breaks_outside_is_said_before_the_question(self):
+        self.legacy("app")
+        self.caught_up("n")
+        names = "data → Tabelas, prose → Arquivos"
+        self.assertIn(i18n.tr("boot.migration.folders.notice", names=names), self.said[0])
+        self.assertEqual(self.answers[0], i18n.tr("boot.migration.folders.confirm", names=names))
+
+    def test_whoever_declines_keeps_the_name_and_hears_the_cost(self):
+        self.legacy("app")
+        output = self.caught_up("n")
+        self.assertTrue((self.root / "data").is_dir())
+        self.assertFalse((self.root / "Tabelas").exists())
+        self.assertIn(i18n.tr("boot.migration.folders.declined", names="data → Tabelas, prose → Arquivos"), output)
+
+    def test_a_declined_folder_is_still_found_and_used(self):
+        # The whole point of the tolerance: declining must leave AT WORKING,
+        # not leave it looking at a folder that is not there.
+        self.legacy("app")
+        self.caught_up("n")
+        self.assertEqual(paths.data_dir(), self.root / "data")
+        self.assertTrue(store.path("task").parent == self.root / "data")
+        self.assertEqual(tables.rows("task")[0]["text"], "café")
+
+    def test_without_a_terminal_nothing_moves(self):
+        self.legacy("app")
+        output = StringIO()
+        with mock.patch("sys.stdin.isatty", return_value=False):
+            with redirect_stdout(output):
+                boot.ensure_working_folder()
+        self.assertTrue((self.root / "data").is_dir())
+        self.assertFalse((self.root / "Tabelas").exists())
+        self.assertIn(i18n.tr("boot.migration.folders.no_tty"), output.getvalue())
+
+    def test_a_terminal_in_front_is_asked(self):
+        # `at <word>` passes no `ask`: the door to the terminal belongs to
+        # boot. Without it the migration would decline to move a folder with
+        # the person sitting right in front of it.
+        self.legacy("app")
+        with mock.patch("sys.stdin.isatty", return_value=True):
+            with mock.patch("builtins.input", return_value="s"):
+                with redirect_stdout(StringIO()):
+                    boot.ensure_working_folder()
+        self.assertTrue((self.root / "Tabelas").is_dir())
+
+    def test_the_two_that_are_only_named_are_born(self):
+        self.legacy("app")
+        output = self.caught_up("s")
+        self.assertTrue((self.root / "Projetos").is_dir())
+        self.assertTrue((self.root / "Compartilhada").is_dir())
+        self.assertEqual(list((self.root / "Compartilhada").iterdir()), [])
+        self.assertIn(i18n.tr("boot.migration.folders.born", names="Projetos, Compartilhada"), output)
+
+    def test_the_harness_folder_arrives_by_its_own_migration(self):
+        # A folder from the release before this one: the two named folders are
+        # there, the stamp is at four, and `Harness/` does not exist. Migration
+        # three is published — folders have already run it — so the third name
+        # is born by a step of its own instead of by an edit to that one.
+        self.born()
+        (self.root / "Harness").rmdir()
+        migrations.stamp_file().write_text(
+            json.dumps([1, 2, 3, 4]) + "\n", encoding="utf-8"
+        )
+        output = self.caught_up()
+        self.assertTrue((self.root / "Harness").is_dir())
+        self.assertEqual(list((self.root / "Harness").iterdir()), [])
+        self.assertIn(i18n.tr("boot.migration.folders.born", names="Harness"), output)
+
+    def test_two_folders_for_one_internal_name_are_not_chosen_between(self):
+        self.legacy("app")
+        (self.root / "Tabelas").mkdir()
+        output = self.caught_up("s")
+        self.assertIn(i18n.tr("boot.migration.folders.collision", names="data"), output)
+        self.assertTrue((self.root / "data").is_dir())
+
+
+# ------------------------------------------------------- the declaration ---
+
+
+class ADeclaredPathResolvesByName(FolderCase):
+    """§3: a folder that changes its name changes a path, and every declared
+    path changes with it, in the same move. The declaration carries the
+    INTERNAL name, and the resolution is what knows the face."""
+
+    def test_the_store_follows_the_folder(self):
+        self.legacy("app")
+        self.caught_up("s")
+        self.assertEqual(store.path("task"), self.root / "Tabelas" / "tasks.jsonl")
+
+    def test_a_declaration_the_instance_wrote_itself_is_taken_as_written(self):
+        self.born()
+        self.assertEqual(store.path("task"), self.root / "Tabelas" / "tasks.jsonl")
+        (self.root / "Tabelas" / "schema" / "meu.json").write_text(
+            json.dumps({
+                "id": "meu", "order": 90, "store": "minhas/coisas.jsonl",
+                "fields": {"id": {"label": "table.field.id"}},
+            }),
+            encoding="utf-8",
+        )
+        schema.reset()
+        self.assertEqual(store.path("meu"), self.root / "minhas" / "coisas.jsonl")
+
+
+class TheDeclarationGrows(FolderCase):
+    """The hard half of : a migration that touches the DECLARATION.
+
+    A release that adds a key to a declaration of the product carries the
+    addition and merges it into the folder's copy — a file a PERSON edits. This
+    is where "never overwrites" gets its real test, because a rename has nothing
+    to collide with: what is missing is added, the person's edit beats AT at
+    every collision, and the report names the path instead of choosing.
+
+    The folder is born by this release and then worn back to the shape an
+    earlier one left it in — a declaration is the one thing a fixture can age
+    without a filesystem.
+    """
+
+    def worn(self, table: str, drop) -> Path:
+        """The folder's declaration of `table`, as an earlier release left it."""
+        where = self.declaration(table)
+        declared = json.loads(where.read_text(encoding="utf-8"))
+        drop(declared)
+        self.rewrite(where, declared)
+        return where
+
+    def test_the_type_a_field_was_missing_arrives(self):
+        self.born()
+
+        def before(declared):
+            for field in ("since", "deadline"):
+                declared["fields"][field].pop("type", None)
+            declared["fields"]["modifications"]["append"].pop("type", None)
+            declared.pop("lifecycle", None)
+
+        where = self.worn("task", before)
+        self.forgotten()
+        output = self.caught_up()
+        declared = json.loads(where.read_text(encoding="utf-8"))
+        self.assertEqual(declared["fields"]["since"]["type"], "day")
+        self.assertEqual(declared["fields"]["deadline"]["type"], "day")
+        self.assertEqual(declared["fields"]["modifications"]["append"]["type"], "instant")
+        self.assertEqual(declared["lifecycle"]["cancel"]["status"], "cancelled")
+        self.assertIn(
+            i18n.tr(
+                "boot.migration.declarations.extended",
+                names="task.fields.since.type, task.fields.deadline.type, "
+                      "task.fields.modifications.append.type, task.lifecycle",
+            ),
+            output,
+        )
+
+    def test_the_edit_a_person_made_survives_the_merge(self):
+        self.born()
+
+        def before(declared):
+            declared["fields"]["text"]["max_length"] = 200
+            declared["fields"]["meu_campo"] = {"label": "table.field.id"}
+            declared.pop("lifecycle", None)
+
+        where = self.worn("task", before)
+        self.forgotten()
+        self.caught_up()
+        declared = json.loads(where.read_text(encoding="utf-8"))
+        # What the person wrote is theirs, and what the release adds lands beside
+        # it: the two are not the same kind of thing, and the merge keeps both.
+        self.assertEqual(declared["fields"]["text"]["max_length"], 200)
+        self.assertIn("meu_campo", declared["fields"])
+        self.assertEqual(declared["lifecycle"]["cancel"]["status"], "cancelled")
+
+    def test_a_collision_is_named_and_the_edit_wins(self):
+        self.born()
+
+        def before(declared):
+            declared["fields"]["since"]["type"] = "text"
+            declared.pop("lifecycle", None)
+
+        where = self.worn("task", before)
+        self.forgotten()
+        output = self.caught_up()
+        declared = json.loads(where.read_text(encoding="utf-8"))
+        self.assertEqual(declared["fields"]["since"]["type"], "text")
+        self.assertIn(
+            i18n.tr(
+                "boot.migration.declarations.collision",
+                names="task.fields.since.type",
+            ),
+            output,
+        )
+        # The report does not stop the rest: what did not collide still arrives.
+        self.assertEqual(declared["lifecycle"]["cancel"]["status"], "cancelled")
+
+    def test_a_declaration_the_person_deleted_is_not_brought_back(self):
+        self.born()
+        where = self.declaration("task")
+        where.unlink()
+        schema.reset()
+        self.forgotten()
+        output = self.caught_up()
+        self.assertFalse(where.exists())
+        self.assertIn(
+            i18n.tr("boot.migration.declarations.missing", names="task"), output
+        )
+
+    def test_a_declaration_left_unreadable_is_not_touched(self):
+        self.born()
+        where = self.declaration("task")
+        where.write_text("{ isto não é json\n", encoding="utf-8", newline="\n")
+        schema.reset()
+        self.forgotten()
+        output = self.caught_up()
+        # Rewriting it would destroy whatever the person put there — and a file
+        # that is there and does not parse is not the same thing as one absent.
+        self.assertEqual(where.read_text(encoding="utf-8"), "{ isto não é json\n")
+        self.assertIn(
+            i18n.tr("boot.migration.declarations.unreadable", names="task"), output
+        )
+
+    def test_a_folder_that_already_carried_everything_is_not_rewritten(self):
+        self.born()
+        where = self.declaration("task")
+        declared = json.loads(where.read_text(encoding="utf-8"))
+        self.rewrite(where, declared)
+        before = where.read_text(encoding="utf-8")
+        self.forgotten()
+        output = self.caught_up()
+        # Nothing to add means no write at all: reformatting the file of somebody
+        # who did not need migrating would be AT editing what it may only read.
+        self.assertEqual(where.read_text(encoding="utf-8"), before)
+        self.assertIn(i18n.tr("boot.migration.declarations.unchanged"), output)
+
+
+class TheMechanismGrowsAnyDeclaration(FolderCase):
+    """The primitive behind the migration, on a table of the INSTANCE's own.
+
+    The product's additions are dated and named at module level, so the three
+    kinds a release may add — a field, a value of a closed vocabulary, an entry
+    of a list — are proved here, on a declaration this test writes, the same way
+    's first slice proved the declared types on a table of its own.
+    """
+
+    def declare(self, declared: dict) -> Path:
+        where = self.root / "Tabelas" / "schema" / f"{declared['id']}.json"
+        where.parent.mkdir(parents=True, exist_ok=True)
+        self.rewrite(where, declared)
+        return where
+
+    def mine(self) -> Path:
+        return self.declare(
+            {
+                "id": "meu",
+                "order": 90,
+                "store": "minhas/coisas.jsonl",
+                "columns": ["nome"],
+                "fields": {
+                    "id": {"label": "table.field.id"},
+                    "nome": {"label": "table.field.id", "type": "number"},
+                    "status": {"label": "table.field.id", "enum": {"aberto": "x"}},
+                },
+            }
+        )
+
+    def test_a_field_a_closed_value_and_an_entry_all_arrive(self):
+        where = self.mine()
+        grown = schema.extend(
+            "meu",
+            {
+                "fields": {
+                    "peso": {"label": "table.field.id", "type": "number"},
+                    "status": {"enum": {"fechado": "y"}},
+                },
+                "columns": ["status"],
+            },
+        )
+        self.assertEqual(grown.state, "written")
+        self.assertEqual(
+            list(grown.added),
+            ["fields.peso", "fields.status.enum.fechado", "columns"],
+        )
+        self.assertEqual(grown.collisions, ())
+        declared = json.loads(where.read_text(encoding="utf-8"))
+        self.assertEqual(declared["fields"]["peso"]["type"], "number")
+        # The vocabulary gains the value it lacked and keeps the ones it had.
+        self.assertEqual(declared["fields"]["status"]["enum"]["fechado"], "y")
+        self.assertEqual(declared["fields"]["status"]["enum"]["aberto"], "x")
+        # An entry is APPENDED, never reordered: the order is the declaration's.
+        self.assertEqual(declared["columns"], ["nome", "status"])
+
+    def test_an_entry_the_list_already_carried_is_not_repeated(self):
+        self.mine()
+        grown = schema.extend("meu", {"columns": ["nome"]})
+        self.assertEqual(grown.added, ())
+        self.assertEqual(grown.collisions, ())
+        declared = json.loads(self.declaration("meu").read_text(encoding="utf-8"))
+        self.assertEqual(declared["columns"], ["nome"])
+
+    def test_a_collision_is_named_and_the_file_is_not_rewritten(self):
+        where = self.mine()
+        before = where.read_text(encoding="utf-8")
+        grown = schema.extend("meu", {"fields": {"nome": {"type": "text"}}})
+        self.assertEqual(grown.added, ())
+        self.assertEqual(grown.collisions, ("fields.nome.type",))
+        self.assertEqual(where.read_text(encoding="utf-8"), before)
+        declared = json.loads(before)
+        self.assertEqual(declared["fields"]["nome"]["type"], "number")
+
+    def test_what_is_not_there_to_grow_says_which_of_the_two_it_is(self):
+        where = self.mine()
+        where.unlink()
+        schema.reset()
+        self.assertEqual(schema.extend("meu", {"columns": ["x"]}).state, "missing")
+        where.write_text("não é json\n", encoding="utf-8", newline="\n")
+        grown = schema.extend("meu", {"columns": ["x"]})
+        self.assertEqual(grown.state, "unreadable")
+        self.assertEqual(where.read_text(encoding="utf-8"), "não é json\n")
+
+
+# ------------------------------------------------------------- the stamp ---
+
+
+class TheStamp(FolderCase):
+    def test_a_migration_runs_once(self):
+        self.legacy("app")
+        self.caught_up("s")
+        # The second start has nothing left to do, so it asks nothing.
+        again = StringIO()
+        with redirect_stdout(again):
+            boot.ensure_working_folder(ask=lambda question: self.fail("asked again"))
+        self.assertNotIn(i18n.tr("boot.migration.folders.notice", names="data → Tabelas, prose → Arquivos"), again.getvalue())
+
+    def test_the_stamp_names_what_ran(self):
+        self.legacy("app")
+        self.caught_up("s")
+        stamp = json.loads((self.root / "App" / "migrations").read_text(encoding="utf-8"))
+        self.assertEqual(stamp, sorted(item.ident for item in migrations.MIGRATIONS))
+
+    def test_a_read_only_run_moves_nothing(self):
+        self.legacy("app")
+        with mock.patch.dict(os.environ, {"AT_READONLY": "1"}):
+            self.caught_up("s")
+        self.assertTrue((self.root / "app").is_dir())
+        self.assertFalse((self.root / "App").exists())
+
+
+# ---------------------------------------------------------- the language ---
+
+
+class TheLanguageOffer(FolderCase):
+    """Not a migration: a migration runs once, and the language changes again
+    tomorrow. What is remembered is the decision."""
+
+    def silent(self, *answers: str) -> str:
+        """A start with no `$AT_LANG`: the folder's language is the one that
+        speaks, which is the only one that may move the person's folders."""
+        without = {name: value for name, value in os.environ.items() if name != i18n.LANG_ENV}
+        self.asked = list(answers)
+        self.answers = []
+        self.said = []
+        self.buffer = StringIO()
+        with mock.patch.dict(os.environ, without, clear=True):
+            i18n.reset()
+            with redirect_stdout(self.buffer):
+                boot.ensure_working_folder(ask=self.answer)
+        return self.buffer.getvalue()
+
+    def changed_to(self, language: str) -> None:
+        (self.root / "App" / "i18n" / "active").write_text(language + "\n", encoding="utf-8")
+        i18n.reset()
+
+    def test_a_new_language_offers_the_rename(self):
+        self.born("pt_BR")
+        self.changed_to("en_US")
+        output = self.silent("s")
+        self.assertTrue((self.root / "Tables").is_dir())
+        self.assertIn("Tabelas → Tables", output)
+
+    def test_declining_keeps_the_name_and_is_not_asked_again(self):
+        self.born("pt_BR")
+        self.changed_to("en_US")
+        first = self.silent("n")
+        # All four folders follow the language, and the cost is said for each of
+        # them: whoever declines keeps the names and hears what that costs.
+        self.assertIn(
+            i18n.tr(
+                "boot.migration.folders.declined",
+                names="Tabelas → Tables, Arquivos → Files, "
+                      "Projetos → Projects, Compartilhada → Shared",
+            ),
+            first,
+        )
+        self.assertTrue((self.root / "Tabelas").is_dir())
+        # The decision is recorded, so the next start is silent about it.
+        second = self.silent("n")
+        self.assertEqual(second, "")
+        self.assertEqual(settings.get("folders"), "en_US")
+
+    def test_the_named_folders_follow_the_language_too(self):
+        # `Projetos/` and `Compartilhada/` are spelled by the language like the
+        # other two, and a folder that changed language carries all four — it
+        # does not keep one spelling and gain a twin in the other.
+        self.born("pt_BR")
+        self.changed_to("en_US")
+        self.silent("s")
+        for name in ("Tables", "Files", "Projects", "Shared"):
+            with self.subTest(folder=name):
+                self.assertTrue((self.root / name).is_dir(), name)
+        for name in ("Tabelas", "Arquivos", "Projetos", "Compartilhada"):
+            with self.subTest(folder=name):
+                self.assertFalse((self.root / name).exists(), name)
+
+    def test_a_declined_folder_gains_no_empty_twin(self):
+        # The refusal is the person's, and the folder they kept is the one AT
+        # reads: `paths` answers with the active language's name first, so a
+        # twin born empty beside it would take the old one's place — which is
+        # the contents of the folder they refused to move, gone from view.
+        self.born("pt_BR")
+        self.changed_to("en_US")
+        self.silent("n")
+        self.assertTrue((self.root / "Projetos").is_dir())
+        self.assertFalse((self.root / "Projects").exists())
+        self.assertEqual(paths.projects_dir(), self.root / "Projetos")
+        self.assertEqual(paths.shared_dir(), self.root / "Compartilhada")
+
+    def test_the_environment_never_moves_the_folders(self):
+        # `$AT_LANG` is not the folder's decision, and renaming the person's
+        # folders to follow something that temporary is not the promise.
+        self.born("pt_BR")
+        with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
+            i18n.reset()
+            self.caught_up()
+        self.assertTrue((self.root / "Tabelas").is_dir())
+        self.assertFalse((self.root / "Tables").exists())
+
+
+# ------------------------------------------------------------- the note ---
+
+
+class TheFolderPresentsItself(FolderCase):
+    """`AGENT.md` — the note whoever starts inside the folder reads (§0).
+
+    A folder born now carries it from `boot`; a folder that was already on disk
+    when the note was decided gains it here. It is the plainest case of "adds
+    what is missing and overwrites nothing", which is why it does not ask.
+    """
+
+    def test_a_folder_that_already_existed_gains_the_note(self):
+        self.legacy("app")
+        self.assertFalse((self.root / "AGENT.md").exists())
+        output = self.caught_up()
+        note = self.root / "AGENT.md"
+        self.assertTrue(note.is_file())
+        self.assertEqual(note.read_text(encoding="utf-8"), i18n.tr("folder.agent.body"))
+        self.assertIn(i18n.tr("boot.migration.note.written"), output)
+
+    def test_a_note_the_folder_already_carried_is_left_alone(self):
+        self.legacy("app")
+        (self.root / "AGENT.md").write_text("o que eu escrevi\n", encoding="utf-8", newline="\n")
+        output = self.caught_up()
+        self.assertEqual(
+            (self.root / "AGENT.md").read_text(encoding="utf-8"), "o que eu escrevi\n"
+        )
+        self.assertIn(i18n.tr("boot.migration.note.kept"), output)
+
+    def test_the_note_arrives_once(self):
+        # The stamp is what makes the second start silent: a note that came back
+        # would be a note arguing with whoever deleted it.
+        self.legacy("app")
+        self.caught_up()
+        (self.root / "AGENT.md").unlink()
+        output = self.caught_up()
+        self.assertFalse((self.root / "AGENT.md").exists())
+        self.assertNotIn(i18n.tr("boot.migration.note.written"), output)
+
+
+if __name__ == "__main__":
+    unittest.main()
