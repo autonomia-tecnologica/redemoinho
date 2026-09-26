@@ -125,6 +125,7 @@ sni
 series-manager
 suas
 subcommand
+subdomain
 subproject
 subprojects
 subtree
