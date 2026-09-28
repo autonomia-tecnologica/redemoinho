@@ -45,6 +45,13 @@ WORDS = tuple(node.name for node in _SERVICES.children) if _SERVICES else ()
 # word IS and not how it is spelled after it, which is why this is said here.
 ARGUMENT = "credential"
 
+# `notify` takes an OPTIONAL fixed word, and not a NAME (unlike `credential`
+# above): with none, it sends the test alert it always sent; with `creds`, it
+# shows the phone's read credential instead — a second act sharing the word
+# because it is the same subject (§7f's delivery), not a second argument's
+# worth of vocabulary.
+NOTIFY_CREDS = "creds"
+
 # The two acts of `ca`, read off the tree that offers them, for the reason the
 # `services` words are: a word can never dispatch without being offered (§5). The
 # ALVOS are the argument — a closed vocabulary of stores —, and the tree does not
@@ -163,21 +170,26 @@ def services(
     is the way back — both local, which is the whole point of the return existing
     (`at_deploy/switch.py`).
 
-    `notify` is §7f's, and it is the one word that proves the delivery by hand:
-    one alert, through the credential `up` created, to the topic — §5's rule that
-    what the Wizard does is reachable from the `cli`.
+    `notify` is §7f's, and it is TWO acts sharing one word (2026-09-28): with no
+    argument, it proves the delivery by hand — one alert, through the credential
+    `up` created, to the topic; with `creds`, it draws the phone's credential if
+    there is none, and prints it — either way, every time it runs, because it
+    has to reach the phone and a phone is not always the one that read it last
+    (replacing the earlier print-once rule). One word and not two, because a
+    second top-level word for the same subject would be a second thing to
+    remember for one delivery.
 
-    **The last two are the OPERATOR's acts** (), and they are here
-    because the environment is what they are about. `phone` draws the phone's
-    credential — the other end of §7f's per-topic ACL — and prints it once,
-    because it has to reach the phone. `credential` is §7b's: it gives a person
+    **The last one is the OPERATOR's act** (), and it is here because the
+    environment is what it is about. `credential` is §7b's: it gives a person
     the credential the gate proves, and it is the one word of this surface that
-    takes an ARGUMENT, because the thing it changes is a NAME.
+    takes an open ARGUMENT (a NAME); `notify creds` takes a closed one — `creds`
+    is the only word there is to say after it.
 
-    **Os dois do §7f — `notify` e `phone` — pedem a Frase de Acesso** ():
-    o que a pasta guarda das duas credenciais é o envelope do cofre, e quem o
-    abre é a Chave daquele ato. É por isso que o `secret` deste surface chega a
-    eles: a mesma porta sem eco por onde o `up` e o `credential` já a leem.
+    **Os dois atos do §7f — `notify` sozinho e `notify creds` — pedem a Frase de
+    Acesso** (): o que a pasta guarda das duas credenciais é o envelope
+    do cofre, e quem o abre é a Chave daquele ato. É por isso que o `secret`
+    deste surface chega a eles: a mesma porta sem eco por onde o `up` e o
+    `credential` já a leem.
 
     The Podman is checked by the ENVIRONMENT and not here: the two ways out of a
     machine without it are §7a's sentence, and they are composed where the
@@ -205,6 +217,12 @@ def services(
             # exist would not say that: the usage is this word's own.
             print(tr("deploy.services.credential.ask"))
             return USAGE
+    elif word == "notify":
+        if args not in ([], [NOTIFY_CREDS]):
+            # A closed vocabulary of one: the usage says the only word that
+            # completes it, instead of the WORDS list, which would not.
+            print(tr("deploy.services.notify.ask"))
+            return USAGE
     elif args:
         return _reject("services")
 
@@ -214,6 +232,21 @@ def services(
     if word == "down":
         environment.down()
         return OK
+    if word == "notify" and args == [NOTIFY_CREDS]:
+        # §7f's other end, and the person's act: the phone's credential is drawn
+        # by the notifier if there is none, kept at `0600` SEALED, and PRINTED —
+        # every time this runs, not just the first (`notifier.subscribe`,
+        # 2026-09-28). **E o ato prova a leitura pelo NOME**, com o token e sem
+        # ele: um token que existe num arquivo não é um celular que lê, e a
+        # palavra promete a leitura (`PHONE_UNPROVED`).
+        #
+        # **A Frase entra aqui porque o ato SELA e porque ele ABRE** (§4, item
+        # 50): o valor sorteado — ou já sorteado antes — vai/vem da pasta como
+        # envelope, e é a mesma Chave que sela e que reabre. As duas coisas pedem
+        # a Chave, e é o mesmo leitor sem eco da subida.
+        outcome = notifier.subscribe(
+            answer, secret if secret is not None else _secret())
+        return OK if outcome in (notifier.PHONE_DRAWN, notifier.PHONE_HELD) else REFUSED
     if word == "notify":
         # §7f's delivery, proved from the outside: the alert goes out the same
         # way a real one does — the credential on the file and the POST to the
@@ -228,22 +261,6 @@ def services(
                                 tr("services.notifier.test.body"),
                                 secret if secret is not None else _secret())
         return OK if outcome == notifier.SENT else REFUSED
-    if word == "phone":
-        # §7f's other end, and the person's act: the phone's credential is drawn
-        # by the notifier, kept at `0600` SEALED, and PRINTED ONCE — it has to
-        # reach the phone, and the only road there is the person's eyes. A second
-        # run does not print it again (`notifier.subscribe`). **E o ato prova a
-        # leitura pelo NOME**, com o token e sem ele: um token que existe num
-        # arquivo não é um celular que lê, e a palavra promete a leitura
-        # (`PHONE_UNPROVED`).
-        #
-        # **A Frase entra aqui porque o ato SELA e porque ele ABRE** (§4, item
-        # 50): o valor sorteado vai para a pasta como envelope, e a prova de uma
-        # segunda rodada abre o que está lá — as duas coisas pedem a Chave, e é
-        # o mesmo leitor sem eco da subida.
-        outcome = notifier.subscribe(
-            answer, secret if secret is not None else _secret())
-        return OK if outcome in (notifier.PHONE_DRAWN, notifier.PHONE_HELD) else REFUSED
     if word == ARGUMENT:
         return _credential(args[0], ask, secret)
     try:
