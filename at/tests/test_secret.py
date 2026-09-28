@@ -410,7 +410,7 @@ class ThePermissions(SecretCase):
 class TheEntry(SecretCase):
     """A credential is proved with the Access Phrase untyped (§4, )."""
 
-    def test_the_vault_is_reached_by_five_files_and_by_them_alone(self):
+    def test_the_vault_is_reached_by_seven_files_and_by_them_alone(self):
         #  landed the vault with no caller anywhere and said so in a
         # test; the slice that landed the table gave it the first two. They are
         # the door that SEALS (`core/secrets`) and the engine that knows the
@@ -436,6 +436,12 @@ class TheEntry(SecretCase):
         # Chave B que chega em memória (`at.ui.webapp.keys`) — nenhum envelope
         # novo, só uma segunda porta para o que já existe.
         #
+        # **O sétimo é `core/cofre.py`** (TASK-154): a pasta que sela sozinha
+        # não guarda uma linha de tabela nem um arquivo do container — é um
+        # arquivo qualquer que a pessoa largou —, e por isso o par
+        # `seal_bytes`/`unseal_bytes` entra por ele também, com a chave do
+        # escopo `cofre` chegando pela mesma porta do sexto (`at.ui.webapp.keys`).
+        #
         # Sorted, because the filesystem hands the files over in an order of its
         # own and the list below is the declaration, not a directory listing.
         callers = sorted(
@@ -445,9 +451,9 @@ class TheEntry(SecretCase):
             if "tests" not in path.parts and reaches_vault(path)
         )
         self.assertEqual(callers, [
-            "at/core/backup.py", "at/core/notifier.py", "at/core/secrets.py",
-            "at/core/tables.py", "at_deploy/environment.py",
-            "at_deploy/notifier.py",
+            "at/core/backup.py", "at/core/cofre.py", "at/core/notifier.py",
+            "at/core/secrets.py", "at/core/tables.py",
+            "at_deploy/environment.py", "at_deploy/notifier.py",
         ])
 
     def test_the_surface_that_reaches_the_vault_is_the_deploy_and_no_screen(self):
