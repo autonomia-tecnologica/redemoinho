@@ -17,7 +17,7 @@
 
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { store, word } from "../lib/store";
-import { CHAT_KEY, NLU_UI_ENABLED, TASKS_KEY, FILES_KEY, COFRE_KEY, TABLES_KEY, BOARD_KEY, isCurrent, open, countOf } from "../lib/views";
+import { CHAT_KEY, NLU_UI_ENABLED, TASKS_KEY, FILES_KEY, COFRE_KEY, TABLES_KEY, BOARD_KEY, SETTINGS_KEY, isCurrent, open, countOf } from "../lib/views";
 import { byName } from "../lib/order";
 import { navRail, toggleNav } from "../lib/nav";
 import Foldable from "./Foldable.vue";
@@ -27,8 +27,6 @@ import CofreTree from "./CofreTree.vue";
 
 const foot = ref<HTMLElement | null>(null);
 let footWatcher: ResizeObserver | null = null;
-
-const SETTINGS_KEY = "settings";
 
 // THE TWO SYSTEM TABLES PEOPLE OWNS (§5, ) DO NOT LIVE HERE TWICE. An
 // actor and a role are still declared tables — the server counts them, a
