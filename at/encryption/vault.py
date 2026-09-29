@@ -1,23 +1,29 @@
-"""The vault: the Access Phrase, the Vault Key and the value it seals (§4).
+"""The vault: the Main Key, the keys it derives and the value it seals (§4).
 
-AT's encryption starts from the **Access Phrase** and from nothing stored: §4
-says it is what the person knows and types, at least 16 characters and it is a
-phrase, and it recommends keeping it outside the machine. From it the **Vault
-Key** is derived. Nothing here keeps a key — no cache, no file, no setting — and
-that is the module's whole posture: §4 says AT does not choose for you where
-the key lives. Typing it when AT starts is grade `S`; keeping it unlocked in
-the system user's folder is `A`; keeping it inside the Working Folder is `B` —
-and each of the three is a SURFACE's decision, with its price said out loud.
-This module sits below all three and holds the key for the length of one call.
+AT's encryption starts from the **Main Key** and from nothing stored: §4 says it
+is what the person knows and types, at least 16 characters and it is a phrase,
+and it recommends keeping it outside the machine. **It is ONE string with two
+doors** (): what proves the first administrator at the entrance is the
+HASH of it — kept in the actor's own row, and never here —, and what opens the
+vault is the key this module derives from it. A person types one thing and never
+two, and the floor is one number because the string is one (`MINIMUM`, below).
+From the same key the **derived keys** come, one per service or purpose.
+
+Nothing here keeps a key — no cache, no file, no setting — and that is the
+module's whole posture: §4 says AT does not choose for you where the key lives.
+Typing it when AT starts is grade `S`; keeping it unlocked in the system user's
+folder is `A`; keeping it inside the Working Folder is `B` — and each of the
+three is a SURFACE's decision, with its price said out loud. This module sits
+below all three and holds the key for the length of one call.
 
 **The derivation is deterministic, and that is what tells it from `password`.**
 A hashed field draws its own salt and carries it inside its own answer, because
-the value never has to come back — it is only ever compared. The Vault Key has to
-come back from the phrase alone: nothing stores it, and §4 says it recovers any
-derived key lost. So the salt is derived from the phrase itself, and the same
-phrase yields the same key on any machine, with no salt written anywhere. The
-cost is the one `password` fixes, imported instead of named again — the price of
-a derivation from something a person types has one home.
+the value never has to come back — it is only ever compared. The key of the
+vault has to come back from the Main Key alone: nothing stores it, and §4 says it
+recovers any derived key lost. So the salt is derived from the Main Key itself,
+and the same string yields the same key on any machine, with no salt written
+anywhere. The cost is the one `password` fixes, imported instead of named again
+— the price of a derivation from something a person types has one home.
 
 **The sealed value is a self-describing envelope.** `seal` answers
 `xsalsa20poly1305:` and the base64 of what `libsodium` produced — the nonce
@@ -34,10 +40,10 @@ sealed value comes back in clear through THIS door and no other: `unseal` is the
 only reader, and it hands back text only when the key opens it.
 
 **A derived key is a key like any other here, and there is a door that makes
-one.** §4 says the derived keys come from the Vault Key, one per service or
-purpose, and that the Vault Key recovers any of them lost — which is
+one.** §4 says the derived keys come from the Main Key, one per service or
+purpose, and that the key of the vault recovers any of them lost — which is
 `derived_key`, and it is a derivation and not a stored thing, exactly as
-`vault_key` is. It is KEYED by the Vault Key and reads the scope as its message,
+`vault_key` is. It is KEYED by that key and reads the scope as its message,
 so the name of a service tells nobody its key, and two names a character apart
 are two keys. What seals an envelope is what opens it, and `seal` is handed its
 key — so a derived key opens what it sealed and is refused by what its own scope
@@ -62,11 +68,13 @@ import nacl.secret
 
 from at.encryption import password
 
-# The floor of the Access Phrase (§4): at least 16 characters, "and it is a
-# phrase". §4's own words: "Mariazinha comeu todo o pudim", in lowercase and
-# without spaces, is safer than `Mariazinha@123`. The floor belongs to the
-# phrase, and not to the door that asks for it — `MIN_CREDENTIAL` in
-# `core.actors` is another thing with another price, and it says so.
+# The floor of the Main Key (§4): at least 16 characters, "and it is a phrase".
+# §4's own words: "Mariazinha comeu todo o pudim", in lowercase and without
+# spaces, is safer than `Mariazinha@123`. **The floor is one because the string
+# is one** (): `core.actors.MIN_CREDENTIAL` is THIS number and not a
+# second one, because the credential of the first administrator IS the Main Key —
+# the same string proves the person at the door and opens the vault, so there is
+# no rule for one of them that the other does not carry.
 MINIMUM = 16
 
 # What the envelope names, and the whole of its header. `libsodium`'s secret box
@@ -74,7 +82,7 @@ MINIMUM = 16
 # is read the day the algorithm changes.
 SEALED = "xsalsa20poly1305"
 
-# The Vault Key's size and the salt's, both read off the library: a value
+# The key's size and the salt's, both read off the library: a value
 # `libsodium` changes cannot drift here.
 KEY_SIZE = nacl.secret.SecretBox.KEY_SIZE
 SALT_SIZE = nacl.pwhash.argon2id.SALTBYTES
@@ -87,13 +95,13 @@ SALT_SIZE = nacl.pwhash.argon2id.SALTBYTES
 _ENVELOPE = re.compile(rf"{SEALED}:[A-Za-z0-9_\-=]+")
 
 
-class PhraseRefused(ValueError):
-    """The Access Phrase cannot be used — and nothing was derived from it.
+class MainKeyRefused(ValueError):
+    """The Main Key cannot be used — and nothing was derived from it.
 
     The refusal is the product's and it happens BEFORE any derivation: the door
-    reads the length and nothing else, so a phrase under the floor spends no
-    work and leaves no key behind. A phrase that is not text is refused here
-    too: a phrase is what a person types, and nothing else is one.
+    reads the length and nothing else, so a string under the floor spends no
+    work and leaves no key behind. A value that is not text is refused here
+    too: the Main Key is what a person types, and nothing else is one.
 
     The text is English because this layer reaches no `i18n` (§4, layers), which
     imports `core`; the surface that catches this refuses in the active language
@@ -101,7 +109,7 @@ class PhraseRefused(ValueError):
     """
 
     def __init__(self) -> None:
-        super().__init__(f"the Access Phrase needs at least {MINIMUM} characters")
+        super().__init__(f"the Main Key needs at least {MINIMUM} characters")
 
 
 class ScopeRefused(ValueError):
@@ -116,7 +124,7 @@ class ScopeRefused(ValueError):
     nothing about which names exist.
 
     The text is English because this layer reaches no `i18n` (§4, layers), like
-    `PhraseRefused`'s.
+    `MainKeyRefused`'s.
     """
 
     def __init__(self) -> None:
@@ -124,8 +132,8 @@ class ScopeRefused(ValueError):
 
 
 class KeyRefused(ValueError):
-    """There is no key to seal with — no phrase was typed, or what arrived is
-    not a Vault Key.
+    """There is no key to seal with — nothing was typed, or what arrived is not
+    a key of this vault.
 
     `seal` refuses here instead of writing an envelope nothing could ever open;
     `unseal` does not, because a key that does not open a stored envelope is a
@@ -134,20 +142,25 @@ class KeyRefused(ValueError):
     """
 
     def __init__(self) -> None:
-        super().__init__(f"a Vault Key is {KEY_SIZE} bytes, and that is not what arrived")
+        super().__init__(f"a key of the Vault is {KEY_SIZE} bytes, and that is not what arrived")
 
 
-def vault_key(phrase: str) -> bytes:
-    """The Vault Key the Access Phrase derives — the same key on every machine.
+def vault_key(main_key: str) -> bytes:
+    """The key the Main Key derives — the same key on every machine.
+
+    It is the OTHER door of the one string (): the same Main Key that
+    proves the first administrator at the entrance is the one that opens the
+    vault here, and `core.actors` keeps only its hash — what comes back in clear
+    is what this door answers, and it is answered again on every call.
 
     The derivation is `libsodium`'s password derivation, at the price `password`
-    fixes and with a salt read off the phrase itself: nothing stores this key,
-    so it has to come back from the phrase alone. A phrase under the floor is
+    fixes and with a salt read off the Main Key itself: nothing stores this key,
+    so it has to come back from the string alone. A string under the floor is
     refused before the salt is drawn and before the cost is paid.
     """
-    if not isinstance(phrase, str) or len(phrase) < MINIMUM:
-        raise PhraseRefused()
-    text = phrase.encode("utf-8")
+    if not isinstance(main_key, str) or len(main_key) < MINIMUM:
+        raise MainKeyRefused()
+    text = main_key.encode("utf-8")
     salt = nacl.hash.blake2b(
         text, digest_size=SALT_SIZE, encoder=nacl.encoding.RawEncoder
     )
@@ -160,35 +173,35 @@ def vault_key(phrase: str) -> bytes:
     )
 
 
-def derived_key(vault_key: bytes, scope: str) -> bytes:
-    """The key of ONE service or purpose, out of the Vault Key and nothing else.
+def derived_key(key: bytes, scope: str) -> bytes:
+    """The key of ONE service or purpose, out of the vault's key and nothing else.
 
     §4: "from it the **derived keys**, one per service or purpose", and "the
-    Vault Key recovers any lost derived key". Both sentences are this door. It is
+    Main Key recovers any lost derived key". Both sentences are this door. It is
     a derivation and not a stored thing — nothing here remembers a derived key
     either — so calling it again is how a key that was lost comes back, and the
-    same scope over the same Vault Key is the same key on any machine.
+    same scope over the same key is the same key on any machine.
 
-    The scope is the MESSAGE and the Vault Key is the key of the hash, which is
+    The scope is the MESSAGE and the vault's key is the key of the hash, which is
     what tells the two apart: knowing the name of a service tells nobody its key,
     and `notifier` and `spelling-checker` are two keys that open each other's
     nothing. The scope is a canonical NAME — the one thing this door refuses is a
     scope that is not one, so a stray space cannot become a second key in
-    silence. `KeyRefused` here is `seal`'s: a Vault Key that is not one is not
-    the offer this door can fail to make.
+    silence. `KeyRefused` here is `seal`'s: a key that is not one of the vault's
+    is not the offer this door can fail to make.
     """
     if not isinstance(scope, str) or not scope.strip() or scope != scope.strip():
         raise ScopeRefused()
     # The size is checked HERE and not left to the library: `blake2b` takes a key
-    # of any length up to its own ceiling, so a value that is not a Vault Key
-    # would otherwise derive something that looks like a derived key. `KEY_SIZE`
-    # is what a Vault Key IS, and `seal` is refused by the same fact.
-    if not isinstance(vault_key, bytes) or len(vault_key) != KEY_SIZE:
+    # of any length up to its own ceiling, so a value that is not one of this
+    # vault's would otherwise derive something that looks like a derived key.
+    # `KEY_SIZE` is what such a key IS, and `seal` is refused by the same fact.
+    if not isinstance(key, bytes) or len(key) != KEY_SIZE:
         raise KeyRefused()
     return nacl.hash.blake2b(
         scope.encode("utf-8"),
         digest_size=KEY_SIZE,
-        key=vault_key,
+        key=key,
         encoder=nacl.encoding.RawEncoder,
     )
 
