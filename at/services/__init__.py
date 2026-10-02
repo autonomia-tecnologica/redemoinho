@@ -6,9 +6,9 @@ half left `at-cli` and became `at-deploy` (), because it is the half that
 needs the machine and the only one that asks for elevation: an `at-cli` whose whole
 privilege story can be read by looking at what it is.
 
-What is left are two third parties that are not the environment's, and both are
-there for the same reason: §3 pins a package by carrying it, and the artifact that
-carries it is where the pin lives.
+What is left are four third parties that are not the environment's, and all four
+are there for the same reason: §3 pins a package by carrying it, and the artifact
+that carries it is where the pin lives.
 
 The first is the Caddy: the process that `at-cli webapp --include-caddy` unpacks
 into the folder and puts in front of the WebApp, which is the HOSTED path's TLS
@@ -16,7 +16,16 @@ into the folder and puts in front of the WebApp, which is the HOSTED path's TLS
 belongs to the deploy — while the Caddyfile both of them run is written once, in
 `caddy.py`, because it is the same Caddy answering the same questions.
 
-The second is `gitleaks`, the scanner `at-cli secret scan` walks the folder with
+**TASK-177 (2026-10-02) added the third and fourth: Authelia and ntfy, the
+bundle's own gate and notifier.** They come up with the SAME trigger as the
+Caddy — no new flag, no container, no second artifact — and front the WebApp
+and the topic exactly the way their container-path counterparts do
+(`at_deploy/environment.py`), minus the isolamento por raio de explosão a
+container buys (§6: nota `A`, not `S`). `authelia.py` and `ntfy.py` are each
+the Caddy's own arithmetic once more: a vendored tarball, unpacked on demand,
+run as a subprocess of this process tree.
+
+The fifth is `gitleaks`, the scanner `at-cli secret scan` walks the folder with
 (). It travels in `at-cli` only: the deploy has no scanning word, and
 embedding it there would pay the megabytes for a door nobody knocks on. The walk
 and the answer are `at/core/scanner.py`'s; what lives here is the payload and the
