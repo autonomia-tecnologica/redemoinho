@@ -42,21 +42,6 @@ _ENVIRONMENT: tuple[Node, ...] = (
 
 WORDS: tuple[Node, ...] = (
     *_ENVIRONMENT,
-    # A CA do AT no cofre que o navegador DESTA máquina lê (). É a outra
-    # metade do que o §7a abriu com `cert.at.local`: lá a CA chega ao aparelho
-    # que não lê o disco, aqui ela entra no NSS de quem navega daqui. Os dois
-    # atos são `install` e `uninstall` porque um cofre que só cresce é um cofre
-    # que ninguém audita, e os ALVOS — os cofres — são argumento e não palavra:
-    # os dois nomes do meio (firefox, chromium) são o vocabulário fechado, e a
-    # `cli` os diz quando o ato vem sozinho (`at_deploy/trust.py`).
-    Node(
-        "ca",
-        "deploy.ca.about",
-        (
-            Node("install", "deploy.ca.install.about"),
-            Node("uninstall", "deploy.ca.uninstall.about"),
-        ),
-    ),
     # The second artifact puts ITSELF where commands are found, and it does not
     # install the first one: §3's cut is the same sentence here — whoever stays
     # on the hosted path never needs this binary, and whoever installs this one
@@ -86,8 +71,7 @@ def environment_words() -> tuple[str, ...]:
     """The names of the eight root words the environment offers.
 
     Read off `_ENVIRONMENT` and not off `WORDS`, so `cli.py`'s dispatch group
-    can never drift from what this declaration actually offers at the root —
-    the same one-way rule `CA_WORDS` already leans on for `ca`'s children.
+    can never drift from what this declaration actually offers at the root.
     """
     return tuple(node.name for node in _ENVIRONMENT)
 
