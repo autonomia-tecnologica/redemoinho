@@ -29,6 +29,7 @@
 
 import { computed, ref, watchEffect } from "vue";
 import { store, word } from "../lib/store";
+import { post } from "../lib/api";
 import { DARK_STATES, chooseDark, chooseTheme, darkState, themeState } from "../lib/theme";
 import { motionOn, setMotion } from "../lib/motion";
 import { byName } from "../lib/order";
@@ -38,6 +39,41 @@ import PeopleView from "../components/PeopleView.vue";
 import RiskRuler from "../components/RiskRuler.vue";
 import type { DarkState } from "../lib/theme";
 import type { ThemeRow } from "../lib/store";
+
+// TASK-180, /3: o assist — o switch e o modo, os dois ajustes da pasta
+// que `/api/assist` escreve. `busy` evita um segundo clique enquanto o
+// primeiro ainda não voltou, e o que a tela mostra depois é o que o SERVIDOR
+// respondeu (`store.assist`/`store.assist_mode`), nunca o que foi clicado.
+const ASSIST_MODES = ["cautious", "automatic"] as const;
+const assistBusy = ref(false);
+
+async function toggleAssist(): Promise<void> {
+  if (assistBusy.value) return;
+  assistBusy.value = true;
+  try {
+    const data = await post<{ enabled: boolean; mode: string }>(
+      "/api/assist", { enabled: !store.assist },
+    );
+    store.assist = data.enabled;
+    store.assist_mode = data.mode;
+  } finally {
+    assistBusy.value = false;
+  }
+}
+
+async function pickAssistMode(mode: (typeof ASSIST_MODES)[number]): Promise<void> {
+  if (assistBusy.value || mode === store.assist_mode) return;
+  assistBusy.value = true;
+  try {
+    const data = await post<{ enabled: boolean; mode: string }>(
+      "/api/assist", { mode },
+    );
+    store.assist = data.enabled;
+    store.assist_mode = data.mode;
+  } finally {
+    assistBusy.value = false;
+  }
+}
 
 // AS ABAS, na ordem em que a tela se apresenta: o que a pasta é (o idioma), o
 // que se vê, quem age nela e o que ela mede de risco.
@@ -97,6 +133,28 @@ watchEffect(() => setTrail(word("settings")));
         <h2>{{ word("language") }}</h2>
         <div class="block-body">
           {{ store.lang }}<template v-if="store.origin"> ({{ store.origin }})</template>
+        </div>
+      </section>
+
+      <!-- O ASSIST (TASK-180, /3): o switch, e o modo só quando ligado
+           — um modo escolhido com o assist desligado não teria o que fazer. -->
+      <section v-if="tab === 'general'" class="block">
+        <h2>{{ word("assist") }}</h2>
+        <div class="block-body">
+          <p class="pop-note">{{ word("assist_hint") }}</p>
+          <button type="button" class="switch" role="switch"
+                  :aria-label="word('assist')" :class="{ on: store.assist }"
+                  :aria-checked="store.assist" :disabled="assistBusy"
+                  @click="toggleAssist"></button>
+          <div v-if="store.assist" class="radios" role="radiogroup" :aria-label="word('assist_mode')">
+            <label v-for="mode in ASSIST_MODES" :key="mode" class="radio-row"
+                   :class="{ on: store.assist_mode === mode }">
+              <input type="radio" class="radio" name="assist-mode" :value="mode"
+                     :checked="store.assist_mode === mode" :disabled="assistBusy"
+                     @change="pickAssistMode(mode)">
+              <span>{{ word(`assist_${mode}`) }}</span>
+            </label>
+          </div>
         </div>
       </section>
 
