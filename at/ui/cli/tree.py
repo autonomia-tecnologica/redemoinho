@@ -59,6 +59,13 @@ WORDS: tuple[Node, ...] = (
     # (), whose own tree carries it. `at-cli` keeps the folder and the app.
     Node("admin", "cli.admin.about"),
     Node("lang", "cli.lang.about"),
+    # The dry run of the slang layer (TASK-180, /3): what Jev would
+    # propose for a phrase, never applied. No child of its own — a child
+    # named `ask` would be the very word `ASK` below already is, and the
+    # help's `·` line would show two doors under one spelling. Its own switch
+    # (`decisor.SWITCH`) is a setting, not a condition on this word — unlike
+    # `ASK`, which the INTERPRETER's switch does take out of the tree.
+    Node("decisor", "cli.decisor.about"),
     SETTING,
     # The pair that puts the file where commands are found (§3, ). They
     # are words like the others here and unlike the others in `cli/main`, which
