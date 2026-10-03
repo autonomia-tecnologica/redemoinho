@@ -88,6 +88,43 @@ WORDS: tuple[Node, ...] = (
 # one door — the same way `webapp` answers to `run`.
 ASK = Node("ask", "cli.ask.about", (Node("pedir", "cli.ask.pedir.about"),))
 
+# The four words that are the artifact's OWN INTERFACE, and not an act on the
+# Working Folder — so none of them has a permission to carry (TASK-186, fatia
+# 1/4, `help` carved out of it in /4 — the person's own call, below).
+# Each reason is the code's own, not one invented for this list:
+#
+# - `install`/`uninstall` run BEFORE the folder is even confirmed (`cli`'s
+#   `main`: "the only words that do"), so there is no actor and no role yet to
+#   hold a ceiling for them to answer to.
+# - `license`'s own docstring says it plainly: "Nothing here is about the
+#   Working Folder, so there is no permission and no folder to read: the same
+#   place `version` and `help` answer from."
+# - `version` prints what the binary is, reading nothing the folder owns.
+NAMED_EXCEPTIONS = ("version", "license", "install", "uninstall")
+
+# Every other non-table word, mapped to the permission(s) it carries — the
+# proof `at/tests/test_permissions.py` walks, and the data the audit
+# (`at.core.actions_audit`, /4) reads for the CLI side of the words
+# that are not a table: a second mapping of the same words would be the
+# second home the catalogue already refuses elsewhere (`permissions.py`'s own
+# docstring). Most words ARE their own object (`webapp:run`,
+# `backup:make`/`backup:restore`) — the clear object+verb cases. `admin`,
+# `lang` and `convert` are verbs left SOLTOS, with no object of their own, so
+# the three share one, `cli`. `assist` and `setting` were catalogued already
+# (`EXTRA`, before /4). `help` joined in /4: it IS an object
+# and a verb (the person's own call, unlike the three SOLTOS above), so it
+# gets its own — `help:show`.
+WORD_PERMISSIONS: dict[str, tuple[str, ...]] = {
+    "webapp": ("webapp:run",),
+    "backup": ("backup:make", "backup:restore"),
+    "convert": ("cli:convert",),
+    "admin": ("cli:admin",),
+    "lang": ("cli:lang",),
+    "assist": ("assist:ask",),
+    permissions.SETTING: ("setting:read", "setting:edit"),
+    "help": ("help:show",),
+}
+
 
 def words() -> tuple[Node, ...]:
     """The words that are not a table.
