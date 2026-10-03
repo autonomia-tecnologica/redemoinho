@@ -67,13 +67,13 @@ DATAS = [
     # from a checkout gets the same payload, unpacked by `services/caddy.py` on
     # demand, so both paths extract from one place.
     ("at/vendor/caddy", "at/vendor/caddy"),
-    # TASK-177 (02/10/2026): o portão e o notificador do bundle hospedado,
-    # vendorizados byte a byte do mesmo jeito que o Caddy acima — subidos
-    # como subprocesso de `at-cli`, sem container, pelo mesmo gatilho
-    # (`--include-caddy`). `services/authelia.py` e `services/ntfy.py`
-    # desempacotam cada um na hora.
+    # TASK-177 (02/10/2026): o portão do bundle hospedado, vendorizado byte a
+    # byte do mesmo jeito que o Caddy acima — subido como subprocesso de
+    # `at-cli`, sem container, pelo mesmo gatilho (`--include-caddy`).
+    # `services/authelia.py` desempacota na hora. (O notificador do bundle era
+    # o ntfy, ao lado; ele saiu — a notificação é o Web Push do PWA, e o
+    # `cryptography` que ele traz é uma dependência, não um vendor.)
     ("at/vendor/authelia", "at/vendor/authelia"),
-    ("at/vendor/ntfy", "at/vendor/ntfy"),
     # O `gitleaks` que a pasta varre quando alguém pede `secret scan` ().
     # Ele viaja pelo mesmo motivo e pela mesma forma que o Caddy acima — o
     # tarball do fornecedor, byte a byte, e não o binário desempacotado —, e
