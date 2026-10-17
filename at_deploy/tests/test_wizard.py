@@ -2,23 +2,21 @@
 
 Two things are proved here and nothing else. **§5's one-way rule** — every step
 is a word the `cli` offers, reached through the `cli`'s own dispatch, so the
-screen cannot do anything the command line cannot. And **the sequence holds
+sequence cannot do anything the command line cannot. And **the sequence holds
 itself back** — a required step that did not close does not open the next one,
 and "closed" is the environment standing and not the exit code, which is the
 whole reason §7a's way out needed its own answer.
 
-The window is the `tkinter` that never draws, the way `at/tests/test_wizard.py`
-does it: this machine HAS a display, so a test that opened a real one would be a
-test that hangs the suite. What the fake records is what the wizard asked of it —
-the buttons it built, what each command does, and what landed in the text area —
-which is enough to walk the whole sequence without a screen ever appearing.
+**There is no window here any more** (TASK-169, /3): the Tkinter front
+that used to walk this sequence is gone from both artifacts, and what proves
+`Step`, `STEPS`, `run_step` and `Walk` below is the engine alone — whatever
+front TASK-130 builds reaches the `cli` through the exact same `run_step`.
 """
 
 from __future__ import annotations
 
 import io
 import os
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -27,148 +25,16 @@ from types import SimpleNamespace
 from unittest import mock
 
 from at import i18n
-from at.core import actors, boot, gate
+from at.core import boot, gate
 from at_deploy import environment as env
 from at_deploy import podman, vpn, wizard
 from at_deploy.cli import OK, REFUSED, USAGE, main
 
-CREDENTIAL = "uma-frase-bem-longa"
-NEW_CREDENTIAL = "outra-frase-bem-longa"
-
 # A Chave Principal que a suíte digita (, §4). A subida e o reinício do
-# provedor a pedem pelo leitor sem eco, e a janela entrega o dela: é o diálogo
-# com o que se digita escondido (`simpledialog`, com o `show`) que a suíte
-# substitui, e ele é o mesmo caminho do terminal.
+# provedor a pedem pelo leitor sem eco, e é o MESMO leitor — `secret` — que
+# qualquer chamador de `run_step` entrega, seja o terminal ou o que TASK-130
+# vier a desenhar.
 PHRASE = "a frase de acesso da suite, e ela nao abre nada de ninguem"
-
-# Every sentence the Wizard says, in both languages: the keys of the window
-# itself. A key the catalog does not have answers with the KEY, which is why this
-# list exists — a text added to `wizard.py` without a line here is a text nobody
-# checks. The steps' own sentences are the words' (`deploy.<word>.about`)
-# and the tree's suite already holds those.
-SAID = (
-    "deploy.wizard.title", "deploy.wizard.folder",
-    "deploy.wizard.step.required", "deploy.wizard.step.optional",
-    "deploy.wizard.run", "deploy.wizard.next", "deploy.wizard.finish",
-    "deploy.wizard.close", "deploy.wizard.held",
-    "deploy.wizard.credential.name",
-)
-
-
-class FakeSimpleDialog:
-    """`tkinter.simpledialog`, answered by whatever the test put in `answers`.
-
-    It is here because the window's two readers are its only customers, and the
-    rule they carry — the second one hides what is typed — is a rule about THIS
-    call and not about the dialog. An empty list answers with an empty string,
-    which is what a dismissed dialog gives and what every question here reads as
-    a refusal.
-    """
-
-    def __init__(self) -> None:
-        self.answers: list[str] = []
-        self.asked: list[tuple[str, dict]] = []
-
-    def askstring(self, title: str, prompt: str, **kw: object) -> str:
-        self.asked.append((prompt, kw))
-        return self.answers.pop(0) if self.answers else ""
-
-
-class Widget:
-    """One fake widget: it records what it was told and never draws."""
-
-    def __init__(self, tk: "FakeTkinter", kind: str, **kw: object) -> None:
-        self.kind = kind
-        self.kw = dict(kw)
-        self.state = "normal"
-        self.content = ""
-        tk.made.append(self)
-
-    def pack(self, *args: object, **kw: object) -> "Widget":
-        return self
-
-    def config(self, **kw: object) -> None:
-        if "state" in kw:
-            self.state = str(kw["state"])
-        self.kw.update(kw)
-
-    # What `tk.Text` is asked, and only that.
-    def delete(self, *args: object) -> None:
-        self.content = ""
-
-    def insert(self, *args: object) -> None:
-        self.content += str(args[-1]) if args else ""
-
-    @property
-    def text(self) -> str:
-        return str(self.kw.get("text", ""))
-
-    def press(self) -> None:
-        """What the person's click does — the command the widget was built with."""
-        command = self.kw.get("command")
-        if command is not None:
-            command()
-
-
-class Root(Widget):
-    """The `Tk` root: the loop returns, and the second `destroy` is the error
-    a window that closed correctly raises on the way out."""
-
-    def __init__(self, tk: "FakeTkinter") -> None:
-        super().__init__(tk, "root")
-        self.tk = tk
-        self.destroys = 0
-
-    def title(self, *args: object) -> None:
-        pass
-
-    def minsize(self, *args: object) -> None:
-        pass
-
-    def mainloop(self) -> None:
-        pass
-
-    def destroy(self) -> None:
-        self.destroys += 1
-        if self.destroys > 1:
-            raise self.tk.TclError(
-                'can\'t invoke "destroy" command: application has been destroyed'
-            )
-
-
-class FakeTkinter:
-    """Just enough `tkinter` for the window to build, be walked, and close."""
-
-    class TclError(Exception):
-        pass
-
-    def __init__(self) -> None:
-        self.made: list[Widget] = []
-        self.root = Root(self)
-        self.simpledialog = FakeSimpleDialog()
-
-    def Tk(self) -> Root:
-        return self.root
-
-    def Frame(self, *args: object, **kw: object) -> Widget:
-        return Widget(self, "frame", **kw)
-
-    def Label(self, *args: object, **kw: object) -> Widget:
-        return Widget(self, "label", **kw)
-
-    def Text(self, *args: object, **kw: object) -> Widget:
-        return Widget(self, "text", **kw)
-
-    def Button(self, *args: object, **kw: object) -> Widget:
-        return Widget(self, "button", **kw)
-
-    # What the tests read off the window it built.
-    def button(self, text: str) -> Widget:
-        return next(widget for widget in self.made
-                    if widget.kind == "button" and widget.text == text)
-
-    def area(self) -> Widget:
-        return next(widget for widget in self.made if widget.kind == "text")
 
 
 class FakeRuntime:
@@ -201,8 +67,6 @@ class FolderCase(unittest.TestCase):
             {"AT_ROOT": str(self.root), "AT_LANG": "pt_BR",
              env.RUN_ENV: self.execution.name},
         )
-        # **E a pessoa digita a Chave Principal**: a subida a lê de um leitor sem eco, e a
-        # suíte entrega o dela — o `getpass` do terminal, ou o diálogo da janela.
         self.phrase = lambda question: PHRASE
         self.env.start()
         i18n.reset()
@@ -242,21 +106,11 @@ class FolderCase(unittest.TestCase):
             self.addCleanup(patch.stop)
         return fake
 
-    def person(self, name: str = "Fulano Exemplo") -> dict:
-        return actors.create_admin(name, CREDENTIAL)
-
     def quiet(self, call, *args, **kw):
         output = io.StringIO()
         with redirect_stdout(output):
             result = call(*args, **kw)
         return result, output.getvalue()
-
-    def window(self, **kw):
-        """The wizard built over a fake window, and the walk it answers with."""
-        fake = FakeTkinter()
-        with mock.patch.dict(sys.modules, {"tkinter": fake}):
-            walk = wizard.build(fake.root, **kw)
-        return fake, walk
 
 
 # ------------------------------------------------------- §5's one-way rule ---
@@ -299,7 +153,7 @@ class TheStepsAreTheClisWords(unittest.TestCase):
     def test_the_step_runs_the_words_a_person_would_type(self):
         # The step reaches the `cli`'s own dispatch with the words a person
         # would type at `at-deploy`'s root, and everything the word printed
-        # comes back as text — the screen draws it and adds nothing.
+        # comes back as text — whatever draws it adds nothing.
         seen: list[list[str]] = []
 
         def door(argv, ask=None, secret=None) -> int:
@@ -331,16 +185,13 @@ class TheStepsAreTheClisWords(unittest.TestCase):
 
         self.assertEqual(seen, [["credential", "Fulano Exemplo"], ["credential"]])
 
-
-class TheSentencesBothLanguages(unittest.TestCase):
-    def test_every_sentence_of_the_window_is_written_in_both_languages(self):
-        for key in SAID:
-            for code in i18n.SUPPORTED:
-                with self.subTest(key=key, language=code):
-                    self.assertNotEqual(
-                        i18n.text(key, code), key,
-                        f"{key} is not written in {code}: the window would show the key",
-                    )
+    def test_the_credential_name_question_is_written_in_both_languages(self):
+        for code in i18n.SUPPORTED:
+            with self.subTest(language=code):
+                self.assertNotEqual(
+                    i18n.text("deploy.wizard.credential.name", code),
+                    "deploy.wizard.credential.name",
+                )
 
 
 # ------------------------------------------------------------ the sequence ---
@@ -400,7 +251,7 @@ class TheSequenceHoldsItselfBack(FolderCase):
 
     def test_a_gate_that_did_not_commit_is_not_a_closed_switch(self):
         # §6's switch is read off the folder's own record — the one `at-cli` reads
-        # (`gate.mode`) — so the screen and the app cannot disagree about the
+        # (`gate.mode`) — so a future front and the app cannot disagree about the
         # path this folder is on.
         code, _ = wizard.run_step("switch", lambda question: "", secret=self.phrase)
         self.assertFalse(gate.on_gate())
@@ -410,154 +261,27 @@ class TheSequenceHoldsItselfBack(FolderCase):
         self.assertTrue(wizard.STEPS[2].settled(OK))
 
 
-# ------------------------------------------------------------- the window ---
-
-class TheWindow(FolderCase):
-    """What the window draws, what it walks, and what it shows once."""
-
-    def test_the_window_builds_on_the_first_step_with_the_next_one_held(self):
-        fake, walk = self.window(ask=lambda q: "", secret=lambda q: PHRASE)
-        self.assertEqual(walk.index, 0)
-        self.assertEqual(fake.button(i18n.tr("deploy.wizard.next")).state,
-                         "disabled", "a required step that was not run was passed")
-        self.assertTrue(
-            any(widget.kind == "label"
-                and widget.text == i18n.tr("deploy.wizard.held")
-                for widget in fake.made),
-            "the window did not say why the next step is not open",
-        )
-
-    def test_the_window_keeps_no_words_of_a_step_that_was_not_run(self):
-        fake, _ = self.window(ask=lambda q: "", secret=lambda q: PHRASE)
-        self.assertEqual(fake.area().content, "",
-                         "the window drew words no step had printed")
-
-    def credential_step(self, fake, answers):
-        """Run `credential` through the WINDOW's own readers.
-
-        The dialog is imported when a question is asked and not when the pair of
-        readers is built, so the fake `tkinter` has to be in place for the whole
-        act — and it is why this is a helper and not three lines in each test.
-        """
-        fake.simpledialog.answers = list(answers)
-        with mock.patch.object(env, "GRACE", 0.0), mock.patch.dict(
-                sys.modules, {"tkinter": fake}):
-            return wizard.run_step("credential", *wizard._readers(fake.root))
-
-    def test_the_credential_is_read_with_what_is_typed_hidden(self):
-        # The screen's way of saying what `getpass` says in a terminal: a
-        # credential is not for whoever is looking at the screen — **e a Chave Principal
-        # de Acesso também não** (): o reinício do provedor a pede, e ela
-        # entra pelo MESMO diálogo escondido, duas vezes na primeira vez, porque
-        # uma Chave Principal que sela não tem como ser conferida depois.
-        fake, _ = self.window()
-        self.person()
-        self.machine()
-        gate.remember(gate.GATE)
-
-        code, _ = self.credential_step(
-            fake, ["Fulano Exemplo", NEW_CREDENTIAL, NEW_CREDENTIAL, PHRASE, PHRASE])
-
-        self.assertEqual(code, OK)
-        hidden = [kw.get("show") for _, kw in fake.simpledialog.asked]
-        self.assertEqual(hidden, [None, "*", "*", "*", "*"],
-                         "a credencial ou a Chave Principal foram lidas em claro")
-        self.assertIsNotNone(actors.authenticate("Fulano Exemplo", NEW_CREDENTIAL))
-
-    def test_a_name_nobody_gave_is_answered_by_the_words_own_sentence(self):
-        fake, _ = self.window()
-        code, said = self.credential_step(fake, [""])
-        self.assertEqual(code, USAGE)
-        self.assertIn(i18n.tr("deploy.credential.ask"), said)
-
-    def test_the_whole_sequence_is_walked_by_pressing_its_buttons(self):
-        # The one test that walks §7 end to end through the WINDOW: the first
-        # step runs and closes, and the optional ones are reached without running
-        # (they are a person's decision). The person never sees anything the
-        # words did not print.
-        self.person()
-        self.machine()
-
-        fake = FakeTkinter()
-        with mock.patch.object(env, "GRACE", 0.0), mock.patch.dict(
-                sys.modules, {"tkinter": fake}):
-            walk = wizard.build(fake.root, ask=lambda q: "", secret=lambda q: PHRASE)
-
-            fake.button(i18n.tr("deploy.wizard.run")).press()
-            self.assertTrue(walk.closed, "`up` did not close over a standing machine")
-            for _ in range(len(wizard.STEPS) - 1):
-                fake.button(i18n.tr("deploy.wizard.next")).press()
-            self.assertEqual(walk.index, len(wizard.STEPS) - 1)
-
-    def test_the_finish_button_is_the_last_steps_next_and_closes_the_window(self):
-        self.machine()
-        fake = FakeTkinter()
-        closes = lambda *a, **kw: (OK, "")  # noqa: E731 — a step that closes
-        with mock.patch.object(wizard, "run_step", closes), mock.patch.dict(
-                sys.modules, {"tkinter": fake}):
-            walk = wizard.build(fake.root, ask=lambda q: "", secret=lambda q: PHRASE)
-            fake.button(i18n.tr("deploy.wizard.run")).press()
-            for _ in range(len(wizard.STEPS) - 1):
-                fake.button(i18n.tr("deploy.wizard.next")).press()
-            self.assertTrue(walk.last)
-            # The last step's forward button is `finish`, and finish is what
-            # closes the window the person is done with.
-            fake.button(i18n.tr("deploy.wizard.finish")).press()
-        self.assertEqual(fake.root.destroys, 1)
-
-
 # --------------------------------------------------------------- the door ---
 
 class TheDoor(FolderCase):
-    """`at-deploy` with no word — and the `Tk` that stepped aside.
+    """`at-deploy` with no word — and the `Tk` that is gone for good.
 
     The Wizard of §7 is 's third slice, and it stays BUILT
-    (`at_deploy/wizard.py`) but has NO CALLER while the `Tk` is off — the very
-    decision `at-cli` took in . So the door below has one shape only: a
-    command with no word answers the help, and nothing opens a window. What the
-    window would say is still proved below, over the module itself.
+    (`at_deploy/wizard.py`) but has NO CALLER — no front draws it today, and
+    none did even while the Tkinter one existed (TASK-169, /3, made
+    that permanent). A command with no word answers the help, and nothing
+    opens a window, because there is no window left to open.
     """
 
     def test_the_wordless_command_answers_the_help(self):
-        fake = FakeTkinter()
-        with mock.patch.dict(sys.modules, {"tkinter": fake}):
-            code, text = self.quiet(main, [])
+        code, text = self.quiet(main, [])
         self.assertEqual(code, OK)
-        self.assertEqual([widget for widget in fake.made if widget.kind != "root"],
-                         [], "a janela abriu sobre um comando sem palavra")
         self.assertIn(i18n.tr("deploy.help.usage"), text)
         self.assertIn("credential", text)
 
-    def test_the_window_still_separates_a_machine_with_no_tkinter(self):
-        # O módulo fica, e com ele a frase que o  escreveu: uma máquina
-        # sem `tkinter` é avisada numa frase e não num traceback. Sem chamador
-        # hoje, quem a exercita é este teste — e é o que mantém a decisão viva
-        # para a fatia que trouxer o `Tk` de volta.
-        with mock.patch.dict(sys.modules, {"tkinter": None}):
-            opened, text = self.quiet(wizard.open_wizard)
-        self.assertFalse(opened)
-        self.assertIn(i18n.tr("wizard.unavailable", error=""), text)
-
-    def test_the_window_still_separates_a_machine_with_no_display(self):
-        # Um `Tk` que não abre — sem `$DISPLAY` — é a mesma resposta.
-        fake = FakeTkinter()
-
-        def refuse() -> object:
-            raise fake.TclError("no display name and no $DISPLAY environment variable")
-
-        fake.Tk = refuse
-        with mock.patch.dict(sys.modules, {"tkinter": fake}):
-            opened, text = self.quiet(wizard.open_wizard)
-        self.assertFalse(opened)
-        self.assertIn(i18n.tr("wizard.unavailable", error=""), text)
-
     def test_a_word_still_answers_a_word(self):
-        fake = FakeTkinter()
-        with mock.patch.dict(sys.modules, {"tkinter": fake}):
-            code, text = self.quiet(main, ["help"])
+        code, text = self.quiet(main, ["help"])
         self.assertEqual(code, OK)
-        self.assertEqual([widget for widget in fake.made if widget.kind != "root"],
-                         [], "a janela abriu sobre uma palavra")
         self.assertIn("credential", text)
 
 
