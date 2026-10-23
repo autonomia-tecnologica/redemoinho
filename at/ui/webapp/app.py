@@ -167,6 +167,7 @@ from at.core import (
 )
 from at.data import schema, store
 from at.prose import listing as prose
+from at.prose import payload as shape
 from at.services import authelia, caddy
 from at.ui import ask as door
 from at.ui.webapp import events, keys, session, strongbox_links
@@ -882,161 +883,6 @@ def state_payload() -> dict:
     }
 
 
-def _declared_fields(table: str) -> dict:
-    declared = schema.of(table) or {}
-    declared = declared.get("fields")
-    return declared if isinstance(declared, dict) else {}
-
-
-def _label_key(table: str, name: str) -> str | None:
-    key = schema.field(table, name).get("label")
-    return key if isinstance(key, str) else None
-
-
-def _field_payload(table: str, name: str, field: dict) -> dict:
-    """One field of the schema, as the page reads it.
-
-    `labels` carries EVERY language, not the active one: the page switches
-    language without asking again, and the words stay the server's (§3).
-    """
-    key = _label_key(table, name)
-    refs = field.get("ref") or []
-    choices = field.get("enum") if isinstance(field.get("enum"), dict) else {}
-    return {
-        "name": name,
-        "labels": i18n.labels(key) if key else None,
-        # The closed vocabulary, each value already written out in every
-        # language: the picker draws the word, and the write sends the VALUE.
-        "enum": {
-            value: (i18n.labels(choices[value]) if isinstance(choices.get(value), str) else None)
-            for value in choices
-        },
-        "type": field.get("type"),
-        "primary": schema.primary(table) == name,
-        "filterable": bool(field.get("filterable")),
-        "searchable": bool(field.get("searchable")),
-        "narrow": bool(field.get("narrow")),
-        "editable": bool(field.get("editable")),
-        "required": bool(field.get("required")),
-        "max_length": field.get("max_length"),
-        "hide": field.get("hide") or [],
-        "refs": [
-            {"key": target,
-             "labels": i18n.labels(schema.name_key(target, many=True)) if schema.name_key(target) else None}
-            for target in refs
-        ],
-    }
-
-
-def _references(table: str, name: str, row: dict) -> list[dict]:
-    """The references the VALUE carries, so a cell can draw a link to the thing
-    it names instead of to the word — the page never parses an id."""
-    field = schema.field(table, name)
-    targets = field.get("ref") or []
-    value = row.get(name)
-    if not targets or value is None:
-        return []
-
-    def one(target: str, number: object) -> dict | None:
-        found = store.find(target, number) if isinstance(number, int) else None
-        if found is None:
-            return None
-        title = tables.title(target, found)
-        return {"key": target, "id": number, "title": title, "shown": title}
-
-    if isinstance(value, list):
-        # A field that may point at more than one table stores the PAIR
-        # (`["project", 3]`); a list field stores the bare numbers.
-        if len(value) == 2 and isinstance(value[0], str) and isinstance(value[1], int):
-            return [entry for entry in (one(value[0], value[1]),) if entry]
-        return [entry for item in value if (entry := one(targets[0], item))]
-    return [entry for entry in (one(targets[0], value),) if entry]
-
-
-def _schema_payload(table: str) -> list[dict]:
-    """The table's declared fields, as the page reads them."""
-    return [
-        _field_payload(table, name, field)
-        for name, field in _declared_fields(table).items()
-        if isinstance(field, dict)
-    ]
-
-
-def _stored(table: str, name: str, value: object) -> object:
-    """The stored value a form starts from — and NOTHING for the field the engine
-    does not hand over.
-
-    It asks the ENGINE which fields those are (`tables.opaque`) and not a list of
-    types of its own: a credential is only ever compared and a sealed value is
-    only ever opened with the key, and the page carries neither — a cell draws
-    the mask and a form asks for a new credential. Any other field is handed over
-    as it is stored, and the engine's own door is what says so (`raw_of`).
-    """
-    if tables.opaque(table, name) is not None:
-        return None
-    return tables.raw_of(table, name, value)
-
-
-def _record(table: str, row: dict) -> dict:
-    number = store.number_of(row)
-    fields = _declared_fields(table)
-    return {
-        "id": number,
-        **_says(table, row),
-        "shown_id": tables.format_id(table, number) if number is not None else "",
-        "title": tables.title(table, row),
-        "fields": [
-            {
-                "name": name,
-                "type": field.get("type"),
-                # The value as a person reads it; `raw` as it is stored, so a
-                # field that is going to be edited starts from the truth — and
-                # the hashed field is handed over by nobody, so a credential
-                # never reaches the wire (`_stored`).
-                "value": tables.format_id(table, number) if name == "id"
-                         and number is not None
-                         else tables.text_of(table, name, row.get(name)),
-                "raw": _stored(table, name, row.get(name)),
-                "refs": _references(table, name, row),
-            }
-            for name, field in fields.items()
-            if isinstance(field, dict)
-        ],
-    }
-
-
-def _says(table: str, row: dict) -> dict:
-    """What the row has to be TOLD, over what the fields already say (§4, ).
-
-    Two facts of the two system tables do not fit the generic shape, and both are
-    read by the screen that shows them:
-
-    - a `role` that names a permission the catalogue does not have **does not take
-      AT down**: it says so, and the saying is what gets read. What the record
-      carries is the NAMES the catalogue does not know, so the screen lists them —
-      a write that dropped them silently, or kept them silently, would be the
-      screen deciding what §4 left to the person;
-    - an `actor`'s credential is a derivation that NEVER leaves its row, so the
-      payload cannot tell "there is one" from "there is none" by its value (the
-      cell draws the mask either way, and `_stored` hands over nothing). What the
-      screen that mints and revokes needs is exactly that boolean, and the engine
-      is the one that knows it.
-
-    Anything else carries the generic shape and nothing more.
-    """
-    if table == "role":
-        return {
-            "unknown": [
-                name
-                for name in permissions.carried(row)
-                if not permissions.is_known(name)
-            ]
-        }
-    if table == "actor":
-        return {"has_credential": bool(row.get("credential"))}
-    return {}
-
-
 def catalogue_payload() -> dict:
     """The closed list, as the screen that moves a role reads it — and, for the
     Actions tree (TASK-189, /4), the same list carrying what the role
@@ -1094,20 +940,6 @@ def _worded(answer: dict) -> dict:
     if isinstance(key, str) and key.startswith(("prose.", "webapp.")):
         return {**answer, "error": i18n.tr(key)}
     return answer
-
-
-def table_payload(table: str, show_all: bool) -> dict:
-    return {
-        "key": table,
-        "name": tables.table_name(table, many=True),
-        "filter": None,
-        "fields": _schema_payload(table),
-        # WHICH COLUMNS A LISTING CARRIES IS THE TABLE'S, not whoever wrote the
-        # page (§4, "campos padrão na exibição"): the rest steps aside into the
-        # pill, where the person can bring it back.
-        "columns": schema.columns(table),
-        "records": [_record(table, row) for row in tables.rows(table, show_all=show_all)],
-    }
 
 
 def _declare_args(payload: dict) -> list[str] | None:
@@ -1697,7 +1529,7 @@ class Handler(BaseHTTPRequestHandler):
                         "action": action,
                         "label": permissions.action_label(action),
                         "requires_id": action != "create",
-                        "fields": _schema_payload(table) if action in ("create", "edit") else [],
+                        "fields": shape.schema_payload(table) if action in ("create", "edit") else [],
                     }
                     for action in writes
                 ],
@@ -2225,7 +2057,7 @@ class Handler(BaseHTTPRequestHandler):
             # table the catalogue says is theirs.
             if not self._may(permissions.needed(table, "list")):
                 return
-            payload = table_payload(table, show_all="all" in query)
+            payload = shape.table_payload(table, show_all="all" in query)
             payload["actions"] = self._table_actions(table)
             if table == jobs.JOB:
                 # The `declare` panel's own picker (relógio, /3) — only
@@ -2284,8 +2116,8 @@ class Handler(BaseHTTPRequestHandler):
         if payload is None:
             self._json({"error": "unknown project", "project": asked}, 404)
             return
-        payload["fields"] = _schema_payload("task")
-        payload["records"] = [_record("task", row) for row in payload.pop("rows")]
+        payload["fields"] = shape.schema_payload("task")
+        payload["records"] = [shape.record("task", row) for row in payload.pop("rows")]
         payload["actions"] = self._table_actions("task")
         # The project's OWN fields, rendered like any other record's: it is what
         # carries the body of an item to the page — the `desc` the table
@@ -2293,8 +2125,8 @@ class Handler(BaseHTTPRequestHandler):
         # by. The two are named apart on purpose: `fields`/`records` below are
         # the TASKS the page draws, and this pair is the page itself.
         payload["project"] = {
-            "fields": _schema_payload("project"),
-            "record": _record("project", payload.pop("row")),
+            "fields": shape.schema_payload("project"),
+            "record": shape.record("project", payload.pop("row")),
             # The project's OWN row menu (TASK-137, /7): the same door
             # `_table_actions` already asks for any table's row, over the
             # project record itself — never `_project_actions`, which is the
@@ -2309,8 +2141,8 @@ class Handler(BaseHTTPRequestHandler):
             "key": "task",
             "title": i18n.tr("webapp.no_project"),
             "filter": None,
-            "fields": _schema_payload("task"),
-            "records": [_record("task", row) for row in rows],
+            "fields": shape.schema_payload("task"),
+            "records": [shape.record("task", row) for row in rows],
             "actions": self._table_actions("task"),
         }
 
@@ -2771,7 +2603,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (actors.MachineError, tables.TableError) as refused:
                     self._json({"error": str(refused)}, 400)
                     return
-            self._json({"record": _record("actor", row), "token": token})
+            self._json({"record": shape.record("actor", row), "token": token})
             return
         if action == "revoke":
             if not self._may("actor:edit"):
@@ -2781,7 +2613,7 @@ class Handler(BaseHTTPRequestHandler):
             except (actors.MachineError, tables.TableError) as refused:
                 self._json({"error": str(refused)}, 400)
                 return
-            self._json({"record": _record("actor", row)})
+            self._json({"record": shape.record("actor", row)})
             return
         self._json({"error": f"unknown action: {action}"}, 400)
 
@@ -2861,7 +2693,7 @@ class Handler(BaseHTTPRequestHandler):
             # cannot ask.
             self._json({"held": True, "answer": answer})
             return
-        self._json({"record": _record(table, row)})
+        self._json({"record": shape.record(table, row)})
 
     def _post_job(self) -> None:
         """One act on a `job` — the page's own door to `at.ui.ask.job`
@@ -2983,7 +2815,7 @@ class Handler(BaseHTTPRequestHandler):
                     "local_id": res.entry.local_id,
                     "id": res.entry.id,
                     "applied": res.applied,
-                    "record": _record(offline.TABLE, res.row) if res.row is not None else None,
+                    "record": shape.record(offline.TABLE, res.row) if res.row is not None else None,
                 }
                 for res in resolutions
             ]
