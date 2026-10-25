@@ -104,7 +104,7 @@ def _job(rest: list[str]) -> int:
 
 # The acts that are a TABLE's own — read the folder or the store and write no
 # row, so none of them walks `run` and none of them is one of `tables.ACTIONS`.
-# `secret scan` is the one  gave; `secret install_hooks` is its own
+# `secret scan` is the one  gave; `secret install-hooks` is its own
 # second act, writing two files and no row either; `reminder due` is 's
 # first slice. A fourth one is a fourth entry, not a fourth `if`.
 _OWN_ACTS: dict[tuple[str, str], Callable[[list[str]], tuple[int, str]]] = {
