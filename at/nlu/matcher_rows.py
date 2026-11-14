@@ -117,7 +117,8 @@ def take_title(table: str, words: list[str], runs: list[tuple[int, int]]):
     ]
     if len(found) > MAX_CHOICES:
         lines.append("…")
-    pending.offer(table, [store.number_of(row) for row in found[:MAX_CHOICES]])
+    numbers = [number for number in map(store.number_of, found[:MAX_CHOICES]) if number is not None]
+    pending.offer(table, numbers)
     return Question("nlu.ask.which_row", "\n".join(lines)), runs
 
 

@@ -20,8 +20,8 @@ from pathlib import Path
 from unittest import mock
 
 from at import __version__, i18n
-from at.i18n import tr
 from at.core import boot, paths
+from at.i18n import tr
 from at.ui.cli import OK, USAGE, _lang, _webapp, main, tree
 from at.ui.webapp import app as webapp
 from at.ui.webapp import local
