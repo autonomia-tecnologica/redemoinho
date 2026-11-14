@@ -768,6 +768,47 @@ class TheCeiling(ActorCase):
         self.assertEqual(found["name"], actors.ADMIN_ROLE)
         self.assertEqual(actors.role_for_admin()["id"], found["id"])
 
+    # -- the library outside the Working Folder () ---------------------
+    # The ceiling asks `object:action` and never a path, so a library folder
+    # bound outside the Working Folder is reached by the very same rule as the
+    # inner one: no new permission, the role the actor wears is the answer.
+
+    def bind_external_library(self) -> Path:
+        from at.core import functions, paths
+
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        external = Path(outside.name)
+        functions.set_folders("library", [str(external)])
+        self.assertIn(external, paths.prose_dirs())
+        self.assertNotIn(self.root, external.parents)
+        return external
+
+    def test_the_actor_with_the_role_reaches_the_external_library(self):
+        self.bind_external_library()
+        reader = self.subject("prose:read")
+        writer = self.subject("prose:read,prose:edit")
+        self.assertTrue(actors.may(reader, "prose:read"))
+        self.assertFalse(actors.may(reader, "prose:edit"))
+        self.assertTrue(actors.may(writer, "prose:edit"))
+
+    def test_the_actor_without_the_role_is_refused_on_the_external_library(self):
+        self.bind_external_library()
+        other = self.subject("task:list")
+        self.assertFalse(actors.may(other, "prose:read"))
+        self.assertFalse(actors.may(other, "prose:edit"))
+        self.assertFalse(actors.may(actors.engine_row(), "prose:read"))
+
+    def test_binding_the_library_outside_changes_no_ceiling_and_adds_no_permission(self):
+        reader = self.subject("prose:read")
+        other = self.subject("task:list")
+        before = (permissions.all_permissions(), actors.may(reader, "prose:read"),
+                  actors.may(other, "prose:read"))
+        self.bind_external_library()
+        after = (permissions.all_permissions(), actors.may(reader, "prose:read"),
+                 actors.may(other, "prose:read"))
+        self.assertEqual(before, after)
+
 
 class TheVerb(ActorCase):
     """`at-cli admin` — the conversation the `cli` has, with the readers injected
