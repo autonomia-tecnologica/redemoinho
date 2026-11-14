@@ -20,6 +20,7 @@ from pathlib import Path
 from unittest import mock
 
 from at import __version__, i18n
+from at.i18n import tr
 from at.core import boot, paths
 from at.ui.cli import OK, USAGE, _lang, _webapp, main, tree
 from at.ui.webapp import app as webapp
@@ -296,19 +297,6 @@ class TheLanguage(unittest.TestCase):
         self.assertEqual(code, OK)
         self.assertTrue((self.root / "Tables").is_dir())
 
-    def test_include_subcommands_says_the_spelled_words(self):
-        code, text = self.run_lang("pt_BR", "--include-subcommands")
-        self.assertEqual(code, OK)
-        self.assertIn("help → ajuda", text)
-        self.assertIn("task → tarefa", text)
-        code, text = self.run_lang("en_US", "--include-subcommands")
-        self.assertEqual(code, OK)
-        self.assertIn("no subcommand word", text)
-
-    def test_include_subcommands_without_a_code_is_a_usage_error(self):
-        code, _ = self.run_lang("--include-subcommands")
-        self.assertEqual(code, USAGE)
-
     def test_the_flag_without_a_code_is_a_usage_error(self):
         # It decorates a CHOICE: there is no language for the folders to take
         # the names of, so the flag alone names nothing.
@@ -318,8 +306,7 @@ class TheLanguage(unittest.TestCase):
 
 
 class TheSubcommandWords(unittest.TestCase):
-    """`at-cli lang <code> --include-subcommands` — the table, the choice kept in
-    the settings, and help and dispatch following it."""
+    """Command words exist only in canonical English: no map, no setting, no flag."""
 
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -330,7 +317,7 @@ class TheSubcommandWords(unittest.TestCase):
         i18n.reset()
         with redirect_stdout(io.StringIO()):
             boot.create_working_folder()
-        self.say("lang", "pt_BR", "--include-subcommands")
+        self.say("lang", "pt_BR")
 
     def tearDown(self):
         self.env.stop()
@@ -345,92 +332,57 @@ class TheSubcommandWords(unittest.TestCase):
         i18n.reset()
         return code, output.getvalue()
 
-    def test_the_table_is_complete_and_plain_ascii(self):
-        table = tree.SUBCOMMAND_WORDS["pt_BR"]
-        self.assertEqual(len(table), 9 + 14 + 16)
-        for own in table.values():
-            self.assertTrue(own.isascii(), own)
-        self.assertEqual(table["install-hooks"], "instalar-ganchos")
-        self.assertEqual(table["backup"], "copia")
-        self.assertEqual(tree.SUBCOMMAND_WORDS["en_US"], {})
-
-    def test_every_table_word_is_a_word_of_the_tree(self):
-        known = {"ask", "help"}
-        for node in tree.roots():
-            known.add(node.name)
-            known |= {child.name for child in node.children}
-        self.assertLessEqual(set(tree.SUBCOMMAND_WORDS["pt_BR"]), known)
-
-    def test_the_flag_records_the_choice_in_the_settings(self):
+    def test_there_is_no_word_map_nor_setting(self):
+        self.assertFalse(hasattr(tree, "SUBCOMMAND_WORDS"))
+        self.assertFalse(hasattr(tree, "SUBCOMMANDS_KEY"))
         from at.core import settings
 
-        self.assertEqual(settings.get(tree.SUBCOMMANDS_KEY), "pt_BR")
+        self.assertNotIn("subcommands", settings.KNOWN)
 
-    def test_without_the_flag_nothing_is_recorded(self):
-        from at.core import settings
+    def test_the_option_to_choose_them_is_gone(self):
+        code, _ = self.say("lang", "pt_BR", "--include-subcommands")
+        self.assertEqual(code, USAGE)
 
-        self.say("lang", "pt_BR")
-        self.assertIsNone(settings.get(tree.SUBCOMMANDS_KEY))
-        code, text = self.say("help")
-        self.assertIn("task", text)
-        self.assertNotIn("tarefa", text)
-
-    def test_help_speaks_the_language(self):
+    def test_help_in_pt_BR_has_english_words_and_portuguese_text(self):
         code, text = self.say("ajuda")
         self.assertEqual(code, OK)
-        for word in ("tarefa", "copia", "configuracao", "licenca", "versao"):
+        for word in ("task", "backup", "setting", "license", "version", "lang"):
             self.assertIn(word, text)
-        self.assertIn("listar", text)
-        self.assertNotIn("  task ", text)
+        for word in ("tarefa", "copia", "configuracao", "licenca", "versao"):
+            self.assertNotIn(word, text)
+        self.assertIn(tr("cli.lang.about"), text)
 
-    def test_a_word_help_speaks_the_language(self):
-        code, text = self.say("tarefa", "ajuda")
+    def test_a_word_help_keeps_the_english_actions(self):
+        code, text = self.say("task", "help")
         self.assertEqual(code, OK)
-        self.assertIn("tarefa", text)
-        self.assertIn("criar", text)
-        self.assertIn("apagar", text)
+        self.assertIn("create", text)
+        self.assertNotIn("criar", text)
 
-    def test_dispatch_accepts_both_spellings(self):
-        for words in (("tarefa", "listar"), ("task", "list"),
-                      ("tarefa", "list"), ("task", "listar")):
+    def test_a_translated_word_is_refused_with_the_usage(self):
+        for words in (("tarefa", "listar"), ("task", "listar"), ("listar",),
+                      ("copia", "fazer"), ("versao",)):
+            with self.subTest(words=words):
+                code, text = self.say(*words)
+                self.assertEqual(code, USAGE)
+                self.assertIn("desconhecida", text)
+
+    def test_the_canonical_words_dispatch(self):
+        for words in (("task", "list"), ("setting", "list"), ("version",), ("lang",)):
             with self.subTest(words=words):
                 code, _ = self.say(*words)
                 self.assertEqual(code, OK)
 
-    def test_the_actions_of_an_own_act_dispatch_in_both_spellings(self):
-        for words in (("segredo", "varrer"), ("secret", "scan"),
-                      ("lembrete", "vencidos")):
-            with self.subTest(words=words):
-                code, _ = self.say(*words)
-                self.assertEqual(code, OK)
+    def test_an_old_subcommands_setting_is_ignored_without_error(self):
+        from at.core import settings
 
-    def test_the_loose_words_dispatch_in_both_spellings(self):
-        for words in (("versao",), ("version",), ("idioma",), ("configuracao", "listar"),
-                      ("licenca",)):
-            with self.subTest(words=words):
-                code, _ = self.say(*words)
-                self.assertEqual(code, OK)
-
-    def test_pedir_reads_back_to_the_interpreters_word(self):
-        # Not run: the interpreter is a model. What dispatch sees is the point.
-        self.assertEqual(tree.canonical(["pedir", "uma frase"]), ["ask", "uma frase"])
-        self.assertEqual(tree.canonical(["ask", "uma frase"]), ["ask", "uma frase"])
-        self.assertEqual(tree.canonical(["copia", "restaurar", "x"]),
-                         ["backup", "restore", "x"])
-
-    def test_an_unknown_word_still_costs_a_usage_error(self):
-        code, _ = self.say("tarefas")
-        self.assertEqual(code, USAGE)
-
-    def test_changing_the_language_without_the_flag_goes_back_to_en_US(self):
-        self.say("lang", "en_US")
+        settings.put("subcommands", "pt_BR")
         code, text = self.say("help")
+        self.assertEqual(code, OK)
         self.assertNotIn("tarefa", text)
-        self.assertIn("task", text)
-        code, _ = self.say("tarefa", "listar")
-        self.assertEqual(code, USAGE)
         code, _ = self.say("task", "list")
         self.assertEqual(code, OK)
+        code, _ = self.say("tarefa", "listar")
+        self.assertEqual(code, USAGE)
 
     def test_the_completion_stays_canonical(self):
         names = {name for name, _ in tree.completion()}

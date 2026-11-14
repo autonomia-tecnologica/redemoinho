@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from at import i18n
-from at.core import actors, assist, migrations, settings, tables
+from at.core import actors, assist, migrations, tables
 from at.i18n import tr
 from at.ui import ask as door
 from at.ui.ask import OK, REFUSED, USAGE
-from at.ui.cli import tree
 from at.ui.cli.common import Ask
 from at.ui.cli.common import readers as _readers
 from at.ui.cli.common import reject as _reject
@@ -75,21 +74,6 @@ def _admin(
     return OK
 
 
-def _say_subcommand_words(code: str) -> None:
-    """`--include-subcommands`: the subcommand words the language spells its own way.
-
-    The table is `tree.SUBCOMMAND_WORDS`; the choice is already recorded in the
-    settings when this runs, and help and dispatch follow it. A language with
-    no word of its own says so.
-    """
-    spelled = tree.SUBCOMMAND_WORDS.get(code, {})
-    if not spelled:
-        print(tr("cli.lang.subcommands.none", code=code))
-        return
-    pairs = ", ".join(f"{word} → {own}" for word, own in spelled.items())
-    print(tr("cli.lang.subcommands", code=code, words=pairs))
-
-
 def _lang(rest: list[str], ask: Ask | None = None) -> int:
     """`at-cli lang` — the language AT speaks, and the choice of it.
 
@@ -117,13 +101,10 @@ def _lang(rest: list[str], ask: Ask | None = None) -> int:
     include_folders = "--include-app-folders" in words
     if include_folders:
         words.remove("--include-app-folders")
-    include_subcommands = "--include-subcommands" in words
-    if include_subcommands:
-        words.remove("--include-subcommands")
     if len(words) > 1:
         return _reject("lang")
     if not words:
-        if include_folders or include_subcommands:
+        if include_folders:
             return _reject("lang")
         print(tr(
             "cli.lang.line",
@@ -140,17 +121,9 @@ def _lang(rest: list[str], ask: Ask | None = None) -> int:
         return USAGE
 
     i18n.write_active(code)
-    # The subcommand words are a choice made WITH the language: the flag
-    # records it, and a language chosen without the flag puts them back.
-    if include_subcommands:
-        settings.put(tree.SUBCOMMANDS_KEY, code)
-    else:
-        settings.drop(tree.SUBCOMMANDS_KEY)
     print(tr("cli.lang.chosen", code=code))
     migrations.offer_language(ask if ask is not None else _readers()[0],
                              include_folders=include_folders)
-    if include_subcommands:
-        _say_subcommand_words(code)
     return OK
 
 
