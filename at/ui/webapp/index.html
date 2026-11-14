@@ -20,7 +20,9 @@
      "instalar" fazer sentido, e o Service Worker (main.ts) é quem responde
      com o avião ligado — os dois de raiz, e nenhum dos dois bundlado pelo
      Vite (por isso fora do marcador do look abaixo, que é só CSS e o boot.js). -->
-<link rel="manifest" href="/manifest.webmanifest">
+<!-- `use-credentials`: the portal (Authelia) guards the origin, and a manifest
+     fetched without the cookie would be answered by the login page. -->
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <!-- O ÍCONE DE INSTALAÇÃO. O manifesto carrega os PNG que o Chrome exige para
      oferecer "Instalar app" (192 e 512); este é o do iOS, que não lê o
      manifesto e pega a imagem por aqui. Ambos são do mesmo logo (`icons/`). -->

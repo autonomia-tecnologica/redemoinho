@@ -20,6 +20,7 @@ import "./lib/offline";
 import "./lib/events";
 // A INSCRIÇÃO NO PUSH (Web Push) — a notificação do PWA, que substituiu o ntfy.
 import { register as registerPush } from "./lib/push";
+import { startShell } from "./lib/pwa";
 import { registerView, registerType, TASKS_KEY, FILES_KEY, TABLES_KEY, TABLES_TASK_KEY, REMINDERS_KEY, NOTES_KEY, BOARD_KEY, WRITE_PREFIX } from "./lib/views";
 import TasksView from "./views/TasksView.vue";
 import FilesView from "./views/FilesView.vue";
@@ -114,7 +115,7 @@ createApp(App).mount("#app");
 // changes nothing for: every read and write still reaches the network the way
 // it always did.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js");
+  startShell();
   // A inscrição no push, REAFIRMADA aqui quando a permissão já foi dada numa
   // visita anterior. Uma permissão que ainda não existe NÃO é pedida no load:
   // a pergunta do navegador exige um gesto, e quem o tem é o botão das

@@ -12,6 +12,7 @@ import http.client
 import io
 import json
 import os
+import pathlib
 import queue
 import re
 import socket
@@ -519,6 +520,20 @@ class TheLook(ServerCase):
         self.assertEqual(manifest["display"], "fullscreen")
         self.assertEqual(manifest["theme_color"], "#f6f1ff")
         self.assertEqual(manifest["background_color"], "#f6f1ff")
+
+    def test_the_manifest_is_installable_and_relative_to_the_instance(self):
+        # Installable: start_url/scope are origin-relative (the shell loads the
+        # instance's own URL), and Android needs a 192 and a 512 PNG.
+        _, _, body = self.get("/manifest.webmanifest")
+        manifest = json.loads(body)
+        self.assertEqual(manifest["start_url"], "/")
+        self.assertEqual(manifest["scope"], "/")
+        sizes = {icon["sizes"] for icon in manifest["icons"]}
+        self.assertTrue({"192x192", "512x512"} <= sizes)
+
+    def test_the_page_asks_for_the_manifest_with_the_portal_credentials(self):
+        html = (pathlib.Path(webapp.__file__).parent / "index.html").read_text(encoding="utf-8")
+        self.assertIn('rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"', html)
 
     @unittest.skipUnless((webapp.UI_DIR / "index.html").is_file(),
                          "the page is not built: npm ci && npm run build")
