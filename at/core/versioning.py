@@ -129,6 +129,15 @@ KEY = settings.VERSIONING
 DEFAULT = 10.0
 EVERY_WRITE = 0.0
 
+# What the history carries is TEXT, by extension (). The default is
+# conservative; the folder's own list (`settings.VERSIONING_EXTENSIONS`, global
+# for now) replaces it whole. Matching ignores case, a name with no extension is
+# never text, and only the LAST extension counts — `.tar.gz` is `gz`, not text.
+TEXT_EXTENSIONS = (
+    "md", "txt", "json", "jsonl", "yaml", "yml", "toml", "csv", "html", "css",
+    "js", "ts", "py", "sh", "svg",
+)
+
 # The seconds in a minute, for the one comparison the cadence makes: the
 # interval is READ in minutes and COMPARED in seconds, and the conversion lives
 # here and nowhere else.
@@ -226,6 +235,42 @@ def interval() -> float:
     if not math.isfinite(value) or value < EVERY_WRITE:
         return DEFAULT
     return float(value)
+
+
+def extensions() -> tuple[str, ...]:
+    """The extensions the history carries, lower-case and without the dot.
+
+    The folder's list when it is a list of strings, the default otherwise — a
+    value AT cannot read is a setting that was never made, like `interval`.
+    """
+    value = settings.get(settings.VERSIONING_EXTENSIONS, None)
+    if not isinstance(value, list) or not all(isinstance(e, str) for e in value):
+        return TEXT_EXTENSIONS
+    return tuple(dict.fromkeys(
+        e.strip().lower().lstrip("*").lstrip(".") for e in value if e.strip().lstrip("*.")
+    ))
+
+
+def is_text(name: str) -> bool:
+    """Whether a file of this name is versioned: its LAST extension is in the
+    list, without distinction of case. No extension is never text."""
+    suffix = Path(name).suffix
+    return bool(suffix) and suffix[1:].lower() in extensions()
+
+
+def untrack_binaries() -> list[str]:
+    """Take out of the index every tracked file that is not text, and leave it
+    on disk and in the history. Answers the paths removed.
+
+    The ignore only stops what is NOT yet tracked; a binary committed before the
+    list existed (or kept by a person's own `.gitignore`) leaves here. The ignore
+    file itself is the one extensionless name that stays.
+    """
+    listed = run(["ls-files", "-z"]).stdout.split("\0")
+    out = [n for n in listed if n and n != IGNORE and not is_text(n)]
+    for start in range(0, len(out), 200):
+        run(["rm", "--cached", "--quiet", "--ignore-unmatch", "--", *out[start:start + 200]])
+    return out
 
 
 def _now() -> float:
@@ -452,6 +497,7 @@ def commit(message: str) -> bool:
         # staged", and that is an action that rewrote the same bytes — a version
         # of nothing, which is not a version.
         run(["add", "--all"])
+        untrack_binaries()
         if run(["diff", "--cached", "--quiet"]).returncode == 0:
             _committed = files.writes()
             return False
@@ -556,7 +602,13 @@ def ignore_text() -> str:
         f"{where.relative_to(paths.working_folder()).as_posix()}/"
         for where in generated_dirs()
     )
-    return tr("versioning.ignore.body", artifacts=artifacts, generated=generated)
+    texts = "\n".join(
+        "!*." + "".join(f"[{c.lower()}{c.upper()}]" if c.isalpha() else c for c in e)
+        for e in extensions()
+    )
+    return tr(
+        "versioning.ignore.body", artifacts=artifacts, generated=generated, texts=texts
+    )
 
 
 def _create(root: Path) -> bool:

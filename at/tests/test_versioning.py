@@ -556,6 +556,78 @@ class TheCadenceSetting(ScratchCase):
                 self.assertEqual(versioning.interval(), versioning.DEFAULT)
 
 
+class TheTextList(ScratchCase):
+    """: only files whose extension is in the list are versioned."""
+
+    def test_the_default_list(self):
+        self.assertEqual(
+            set(versioning.extensions()),
+            {"md", "txt", "json", "jsonl", "yaml", "yml", "toml", "csv", "html",
+             "css", "js", "ts", "py", "sh", "svg"},
+        )
+        self.assertIn(settings.VERSIONING_EXTENSIONS, settings.KNOWN)
+
+    def test_case_does_not_matter(self):
+        self.assertTrue(versioning.is_text("Nota.MD"))
+        self.assertTrue(versioning.is_text("a/b/Dados.Json"))
+
+    def test_no_extension_is_never_text(self):
+        for name in ("Makefile", "README", ".md", "dir.d/LICENSE"):
+            self.assertFalse(versioning.is_text(name), name)
+
+    def test_tar_gz_is_not_text(self):
+        self.assertFalse(versioning.is_text("pacote.tar.gz"))
+        self.assertFalse(versioning.is_text("foto.png"))
+
+    def test_the_folder_list_replaces_the_default(self):
+        settings.save({**settings.load(), settings.VERSIONING_EXTENSIONS: [".LOG", "*.Md"]})
+        self.assertEqual(versioning.extensions(), ("log", "md"))
+        self.assertTrue(versioning.is_text("x.log"))
+        self.assertFalse(versioning.is_text("x.txt"))
+        settings.save({**settings.load(), settings.VERSIONING_EXTENSIONS: "md"})
+        self.assertEqual(versioning.extensions(), versioning.TEXT_EXTENSIONS)
+
+    def test_the_ignore_blocks_all_and_lets_the_list_through(self):
+        text = versioning.ignore_text()
+        lines = text.splitlines()
+        self.assertIn("*", lines)
+        self.assertIn("!*/", lines)
+        self.assertIn("!*.[mM][dD]", lines)
+        self.assertIn("!*.[jJ][sS][oO][nN]", lines)
+        # derived stays out AFTER the liberation, so it wins.
+        self.assertGreater(lines.index("App/services/"), lines.index("!*.[mM][dD]"))
+
+    @unittest.skipUnless(GIT, SKIP)
+    def test_the_ignore_works_in_git_and_a_tracked_binary_leaves_the_index(self):
+        self.born()
+        git = lambda *a: subprocess.run(  # noqa: E731
+            ["git", *a], cwd=self.root, capture_output=True, text=True
+        )
+        git("init", "--quiet")
+        (self.root / ".gitignore").write_text(versioning.ignore_text(), encoding="utf-8")
+        (self.root / "n.MD").write_text("x")
+        (self.root / "a.tar.gz").write_text("x")
+        (self.root / "Makefile").write_text("x")
+        (self.root / "sub").mkdir()
+        (self.root / "sub" / "d.json").write_text("{}")
+        git("add", "--all")
+        tracked = git("ls-files").stdout.split()
+        self.assertIn("n.MD", tracked)
+        self.assertIn("sub/d.json", tracked)
+        self.assertNotIn("a.tar.gz", tracked)
+        self.assertNotIn("Makefile", tracked)
+        # a binary that was already tracked (forced in) leaves the index, stays
+        # on disk and stays in the history.
+        git("add", "-f", "a.tar.gz")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "-m", "one")
+        self.assertIn("a.tar.gz", git("ls-files").stdout.split())
+        with mock.patch.object(versioning, "run", lambda args: git(*args)):
+            self.assertEqual(versioning.untrack_binaries(), ["a.tar.gz"])
+        self.assertNotIn("a.tar.gz", git("ls-files").stdout.split())
+        self.assertTrue((self.root / "a.tar.gz").exists())
+        self.assertIn("a.tar.gz", git("show", "--name-only", "--format=", "HEAD").stdout)
+
+
 @unittest.skipUnless(versioning.DISABLED, "the switch is back on (DISABLED is False)")
 class TheSwitch(ScratchCase):
     """With `DISABLED`, every public door is silent and no git runs.
