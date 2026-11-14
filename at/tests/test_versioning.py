@@ -619,7 +619,10 @@ class TheTextList(ScratchCase):
         # a binary that was already tracked (forced in) leaves the index, stays
         # on disk and stays in the history.
         git("add", "-f", "a.tar.gz")
-        git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "-m", "one")
+        git(
+            "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null",
+            "commit", "--quiet", "-m", "one",
+        )
         self.assertIn("a.tar.gz", git("ls-files").stdout.split())
         with mock.patch.object(versioning, "run", lambda args: git(*args)):
             self.assertEqual(versioning.untrack_binaries(), ["a.tar.gz"])
