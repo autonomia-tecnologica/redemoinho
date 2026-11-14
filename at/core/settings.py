@@ -106,9 +106,6 @@ KNOWN = (
     BACKUP_DESTINATION,
     BACKUP_INTERVAL,
     "folders",
-    # `at-cli lang <code> --include-subcommands`: the language the folder chose
-    # the subcommand words for (`ui/cli/tree.py` reads it; absent = canonical).
-    "subcommands",
     "schema",
 )
 
