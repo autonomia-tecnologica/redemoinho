@@ -1286,11 +1286,11 @@ html.no-motion .dots i { animation: none; opacity: .6; }
   .stat-strip .stats { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .stat-strip .stat {
     flex-direction: row; align-items: baseline; gap: var(--space-2);
-    padding: var(--chip-pad); border-radius: var(--r-full);
+    padding: var(--chip-pad); border-radius: var(--r-md);
   }
   .stat-strip .stat b { font-size: var(--type-body); line-height: var(--leading-tight); }
   .stat-strip .stat span { font-size: var(--type-caption); }
-  .stat-strip .bars { height: 8px; }
+  .stat-strip .bars { display: none; }
 }
 
 .cards { display: flex; flex-direction: column; gap: var(--space-3); }
