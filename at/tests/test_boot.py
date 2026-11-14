@@ -22,7 +22,7 @@ from pathlib import Path
 from unittest import mock
 
 from at import i18n
-from at.core import actors, boot, migrations, settings
+from at.core import actors, boot, functions, migrations, settings
 from at.data import store
 
 
@@ -99,9 +99,26 @@ class FirstRun(unittest.TestCase):
         self.assertTrue((self.root / "Convertidos").is_dir())
         self.assertEqual(list((self.root / "Projetos").iterdir()), [])
         self.assertEqual(list((self.root / "Compartilhado").iterdir()), [])
-        self.assertEqual(list((self.root / "Harness").iterdir()), [])
+        # `Harness/` is the optional function: born with its README only.
+        self.assertEqual(
+            [item.name for item in (self.root / "Harness").iterdir()], ["README.md"]
+        )
         self.assertEqual(list((self.root / "Cofre").iterdir()), [])
         self.assertEqual(list((self.root / "Convertidos").iterdir()), [])
+
+    def test_harness_on_is_born_with_the_format_and_the_poll_rule(self):
+        with redirect_stdout(io.StringIO()):
+            boot.create_working_folder(harness=True)
+        readme = self.root / "Harness" / "README.md"
+        self.assertEqual(readme.read_text(encoding="utf-8"), i18n.tr("folder.harness.readme"))
+        self.assertIn("enquete", readme.read_text(encoding="utf-8"))
+        self.assertTrue(functions.enabled("harness"))
+
+    def test_harness_off_does_not_exist(self):
+        with redirect_stdout(io.StringIO()):
+            boot.create_working_folder(harness=False)
+        self.assertFalse((self.root / "Harness").exists())
+        self.assertFalse(functions.enabled("harness"))
 
     def test_a_folder_born_now_has_nothing_to_catch_up_on(self):
         # The stamp exists so the first start of an OLD folder differs from the

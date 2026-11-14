@@ -92,7 +92,7 @@ def catch_up(ask: Ask | None = None) -> None:
     versioning.notice()
 
 
-def create_working_folder(ask: Ask | None = None) -> None:
+def create_working_folder(ask: Ask | None = None, *, harness: bool = True) -> None:
     """Lay down what a Working Folder is born with (§4).
 
     `exist_ok` everywhere: running AT from a checkout means the folders may
@@ -102,6 +102,10 @@ def create_working_folder(ask: Ask | None = None) -> None:
     three that no session fills yet — `Projetos/`, `Compartilhado/` and
     `Harness/` — are born empty here: the folder is whole on its own from the
     first run on.
+
+    `harness` is the optional function of the same name (): on, `Harness/`
+    is born with the format's `README.md`; off, the folder does not exist and the
+    function's row is born disabled. Nothing is erased either way.
     """
     paths.app_dir().mkdir(parents=True, exist_ok=True)
     for directory in (
@@ -109,9 +113,9 @@ def create_working_folder(ask: Ask | None = None) -> None:
         *(paths.mapped("prose", existing=False) or [paths.prose_dir()]),
         paths.projects_dir(),
         paths.shared_dir(),
-        paths.harness_dir(),
         paths.strongbox_dir(),
         paths.convert_dir(),
+        *([paths.harness_dir()] if harness else []),
     ):
         directory.mkdir(parents=True, exist_ok=True)
 
@@ -126,6 +130,10 @@ def create_working_folder(ask: Ask | None = None) -> None:
 
     # The map of the functions, with today's folders ().
     functions.seed()
+    if harness:
+        _write_harness_readme()
+    else:
+        functions.set_enabled(functions.HARNESS, False)
 
     settings.save({"schema": settings.SCHEMA})
 
@@ -152,6 +160,14 @@ def _write_welcome() -> None:
     if welcome.exists():
         return
     welcome.write_text(tr("prose.welcome.body"), encoding="utf-8", newline="\n")
+
+
+def _write_harness_readme() -> None:
+    """`Harness/README.md` — the format, written once like the root note."""
+    readme = paths.harness_dir() / "README.md"
+    if readme.exists():
+        return
+    files.atomic_write_text(readme, tr("folder.harness.readme"))
 
 
 def _write_root_note() -> None:
