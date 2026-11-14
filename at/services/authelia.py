@@ -46,20 +46,16 @@ file, the same filter `_identity_users` already applies.
 
 from __future__ import annotations
 
-import os
 import secrets as _secrets
-import shutil
 import socket
 import subprocess
 import sys
-import tarfile
-import tempfile
 from pathlib import Path
 from platform import machine
 
 from at.core import actors, files, paths, tables
 from at.i18n import tr
-from at.services import caddy
+from at.services import _common, caddy
 
 # Where the payload travels: `at/vendor/authelia/`.
 PAYLOAD = Path(__file__).resolve().parents[1] / "vendor" / "authelia"
@@ -97,6 +93,15 @@ MACHINES = {
 }
 
 
+SPEC = _common.ServiceSpec(
+    systems=SYSTEMS,
+    machines=MACHINES,
+    separator="-",
+    pattern="authelia-v*-{name}.{ext}",
+    binary=BINARY,
+)
+
+
 class AutheliaError(Exception):
     """The artifact carries no usable Authelia for this platform."""
 
@@ -104,11 +109,7 @@ class AutheliaError(Exception):
 def platform_name() -> str | None:
     """The vendor's word for this platform — `linux-amd64`, dashed like the
     vendor's own release names it, and not underscored like the Caddy's."""
-    system = SYSTEMS.get(sys.platform)
-    found = MACHINES.get(_machine())
-    if system is None or found is None:
-        return None
-    return f"{system}-{found}"
+    return _common.platform_name(SPEC, sys.platform, _machine())
 
 
 def _machine() -> str:
@@ -122,13 +123,7 @@ def label() -> str:
 
 def payload() -> Path | None:
     """The vendor's tarball for this platform, or `None` when there is none."""
-    name = platform_name()
-    if name is None:
-        return None
-    found = sorted(PAYLOAD.glob(f"authelia-v*-{name}.tar.gz"))
-    if len(found) != 1:
-        return None
-    return found[0]
+    return _common.payload(SPEC, PAYLOAD, platform_name())
 
 
 def directory() -> Path:
@@ -146,48 +141,23 @@ def stamp_file() -> Path:
 
 def unpacked() -> bool:
     """Whether the folder already carries the Authelia this platform runs."""
-    if not binary().is_file() or not stamp_file().is_file():
-        return False
-    return stamp_file().read_text(encoding="utf-8").strip() == platform_name()
+    return _common.unpacked(binary(), stamp_file(), platform_name())
 
 
 def ensure() -> Path | None:
     """Unpack the Authelia into the instance folder; `None` without a payload.
 
     The vendor's tarball holds the binary at its root — unlike ntfy's, which
-    nests it inside a folder named after the release — so the extraction is
-    the Caddy's own arithmetic, unchanged.
+    nests it inside a folder named after the release — so the spec carries no
+    `member`.
     """
     if unpacked():
         return binary()
-
     source = payload()
     if source is None:
         return None
-
-    where = directory()
-    where.mkdir(parents=True, exist_ok=True)
-    destination = binary()
-
-    with tarfile.open(source, "r:gz") as archive:
-        try:
-            packed = archive.extractfile(BINARY)
-        except KeyError as error:
-            raise AutheliaError(f"{source.name} carries no {BINARY}") from error
-        if packed is None:  # pragma: no cover — a member that is not a file
-            raise AutheliaError(f"{source.name} carries no {BINARY}")
-        handle, temporary = tempfile.mkstemp(dir=where, prefix=f".{BINARY}.")
-        try:
-            with os.fdopen(handle, "wb") as out, packed:
-                shutil.copyfileobj(packed, out)
-            os.chmod(temporary, 0o755)
-            os.replace(temporary, destination)
-        except BaseException:
-            os.unlink(temporary)
-            raise
-
-    files.atomic_write_text(stamp_file(), f"{platform_name()}\n")
-    return destination
+    return _common.unpack(SPEC, source, directory(), binary(), stamp_file(),
+                          platform_name(), AutheliaError)
 
 
 def valid_cookie_domain(host: str) -> bool:

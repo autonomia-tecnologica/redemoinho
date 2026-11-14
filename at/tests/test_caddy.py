@@ -39,7 +39,7 @@ from unittest import mock
 from at import i18n
 from at.core import actors, boot, paths, settings
 from at.encryption import vault
-from at.services import authelia, caddy
+from at.services import _common, authelia, caddy
 from at.tests import POLL, drawn_gate
 from at.tests.payloads import needs, required
 from at.ui.webapp import app as webapp
@@ -198,7 +198,7 @@ class TheUnpacking(FolderCase):
         caddy.ensure()
         # The tarball itself is taken away: a second unpacking has nothing to
         # read, so a start that touched it would raise instead of answering.
-        with mock.patch.object(caddy, "tarfile") as never:
+        with mock.patch.object(_common, "tarfile") as never:
             self.assertTrue(caddy.ensure().is_file())
         never.open.assert_not_called()
 

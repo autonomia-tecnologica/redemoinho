@@ -49,17 +49,12 @@ container boundary — the same `App/` the backup already covers.
 
 from __future__ import annotations
 
-import os
-import shutil
 import subprocess
 import sys
-import tarfile
-import tempfile
-import zipfile
 from pathlib import Path
 from platform import machine
 
-from at.core import files
+from at.services import _common
 from at.services.caddy_base import (  # noqa: F401
     AUTH_HEADERS,
     AUTH_URI,
@@ -121,6 +116,15 @@ MACHINES = {
 }
 
 
+SPEC = _common.ServiceSpec(
+    systems=SYSTEMS,
+    machines=MACHINES,
+    separator="_",
+    pattern="caddy_*_{name}.{ext}",
+    binary=BINARY,
+    zip_windows=True,
+)
+
 
 def platform_name() -> str | None:
     """The vendor's word for this platform — `linux_amd64`, `mac_arm64`.
@@ -128,11 +132,7 @@ def platform_name() -> str | None:
     `None` when the pair is not one the release names, which is a real answer and
     not a failure: the build froze a Caddy for one system, and this is another.
     """
-    system = SYSTEMS.get(sys.platform)
-    machine = MACHINES.get(_machine())
-    if system is None or machine is None:
-        return None
-    return f"{system}_{machine}"
+    return _common.platform_name(SPEC, sys.platform, _machine())
 
 
 def _machine() -> str:
@@ -146,49 +146,18 @@ def label() -> str:
     return f"{sys.platform}/{machine()}"
 
 
-def _extension(name: str) -> str:
-    """The vendor ships a `.zip` for Windows and a `.tar.gz` for everything else."""
-    return "zip" if name.startswith("windows") else "tar.gz"
-
-
-def _open(source: Path):
-    """The vendor's archive, whichever of the two shapes it came in."""
-    if source.suffix == ".zip":
-        return zipfile.ZipFile(source)
-    return tarfile.open(source, "r:gz")
-
-
-def _member(archive, name: str):
-    """The named member as a file object; `KeyError` when the archive has none."""
-    if isinstance(archive, zipfile.ZipFile):
-        return archive.open(name)
-    return archive.extractfile(name)
-
-
 def payload() -> Path | None:
     """The vendor's tarball for this platform, or `None` when there is none.
 
     Found by the platform and not by a version: the version is the binary's, so
     the name is the vendor's to spell (§3, Dependência externa).
     """
-    name = platform_name()
-    if name is None:
-        return None
-    found = sorted(PAYLOAD.glob(f"caddy_*_{name}.{_extension(name)}"))
-    if len(found) != 1:
-        # None, and not the first of many: two Caddies for one platform is a
-        # build that does not know which one it carries, and picking one would
-        # be AT deciding what the artifact is made of.
-        return None
-    return found[0]
-
+    return _common.payload(SPEC, PAYLOAD, platform_name())
 
 
 def unpacked() -> bool:
     """Whether the folder already carries the Caddy this platform runs."""
-    if not binary().is_file() or not stamp_file().is_file():
-        return False
-    return stamp_file().read_text(encoding="utf-8").strip() == platform_name()
+    return _common.unpacked(binary(), stamp_file(), platform_name())
 
 
 def ensure() -> Path | None:
@@ -199,37 +168,11 @@ def ensure() -> Path | None:
     """
     if unpacked():
         return binary()
-
     source = payload()
     if source is None:
         return None
-
-    where = directory()
-    where.mkdir(parents=True, exist_ok=True)
-    destination = binary()
-
-    # Written beside the target and moved onto it, so a Caddy that is half
-    # unpacked is never a Caddy the folder would try to run.
-    with _open(source) as archive:
-        try:
-            packed = _member(archive, BINARY)
-        except KeyError as error:
-            raise CaddyError(f"{source.name} carries no {BINARY}") from error
-        if packed is None:  # pragma: no cover — a member that is not a file
-            raise CaddyError(f"{source.name} carries no {BINARY}")
-        handle, temporary = tempfile.mkstemp(dir=where, prefix=f".{BINARY}.")
-        try:
-            with os.fdopen(handle, "wb") as out, packed:
-                shutil.copyfileobj(packed, out)
-            os.chmod(temporary, 0o755)
-            os.replace(temporary, destination)
-        except BaseException:
-            os.unlink(temporary)
-            raise
-
-    files.atomic_write_text(stamp_file(), f"{platform_name()}\n")
-    return destination
-
+    return _common.unpack(SPEC, source, directory(), binary(), stamp_file(),
+                          platform_name(), CaddyError)
 
 
 def start(config: Path, log: bool = True) -> subprocess.Popen:

@@ -21,7 +21,7 @@ from unittest import mock
 
 from at import i18n
 from at.core import actors, boot
-from at.services import authelia
+from at.services import _common, authelia
 from at.tests.payloads import needs, required
 
 
@@ -99,7 +99,7 @@ class TheUnpacking(FolderCase):
 
     def test_the_second_start_writes_nothing(self):
         authelia.ensure()
-        with mock.patch.object(authelia, "tarfile") as never:
+        with mock.patch.object(_common, "tarfile") as never:
             self.assertTrue(authelia.ensure().is_file())
         never.open.assert_not_called()
 

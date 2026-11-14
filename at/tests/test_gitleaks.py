@@ -29,7 +29,7 @@ from unittest import mock
 
 from at import i18n
 from at.core import boot
-from at.services import gitleaks
+from at.services import _common, gitleaks
 from at.tests.payloads import needs, required
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -163,7 +163,7 @@ class TheUnpacking(unittest.TestCase):
         gitleaks.ensure()
         # The tarball itself is taken away: a second unpacking has nothing to
         # read, so a start that touched it would raise instead of answering.
-        with mock.patch.object(gitleaks, "tarfile") as never:
+        with mock.patch.object(_common, "tarfile") as never:
             self.assertTrue(gitleaks.ensure().is_file())
         never.open.assert_not_called()
 
