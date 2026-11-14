@@ -1,6 +1,8 @@
 {
   "name": "AT",
   "short_name": "AT",
+  "description": "AT",
+  "lang": "pt-BR",
   "id": "/",
   "start_url": "/",
   "scope": "/",
