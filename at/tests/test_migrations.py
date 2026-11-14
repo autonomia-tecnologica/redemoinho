@@ -285,6 +285,7 @@ class TheFoldersFollowTheLanguage(FolderCase):
         # three is published — folders have already run it — so the third name
         # is born by a step of its own instead of by an edit to that one.
         self.born()
+        (self.root / "Harness" / "README.md").unlink()
         (self.root / "Harness").rmdir()
         migrations.stamp_file().write_text(
             json.dumps([1, 2, 3, 4]) + "\n", encoding="utf-8"

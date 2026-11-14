@@ -24,7 +24,7 @@ Tables/*.jsonl            the rows (they arrive with the first write)
 Library/                  everything that is not structured data, with a welcome note
 Projects/                 what belongs to a project — named, still empty
 Shared/                   what is shared with other people — named, still empty
-Harness/                  what governs whoever works in the folder — named, still empty
+Harness/                  what governs whoever works in the folder — an optional function; on, it carries the format's README.md
 Vault/                    what seals on its own — named, still empty
 ```
 

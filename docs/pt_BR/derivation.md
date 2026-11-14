@@ -24,7 +24,7 @@ Tabelas/*.jsonl           as linhas (chegam com a primeira escrita)
 Biblioteca/               tudo o que não é dado estruturado, com a nota de boas-vindas
 Projetos/                 o que pertence a um projeto — nomeada, ainda vazia
 Compartilhado/            o que for compartilhado com outras pessoas — nomeada, ainda vazia
-Harness/                  o que governa quem trabalha na pasta — nomeada, ainda vazia
+Harness/                  o que governa quem trabalha na pasta — função opcional; ligada, traz o README.md do formato
 Cofre/                    o que sela sozinho — nomeada, ainda vazia
 ```
 
