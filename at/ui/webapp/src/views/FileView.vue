@@ -155,6 +155,7 @@ watch(() => nav.tick, () => void load());
       <button type="button" class="btn btn-quiet" @click="leaveToFolder">← {{ word("back") }}</button>
       <button v-if="payload && payload.writable && payload.text !== null" type="button"
               class="btn" @click="openWrite">{{ word("edit") }}</button>
+      <button v-if="payload" type="button" class="btn" @click="download">{{ word("download") }}</button>
     </PageActions>
     <pre v-if="!payload" class="text">{{ error }}</pre>
     <!-- AN IMAGE IS VIEWED, NEVER EDITED (TASK-167) — and it opens INLINE, the
