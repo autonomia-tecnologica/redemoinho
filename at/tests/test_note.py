@@ -241,6 +241,26 @@ class TheConversation(NoteCase):
         self.assertIn("2. NOTE-2 · protocolo da prefeitura", result.text)
         self.assertEqual(len(store.load("note")), 2)
 
+    def _ask_which(self):
+        tables.create("note", {"text": "protocolo do banco"})
+        tables.create("note", {"text": "protocolo da prefeitura"})
+        question = nlu.propose("deletar nota protocolo", language="pt_BR")
+        self.assertIsInstance(question, nlu.Question)
+
+    def test_answering_a_number_runs_the_previous_request_on_that_option(self):
+        self._ask_which()
+        proposal = nlu.propose("2", language="pt_BR")
+        self.assertEqual(proposal.action, "delete")
+        self.assertEqual(proposal.table, "note")
+        self.assertEqual(proposal.row, 2)
+
+    def test_an_expired_question_does_not_take_the_number(self):
+        self._ask_which()
+        now = nlu.pending.clock()
+        with mock.patch.object(nlu.pending, "clock", lambda: now + nlu.pending.TTL_SECONDS + 1):
+            with self.assertRaises(nlu.Refused):
+                nlu.propose("2", language="pt_BR")
+
     def test_a_title_that_matches_none_is_refused_in_its_own_words(self):
         tables.create("note", {"text": "o banco ligou"})
         result = door.ask("deletar nota xyzzy")

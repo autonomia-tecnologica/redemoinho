@@ -30,6 +30,7 @@ from datetime import datetime
 
 from at import i18n
 from at.core import settings
+from at.nlu import pending
 from at.nlu.interpreter import KINDS, resolve
 from at.nlu.matcher import match
 from at.nlu.normalizer import canonical
@@ -88,6 +89,16 @@ def propose(
     if not enabled():
         raise Refused("nlu.error.interpreter_off")
 
+    chosen = None if confirmed else pending.answer(text)
+    if chosen is not None:
+        # "2" to a "which one?": the previous request again, pinned to that row.
+        previous, table, number = chosen
+        token = pending.pin(table, number)
+        try:
+            return match(previous, language=language, now=now)
+        finally:
+            pending.unpin(token)
+
     if not confirmed:
         from at.core import assist
 
@@ -100,4 +111,10 @@ def propose(
         if decided is not None:
             return decided
 
-    return match(text, language=language, now=now)
+    pending.begin()
+    result = match(text, language=language, now=now)
+    if isinstance(result, Question):
+        pending.remember(text)
+    else:
+        pending.forget()
+    return result

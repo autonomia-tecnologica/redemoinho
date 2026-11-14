@@ -11,6 +11,7 @@ from typing import cast
 
 from at.core import tables
 from at.data import schema, store
+from at.nlu import pending
 from at.nlu.matcher_fields import declared_fields, field_before
 from at.nlu.matcher_segment import PARTICLE
 from at.nlu.normalizer import fold
@@ -89,6 +90,9 @@ def take_title(table: str, words: list[str], runs: list[tuple[int, int]]):
     ]
     if not chunk:
         return None, runs
+    pinned = pending.pinned(table)
+    if pinned is not None:
+        return pinned, []
     if len(chunk) == 1:
         number = tables.number_of(table, chunk[0])
         if number is not None:
@@ -113,6 +117,7 @@ def take_title(table: str, words: list[str], runs: list[tuple[int, int]]):
     ]
     if len(found) > MAX_CHOICES:
         lines.append("…")
+    pending.offer(table, [store.number_of(row) for row in found[:MAX_CHOICES]])
     return Question("nlu.ask.which_row", "\n".join(lines)), runs
 
 
