@@ -73,6 +73,12 @@ BY_ACTION = "risk_by_action"
 # version is taken.
 VERSIONING = "versioning_interval"
 
+# The extensions the versioning takes (): a list of names without the dot,
+# global to the folder for now. There is no panel surface for it yet, so the
+# folder's settings file is where it lives; what a folder that never chose gets
+# is `at.core.versioning.TEXT_EXTENSIONS`.
+VERSIONING_EXTENSIONS = "versioning_extensions"
+
 # The two adjustments of the AUTOMATIC backup (§4, ; TASK-133): where the
 # copy goes (`DESTINATION` — the very destination `backup make <destino>` types,
 # kept so the round that nobody types has one) and how many MINUTES may pass
@@ -103,6 +109,7 @@ KNOWN = (
     BY_ACTION,
     "authenticator",
     VERSIONING,
+    VERSIONING_EXTENSIONS,
     BACKUP_DESTINATION,
     BACKUP_INTERVAL,
     "folders",
