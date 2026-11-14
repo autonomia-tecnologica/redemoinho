@@ -84,3 +84,47 @@ class TheSearchDemandsItsPermission(ServerCase):
     def test_a_role_with_the_permission_is_answered(self):
         cookie = self.cookie_for("cli:search")
         self.assertEqual(self.status("/api/search?q=x", headers=cookie), 200)
+
+
+class TheFunctionSwitch(ServerCase):
+    """: library and vault off answer 404, nothing is erased, and
+    switching them back on brings everything back."""
+
+    def setUp(self):
+        super().setUp()
+        from at.core import functions
+        functions.seed()
+        self.functions = functions
+        self.note = paths.prose_dir() / "nota.md"
+        self.note.parent.mkdir(parents=True, exist_ok=True)
+        self.note.write_text("ornitorrinco\n", encoding="utf-8")
+
+    def test_the_library_off_is_404_and_on_again_is_200(self):
+        routes = ["/api/tree", "/api/search?q=ornitorrinco", "/api/file?path=nota.md"]
+        for route in routes:
+            self.assertEqual(self.status(route), 200, route)
+        self.functions.set_enabled("library", False)
+        for route in routes:
+            status, _, body = self.get(route)
+            self.assertEqual(status, 404, route)
+            self.assertIn("Função desligada", json.loads(body)["error"])
+        self.assertEqual(self.note.read_text(encoding="utf-8"), "ornitorrinco\n")
+        self.functions.set_enabled("library", True)
+        for route in routes:
+            self.assertEqual(self.status(route), 200, route)
+
+    def test_the_vault_off_is_404_and_on_again_is_200(self):
+        self.assertEqual(self.status("/api/strongbox"), 200)
+        self.functions.set_enabled("strongbox", False)
+        self.assertEqual(self.status("/api/strongbox"), 404)
+        self.assertEqual(
+            self.post("/api/strongbox/open", {"path": "x.enc"})[0], 404)
+        self.functions.set_enabled("strongbox", True)
+        self.assertEqual(self.status("/api/strongbox"), 200)
+
+    def test_code_and_harness_only_store_the_switch(self):
+        self.functions.set_enabled("code", False)
+        self.functions.set_enabled("harness", False)
+        self.assertFalse(self.functions.is_enabled("code"))
+        self.assertEqual(self.status("/api/tree"), 200)
+        self.assertEqual(self.status("/api/strongbox"), 200)

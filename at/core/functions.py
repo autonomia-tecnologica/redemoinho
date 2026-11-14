@@ -117,6 +117,41 @@ def enabled(function: str) -> bool:
     return found is not None and found.get("enabled", ON) != OFF
 
 
+def is_enabled(function: str) -> bool:
+    """Public name for `enabled`: whether `function` is on (no row = not on)."""
+    return enabled(function)
+
+
+def listing() -> list[dict]:
+    """One dict per function, in table order: `{function, folders, enabled}`
+    with `enabled` as a bool. For the screen () and the CLI ()."""
+    return [
+        {
+            "function": item["function"],
+            "folders": folders(item["function"]),
+            "enabled": item.get("enabled", ON) != OFF,
+        }
+        for item in rows()
+    ]
+
+
+# The permission object each function owns: asking for one of these while the
+# function is off is a 404. `code` and `harness` own none: their switch is only
+# stored, with no visible effect ().
+GUARDED_OBJECTS: dict[str, str] = {"prose": LIBRARY, "strongbox": STRONGBOX}
+
+
+def is_off(permission: str) -> bool:
+    """Whether `permission` (`object:action`) belongs to a function that is
+    switched OFF. Only an explicit `disabled` row counts: a Working Folder whose
+    table has no row yet keeps serving (never a surprise 404)."""
+    function = GUARDED_OBJECTS.get(permission.split(":", 1)[0])
+    if function is None:
+        return False
+    found = row(function)
+    return found is not None and found.get("enabled", ON) == OFF
+
+
 def set_folders(function: str, values: list[str]) -> dict:
     """Bind the function to these folders; only the library takes more than one."""
     _known(function)
@@ -127,7 +162,8 @@ def set_folders(function: str, values: list[str]) -> dict:
 
 
 def set_enabled(function: str, on: bool) -> dict:
-    """Switch the function on or off. The row and its folders stay."""
+    """Switch the function on or off. The row and its folders stay, and so does
+    every file: switching off only makes the routes answer 404."""
     return _write(function, {"enabled": ON if on else OFF})
 
 

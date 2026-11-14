@@ -21,7 +21,7 @@ from typing import Callable, cast
 from urllib.parse import parse_qs, urlparse
 
 from at import i18n
-from at.core import actors, boot, gate, permissions, settings, tables
+from at.core import actors, boot, functions, gate, permissions, settings, tables
 from at.data import store
 from at.services import caddy
 from at.ui.webapp import session
@@ -353,6 +353,9 @@ class GateRoutes(RouteBase):
         line written after the answer is a line a crash can lose, and a refusal
         that was answered and not recorded is exactly the one worth having.
         """
+        if functions.is_off(permission):
+            self._json({"error": i18n.tr("table.function.error.off")}, 404)
+            return False
         held = self._in()
         if not self._asks() or held is None:
             return True
