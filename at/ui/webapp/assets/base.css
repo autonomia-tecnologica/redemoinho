@@ -398,11 +398,12 @@ th .fbtn::before,
 }
 
 /* the file tree: one mark per BUCKET, which is what the row declares */
-/* The Files screen's browser (`.fitem`) draws from the SAME four lines: one art, two places */
+/* The Files screen's browser (`.fitem`) draws from the SAME five lines: one art, two places */
 :is(nav .entry, .fitem) .icon { --i: url("/icons/at2-other.svg"); color: var(--nav-ink-3); }
 :is(nav .entry, .fitem)[data-bucket="code"] .icon { --i: url("/icons/at2-code.svg"); }
 :is(nav .entry, .fitem)[data-bucket="text"] .icon { --i: url("/icons/at2-text.svg"); }
 :is(nav .entry, .fitem)[data-bucket="data"] .icon { --i: url("/icons/at2-data.svg"); }
+:is(nav .entry, .fitem)[data-bucket="image"] .icon { --i: url("/icons/at2-image.svg"); }
 /* a folder wears the file fold's own door */
 .fitem[data-kind="folder"] .icon { --i: url("/icons/at2-nav-files.svg"); }
 
