@@ -12,7 +12,18 @@ import `app` at the top.
 from __future__ import annotations
 
 from at import i18n
-from at.core import jobs, notifier, permissions, projects, push, reminder, search, strongbox, tables
+from at.core import (
+    functions,
+    jobs,
+    notifier,
+    permissions,
+    projects,
+    push,
+    reminder,
+    search,
+    strongbox,
+    tables,
+)
 from at.data import schema, store
 from at.prose import listing as prose
 from at.prose import payload as shape
@@ -102,6 +113,9 @@ class GetRoutes(RouteBase):
             # does. It searches files AND tables, so the demand is the engine's
             # own object (`cli:search`), not `prose:read` alone.
             if not self._may("cli:search"):
+                return
+            if functions.is_off("prose:read"):
+                self._json({"error": i18n.tr("table.function.error.off")}, 404)
                 return
             term = query.get("q", [""])[0].strip()
             hits = search.search(term, SEARCH_LIMIT) if term else []
