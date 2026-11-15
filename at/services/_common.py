@@ -1,16 +1,15 @@
-"""The template every vendored service answers — one place for the unpacking.
+"""The template a vendored service answers — one place for the unpacking.
 
-Authelia, Caddy and gitleaks travel inside `at-cli` the same way: the vendor's
-archive, byte for byte, found by the platform and unpacked into `App/services/<name>/`
-only when the platform stamp disagrees. What differs between them is data, and
-that data is a `ServiceSpec`; what is the same is here, once. Each service module
+`gitleaks` travels inside `at-cli` this way: the vendor's archive, byte for byte,
+found by the platform and unpacked into `App/services/<name>/` only when the
+platform stamp disagrees. What differs between vendored services is data, and
+that data is a `ServiceSpec`; what is the same is here, once. The service module
 keeps its own names (`ensure`, `binary`, `payload`, `PAYLOAD`, `_machine`) as thin
-callers, so the tests and the rest of AT still reach each service by its own word.
+callers, so the tests and the rest of AT still reach it by its own word.
 
 This module imports no service and no instance path: the caller hands in the
-folders, so it cannot pull `gitleaks` into `at-deploy` (which carries `caddy` and
-`authelia` only) — the boundary stays where `at_deploy/tests/test_boundary.py`
-holds it.
+folders, so it cannot pull a service into `at-deploy` — the boundary stays where
+`at_deploy/tests/test_boundary.py` holds it.
 """
 
 from __future__ import annotations

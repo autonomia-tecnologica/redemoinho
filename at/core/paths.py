@@ -326,7 +326,7 @@ def services_dir() -> Path:
     """`App/services/` — where EVERY service's state lives (§7), both paths.
 
     Inside `App/` and not a folder of its own at the root: it is what AT
-    wrote to run, like the Caddy it unpacks and the language it chose, and §7
+    wrote to run, like the language it chose, and §7
     puts every service's persistent state under it — `App/services/<serviço>`,
     so a service that does not fit its state here is a service that does not
     enter. The name does not move with the language for the same reason `App/`
@@ -336,10 +336,9 @@ def services_dir() -> Path:
     **This was the CONTAINER path's alone, and it is the HOSTED path's now too.**
     The hosted path used to scatter its services across the root of `App/` —
     `App/caddy/`, `App/authelia/`, `App/push/`, `App/gitleaks/` and
-    `App/jev-cache.json` — and the two paths answered to two houses for the same
-    services. The Caddy made the collision plain: `caddy.directory()` (hosted) and
-    `environment.state("caddy")` (container) were two folders for one service, and
-    the gate file they SHARE already forced them to meet. A service lives here
+    `App/jev-cache.json`, the first two gone with  — and the two paths
+    answered to two houses for the same services. The migration that moves them
+    in is the migration vinte e seis (`migrations_later.py`). A service lives here
     now — `<serviço>` is the same word in either path —, and the root of `App/`
     keeps only what is not a service (the settings, the counters, the install
     record, the migration stamp, the language).

@@ -31,7 +31,6 @@ backend
 bcp
 belo
 biblioteca
-caddyfile
 chave
 cli
 comeu

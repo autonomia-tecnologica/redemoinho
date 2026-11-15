@@ -10,8 +10,8 @@ boundary between them is affirmed in `at_deploy/tests/test_boundary.py`.
 
 from __future__ import annotations
 
-from at.core import files
-from at.services import caddy, spelling_checker
+from at.core import files, gate_secret
+from at.services import spelling_checker
 
 # No test that runs the WebApp spawns a JVM: the lifecycle has its own tests,
 # with a fake process.
@@ -31,8 +31,8 @@ POLL = 0.01
 
 
 def drawn_gate(secret: str = DRAWN_GATE) -> str:
-    """Leave `App/services/caddy/gate` as `up` would have left it, and answer the secret."""
-    where = caddy.gate_file()
+    """Leave `App/gate` where the instance's infra leaves it, and answer the secret."""
+    where = gate_secret.gate_path()
     where.parent.mkdir(parents=True, exist_ok=True)
     files.atomic_write_text(where, f"{secret}\n")
     return secret

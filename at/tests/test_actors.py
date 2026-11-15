@@ -274,8 +274,8 @@ class TheEntrance(ActorCase):
 class TheGateDoor(ActorCase):
     """`actors.asserted` — §7b's way in, which asserts a name and no credential.
 
-    On the container path the gate proved the person: Authelia holds the
-    credential and the proof, and what reaches AT is an identity. What is held
+    On the container path the gate proved the person: the instance's identity
+    provider holds the credential and the proof, and what reaches AT is an identity. What is held
     still here is that the identity answers a ROW — the folder's own, with the
     role the ceiling is read from — and that this door asks nothing else. The
     gate secret is not read here on purpose: it is a fact about the REQUEST, and
@@ -313,7 +313,7 @@ class TheGateDoor(ActorCase):
         self.assertIsNone(actors.asserted("robô"))
 
     def test_the_derivation_of_the_row_is_not_this_doors_question(self):
-        # §7b's split: the credential the gate proves is Authelia's, so a row of
+        # §7b's split: the credential the gate proves is the instance's, so a row of
         # AT's own is an identity AT knows whatever its own derivation holds
         # — and what caps it is the role, which is read from the row either way.
         with redirect_stdout(io.StringIO()):

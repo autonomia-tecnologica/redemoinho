@@ -21,7 +21,7 @@ two cases at once: the person who already uses git, and this checkout, which is
 a repository and a Working Folder at the same time (§10, derivation).
 
 **What the generated ignore leaves out** is what is DERIVED or regenerable —
-the Caddy unpacked out of the binary, what a service rebuilds, the binaries that
+what a service unpacks or rebuilds, the binaries that
 updating replaces, the caches — and never what the person wrote.
 
 **A missing git does not bring the folder down.** The precedent is Podman
@@ -568,13 +568,15 @@ def reset() -> None:
 
 def generated_dirs() -> tuple[Path, ...]:
     """The ONE folder AT itself fills, and a person never types into: the state
-    every service writes — the Caddy and the Authelia it unpacks, the push, the
-    gitleaks, the Jev cache — under `App/services/` (§7, ).
+    every service writes — the push, the gitleaks, the spelling-checker, the Jev
+    cache — under `App/services/` (§7, ).
 
     It used to be TWO — `App/caddy/` beside `App/services/` — because the hosted
     path scattered its services across `App/` and only the container path knew
-    `App/services/`. The services share the one house now, so the list collapsed
-    to the folder that holds them all, read off `paths.services_dir` and not
+    `App/services/` (migration vinte e seis: the hosted path's folders are moved
+    in, and no service of the binary is the Caddy or the Authelia now). The
+    services share the one house now, so the list collapsed to the folder that
+    holds them all, read off `paths.services_dir` and not
     retyped as a second list: this is the ONE place that says "AT wrote it, and
     nobody typed it", and both `ignore_text` (what git leaves out) and
     `at.core.scanner` (what a scan skips) read it rather than carrying their own

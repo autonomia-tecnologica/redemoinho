@@ -12,8 +12,8 @@ other — the same credential, another transport (`authenticate`). The machine
 enters by `Bearer`, with the token ALONE and the agent's own door
 (`authenticate_agent`): a person does not enter there, and a machine does not
 enter by Forms. And the gate asserts the name of a person it has already proved
-(`asserted`): there the credential is Authelia's and the proof travels as the
-gate secret, so what is left for AT is the row the name wears. `people()` and
+(`asserted`): there the credential is the external identity provider's and the
+proof travels as the gate secret, so what is left for AT is the row the name wears. `people()` and
 `agents()` are what tell the two apart.
 
 **The row is also the ceiling, and it is read from the row every time.** What an
@@ -388,13 +388,14 @@ def authenticate(name: str, credential: str) -> dict | None:
 def asserted(name: str) -> dict | None:
     """The person the GATE asserted, by name — §7b's other half, and no credential.
 
-    On the container path the gate is what proved the person: Authelia holds the
-    credential and the proof, and what reaches AT is an identity — a name in
-    the header the Caddy copied from the provider's own answer. What AT
+    On the container path the gate is what proved the person: the external
+    identity provider holds the credential and the proof, and what reaches AT is
+    an identity — a name in the header the proxy in front of AT copied from the
+    provider's own answer. What AT
     decides here is WHO that identity is, and the answer is a row of the
     folder's own `actor` table, with the role the ceiling is read from: "who is
-    an actor belongs to AT, and how it is proved that it is them belongs to
-    Authelia" (§7b).
+    an actor belongs to AT, and how it is proved that it is them belongs to the
+    identity provider" (§7b).
 
     **There is no credential to compare, and that is the point.** The value this
     door reads is a header any client can write, so it is worth exactly what

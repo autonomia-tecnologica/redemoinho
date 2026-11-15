@@ -40,7 +40,7 @@ class Modifier(NamedTuple):
 
 
 # As duas formas que um modificador toma, hoje: um FLAG é digitado pelo
-# próprio nome (`--port`, `--no-caddy`), com ou sem valor depois; um ARGUMENT
+# próprio nome (`--port`, `--porta`), com ou sem valor depois; um ARGUMENT
 # é digitado no lugar, sem nome próprio (`backup make <destino>`, `job run
 # <id>`). A página é quem desenha os dois de jeito diferente; nada aqui força
 # uma terceira forma a existir.
@@ -60,9 +60,6 @@ ARGUMENT = "argument"
 MODIFIERS: dict[str, tuple[Modifier, ...]] = {
     "webapp:run": (
         Modifier("--port", "permission.modifier.webapp.port", FLAG),
-        Modifier("--public-port", "permission.modifier.webapp.public_port", FLAG),
-        Modifier("--host", "permission.modifier.webapp.host", FLAG),
-        Modifier("--no-caddy", "permission.modifier.webapp.no_caddy", FLAG),
     ),
     "backup:make": (
         Modifier("destino", "permission.modifier.backup.destination", ARGUMENT),

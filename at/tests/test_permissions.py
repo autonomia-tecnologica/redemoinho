@@ -144,9 +144,9 @@ class TheModifiersOfAnAct(unittest.TestCase):
                     self.assertIn(modifier.kind, (permissions.FLAG, permissions.ARGUMENT))
                     self.assertNotEqual(tr(modifier.key), modifier.key)
 
-    def test_webapp_run_carries_its_four_flags(self):
+    def test_webapp_run_carries_its_one_flag(self):
         names = {m.name for m in permissions.modifiers("webapp:run")}
-        self.assertEqual(names, {"--port", "--public-port", "--host", "--no-caddy"})
+        self.assertEqual(names, {"--port"})
         for modifier in permissions.modifiers("webapp:run"):
             with self.subTest(name=modifier.name):
                 self.assertEqual(modifier.kind, permissions.FLAG)

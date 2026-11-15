@@ -3,7 +3,7 @@
 // offline resources of items 23 and 24 plug in (nothing is invented here).
 //
 // The shell loads the instance's own URL (`start_url` "/" is relative to the
-// origin that served it) and authentication is the PORTAL's (Authelia): the
+// origin that served it) and authentication is the PORTAL's (the external identity provider): the
 // manifest link asks with `crossorigin="use-credentials"` (index.html) so the
 // portal cookie goes with it, and no token of AT's own exists.
 

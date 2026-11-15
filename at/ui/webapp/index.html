@@ -20,7 +20,7 @@
      "instalar" fazer sentido, e o Service Worker (main.ts) é quem responde
      com o avião ligado — os dois de raiz, e nenhum dos dois bundlado pelo
      Vite (por isso fora do marcador do look abaixo, que é só CSS e o boot.js). -->
-<!-- `use-credentials`: the portal (Authelia) guards the origin, and a manifest
+<!-- `use-credentials`: the portal (the identity provider, behind the instance's proxy) guards the origin, and a manifest
      fetched without the cookie would be answered by the login page. -->
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <!-- O ÍCONE DE INSTALAÇÃO. O manifesto carrega os PNG que o Chrome exige para

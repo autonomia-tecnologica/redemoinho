@@ -396,7 +396,7 @@ class TheWebappWords(unittest.TestCase):
     Starting a server is `run`'s business and is not what is under test here, so
     `run` is replaced: what this reads is which words reach it. The refusals
     themselves — the loop, the wildcard, the payload for another platform — are
-    `test_caddy.py`'s, where a folder and a real Caddy exist.
+    the Caddy's, and they left with it ().
     """
 
     def setUp(self):
@@ -415,55 +415,32 @@ class TheWebappWords(unittest.TestCase):
                 code = _webapp(list(words))
         return code, started
 
-    def test_it_bundles_the_caddy_by_default(self):
+    def test_the_default_port_is_the_one_run_serves(self):
         code, started = self.run_webapp()
         self.assertEqual(code, OK)
-        started.assert_called_once_with(webapp.DEFAULT_PORT, public_port=None,
-                                        host=None, include_caddy=True)
+        started.assert_called_once_with(webapp.DEFAULT_PORT)
 
-    def test_the_flag_and_the_port_reach_the_server(self):
-        # `run` is what a person types as well, and the flags come in any order.
-        code, started = self.run_webapp("run", "--port", "12399", "--no-caddy")
+    def test_the_port_reaches_the_server(self):
+        # `run` is what a person types as well.
+        code, started = self.run_webapp("run", "--port", "12399")
         self.assertEqual(code, OK)
-        started.assert_called_once_with(12399, public_port=None, host=None,
-                                        include_caddy=False)
-
-    def test_the_host_reaches_the_server(self):
-        code, started = self.run_webapp("--host", "192.168.1.10")
-        self.assertEqual(code, OK)
-        started.assert_called_once_with(webapp.DEFAULT_PORT, public_port=None,
-                                        host="192.168.1.10", include_caddy=True)
+        started.assert_called_once_with(12399)
 
     def test_the_port_keeps_its_other_spelling(self):
         code, started = self.run_webapp("--porta", "12399")
         self.assertEqual(code, OK)
-        started.assert_called_once_with(12399, public_port=None, host=None,
-                                        include_caddy=True)
-
-    def test_the_public_port_reaches_the_server_untouched(self):
-        # Left unsaid, it stays `None` — `webapp.run` is the one that falls
-        # back to `port` itself, not this parsing.
-        code, started = self.run_webapp("--port", "8443", "--public-port", "443")
-        self.assertEqual(code, OK)
-        started.assert_called_once_with(8443, public_port=443, host=None,
-                                        include_caddy=True)
-
-    def test_the_public_port_keeps_its_other_spelling(self):
-        code, started = self.run_webapp("--porta-publica", "443")
-        self.assertEqual(code, OK)
-        started.assert_called_once_with(webapp.DEFAULT_PORT, public_port=443,
-                                        host=None, include_caddy=True)
+        started.assert_called_once_with(12399)
 
     def test_a_word_it_does_not_take_is_a_usage_error(self):
+        # `--host`, `--public-port` and `--no-caddy` left with the Caddy ().
         for words in (["--port", "abc"], ["--port"], ["--port", "0"],
-                      ["--port", "70000"], ["--host"], ["--host", "--port"],
-                      ["--no-caddy", "extra"], ["--caddy"],
-                      ["--public-port", "abc"], ["--public-port"],
-                      ["--public-port", "0"], ["--public-port", "70000"]):
+                      ["--port", "70000"], ["--host", "127.0.0.1"],
+                      ["--no-caddy"], ["--public-port", "443"], ["--caddy"]):
             with self.subTest(words=words):
                 code, started = self.run_webapp(*words)
                 self.assertEqual(code, USAGE)
                 started.assert_not_called()
+
 
 
 if __name__ == "__main__":

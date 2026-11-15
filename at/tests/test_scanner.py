@@ -345,9 +345,9 @@ class TheExclusion(ScannerCase):
     """What AT itself fills — `App/services/` — scans clean
     (: a path exemption, not the vault's constructive one)."""
 
-    def test_a_finding_under_the_caddys_storage_is_not_accused(self):
+    def test_a_finding_under_a_services_storage_is_not_accused(self):
         self.state(versioning.BARE)
-        self.tool([leak("generic-api-key", "App/services/caddy/storage/root.key", 1)], code=1)
+        self.tool([leak("generic-api-key", "App/services/push/storage/root.key", 1)], code=1)
         code, text = self.scan()
         self.assertEqual(code, 0)
         self.assertIn(tr("secrets.scan.clean"), text)
@@ -365,7 +365,7 @@ class TheExclusion(ScannerCase):
         self.state(versioning.BARE)
         self.tool(
             [
-                leak("generic-api-key", "App/services/caddy/storage/root.key", 1),
+                leak("generic-api-key", "App/services/push/storage/root.key", 1),
                 leak("aws-access-token", "Arquivos/nota.md", 3),
             ],
             code=1,
@@ -476,12 +476,12 @@ class TheScannerATCarries(ScannerCase):
     person installed may well be newer than the one the release froze, and it is
     still not the one that scans. It would be a dependency nobody pinned — and
     the version this module says stood behind a scan is a fact about the release
-    only while there is one candidate to say it about. The Caddy's precedent, and
-    the reason the answer reads the same on two machines.
+    only while there is one candidate to say it about. The precedent every
+    vendored payload keeps, and the reason the answer reads the same on two machines.
     """
 
     def test_the_scan_finds_the_one_the_artifact_carries(self):
-        # The real payload, unpacked for real: the Caddy's class does the same,
+        # The real payload, unpacked for real: the vendored payloads do the same,
         # and it is what keeps the tarball honest — a placeholder would land a
         # file that fails everything below.
         self.assertEqual(scanner.found(), str(gitleaks.binary()))

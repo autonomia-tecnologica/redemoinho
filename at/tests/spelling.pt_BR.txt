@@ -55,7 +55,6 @@ c
 ca
 cache
 caddy
-caddyfile
 canônica
 canônico
 chain

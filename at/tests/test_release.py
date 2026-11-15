@@ -13,7 +13,6 @@ built the artifact gets mistaken for the floor the artifact demands.
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import subprocess
@@ -23,7 +22,6 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from at.services import caddy
 from release import build, floor, sbom
 
 # A REAL `objdump -T` of a machine whose glibc publishes `cosh` as an IFUNC: the
@@ -296,9 +294,8 @@ class TheSbom(unittest.TestCase):
     """: the composition published as one CycloneDX artifact.
 
     Every number here is read off a REAL file this checkout already carries —
-    `builder.json`, the two requirements files, the vendored Caddy tarball, the
-    frontend's lock — so the suite reads the same sources the generator does
-    and compares, instead of a fixture nobody keeps in step with them.
+    `builder.json`, the two requirements files, the frontend's lock — so the
+    suite reads the same sources the generator does and compares, instead of a fixture nobody keeps in step with them.
     """
 
     def setUp(self):
@@ -319,20 +316,12 @@ class TheSbom(unittest.TestCase):
         digest = self.said["pinned"].partition("@sha256:")[2]
         self.assertEqual(python["hashes"], [{"alg": "SHA-256", "content": digest}])
 
-    def test_caddy_is_versioned_by_its_own_tarball_and_hashed_from_it(self):
-        tarball = caddy.payload()
-        if tarball is None:
-            self.skipTest("no vendored Caddy for this machine's platform "
-                          "(run `python3 -m release.fetch`)")
-        component = self.by_name("caddy")
-        name = caddy.platform_name()
-        self.assertEqual(
-            component["version"],
-            tarball.name.removeprefix("caddy_").removesuffix(f"_{name}.tar.gz"),
-        )
-        self.assertEqual(component["hashes"],
-                         [{"alg": "SHA-256",
-                           "content": hashlib.sha256(tarball.read_bytes()).hexdigest()}])
+    def test_the_composition_carries_no_proxy_of_the_instance(self):
+        # Caddy and Authelia left the artifact (): the instance's infra
+        # is not a component of AT, so the document does not name it.
+        names = [component["name"] for component in self.doc["components"]]
+        self.assertNotIn("caddy", names)
+        self.assertNotIn("authelia", names)
 
     def test_every_pinned_package_of_both_requirements_files_is_a_component(self):
         for path, scope in ((build.ROOT / "requirements.txt", "required"),

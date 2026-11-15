@@ -9,8 +9,8 @@ Each name has one meaning, and names that would touch each other do not coexist.
 | **Working Folder** | the folder where the binary was opened and which becomes its own |
 | **layer** | each code folder with a single job: `core`, `data`, `prose`, `services`, `encryption`, `nlu`, `posture`, `ui`, `i18n` |
 | **surface** | each way for a person to reach the core: `cli`, WebApp and Wizard |
-| **service** | the capability, with a canonical name (`spelling-checker`, `identity-provider`) |
-| **tool** | whoever fulfils the service today (LanguageTool, Authelia), replaceable without renaming anything |
+| **service** | the capability, with a canonical name (`spelling-checker`, `gitleaks`) |
+| **tool** | whoever fulfils the service today (LanguageTool, gitleaks), replaceable without renaming anything |
 | **table**, **schema**, **row**, **field** | the pieces of the data engine |
 | **hashed field** | a field that stores the derivation and never the value; it is only compared |
 | **instant field** | a field of a point in time: ISO, always UTC, with milliseconds |

@@ -15,9 +15,9 @@ is the gate over that promise, and it is the only place the declaration
    declared texts have to fall under a directory the artifact's build actually
    gathers, or the word answers nothing on the machine of whoever downloaded it;
 3. **the two artifacts declare different sets.** The `at-deploy` carries no
-   typeface, no Vue bundle and no Caddy, and it may not claim them;
-4. **the texts that are copies are held equal to their source** — the Caddy's and
-   the gitleaks', each of which also travels inside its vendor's own tarball —,
+   typeface, no Vue bundle and no gitleaks, and it may not claim them;
+4. **the texts that are copies are held equal to their source** — the gitleaks'
+   copy, which also travels inside its vendor's own tarball —,
    so no copy can drift apart from what it copies;
 5. **the word answers.** The product's own MIT, every component of THIS artifact,
    and the vendors' texts only when they are asked for.
@@ -42,7 +42,7 @@ from unittest import mock
 
 from at import i18n
 from at.core import boot, licenses, paths
-from at.services import caddy, gitleaks
+from at.services import gitleaks
 from at.tests.payloads import needs
 from at.ui.cli import main as cli_main
 from at_deploy.cli import main as deploy_main
@@ -78,7 +78,7 @@ PROOFS = {
 }
 
 # The `(source, destination)` pairs of a spec's DATAS, which is where a payload
-# is said to travel. Read as text for the reason `test_caddy` reads it that way:
+# is said to travel. Read as text for the reason the vendored payloads are read that way:
 # a spec is not importable — it runs against `SPECPATH` — and what is being
 # checked is the declaration of what the build gathers, which is a literal.
 DATAS = re.compile(r'\("([^"]+)", "([^"]+)"\)')
@@ -168,12 +168,11 @@ class TheArtifacts(unittest.TestCase):
 
     def test_the_deploy_declares_what_the_app_does_not(self):
         # The two lists are not the same list, and the difference is the app's:
-        # the typefaces, the Vue bundle and the two programs the app embeds — the
-        # Caddy and the `gitleaks` — travel in `at-cli` only.
+        # the typefaces, the Vue bundle and the program the app embeds — the
+        # `gitleaks` — travel in `at-cli` only.
         app = {component.key for component in licenses.declared(paths.ARTIFACT)}
         deploy = {component.key for component in licenses.declared(paths.DEPLOY)}
         self.assertTrue(deploy < app, "the deploy's list is the shorter one")
-        self.assertIn("caddy", app - deploy)
         self.assertIn("gitleaks", app - deploy)
         self.assertIn("vue", app - deploy)
         self.assertTrue({key for key in app - deploy if key.startswith("font-")})
@@ -213,7 +212,7 @@ class TheArtifacts(unittest.TestCase):
         # The texts that are COPIES: each tarball carries its own LICENSE, and
         # `at-cli license` answers from the copy so it does not unpack megabytes
         # to say a licence. Held equal, so a copy cannot rot.
-        for key, service in (("caddy", caddy), ("gitleaks", gitleaks)):
+        for key, service in (("gitleaks", gitleaks),):
             with self.subTest(component=key):
                 needs(self, service)
                 payload = service.payload()
@@ -269,7 +268,7 @@ class TheWord(unittest.TestCase):
         # The same word, the same module, two different lists: what the app
         # carries and the deploy does not is exactly the app's payload.
         _, text = self.run_words("license")
-        self.assertIn("Caddy", text)
+        self.assertIn("gitleaks", text)
         self.assertIn("Vue", text)
 
     def test_the_vendors_legalese_comes_only_when_it_is_asked_for(self):
@@ -293,7 +292,7 @@ class TheWord(unittest.TestCase):
         # of what the pair carries, and the deploy prints that too. What the
         # deploy must not do is claim a component of the app's payload.
         self.assertIn("  Python ", text)
-        self.assertNotIn("  Caddy ", text)
+        self.assertNotIn("  gitleaks ", text)
         self.assertNotIn("  Vue ", text)
 
 

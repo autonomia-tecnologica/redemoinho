@@ -30,18 +30,16 @@ Vault/                    what seals on its own — named, still empty
 
 That listing is what a folder is born with. `App/services/` arrives later, and only
 if a service is asked for — but it is the house of EVERY service now, on BOTH paths,
-and each one lives in `App/services/<service>/`. The Caddy is the first: `at-cli
-webapp` (without `--no-caddy`) unpacks `App/services/caddy/` — the Caddy out of the
-binary, the stamp that says which platform it serves, the Caddyfile AT generates,
-and the Caddy's own storage, its local authority among the rest (§6, §12) —, and it
-lives under `App/` for the reason §3 gives: what was extracted to run belongs to the
-folder, so a copied folder comes back with the Caddy and the certificates it had.
-The hosted path's Authelia, the push, the gitleaks and the Jev cache live there too.
+and each one lives in `App/services/<service>/`. The first of them is AT's own push
+(§7f), and the gitleaks, the text checker and the Jev cache live there too. What was
+extracted to run belongs to the folder, for the reason §3 gives: a copied folder comes
+back with everything it had. Proxy, identity provider and certificate do not live here:
+they are the instance's infrastructure (§7b).
 
-On the container path it is `at-deploy up` that writes in `App/services/`: `images.json`
-records the pin this folder IS at, per service, and each service's own folder carries
-what it reads — `caddy/Caddyfile`, the Caddyfile AT generates, with the storage inside
-the container. Nothing comes up without Podman: AT checks whether it exists and, if it
+On the container path it is `at-deploy container up` that writes in `App/services/`:
+`images.json` records the pin this folder IS at, per service, and each service's own
+folder carries what it reads — on the WebApp's side, the `App/gate` the instance's infrastructure
+writes, pointed at by `AT_GATE_FILE`. Nothing comes up without Podman: AT checks whether it exists and, if it
 does not, offers the two ways out — install it, or continue on the hosted path. The
 images are pinned in version and hashing, as §3 demands, so the folder's pin and the
 binary's are compared on every `up` — and an instance AHEAD of the binary's pin warns
@@ -78,13 +76,10 @@ python3 -m at task view 3                  # or TASK-3, or tarefa-3
 python3 -m at task edit 3 --set status=done
 python3 -m at admin                        # the first administrator: a name, and the credential with no echo
 python3 -m at pedir "cria uma tarefa pra sexta"   # the proposal, and the answer
-python3 -m at webapp run                   # exposed by default, with the Caddy's TLS on `--port`
-                                             # and `--host` naming the address it answers on
-python3 -m at webapp --no-caddy            # local loop, port 12345; `--port N` changes it
-python3 -m at_deploy services up           # the container path: the services at the pin
-python3 -m at_deploy services status       # what is standing, and on which image
-python3 -m at_deploy services down         # down; the folder stays
-python3 -m at_deploy services credential <name>   # the credential the gate proves, and the provider restarted
+python3 -m at webapp run --port 12345     # the local loop: 127.0.0.1:12345
+python3 -m at_deploy container up          # the container path: the WebApp at the pin
+python3 -m at_deploy container status      # what is standing, and on which image
+python3 -m at_deploy container down        # down; the folder stays
 .venv/bin/python -m unittest discover -t .   # both suites (the venv carries the checker)
 ```
 
@@ -95,16 +90,15 @@ Surfaces, and the state of each one today:
 | surface | how to reach it | state |
 |---|---|---|
 | `cli` | `at-cli <word>` | `help`, `version`, `webapp`, `admin`, `lang`, `ask` and the tables |
-| the deploy's `cli` | `at-deploy <word>` | `help`, `version` and the six `services` words plus the operator's own — `credential`; it carries no WebApp, and its Wizard is 's third slice |
+| the deploy's `cli` | `at-deploy <word>` | `container` (with `up`, `update`, `down` and `status`), `install`, `uninstall`, `license`, `help` and `version`; it carries no WebApp, and its Wizard is 's third slice |
 | Wizard | — | down until  reaches slice 3: `at-cli` with no word prints the `help` |
 | WebApp | `at-cli webapp run` | reads and edits the tables, reaches the interpreter through the chat and the balloon, refuses to come up in a folder with no administrator and — when there is one — asks for the credential and gives no answer of the API before it is proved; and it is where the ceiling is MOVED: the People entry, with the actor and the role screens, the closed list a role is written against, and the machine credential AT mints |
 
-`at-cli webapp` exposes by default, the exposure §3 demands TLS for: the Caddy
-that came inside the binary terminates it with AT's own certificate, and the
-WebApp stays on `127.0.0.1` behind it. `--no-caddy` goes back to the local
-loop over HTTP. What `--host` names changes with the flag — the name the
-certificate is issued for by default, since a certificate is issued for a name
-and `0.0.0.0` is not one; and the loop it may bind with `--no-caddy`.
+`at-cli webapp run --port N` listens on `127.0.0.1:N`, with no draw, no TLS and no
+proxy. There is no address flag: the address is the folder's (`webapp_host`, the loop
+by default). Exposing beyond the loop is the instance's infrastructure (§3, Access and
+exposure), and what AT does on its side is refuse an identity that arrives without the
+gate secret.
 
 Exit codes: `0` success · `1` refused or failed · `2` usage error.
 

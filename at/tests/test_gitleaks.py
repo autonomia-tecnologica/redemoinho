@@ -1,13 +1,13 @@
 """The `gitleaks` the binary carries: the payload and the unpacking ().
 
-The same two promises the Caddy's file checks, for the same reasons. The first is
+Two promises, for the same reasons every vendored payload is held to. The first is
 about the ARTIFACT: the repository carries the vendor's tarball byte for byte, and
 `at-cli.spec` is what puts it inside the binary — and only that spec, because the
 deploy has no scanning word. The second is about the FOLDER: the unpacking lands
 in `App/services/gitleaks/`, with the stamp that says which platform it serves, and it
 happens once — the second start writes nothing.
 
-The last test here RUNS the unpacked binary, and that is the Caddy's precedent:
+The last test here RUNS the unpacked binary, and that is the precedent for every vendored payload:
 it is what keeps the payload honest — a placeholder would land a file that fails
 it. What it runs is `version`, which reads nothing and touches no folder; nothing
 here reaches the network, and nothing here scans anything.
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # The release this repository carries, and it is spelled in the tarball's own
 # name: the version is the vendor's, and the platform is the vendor's word for it
-# — which is NOT the Caddy's word, so it is written here rather than shared.
+# — which is not every vendor's word, so it is written here rather than shared.
 VERSION = "8.30.1"
 
 
@@ -74,7 +74,7 @@ class ThePayload(unittest.TestCase):
             self.assertTrue(archive.getmember(gitleaks.BINARY).size > 1_000_000)
 
     def test_the_platform_is_the_vendors_word_for_it(self):
-        # `x64`, and not the Caddy's `amd64`: two vendors, two spellings, and the
+        # `x64`, and not the `amd64` other vendors spell: two vendors, two spellings, and the
         # tarball is looked for by the one that names it.
         with mock.patch.object(gitleaks.sys, "platform", "linux"), \
                 mock.patch.object(gitleaks, "_machine", lambda: "x86_64"):
@@ -200,8 +200,8 @@ class TheUnpacking(unittest.TestCase):
                 gitleaks.ensure()
 
     def test_the_payload_is_the_scanner_and_answers_its_version(self):
-        # The run is what keeps the payload honest, and it is the Caddy's own
-        # rule: a placeholder that unpacked would land a file that fails here.
+        # The run is what keeps the payload honest, and it is the rule every
+        # vendored payload keeps: a placeholder that unpacked would land a file that fails here.
         where = gitleaks.ensure()
         assert where is not None
         answered = subprocess.run([str(where), "version"], capture_output=True, text=True)

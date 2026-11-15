@@ -7,8 +7,8 @@ of it: §3 (Dependência externa) keeps AT to the one runtime dependency it
 already pins (`PyNaCl`), and the HTTP contract behind the SDK is one `POST`
 with a JSON body — the same shape `at.core.notifier` already talks to another
 external service with, through `urllib` alone. `at/services/` is the OTHER
-kind of third party (`test_boundary.py`'s own closed list): the Caddy and the
-`gitleaks` the BINARY carries, bytes that travel inside the artifact and never
+kind of third party (`test_boundary.py`'s own closed list): the `gitleaks` the
+BINARY carries, bytes that travel inside the artifact and never
 touch a socket on their own. Jev is the opposite shape — nothing is vendored,
 every call leaves the process over the network — so it takes the same shelf
 `notifier.py` already does. It is also not one of the containerized services
