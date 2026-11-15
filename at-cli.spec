@@ -63,24 +63,9 @@ DATAS = [
     ("at/i18n/blocks", "at/i18n/blocks"),
     ("at/i18n/vocabulary", "at/i18n/vocabulary"),
     ("at/data/defaults", "at/data/defaults"),
-    # The Caddy the folder runs when it exposes itself (§3, §6). It travels as
-    # the vendor's own tarball and not as the unpacked binary: the artifact that
-    # goes inside is the byte-identical release, with its LICENSE beside the
-    # binary — and the platform's tarball is the only one this build carries,
-    # because a binary frozen for one system runs on that one (§9). Whoever runs
-    # from a checkout gets the same payload, unpacked by `services/caddy.py` on
-    # demand, so both paths extract from one place.
-    ("at/vendor/caddy", "at/vendor/caddy"),
-    # TASK-177 (02/10/2026): o portão do bundle hospedado, vendorizado byte a
-    # byte do mesmo jeito que o Caddy acima — subido como subprocesso de
-    # `at-cli`, sem container, pelo mesmo gatilho (`--include-caddy`).
-    # `services/authelia.py` desempacota na hora. (O notificador do bundle era
-    # o ntfy, ao lado; ele saiu — a notificação é o Web Push do PWA, e o
-    # `cryptography` que ele traz é uma dependência, não um vendor.)
-    ("at/vendor/authelia", "at/vendor/authelia"),
     # O `gitleaks` que a pasta varre quando alguém pede `secret scan` ().
-    # Ele viaja pelo mesmo motivo e pela mesma forma que o Caddy acima — o
-    # tarball do fornecedor, byte a byte, e não o binário desempacotado —, e
+    # Ele viaja pelo mesmo motivo e pela mesma forma que o spelling-checker
+    # abaixo — o tarball do fornecedor, byte a byte, e não o binário desempacotado —, e
     # só neste artefato: o `at-deploy` não tem palavra de varredura, e embarcar
     # ali pagaria os megabytes por uma porta que ninguém bate.
     ("at/vendor/gitleaks", "at/vendor/gitleaks"),

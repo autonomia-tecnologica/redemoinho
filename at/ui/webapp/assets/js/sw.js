@@ -294,7 +294,7 @@ async function fileAnswer(request) {
 }
 
 // THE PORTAL IS NOT OURS. The identity provider lives on the SAME origin under
-// `/authelia` (`at/services/caddy.py`'s `PORTAL`), and a Service Worker at the
+// `/authelia` (the external proxy's portal path, §7b), and a Service Worker at the
 // root sees its navigations too. Answering them here once poisoned the shell
 // cache with the portal's login page (and a blank screen in Firefox): nothing
 // under that prefix is intercepted, answered or cached by this file.

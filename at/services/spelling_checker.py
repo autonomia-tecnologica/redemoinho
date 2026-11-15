@@ -1,7 +1,7 @@
 """The `spelling-checker` service, fulfilled today by LanguageTool — spawned by AT.
 
-Not a container: the same arithmetic as the Caddy and the Authelia
-(`caddy.py`, `authelia.py`). A vendored payload is unpacked into
+Not a container: the same arithmetic as `gitleaks` (`_common.py`). A vendored
+payload is unpacked into
 `App/services/spelling-checker/` on demand and run as a subprocess of
 `at-cli webapp`, which stops it when it goes down. The question the rest of AT
 asks it is `at.core.spelling` (`available`, `check`).
@@ -21,8 +21,7 @@ is `None`/`False` here, a line said, and AT goes on. The service listens on
 it. Offline by construction: the server is local, there are no n-grams and
 nothing is uploaded.
 
-Linux x64 only. Windows and macOS follow the Authelia's precedent (`paths.md`):
-unavailable, and said.
+Linux x64 only. Windows and macOS are unavailable, and said (`paths.md`).
 """
 
 from __future__ import annotations
@@ -31,6 +30,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tarfile
@@ -41,7 +41,6 @@ from pathlib import Path
 from platform import machine
 
 from at.core import files, paths, spelling
-from at.services import authelia
 
 PAYLOAD = Path(__file__).resolve().parents[1] / "vendor" / "spelling-checker"
 MANIFEST = "manifest.json"
@@ -187,6 +186,20 @@ def ready(port: int, timeout: float = 30.0) -> bool:
     return False
 
 
+def free_port() -> int:
+    """A loopback port nothing is on, handed straight back.
+
+    The service is an external process and not a Python `socket` this process
+    can read an ephemeral port back from after the fact, so the port is chosen
+    BEFORE the process exists.
+    """
+    holder = socket.socket()
+    holder.bind((spelling.LOOPBACK, 0))
+    port = holder.getsockname()[1]
+    holder.close()
+    return port
+
+
 def bring_up(log: bool = False) -> subprocess.Popen | None:
     """Unpack, spawn and remember. `None` — and a stale port forgotten — when
     any step cannot be done. It never raises: this service is never a reason
@@ -195,7 +208,7 @@ def bring_up(log: bool = False) -> subprocess.Popen | None:
         spelling.forget()
         if ensure() is None:
             return None
-        port = authelia.free_port()
+        port = free_port()
         process = start(port, log=log)
         if not started(process):
             return None

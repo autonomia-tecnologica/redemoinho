@@ -215,8 +215,8 @@ class TheEnvelope(unittest.TestCase):
 
     def test_the_envelopes_of_a_text_are_the_ones_it_carries(self):
         # **A forma é do cofre, e quem procura um envelope dentro de um TEXTO a
-        # lê daqui**: o `configuration.yml` e o `Caddyfile` do caminho container
-        # levam valores selados inline, e é esta porta que diz onde eles estão
+        # lê daqui**: um arquivo de configuração de serviço do caminho container
+        # leva valores selados inline, e é esta porta que diz onde eles estão
         # para que a subida os abra (`at_deploy/environment.py`).
         one = vault.seal(VALUE, self.key)
         other = vault.seal("outro valor", self.key)

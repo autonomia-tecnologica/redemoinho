@@ -152,7 +152,7 @@ class JsonOut(unittest.TestCase):
 
         with mock.patch.object(webapp_launch, "make_server", return_value=Server()), \
              mock.patch.object(webapp_launch, "start_clock"), redirect_stdout(real):
-            code = main(["webapp", "--no-caddy", "--port", "12399", "--json"])
+            code = main(["webapp", "--port", "12399", "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(len(seen[0].strip().splitlines()), 1)
         started = json.loads(seen[0])

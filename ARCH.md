@@ -16,9 +16,9 @@ divergência entra em `## Dívidas conhecidas`, com o motivo.
 | Dados e texto | `at/data/`, `at/prose/`, `at/i18n/`, `at/convert/` | tabelas `.jsonl` e esquema; arquivos não estruturados; texto por idioma; conversão de formato | importar `ui`, `services`, `nlu`; importar do `core` além de `paths`/`files` (e `data`, no caso de `prose`) |
 | Núcleo | `at/core/` (o resto: tabelas, permissões, atores, auditoria, jobs, migração, versionamento, backup, boot, instalação, busca, extensões) | toda regra da aplicação; valida e escreve; nenhuma outra camada resolve caminho nem decide permissão | importar `ui` ou `at_deploy` |
 | Interpretação | `at/nlu/` | frase → **proposta** de ação, e nada mais | escrever; decidir; ter teto próprio |
-| Serviços | `at/services/` | ferramenta externa por serviço canônico (`authelia`, `caddy`, `gitleaks`, `spelling-checker`); estado em `App/services/<serviço>` | importar `ui`; conter serviço fora do conjunto fechado do §7 |
+| Serviços | `at/services/` | ferramenta externa por serviço canônico (`gitleaks`, `spelling-checker`); estado em `App/services/<serviço>` | importar `ui`; conter serviço fora do conjunto fechado do §7 |
 | Superfícies | `at/ui/cli/`, `at/ui/webapp/`, `at/ui/ask_*.py`, `at/ui/words.py` | cli, WebApp e frases do `ask`; só formas de falar com o `core` | resolver caminho; decidir permissão; escrever tabela por fora do `core` |
-| Operação | `at_deploy/` | instalação do ambiente: podman, systemd, VPN, borda, assistente | ser importado por `at/`; cifrar por fora de `at.encryption` |
+| Operação | `at_deploy/` | instalação do ambiente de serviço em container (Podman, systemd, container do WebApp), assistente; sem proxy, VPN nem portão () | ser importado por `at/`; cifrar por fora de `at.encryption` |
 | Release | `release/` | build, SBOM, piso de versões, binários do release | ser importado por `at/` ou `at_deploy/`; virar dependência de runtime |
 | Freios | `at/tests/`, `at_deploy/tests/` | provas executáveis | ser importados por código de produção |
 
@@ -72,14 +72,13 @@ Proibido:
 
 | dívida | motivo | direção da correção |
 |---|---|---|
-| `at/services/authelia.py:330` importa `at.ui.webapp.look` (local) | o serviço pega a aparência do portal no WebApp | mover o que o portal precisa para `at/core` ou para os dados do serviço; `services` sem `ui` |
 | `core` ↔ `nlu`: `core/assist.py`, `jev.py`, `actions_audit.py` importam `nlu`; `nlu/__init__.py:92` importa `core.assist` (local) | `assist` e o `jev` nasceram no `core` e usam o interpretador | `nlu` só devolve proposta; mover o ponto de encontro (`assist`) para `nlu` ou para a superfície |
 | `core/scanner.py:95` importa `services.gitleaks` | resolver o binário do gitleaks | o `core` pedir ao serviço por nome, via registro, sem import direto |
 | `core/search.py:31` importa `prose.listing`; `prose` importa `core` | a busca lê a prosa | busca declara o que lê; `prose` expõe só a listagem |
 | `core` ↔ `data`, `core` ↔ `i18n`: o pacote de baixo importa `core.paths`/`files` | `paths` e `files` moram no `core` por história | extrair `paths`, `files`, `clock` para um pacote base e fechar o ciclo |
-| `at_deploy` importa `at.ui.words`, `at.ui.webapp.keys` e `at.ui.webapp.app` (`environment.py:109`, `tree.py:13`, `environment_webapp.py:10`, `host.py:55`) | o deploy reaproveita palavras e chaves do WebApp | mover o que é compartilhado para `core`; o deploy só importa `core`/`i18n`/`encryption`/`services` |
+| `at_deploy` importa `at.ui.words` e `at.ui.webapp.keys` (`environment.py:30`, `tree.py:19`, `environment_webapp.py:10`) | o deploy reaproveita palavras e chaves do WebApp | mover o que é compartilhado para `core`; o deploy só importa `core`/`i18n`/`encryption`/`services` |
 | escrita crua fora de `files`: `core/boot.py:154`, `hooks.py:100`, `extensions.py:183`, `backup.py:151,188,365`, `strongbox.py:146`, `install.py:162`, `migrations_folders.py`, `migrations_later.py`, `i18n/__init__.py:94` | cada uma tem formato próprio (binário selado, link, rename de migração) | passar por `files.atomic_*` ou declarar a exceção com motivo no código e no teste |
-| extração de binário com `os.replace` em `services/authelia.py:184`, `caddy.py:225`, `gitleaks.py:200`, `spelling_checker.py:141` | cada serviço baixa a própria ferramenta | uma porta única de extração em `services` |
+| extração de binário com `os.replace` em `services/_common.py:115` e `spelling_checker.py:140` | cada serviço baixa a própria ferramenta | uma porta única de extração em `services` |
 | `subprocess` fora de `services`/`at_deploy`: `core/versioning.py` (`git`), `core/scanner.py`, `core/backup.py` (`rclone`), `ui/webapp/local.py` (Chromium) | ferramentas sem serviço próprio | versionamento fica (única costura declarada); o resto vira serviço ou entra na allowlist do teste |
 | `test_boundary.py` só cobre `at` → `at_deploy` | os demais limites deste arquivo não têm freio | `at/tests/test_architecture.py` (ver Manutenção) |
 

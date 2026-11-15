@@ -23,8 +23,8 @@ write is the `Content-Type: application/json` forcing a preflight and no
 
 **`Secure` is absent on purpose.** The hosted path is plain HTTP on loopback
 (§3, Acesso e exposição), and a `Secure` cookie simply never comes back — the
-door would refuse every request of the person who had just entered. It is the
-Caddy of  that carries the TLS, and that is where this flag belongs.
+door would refuse every request of the person who had just entered. The TLS
+is the instance's proxy's (), and that is where this flag belongs.
 `HttpOnly` keeps the token out of the page's own scripts and `SameSite=Strict`
 keeps it out of another site's requests. With no `Max-Age` the session dies with
 the browser, and the server's own life bounds the rest: a restart empties the

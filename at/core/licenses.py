@@ -6,7 +6,7 @@ it**. The AT is delivered as ONE file — no folder beside it to lay a notice in
 so the notices travel inside it, and come out through the `license` word the two
 artifacts offer. That is the whole reason this module exists: without it the
 artifact carries Python, PyInstaller's bootloader, PyNaCl, libsodium, cffi, the
-Caddy, the typefaces and Vue without their terms, which is exactly what the
+typefaces, gitleaks and Vue without their terms, which is exactly what the
 licences forbid.
 
 **The declaration is ONE, and it is data.** `at/vendor/licenses/manifest.json`
@@ -15,14 +15,14 @@ carries it and WHERE its text is. Nothing here invents a fact and nothing is
 written in two places: the SBOM () generates its licence lines from this
 same file, and the suite holds every claim in it to what the tree actually has
 (`at/tests/test_licenses.py`). The texts themselves are each vendor's own file,
-never a paraphrase — the same choice the Caddy's tarball already made, and the
-reason `at/vendor/licenses/caddy/LICENSE` is held byte-equal to the member inside
-`at/vendor/caddy/caddy_2.11.4_linux_amd64.tar.gz`.
+never a paraphrase — the same choice the gitleaks tarball already made, and the
+reason `at/vendor/licenses/gitleaks/LICENSE` is held byte-equal to the member
+inside `at/vendor/gitleaks/`.
 
 **The two artifacts carry different things, and the answer says so.** The
-`at-cli` carries the app: the WebApp's typefaces and the Vue bundle, and the
-Caddy. The `at-deploy` carries the environment and nothing of those — its
-payload is deliberately short —, so `declared` filters by the artifact that is
+`at-cli` carries the app: the WebApp's typefaces, the Vue bundle and gitleaks.
+The `at-deploy` carries the environment and nothing of those — its payload is
+deliberately short —, so `declared` filters by the artifact that is
 ASKING, and neither binary claims a component it does not hold.
 
 **Nothing here is a permission, and that is on purpose.** Reading a licence is
@@ -44,7 +44,7 @@ from pathlib import Path
 from at import __version__
 from at.i18n import tr
 
-# Where the notices travel: `at/vendor/licenses/`, the arithmetic `caddy.py` uses
+# Where the notices travel: `at/vendor/licenses/`, the arithmetic `_common.py` uses
 # for its payload — the frozen loader sets `__file__` to
 # `<sys._MEIPASS>/at/core/licenses.py`, so `parents[1]` is `at/` in both worlds
 # and `parents[2]` is the tree's root, which the build also collects as the
@@ -78,7 +78,7 @@ class Component:
     note: str = ""
 
     def spelled(self) -> str:
-        """The component as one line: `Caddy 2.11.4 — Apache-2.0`."""
+        """The component as one line: `gitleaks 8.30.1 — MIT`."""
         named = f"{self.name} {self.version}" if self.version else self.name
         return f"{named} — {self.license}"
 
@@ -89,7 +89,7 @@ def declared(artifact: str) -> tuple[Component, ...]:
     An empty answer means the declaration did not travel with the build — the
     state a spec that forgot the payload produces. It is not silent: the suite
     reads the same file and refuses a build that would answer nothing
-    (`at/tests/test_licenses.py`), the way the Caddy's payload is held.
+    (`at/tests/test_licenses.py`).
     """
     return tuple(entry for entry in _entries() if artifact in entry.artifacts)
 

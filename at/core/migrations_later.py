@@ -231,9 +231,10 @@ def _project_desc_limit(ask: Ask | None) -> list[Report]:
 
 # Os serviços que o caminho HOSPEDADO espalhava pela raiz de `App/`, e a casa
 # única que o §7 lhes dá: `App/services/<serviço>/`, a mesma dos serviços do
-# caminho container. O Caddy já forçava o encontro — `caddy.directory()` e
-# `environment.state("caddy")` são a MESMA pasta, e o arquivo do portão que os
-# dois desenham vive nela —, e esta migração é o resto deles alcançando a casa.
+# caminho container. `caddy` e `authelia` são os NOMES das pastas que o caminho
+# hospedado deixou em instalações antigas (: o Caddy e o Authelia saíram
+# do AT, e o código deles também). A migração só MOVE pastas e não importa
+# serviço nenhum — por isso os dois ficam aqui como texto, e nada mais.
 SERVICES: tuple[str, ...] = ("caddy", "authelia", "push", "gitleaks")
 
 
@@ -247,7 +248,7 @@ def _merge_into(target: Path, source: Path) -> list[str]:
     """Move o que `source` tem para dentro de `target`, sem sobrescrever nada.
 
     Devolve os nomes das entradas que o destino JÁ carregava e que por isso
-    ficaram onde estavam. Uma pasta que chegou primeiro — o `App/services/caddy/`
+    ficaram onde estavam. Uma pasta que chegou primeiro — o `App/services/push/`
     de quem andou pelo caminho container — mantém o que tinha, e só os nomes que
     ela não carrega é que vão. Depois de mover, a pasta de origem se apaga; se
     sobrou alguma entrada recusada, ela fica (e o motivo é dito), porque apagar a
@@ -280,9 +281,9 @@ def _services_under_their_house(ask: Ask | None) -> list[Report]:
 
     Não pergunta: é a pasta do PRÓPRIO AT (§3, migration) — nada de fora aponta
     para `App/caddy/` —, e o movimento nunca sobrescreve: um destino que já
-    existe fica com o que tinha, e o que sobrou é dito. O Authelia que está DE
-    PÉ não é reiniciado por isto: ele guarda os caminhos antigos, e quem o
-    reinicia é a pessoa, depois.
+    existe fica com o que tinha, e o que sobrou é dito. Uma instalação com o
+    Authelia de pé (: ele agora é da infra da instância) não é reiniciada
+    por isto: quem o reinicia é a pessoa, depois.
     """
     house = paths.services_dir()
     root = paths.app_dir()

@@ -27,8 +27,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from at import i18n
-from at.core import actors, boot, gate, settings
-from at.services import caddy
+from at.core import actors, boot, gate, gate_secret, settings
 from at.tests import drawn_gate
 from at.ui.webapp import app as webapp
 
@@ -89,7 +88,7 @@ class TheMode(FolderCase):
     def test_a_value_the_release_does_not_know_reads_as_forms(self):
         # A record nobody can read is a record of nothing, and "nothing" here is
         # the path that asks the folder's own credential — never the other one.
-        for value in ("", "authelia", True, 3):
+        for value in ("", "proxy", True, 3):
             with self.subTest(value=value):
                 settings.save({**settings.load(), gate.KEY: value})
                 self.assertEqual(gate.mode(), gate.FORMS)
@@ -184,7 +183,7 @@ class TheWebappObeysThePath(FolderCase):
         drawn_gate()
         headers = {
             webapp.GATE_IDENTITY: "Fulano Exemplo",
-            caddy.GATE_HEADER: caddy.gate_secret() or "",
+            gate_secret.GATE_HEADER: gate_secret.gate_secret() or "",
         }
         with mock.patch.object(webapp.gate, "on_gate", lambda: True):
             self.assertIsNotNone(_handler(self.server(), headers)._in())

@@ -27,16 +27,16 @@ because a challenge there would pop the browser's dialog over the entrance AT
 drew itself.
 
 **The fourth transport is the gate, and its credential is not here.** §7b: on
-the container path the identity provider proved the person, the Caddy copied its
-answer onto the request — the name in `Remote-User` — and the whole value of
-that header is the gate SECRET the Caddy attached beside it, which the provider
-never sees. So the two are read together and neither alone: a name whose secret
+the container path the identity provider proved the person, the proxy in front
+of AT (§7b, "proxy externo") copied its answer onto the request — the name in
+`Remote-User` — and the whole value of that header is the gate SECRET the proxy
+attached beside it, which the provider never sees. So the two are read together and neither alone: a name whose secret
 is missing or wrong is a header somebody wrote, refused (403) and said out loud
-(`webapp.gate_refused`), because the failure it usually means — a Caddy whose
+(`webapp.gate_refused`), because the failure it usually means — a proxy whose
 secret file went missing, or a request that reached the port without passing the
 edge — is one a person has to be able to see. With the secret proved, the name
 is looked up among the folder's own people (`actors.asserted`) and the row
-answers for the ceiling like any other session: the credential was Authelia's,
+answers for the ceiling like any other session: the credential was the identity provider's,
 the role is AT's.
 
 **Which doors are open is the PATH's, and the switch is what moves it.** On the
@@ -61,7 +61,7 @@ drawn in the entrance's own place (`/api/session` answers `first`, the page
 draws it, `POST /api/first` runs the same `actors.create_admin` the word does),
 with the same two keys and the same strings. **§3's sentence is not weakened
 by it**: without an actor the AT does not answer OFF THE LOOP — not through
-`--host`, not behind the Caddy — and the route that writes without a session
+`--host`, not behind a proxy — and the route that writes without a session
 refuses the request that did not come over the loop. The population is the one
 the terminal already served: whoever is at the machine.
 
@@ -99,13 +99,12 @@ The theme is a LOOKUP against the registry, never a path: an id that names no
 theme falls back to the default, so a query string can never reach a file the
 registry does not name.
 
-**Exposure is the default, and the WebApp never leaves the loop because of it.**
-§3 says exposing demands authentication and TLS, that the TLS is Caddy's, and
-that Caddy travels inside this binary — so `at-cli webapp` puts that Caddy in
-front by default (`services/caddy.py`), and the WebApp behind it listens where
-it always did, `127.0.0.1`, on a port nobody types. What the person reaches is
-the Caddy's port, with AT's own certificate. `--no-caddy` is the one way back
-to the loop alone, in HTTP — the shape a quick local run wants.
+**Exposure is the instance's, and the WebApp never leaves the loop because of it.**
+Exposing demands authentication and TLS (§3), and both are the instance's infra
+now (ARCH §7b, ): `at-cli webapp run` puts no proxy in front of AT and
+binds nothing but `127.0.0.1`, on the port it is given. What reaches the WebApp
+from outside is whatever the instance's proxy forwards, with the identity it
+carries in the gate's headers.
 
 **The address is a choice of the folder's, and the loop is what it gets by
 default.** `--host` says it for one run and `settings.json` says it for the
@@ -217,19 +216,9 @@ from at.ui.webapp.routes_strongbox import StrongboxRoutes
 from at.ui.webapp.routes_tables import TABLE_WRITES, TableRoutes  # noqa: F401
 from at.ui.webapp.serve import DEFAULT_PORT, HOST, Server, make_server  # noqa: F401
 
-# The face of the loop, by name. It is the host the person reaches by default,
-# and it is the only NAME this module answers for itself: with the Caddy in
-# front, the name is what the certificate is issued for (§3), and `localhost` is
-# the name that needs no resolver to mean this machine.
+# The face of the loop, by name: `localhost` is the name that needs no resolver
+# to mean this machine (the word the command itself uses).
 LOOPBACK_NAME = "localhost"
-
-# **The bundle's own default** (TASK-177, 02/10/2026): the bundle now always
-# brings Authelia up beside the Caddy, and Authelia refuses a session
-# cookie domain with no dot that is not an IP — the exact shape `localhost`
-# has (measured against the real binary, `authelia.valid_cookie_domain`). Every
-# browser resolves a `.localhost` name to the loop on its own (RFC 6761), with
-# no resolver this product controls, so the dot is bought for free.
-GATE_LOOPBACK_NAME = "at.localhost"
 
 # ------------------------------------------------------------- handler ---
 

@@ -415,7 +415,7 @@ class ThePermissions(SecretCase):
 class TheEntry(SecretCase):
     """A credential is proved with the vault locked (§4, ; )."""
 
-    def test_the_vault_is_reached_by_eight_files_and_by_them_alone(self):
+    def test_the_vault_is_reached_by_seven_files_and_by_them_alone(self):
         #  landed the vault with no caller anywhere and said so in a
         # test; the slice that landed the table gave it the first two. They are
         # the door that SEALS (`core/secrets`) and the engine that knows the
@@ -447,15 +447,10 @@ class TheEntry(SecretCase):
         # quem PROVA alguém continua comparando um hash, com o cofre fechado
         # (`test_vault.py::TheEntry`, e o teste abaixo).
         #
-        # **O oitavo é `services/caddy.py`** (TASK-177, 02/10/2026): o caminho
-        # hospedado e o caminho container escrevem no MESMO `App/services/caddy/gate`, e o
-        # container sela o que escreve ali. Este arquivo não sela nem abre nada —
-        # ele só RECONHECE o envelope do outro caminho (`vault.envelopes`), para
-        # não ler o texto cifrado como se fosse a sua própria senha em claro.
-        # Reconhecer a forma não é a mesma porta que lê o conteúdo, e é por isso
-        # que ele entra aqui sem ganhar uma chave.
-        #
-        # **O ntfy saiu, e com ele uma nona porta** (a fatia do Web Push,
+        # **O caminho hospedado saiu com o Caddy** (): `services/caddy.py`
+        # e `services/caddy_gate.py` não existem mais, e com eles o segredo do
+        # portão, que agora é lido por `core/gate_secret.py` — que não toca o
+        # vault. **O ntfy saiu, e com ele uma nona porta** (a fatia do Web Push,
         # 03/10/2026): `core/notifier.py` não abre mais o envelope do token do
         # notificador — não há token, não há envelope, não há chave derivada a
         # usar. A notificação é o Web Push do PWA (`core/push.py`), que cifra
@@ -463,7 +458,7 @@ class TheEntry(SecretCase):
         #
         # **E `core/assist.py` entrou** (o Jev primário, 03/10/2026): configurar
         # a credencial do Jev (o `secret` de escopo `jev`) SELA o valor com a
-        # chave derivada, pela mesma porta do Cofre — é a oitava entrada.
+        # chave derivada, pela mesma porta do Cofre.
         # contra a chave do NAVEGADOR e não toca o Cofre.
         #
         # Sorted, because the filesystem hands the files over in an order of its
@@ -477,7 +472,7 @@ class TheEntry(SecretCase):
         self.assertEqual(callers, [
             "at/core/actors.py", "at/core/assist.py", "at/core/backup.py",
             "at/core/secrets.py", "at/core/strongbox.py", "at/core/tables_types.py",
-            "at/services/caddy_gate.py", "at_deploy/environment.py", "at_deploy/environment_secrets.py",
+            "at_deploy/environment_secrets.py",
         ])
 
     def test_the_surface_that_reaches_the_vault_is_the_deploy_and_no_screen(self):
@@ -494,14 +489,15 @@ class TheEntry(SecretCase):
         # tela continua de fora: nenhum arquivo de `at/ui` pergunta a Chave
         # Principal, e o WebApp não digita nenhuma — o núcleo que toca o Cofre
         # está sob `at/core`, não sob `at/ui`.
-        # **E é um arquivo só do artefato**: o `environment`, que sela o que a
-        # subida sorteia e abre o que ela monta.
+        # **E é um arquivo só do artefato**: o `environment_secrets`, que sela o
+        # que a subida sorteia e abre o que ela monta. O `environment` deixou de
+        # importar o vault com a fatia C ().
         reached = sorted(
             path.relative_to(ROOT).as_posix()
             for path in (ROOT / "at_deploy").rglob("*.py")
             if "tests" not in path.parts and reaches_vault(path)
         )
-        self.assertEqual(reached, ["at_deploy/environment.py", "at_deploy/environment_secrets.py"])
+        self.assertEqual(reached, ["at_deploy/environment_secrets.py"])
         for path in (ROOT / "at" / "ui").rglob("*.py"):
             if "tests" in path.parts:
                 continue

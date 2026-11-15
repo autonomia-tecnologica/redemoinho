@@ -22,8 +22,8 @@ from urllib.parse import parse_qs, urlparse
 
 from at import i18n
 from at.core import actors, boot, functions, gate, permissions, settings, tables
+from at.core.gate_secret import GATE_HEADER, gate_secret
 from at.data import store
-from at.services import caddy
 from at.ui.webapp import session
 from at.ui.webapp.routes_base import RouteBase
 
@@ -47,10 +47,10 @@ REALM = "AT"
 LOCAL_COOKIE = "at_local"
 
 # The header the gate asserts the identity on. It is the provider's own word for
-# it (Authelia's answer to the Caddy's `forward_auth`, copied onto the request
-# by the Caddy's `copy_headers`) and it is a MACHINE word, like the realm: it
+# it (the identity provider's answer, which the proxy of the instance copies onto
+# the request beside the gate's secret, §7b, "proxy externo") and it is a MACHINE word, like the realm: it
 # names the field of a protocol and not a screen. What makes it an identity is
-# the secret travelling beside it (`services/caddy.py`, §7b).
+# the secret travelling beside it (`at/core/gate_secret.py`, §7b).
 GATE_IDENTITY = "Remote-User"
 
 # --------------------------------------------------------- the transport ---
@@ -211,9 +211,9 @@ class GateRoutes(RouteBase):
 
         The gate first, because it is the transport whose value is a claim and
         not a proof: the name is read only when the secret beside it says the
-        request came through the Caddy (`_sealed`), and what it proves is the
-        row that name wears (`actors.asserted`) — Authelia proved the person, and
-        AT resolves who they are.
+        request came through the proxy (`_sealed`), and what it proves is the
+        row that name wears (`actors.asserted`) — the identity provider proved the
+        person, and AT resolves who they are.
 
         Then `Basic`, a PERSON's name and credential — the Forms credential by
         the other transport, so the door is the engine's
@@ -225,7 +225,7 @@ class GateRoutes(RouteBase):
 
         **With the Forms off, Basic goes with it.** It is the same credential by
         another transport (§3), which is exactly why the switch takes it out with
-        the Forms: on the container path the person's credential is Authelia's,
+        the Forms: on the container path the person's credential is the identity provider's,
         and a folder that kept taking it here would be keeping the door the gate
         replaced. `Bearer` stays, because it is not a person's door at all — it
         is the machine's, and no machine enters by Forms.
@@ -253,12 +253,12 @@ class GateRoutes(RouteBase):
 
         It is the comparison §7b is made of, and it answers `False` when the
         folder has no gate at all: without a secret drawn there is nothing the
-        Caddy could have attached, and a header claiming an identity is a header
+        proxy could have attached, and a header claiming an identity is a header
         nobody sealed. The comparison is constant-time, because the value is a
         secret and the clock is a way of reading one.
         """
-        secret = caddy.gate_secret()
-        carried = self.headers.get(caddy.GATE_HEADER) or ""
+        secret = gate_secret()
+        carried = self.headers.get(GATE_HEADER) or ""
         return secret is not None and secrets.compare_digest(carried, secret)
 
     def _forged(self) -> bool:
@@ -292,7 +292,7 @@ class GateRoutes(RouteBase):
         asked**, and it is answered differently on purpose: "you are not in" is
         401 and is what a stranger gets, and "that identity is not one AT
         takes" is 403 and names the gate (§7b). The two are not the same failure
-        — the second is what a person sees when the Caddy's secret and the
+        — the second is what a person sees when the proxy's secret and the
         folder's stopped agreeing, and it has to say so instead of looking like
         a login that did not happen.
 

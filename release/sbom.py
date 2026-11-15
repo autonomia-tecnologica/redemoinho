@@ -2,9 +2,8 @@
 
 **'s whole reason.** `release.build` already reads where every number of
 this release comes from — `builder.json` (the pinned interpreter), the two
-`requirements*.txt` (runtime and build/dev dependencies, hash and all), the
-vendored Caddy tarball (its version is its own filename, §3 Dependência
-externa), and the frontend's lock (`package-lock.json`, the RESOLVED version a
+`requirements*.txt` (runtime and build/dev dependencies, hash and all), and the
+frontend's lock (`package-lock.json`, the RESOLVED version a
 declared range like `^3.5.43` never was) — but publishes none of it. A scanner
 that wants to audit what shipped has nowhere to read it from. This file is
 that publication: one line per component, and every version and hash read
@@ -21,13 +20,11 @@ a number this file typed instead of read.
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
 import re
 from pathlib import Path
 
 from at import __version__ as AT_VERSION
-from at.services import caddy
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -86,28 +83,6 @@ def _interpreter(said: dict) -> dict:
     }
 
 
-def _caddy() -> dict | None:
-    """Caddy — versioned by its own vendored tarball's NAME, hashed from its
-    own bytes (§3: "there is no version to pin here", the name is the vendor's
-    to spell). `None` when this machine's platform has no vendored Caddy — the
-    same rule as an apt package with no pinned version: it does not enter
-    until it has a home to read.
-    """
-    tarball = caddy.payload()
-    if tarball is None:
-        return None
-    name = caddy.platform_name()
-    version = tarball.name.removeprefix("caddy_").removesuffix(f"_{name}.tar.gz")
-    digest = hashlib.sha256(tarball.read_bytes()).hexdigest()
-    return {
-        "type": "application",
-        "name": "caddy",
-        "version": version,
-        "hashes": [{"alg": "SHA-256", "content": digest}],
-        "scope": "required",
-    }
-
-
 def _frontend() -> dict | None:
     """The WebApp's one runtime dependency — read from the LOCK and not the
     range `package.json` declares: `^3.5.43` is a promise, and the lock is
@@ -135,9 +110,6 @@ def _frontend() -> dict | None:
 def build(said: dict) -> dict:
     """The whole CycloneDX document — one line per component, read and not typed."""
     components = [_interpreter(said)]
-    caddy_component = _caddy()
-    if caddy_component is not None:
-        components.append(caddy_component)
     components += _packages(REQUIREMENTS, "required")
     components += _packages(REQUIREMENTS_DEV, "excluded")
     frontend = _frontend()

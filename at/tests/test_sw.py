@@ -7,9 +7,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from at.services import caddy
-
-SW = Path(__file__).resolve().parents[1] / "ui" / "webapp" / "assets" / "js" / "sw.js"
+SW =Path(__file__).resolve().parents[1] / "ui" / "webapp" / "assets" / "js" / "sw.js"
 
 HARNESS = r"""
 const fs = require("fs");
@@ -585,7 +583,9 @@ class ServiceWorkerTests(unittest.TestCase):
         self.assertEqual(out["afterBogus"], {"mode": "kept", "limitMb": 500})
 
     def test_prefixo_e_o_do_portal(self):
-        self.assertIn(f'const PORTAL = "{caddy.PORTAL}";', SW.read_text())
+        # The portal is the EXTERNAL proxy's path (§7b, ): the worker
+        # only has to stay out of it, whatever the infra names it.
+        self.assertIn('const PORTAL = "/authelia";', SW.read_text())
 
     def test_o_push_repasse_a_data_e_os_botoes_e_o_clique_feche_a_ocorrencia(self):
         run = subprocess.run(

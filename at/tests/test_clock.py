@@ -689,7 +689,7 @@ class TheProcess(ClockCase):
                 webapp_clock, "beat", side_effect=lambda *_a, **_kw: reached.set()
             ):
                 with redirect_stdout(StringIO()):
-                    webapp.run(0, include_caddy=False)
+                    webapp.run(0)
         self.assertTrue(reached.wait(timeout=5))
         server.server_close.assert_called_once()
 

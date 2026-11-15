@@ -38,7 +38,7 @@ the file owes nothing; one that has it starts by reading it.
 
 ## Vendored binaries
 
-Third-party binaries (Caddy, gitleaks, Authelia, the spelling-checker) are not in
+Third-party binaries (gitleaks, the spelling-checker) are not in
 the repository: `at/vendor/*/manifest.json` pins each one by name, version,
 official URL and sha256. A fresh clone runs `python3 -m release.fetch` before
 running or packing AT (`release.build` does it by itself).

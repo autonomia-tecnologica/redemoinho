@@ -172,7 +172,7 @@ def scan(args: list[str]) -> tuple[int, str]:
     it a read. The one thing it can write is AT's own — `App/services/gitleaks/`, where
     the scanner the artifact carries is unpacked the first time it is asked for
     (`scanner.found`) — and that is AT's tool in AT's folder, the same sense
-    `App/services/caddy/` is. What it also does not do is decide anything about the
+    `App/services/gitleaks/` is. What it also does not do is decide anything about the
     ceiling: the catalogue names `secret:scan` and the role that carries it, and a
     surface that has to refuse without it — the page's routes — writes that line
     itself, the way every other route does.

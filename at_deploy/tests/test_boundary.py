@@ -32,17 +32,15 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "at"
 DEPLOY = ROOT / "at_deploy"
 
-# What `at` keeps of what used to be §7's package, and neither is the
-# environment's. The Caddy the BINARY carries is the HOSTED path's TLS — the
-# environment's Caddy is a container of the deploy's manifest — and the
-# `gitleaks` is the scanner `secret scan` walks the folder with ().
-# **`authelia` joined them on 02/10/2026 (TASK-177)**: the bundle's own gate,
-# vendorized and run as a subprocess of `at-cli` itself, exactly the Caddy's own
-# arithmetic — and still no container, no orchestration, no elevation, which is
-# the whole of what keeps it on this side of the boundary and not the deploy's.
-# Every one of the four is a third party the artifact embeds, which is §3's way
-# of pinning a package.
-KEPT = {"_common", "authelia", "caddy", "caddy_base", "caddy_file", "caddy_gate", "gitleaks", "spelling_checker"}
+# What `at` keeps of what used to be §7's package, and none of it is the
+# environment's. The `gitleaks` is the scanner `secret scan` walks the folder
+# with (), and the spelling-checker is the prose service the WebApp
+# starts. The Caddy and the Authelia left the BINARY with : the TLS and
+# the identity in front of AT are the instance's infra now (ARCH §7b), and
+# `at_deploy` is only the WebApp's container. `_common` is the unpacking both
+# vendored services share. Every one of them is a third party the artifact
+# embeds, which is §3's way of pinning a package.
+KEPT = {"_common", "gitleaks", "spelling_checker"}
 
 
 def sources(package: Path) -> list[Path]:
@@ -98,9 +96,9 @@ class TheAppCannotAsk(unittest.TestCase):
                     )
 
     def test_the_environment_left_the_binary_whole(self):
-        # `at/services/` is what survives of the package §7 used to be, and it
-        # is two files — the hosted Caddy and the scanner —, neither of them the
-        # environment's. Every other module of §7 — the runtime, the VPN, the
+        # `at/services/` is what survives of the package §7 used to be, and none
+        # of it is the environment's: the scanner, the spelling-checker and the
+        # unpacking they share. Every other module of §7 — the runtime, the VPN, the
         # orchestration, the switch — is the deploy's.
         left = {path.stem for path in sources(APP / "services") if path.stem != "__init__"}
         self.assertEqual(left, KEPT)
@@ -118,27 +116,20 @@ class TheCoreIsOneSource(unittest.TestCase):
             with self.subTest(module=module):
                 self.assertIn(f"from {module} import", text)
 
-    def test_the_deploy_carries_the_ten_modules_of_two_subjects(self):
+    def test_the_deploy_carries_the_modules_of_one_subject(self):
         # A list, so that a module added here is a decision somebody makes on
-        # purpose: the deploy is §7, and everything it owns is named. `wizard`
-        # is the front §6 declares for this artifact — the sequence of §7 walked
-        # over the words the `cli` already has ('s third slice). `trust`
-        # left this list in TASK-187: it was the CA in the browser's NSS, the
-        # other half of a name (`cert.at.local`) the environment no longer
-        # answers for. And `notifier` left it with the ntfy: a notificação é o
-        # Web Push do PWA (`at/core/push.py`), que roda dentro do WebApp e não
-        # precisa de um container de entrega. `host` and `systemd` arrived
-        # with TASK-190: the hosted path's own environment, and the seam its
-        # one runtime (`systemctl --user`) goes through — the same pair of
-        # roles `environment` and `podman` already play for the container one.
+        # purpose: the deploy is §7, and everything it owns is named. Since item
+        # 82 the subject is the WebApp's container alone: Caddy, the identity
+        # provider, the edge, the gate's secret, the low-port elevation, the
+        # hosted path (`host`, `systemd`), the switch and its return (`switch`),
+        # the VPN (`vpn`) and the operator's credential left with them. `wizard`
+        # is the front §6 declares for this artifact, with one step.
         self.assertEqual(
             {path.stem for path in sources(DEPLOY) if path.stem != "__init__"},
-            {"cli", "tree", "__main__", "environment", "podman", "vpn",
-             "switch", "wizard", "host", "systemd",
+            {"cli", "tree", "__main__", "environment", "podman", "wizard",
              "environment_base", "environment_paths", "environment_models",
-             "environment_pins", "environment_secrets", "environment_edge",
-             "environment_identity", "environment_webapp", "environment_run",
-             "environment_probe"},
+             "environment_pins", "environment_webapp", "environment_run",
+             "environment_probe", "environment_secrets"},
         )
 
 

@@ -9,8 +9,8 @@ Cada nome tem um só significado, e nomes que se encostariam não convivem. Semp
 | **Pasta de Trabalho** | a pasta onde o binário foi aberto e que passa a ser dele |
 | **camada** | cada pasta do código com um trabalho só: `core`, `data`, `prose`, `services`, `encryption`, `nlu`, `posture`, `ui`, `i18n` |
 | **superfície** | cada forma de uma pessoa alcançar o core: `cli`, WebApp e Wizard |
-| **serviço** | a capacidade, com nome canônico (`spelling-checker`, `identity-provider`) |
-| **ferramenta** | quem cumpre o serviço hoje (LanguageTool, Authelia), trocável sem renomear nada |
+| **serviço** | a capacidade, com nome canônico (`spelling-checker`, `gitleaks`) |
+| **ferramenta** | quem cumpre o serviço hoje (LanguageTool, gitleaks), trocável sem renomear nada |
 | **tabela**, **esquema**, **linha**, **campo** | as peças do motor de dados |
 | **campo hasheado** | campo que guarda a derivação e nunca o valor; só se confere |
 | **campo de instante** | campo de um ponto no tempo: ISO, sempre UTC, com milissegundos |

@@ -607,7 +607,7 @@ class TheDeclaration(BackupCase):
         with mock.patch.object(webapp_launch, "make_server", return_value=server), \
                 mock.patch.object(webapp_clock, "beat"):
             with redirect_stdout(io.StringIO()):
-                webapp.run(0, include_caddy=False)
+                webapp.run(0)
         self.assertEqual(len(self.declared()), 1)
 
 

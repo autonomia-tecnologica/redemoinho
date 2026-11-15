@@ -1,12 +1,11 @@
-"""The launch (§3, §4): `run`, which puts AT on a port (in HTTP, or behind the
-Caddy's TLS), and everything that sits between `make_server` and the process's
-entry that only `run` uses — the address the folder answers on (`chosen_host`),
+"""The launch (§3, §4): `run`, which puts AT on a port in HTTP, on the folder's
+address (: no proxy and no gate here), and everything that sits between
+`make_server` and the process's entry that only `run` uses — the address the folder answers on (`chosen_host`),
 the probe of whoever already holds the port, the `spelling-checker` beside the
 server and the SIGTERM turned into Ctrl-C.
 
-Moved out of `app.py` (B-6) without a change of behaviour. `loopback` and
-`GATE_LOOPBACK_NAME` stay in `app.py` (the `Handler` reads the first, the
-deploy the second) and `run` asks for them there, inside the function: this
+Moved out of `app.py` (B-6) without a change of behaviour. `loopback` stays in
+`app.py` (the `Handler` reads it) and `run` asks for it there, inside the function: this
 module does not import `app` at the top. `app.py` imports the names back.
 """
 
@@ -14,13 +13,12 @@ from __future__ import annotations
 
 import errno
 import json
-import os
 import urllib.request
 from typing import Callable
 
 from at import __version__, i18n
-from at.core import actors, gate, paths, settings, spelling
-from at.services import authelia, caddy, spelling_checker
+from at.core import actors, paths, settings, spelling
+from at.services import spelling_checker
 from at.ui.webapp import keys
 from at.ui.webapp.clock import start_clock
 from at.ui.webapp.serve import DEFAULT_PORT, HOST, make_server
@@ -214,213 +212,70 @@ def _warm_spelling_checker(process):
     return thread, stop
 
 
-def run(port: int = DEFAULT_PORT, public_port: int | None = None,
-        host: str | None = None, include_caddy: bool = True) -> int:
-    """Put AT on a port — in HTTP, or behind the Caddy's TLS.
+def run(port: int = DEFAULT_PORT) -> int:
+    """Put AT on `port`, in HTTP, on the address the folder holds (`chosen_host`).
 
-    **One refusal lives here, and it is not a rule about exposure: it is the
-    certificate.** `tls internal` is issued FOR A NAME (§3), and "every address"
-    is the absence of one — a Caddy that took `0.0.0.0` would start and never
-    finish a handshake. The address itself is the folder's choice
-    (`chosen_host`), and the default is the loop; where the address is asked
-    about and where it is not is the module docstring's. The raw server is what
-    the route tests build, and it is not a hole: it is the folder that asks
-    nothing, and `_asks` is where that is decided.
+     (fatia A): the launch has no TLS, no edge and no gate of its own. The
+    address is the loop unless the folder's settings say otherwise, and a folder
+    that answers anywhere but the loop needs an actor to enter it: "sem ator
+    nenhum o AT não expõe" (§3, Acesso e exposição). A run from the source tree
+    does not ask (`paths.source`), and the first start's page is served on the
+    loop with nobody there yet.
 
-    **`public_port` is the bind port, unless something out there bends that**
-    (TASK-187's follow-up): the Caddy right here is not always the one the
-    browser's TLS lands on — `tailscale serve` terminates its own and proxies
-    to this one, on a LOCAL port picked only to stay out of that front door's
-    way. Left as `None`, the two are the same port, which is every run without
-    one of those in front, this very repository's own `at-cli webapp --port
-    12399` included. Said explicitly, it is what Authelia's portal tells the
-    browser — the port it actually reaches, and never the bind the front door
-    already swallowed.
-
-    **And the clock starts with it** (§4, ): a daemon thread that rounds
-    the jobs which have come round, born here and gone with the process. It is
-    NOT in `make_server`, and that is the same line the refusal above draws —
-    the route tests build a bare server, and nothing of theirs may move with an
-    hour the machine chose.
-
-    **And the derived keys are read here, once, before anything else** (§4,
-    ): whatever `at_deploy.environment._webapp_env` handed this process
-    is popped off `os.environ` and kept in `keys` for the life of the process —
-    `keys.boot` is idempotent, but a second boot in the same run would just find
-    nothing left to read, which is why this is the one call site.
+    The derived keys are read here, once, before anything else (§4, ), and
+    the clock starts with the server (§4, ): a daemon thread born here and
+    gone with the process, and NOT in `make_server`, so the route tests stay free
+    of an hour the machine chose.
     """
     from at.i18n import tr
 
-    # `loopback` and the gate's name stay in `app.py` (the `Handler` and the
-    # deploy read them there); `app` imports this module, so it is asked late.
-    from at.ui.webapp.app import GATE_LOOPBACK_NAME, loopback
+    # `loopback` is in `app.py` (the `Handler` reads it there); `app` imports this
+    # module, so it is asked late.
+    from at.ui.webapp.app import loopback
 
     keys.boot()
 
-    # The port that reaches the browser, and `port` itself whenever nobody
-    # says otherwise — see the docstring on `public_port`.
-    public = public_port if public_port is not None else port
-
-    # WHETHER THIS RUN ASKS. A run from the source tree does not: it serves
-    # whoever is testing it, on the loop, and the install-time coin of "no actor
-    # yet" must not stand between that person and the page. The BUNDLE always
-    # asks, and that is the whole rule — `paths.source` is the artifact
-    # answering, and there is no flag beside it (`paths.source` says why).
+    # WHETHER THIS RUN ASKS. The bundle always asks; a run from the source tree
+    # does not (`paths.source` says why).
     asks = not paths.source()
 
-    where = host or (GATE_LOOPBACK_NAME if include_caddy else chosen_host())
+    where = chosen_host()
 
-    # "Sem ator nenhum o AT não expõe" (§3, Acesso e exposição): a folder with
-    # nobody to enter it does not open its page. The engine's row does not count
-    # — it does not enter, the person does (`actors.can_expose`). It is asked
-    # only of a run that ASKS: the refusal is about an entrance, and a run with
-    # none is not a run with a door to close.
-    #
-    # **E ela não RECUSA mais: ela fica no LAÇO** (TASK-176, /3). A
-    # primeira subida é uma PÁGINA agora, e o formulário que cria o primeiro
-    # administrador é uma tela desta casa — para ele existir, este processo tem
-    # de estar de pé. O que a regra de §3 compra é o ENDEREÇO, e ele continua
-    # comprado: sem ator nenhum o AT não responde fora do laço, nem por
-    # `--host`, nem atrás do Caddy (`include_caddy` publica na rede, e é a
-    # mesma exposição). O que fica de fora é a população que o terminal já
-    # servia: quem está na máquina.
-    if asks and not actors.can_expose() and (include_caddy or not loopback(where)):
+    # "Sem ator nenhum o AT não expõe" (§3): asked only of a run that ASKS and only
+    # when the address is not the loop. The engine's row does not count — it does
+    # not enter, the person does (`actors.can_expose`).
+    if asks and not actors.can_expose() and not loopback(where):
         print(tr("webapp.no_admin"))
         return 1
 
-    if include_caddy and caddy.wildcard(where):
-        print(tr("caddy.address_needs_name", host=where))
-        return 1
-
-    # TASK-177: the bundle now always brings the gate beside the TLS, and
-    # Authelia refuses a cookie domain this blunt before anything else
-    # even unpacks (`authelia.valid_cookie_domain`, measured against the real
-    # binary) — said here, before a port is taken or a secret drawn.
-    if include_caddy and not authelia.valid_cookie_domain(where):
-        print(tr("authelia.cookie_domain", host=where))
-        return 1
-
-    # Exposed, the WebApp takes an EPHEMERAL port on the loop and the Caddy holds
-    # the port the person reaches: two processes cannot share one, and moving the
-    # WebApp is the move that keeps the exposed address the stable one.
     try:
-        server = make_server(0 if include_caddy else port,
-                             HOST if include_caddy else where, asks=asks)
+        server = make_server(port, where, asks=asks)
     except OSError as error:
         if error.errno != errno.EADDRINUSE:
             raise
-        # A port somebody else is already serving on is the way this fails in
-        # practice — the PoC on 12345, or a second AT — and the bare `OSError:
-        # Address already in use` names neither the port nor a way out. When
-        # the somebody is an AT, `_report_taken` asks it which version and
-        # names the way out that fits; otherwise it falls back to naming just
-        # the port and the two generic ways out: another port, or freeing
-        # this one.
+        # Somebody else holds the port: `_report_taken` names who, and the way out.
         _report_taken(where, port)
         return 1
 
-    process = None
-    authelia_process = None
-    if include_caddy:
-        if not caddy.unpacked():
-            print(tr("caddy.unpacking", where=caddy.directory()))
-        if caddy.ensure() is None:
-            server.server_close()
-            print(tr("caddy.no_payload", platform=caddy.label()))
-            return 1
-
-        # TASK-177: the bundle's other vendored binary, unpacked the
-        # same way and with the same refusal — said, not guessed, before
-        # either of the two is asked to run.
-        if not authelia.unpacked():
-            print(tr("authelia.unpacking", where=authelia.directory()))
-        if authelia.ensure() is None:
-            server.server_close()
-            print(tr("authelia.no_payload", platform=authelia.label()))
-            return 1
-
-        # O segredo do portão que o Caddyfile abaixo carrega — sorteado uma
-        # vez, mantido em claro ao lado da pasta do Caddy (`caddy.draw_gate`'s
-        # own docstring diz por quê), e lido de novo em toda subida seguinte
-        # em vez de sorteado outra vez.
-        caddy.draw_gate()
-
-        # Authelia first: the Caddyfile below names its loopback address, so
-        # it has to exist before that file is written.
-        # O Authelia FICA DE PÉ entre subidas: se já há um respondendo na porta
-        # lembrada, esta subida o REUSA. A sessão da pessoa vive nele, e
-        # reiniciar o `at-cli` não pode reiniciá-lo — só a primeira subida (ou
-        # uma em que ele caiu) sobe um novo. Quem o reinicia é a pessoa.
-        standing = authelia.standing()
-        if standing is not None:
-            authelia_port, authelia_config = standing
-            authelia_process = None
-            print(tr("authelia.reused", port=authelia_port))
-        else:
-            authelia_port = authelia.free_port()
-            authelia_config = authelia.write(where, authelia_port, public)
-            authelia_process = authelia.start(authelia_config)
-            if not authelia.started(authelia_process):
-                server.server_close()
-                print(tr("authelia.start_failed"))
-                return 1
-            authelia.remember(authelia_port)
-
-        # `gate.standing`'s own self-check (`_gate`, §6) reads this exactly as
-        # the container path's environment hands it over — a bare
-        # `host:port`, no scheme — and a folder once committed to the gate on
-        # THAT path carries the commitment into this one too, since the two
-        # share the same `settings.json`. Left unset, `gate.portal` reads
-        # nothing, `standing` is never true, and every request this bundle's
-        # own Authelia just proved closes anyway on a 503 that blames a
-        # portal which is, in fact, up.
-        os.environ[gate.GATE_ENV] = f"{caddy.LOOPBACK}:{authelia_port}"
-
-        # O ntfy saiu: a notificação é o Web Push do próprio PWA
-        # (`core.push`), e o Caddy não publica um segundo site. O Caddyfile
-        # que sobe tem UM site — o AT —, e a porta que a pessoa alcança é a
-        # dele só.
-        config = caddy.write_caddyfile(
-            where, port, server.server_address[1],
-            auth=f"{caddy.LOOPBACK}:{authelia_port}",
-        )
-        process = caddy.start(config)
-        if not caddy.started(process):
-            # The Caddy holds the port the person reaches, so its failure is the
-            # command's: an AT that answered with a URL here would be announcing
-            # an address nothing is on. O Authelia NÃO é parado: ele fica de pé
-            # para a próxima subida o reusar (a sessão vive nele).
-            server.server_close()
-            print(tr("webapp.port_taken", port=port))
-            return 1
-
-    url = f"https://{where}:{port}" if include_caddy else f"http://{where}:{port}"
-    serving = tr("caddy.serving", url=url) if include_caddy \
-        else tr("webapp.serving", url=url)
+    url = f"http://{where}:{port}"
+    serving = tr("webapp.serving", url=url)
     print(serving)
     for listener in list(on_serving):
         listener(url, serving)
-    # AND WHETHER THIS RUN ASKS, said out loud: a person who expected an
-    # entrance and does not find one should not have to guess why — and the
-    # sentence is the same fact (`asks`), said once in the language on screen.
+    # AND WHETHER THIS RUN ASKS, said out loud (`asks`), in the language on screen.
     if not asks:
         print(tr("webapp.source_open"))
-    # The clock, kept by the process that is already up (§4, ). It is a
-    # DAEMON: it dies with the server, and nothing has to stop it — the folder
-    # that is idle is exactly the one it is here for. `server` travels with it
-    # now (TASK-128, /3): it is what lets the clock's own page-vigia
-    # round reach the `Broadcaster` every open tab's `/api/events` subscribed to.
-    # And the backup's own job is declared before it beats once (TASK-133): the
-    # round that copies the folder on its own has no other door to be born by.
+    # The clock, kept by the process that is already up (§4, ). A DAEMON: it
+    # dies with the server. `server` travels with it so the clock's page-vigia
+    # reaches the `Broadcaster`, and the backup's job is declared before it beats.
     start_clock(server)
-    # The `spelling-checker` service (§4, §7d), spawned by this process and
-    # gone with it. It is never a reason for AT not to be here: when it cannot
-    # come up the line below says so, and whoever asks it gets "unavailable".
+    # The `spelling-checker` service (§4, §7d), spawned by this process and gone
+    # with it. It is never a reason for AT not to be here.
     checker = _spawn_spelling_checker()
     warming = _warm_spelling_checker(checker)
-    # SIGTERM is how a service manager (and `instance-up.sh`) stops this
-    # process: without turning it into the Ctrl-C below, the `finally` would not
-    # run and the checker's JVM would outlive AT.
+    # SIGTERM is how a service manager stops this process: without turning it into
+    # the Ctrl-C below, the `finally` would not run and the checker's JVM would
+    # outlive AT.
     restore = _terminate_as_interrupt()
     try:
         server.serve_forever()
@@ -434,9 +289,5 @@ def run(port: int = DEFAULT_PORT, public_port: int | None = None,
         spelling_checker.stop(checker)
         if warming is not None:
             warming[0].join(timeout=1)
-        caddy.stop(process)
-        # E o Authelia FICA DE PÉ: a sessão da pessoa vive nele, e derrubá-lo
-        # aqui seria perdê-la a cada reinício do `at-cli`. Quem o reinicia é a
-        # pessoa — a subida seguinte o reusa (`authelia.standing`).
         server.server_close()
     return 0

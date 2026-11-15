@@ -23,8 +23,8 @@ path. **The embedded one wins, and the machine's PATH is never consulted.** A
 version this module names is honest only because there is exactly one candidate:
 the one the binary carries, which is the same on every machine that runs it. Two
 people with one artifact scan one folder the same way, and the answer's version
-is a fact about the release and not about the machine. The precedent is the
-Caddy's, which travels this way for this same reason. What is LEFT of the old
+is a fact about the release and not about the machine. The precedent is
+the vendored spelling-checker's, which travels this way for this same reason. What is LEFT of the old
 external-dependency shape is the refusal: the Podman one `certutil` follows
 (`at_deploy/trust.py`) — where the tool is not there AT says so and installs
 NOTHING —, and the state that remains for it is the extraction that failed: the
@@ -59,7 +59,7 @@ exemption is a fact about the envelope and not a hope about the rules.
 **What the CONTAINER path filled is exempt by PATH, and that is a different
 kind of exemption.** The `--no-git` walk reads the disk raw — it is what lets a
 folder with no repository still be scanned — and raw means no `.gitignore`
-either: the TLS storage the Caddy writes into `App/services/caddy/` and the credentials
+either: the credentials
 a service materializes into `App/services/` are AT's own output, drawn or
 provisioned and never typed by a person, and a scan that found them would be
 finding what  already excuses by construction elsewhere and only fails
@@ -163,7 +163,7 @@ def found() -> str | None:
     `trust.found` answer one: what the person reads is WHICH program was found.
 
     **It answers the unpacked one and never the machine's PATH.** The scanner is
-    the artifact's, like the Caddy is (§3, Dependência externa): `ensure` unpacks
+    the artifact's, (§3, Dependência externa): `ensure` unpacks
     the vendor's tarball into `App/services/gitleaks/` — once, and only when the platform
     stamp disagrees — and answers where it landed. A `gitleaks` the person
     installed is not consulted even when it is newer: it is a dependency nobody
@@ -265,8 +265,8 @@ def _excluded(findings: list[Finding]) -> list[Finding]:
 
     `versioning.generated_dirs()` is the ONE list — the same one `ignore_text`
     writes into the `.gitignore` — made relative the same way `_relative`
-    already makes every finding's `where`. A finding under one of them is the
-    Caddy's TLS storage or a service's own credential, drawn or provisioned and
+    already makes every finding's `where`. A finding under one of them is a
+    service's own credential, drawn or provisioned and
     never typed by a person: 's exemption, applied by PATH here instead
     of by the envelope's format, and dropped whatever the tool's own version —
     no flag of the vendored binary is asked.

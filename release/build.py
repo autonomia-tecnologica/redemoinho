@@ -182,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy2(built, ROOT / "dist" / built.name)
     # : the SBOM, beside the binaries. Every number it carries is read
     # from the checkout at ROOT — `builder.json`, the two requirements files,
-    # the vendored Caddy tarball, the frontend's lock — and none of it depends
+    # the frontend's lock — and none of it depends
     # on the container that just ran, so it is written from the HOST.
     manifest = sbom.write(said, ROOT / "dist")
     print("Published: " + ", ".join(built.name for built in published)

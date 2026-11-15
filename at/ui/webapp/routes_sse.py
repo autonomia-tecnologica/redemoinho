@@ -17,7 +17,7 @@ from at.ui.webapp.routes_base import RouteBase
 # mandar um comentário de keep-alive (TASK-128, /3). `EventSource`
 # ignora toda linha que começa com `:` — não dispara `onmessage` —, então o
 # keep-alive não é um evento, é só o que mantém a conexão viva através de um
-# proxy (o Caddy) que fecharia um socket ocioso por tempo demais, e o que
+# proxy (o da infra da instância) que fecharia um socket ocioso por tempo demais, e o que
 # deixa este processo notar uma aba que fechou sem esperar a próxima escrita
 # na pasta vigiada.
 EVENTS_HEARTBEAT = 20.0

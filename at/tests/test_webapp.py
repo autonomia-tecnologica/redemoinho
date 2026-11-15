@@ -36,6 +36,7 @@ from at.core import (
     assist,
     audit,
     boot,
+    gate_secret,
     jev,
     jobs,
     notifier,
@@ -54,7 +55,6 @@ from at.core import (
 from at.data import schema, store
 from at.encryption import vault
 from at.prose import listing as prose
-from at.services import caddy
 from at.tests import POLL, drawn_gate
 from at.ui.webapp import app as webapp
 from at.ui.webapp import events, strongbox_links
@@ -2544,10 +2544,10 @@ class TheMachineTransport(ServerCase):
 
 
 class TheGateTransport(ServerCase):
-    """The gate: the identity the Caddy copies, valid only with the secret (§7b).
+    """The gate: the identity the proxy copies, valid only with the secret (§7b).
 
-    It is the fourth way in and the only one whose proof is not here — Authelia
-    proved the person, and what AT reads is a header, which is a thing any
+    It is the fourth way in and the only one whose proof is not here — the
+    identity provider proved the person, and what AT reads is a header, which is a thing any
     client can write. What makes it an identity is the gate secret travelling
     beside it, and that is what this class is: the same header, twice, with and
     without the secret.
@@ -2562,10 +2562,10 @@ class TheGateTransport(ServerCase):
         self.secret = drawn_gate()
 
     def identity(self, name: str | None = None, secret: str | None = None) -> dict:
-        """What the Caddy hands the WebApp: the name, and the secret with it."""
+        """What the proxy hands the WebApp: the name, and the secret with it."""
         headers = {webapp.GATE_IDENTITY: name or self.NAME}
         if secret is not None:
-            headers[caddy.GATE_HEADER] = secret
+            headers[gate_secret.GATE_HEADER] = secret
         return headers
 
     def test_the_identity_with_the_secret_is_who_it_says_it_is(self):
@@ -2627,10 +2627,10 @@ class TheGateTransport(ServerCase):
         self.assertNotEqual(json.loads(body)["error"], i18n.tr("webapp.gate_refused"))
 
     def test_a_folder_that_never_drew_a_gate_takes_no_identity(self):
-        # On the hosted path there is no secret for the Caddy to attach, so a
+        # With no drawn gate there is no secret for the proxy to attach, so a
         # name arriving there is a header somebody wrote — and the refusal is
         # the gate's, because the request is asserting an identity.
-        caddy.gate_file().unlink()
+        gate_secret.gate_path().unlink()
         status, _, body = self.get(
             "/api/state", headers=self.identity(secret=self.secret)
         )
@@ -3073,7 +3073,7 @@ class TheRbacScreens(ServerCase):
         )
         self.assertEqual(
             [modifier["name"] for modifier in entry["modifiers"]],
-            ["--port", "--public-port", "--host", "--no-caddy"],
+            ["--port"],
         )
         self.assertEqual(entry["modifiers"][0]["kind"], "flag")
         self.assertEqual(entry["modifiers"][0]["label"], i18n.tr(permissions.MODIFIERS["webapp:run"][0].key))
@@ -3485,8 +3485,8 @@ class TheExposure(unittest.TestCase):
 
     **E a regra é sobre o ENDEREÇO, e não sobre subir** (TASK-176, /3):
     a primeira subida é uma página, então o processo sobe — mas só no laço. Um
-    `--host` que não o laço é a recusa, e o Caddy é a mesma exposição por outra
-    porta (`include_caddy` publica na rede, ainda que o WebApp escute no laço).
+    `--host` que não o laço é a recusa, e um proxy na frente é a mesma exposição
+    por outra porta. Sem proxy, o endereço é o que a pasta guarda (`chosen_host`).
     """
 
     def setUp(self):
@@ -3508,18 +3508,10 @@ class TheExposure(unittest.TestCase):
 
     def test_a_folder_with_no_person_does_not_expose_off_the_loop(self):
         output = io.StringIO()
-        with bundle(), redirect_stdout(output):
-            code = webapp.run(0, host="0.0.0.0")
-        self.assertEqual(code, 1)
-        self.assertIn(i18n.tr("webapp.no_admin"), output.getvalue())
-
-    def test_the_caddy_is_the_same_exposure_and_is_refused_too(self):
-        # `include_caddy` põe a borda na frente de um WebApp que escuta no
-        # laço: o que a pessoa alcança é a REDE, e é a mesma exposição que o
-        # `--host` compraria. Sem ator nenhum, ela não acontece.
-        output = io.StringIO()
-        with bundle(), redirect_stdout(output):
-            code = webapp.run(0, include_caddy=True)
+        with bundle(), mock.patch(
+            "at.ui.webapp.launch.chosen_host", return_value="0.0.0.0"
+        ), redirect_stdout(output):
+            code = webapp.run(0)
         self.assertEqual(code, 1)
         self.assertIn(i18n.tr("webapp.no_admin"), output.getvalue())
 
@@ -3533,7 +3525,7 @@ class TheExposure(unittest.TestCase):
         with bundle(), mock.patch.object(
             webapp.Server, "serve_forever", side_effect=KeyboardInterrupt
         ), redirect_stdout(output):
-            code = webapp.run(0, include_caddy=False)
+            code = webapp.run(0, )
         self.assertEqual(code, 0)
         self.assertIn("http://127.0.0.1:0", output.getvalue())
 
@@ -3558,7 +3550,7 @@ class TheExposure(unittest.TestCase):
         # raising it here is the same ending without a port held for the test.
         with mock.patch.object(webapp.Server, "serve_forever", side_effect=KeyboardInterrupt):
             with redirect_stdout(output):
-                code = webapp.run(0, include_caddy=False)
+                code = webapp.run(0, )
         self.assertEqual(code, 0)
         self.assertIn(i18n.tr("webapp.source_open"), output.getvalue())
 
@@ -3604,7 +3596,7 @@ class ThePort(unittest.TestCase):
         try:
             output = io.StringIO()
             with redirect_stdout(output):
-                code = webapp.run(port, include_caddy=False)
+                code = webapp.run(port, )
         finally:
             holder.close()
         self.assertEqual(code, 1)
@@ -3614,7 +3606,7 @@ class ThePort(unittest.TestCase):
         with _answering(webapp.__version__) as port:
             output = io.StringIO()
             with redirect_stdout(output):
-                code = webapp.run(port, include_caddy=False)
+                code = webapp.run(port, )
         self.assertEqual(code, 1)
         self.assertIn(
             i18n.tr("webapp.instance_up", url=f"http://{webapp.HOST}:{port}",
@@ -3626,7 +3618,7 @@ class ThePort(unittest.TestCase):
         with _answering("9.9.9") as port:
             output = io.StringIO()
             with redirect_stdout(output):
-                code = webapp.run(port, include_caddy=False)
+                code = webapp.run(port, )
         self.assertEqual(code, 1)
         self.assertIn(
             i18n.tr("webapp.instance_ahead", url=f"http://{webapp.HOST}:{port}",
@@ -3638,7 +3630,7 @@ class ThePort(unittest.TestCase):
         with _answering("0.0.1") as port:
             output = io.StringIO()
             with redirect_stdout(output):
-                code = webapp.run(port, include_caddy=False)
+                code = webapp.run(port, )
         self.assertEqual(code, 1)
         self.assertIn(
             i18n.tr("webapp.instance_behind", url=f"http://{webapp.HOST}:{port}",
@@ -3657,7 +3649,7 @@ class ThePort(unittest.TestCase):
         with _answering("0.0.1") as port:
             output = io.StringIO()
             with redirect_stdout(output):
-                webapp.run(port, include_caddy=False)
+                webapp.run(port, )
         self.assertNotIn(
             i18n.tr("webapp.instance_behind_no_deploy", deploy=paths.deploy_file()),
             output.getvalue(),
@@ -3685,7 +3677,7 @@ class ThePort(unittest.TestCase):
         try:
             output = io.StringIO()
             with redirect_stdout(output):
-                code = webapp.run(port, include_caddy=False)
+                code = webapp.run(port, )
         finally:
             server.shutdown()
             server.server_close()

@@ -1,6 +1,6 @@
 """release.fetch — pulls the vendored payloads from outside, pinned by manifest.
 
-The payloads under `at/vendor/*` (Caddy, gitleaks, Authelia, the spelling-checker)
+The payloads under `at/vendor/*` (gitleaks, the spelling-checker)
 are ~190 MB and are NOT versioned: what is versioned is each folder's
 `manifest.json`, which names every file, its platform, the vendor's official URL
 and the `sha256` it must have. This module is the one door that turns the pin

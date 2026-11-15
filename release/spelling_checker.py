@@ -15,7 +15,7 @@ whose hash is not the manifest's.
 
 Linux x64 only: Temurin and LanguageTool publish more, but the trimming and
 the smoke here were measured on Linux x64 alone, and the precedent for a
-platform that is not measured is the Authelia's (`paths.md`): unavailable.
+platform that is not measured is the one `paths.md` names: unavailable.
 
 What is removed from LanguageTool, and why it is safe (each was measured by
 running the server and checking en-US and pt-BR): the other languages'

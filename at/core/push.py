@@ -8,8 +8,7 @@ e o AT só precisa falar os dois protocolos que o navegador exige:
 
 - **VAPID** (RFC 8292): o AT assina um JWT ES256 provando, ao push service,
   que é ele quem envia. O par de chaves P-256 é do AT, é sorteado uma vez e
-  vive na pasta — o mesmo desenho do `gate` do Caddy (`caddy.draw_gate`), e
-  pela mesma razão: a pasta É o backup.
+  vive na pasta — e pela razão de sempre: a pasta É o backup.
 - **aes128gcm** (RFC 8291): o payload vai cifrado com a chave pública que o
   navegador deu na inscrição, por ECDH P-256 + HKDF + AES-128-GCM. O push
   service não abre o que carrega.
@@ -108,8 +107,7 @@ def _load() -> dict:
     """O par VAPID da pasta, sorteado na primeira vez. Em CLARO, 0600.
 
     O par é o segredo de ENVIO: quem o tem pode mandar push aos inscritos. Ele
-    mora na pasta como o `gate` do Caddy mora — a pasta é de quem usa, é o
-    backup, e no caminho hospedado não há container de onde ele tenha de sair
+    mora na pasta — a pasta é de quem usa, é o backup, e no caminho hospedado não há container de onde ele tenha de sair
     selado. No caminho container o processo que lê é o próprio WebApp, que já
     monta a pasta.
     """

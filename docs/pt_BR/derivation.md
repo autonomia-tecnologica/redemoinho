@@ -30,19 +30,17 @@ Cofre/                    o que sela sozinho — nomeada, ainda vazia
 
 A listagem acima é aquilo com que a pasta nasce. `App/services/` chega depois, e só
 se um serviço for pedido — mas agora é a casa de TODO serviço, nos DOIS caminhos, e
-cada um mora em `App/services/<serviço>/`. O Caddy é o primeiro: `at-cli webapp`
-(sem `--no-caddy`) extrai `App/services/caddy/` — o Caddy de dentro do binário, o
-carimbo que diz para que plataforma ele serve, o Caddyfile que o AT gera e o
-armazenamento do próprio Caddy, a autoridade local dele entre o resto (§6, §12) —, e
-mora sob `App/` pelo motivo que o §3 dá: o que foi extraído para rodar é da pasta,
-então uma pasta copiada volta com o Caddy e os certificados que ela tinha. O
-Authelia do caminho hospedado, o push, o gitleaks e o cache do Jev moram ali também.
+cada um mora em `App/services/<serviço>/`. O primeiro deles é o do próprio AT, o
+push (§7f), e o gitleaks, o corretor do texto e o cache do Jev moram ali também. O
+que foi extraído para rodar é da pasta, pelo motivo que o §3 dá: uma pasta copiada
+volta com tudo o que ela tinha. Proxy, provedor de identidade e certificado não moram
+aqui: são da infraestrutura da instância (§7b).
 
-No caminho container quem escreve em `App/services/` é o `at-deploy up`: `images.json`
-guarda o pino em que ESTA pasta está, por serviço, e a pasta de cada serviço carrega o
-que ele lê — `caddy/Caddyfile`, o Caddyfile que o AT gera, com o armazenamento do lado
-de dentro do container. Nada sobe sem o Podman: o AT verifica se ele existe e, não
-existindo, oferece as duas saídas — instalar, ou seguir no caminho hospedado. As
+No caminho container quem escreve em `App/services/` é o `at-deploy container up`:
+`images.json` guarda o pino em que ESTA pasta está, por serviço, e a pasta de cada
+serviço carrega o que ele lê — no caso do WebApp, o `App/gate` que a infraestrutura da
+instância escreve, apontado por `AT_GATE_FILE`. Nada sobe sem o Podman: o AT verifica se ele existe e,
+não existindo, oferece as duas saídas — instalar, ou seguir no caminho hospedado. As
 imagens são fixadas em versão e hashing, como o §3 exige, então o pino da pasta e o do
 binário são comparados a cada subida — e uma instância À FRENTE do pino do binário
 avisa e prossegue, porque não é rebaixada.
@@ -77,13 +75,10 @@ python3 -m at task view 3                  # ou TASK-3, ou tarefa-3
 python3 -m at task edit 3 --set status=done
 python3 -m at admin                        # o primeiro administrador: nome, e a credencial sem eco
 python3 -m at pedir "cria uma tarefa pra sexta"   # a proposta, e a resposta
-python3 -m at webapp run                   # exposto por padrão, com o TLS do Caddy na `--port`
-                                             # e o `--host` dizendo o endereço em que atende
-python3 -m at webapp --no-caddy            # laço local, porta 12345; `--port N` muda
-python3 -m at_deploy services up           # o caminho container: os serviços no pino
-python3 -m at_deploy services status       # o que está de pé, e em que imagem
-python3 -m at_deploy services down         # abaixo; a pasta fica
-python3 -m at_deploy services credential <nome>   # a credencial que o portão prova, e o provedor reiniciado
+python3 -m at webapp run --port 12345     # o laço local: 127.0.0.1:12345
+python3 -m at_deploy container up          # o caminho container: o WebApp no pino
+python3 -m at_deploy container status      # o que está de pé, e em que imagem
+python3 -m at_deploy container down        # abaixo; a pasta fica
 .venv/bin/python -m unittest discover -t .   # as duas suítes (o venv traz o corretor)
 ```
 
@@ -94,16 +89,14 @@ Superfícies, e o estado de cada uma hoje:
 | superfície | como se chega | estado |
 |---|---|---|
 | `cli` | `at-cli <palavra>` | `help`, `version`, `webapp`, `admin`, `lang`, `ask` e as tabelas |
-| `cli` do deploy | `at-deploy <palavra>` | `help`, `version` e as seis palavras de `services` mais a do operador — `credential`; ele não carrega WebApp, e o Wizard dele é a  do  |
+| `cli` do deploy | `at-deploy <palavra>` | `container` (com `up`, `update`, `down` e `status`), `install`, `uninstall`, `license`, `help` e `version`; ele não carrega WebApp, e o Wizard dele é a  do  |
 | Wizard | — | fora do ar enquanto o  não chega à : `at-cli` sem palavra imprime o `help` |
 | WebApp | `at-cli webapp run` | lê e edita as tabelas, alcança o interpretador pelo chat e pelo balão, recusa subir numa pasta sem administrador e — havendo um — pede a credencial e não responde nada da API antes de ela ser provada; e é onde o teto se MOVE: a entrada Pessoas, com as telas do ator e do papel, a lista fechada contra a qual um papel se escreve, e a credencial de máquina que o AT mina |
 
-`at-cli webapp` expõe por padrão, na exposição para a qual o §3 exige TLS: o
-Caddy que veio dentro do binário o termina, com o certificado do próprio AT, e
-o WebApp fica em `127.0.0.1` atrás dele. `--no-caddy` volta ao laço local em
-HTTP. O que o `--host` nomeia muda com a bandeira — o nome para o qual o
-certificado é emitido por padrão, porque certificado se emite para um nome e
-`0.0.0.0` não é um; e o laço que ele pode amarrar com `--no-caddy`.
+`at-cli webapp run --port N` escuta em `127.0.0.1:N`, sem sorteio, sem TLS e sem
+proxy. Não há bandeira de endereço: o endereço é o da pasta (`webapp_host`, o laço
+por padrão). Expor fora do laço é da infraestrutura da instância (§3, Acesso e exposição), e
+o que o AT faz do lado dele é recusar a identidade que chega sem o segredo do portão.
 
 Códigos de saída: `0` sucesso · `1` recusado ou falhou · `2` erro de uso.
 
