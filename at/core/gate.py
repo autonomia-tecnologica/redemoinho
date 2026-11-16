@@ -46,6 +46,11 @@ from at.core import settings
 # the same reason: it is a decision about this folder, not a credential.
 FORMS = "forms"
 GATE = "gate"
+# A gate that lives OUTSIDE this environment (a proxy and an identity provider on
+# another machine): it injects `Remote-User` sealed by `X-AT-Gate`, and AT has no
+# portal of its own to ask. Forms and Basic are off like on `GATE`; what is not
+# done is the probe — the seal is the proof, and a request without it enters nowhere.
+EXTERNAL = "external"
 KEY = "authenticator"
 
 # The variable the environment hands the WebApp so it can find its gate (§7c). A
@@ -73,11 +78,16 @@ def mode() -> str:
         held = settings.get(KEY)
     except settings.SettingsError:
         return FORMS
-    return GATE if held == GATE else FORMS
+    return held if held in (GATE, EXTERNAL) else FORMS
 
 
 def on_gate() -> bool:
-    """Whether the Forms is OFF — the switch is committed (§6)."""
+    """Whether the Forms is OFF — the switch is committed (§6), or the gate is external."""
+    return mode() in (GATE, EXTERNAL)
+
+
+def probes() -> bool:
+    """Whether the folder owes a portal probe: only the committed `GATE`, never `EXTERNAL`."""
     return mode() == GATE
 
 

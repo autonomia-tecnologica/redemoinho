@@ -306,7 +306,7 @@ class GateRoutes(RouteBase):
         the environment is standing is noticed by the request that finds nothing
         answering, never by a container that does not restart itself.
         """
-        if gate.on_gate() and not gate.standing():
+        if gate.probes() and not gate.standing():
             print(i18n.tr("services.gate.down"))
             self._json({"error": i18n.tr("services.gate.down")}, 503)
             return False
