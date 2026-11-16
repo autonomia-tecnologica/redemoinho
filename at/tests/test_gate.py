@@ -219,11 +219,28 @@ class TheWebappObeysThePath(FolderCase):
         answered: list[dict] = []
         handler = _handler(self.server(), {}, answered.append)
         with mock.patch.object(webapp.gate, "on_gate", lambda: True), \
+                mock.patch.object(webapp.gate, "probes", lambda: True), \
                 mock.patch.object(webapp.gate, "standing", lambda answer=None: False):
             closed, text = self.quiet(handler._gate)
         self.assertFalse(closed)
         self.assertEqual(answered[-1]["error"], i18n.tr("services.gate.down"))
         self.assertIn(i18n.tr("services.gate.down"), text)
+
+    def test_an_external_gate_is_the_seal_and_never_a_probe(self):
+        # A gate on another machine: Forms and Basic are off, nothing local is
+        # asked, and the proof is `Remote-User` sealed by `X-AT-Gate`.
+        self.person()
+        settings.save({**settings.load(), gate.KEY: gate.EXTERNAL})
+        self.assertTrue(gate.on_gate())
+        self.assertFalse(gate.probes())
+        asked = mock.Mock()
+        answered: list[dict] = []
+        handler = _handler(self.server(), {}, answered.append)
+        with mock.patch.object(webapp.gate, "standing", asked):
+            handler._gate()
+        asked.assert_not_called()
+        self.assertNotEqual(answered[-1:] and answered[-1].get("error"),
+                            i18n.tr("services.gate.down"))
 
     def test_a_folder_on_forms_never_asks_the_gate_anything(self):
         # The question does not exist on the hosted path: the gate is not this
