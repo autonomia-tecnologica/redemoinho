@@ -17,7 +17,7 @@ import urllib.request
 from typing import Callable
 
 from at import __version__, i18n
-from at.core import actors, paths, settings, spelling
+from at.core import actors, gate, paths, settings, spelling
 from at.services import spelling_checker
 from at.ui.webapp import keys
 from at.ui.webapp.clock import start_clock
@@ -261,7 +261,10 @@ def run(port: int | None = None) -> int:
 
     # WHETHER THIS RUN ASKS. The bundle always asks; a run from the source tree
     # does not (`paths.source` says why).
-    asks = not paths.source()
+    # A folder that DECLARED a gate (`gate.on_gate`: `gate` or `external`) asks even
+    # from the source tree: the checkout's "no entrance" is for whoever tests it,
+    # never for a folder whose settings say a proxy sits in front of it.
+    asks = not paths.source() or gate.on_gate()
 
     where = chosen_host()
 
