@@ -415,10 +415,11 @@ class TheWebappWords(unittest.TestCase):
                 code = _webapp(list(words))
         return code, started
 
-    def test_the_default_port_is_the_one_run_serves(self):
+    def test_no_flag_leaves_the_port_to_the_folder(self):
+        # `run(None)` resolves `webapp_port`, and the default when there is none.
         code, started = self.run_webapp()
         self.assertEqual(code, OK)
-        started.assert_called_once_with(webapp.DEFAULT_PORT)
+        started.assert_called_once_with(None)
 
     def test_the_port_reaches_the_server(self):
         # `run` is what a person types as well.

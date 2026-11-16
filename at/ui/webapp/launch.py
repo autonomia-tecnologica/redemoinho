@@ -30,6 +30,28 @@ from at.ui.webapp.serve import DEFAULT_PORT, HOST, make_server
 # and what leaving it costs is the environment's security note's to say.
 HOST_KEY = "webapp_host"
 
+# The key that carries the port, same shelf and same nature as `HOST_KEY`: an
+# environment in front of AT (a proxy, a `tailscale serve`) needs the SAME port on
+# every start, and the folder is where that is said once. `--port` wins for one run.
+PORT_KEY = "webapp_port"
+
+
+def chosen_port() -> int:
+    """The port the folder answers on — `DEFAULT_PORT` when it chose none.
+
+    A record nobody can read (unparsable settings, a non-integer, a number out
+    of 1..65535, a bool) answers the default, as `chosen_host` does.
+    """
+    try:
+        held = settings.get(PORT_KEY)
+    except settings.SettingsError:
+        return DEFAULT_PORT
+    if isinstance(held, str) and held.strip().isdigit():
+        held = int(held.strip())
+    if isinstance(held, int) and not isinstance(held, bool) and 0 < held < 65536:
+        return held
+    return DEFAULT_PORT
+
 
 def chosen_host() -> str:
     """The address the folder answers on — `HOST` when it chose none.
@@ -212,8 +234,8 @@ def _warm_spelling_checker(process):
     return thread, stop
 
 
-def run(port: int = DEFAULT_PORT) -> int:
-    """Put AT on `port`, in HTTP, on the address the folder holds (`chosen_host`).
+def run(port: int | None = None) -> int:
+    """Put AT on `port` (`chosen_port` when none is given), in HTTP, on the address the folder holds (`chosen_host`).
 
      (fatia A): the launch has no TLS, no edge and no gate of its own. The
     address is the loop unless the folder's settings say otherwise, and a folder
@@ -234,6 +256,8 @@ def run(port: int = DEFAULT_PORT) -> int:
     from at.ui.webapp.app import loopback
 
     keys.boot()
+    if port is None:
+        port = chosen_port()
 
     # WHETHER THIS RUN ASKS. The bundle always asks; a run from the source tree
     # does not (`paths.source` says why).
