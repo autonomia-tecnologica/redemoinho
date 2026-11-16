@@ -3515,6 +3515,24 @@ class TheExposure(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(i18n.tr("webapp.no_admin"), output.getvalue())
 
+    def test_the_port_is_the_folders_own_and_stays_the_same(self):
+        # An environment in front of AT (a proxy) needs the same port on every
+        # start: `webapp_port` says it once; junk answers the default.
+        self.assertEqual(webapp.chosen_port(), webapp.DEFAULT_PORT)
+        for junk in (0, 70000, True, "x", -1):
+            settings.put(webapp.PORT_KEY, junk)
+            self.assertEqual(webapp.chosen_port(), webapp.DEFAULT_PORT)
+        settings.put(webapp.PORT_KEY, 8765)
+        self.assertEqual(webapp.chosen_port(), 8765)
+        output = io.StringIO()
+        with bundle(), mock.patch.object(
+            webapp.Server, "serve_forever", side_effect=KeyboardInterrupt
+        ), mock.patch("at.ui.webapp.launch.make_server", wraps=webapp.make_server) as made, \
+                redirect_stdout(output):
+            webapp.run()
+        self.assertEqual(made.call_args.args[0], 8765)
+        self.assertIn("http://127.0.0.1:8765", output.getvalue())
+
     def test_on_the_loop_it_comes_up_to_serve_the_first_run(self):
         # A primeira subida é uma PÁGINA (TASK-176, /3): o formulário que
         # cria o primeiro administrador é uma tela desta casa, e para ele

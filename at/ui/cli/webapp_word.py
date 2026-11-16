@@ -17,7 +17,7 @@ def _webapp(rest: list[str]) -> int:
     from at.ui.webapp import app as webapp
 
     args = rest[1:] if rest[:1] == ["run"] else rest
-    port = webapp.DEFAULT_PORT
+    port: int | None = None  # None: the folder's `webapp_port`, else the default
 
     while args:
         flag, args = args[0], args[1:]
