@@ -3533,6 +3533,17 @@ class TheExposure(unittest.TestCase):
         self.assertEqual(made.call_args.args[0], 8765)
         self.assertIn("http://127.0.0.1:8765", output.getvalue())
 
+    def test_a_declared_gate_asks_even_from_the_source_tree(self):
+        # The source tree opens no entrance, except for a folder whose settings
+        # declare a gate: behind a proxy, "open" would be an unsealed backend.
+        settings.put("authenticator", "external")
+        with mock.patch.object(
+            webapp.Server, "serve_forever", side_effect=KeyboardInterrupt
+        ), mock.patch("at.ui.webapp.launch.make_server", wraps=webapp.make_server) as made, \
+                redirect_stdout(io.StringIO()):
+            webapp.run(0)
+        self.assertTrue(made.call_args.kwargs["asks"])
+
     def test_on_the_loop_it_comes_up_to_serve_the_first_run(self):
         # A primeira subida é uma PÁGINA (TASK-176, /3): o formulário que
         # cria o primeiro administrador é uma tela desta casa, e para ele
