@@ -149,7 +149,7 @@ class ClipboardDarwinTest(unittest.TestCase):
         wl, _ = clipboard.build_command("/tmp/a.pdf", platform="linux", which=which_for("wl-copy"))
         self.assertEqual(wl[0], "wl-copy")
 
-    def test_copy_file_runs_osascript_only(self):
+    def test_darwin_copy_file_runs_osascript_only(self):
         with patched_platform("darwin", "Darwin"), \
                 mock.patch.object(clipboard, "_run", return_value=True) as run:
             self.assertEqual(clipboard.copy_file("/tmp/a.pdf"), "file")
@@ -158,6 +158,13 @@ class ClipboardDarwinTest(unittest.TestCase):
         self.assertIsNone(data)
         for tool in LINUX_TOOLS:
             self.assertNotIn(tool, cmd)
+
+    def test_darwin_copy_file_does_not_read_the_clipboard_back(self):
+        with patched_platform("darwin", "Darwin"), \
+                mock.patch.object(clipboard, "_run", return_value=True), \
+                mock.patch.object(clipboard.subprocess, "run") as run:
+            self.assertEqual(clipboard.copy_file("/tmp/a.pdf"), "file")
+        run.assert_not_called()
 
 
 class DictationGateTest(unittest.TestCase):
