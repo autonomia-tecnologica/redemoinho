@@ -73,6 +73,13 @@ def _dispatch(words: list[str]) -> int:
 
     word, rest = words[0], words[1:]
 
+    # A word of a function that is switched off () is not dispatched: it
+    # says so, in the person's language, and the folder is left as it is.
+    off = tree.off_function(word)
+    if off is not None:
+        print(tr("cli.function.off", function=tr(f"table.function.field.function.{off}")))
+        return REFUSED
+
     if word in HELP_WORDS:
         if rest:
             return _reject_extra(word, rest[0])
