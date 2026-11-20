@@ -1108,6 +1108,15 @@ class TheProseDoors(ServerCase):
         # The folder is born with a welcome note, so it is never empty.
         self.assertIn("nota.md", [f["path"] for f in listing["files"]])
 
+    def test_an_empty_folder_is_in_the_tree_under_dirs(self):
+        (paths.prose_dir() / "pasta-vazia").mkdir()
+        _, _, body = self.get("/api/tree")
+        listing = json.loads(body)
+        self.assertIn("pasta-vazia", listing["dirs"])
+        # A folder with a file in it is a folder of files, not an empty one.
+        self.assertNotIn("nota.md", listing["dirs"])
+        self.assertNotIn("pasta-vazia", [f["path"] for f in listing["files"]])
+
     def test_a_file_is_read_with_its_revision(self):
         _, _, body = self.get("/api/file?path=nota.md")
         payload = json.loads(body)

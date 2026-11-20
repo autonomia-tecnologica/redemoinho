@@ -24,6 +24,8 @@ export interface FileNode {
 interface Listing {
   root: string;
   files: { path: string; bucket: string }[];
+  // Folders with no file under them, at any depth (`prose.empty_dirs`).
+  dirs?: string[];
 }
 
 const rootPath = ref("");
@@ -33,15 +35,23 @@ const error = ref("");
 // Every file arrives as `{path, bucket}`; the tree is assembled here, and the
 // `root` the server declares is the prefix of every file request — the page
 // composes no path of its own.
-function buildTree(files: Listing["files"]): FileNode {
+// A folder with no file in it is still a node: `dirs` carries the empty ones, and
+// each one's levels are made here, the same way a file's folders are.
+function buildTree(files: Listing["files"], emptyDirs: string[]): FileNode {
   const root: FileNode = { dirs: new Map(), files: [] };
-  for (const file of files) {
-    const parts = file.path.split("/");
+  const descend = (path: string): FileNode => {
     let node = root;
-    for (const part of parts.slice(0, -1)) {
+    if (!path) return node;
+    for (const part of path.split("/")) {
       if (!node.dirs.has(part)) node.dirs.set(part, { dirs: new Map(), files: [] });
       node = node.dirs.get(part)!;
     }
+    return node;
+  };
+  for (const dir of emptyDirs) descend(dir);
+  for (const file of files) {
+    const parts = file.path.split("/");
+    const node = descend(parts.slice(0, -1).join("/"));
     node.files.push({ name: parts[parts.length - 1], bucket: file.bucket });
   }
   return root;
@@ -51,7 +61,7 @@ async function load(): Promise<void> {
   try {
     const listing = await api<Listing>("/api/tree");
     rootPath.value = listing.root || "";
-    tree.value = buildTree(listing.files || []);
+    tree.value = buildTree(listing.files || [], listing.dirs || []);
     error.value = "";
   } catch (err) {
     error.value = `${word("error")} ${(err as Error).message}`;

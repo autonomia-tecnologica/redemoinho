@@ -51,6 +51,19 @@ class TheReading(unittest.TestCase):
     def test_a_hidden_segment_is_not_offered(self):
         self.assertNotIn(".escondido.md", prose.listed())
 
+    def test_an_empty_folder_is_listed_at_any_depth(self):
+        (prose.root() / "vazia").mkdir()
+        (prose.root() / "pai" / "filho").mkdir(parents=True)
+        (prose.root() / "sub" / "fundo").mkdir()
+        self.assertEqual(prose.empty_dirs(), ["pai", "pai/filho", "sub/fundo", "vazia"])
+
+    def test_a_folder_with_a_file_under_it_is_not_empty(self):
+        self.assertNotIn("sub", prose.empty_dirs())
+
+    def test_a_hidden_folder_is_not_offered_as_empty(self):
+        (prose.root() / ".oculta").mkdir()
+        self.assertNotIn(".oculta", prose.empty_dirs())
+
     def test_the_bucket_is_the_tables_word_not_the_browser_s(self):
         self.assertEqual(prose.bucket("a.py"), "code")
         self.assertEqual(prose.bucket("a.md"), "text")

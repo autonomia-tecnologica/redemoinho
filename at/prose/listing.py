@@ -185,6 +185,36 @@ def listed() -> list[str]:
     return out
 
 
+def empty_dirs() -> list[str]:
+    """Every folder of `prose/` that holds no file, at any depth, as POSIX paths
+    relative to it, in name order.
+
+    A folder is EMPTY for the tree when no listed file sits under it — a hidden
+    segment counts as absent here too, the same rule `listed` applies. A folder
+    that holds only empty folders is listed as well, so the tree can open each
+    level down to the empty one.
+    """
+    base = root()
+    if not base.is_dir():
+        return []
+    with_files: set[str] = set()
+    for path in listed():
+        parts = path.split("/")[:-1]
+        for depth in range(1, len(parts) + 1):
+            with_files.add("/".join(parts[:depth]))
+    out: list[str] = []
+    for entry in sorted(base.rglob("*")):
+        if not entry.is_dir():
+            continue
+        relative = entry.relative_to(base)
+        if any(part.startswith(".") for part in relative.parts):
+            continue
+        posix = relative.as_posix()
+        if posix not in with_files:
+            out.append(posix)
+    return out
+
+
 def digest(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()
 
