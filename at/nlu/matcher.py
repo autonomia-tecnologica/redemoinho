@@ -61,7 +61,14 @@ from at.nlu.matcher_request import (
     implied_window,
     said_an_action,
 )
-from at.nlu.matcher_rows import joined, reference_row, reference_target, take_row, take_title
+from at.nlu.matcher_rows import (
+    joined,
+    reference_row,
+    reference_target,
+    take_row,
+    take_title,
+    value_cut,
+)
 from at.nlu.matcher_segment import (
     FULL_TABLE_WORDS,
     PARTICLE,
@@ -152,15 +159,21 @@ def match(
     if spent and action == "create" and not said_an_action(words, language):
         action = "edit"
     row: Any = None
+    titled = False
     if action in ROW_ACTIONS:
-        named_row = _name_the_row(action, table, words, marks, runs)
+        named_row = _name_the_row(action, table, words, marks, runs, language)
         if isinstance(named_row, Question):
             return named_row
-        row, runs = named_row
+        row, runs, titled = named_row
 
     leftover = _read_pieces(table, action, words, marks, runs, values, ranges, language, now)
     if isinstance(leftover, Question):
         return leftover
+    # EDITAR SEM DIZER O QUE MUDA (20/10/2026): "edita tarefa comprar pão", com a
+    # linha nomeada pelo título e nenhum valor depois dele, pergunta o que
+    # mudar — a confirmação com "O que muda:" vazio não diz nada à pessoa.
+    if action == "edit" and titled and not values:
+        return Question("nlu.ask.edit_what", tables.table_name(table))
 
     # A pontuação de separação colada ao fim (`nome X,`) não é do texto; o `.` fica.
     residue = joined(leftover, words, marks).strip().rstrip(",:").rstrip()
@@ -220,8 +233,8 @@ def _implied_values(
 
 def _name_the_row(
     action: str, table: str, words: list[str], marks: list[str | None],
-    runs: list[tuple[int, int]],
-) -> tuple[Any, list[tuple[int, int]]] | Question:
+    runs: list[tuple[int, int]], language: str,
+) -> tuple[Any, list[tuple[int, int]], bool] | Question:
     """A linha que a ação nomeia, e os trechos que sobram — ou a pergunta.
 
     The row is chosen among the pieces the grammar is not going to read:
@@ -231,15 +244,22 @@ def _name_the_row(
     row, runs = take_row(table, words, runs, marks)
     if isinstance(row, Question):
         return row
+    titled = False
     if row is None and action in TITLED_ACTIONS:
         # NOMEAR POR TÍTULO (23/10/2026): sem número, o que sobra da frase
-        # é buscado no título da tabela.
-        row, runs = take_title(table, words, runs)
+        # é buscado no título da tabela. `edit` e `cancel` leem o título ANTES
+        # do valor novo ou do motivo (`cut`), e o resto da frase fica nas `runs`.
+        windowed = action in {"edit", "cancel"}
+        cut = value_cut(words, marks, language) if windowed else None
+        row, runs = take_title(
+            table, words, runs, windowed=windowed, cut=cut, marks=marks,
+        )
         if isinstance(row, Question):
             return row
+        titled = row is not None
     if row is None:
         return Question("nlu.ask.no_row", tables.table_name(table))
-    return row, runs
+    return row, runs, titled
 
 
 def _read_pieces(

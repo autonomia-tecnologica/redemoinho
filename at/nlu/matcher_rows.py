@@ -11,8 +11,8 @@ from typing import cast
 
 from at.core import tables
 from at.data import schema, store
-from at.nlu import pending
-from at.nlu.matcher_fields import declared_fields, field_before
+from at.nlu import pending, vocabulary
+from at.nlu.matcher_fields import REASON, declared_fields, field_before
 from at.nlu.matcher_segment import PARTICLE
 from at.nlu.normalizer import fold
 from at.nlu.reading import Question, Refused
@@ -74,7 +74,117 @@ def reference_row(target: str, chunk: str) -> int | Question:
     raise Refused("nlu.error.no_ref", table=name, text=chunk, existing=existing)
 
 
-def take_title(table: str, words: list[str], runs: list[tuple[int, int]]):
+# As palavras que anunciam o valor novo (`pra amanhã`, `para sexta`, `por X`):
+# o título de `edit` e `cancel` termina antes delas.
+VALUE_CUT = frozenset({"pra", "para", "por"})
+
+
+def value_cut(words: list[str], marks: list[str | None], language: str) -> int | None:
+    """Onde o título de `edit`/`cancel` termina: a primeira palavra que anuncia o
+    valor ou o motivo, ou `None` quando a frase não anuncia nenhum.
+
+    Anuncia: `pra`/`para`/`por`, uma palavra de motivo (`porque`, `pois`) ou a
+    palavra de campo `motivo`. A palavra precisa ter sido gasta pela segmentação
+    — a de um título comum (`pro`, `do`) não corta.
+    """
+    implied = vocabulary.implies(language)
+    reasons = {fold(word) for word in vocabulary.reasons(language)}
+    for index, word in enumerate(words):
+        if marks[index] is None:
+            continue
+        folded = fold(word)
+        if folded in VALUE_CUT or folded in implied or folded in reasons:
+            return index
+        if marks[index] == REASON:
+            return index
+    return None
+
+
+def take_title(
+    table: str, words: list[str], runs: list[tuple[int, int]],
+    windowed: bool = False, cut: int | None = None,
+    marks: list[str | None] | None = None,
+):
+    """A linha nomeada pelo TÍTULO. Com `windowed` (edit e cancel), é o que a
+    frase traz ANTES do valor (`cut`): ver `_take_titled_before_value`. Sem ele,
+    é o texto que sobrou da frase, buscado no campo principal (`_take_plain`)."""
+    if windowed:
+        return _take_titled_before_value(table, words, runs, cut, marks or [])
+    return _take_plain(table, words, runs)
+
+
+def _take_titled_before_value(
+    table: str, words: list[str], runs: list[tuple[int, int]], cut: int | None,
+    marks: list[str | None],
+):
+    """O título de `edit`/`cancel`: as palavras de `runs` antes de `cut` (o início
+    é a primeira peça não gasta, e o título inteiro entra — `do`, `em`, o que
+    está no meio dele). O que vem depois de `cut` fica nas `runs` para ser lido
+    como valor ou motivo. Sem título nenhum e com valor dito (`cut` não é
+    `None`), a pergunta é qual das linhas da tabela — a pessoa só disse o valor.
+    """
+    end = len(words) if cut is None else cut
+    # O título para no primeiro pedaço já gasto que não seja partícula (um
+    # campo, um número, um valor): `nome X pai 3` não tem título, tem valores.
+    for index in range(runs[0][0] if runs else end, end):
+        if marks[index] not in (None, PARTICLE):
+            end = index
+            break
+    # Um trecho que um campo anuncia (`nome X`) é valor do campo, nunca título.
+    before = [
+        run for run in runs
+        if run[0] < end and field_before(table, marks, run[0]) is None
+    ]
+    tail = [run for run in runs if run not in before]
+    pinned = pending.pinned(table)
+    if pinned is not None:
+        return pinned, tail
+    if not before:
+        rows = tables.rows(table, show_all=True) if cut is not None else []
+        if not rows:
+            return None, runs
+        return _ask_which_row(table, rows), tail
+    start = before[0][0]
+    chunk = [word for word in words[start:end] if fold(word) not in NUMBER_WORDS]
+    if not chunk:
+        return None, runs
+    if len(chunk) == 1:
+        number = tables.number_of(table, chunk[0])
+        if number is not None:
+            return number, tail
+    primary = schema.primary(table)
+    if not primary or tables.opaque(table, primary) is not None:
+        return None, runs
+    wanted = fold(" ".join(chunk))
+    found = [
+        row for row in tables.rows(table, show_all=True)
+        if isinstance(row.get(primary), str) and wanted in fold(row[primary])
+    ]
+    exact = [row for row in found if fold(row[primary]) == wanted]
+    found = exact or found
+    if not found:
+        raise Refused("nlu.error.no_title", table=tables.table_name(table), text=" ".join(chunk))
+    if len(found) == 1:
+        return store.number_of(found[0]), tail
+    return _ask_which_row(table, found), tail
+
+
+def _ask_which_row(table: str, found: list[dict]) -> Question:
+    """A pergunta "qual?" com as linhas `found`, e a resposta por número (a mesma
+    de `delete` e `view`: `pending.offer`)."""
+    primary = schema.primary(table)
+    lines = [
+        f"{index}. {tables.format_id(table, store.number_of(row))} · {row.get(primary, '')}"
+        for index, row in enumerate(found[:MAX_CHOICES], 1)
+    ]
+    if len(found) > MAX_CHOICES:
+        lines.append("…")
+    numbers = [number for number in map(store.number_of, found[:MAX_CHOICES]) if number is not None]
+    pending.offer(table, numbers)
+    return Question("nlu.ask.which_row", "\n".join(lines))
+
+
+def _take_plain(table: str, words: list[str], runs: list[tuple[int, int]]):
     """A linha nomeada pelo TÍTULO: o texto que sobrou da frase, buscado no campo
     principal que a tabela declara (`schema.primary`), sem diferenciar caixa nem
     acento. Uma só linha: devolve o número dela. Uma linha cujo título é IGUAL ao
