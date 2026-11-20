@@ -21,7 +21,7 @@ product ().
 from __future__ import annotations
 
 from at import __version__, nlu
-from at.core import permissions
+from at.core import functions, permissions
 from at.data import schema
 from at.i18n import tr
 from at.ui.words import Node, completion_words, scoped, section, width
@@ -114,15 +114,41 @@ NAMED_EXCEPTIONS = ("version", "license", "install", "uninstall")
 WORD_PERMISSIONS = permissions.WORD_PERMISSIONS
 
 
+# The words a FUNCTION owns (): a word here leaves the tree and the help
+# while its function is switched off, and a typed one answers that it is off.
+# They are the words the WebApp's gate already refuses (`functions.is_off`), and
+# no other: `convert` reads the Library's files, and `secret` is the Vault's
+# table. Anything not listed here keeps answering whatever the function says.
+FUNCTION_WORDS: dict[str, str] = {
+    "convert": functions.LIBRARY,
+    permissions.SECRET: functions.STRONGBOX,
+}
+
+
+def off_function(word: str) -> str | None:
+    """The function `word` belongs to, when that function is switched OFF.
+
+    `None` for every word that is no function's, and for a function that is on
+    (or has no row yet): the word is then offered and dispatched as always.
+    """
+    function = FUNCTION_WORDS.get(word)
+    if function is not None and functions.switched_off(function):
+        return function
+    return None
+
+
 def words() -> tuple[Node, ...]:
     """The words that are not a table.
 
     The interpreter's is here while its switch is on, and gone the moment it is
     off: help and dispatch both read this one list, so the word leaves both at
     once — which is what the item means by turning it off taking the word out of
-    the tree, and taking nothing else.
+    the tree, and taking nothing else. A word of a switched-off function leaves
+    the same way ().
     """
-    return ((ASK,) if nlu.enabled() else ()) + WORDS
+    return ((ASK,) if nlu.enabled() else ()) + tuple(
+        node for node in WORDS if off_function(node.name) is None
+    )
 
 
 def ask_words() -> tuple[str, ...]:
@@ -155,6 +181,7 @@ def table_nodes() -> tuple[Node, ...]:
             ),
         )
         for declared in schema.declared()
+        if off_function(str(declared["id"])) is None
     )
 
 

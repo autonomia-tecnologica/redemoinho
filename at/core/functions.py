@@ -142,15 +142,21 @@ def listing() -> list[dict]:
 GUARDED_OBJECTS: dict[str, str] = {"prose": LIBRARY, "strongbox": STRONGBOX}
 
 
+def switched_off(function: str) -> bool:
+    """Whether the function is switched OFF. Only an explicit `disabled` row
+    counts: a Working Folder whose table has no row yet keeps serving (never a
+    surprise refusal). The API and the CLI both read this one answer."""
+    found = row(function)
+    return found is not None and found.get("enabled", ON) == OFF
+
+
 def is_off(permission: str) -> bool:
     """Whether `permission` (`object:action`) belongs to a function that is
-    switched OFF. Only an explicit `disabled` row counts: a Working Folder whose
-    table has no row yet keeps serving (never a surprise 404)."""
+    switched OFF (see `switched_off`)."""
     function = GUARDED_OBJECTS.get(permission.split(":", 1)[0])
     if function is None:
         return False
-    found = row(function)
-    return found is not None and found.get("enabled", ON) == OFF
+    return switched_off(function)
 
 
 def set_folders(function: str, values: list[str]) -> dict:
