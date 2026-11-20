@@ -23,10 +23,11 @@ from at.nlu.reading import Refused, Value
 ROW_ACTIONS = frozenset({"view", "edit", "cancel", "delete"})
 
 
-# As ações que podem nomear a linha pelo TÍTULO. `edit` e `cancel` ficam de
-# fora: o resto da frase delas também é o valor novo / o motivo, e o texto não
-# distingue um do outro.
-TITLED_ACTIONS = frozenset({"view", "delete"})
+# As ações que podem nomear a linha pelo TÍTULO. `edit` e `cancel` entram: o
+# título vai até a primeira palavra que anuncia o valor novo ou o motivo
+# (`pra`, `para`, `por`, ou uma palavra de `implies` como `porque`), e o resto
+# da frase é esse valor — ver `matcher_rows.value_cut`.
+TITLED_ACTIONS = frozenset({"view", "delete", "edit", "cancel"})
 
 
 def implied_any(implied: dict[str, str], text: str) -> bool:

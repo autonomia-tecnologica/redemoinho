@@ -681,5 +681,103 @@ class TheSwitch(MatcherCase):
         self.assertIn("ask", self.offered())
 
 
+class TheTitleOfEditAndCancel(MatcherCase):
+    """B-17: `edit` e `cancel` nomeiam a linha pelo título, e o valor ou o motivo
+    é o que vem depois de `pra`/`para`/`por` (ou da palavra de motivo)."""
+
+    def setUp(self):
+        super().setUp()
+        tables.create("task", {"text": "comprar pão"})
+        tables.create("task", {"text": "comprar leite"})
+        tables.create("task", {"text": "ligar pro banco"})
+
+    def test_one_row_by_title_and_the_value_after_pra(self):
+        proposal = self.propose("edita a tarefa comprar pão pra amanhã")
+        self.assertEqual(proposal.action, "edit")
+        self.assertEqual(proposal.row, 1)
+        self.assertEqual(proposal.values, {"deadline": "2026-09-23"})
+
+    def test_the_value_after_para_is_read_the_same_way(self):
+        proposal = self.propose("edita tarefa ligar pro banco para sexta")
+        self.assertEqual(proposal.row, 3)
+        self.assertEqual(proposal.values, {"deadline": "2026-09-25"})
+
+    def test_pro_is_not_a_cut_so_the_title_keeps_it(self):
+        # `pro` é uma palavra de título comum: só `pra`, `para` e `por` cortam.
+        # Então o título vira "comprar pão pro amanhã" e não acha linha nenhuma.
+        with self.assertRaises(nlu.Refused) as refused:
+            self.propose("edita tarefa comprar pão pro amanhã")
+        self.assertEqual(refused.exception.key, "nlu.error.no_title")
+
+    def test_no_row_by_title_refuses_in_its_own_words(self):
+        with self.assertRaises(nlu.Refused) as refused:
+            self.propose("edita tarefa comprar sorvete pra amanhã")
+        self.assertEqual(refused.exception.key, "nlu.error.no_title")
+
+    def test_several_rows_by_title_ask_which_and_keep_the_value(self):
+        asked = self.propose("edita tarefa comprar pra amanhã")
+        self.assertIsInstance(asked, nlu.Question)
+        self.assertEqual(asked.key, "nlu.ask.which_row")
+        self.assertIn("TASK-1", asked.text)
+        self.assertIn("TASK-2", asked.text)
+        answered = self.propose("2")
+        self.assertEqual(answered.action, "edit")
+        self.assertEqual(answered.row, 2)
+        self.assertEqual(answered.values, {"deadline": "2026-09-23"})
+
+    def test_no_title_but_a_value_lists_every_row(self):
+        asked = self.propose("edita a tarefa pra amanhã")
+        self.assertIsInstance(asked, nlu.Question)
+        self.assertEqual(asked.key, "nlu.ask.which_row")
+        for line in ("TASK-1", "TASK-2", "TASK-3"):
+            self.assertIn(line, asked.text)
+        answered = self.propose("3")
+        self.assertEqual(answered.row, 3)
+        self.assertEqual(answered.values, {"deadline": "2026-09-23"})
+
+    def test_no_title_and_no_value_stays_no_row(self):
+        asked = self.propose("edita tarefa")
+        self.assertEqual(asked.key, "nlu.ask.no_row")
+
+    def test_edit_with_title_and_no_value_asks_what_changes(self):
+        asked = self.propose("edita tarefa comprar pão")
+        self.assertIsInstance(asked, nlu.Question)
+        self.assertEqual(asked.key, "nlu.ask.edit_what")
+
+    def test_cancel_by_title_reads_the_reason_after_porque(self):
+        proposal = self.propose("cancela a tarefa comprar pão porque desisti")
+        self.assertEqual(proposal.action, "cancel")
+        self.assertEqual(proposal.row, 1)
+        self.assertEqual(proposal.values, {"reason": "desisti"})
+
+    def test_cancel_by_title_reads_the_reason_after_por(self):
+        proposal = self.propose("cancela tarefa comprar leite por motivo X")
+        self.assertEqual(proposal.row, 2)
+        self.assertEqual(proposal.values, {"reason": "X"})
+
+    def test_a_number_still_names_the_row_before_any_title(self):
+        proposal = self.propose("cancela tarefa 2 motivo sumiu")
+        self.assertEqual(proposal.row, 2)
+        self.assertEqual(proposal.values, {"reason": "sumiu"})
+
+    def test_create_with_numero_is_not_changed(self):
+        # `criar nota numero 5` segue como o texto da nota, sem nomear linha.
+        proposal = self.propose("criar nota numero 5")
+        self.assertEqual(proposal.action, "create")
+        self.assertIsNone(proposal.row)
+        self.assertEqual(proposal.values, {"text": "Numero 5"})
+
+
+class TheTitleOfDeleteIsUnchanged(MatcherCase):
+    """O `delete` e o `view` seguem como eram: sem corte de valor."""
+
+    def test_delete_by_title_still_asks_which(self):
+        tables.create("task", {"text": "comprar pão"})
+        tables.create("task", {"text": "comprar leite"})
+        asked = self.propose("deletar tarefa comprar")
+        self.assertEqual(asked.key, "nlu.ask.which_row")
+
+
+
 if __name__ == "__main__":
     unittest.main()
