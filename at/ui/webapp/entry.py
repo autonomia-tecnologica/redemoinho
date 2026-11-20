@@ -16,6 +16,7 @@ from at.core import (
     actors,
     assist,
     boot,
+    functions,
     paths,
     permissions,
     risk,
@@ -146,6 +147,10 @@ PAGE_WORDS = (
     # /3): the switch, and the inline form a refusal offers when a Main
     # Key could still turn it into an answer.
     "assist", "assist_hint",
+    # AS FUNÇÕES DO AT (): a seção que liga e desliga cada função, e os
+    # nomes delas — os mesmos que a tabela `function` já carrega.
+    "functions", "functions_hint", "function_library", "function_strongbox",
+    "function_code", "function_harness",
     "assist_key", "assist_retry",
     # The CONFIRM tier's own words (TASK-183): what a question offers instead
     # of the sentence it used to ask to be retyped.
@@ -325,6 +330,10 @@ def state_payload() -> dict:
         # at all, once the matcher gives up. The Control Panel draws it from
         # here and writes it back through `/api/assist`.
         "assist": assist.enabled(),
+        # AS FUNÇÕES DO AT (): cada uma com o id da linha da tabela
+        # `function`, que é o que a seção escreve; a página esconde da barra
+        # a função que estiver desligada.
+        "functions": functions.listing(),
         # SE A CREDENCIAL DO JEV ESTÁ CONFIGURADA: sem ela o Jev não é
         # consultado, e a página diz "Jev não configurado" no chat em vez de
         # fingir que leu.
