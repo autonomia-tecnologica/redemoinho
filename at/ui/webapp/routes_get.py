@@ -105,6 +105,9 @@ class GetRoutes(RouteBase):
                     {"path": path, "bucket": prose.bucket(path)}
                     for path in prose.listed()
                 ],
+                # The folders that hold no file, at any depth: the tree shows
+                # them, so an empty folder is visible and opens like the others.
+                "dirs": prose.empty_dirs(),
             })
             return
 
