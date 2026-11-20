@@ -36,6 +36,7 @@ import RiskRuler from "../components/RiskRuler.vue";
 import AssistSection from "../components/settings/AssistSection.vue";
 import DarkSideSection from "../components/settings/DarkSideSection.vue";
 import DensitySection from "../components/settings/DensitySection.vue";
+import FunctionsSection from "../components/settings/FunctionsSection.vue";
 import FilesOfflineSection from "../components/settings/FilesOfflineSection.vue";
 import JevSection from "../components/settings/JevSection.vue";
 import MotionSection from "../components/settings/MotionSection.vue";
@@ -75,6 +76,8 @@ watchEffect(() => setTrail(word("settings")));
            CREDENCIAL DO JEV: cada ajuste da pasta é uma seção em `settings/`. -->
       <template v-if="tab === 'general'">
         <AssistSection />
+        <!-- AS FUNÇÕES DO AT (): ligar e desligar o que a barra mostra. -->
+        <FunctionsSection />
         <PushSection />
         <FilesOfflineSection />
         <JevSection />
