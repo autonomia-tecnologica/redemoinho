@@ -20,9 +20,9 @@ from pathlib import Path
 from unittest import mock
 
 from at import __version__, i18n
-from at.core import boot, paths
+from at.core import boot, functions, paths, permissions
 from at.i18n import tr
-from at.ui.cli import OK, USAGE, _lang, _webapp, main, tree
+from at.ui.cli import OK, REFUSED, USAGE, _lang, _webapp, main, tree
 from at.ui.webapp import app as webapp
 from at.ui.webapp import local
 
@@ -442,6 +442,105 @@ class TheWebappWords(unittest.TestCase):
                 self.assertEqual(code, USAGE)
                 started.assert_not_called()
 
+
+
+class FunctionsSwitched(unittest.TestCase):
+    """: a word of a switched-off function leaves the tree and the help,
+    answers that it is off when typed, and comes back when switched on again.
+    The data of the folder is the same bytes before and after."""
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(
+            os.environ,
+            {"AT_ROOT": str(Path(self.scratch.name)), "AT_LANG": "pt_BR"},
+        )
+        self.env.start()
+        i18n.reset()
+        with redirect_stdout(io.StringIO()):
+            boot.create_working_folder()
+        self.run_words("note", "create", "--set", "text=um")
+
+    def tearDown(self):
+        self.env.stop()
+        i18n.reset()
+        self.scratch.cleanup()
+
+    def run_words(self, *words: str) -> tuple[int, str]:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = main(list(words))
+        return code, output.getvalue()
+
+    def notes_bytes(self) -> bytes:
+        return (paths.data_dir() / "notes.jsonl").read_bytes()
+
+    def test_library_off_takes_convert_out_of_the_tree_and_the_help(self):
+        functions.set_enabled(functions.LIBRARY, False)
+        self.assertIsNone(tree.find("convert"))
+        code, text = self.run_words("help")
+        self.assertEqual(code, 0)
+        self.assertNotIn(tr("cli.convert.about"), text)
+        self.assertIn(tr("cli.search.about"), text)
+
+    def test_library_off_refuses_convert_in_words_not_a_traceback(self):
+        functions.set_enabled(functions.LIBRARY, False)
+        code, text = self.run_words("convert", "nota.md", "--to", "pdf")
+        self.assertEqual(code, REFUSED)
+        self.assertIn("Função desabilitada: Biblioteca.", text)
+        code, text = self.run_words("convert", "help")
+        self.assertEqual(code, REFUSED)
+        self.assertIn("Função desabilitada: Biblioteca.", text)
+
+    def test_library_back_on_brings_convert_back(self):
+        functions.set_enabled(functions.LIBRARY, False)
+        functions.set_enabled(functions.LIBRARY, True)
+        self.assertIsNotNone(tree.find("convert"))
+        code, text = self.run_words("help")
+        self.assertIn(tr("cli.convert.about"), text)
+        code, text = self.run_words("convert", "nao.md", "--to", "pdf")
+        self.assertNotIn("Função desabilitada", text)
+
+    def test_vault_off_takes_secret_out_of_the_tree_and_the_help(self):
+        functions.set_enabled(functions.STRONGBOX, False)
+        self.assertIsNone(tree.find(permissions.SECRET))
+        code, text = self.run_words("help")
+        self.assertEqual(code, 0)
+        self.assertNotIn(tr("table.secret.name.many"), text)
+        self.assertIn(tr("table.note.name.many"), text)
+
+    def test_vault_off_refuses_secret_words_with_the_name_of_the_function(self):
+        functions.set_enabled(functions.STRONGBOX, False)
+        for words in (("secret", "list"), ("secret", "scan"), ("secret", "help")):
+            code, text = self.run_words(*words)
+            self.assertEqual(code, REFUSED, words)
+            self.assertIn("Função desabilitada: Cofre.", text)
+
+    def test_vault_back_on_brings_secret_back(self):
+        functions.set_enabled(functions.STRONGBOX, False)
+        functions.set_enabled(functions.STRONGBOX, True)
+        self.assertIsNotNone(tree.find(permissions.SECRET))
+        code, text = self.run_words("secret", "list")
+        self.assertEqual(code, OK, text)
+        self.assertNotIn("Função desabilitada", text)
+
+    def test_switching_off_and_on_leaves_the_data_as_it_was(self):
+        before = self.notes_bytes()
+        functions.set_enabled(functions.LIBRARY, False)
+        functions.set_enabled(functions.STRONGBOX, False)
+        self.run_words("note", "list")
+        functions.set_enabled(functions.LIBRARY, True)
+        functions.set_enabled(functions.STRONGBOX, True)
+        self.assertEqual(self.notes_bytes(), before)
+        code, text = self.run_words("note", "list")
+        self.assertEqual(code, OK)
+        self.assertIn("um", text)
+
+    def test_a_function_with_no_row_is_not_switched_off(self):
+        # The same rule the WebApp gate keeps: no row is never a refusal.
+        with mock.patch.object(functions, "row", return_value=None):
+            self.assertIsNone(tree.off_function("convert"))
+            self.assertFalse(functions.switched_off(functions.LIBRARY))
 
 
 if __name__ == "__main__":
