@@ -10,7 +10,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, watchEffect } from "vue";
 import { api } from "../lib/api";
 import { word } from "../lib/store";
-import { nav, setTrail, setTrailLinks, open, back, openFolder, leave, markPage, FILE_PREFIX, WRITE_PREFIX } from "../lib/views";
+import { nav, setTrail, setTrailLinks, open, openFolder, leave, markPage, FILE_PREFIX, WRITE_PREFIX } from "../lib/views";
 import { downloadFile, isSaveGesture } from "../lib/download";
 import { dirOf, fileOf } from "../lib/relative";
 import ProseField from "../components/ProseField.vue";
@@ -131,10 +131,11 @@ watchEffect(() => {
   setTrailLinks(parts.map((_, i) => (i < parts.length - 1 ? () => openFolder(parts.slice(0, i + 1)) : null)));
 });
 
-// THE STEP BACK: the file was opened from the browser (no frames behind), so the
-// fallback is the browser in the file's own folder.
+// THE STEP BACK VAI SEMPRE À PASTA DO ARQUIVO (): mesmo quando o arquivo
+// foi aberto por um link de outro arquivo, o caminho de volta não é a página de
+// origem do link, é a pasta onde o arquivo está.
 function leaveToFolder(): void {
-  back(() => openFolder(dirOf(props.path).split("/").filter(Boolean)));
+  openFolder(dirOf(props.path).split("/").filter(Boolean));
 }
 
 watch(() => props.path, () => {
