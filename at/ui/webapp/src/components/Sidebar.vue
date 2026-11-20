@@ -16,7 +16,7 @@
 // a mark exists.
 
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { store, word } from "../lib/store";
+import { store, word, functionOn } from "../lib/store";
 import { CHAT_KEY, NLU_UI_ENABLED, TASKS_KEY, FILES_KEY, TABLES_KEY, REMINDERS_KEY, NOTES_KEY, BOARD_KEY, SETTINGS_KEY, isCurrent, open, countOf } from "../lib/views";
 import { byName } from "../lib/order";
 import { toggleNav } from "../lib/nav";
@@ -127,7 +127,10 @@ onUnmounted(() => {
         <span class="n">{{ countOf(BOARD_KEY, boardCount) }}</span>
       </button>
     </Foldable>
-    <Foldable id="files" group="side" :label="word('files')" box-class="branch" :view="FILES_KEY">
+    <!-- A BIBLIOTECA é a função `library` (): desligada, a barra não a
+         mostra — e a tela dela responde 404 do lado do servidor. -->
+    <Foldable v-if="functionOn('library')" id="files" group="side" :label="word('files')"
+              box-class="branch" :view="FILES_KEY">
       <FileTree />
     </Foldable>
     <!-- LEMBRETES (TASK-164), entre Arquivos e Cofre: uma LINHA, e não uma
@@ -150,7 +153,9 @@ onUnmounted(() => {
          now (2026-10-05): the section's own screen is gone, so the head opens
          and closes the tree and goes nowhere. What it lists is what the vigia
          already sealed, and a file opens over WHATEVER screen is up. -->
-    <Foldable id="strongbox" group="side" :label="word('strongbox')" box-class="branch">
+    <!-- O COFRE é a função `strongbox` (): desligado, sai da barra. -->
+    <Foldable v-if="functionOn('strongbox')" id="strongbox" group="side"
+              :label="word('strongbox')" box-class="branch">
       <StrongboxTree />
     </Foldable>
     <Foldable id="tables" group="side" :label="word('tables')" box-class="kinds" :view="TABLES_KEY">
