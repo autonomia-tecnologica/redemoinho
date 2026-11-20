@@ -38,6 +38,15 @@ export interface RiskMark {
   risk: number;
 }
 
+// UMA FUNÇÃO DO AT, como a tabela `function` a carrega (): o nome interno,
+// o `id` da linha (é ele que a escrita de `enabled` endereça) e se está ligada.
+export interface FunctionRow {
+  id: number;
+  function: string;
+  folders: string[];
+  enabled: boolean;
+}
+
 export interface Risk {
   threshold: number;
   marks: RiskMark[];
@@ -78,6 +87,9 @@ export const store = reactive({
   // TASK-180, /3: the assist's own switch — whether Jev is asked at
   // all once the matcher gives up (`assist`).
   assist: true,
+  // : as funções do AT e se cada uma está ligada. A barra esconde a
+  // função desligada; a seção de Configurações as liga e desliga.
+  functions: [] as FunctionRow[],
   // SE A CREDENCIAL DO JEV ESTÁ CONFIGURADA (um `secret` de escopo `jev`). Sem
   // ela o Jev não é consultado, e o chat diz "Jev não configurado".
   jev_ready: false,
@@ -101,6 +113,7 @@ export function applyState(state: Partial<typeof store>): void {
   // does not carry it leaves the interpreter where it was.
   if (typeof state.interpreter === "boolean") store.interpreter = state.interpreter;
   if (typeof state.assist === "boolean") store.assist = state.assist;
+  if (Array.isArray(state.functions)) store.functions = state.functions as FunctionRow[];
   if (typeof state.jev_ready === "boolean") store.jev_ready = state.jev_ready;
   if (state.risk) store.risk = state.risk as Risk;
   store.versioning = (state.versioning as Labels | null) ?? null;
@@ -136,4 +149,12 @@ export function setFields(schema: FieldSpec[]): void {
 
 export function field(name: string): FieldSpec | null {
   return store.fields.find(spec => spec.name === name) || null;
+}
+
+// Whether a function of AT is on, read the way the server guards it
+// (`functions.is_off`): only an explicit `disabled` row turns it off, so a folder
+// with no row for it keeps showing it — never a surprise hidden page.
+export function functionOn(name: string): boolean {
+  const row = store.functions.find(item => item.function === name);
+  return !row || row.enabled;
 }

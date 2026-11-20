@@ -127,6 +127,7 @@ def listing() -> list[dict]:
     with `enabled` as a bool. For the screen () and the CLI ()."""
     return [
         {
+            "id": item.get("id"),
             "function": item["function"],
             "folders": folders(item["function"]),
             "enabled": item.get("enabled", ON) != OFF,

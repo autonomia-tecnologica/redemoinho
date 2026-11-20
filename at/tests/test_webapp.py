@@ -36,6 +36,7 @@ from at.core import (
     assist,
     audit,
     boot,
+    functions,
     gate_secret,
     jev,
     jobs,
@@ -2150,6 +2151,50 @@ class TheAssistKnobs(ServerCase):
         self.assertTrue(lines)
         self.assertEqual(lines[-1]["table"], permissions.SETTING)
         self.assertEqual(lines[-1]["via"], audit.WEBAPP)
+
+
+class TheFunctionsSwitch(ServerCase):
+    """The "Funções do AT" section (): `/api/state` carries each function
+    with its table row, and the switch writes through the table door — the same
+    road an edit of `function` takes (`function:edit`, a line, a version)."""
+
+    def row_of(self, name: str) -> dict:
+        return next(row for row in functions.listing() if row["function"] == name)
+
+    def test_the_state_carries_each_function_with_its_row_id(self):
+        status, _, body = self.get("/api/state")
+        self.assertEqual(status, 200)
+        listed = {row["function"]: row for row in json.loads(body)["functions"]}
+        self.assertEqual(set(listed), set(functions.FUNCTIONS))
+        self.assertTrue(listed["library"]["enabled"])
+        self.assertIsNotNone(listed["library"]["id"])
+
+    def test_the_switch_turns_a_function_off_and_back_on_through_the_door(self):
+        row = self.row_of("strongbox")
+        status, _ = self.post("/api/table/function", {
+            "action": "edit", "id": row["id"], "set": {"enabled": "disabled"},
+        })
+        self.assertEqual(status, 200)
+        self.assertFalse(functions.enabled("strongbox"))
+        self.assertTrue(functions.is_off("strongbox:read"))
+        lines = store.load("audit")
+        self.assertEqual(lines[-1]["table"], "function")
+        self.assertEqual(lines[-1]["via"], audit.WEBAPP)
+        status, _ = self.post("/api/table/function", {
+            "action": "edit", "id": row["id"], "set": {"enabled": "enabled"},
+        })
+        self.assertEqual(status, 200)
+        self.assertTrue(functions.enabled("strongbox"))
+        self.assertFalse(functions.is_off("strongbox:read"))
+
+    def test_the_state_shows_what_the_folder_now_says(self):
+        row = self.row_of("library")
+        self.post("/api/table/function", {
+            "action": "edit", "id": row["id"], "set": {"enabled": "disabled"},
+        })
+        status, _, body = self.get("/api/state")
+        listed = {item["function"]: item for item in json.loads(body)["functions"]}
+        self.assertFalse(listed["library"]["enabled"])
 
 
 class TheEntrance(ServerCase):
