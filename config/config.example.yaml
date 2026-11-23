@@ -25,6 +25,12 @@ manage: true
 # apontado (o hook registrado com `manage: true` não encontra o HARNESS.md instalado). Sem a chave, o padrão é true.
 harness_managed: true
 
+# Gate das enquetes (AskUserQuestion, security/gate.py). Uma pergunta com opção "(Recomendada)" que não é
+# caso grande (header "Grande:" ou sem Recomendada) é avisada: o agente decide pela recomendada e registra
+# `Decidido (pela sessão, por padrão)`. Modos: `warn` (avisa; padrão), `block` (nega a enquete com a mesma
+# mensagem) e `off`. Cada aviso grava uma linha em $WS_STATE/ask_gate.jsonl (sessão, repo, header, pergunta).
+ask_gate: warn
+
 # Perfil padrão das novas sessões (usado quando uma sessão é aberta sem escolha, ex.: prompt de
 # tarefa). Mudar este valor não reinicia o workspace; só vale para as sessões abertas depois.
 agent: claude
