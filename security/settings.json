@@ -20,6 +20,15 @@
           }
         ],
         "matcher": "Write|Edit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-tmux-workspace/security/gate.py\"",
+            "type": "command"
+          }
+        ],
+        "matcher": "AskUserQuestion"
       }
     ],
     "SessionStart": [
