@@ -6,6 +6,10 @@
 
 notifications: true
 extra_usage: false
+
+# Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
+# que vale além do item: ver `harness/regras/backlog.md`.
+decisions: ~/.config/ai-tmux-workspace/decisions.md
 icons: true
 
 # O workspace gerencia as opções do agente (settings gerada, modo de permissão e hooks).
