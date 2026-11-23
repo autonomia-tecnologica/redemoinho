@@ -7,6 +7,20 @@ fica a mecânica que precisa de contexto.
 
 - Título do item: `### N. Título curto`, em pt-BR.
 - Em `A refinar`, o item pode trazer `Contexto (data)` e `Falta decidir:`.
+- `Suposições:` (item refinado): o que a sessão assumiu no refinamento e por quê, uma linha por
+  suposição; `nenhuma` se não assumiu nada. A pessoa veta por exceção; o veto vira `Decidido` do item.
+
+## Questionário único do refinamento
+
+- Entra só o que a pessoa sabe e a sessão não sabe (fato do domínio, não escolha de desenho). Escolha
+  que a sessão pode tomar vai para `Suposições:`.
+- Uma enquete só, na abertura do refinamento, com até 4 perguntas; cada uma com opções objetivas,
+  recomendada primeiro.
+- Nunca gotejado: nenhuma pergunta depois da abertura, nem em lote posterior.
+- Mais de 4 fatos: as 4 de maior custo de errar vão na enquete; o resto vai para `Suposições:` com o
+  padrão recomendado.
+- A resposta vai para o `Decidido` do item antes do próximo passo; o item não espera a enquete para
+  ser salvo com o que se sabe.
 
 ## Arquivo de decisões da pessoa
 
@@ -40,8 +54,9 @@ fica a mecânica que precisa de contexto.
 ## Refinamento em lote
 
 - Pedido de refinar vale para tudo de `A refinar`, numa rodada só.
-- Cada item sai com `Caminhos`, `Depende de`, `Aceite` e `Validação`, decidindo pelo padrão.
-- Só o item com decisão grande fica em `A refinar`, com `Falta decidir:` e uma enquete por decisão.
+- Cada item sai com `Caminhos`, `Depende de`, `Aceite`, `Validação` e `Suposições:`, decidindo pelo padrão.
+- Só o item com decisão grande fica em `A refinar`, com `Falta decidir:` e as perguntas no questionário
+  único da abertura (ver acima).
 
 ## Só a pessoa edita
 

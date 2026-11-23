@@ -59,7 +59,10 @@ no harness do workspace.
 - Autonomia por padrão: a sessão decide e segue.
 - Pergunta à pessoa só no caso grande: o que toca `ARCH.md` (regra dura de desenho) ou quebra o
   harness, ou irreversível/externa (push, apagar dado). Fora disso, a sessão segue sozinha.
-- Pergunta grande vai como enquete: opções objetivas, recomendada primeiro, uma dúvida por enquete.
+- Pergunta grande vai como enquete: opções objetivas, recomendada primeiro, uma dúvida por enquete; no
+  refinamento, o questionário único (ver Backlog).
+- Enquete com opção Recomendada: o gate avisa (`ask_gate` no `config.yaml`: warn|block|off, padrão
+  warn); só pergunta sem recomendada ou com header `Grande:` passa sem aviso.
 - Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
   no commit e segue; a pessoa veta no PR.
 - Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (home,
@@ -86,7 +89,7 @@ no harness do workspace.
 - Seções: `## Refinadas`, `## A refinar`.
 - Entrega concluída sai do `a lista de pendencias` na hora de fechar; fica no commit/PR. Validação humana é
   opcional e acontece por PR, nunca por seção do backlog.
-- Item: `Categoria`, `Caminhos`, `Depende de`, `Aceite`, `Validação`.
+- Item: `Categoria`, `Caminhos`, `Depende de`, `Aceite`, `Validação`, `Suposições`.
 - Categorias fixas: `Segurança` (freio em código), `HARNESS.md` (regra escrita) e `Arquitetura`
   (camadas, dono único, eventos, UI, ciclo de vida e dívida de desenho; freio em `tests/test_architecture.py`).
 - Status explícito do item: `ready`, `blocked` ou `done`; só `ready` despacha.
@@ -100,8 +103,8 @@ no harness do workspace.
 - Refinar só com pedido da pessoa ("não refinar sem pedido"); o pedido vale para tudo de `A refinar`:
   refina tudo na mesma rodada, decidindo pelo padrão. `A refinar` termina vazia, salvo item com decisão
   grande (aí pergunta).
-- Refinamento com decisão grande: uma enquete, recomendada primeiro: salvar já refinada (e perguntar uma
-  por enquete) ou salvar sem refinar em `A refinar`. "Salva sem refinar" vale a qualquer momento, sem
+- Refinamento com decisão grande: as perguntas vão no questionário único da abertura (até 4, recomendada
+  primeiro em cada uma); o item sai com `Suposições:`. "Salva sem refinar" vale a qualquer momento, sem
   enquete.
 - A pergunta não interrompe o processo em curso: o item é salvo na hora com o que se sabe; o
   refinamento pesado vem depois.
@@ -113,7 +116,9 @@ no harness do workspace.
 
 ## Agentes
 
-- Refinar: modelo forte, em conversa com a pessoa.
+- Refinar: modelo forte, completo e sozinho; o que só a pessoa sabe vai num questionário único na abertura
+  (até 4 perguntas, nunca gotejado); o resto sai como `Suposições:` no item, para ela vetar por exceção.
+  Regra em `harness/regras/backlog.md`.
 - Todo pedido que altera código ou config (`src/`, `harness/`, `security/`, `bin/`, `tests/`, `config/`) vira
   tarefa de subagente, uma tarefa por subagente; a sessão principal não implementa, só refina,
   despacha, confere e fecha. Backlog, handoff, commit e a conferência entre repos ficam na sessão
