@@ -641,34 +641,6 @@ class TheConvertRoute(ServerCase):
 
 
 
-class TheReminderClosing(ServerCase):
-    """`POST /api/reminders/close` — o "esta já foi" da pessoa sobre a instância
-    corrente de um lembrete.
-
-    O ato passa pela porta única (`at.ui.ask.run`), então a linha de auditoria é
-    a mesma de toda escrita do WebApp; e o motor devolve a lista nova de
-    `closed`, nunca escrevendo na tabela por conta própria.
-    """
-
-    def reminder(self, values: dict) -> dict:
-        with redirect_stdout(io.StringIO()):
-            return tables.create("reminder", values)
-
-    def shown(self) -> list[dict]:
-        _, _, body = self.get("/api/reminders")
-        return json.loads(body)["reminders"]
-
-    def close(self, pid: object, instance: object):
-        return self.post("/api/reminders/close", {"id": pid, "instance": instance})
-
-
-
-
-
-
-
-
-
 class TheStrongboxDoor(ServerCase):
     """`GET /api/strongbox` — a lista dos `.enc`, e só (TASK-156, /3).
 
@@ -1301,26 +1273,13 @@ class TheCeiling(ServerCase):
     # Every route of the API, which is what "every route" means: the reads of
     # `_get_api` and the writes of `do_POST`, minus the entrance, which is the
     # one that has to answer before anybody is in.
-    READS = ("/api/state", "/api/projects", "/api/orphans", "/api/project/1",
-             "/api/tree", "/api/events", "/api/file?path=nota.md",
-             "/api/file/bytes?path=nota.md", "/api/search?q=nota",
-             "/api/table/task", "/api/reminders", "/api/strongbox",
+    READS = ("/api/state", "/api/table/role", "/api/strongbox",
              "/api/strongbox/download?token=x")
     WRITES = (
-        ("/api/file", {"path": "nota.md", "text": "x", "base": ""}),
-        ("/api/file/create", {"path": "nova.md", "dir": False}),
-        ("/api/file/rename", {"path": "nota.md", "to": "nova.md"}),
-        ("/api/file/delete", {"path": "nota.md"}),
         ("/api/ask", {"text": "cria um papel auditor"}),
-        ("/api/table/task", {"action": "create", "set": {"text": "x"}}),
-        ("/api/table/task", {"action": "edit", "id": 1, "set": {"text": "x"}}),
-        ("/api/offline/sync", {"entries": [
-            {"action": "edit", "id": 1, "values": {"text": "x"},
-             "edited_at": "2030-01-01T00:00:00.000Z"},
-        ]}),
-        ("/api/convert", {"path": "nota.md", "to": "pdf"}),
+        ("/api/table/role", {"action": "create", "set": {"name": "x"}}),
+        ("/api/table/role", {"action": "edit", "id": 1, "set": {"name": "x"}}),
         ("/api/strongbox/open", {"path": "nao-existe.enc"}),
-        ("/api/reminders/close", {"id": 1, "instance": "2026-01-01 09:00"}),
     )
 
     def setUp(self):

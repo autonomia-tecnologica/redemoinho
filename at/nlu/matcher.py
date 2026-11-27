@@ -40,7 +40,6 @@ from typing import Any
 from at import i18n
 from at.core import tables
 from at.data import schema
-from at.nlu import vocabulary
 from at.nlu.matcher_fields import (
     REASON,
     enum_field,
@@ -58,8 +57,6 @@ from at.nlu.matcher_request import (
     TITLED_ACTIONS,
     find_action,
     find_table,
-    implied_window,
-    said_an_action,
 )
 from at.nlu.matcher_rows import (
     joined,
@@ -148,16 +145,7 @@ def match(
         if field is not None:
             values[field] = mark
 
-    spent = _implied_values(table, words, marks, values, language)
-
     runs = unspent_runs([mark is not None for mark in marks])
-    # O ATO QUE O VERBO JÁ DISSE (20/10/2026): dizer o resultado de uma linha
-    # que existe é mudá-la (`edit`), e não fechá-la com motivo. O verbo que
-    # nomeia um valor de uma lista fechada vale como a ação quando a frase não
-    # nomeou outra — `conclui a tarefa 3` é uma edição; `cria uma nota` continua
-    # sendo o `create` da palavra dela.
-    if spent and action == "create" and not said_an_action(words, language):
-        action = "edit"
     row: Any = None
     titled = False
     if action in ROW_ACTIONS:
@@ -194,41 +182,6 @@ def match(
         action=action, table=table, values=values, row=row, ranges=ranges,
         full_table=whole_table,
     )
-
-
-def _implied_values(
-    table: str, words: list[str], marks: list[str | None], values: dict[str, Any],
-    language: str,
-) -> dict[str, str]:
-    """O VERBO QUE CARREGA O VALOR (20/10/2026): "conclui a tarefa 3" diz o que
-    fazer com ela, e o valor já está no verbo. O vocabulário `implies` diz a
-    palavra e o valor; o campo é o da tabela cuja lista fechada CARREGA esse
-    valor — lido da declaração, como `conclui` num `project`, sem o valor
-    nele, não significa nada. A palavra é gasta (a marca vira `PARTICLE`), e
-    nunca vira texto; o que volta é o que foi dito, por valor.
-    """
-    implied = vocabulary.implies(language)
-    spent: dict[str, str] = {}
-    for index, _mark in enumerate(marks):
-        # A IMPLICAÇÃO É DE UMA PALAVRA OU DE UMA EXPRESSÃO (20/10/2026): `check
-        # off` é duas palavras e vale junto — o verbo fica inteiro ou não fica.
-        window = implied_window(implied, words, index)
-        if window is None:
-            continue
-        size, wanted = window
-        found = enum_field(table, wanted)
-        if found is None:
-            continue
-        # O VALOR QUE A PALAVRA JÁ NOMEOU (20/10/2026): `complete` está no
-        # vocabulário das ações E no das listas fechadas — a segmentação já a
-        # leu como `done` —, e o que falta é ela valer como o ATO. A palavra é
-        # gasta do mesmo jeito; o valor não é escrito duas vezes.
-        if found not in values:
-            values[found] = wanted
-        for at in range(index, index + size):
-            marks[at] = PARTICLE
-        spent[wanted] = words[index]
-    return spent
 
 
 def _name_the_row(
