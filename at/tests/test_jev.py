@@ -24,6 +24,7 @@ from unittest import mock
 from at import i18n
 from at.core import boot, jev, tables
 from at.data import schema, store
+from at.tests import declared
 
 
 class JevCase(unittest.TestCase):
@@ -91,6 +92,17 @@ class TheGrounding(JevCase):
         criteria = jev._table_criteria("pt_BR")
         self.assertEqual(set(criteria), set(schema.tables()) | {jev.NONE})
 
+    def test_a_declared_table_is_asked_by_its_own_description(self):
+        # The folder's own table is a criterion with the description it declares:
+        # Jev reads the schema's words, never a list kept here.
+        described = dict(declared.ITEM, desc="um registro de teste")
+        declared.install(described, declared.PROJETO)
+        self.addCleanup(schema.reset)
+        with declared.wording():
+            criteria = jev._table_criteria("pt_BR")
+        self.assertIn("um registro de teste", criteria["item"])
+        self.assertIn("item", criteria["item"])
+
     def test_a_recognized_synonym_is_embedded_as_an_example(self):
         # "cria" already means `create` with no help from Jev — the criterion
         # says so, which is the whole point of asking only about what is left.
@@ -137,11 +149,59 @@ class TheGrounding(JevCase):
 class TheRequest(JevCase):
     """What `decide` sends, through the injected transport."""
 
+    def test_the_request_carries_the_phrase_and_the_model(self):
+        jev.decide("joga os itens", language="pt_BR", api_key="k",
+                   transport=self.fake("list", "item", 0.9, 0.9))
+        self.assertEqual(self.last_body["state"], "joga os itens")
+        self.assertEqual(self.last_body["model"], jev.MODEL)
+
+    def test_the_questions_are_the_engine_s_own_choices(self):
+        jev.decide("joga os itens", language="pt_BR", api_key="k",
+                   transport=self.fake("list", "item", 0.9, 0.9))
+        questions = self.last_body["questions"]
+        self.assertEqual(set(questions[jev.ACTION]["criteria"]),
+                         set(tables.ACTIONS) | {jev.NONE})
+        self.assertEqual(questions[jev.ACTION]["type"], "choice")
+        for name in (jev.ACTION_SPAN, jev.TABLE_SPAN, jev.DAY_SPAN, jev.TIME_SPAN,
+                     jev.INTENT, jev.SUBINTENT):
+            self.assertIn(name, questions)
+
+    def test_the_key_travels_as_a_bearer_header_and_nowhere_else(self):
+        jev.decide("joga os itens", language="pt_BR", api_key="chave-secreta",
+                   transport=self.fake("list", "item", 0.9, 0.9))
+        self.assertEqual(self.last_headers["Authorization"], "Bearer chave-secreta")
+        self.assertNotIn("chave-secreta", json.dumps(self.last_body))
+        self.assertNotIn("chave-secreta", self.last_url)
+
 
 
 
 class TheAnswer(JevCase):
     """What a well-shaped response becomes: a `Decision`."""
+
+    def test_the_answer_becomes_a_decision(self):
+        decision = jev.decide("cria um item", language="pt_BR", api_key="k",
+                              transport=self.fake("create", "item", 0.9, 0.85))
+        self.assertIsInstance(decision, jev.Decision)
+        self.assertEqual((decision.action, decision.table), ("create", "item"))
+        self.assertEqual((decision.action_confidence, decision.table_confidence),
+                         (0.9, 0.85))
+
+    def test_confidence_is_the_weaker_of_the_two(self):
+        strong_action = jev.decide("x", language="pt_BR", api_key="k",
+                                   transport=self.fake("list", "item", 0.99, 0.4))
+        self.assertEqual(strong_action.confidence, 0.4)
+        strong_table = jev.decide("x", language="pt_BR", api_key="k",
+                                  transport=self.fake("list", "item", 0.3, 0.99))
+        self.assertEqual(strong_table.confidence, 0.3)
+
+    def test_an_answer_without_the_span_questions_reads_none_spans(self):
+        # An older server that does not know the span questions still answers the
+        # action and the table; the spans read as NONE and nothing is planted.
+        decision = jev.decide("x", language="pt_BR", api_key="k",
+                              transport=self.fake("list", "item", 0.9, 0.9))
+        self.assertEqual((decision.action_span, decision.table_span), (jev.NONE, jev.NONE))
+        self.assertEqual((decision.day_span, decision.time_span), (jev.NONE, jev.NONE))
 
 
 

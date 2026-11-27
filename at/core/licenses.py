@@ -19,11 +19,9 @@ never a paraphrase — the same choice the gitleaks tarball already made, and th
 reason `at/vendor/licenses/gitleaks/LICENSE` is held byte-equal to the member
 inside `at/vendor/gitleaks/`.
 
-**The two artifacts carry different things, and the answer says so.** The
-`at-cli` carries the app: the WebApp's typefaces, the Vue bundle and gitleaks.
-The `at-deploy` carries the environment and nothing of those — its payload is
-deliberately short —, so `declared` filters by the artifact that is
-ASKING, and neither binary claims a component it does not hold.
+**The artifact says what it carries.** The `at-cli` carries the app: the
+WebApp's typefaces, the Vue bundle and gitleaks. `declared` filters by the
+artifact that is ASKING, so the binary claims no component it does not hold.
 
 **Nothing here is a permission, and that is on purpose.** Reading a licence is
 about the FILE and not about the folder, the same way `version` and `help` are:

@@ -10,24 +10,18 @@ selar — e só então troca o arquivo em claro pelo `.enc`.
 este módulo pede `seal_bytes`/`unseal_bytes` e nunca implementa a primitiva.
 
 **A chave é entregue na subida e mantida em memória — nunca a Chave Principal no
-processo.** O mesmo desenho do WebApp e do notificador (§4, ,
-`at/ui/webapp/keys.py`): o caminho container deriva a chave do escopo
-`cofre` a partir da Chave Principal de quem sobe o ambiente
-(`at_deploy/environment.py:_webapp_env`) e a entrega por variável de
-ambiente; o hospedado não tem essa variável, e é por isso que `keys.boot`
-deriva a mesma chave sozinha, direto da Chave Principal desta subida, quando
-o ambiente não a entregou pronta. Os dois caminhos chegam no processo com a
-chave já pronta — o processo a lê (ou deriva) uma vez e a guarda —, e um
-`tick` sem chave ainda varre (o retrato do vigia segue vivo), só não sela
-nada, porque um arquivo selado sem chave seria um envelope que este mesmo
-processo não saberia reabrir.
+processo.** O mesmo desenho do WebApp (§4, ,
+`at/ui/webapp/keys.py`): `keys.boot` deriva a chave do escopo `cofre` direto da
+Chave Principal desta subida, a menos que o ambiente já a entregue pronta. O
+processo a lê (ou deriva) uma vez e a guarda —, e um `tick` sem chave ainda
+varre (o retrato do vigia segue vivo), só não sela nada, porque um arquivo
+selado sem chave seria um envelope que este mesmo processo não saberia reabrir.
 
-**O `.enc` carrega um FINGERPRINT, e é isso que o backup lê.** `seal_bytes`
+**O `.enc` carrega um FINGERPRINT, e é isso que `fingerprinted` lê.** `seal_bytes`
 por si não tem cabeçalho — é só o nonce e o texto cifrado —, então nada
 distingue um `.enc` genuíno de um arquivo qualquer com esse nome. O selo
 deste módulo prefixa um cabeçalho fixo antes do envelope, e `fingerprinted`
-o lê sem abrir nada: é o que deixa o backup (`core/backup.py`) reconhecer o
-que é seu sem precisar da chave.
+o lê sem abrir nada: é o que deixa reconhecer o que é seu sem precisar da chave.
 """
 
 from __future__ import annotations
@@ -53,7 +47,7 @@ SCOPE = "cofre"
 SUFFIX = ".enc"
 
 # O cabeçalho que só um `.enc` que ESTE módulo escreveu carrega — não é
-# segredo, é assinatura: o backup lê isto para saber se o arquivo é seu sem
+# segredo, é assinatura: quem lê isto sabe se o arquivo é seu sem
 # abrir o envelope (`fingerprinted`), e a versão no nome é o que deixa um
 # formato futuro conviver com este sem confundir um pelo outro.
 #
@@ -151,7 +145,7 @@ def seal_file(path: Path, key: bytes) -> Path:
 def fingerprinted(path: Path) -> bool:
     """Se `path` carrega o fingerprint deste módulo — sem abrir o envelope.
 
-    É a pergunta do backup (`core/backup.py`): um `.enc` sem este cabeçalho —
+    É a pergunta de quem procura um `.enc` seu: um `.enc` sem este cabeçalho —
     um selo que uma escrita deixou pela metade, um arquivo de outra origem —
     não sobe, e isto responde sem precisar da chave para saber.
     """

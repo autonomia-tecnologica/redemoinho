@@ -72,8 +72,6 @@ def atomic_write_text(path: Path, text: str, mode: int | None = None) -> None:
     if mode is not None:
         os.chmod(temporary, mode)
     os.replace(temporary, path)
-    # Counted AFTER the replace, and only then: what this counts is content that
-    # is on disk, which is exactly what a version has to carry.
 
 
 def read_json(path: Path, default: object = None) -> object:

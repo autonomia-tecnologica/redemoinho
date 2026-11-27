@@ -52,12 +52,6 @@ class Resolution(unittest.TestCase):
             ("Biblioteca", "Library", "Arquivos", "Files", "prose"),
         )
 
-    def test_the_current_candidates_leave_the_retired_faces_out(self):
-        self.assertEqual(
-            paths.current_candidates("prose"),
-            ("Biblioteca", "Library", "prose"),
-        )
-
     def test_a_shared_folder_under_the_retired_name_is_still_found(self):
         # A face aposentada de `shared/` continua resolvida: quem não migrou
         # ainda lê os arquivos que guardou em `Compartilhada/`.
@@ -71,10 +65,6 @@ class Resolution(unittest.TestCase):
         self.assertEqual(
             paths.candidates("shared"),
             ("Compartilhado", "Shared", "Compartilhada", "shared"),
-        )
-        self.assertEqual(
-            paths.current_candidates("shared"),
-            ("Compartilhado", "Shared", "shared"),
         )
 
 

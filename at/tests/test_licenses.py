@@ -14,12 +14,10 @@ is the gate over that promise, and it is the only place the declaration
 2. **the artifact carries what it declares, and the specs collect it.** The
    declared texts have to fall under a directory the artifact's build actually
    gathers, or the word answers nothing on the machine of whoever downloaded it;
-3. **the two artifacts declare different sets.** The `at-deploy` carries no
-   typeface, no Vue bundle and no gitleaks, and it may not claim them;
-4. **the texts that are copies are held equal to their source** — the gitleaks'
+3. **the texts that are copies are held equal to their source** — the gitleaks'
    copy, which also travels inside its vendor's own tarball —,
    so no copy can drift apart from what it copies;
-5. **the word answers.** The product's own MIT, every component of THIS artifact,
+4. **the word answers.** The product's own MIT, every component of THIS artifact,
    and the vendors' texts only when they are asked for.
 
 The typefaces are declared where the WebApp's own vendor manifest pins them, and

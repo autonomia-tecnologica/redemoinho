@@ -25,12 +25,11 @@ que o espera: a janela fechando é o processo saindo, e `run` sai com ele. Sem
 moldura (uma aba do navegador padrão — `webbrowser.open` entrega a um
 navegador que já estava rodando, com as abas da pessoa, e não devolve
 processo nenhum) não há o que esperar, e a morte é por OCIOSIDADE: nenhuma
-aba com uma conexão `/api/events` aberta, por `IDLE_TIMEOUT` a fio
-(`_idle_watch`). Essa conexão É o sinal de vida da página — cada aba aberta
-mantém uma, com um `keep-alive` a cada `app.EVENTS_HEARTBEAT` — e ela só
-desaparece quando a aba fecha ou o navegador cai, nunca por um timer de JavaScript
-que o navegador congelou numa aba em segundo plano (a reconexão de um
-`EventSource` é da pilha de rede do navegador, não de um timer da página).
+requisição chegando por `IDLE_TIMEOUT` a fio (`_idle_watch`). A página manda um
+GET leve a `/api/session` a cada 2 a 3 minutos, enquanto a aba está visível
+(`document.visibilityState`): esse é o sinal de vida. Aba aberta conta como
+viva; aba fechada deixa de mandar o heartbeat e o processo se encerra em
+`IDLE_TIMEOUT`.
 """
 
 from __future__ import annotations
@@ -47,11 +46,11 @@ from collections.abc import Callable
 from at import i18n
 from at.ui.webapp import app as webapp
 
-# Quanto tempo sem NENHUMA aba com `/api/events` aberta antes do processo se
-# encerrar sozinho, no caso sem moldura (§ acima). Generoso de propósito: o
-# próprio navegador pode demorar para abrir e conectar, e uma reconexão de
-# rede não é instantânea — um valor curto demais mataria o processo debaixo
-# da própria pessoa.
+# Quanto tempo sem NENHUMA requisição (o heartbeat de uma aba aberta) antes do
+# processo se encerrar sozinho, no caso sem moldura (§ acima). Generoso de
+# propósito: o próprio navegador pode demorar para abrir e conectar, e uma
+# reconexão de rede não é instantânea — um valor curto demais mataria o
+# processo debaixo da própria pessoa.
 IDLE_TIMEOUT = 600.0
 
 # De quanto em quanto tempo `_idle_watch` confere — nunca o timeout inteiro

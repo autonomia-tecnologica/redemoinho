@@ -18,8 +18,9 @@ from datetime import datetime
 from unittest import mock
 
 from at import i18n, nlu
-from at.core import assist, boot, jev
+from at.core import assist, boot, files, jev
 from at.data import schema, store
+from at.tests import declared
 from at.ui import ask as door
 
 NOW = datetime(2026, 10, 23, 10, 0)
@@ -53,6 +54,7 @@ class IntentCase(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             boot.create_working_folder()
         store.reset()
+        declared.install(declared.ITEM, declared.PROJETO)
 
     def tearDown(self):
         self.env.stop()
@@ -90,6 +92,20 @@ class TheOutcome(IntentCase):
         self.assertIsNone(found)
 
 
+    def test_an_action_wins_over_an_intent(self):
+        # A sentence that asks for an action is the action's: the intent question
+        # only answers when action and table both come back `none`.
+        found = self.decide("lista item", answers(action="list", table="item",
+                                                  intent="greeting", intent_confidence=0.95))
+        self.assertIsInstance(found, nlu.Proposal)
+        self.assertEqual((found.action, found.table), ("list", "item"))
+
+    def test_below_the_floor_the_refusal_guides_and_writes_nothing(self):
+        with mock.patch.object(assist, "_credential", return_value=None):
+            result = door.ask("oi", now=NOW)
+        self.assertEqual(result.kind, "refused")
+        self.assertEqual(store.load("item"), [])
+
     def test_the_door_answers_an_intent_not_a_refusal(self):
         intent = nlu.Intent("greeting", "plain", "intent.greeting.plain")
         with mock.patch.object(nlu, "propose", return_value=intent):
@@ -115,28 +131,62 @@ class TheCache(IntentCase):
         self.assertEqual(calls, [])
         self.assertEqual(found.key, "intent.farewell.plain")
 
+    def test_an_old_entry_without_intent_still_reads(self):
+        # An entry written before the intent axis has no `intent` key: it reads as
+        # `none`, and the action it kept still answers.
+        entry = {"action": "list", "action_confidence": 0.9, "table": "item",
+                 "table_confidence": 0.9, "action_span": "", "table_span": "",
+                 "day_span": "none", "time_span": "none"}
+        files.atomic_write_text(assist.cache_file(),
+                                json.dumps({assist._key("lista item", "pt_BR"): entry}))
+        guess = assist._cached(assist._key("lista item", "pt_BR"))
+        self.assertEqual((guess.intent, guess.intent_confidence, guess.subintent),
+                         ("none", 0.0, "none"))
+        self.assertEqual((guess.action, guess.table), ("list", "item"))
 
 
 class TheActs(IntentCase):
-    """A intenção `act`: objeto.ação, com a fala humana de `intent.act.*`."""
+    """A intenção `act`: objeto.ação, com a fala humana de `intent.act.*`.
 
-    MAIN = ("task", "project", "note", "reminder")
+    The table's own message wins when it has one, and the ACTION's message answers
+    for every other table — so a declared table of the instance's own is spoken
+    for by the six generic messages and needs none of its own.
+    """
+
     ACTIONS = ("list", "view", "create", "edit", "cancel", "delete")
 
+    def test_every_action_has_a_generic_message_in_both_tracks(self):
+        for language in i18n.SUPPORTED:
+            for action in self.ACTIONS + ("list.empty",):
+                key = f"intent.act.{action}"
+                self.assertNotEqual(i18n.text(key, language), key, (language, key))
 
     def test_act_is_never_an_option_of_the_intent_question(self):
         for language in i18n.SUPPORTED:
             self.assertNotIn(jev.ACT, jev.intents(language))
             self.assertNotIn(jev.ACT, jev.intent_criteria(language))
-            self.assertFalse([k for k in jev.subintent_criteria(language) if k.startswith("act.")])
+            self.assertFalse([k for k in jev.subintent_criteria(language)
+                              if k.startswith("act.")])
 
+    def test_listing_answers_the_lead_of_list_and_the_act_intent(self):
+        door.ask("cria item comprar pão", now=NOW)
+        result = door.ask("lista item", now=NOW)
+        self.assertEqual(result.lead, "Aqui está o que encontrei.")
+        self.assertEqual((result.intent, result.subintent), ("act", "item.list"))
 
+    def test_an_empty_list_answers_the_empty_message(self):
+        result = door.ask("lista item", now=NOW)
+        self.assertEqual(result.lead, "Não achei nada por aqui.")
 
+    def test_create_answers_the_create_message_with_the_id(self):
+        result = door.ask("cria item comprar pão", now=NOW)
+        self.assertEqual(result.lead, "Pronto, criei branch. Ficou assim:")
+        self.assertEqual((result.intent, result.subintent), ("act", "item.create"))
 
     def test_without_its_own_message_the_action_one_answers(self):
-        self.assertEqual(door.say("nothing", "view", id="X-1"),
-                         i18n.tr("intent.act.view", id="X-1"))
-        self.assertEqual(door.say("nothing", "list.empty"), i18n.tr("intent.act.list.empty"))
+        self.assertEqual(door.say("item", "view", id="branch"),
+                         i18n.tr("intent.act.view", id="branch"))
+        self.assertEqual(door.say("item", "list.empty"), i18n.tr("intent.act.list.empty"))
 
 
 class TheCatalogue(unittest.TestCase):

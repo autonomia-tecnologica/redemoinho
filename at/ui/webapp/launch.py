@@ -105,11 +105,6 @@ def _instance_version(where: str, port: int) -> str | None:
 def _version_order(version: str) -> tuple[int, ...]:
     """A version as the numbers in it, for the one comparison this needs:
     which of two is ahead.
-
-    The same rule `at_deploy/environment.py:order` reads image pins by — but
-    not imported from there: `at` does not depend on `at_deploy` (that half
-    needs the machine and elevation, this one does not), so the few lines are
-    repeated instead of reached for across the line that separates them.
     """
     numbers: list[int] = []
     for part in version.replace("-", ".").replace("_", ".").split("."):
@@ -129,10 +124,7 @@ def _report_taken(where: str, port: int) -> None:
     WebApp this command would have started, loose or as a service, and this
     probe cannot tell which); AHEAD (this at-cli is the one behind, and the
     way out is updating IT); or BEHIND, where the way out is updating the
-    instance itself. That word — `at-deploy update` — does not exist yet, so
-    this only NAMES the exit and never runs it; once it exists, the missing
-    piece is `at-deploy` itself, offered and never fetched, the same way the
-    Podman and the `certutil` gaps are (`docs/pt_BR/container.md`).
+    instance itself. This names the exit and never runs it.
     """
     url = f"http://{where}:{port}"
     theirs = _instance_version(where, port)
