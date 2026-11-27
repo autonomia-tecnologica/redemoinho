@@ -541,39 +541,6 @@ class TheWindowsShim(Scratch):
         self.assertTrue(self.shim().exists())
 
 
-class TheRule(unittest.TestCase):
-    """§3 carries the decision, and it carries it in both languages.
-
-    The item's own "done when": the record's home is decided in §3. A decision
-    nothing points at is one the next release is free to undo without noticing,
-    so the gate reads the pair of documents instead of trusting that somebody
-    remembers. What it reads for is the three things that would not survive
-    being re-decided in silence: the two words, the directory the record lives
-    in, and the way back.
-    """
-
-    HEADING = {"pt_BR": "### Código e delivery", "en_US": "### Code and delivery"}
-
-    def test_the_delivery_section_of_both_languages_carries_the_install(self):
-        root = Path(__file__).resolve().parents[2]
-        for language in i18n.SUPPORTED:
-            with self.subTest(language=language):
-                document = (root / "docs" / language / "rules.md").read_text(encoding="utf-8")
-                start = document.index(self.HEADING[language])
-                section = document[start:]
-                end = section.find("\n### ", 1)
-                section = section if end < 0 else section[:end]
-
-                for marker in ("`at-cli install`", "`at-deploy install`",
-                               "`App/install.json`", "`uninstall`"):
-                    with self.subTest(marker=marker):
-                        self.assertIn(
-                            marker, section,
-                            f"{language}/rules.md: §3 no longer carries {marker}; the "
-                            f"install is a rule of delivery and it is decided there",
-                        )
-
-
 class TheDoor(Scratch):
     """The word in the `cli`: offered, dispatched, and where it runs."""
 

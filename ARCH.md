@@ -1,8 +1,8 @@
 # Arquitetura
 
-Camadas, direção das dependências e dono de cada efeito deste repositório. O `HARNESS.md` instalado
-vence em segurança e isolamento. O contrato de produto está em `docs/pt_BR/architecture.md` (§4); este
-arquivo é o mapa do código que o cumpre.
+Camadas, direção das dependências e dono de cada efeito do AT, camada de produtividade para controle
+de LLMs. O `HARNESS.md` instalado vence em segurança e isolamento. Este é o único documento do
+produto ao lado do `README.md`.
 
 Onde código e este documento discordarem, vale o que está aqui: ou o código se corrige, ou a
 divergência entra em `## Dívidas conhecidas`, com o motivo.

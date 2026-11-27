@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "at"
-description = "A deterministic task engine that bootstraps its own environment"
+description = "Camada de produtividade para controle de LLMs"
 dynamic = ["version"]
 requires-python = ">=3.14.7"
 # The product's own licence, and the file it is written in — the same one the
