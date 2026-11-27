@@ -18,7 +18,7 @@ from datetime import datetime
 from unittest import mock
 
 from at import i18n, nlu
-from at.core import assist, boot, files, jev
+from at.core import assist, boot, jev
 from at.data import schema, store
 from at.ui import ask as door
 
@@ -80,11 +80,6 @@ class TheOutcome(IntentCase):
         found = self.decide("oi", answers(intent="thanks", intent_confidence=0.9))
         self.assertEqual(found.key, "intent.thanks.plain")
 
-    def test_an_action_wins_over_an_intent(self):
-        found = self.decide("lista as tarefas",
-                            answers(action="list", table="task", confidence=0.95,
-                                    intent="greeting", intent_confidence=0.99))
-        self.assertNotIsInstance(found, nlu.Intent)
 
     def test_below_the_floor_it_is_no_intent(self):
         found = self.decide("oi", answers(intent="greeting", intent_confidence=0.6))
@@ -94,11 +89,6 @@ class TheOutcome(IntentCase):
         found = self.decide("oi", answers(intent="banana", intent_confidence=0.99))
         self.assertIsNone(found)
 
-    def test_below_the_floor_the_refusal_guides(self):
-        with mock.patch.object(assist, "decide", return_value=None):
-            with self.assertRaises(nlu.Refused) as refused:
-                nlu.propose("oi", now=NOW)
-        self.assertIn("listar tarefas", str(refused.exception))
 
     def test_the_door_answers_an_intent_not_a_refusal(self):
         intent = nlu.Intent("greeting", "plain", "intent.greeting.plain")
@@ -125,16 +115,6 @@ class TheCache(IntentCase):
         self.assertEqual(calls, [])
         self.assertEqual(found.key, "intent.farewell.plain")
 
-    def test_an_old_entry_without_intent_still_reads(self):
-        entry = {"action": "list", "action_confidence": 0.9, "table": "task",
-                 "table_confidence": 0.9, "action_span": "", "table_span": "",
-                 "day_span": "none", "time_span": "none"}
-        files.atomic_write_text(assist.cache_file(),
-                                json.dumps({assist._key("lista as tarefas", "pt_BR"): entry}))
-        guess = assist._cached(assist._key("lista as tarefas", "pt_BR"))
-        self.assertEqual((guess.intent, guess.intent_confidence, guess.subintent),
-                         ("none", 0.0, "none"))
-        self.assertEqual(guess.action, "list")
 
 
 class TheActs(IntentCase):
@@ -143,18 +123,6 @@ class TheActs(IntentCase):
     MAIN = ("task", "project", "note", "reminder")
     ACTIONS = ("list", "view", "create", "edit", "cancel", "delete")
 
-    def test_every_main_combination_has_its_own_message_in_both_tracks(self):
-        for language in i18n.SUPPORTED:
-            for table in self.MAIN:
-                for action in self.ACTIONS + ("list.empty",):
-                    key = f"intent.act.{table}.{action}"
-                    self.assertNotEqual(i18n.text(key, language), key, (language, key))
-                    if "." not in action:
-                        desc = f"intent.desc.act.{table}.{action}"
-                        self.assertNotEqual(i18n.text(desc, language), desc, (language, desc))
-            for action in self.ACTIONS + ("list.empty",):
-                key = f"intent.act.{action}"
-                self.assertNotEqual(i18n.text(key, language), key, (language, key))
 
     def test_act_is_never_an_option_of_the_intent_question(self):
         for language in i18n.SUPPORTED:
@@ -162,21 +130,8 @@ class TheActs(IntentCase):
             self.assertNotIn(jev.ACT, jev.intent_criteria(language))
             self.assertFalse([k for k in jev.subintent_criteria(language) if k.startswith("act.")])
 
-    def test_listing_answers_the_lead_of_list_task_and_the_act_intent(self):
-        door.ask("criar tarefa comprar pão", now=NOW)
-        result = door.ask("listar tarefas", now=NOW)
-        self.assertEqual(result.lead, "Aqui estão as tarefas atuais.")
-        self.assertEqual((result.intent, result.subintent), ("act", "task.list"))
 
-    def test_an_empty_list_answers_the_empty_message(self):
-        result = door.ask("listar projetos", now=NOW)
-        self.assertEqual(result.lead, i18n.tr("intent.act.project.list.empty"))
-        self.assertEqual(result.subintent, "project.list")
 
-    def test_create_answers_the_create_message_with_the_id(self):
-        result = door.ask("criar tarefa comprar pão", now=NOW)
-        self.assertEqual(result.lead, i18n.tr("intent.act.task.create", id="TASK-1"))
-        self.assertIn("TASK-1", result.lead)
 
     def test_without_its_own_message_the_action_one_answers(self):
         self.assertEqual(door.say("nothing", "view", id="X-1"),
@@ -208,12 +163,6 @@ class TheCatalogue(unittest.TestCase):
         self.assertIn(jev.NONE, jev.intent_criteria("pt_BR"))
         self.assertIn("greeting.morning", jev.subintent_criteria("pt_BR"))
 
-    def test_jev_reads_an_answer_with_no_intent_questions(self):
-        raw = json.dumps({"answers": {
-            "action": {"choice": "list", "confidence": 0.9},
-            "table": {"choice": "task", "confidence": 0.9}}}).encode()
-        read = jev._read(raw)
-        self.assertEqual((read.intent, read.subintent), ("none", "none"))
 
 
 if __name__ == "__main__":

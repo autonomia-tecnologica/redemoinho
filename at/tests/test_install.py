@@ -29,10 +29,7 @@ from unittest import mock
 
 from at import i18n
 from at.core import files, install, paths
-from at.i18n import text
 from at.ui.cli import USAGE, main, tree
-from at_deploy import cli as deploy_cli
-from at_deploy import tree as deploy_tree
 
 
 class Scratch(unittest.TestCase):
@@ -63,7 +60,6 @@ class Scratch(unittest.TestCase):
         })
         self.environ.start()
         i18n.reset()
-        files.reset_writes()
 
     def tearDown(self):
         self.environ.stop()
@@ -78,10 +74,6 @@ class Scratch(unittest.TestCase):
 
     def undo(self, rest: tuple[str, ...] = (), shell: str = "bash") -> tuple[int, str]:
         return self.walk(main, ("uninstall", *rest), shell)
-
-    def deploy(self, word: str, rest: tuple[str, ...] = (),
-               shell: str = "bash") -> tuple[int, str]:
-        return self.walk(deploy_cli.main, (word, *rest), shell)
 
     def walk(self, door, words: tuple[str, ...], shell: str) -> tuple[int, str]:
         output = io.StringIO()
@@ -572,31 +564,8 @@ class TheDoor(Scratch):
                 self.assertEqual(code, USAGE)
                 self.assertFalse(self.link().exists())
 
-    def test_the_deploy_installs_its_own_file(self):
-        code, text_ = self.deploy("install", ("--bin", str(self.bin)))
-        self.assertEqual(code, 0)
-        deploy = self.bin / "at-deploy"
-        self.assertTrue(deploy.is_symlink())
-        self.assertEqual(deploy.resolve(), (self.root / "at-deploy").resolve())
-        self.assertIn("at-deploy", text_)
 
-    def test_neither_artifact_installs_the_other(self):
-        # §3's cut read from the install: whoever stays on the hosted path never
-        # needs the deploy, so `at-cli install` does not reach for it.
-        self.deploy("install", ("--bin", str(self.bin)))
-        self.assertFalse((self.bin / "at-cli").exists())
-        self.assertEqual(list(self.record()), ["at-deploy"])
 
-        self.act(("--bin", str(self.bin)))
-        self.assertEqual(sorted(self.record()), ["at-cli", "at-deploy"])
-        self.assertTrue((self.bin / "at-cli").is_symlink())
-        self.assertTrue((self.bin / "at-deploy").is_symlink())
-
-    def test_the_deploys_help_offers_both_words_in_both_languages(self):
-        for code in i18n.SUPPORTED:
-            for node in deploy_tree.roots():
-                with self.subTest(key=node.about, language=code):
-                    self.assertNotEqual(text(node.about, code), node.about)
 
 
 if __name__ == "__main__":

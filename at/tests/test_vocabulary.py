@@ -190,36 +190,28 @@ class TheTolerance(unittest.TestCase):
 
     def test_a_plural_is_the_same_word(self):
         for written, language, expected in (
-            ("tarefas", "pt_BR", "task"),
-            ("prazos", "pt_BR", "deadline"),
-            ("alterações", "pt_BR", "modifications"),
-            ("horários", "pt_BR", "at"),
-            ("tasks", "en_US", "task"),
-            ("weekdays", "en_US", "on_weekday"),
-            ("changes", "en_US", "modifications"),
+            ("atores", "pt_BR", "actor"),
+            ("segredos", "pt_BR", "secret"),
+            ("auditorias", "pt_BR", "audit"),
+            ("actors", "en_US", "actor"),
+            ("roles", "en_US", "role"),
+            ("secrets", "en_US", "secret"),
         ):
             with self.subTest(written=written):
                 self.assertEqual(nlu.canonical(written, language), expected)
 
     def test_an_accent_left_out_is_the_same_word(self):
-        for written in ("situacao", "situação", "SITUACAO"):
+        for written in ("PAPEL", "Papel"):
             with self.subTest(written=written):
-                self.assertEqual(nlu.canonical(written, "pt_BR"), "status")
-        self.assertEqual(nlu.canonical("canceled", "en_US"), "cancelled")
-
-    def test_a_word_that_is_two_words_is_still_the_word(self):
-        for written in ("em andamento", "EM  ANDAMENTO", "em-andamento"):
-            with self.subTest(written=written):
-                self.assertEqual(nlu.canonical(written, "pt_BR"), "doing")
-        self.assertEqual(nlu.canonical("due date", "en_US"), "deadline")
+                self.assertEqual(nlu.canonical(written, "pt_BR"), "role")
 
     def test_the_active_language_is_the_one_that_names(self):
         with mock.patch.dict(os.environ, {"AT_LANG": "pt_BR"}):
             i18n.reset()
-            self.assertEqual(nlu.canonical("tarefa"), "task")
+            self.assertEqual(nlu.canonical("papel"), "role")
         with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
             i18n.reset()
-            self.assertEqual(nlu.canonical("task"), "task")
+            self.assertEqual(nlu.canonical("role"), "role")
         i18n.reset()
 
 

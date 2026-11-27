@@ -7,8 +7,6 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from at.core.permissions_base import INSTALL_HOOKS, SCAN, SECRET
-
 # --------------------------------------------------------------- modifiers ---
 #
 # TASK-186, /4: o motor de Actions centralizado. Até aqui o catálogo
@@ -61,23 +59,6 @@ MODIFIERS: dict[str, tuple[Modifier, ...]] = {
     "webapp:run": (
         Modifier("--port", "permission.modifier.webapp.port", FLAG),
     ),
-    "backup:make": (
-        Modifier("destino", "permission.modifier.backup.destination", ARGUMENT),
-    ),
-    "backup:restore": (
-        Modifier("destino", "permission.modifier.backup.destination", ARGUMENT),
-    ),
-    f"{SECRET}:{SCAN}": (),
-    f"{SECRET}:{INSTALL_HOOKS}": (
-        Modifier("--repo", "permission.modifier.secret.install_hooks.repo", FLAG),
-    ),
-    "job:run": (Modifier("id", "permission.modifier.job.id", ARGUMENT),),
-    "job:approve": (Modifier("id", "permission.modifier.job.id", ARGUMENT),),
-    "job:refuse": (Modifier("id", "permission.modifier.job.id", ARGUMENT),),
-    "job:disable": (Modifier("id", "permission.modifier.job.id", ARGUMENT),),
-    "job:declare": (
-        Modifier("--when", "permission.modifier.job.when", FLAG),
-    ),
 }
 
 
@@ -86,7 +67,7 @@ def modifiers(permission: str) -> tuple[Modifier, ...]:
     página (/4) do mesmo jeito que `narrowed`/`actions` já são.
 
     `()` tanto quando a entrada não está em `MODIFIERS` quanto quando ela
-    está lá sem nada (`secret:scan`) — a forma não distingue os dois, do
+    está lá sem nada — a forma não distingue os dois, do
     mesmo jeito que `carried` não distingue um papel sem permissões de um que
     nunca existiu. Separar os dois casos, se um dia importar, é pergunta da
     página (`permission in MODIFIERS`), não desta função.

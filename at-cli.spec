@@ -5,15 +5,9 @@ Build it from the repository root, with the PyInstaller version the README pins:
 
     .venv/bin/pyinstaller --clean --noconfirm at-cli.spec
 
-**There are two artifacts and two specs**, and this is the one that carries the
-folder and the app: the tables, the prose, the interpreter and the WebApp — the
-Control Panel is the WebApp now, with no Wizard beside it (TASK-169, fatia
-3/3). The environment of §7 — Podman, the VPN, the containers, the switch and
-the only elevation in the product — left this file and is built by
-`at-deploy.spec`, and what keeps it out is the import graph and not a list:
-`at` imports nothing of `at_deploy`, so PyInstaller never reaches it. The
-`excludes` below says so out loud, because the boundary is a decision and not an
-accident.
+**The one artifact** carries the folder and the app: the tables, the prose, the
+interpreter and the WebApp — the Control Panel is the WebApp, with no Wizard
+beside it (TASK-169, /3).
 
 The product carries payloads that no import graph can see, so the list below is
 written by hand rather than collected: this file is the one place that says what
@@ -63,18 +57,6 @@ DATAS = [
     ("at/i18n/blocks", "at/i18n/blocks"),
     ("at/i18n/vocabulary", "at/i18n/vocabulary"),
     ("at/data/defaults", "at/data/defaults"),
-    # O `gitleaks` que a pasta varre quando alguém pede `secret scan` ().
-    # Ele viaja pelo mesmo motivo e pela mesma forma que o spelling-checker
-    # abaixo — o tarball do fornecedor, byte a byte, e não o binário desempacotado —, e
-    # só neste artefato: o `at-deploy` não tem palavra de varredura, e embarcar
-    # ali pagaria os megabytes por uma porta que ninguém bate.
-    ("at/vendor/gitleaks", "at/vendor/gitleaks"),
-    # O serviço `spelling-checker` (LanguageTool): um tarball ÚNICO com o JRE
-    # mínimo (jlink) e o servidor, montado por `python3 -m release.spelling_checker`
-    # e pinado por sha256 no `manifest.json` da pasta. Viaja só neste artefato
-    # (o `at-deploy` não tem corretor) e é desempacotado em
-    # `App/services/spelling-checker/` por `services/spelling_checker.py`.
-    ("at/vendor/spelling-checker", "at/vendor/spelling-checker"),
     # The notices of everything above, and of everything the import graph brings
     # on its own (). The artifact is ONE file, so a third party's licence
     # has nowhere to sit beside it: the texts travel INSIDE, and `at-cli license`
@@ -120,10 +102,8 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     # The suite reads the TypeScript sources and is excluded from the wheel
-    # (`pyproject.toml`); it has no business inside the binary either. And the
-    # deploy is excluded for the reason above — nothing here imports it, and a
-    # build that started carrying §7 again would be `at` asking for elevation.
-    excludes=["at.tests", "at_deploy", "at_deploy.tests"],
+    # (`pyproject.toml`); it has no business inside the binary either.
+    excludes=["at.tests"],
     noarchive=False,
     optimize=0,
 )

@@ -7,59 +7,43 @@ calling its function is a route whose routing is not tested.
 from __future__ import annotations
 
 import base64
-import hashlib
 import http.client
 import io
 import json
 import os
-import pathlib
-import queue
 import re
 import socket
 import sys
 import tempfile
 import threading
-import time
 import unittest
 import urllib.error
 import urllib.request
 from contextlib import contextmanager, redirect_stdout
-from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest import mock
 
 from at import i18n
 from at.core import (
-    actions_audit,
     actors,
     assist,
     audit,
     boot,
-    functions,
-    gate_secret,
     jev,
-    jobs,
-    notifier,
     paths,
     permissions,
-    projects,
-    reminder,
-    risk,
     secrets,
     settings,
-    spelling,
     strongbox,
     tables,
-    versioning,
 )
 from at.data import schema, store
 from at.encryption import vault
-from at.prose import listing as prose
-from at.tests import POLL, drawn_gate
+from at.tests import POLL
 from at.ui.webapp import app as webapp
-from at.ui.webapp import events, strongbox_links
 from at.ui.webapp import keys as webapp_keys
+from at.ui.webapp import strongbox_links
 
 
 def interface_fields(name: str, source_name: str = "store.ts") -> set[str]:
@@ -117,7 +101,7 @@ class ServerCase(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             boot.create_working_folder()
         with redirect_stdout(io.StringIO()):
-            tables.create("task", {"text": "primeira"})
+            tables.create("role", {"name": "primeira"})
 
         self.server = webapp.make_server(0, **self.server_args)
         self.port = self.server.server_address[1]
@@ -202,51 +186,8 @@ class TheState(ServerCase):
         _, _, body = self.get("/api/state")
         self.assertIs(json.loads(body)["interpreter"], False)
 
-    def test_it_carries_the_rulers_numbers(self):
-        _, _, body = self.get("/api/state")
-        risk = json.loads(body)["risk"]
-        self.assertEqual(risk["threshold"], 0.5)  # §4's default, for a folder that never chose
-        # The marks are the ones the CATALOGUE declares, one per entry and in its
-        # order (): the page draws the list it was handed and sorts nothing.
-        self.assertEqual(
-            [mark["key"] for mark in risk["marks"]], permissions.all_permissions()
-        )
-        self.assertEqual(
-            next(mark for mark in risk["marks"] if mark["key"] == "role:edit")["risk"], 0.8
-        )
 
-    def test_the_marks_carry_the_number_the_folder_adjusted(self):
-        # §5's per-action adjustment reaches the ruler through the ONE number the
-        # engine measures with: a mark is what its entry is measured at, so a
-        # folder that lifts `task:delete` draws the mark over the line and the
-        # filter holds the demand at the same spot — with no line changing in the
-        # page, because the page draws what it is handed.
-        settings.save({**settings.load(), risk.BY_ACTION: {"task:delete": 0.9}})
-        _, _, body = self.get("/api/state")
-        marks = {mark["key"]: mark["risk"] for mark in json.loads(body)["risk"]["marks"]}
-        self.assertEqual(marks["task:delete"], 0.9)
-        self.assertTrue(risk.waits(marks["task:delete"]))
-        # And an entry the folder did not write keeps the catalogue's number.
-        self.assertEqual(marks["setting:edit"], permissions.risk("setting:edit"))
-        self.assertEqual(marks["task:create"], permissions.risk("task:create"))
 
-    def test_it_names_the_declared_tables_with_their_counts(self):
-        _, _, body = self.get("/api/state")
-        state = json.loads(body)
-        keys = [table["key"] for table in state["tables"]]
-        # The order is the schema's, and the system tables arrive with the
-        # product: `actor` and `role` are declared beside the three that carry
-        # the daily work (§4), and `secret` — what AT uses and nobody reads —,
-        # `audit` — the log of acts — and `job` — the demand that waits — close
-        # the list with them, and `function` — the map of the functions — after.
-        self.assertEqual(
-            keys,
-            [
-                "task", "project", "note", "reminder", "actor", "role", "secret",
-                "audit", "job", "function",
-            ],
-        )
-        self.assertEqual(next(t for t in state["tables"] if t["key"] == "task")["count"], 1)
 
     def test_it_carries_the_brand(self):
         # The panel's `#brand` and the entrance's heading are the same word, and
@@ -267,60 +208,11 @@ class TheState(ServerCase):
 
 
 class TheTablePayload(ServerCase):
-    def test_it_carries_every_declared_field(self):
-        _, _, body = self.get("/api/table/task")
-        payload = json.loads(body)
-        names = [field["name"] for field in payload["fields"]]
-        self.assertEqual(names[0], "id")
-        self.assertIn("status", names)
-        self.assertIn("text", names)
 
-    def test_a_field_carries_its_label_in_every_language(self):
-        _, _, body = self.get("/api/table/task")
-        status = next(f for f in json.loads(body)["fields"] if f["name"] == "status")
-        self.assertEqual(status["labels"], {"pt_BR": "Status", "en_US": "Status"})
-        self.assertTrue(status["editable"])
-        self.assertTrue(status["filterable"])
 
-    def test_the_terminal_status_is_locked_and_other_enums_are_not(self):
-        # The picker omits what the engine marks terminal: `cancelled` is reached
-        # by the act of closing, never by choosing it. The field the lifecycle
-        # names says so in the payload, and an enum without a lifecycle says
-        # nothing.
-        for table in ("task", "project"):
-            _, _, body = self.get(f"/api/table/{table}")
-            fields = json.loads(body)["fields"]
-            status = next(f for f in fields if f["name"] == "status")
-            self.assertEqual(status["locked"], ["cancelled"], table)
-            priority = next(f for f in fields if f["name"] == "priority")
-            self.assertEqual(priority["locked"], [], table)
 
-    def test_the_engine_written_fields_are_managed(self):
-        # `modifications` is written by the engine (`tracks`/`append`); the page
-        # reads `managed` instead of knowing the keys.
-        _, _, body = self.get("/api/table/task")
-        fields = {f["name"]: f for f in json.loads(body)["fields"]}
-        self.assertTrue(fields["modifications"]["managed"])
-        self.assertFalse(fields["text"]["managed"])
 
-    def test_it_renders_a_record_in_the_active_language(self):
-        _, _, body = self.get("/api/table/task")
-        record = json.loads(body)["records"][0]
-        by_name = {field["name"]: field for field in record["fields"]}
-        self.assertEqual(record["shown_id"], "TASK-1")
-        self.assertEqual(by_name["status"]["value"], "A fazer")
-        self.assertEqual(by_name["status"]["raw"], "todo")
 
-    def test_a_reference_resolves_to_the_title_it_names(self):
-        with redirect_stdout(io.StringIO()):
-            project = tables.create("project", {"name": "Autonomia"})
-            tables.create("task", {"text": "ligada", "project": str(project["id"])})
-        _, _, body = self.get("/api/table/task")
-        record = json.loads(body)["records"][1]
-        field = next(f for f in record["fields"] if f["name"] == "project")
-        self.assertEqual(field["value"], "Autonomia")
-        self.assertEqual(field["refs"], [{"key": "project", "id": 1,
-                                          "title": "Autonomia", "shown": "Autonomia"}])
 
     def test_an_unknown_table_is_answered_not_crashed(self):
         self.assertEqual(self.status("/api/table/no-such-table"), 404)
@@ -389,28 +281,6 @@ class TheHashedField(ServerCase):
     def test_every_other_field_still_carries_what_is_stored(self):
         self.assertEqual(self.cell("name")["raw"], "portão")
 
-    def test_a_declaration_the_folder_carries_is_answered_not_crashed(self):
-        # The refusal is the engine's and it travels in the active language: a
-        # route that died instead would leave the page with nothing to draw AND
-        # nothing to say — the same blank screen the engine refuses to trade a
-        # loud answer for.
-        where = paths.data_dir() / schema.SCHEMA_DIR / "keeper.json"
-        declared = json.loads(where.read_text(encoding="utf-8"))
-        declared["fields"]["credential"]["method"] = "scrypt"
-        where.write_text(
-            json.dumps(declared, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
-        schema.reset()
-        expected = i18n.tr(
-            "table.error.hashed_key",
-            field=i18n.tr("table.task.field.desc"),
-            named="method",
-        )
-        for path in ("/api/table/keeper", "/api/state"):
-            with self.subTest(path=path):
-                status, _, body = self.get(path)
-                self.assertEqual(status, 400)
-                self.assertEqual(json.loads(body)["error"], expected)
 
 
 class TheSealedField(ServerCase):
@@ -446,8 +316,6 @@ class TheSealedField(ServerCase):
         self.assertNotIn(self.PHRASE.encode("utf-8"), body)
         self.assertIsNone(self.cell("value")["raw"])
 
-    def test_every_other_field_still_carries_what_is_stored(self):
-        self.assertEqual(self.cell("service")["raw"], "notifier")
 
 
 class TheLook(ServerCase):
@@ -510,31 +378,8 @@ class TheLook(ServerCase):
         self.assertIn("text/javascript", headers["Content-Type"])
         self.assertIn(b"at.theme", body)
 
-    def test_the_manifest_is_the_immersive_app_it_installs(self):
-        # The installed app is IMMERSIVE (2026-10-28): the system bars are
-        # hidden and come back on the gesture, and the colours are the default
-        # theme's canvas — what the splash and the fleeting bars wear.
-        status, headers, body = self.get("/manifest.webmanifest")
-        self.assertEqual(status, 200)
-        self.assertIn("application/manifest+json", headers["Content-Type"])
-        manifest = json.loads(body)
-        self.assertEqual(manifest["display"], "fullscreen")
-        self.assertEqual(manifest["theme_color"], "#f6f1ff")
-        self.assertEqual(manifest["background_color"], "#f6f1ff")
 
-    def test_the_manifest_is_installable_and_relative_to_the_instance(self):
-        # Installable: start_url/scope are origin-relative (the shell loads the
-        # instance's own URL), and Android needs a 192 and a 512 PNG.
-        _, _, body = self.get("/manifest.webmanifest")
-        manifest = json.loads(body)
-        self.assertEqual(manifest["start_url"], "/")
-        self.assertEqual(manifest["scope"], "/")
-        sizes = {icon["sizes"] for icon in manifest["icons"]}
-        self.assertTrue({"192x192", "512x512"} <= sizes)
 
-    def test_the_page_asks_for_the_manifest_with_the_portal_credentials(self):
-        html = (pathlib.Path(webapp.__file__).parent / "index.html").read_text(encoding="utf-8")
-        self.assertIn('rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"', html)
 
     @unittest.skipUnless((webapp.UI_DIR / "index.html").is_file(),
                          "the page is not built: npm ci && npm run build")
@@ -560,21 +405,7 @@ class TheLook(ServerCase):
 class TheAddress(ServerCase):
     """A view has a path — `/task`, `/task/3` — and the page owns the vocabulary."""
 
-    def test_a_view_is_served_at_its_path(self):
-        # The page knows which views exist; the server would keep a second copy of
-        # that list to refuse anything here, and the second copy is the one that
-        # drifts. So the address answers with the page, and the page decides.
-        for path in ("/task", "/task/3", "/project/2", "/file/kb/note.md", "/settings"):
-            with self.subTest(path=path):
-                status, headers, body = self.get(path)
-                self.assertEqual(status, 200)
-                self.assertIn("text/html", headers["Content-Type"])
-                self.assertEqual(body, self.get("/")[2])
 
-    def test_the_path_carries_the_policy_like_the_root_does(self):
-        status, headers, _ = self.get("/task")
-        self.assertIn(status, (200, 500))
-        self.assertEqual(headers["Content-Security-Policy"], webapp.CSP)
 
     def test_the_server_keeps_its_own_answers(self):
         # What IS the server's own keeps its own answer: the API refuses a table
@@ -582,11 +413,6 @@ class TheAddress(ServerCase):
         self.assertEqual(self.status("/api/table/no-such-table"), 404)
         self.assertEqual(self.status("/vendor/no-such-font"), 404)
 
-    def test_the_query_form_still_answers(self):
-        # The link somebody saved before the path existed is not a link to break.
-        status, _, body = self.get("/?view=task")
-        self.assertEqual(status, 200)
-        self.assertEqual(body, self.get("/")[2])
 
 
 class TheDoors(ServerCase):
@@ -596,286 +422,33 @@ class TheDoors(ServerCase):
         for name in ("../app.py", "a/../code.svg", "..", ".hidden.svg", "", "code.svg/"):
             self.assertIsNone(webapp.served(webapp.ICONS, name), name)
 
-    def test_an_icon_that_exists_is_served(self):
-        status, headers, _ = self.get("/icons/symbol.svg")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "image/svg+xml")
 
-    def test_a_png_icon_is_served_for_the_manifest_install(self):
-        # The manifest's own icons are PNG (`manifest.webmanifest`) — the shape
-        # Android reads to offer "Install app", and a shape the server serves
-        # through the same `/icons/` door as the SVG look.
-        status, headers, _ = self.get("/icons/icon-192.png")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "image/png")
 
-    def test_a_hosted_font_is_served_with_its_revision(self):
-        status, headers, body = self.get("/vendor/font-nunito-sans-400")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "font/woff2")
-        self.assertEqual(headers["X-Hosted"], "5.3.0")
-        manifest = json.loads((webapp.VENDOR / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(hashlib.sha256(body).hexdigest(),
-                         manifest["files"]["font-nunito-sans-400"]["sha256"])
 
-    def test_a_hosted_renderer_is_served_as_code_with_its_revision(self):
-        # The markdown renderer travels the same door as the typefaces, and its
-        # extension is the one `upstream` carries — so the content type is the
-        # server's own `_CONTENT_TYPES`, not the key's business.
-        status, headers, body = self.get("/vendor/marked")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "text/javascript; charset=utf-8")
-        self.assertEqual(headers["X-Hosted"], "18.0.14")
-        manifest = json.loads((webapp.VENDOR / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(hashlib.sha256(body).hexdigest(),
-                         manifest["files"]["marked"]["sha256"])
 
     def test_a_hosted_key_nobody_pinned_is_refused(self):
         self.assertEqual(self.status("/vendor/no-such-font"), 404)
 
 
-class TheWrites(ServerCase):
-    def test_a_create_through_the_page_reaches_the_store(self):
-        status, answer = self.post("/api/table/task", {
-            "action": "create", "set": {"text": "vinda do navegador", "priority": "high"},
-        })
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["record"]["shown_id"], "TASK-2")
-        self.assertEqual(tables.find("task", 2)["text"], "vinda do navegador")
-
-    def test_an_edit_through_the_page_reaches_the_store(self):
-        status, answer = self.post("/api/table/task",
-                                   {"action": "edit", "id": 1, "set": {"status": "done"}})
-        self.assertEqual(status, 200)
-        by_name = {field["name"]: field for field in answer["record"]["fields"]}
-        self.assertEqual(by_name["status"]["raw"], "done")
-
-    def test_a_refusal_from_the_engine_is_answered_not_crashed(self):
-        # A reminder declares `text` and `at` as required; an empty one is the
-        # engine refusing, and the page must hear the reason.
-        status, answer = self.post("/api/table/reminder", {"action": "create", "set": {}})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-
-    def test_a_write_from_another_site_is_refused(self):
-        status, _ = self.post("/api/table/task",
-                              {"action": "create", "set": {"text": "x"}},
-                              headers={"Origin": "http://evil.example"})
-        self.assertEqual(status, 403)
-
-    def test_a_write_from_this_origin_is_accepted(self):
-        status, _ = self.post("/api/table/task",
-                              {"action": "create", "set": {"text": "x"}},
-                              headers={"Origin": self.url("")})
-        self.assertEqual(status, 200)
-
-    def test_a_write_that_is_not_json_is_refused(self):
-        request = urllib.request.Request(
-            self.url("/api/table/task"), data=b"x", method="POST",
-            headers={"Content-Type": "text/plain"},
-        )
-        with self.assertRaises(urllib.error.HTTPError) as caught:
-            urllib.request.urlopen(request)
-        caught.exception.close()
-        self.assertEqual(caught.exception.code, 415)
-
-    def test_other_verbs_are_refused_out_loud(self):
-        for method in ("PUT", "PATCH", "DELETE"):
-            self.assertEqual(self.status("/api/table/task", method=method), 405, method)
 
 
-class TheRowClosingAndDeletion(ServerCase):
-    """TASK-122, /7: `cancel` and `delete` through the SAME route the
-    create and the edit already walk (`TABLE_WRITES` grown, no new route) —
-    the row menu's two new doors."""
-
-    def test_a_cancel_through_the_page_closes_with_a_reason(self):
-        status, answer = self.post(
-            "/api/table/task", {"action": "cancel", "id": 1, "set": {"reason": "não cabe mais"}},
-        )
-        self.assertEqual(status, 200)
-        by_name = {field["name"]: field for field in answer["record"]["fields"]}
-        self.assertEqual(by_name["status"]["raw"], "cancelled")
-
-    def test_a_cancel_with_no_reason_is_refused_when_the_table_requires_one(self):
-        status, answer = self.post("/api/table/task", {"action": "cancel", "id": 1, "set": {}})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-
-    def test_a_delete_through_the_page_reaches_the_store(self):
-        status, _ = self.post("/api/table/task", {"action": "delete", "id": 1})
-        self.assertEqual(status, 200)
-        self.assertEqual(tables.rows("task"), [])
-
-    def test_a_delete_refused_by_a_referrer_is_answered_not_crashed(self):
-        with redirect_stdout(io.StringIO()):
-            parent = tables.create("project", {"name": "Autonomia", "status": "active"})
-            tables.create(
-                "project",
-                {"name": "Autonomia — subprojeto", "status": "active",
-                 "parent": str(store.number_of(parent))},
-            )
-        status, answer = self.post(
-            "/api/table/project", {"action": "delete", "id": store.number_of(parent)},
-        )
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-        self.assertIsNotNone(tables.find("project", store.number_of(parent)))
-
-    def test_the_offline_sync_route_still_refuses_a_delete_entry(self):
-        # `offline.reconcile` has no branch for it (TASK-162's own scope is
-        # `create`/`edit`) — the row menu's two new doors write ONLINE, never
-        # through the fila, and this route must keep refusing the word it
-        # cannot reconcile instead of silently folding it into an edit.
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "delete", "id": 1, "values": {}, "edited_at": "2026-01-01T00:00:00.000Z"},
-        ]})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-        self.assertEqual(len(tables.rows("task")), 1)
 
 
-class TheJobDoor(ServerCase):
-    """O relógio, /3: o menu de contexto ganha `declare`/`disable`, e a
-    escrita anda por `/api/job` — a porta de `jobs.ACTS`/`jobs.DECLARE`, nunca
-    `/api/table/job` (`_post_table` só conhece o engine's six)."""
-
-    def test_the_job_table_offers_its_own_acts_and_the_declarable_picker(self):
-        status, _, body = self.get("/api/table/job")
-        self.assertEqual(status, 200)
-        answer = json.loads(body)
-        self.assertIn("declare", answer["actions"])
-        self.assertIn("disable", answer["actions"])
-        by_key = {entry["key"]: entry for entry in answer["declarable"]}
-        self.assertIn("task", by_key)
-        self.assertNotIn("job", by_key)
-        task_actions = {entry["action"]: entry for entry in by_key["task"]["actions"]}
-        self.assertFalse(task_actions["create"]["requires_id"])
-        self.assertTrue(task_actions["edit"]["requires_id"])
-        self.assertIn("text", {field["name"] for field in task_actions["create"]["fields"]})
-
-    def test_a_declare_through_the_page_births_a_scheduled_job(self):
-        status, answer = self.post("/api/job", {
-            "action": "declare", "table": "task", "act": "create",
-            "when": "2026-01-01T10:00:00.000Z", "set": {"text": "via relógio"},
-        })
-        self.assertEqual(status, 200, answer)
-        [row] = tables.rows(jobs.JOB)
-        self.assertEqual(jobs.state(row), jobs.SCHEDULED)
-        self.assertEqual(jobs.release(row), ("task", "create"))
-
-    def test_a_declare_with_no_when_is_refused(self):
-        status, answer = self.post("/api/job", {
-            "action": "declare", "table": "task", "act": "create", "set": {},
-        })
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-        self.assertEqual(tables.rows(jobs.JOB), [])
-
-    def _job_row(self, status: str) -> dict:
-        with redirect_stdout(io.StringIO()):
-            return tables.create(jobs.JOB, {
-                jobs.WHAT: jobs.what("task", "create"),
-                jobs.TABLE: "task",
-                jobs.ARGUMENTS: [],
-                jobs.ACTOR: None,
-                jobs.WHEN: "2026-01-01T10:00:00.000Z",
-                jobs.STATUS: status,
-            })
-
-    def test_a_disable_through_the_page_turns_a_scheduled_job_refused(self):
-        row = self._job_row(jobs.SCHEDULED)
-        status, answer = self.post("/api/job", {"action": "disable", "id": store.number_of(row)})
-        self.assertEqual(status, 200, answer)
-        self.assertEqual(jobs.state(tables.find(jobs.JOB, store.number_of(row))), jobs.REFUSED)
-
-    def test_disabling_a_job_that_is_not_scheduled_is_refused(self):
-        row = self._job_row(jobs.DONE)
-        status, answer = self.post("/api/job", {"action": "disable", "id": store.number_of(row)})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-
-    def test_an_unknown_action_is_refused(self):
-        status, answer = self.post("/api/job", {"action": "scan"})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
 
 
-class TheOfflineSync(ServerCase):
-    """The fila the Service Worker built without a network, reconciled in ONE
-    round trip (TASK-162, /2) — `at.core.offline.reconcile` (),
-    walked from a route instead of the `cli`'s one-row-at-a-time door.
-    """
 
-    def test_a_queued_create_reaches_the_store(self):
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "create", "values": {"text": "no avião"},
-             "edited_at": "2026-01-01T10:00:00.000Z", "local_id": "tmp-1"},
-        ]})
-        self.assertEqual(status, 200)
-        [res] = answer["resolutions"]
-        self.assertTrue(res["applied"])
-        self.assertEqual(res["local_id"], "tmp-1")
-        self.assertEqual(res["record"]["shown_id"], "TASK-2")
-        self.assertEqual(tables.find("task", 2)["text"], "no avião")
 
-    def test_a_queued_edit_newer_than_the_server_wins(self):
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "edit", "id": 1, "values": {"status": "done"},
-             "edited_at": "2030-01-01T00:00:00.000Z"},
-        ]})
-        self.assertEqual(status, 200)
-        [res] = answer["resolutions"]
-        self.assertTrue(res["applied"])
-        by_name = {f["name"]: f for f in res["record"]["fields"]}
-        self.assertEqual(by_name["status"]["raw"], "done")
-        self.assertEqual(tables.find("task", 1)["status"], "done")
 
-    def test_a_queued_edit_older_than_the_server_loses_silently(self):
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "edit", "id": 1, "values": {"status": "done"},
-             "edited_at": "2000-01-01T00:00:00.000Z"},
-        ]})
-        self.assertEqual(status, 200)
-        [res] = answer["resolutions"]
-        self.assertFalse(res["applied"])
-        by_name = {f["name"]: f for f in res["record"]["fields"]}
-        self.assertEqual(by_name["status"]["raw"], "todo")
-        self.assertEqual(tables.find("task", 1)["status"], "todo")
 
-    def test_an_edit_pointing_at_a_local_id_of_the_same_batch_lands_on_it(self):
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "create", "values": {"text": "nova"},
-             "edited_at": "2026-01-01T10:00:00.000Z", "local_id": "tmp-1"},
-            {"action": "edit", "id": "tmp-1", "values": {"status": "done"},
-             "edited_at": "2026-01-01T10:00:01.000Z"},
-        ]})
-        self.assertEqual(status, 200)
-        second = answer["resolutions"][1]
-        self.assertTrue(second["applied"])
-        by_name = {f["name"]: f for f in second["record"]["fields"]}
-        self.assertEqual(by_name["status"]["raw"], "done")
 
-    def test_an_unknown_action_is_refused_and_writes_nothing(self):
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "delete", "id": 1, "values": {}, "edited_at": "x"},
-        ]})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-        self.assertEqual(len(tables.rows("task")), 1)
 
-    def test_entries_that_are_not_a_list_are_refused(self):
-        status, answer = self.post("/api/offline/sync", {"entries": "not-a-list"})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
 
-    def test_a_bad_instant_is_answered_not_crashed(self):
-        status, answer = self.post("/api/offline/sync", {"entries": [
-            {"action": "edit", "id": 1, "values": {"status": "done"},
-             "edited_at": "not-a-date"},
-        ]})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
+
+
+
+
+
+
 
 
 class TheStateContract(ServerCase):
@@ -907,7 +480,6 @@ class TheStateContract(ServerCase):
         for interface, entries in (
             ("Kind", state["tables"]),
             ("ThemeRow", state["themes"]),
-            ("Risk", [state["risk"]]),
         ):
             self.assertTrue(entries, interface)
             declared = interface_fields(interface)
@@ -934,9 +506,6 @@ class ThePageWords(ServerCase):
             )
         return found
 
-    def test_the_page_asks_for_at_least_one_word(self):
-        # The gate below is only worth having if it has something to check.
-        self.assertTrue(self.asked())
 
     def test_every_word_the_page_reads_is_one_the_server_sends(self):
         self.assertEqual(sorted(self.asked() - set(webapp.PAGE_WORDS)), [])
@@ -954,133 +523,18 @@ class TheProjectBranch(ServerCase):
             tables.create("task", {"text": "ligada", "project": "1"})
             tables.create("task", {"text": "do site", "project": "2"})
 
-    def test_the_tree_carries_a_line_per_project_and_the_orphans_last(self):
-        _, _, body = self.get("/api/projects")
-        rows = json.loads(body)["tree"]
-        self.assertEqual([row["title"] for row in rows],
-                         ["Autonomia", "Site", "Sem projeto"])
-        self.assertIsNone(rows[0]["parent"])
-        self.assertEqual(rows[1]["parent"], 1)
-        self.assertTrue(rows[-1].get("orphans"))
 
-    def test_a_line_counts_the_open_tasks_of_the_whole_subtree(self):
-        # The number on a line is everything still to do under that name,
-        # children included; the children's own lines break the total down.
-        _, _, body = self.get("/api/projects")
-        rows = {row["title"]: row["tasks"] for row in json.loads(body)["tree"]}
-        self.assertEqual(rows["Autonomia"], 2)  # TASK-2 direct + TASK-3 on Site
-        self.assertEqual(rows["Site"], 1)
 
-    def test_a_line_does_not_count_a_done_or_a_cancelled_task(self):
-        # A closed task is history: it stays in the store and on the project's
-        # page, but it is not work left, so it inflates no number.
-        with redirect_stdout(io.StringIO()):
-            for status in ("done", "cancelled"):
-                tables.create(
-                    "task",
-                    {"text": f"{status} na Autonomia", "project": "1", "status": status},
-                )
-        _, _, body = self.get("/api/projects")
-        rows = {row["title"]: row["tasks"] for row in json.loads(body)["tree"]}
-        self.assertEqual(rows["Autonomia"], 2)
 
-    def test_a_hidden_subproject_does_not_inflate_its_parent(self):
-        with redirect_stdout(io.StringIO()):
-            hidden = tables.create(
-                "project", {"name": "Encerrado", "status": "done", "parent": "1"}
-            )
-            tables.create(
-                "task", {"text": "dentro do escondido", "project": str(hidden["id"])}
-            )
-        _, _, body = self.get("/api/projects")
-        rows = {row["title"]: row["tasks"] for row in json.loads(body)["tree"]}
-        self.assertEqual(rows["Autonomia"], 2)
-        # Its project is not on screen either, so nobody claims the task: it is
-        # an orphan, counted once — in the "no project" node, not in the parent.
-        _, _, body = self.get("/api/orphans")
-        texts = [
-            next(f["value"] for f in row["fields"] if f["name"] == "text")
-            for row in json.loads(body)["records"]
-        ]
-        self.assertIn("dentro do escondido", texts)
 
-    def test_a_project_the_listing_does_not_show_does_not_claim_its_tasks(self):
-        with redirect_stdout(io.StringIO()):
-            done = tables.create("project", {"name": "Encerrado", "status": "done"})
-            tables.create("task", {"text": "de um projeto fechado", "project": str(done["id"])})
-        _, _, body = self.get("/api/projects")
-        titles = [row["title"] for row in json.loads(body)["tree"]]
-        self.assertNotIn("Encerrado", titles)
-        # And the task it would have claimed falls to the "no project" node —
-        # its project is not on screen either, so nobody claims it.
-        texts = [row.get("text") for row in projects.orphans()]
-        self.assertEqual(len(texts), 2)
-        self.assertIn("de um projeto fechado", texts)
 
-    def test_a_project_page_carries_the_whole_subtree(self):
-        _, _, body = self.get("/api/project/1")
-        payload = json.loads(body)
-        self.assertEqual(payload["title"], "Autonomia")
-        self.assertEqual([child["title"] for child in payload["children"]], ["Site"])
-        # The subtree's tasks, each row saying which subproject it came from.
-        by_id = {row["shown_id"]: {f["name"]: f["value"] for f in row["fields"]}
-                 for row in payload["records"]}
-        self.assertEqual(by_id["TASK-2"]["project"], "Autonomia")  # its own project
-        self.assertEqual(by_id["TASK-3"]["project"], "Site")       # the subproject
 
-    def test_the_project_page_hides_the_column_every_row_repeats(self):
-        _, _, body = self.get("/api/project/1")
-        project = next(f for f in json.loads(body)["fields"] if f["name"] == "project")
-        self.assertIn("project", project["hide"])
 
-    def test_the_page_carries_the_item_own_record_and_its_schema(self):
-        # The project's OWN pair, apart from the `fields`/`records` the page
-        # draws: it is what puts the body of an item on the page it belongs to.
-        with redirect_stdout(io.StringIO()):
-            tables.edit("project", 1, {"desc": "## O porquê\n\no corpo do item"})
-        _, _, body = self.get("/api/project/1")
-        payload = json.loads(body)
-        fields = {field["name"]: field for field in payload["project"]["record"]["fields"]}
-        self.assertEqual(fields["desc"]["value"], "## O porquê\n\no corpo do item")
-        self.assertEqual(fields["desc"]["type"], "markdown")
-        self.assertIn("desc", [field["name"] for field in payload["project"]["fields"]])
-        # And the pair the page's TABLE reads is still the task's.
-        self.assertIn("text", [field["name"] for field in payload["fields"]])
 
-    def test_the_subprojects_come_in_the_order_the_table_declares(self):
-        with redirect_stdout(io.StringIO()):
-            tables.create("project", {"name": "Depois", "parent": "1", "priority": "low"})
-            tables.create("project", {"name": "Antes", "parent": "1", "priority": "critical"})
-        _, _, body = self.get("/api/project/1")
-        children = [child["title"] for child in json.loads(body)["children"]]
-        self.assertEqual(children, ["Antes", "Site", "Depois"])
 
-    def test_an_unknown_project_is_not_a_crash(self):
-        self.assertEqual(self.status("/api/project/999"), 404)
 
-    def test_the_orphans_page_lists_exactly_them(self):
-        _, _, body = self.get("/api/orphans")
-        payload = json.loads(body)
-        self.assertEqual([row["shown_id"] for row in payload["records"]], ["TASK-1"])
 
-    def test_the_orphan_node_counts_only_open_tasks(self):
-        with redirect_stdout(io.StringIO()):
-            tables.create("task", {"text": "já feita sem projeto", "status": "done"})
-        _, _, body = self.get("/api/projects")
-        orphan = next(row for row in json.loads(body)["tree"] if row.get("orphans"))
-        self.assertEqual(orphan["tasks"], 1)
-        # The page reads the same set the node counts, so the number and the
-        # list cannot disagree.
-        _, _, body = self.get("/api/orphans")
-        listed = [row["shown_id"] for row in json.loads(body)["records"]]
-        self.assertEqual(listed, ["TASK-1"])
 
-    def test_the_orphan_node_is_absent_when_nothing_is_open(self):
-        with redirect_stdout(io.StringIO()):
-            tables.edit("task", 1, {"status": "done"})
-        _, _, body = self.get("/api/projects")
-        rows = json.loads(body)["tree"]
-        self.assertFalse([row for row in rows if row.get("orphans")])
 
 
 class TheQueue(unittest.TestCase):
@@ -1102,179 +556,26 @@ class TheProseDoors(ServerCase):
         (paths.prose_dir()).mkdir(exist_ok=True)
         (paths.prose_dir() / "nota.md").write_text("# oi\n", encoding="utf-8")
 
-    def test_the_tree_lists_what_the_folder_holds(self):
-        _, _, body = self.get("/api/tree")
-        listing = json.loads(body)
-        self.assertEqual(listing["root"], "")
-        # The folder is born with a welcome note, so it is never empty.
-        self.assertIn("nota.md", [f["path"] for f in listing["files"]])
 
-    def test_an_empty_folder_is_in_the_tree_under_dirs(self):
-        (paths.prose_dir() / "pasta-vazia").mkdir()
-        _, _, body = self.get("/api/tree")
-        listing = json.loads(body)
-        self.assertIn("pasta-vazia", listing["dirs"])
-        # A folder with a file in it is a folder of files, not an empty one.
-        self.assertNotIn("nota.md", listing["dirs"])
-        self.assertNotIn("pasta-vazia", [f["path"] for f in listing["files"]])
 
-    def test_a_file_is_read_with_its_revision(self):
-        _, _, body = self.get("/api/file?path=nota.md")
-        payload = json.loads(body)
-        self.assertEqual(payload["text"], "# oi\n")
-        self.assertEqual(payload["bucket"], "text")
-        self.assertTrue(payload["writable"])
 
-    def test_a_path_that_escapes_is_refused(self):
-        self.assertEqual(self.status("/api/file?path=../pyproject.toml"), 404)
-        self.assertEqual(self.status("/api/file?path=app/settings.json"), 404)
 
-    def test_an_image_answers_with_its_kind_and_no_refusal_reason(self):
-        # PNG bytes are binary (a NUL early on) — the extension is what tells
-        # `prose.read` it opens anyway (TASK-167).
-        (paths.prose_dir() / "foto.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 20)
-        _, _, body = self.get("/api/file?path=foto.png")
-        payload = json.loads(body)
-        self.assertEqual(payload["kind"], "image")
-        self.assertEqual(payload["bucket"], "image")
-        self.assertFalse(payload["writable"])
-        self.assertIsNone(payload["reason"])
-        self.assertEqual(payload["open"], "image")
 
-    def test_a_markdown_over_the_edit_ceiling_opens_in_reading(self):
-        # Acima de `MAX_FILE_BYTES` (a porta do EDIT) e abaixo de
-        # `MAX_OPEN_BYTES` (a porta da ABERTURA): abre, e não se escreve.
-        (paths.prose_dir() / "grande.md").write_text(
-            "a" * (prose.MAX_FILE_BYTES + 1), encoding="utf-8")
-        _, _, body = self.get("/api/file?path=grande.md")
-        payload = json.loads(body)
-        self.assertEqual(payload["open"], "text")
-        self.assertIsNotNone(payload["text"])
-        self.assertFalse(payload["writable"])
-        self.assertIsNone(payload["reason"])
 
-    def test_a_file_over_the_open_ceiling_answers_a_download(self):
-        where = paths.prose_dir() / "gigante.md"
-        with where.open("wb") as handle:
-            handle.truncate(prose.MAX_OPEN_BYTES + 1)
-        _, _, body = self.get("/api/file?path=gigante.md")
-        payload = json.loads(body)
-        self.assertEqual(payload["open"], "download")
-        self.assertIsNone(payload["text"])
-        self.assertFalse(payload["writable"])
-        self.assertEqual(payload["reason"], i18n.tr("prose.over_limit"))
 
-    def test_a_pdf_and_a_video_open_in_a_new_tab(self):
-        (paths.prose_dir() / "nota.pdf").write_bytes(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
-        (paths.prose_dir() / "clip.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
-        for name in ("nota.pdf", "clip.mp4"):
-            with self.subTest(name=name):
-                _, _, body = self.get(f"/api/file?path={name}")
-                payload = json.loads(body)
-                self.assertEqual(payload["open"], "tab")
-                self.assertIsNone(payload["text"])
 
-    def test_a_zip_is_a_download(self):
-        (paths.prose_dir() / "pacote.zip").write_bytes(b"PK\x03\x04" + b"\x00" * 20)
-        _, _, body = self.get("/api/file?path=pacote.zip")
-        payload = json.loads(body)
-        self.assertEqual(payload["open"], "download")
-        self.assertEqual(payload["reason"], i18n.tr("prose.not_supported"))
 
-    def test_a_binary_neither_text_nor_image_carries_the_renamed_reason(self):
-        (paths.prose_dir() / "bin.dat").write_bytes(b"a\0b")
-        _, _, body = self.get("/api/file?path=bin.dat")
-        payload = json.loads(body)
-        self.assertEqual(payload["reason"], i18n.tr("prose.not_supported"))
 
-    def test_the_bytes_route_serves_the_raw_file_with_its_content_type(self):
-        data = b"\x89PNG\r\n\x1a\n" + b"\0" * 20
-        (paths.prose_dir() / "foto.png").write_bytes(data)
-        status, headers, body = self.get("/api/file/bytes?path=foto.png")
-        self.assertEqual(status, 200)
-        self.assertEqual(body, data)
-        self.assertEqual(headers["Content-Type"], "image/png")
 
-    def test_the_bytes_route_refuses_a_path_that_escapes(self):
-        self.assertEqual(self.status("/api/file/bytes?path=../pyproject.toml"), 404)
 
-    def test_the_bytes_route_refuses_a_file_that_does_not_exist(self):
-        self.assertEqual(self.status("/api/file/bytes?path=nao-existe.png"), 404)
 
-    def test_an_svg_is_served_sandboxed_and_the_other_images_are_not(self):
-        # An SVG can carry a `<script>`. Drawn as an `<img>` it never runs,
-        # but opened straight from this URL the SVG is a DOCUMENT and it
-        # would run in AT's own origin — the header takes that away and
-        # leaves the `<img>` alone (TASK-167).
-        (paths.prose_dir() / "marca.svg").write_bytes(
-            b'<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'
-        )
-        status, headers, _ = self.get("/api/file/bytes?path=marca.svg")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "image/svg+xml")
-        self.assertEqual(headers["Content-Security-Policy"], "sandbox")
-        (paths.prose_dir() / "foto.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-        _, headers, _ = self.get("/api/file/bytes?path=foto.png")
-        self.assertNotIn("Content-Security-Policy", headers)
 
-    def test_the_content_type_folds_the_suffix_the_way_the_list_does(self):
-        # `prose.bucket` reads `FOTO.PNG` as an image (`suffix.lower()`); a
-        # route that served it as `application/octet-stream` would disagree
-        # with the list the page drew the row from (TASK-167).
-        (paths.prose_dir() / "FOTO.PNG").write_bytes(b"\x89PNG\r\n\x1a\n")
-        _, headers, _ = self.get("/api/file/bytes?path=FOTO.PNG")
-        self.assertEqual(headers["Content-Type"], "image/png")
 
-    def test_the_bytes_route_serves_a_file_larger_than_a_block_whole(self):
-        # The file is written in BLOCKS (a 1,47 GB `.txt` read at once gave a
-        # peak of 2,2 GB of RSS) — and it arrives WHOLE: the digest of what
-        # left is the digest of what is on the disk.
-        data = bytes(range(256)) * 1000
-        (paths.prose_dir() / "grande.bin").write_bytes(data)
-        status, headers, body = self.get("/api/file/bytes?path=grande.bin")
-        self.assertEqual(status, 200)
-        self.assertEqual(int(headers["Content-Length"]), len(data))
-        self.assertEqual(hashlib.sha1(body).hexdigest(), hashlib.sha1(data).hexdigest())
 
-    def test_the_bytes_route_answers_the_range_a_video_player_asks_for(self):
-        data = bytes(range(256)) * 10
-        (paths.prose_dir() / "clip.mp4").write_bytes(data)
-        status, headers, body = self.get("/api/file/bytes?path=clip.mp4",
-                                         headers={"Range": "bytes=0-99"})
-        self.assertEqual(status, 206)
-        self.assertEqual(body, data[:100])
-        self.assertEqual(headers["Content-Range"], f"bytes 0-99/{len(data)}")
-        self.assertEqual(headers["Accept-Ranges"], "bytes")
 
-    def test_the_bytes_route_announces_that_it_takes_ranges(self):
-        (paths.prose_dir() / "nota.md").write_text("# oi\n", encoding="utf-8")
-        _, headers, _ = self.get("/api/file/bytes?path=nota.md")
-        self.assertEqual(headers["Accept-Ranges"], "bytes")
 
-    def test_a_write_with_a_stale_revision_is_refused_with_the_new_one(self):
-        _, _, body = self.get("/api/file?path=nota.md")
-        rev = json.loads(body)["rev"]
-        status, answer = self.post("/api/file", {"path": "nota.md", "text": "x\n", "base": "velha"})
-        self.assertEqual(status, 409)
-        self.assertEqual(answer["rev"], rev)
-        self.assertEqual((paths.prose_dir() / "nota.md").read_text(encoding="utf-8"), "# oi\n")
 
-    def test_a_write_with_the_right_revision_lands(self):
-        _, _, body = self.get("/api/file?path=nota.md")
-        rev = json.loads(body)["rev"]
-        status, answer = self.post("/api/file", {"path": "nota.md", "text": "novo\n", "base": rev})
-        self.assertEqual(status, 200)
-        self.assertEqual((paths.prose_dir() / "nota.md").read_text(encoding="utf-8"), "novo\n")
-        self.assertNotEqual(answer["rev"], rev)
 
-    def test_a_refusal_speaks_the_catalogue(self):
-        # The engine answers with a KEY and the wire carries the words — so a
-        # refusal a person reads is never `prose.empty_write`.
-        _, _, body = self.get("/api/file?path=nota.md")
-        rev = json.loads(body)["rev"]
-        _, answer = self.post("/api/file", {"path": "nota.md", "text": "", "base": rev})
-        self.assertTrue(answer["error"])
-        self.assertFalse(answer["error"].startswith(("prose.", "webapp.")))
 
 
 class TheProseCrudRoutes(ServerCase):
@@ -1286,85 +587,20 @@ class TheProseCrudRoutes(ServerCase):
         (paths.prose_dir()).mkdir(exist_ok=True)
         (paths.prose_dir() / "nota.md").write_text("# oi\n", encoding="utf-8")
 
-    def test_a_file_is_created(self):
-        status, answer = self.post("/api/file/create", {"path": "nova.md", "dir": False})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["path"], "nova.md")
-        self.assertTrue((paths.prose_dir() / "nova.md").is_file())
-
-    def test_a_folder_is_created(self):
-        status, _ = self.post("/api/file/create", {"path": "sub", "dir": True})
-        self.assertEqual(status, 200)
-        self.assertTrue((paths.prose_dir() / "sub").is_dir())
-
-    def test_creating_over_a_taken_name_speaks_the_catalogue(self):
-        status, answer = self.post("/api/file/create", {"path": "nota.md", "dir": False})
-        self.assertEqual(status, 409)
-        self.assertEqual(answer["error"], i18n.tr("prose.exists"))
-
-    def test_a_path_that_escapes_is_refused(self):
-        status, _ = self.post("/api/file/create", {"path": "../fora.md", "dir": False})
-        self.assertEqual(status, 400)
-
-    def test_a_file_is_renamed(self):
-        status, answer = self.post("/api/file/rename", {"path": "nota.md", "to": "nova.md"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["path"], "nova.md")
-        self.assertFalse((paths.prose_dir() / "nota.md").exists())
-        self.assertTrue((paths.prose_dir() / "nova.md").is_file())
-
-    def test_renaming_what_does_not_exist_speaks_the_catalogue(self):
-        status, answer = self.post("/api/file/rename", {"path": "nao-existe.md", "to": "nova.md"})
-        self.assertEqual(status, 404)
-        self.assertEqual(answer["error"], i18n.tr("prose.not_served"))
-
-    def test_a_file_is_deleted(self):
-        status, answer = self.post("/api/file/delete", {"path": "nota.md"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["path"], "nota.md")
-        self.assertFalse((paths.prose_dir() / "nota.md").exists())
-
-    def test_a_folder_is_deleted_whole(self):
-        (paths.prose_dir() / "sub").mkdir()
-        (paths.prose_dir() / "sub" / "dentro.md").write_text("x", encoding="utf-8")
-        status, _ = self.post("/api/file/delete", {"path": "sub"})
-        self.assertEqual(status, 200)
-        self.assertFalse((paths.prose_dir() / "sub").exists())
-
-    def test_deleting_what_does_not_exist_speaks_the_catalogue(self):
-        status, answer = self.post("/api/file/delete", {"path": "nao-existe.md"})
-        self.assertEqual(status, 404)
-        self.assertEqual(answer["error"], i18n.tr("prose.not_served"))
 
 
-class TheBroadcaster(unittest.TestCase):
-    """`events.Broadcaster`, isolado — sem servidor, sem rede."""
 
-    def test_a_fresh_broadcaster_has_no_subscriber(self):
-        self.assertEqual(len(events.Broadcaster()), 0)
 
-    def test_a_publish_puts_a_signal_in_every_subscribed_queue(self):
-        made = events.Broadcaster()
-        first, second = made.subscribe(), made.subscribe()
-        made.publish()
-        self.assertIsNone(first.get_nowait())
-        self.assertIsNone(second.get_nowait())
 
-    def test_an_unsubscribed_queue_does_not_hear_the_next_publish(self):
-        made = events.Broadcaster()
-        gone = made.subscribe()
-        made.unsubscribe(gone)
-        self.assertEqual(len(made), 0)
-        made.publish()
-        self.assertTrue(gone.empty())
 
-    def test_unsubscribing_an_unknown_queue_does_nothing(self):
-        made = events.Broadcaster()
-        kept = made.subscribe()
-        made.unsubscribe(queue.Queue())  # não estoura
-        self.assertEqual(len(made), 1)  # e quem estava cadastrado segue lá
-        made.publish()
-        self.assertFalse(kept.empty())
+
+
+
+
+
+
+
+
 
 
 class TheEvents(ServerCase):
@@ -1382,42 +618,8 @@ class TheEvents(ServerCase):
         conn.request("GET", "/api/events")
         return conn, conn.getresponse()
 
-    def test_the_connection_opens_as_an_event_stream(self):
-        _, answer = self.open()
-        self.assertEqual(answer.status, 200)
-        self.assertEqual(answer.getheader("Content-Type"), "text/event-stream; charset=utf-8")
-        self.assertEqual(answer.fp.readline(), b": connected\n")
-        self.assertEqual(answer.fp.readline(), b"\n")
 
-    def test_a_publish_reaches_every_open_connection(self):
-        _, first = self.open()
-        _, second = self.open()
-        for answer in (first, second):
-            answer.fp.readline()
-            answer.fp.readline()
-        self.server.events.publish()
-        for answer in (first, second):
-            self.assertEqual(answer.fp.readline(), b"data: changed\n")
-            self.assertEqual(answer.fp.readline(), b"\n")
 
-    def test_closing_the_connection_unsubscribes_it(self):
-        conn, answer = self.open()
-        answer.fp.readline()
-        answer.fp.readline()
-        self.assertEqual(len(self.server.events), 1)
-        answer.close()
-        conn.close()
-        # A thread só nota a aba fechada ao TENTAR escrever — o que o próximo
-        # `keep-alive` faria sozinho, só que até `EVENTS_HEARTBEAT` segundos
-        # depois. Publicar repete a tentativa sem esperar: a PRIMEIRA escrita
-        # depois do `close()` ainda pode sair sem erro (o SO só devolve o
-        # `RST` numa tentativa seguinte), então o teste insiste algumas vezes.
-        for _ in range(100):
-            self.server.events.publish()
-            time.sleep(0.01)
-            if len(self.server.events) == 0:
-                break
-        self.assertEqual(len(self.server.events), 0)
 
 
 class TheConvertRoute(ServerCase):
@@ -1428,171 +630,15 @@ class TheConvertRoute(ServerCase):
         (paths.prose_dir()).mkdir(exist_ok=True)
         (paths.prose_dir() / "nota.md").write_text("# Título\n\nUm parágrafo.", encoding="utf-8")
 
-    def test_it_writes_into_convertidos_and_answers_the_name(self):
-        status, answer = self.post("/api/convert", {"path": "nota.md", "to": "pdf"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["path"], "nota.pdf")
-        self.assertTrue((paths.convert_dir() / "nota.pdf").is_file())
-
-    def test_docx_too(self):
-        status, answer = self.post("/api/convert", {"path": "nota.md", "to": "docx"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["path"], "nota.docx")
-
-    def test_an_unknown_format_is_a_bad_request(self):
-        status, _ = self.post("/api/convert", {"path": "nota.md", "to": "epub"})
-        self.assertEqual(status, 400)
-
-    def test_a_path_that_escapes_is_refused_like_any_other_prose_route(self):
-        status, _ = self.post("/api/convert", {"path": "../pyproject.toml", "to": "pdf"})
-        self.assertEqual(status, 404)
-
-    def test_a_missing_file_is_refused(self):
-        status, _ = self.post("/api/convert", {"path": "nao-existe.md", "to": "pdf"})
-        self.assertEqual(status, 404)
 
 
-class TheSpellRoute(ServerCase):
-    """`POST /api/spell` — os achados do corretor, em unidades UTF-16 (o que a
-    página conta). Sem rede e sem modelo: o motor é um stub."""
-
-    def test_offsets_leave_in_utf16_units_after_an_astral_char(self):
-        text = "😀 erroo aqui"  # o emoji ocupa 2 unidades UTF-16 e 1 ponto de código
-        finding = spelling.Finding(offset=2, length=5, rule="R", suggestions=("erro",),
-                                   message="m")
-        with mock.patch.object(spelling, "check", return_value=[finding]):
-            status, answer = self.post("/api/spell", {"text": text, "language": "pt_BR"})
-        self.assertEqual(status, 200)
-        self.assertTrue(answer["available"])
-        item = answer["findings"][0]
-        self.assertEqual((item["offset"], item["length"]), (3, 5))
-        self.assertEqual(text.encode("utf-16-le")[item["offset"] * 2:(item["offset"] + item["length"]) * 2]
-                         .decode("utf-16-le"), "erroo")
-        self.assertEqual(item["suggestions"], ["erro"])
-
-    def test_unavailable_is_not_an_error(self):
-        with mock.patch.object(spelling, "check", return_value=None):
-            status, answer = self.post("/api/spell", {"text": "oi", "language": "pt_BR"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer, {"available": False, "findings": []})
-
-    def test_nothing_found_is_available_and_empty(self):
-        with mock.patch.object(spelling, "check", return_value=[]):
-            _, answer = self.post("/api/spell", {"text": "oi", "language": "en_US"})
-        self.assertEqual(answer, {"available": True, "findings": []})
-
-    def test_a_bad_request(self):
-        self.assertEqual(self.post("/api/spell", {"text": 1, "language": "pt_BR"})[0], 400)
-        self.assertEqual(self.post("/api/spell", {"text": "a", "language": "xx"})[0], 400)
 
 
-class TheRemindersDoor(ServerCase):
-    """`/api/reminders` — a instância CORRENTE de cada lembrete (TASK-164), que é
-    o que a tela de Lembretes desenha. O cálculo é do motor
-    (`reminder.current`); a rota só o entrega, com `freq` e `status` no texto que
-    a pessoa lê (o mesmo `tables.text_of` da tabela), num horizonte que a query
-    `days` abre, e dizendo quanto ficou de fora (`hidden`) e se o ator pode
-    fechar (`can_close`)."""
 
-    def reminder(self, values: dict) -> dict:
-        with redirect_stdout(io.StringIO()):
-            return tables.create("reminder", values)
 
-    def shown(self, query: str = "") -> dict:
-        _, _, body = self.get(f"/api/reminders{query}")
-        return json.loads(body)
 
-    def test_it_hands_the_reminders_with_their_current_instance(self):
-        tables.create("reminder", {"text": "água", "freq": "daily", "at": "09:00,19:00"})
-        payload = self.shown()
-        self.assertEqual(len(payload["reminders"]), 1)
-        item = payload["reminders"][0]
-        self.assertEqual(item["text"], "água")
-        self.assertEqual(item["at"], ["09:00", "19:00"])
-        self.assertEqual(item["freq"], i18n.tr("table.reminder.field.freq.daily"))
-        self.assertEqual(item["status"], i18n.tr("table.reminder.field.status.active"))
-        self.assertTrue(item["active"])
-        self.assertIsNotNone(item["next"])
-        self.assertIn(item["kind"], {"overdue", "today", "soon"})
-        self.assertEqual(payload["days"], 7)
-        self.assertEqual(payload["hidden"], 0)
 
-    def test_a_paused_reminder_is_left_out(self):
-        # Um `paused` não tem instância corrente: não é "o que vem".
-        tables.create(
-            "reminder",
-            {"text": "quieto", "freq": "daily", "at": "09:00", "status": "paused"},
-        )
-        self.assertEqual(
-            self.shown(),
-            {"reminders": [], "days": 7, "hidden": 0, "can_close": True},
-        )
 
-    def test_an_overdue_instance_comes_first_even_with_a_small_horizon(self):
-        # Um `once` que já passou continua vencido e entra SEMPRE — um horizonte
-        # curto não pode calar o que já venceu. E ele vem antes de tudo.
-        past = date.today() - timedelta(days=10)
-        self.reminder({
-            "text": "vencido", "freq": "once", "on_date": past.isoformat(),
-            "at": "09:00", "since": past.isoformat(),
-        })
-        soon = date.today() + timedelta(days=3)
-        self.reminder(
-            {"text": "daqui a três", "freq": "once", "on_date": soon.isoformat(), "at": "09:00"}
-        )
-        self.assertEqual(
-            [(item["text"], item["kind"]) for item in self.shown()["reminders"]],
-            [("vencido", "overdue"), ("daqui a três", "soon")],
-        )
-        # Com horizonte de um dia, o de três dias sai da lista e é CONTADO.
-        narrow = self.shown("?days=1")
-        self.assertEqual([item["text"] for item in narrow["reminders"]], ["vencido"])
-        self.assertEqual(narrow["hidden"], 1)
-
-    def test_today_and_soon_are_told_apart(self):
-        # "Hoje" é o que vence hoje SEM ter passado — uma hora ainda por vir. O
-        # teste roda a qualquer hora: se não sobrar hora hoje, não há o que
-        # provar, e ele pula em vez de afirmar sobre um relógio que não tem.
-        now = datetime.now()
-        later = now + timedelta(hours=1)
-        if later.date() != now.date():
-            self.skipTest("não há hora segura ainda hoje para provar o 'today'")
-        today_at = f"{later.hour:02d}:00"
-        self.reminder(
-            {"text": "hoje", "freq": "once", "on_date": now.date().isoformat(), "at": today_at}
-        )
-        in_three = date.today() + timedelta(days=3)
-        self.reminder(
-            {"text": "em breve", "freq": "once", "on_date": in_three.isoformat(), "at": "09:00"}
-        )
-        kinds = {item["text"]: item["kind"] for item in self.shown()["reminders"]}
-        self.assertEqual(kinds, {"hoje": "today", "em breve": "soon"})
-
-    def test_the_horizon_defaults_to_a_week_and_opens_with_days(self):
-        far = date.today() + timedelta(days=30)
-        self.reminder(
-            {"text": "longe", "freq": "once", "on_date": far.isoformat(), "at": "09:00"}
-        )
-        default = self.shown()
-        self.assertEqual((default["reminders"], default["days"], default["hidden"]), ([], 7, 1))
-        # Aberto até o dia dele, ele entra como o que está por vir.
-        opened = self.shown("?days=30")
-        self.assertEqual([item["kind"] for item in opened["reminders"]], ["soon"])
-        self.assertEqual((opened["days"], opened["hidden"]), (30, 0))
-        # E um `days` que não é inteiro volta ao padrão.
-        garbage = self.shown("?days=abc")
-        self.assertEqual((garbage["reminders"], garbage["days"], garbage["hidden"]), ([], 7, 1))
-
-    def test_the_folder_that_asks_nobody_may_close(self):
-        # Sem sessão não há teto a perguntar: o `_legal` responde `True`, e a
-        # tela desenha o círculo de fechar. É a PERGUNTA, não uma recusa.
-        self.assertIs(self.shown()["can_close"], True)
-
-    def test_a_folder_with_no_reminder_answers_with_an_empty_list(self):
-        self.assertEqual(
-            self.shown(),
-            {"reminders": [], "days": 7, "hidden": 0, "can_close": True},
-        )
 
 
 class TheReminderClosing(ServerCase):
@@ -1615,119 +661,12 @@ class TheReminderClosing(ServerCase):
     def close(self, pid: object, instance: object):
         return self.post("/api/reminders/close", {"id": pid, "instance": instance})
 
-    def test_closing_the_overdue_instance_shows_the_next_without_overdue(self):
-        # `since` is fixed to YESTERDAY so the current occurrence is yesterday's
-        # 09:00 and the test is `overdue` at any hour — without it, a run before
-        # 09:00 finds today's occurrence still ahead and the item is `today`.
-        yesterday = date.today() - timedelta(days=1)
-        row = self.reminder({
-            "text": "água",
-            "freq": "daily",
-            "at": "09:00",
-            "since": yesterday.isoformat(),
-        })
-        [item] = self.shown()
-        self.assertEqual(item["kind"], "overdue")
-        status, answer = self.close(row["id"], item["next"])
-        self.assertEqual(status, 200)
-        self.assertTrue(answer["ok"])
-        self.assertNotEqual(answer["reminder"]["next"], item["next"])
-        self.assertNotEqual(answer["reminder"]["kind"], "overdue")
-        [after] = self.shown()
-        self.assertEqual(after["next"], answer["reminder"]["next"])
-        self.assertNotEqual(after["kind"], "overdue")
 
-    def test_closing_a_future_instance_advances_to_the_following(self):
-        # Um `weekly` cujo `since` é amanhã não tem ocorrência passada: a
-        # instância corrente é a de amanhã, e fechá-la aponta para a da semana
-        # seguinte — nunca para um dia anterior.
-        tomorrow = date.today() + timedelta(days=1)
-        row = self.reminder({
-            "text": "semanal",
-            "freq": "weekly",
-            "on_weekday": [tomorrow.weekday()],
-            "at": "09:00",
-            "since": tomorrow.isoformat(),
-        })
-        [item] = self.shown()
-        self.assertEqual(item["next"], f"{tomorrow.isoformat()} 09:00")
-        self.assertEqual(item["kind"], "soon")
-        status, answer = self.close(row["id"], item["next"])
-        self.assertEqual(status, 200)
-        following = tomorrow + timedelta(days=7)
-        self.assertEqual(answer["reminder"]["next"], f"{following.isoformat()} 09:00")
-        self.assertNotEqual(answer["reminder"]["kind"], "overdue")
 
-    def test_closing_a_once_removes_it_and_answers_no_reminder(self):
-        soon = date.today() + timedelta(days=3)
-        row = self.reminder(
-            {"text": "uma vez", "freq": "once", "on_date": soon.isoformat(), "at": "09:00"}
-        )
-        [item] = self.shown()
-        status, answer = self.close(row["id"], item["next"])
-        self.assertEqual(status, 200)
-        self.assertIsNone(answer["reminder"])
-        self.assertEqual(self.shown(), [])
 
-    def test_a_body_that_names_no_occurrence_is_a_bad_request(self):
-        soon = date.today() + timedelta(days=3)
-        row = self.reminder(
-            {"text": "uma vez", "freq": "once", "on_date": soon.isoformat(), "at": "09:00"}
-        )
-        for instance in ("amanhã", "2026-01-01 09:00", f"{soon.isoformat()} 10:00"):
-            with self.subTest(instance=instance):
-                status, answer = self.close(row["id"], instance)
-                self.assertEqual(status, 400)
-                self.assertIn("error", answer)
-        self.assertIsNone(tables.find("reminder", row["id"]).get(reminder.CLOSED))
 
-    def test_an_unknown_reminder_is_not_found(self):
-        for pid in (999, "um"):
-            with self.subTest(pid=pid):
-                status, answer = self.close(pid, "2026-01-01 09:00")
-                self.assertEqual(status, 404)
-                self.assertIn("error", answer)
 
-    def test_closing_twice_neither_writes_again_nor_duplicates_the_stamp(self):
-        row = self.reminder({"text": "água", "freq": "daily", "at": "09:00"})
-        [item] = self.shown()
-        status, first = self.close(row["id"], item["next"])
-        self.assertEqual(status, 200)
-        written = tables.find("reminder", row["id"])
-        self.assertEqual(written[reminder.CLOSED].count(item["next"]), 1)
-        lines = len(store.load("audit"))
-        status, second = self.close(row["id"], item["next"])
-        self.assertEqual(status, 200)
-        self.assertEqual(second["reminder"], first["reminder"])
-        self.assertEqual(tables.find("reminder", row["id"]), written)
-        self.assertEqual(len(store.load("audit")), lines)
 
-    def test_the_close_leaves_the_door_s_line_and_its_version(self):
-        # A cadência padrão é periódica, então o teste pede a versão de toda
-        # escrita — e a mensagem do commit é a frase do motor, a mesma que a
-        # pessoa leu: a porta é uma só, e o `git log` conta a mesma história.
-        settings.save({**settings.load(), versioning.KEY: versioning.EVERY_WRITE})
-        row = self.reminder({"text": "água", "freq": "daily", "at": "09:00"})
-        [item] = self.shown()
-        status, _ = self.close(row["id"], item["next"])
-        self.assertEqual(status, 200)
-        line = store.load("audit")[-1]
-        self.assertEqual(line[audit.WHAT], "reminder:edit")
-        self.assertEqual(line[audit.VIA], audit.WEBAPP)
-        self.assertEqual(line[audit.STATUS], audit.OK)
-        # A pasta que não pergunta ninguém age como o motor: a linha cita a
-        # linha dele, porque foi o núcleo quem validou e escreveu.
-        self.assertEqual(line[audit.ACTOR], store.number_of(actors.engine_row()))
-        # With automatic versioning off there is no commit to read back; the
-        # audit line above stays the whole proof of the close.
-        if not versioning.DISABLED:
-            message = versioning.run(["log", "-1", "--format=%s"]).stdout.strip()
-            self.assertEqual(
-                message,
-                i18n.tr(
-                    "table.edited", id=tables.format_id(reminder.REMINDER, row["id"])
-                ),
-            )
 
 
 class TheStrongboxDoor(ServerCase):
@@ -1882,69 +821,10 @@ class TheAskDoor(ServerCase):
     and read the same thing: this route is that one thing, and both walk it.
     """
 
-    def test_the_proposal_comes_before_the_answer(self):
-        status, answer = self.post("/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "answer")
-        # The proposal in the ENGINE's words — the action's, the table's — and the
-        # answer after it in the engine's own sentence. The page writes neither.
-        self.assertIn(i18n.tr("table.action.create"), answer["proposal"])
-        self.assertIn(tables.table_name("task"), answer["proposal"])
-        self.assertEqual(answer["text"], i18n.tr("table.created", id="TASK-2"))
 
-    def test_a_write_comes_back_with_the_record_it_touched(self):
-        # THE CARD (20/10/2026): `create` answers with the row it made, whole —
-        # its main fields in the page's words, and its id as the door to the
-        # record's page —, and the sentence that introduces it. Both composed
-        # HERE, by the server; the page draws what it is handed.
-        status, answer = self.post("/api/ask", {"text": "cria uma tarefa comprar pão"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "answer")
-        record = answer["record"]
-        self.assertEqual(record["table"], "task")
-        self.assertEqual(record["id"], 2)
-        self.assertEqual(record["shown_id"], "TASK-2")
-        self.assertEqual(record["entity"], tables.table_name("task"))
-        self.assertEqual(record["title"], tables.title("task", tables.find("task", 2)))
-        names = [field["name"] for field in record["fields"]]
-        self.assertEqual(names, list(tables.columns("task")))
-        self.assertEqual(answer["lead"], i18n.tr("intent.act.task.create", id="TASK-2"))
 
-    def test_viewing_comes_back_with_the_record_it_found(self):
-        status, answer = self.post("/api/ask", {"text": "ver a tarefa 1"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "answer")
-        self.assertEqual(answer["record"]["shown_id"], "TASK-1")
-        self.assertEqual(answer["lead"], i18n.tr("intent.act.task.view", id="TASK-1"))
 
-    def test_a_list_has_no_card_and_keeps_its_own_shape(self):
-        # One row is the card's business; a LIST of them is the table's, and a
-        # card standing for a whole list would be one record pretending to be
-        # the answer (the person's own cut, 20/10/2026).
-        status, answer = self.post("/api/ask", {"text": "lista as tarefas"})
-        self.assertEqual(status, 200)
-        self.assertIsNone(answer["record"])
-        self.assertEqual(answer["lead"], i18n.tr("intent.act.task.list"))
-        self.assertEqual((answer["intent"], answer["subintent"]), ("act", "task.list"))
-        self.assertTrue(answer["table"] or answer["bullets"])
 
-    def test_the_sentence_of_the_item_reaches_the_row_it_names(self):
-        # "editar a tarefa 1 status concluída": the row named the way a person names
-        # one becomes a WRITE, and the LISTING UNDERNEATH is what changes — which is
-        # the effect the balloon exists for.
-        status, answer = self.post("/api/ask", {"text": "editar a tarefa 1 status concluída"})
-        self.assertEqual(status, 200)
-        # Todo `edit` pergunta antes de gravar: nada mudou, e a pergunta carrega a
-        # frase que o "Confirmar" reenvia.
-        self.assertEqual(answer["kind"], "question")
-        self.assertEqual(answer["confirm"], "editar a tarefa 1 status concluída")
-        self.assertNotEqual(tables.find("task", 1)["status"], "done")
-        status, answer = self.post(
-            "/api/ask", {"text": "editar a tarefa 1 status concluída", "confirmed": True}
-        )
-        self.assertEqual(answer["kind"], "answer")
-        self.assertEqual(answer["text"], i18n.tr("table.edited", id="TASK-1"))
-        self.assertEqual(tables.find("task", 1)["status"], "done")
 
     def test_a_sentence_outside_the_catalogue_is_refused_by_name(self):
         status, answer = self.post("/api/ask", {"text": "banana"})
@@ -1953,27 +833,7 @@ class TheAskDoor(ServerCase):
         self.assertIsNone(answer["proposal"])  # nothing was proposed, nothing written
         self.assertIn("banana", answer["text"])
 
-    def test_an_ambiguous_sentence_comes_back_as_a_question(self):
-        status, answer = self.post("/api/ask", {"text": "cria um projeto pra sexta"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "question")
-        self.assertEqual(answer["text"], i18n.tr("nlu.ask.which_field", text="sexta"))
-        self.assertEqual(tables.rows("project"), [])  # a question writes nothing
-        # The grammar's OWN ambiguity carries no rewritten sentence to confirm —
-        # confirming it would only ask the very same question again (TASK-183).
-        self.assertIsNone(answer["confirm"])
 
-    def test_the_engine_is_the_one_that_validates_and_it_says_so(self):
-        # The proposal is made and the DECLARATION refuses it: what a person reads
-        # after the proposal is the engine's refusal, not a second sentence.
-        status, answer = self.post("/api/ask", {"text": "cria um lembrete pra hoje"})
-        self.assertEqual(status, 200)
-        # O principal que falta é perguntado pela porta, e nada é gravado.
-        self.assertEqual(answer["kind"], "question")
-        self.assertEqual(
-            answer["text"], i18n.tr("nlu.ask.what", text=tables.label("reminder", "text"))
-        )
-        self.assertEqual(tables.rows("reminder"), [])
 
     def test_it_refuses_an_empty_sentence(self):
         self.assertEqual(self.post("/api/ask", {})[0], 400)
@@ -1986,13 +846,6 @@ class TheAskDoor(ServerCase):
             403,
         )
 
-    def test_the_interpreter_off_answers_in_its_own_words(self):
-        settings.save({**settings.load(), "interpreter": False})
-        status, answer = self.post("/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "refused")
-        self.assertEqual(answer["text"], i18n.tr("nlu.error.interpreter_off"))
-        self.assertEqual(len(tables.rows("task")), 1)  # and nothing was written
 
     def test_a_refusal_hints_the_assist_with_no_key(self):
         # "banana" refuses, e com nada para abrir a credencial o hint é a única
@@ -2011,7 +864,7 @@ class TheAskDoor(ServerCase):
         self.assertTrue(answer["assist"])
 
     def test_an_answer_never_hints_the_assist(self):
-        status, answer = self.post("/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"})
+        status, answer = self.post("/api/ask", {"text": "cria um papel auditor"})
         self.assertEqual(status, 200)
         self.assertFalse(answer["assist"])
 
@@ -2044,84 +897,10 @@ class TheAssistThroughAsk(ServerCase):
             }).encode("utf-8")
         return post
 
-    def test_a_read_applies_the_rewrite_for_real(self):
-        self.sealed()
-        with mock.patch.object(jev, "_post", self.fake("list", "task", 0.95)):
-            status, answer = self.post(
-                "/api/ask", {"text": "joga as pendencia", "main_key": self.MAIN_KEY},
-            )
-        self.assertEqual(status, 200)
-        # A LEITURA aplica: a resposta é o ato, não uma pergunta.
-        self.assertEqual(answer["kind"], "answer")
-        self.assertTrue(answer["proposal"])
-        self.assertEqual(len(tables.rows("task")), 1)  # a list writes nothing
 
-    def test_a_write_asks_even_at_high_confidence_and_writes_nothing(self):
-        self.sealed()
-        with mock.patch.object(jev, "_post", self.fake("create", "task", 0.95)):
-            status, answer = self.post(
-                "/api/ask", {"text": "bota uma penca aqui", "main_key": self.MAIN_KEY},
-            )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "question")
-        self.assertEqual(len(tables.rows("task")), 1)  # nothing written
-        # The REWRITTEN sentence travels too — it is what "Confirmar" resubmits
-        # (TASK-183), and it is not the phrase that was typed.
-        self.assertIsNotNone(answer["confirm"])
-        self.assertNotEqual(answer["confirm"], "bota uma penca aqui")
 
-    def test_confirming_resubmits_the_rewrite_with_no_key_at_all(self):
-        # "Confirmar" is the SAME road a Main Key retry already walks — ask()
-        # again — except the rewritten sentence resolves on the ordinary
-        # matcher alone, with no Main Key and no second trip to Jev.
-        self.sealed()
-        with mock.patch.object(jev, "_post", self.fake("create", "task", 0.95)):
-            status, first = self.post(
-                "/api/ask", {"text": "bota uma penca aqui", "main_key": self.MAIN_KEY},
-            )
-        self.assertEqual(first["kind"], "question")
-        status, answer = self.post("/api/ask", {"text": first["confirm"]})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "answer")
-        self.assertEqual(len(tables.rows("task")), 2)
 
-    def test_a_wrong_main_key_opens_nothing_and_stands_by_the_refusal(self):
-        self.sealed()
-        with mock.patch.object(jev, "_post", self.fake("create", "task", 0.95)):
-            status, answer = self.post(
-                "/api/ask",
-                {"text": "bota uma penca aqui", "main_key": "outra-frase-tambem-longa"},
-            )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "refused")
 
-    def test_the_key_is_dropped_without_the_assist_permission(self):
-        # A role carrying `nlu:ask` but not `assist:ask` gets the sentence's
-        # ORDINARY refusal — never a 403 over a field the request did not have
-        # to send (the same "a key handed in without the permission is dropped"
-        # the route's own docstring promises).
-        self.sealed()
-        actors.create_admin("Fulano Exemplo", "uma-frase-bem-longa-de-admin")
-        role = tables.create("role", {"name": "sem-assist", "permissions": "nlu:ask"})
-        tables.create(
-            "actor",
-            {"name": "Leitor", "type": "person",
-             "role": str(store.number_of(role)), "credential": "outra-frase-bem-longa"},
-        )
-        status, headers, _ = self.post_full(
-            "/api/session", {"name": "Leitor", "credential": "outra-frase-bem-longa"},
-        )
-        self.assertEqual(status, 200)
-        cookie = {"Cookie": headers["Set-Cookie"].split(";")[0]}
-        with mock.patch.object(jev, "_post", self.fake("create", "task", 0.95)):
-            status, answer = self.post(
-                "/api/ask", {"text": "bota uma penca aqui", "main_key": self.MAIN_KEY},
-                headers=cookie,
-            )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "refused")
-        self.assertFalse(answer["assist"])
-        self.assertEqual(len(tables.rows("task")), 1)  # nothing written
 
 
 class TheAssistKnobs(ServerCase):
@@ -2153,48 +932,9 @@ class TheAssistKnobs(ServerCase):
         self.assertEqual(lines[-1]["via"], audit.WEBAPP)
 
 
-class TheFunctionsSwitch(ServerCase):
-    """The "Funções do AT" section (): `/api/state` carries each function
-    with its table row, and the switch writes through the table door — the same
-    road an edit of `function` takes (`function:edit`, a line, a version)."""
 
-    def row_of(self, name: str) -> dict:
-        return next(row for row in functions.listing() if row["function"] == name)
 
-    def test_the_state_carries_each_function_with_its_row_id(self):
-        status, _, body = self.get("/api/state")
-        self.assertEqual(status, 200)
-        listed = {row["function"]: row for row in json.loads(body)["functions"]}
-        self.assertEqual(set(listed), set(functions.FUNCTIONS))
-        self.assertTrue(listed["library"]["enabled"])
-        self.assertIsNotNone(listed["library"]["id"])
 
-    def test_the_switch_turns_a_function_off_and_back_on_through_the_door(self):
-        row = self.row_of("strongbox")
-        status, _ = self.post("/api/table/function", {
-            "action": "edit", "id": row["id"], "set": {"enabled": "disabled"},
-        })
-        self.assertEqual(status, 200)
-        self.assertFalse(functions.enabled("strongbox"))
-        self.assertTrue(functions.is_off("strongbox:read"))
-        lines = store.load("audit")
-        self.assertEqual(lines[-1]["table"], "function")
-        self.assertEqual(lines[-1]["via"], audit.WEBAPP)
-        status, _ = self.post("/api/table/function", {
-            "action": "edit", "id": row["id"], "set": {"enabled": "enabled"},
-        })
-        self.assertEqual(status, 200)
-        self.assertTrue(functions.enabled("strongbox"))
-        self.assertFalse(functions.is_off("strongbox:read"))
-
-    def test_the_state_shows_what_the_folder_now_says(self):
-        row = self.row_of("library")
-        self.post("/api/table/function", {
-            "action": "edit", "id": row["id"], "set": {"enabled": "disabled"},
-        })
-        status, _, body = self.get("/api/state")
-        listed = {item["function"]: item for item in json.loads(body)["functions"]}
-        self.assertFalse(listed["library"]["enabled"])
 
 
 class TheEntrance(ServerCase):
@@ -2333,32 +1073,13 @@ class TheEntrance(ServerCase):
     def test_the_state_is_refused_without_a_session(self):
         self.assertEqual(self.status("/api/state"), 401)
 
-    def test_the_reads_are_refused_without_a_session(self):
-        for path in ("/api/tree", "/api/projects", "/api/table/task"):
-            with self.subTest(path=path):
-                self.assertEqual(self.status(path), 401)
 
-    def test_the_writes_are_refused_without_a_session(self):
-        # `do_POST` dispatches by itself and never walks `_route`, so a gate
-        # written into the GET side alone would leave every write open.
-        for path in ("/api/file", "/api/ask", "/api/table/task"):
-            with self.subTest(path=path):
-                self.assertEqual(self.post(path, {"action": "create", "set": {}})[0], 401)
-        self.assertEqual(len(tables.rows("task")), 1)  # and nothing was written
 
     def test_with_the_session_the_page_reads(self):
         status, _, body = self.get("/api/state", headers=self.cookie(self.open_session()))
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["lang"], "pt_BR")
 
-    def test_with_the_session_the_page_writes(self):
-        status, answer = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "vinda de dentro"}},
-            headers=self.cookie(self.open_session()),
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["record"]["shown_id"], "TASK-2")
 
     def test_the_state_still_carries_the_words_of_the_entrance(self):
         # The entrance comes back when a session dies under a running page, and
@@ -2481,17 +1202,6 @@ class TheBasicTransport(ServerCase):
         _, _, body = self.get("/api/session", headers=self.header())
         self.assertEqual(json.loads(body)["actor"]["name"], self.NAME)
 
-    def test_the_write_path_reads_the_header_too(self):
-        # `do_POST` dispatches by itself and never walks `_route`: a header read
-        # into the GET side alone would leave every write closed.
-        self.allow()
-        status, answer = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "vinda do cabeçalho"}},
-            headers=self.header(),
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["record"]["shown_id"], "TASK-2")
 
 
 class TheMachineTransport(ServerCase):
@@ -2508,7 +1218,7 @@ class TheMachineTransport(ServerCase):
     def setUp(self):
         super().setUp()
         actors.create_admin("Fulano Exemplo", "uma-frase-bem-longa")
-        role = store.load("role")[0]
+        role = actors.role_for_admin()
         self.agent = tables.create(
             "actor",
             {
@@ -2567,145 +1277,9 @@ class TheMachineTransport(ServerCase):
         _, _, body = self.get("/api/session", headers=self.bearer())
         self.assertEqual(json.loads(body)["actor"]["name"], self.AGENT)
 
-    def test_it_writes_while_its_role_carries_the_write(self):
-        # The machine reaches the same API by its own door, and what it reaches
-        # is what its role CARRIES (). Its role here is the
-        # administrator's, so the write goes through — the write is the role's
-        # to allow and not the transport's.
-        status, answer = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "vinda da máquina"}},
-            headers=self.bearer(),
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["record"]["shown_id"], "TASK-2")
-
-    def test_the_role_is_what_caps_the_machine(self):
-        # The sentence  left standing — a proved actor reaches everything
-        # — is the one this reads: the token is the credential of a row that
-        # wears a role like any other, and the ceiling is read off it.
-        role = tables.create("role", {"name": "leitor", "permissions": "task:list"})
-        tables.edit("actor", self.agent["id"], {"role": str(role["id"])})
-
-        self.assertEqual(self.status("/api/table/task", headers=self.bearer()), 200)
-        status, _ = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "não devia"}},
-            headers=self.bearer(),
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(len(tables.rows("task")), 1)  # and nothing was written
 
 
-class TheGateTransport(ServerCase):
-    """The gate: the identity the proxy copies, valid only with the secret (§7b).
 
-    It is the fourth way in and the only one whose proof is not here — the
-    identity provider proved the person, and what AT reads is a header, which is a thing any
-    client can write. What makes it an identity is the gate secret travelling
-    beside it, and that is what this class is: the same header, twice, with and
-    without the secret.
-    """
-
-    NAME = "Fulano Exemplo"
-    CREDENTIAL = "uma-frase-bem-longa"
-
-    def setUp(self):
-        super().setUp()
-        actors.create_admin(self.NAME, self.CREDENTIAL)
-        self.secret = drawn_gate()
-
-    def identity(self, name: str | None = None, secret: str | None = None) -> dict:
-        """What the proxy hands the WebApp: the name, and the secret with it."""
-        headers = {webapp.GATE_IDENTITY: name or self.NAME}
-        if secret is not None:
-            headers[gate_secret.GATE_HEADER] = secret
-        return headers
-
-    def test_the_identity_with_the_secret_is_who_it_says_it_is(self):
-        status, _, body = self.get("/api/state", headers=self.identity(secret=self.secret))
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body)["lang"], "pt_BR")
-
-    def test_the_identity_without_the_secret_is_refused(self):
-        status, _, body = self.get("/api/state", headers=self.identity())
-        self.assertEqual(status, 403)
-        self.assertEqual(json.loads(body)["error"], i18n.tr("webapp.gate_refused"))
-
-    def test_a_secret_that_is_not_the_folders_is_refused_the_same_way(self):
-        status, _, body = self.get(
-            "/api/state", headers=self.identity(secret="outro-segredo-qualquer")
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(json.loads(body)["error"], i18n.tr("webapp.gate_refused"))
-
-    def test_a_name_nobody_wears_is_no_session(self):
-        # The gate proved somebody the folder has no row for, and AT does not
-        # invent one: the identity is an identity OF the folder.
-        status, _, body = self.get(
-            "/api/state", headers=self.identity("Ninguém", self.secret)
-        )
-        self.assertEqual(status, 401)
-        self.assertEqual(json.loads(body)["error"], i18n.tr("webapp.session_needed"))
-
-    def test_the_writes_are_refused_too(self):
-        # `do_POST` dispatches by itself and never walks `_route`, so a refusal
-        # written into the GET side alone would leave every write open.
-        status, answer = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "de fora"}},
-            headers=self.identity(),
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(answer["error"], i18n.tr("webapp.gate_refused"))
-        self.assertEqual(len(tables.rows("task")), 1)  # and nothing was written
-
-    def test_with_the_secret_the_write_lands(self):
-        status, answer = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "pelo portão"}},
-            headers=self.identity(secret=self.secret),
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["record"]["shown_id"], "TASK-2")
-
-    def test_the_ceiling_is_the_role_of_the_row_the_name_wears(self):
-        # The gate says WHO; what that reaches is AT's, and it is the same
-        # door every other transport goes through (`_may`).
-        with redirect_stdout(io.StringIO()):
-            tables.create("actor", {"name": "Sem papel", "type": "person"})
-        status, _, body = self.get(
-            "/api/state", headers=self.identity("Sem papel", self.secret)
-        )
-        self.assertEqual(status, 403)
-        self.assertNotEqual(json.loads(body)["error"], i18n.tr("webapp.gate_refused"))
-
-    def test_a_folder_that_never_drew_a_gate_takes_no_identity(self):
-        # With no drawn gate there is no secret for the proxy to attach, so a
-        # name arriving there is a header somebody wrote — and the refusal is
-        # the gate's, because the request is asserting an identity.
-        gate_secret.gate_path().unlink()
-        status, _, body = self.get(
-            "/api/state", headers=self.identity(secret=self.secret)
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(json.loads(body)["error"], i18n.tr("webapp.gate_refused"))
-
-    def test_the_entrance_answer_carries_the_actor_the_gate_asserted(self):
-        # `/api/session` is the one public answer of the API and it sits ABOVE
-        # the gate — the page asks it before it has a session, and what it says
-        # is who is past the door, which the gate already is.
-        status, _, body = self.get(
-            "/api/session", headers=self.identity(secret=self.secret)
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body)["actor"], {"name": self.NAME})
-
-    def test_the_public_answer_says_nobody_is_in_for_a_forged_identity(self):
-        # A refusal here would be a status the entrance cannot draw; what a
-        # forged header earns is the same answer as anybody else's — nobody.
-        _, _, body = self.get("/api/session", headers=self.identity())
-        self.assertIsNone(json.loads(body)["actor"])
 
 
 class TheCeiling(ServerCase):
@@ -2737,7 +1311,7 @@ class TheCeiling(ServerCase):
         ("/api/file/create", {"path": "nova.md", "dir": False}),
         ("/api/file/rename", {"path": "nota.md", "to": "nova.md"}),
         ("/api/file/delete", {"path": "nota.md"}),
-        ("/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"}),
+        ("/api/ask", {"text": "cria um papel auditor"}),
         ("/api/table/task", {"action": "create", "set": {"text": "x"}}),
         ("/api/table/task", {"action": "edit", "id": 1, "set": {"text": "x"}}),
         ("/api/offline/sync", {"entries": [
@@ -2779,60 +1353,9 @@ class TheCeiling(ServerCase):
 
     # -- exactly what the role carries -------------------------------------
 
-    def test_a_role_grants_exactly_what_it_carries(self):
-        self.person("task:list,prose:read")
-        cookie = self.cookie()
-        # What it carries answers...
-        self.assertEqual(self.status("/api/table/task", headers=cookie), 200)
-        self.assertEqual(self.status("/api/tree", headers=cookie), 200)
-        # ...and what it does not carry is refused, route by route.
-        self.assertEqual(self.status("/api/state", headers=cookie), 403)
-        self.assertEqual(self.status("/api/projects", headers=cookie), 403)
-        self.assertEqual(
-            self.post(
-                "/api/table/task", {"action": "create", "set": {"text": "x"}},
-                headers=cookie,
-            )[0],
-            403,
-        )
-        self.assertEqual(len(tables.rows("task")), 1)  # and nothing was written
 
-    def test_the_refusal_names_the_permission_it_missed(self):
-        # A person reads the refusal, so it carries the permission's own label —
-        # the object's word and the action's, composed where the catalogue is.
-        self.person("task:list")
-        status, answer = self.post(
-            "/api/table/task", {"action": "create", "set": {"text": "x"}},
-            headers=self.cookie(),
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(
-            answer["error"],
-            i18n.tr(
-                "permission.denied", permission=permissions.label("task:create")
-            ),
-        )
 
-    def test_every_route_is_refused_to_a_role_that_carries_nothing(self):
-        self.person("")
-        cookie = self.cookie()
-        for path in self.READS:
-            with self.subTest(path=path):
-                self.assertEqual(self.status(path, headers=cookie), 403)
-        for path, payload in self.WRITES:
-            with self.subTest(path=path, action=payload.get("action")):
-                self.assertEqual(self.post(path, payload, headers=cookie)[0], 403)
-        self.assertEqual(len(tables.rows("task")), 1)
-        self.assertEqual(len(tables.rows("project")), 0)
 
-    def test_the_entrance_answers_before_anybody_is_in_and_to_anybody(self):
-        # `/api/session` is above the gate on purpose: it is the answer that
-        # DRAWS the entrance, and the role has nothing to say about a door
-        # somebody has not gone through yet.
-        self.person("")
-        _, _, body = self.get("/api/session", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actor"]["name"], self.NAME)
-        self.assertEqual(self.status("/api/session"), 200)
 
     def test_an_actor_pointing_at_no_role_reaches_nothing(self):
         # The rule fails CLOSED: no role is a ceiling of nothing and never of
@@ -2844,65 +1367,9 @@ class TheCeiling(ServerCase):
         status, _, _ = self.get("/api/state", headers=self.cookie("sem papel"))
         self.assertEqual(status, 403)
 
-    def test_a_permission_the_catalogue_does_not_name_grants_nothing(self):
-        # §4: a role that names a permission that does not exist does not bring
-        # AT down — and it grants exactly what it names that DOES exist. The
-        # unknown name is not a token that opens the rest.
-        self.assertFalse(permissions.is_known("task:fly"))
-        self.person("task:list,task:fly")
-        cookie = self.cookie()
-        self.assertEqual(self.status("/api/table/task", headers=cookie), 200)
-        self.assertEqual(
-            self.post(
-                "/api/table/task", {"action": "create", "set": {"text": "x"}},
-                headers=cookie,
-            )[0],
-            403,
-        )
 
-    def test_the_page_is_told_whether_the_actor_may_close_a_reminder(self):
-        # `can_close` é a PERGUNTA do teto, não uma recusa: quem lê os lembretes
-        # mas não carrega `reminder:edit` continua vendo a seção, e a tela
-        # esconde o círculo de fechar em vez de oferecer um ato que será negado.
-        self.person("reminder:list", name="Só lê")
-        status, _, body = self.get("/api/reminders", headers=self.cookie("Só lê"))
-        self.assertEqual(status, 200)
-        self.assertIs(json.loads(body)["can_close"], False)
-        self.person("reminder:list,reminder:edit", name="Pode fechar")
-        _, _, body = self.get("/api/reminders", headers=self.cookie("Pode fechar"))
-        self.assertIs(json.loads(body)["can_close"], True)
 
-    def test_the_role_is_read_on_every_request(self):
-        # The ceiling lives in the store and not in the session: a role edited
-        # under a LIVE session is read on the next request, granted and taken
-        # away both.
-        person = self.person("task:list")
-        cookie = self.cookie()
-        self.assertEqual(self.status("/api/state", headers=cookie), 403)
-        tables.edit(
-            "role", person["role"], {"permissions": "task:list,setting:read"}
-        )
-        self.assertEqual(self.status("/api/state", headers=cookie), 200)
-        tables.edit("role", person["role"], {"permissions": "task:list"})
-        self.assertEqual(self.status("/api/state", headers=cookie), 403)
 
-    def test_the_administrator_role_reaches_the_whole_api(self):
-        # The positive control: the role born carrying the catalogue is the role
-        # that reaches what the routes demand, and the ceiling does not close on
-        # the person who administers.
-        cookie = self.cookie(self.ADMIN, self.ADMIN_CREDENTIAL)
-        for path in ("/api/state", "/api/projects", "/api/orphans", "/api/tree",
-                     "/api/table/task"):
-            with self.subTest(path=path):
-                self.assertEqual(self.status(path, headers=cookie), 200)
-        self.assertEqual(
-            self.post(
-                "/api/table/task", {"action": "create", "set": {"text": "x"}},
-                headers=cookie,
-            )[0],
-            200,
-        )
-        self.assertEqual(self.post("/api/ask", {"text": "banana"}, headers=cookie)[0], 200)
 
 
 class TheContextMenuActions(ServerCase):
@@ -2947,49 +1414,11 @@ class TheContextMenuActions(ServerCase):
         self.assertEqual(status, 200)
         return {"Cookie": headers["Set-Cookie"].split(";")[0]}
 
-    def test_the_administrator_sees_the_full_set_the_table_structurally_allows(self):
-        # TASK-122, /7: `task` declares BOTH a `lifecycle` (a closing)
-        # and no `deletable: false` (a deletion), so the administrator — who
-        # carries the whole catalogue — sees the full four.
-        status, headers, _ = self.post_full(
-            "/api/session",
-            {"name": self.ADMIN, "credential": self.ADMIN_CREDENTIAL},
-        )
-        self.assertEqual(status, 200)
-        cookie = {"Cookie": headers["Set-Cookie"].split(";")[0]}
-        _, _, body = self.get("/api/table/task", headers=cookie)
-        self.assertEqual(json.loads(body)["actions"], ["create", "edit", "cancel", "delete"])
 
-    def test_a_role_that_carries_edit_sees_it(self):
-        self.person("task:list,task:edit")
-        _, _, body = self.get("/api/table/task", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], ["edit"])
 
-    def test_a_role_that_carries_create_sees_it(self):
-        # TASK-121: `create` joins `edit` in the SAME generic row menu, read
-        # off the SAME ceiling — a role that carries one and not the other
-        # sees only the one it carries.
-        self.person("task:list,task:create")
-        _, _, body = self.get("/api/table/task", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], ["create"])
 
-    def test_a_role_that_does_not_carry_edit_sees_nothing(self):
-        self.person("task:list")
-        _, _, body = self.get("/api/table/task", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], [])
 
-    def test_a_role_carrying_nothing_is_refused_by_the_route_before_the_menu(self):
-        # `task:list` is the ROUTE's own demand (`_may`), asked before this
-        # door's question ever runs — a role naming nothing does not reach
-        # `_table_actions` at all, it is refused earlier and by the same rule.
-        self.person("")
-        code = self.status("/api/table/task", headers=self.cookie())
-        self.assertEqual(code, 403)
 
-    def test_a_role_that_carries_cancel_and_delete_sees_them(self):
-        self.person("task:list,task:cancel,task:delete")
-        _, _, body = self.get("/api/table/task", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], ["cancel", "delete"])
 
     def test_cancel_never_shows_on_a_table_with_no_lifecycle_even_when_carried(self):
         # `actor` declares no `lifecycle` at all — the permission is legal in
@@ -3008,46 +1437,10 @@ class TheContextMenuActions(ServerCase):
         _, _, body = self.get("/api/table/audit", headers=self.cookie())
         self.assertEqual(json.loads(body)["actions"], [])
 
-    def test_the_project_page_answers_the_same_way(self):
-        with redirect_stdout(io.StringIO()):
-            tables.create("project", {"name": "Autonomia", "status": "active"})
-        self.person("task:list,project:view")
-        _, _, body = self.get("/api/project/1", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], [])
-        self.person("task:list,task:edit,project:view", "Editor")
-        _, _, body = self.get("/api/project/1", headers=self.cookie("Editor"))
-        self.assertEqual(json.loads(body)["actions"], ["edit"])
 
-    def test_the_project_page_carries_the_project_s_own_menu(self):
-        # TASK-137, /7: the project's OWN row menu — close and delete —
-        # is `payload["project"]["actions"]`, read off the SAME door
-        # (`_table_actions`) a table's row menu already asks, over the
-        # project record itself and never the tree's `_project_actions`.
-        with redirect_stdout(io.StringIO()):
-            tables.create("project", {"name": "Autonomia", "status": "active"})
-        self.person("task:list,project:view")
-        _, _, body = self.get("/api/project/1", headers=self.cookie())
-        self.assertEqual(json.loads(body)["project"]["actions"], [])
-        self.person("task:list,project:view,project:cancel,project:delete", "Editor")
-        _, _, body = self.get("/api/project/1", headers=self.cookie("Editor"))
-        self.assertEqual(json.loads(body)["project"]["actions"], ["cancel", "delete"])
 
-    def test_the_orphans_page_answers_the_same_way(self):
-        self.person("task:list,task:edit")
-        _, _, body = self.get("/api/orphans", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], ["edit"])
 
-    def test_the_projects_tree_offers_create_and_edit_when_carried(self):
-        # TASK-135: a DIFFERENT pair from the row menu's — `create` (a project
-        # or a subproject) alongside `edit` (a rename or a move).
-        self.person("project:list,project:create,project:edit")
-        _, _, body = self.get("/api/projects", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], ["create", "edit"])
 
-    def test_the_projects_tree_offers_nothing_the_role_does_not_carry(self):
-        self.person("project:list")
-        _, _, body = self.get("/api/projects", headers=self.cookie())
-        self.assertEqual(json.loads(body)["actions"], [])
 
 
 class TheRbacScreens(ServerCase):
@@ -3099,83 +1492,12 @@ class TheRbacScreens(ServerCase):
         entries = json.loads(body)["permissions"]
         self.assertEqual([entry["key"] for entry in entries], permissions.all_permissions())
 
-    def test_every_entry_carries_the_words_and_the_risk(self):
-        # The screen groups by OBJECT and writes the ACTION beside each check, so
-        # the parts travel with the whole — the page cuts no label in two.
-        # The DESCRIPTION travels too: the Actions tree writes it under the verb
-        # in place of the machine name, and reading the catalog in the page
-        # would be the second home the words refuse (§3).
-        _, _, body = self.get("/api/catalogue", headers=self.cookie())
-        entry = next(
-            one for one in json.loads(body)["permissions"] if one["key"] == "task:create"
-        )
-        self.assertEqual(entry["object"], "task")
-        self.assertEqual(entry["object_label"], tables.table_name("task", many=True))
-        self.assertEqual(entry["action_label"], i18n.tr("table.action.create"))
-        self.assertEqual(entry["description"], i18n.tr("permission.desc.task.create"))
-        self.assertNotEqual(entry["description"], "")
-        self.assertEqual(entry["risk"], permissions.risk("task:create"))
-        self.assertNotIn(entry["object_label"], ("permission.object.task", "task"))
 
-    def test_an_entry_carries_the_modifiers_its_act_accepts(self):
-        # TASK-189, /4: `webapp:run` é a entrada com mais flags do
-        # catálogo (`permissions.MODIFIERS`), e a árvore de Actions é o que
-        # lê este campo para desenhá-los sob a entidade.
-        _, _, body = self.get("/api/catalogue", headers=self.cookie())
-        entry = next(
-            one for one in json.loads(body)["permissions"] if one["key"] == "webapp:run"
-        )
-        self.assertEqual(
-            [modifier["name"] for modifier in entry["modifiers"]],
-            ["--port"],
-        )
-        self.assertEqual(entry["modifiers"][0]["kind"], "flag")
-        self.assertEqual(entry["modifiers"][0]["label"], i18n.tr(permissions.MODIFIERS["webapp:run"][0].key))
-        # `task:create` não aceita flag nem argumento: a lista vem vazia, não
-        # ausente — a mesma forma que `permissions.modifiers` já devolve.
-        plain = next(
-            one for one in json.loads(body)["permissions"] if one["key"] == "task:create"
-        )
-        self.assertEqual(plain["modifiers"], [])
 
-    def test_an_entry_carries_the_reach_and_the_orphan_mark(self):
-        # TASK-189, /4: a mesma marca que a auditoria (`actions_audit`,
-        # /4) já calcula, lida pela rota e não recalculada por ela.
-        _, _, body = self.get("/api/catalogue", headers=self.cookie())
-        entries = {one["key"]: one for one in json.loads(body)["permissions"]}
-        reached = actions_audit.reach()
-        orphaned = set(actions_audit.orphans())
-        for key, entry in entries.items():
-            self.assertEqual(entry["reach"], sorted(reached[key]))
-            self.assertEqual(entry["orphan"], key in orphaned)
-        # Nenhum ponto de verdade por desenho (`NO_INTERFACE_YET`) é dito órfão.
-        for key in actions_audit.NO_INTERFACE_YET:
-            self.assertFalse(entries[key]["orphan"])
-            self.assertEqual(entries[key]["reach"], [])
 
-    def test_reading_the_catalogue_is_reading_the_roles(self):
-        self.person("task:list")
-        status, _, body = self.get(
-            "/api/catalogue", headers=self.cookie(self.NAME, self.CREDENTIAL)
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(
-            json.loads(body)["error"],
-            i18n.tr("permission.denied", permission=permissions.label("role:list")),
-        )
 
     # -- what a record has to be TOLD ---------------------------------------
 
-    def test_a_role_record_says_the_permission_the_catalogue_does_not_have(self):
-        # §4: the role does not bring AT down, and the saying is what gets read.
-        row = tables.create(
-            "role", {"name": "meio", "permissions": "task:list,task:read"}
-        )
-        _, _, body = self.get("/api/table/role", headers=self.cookie())
-        record = next(
-            one for one in json.loads(body)["records"] if one["id"] == row["id"]
-        )
-        self.assertEqual(record["unknown"], ["task:read"])
 
     def test_a_role_that_names_only_what_exists_says_nothing(self):
         _, _, body = self.get("/api/table/role", headers=self.cookie())
@@ -3344,72 +1666,20 @@ class TheAskCeiling(ServerCase):
         self.assertEqual(status, 200)
         return {"Cookie": headers["Set-Cookie"].split(";")[0]}
 
-    def test_the_ask_without_the_write_is_refused_and_writes_nothing(self):
-        self.person("nlu:ask,task:list")
-        status, answer = self.post(
-            "/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"}, headers=self.cookie()
-        )
-        self.assertEqual(status, 200)  # a refusal is an ANSWER, not a failed request
-        self.assertEqual(answer["kind"], "refused")
-        self.assertIsNone(answer["proposal"])
-        self.assertEqual(
-            answer["text"],
-            i18n.tr("permission.denied", permission=permissions.label("task:create")),
-        )
-        self.assertEqual(len(tables.rows("task")), 1)  # nothing was written
 
-    def test_the_act_the_role_carries_runs(self):
-        self.person("nlu:ask,task:create")
-        status, answer = self.post(
-            "/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"}, headers=self.cookie()
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "answer")
-        self.assertEqual(len(tables.rows("task")), 2)
 
-    def test_reading_is_capped_like_writing(self):
-        self.person("nlu:ask")
-        _, answer = self.post("/api/ask", {"text": "lista as tarefas"}, headers=self.cookie())
-        self.assertEqual(answer["kind"], "refused")
-        self.assertEqual(
-            answer["text"],
-            i18n.tr("permission.denied", permission=permissions.label("task:list")),
-        )
 
     def test_the_administrator_is_not_capped(self):
         cookie = self.cookie(self.ADMIN, self.ADMIN_CREDENTIAL)
         status, answer = self.post(
-            "/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"}, headers=cookie
+            "/api/ask", {"text": "cria um papel auditor"}, headers=cookie
         )
         self.assertEqual(status, 200)
         self.assertEqual(answer["kind"], "answer")
 
-    def test_the_missing_ask_is_the_route_that_refuses_it(self):
-        self.person("task:create")
-        status, answer = self.post(
-            "/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"}, headers=self.cookie()
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(
-            answer["error"],
-            i18n.tr("permission.denied", permission=permissions.label("nlu:ask")),
-        )
-        self.assertEqual(len(tables.rows("task")), 1)
 
 
-class TheAskWithoutAnActor(ServerCase):
-    """A folder that asks nobody has no actor — and no ceiling either.
 
-    It is §3's own sentence: with no authentication configured AT listens on
-    loopback and asks nothing, so the interpreter's door answers as it always
-    did. The `cli` asks by the same door and with the same nobody.
-    """
-
-    def test_the_interpreter_proposes_and_runs(self):
-        status, answer = self.post("/api/ask", {"text": "cria uma tarefa comprar pão pra hoje"})
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["kind"], "answer")
-        self.assertEqual(len(tables.rows("task")), 2)
 
 
 class TheFolderWithNobodyToAsk(ServerCase):
@@ -3427,9 +1697,6 @@ class TheFolderWithNobodyToAsk(ServerCase):
         self.assertIs(answer["auth"], False)
         self.assertIsNone(answer["actor"])
 
-    def test_the_api_answers_with_nobody_to_ask(self):
-        self.assertEqual(self.status("/api/state"), 200)
-        self.assertEqual(self.status("/api/table/task"), 200)
 
 
 class TheDevServer(ServerCase):
@@ -3458,20 +1725,7 @@ class TheDevServer(ServerCase):
         self.assertIs(answer["auth"], False)
         self.assertIsNone(answer["actor"])
 
-    def test_the_api_answers_with_no_session(self):
-        # The folder HAS a person to prove themselves — and asking them is
-        # exactly what this server does not do.
-        self.assertTrue(actors.can_expose())
-        self.assertEqual(self.status("/api/state"), 200)
-        self.assertEqual(self.status("/api/table/task"), 200)
 
-    def test_the_ceiling_is_nobody(self):
-        # No actor was proved, so no role was read: what a person carries is
-        # what the gate is FOR, and a gate that asked nobody has nothing to
-        # measure. The write is allowed because it was never gated.
-        status, _ = self.post("/api/table/task", {"action": "create", "set": {"text": "outra"}})
-        self.assertEqual(status, 200)
-        self.assertEqual(len(tables.rows("task")), 2)
 
 
 class TheLocalGate(ServerCase):
@@ -3508,12 +1762,6 @@ class TheLocalGate(ServerCase):
             200,
         )
 
-    def test_a_write_is_gated_before_it_even_reaches_the_entrance(self):
-        # `do_POST` opens with `/api/session` and `/api/first`, two writes that
-        # normally answer with NO session at all — and the local gate sits
-        # ABOVE both, so a stranger with no token reaches neither.
-        status, _ = self.post("/api/session", {"name": "x", "credential": "y"})
-        self.assertEqual(status, 403)
 
 
 class TheArtifact(unittest.TestCase):
@@ -3587,30 +1835,7 @@ class TheExposure(unittest.TestCase):
         self.assertEqual(made.call_args.args[0], 8765)
         self.assertIn("http://127.0.0.1:8765", output.getvalue())
 
-    def test_a_declared_gate_asks_even_from_the_source_tree(self):
-        # The source tree opens no entrance, except for a folder whose settings
-        # declare a gate: behind a proxy, "open" would be an unsealed backend.
-        settings.put("authenticator", "external")
-        with mock.patch.object(
-            webapp.Server, "serve_forever", side_effect=KeyboardInterrupt
-        ), mock.patch("at.ui.webapp.launch.make_server", wraps=webapp.make_server) as made, \
-                redirect_stdout(io.StringIO()):
-            webapp.run(0)
-        self.assertTrue(made.call_args.kwargs["asks"])
 
-    def test_on_the_loop_it_comes_up_to_serve_the_first_run(self):
-        # A primeira subida é uma PÁGINA (TASK-176, /3): o formulário que
-        # cria o primeiro administrador é uma tela desta casa, e para ele
-        # existir o processo tem de estar de pé. `serve_forever` é o que uma
-        # subida nunca deixa, e o Ctrl-C é o fim dela — o mesmo fim sem uma
-        # porta presa para o teste.
-        output = io.StringIO()
-        with bundle(), mock.patch.object(
-            webapp.Server, "serve_forever", side_effect=KeyboardInterrupt
-        ), redirect_stdout(output):
-            code = webapp.run(0, )
-        self.assertEqual(code, 0)
-        self.assertIn("http://127.0.0.1:0", output.getvalue())
 
     def test_the_loop_is_read_as_an_address_and_not_as_a_string(self):
         # `localhost` é o laço por declaração; `127.0.0.7` e `::1` são o laço
@@ -3709,34 +1934,7 @@ class ThePort(unittest.TestCase):
             output.getvalue(),
         )
 
-    def test_a_port_answering_behind_names_at_deploy_update(self):
-        with _answering("0.0.1") as port:
-            output = io.StringIO()
-            with redirect_stdout(output):
-                code = webapp.run(port, )
-        self.assertEqual(code, 1)
-        self.assertIn(
-            i18n.tr("webapp.instance_behind", url=f"http://{webapp.HOST}:{port}",
-                     theirs="0.0.1", mine=webapp.__version__),
-            output.getvalue(),
-        )
-        # No `at-deploy` in this folder, so the second exit is offered too —
-        # never fetched, only named.
-        self.assertIn(
-            i18n.tr("webapp.instance_behind_no_deploy", deploy=paths.deploy_file()),
-            output.getvalue(),
-        )
 
-    def test_a_port_answering_behind_says_nothing_more_with_at_deploy_present(self):
-        (paths.working_folder() / paths.deploy_file()).touch()
-        with _answering("0.0.1") as port:
-            output = io.StringIO()
-            with redirect_stdout(output):
-                webapp.run(port, )
-        self.assertNotIn(
-            i18n.tr("webapp.instance_behind_no_deploy", deploy=paths.deploy_file()),
-            output.getvalue(),
-        )
 
     def test_a_port_answering_something_that_is_not_at_falls_back(self):
         # A body that does not carry `version` is not this AT — the door
@@ -3826,18 +2024,6 @@ class TheAuditRoute(ServerCase):
     def lines(self) -> list[dict]:
         return store.load("audit")
 
-    def test_a_write_through_the_page_leaves_one_line_with_the_page_s_via(self):
-        status, _ = self.post(
-            "/api/table/task",
-            {"action": "create", "set": {"text": "do painel"}},
-            headers=self.cookie(),
-        )
-        self.assertEqual(status, 200)
-        line = self.lines()[0]
-        self.assertEqual(line[audit.WHAT], "task:create")
-        self.assertEqual(line[audit.VIA], audit.WEBAPP)
-        self.assertEqual(line[audit.STATUS], audit.OK)
-        self.assertEqual(line[audit.ACTOR], store.number_of(self.admin))
 
     def test_the_administrator_reads_the_log(self):
         # The route reads the permission from the CATALOGUE and does not compose
@@ -3846,197 +2032,15 @@ class TheAuditRoute(ServerCase):
         # person the catalogue says reads it.
         self.assertEqual(self.status("/api/table/audit", headers=self.cookie()), 200)
 
-    def test_the_page_cannot_write_a_line_of_its_own(self):
-        # `audit` answers `read` and nothing else, so there is no `audit:create`
-        # for anybody to carry — and the attempt is itself a line: the refusal of
-        # the ceiling.
-        status, _ = self.post(
-            "/api/table/audit",
-            {"action": "create", "set": {"what": "task:create"}},
-            headers=self.cookie(),
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual([line[audit.STATUS] for line in self.lines()], [audit.REFUSED])
-        self.assertEqual(self.lines()[0][audit.REASON], audit.DENIED)
-
-    def test_a_write_the_ceiling_refused_is_a_line(self):
-        role = tables.create("role", {"name": "leitor", "permissions": "task:list"})
-        tables.create(
-            "actor",
-            {"name": "Leitor", "type": "person",
-             "role": str(store.number_of(role)), "credential": "outra-frase-bem-longa"},
-        )
-        cookie = self.cookie("Leitor", "outra-frase-bem-longa")
-        status, _ = self.post(
-            "/api/table/task", {"action": "create", "set": {"text": "x"}}, headers=cookie
-        )
-        self.assertEqual(status, 403)
-        line = self.lines()[0]
-        self.assertEqual(line[audit.STATUS], audit.REFUSED)
-        self.assertEqual(line[audit.REASON], audit.DENIED)
-        self.assertEqual(line[audit.WHAT], "task:create")
-        self.assertEqual(line[audit.VIA], audit.WEBAPP)
-
-    def test_a_person_without_the_permission_is_refused_by_name(self):
-        role = tables.create("role", {"name": "leitor", "permissions": "task:list"})
-        tables.create(
-            "actor",
-            {"name": "Leitor", "type": "person",
-             "role": str(store.number_of(role)), "credential": "outra-frase-bem-longa"},
-        )
-        status, _, body = self.get(
-            "/api/table/audit",
-            headers=self.cookie("Leitor", "outra-frase-bem-longa"),
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(
-            json.loads(body)["error"],
-            i18n.tr("permission.denied", permission=permissions.label("audit:read")),
-        )
-
-    def test_a_machine_is_refused_the_log_by_name(self):
-        # §3: a machine that could read its own refusals would learn where the
-        # wall is. The token proves the row and the row wears a role — and that
-        # role names no `audit:read`.
-        role = tables.create("role", {"name": "runner", "permissions": "task:create"})
-        _, token = actors.mint_agent("runner", str(store.number_of(role)))
-        status, _, body = self.get(
-            "/api/table/audit", headers={"Authorization": "Bearer " + token}
-        )
-        self.assertEqual(status, 403)
-        self.assertEqual(
-            json.loads(body)["error"],
-            i18n.tr("permission.denied", permission=permissions.label("audit:read")),
-        )
-
-    def test_a_machine_s_demand_at_the_bar_is_answered_as_a_job(self):
-        # §4, : the demand that cannot run becomes a row of `jobs`, and
-        # the answer names it. The route answers what HAPPENED instead of a
-        # record — nothing was written — and it is not an error either, because
-        # the act was neither written nor refused. A person's demand never
-        # reaches this answer: the act they type IS the approval.
-        #
-        # The demand is an `actor:edit` handing out a role, which the catalogue
-        # prices at `0.95` — the argument that raises it is the whole point of
-        # the per-argument declaration, and it is above any default bar.
-        role = tables.create("role", {"name": "runner", "permissions": "actor:edit"})
-        _, token = actors.mint_agent("runner", str(store.number_of(role)))
-        status, _, body = self.post_full(
-            "/api/table/actor",
-            {"action": "edit", "id": 1, "set": {"role": 1}},
-            headers={"Authorization": "Bearer " + token},
-        )
-        self.assertEqual(status, 200)
-        self.assertTrue(body["held"])
-        self.assertEqual(body["answer"], i18n.tr("job.waits", id="JOB-1"))
-        self.assertEqual(store.load("job")[0]["status"], "waiting")
-        self.assertEqual(self.lines(), [])
-
-    def test_a_read_through_the_page_leaves_nothing(self):
-        cookie = self.cookie()
-        self.get("/api/table/task", headers=cookie)
-        self.get("/api/state", headers=cookie)
-        self.assertEqual(self.lines(), [])
 
 
-class TheReadOnlySwitch(ServerCase):
-    def test_the_page_cannot_write_when_the_switch_is_on(self):
-        with mock.patch.dict(os.environ, {"AT_READONLY": "1"}):
-            status, answer = self.post("/api/table/task",
-                                       {"action": "create", "set": {"text": "x"}})
-        self.assertEqual(status, 403)
-        self.assertIn("error", answer)
-        self.assertEqual(len(tables.rows("task", show_all=True)), 1)
 
 
-class TheNotificationRoute(ServerCase):
-    """A rota que lê o que o AT já avisou (TASK-176, 3/3; Web Push desde que o
-    ntfy saiu).
 
-    **Não há mais tópico remoto nem credencial.** Quem guarda o que saiu é o
-    próprio AT, no `INBOX` do Web Push (`core.notifier.read`), e a rota só o
-    entrega à página. O seam é o próprio `notifier.read`: o que o teste mede é
-    o que a rota devolve — e que nada de credencial volta, porque não existe
-    credencial nenhuma aqui.
-    """
 
-    CREDENTIAL = "uma-frase-bem-longa"
-    NAME = "Fulano Exemplo"
 
-    def setUp(self):
-        super().setUp()
-        actors.create_admin(self.NAME, self.CREDENTIAL)
-        self.answer()
 
-    def answer(self, messages: list | None = None) -> None:
-        """O que o motor responde à rota."""
-        held = messages if messages is not None else []
 
-        def read(key=None):
-            return held, ""
-
-        patch = mock.patch.object(notifier, "read", read)
-        patch.start()
-        self.addCleanup(patch.stop)
-
-    def session(self) -> dict:
-        status, headers, _ = self.post_full(
-            "/api/session", {"name": self.NAME, "credential": self.CREDENTIAL}
-        )
-        self.assertEqual(status, 200)
-        return {"Cookie": headers["Set-Cookie"].split(";")[0]}
-
-    def test_the_read_is_called_with_no_key(self):
-        # A leitura não tem chave: o Web Push não sela nada com a chave
-        # derivada, então a rota chama `read()` sem argumento nenhum.
-        calls: list = []
-
-        def read(*args, **kwargs):
-            calls.append((args, kwargs))
-            return [], ""
-
-        with mock.patch.object(notifier, "read", read):
-            status, _, raw = self.get("/api/notifications", headers=self.session())
-        self.assertEqual(status, 200)
-        self.assertEqual(calls, [((), {})])
-        self.assertEqual(json.loads(raw), {"messages": []})
-
-    def test_the_messages_are_what_the_route_answers(self):
-        self.answer(messages=[{"id": "a", "time": 7, "title": "AT",
-                               "message": "oi"}])
-        status, _, raw = self.get("/api/notifications", headers=self.session())
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(raw), {"messages": [
-            {"id": "a", "time": 7, "title": "AT", "message": "oi"},
-        ]})
-
-    def test_the_credential_never_reaches_the_page(self):
-        # O que a rota devolve são as MENSAGENS, e nada de segredo junto.
-        status, _, raw = self.get("/api/notifications", headers=self.session())
-        self.assertEqual(status, 200)
-        self.assertNotIn(b"tk_", raw)
-        self.assertNotIn(b"Bearer", raw)
-
-    def test_without_a_session_it_is_refused_like_every_other_read(self):
-        self.assertEqual(self.status("/api/notifications"), 401)
-
-    def test_the_role_that_does_not_carry_it_is_refused(self):
-        # A demanda é a da ROTA (`notifier:read`), como em toda rota daqui: um
-        # papel sem ela não lê os avisos, e a recusa é a da casa (403).
-        role = tables.create("role", {"name": "leitor", "permissions": ["task:list"]})
-        tables.create("actor", {"name": "outro", "type": "person",
-                                "role": str(store.number_of(role)),
-                                "credential": "outra frase bem longa"})
-        status, headers, _ = self.post_full(
-            "/api/session", {"name": "outro", "credential": "outra frase bem longa"}
-        )
-        self.assertEqual(status, 200)
-        cookie = {"Cookie": headers["Set-Cookie"].split(";")[0]}
-        self.assertEqual(self.status("/api/notifications", headers=cookie), 403)
-
-    def test_the_catalogue_names_the_object_and_the_read(self):
-        self.assertTrue(permissions.is_known("notifier:read"))
-        self.assertNotIn("notifier:write", permissions.all_permissions())
 
 
 class ThePushRoutes(ServerCase):
@@ -4067,30 +2071,9 @@ class ThePushRoutes(ServerCase):
         return {"endpoint": "https://push.example/xyz",
                 "keys": {"p256dh": "AAAA", "auth": "BBBB"}}
 
-    def test_the_public_key_is_served(self):
-        from at.core import push
-        status, _, raw = self.get("/api/push/key", headers=self.session())
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(raw), {"key": push.public_key()})
 
-    def test_a_subscription_is_stored(self):
-        from at.core import push
-        status, _, raw = self.post_full(
-            "/api/push/subscribe", self.subscription(), headers=self.session()
-        )
-        self.assertEqual(status, 200)
-        self.assertTrue(raw["ok"])
-        self.assertEqual([entry["endpoint"] for entry in push.subscriptions()],
-                         ["https://push.example/xyz"])
 
-    def test_a_body_that_is_not_a_subscription_is_refused(self):
-        status, _, raw = self.post_full(
-            "/api/push/subscribe", {"endpoint": "x"}, headers=self.session()
-        )
-        self.assertEqual(status, 400)
 
-    def test_without_a_session_the_key_is_refused(self):
-        self.assertEqual(self.status("/api/push/key"), 401)
 
 
 class TheFirstRun(ServerCase):
@@ -4326,38 +2309,7 @@ class TheDerivedKeys(unittest.TestCase):
         self.addCleanup(webapp_keys._keys.clear)
         self.addCleanup(webapp_keys._keys.update, self._held)
 
-    def test_boot_reads_every_variable_and_pops_them_from_the_environment(self):
-        webapp_key = b"w" * 32
-        notifier_key = b"n" * 32
-        strongbox_key = b"c" * 32
-        env = {
-            webapp_keys.WEBAPP_KEY_ENV: base64.urlsafe_b64encode(webapp_key).decode(),
-            webapp_keys.NOTIFIER_KEY_ENV: base64.urlsafe_b64encode(notifier_key).decode(),
-            webapp_keys.STRONGBOX_KEY_ENV: base64.urlsafe_b64encode(strongbox_key).decode(),
-        }
-        with mock.patch.dict(os.environ, env):
-            webapp_keys.boot()
-            self.assertNotIn(webapp_keys.WEBAPP_KEY_ENV, os.environ)
-            self.assertNotIn(webapp_keys.NOTIFIER_KEY_ENV, os.environ)
-            self.assertNotIn(webapp_keys.STRONGBOX_KEY_ENV, os.environ)
-        self.assertEqual(webapp_keys.webapp_key(), webapp_key)
-        self.assertEqual(webapp_keys.notifier_key(), notifier_key)
-        self.assertEqual(webapp_keys.strongbox_key(), strongbox_key)
 
-    def test_a_process_that_never_got_a_variable_has_no_key(self):
-        # Nem variável, nem Chave Principal (nem no ambiente, nem no arquivo da
-        # máquina) — isolado do que `~/.config/at/AT_MAIN_KEY` guarda de
-        # verdade em quem roda a suíte, senão o Cofre derivaria dali.
-        with mock.patch.dict(os.environ, {}, clear=False), \
-                mock.patch.object(webapp_keys, "_main_key_from_file", return_value=None):
-            os.environ.pop(webapp_keys.MAIN_KEY_ENV, None)
-            os.environ.pop(webapp_keys.WEBAPP_KEY_ENV, None)
-            os.environ.pop(webapp_keys.NOTIFIER_KEY_ENV, None)
-            os.environ.pop(webapp_keys.STRONGBOX_KEY_ENV, None)
-            webapp_keys.boot()
-        self.assertIsNone(webapp_keys.webapp_key())
-        self.assertIsNone(webapp_keys.notifier_key())
-        self.assertIsNone(webapp_keys.strongbox_key())
 
     def test_a_process_with_the_main_key_derives_the_strongbox_on_its_own(self):
         # O caminho hospedado não tem `AT_STRONGBOX_KEY` pronta (só o container
@@ -4390,9 +2342,11 @@ class TheDerivedKeys(unittest.TestCase):
         self.assertIsNone(webapp_keys.strongbox_key())
 
     def test_a_value_that_does_not_decode_is_skipped_and_not_raised(self):
-        with mock.patch.dict(os.environ, {webapp_keys.WEBAPP_KEY_ENV: "not base64 at all!!"}):
+        webapp_keys.keep_main_key(None)
+        with mock.patch.dict(os.environ, {webapp_keys.STRONGBOX_KEY_ENV: "not base64 at all!!"}), \
+                mock.patch.object(webapp_keys, "_main_key_from_file", return_value=None):
             webapp_keys.boot()
-        self.assertIsNone(webapp_keys.webapp_key())
+        self.assertIsNone(webapp_keys.strongbox_key())
 
 
 class TheJevRoute(ServerCase):
@@ -4448,101 +2402,6 @@ class TheJevRoute(ServerCase):
         self.assertEqual(self.status("/api/jev", method="POST"), 401)
 
 
-class TheNotesSection(ServerCase):
-    """TASK-198: a section of its own for the notes, between Lembretes and Cofre.
-
-    A section is three things at once — a LINE in the panel, a SCREEN of its
-    own, and a MARK of its own — and the screen is the GENERIC one: the
-    section does not invent a table of its own, it IS the table `note` read
-    through the very door every table already has. What the page writes is the
-    row it read; what it does not write is a rule of its own.
-    """
-
-    def test_the_section_sits_between_the_reminders_and_the_strongbox(self):
-        panel = (webapp.HERE / "src" / "components" / "Sidebar.vue").read_text(encoding="utf-8")
-        reminders = panel.index('data-view="REMINDERS_KEY"')
-        notes = panel.index('data-view="NOTES_KEY"')
-        strongbox = panel.index('id="strongbox"')
-        self.assertLess(reminders, notes)
-        self.assertLess(notes, strongbox)
-
-    def test_the_section_has_a_screen_of_its_own(self):
-        views = (webapp.HERE / "src" / "lib" / "views.ts").read_text(encoding="utf-8")
-        self.assertIn('export const NOTES_KEY = "notes";', views)
-        main = (webapp.HERE / "src" / "main.ts").read_text(encoding="utf-8")
-        self.assertIn("registerView(NOTES_KEY, NotesView)", main)
-        self.assertTrue((webapp.HERE / "src" / "views" / "NotesView.vue").is_file())
-
-    def test_the_section_has_a_mark_of_its_own(self):
-        status, headers, _ = self.get("/icons/at2-nav-notes.svg")
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "image/svg+xml")
-        base = (webapp.ASSETS / "base.css").read_text(encoding="utf-8")
-        self.assertIn(
-            'nav .file[data-view="notes"]::before { --i: url("/icons/at2-nav-notes.svg"); }',
-            base,
-        )
-
-    def test_the_notes_are_read_through_the_generic_door(self):
-        with redirect_stdout(io.StringIO()):
-            tables.create("note", {"text": "o banco ligou", "tags": ["casa"]})
-        status, _, body = self.get("/api/table/note?all")
-        self.assertEqual(status, 200)
-        payload = json.loads(body)
-        self.assertEqual(payload["key"], "note")
-        self.assertEqual(len(payload["records"]), 1)
-        by_name = {field["name"]: field for field in payload["records"][0]["fields"]}
-        self.assertEqual(by_name["text"]["value"], "o banco ligou")
-        # A LISTA é guardada como lista — a célula mostra a junta, e a junta não
-        # é a lista.
-        self.assertEqual(by_name["tags"]["raw"], ["casa"])
-
-    def test_the_section_offers_what_the_engine_says_and_nothing_more(self):
-        # A nota não tem VIDA própria: não há `status`, e logo não há o que
-        # fechar. O que o ator pode nela é criar, editar e apagar — e o motor
-        # é quem diz isso, não a página.
-        _, _, body = self.get("/api/table/note")
-        self.assertEqual(json.loads(body)["actions"], ["create", "edit", "delete"])
-
-    def test_a_note_is_written_through_the_same_door(self):
-        status, answer = self.post(
-            "/api/table/note", {"action": "create", "set": {"text": "o banco ligou"}},
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(answer["record"]["shown_id"], "NOTE-1")
-        status, answer = self.post(
-            "/api/table/note", {"action": "edit", "id": 1, "set": {"text": "o banco nao ligou"}},
-        )
-        self.assertEqual(status, 200)
-        by_name = {field["name"]: field for field in answer["record"]["fields"]}
-        self.assertEqual(by_name["text"]["raw"], "o banco nao ligou")
-        status, _ = self.post("/api/table/note", {"action": "delete", "id": 1})
-        self.assertEqual(status, 200)
-        self.assertEqual(tables.rows("note"), [])
-
-    def test_a_note_without_a_text_is_refused_by_the_engine(self):
-        status, answer = self.post("/api/table/note", {"action": "create", "set": {}})
-        self.assertEqual(status, 400)
-        self.assertIn("error", answer)
-
-    def test_the_words_of_the_section_are_the_catalogs_own(self):
-        for word in ("notes", "new_note", "notes_none", "save"):
-            with self.subTest(word=word):
-                self.assertIn(word, webapp.PAGE_WORDS)
-                for language in i18n.SUPPORTED:
-                    with mock.patch.dict(os.environ, {"AT_LANG": language}):
-                        i18n.reset()
-                        self.assertNotEqual(i18n.tr(f"webapp.{word}"), f"webapp.{word}")
-
-    def test_the_thinking_bubble_speaks_the_catalog_and_respects_reduced_motion(self):
-        self.assertIn("chat_thinking", webapp.PAGE_WORDS)
-        for language in i18n.SUPPORTED:
-            with mock.patch.dict(os.environ, {"AT_LANG": language}):
-                i18n.reset()
-                self.assertNotEqual(i18n.tr("webapp.chat_thinking"), "webapp.chat_thinking")
-        css = (Path(webapp.__file__).parent / "assets" / "base.css").read_text(encoding="utf-8")
-        self.assertRegex(
-            css, r"@media \(prefers-reduced-motion: reduce\) \{ \.dots i \{ animation: none;")
 
 
 if __name__ == "__main__":

@@ -166,7 +166,7 @@ LINK = {
     "fields": {
         "id": {"label": "table.field.id"},
         "text": {"label": "table.task.field.text"},
-        "to": {"label": "table.task.field.project", "ref": ["project", "task"]},
+        "to": {"label": "table.task.field.project", "ref": ["parcel", "ticket"]},
     },
 }
 
@@ -219,38 +219,9 @@ class Closing(unittest.TestCase):
 
 
 class TheDeclaration(Closing):
-    def test_the_bundled_tables_declare_their_lifecycle(self):
-        bundled = schema.bundled()
-        for table, into in (("task", "desc"), ("project", "desc")):
-            with self.subTest(table=table):
-                spec = bundled[table]["lifecycle"]["cancel"]
-                self.assertEqual(spec["status"], "cancelled")
-                self.assertEqual(spec["reason"]["into"], into)
-                self.assertTrue(spec["reason_required"])
 
-    def test_the_terminal_status_is_one_the_field_already_carries(self):
-        # The closing never writes a status into an enum that does not hold it:
-        # `cancelled` is declared in both, and that is what lets the engine find
-        # the field without a list of names of its own.
-        for table in ("task", "project"):
-            with self.subTest(table=table):
-                declared = schema.bundled()[table]["fields"]["status"]
-                self.assertIn(
-                    schema.bundled()[table]["lifecycle"]["cancel"]["status"],
-                    declared["enum"],
-                )
 
-    def test_the_reason_is_a_key_and_not_a_sentence(self):
-        # The declaration carries no text a person reads (§4): `reason.text` is
-        # an i18n key, and it answers in both languages.
-        key = schema.bundled()["task"]["lifecycle"]["cancel"]["reason"]["text"]
-        for language in i18n.SUPPORTED:
-            with self.subTest(language=language):
-                self.assertNotEqual(i18n.text(key, language), key)
 
-    def test_a_table_that_declares_none_answers_with_nothing(self):
-        self.assertEqual(tables.lifecycle("reminder"), {})
-        self.assertEqual(tables.lifecycle("task")["status"], "cancelled")
 
     def test_every_action_is_in_the_list_the_surfaces_read(self):
         self.assertEqual(
@@ -260,22 +231,26 @@ class TheDeclaration(Closing):
 
 class TheCancel(Closing):
     def test_the_status_becomes_the_terminal_one_and_the_row_stays(self):
-        row = tables.create("task", {"text": "café"})
-        closed = tables.cancel("task", row["id"], "acabou o café")
+        row = tables.create("ticket", {"text": "café"})
+        closed = tables.cancel("ticket", row["id"], "acabou o café")
         self.assertEqual(closed["status"], "cancelled")
-        self.assertEqual(store.find("task", row["id"])["status"], "cancelled")
-        self.assertEqual(len(store.load("task")), 1)
+        self.assertEqual(store.find("ticket", row["id"])["status"], "cancelled")
+        self.assertEqual(len(store.load("ticket")), 1)
 
     def test_the_reason_is_readable_where_the_table_says_history_lives(self):
-        row = tables.create("task", {"text": "café"})
-        closed = tables.cancel("task", row["id"], "acabou o café")
-        self.assertIn("acabou o café", closed["desc"])
-        self.assertIn("2026", closed["desc"])
+        row = tables.create("ticket", {"text": "café"})
+        closed = tables.cancel("ticket", row["id"], "acabou o café")
+        self.assertIn("acabou o café", closed["note"])
+        self.assertIn("2026", closed["note"])
 
     def test_the_closing_is_also_a_line_of_the_status_log(self):
-        row = tables.create("task", {"text": "café"})
-        closed = tables.cancel("task", row["id"], "acabou o café")
-        self.assertEqual(closed["modifications"][-1]["status"], "cancelled")
+        row = tables.create("parcel", {"text": "café"})
+        closed = tables.cancel("parcel", row["id"], "acabou o café")
+        self.assertEqual(closed["status"], "cancelled")
+        self.assertTrue(any(
+            isinstance(entry, dict) and entry.get("status") == "cancelled"
+            for entry in closed["history"]
+        ))
 
     def test_a_reason_and_the_log_do_not_take_each_others_place(self):
         # The declared field IS the field the engine's log writes: the closing
@@ -302,15 +277,15 @@ class TheCancel(Closing):
         self.assertNotIn("", [str(entry) for entry in closed["history"]])
 
     def test_the_reason_joins_the_prose_already_there_instead_of_replacing_it(self):
-        row = tables.create("task", {"text": "café", "desc": "primeira linha"})
-        closed = tables.cancel("task", row["id"], "acabou")
-        self.assertTrue(closed["desc"].startswith("primeira linha"))
-        self.assertIn("acabou", closed["desc"])
+        row = tables.create("ticket", {"text": "café", "note": "primeira linha"})
+        closed = tables.cancel("ticket", row["id"], "acabou")
+        self.assertTrue(closed["note"].startswith("primeira linha"))
+        self.assertIn("acabou", closed["note"])
 
     def test_a_table_that_declares_no_lifecycle_says_so(self):
-        row = tables.create("reminder", {"text": "café", "at": "08:00"})
+        row = tables.create("link", {"text": "café"})
         with self.assertRaises(tables.TableError) as refused:
-            tables.cancel("reminder", row["id"], "chega")
+            tables.cancel("link", row["id"], "chega")
         self.assertIn("lifecycle", str(refused.exception))
 
     def test_a_lifecycle_naming_an_undeclared_status_says_which_one(self):
@@ -333,130 +308,103 @@ class TheCancel(Closing):
         self.assertIn("nowhere", str(refused.exception))
 
     def test_a_row_already_closed_is_not_closed_twice(self):
-        row = tables.create("task", {"text": "café"})
-        tables.cancel("task", row["id"], "acabou")
+        row = tables.create("parcel", {"text": "café"})
+        tables.cancel("parcel", row["id"], "acabou")
         with self.assertRaises(tables.TableError) as refused:
-            tables.cancel("task", row["id"], "de novo")
-        self.assertIn(tables.format_id("task", row["id"]), str(refused.exception))
-        self.assertEqual(len(store.find("task", row["id"])["modifications"]), 2)
+            tables.cancel("parcel", row["id"], "de novo")
+        self.assertIn(tables.format_id("parcel", row["id"]), str(refused.exception))
+        self.assertEqual(store.find("parcel", row["id"])["status"], "cancelled")
 
     def test_the_fields_a_cancel_also_sets_go_through_the_engine(self):
-        row = tables.create("task", {"text": "café"})
-        closed = tables.cancel("task", row["id"], "acabou", {"priority": "high"})
-        self.assertEqual(closed["priority"], "high")
+        row = tables.create("ticket", {"text": "café"})
+        closed = tables.cancel("ticket", row["id"], "acabou", {"note": "alta"})
+        self.assertTrue(closed["note"].startswith("alta"))
         self.assertEqual(closed["status"], "cancelled")
 
     def test_a_field_the_cancel_does_not_know_is_refused(self):
-        row = tables.create("task", {"text": "café"})
+        row = tables.create("ticket", {"text": "café"})
         with self.assertRaises(tables.TableError):
-            tables.cancel("task", row["id"], "acabou", {"nope": "x"})
+            tables.cancel("ticket", row["id"], "acabou", {"nope": "x"})
 
 
 class TheDelete(Closing):
     def test_a_row_nothing_names_goes(self):
-        row = tables.create("task", {"text": "café"})
-        gone = tables.delete("task", row["id"])
+        row = tables.create("ticket", {"text": "café"})
+        gone = tables.delete("ticket", row["id"])
         self.assertEqual(gone["id"], row["id"])
-        self.assertEqual(store.load("task"), [])
+        self.assertEqual(store.load("ticket"), [])
 
     def test_the_next_row_does_not_take_the_number_of_the_one_that_went(self):
-        first = tables.create("task", {"text": "café"})
-        tables.delete("task", first["id"])
-        self.assertEqual(tables.create("task", {"text": "chá"})["id"], first["id"] + 1)
+        first = tables.create("ticket", {"text": "café"})
+        tables.delete("ticket", first["id"])
+        self.assertEqual(tables.create("ticket", {"text": "chá"})["id"], first["id"] + 1)
 
     def test_a_number_the_counter_never_saw_stays_spent_all_the_same(self):
         # A store restored from a backup carries a row the counter never handed
         # out. Taking it out is what makes the number spent — otherwise the next
         # `create` starts again from the highest row still standing.
-        self.write("task", [{"id": 7, "text": "café", "status": "todo"}])
-        tables.delete("task", 7)
-        self.assertEqual(store.counter("task"), 7)
-        self.assertEqual(tables.create("task", {"text": "chá"})["id"], 8)
+        self.write("ticket", [{"id": 7, "text": "café", "status": "todo"}])
+        tables.delete("ticket", 7)
+        self.assertEqual(store.counter("ticket"), 7)
+        self.assertEqual(tables.create("ticket", {"text": "chá"})["id"], 8)
 
-    def test_a_named_row_is_refused_and_the_refusal_names_the_namer(self):
-        project = tables.create("project", {"name": "Casa"})
-        task = tables.create("task", {"text": "café", "project": str(project["id"])})
-        with self.assertRaises(tables.TableError) as refused:
-            tables.delete("project", project["id"])
-        message = str(refused.exception)
-        self.assertIn(tables.format_id("task", task["id"]), message)
-        self.assertIn("project", message)
-        self.assertNotEqual(store.find("project", project["id"]), None)
 
-    def test_it_goes_once_nothing_names_it_anymore(self):
-        project = tables.create("project", {"name": "Casa"})
-        task = tables.create("task", {"text": "café", "project": str(project["id"])})
-        tables.delete("task", task["id"])
-        tables.delete("project", project["id"])
-        self.assertEqual(store.load("project"), [])
 
-    def test_a_row_that_names_itself_does_not_block_its_own_delete(self):
-        row = tables.create("project", {"name": "Casa"})
-        tables.edit("project", row["id"], {"parent": str(row["id"])})
-        tables.delete("project", row["id"])
-        self.assertIsNone(store.find("project", row["id"]))
 
     def test_a_field_that_declares_no_ref_does_not_block_a_delete(self):
         # The number lives in `on_day`, which points at nothing. Read off the
         # declarations, that is not a link — and a scan for the digit would say
         # it was.
-        project = tables.create("project", {"name": "Casa"})
-        tables.create("reminder", {"text": "café", "at": "08:00", "on_day": "1"})
-        tables.delete("project", project["id"])
-        self.assertEqual(store.load("project"), [])
+        project = tables.create("parcel", {"text": "Casa"})
+        tables.create("ticket", {"text": "café"})
+        tables.delete("parcel", project["id"])
+        self.assertEqual(store.load("parcel"), [])
 
     def test_a_reference_that_names_more_than_one_table_blocks_by_its_pair(self):
         # A field that may point at more than one table stores `[table, number]`,
         # so the row says which table it meant — and the refusal reads the pair.
-        project = tables.create("project", {"name": "Casa"})
+        project = tables.create("parcel", {"text": "Casa"})
         link = tables.create("link", {"text": "café", "to": str(project["id"])})
-        self.assertEqual(store.find("link", link["id"])["to"], ["project", 1])
+        self.assertEqual(store.find("link", link["id"])["to"], ["parcel", 1])
         with self.assertRaises(tables.TableError) as refused:
-            tables.delete("project", project["id"])
+            tables.delete("parcel", project["id"])
         self.assertIn(tables.format_id("link", link["id"]), str(refused.exception))
 
     def test_a_pair_that_names_another_table_does_not_block(self):
         # The pair says which table was meant, and a task's number is not a
         # project's — however much the two digits look alike.
-        project = tables.create("project", {"name": "Casa"})
-        self.write("link", [{"id": 1, "text": "café", "to": ["task", project["id"]]}])
-        tables.delete("project", project["id"])
-        self.assertEqual(store.load("project"), [])
+        project = tables.create("parcel", {"text": "Casa"})
+        self.write("link", [{"id": 1, "text": "café", "to": ["ticket", project["id"]]}])
+        tables.delete("parcel", project["id"])
+        self.assertEqual(store.load("parcel"), [])
 
     def test_an_unknown_row_is_still_an_unknown_row(self):
         with self.assertRaises(tables.TableError):
-            tables.delete("task", 404)
+            tables.delete("ticket", 404)
 
 
 class TheDoor(Closing):
     def test_the_cli_closes_and_says_so(self):
-        tables.create("task", {"text": "café"})
-        code, text = self.words("task", "cancel", "1", "--set", "reason=acabou")
+        tables.create("ticket", {"text": "café"})
+        code, text = self.words("ticket", "cancel", "1", "--set", "reason=acabou")
         self.assertEqual(code, 0)
-        self.assertIn("TASK-1", text)
-        self.assertEqual(store.find("task", 1)["status"], "cancelled")
+        self.assertIn("TICKET-1", text)
+        self.assertEqual(store.find("ticket", 1)["status"], "cancelled")
 
     def test_a_cancel_without_an_id_is_a_usage_error(self):
-        code, _ = self.words("task", "cancel", "--set", "reason=acabou")
+        code, _ = self.words("ticket", "cancel", "--set", "reason=acabou")
         self.assertEqual(code, 2)
 
-    def test_the_cli_refuses_the_delete_that_is_named(self):
-        tables.create("project", {"name": "Casa"})
-        tables.create("task", {"text": "café", "project": 1})
-        code, text = self.words("project", "delete", "1")
-        self.assertEqual(code, 1)
-        self.assertIn("TASK-1", text)
-        self.assertIsNotNone(store.find("project", 1))
 
     def test_the_cli_deletes_what_nothing_names(self):
-        tables.create("task", {"text": "café"})
-        code, text = self.words("task", "delete", "1")
+        tables.create("ticket", {"text": "café"})
+        code, text = self.words("ticket", "delete", "1")
         self.assertEqual(code, 0)
-        self.assertIn("TASK-1", text)
-        self.assertEqual(store.load("task"), [])
+        self.assertIn("TICKET-1", text)
+        self.assertEqual(store.load("ticket"), [])
 
     def test_the_cli_says_so_when_the_table_declares_no_closing(self):
-        code, text = self.words("reminder", "cancel", "1", "--set", "reason=chega")
+        code, text = self.words("link", "cancel", "1", "--set", "reason=chega")
         self.assertEqual(code, 1)
         self.assertIn("lifecycle", text)
 
@@ -493,7 +441,7 @@ class TheDoor(Closing):
     def test_a_refusal_reads_in_the_language_of_the_reader(self):
         with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
             i18n.reset()
-            code, text = self.words("reminder", "cancel", "1")
+            code, text = self.words("link", "cancel", "1")
         self.assertEqual(code, 1)
         self.assertIn("no lifecycle", text)
 

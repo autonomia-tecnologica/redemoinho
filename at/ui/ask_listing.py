@@ -3,19 +3,13 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
-from at.core import (
-    projects,
-    reminder,
-    tables,
-)
+from at.core import tables
 from at.data import schema
 from at.i18n import tr
-from at.nlu import matcher
 from at.ui import words
-from at.ui.ask_base import OK, PROJECT, TASK, USAGE, _sign, rejected
+from at.ui.ask_base import OK, USAGE, _sign, rejected
 
 # The rows the last `_listing` kept, after every narrowing — what `--json` hands
 # over as the listing's `table`, so the filter is the listing's and not a second.
@@ -27,14 +21,7 @@ def _listing(
     ranges: dict[str, str] | None = None, full_table: bool = True,
 ) -> tuple[int, str, tuple[list[str], list[list[str]]] | None, list[str] | None]:
     """A table's listing, and the one narrowing the `cli` adds to it: `--all`
-    puts back what the declaration hides, and `--project` keeps what one item
-    claims.
-
-    The filter is the PAGE's SCOPE and not a second one: a project's tasks are
-    the whole of its SUBTREE, the set 's page draws. What stays the
-    listing's own is the status filter the table declares — `task list` hides
-    what is finished, `--all` puts it back — so the scope is shared with the
-    page and the narrowing is the listing's, each in its own place.
+    puts back what the declaration hides.
 
     **`full_table` is the person's own convention (03/10/2026):** the GRID,
     every declared column, only when the sentence said "tabela"/"table"
@@ -47,25 +34,15 @@ def _listing(
     last_rows = None
     show_all = "--all" in args
     rest = [arg for arg in args if arg != "--all"]
-    wanted: str | None = None
-    if rest[:1] == ["--project"] and len(rest) == 2:
-        wanted, rest = rest[1], []
     if rest:
         return USAGE, rejected("list"), None, None
-    if wanted is not None and not _claims(table):
-        return USAGE, rejected("list"), None, None
     rows = tables.rows(table, show_all=show_all)
-    if wanted is not None:
-        rows = _in_project(rows, wanted)
     values = dict(values or {})
     ranges = dict(ranges or {})
-    on_day = _bare_day(table, values, ranges)
     rows = _kept(table, rows, values, ranges)
-    if on_day is not None:
-        rows = [row for row in rows if reminder.occurs(row, on_day)]
     last_rows = rows
     if not rows:
-        return OK, _nothing(table, values, ranges, on_day), None, None
+        return OK, _nothing(table, values, ranges), None, None
     if full_table:
         header, cells = _table_rows(table, rows)
         return OK, words.table([header, *cells]), (header, cells), None
@@ -78,22 +55,8 @@ def _listing(
     return OK, "\n".join(f"- {line}" for line in bullets), None, bullets
 
 
-def _in_project(rows: list[dict], wanted: str) -> list[dict]:
-    """The rows one project's SUBTREE claims — a project nobody has is refused the
-    way a row nobody has is, and by the same sentence: the filter is a reference
-    like any other."""
-    owner = tables.find(PROJECT, wanted)
-    scope = set(projects.subtree(owner["id"]))
-    return [row for row in rows if projects.project_of(row) in scope]
-
-
-def _nothing(table: str, values: dict, ranges: dict[str, str], on_day: date | None) -> str:
+def _nothing(table: str, values: dict, ranges: dict[str, str]) -> str:
     """The sentence of a listing that found no row, said the way the person asked."""
-    if on_day is not None:
-        # Named the way the person asked it: the DAY, not a field nobody
-        # said — "nenhum lembrete em 03/10/2026", not "nada aqui ainda".
-        when = tables.text_of(reminder.REMINDER, matcher.open_day_field(table) or "", on_day.isoformat())
-        return tr("table.reminder.list.empty_on_day", date=when)
     described = _described(table, values, ranges)
     if described:
         return tr(
@@ -101,38 +64,6 @@ def _nothing(table: str, values: dict, ranges: dict[str, str], on_day: date | No
             table=tables.table_name(table, many=True).lower(), filter=described,
         )
     return tr("table.word.empty")
-
-
-def _bare_day(table: str, values: dict, ranges: dict[str, str]) -> date | None:
-    """A day said ALONE, for the `reminder` table — popped out of `values` so
-    `_kept` never compares it, and handed back for `occurs` to read instead.
-
-    "Lembretes de hoje" names no field: the day lands on `on_date`, the one
-    `nlu.matcher.open_day_field` leaves open for this table (the comment beside
-    `reminder.NOTIFIED` is where that wiring is declared). Read as a literal
-    field match, `on_date` only holds for a `once` reminder — every `daily`,
-    `weekly`, `monthly` and `yearly` row carries no `on_date` at all, so "hoje"
-    found NOTHING for the reminder a person has every day. A day is a set of
-    INSTANCES, not a stored value (the person's own words for the defect): what
-    "hoje" means for this table is `reminder.occurs`, which already reads the
-    very recurrence `on_date`'s literal match could only ever cover a slice of.
-
-    Only the EXACT day is read this way — `ranges` empty for the field, which is
-    what a bare "hoje"/"amanhã" produces. "lembretes até sexta" keeps the literal
-    field comparison: folding a RANGE through the recurrence is a future day's
-    work, and falling back to what already existed is not a regression.
-    """
-    if table != reminder.REMINDER:
-        return None
-    field = matcher.open_day_field(table)
-    if field is None or field not in values or ranges.get(field, "=") != "=":
-        return None
-    raw = values.pop(field)
-    ranges.pop(field, None)
-    try:
-        return date.fromisoformat(raw) if isinstance(raw, str) else None
-    except ValueError:
-        return None
 
 
 def _described(table: str, values: dict, ranges: dict[str, str]) -> str:
@@ -158,8 +89,7 @@ def _described(table: str, values: dict, ranges: dict[str, str]) -> str:
             parts.append(f"{label} {_sign(op)} {text}")
         elif schema.field(table, name).get("type") == "day":
             # A bare day reads as "due by" in how the person already says it
-            # ("tarefas para hoje") even though the engine's own match on it
-            # is exact — the same leniency `_bare_day` gives `reminder`.
+            # ("tarefas para hoje") even though the engine's own match on it is exact.
             parts.append(f"{label} {tr('table.list.until')} {text}")
         else:
             parts.append(f"{label} {text}")
@@ -211,21 +141,8 @@ def _matches(cell: Any, value: Any, op: str) -> bool:
     return cell == value
 
 
-def _claims(table: str) -> bool:
-    """Whether `table` is one a `--project` filter can narrow — a table that
-    declares a field of its own pointing at `project`."""
-    ref = schema.field(table, "project").get("ref")
-    return isinstance(ref, list) and PROJECT in ref
-
-
 def _viewing(table: str, args: list[str]) -> tuple[int, str, dict | None]:
-    """One row's fields — and, for a project, what is inside it.
-
-    A project is a SCOPE and not a table of its own (§4): the page a person
-    opens shows the project's own fields and then the tasks of the whole
-    subtree, and §5 does not let the `cli` be the surface that cannot. So the
-    slices of an item are answered here, by the very rows the page draws.
-    """
+    """One row's fields, as the listing writes them."""
     if len(args) != 1:
         return USAGE, rejected("view"), None
     row = tables.find(table, args[0])
@@ -234,12 +151,6 @@ def _viewing(table: str, args: list[str]) -> tuple[int, str, dict | None]:
         if name == "id":
             continue
         lines.append(f"{tables.label(table, name)}: {tables.text_of(table, name, row.get(name))}")
-    if table == PROJECT:
-        page = projects.page(row["id"]) or {}
-        slices = [entry for entry in page.get("rows", []) if isinstance(entry, dict)]
-        lines.append("")
-        lines.append(f"{tables.table_name(TASK, many=True)}:")
-        lines.append(rendered(TASK, slices) if slices else tr("table.word.empty"))
     return OK, "\n".join(lines), row
 
 

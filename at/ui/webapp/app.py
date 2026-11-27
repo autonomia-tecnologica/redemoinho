@@ -7,45 +7,22 @@ page owns no rule — the server decides, the page draws.
 **The page is public and the API is not.** The built page, the look and the
 entrance are served to whoever asks — the entrance has to be dressed before
 anybody is in — and everything else under `/api/` answers 401 until a session is
-open. Who enters is the folder's own credential: the Forms local of §3, proved
-once at the door and carried after that by a token (`session.py`). The proof is
-the engine's (`actors.authenticate`): the name says which row, the derivation
-that row carries decides, and the value never travels back out.
+open. Who enters is the folder's own credential: the Forms local, proved once at
+the door and carried after that by a token (`session.py`). The proof is the
+engine's (`actors.authenticate`): the name says which row, the derivation that
+row carries decides, and the value never travels back out.
 
-**Four transports, and the doors of items 10 and 13 behind them.** The cookie is
-Forms', and the `Authorization` header carries two of the rest — and both prove
+**Three transports, and the doors of the machine behind them.** The cookie is
+Forms', and the `Authorization` header carries the other two — and both prove
 themselves on EVERY request, so the session they answer with is held by nobody
-(`session.from_row`). `Basic` carries a person's name and credential: §3's same
-credential by the other transport, and only while the folder's PERMISSION says
-so — it lives in `settings.json`, which holds permission and adjustment and never
-a secret (`basic_allowed`). `Bearer` carries a machine's token ALONE, and the row
-it proves is an `agent` (`actors.authenticate_agent`). The two doors do not
-borrow each other: a person does not enter by `Bearer`, and a machine does not
-enter by Forms. A refused Basic attempt is owed the `WWW-Authenticate` the
-browser understands (`_challenge`) — and the page's own 401 is owed nothing,
-because a challenge there would pop the browser's dialog over the entrance AT
-drew itself.
-
-**The fourth transport is the gate, and its credential is not here.** §7b: on
-the container path the identity provider proved the person, the proxy in front
-of AT (§7b, "proxy externo") copied its answer onto the request — the name in
-`Remote-User` — and the whole value of that header is the gate SECRET the proxy
-attached beside it, which the provider never sees. So the two are read together and neither alone: a name whose secret
-is missing or wrong is a header somebody wrote, refused (403) and said out loud
-(`webapp.gate_refused`), because the failure it usually means — a proxy whose
-secret file went missing, or a request that reached the port without passing the
-edge — is one a person has to be able to see. With the secret proved, the name
-is looked up among the folder's own people (`actors.asserted`) and the row
-answers for the ceiling like any other session: the credential was the identity provider's,
-the role is AT's.
-
-**Which doors are open is the PATH's, and the switch is what moves it.** On the
-hosted path all four are (§6); on the container path the person's door is the
-gate's, so Forms and Basic are off (`gate.on_gate`), and a folder that took the
-switch and then lost the gate closes: the API answers §6's sentence
-(`services.gate.down`) and nothing else, and AT never reopens Forms on its own
-— the way back is the Wizard or the `cli`, both local. Neither state is guessed
-here: `at/core/gate.py` holds the record, and this file reads it.
+(`session.from_row`). `Basic` carries a person's name and credential, and only
+while the folder's PERMISSION says so — it lives in `settings.json`, which holds
+permission and adjustment and never a secret (`basic_allowed`). `Bearer` carries
+a machine's token ALONE, and the row it proves is an `agent`
+(`actors.authenticate_agent`). The two doors do not borrow each other: a person
+does not enter by `Bearer`, and a machine does not enter by Forms. A refused
+Basic attempt is owed the `WWW-Authenticate` the browser understands
+(`_challenge`) — and the page's own 401 is owed nothing.
 
 **With nobody to enter, nothing is asked.** A folder whose `actors.can_expose()`
 is false has no row carrying a credential, so there is nothing to prove — and
@@ -53,104 +30,68 @@ there the API answers as it always did. It is §3's own sentence: "sem nenhuma
 forma de autenticação configurada, o AT escuta apenas 127.0.0.1". This is the
 state a raw `make_server` serves in — which is what the route tests build.
 
-**And the folder with no administrator is a PAGE now** (TASK-176, /3).
-It is the same state and one step further: `at-cli webapp` used to refuse to
-take the port there, and the way to the first administrator was a terminal —
-`at-cli admin`. What the browser gets instead is the form that creates it,
-drawn in the entrance's own place (`/api/session` answers `first`, the page
-draws it, `POST /api/first` runs the same `actors.create_admin` the word does),
-with the same two keys and the same strings. **§3's sentence is not weakened
-by it**: without an actor the AT does not answer OFF THE LOOP — not through
-`--host`, not behind a proxy — and the route that writes without a session
-refuses the request that did not come over the loop. The population is the one
-the terminal already served: whoever is at the machine.
+**The folder with no administrator is a PAGE.** The browser draws the form that
+creates the first administrator (`/api/session` answers `first`, `POST
+/api/first` runs the same `actors.create_admin` the terminal word does). **§3's
+sentence is not weakened by it**: without an actor the AT does not answer OFF
+THE LOOP — not through `--host`, not behind a proxy — and the route that writes
+without a session refuses the request that did not come over the loop.
 
 **The session says who is in; the role says how far they reach.** Every route of
 the API demands ONE permission of the catalogue, and the actor a request proved
 is refused (403) when its role does not carry it — the same door for the person
-and for the machine, which is what makes a token reach exactly what its role
-allows and nothing else. The role is resolved from the actor's row on EVERY
-request and never kept in the session: the store is the truth, and a role edited
-under a live session is read on the next request like any other row. The
-demand is written at the route it belongs to (`_may`), the object is the route's
-own, and nothing the catalogue does not name is demanded by anybody.
+and for the machine. The role is resolved from the actor's row on EVERY request
+and never kept in the session: the store is the truth. The demand is written at
+the route it belongs to (`_may`), the object is the route's own, and nothing the
+catalogue does not name is demanded by anybody.
 
 **The ceiling is MOVED from a screen, and a machine's credential is minted
-there.** The panel's People entry reads the two system tables of the ceiling, and
-two routes serve it and nothing else: `GET /api/catalogue` hands over the closed
-list a role is written against — one entry per permission, with the words for its
-object and its action and the risk it declares — and `POST /api/agent` is the door
-that DRAWS a token for an `agent`, gives it again, and takes it away. A token is
-not something a person types, so AT makes it and the row keeps only the
-derivation; what comes back travels to the person who asked and is never read
-again. Each demand is the action's own (`role:list` for the closed list, the
-actor's create or edit for the token), and the two records carry the fact their
-screen cannot draw from the fields alone (`_says`): the permissions a role names
-that the catalogue does not have, and whether an actor holds a credential at all.
+there.** `GET /api/catalogue` hands over the closed list a role is written
+against, and `POST /api/agent` is the door that DRAWS a token for an `agent`,
+gives it again, and takes it away. A token is not something a person types, so AT
+makes it and the row keeps only the derivation; what comes back travels to the
+person who asked and is never read again.
 
 Beside the session stand the pair of guards on every write: `Origin` must carry
 the same authority as `Host`, and the body must declare itself JSON. The second
-is the one that holds, and the reason is worth keeping: an `Origin` check
-compares the origin against `Host`, and a name that resolves to this address
-(DNS rebinding) matches both — while a foreign page cannot send
-`application/json` without a preflight, and no `do_OPTIONS` answers one.
+is the one that holds: an `Origin` check compares the origin against `Host`, and
+a name that resolves to this address (DNS rebinding) matches both — while a
+foreign page cannot send `application/json` without a preflight, and no
+`do_OPTIONS` answers one.
 
 The theme is a LOOKUP against the registry, never a path: an id that names no
 theme falls back to the default, so a query string can never reach a file the
 registry does not name.
 
 **Exposure is the instance's, and the WebApp never leaves the loop because of it.**
-Exposing demands authentication and TLS (§3), and both are the instance's infra
-now (ARCH §7b, ): `at-cli webapp run` puts no proxy in front of AT and
-binds nothing but `127.0.0.1`, on the port it is given. What reaches the WebApp
-from outside is whatever the instance's proxy forwards, with the identity it
-carries in the gate's headers.
+`at-cli webapp run` puts no proxy in front of AT and binds nothing but
+`127.0.0.1`, on the port it is given. What reaches the WebApp from outside is
+whatever the instance's proxy forwards: AT does not know the proxy exists.
 
 **The address is a choice of the folder's, and the loop is what it gets by
 default.** `--host` says it for one run and `settings.json` says it for the
-folder (`HOST_KEY`, `chosen_host`); with neither, AT answers on `127.0.0.1`,
-which is the address this product recommends and the one it uses for itself.
-**Leaving the loop is not refused here**, and the reason is that the same
-address means two different things and this module cannot tell them apart: a
-container's `0.0.0.0` is inside a network, behind the edge and the gate (§7b,
-§7c), and a machine's `0.0.0.0` is on a LAN — and an app that guessed would
-refuse the first or wave the second through. What answers for an address is the
-network around it, and the environment's security note is where that is
-evaluated.
+folder (`HOST_KEY`, `chosen_host`); with neither, AT answers on `127.0.0.1`.
+**Leaving the loop is not refused here**: what answers for an address is the
+network around it.
 """
 
 from __future__ import annotations
 
 import ipaddress
+import time
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from at import __version__, convert, i18n  # noqa: F401
+from at import __version__, i18n  # noqa: F401
 from at.core import (
-    audit,
-    gate,  # noqa: F401 — `webapp.gate` is patched by the tests
-    jobs,
-    permissions,
-    reminder,
     tables,
     vigia,  # noqa: F401 — `webapp.vigia` is patched by the tests
 )
-from at.data import schema
-from at.prose import payload as shape
-from at.ui import ask as door
 from at.ui.webapp import keys, session  # noqa: F401 — `webapp.keys` is read by `local.py`
-from at.ui.webapp.clock import (  # noqa: F401
-    CLOCK_THREAD,
-    _declare_backup,
-    _rest,
-    beat,
-    start_clock,
-)
 from at.ui.webapp.entry import (  # noqa: F401
     PAGE_WORDS,
     SESSION_WORDS,
-    _declare_args,
     _worded,
     catalogue_payload,
     entry_payload,
@@ -163,13 +104,10 @@ from at.ui.webapp.launch import (  # noqa: F401
     HOST_KEY,
     INSTANCE_PROBE_TIMEOUT,
     PORT_KEY,
-    WARM_TEXT,
     _instance_version,
     _report_taken,
-    _spawn_spelling_checker,
     _terminate_as_interrupt,
     _version_order,
-    _warm_spelling_checker,
     chosen_host,
     chosen_port,
     on_serving,
@@ -196,27 +134,27 @@ from at.ui.webapp.look import (  # noqa: F401
     theme_sides,
 )
 from at.ui.webapp.routes_ai import AiRoutes
-from at.ui.webapp.routes_files import FileRoutes
-from at.ui.webapp.routes_gate import (  # noqa: F401
+from at.ui.webapp.routes_auth import (  # noqa: F401
     _UNASKED,
     BASIC_KEY,
-    GATE_IDENTITY,
     LOCAL_COOKIE,
     REALM,
-    GateRoutes,
+    AuthRoutes,
     _cookie_named,
     basic_allowed,
     basic_pair,
 )
 from at.ui.webapp.routes_get import GetRoutes
-from at.ui.webapp.routes_offline import OFFLINE_WRITES, OfflineRoutes  # noqa: F401
-from at.ui.webapp.routes_push import PushRoutes
-from at.ui.webapp.routes_reminders import ReminderRoutes
 from at.ui.webapp.routes_send import CSP, MAX_BODY, SendRoutes  # noqa: F401
-from at.ui.webapp.routes_sse import EVENTS_HEARTBEAT, SseRoutes  # noqa: F401
 from at.ui.webapp.routes_strongbox import StrongboxRoutes
 from at.ui.webapp.routes_tables import TABLE_WRITES, TableRoutes  # noqa: F401
 from at.ui.webapp.serve import DEFAULT_PORT, HOST, Server, make_server  # noqa: F401
+from at.ui.webapp.watch import (  # noqa: F401
+    WATCH_THREAD,
+    _rest,
+    beat,
+    start_watch,
+)
 
 # The face of the loop, by name: `localhost` is the name that needs no resolver
 # to mean this machine (the word the command itself uses).
@@ -226,8 +164,8 @@ LOOPBACK_NAME = "localhost"
 
 
 class Handler(
-    AiRoutes, FileRoutes, GateRoutes, GetRoutes, OfflineRoutes, PushRoutes,
-    ReminderRoutes, SendRoutes, SseRoutes, StrongboxRoutes, TableRoutes,
+    AiRoutes, AuthRoutes, GetRoutes, SendRoutes,
+    StrongboxRoutes, TableRoutes,
     BaseHTTPRequestHandler,
 ):
     server_version = "at-webapp/1"
@@ -256,55 +194,13 @@ class Handler(
         """
         self._held = _UNASKED
         self._local_cookie = None
+        self.server.last_seen = time.monotonic()
         super().handle_one_request()
 
     # ------------------------------------------------------------ output --
 
     def _not_found(self) -> None:
         self._text("not found\n", status=404)
-
-    def _declarable_payload(self) -> list[dict]:
-        """What the `declare` panel may offer to schedule — every declared
-        table whose CRUD this actor already reaches directly, each with the
-        writes legal to it and, for `create`/`edit`, the fields a row of it
-        takes (relógio, /3).
-
-        **`_crud_actions` and not `_table_actions`, on purpose.** The clock's
-        own round (`ask._acted`) only ever runs `create`/`edit`/`cancel`/
-        `delete` for a table — an own act has no branch there and falls into
-        the `edit` one by accident — so offering one here would let a person
-        schedule a `scan` that silently becomes an `edit`. `job` itself is
-        left out: declaring a job that declares a job is not a round the
-        clock is built to run, and the picker is not the place to find out.
-
-        **This is the picker's own honesty, not the ceiling.** §4's "the
-        owner's ceiling, read again on every round" (`ask._ceiling`) is what
-        actually guards every round the clock fires, whoever declared it —
-        this list only keeps the picker from offering what would refuse on
-        the spot, every single time, for THIS actor.
-        """
-        found = []
-        for declared in schema.declared():
-            table = declared.get("id")
-            if not isinstance(table, str) or table == jobs.JOB:
-                continue
-            writes = self._crud_actions(table)
-            if not writes:
-                continue
-            found.append({
-                "key": table,
-                "name": tables.table_name(table, many=True),
-                "actions": [
-                    {
-                        "action": action,
-                        "label": permissions.action_label(action),
-                        "requires_id": action != "create",
-                        "fields": shape.schema_payload(table) if action in ("create", "edit") else [],
-                    }
-                    for action in writes
-                ],
-            })
-        return found
 
     def _local(self) -> bool:
         """Whether this request came over the LOOP — §3's line, read per request.
@@ -357,25 +253,6 @@ class Handler(
 
         if head == "js" and len(rest) == 1:
             self._static(ASSETS / "js", rest[0])
-            return
-
-        # ROOT SCOPE, ON PURPOSE (TASK-162, /2): a Service Worker's
-        # reach is its own folder unless the response comes from the root, and
-        # `/js/sw.js` would leave the document and the API outside it.
-        if head == "sw.js" and not rest:
-            self._static(ASSETS / "js", "sw.js")
-            return
-
-        if head == "manifest.webmanifest" and not rest:
-            self._static(ASSETS, "manifest.webmanifest")
-            return
-
-        # `.svg` for the look, `.png` for the launcher: the manifest's own
-        # install icons have to be PNG (`_CONTENT_TYPES` serves them as
-        # `image/png`), and Android offers no "Install app" without a 192 and a
-        # 512 — an SVG icon is a picture, not a WebAPK icon.
-        if head == "icons" and len(rest) == 1 and rest[0].endswith((".svg", ".png")):
-            self._static(ICONS, rest[0])
             return
 
         if head == "assets" and len(rest) == 1:
@@ -431,36 +308,6 @@ class Handler(
         # The writes demand their permissions the way the reads do — through the
         # same door (`_may`), asked with the route. The table write is the one
         # that cannot say it here: which of the two it is travels in the body.
-        if segments == ["api", "file"]:
-            if not self._may("prose:edit"):
-                return
-            self._post_file()
-            return
-        if segments == ["api", "file", "create"]:
-            if not self._may("prose:edit"):
-                return
-            self._post_file_create()
-            return
-        if segments == ["api", "file", "rename"]:
-            if not self._may("prose:edit"):
-                return
-            self._post_file_rename()
-            return
-        if segments == ["api", "file", "delete"]:
-            if not self._may("prose:edit"):
-                return
-            self._post_file_delete()
-            return
-        if segments == ["api", "convert"]:
-            if not self._may("prose:read"):
-                return
-            self._post_convert()
-            return
-        if segments == ["api", "spell"]:
-            if not self._may("prose:edit"):
-                return
-            self._post_spell()
-            return
         if segments == ["api", "strongbox", "open"]:
             if not self._may("strongbox:read"):
                 return
@@ -484,41 +331,8 @@ class Handler(
         if segments == ["api", "agent"]:
             self._post_agent()
             return
-        if segments == ["api", "reminders", "close"]:
-            # Fechar é um `edit` da tabela `reminder`, e a demanda é a mesma que
-            # a escrita da tabela faz: o teto do ator, com a recusa virando
-            # linha (§3) — a mesma que `_post_table` escreve.
-            needed = permissions.needed(reminder.REMINDER, "edit")
-            actor = self._actor()
-            if not self._may(
-                needed,
-                owing=lambda: door.denied(
-                    reminder.REMINDER,
-                    "edit",
-                    actor=actor,
-                    via=audit.WEBAPP,
-                    reason=audit.DENIED,
-                    saying=i18n.tr(
-                        "permission.denied", permission=permissions.label(needed)
-                    ),
-                ),
-            ):
-                return
-            self._post_reminders_close()
-            return
         if len(segments) == 3 and segments[0] == "api" and segments[1] == "table":
             self._post_table(segments[2])
-            return
-        if segments == ["api", "job"]:
-            self._post_job()
-            return
-        if segments == ["api", "offline", "sync"]:
-            self._post_offline_sync()
-            return
-        if segments == ["api", "push", "subscribe"]:
-            if not self._may("notifier:read"):
-                return
-            self._post_push_subscribe()
             return
         self._not_found()
 

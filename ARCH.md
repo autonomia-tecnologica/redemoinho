@@ -1,92 +1,101 @@
 # Arquitetura
 
-Camadas, direção das dependências e dono de cada efeito do AT, camada de produtividade para controle
-de LLMs. O `HARNESS.md` instalado vence em segurança e isolamento. Este é o único documento do
-produto ao lado do `README.md`.
-
-Onde código e este documento discordarem, vale o que está aqui: ou o código se corrige, ou a
-divergência entra em `## Dívidas conhecidas`, com o motivo.
+AT, camada de produtividade para controle de LLMs. Um assistente (o Jev ou uma LLM) pede; o núcleo
+interpreta, confere a permissão do ator, só então age e registra uma linha de `audit`. O AT não age
+sozinho: sem agenda, relógio, jobs nem versionamento. O `HARNESS.md` vence em segurança. Documentos:
+este, `DESIGN.md` (visual) e `README.md`. Se código e este arquivo discordarem, vale este: o código se
+corrige ou a divergência vira dívida.
 
 ## Camadas
 
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
-| Base | `at/core/paths.py`, `at/core/files.py`, `at/core/clock.py` | único dono da resolução de caminho e da escrita atômica; relógio | importar qualquer outro módulo de `at/` (salvo `i18n` local em `paths`) |
-| Cofre | `at/encryption/` | Chave Principal, chaves derivadas, libsodium, hash de senha | importar `core`, `data`, `ui`, `services` |
-| Dados e texto | `at/data/`, `at/prose/`, `at/i18n/`, `at/convert/` | tabelas `.jsonl` e esquema; arquivos não estruturados; texto por idioma; conversão de formato | importar `ui`, `services`, `nlu`; importar do `core` além de `paths`/`files` (e `data`, no caso de `prose`) |
-| Núcleo | `at/core/` (o resto: tabelas, permissões, atores, auditoria, jobs, migração, versionamento, backup, boot, instalação, busca, extensões) | toda regra da aplicação; valida e escreve; nenhuma outra camada resolve caminho nem decide permissão | importar `ui` ou `at_deploy` |
-| Interpretação | `at/nlu/` | frase → **proposta** de ação, e nada mais | escrever; decidir; ter teto próprio |
-| Serviços | `at/services/` | ferramenta externa por serviço canônico (`gitleaks`, `spelling-checker`); estado em `App/services/<serviço>` | importar `ui`; conter serviço fora do conjunto fechado do §7 |
-| Superfícies | `at/ui/cli/`, `at/ui/webapp/`, `at/ui/ask_*.py`, `at/ui/words.py` | cli, WebApp e frases do `ask`; só formas de falar com o `core` | resolver caminho; decidir permissão; escrever tabela por fora do `core` |
-| Operação | `at_deploy/` | instalação do ambiente de serviço em container (Podman, systemd, container do WebApp), assistente; sem proxy, VPN nem portão () | ser importado por `at/`; cifrar por fora de `at.encryption` |
-| Release | `release/` | build, SBOM, piso de versões, binários do release | ser importado por `at/` ou `at_deploy/`; virar dependência de runtime |
-| Freios | `at/tests/`, `at_deploy/tests/` | provas executáveis | ser importados por código de produção |
+| Base | `at/core/paths.py`, `files.py`, `clock.py` (só `now()`), `settings.py` | caminho da Pasta de Trabalho, escrita atômica, hora, `App/settings.json` | importar outro módulo de `at/` (salvo `i18n` local em `paths`) |
+| Cofre | `at/encryption/`; `at/core/secrets.py`, `strongbox.py`, `vigia.py` | Chave Principal, chaves derivadas, hash de senha; tabela `secret`; `Cofre/` selado | `encryption` importar qualquer coisa fora de si; cifrar fora de `encryption` |
+| Dados | `at/data/`, `at/prose/`, `at/i18n/`, `at/core/tables*.py`, `search.py` | esquema e tabelas `.jsonl`; arquivos não estruturados; texto por idioma; busca | importar política, assistente ou `ui` |
+| Política | `at/core/actors.py`, `permissions*.py`, `audit.py`, `actions_audit.py` | quem é o ator, o que ele pode, a linha de `audit` de cada ação | importar assistente ou `ui` |
+| Assistente | `at/nlu/`; `at/core/jev.py`, `assist.py` | frase → **proposta** de ação; o Jev como serviço HTTP opcional | escrever ou decidir permissão por conta própria |
+| Extensões | `at/core/extensions.py` | manifesto, hash e estado das extensões (caminho: extensões de cli) | executar código de extensão; importar `ui` |
+| Arranque | `at/core/boot.py`, `install*.py`, `licenses.py`, `at/vendor/` | criar a Pasta de Trabalho, instalar o artefato, licenças | apagar ou migrar dado de instância |
+| Superfícies | `at/ui/cli/` (principal), `at/ui/webapp/` (só administração), `at/ui/ask*.py`, `words.py`, `at/__main__.py` | falar com o núcleo; o WebApp é HTTP puro com o login próprio do AT | resolver caminho; decidir permissão; escrever tabela por fora do núcleo; TLS ou proxy |
+| Release | `release/` | build, SBOM, piso de versões; um artefato só: `at-cli` | ser importado por `at/`; virar dependência de runtime |
+| Freios | `at/tests/` | provas executáveis | ser importado por código de produção |
 
 ## Direção de dependência
 
-`A → B` significa "A pode importar B". De cima para baixo:
-
-`ui` → `nlu`, `services` → `core` → `data`/`prose`/`i18n`/`convert` → base (`paths`, `files`) ;
-`encryption` é folha ; `at_deploy` → `at` (nunca o inverso) ; `release` → `at.services`.
-
-Permitido:
-
-- cada camada importa a de baixo e a própria;
-- `ui.cli` importa `ui.webapp` só localmente (`webapp`, `serve`), com o motivo no ponto de import;
-- `at_deploy` importa `at.core`, `at.i18n`, `at.encryption`, `at.services` e as palavras de
-  `at.ui.words`; qualquer outro `at.ui` é dívida (abaixo).
-
-Proibido:
-
-- `at/` importar `at_deploy` ou `release` (freio: `at_deploy/tests/test_boundary.py`);
-- `at/services` importar `at.ui`;
-- `data`, `i18n`, `convert` importarem do `core` mais que `paths` e `files`;
-- ciclo entre camadas fora das dívidas nomeadas; ciclo dentro de uma camada sem import local e motivo;
-- `at/ui` importar `at_deploy`; código de produção importar `tests`.
+`A → B` é "A pode importar B". De cima para baixo: Superfícies → Arranque, Extensões → Assistente →
+Política → Cofre (`secrets`, `strongbox`) → Dados → Base; `encryption` é folha; `release` → `at` (só
+`__version__`).
+- Cada camada importa as de baixo e a própria; a de baixo não importa a de cima.
+- `ui.cli` importa `ui.webapp` só localmente (`webapp`, `jsonout`, modo local), com o motivo no import.
+- Proibido: `at/` importar `release` ou `tests`; ciclo entre camadas fora das dívidas abaixo; ciclo
+  dentro de uma camada sem import local e motivo declarado.
 
 ## Dono único por efeito
 
 | efeito | dono | como pedir |
 |---|---|---|
-| resolução de caminho da Pasta de Trabalho | `at/core/paths.py` | `paths.*`; ninguém monta caminho por conta própria |
-| escrita de arquivo | `at/core/files.py` (`atomic_write_text/bytes`), tabelas por `at/data/store.py`, prosa por `at/prose/` | chamar a porta; escrita crua só nas dívidas nomeadas |
-| decisão de permissão e teto de risco | `at/core/permissions_*`, `at/core/risk.py`, `at/core/gate.py` | a superfície encaminha; não decide |
-| auditoria | `at/core/audit.py` | toda ação que muda estado passa por ela |
-| cifra e segredo | `at/encryption/` + tabela `secret` | uma só porta: Chave Principal e o que dela deriva |
-| texto ao usuário | `at/i18n` | `tr("chave", ...)`; texto não nasce no código |
-| versionamento da pasta (`git`) | `at/core/versioning.py` | única costura com o `git` |
-| processo externo de serviço | `at/services/<serviço>.py` | o `core` pede ao serviço pelo nome canônico |
-| `podman`, `systemctl`, `sudo` | `at_deploy/podman.py`, `at_deploy/systemd.py`, `at_deploy/environment.py` | só no deploy; o app não eleva |
-| migração de forma da pasta | `at/core/migrations_*` | declarar a migração; ninguém renomeia pasta de instância |
+| caminho da Pasta de Trabalho | `at/core/paths.py` | `paths.*`; ninguém monta caminho |
+| escrita de arquivo | `files.atomic_write_*`; tabelas por `at/data/store.py`; prosa por `at/prose/` | chamar a porta; escrita crua só nas dívidas |
+| permissão | `at/core/permissions*` com o ator de `actors` | a superfície encaminha; não decide |
+| auditoria | `at/core/audit.py` | toda ação que muda estado deixa uma linha |
+| cifra e segredo | `at/encryption/` + `secrets` | Chave Principal e o que dela deriva, por uma porta |
+| hora | `at/core/clock.py` | `clock.now()`; ninguém agenda nada |
+| texto ao usuário | `at/i18n` | `tr("chave", ...)` |
+| chamada ao Jev | `at/core/jev.py` | `assist` pergunta; o resto não fala com a rede |
+| desenho de tela | `at/ui/cli` (terminal), `at/ui/webapp` (página) | o núcleo devolve dado, nunca texto pintado |
+
+## Eventos
+
+Mudança em pasta vigiada → `vigia` (varredura) → consumidor registrado (`strongbox` sela; a página relê
+por `/api/events`). O sinal só acorda: o estado vem por releitura, nunca no evento.
+
+## Estado vivo no tmux
+
+Não se aplica: o AT não fala com o `tmux`.
+
+## UI
+
+A CLI é a superfície principal. O WebApp é só administração; foco e estilo seguem o `DESIGN.md`.
+
+## Ciclo de vida de sessão
+
+Sessão do WebApp é do login próprio do AT (`routes_auth`, `session.py`); a CLI não tem sessão.
+
+## Adaptadores de agente
+
+Não se aplica: o assistente pede pela frase; a diferença entre Jev e outra LLM fica em `assist`/`jev`.
+
+## Config e estado
+
+Cada arquivo tem um dono do formato, que é também o único escritor: `App/settings.json` → `settings`;
+`App/extensions.json` → `extensions`; `App/i18n/active` → `i18n`; tabelas `.jsonl` e esquema →
+`at/data` (`store`, `schema`), pedidos pelo núcleo.
+
+Atualizar uma instância toca só `App/`. O código nunca apaga nem migra tabelas e pastas de dados: um
+`.jsonl` antigo sem esquema é ignorado e mantido.
 
 ## Idioma e contratos
 
-- Código em inglês: identificadores, comentários, docstrings.
-- Texto ao usuário por `i18n`, pt_BR como idioma principal e `en_US` na trilha dos documentos; rótulos
-  de esquema e de permissão são chaves, nunca o texto final.
-- Este `ARCH.md` é em pt-BR, como o `a lista de pendencias`.
-- Contratos externos continuam strings: nomes de tabela (singular), permissões `objeto:ação`, estados
-  de `job`, campo `tipo` do `actor`.
+- Código em inglês. Texto ao usuário por `i18n`, pt_BR principal e `en_US` na trilha; este arquivo é
+  em pt-BR. Rótulos de esquema e de permissão são chaves, nunca o texto final.
+- Contratos externos são strings: nomes de tabela (singular), permissões `objeto:ação`, `tipo` do `actor`.
 
 ## Dívidas conhecidas
 
 | dívida | motivo | direção da correção |
 |---|---|---|
-| `core` ↔ `nlu`: `core/assist.py`, `jev.py`, `actions_audit.py` importam `nlu`; `nlu/__init__.py:92` importa `core.assist` (local) | `assist` e o `jev` nasceram no `core` e usam o interpretador | `nlu` só devolve proposta; mover o ponto de encontro (`assist`) para `nlu` ou para a superfície |
-| `core/scanner.py:95` importa `services.gitleaks` | resolver o binário do gitleaks | o `core` pedir ao serviço por nome, via registro, sem import direto |
-| `core/search.py:31` importa `prose.listing`; `prose` importa `core` | a busca lê a prosa | busca declara o que lê; `prose` expõe só a listagem |
-| `core` ↔ `data`, `core` ↔ `i18n`: o pacote de baixo importa `core.paths`/`files` | `paths` e `files` moram no `core` por história | extrair `paths`, `files`, `clock` para um pacote base e fechar o ciclo |
-| `at_deploy` importa `at.ui.words` e `at.ui.webapp.keys` (`environment.py:30`, `tree.py:19`, `environment_webapp.py:10`) | o deploy reaproveita palavras e chaves do WebApp | mover o que é compartilhado para `core`; o deploy só importa `core`/`i18n`/`encryption`/`services` |
-| escrita crua fora de `files`: `core/boot.py:154`, `hooks.py:100`, `extensions.py:183`, `backup.py:151,188,365`, `strongbox.py:146`, `install.py:162`, `migrations_folders.py`, `migrations_later.py`, `i18n/__init__.py:94` | cada uma tem formato próprio (binário selado, link, rename de migração) | passar por `files.atomic_*` ou declarar a exceção com motivo no código e no teste |
-| extração de binário com `os.replace` em `services/_common.py:115` e `spelling_checker.py:140` | cada serviço baixa a própria ferramenta | uma porta única de extração em `services` |
-| `subprocess` fora de `services`/`at_deploy`: `core/versioning.py` (`git`), `core/scanner.py`, `core/backup.py` (`rclone`), `ui/webapp/local.py` (Chromium) | ferramentas sem serviço próprio | versionamento fica (única costura declarada); o resto vira serviço ou entra na allowlist do teste |
-| `test_boundary.py` só cobre `at` → `at_deploy` | os demais limites deste arquivo não têm freio | `at/tests/test_architecture.py` (ver Manutenção) |
+| `core` ↔ `nlu`: `assist`, `jev`, `actions_audit` importam `nlu`; `nlu/__init__.py` importa `core.assist` (local) | `assist` e `jev` nasceram no `core` e usam o interpretador | `nlu` só devolve proposta; o encontro (`assist`) vai para `nlu` ou para a superfície |
+| `core` ↔ `data`/`prose`/`i18n`: os pacotes de baixo importam `core.paths`/`files` | `paths` e `files` moram no `core` por história | extrair `paths`, `files`, `clock` para um pacote base |
+| `prose/payload.py` importa `core.permissions`/`tables`; `core/search.py` importa `prose.listing` | a busca lê a prosa e a prosa confere permissão | a prosa expõe só a listagem; a permissão é conferida acima |
+| escrita crua fora de `files`: `boot.py:114`, `extensions.py:183`, `strongbox.py:146`, `install.py:161-162` (link), `i18n/__init__.py:94` | formato próprio (binário selado, link) ou atalho | passar por `files.atomic_*` ou declarar a exceção no código e no teste |
+| `subprocess` em `ui/webapp/local.py` (Chromium do modo local) | abrir a janela do app | declarar como única costura de processo ou tirar o modo |
+| nenhum freio de arquitetura | os limites deste arquivo valem só por revisão | `at/tests/test_architecture.py` (ver Manutenção) |
 
 ## Manutenção
 
-- Mudou camada, dono ou dívida, este arquivo muda no mesmo commit do código.
-- A migração que fecha uma dívida tira a linha daqui e a linha da allowlist do teste no mesmo commit.
-- Falta o freio: `at/tests/test_architecture.py`, por AST, reprovando `ARCH.md` ausente, pacote de `at/`
-  não citado, os imports proibidos acima e escrita ou `subprocess` fora das portas, com allowlist
-  que espelha as dívidas. Enquanto ele não existe, as regras valem por revisão.
-- Quando o freio não couber, a dívida é declarada aqui com motivo e vira item do `a lista de pendencias`.
+- Mudou camada, dono ou dívida, este arquivo muda no mesmo commit; fechar uma dívida tira a linha
+  daqui e a da allowlist do teste no mesmo commit.
+- Falta o freio: `at/tests/test_architecture.py`, por AST, reprovando `ARCH.md` ausente, seção mínima
+  faltando, módulo de `at/` não citado, import proibido e escrita ou `subprocess` fora das portas, com
+  allowlist que espelha as dívidas. Até ele existir, a pendência fica declarada aqui.

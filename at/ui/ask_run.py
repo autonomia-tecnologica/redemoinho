@@ -4,19 +4,12 @@
 from __future__ import annotations
 
 from at import nlu
-from at.core import (
-    audit,
-    files,
-    jobs,
-    risk,
-    tables,
-)
+from at.core import audit, files, tables
 from at.data import schema
 from at.i18n import tr
-from at.ui.ask_backup import _backed
 from at.ui.ask_base import OK, USAGE, _sets, rejected
+from at.ui.ask_ceiling import _line
 from at.ui.ask_listing import _listing, _viewing
-from at.ui.ask_risk import _arrival, _line, holds
 
 
 def execute(
@@ -51,7 +44,6 @@ def run(
     *,
     actor: dict | None = None,
     via: str = audit.ENGINE,
-    released: bool = False,
     full_table: bool = True,
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
     """One table action, from the words of a surface or from a proposal.
@@ -75,63 +67,32 @@ def run(
     interpreter read them out of the sentence, and only the road by which the
     values arrived differs.
 
-    **A demand at or above the bar and with nobody present does not run**: it
-    becomes a row of `jobs`, in the state that says it waits, and the answer
-    names it. The measurement is `risk.demand` (the action and the arguments it
-    carries) read HERE, at the door, and the presence is `holds` — the core
-    measures, the door knows who is asking.
-
     The ANSWER comes back as text, never printed: where it goes is the surface's,
     and the words are the engine's in both. The ROW comes back beside it because
     the page's route answers with the RECORD it just wrote — a read, and a word
     the arguments were rejected for, answer `None`.
 
-    `released` says this demand has ALREADY faced the filter: a job that runs
-    walks this door with it (`job`, below), and the filter does not hold a
-    demand that waited and was approved a second time.
     """
-    # The bar, read before anything runs: it is what this demand is measured
-    # against, and the line it may leave carries it (§4, ).
-    bar = _arrival()
-    if action in tables.WRITES and not released:
-        try:
-            values, leftovers = given if given is not None else _sets(args)
-        except tables.TableError as error:
-            # The word was given arguments it cannot read, so nothing ran and the
-            # attempt is a line — the same one the engine's own refusal would
-            # leave, written here because the parsing happens before it.
-            _line(
-                table, action, actor, via, audit.REFUSED,
-                f"table.{error.key}", str(error), threshold=bar,
-            )
-            raise
-        measured = risk.demand(table, action, values)
-        if holds(measured, actor=actor, via=via):
-            held = jobs.hold(table, action, leftovers, values, actor=actor)
-            return OK, tr("job.waits", id=tables.format_id(jobs.JOB, held["id"])), None, None, None
     try:
         code, answer, row, table_rows, bullets = _acted(table, action, args, given, ranges, full_table)
     except tables.TableError as error:
-        _line(
-            table, action, actor, via, audit.REFUSED,
-            f"table.{error.key}", str(error), threshold=bar,
-        )
+        _line(table, action, actor, via, audit.REFUSED, f"table.{error.key}", str(error))
         raise
     except files.ReadOnly as error:
         _line(
             table, action, actor, via, audit.REFUSED, "cli.error.read_only",
-            tr("cli.error.read_only", where=error.where), threshold=bar,
+            tr("cli.error.read_only", where=error.where),
         )
         raise
     if action in tables.WRITES:
         if code == OK:
-            _line(table, action, actor, via, audit.OK, None, answer, threshold=bar)
+            _line(table, action, actor, via, audit.OK, None, answer)
         else:
             # The word was given the wrong arguments: it never reached the
             # engine, and the attempt is a line like any other (§3).
             _line(
                 table, action, actor, via, audit.REFUSED,
-                "cli.error.rejected_arguments", answer, threshold=bar,
+                "cli.error.rejected_arguments", answer,
             )
     return code, answer, row, table_rows, bullets
 
@@ -155,13 +116,6 @@ def _acted(
     of parsing the second element's ASCII back apart; every other action
     answers `None` for both, and a `list` only ever fills ONE of the two.
     """
-    if table == "backup":
-        # The one OBJECT the engine dispatches that is not a table (§5): `make`
-        # and `restore` cipher or lay down the whole folder, and `tables.edit`
-        # — the branch a `backup:make` would otherwise fall into — has no such
-        # table to touch. `_backed` is the round; it is reached by the door the
-        # same way, so a scheduled `backup:make` runs with no second road.
-        return _backed(action)
     if action == "list":
         values = given[0] if given is not None else {}
         code, answer, table_rows, bullets = _listing(table, args, values, ranges or {}, full_table)

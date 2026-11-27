@@ -19,9 +19,8 @@ proposal: there is one engine, and a second path into it would be a second one.
 **It is also where the LINE is born, and that is the same argument one floor
 down.** §3 makes every action that enters the core one line of the `audit`, and
 the one who knows the ACTOR and the VIA is a door — so `run` takes both, records
-the act or the refusal it raised, and versions it (§4, , which took this
-very road for this very reason). The writes the engine makes on AT's own behalf —
-the migrations, the engine's row, a credential — do not pass here and do not
+the act or the refusal it raised. The writes the engine makes on AT's own behalf —
+the engine's row, a credential — do not pass here and do not
 leave a line: they have no actor and no via to name, and `at/core/audit.py` says
 what that costs. The page's table route walks this door too, so the `cli`, the
 interpreter and the WebApp all leave the same kind of trail.
@@ -53,44 +52,6 @@ the via is a door — so `setting` is here, beside `run`, and not inside
 value is, what a write refuses), and what this one owns is the ACT (who did it,
 by which road, and the line it owes). A read leaves nothing; an edit is a write
 like any other, and it is one line and one version.
-
-**Here is also where a demand WAITS, and it could be nowhere else.** The core
-measures the risk (`risk.demand`) — whoever asks does not assess their own — but
-the other half of the filter is a fact about presence, and presence is the
-actor and the via, which only a door has. So `holds` is the comparison, and it
-is made at the door, before the engine sees the act: the demand at or above the
-bar becomes a row of `jobs` and the answer names it.
-
-**And the job's own acts are the third door.** They are not the engine's six, so
-they do not walk `run`: `job` is here, beside `setting`, and what it owns is the
-approval as a LINE — the person's word over the demand, separate from the job
-that waited — and the run, which is the engine performing the act with the via
-`engine` and the actor that owns the job.
-
-**And `scan` is the fourth, and the one that OWES nothing.** `secret scan` is
-also an act the engine does not have — it reads the folder and rewrites no row —
-so it does not walk `run` either. What makes it the odd one of the four is that
-it is a read, and §3 makes reading not doing: no line is written, nothing is
-versioned, and there is no actor nor via to name. What the door still owns is the
-sentence, which is what keeps the `cli` and a page after it reading one wording.
-
-**And the clock is the fifth — one pass of the engine without anybody there.**
-`tick` rounds the jobs that have come round (§4, ), and it is a door and
-not a rule for the reason the four above are: what a round performs is an ACT —
-with the via `engine` and the actor that owns the job, so its ceiling is that
-actor's, leaving the line §3 asks of every act and the version  asks of
-every write. `at.core.clock` says who is due and when the next instant is; this
-is where the act happens. The process that keeps waking it is the WebApp's
-(`at.ui.webapp.app`), and the clock leaves it the day the engine does.
-
-**And `remind` is the sixth, and it owes no line either.** A reminder that
-comes round is not an act the engine performs — there is no row to write and
-nothing to refuse — it is a push that may or may not reach a phone, so what
-this door owns is the SENDING and the one field the round keeps to itself
-(`reminder.notified`), not a line in the `audit` (§3: that trail is for what
-the engine did, and a push is not that). It shares the WebApp's process with
-`tick` and the same reason for being there: the derived key it publishes with
-lives only in that process's memory (§4, ).
 """
 
 from __future__ import annotations
@@ -106,7 +67,6 @@ from at.core import (
     files,
     jev,
     permissions,
-    scanner,  # noqa: F401 — `at.ui.ask.scanner.scan` is a patch target of the suites
     tables,
 )
 from at.data import schema, store
@@ -114,11 +74,9 @@ from at.i18n import tr
 
 # The door's pieces live in their own modules; every name a caller reached by
 # `at.ui.ask.<name>` is read back here, so the door stays ONE address.
-from at.ui.ask_backup import _backed, _main_key, backup_message  # noqa: F401
-from at.ui.ask_base import OK, PROJECT, REFUSED, TASK, USAGE, _sets, _sign, rejected, surplus  # noqa: F401
-from at.ui.ask_jobs import _ceiling, _fired, _ran, _round, job, tick  # noqa: F401
+from at.ui.ask_base import OK, REFUSED, USAGE, _sets, _sign, rejected, surplus  # noqa: F401
+from at.ui.ask_ceiling import _line, ceiling, denied  # noqa: F401
 from at.ui.ask_listing import (  # noqa: F401
-    _bare_day,
     _described,
     _kept,
     _listing,
@@ -128,17 +86,7 @@ from at.ui.ask_listing import (  # noqa: F401
     card,
     rendered,
 )
-from at.ui.ask_reads import (  # noqa: F401
-    _covers,
-    _jev_label,
-    _shown,
-    assist_preview,
-    install_hooks,
-    remind,
-    reminder_due,
-    scan,
-)
-from at.ui.ask_risk import _arrival, _line, ceiling, denied, holds, present  # noqa: F401
+from at.ui.ask_reads import _jev_label, assist_preview  # noqa: F401
 from at.ui.ask_run import _acted, execute, run  # noqa: F401
 from at.ui.ask_settings import setting  # noqa: F401
 
@@ -201,7 +149,7 @@ class Result:
     # THE RECORD an action about ONE row left behind — `create`, `edit`,
     # `cancel`, `delete` and `view` — as a CARD a surface draws (the person's
     # own ask, 20/10/2026: "mostra o objeto inteiro"). `None` for `list` (its
-    # own `table`/`bullets` are the shape), for a `backup`, for a demand that
+    # own `table`/`bullets` are the shape), for a demand that
     # WAITED, and for a sentence that answered nothing but a refusal.
     #
     # The card is the ONE the record's page already draws (`record`, `app.py`),
@@ -218,7 +166,7 @@ class Result:
     # version carries); this is what a conversation says about it, and a
     # surface that is not a conversation never draws it.
     #
-    # `None` for everything the card does not answer — a `list`, a `backup`, a
+    # `None` for everything the card does not answer — a `list`, a
     # question, a refusal — and for a demand that waited: there is no row to
     # show, so there is no sentence to lead into it.
     lead: str | None = None
@@ -439,14 +387,10 @@ def proposed_text(proposal: nlu.Proposal) -> str:
 
 
 def __getattr__(name: str) -> Any:
-    """`last_rows` and `last_scan` are WRITTEN by the pieces that own them; read here
-    live, so `at.ui.ask.last_rows` is never a stale copy taken at import."""
+    """`last_rows` is WRITTEN by the listing that owns it; read here live, so
+    `at.ui.ask.last_rows` is never a stale copy taken at import."""
     if name == "last_rows":
         from at.ui import ask_listing  # noqa: PLC0415
 
         return ask_listing.last_rows
-    if name == "last_scan":
-        from at.ui import ask_reads  # noqa: PLC0415
-
-        return ask_reads.last_scan
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

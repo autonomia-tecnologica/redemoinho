@@ -185,8 +185,8 @@ def missing(carried: list[Path], wanted: list[str]) -> list[str]:
 
     A payload the builder cannot supply is a payload PyInstaller leaves out in
     SILENCE — the same silence the spec denounces for a WebApp `dist/` that was
-    never built. Measured: a builder with no Tk produced an `at-deploy` thirteen
-    megabytes lighter, without its own Wizard's runtime, and nothing said so.
+    never built. Measured: a builder with no Tk produced a bundle lighter, and
+    nothing said so.
     What the release carries is a promise, so it is declared and it is checked.
     """
     names = [where.name for where in carried]
@@ -224,9 +224,7 @@ def report(root: Path, ceiling: Version, out=sys.stdout,
             continue
         worst = max(measured.values())
         over = past(measured, ceiling)
-        # O que cada artefato promete é o que o SPEC dele promete, e os dois não
-        # são o mesmo: `at-deploy` nomeia `tkinter` (`hiddenimports`) pelo
-        # Wizard que ele carrega sem chamar, e `at-cli` não carrega Tk nenhum.
+        # O que o artefato promete é o que o SPEC dele promete.
         absent = missing(carried(manifest), (wanted or {}).get(where, []))
         where_worst = max(measured, key=lambda path: measured[path])
         print(f"{where}: floor {shown(worst)} ({where_worst.name}), "

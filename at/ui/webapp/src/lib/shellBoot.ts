@@ -5,35 +5,28 @@ import { nextTick, ref, watch } from "vue";
 import { api } from "./api";
 import { session, signedIn } from "./session";
 import { applyState, word } from "./store";
-import { ensureRenderer } from "./markdown";
 import { ensureFonts } from "./fonts";
 import { armPageLoad, pageReading, pageLoad, poke, setTrail } from "./views";
 import { applyTheme } from "./theme";
-import { writingState } from "./writing";
 import { showSaved } from "./shellRoute";
 
-// THE SERVER WARNING: the data changed. The words come in again through
-// `applyState` (the language may have changed) and the SAME page is redrawn — in
-// the same place, because whoever was reading is not thrown to the top.
+// THE DATA CHANGED: the words come in again through `applyState` (the language may
+// have changed) and the SAME page is redrawn — in the same place, because whoever
+// was reading is not thrown to the top.
 export async function refresh(): Promise<void> {
   const state = await api<Record<string, unknown>>("/api/state").catch(() => null);
   if (state) {
     applyState(state);
     applyTheme();
   }
-  // WHILE SOMEBODY IS WRITING, THE PAGE IS NOT REDRAWN. Every save changes the
-  // file on the disk, so the writer wakes ITSELF through this very path — and
-  // redrawing under a sentence is the page fighting the person.
-  if (writingState.active) return;
   poke();
 }
 
 
 // THE SECOND STEP OF THE GATE. `signedIn` is the server saying WHO IS IN, and it
 // arrives with the words of the entrance — but not with the TABLES, not with
-// the page, not with the MARKDOWN RENDERER and not with the TEN SELF-HOSTED
-// FACES, which land one or more answers later (`/api/state`, `/vendor/marked`,
-// `lib/fonts.ts`). Drawing the shell in between paints it full-size and empty,
+// the page and not with the SELF-HOSTED FACES, which land one or more answers
+// later (`/api/state`, `lib/fonts.ts`). Drawing the shell in between paints it full-size and empty,
 // fills it with raw notation that reformats a moment after, or — the one
 // `font-display: block` alone does not reach — leaves a plain cell blank while
 // a badge two columns over already reads fine, because the two wear different
@@ -86,13 +79,11 @@ async function load(): Promise<void> {
   booted.value = false;
   armPageLoad();
   try {
-    // The renderer and the ten faces ride ALONGSIDE the state fetch, not after
-    // it: none of the three have anything to say to each other, and waiting
-    // for one before asking for the next would only make the gate stay shut
-    // longer than it has to.
+    // The faces ride ALONGSIDE the state fetch, not after it: neither has
+    // anything to say to the other, and waiting for one before asking for the
+    // next would only keep the gate shut longer than it has to.
     const [state] = await Promise.all([
       api<Record<string, unknown>>("/api/state"),
-      ensureRenderer(),
       ensureFonts(),
     ]);
     applyState(state);

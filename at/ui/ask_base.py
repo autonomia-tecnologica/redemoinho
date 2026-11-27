@@ -3,17 +3,8 @@
 
 from __future__ import annotations
 
-from at.core import (
-    projects,
-    tables,
-)
+from at.core import tables
 from at.i18n import tr
-
-# The two tables the tree is read off, named once: the `--project` filter and
-# the slices of an item are about the pair, and a string typed twice is the one
-# that drifts from the declaration.
-PROJECT = projects.PROJECT
-TASK = projects.TASK
 
 # The three outcomes of an exit, and the same three the `cli` documents.
 OK = 0

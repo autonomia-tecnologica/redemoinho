@@ -1,7 +1,6 @@
 """What the page is told before and after the entrance: the word lists and the
 payloads built from them (`entry_payload`, `state_payload`, `catalogue_payload`),
-plus the two small request helpers that shape an answer (`_worded`) and a
-`declare` body (`_declare_args`).
+plus the small request helper that shapes an answer (`_worded`).
 
 Moved out of `app.py` (B-6) without a change of behaviour. Nothing here knows the
 `Handler` or the server: every function reads the engine and the catalog and
@@ -16,12 +15,9 @@ from at.core import (
     actors,
     assist,
     boot,
-    functions,
     paths,
     permissions,
-    risk,
     tables,
-    versioning,
 )
 from at.data import schema
 from at.ui.webapp import session
@@ -64,31 +60,25 @@ PAGE_WORDS = (
     # came out with an empty one. The panel's `#brand` was drawing nothing all
     # along.
     "brand", "brand_name",
-    "tasks", "files", "strongbox", "tables", "settings", "general", "appearance", "language",
+    "files", "strongbox", "tables", "settings", "general", "appearance", "language",
     "dark_mode", "dark_system", "dark_light", "dark_dark",
     "motion", "density", "density_comfortable", "density_compact",
-    "empty_orphans_title", "empty_orphans_text", "empty_project_title", "empty_project_text",
-    "empty_reminders_title", "empty_reminders_text", "empty_notes_title", "empty_notes_text",
-    "themes", "no_project", "all_tasks", "board", "new_task", "new_project", "delete_project",
     # A ÁRVORE DE PROJETOS, O CRUD (TASK-135): o subprojeto que `new_project`
     # não nomeia, o verbo genérico de renomear, o rótulo do campo de nome do
     # formulário inline, e a opção "sem pai" do seletor de mover.
-    "new_subproject", "rename", "name", "no_parent",
+    "rename", "name", "no_parent",
     # A TELA DE LEMBRETES (TASK-164): a seção, as três faixas do que vem
     # (vencidos, hoje, em breve), o horizonte e o que ele esconde, o fechar de
     # uma linha, as duas metades, e o que uma pasta sem lembrete e um dia sem
     # aviso dizem.
-    "reminders", "reminders_coming", "reminders_overdue", "reminders_today",
-    "reminders_soon", "reminders_beyond", "reminders_days", "reminders_close",
-    "reminders_rang", "reminders_none", "reminders_quiet",
     # A SEÇÃO DE NOTAS (TASK-198): a seção, o botão que nasce uma nota, e o que
     # uma pasta sem nota diz. E o "salvar" do formulário que edita uma linha —
     # a porta que faltava para um campo que não é escolha (TASK-198).
-    "notes", "new_note", "notes_none", "save",
+    "save",
     # A BUSCA GLOBAL (B-21): o overlay aberto por `/`.
     "search", "search_placeholder", "search_none_title", "search_none_text",
     "search_start", "search_name", "search_line",
-    "move_to_project", "records", "hidden", "no_records", "error", "filter",
+    "records", "hidden", "no_records", "error", "filter",
     # O INTERVALO DE DATA do filtro (B-37): as duas pontas, "de" e "até".
     "date_from", "date_until",
     # THE SPECIMEN (`/design`): its own sentences, in both languages.
@@ -101,36 +91,26 @@ PAGE_WORDS = (
     "ds_tertiary", "ds_display", "ds_page", "ds_body_large", "ds_body", "ds_body_small", "ds_caption",
     # THE FILA'S BADGE (TASK-162, /2): whether this browser is online,
     # and how many edits are still waiting to leave it.
-    "offline", "queued",
     # THE FILE TREE'S FIRST CONTEXT MENU (TASK-165, /4): the two
     # actions and the toast that follows one.
-    "convert_pdf", "convert_docx", "convert_toast",
     # THE FILE TREE'S OWN CRUD (TASK-120, /7): create, over the two
     # shapes `Arquivos/` holds. `rename`/`delete`/`name`/`delete_confirm` are
     # already above, shared with the project tree and the table row.
-    "new_file", "new_folder",
     # O navegador de Arquivos: o rótulo da contagem, a pasta vazia e o "subir".
-    "items", "folder_empty", "folder_up",
-    "columns", "refers", "panel", "collapse_menu", "expand_menu",
     # The context menu's own items (TASK-120, ): what the row's menu
     # offers when the engine says `edit` is legal.
     "edit",
     # TASK-122, /7: the row menu's other two — a closing and a deletion,
     # each with the confirmation it owes before either reaches the server.
-    "close", "close_confirm", "close_reason", "delete", "delete_confirm",
+    "delete",
     # O RELÓGIO, /3: os dois atos próprios do `job` que o menu de
     # contexto passa a oferecer — declarar um job novo e desligar um que já
     # está `scheduled` — e as palavras do painel de declarar.
-    "disable", "disable_confirm", "declare", "declare_table", "declare_act",
-    "declare_when", "declare_id",
     "back", "confirm_cancel", "confirm_ok", "write", "saving",
-    "saved", "save_failed", "chars", "words", "spell_none", "language_name", "language_flag",
+    "saved", "save_failed", "chars", "words", "language_name", "language_flag",
     # A EDIÇÃO DIRETA (B-54): o item do menu que abre o painel no lugar de
     # "Editar", o desfazer de um passo, e as duas palavras das listas.
-    "open_record", "undo", "add", "remove", "clear",
-    "ft_text", "ft_markdown", "ft_python", "ft_json", "ft_yaml", "ft_shell",
-    "ft_dockerfile", "ft_binary", "ft_other",
-    "bucket_code", "bucket_text", "bucket_data", "bucket_image", "bucket_other",
+    "add", "remove", "clear",
     # The interpreter's box, the switch that hides the balloon, and the ruler of
     # the demand filter (§4).
     "chat", "ask", "ask_hint", "proposal", "interpreter", "balloon", "balloon_close",
@@ -142,46 +122,37 @@ PAGE_WORDS = (
     # escreve nenhuma delas (§3), e cada idioma exemplifica no seu.
     "chat_hello", "chat_example",
     "chat_ex1", "chat_ex2", "chat_ex3", "chat_ex4",
-    "risk", "risk_runs", "risk_waits", "risk_threshold", "risk_none",
     # The assist's own Control Panel section, and its one retry (TASK-180,
     # /3): the switch, and the inline form a refusal offers when a Main
     # Key could still turn it into an answer.
     "assist", "assist_hint",
     # AS FUNÇÕES DO AT (): a seção que liga e desliga cada função, e os
     # nomes delas — os mesmos que a tabela `function` já carrega.
-    "functions", "functions_hint", "function_library", "function_strongbox",
-    "function_code", "function_harness",
-    "assist_key", "assist_retry",
     # The CONFIRM tier's own words (TASK-183): what a question offers instead
     # of the sentence it used to ask to be retyped.
-    "assist_confirm", "assist_deny", "assist_denied",
     # NOTIFICAÇÕES (Web Push): o bloco das Configurações que pede a permissão
     # do navegador e inscreve o PWA — sem ntfy.
-    "notifications", "notifications_hint", "notifications_on", "notifications_off",
     # ARQUIVOS OFFLINE (por navegador): modo e limite do cache de arquivos.
-    "files_offline", "files_offline_hint", "files_offline_never",
-    "files_offline_kept", "files_offline_limit", "files_offline_limit_unit",
     # ARQUIVOS MARCADOS (): o item do menu do arquivo e os avisos da marca.
-    "files_pin", "files_unpin", "files_pin_over", "files_pin_failed",
     # A CREDENCIAL DO JEV, em Configurações, e o aviso do chat quando falta.
-    "jev", "jev_hint", "jev_key", "jev_save", "jev_saved", "jev_not_configured",
+    "jev", "jev_hint",
     # The screens that move a role and a machine's credential — the two system
     # tables whose records are more than a form (§4, ).
     "people", "create", "new_role", "new_machine", "mint", "revoke", "token_once",
     "permission_pick", "unknown_permission", "unknown_hint", "credential_none",
     # A árvore de Actions (TASK-189, /4): verbo → entidades → modificadores,
     # com a marca de quais portas alcançam cada ação do catálogo.
-    "actions", "actions_hint", "modifier_flag", "modifier_argument",
-    "reach_cli", "reach_web", "reach_llm", "reach_orphan", "reach_none_known",
     # O LEITOR DO COFRE (TASK-155): a confirmação antes de abrir, o botão de
     # salvar uma cópia, e o que se diz de um arquivo que não tem visualizador.
-    "open_confirm", "save_local", "cannot_show",
     # A LEITURA DE UM ARQUIVO QUE A PÁGINA NÃO ABRE: o que abre em nova aba (o
     # PDF e o vídeo que o navegador desenha) e o download do que não abre.
     "open_in_tab", "download",
     # The entrance's, because the entrance comes back when a session dies under
     # a running page (the 401 hook) — and it would come back wordless.
     *SESSION_WORDS,
+    "close", "close_confirm", "close_reason",
+    # Still read by the page (its editor and its file viewer).
+    "cannot_show", "collapse_menu", "columns", "delete_confirm", "open_confirm", "open_record", "save_local", "undo",
 )
 
 
@@ -312,12 +283,6 @@ def entry_payload(open_session: session.Session | None, asks: bool = True) -> di
 
 def state_payload() -> dict:
     row = active_theme(None)
-    # The folder's versioning, when there is something to say about it (§4, item
-    # 30). It travels written out in every language, like the themes' own
-    # description: the page draws the sentence the server hands it, and a folder
-    # AT versions hands NOTHING — the band has no words because there is nothing
-    # wrong to name.
-    unversioned = versioning.phrase()
     return {
         "lang": i18n.active_code(),
         "origin": i18n.active_origin(),
@@ -330,24 +295,10 @@ def state_payload() -> dict:
         # at all, once the matcher gives up. The Control Panel draws it from
         # here and writes it back through `/api/assist`.
         "assist": assist.enabled(),
-        # AS FUNÇÕES DO AT (): cada uma com o id da linha da tabela
-        # `function`, que é o que a seção escreve; a página esconde da barra
-        # a função que estiver desligada.
-        "functions": functions.listing(),
         # SE A CREDENCIAL DO JEV ESTÁ CONFIGURADA: sem ela o Jev não é
         # consultado, e a página diz "Jev não configurado" no chat em vez de
         # fingir que leu.
         "jev_ready": assist.configured(),
-        # THE RULER'S NUMBERS. The threshold is the one the demand filter honours
-        # (§4); the marks are one per catalogue entry, each carrying the number
-        # the demand is measured at — the catalogue's, adjusted by what this
-        # folder wrote (`risk.marks`). The page draws what it is handed and
-        # invents no number, so the mark and the engine say the same thing.
-        "risk": {"threshold": risk.threshold(), "marks": risk.marks()},
-        # `None` is the answer for a folder under versioning, and it is not the
-        # same as absent: the page tells "nothing to say" from "not here yet"
-        # exactly the way it does with a session.
-        "versioning": i18n.labels(unversioned) if unversioned else None,
         "theme": row.get("id") if row else None,
         "themes": [
             {"id": theme.get("id"), "label": theme_label(theme),
@@ -385,8 +336,8 @@ def catalogue_payload() -> dict:
     picker never needed: the modifiers each act accepts and the interfaces that
     reach it.
 
-    One entry per permission — the machine name, the label a person reads, the
-    description of what the act does and the risk it declares — and never a
+    One entry per permission — the machine name, the label a person reads and the
+    description of what the act does — and never a
     guess: whatever the catalogue does not name is not here, which is exactly
     what makes the screen able to say that a role names something that does not
     exist. The order is the catalogue's, so the picker draws the list it was
@@ -421,7 +372,6 @@ def catalogue_payload() -> dict:
                 "action_label": permissions.action_label(action),
                 "label": permissions.label(name),
                 "description": permissions.description(name),
-                "risk": permissions.risk(name),
                 "modifiers": [
                     {"name": modifier.name, "label": i18n.tr(modifier.key), "kind": modifier.kind}
                     for modifier in permissions.modifiers(name)
@@ -443,31 +393,3 @@ def _worded(answer: dict) -> dict:
     if isinstance(key, str) and key.startswith(("prose.", "webapp.")):
         return {**answer, "error": i18n.tr(key)}
     return answer
-
-
-def _declare_args(payload: dict) -> list[str] | None:
-    """The body of a `declare` POST, spelled the way `ask._declared` already
-    parses an argument list — the ONE parser, read by the `cli` and by this
-    route alike, and never a second one invented here (relógio, /3).
-
-    `--when` first, then the table and the act being scheduled, then the
-    act's own row id when it needs one (`edit`/`cancel`/`delete`), then a
-    `--set` pair per value the chosen act's fields carry. `_pulled`/`_sets`
-    read a flag wherever it sits, so the order here is a choice and not a
-    requirement — this is simply the one `_declared`'s own docstring reads.
-    """
-    table = payload.get("table")
-    act = payload.get("act")
-    when = payload.get("when")
-    if not isinstance(table, str) or not isinstance(act, str) or not isinstance(when, str):
-        return None
-    args = [table, act]
-    row_id = payload.get("id")
-    if row_id is not None and str(row_id).strip():
-        args.append(str(row_id))
-    args += ["--when", when]
-    values = payload.get("set")
-    if isinstance(values, dict):
-        for name, value in values.items():
-            args += ["--set", f"{name}={value}"]
-    return args

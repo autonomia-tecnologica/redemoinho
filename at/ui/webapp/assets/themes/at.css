@@ -62,7 +62,6 @@
   --border-default: #d9cdf0;
   --border-control: #6f7685;
   --row-hover: #f3eefc;
-  --control-track: #e6def5;
 
   /* ===== the brand, as a ramp (H 262°, --accent at step 600) ==============
      THE HUE DOES NOT MOVE — it is still the violet the brand brief asked
@@ -80,7 +79,6 @@
   --accent-hover: var(--accent-700);
   --accent-active: var(--accent-800);
   --accent-ink: #ffffff;
-  --accent-soft: var(--accent-50);
   --accent-ring: rgb(123 57 236 / 35%);
   /* THE GRAPHIC ACCENT: the brand colour where a bar or a ring is drawn, never
      text (on a `-soft` wash it is 4.6:1, under the 4.5 a word needs on a tint). */
@@ -103,7 +101,6 @@
   --danger-text: #b91c1c;
   --danger-ink: #fff;
   --danger-hover: color-mix(in srgb, var(--danger) 85%, #000);
-  --switch-knob: #fff;
   --info-text: #1d4ed8;
 
   /* ===== elevation: almost nothing, and neutral ==============

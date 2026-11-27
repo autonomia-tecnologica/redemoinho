@@ -158,52 +158,16 @@ class TheRunWithoutAFolder(unittest.TestCase):
 
 
 class TheIdleWatch(unittest.TestCase):
-    """`_idle_watch` alone: no server, no process, just the broadcaster's own
-    count of open tabs."""
-
-    class _Events:
-        def __init__(self, count: int) -> None:
-            self.count = count
-
-        def __len__(self) -> int:
-            return self.count
+    """`_idle_watch` alone: no server, no process, just the last request's
+    instant the server kept (`last_seen`) against a clock that is faked."""
 
     class _Server:
-        def __init__(self, count: int) -> None:
-            self.events = TheIdleWatch._Events(count)
-
-    def test_a_refused_folder_ends_the_watch_too(self) -> None:
-        # A terceira morte (TASK-169, /3): sem moldura não há processo
-        # para fechar, e é esta rodada que confere a recusa.
-        server = self._Server(0)
-        server.folder_cancelled = threading.Event()
-        server.folder_cancelled.set()
-        ticks = {"n": 0}
-
-        def pause(seconds: float) -> None:
-            ticks["n"] += 1
-
-        local._idle_watch(server, timeout=10, pause=pause, poll=0.01)
-        self.assertEqual(ticks["n"], 1)
-
-    def test_a_fake_server_with_no_such_field_is_untouched(self) -> None:
-        # Os testes acima, que já existiam, não carregam `folder_cancelled` —
-        # e a conferência tem de deixá-los exatamente como estavam.
-        server = self._Server(1)
-        ticks = {"n": 0}
-
-        def pause(seconds: float) -> None:
-            ticks["n"] += 1
-            if ticks["n"] >= 2:
-                server.events.count = 0
-
-        local._idle_watch(server, timeout=0.02, pause=pause, poll=0.01)
-        self.assertGreaterEqual(ticks["n"], 2)
+        def __init__(self, last_seen: float) -> None:
+            self.last_seen = last_seen
 
     def test_it_returns_once_the_quiet_outlasts_the_timeout(self) -> None:
-        server = self._Server(0)
+        server = self._Server(0.0)
         ticks = {"n": 0}
-
         clock = {"now": 0.0}
 
         def pause(seconds: float) -> None:
@@ -214,19 +178,19 @@ class TheIdleWatch(unittest.TestCase):
             local._idle_watch(server, timeout=0.02, pause=pause, poll=0.01)
         self.assertGreaterEqual(ticks["n"], 2)
 
-    def test_a_tab_reopening_resets_the_quiet_clock(self) -> None:
-        server = self._Server(0)
+    def test_a_request_resets_the_quiet_clock(self) -> None:
+        server = self._Server(0.0)
         calls = {"n": 0}
-
         clock = {"now": 0.0}
 
         def pause(seconds: float) -> None:
             calls["n"] += 1
             clock["now"] += seconds  # relógio falso: o tempo passa sem dormir
-            # A aba volta a abrir bem no meio da espera — o relógio da
+            # Uma requisição chega bem no meio da espera: o relógio da
             # ociosidade zera, e o retorno custa mais voltas do que as
             # mínimas para `timeout`.
-            server.events.count = 1 if calls["n"] == 2 else 0
+            if calls["n"] == 2:
+                server.last_seen = clock["now"]
 
         with mock.patch.object(local.time, "monotonic", lambda: clock["now"]):
             local._idle_watch(server, timeout=0.02, pause=pause, poll=0.01)

@@ -1,12 +1,9 @@
 """The word tree both `cli`s are made of, and the shape the help is drawn in.
 
-There are two artifacts and two command lines (), and both of them offer
-their words the same way: a declaration read by the help and by the dispatch, so
-that a word can never dispatch without being offered nor the other way round. The
-DECLARATIONS are each surface's own — `at-cli`'s tree is `ui/cli/tree.py` and the
-deploy's is `at_deploy/tree.py` — and the SHAPE is this file, written once,
-because a product whose two surfaces drew their help differently would be two
-products wearing one name.
+The command line offers its words this way: a declaration read by the help and by
+the dispatch, so that a word can never dispatch without being offered nor the
+other way round. The DECLARATION is `ui/cli/tree.py`, and the SHAPE is this file,
+written once, so that the help is drawn in one way wherever it is printed.
 
 `about` is an **i18n key**, never the text: the word is the machine's, the
 sentence is the person's.
@@ -55,9 +52,8 @@ def table(rows: Sequence[Sequence[str]]) -> str:
     as wide as its widest cell.
 
     It is the shape a listing already had (`ui/ask.py`), and it lives here for
-    the reason the help's shape lives here: the two artifacts print the same
-    kind of thing, and a second renderer would be a second set of widths — the
-    one that drifts the first time a title grows a character.
+    the reason the help's shape lives here: a second renderer would be a second
+    set of widths — the one that drifts the first time a title grows a character.
 
     The widths are measured from what is ABOUT to be printed, so a column is as
     wide as its widest cell and never as wide as somebody guessed.

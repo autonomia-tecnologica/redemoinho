@@ -10,9 +10,10 @@ Moved out of `app.py` (B-6) without a change of behaviour. `HOST` and
 from __future__ import annotations
 
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from at.ui.webapp import events, session, strongbox_links
+from at.ui.webapp import session, strongbox_links
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 12345
@@ -68,7 +69,8 @@ class Server(ThreadingHTTPServer):
         super().__init__(address, handler)
         self.sessions = session.Sessions()
         self.strongbox_links = strongbox_links.Links()
-        self.events = events.Broadcaster()
+        # When the last request was answered: the local mode's only sign of life.
+        self.last_seen = time.monotonic()
         self.asks = asks
         self.local_token = local_token
         self.folder_cancelled = threading.Event()

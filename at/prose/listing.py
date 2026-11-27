@@ -28,7 +28,7 @@ import shutil
 import threading
 from pathlib import Path
 
-from at.core import files, paths, versioning
+from at.core import files, paths
 
 # The ceiling, in bytes, for a file a person edits in the page: above it the
 # write door is closed, and it binds the reader too — a file over it opens for
@@ -348,11 +348,6 @@ def write(rel: str, text: str, base: str) -> tuple[int, dict]:
         # sent: what the page must compare against next time is the file.
         answer = {"path": rel, "rev": digest(where.read_bytes())}
 
-    # The version, and OUTSIDE the lock: saving a document is one of the actions
-    # that change the folder (§4, ), and no other writer of this file
-    # should wait on a subprocess for it. The name is the path — what whoever
-    # reads `git log` would look for.
-    versioning.commit_file(rel)
     return 200, answer
 
 
@@ -372,14 +367,12 @@ def create(rel: str, is_dir: bool) -> tuple[int, dict]:
             if is_dir:
                 files.guard(where)
                 where.mkdir(parents=True)
-                files.mark_write()
             else:
                 files.atomic_write_text(where, "")
         except files.ReadOnly as refused:
             return 403, {"error": "prose.read_only", "where": str(refused.where)}
         except OSError as error:
             return 500, {"error": str(error)}
-    versioning.commit_created(rel)
     return 200, {"path": rel}
 
 
@@ -402,12 +395,10 @@ def rename(rel: str, new_rel: str) -> tuple[int, dict]:
             files.guard(where)
             dest.parent.mkdir(parents=True, exist_ok=True)
             where.rename(dest)
-            files.mark_write()
         except files.ReadOnly as refused:
             return 403, {"error": "prose.read_only", "where": str(refused.where)}
         except OSError as error:
             return 500, {"error": str(error)}
-    versioning.commit_renamed(rel, new_rel)
     return 200, {"path": new_rel}
 
 
@@ -426,10 +417,8 @@ def delete(rel: str) -> tuple[int, dict]:
                 shutil.rmtree(where)
             else:
                 where.unlink()
-            files.mark_write()
         except files.ReadOnly as refused:
             return 403, {"error": "prose.read_only", "where": str(refused.where)}
         except OSError as error:
             return 500, {"error": str(error)}
-    versioning.commit_deleted(rel)
     return 200, {"path": rel}

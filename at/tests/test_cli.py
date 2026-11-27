@@ -20,9 +20,8 @@ from pathlib import Path
 from unittest import mock
 
 from at import __version__, i18n
-from at.core import boot, functions, paths, permissions
-from at.i18n import tr
-from at.ui.cli import OK, REFUSED, USAGE, _lang, _webapp, main, tree
+from at.core import boot, paths
+from at.ui.cli import OK, USAGE, _lang, _webapp, main, tree
 from at.ui.webapp import app as webapp
 from at.ui.webapp import local
 
@@ -73,17 +72,6 @@ class Dispatch(unittest.TestCase):
         started.assert_called_once_with()
         self.assertEqual(text, "")
 
-    def test_no_word_at_all_never_asks_the_terminal_for_the_folder(self):
-        # TASK-169, /3: o modo local não tem terminal, e é por isso
-        # que ele corre ANTES de `ensure_working_folder` — mesmo numa pasta
-        # que ainda não existe (o `boot.create_working_folder` do `setUp`
-        # desta classe fica sem efeito aqui, porque este caminho nem olha
-        # para ele).
-        with mock.patch.object(boot, "ensure_working_folder") as asked, \
-             mock.patch.object(local, "run", return_value=OK):
-            code, _ = self.run_words()
-        self.assertEqual(code, OK)
-        asked.assert_not_called()
 
     def test_an_unknown_word_is_a_usage_error(self):
         code, text = self.run_words("nowhere")
@@ -94,41 +82,13 @@ class Dispatch(unittest.TestCase):
         code, _ = self.run_words("help", "extra")
         self.assertEqual(code, 2)
 
-    def test_a_word_help_shows_only_its_subtree(self):
-        code, text = self.run_words("backup", "help")
-        self.assertEqual(code, OK)
-        self.assertIn("at-cli backup", text)
-        self.assertIn("make", text)
-        self.assertIn("restore", text)
-        # nothing of the rest of the tree
-        for other in ("webapp", "license", "install"):
-            self.assertNotIn(other, text)
-        self.assertNotIn(i18n.tr("cli.help.no_args"), text)
-        # a table is a word with a subtree too
-        code, text = self.run_words("task", "help")
-        self.assertEqual(code, OK)
-        self.assertIn("create", text)
-        self.assertNotIn("backup", text)
 
-    def test_a_word_help_with_something_after_it_names_what_failed(self):
-        code, text = self.run_words("backup", "help", "extra")
-        self.assertEqual(code, 2)
-        self.assertIn(i18n.tr("cli.error.surplus_argument", word="help", argument="extra"), text)
 
     def test_a_word_that_takes_an_argument_keeps_help_as_the_argument(self):
         code, text = self.run_words("search", "help")
         self.assertEqual(code, OK)
         self.assertNotIn("at-cli search", text)
 
-    def test_the_rejection_names_the_word_that_failed(self):
-        code, text = self.run_words("backup", "nope")
-        self.assertEqual(code, 2)
-        self.assertIn(i18n.tr("cli.error.unknown_word", word="nope"), text)
-        code, text = self.run_words("help", "extra")
-        self.assertIn(i18n.tr("cli.error.surplus_argument", word="help", argument="extra"), text)
-        code, text = self.run_words("backup", "make", "a", "b")
-        self.assertEqual(code, 2)
-        self.assertIn(i18n.tr("cli.error.surplus_argument", word="make", argument="b"), text)
 
     def test_the_language_word_answers(self):
         code, text = self.run_words("lang")
@@ -142,39 +102,11 @@ class TheConvertWord(Dispatch):
     def _source(self, name: str = "nota.md") -> None:
         (paths.prose_dir() / name).write_text("# Título\n\nUm parágrafo.", encoding="utf-8")
 
-    def test_it_writes_into_convertidos_and_says_so(self):
-        self._source()
-        code, text = self.run_words("convert", "nota.md", "--to", "pdf")
-        self.assertEqual(code, OK)
-        self.assertTrue((paths.convert_dir() / "nota.pdf").is_file())
-        self.assertIn("nota.pdf", text)
 
-    def test_docx_too(self):
-        self._source()
-        code, _ = self.run_words("convert", "nota.md", "--to", "docx")
-        self.assertEqual(code, OK)
-        self.assertTrue((paths.convert_dir() / "nota.docx").is_file())
 
-    def test_an_unknown_format_is_a_usage_error(self):
-        self._source()
-        code, _ = self.run_words("convert", "nota.md", "--to", "epub")
-        self.assertEqual(code, USAGE)
 
-    def test_a_file_outside_arquivos_is_refused_not_crashed(self):
-        code, _ = self.run_words("convert", "../fora.md", "--to", "pdf")
-        self.assertNotEqual(code, OK)
 
-    def test_a_file_that_does_not_exist_is_refused(self):
-        code, text = self.run_words("convert", "nao-existe.md", "--to", "pdf")
-        self.assertNotEqual(code, OK)
-        self.assertIn(i18n.tr("prose.not_served"), text)
 
-    def test_the_wrong_shape_is_a_usage_error(self):
-        self._source()
-        code, _ = self.run_words("convert", "nota.md")
-        self.assertEqual(code, USAGE)
-        code, _ = self.run_words("convert", "nota.md", "para", "pdf")
-        self.assertEqual(code, USAGE)
 
 
 class TheLanguage(unittest.TestCase):
@@ -221,9 +153,8 @@ class TheLanguage(unittest.TestCase):
         output = io.StringIO()
         with mock.patch.dict(os.environ, environ, clear=True):
             i18n.reset()
-            ask = None if answer is None else (lambda question: answer)
             with redirect_stdout(output):
-                code = _lang(list(words), ask=ask)
+                code = _lang(list(words))
         return code, output.getvalue()
 
     def test_it_shows_the_code_and_the_folder_it_came_from(self):
@@ -250,21 +181,7 @@ class TheLanguage(unittest.TestCase):
             i18n.text("cli.lang.chosen", "en_US").format(code="en_US"), text
         )
 
-    def test_choosing_offers_the_rename_in_the_same_run(self):
-        code, text = self.run_lang("en_US", answer="s")
-        self.assertEqual(code, OK)
-        self.assertIn("Tabelas → Tables", text)
-        self.assertTrue((self.root / "Tables").is_dir())
-        self.assertFalse((self.root / "Tabelas").exists())
 
-    def test_without_a_terminal_nothing_moves(self):
-        # The folders are the person's, and moving them where nobody could
-        # answer is not a decision — the language changes, the names do not.
-        code, text = self.run_lang("en_US")
-        self.assertEqual(code, OK)
-        self.assertEqual(self.active(), "en_US")
-        self.assertIn(i18n.text("boot.migration.folders.no_tty", "en_US"), text)
-        self.assertTrue((self.root / "Tabelas").is_dir())
 
     def test_an_unsupported_code_is_refused_and_writes_nothing(self):
         code, text = self.run_lang("es")
@@ -277,32 +194,8 @@ class TheLanguage(unittest.TestCase):
         self.assertEqual(code, USAGE)
         self.assertIn("lang", text)
 
-    def test_the_flag_renames_with_nobody_to_ask(self):
-        # The flag IS the answer: the question the run would have asked is the
-        # one the person typed, so a run with no terminal renames where the
-        # plain command leaves the names alone (`test_without_a_terminal...`).
-        code, text = self.run_lang("en_US", "--include-app-folders")
-        self.assertEqual(code, OK)
-        self.assertEqual(self.active(), "en_US")
-        self.assertIn("Tabelas → Tables", text)
-        self.assertTrue((self.root / "Tables").is_dir())
-        self.assertFalse((self.root / "Tabelas").exists())
 
-    def test_the_flag_does_not_reopen_a_decline_that_was_not_there(self):
-        # The memory is of the OFFER, and a person who typed the decision is
-        # deciding again: the same run twice moves nothing the second time,
-        # because there is nothing left to move — not because it was remembered.
-        self.run_lang("en_US", "--include-app-folders")
-        code, text = self.run_lang("en_US", "--include-app-folders")
-        self.assertEqual(code, OK)
-        self.assertTrue((self.root / "Tables").is_dir())
 
-    def test_the_flag_without_a_code_is_a_usage_error(self):
-        # It decorates a CHOICE: there is no language for the folders to take
-        # the names of, so the flag alone names nothing.
-        code, text = self.run_lang("--include-app-folders")
-        self.assertEqual(code, USAGE)
-        self.assertIn("lang", text)
 
 
 class TheSubcommandWords(unittest.TestCase):
@@ -343,51 +236,11 @@ class TheSubcommandWords(unittest.TestCase):
         code, _ = self.say("lang", "pt_BR", "--include-subcommands")
         self.assertEqual(code, USAGE)
 
-    def test_help_in_pt_BR_has_english_words_and_portuguese_text(self):
-        code, text = self.say("ajuda")
-        self.assertEqual(code, OK)
-        for word in ("task", "backup", "setting", "license", "version", "lang"):
-            self.assertIn(word, text)
-        for word in ("tarefa", "copia", "configuracao", "licenca", "versao"):
-            self.assertNotIn(word, text)
-        self.assertIn(tr("cli.lang.about"), text)
 
-    def test_a_word_help_keeps_the_english_actions(self):
-        code, text = self.say("task", "help")
-        self.assertEqual(code, OK)
-        self.assertIn("create", text)
-        self.assertNotIn("criar", text)
 
-    def test_a_translated_word_is_refused_with_the_usage(self):
-        for words in (("tarefa", "listar"), ("task", "listar"), ("listar",),
-                      ("copia", "fazer"), ("versao",)):
-            with self.subTest(words=words):
-                code, text = self.say(*words)
-                self.assertEqual(code, USAGE)
-                self.assertIn("desconhecida", text)
 
-    def test_the_canonical_words_dispatch(self):
-        for words in (("task", "list"), ("setting", "list"), ("version",), ("lang",)):
-            with self.subTest(words=words):
-                code, _ = self.say(*words)
-                self.assertEqual(code, OK)
 
-    def test_an_old_subcommands_setting_is_ignored_without_error(self):
-        from at.core import settings
 
-        settings.put("subcommands", "pt_BR")
-        code, text = self.say("help")
-        self.assertEqual(code, OK)
-        self.assertNotIn("tarefa", text)
-        code, _ = self.say("task", "list")
-        self.assertEqual(code, OK)
-        code, _ = self.say("tarefa", "listar")
-        self.assertEqual(code, USAGE)
-
-    def test_the_completion_stays_canonical(self):
-        names = {name for name, _ in tree.completion()}
-        self.assertIn("task", names)
-        self.assertNotIn("tarefa", names)
 
 
 class TheWebappWords(unittest.TestCase):
@@ -427,20 +280,7 @@ class TheWebappWords(unittest.TestCase):
         self.assertEqual(code, OK)
         started.assert_called_once_with(12399)
 
-    def test_the_port_keeps_its_other_spelling(self):
-        code, started = self.run_webapp("--porta", "12399")
-        self.assertEqual(code, OK)
-        started.assert_called_once_with(12399)
 
-    def test_a_word_it_does_not_take_is_a_usage_error(self):
-        # `--host`, `--public-port` and `--no-caddy` left with the Caddy ().
-        for words in (["--port", "abc"], ["--port"], ["--port", "0"],
-                      ["--port", "70000"], ["--host", "127.0.0.1"],
-                      ["--no-caddy"], ["--public-port", "443"], ["--caddy"]):
-            with self.subTest(words=words):
-                code, started = self.run_webapp(*words)
-                self.assertEqual(code, USAGE)
-                started.assert_not_called()
 
 
 
@@ -475,72 +315,13 @@ class FunctionsSwitched(unittest.TestCase):
     def notes_bytes(self) -> bytes:
         return (paths.data_dir() / "notes.jsonl").read_bytes()
 
-    def test_library_off_takes_convert_out_of_the_tree_and_the_help(self):
-        functions.set_enabled(functions.LIBRARY, False)
-        self.assertIsNone(tree.find("convert"))
-        code, text = self.run_words("help")
-        self.assertEqual(code, 0)
-        self.assertNotIn(tr("cli.convert.about"), text)
-        self.assertIn(tr("cli.search.about"), text)
 
-    def test_library_off_refuses_convert_in_words_not_a_traceback(self):
-        functions.set_enabled(functions.LIBRARY, False)
-        code, text = self.run_words("convert", "nota.md", "--to", "pdf")
-        self.assertEqual(code, REFUSED)
-        self.assertIn("Função desabilitada: Biblioteca.", text)
-        code, text = self.run_words("convert", "help")
-        self.assertEqual(code, REFUSED)
-        self.assertIn("Função desabilitada: Biblioteca.", text)
 
-    def test_library_back_on_brings_convert_back(self):
-        functions.set_enabled(functions.LIBRARY, False)
-        functions.set_enabled(functions.LIBRARY, True)
-        self.assertIsNotNone(tree.find("convert"))
-        code, text = self.run_words("help")
-        self.assertIn(tr("cli.convert.about"), text)
-        code, text = self.run_words("convert", "nao.md", "--to", "pdf")
-        self.assertNotIn("Função desabilitada", text)
 
-    def test_vault_off_takes_secret_out_of_the_tree_and_the_help(self):
-        functions.set_enabled(functions.STRONGBOX, False)
-        self.assertIsNone(tree.find(permissions.SECRET))
-        code, text = self.run_words("help")
-        self.assertEqual(code, 0)
-        self.assertNotIn(tr("table.secret.name.many"), text)
-        self.assertIn(tr("table.note.name.many"), text)
 
-    def test_vault_off_refuses_secret_words_with_the_name_of_the_function(self):
-        functions.set_enabled(functions.STRONGBOX, False)
-        for words in (("secret", "list"), ("secret", "scan"), ("secret", "help")):
-            code, text = self.run_words(*words)
-            self.assertEqual(code, REFUSED, words)
-            self.assertIn("Função desabilitada: Cofre.", text)
 
-    def test_vault_back_on_brings_secret_back(self):
-        functions.set_enabled(functions.STRONGBOX, False)
-        functions.set_enabled(functions.STRONGBOX, True)
-        self.assertIsNotNone(tree.find(permissions.SECRET))
-        code, text = self.run_words("secret", "list")
-        self.assertEqual(code, OK, text)
-        self.assertNotIn("Função desabilitada", text)
 
-    def test_switching_off_and_on_leaves_the_data_as_it_was(self):
-        before = self.notes_bytes()
-        functions.set_enabled(functions.LIBRARY, False)
-        functions.set_enabled(functions.STRONGBOX, False)
-        self.run_words("note", "list")
-        functions.set_enabled(functions.LIBRARY, True)
-        functions.set_enabled(functions.STRONGBOX, True)
-        self.assertEqual(self.notes_bytes(), before)
-        code, text = self.run_words("note", "list")
-        self.assertEqual(code, OK)
-        self.assertIn("um", text)
 
-    def test_a_function_with_no_row_is_not_switched_off(self):
-        # The same rule the WebApp gate keeps: no row is never a refusal.
-        with mock.patch.object(functions, "row", return_value=None):
-            self.assertIsNone(tree.off_function("convert"))
-            self.assertFalse(functions.switched_off(functions.LIBRARY))
 
 
 if __name__ == "__main__":

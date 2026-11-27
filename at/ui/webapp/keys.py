@@ -40,18 +40,12 @@ from pathlib import Path
 
 from at.core import secrets, strongbox
 
-# The two variables `at_deploy.environment._webapp_env` may hand this
-# container — named here because this is the module that READS them, the same
-# rule `gate.GATE_ENV` and `paths.ROOT_ENV` are named by their own readers
-# under.
-WEBAPP_KEY_ENV = "AT_WEBAPP_KEY"
-NOTIFIER_KEY_ENV = "AT_NOTIFIER_KEY"
 # TASK-154: o Cofre sela com a chave derivada do escopo `cofre`
 # (`at.core.strongbox.SCOPE` — o valor congelado continua `"cofre"`, só o
 # módulo e a variável abaixo são `strongbox`), pela mesma porta.
 STRONGBOX_KEY_ENV = "AT_STRONGBOX_KEY"
 
-_ENV_VARS = (WEBAPP_KEY_ENV, NOTIFIER_KEY_ENV, STRONGBOX_KEY_ENV)
+_ENV_VARS = (STRONGBOX_KEY_ENV,)
 
 # A CHAVE PRINCIPAL que o WebApp guarda EM MEMÓRIA para a vida do processo.
 #
@@ -151,17 +145,6 @@ def keep_main_key(value: str | None) -> None:
 def main_key() -> str | None:
     """A Chave Principal desta subida, ou `None` — e nenhuma cópia em disco."""
     return _main
-
-
-def webapp_key() -> bytes | None:
-    """The WebApp's own derived key, kept since `boot` — or `None`."""
-    return _keys.get(WEBAPP_KEY_ENV)
-
-
-def notifier_key() -> bytes | None:
-    """The notifier's derived key — the same one `at_deploy.notifier` seals
-    and opens its credential with — kept since `boot`, or `None`."""
-    return _keys.get(NOTIFIER_KEY_ENV)
 
 
 def strongbox_key() -> bytes | None:

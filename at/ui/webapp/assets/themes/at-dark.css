@@ -52,7 +52,6 @@
   --border-default: #3b2960;
   --border-control: #9ca3af;
   --row-hover: #261c40;
-  --control-track: #2f2150;
 
   /* ===== the brand, lifted for the dark, as a ramp (--accent at 600) ========= */
   --accent-50:  #241a3c;
@@ -70,7 +69,6 @@
   --accent-hover: var(--accent-700);
   --accent-active: var(--accent-800);
   --accent-ink: #180f2b;
-  --accent-soft: var(--accent-50);
   --accent-ring: rgb(164 118 255 / 35%);
   /* THE GRAPHIC ACCENT: the day brand colour, kept for a bar or a ring. On the
      night side it is never text (3.05:1 on the canvas, under the 4.5 a word needs). */
@@ -92,7 +90,6 @@
   --danger-text: var(--danger);
   --danger-ink: #fff;
   --danger-hover: color-mix(in srgb, var(--danger) 85%, #000);
-  --switch-knob: #fff;
   --info-text: var(--info);
 
   /* ===== elevation: deeper, still tinted =======================================

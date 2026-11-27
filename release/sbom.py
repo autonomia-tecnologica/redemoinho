@@ -9,9 +9,8 @@ that wants to audit what shipped has nowhere to read it from. This file is
 that publication: one line per component, and every version and hash read
 from the SAME place `release.build` already trusts it from — never typed here.
 
-**What is OUT, on purpose.** The container images `at_deploy` pins (§7): there
-is no container path to describe yet, and this is the artifact's own
-composition, not the environment's. And a component whose version has no
+**What is OUT, on purpose.** The container images the environment pins are not
+here: this is the artifact's own composition, not any environment's. And a component whose version has no
 declared home — `builder.json`'s apt packages carry a NAME (`binutils`) and no
 pinned version — does not enter until it earns one: a line half made would be
 a number this file typed instead of read.
