@@ -1,5 +1,5 @@
 """The server (§3, §4): `Server`, the `ThreadingHTTPServer` that holds the
-sessions, the strongbox links and the events broadcaster of ONE AT on one port,
+sessions and the strongbox links of ONE AT on one port,
 and `make_server`, which builds it with the `Handler`.
 
 Moved out of `app.py` (B-6) without a change of behaviour. `HOST` and
@@ -34,10 +34,8 @@ class Server(ThreadingHTTPServer):
     out loud (`make_server(asks=False)`), which is what keeps every other test's
     refusals exactly what they were.
 
-    **`daemon_threads = True`** (TASK-128, /3): uma conexão `/api/events`
-    fica de pé por uma aba inteira, às vezes mais do que o processo — e uma
-    thread não-daemon é uma thread que o interpretador espera no fim, mesmo
-    depois do servidor ter fechado. É a mesma razão do relógio ser DAEMON
+    **`daemon_threads = True`**: uma thread não-daemon é uma thread que o
+    interpretador espera no fim, mesmo depois do servidor ter fechado. É a mesma razão do relógio ser DAEMON
     (`beat`'s own docstring): o que fica de pé morre com o processo, e nada
     tem de derrubá-lo à mão.
 

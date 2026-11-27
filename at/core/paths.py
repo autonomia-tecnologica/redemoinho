@@ -32,8 +32,8 @@ from pathlib import Path
 ROOT_ENV = "AT_ROOT"
 
 # Every internal name, and the folder it is spelled with in each language. One
-# home: a name that is added here gains its resolution, its birth and its
-# migration at once, and no surface has to learn it.
+# home: a name that is added here gains its resolution and its birth at once,
+# and no surface has to learn it.
 NAMES: dict[str, dict[str, str]] = {
     "app": {"pt_BR": "App", "en_US": "App"},
     "data": {"pt_BR": "Tabelas", "en_US": "Tables"},
@@ -54,10 +54,9 @@ NAMES: dict[str, dict[str, str]] = {
 }
 
 # The faces a folder has carried BEFORE the one it carries today, by language,
-# and in the order they were declared. One home, like `NAMES`: each rename that
-# takes a folder from here to there has its own migration (31 for `prose`, 36
-# for `shared`), and the resolution reads this table so a folder that still
-# carries a retired spelling is still found.
+# and in the order they were declared. One home, like `NAMES`: the resolution
+# reads this table so a folder that still carries a retired spelling is still
+# found.
 #
 # The resolution accepting it is the promise the module's docstring makes: a
 # person who declined a rename — or a folder that has not migrated yet — cannot
@@ -75,9 +74,9 @@ FORMER: dict[str, dict[str, str]] = {
 # language. `App/` is the same word in both, which is what makes that possible.
 INSTANCE = "App"
 
-# What the instance folder was called before, newest first. `boot` and the first
-# migration read this list: a folder that carries one of these and no `App/` is
-# a folder that has not migrated, never a folder that is new.
+# What the instance folder was called before, newest first. `instance_dir` reads
+# this list: a folder that carries one of these and no `App/` is the same
+# instance under its old name, never a new one.
 LEGACY_INSTANCE = (".bill", "app")
 
 # The note whoever starts inside the folder reads (§0, ). NOT localized,
@@ -85,11 +84,6 @@ LEGACY_INSTANCE = (".bill", "app")
 # a person and a model look for it by that name — exactly the way `README.md`
 # keeps its spelling in every language. The TEXT is translated; the name is not.
 ROOT_NOTE = "README.md"
-
-# The name the note carried before `README.md` (B-56). A published migration is
-# never edited, so migration 4 still writes the note under this retired name and
-# migration 33 removes it; the live code only knows `ROOT_NOTE`.
-AGENT_NOTE = "AGENT.md"
 
 # The artifact, and the file it is on each platform (§3, items 28 and 29). `.app`
 # was refused on purpose: on the Mac it is a BUNDLE, a folder, and the product
@@ -176,27 +170,6 @@ def candidates(internal: str) -> tuple[str, ...]:
     return tuple(ordered)
 
 
-def current_candidates(internal: str) -> tuple[str, ...]:
-    """The names the folder is CURRENTLY spelled with — no retired face.
-
-    The active language's name first, then the other language's, then the
-    internal name. It is what `_moves` reads: a retired face is its own
-    migration's subject, and offering its rename here as well would ask the
-    same question twice — that migration does it without asking, so the second
-    question would sometimes be answered "no" against a move that happens
-    anyway.
-
-    The internal name stays because a folder born under it is still a folder the
-    language rename has to bring forward, and it is not a retired face.
-    """
-    names = NAMES[internal]
-    active = active_language()
-    ordered = [names[active]] if active in names else []
-    ordered += [name for code, name in sorted(names.items()) if code != active]
-    if internal not in ordered:
-        ordered.append(internal)
-    return tuple(ordered)
-
 
 def folders(internal: str) -> list[Path]:
     """Every folder of the internal name (one, today)."""
@@ -222,9 +195,8 @@ def instance_dir() -> Path:
 
     Resolved by what is ON DISK and never by the active language, because the
     language lives inside it. A folder carrying a legacy name is the SAME
-    instance, and finding it is what lets the first migration run at all: a
-    folder with `.bill/` on disk must read as a folder that has not migrated,
-    never as a folder that is new.
+    instance, and finding it is what keeps a folder with `.bill/` on disk from
+    reading as a new one.
     """
     root = working_folder()
     if (root / INSTANCE).is_dir():
@@ -256,14 +228,6 @@ def root_note() -> Path:
     return working_folder() / ROOT_NOTE
 
 
-def agent_note() -> Path:
-    """`AGENT.md`, at the folder's root — the note's RETIRED name.
-
-    Only the published migration 4 still writes it; migration 33 removes it.
-    Migration 4 is never edited, so this accessor stays for it alone.
-    """
-    return working_folder() / AGENT_NOTE
-
 
 def i18n_dir() -> Path:
     return app_dir() / "i18n"
@@ -280,15 +244,9 @@ def services_dir() -> Path:
     does not: what a person opens is `App/`, and the services inside it are the
     machine's words.
 
-    **This was the CONTAINER path's alone, and it is the HOSTED path's now too.**
-    The hosted path used to scatter its services across the root of `App/` —
-    `App/caddy/`, `App/authelia/`, `App/push/`, `App/gitleaks/` and
-    `App/jev-cache.json`, the first two gone with  — and the two paths
-    answered to two houses for the same services. The migration that moves them
-    in is the migration vinte e seis (`migrations_later.py`). A service lives here
-    now — `<serviço>` is the same word in either path —, and the root of `App/`
-    keeps only what is not a service (the settings, the counters, the install
-    record, the migration stamp, the language).
+    **A service lives here, whichever path runs it.** `<serviço>` is the same
+    word in either path, and the root of `App/` keeps only what is not a
+    service (the settings, the counters, the install record, the language).
     """
     return app_dir() / "services"
 

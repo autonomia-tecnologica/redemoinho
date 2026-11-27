@@ -79,10 +79,10 @@ def _required(field: dict, row: dict) -> bool:
     `required` is unconditional: the field a row can never be born without. A
     `required_when` is the OTHER way, and it is what a rule of the DECLARATION
     says about one field in terms of another: a map of field→value that, when
-    every pair holds on the row, makes this field required too. The reminder's
-    `on_date` carries `{"freq": "once"}` — a `once` reminder with no date is a
-    row that can never come round (`reminder.occurs`), so it must not be born;
-    a `daily` one declares no date at all and is complete without it.
+    every pair holds on the row, makes this field required too. A field may
+    carry `{"freq": "once"}` — a `once` recurrence with no date is a row that
+    can never come round, so it must not be born; a `daily` one declares no
+    date at all and is complete without it.
 
     It is read off the declaration and never off a name in code: a table that
     needs the rule says it in its own file, the way `open_day_field` reads the
@@ -152,17 +152,15 @@ def _touch(table: str, row: dict, at: str | None = None) -> None:
     """Every field the table declares `touch: true` on gets RESTAMPED, on every
     write and whatever was typed — the row's own "last written" instant.
 
-    It is what the offline motor's reconciliation compares a queued edit's own
-    instant against (TASK-162): `modifications[].at` only moves when the
-    TRACKED field changes (§`_log_status`, the status log), so a row whose
+    It is what last-write-wins compares (TASK-162): `modifications[].at` only
+    moves when the TRACKED field changes (§`_log_status`, the status log), so a row whose
     `text` or `desc` changed without its `status` carries no timestamp at all
     under that field — which is exactly the case last-write-wins has to settle.
 
     `at` lets a caller assert the instant instead of taking the write's own
-    now(): the motor stamps the row with the EDIT's own moment (when the
-    person actually wrote it, offline or not), not the moment it happened to
-    reach this store — two edits reconciled out of order must still compare by
-    when they were MADE.
+    now(): the motor stamps the row with the EDIT's own moment (when the person
+    actually wrote it), not the moment it happened to reach this store — two
+    edits reconciled out of order must still compare by when they were MADE.
     """
     declared = schema.of(table) or {}
     fields = declared.get("fields")

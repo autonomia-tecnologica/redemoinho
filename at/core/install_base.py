@@ -46,7 +46,7 @@ WIN32 = "win32"
 CMD_EXTENSION = ".cmd"
 CMD_COMMENT = "::"
 
-# The outcomes, the way `environment` and `versioning` have them: this module
+# The outcomes, the way the other installers have them: this module
 # speaks and answers, and the `cli` decides what an exit code is.
 DONE = "done"
 ALREADY = "already"

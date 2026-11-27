@@ -8,7 +8,6 @@ from at.ui.ask import OK, REFUSED
 from at.ui.cli import jsonout, tree
 from at.ui.cli.common import reject as _reject
 
-# ----------------------------------------------------------------- the backup ---
 
 def _license(rest: list[str], texts: bool = False) -> int:
     """`at-cli license` — what this artifact carries from outside, and its terms.
@@ -66,10 +65,8 @@ def _installed(word: str, rest: list[str]) -> int:
     the artifact is not fetched and not copied, and a new one arrives by the
     file in the folder being replaced, which the link follows (§3).
 
-    Both artifacts answer through the same core (`core/install.py`), because
-    where a command is found is one rule and not one per artifact — and the two
-    are two installs all the same: neither installs the other, which is the
-    same cut §3 makes between `at-cli` and `at-deploy`.
+    The install answers through the same core (`core/install.py`), because
+    where a command is found is one rule and not one per artifact.
 
     A `uninstall` that found nothing to take back is not a failure: what the
     person asked for is the state, and the state is already it.

@@ -44,7 +44,6 @@ class Scratch(unittest.TestCase):
         for directory in (self.root, self.bin, self.home):
             directory.mkdir()
         (self.root / "at-cli").write_text("#!/bin/sh\n", encoding="utf-8")
-        (self.root / "at-deploy").write_text("#!/bin/sh\n", encoding="utf-8")
         (self.root / "App").mkdir()
         (self.root / "App" / "settings.json").write_text("{}\n", encoding="utf-8")
 

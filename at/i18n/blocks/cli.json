@@ -9,10 +9,6 @@
     "help.no_args": "Sem palavra, o AT imprime esta ajuda.",
     "webapp.about": "A aplicação web",
     "webapp.run.about": "Sobe a página em 127.0.0.1, na porta dada (`--port`); o TLS é da infra da instância",
-    "backup.about": "A cópia da Pasta de Trabalho que sobrevive à máquina",
-    "backup.make.about": "Cifra a pasta inteira e manda ao destino declarado",
-    "backup.restore.about": "Restaura um arquivo cifrado dentro da pasta vigente",
-    "convert.about": "Converte um Markdown de Biblioteca para PDF ou DOCX, salvo em Convertidos",
     "search.about": "Procura um termo no nome e no texto dos arquivos e nos campos pesquisáveis das tabelas",
     "search.none": "Nada encontrado para \"{term}\".",
     "search.file.name": "{where} (nome): {snippet}",
@@ -41,8 +37,7 @@
     "error.usage": "Use `at-cli help` para ver as palavras.",
     "error.rejected_arguments": "A palavra {word} não recebe argumento nesta versão. Para dar valores a campos, use --set campo=valor.",
     "error.surplus_argument": "A palavra {word} não recebe o argumento {argument}. Para dar valores a campos, use --set campo=valor.",
-    "error.read_only": "Modo somente leitura: nada foi escrito em {where}.",
-    "function.off": "Função desabilitada: {function}."
+    "error.read_only": "Modo somente leitura: nada foi escrito em {where}."
   },
   "en_US": {
     "help.title": "AT {version}",
@@ -54,10 +49,6 @@
     "help.no_args": "With no word, AT prints this help.",
     "webapp.about": "The web application",
     "webapp.run.about": "Serves the page on 127.0.0.1, on the port given (`--port`); TLS is the instance's infra",
-    "backup.about": "The copy of the Working Folder that survives the machine",
-    "backup.make.about": "Ciphers the whole folder and sends it to the declared destination",
-    "backup.restore.about": "Restores a sealed file into the current folder",
-    "convert.about": "Converts a Markdown file from Library to PDF or DOCX, saved to Converted",
     "search.about": "Searches a term in the name and text of files and in the searchable fields of the tables",
     "search.none": "Nothing found for \"{term}\".",
     "search.file.name": "{where} (name): {snippet}",
@@ -86,7 +77,6 @@
     "error.usage": "Use `at-cli help` to see the words.",
     "error.rejected_arguments": "The word {word} takes no argument in this version. To give values to fields, use --set field=value.",
     "error.surplus_argument": "The word {word} does not take the argument {argument}. To give values to fields, use --set field=value.",
-    "error.read_only": "Read-only mode: nothing was written to {where}.",
-    "function.off": "Function disabled: {function}."
+    "error.read_only": "Read-only mode: nothing was written to {where}."
   }
 }

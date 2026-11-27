@@ -1,21 +1,18 @@
 """The WebApp's derived keys — read once from the environment, kept in memory.
 
-§4, : the Main Key never leaves the one instant `at_deploy.environment
-.bring_up` reads it in — that function is the only place a process ever holds
-it, and only what is DERIVED from it travels. Its `_webapp_env` hands this
-container one scope's key at a time, base64'd, each in its own environment
-variable — the same shape `at.core.gate.GATE_ENV` and `at.core.paths.ROOT_ENV`
-already use to tell a container something the folder decided.
+§4, : the Main Key never leaves the one instant it is read in — that is
+the only place a process ever holds it, and only what is DERIVED from it
+travels. A scope's key may arrive in its own environment variable, base64'd —
+the same shape `at.core.paths.ROOT_ENV` already uses to tell a process
+something the folder decided.
 
-**The hosted path has no `_webapp_env`, and the Vault's key cannot depend on
-it existing.** Neither the systemd unit (`at_deploy/host.py`) nor a loose
-`at-cli webapp` ever hands over `AT_STRONGBOX_KEY` — only the container path
-derives and delivers that variable. So `boot` derives the Vault's key itself,
-straight from this boot's Main Key — through the ONE door that reaches the
-Vault from the core's side, `core.secrets.key_of` (§4: no screen touches
-`vault` directly, and this is a screen). The scope is just a name, and the
-Main Key recovers the derived key on any path, not only the one that already
-has the variable.
+**The Vault's key cannot depend on a variable existing.** A loose `at-cli
+webapp` never hands over `AT_STRONGBOX_KEY`. So `boot` derives the Vault's key
+itself, straight from this boot's Main Key — through the ONE door that reaches
+the Vault from the core's side, `core.secrets.key_of` (§4: no screen touches
+`vault` directly, and this is a screen). The scope is just a name, and the Main
+Key recovers the derived key on any path, not only the one that already has the
+variable.
 
 **A key is read from `os.environ` exactly once, at `boot`, and it is gone from
 there the moment it is.** `os.environ` is inherited for the whole life of the
@@ -59,8 +56,8 @@ MAIN_KEY_ENV = "AT_MAIN_KEY"
 # O ARQUIVO da máquina onde a pessoa guarda a Chave Principal, fora de qualquer
 # pasta de trabalho: `~/.config/at/AT_MAIN_KEY`. O host lê dele quando a
 # variável não veio no ambiente — é o que faz o AT subir JÁ com a Chave em
-# memória, sem ninguém digitá-la a cada pedido. Não é dado da instância e não
-# entra no backup (não está na Pasta de Trabalho); é da pessoa, para a máquina.
+# memória, sem ninguém digitá-la a cada pedido. Não é dado da instância e fica
+# fora da Pasta de Trabalho; é da pessoa, para a máquina.
 MAIN_KEY_FILE = (".config", "at", "AT_MAIN_KEY")
 
 _keys: dict[str, bytes] = {}

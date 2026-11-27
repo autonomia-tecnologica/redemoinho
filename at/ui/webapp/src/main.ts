@@ -15,6 +15,7 @@ import { createApp, defineAsyncComponent } from "vue";
 import App from "./App.vue";
 import "./styles/app.css";
 import { registerView } from "./lib/views";
+import { startHeartbeat } from "./lib/heartbeat";
 import SettingsView from "./views/SettingsView.vue";
 import ActorView from "./views/ActorView.vue";
 import RoleView from "./views/RoleView.vue";
@@ -32,5 +33,9 @@ registerView("role", RoleView);
 // panel — reached by its address only, and lazy because nobody opens it by accident.
 const DesignView = defineAsyncComponent(() => import("./views/DesignView.vue"));
 registerView("design", DesignView);
+
+// THE HEARTBEAT: a light GET while the tab is visible, so the local mode knows
+// the page is still open (`lib/heartbeat.ts`).
+startHeartbeat();
 
 createApp(App).mount("#app");

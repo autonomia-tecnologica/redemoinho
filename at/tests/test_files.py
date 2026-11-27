@@ -1,31 +1,45 @@
 """The single writer, and the read-only switch (`at.core.files`).
 
-`atomic_write_text` already gets its coverage through every module that calls
-it; what had no test of its own was the counting side — `writes`, `reset_writes`
-and `guard` — and `mark_write`, the door a bulk write that does not go through
-`atomic_write_text` (a restore's tar extraction) uses to tell the cadence one
-write happened all the same.
+`atomic_write_text` is the one writer of a text file, and the switch is read by
+the write itself: under it nothing lands on disk and the refusal names the path.
+The write counter that the old cadence read is gone with the cadence, so nothing
+here counts writes.
 """
 
 from __future__ import annotations
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from at.core import files
 
 
-class TheCounter(unittest.TestCase):
+class TheWriteThroughTheDoor(unittest.TestCase):
+    """`atomic_write_text` is the one writer: it lands the text whole, and under
+    the switch it writes nothing and says so by name."""
+
     def setUp(self):
-        files.reset_writes()
+        self.scratch = tempfile.TemporaryDirectory()
+        self.target = Path(self.scratch.name) / "nota.txt"
 
     def tearDown(self):
-        files.reset_writes()
+        self.scratch.cleanup()
 
+    def test_a_write_lands_whole_and_leaves_no_temporary_behind(self):
+        with mock.patch.dict(os.environ, {files.ENV_READONLY: "0"}):
+            files.atomic_write_text(self.target, "uma linha\n")
+        self.assertEqual(self.target.read_text(encoding="utf-8"), "uma linha\n")
+        self.assertFalse(self.target.with_name(self.target.name + ".tmp").exists())
 
-
-
+    def test_under_the_switch_nothing_is_written_and_the_refusal_names_the_path(self):
+        with mock.patch.dict(os.environ, {files.ENV_READONLY: "1"}):
+            with self.assertRaises(files.ReadOnly) as raised:
+                files.atomic_write_text(self.target, "não deveria existir\n")
+        self.assertFalse(self.target.exists())
+        self.assertIn("nota.txt", str(raised.exception.where))
 
 
 class TheSwitch(unittest.TestCase):

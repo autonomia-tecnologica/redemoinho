@@ -36,6 +36,7 @@ from at.core import boot, paths, tables
 from at.data import schema, store
 from at.encryption import password
 from at.i18n import tr
+from at.tests import declared
 from at.ui import ask as door
 
 # What a person types as a credential, and the field it goes into. The label is a
@@ -234,6 +235,22 @@ class TheDeclaration(HashedCase):
             self.born()
         self.assertIn("default", str(refused.exception))
 
+    def test_the_five_keys_the_type_takes_are_the_engine_reads(self):
+        self.declare(self.keeper(required=True, max_length=64, hide=["project"]))
+        row = self.born()
+        self.assertIs(password.verify(SECRET, row["credential"]), True)
+
+    def test_the_table_does_not_go_down_with_the_refusal(self):
+        # The refusal is loud at the point of use and the registry keeps the table:
+        # a declaration that vanishes would be a blank screen instead.
+        self.declare(self.keeper(opslimit=1))
+        with self.assertRaises(tables.TableError):
+            self.born()
+        self.assertIsNotNone(schema.of("keeper"))
+        # The declaration still stands: once the key is taken out, the table writes.
+        self.declare(KEEPER)
+        self.assertEqual(tables.create("keeper", {"name": "outro"})["name"], "outro")
+
 
 
 
@@ -255,6 +272,9 @@ class TheDoor(HashedCase):
                     str(refused.exception),
                     tr("table.error.hashed_value", field=tr(LABEL)),
                 )
+
+    def test_every_other_field_is_handed_over_as_it_is_stored(self):
+        self.assertEqual(tables.raw_of("keeper", "name", self.row["name"]), "portão")
 
 
 
@@ -354,6 +374,17 @@ class ThePrincipal(HashedCase):
 class TheInterpreter(HashedCase):
     """A type the grammar has no reader for is residue, and residue is not a value."""
 
+    def test_a_credential_is_unspeakable_into_the_field(self):
+        # The phrase that names the field is residue: what was typed goes where the
+        # primary field goes, and never into the credential. The word a person types
+        # is a PLACEHOLDER, spelled so on purpose: the product vocabulary's own
+        # `segredo` names the secret table, and a fixture that used it would be a
+        # sentence naming two tables.
+        proposal = nlu.propose("cria um keeper com credential abracadabra")
+        self.assertIsInstance(proposal, nlu.Proposal)
+        self.assertNotIn("credential", proposal.values)
+        self.assertEqual(proposal.values.get("name"), "abracadabra")
+
     def test_the_grammar_has_no_reader_for_the_type(self):
         # One reader per kind, and none of them is this one — which is what makes
         # the credential unspeakable without a single line about credentials.
@@ -363,6 +394,13 @@ class TheInterpreter(HashedCase):
 
 class TheTypesThatAlreadyShip(HashedCase):
     """The type that arrives changes nothing about the ones that were here."""
+
+    def test_a_day_still_writes_and_reads_the_way_it_did(self):
+        declared.install(declared.ITEM)
+        row = tables.create("item", {"name": "comprar pão", "when": "2026-10-03"})
+        self.assertEqual(row["when"], "2026-10-03")
+        self.assertEqual(tables.text_of("item", "when", row["when"]), "03/10/2026")
+
 
 
     def test_an_instant_is_still_written_utc_with_milliseconds(self):

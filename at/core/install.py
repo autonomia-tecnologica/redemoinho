@@ -111,7 +111,7 @@ def act(
 ) -> str:
     """Put the artifact where commands are found, and say what it did.
 
-    `word` is the command (`at-cli`, `at-deploy`) and `artifact` is the FILE in
+    `word` is the command (`at-cli`) and `artifact` is the FILE in
     the folder it points at — two names, because they are two different names:
     the command is what a person types and the file is what the release
     publishes, and on Windows they differ by the `.exe`.

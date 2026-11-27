@@ -255,10 +255,7 @@ def envelopes(text: str) -> tuple[str, ...]:
     """Todo envelope que um texto carrega, na ordem em que aparece.
 
     **Quem compõe um texto com valores selados dentro precisa saber ONDE eles
-    estão para abri-los depois.** Um arquivo de configuração de
-    serviço que o caminho container monta é um desses textos: ele leva os valores
-    inline, e o que ele leva é o envelope — o que o container monta é este mesmo
-    texto com eles abertos (`at_deploy/environment.py`). A forma é a de `seal`, e ela
+    estão para abri-los depois.** A forma é a de `seal`, e ela
     é lida daqui para que quem a procura não invente uma segunda.
 
     Um texto sem envelope nenhum responde vazio, e isso não é erro: é o caso

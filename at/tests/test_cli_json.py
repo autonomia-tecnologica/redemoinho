@@ -13,6 +13,9 @@ from unittest import mock
 
 from at import __version__, i18n
 from at.core import boot
+from at.data import schema
+from at.prose import payload
+from at.tests import declared
 from at.ui import cli
 from at.ui.cli import main
 from at.ui.webapp import app as webapp
@@ -30,10 +33,12 @@ class JsonOut(unittest.TestCase):
         i18n.reset()
         with redirect_stdout(io.StringIO()):
             boot.create_working_folder()
+        declared.install(declared.ITEM, declared.PROJETO)
 
     def tearDown(self):
         self.env.stop()
         i18n.reset()
+        schema.reset()
         self.scratch.cleanup()
 
     def say(self, *words: str) -> tuple[int, dict]:
@@ -62,6 +67,64 @@ class JsonOut(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(body["version"], __version__)
 
+
+    # ------------------------------------------- the declared table, in JSON ---
+
+    def test_a_listing_of_a_declared_table_is_the_webapps_table_payload(self):
+        self.say("item", "create", "--set", "name=comprar pão", "--json")
+        with declared.wording():
+            code, body = self.say("item", "list", "--json")
+            expected = payload.table_payload("item", False)
+        self.assertEqual(code, 0)
+        self.assertEqual(body["table"], expected)
+        self.assertEqual(len(body["table"]["records"]), 1)
+
+    def test_a_view_carries_the_record(self):
+        _, made = self.say("item", "create", "--set", "name=comprar pão", "--json")
+        code, body = self.say("--json", "item", "view", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual(body["record"]["shown_id"], "branch")
+        self.assertEqual(body["record"]["title"], made["record"]["title"])
+
+    def test_a_write_says_the_message_and_the_row(self):
+        code, body = self.say("item", "create", "--set", "name=comprar pão", "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(body["message"], "branch criado.")
+        self.assertEqual(body["record"]["title"], "comprar pão")
+
+    def test_a_refusal_keeps_code_1_and_names_the_row(self):
+        code, body = self.say("item", "view", "9999", "--json")
+        self.assertEqual(code, 1)
+        self.assertFalse(body["ok"])
+        self.assertIn("9999", body["message"])
+        self.assertNotIn("table", body)
+
+    def test_a_filtered_listing_answers_only_the_rows_the_filter_kept(self):
+        self.say("item", "create", "--set", "name=de-alfa", "--set", "type=person", "--json")
+        self.say("item", "create", "--set", "name=de-beta", "--set", "type=agent", "--json")
+        code, body = self.say("--json", "ask", "lista item tipo pessoa")
+        self.assertEqual(code, 0)
+        self.assertIn("branch", body["message"])
+        self.assertNotIn("branch", body["message"])
+
+    def test_a_listing_sentence_reaches_the_door_in_json(self):
+        self.say("item", "create", "--set", "name=comprar pão", "--json")
+        code, body = self.say("--json", "ask", "lista item")
+        self.assertEqual(code, 0)
+        self.assertTrue(body["ok"])
+        self.assertIn("branch", body["message"])
+
+    def test_a_table_nobody_declares_is_a_refusal_without_a_table(self):
+        code, body = self.say("--json", "ask", "lista teste")
+        self.assertEqual(code, 1)
+        self.assertFalse(body["ok"])
+        self.assertNotIn("table", body)
+
+    def test_a_sentence_outside_the_catalogue_is_a_refusal_in_json(self):
+        code, body = self.say("--json", "ask", "banana")
+        self.assertEqual(code, 1)
+        self.assertFalse(body["ok"])
+        self.assertIn("banana", body["message"])
 
     def test_the_flag_in_any_position_is_the_same_answer(self):
         a = self.say("--json", "help")[1]
