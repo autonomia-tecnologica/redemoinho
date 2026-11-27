@@ -54,11 +54,6 @@ class TheWordsOfTheTree(unittest.TestCase):
                 with self.subTest(permission=permission):
                     self.assertIn(permission, catalogued)
 
-    def test_every_mapped_permission_declares_a_risk_on_the_scale(self):
-        for names in WORD_PERMISSIONS.values():
-            for permission in names:
-                with self.subTest(permission=permission):
-                    self.assertTrue(0.0 <= permissions.risk(permission) <= 1.0)
 
     def test_every_new_object_and_action_has_a_translated_label(self):
         # The raw word is what `object_label`/`action_label` fall back to when
@@ -67,7 +62,7 @@ class TheWordsOfTheTree(unittest.TestCase):
         # `assist` and `setting` were catalogued before it and are somebody
         # else's gap to close, not this test's to fail on. `help` joined in
         # /4, and its label is this test's to prove the same way.
-        for word in ("webapp", "backup", "admin", "lang", "convert", "help"):
+        for word in ("webapp", "admin", "lang", "help"):
             for permission in WORD_PERMISSIONS[word]:
                 obj, _, action = permission.partition(":")
                 with self.subTest(permission=permission):
@@ -87,13 +82,6 @@ class TheWordsOfTheTree(unittest.TestCase):
 # —, não a cobertura total do catálogo (a própria ressalva do módulo).
 COVERED_PERMISSIONS = (
     "webapp:run",
-    "backup:make",
-    "backup:restore",
-    "secret:scan",
-    "secret:install-hooks",
-    "job:run",
-    "job:approve",
-    "job:refuse",
 )
 
 
@@ -123,17 +111,7 @@ class TheModifiersOfAnAct(unittest.TestCase):
             with self.subTest(permission=permission):
                 self.assertTrue(permissions.is_known(permission))
 
-    def test_secret_scan_is_covered_with_nothing(self):
-        # `scan` não aceita flag nem argumento — a tupla vazia é o que a
-        # cobertura diz sobre ele, e não a ausência da entrada.
-        self.assertIn("secret:scan", permissions.MODIFIERS)
-        self.assertEqual(permissions.modifiers("secret:scan"), ())
 
-    def test_secret_install_hooks_carries_its_one_flag(self):
-        names = {m.name for m in permissions.modifiers("secret:install-hooks")}
-        self.assertEqual(names, {"--repo"})
-        for modifier in permissions.modifiers("secret:install-hooks"):
-            self.assertEqual(modifier.kind, permissions.FLAG)
 
     def test_every_covered_modifier_has_the_right_shape(self):
         for permission in COVERED_PERMISSIONS:
@@ -151,13 +129,6 @@ class TheModifiersOfAnAct(unittest.TestCase):
             with self.subTest(name=modifier.name):
                 self.assertEqual(modifier.kind, permissions.FLAG)
 
-    def test_backup_and_job_carry_an_argument_each(self):
-        for permission in ("backup:make", "backup:restore", "job:run",
-                           "job:approve", "job:refuse"):
-            with self.subTest(permission=permission):
-                found = permissions.modifiers(permission)
-                self.assertEqual(len(found), 1)
-                self.assertEqual(found[0].kind, permissions.ARGUMENT)
 
     def test_an_unmapped_permission_answers_with_nothing(self):
         self.assertEqual(permissions.modifiers("task:list"), ())

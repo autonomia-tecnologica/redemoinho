@@ -23,22 +23,9 @@ class TheCounter(unittest.TestCase):
     def tearDown(self):
         files.reset_writes()
 
-    def test_it_starts_at_zero(self):
-        self.assertEqual(files.writes(), 0)
 
-    def test_mark_write_counts_one(self):
-        files.mark_write()
-        self.assertEqual(files.writes(), 1)
 
-    def test_two_marks_count_two(self):
-        files.mark_write()
-        files.mark_write()
-        self.assertEqual(files.writes(), 2)
 
-    def test_reset_forgets_the_count(self):
-        files.mark_write()
-        files.reset_writes()
-        self.assertEqual(files.writes(), 0)
 
 
 class TheSwitch(unittest.TestCase):

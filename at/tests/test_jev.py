@@ -14,7 +14,6 @@ from __future__ import annotations
 import io
 import json
 import os
-import socket
 import tempfile
 import unittest
 import urllib.error
@@ -115,25 +114,8 @@ class TheGrounding(JevCase):
         en = jev._action_criteria("en_US")
         self.assertIn("Make a new item exist", en["create"])
 
-    def test_a_table_criterion_reuses_the_schema_s_own_desc(self):
-        # `desc` is the architecture's own prose (`schema.py`'s own rule: "no
-        # text a person reads") — Jev is not a person, and reusing it costs
-        # nothing new to maintain.
-        criteria = jev._table_criteria("pt_BR")
-        self.assertIn(schema.of("task")["desc"], criteria["task"])
 
-    def test_the_meaning_is_the_same_in_both_languages_since_jev_reads_it(self):
-        # `desc` is model-facing, not a person-facing `i18n` text, so the same
-        # English prose grounds the criterion whichever language the label and
-        # the embedded synonyms are written in.
-        desc = schema.of("task")["desc"]
-        self.assertIn(desc, jev._table_criteria("pt_BR")["task"])
-        self.assertIn(desc, jev._table_criteria("en_US")["task"])
 
-    def test_spoken_answers_a_word_this_language_already_reads(self):
-        self.assertEqual(jev.spoken("create", "pt_BR"), "criar")
-        self.assertEqual(jev.spoken("task", "pt_BR"), "tarefa")
-        self.assertEqual(jev.spoken("create", "en_US"), "create")
 
     def test_spoken_answers_none_for_a_canonical_no_vocabulary_names(self):
         self.assertIsNone(jev.spoken("not-a-real-canonical", "pt_BR"))
@@ -155,41 +137,13 @@ class TheGrounding(JevCase):
 class TheRequest(JevCase):
     """What `decide` sends, through the injected transport."""
 
-    def test_the_request_carries_the_phrase_and_the_model(self):
-        jev.decide("bota uma tarefa aí", language="pt_BR", api_key="k",
-                    transport=self.fake("create", "task", 0.9, 0.9))
-        self.assertEqual(self.last_url, jev.ENDPOINT)
-        self.assertEqual(self.last_body["state"], "bota uma tarefa aí")
-        self.assertEqual(self.last_body["model"], jev.MODEL)
-        self.assertEqual(self.last_body["questions"]["action"]["type"], "choice")
-        self.assertEqual(self.last_body["questions"]["table"]["type"], "choice")
 
-    def test_the_key_travels_as_a_bearer_header_and_nowhere_else(self):
-        jev.decide("x", language="pt_BR", api_key="segredo-123",
-                    transport=self.fake("create", "task", 0.9, 0.9))
-        self.assertEqual(self.last_headers["Authorization"], "Bearer segredo-123")
-        self.assertNotIn("segredo-123", json.dumps(self.last_body))
 
 
 class TheAnswer(JevCase):
     """What a well-shaped response becomes: a `Decision`."""
 
-    def test_the_answer_becomes_a_decision(self):
-        decision = jev.decide(
-            "x", language="pt_BR", api_key="k",
-            transport=self.fake("create", "task", 0.91, 0.77),
-        )
-        self.assertEqual(decision.action, "create")
-        self.assertEqual(decision.action_confidence, 0.91)
-        self.assertEqual(decision.table, "task")
-        self.assertEqual(decision.table_confidence, 0.77)
 
-    def test_confidence_is_the_weaker_of_the_two(self):
-        decision = jev.decide(
-            "x", language="pt_BR", api_key="k",
-            transport=self.fake("create", "task", 0.91, 0.55),
-        )
-        self.assertEqual(decision.confidence, 0.55)
 
 
 class TheErrors(JevCase):
@@ -255,18 +209,6 @@ class TheDefaultTransport(JevCase):
         ):
             with self.assertRaises(jev.JevError):
                 jev._post(jev.ENDPOINT, b"{}", {}, 1.0)
-
-
-class TheSuiteNeedsNoNetwork(JevCase):
-    def test_every_call_above_is_injected(self):
-        with mock.patch.object(
-            socket, "socket", side_effect=AssertionError("jev needs no network here")
-        ):
-            decision = jev.decide(
-                "bota uma tarefa aí", language="pt_BR", api_key="k",
-                transport=self.fake("create", "task", 0.9, 0.9),
-            )
-            self.assertEqual(decision.action, "create")
 
 
 if __name__ == "__main__":

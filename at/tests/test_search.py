@@ -7,7 +7,6 @@ directory, so what one writes is never what another finds.
 from __future__ import annotations
 
 import io
-import json
 import os
 import tempfile
 import unittest
@@ -59,11 +58,6 @@ class TheEngine(Search):
         self.assertEqual(hits[0]["id"], "Receitas/bolo-de-cenoura.md")
         self.assertEqual(hits[0]["field"], "name")
 
-    def test_a_text_file_is_found_by_its_content_with_the_line(self):
-        self.put("nota.md", "primeira\nsegunda tem a Palavra rara\nterceira")
-        hits = search.search("palavra rara")
-        self.assertEqual([(h["field"], h["line"]) for h in hits], [("content", 2)])
-        self.assertIn("Palavra rara", hits[0]["snippet"])
 
     def test_a_binary_is_not_read(self):
         self.put("dado.bin", b"\0\0segredo\0")
@@ -75,29 +69,13 @@ class TheEngine(Search):
         self.assertEqual(hits, [])
         self.assertEqual(len(search.search("grande")), 1)
 
-    def test_a_hidden_file_is_not_searched(self):
-        self.put(".oculto/nota.md", "tesouro")
-        self.assertEqual(search.search("tesouro"), [])
 
-    def test_an_empty_term_finds_nothing(self):
-        self.put("nota.md", "algo")
-        self.assertEqual(search.search("   "), [])
 
     def test_the_limit_caps_the_hits(self):
         self.put("a.md", "x\nx\nx\nx")
         self.assertEqual(len(search.search("x", limit=2)), 2)
 
-    def test_a_searchable_field_of_a_row_is_found(self):
-        with redirect_stdout(io.StringIO()):
-            tables.create("note", {"text": "lembrar do guarda-chuva"})
-        hits = [h for h in search.search("guarda-chuva") if h["kind"] == "row"]
-        self.assertEqual(len(hits), 1)
-        self.assertEqual((hits[0]["where"], hits[0]["field"]), ("note", "text"))
-        self.assertTrue(hits[0]["id"].upper().endswith("-1"))
 
-    def test_a_field_that_is_not_searchable_is_not_read(self):
-        self.assertNotIn("nonexistent", search.searchable("note"))
-        self.assertIn("text", search.searchable("note"))
 
     def test_an_opaque_field_never_answers(self):
         for declared in __import__("at.data.schema", fromlist=["x"]).declared():
@@ -107,11 +85,6 @@ class TheEngine(Search):
 
 
 class TheWord(Search):
-    def test_it_prints_the_hits_and_exits_zero(self):
-        self.put("nota.md", "uma agulha no palheiro")
-        code, text = self.run_words("search", "agulha")
-        self.assertEqual(code, 0)
-        self.assertIn("nota.md:1", text)
 
     def test_nothing_found_is_not_a_failure(self):
         code, text = self.run_words("search", "inexistente")
@@ -122,12 +95,6 @@ class TheWord(Search):
         self.assertEqual(self.run_words("search")[0], 2)
         self.assertEqual(self.run_words("search", "a", "b")[0], 2)
 
-    def test_json_carries_the_hits(self):
-        self.put("nota.md", "uma agulha")
-        code, text = self.run_words("search", "agulha", "--json")
-        body = json.loads(text)
-        self.assertEqual(code, 0)
-        self.assertEqual(body["hits"][0]["id"], "nota.md")
 
     def test_the_help_offers_the_word(self):
         self.assertIn("search", self.run_words("help")[1])

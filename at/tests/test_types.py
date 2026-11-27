@@ -42,36 +42,36 @@ INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 MOMENT = {
     "id": "moment",
     "order": 90,
-    "name": {"one": "table.task.name.one", "many": "table.task.name.many"},
+    "name": {"one": "table.actor.name.one", "many": "table.actor.name.many"},
     "store": "data/moments.jsonl",
     "primary": "text",
     "columns": ["text"],
     "fields": {
         "id": {"label": "table.field.id"},
-        "text": {"label": "table.task.field.text"},
-        "since": {"label": "table.task.field.since", "type": "day"},
-        "when": {"label": "table.task.field.deadline", "type": "instant"},
+        "text": {"label": "table.actor.field.name"},
+        "since": {"label": "table.actor.field.name", "type": "day"},
+        "when": {"label": "table.actor.field.role", "type": "instant"},
         "state": {
-            "label": "table.task.field.status",
+            "label": "table.actor.field.type",
             "enum": {
-                "todo": "table.task.field.status.todo",
-                "doing": "table.task.field.status.doing",
+                "todo": "table.actor.field.type.person",
+                "doing": "table.actor.field.type.agent",
             },
             "default": "todo",
         },
-        "note": {"label": "table.task.field.desc"},
+        "note": {"label": "table.actor.field.credential"},
         # One log that declares its type, and one that declares none: the first
         # follows the declaration, and the second is what a log born before the
         # types existed keeps carrying — a day.
         "log_day": {
-            "label": "table.task.field.modifications",
+            "label": "table.actor.field.role",
             "type": "list",
             "tracks": "state",
             "append": {"text": "state", "stamp": "at", "type": "day"},
             "default": [],
         },
         "log_plain": {
-            "label": "table.task.field.modifications",
+            "label": "table.actor.field.role",
             "type": "list",
             "tracks": "note",
             "append": {"text": "note", "stamp": "at"},
@@ -157,34 +157,30 @@ class TheDay(TypeCase):
         self.assertEqual(row["since"], date.today().isoformat())
         self.assertRegex(row["since"], DAY)
 
-    def test_the_declared_default_of_a_day_field_is_a_day(self):
-        row = tables.create("task", {"text": "café"})
-        self.assertEqual(row["since"], date.today().isoformat())
-        self.assertRegex(row["since"], DAY)
 
     def test_what_is_not_a_day_is_refused_by_its_label(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "since": "03/10/2026"})
-        self.assertIn("Desde", str(refused.exception))
+        self.assertIn("Nome", str(refused.exception))
         self.assertIn("03/10/2026", str(refused.exception))
 
     def test_a_day_that_does_not_exist_is_refused(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "since": "2026-02-30"})
-        self.assertIn("Desde", str(refused.exception))
+        self.assertIn("Nome", str(refused.exception))
 
     def test_an_instant_is_not_a_day(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "since": "2026-10-03T10:00:00Z"})
-        self.assertIn("Desde", str(refused.exception))
+        self.assertIn("Nome", str(refused.exception))
 
     def test_a_refused_value_is_answered_in_the_active_language(self):
         with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
             i18n.reset()
             with self.assertRaises(tables.TableError) as refused:
                 tables.create("moment", {"text": "coffee", "since": "03/10/2026"})
-        self.assertIn("Since", str(refused.exception))
-        self.assertNotIn("table.task.field.since", str(refused.exception))
+        self.assertIn("Name", str(refused.exception))
+        self.assertNotIn("table.actor.field.name", str(refused.exception))
 
 
 class TheInstant(TypeCase):
@@ -217,36 +213,18 @@ class TheInstant(TypeCase):
     def test_a_bare_day_is_not_an_instant(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "when": "2026-09-22"})
-        self.assertIn("Prazo", str(refused.exception))
+        self.assertIn("Papel", str(refused.exception))
 
     def test_what_is_not_an_instant_is_refused_by_its_label(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "when": "meio-dia"})
-        self.assertIn("Prazo", str(refused.exception))
+        self.assertIn("Papel", str(refused.exception))
 
 
 class TheStamp(TypeCase):
     """The `tracks`/`append` log: the engine stamps it, in the declared type."""
 
-    def test_the_three_declarations_name_their_types(self):
-        bundled = schema.bundled()
-        for table, field in (
-            ("task", "since"),
-            ("task", "deadline"),
-            ("project", "since"),
-            ("reminder", "since"),
-            ("reminder", "on_date"),
-        ):
-            with self.subTest(table=table, field=field):
-                self.assertEqual(bundled[table]["fields"][field]["type"], "day")
-        appended = bundled["task"]["fields"]["modifications"]["append"]
-        self.assertEqual(appended["type"], "instant")
 
-    def test_the_status_log_is_stamped_with_the_declared_instant(self):
-        row = tables.create("task", {"text": "café"})
-        edited = tables.edit("task", row["id"], {"status": "done"})
-        self.assertEqual(edited["modifications"][-1]["status"], "done")
-        self.assertRegex(edited["modifications"][-1]["at"], INSTANT)
 
     def test_a_log_that_declares_a_day_is_stamped_with_a_day(self):
         row = tables.create("moment", {"text": "café", "state": "doing"})
@@ -256,14 +234,6 @@ class TheStamp(TypeCase):
         row = tables.create("moment", {"text": "café", "note": "primeira"})
         self.assertEqual(row["log_plain"][-1]["at"], date.today().isoformat())
 
-    def test_no_instant_in_the_store_is_a_naive_local_one(self):
-        row = tables.create("task", {"text": "café"})
-        tables.edit("task", row["id"], {"status": "doing"})
-        body = (paths.data_dir() / "tasks.jsonl").read_text(encoding="utf-8")
-        found = re.findall(r"\d{4}-\d{2}-\d{2}T[^\"]*", body)
-        self.assertTrue(found)
-        for value in found:
-            self.assertRegex(value, INSTANT)
 
 
 class TheDisplay(TypeCase):
@@ -292,40 +262,23 @@ class TheDisplay(TypeCase):
                 tables.text_of("moment", "when", written), "22/09/2026 20:40"
             )
 
-    def test_the_log_stamp_reads_like_a_field_does(self):
-        row = tables.create("task", {"text": "café"})
-        edited = tables.edit("task", row["id"], {"status": "done"})
-        with self.zone("BRT3"):
-            read = tables.text_of("task", "modifications", edited["modifications"])
-        self.assertEqual(len(edited["modifications"]), 2)
-        self.assertRegex(read, r"status=done, at=\d{2}/\d{2}/\d{4} \d{2}:\d{2}$")
-        self.assertNotIn("Z", read)
 
-    def test_a_row_written_before_the_types_is_still_readable(self):
-        # A folder that predates the declaration keeps its rows, and a value the
-        # display cannot parse is shown as it is stored instead of hidden.
-        self.assertEqual(tables.text_of("task", "since", "today"), "today")
-        self.assertEqual(tables.text_of("task", "deadline", ""), "")
-        old = [{"status": "todo", "at": "2026-09-21"}]
-        self.assertEqual(
-            tables.text_of("task", "modifications", old), "status=todo, at=2026-09-21"
-        )
 
 
 class TheDoor(TypeCase):
     def test_the_cli_the_person_types_in_refuses_the_bad_day(self):
         code, text = self.words(
-            "task", "create", "--set", "text=café", "--set", "deadline=amanhã"
+            "moment", "create", "--set", "text=café", "--set", "since=amanhã"
         )
         self.assertEqual(code, 1)
-        self.assertIn("Prazo", text)
+        self.assertIn("Nome", text)
 
     def test_the_cli_takes_the_good_day(self):
         code, text = self.words(
-            "task", "create", "--set", "text=café", "--set", "deadline=2026-10-03"
+            "moment", "create", "--set", "text=café", "--set", "since=2026-10-03"
         )
         self.assertEqual(code, 0)
-        self.assertEqual(tables.find("task", 1)["deadline"], "2026-10-03")
+        self.assertEqual(tables.find("moment", 1)["since"], "2026-10-03")
 
 
 if __name__ == "__main__":

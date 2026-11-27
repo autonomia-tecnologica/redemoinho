@@ -1,8 +1,8 @@
 """The launch (§3, §4): `run`, which puts AT on a port in HTTP, on the folder's
 address (: no proxy and no gate here), and everything that sits between
-`make_server` and the process's entry that only `run` uses — the address the folder answers on (`chosen_host`),
-the probe of whoever already holds the port, the `spelling-checker` beside the
-server and the SIGTERM turned into Ctrl-C.
+`make_server` and the process's entry that only `run` uses — the address the folder
+answers on (`chosen_host`), the probe of whoever already holds the port, and the
+SIGTERM turned into Ctrl-C.
 
 Moved out of `app.py` (B-6) without a change of behaviour. `loopback` stays in
 `app.py` (the `Handler` reads it) and `run` asks for it there, inside the function: this
@@ -17,11 +17,10 @@ import urllib.request
 from typing import Callable
 
 from at import __version__, i18n
-from at.core import actors, gate, paths, settings, spelling
-from at.services import spelling_checker
+from at.core import actors, paths, settings
 from at.ui.webapp import keys
-from at.ui.webapp.clock import start_clock
 from at.ui.webapp.serve import DEFAULT_PORT, HOST, make_server
+from at.ui.webapp.watch import start_watch
 
 # The key of `settings.json` that carries the address the folder answers on. It
 # is the same shelf `basic_auth` sits on — an adjustment of the installation and
@@ -62,8 +61,7 @@ def chosen_host() -> str:
     who wants AT somewhere else says it there, or says it for one run with
     `--host`.
 
-    **A record nobody can read answers the default**, the same way `gate.mode`
-    reads a broken one as the safe side: a settings file that will not parse is
+    **A record nobody can read answers the default**, the safe side: a settings file that will not parse is
     not a folder that moved its address, and a value that is not a name is not a
     name. What is NOT asked here is whether the address is the loop — that
     question has no answer this module could act on (the docstring says why),
@@ -149,9 +147,6 @@ def _report_taken(where: str, port: int) -> None:
         print(i18n.tr("webapp.instance_ahead", url=url, theirs=theirs, mine=__version__))
     else:
         print(i18n.tr("webapp.instance_behind", url=url, theirs=theirs, mine=__version__))
-        deploy = paths.deploy_file()
-        if not (paths.working_folder() / deploy).is_file():
-            print(i18n.tr("webapp.instance_behind_no_deploy", deploy=deploy))
 
 
 # Who wants to know, AT ONCE, that the server is up: `(url, the announced line)`.
@@ -178,66 +173,10 @@ def _terminate_as_interrupt() -> Callable[[], None]:
     return restore
 
 
-def _spawn_spelling_checker():
-    """Bring the `spelling-checker` up beside the server; `None` when it cannot."""
-    from at.i18n import tr
-
-    if not spelling_checker.AUTOSTART:
-        return None
-    if spelling_checker.platform_name() is None or spelling_checker.payload() is None:
-        print(tr("spelling.no_payload", platform=spelling_checker.label()))
-        return None
-    if not spelling_checker.unpacked():
-        print(tr("spelling.unpacking", where=spelling_checker.directory()))
-    process = spelling_checker.bring_up()
-    if process is None:
-        print(tr("spelling.start_failed"))
-        return None
-    print(tr("spelling.up", port=spelling.port()))
-    return process
-
-
-WARM_TEXT = "Warm up."
-
-
-def _warm_spelling_checker(process):
-    """Warm the checker in the background; returns `(thread, stop)` or `None`.
-
-    LanguageTool loads a language's rules on the FIRST query for it (seconds),
-    so the first correction of the chat would pay for it. A daemon thread waits
-    for the service and sends one throwaway query per supported language. It
-    never blocks the boot, never raises, never writes: a failed warm-up is
-    silent, and `stop` (or the process going down) ends it.
-    """
-    if process is None:
-        return None
-    import threading
-
-    from at.i18n import SUPPORTED
-
-    stop = threading.Event()
-
-    def work():
-        try:
-            port = spelling.port()
-            if port is None or not spelling_checker.ready(port):
-                return
-            for language in SUPPORTED:
-                if stop.is_set() or process.poll() is not None:
-                    return
-                spelling.check(WARM_TEXT, language)
-        except Exception:  # noqa: BLE001 — warming is never a reason to fail
-            return
-
-    thread = threading.Thread(target=work, name="spelling-warmup", daemon=True)
-    thread.start()
-    return thread, stop
-
-
 def run(port: int | None = None) -> int:
     """Put AT on `port` (`chosen_port` when none is given), in HTTP, on the address the folder holds (`chosen_host`).
 
-     (fatia A): the launch has no TLS, no edge and no gate of its own. The
+    The launch has no TLS and no edge of its own. The
     address is the loop unless the folder's settings say otherwise, and a folder
     that answers anywhere but the loop needs an actor to enter it: "sem ator
     nenhum o AT não expõe" (§3, Acesso e exposição). A run from the source tree
@@ -245,7 +184,7 @@ def run(port: int | None = None) -> int:
     loop with nobody there yet.
 
     The derived keys are read here, once, before anything else (§4, ), and
-    the clock starts with the server (§4, ): a daemon thread born here and
+    the watch starts with the server: a daemon thread born here and
     gone with the process, and NOT in `make_server`, so the route tests stay free
     of an hour the machine chose.
     """
@@ -261,10 +200,7 @@ def run(port: int | None = None) -> int:
 
     # WHETHER THIS RUN ASKS. The bundle always asks; a run from the source tree
     # does not (`paths.source` says why).
-    # A folder that DECLARED a gate (`gate.on_gate`: `gate` or `external`) asks even
-    # from the source tree: the checkout's "no entrance" is for whoever tests it,
-    # never for a folder whose settings say a proxy sits in front of it.
-    asks = not paths.source() or gate.on_gate()
+    asks = not paths.source()
 
     where = chosen_host()
 
@@ -292,14 +228,10 @@ def run(port: int | None = None) -> int:
     # AND WHETHER THIS RUN ASKS, said out loud (`asks`), in the language on screen.
     if not asks:
         print(tr("webapp.source_open"))
-    # The clock, kept by the process that is already up (§4, ). A DAEMON: it
-    # dies with the server. `server` travels with it so the clock's page-vigia
-    # reaches the `Broadcaster`, and the backup's job is declared before it beats.
-    start_clock(server)
-    # The `spelling-checker` service (§4, §7d), spawned by this process and gone
-    # with it. It is never a reason for AT not to be here.
-    checker = _spawn_spelling_checker()
-    warming = _warm_spelling_checker(checker)
+    # The watch, kept by the process that is already up. A DAEMON: it dies with
+    # the server. `server` travels with it so the page's vigia reaches the
+    # `Broadcaster`.
+    start_watch()
     # SIGTERM is how a service manager stops this process: without turning it into
     # the Ctrl-C below, the `finally` would not run and the checker's JVM would
     # outlive AT.
@@ -311,10 +243,5 @@ def run(port: int | None = None) -> int:
         pass
     finally:
         restore()
-        if warming is not None:
-            warming[1].set()
-        spelling_checker.stop(checker)
-        if warming is not None:
-            warming[0].join(timeout=1)
         server.server_close()
     return 0

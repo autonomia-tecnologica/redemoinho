@@ -38,8 +38,8 @@ RETIRED = "B" + "ILL"
 # What the gate reads: the two packages as they ship (their suites are not the
 # product), the two specs and the metadata that names the package, the entry
 # points and the payloads.
-PACKAGES = ("at", "at_deploy")
-EXTRA = ("at-cli.spec", "at-deploy.spec", "pyproject.toml")
+PACKAGES = ("at",)
+EXTRA = ("at-cli.spec", "pyproject.toml")
 
 # The three that are not the product: the suites (their own gate reads them), the
 # vendored dependencies and the two DERIVED folders — `dist/` is what the build
@@ -85,8 +85,6 @@ class TheFileEachArtifactIs(unittest.TestCase):
     """§3, items 28 and 29: the pair is a rule of the FILE, and the runtime
     depends on it — and the app's name is one the machine did not already have."""
 
-    def test_the_two_artifacts_are_not_the_same_file(self):
-        self.assertNotEqual(paths.artifact_file(), paths.deploy_file())
 
     def test_the_extension_is_the_platforms(self):
         # `.exe` on Windows, and NO extension on Linux and macOS — where the
@@ -96,11 +94,11 @@ class TheFileEachArtifactIs(unittest.TestCase):
         import sys
 
         if sys.platform == "win32":
-            for name in (paths.artifact_file(), paths.deploy_file()):
+            for name in (paths.artifact_file(),):
                 with self.subTest(file=name):
                     self.assertTrue(name.endswith(paths.WINDOWS))
         else:
-            for name in (paths.artifact_file(), paths.deploy_file()):
+            for name in (paths.artifact_file(),):
                 with self.subTest(file=name):
                     self.assertNotIn(".", name)
 
@@ -113,25 +111,17 @@ class TheFileEachArtifactIs(unittest.TestCase):
         self.assertEqual(paths.UNIX, "")
         self.assertNotEqual(paths.artifact_file(), "at")
         self.assertNotEqual(paths.ARTIFACT, "at")
-        self.assertNotIn("-deploy", paths.ARTIFACT)
 
     def test_each_spec_names_the_file_of_its_artifact(self):
         # Both spellings, and not only the host's: a spec is what a release on
         # another platform runs, and that branch never executes here.
-        for name, artifact in (("at-cli.spec", paths.ARTIFACT),
-                               ("at-deploy.spec", paths.DEPLOY)):
+        for name, artifact in (("at-cli.spec", paths.ARTIFACT),):
             text = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(spec=name):
                 self.assertIn(f'"{artifact}{paths.WINDOWS}"', text)
                 self.assertIn(f'"{artifact}{paths.UNIX}"', text)
                 self.assertIn("name=NAME", text)
 
-    def test_the_container_runs_the_file_paths_names(self):
-        # §7c: the WebApp container executes the app's own artifact, by the name
-        # this module just held the specs to.
-        from at_deploy import environment
-
-        self.assertTrue(environment.binary().endswith(paths.artifact_file()))
 
 
 class TheRetiredNameDoesNotAnswer(unittest.TestCase):

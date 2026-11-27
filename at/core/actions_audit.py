@@ -14,10 +14,9 @@ pergunta, por permissão; `orphans` é a lista do que não tem resposta nenhuma.
 - `CLI` — o terminal alcança. Toda ação de uma TABELA DECLARADA chega por ele,
   sempre: o despacho genérico (`at.ui.cli._table`) cobre o motor
   (`tables.ACTIONS`) mapeado pela narrowing de cada tabela, e os atos
-  PRÓPRIOS de um objeto (o `run`/`approve`/`refuse` do `job`, o `scan` do
-  `secret`, o `due` do `reminder`) são lidos do mesmo catálogo
+  PRÓPRIOS de um objeto são lidos do mesmo catálogo
   (`permissions.actions`) pelas portas que os despacham. As palavras que não
-  são tabela (`webapp`, `backup`, `admin`, `help`...) vêm de
+  são tabela (`webapp`, `admin`, `help`...) vêm de
   `permissions.WORD_PERMISSIONS` — a mesma lista que a /4 já prova contra
   `tree.WORDS`, lida aqui e não copiada de novo.
 - `WEB` — uma rota de `at/ui/webapp/app.py` checa esta permissão por nome
@@ -61,9 +60,6 @@ LLM = "llm"
 WEB_PERMISSIONS: tuple[str, ...] = (
     "setting:read",
     "setting:edit",
-    "project:list",
-    "project:view",
-    "task:list",
     "role:list",
     "prose:read",
     "prose:edit",
@@ -71,7 +67,6 @@ WEB_PERMISSIONS: tuple[str, ...] = (
     "nlu:ask",
     "assist:ask",
     "strongbox:read",
-    "notifier:read",
     "actor:create",
     "actor:edit",
 )
@@ -158,17 +153,13 @@ def unknown_web_permissions() -> list[str]:
 # se ela continuar aqui e for alcançada —, e esta auditoria não a perdoa por
 # esquecimento: seu nome está escrito, um por um, por causa.
 #
-# - `service:*`, `plugin:*` — §4 declara os dois entre os objetos, mas as telas
-#   que os movem (, 15 e 16) ainda não existem: nenhuma rota, nenhuma
-#   palavra da CLI, nenhuma gíria da frase os nomeia hoje. É a MESMA razão que
-#   `EXTRA` já escreve para os três — hoje só o `at-deploy` (§7) toca serviços, e
-#   ele não lê este catálogo.
+# - `plugin:*` — §4 declara o objeto entre os objetos, mas a tela que o move
+#   () ainda não existe: nenhuma rota, nenhuma palavra da CLI, nenhuma
+#   gíria da frase o nomeia hoje. (`service:*` saiu com os serviços.)
 # - `vocabulary:*` — idem: a tela que edita o vocabulário é , ainda por
 #   vir; declarar a permissão hoje é o que impede uma tela futura nascer num
 #   catálogo que teria de crescer sob um papel vivo.
 NO_INTERFACE_YET: tuple[str, ...] = (
-    "service:read",
-    "service:edit",
     "plugin:read",
     "plugin:edit",
     "vocabulary:read",

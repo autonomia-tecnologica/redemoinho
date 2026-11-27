@@ -23,22 +23,17 @@ license-files = ["LICENSE.md"]
 # fails when the two drift.
 dependencies = ["PyNaCl==1.6.2", "cryptography==50.0.2"]
 
-# Two artifacts and two entry points (§3, ): `at` is the folder and the
-# app, and `at-deploy` is §7 whole — the environment, the switch and the only
-# elevation in the product. `at` imports nothing of `at_deploy`, and the
-# suite affirms it.
+# One entry point (§3, ): `at-cli` is the folder and the app.
 [project.scripts]
 at-cli = "at.ui.cli:main"
-at-deploy = "at_deploy.cli:main"
 
-# The version has one home: `at.__version__`, and both artifacts wear it.
-# There is one release, and it publishes both files.
+# The version has one home: `at.__version__`, and the artifact wears it.
 [tool.setuptools.dynamic]
 version = { attr = "at.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["at*"]
-exclude = ["at.tests*", "at_deploy.tests*"]
+exclude = ["at.tests*"]
 
 # Three payloads are data, not code, and all of them are invisible to an import
 # graph: without them the built artifact ships no `blocks/*.json` (every surface
@@ -67,10 +62,10 @@ extend-exclude = ["build", "dist", ".venv"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "I"]
 
-# mypy covers the PRODUCT (`at`, `at_deploy`); the suites are excluded, for their
+# mypy covers the PRODUCT (`at`); the suites are excluded, for their
 # fakes and seams are not typed on purpose. Strict flags are not on: the gate is
 # "clean", not "annotated everywhere".
 [tool.mypy]
 python_version = "3.14"
-files = ["at", "at_deploy"]
+files = ["at"]
 exclude = ["/tests/", "^build/", "^dist/"]

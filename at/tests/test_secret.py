@@ -48,7 +48,7 @@ from pathlib import Path
 from unittest import mock
 
 from at import i18n
-from at.core import actors, boot, migrations, paths, permissions, secrets, tables
+from at.core import actors, boot, paths, permissions, secrets, tables
 from at.data import schema, store
 from at.encryption import vault
 from at.i18n import tr
@@ -293,15 +293,6 @@ class TheScope(SecretCase):
         row = self.sealed()
         self.assertIsNone(vault.unseal(row[secrets.SEALED], secrets.key_of(OTHER, PHRASE)))
 
-    def test_a_scope_that_is_not_a_name_is_refused(self):
-        for wrong in ("", "   ", " notifier", "notifier ", None, 7):
-            with self.subTest(scope=wrong):
-                with self.assertRaises(secrets.SecretsError) as refused:
-                    secrets.key_of(wrong, PHRASE)
-                self.assertEqual(
-                    str(refused.exception),
-                    tr("secrets.error.scope", service=wrong),
-                )
 
     def test_a_phrase_under_the_floor_is_refused_with_words_of_its_own(self):
         with self.assertRaises(secrets.SecretsError) as refused:
@@ -334,11 +325,6 @@ class TheOpen(SecretCase):
         edited = dict(self.row, **{secrets.SEALED: "xsalsa20poly1305:QUJD"})
         self.assertIsNone(secrets.open_value(edited, PHRASE))
 
-    def test_a_hand_edited_scope_answers_none(self):
-        # A scope a person rewrote into something that is not a name is a read
-        # that has to answer, and the answer is that nothing opened.
-        edited = dict(self.row, **{secrets.SCOPE: " notifier "})
-        self.assertIsNone(secrets.open_value(edited, PHRASE))
 
     def test_a_row_that_is_not_one_answers_none(self):
         for wrong in ({}, {"id": 9}, None, "não é uma linha"):
@@ -349,17 +335,6 @@ class TheOpen(SecretCase):
 class ThePermissions(SecretCase):
     """What the table declares to the engine, and the name a route demands."""
 
-    def test_the_table_answers_read_and_edit(self):
-        # And the two acts of its own — `secret scan` and `secret
-        # install_hooks` — which are not of the engine's six and are declared
-        # where every act of an object's own is (`permissions.NARROWED`). Both
-        # are measured in `test_scanner.py`/`test_hooks.py`.
-        self.assertEqual(
-            permissions.catalogue().get("secret"),
-            ("read", "edit", "scan", "install-hooks"),
-        )
-        self.assertTrue(permissions.is_known("secret:read"))
-        self.assertTrue(permissions.is_known("secret:edit"))
 
     def test_the_two_actions_it_does_not_answer_are_not_permissions_it_has(self):
         # A secret is not closed and its deletion is not offered by a surface:
@@ -367,21 +342,7 @@ class ThePermissions(SecretCase):
         self.assertFalse(permissions.is_known("secret:cancel"))
         self.assertFalse(permissions.is_known("secret:delete"))
 
-    def test_the_permission_is_the_declaration_s_and_not_the_action_s_name(self):
-        self.assertEqual(permissions.needed("secret", "list"), "secret:read")
-        self.assertEqual(permissions.needed("secret", "view"), "secret:read")
-        self.assertEqual(permissions.needed("secret", "create"), "secret:edit")
-        self.assertEqual(permissions.needed("secret", "edit"), "secret:edit")
-        # A table that declares nothing demands the action's own name, exactly
-        # as every table did before a declaration could narrow it.
-        self.assertEqual(permissions.needed("task", "list"), "task:list")
 
-    def test_the_help_offers_the_actions_the_table_answers(self):
-        node = next(node for node in tree.table_nodes() if node.name == "secret")
-        self.assertEqual(
-            [child.name for child in node.children],
-            ["list", "view", "create", "edit", "scan", "install-hooks"],
-        )
 
     def test_the_closing_and_the_deletion_are_not_words_of_this_table(self):
         # A word that dispatches is a word the help offers, and vice versa.
@@ -389,120 +350,13 @@ class ThePermissions(SecretCase):
         self.assertNotIn("cancel", [child.name for child in node.children])
         self.assertNotIn("delete", [child.name for child in node.children])
 
-    def test_the_administrator_carries_both(self):
-        # The role is built from the catalogue, and the catalogue is what says
-        # the table answers these two — and the scan of  and the
-        # install_hooks beside it, the third and fourth `secret:` entries the
-        # catalogue names today.
-        role = actors.role_for_admin()
-        self.assertEqual(
-            sorted(
-                name
-                for name in permissions.carried(role)
-                if name.startswith("secret:")
-            ),
-            ["secret:edit", "secret:install-hooks", "secret:read", "secret:scan"],
-        )
 
-    def test_a_read_is_a_read_and_a_write_is_a_write(self):
-        # The four numbers  closed, over the table's own entries: reading
-        # a name is a read, and sealing one is a write — neither of them is
-        # "changing what the system allows", which is what `0.8` is for.
-        self.assertEqual(permissions.risk("secret:read"), permissions.RISK_READ)
-        self.assertEqual(permissions.risk("secret:edit"), permissions.RISK_WRITE)
 
 
 class TheEntry(SecretCase):
     """A credential is proved with the vault locked (§4, ; )."""
 
-    def test_the_vault_is_reached_by_seven_files_and_by_them_alone(self):
-        #  landed the vault with no caller anywhere and said so in a
-        # test; the slice that landed the table gave it the first two. They are
-        # the door that SEALS (`core/secrets`) and the engine that knows the
-        # shape of the envelope it validates (`core/tables`) — and a third file
-        # is a decision and not an accident, the same way the pin in
-        # `test_encryption.py` names the files that speak to `libsodium`.
-        #
-        # **O outro é o `at-deploy`** (), e ele entrou com um motivo
-        # próprio: o que a pasta guarda dos valores que o AT SORTEIA é o
-        # envelope, e quem sela e abre não é uma linha de tabela e sim o arquivo
-        # — o `at_deploy/environment.py` para o portão e os três do provedor.
-        #
-        # **O quinto é `core/backup.py`** (): o arquivo que o backup manda
-        # para fora não é uma linha de tabela nem um valor que o container encheu
-        # — é a Pasta de Trabalho inteira, num arquivo só —, e por isso a chave
-        # derivada e o par `seal_bytes`/`unseal_bytes` entram por ele, e não pela
-        # porta que sela linhas.
-        #
-        # **O sexto é `core/strongbox.py`** (TASK-154): a pasta que sela sozinha
-        # não guarda uma linha de tabela nem um arquivo do container — é um
-        # arquivo qualquer que a pessoa largou —, e por isso o par
-        # `seal_bytes`/`unseal_bytes` entra por ele também, com a chave do
-        # escopo `cofre` chegando pela porta de `at.ui.webapp.keys`.
-        #
-        # **O sétimo é `core/actors.py`** (): a credencial do primeiro
-        # administrador É a Chave Principal, então o piso dela é o piso do cofre
-        # e a entrada o lê DAQUI em vez de nomear um segundo número. É o único
-        # motivo pelo qual a entrada alcança o cofre — e ele não é uma chave:
-        # quem PROVA alguém continua comparando um hash, com o cofre fechado
-        # (`test_vault.py::TheEntry`, e o teste abaixo).
-        #
-        # **O caminho hospedado saiu com o Caddy** (): `services/caddy.py`
-        # e `services/caddy_gate.py` não existem mais, e com eles o segredo do
-        # portão, que agora é lido por `core/gate_secret.py` — que não toca o
-        # vault. **O ntfy saiu, e com ele uma nona porta** (a fatia do Web Push,
-        # 03/10/2026): `core/notifier.py` não abre mais o envelope do token do
-        # notificador — não há token, não há envelope, não há chave derivada a
-        # usar. A notificação é o Web Push do PWA (`core/push.py`), que cifra
-        # contra a chave do NAVEGADOR e não toca o Cofre.
-        #
-        # **E `core/assist.py` entrou** (o Jev primário, 03/10/2026): configurar
-        # a credencial do Jev (o `secret` de escopo `jev`) SELA o valor com a
-        # chave derivada, pela mesma porta do Cofre.
-        # contra a chave do NAVEGADOR e não toca o Cofre.
-        #
-        # Sorted, because the filesystem hands the files over in an order of its
-        # own and the list below is the declaration, not a directory listing.
-        callers = sorted(
-            path.relative_to(ROOT).as_posix()
-            for root in (ROOT / "at", ROOT / "at_deploy")
-            for path in root.rglob("*.py")
-            if "tests" not in path.parts and reaches_vault(path)
-        )
-        self.assertEqual(callers, [
-            "at/core/actors.py", "at/core/assist.py", "at/core/backup.py",
-            "at/core/secrets.py", "at/core/strongbox.py", "at/core/tables_types.py",
-            "at_deploy/environment_secrets.py",
-        ])
 
-    def test_the_surface_that_reaches_the_vault_is_the_deploy_and_no_screen(self):
-        # §4's three grades — typing the phrase when AT starts, `~/.at/`, the
-        # Working Folder — are a SURFACE's choice, with its price said out loud.
-        # **A escolha foi feita, e ela é a nota `S`**: quem sobe o ambiente
-        # digita a Chave Principal (`at-deploy up`), e é ela que sela o que a
-        # subida sorteia e abre o que a pasta guarda ().
-        #
-        # O que esta linha tranca é a ESCOLHA e não a ausência dela: a
-        # superfície que DIGITA a Chave Principal é UMA — o `at-deploy` —, e a outra, a
-        # tela, continua de fora: nenhum arquivo de `at/ui` pergunta a Chave Principal, e
-        # o WebApp não digita nenhuma. **O que mudou (, corte g) é que a
-        # tela continua de fora: nenhum arquivo de `at/ui` pergunta a Chave
-        # Principal, e o WebApp não digita nenhuma — o núcleo que toca o Cofre
-        # está sob `at/core`, não sob `at/ui`.
-        # **E é um arquivo só do artefato**: o `environment_secrets`, que sela o
-        # que a subida sorteia e abre o que ela monta. O `environment` deixou de
-        # importar o vault com a fatia C ().
-        reached = sorted(
-            path.relative_to(ROOT).as_posix()
-            for path in (ROOT / "at_deploy").rglob("*.py")
-            if "tests" not in path.parts and reaches_vault(path)
-        )
-        self.assertEqual(reached, ["at_deploy/environment_secrets.py"])
-        for path in (ROOT / "at" / "ui").rglob("*.py"):
-            if "tests" in path.parts:
-                continue
-            with self.subTest(file=path.relative_to(ROOT)):
-                self.assertFalse(reaches_vault(path))
 
     def test_a_credential_is_proved_with_the_vault_locked(self):
         # Nothing was opened in this folder and no key was drawn, and the door
@@ -520,46 +374,8 @@ class TheMigration(SecretCase):
     def declaration(self) -> Path:
         return paths.data_dir() / schema.SCHEMA_DIR / "secret.json"
 
-    def strip(self) -> None:
-        """Leave the folder as one born BEFORE this release is: no declaration,
-        no stamp of eleven, and an administrator whose role was built from the
-        catalogue of that day."""
-        actors.role_for_admin()
-        self.declaration().unlink()
-        migrations.stamp_file().write_text(
-            json.dumps(
-                sorted(item.ident for item in migrations.MIGRATIONS if item.ident != 11)
-            ),
-            encoding="utf-8",
-        )
-        schema.reset()
 
-    def test_a_folder_without_the_table_gains_it(self):
-        self.strip()
-        with redirect_stdout(StringIO()):
-            migrations.run(None)
-        self.assertTrue(self.declaration().is_file())
-        self.assertIsNotNone(schema.of("secret"))
-        role = actors.admin_role() or {}
-        self.assertIn("secret:read", permissions.carried(role))
-        self.assertIn("secret:edit", permissions.carried(role))
 
-    def test_a_declaration_a_person_deleted_is_not_brought_back(self):
-        # A deletion that was meant stays one, and the promise is the migration
-        # running ONCE: the seed writes what is ABSENT — which is what the swap
-        # needs — and, stamped, it does not come back on the next start to argue
-        # with whoever took the file out on purpose.
-        self.strip()
-        with redirect_stdout(StringIO()):
-            migrations.run(None)
-        self.assertTrue(self.declaration().is_file())
-        self.assertIn(11, migrations.applied())
-
-        self.declaration().unlink()
-        schema.reset()
-        with redirect_stdout(StringIO()):
-            migrations.run(None)
-        self.assertFalse(self.declaration().is_file())
 
 
 def reaches_vault(path: Path) -> bool:

@@ -33,7 +33,6 @@ import io
 import json
 import os
 import re
-import tarfile
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -42,17 +41,13 @@ from unittest import mock
 
 from at import i18n
 from at.core import boot, licenses, paths
-from at.services import gitleaks
-from at.tests.payloads import needs
 from at.ui.cli import main as cli_main
-from at_deploy.cli import main as deploy_main
 
 ROOT = Path(__file__).resolve().parents[2]
 
 # The files whose DATAS say what each build gathers, and the two artifacts.
 SPECS = {
     paths.ARTIFACT: ROOT / "at-cli.spec",
-    paths.DEPLOY: ROOT / "at-deploy.spec",
 }
 
 # The WebApp's vendor manifest, where the typefaces are pinned, and the folder
@@ -107,13 +102,6 @@ class TheDeclaration(unittest.TestCase):
                 self.assertTrue(component.text)
                 self.assertTrue(component.artifacts)
 
-    def test_the_artifacts_it_names_are_the_artifacts_there_are(self):
-        # A renamed artifact would otherwise orphan a declaration that nobody
-        # reads any more — the word would answer for a name no build has.
-        known = {paths.ARTIFACT, paths.DEPLOY}
-        for component in self.components():
-            with self.subTest(component=component.key):
-                self.assertLessEqual(set(component.artifacts), known)
 
     def test_the_text_exists_where_the_declaration_says(self):
         for component in self.components():
@@ -166,16 +154,6 @@ class TheArtifacts(unittest.TestCase):
                         f"not gather {component.text}",
                     )
 
-    def test_the_deploy_declares_what_the_app_does_not(self):
-        # The two lists are not the same list, and the difference is the app's:
-        # the typefaces, the Vue bundle and the program the app embeds — the
-        # `gitleaks` — travel in `at-cli` only.
-        app = {component.key for component in licenses.declared(paths.ARTIFACT)}
-        deploy = {component.key for component in licenses.declared(paths.DEPLOY)}
-        self.assertTrue(deploy < app, "the deploy's list is the shorter one")
-        self.assertIn("gitleaks", app - deploy)
-        self.assertIn("vue", app - deploy)
-        self.assertTrue({key for key in app - deploy if key.startswith("font-")})
 
     def test_the_declared_typefaces_are_the_pinned_ones(self):
         # The vendor manifest pins what the WebApp HOSTS; the declaration says
@@ -208,22 +186,6 @@ class TheArtifacts(unittest.TestCase):
             declared["marked"].version, manifest["files"]["marked"]["version"],
         )
 
-    def test_the_copies_are_the_vendors_own_member(self):
-        # The texts that are COPIES: each tarball carries its own LICENSE, and
-        # `at-cli license` answers from the copy so it does not unpack megabytes
-        # to say a licence. Held equal, so a copy cannot rot.
-        for key, service in (("gitleaks", gitleaks),):
-            with self.subTest(component=key):
-                needs(self, service)
-                payload = service.payload()
-                assert payload is not None
-                with tarfile.open(payload, "r:gz") as archive:
-                    inside = archive.extractfile("LICENSE")
-                    assert inside is not None
-                    self.assertEqual(
-                        inside.read(),
-                        (ROOT / "at" / "vendor" / "licenses" / key / "LICENSE").read_bytes(),
-                    )
 
 
 class TheWord(unittest.TestCase):
@@ -264,12 +226,6 @@ class TheWord(unittest.TestCase):
                 self.assertIn(component.name, text)
                 self.assertIn(component.license, text)
 
-    def test_it_answers_for_this_artifact_and_not_the_other_one(self):
-        # The same word, the same module, two different lists: what the app
-        # carries and the deploy does not is exactly the app's payload.
-        _, text = self.run_words("license")
-        self.assertIn("gitleaks", text)
-        self.assertIn("Vue", text)
 
     def test_the_vendors_legalese_comes_only_when_it_is_asked_for(self):
         _, summary = self.run_words("license")
@@ -282,18 +238,6 @@ class TheWord(unittest.TestCase):
         code, _ = self.run_words("license", "--nope")
         self.assertEqual(code, 2)
 
-    def test_the_deploy_answers_its_own_shorter_list(self):
-        output = io.StringIO()
-        with redirect_stdout(output):
-            code = deploy_main(["license"])
-        text = output.getvalue()
-        self.assertEqual(code, 0)
-        # The ROWS, and not the whole answer: AT's own licence names the family
-        # of what the pair carries, and the deploy prints that too. What the
-        # deploy must not do is claim a component of the app's payload.
-        self.assertIn("  Python ", text)
-        self.assertNotIn("  gitleaks ", text)
-        self.assertNotIn("  Vue ", text)
 
 
 class TheRoot(unittest.TestCase):

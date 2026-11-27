@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from at import i18n
-from at.core import actors, assist, migrations, tables
+from at.core import actors, assist, tables
 from at.i18n import tr
 from at.ui import ask as door
 from at.ui.ask import OK, REFUSED, USAGE
@@ -74,7 +74,7 @@ def _admin(
     return OK
 
 
-def _lang(rest: list[str], ask: Ask | None = None) -> int:
+def _lang(rest: list[str]) -> int:
     """`at-cli lang` — the language AT speaks, and the choice of it.
 
     With no argument it SHOWS the active code and where it came from, which the
@@ -84,28 +84,12 @@ def _lang(rest: list[str], ask: Ask | None = None) -> int:
     With a code it CHOOSES: the file the folder keeps is written, and every
     surface answers in it from then on — this process at once, the WebApp on the
     next request — because neither the `cli` nor the server holds a language of
-    its own. The folders are offered the rename in the SAME run, and the reason
-    is that this is the one place the question can be asked: it needs a
-    terminal, and whoever just chose the language is sitting in front of one.
-
-    **`--include-app-folders` answers that question before it is asked**: the
-    rename runs in this same run with nobody to ask, which is what makes the
-    command usable where there is no terminal. It decorates a CHOICE — the flag
-    without a code is a usage error, because there is no language for the folders
-    to take the names of.
-
-    The `ask` is injectable the way `boot.ensure_working_folder` takes its own,
-    so a test covers the offer without a terminal.
+    its own.
     """
     words = list(rest)
-    include_folders = "--include-app-folders" in words
-    if include_folders:
-        words.remove("--include-app-folders")
     if len(words) > 1:
         return _reject("lang")
     if not words:
-        if include_folders:
-            return _reject("lang")
         print(tr(
             "cli.lang.line",
             code=i18n.active_code(),
@@ -122,8 +106,6 @@ def _lang(rest: list[str], ask: Ask | None = None) -> int:
 
     i18n.write_active(code)
     print(tr("cli.lang.chosen", code=code))
-    migrations.offer_language(ask if ask is not None else _readers()[0],
-                             include_folders=include_folders)
     return OK
 
 

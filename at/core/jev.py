@@ -1,22 +1,14 @@
 """AT's door into Jev, TypeSafe's System One model — the slang layer's one
 external call (§5's interpreter vocabulary, ; TASK-180, /3).
 
-**This is a SERVICE and not an SDK — and it lives beside `notifier.py`, not
-under `at/services/`.** TypeSafe ships a Python SDK, and this module uses none
-of it: §3 (Dependência externa) keeps AT to the one runtime dependency it
-already pins (`PyNaCl`), and the HTTP contract behind the SDK is one `POST`
-with a JSON body — the same shape `at.core.notifier` already talks to another
-external service with, through `urllib` alone. `at/services/` is the OTHER
-kind of third party (`test_boundary.py`'s own closed list): the `gitleaks` the
-BINARY carries, bytes that travel inside the artifact and never
-touch a socket on their own. Jev is the opposite shape — nothing is vendored,
-every call leaves the process over the network — so it takes the same shelf
-`notifier.py` already does. It is also not one of the containerized services
-`at-deploy` provisions on a machine of its own (no image, no port, no `services
-up`): it is a plain HTTPS API AT calls FROM the process that is already
-running, the way a weather API or a payment gateway would be — "serviço
-interno" in the sense that matters here is that its credential and its switch
-are the folder's own, never a container's.
+**This is a SERVICE and not an SDK.** TypeSafe ships a Python SDK, and this
+module uses none of it: §3 (Dependência externa) keeps AT to the one runtime
+dependency it already pins (`PyNaCl`), and the HTTP contract behind the SDK is
+one `POST` with a JSON body, through `urllib` alone. Nothing is vendored, every
+call leaves the process over the network. It is a plain HTTPS API AT calls FROM
+the process that is already running, the way a weather API or a payment gateway
+would be — "serviço interno" in the sense that matters here is that its
+credential and its switch are the folder's own.
 
 **This module owns the CALL and the CRITERIA; `at.core.assist` owns the
 DECISION.** The prototype that proved the idea (`jev-test/slang_dispatch.py`)
@@ -51,8 +43,8 @@ from at.nlu import vocabulary
 from at.nlu.normalizer import fold
 
 # The Cofre's scope for this credential (`at.core.secrets.seal`'s `service`) —
-# a name like any other service's (`notifier`, `cofre`, `backup`), and this
-# module's own to carry because it is the one that knows what it is for.
+# a name like any other service's, and this module's own to carry because it is
+# the one that knows what it is for.
 SERVICE = "jev"
 
 # TypeSafe's System One endpoint and the model this product speaks to. Named
@@ -60,9 +52,8 @@ SERVICE = "jev"
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 MODEL = "jev-latest"
 
-# How long a call waits before this process stops waiting on it — the same
-# number `notifier.TIMEOUT` reads a push against, for the same reason: a
-# sentence somebody typed is not left hanging on a service that did not answer.
+# How long a call waits before this process stops waiting on it: a sentence
+# somebody typed is not left hanging on a service that did not answer.
 TIMEOUT = 10.0
 
 # What a Choice answers when neither option is what the phrase means. It is not
@@ -148,8 +139,7 @@ class Decision:
 class JevError(Exception):
     """The call failed, timed out, or answered a shape this door does not
     read — never raised past `at.core.assist`, which decides what a service
-    that did not answer is worth (the same rule `notifier.publish` answers
-    to its own caller instead of raising over)."""
+    that did not answer is worth."""
 
 
 # `(url, body, headers, timeout) -> raw response bytes`, or raises `JevError`.

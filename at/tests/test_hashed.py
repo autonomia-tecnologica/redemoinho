@@ -234,19 +234,7 @@ class TheDeclaration(HashedCase):
             self.born()
         self.assertIn("default", str(refused.exception))
 
-    def test_the_five_keys_the_type_takes_are_the_engine_reads(self):
-        self.declare(self.keeper(required=True, max_length=64, hide=["project"]))
-        row = self.born()
-        self.assertIs(password.verify(SECRET, row["credential"]), True)
 
-    def test_the_table_does_not_go_down_with_the_refusal(self):
-        # The refusal is loud at the point of use and the registry keeps the
-        # table: a declaration that vanishes would be a blank screen instead.
-        self.declare(self.keeper(opslimit=1))
-        with self.assertRaises(tables.TableError):
-            self.born()
-        self.assertIsNotNone(schema.of("keeper"))
-        self.assertEqual(tables.create("task", {"text": "comprar pão"})["text"], "comprar pão")
 
 
 class TheDoor(HashedCase):
@@ -268,9 +256,6 @@ class TheDoor(HashedCase):
                     tr("table.error.hashed_value", field=tr(LABEL)),
                 )
 
-    def test_every_other_field_is_handed_over_as_it_is_stored(self):
-        self.assertEqual(tables.raw_of("keeper", "name", self.row["name"]), "portão")
-        self.assertEqual(tables.raw_of("task", "status", "todo"), "todo")
 
 
 class TheComparison(HashedCase):
@@ -313,13 +298,6 @@ class TheComparison(HashedCase):
             with self.subTest(stored=stored):
                 self.assertIs(self.compare(SECRET, stored=stored), False)
 
-    def test_a_field_that_is_not_hashed_is_refused_by_name(self):
-        with self.assertRaises(tables.TableError) as refused:
-            self.compare(SECRET, field="name")
-        self.assertEqual(
-            str(refused.exception),
-            tr("table.error.not_hashed", field=tr("table.task.field.text")),
-        )
 
     def test_a_field_the_table_does_not_declare_is_refused_by_name(self):
         with self.assertRaises(tables.TableError) as refused:
@@ -381,28 +359,11 @@ class TheInterpreter(HashedCase):
         # the credential unspeakable without a single line about credentials.
         self.assertNotIn("hashed", nlu.KINDS)
 
-    def test_a_credential_is_unspeakable_into_the_field(self):
-        # The declaration's own words name the table and the field, and the
-        # phrase that names the field is residue: what was typed goes where the
-        # primary field goes, and never into the credential.
-        #
-        # The word a person types here is a PLACEHOLDER and not the credential
-        # the sentence is about, and it is spelled so on purpose: 's
-        # `secret` table took `segredo` into the vocabulary, and a fixture that
-        # kept it would be a sentence naming two tables.
-        proposal = nlu.propose("cria um keeper com credential abracadabra")
-        self.assertIsInstance(proposal, nlu.Proposal)
-        self.assertNotIn("credential", proposal.values)
-        self.assertEqual(proposal.values.get("name"), "abracadabra")
 
 
 class TheTypesThatAlreadyShip(HashedCase):
     """The type that arrives changes nothing about the ones that were here."""
 
-    def test_a_day_still_writes_and_reads_the_way_it_did(self):
-        row = tables.create("task", {"text": "comprar pão", "deadline": "2026-10-03"})
-        self.assertEqual(row["deadline"], "2026-10-03")
-        self.assertEqual(tables.text_of("task", "deadline", row["deadline"]), "03/10/2026")
 
     def test_an_instant_is_still_written_utc_with_milliseconds(self):
         # The type that was already here writes what it wrote: UTC, with

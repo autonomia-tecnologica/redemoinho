@@ -14,7 +14,7 @@ import sys
 from collections.abc import Sequence
 
 from at import __version__
-from at.core import boot, install, jobs, paths, permissions
+from at.core import boot, install, paths, permissions
 from at.data import schema
 from at.i18n import tr
 from at.ui import ask as door  # noqa: F401 — the name stays reachable here
@@ -22,8 +22,8 @@ from at.ui.ask import OK, REFUSED, USAGE
 from at.ui.cli import jsonout, tree
 from at.ui.cli.common import Ask
 from at.ui.cli.common import reject_extra as _reject_extra
-from at.ui.cli.file_words import _backup, _convert, _installed, _license, _search
-from at.ui.cli.object_words import _OWN_ACTS, _ask, _job, _setting, _table  # noqa: F401
+from at.ui.cli.file_words import _installed, _license, _search
+from at.ui.cli.object_words import _ask, _setting, _table
 from at.ui.cli.person_words import _admin, _assist, _lang
 from at.ui.cli.webapp_word import _webapp
 from at.ui.words import HELP_WORDS
@@ -73,13 +73,6 @@ def _dispatch(words: list[str]) -> int:
 
     word, rest = words[0], words[1:]
 
-    # A word of a function that is switched off () is not dispatched: it
-    # says so, in the person's language, and the folder is left as it is.
-    off = tree.off_function(word)
-    if off is not None:
-        print(tr("cli.function.off", function=tr(f"table.function.field.function.{off}")))
-        return REFUSED
-
     if word in HELP_WORDS:
         if rest:
             return _reject_extra(word, rest[0])
@@ -116,12 +109,6 @@ def _dispatch(words: list[str]) -> int:
     if word == "webapp":
         return _webapp(rest)
 
-    if word == "backup":
-        return _backup(rest)
-
-    if word == "convert":
-        return _convert(rest)
-
     if word == "search":
         return _search(rest)
 
@@ -141,13 +128,6 @@ def _dispatch(words: list[str]) -> int:
     # takes it out of the dispatch and out of the help in the same breath.
     if word in tree.ask_words():
         return _ask(rest)
-
-    # The job's acts are not the engine's six, so the word does NOT walk the
-    # table dispatch: `run`, `approve` and `refuse` are the object's own, and the
-    # door that takes them is the one above (`door.job`). It reads its actions
-    # from the catalogue, so the help and the dispatch still offer one list.
-    if word == jobs.JOB:
-        return _job(rest)
 
     if schema.of(word) is not None:
         return _table(word, rest)

@@ -38,7 +38,6 @@ NAMES: dict[str, dict[str, str]] = {
     "app": {"pt_BR": "App", "en_US": "App"},
     "data": {"pt_BR": "Tabelas", "en_US": "Tables"},
     "prose": {"pt_BR": "Biblioteca", "en_US": "Library"},
-    "projects": {"pt_BR": "Projetos", "en_US": "Projects"},
     "shared": {"pt_BR": "Compartilhado", "en_US": "Shared"},
     # A pasta que sela sozinha (TASK-154) — irmã de `prose`, e não dentro dela:
     # o que entra aqui não é material solto, é o que a pessoa quer cifrado.
@@ -47,10 +46,6 @@ NAMES: dict[str, dict[str, str]] = {
     # derivada (`at.core.strongbox.SCOPE`) e o fingerprint do `.enc`, os dois
     # congelados porque já há arquivo selado com eles no disco de verdade.
     "strongbox": {"pt_BR": "Cofre", "en_US": "Vault"},
-    # Onde o `at/convert/` pousa o que gerou (TASK-165) — irmã de `prose` pela
-    # mesma razão do Cofre: o que está aqui não é o material de origem, é o
-    # produto de uma conversão, e não se mistura com `Biblioteca/`.
-    "convert": {"pt_BR": "Convertidos", "en_US": "Converted"},
     # The one whose name is the same word in both languages, like `App/`: a
     # person looking for what an agent loads looks for `harness` in either, and
     # pt_BR took the word whole. It is declared here rather than spelled in the
@@ -96,29 +91,19 @@ ROOT_NOTE = "README.md"
 # migration 33 removes it; the live code only knows `ROOT_NOTE`.
 AGENT_NOTE = "AGENT.md"
 
-# The two artifacts, and the file each one is on each platform (§3, items 28
-# and 29). `.app` was refused on purpose: on the Mac it is a BUNDLE, a folder,
-# and the product promises ONE file. The rule is one and it covers both
-# artifacts — the app and the deploy —, and it is a rule of the FILE: `.exe` on
-# Windows, and NO extension on Linux and macOS, where the file's name is the
-# command a person types.
+# The artifact, and the file it is on each platform (§3, items 28 and 29). `.app`
+# was refused on purpose: on the Mac it is a BUNDLE, a folder, and the product
+# promises ONE file. The rule is a rule of the FILE: `.exe` on Windows, and NO
+# extension on Linux and macOS, where the file's name is the command a person types.
 #
 # **The app's is `at-cli` and not `at`** (). `at` is a command a UNIX
-# machine may already answer to — the `at`/`atd` job scheduler, one package away
-# and present in this distribution's own repositories — and the product does not
-# take a name that is not only its own. The brand is AT; the word the machine
-# answers to is one the machine did not already have. The deploy's name was free
-# from the start, which is why only the app's carries the suffix.
+# machine may already answer to — the `at`/`atd` job scheduler — and the product
+# does not take a name that is not only its own.
 #
 # It is declared here because the name is what the product EXECUTES and not only
-# what it publishes: §7c's WebApp container runs this very file, by this very
-# name, through the folder the container mounts (`at_deploy/environment.py`).
-# The two specs write the same pair — a spec runs before the package is
-# importable, so it spells the names itself — and `at/tests/test_lifecycle.py`
-# holds the three to each other, because a build that named another file would
-# be a container that never starts.
+# what it publishes. The spec writes the same name, and `at/tests/test_lifecycle.py`
+# holds the two to each other.
 ARTIFACT = "at-cli"
-DEPLOY = "at-deploy"
 WINDOWS = ".exe"
 UNIX = ""
 
@@ -126,11 +111,6 @@ UNIX = ""
 def artifact_file() -> str:
     """The app's file on this platform — `at-cli`, or `at-cli.exe` on Windows."""
     return ARTIFACT + _extension()
-
-
-def deploy_file() -> str:
-    """The deploy's file on this platform — `at-deploy`, or `at-deploy.exe`."""
-    return DEPLOY + _extension()
 
 
 def _extension() -> str:
@@ -218,51 +198,18 @@ def current_candidates(internal: str) -> tuple[str, ...]:
     return tuple(ordered)
 
 
-# The internal names the map of functions (`at.core.functions`) answers for, and
-# the function each one is. The others — `app`, `data`, `projects`, `shared` and
-# `convert` — are the fixed base structure and never ask the map.
-MAPPED: dict[str, str] = {
-    "prose": "library",
-    "strongbox": "strongbox",
-    "harness": "harness",
-}
-
-
-def mapped(internal: str, existing: bool = True) -> list[Path]:
-    """The folders the map binds the internal name to, or `[]` for "no answer".
-
-    A row only counts for the folders that EXIST: a row pointing at a folder
-    that is not there answers nothing, and the resolution falls back to
-    `NAMES`/`FORMER`. `existing=False` is for whoever creates the folders (`boot`).
-    No row, no folders, or an internal name outside the map answer nothing too.
-    A disabled row still answers: switching a function off preserves its data.
-    """
-    function = MAPPED.get(internal)
-    if function is None:
-        return []
-    from at.core import functions
-
-    found = functions.resolved(function)
-    return [path for path in found if path.is_dir()] if existing else found
-
-
 def folders(internal: str) -> list[Path]:
-    """Every folder of the internal name: the map's, else the single `folder`."""
-    return mapped(internal) or [folder(internal)]
+    """Every folder of the internal name (one, today)."""
+    return [folder(internal)]
 
 
 def folder(internal: str) -> Path:
     """The folder the internal name points at, as this folder spells it.
 
-    The map of functions wins when it has a row with folders for the name (the
-    first one, for a function with several). Otherwise the first name that
-    EXISTS wins, so a folder that declined a rename answers under the name it
+    The first name that EXISTS wins, so a folder that declined a rename answers under the name it
     kept. When none exists the active language's name is returned — that is
     where a folder about to be born is written.
     """
-    bound = mapped(internal)
-    if bound:
-        return bound[0]
     root = working_folder()
     for name in candidates(internal):
         if (root / name).is_dir():
@@ -378,11 +325,6 @@ def prose_dirs() -> list[Path]:
     return folders("prose")
 
 
-def projects_dir() -> Path:
-    """`Projetos/` — what belongs to a project, under that project's name."""
-    return folder("projects")
-
-
 def shared_dir() -> Path:
     """`Compartilhado/` — the files shared with other people. Named here, and
     treated later: the transport, and what this does to the backup promise, are
@@ -398,17 +340,6 @@ def strongbox_dir() -> Path:
     it and the Cofre's own consumer is the one that answers.
     """
     return folder("strongbox")
-
-
-def convert_dir() -> Path:
-    """`Convertidos/` — what `at/convert/` produced (TASK-165).
-
-    A sibling of `Biblioteca/`, for the same reason `Cofre/` is one: a converted
-    DOCX or PDF is not source material, it is the OUTPUT of a conversion, and
-    mixing it into `Biblioteca/` would make the tree it walks list its own
-    output back at it.
-    """
-    return folder("convert")
 
 
 def harness_dir() -> Path:

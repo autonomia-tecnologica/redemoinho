@@ -6,7 +6,9 @@
       "name": "cffi",
       "version": "2.1.1",
       "license": "MIT-0",
-      "artifacts": ["at-cli", "at-deploy"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/vendor/licenses/cffi/LICENSE",
       "note": "It is MIT No Attribution, and not MIT: the text names that licence and omits the attribution clause."
     },
@@ -14,7 +16,9 @@
       "name": "Iconoir",
       "version": "7.12.1",
       "license": "MIT",
-      "artifacts": ["at-cli"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/ui/webapp/vendor/licenses/iconoir-LICENSE",
       "note": "The at theme's nav and bucket icons are individual strokes lifted from the set (icons/regular/*.svg) and served as plain SVG from at/ui/webapp/assets/icons/at2-*.svg, the same door the theme's own bucket drawings already use — not a byte-for-byte vendor copy, so it carries no entry in the WebApp's own pinned manifest."
     },
@@ -22,44 +26,18 @@
       "name": "Nunito Sans",
       "version": "5.3.0",
       "license": "OFL-1.1",
-      "artifacts": ["at-cli"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/ui/webapp/vendor/licenses/nunito-sans-LICENSE"
-    },
-    "font-silkscreen": {
-      "name": "Silkscreen",
-      "version": "5.3.0",
-      "license": "OFL-1.1",
-      "artifacts": ["at-cli"],
-      "text": "at/ui/webapp/vendor/licenses/silkscreen-LICENSE"
-    },
-    "font-unifrakturmaguntia": {
-      "name": "UnifrakturMaguntia",
-      "version": "5.3.0",
-      "license": "OFL-1.1",
-      "artifacts": ["at-cli"],
-      "text": "at/ui/webapp/vendor/licenses/unifrakturmaguntia-LICENSE"
-    },
-    "gitleaks": {
-      "name": "gitleaks",
-      "version": "8.30.1",
-      "license": "MIT",
-      "artifacts": ["at-cli"],
-      "text": "at/vendor/licenses/gitleaks/LICENSE",
-      "note": "The scanner `secret scan` walks the folder with (). The vendor's tarball travels byte for byte in at/vendor/gitleaks/, and the tarball carries its own LICENSE beside the binary; this copy is the same bytes, so the CLI can answer without unpacking an 8 MB archive. The same release also travels for the CI matrix: gitleaks_8.30.1_windows_x64.zip and gitleaks_8.30.1_darwin_arm64.tar.gz, each checked against the release checksums.txt."
-    },
-    "languagetool": {
-      "name": "LanguageTool",
-      "version": "6.6",
-      "license": "LGPL-2.1-or-later",
-      "artifacts": ["at-cli"],
-      "text": "at/vendor/licenses/languagetool/LICENSE",
-      "note": "The spelling-checker service's tool (2026-10-24). The server travels trimmed inside at/vendor/spelling-checker/ (English and Portuguese only; no jar is modified, so the LGPL's relink promise holds), from the upstream LanguageTool-6.6.zip pinned by sha256 in that folder's manifest.json. The text is the upstream COPYING.txt; its bundled libraries carry their own notices in third-party-licenses/ inside the payload."
     },
     "libsodium": {
       "name": "libsodium",
       "version": null,
       "license": "ISC",
-      "artifacts": ["at-cli", "at-deploy"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/vendor/licenses/libsodium/LICENSE",
       "note": "The version is the one PyNaCl 1.6.2 bundles and compiles into nacl/_sodium.abi3.so — AT does not pin it and cannot read it back from the extension, so the declaration says so instead of inventing a number. The text comes from the same wheel."
     },
@@ -67,7 +45,9 @@
       "name": "Marked",
       "version": "18.0.14",
       "license": "MIT",
-      "artifacts": ["at-cli"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/ui/webapp/vendor/licenses/marked-LICENSE",
       "note": "The markdown renderer the WebApp HOSTS through /vendor/marked, pinned in at/ui/webapp/vendor/manifest.json where the sha256 travels (lib/markdown.ts is its door). Its text is the vendor's own LICENSE, the file the tarball carries beside the build — and it is the one that also spells the Markdown licence the parser descends from."
     },
@@ -75,7 +55,9 @@
       "name": "PyInstaller",
       "version": "6.22.3",
       "license": "GPL-2.0-or-later WITH Bootloader-exception",
-      "artifacts": ["at-cli", "at-deploy"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/vendor/licenses/pyinstaller/COPYING.txt",
       "note": "It is the bootloader that travels inside the frozen artifact, and the exception is what permits the distribution. The file carries the SPDX identifier itself."
     },
@@ -83,30 +65,28 @@
       "name": "PyNaCl",
       "version": "1.6.2",
       "license": "Apache-2.0",
-      "artifacts": ["at-cli", "at-deploy"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/vendor/licenses/pynacl/LICENSE"
     },
     "python": {
       "name": "Python",
       "version": "3.14",
       "license": "PSF-2.0",
-      "artifacts": ["at-cli", "at-deploy"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/vendor/licenses/python/LICENSE.txt",
       "note": "The frozen artifact carries the interpreter itself, and the PSF licence is the one it is distributed under. The patch level is not declared because it changes with every rebuild of the pinned base and the licence does not."
-    },
-    "temurin": {
-      "name": "Eclipse Temurin JRE (jlink)",
-      "version": "21.0.13+9",
-      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-      "artifacts": ["at-cli"],
-      "text": "at/vendor/licenses/temurin/LICENSE",
-      "note": "The minimal runtime LanguageTool runs on, cut with jlink from the Temurin 21.0.13+9 JDK pinned by sha256 in at/vendor/spelling-checker/manifest.json. The text is the JDK's own legal/java.base/LICENSE (GPLv2 with the Classpath exception); the runtime's own legal/ folder travels inside the payload."
     },
     "vue": {
       "name": "Vue",
       "version": "3.5.43",
       "license": "MIT",
-      "artifacts": ["at-cli"],
+      "artifacts": [
+        "at-cli"
+      ],
       "text": "at/vendor/licenses/vue/LICENSE",
       "note": "What travels is the DERIVATION — the bundle at at/ui/webapp/dist/ —, and not the package tree it was built from."
     }

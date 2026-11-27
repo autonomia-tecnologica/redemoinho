@@ -12,8 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from at import __version__, i18n
-from at.core import boot, paths
-from at.prose import payload
+from at.core import boot
 from at.ui import cli
 from at.ui.cli import main
 from at.ui.webapp import app as webapp
@@ -48,25 +47,8 @@ class JsonOut(unittest.TestCase):
         self.assertEqual(body["ok"], code == 0)
         return code, body
 
-    def test_a_listing_is_the_webapps_table_payload(self):
-        self.say("note", "create", "--set", "text=um", "--json")
-        code, body = self.say("note", "list", "--json")
-        self.assertEqual(code, 0)
-        self.assertEqual(body["table"], payload.table_payload("note", False))
-        self.assertEqual(len(body["table"]["records"]), 1)
 
-    def test_a_view_carries_the_record(self):
-        _, made = self.say("note", "create", "--set", "text=um", "--json")
-        row = made["record"]
-        code, body = self.say("--json", "note", "view", str(row["id"]))
-        self.assertEqual(code, 0)
-        self.assertEqual(body["record"], row)
 
-    def test_a_write_says_the_message_and_the_row(self):
-        code, body = self.say("note", "create", "--set", "text=um", "--json")
-        self.assertEqual(code, 0)
-        self.assertTrue(body["message"])
-        self.assertEqual(body["record"]["title"], "um")
 
     def test_a_usage_error_is_ok_false_with_code_2(self):
         code, body = self.say("nada-disso", "--json")
@@ -74,29 +56,12 @@ class JsonOut(unittest.TestCase):
         self.assertFalse(body["ok"])
         self.assertTrue(body["message"])
 
-    def test_a_refusal_keeps_code_1(self):
-        code, body = self.say("note", "view", "9999", "--json")
-        self.assertEqual(code, 1)
-        self.assertFalse(body["ok"])
 
     def test_version_carries_the_version(self):
         code, body = self.say("--json", "version")
         self.assertEqual(code, 0)
         self.assertEqual(body["version"], __version__)
 
-    def test_secret_scan_carries_the_findings_list(self):
-        from at.core import scanner
-
-        with mock.patch("at.ui.ask.scanner.scan") as scan:
-            scan.return_value = scanner.Report(
-                state=scanner.FOUND, tool="gitleaks 1",
-                findings=(scanner.Finding("rule", "a.txt", 3, None),),
-            )
-            code, body = self.say("secret", "scan", "--json")
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            body["findings"], [{"rule": "rule", "where": "a.txt", "line": 3, "commit": None}]
-        )
 
     def test_the_flag_in_any_position_is_the_same_answer(self):
         a = self.say("--json", "help")[1]
@@ -105,23 +70,7 @@ class JsonOut(unittest.TestCase):
 
     # ------------------------------------------------------- the filtered list ---
 
-    def test_a_filtered_listing_carries_only_the_rows_the_filter_kept(self):
-        self.say("project", "create", "--set", "name=Alfa", "--json")
-        self.say("project", "create", "--set", "name=Beta", "--json")
-        self.say("task", "create", "--set", "text=de-alfa", "--set", "project=1", "--json")
-        self.say("task", "create", "--set", "text=de-beta", "--set", "project=2", "--json")
-        code, body = self.say("task", "list", "--project", "1", "--json")
-        self.assertEqual(code, 0)
-        whole = payload.table_payload("task", False)
-        self.assertEqual(len(whole["records"]), 2)
-        self.assertEqual([r["title"] for r in body["table"]["records"]], ["de-alfa"])
-        self.assertEqual({k: v for k, v in body["table"].items() if k != "records"},
-                         {k: v for k, v in whole.items() if k != "records"})
 
-    def test_a_project_nobody_has_is_a_refusal_without_a_table(self):
-        code, body = self.say("task", "list", "--project", "99", "--json")
-        self.assertEqual(code, 1)
-        self.assertNotIn("table", body)
 
     # ------------------------------------------------------------- no word ---
 
@@ -151,7 +100,7 @@ class JsonOut(unittest.TestCase):
                 pass
 
         with mock.patch.object(webapp_launch, "make_server", return_value=Server()), \
-             mock.patch.object(webapp_launch, "start_clock"), redirect_stdout(real):
+             mock.patch.object(webapp_launch, "start_watch"), redirect_stdout(real):
             code = main(["webapp", "--port", "12399", "--json"])
         self.assertEqual(code, 0)
         self.assertEqual(len(seen[0].strip().splitlines()), 1)
@@ -174,29 +123,9 @@ class JsonOut(unittest.TestCase):
     def readers(self, ask=None, secret=None):
         return mock.patch.object(cli, "_readers", return_value=(ask, secret))
 
-    def test_backup_make_with_the_phrase_typed(self):
-        dest = tempfile.TemporaryDirectory()
-        self.addCleanup(dest.cleanup)
-        with self.readers(secret=lambda q: "uma frase de passe bem longa para o teste"):
-            code, body = self.say("backup", "make", dest.name, "--json")
-        self.assertEqual(code, 0)
-        self.assertIn(dest.name, body["message"])
 
-    def test_backup_without_a_terminal_is_a_refusal(self):
-        with self.readers():
-            code, body = self.say("backup", "make", self.scratch.name, "--json")
-        self.assertEqual(code, 1)
-        self.assertFalse(body["ok"])
 
-    def test_convert_a_file(self):
-        (paths.prose_dir() / "nota.md").write_text("# Título\n\nTexto.", encoding="utf-8")
-        code, body = self.say("convert", "nota.md", "--to", "pdf", "--json")
-        self.assertEqual(code, 0)
-        self.assertIn("nota.pdf", body["message"])
 
-    def test_convert_of_a_missing_file_is_refused_and_a_bad_shape_is_usage(self):
-        self.assertEqual(self.say("convert", "nao.md", "--to", "pdf", "--json")[0], 1)
-        self.assertEqual(self.say("convert", "nao.md", "--json")[0], 2)
 
     def test_license_summary(self):
         code, body = self.say("license", "--json")
@@ -227,16 +156,4 @@ class JsonOut(unittest.TestCase):
         self.assertEqual(self.say("setting", "view", "--json")[0], 2)
         self.assertEqual(self.say("setting", "nada", "--json")[0], 2)
 
-    def test_ask_a_listing_sentence(self):
-        code, body = self.say("ask", "listar notas", "--json")
-        self.assertEqual(code, 0)
-        self.assertTrue(body["message"])
-        self.assertEqual(self.say("ask", "--json")[0], 2)
 
-    def test_job_list_and_a_job_nobody_has(self):
-        code, body = self.say("job", "--json")
-        self.assertEqual(code, 0)
-        self.assertTrue(body["message"])
-        code, body = self.say("job", "view", "1", "--json")
-        self.assertEqual(code, 1)
-        self.assertFalse(body["ok"])

@@ -5,8 +5,6 @@ Corte de `at.core.permissions` (a fachada); ver o docstring de lá.
 
 from __future__ import annotations
 
-from at.core import reminder, tables
-
 # The key a declaration narrows itself with, and the whole of what it may say:
 # the permission `object:permission` the table answers, and the engine actions
 # that reach it. A table that declares none answers the engine's six
@@ -27,38 +25,9 @@ DECLARED = "permissions"
 # the catalogue, the tree and the risk all spell it.
 SETTING = "setting"
 
-# The name of the `job` object — the table the demand that could not run becomes
-# ('s fourth slice). It is here for the reason `SETTING` is: the schema,
-# the tree, the risk and the door all spell it, and a second spelling would be
-# the one that drifts.
-JOB = "job"
-
 # The name of the `secret` object — the table that carries what AT USES, sealed
-# (§4, ). It is here for the reason `JOB` is: the schema, the catalogue
-# and the dispatch all spell it, and a second spelling would be the one that
-# drifts.
+# (§4, ). The schema, the catalogue and the dispatch all spell it.
 SECRET = "secret"
-
-# The act that is the SECRET's OWN — `at-cli secret scan` (). It is not
-# one of the engine's six: the word reads the FOLDER and rewrites no row of any
-# table, so it is not a `create`, an `edit` nor a `cancel`, and it is declared in
-# `NARROWED` and nowhere else, exactly as the `job`'s own three acts are.
-SCAN = "scan"
-
-# The SECRET's second own act — `at-cli secret install-hooks`: the varredura
-# becomes the `pre-commit`/`pre-push` of a repository's own `.git/hooks/`
-# (`core.hooks`). It writes two files and reads nothing of any table, so it is
-# an act of its own exactly the way `SCAN` is, and not one of the engine's six.
-INSTALL_HOOKS = "install-hooks"
-
-# The name of the `reminder` object, and the act that is its OWN — `at-cli
-# reminder due` ('s first slice). `REMINDER` is read off the table
-# module and not spelled a second time here, because the two constants this
-# object needs (`REMINDER`, `DUE`) already live where the recurrence they name
-# is decided. `DUE` reads the store and rewrites no row, so it is not one of the
-# engine's six either, for the reason `SCAN` is not.
-REMINDER = reminder.REMINDER
-DUE = reminder.DUE
 
 # The objects whose acts are THEIR OWN, narrowed here in the same shape a table
 # writes in its own declaration — permission → the actions it answers.
@@ -87,33 +56,6 @@ DUE = reminder.DUE
 # and still declare the seventh act under its own word.
 NARROWED: dict[str, dict[str, tuple[str, ...]]] = {
     SETTING: {"read": ("list", "view"), "edit": ("edit",)},
-    JOB: {
-        "read": ("list", "view"),
-        "run": ("run",),
-        "approve": ("approve",),
-        "refuse": ("refuse",),
-        # 's /3: `declare` writes the row born `scheduled` — a
-        # write like `run`'s, and not the person's word over a demand that
-        # already waited, which is what the two above are. `disable` IS that
-        # word, over a round instead of a demand, so it is priced and guarded
-        # beside `approve`/`refuse` and not beside `declare`.
-        "declare": ("declare",),
-        "disable": ("disable",),
-    },
-    # `secret scan` reads the folder and reports what it found — it writes no
-    # row, so it is a read on §4's scale and it is nobody's approval but the
-    # administrator's. `secret install-hooks` WRITES — two files, in a
-    # repository's own `.git/hooks/` — so it sits beside `scan` as the
-    # object's second own act, and a closing and a deletion stay the two
-    # permissions the table does not have.
-    SECRET: {SCAN: (SCAN,), INSTALL_HOOKS: (INSTALL_HOOKS,)},
-    # `reminder` keeps every one of the engine's six under its own name — the
-    # table does not narrow itself, so this is the identity a table with no
-    # declaration of its own already answers with — and adds `due`, the one act
-    # the engine does not have. Read off `tables.ACTIONS` rather than spelled
-    # out here, so a sixth action the engine grows is a sixth permission this
-    # object already answers for, and not a silent gap.
-    REMINDER: {**{action: (action,) for action in tables.ACTIONS}, DUE: (DUE,)},
 }
 
 # The objects that are not a table, and the actions each one accepts. §4 names
@@ -136,69 +78,26 @@ EXTRA: dict[str, tuple[str, ...]] = {
     SETTING: ("read", "edit"),
     "prose": ("read", "edit"),
     "nlu": ("ask",),
-    "service": ("read", "edit"),
     "plugin": ("read", "edit"),
     "vocabulary": ("read", "edit"),
-    # TASK-180: o assist (`at.core.assist`) é o ato de perguntar ao Jev o que
-    # a frase significa — uma chamada a um serviço externo, e por isso um ato
-    # próprio, com o risco já declarado para `ask` (`RISK_BY_ACTION`) em vez de
-    # um número inventado aqui: a dúvida sobre gíria não é maior nem menor do
-    # que a do `nlu:ask` que já estava reservado para a porta do interpretador.
+    # O assist (`at.core.assist`) é o ato de perguntar ao Jev o que a frase
+    # significa.
     "assist": ("ask",),
-    # TASK-156: a seção lê a lista dos `.enc` — nada aqui edita nada, porque o
-    # que entra em `Cofre/` sela sozinho (o vigia, TASK-154), e não por um
-    # gesto da página. O objeto é `strongbox` e não `cofre`: o nome do código
-    # é inglês como todo o resto desta lista, e uma migração (vinte e cinco)
-    # renomeia o que já estava escrito em papéis existentes.
+    # A seção lê a lista dos `.enc`; o que entra em `Cofre/` sela sozinho.
     "strongbox": ("read",),
-    # TASK-176, /3: o WebApp lê o TÓPICO do notificador por dentro e é
-    # disso que esta entrada é o teto — `notifier:read` é a rota que consome o
-    # tópico, e nada mais. **O `read` é o ato inteiro dela**, e o objeto é o
-    # serviço e não a marca: o dia em que outro servir o papel, a permissão não
-    # se muda. O que publica no tópico não está aqui porque não é uma rota —
-    # quem publica é o relógio (`at.core.notifier.publish`), e ele não pede
-    # licença a esta lista para falar com o serviço que o próprio ambiente subiu.
-    "notifier": ("read",),
-    # TASK-186, /4: as palavras não-tabela que `tree.WORDS` já expõe e
-    # que o catálogo, até aqui, ficava em silêncio sobre (o motor de Actions
-    # centralizado). `webapp` e `backup` são objeto+verbo de fato — a página
-    # sobe (`run`) e a cópia se faz ou se restaura (`make`, `restore`) —, e
-    # `cli` é o terceiro: os verbos SOLTOS, sem objeto próprio, que ainda assim
-    # mudam a pasta — `admin` nasce o primeiro administrador, `lang` escolhe o
-    # idioma, `convert` escreve em `Convertidos/`. `help`, `version`,
-    # `license`, `install` e `uninstall` ficam de fora: são a própria
-    # interface, não um ato sobre a pasta, e `at/tests/test_permissions.py`
-    # escreve o porquê de cada um.
     "webapp": ("run",),
-    "backup": ("make", "restore"),
-    "cli": ("admin", "lang", "convert", "search"),
-    # TASK-186, /4: `help` É um objeto e um verbo (a pessoa, ao decidir
-    # esta fatia) — ao contrário de `admin`/`lang`/`convert`, que são verbos
-    # SOLTOS sem objeto próprio e por isso compartilham `cli`, `help` tem os
-    # dois: o objeto é a própria ajuda, e `show` é o único ato que ela
-    # responde. Deixa de ser um dos cinco nomes de `NAMED_EXCEPTIONS`
-    # (`test_permissions.py`) — `version`, `license`, `install` e `uninstall`
-    # continuam de fora, sem decisão nova sobre eles.
+    "cli": ("admin", "lang", "search"),
     "help": ("show",),
 }
 
 
 # Every other non-table word, mapped to the permission(s) it carries — the
 # proof `at/tests/test_permissions.py` walks, and the data the audit
-# (`at.core.actions_audit`, /4) reads for the CLI side of the words
-# that are not a table: a second mapping of the same words would be the
-# second home the catalogue already refuses elsewhere (`permissions.py`'s own
-# docstring). Most words ARE their own object (`webapp:run`,
-# `backup:make`/`backup:restore`) — the clear object+verb cases. `admin`,
-# `lang` and `convert` are verbs left SOLTOS, with no object of their own, so
-# the three share one, `cli`. `assist` and `setting` were catalogued already
-# (`EXTRA`, before /4). `help` joined in /4: it IS an object
-# and a verb (the person's own call, unlike the three SOLTOS above), so it
-# gets its own — `help:show`.
+# (`at.core.actions_audit`) reads for the CLI side of the words that are not a
+# table. `admin` and `lang` are verbs with no object of their own, so they
+# share one, `cli`.
 WORD_PERMISSIONS: dict[str, tuple[str, ...]] = {
     "webapp": ("webapp:run",),
-    "backup": ("backup:make", "backup:restore"),
-    "convert": ("cli:convert",),
     "search": ("cli:search",),
     "admin": ("cli:admin",),
     "lang": ("cli:lang",),

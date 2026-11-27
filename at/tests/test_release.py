@@ -264,30 +264,6 @@ class TheDeclaration(unittest.TestCase):
         said = build.script(build.declared())
         self.assertIn("binutils", said)
 
-    def test_the_release_declares_what_each_artifact_promises(self):
-        # A promessa do `Tk` continua VAZIA — ele saiu de cena nos dois artefatos
-        # (, e o `at-deploy` junto), então o runtime do Wizard não viaja, e
-        # o que não viaja não se promete. O que esta promessa passou a carregar
-        # () são os AVISOS: o artefato é um arquivo só, a licença de cada
-        # terceiro viaja dentro dele, e o portão recusa um release que os perdeu
-        # — cada substring é um nome de arquivo que o `PKG-00.toc` tem de trazer.
-        payload = self.declared()["payload"]
-        self.assertEqual(sorted(payload), ["at-cli", "at-deploy"])
-        for artifact in ("at-cli", "at-deploy"):
-            with self.subTest(artifact=artifact):
-                self.assertIn("manifest.json", payload[artifact])
-        # E o `at-cli` promete um a mais: o tarball do `gitleaks`, que só ele
-        # carrega (, ). O nome é o do fornecedor INTEIRO, com a
-        # plataforma dentro, porque esta declaração já é de uma plataforma só —
-        # o piso é um `glibc`, e quem mede é o `objdump` do construtor. Um
-        # release para outra plataforma traz a declaração dele.
-        self.assertEqual(payload["at-deploy"],
-                         ["LICENSE.md", "LICENSE.txt", "COPYING.txt", "manifest.json"])
-        self.assertEqual(
-            payload["at-cli"],
-            ["LICENSE.md", "LICENSE.txt", "COPYING.txt", "manifest.json",
-             "gitleaks_8.30.1_linux_x64.tar.gz"],
-        )
 
 
 class TheSbom(unittest.TestCase):

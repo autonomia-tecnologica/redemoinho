@@ -11,17 +11,13 @@ import { ask } from "../lib/confirm";
 import { toast } from "../lib/toast";
 import { DARK_STATES, chooseDark, chooseTheme, darkState, themeState } from "../lib/theme";
 import type { DarkState } from "../lib/theme";
-import { DENSITIES, density, setDensity } from "../lib/density";
-import type { Density } from "../lib/density";
 import EmptyState from "../components/EmptyState.vue";
 
 watchEffect(() => setTrail("Design"));
 
 const side = ref<DarkState>(darkState());
-const dense = ref<Density>(density());
 
 function pickSide(state: DarkState): void { side.value = state; chooseDark(state); }
-function pickDensity(state: Density): void { dense.value = state; setDensity(state); }
 
 const TEXT_ROLES: [string, string][] = [
   ["--text-primary", "ds_primary"], ["--text-secondary", "ds_secondary"], ["--text-tertiary", "ds_tertiary"],
@@ -55,8 +51,6 @@ async function showDialog(): Promise<void> {
         <button v-for="row in store.themes" :key="row.id" type="button" class="btn btn-sm" :class="themeState.id === row.id ? '' : 'btn-quiet'" :aria-pressed="themeState.id === row.id" @click="chooseTheme(row.id)">{{ row.label }}</button>
         <button v-for="state in DARK_STATES" :key="state" type="button" class="btn btn-sm"
                 :class="side === state ? '' : 'btn-quiet'" @click="pickSide(state)">{{ state }}</button>
-        <button v-for="state in DENSITIES" :key="state" type="button" class="btn btn-sm"
-                :class="dense === state ? '' : 'btn-quiet'" @click="pickDensity(state)">{{ state }}</button>
       </div>
     </section>
 

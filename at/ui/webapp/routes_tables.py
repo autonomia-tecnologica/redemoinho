@@ -11,7 +11,7 @@ mixin (no `__init__`) the `Handler` inherits: it reads `_body`, `_json`,
 from __future__ import annotations
 
 from at import i18n
-from at.core import audit, files, permissions, projects, tables
+from at.core import audit, files, permissions, tables
 from at.data import schema
 from at.prose import payload as shape
 from at.ui import ask as door
@@ -26,21 +26,13 @@ from at.ui.webapp.routes_base import RouteBase
 # the same way an edit is. It is the ROUTE's vocabulary, and it is what says
 # which permission a write demands — the action is part of the permission, and
 # this is the list of actions that may become one.
-#
-# **`_post_offline_sync` does NOT read this one** — it has its own
-# (`OFFLINE_WRITES`), below, and growing this tuple must never widen that
-# route's own.
 TABLE_WRITES = ("create", "edit", "cancel", "delete")
 
 
 class TableRoutes(RouteBase):
     def _crud_actions(self, table: str) -> list[str]:
         """Which of the engine's own FOUR writes this actor may reach on
-        `table` — the half of `_table_actions` that is a CRUD question, kept
-        apart because the DECLARE picker (relógio, /3) only ever offers
-        THESE: an own act scheduled through the clock's road (`ask._acted`)
-        falls into its last branch and is run as an `edit`, so a table's own
-        act has no business being something a person can schedule this way.
+        `table` — the half of `_table_actions` that is a CRUD question.
 
         **Row-independent, and that is the system's own shape and not a
         shortcut**: the ceiling `actors.may` reads is the ROLE's, over the
@@ -82,20 +74,6 @@ class TableRoutes(RouteBase):
             if action not in tables.ACTIONS
             and self._legal(permissions.needed(table, action))
         ]
-
-    def _project_actions(self) -> list[str]:
-        """Which of `create`/`edit` this actor may reach on `project` — the
-        projects tree's own context menu (TASK-135), asked the same way
-        `_table_actions` asks for a table's row menu.
-
-        Named apart from `_table_actions` because the tree's occasion offers a
-        DIFFERENT pair: `create` (a project or a subproject), never offered by
-        the generic row menu yet (TASK-121), and `edit` (a rename or a move,
-        the SAME permission — `narrowed` does not split a table's six by what
-        field changes).
-        """
-        return [action for action in ("create", "edit")
-                if self._legal(permissions.needed(projects.PROJECT, action))]
 
     def _post_table(self, table: str) -> None:
         if schema.of(table) is None:
@@ -149,7 +127,7 @@ class TableRoutes(RouteBase):
             # The page walks the SAME door the `cli` and the interpreter walk
             # (`at.ui.ask.run`): one engine, one version and one line per act,
             # and the record it answers with is the page's own wording of it.
-            _, answer, row, _, _ = door.run(
+            _, _, row, _, _ = door.run(
                 table,
                 action,
                 rest,
@@ -164,13 +142,6 @@ class TableRoutes(RouteBase):
             self._json({"error": f"read-only: {error.where}"}, 403)
             return
         if row is None:
-            # The demand did not run: it WAITS, and the answer names the job
-            # (§4, ). It is not a record and it is not an error either —
-            # the act was neither written nor refused — so what travels back is
-            # the engine's own sentence, which is what the `cli` prints and what
-            # the machine that asked it reads. A person's demand never reaches
-            # here: the act IS the approval, and this is the road of whoever
-            # cannot ask.
-            self._json({"held": True, "answer": answer})
+            self._json({"error": "no record"}, 500)
             return
         self._json({"record": shape.record(table, row)})

@@ -21,7 +21,7 @@ product ().
 from __future__ import annotations
 
 from at import __version__, nlu
-from at.core import functions, permissions
+from at.core import permissions
 from at.data import schema
 from at.i18n import tr
 from at.ui.words import Node, completion_words, scoped, section, width
@@ -43,21 +43,6 @@ SETTING = Node(
 
 WORDS: tuple[Node, ...] = (
     Node("webapp", "cli.webapp.about", (Node("run", "cli.webapp.run.about"),)),
-    # The copy that survives the machine (). It is about the FOLDER and
-    # not a table, so it is declared here like `webapp` and `admin` are, and
-    # not read off `data/schema/` — there is no row behind either of its acts.
-    Node("backup", "cli.backup.about", (
-        Node("make", "cli.backup.make.about"),
-        Node("restore", "cli.backup.restore.about"),
-    )),
-    # Markdown to DOCX/PDF, into `Convertidos/` (TASK-165). No sub-word: the
-    # format travels as `--to`, the same shape `webapp --port` already takes.
-    Node("convert", "cli.convert.about"),
-    # The `services` word is NOT here, and its absence is the artifact boundary:
-    # the environment of §7 left this binary whole and became `at-deploy`
-    # (), whose own tree carries it. `at-cli` keeps the folder and the app.
-    # The live search over the files and the searchable fields (B-21): reads,
-    # writes nothing. The term travels as the one argument.
     Node("search", "cli.search.about"),
     Node("admin", "cli.admin.about"),
     Node("lang", "cli.lang.about"),
@@ -114,41 +99,15 @@ NAMED_EXCEPTIONS = ("version", "license", "install", "uninstall")
 WORD_PERMISSIONS = permissions.WORD_PERMISSIONS
 
 
-# The words a FUNCTION owns (): a word here leaves the tree and the help
-# while its function is switched off, and a typed one answers that it is off.
-# They are the words the WebApp's gate already refuses (`functions.is_off`), and
-# no other: `convert` reads the Library's files, and `secret` is the Vault's
-# table. Anything not listed here keeps answering whatever the function says.
-FUNCTION_WORDS: dict[str, str] = {
-    "convert": functions.LIBRARY,
-    permissions.SECRET: functions.STRONGBOX,
-}
-
-
-def off_function(word: str) -> str | None:
-    """The function `word` belongs to, when that function is switched OFF.
-
-    `None` for every word that is no function's, and for a function that is on
-    (or has no row yet): the word is then offered and dispatched as always.
-    """
-    function = FUNCTION_WORDS.get(word)
-    if function is not None and functions.switched_off(function):
-        return function
-    return None
-
-
 def words() -> tuple[Node, ...]:
     """The words that are not a table.
 
     The interpreter's is here while its switch is on, and gone the moment it is
     off: help and dispatch both read this one list, so the word leaves both at
     once — which is what the item means by turning it off taking the word out of
-    the tree, and taking nothing else. A word of a switched-off function leaves
-    the same way ().
+    the tree, and taking nothing else.
     """
-    return ((ASK,) if nlu.enabled() else ()) + tuple(
-        node for node in WORDS if off_function(node.name) is None
-    )
+    return ((ASK,) if nlu.enabled() else ()) + WORDS
 
 
 def ask_words() -> tuple[str, ...]:
@@ -181,7 +140,6 @@ def table_nodes() -> tuple[Node, ...]:
             ),
         )
         for declared in schema.declared()
-        if off_function(str(declared["id"])) is None
     )
 
 
@@ -202,7 +160,7 @@ def scoped_text(word: str) -> str | None:
     """The help of one word: only the words under it, in the top help's shape.
 
     `None` when the word has no subtree to show (a word that takes an argument
-    — `search`, `convert`, the interpreter's — keeps `help` as its argument).
+    — `search`, the interpreter's — keeps `help` as its argument).
     """
     node = find(word)
     if node is None or not node.children or word in ask_words():

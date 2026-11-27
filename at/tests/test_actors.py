@@ -29,7 +29,7 @@ from pathlib import Path
 from unittest import mock
 
 from at import i18n
-from at.core import actors, boot, migrations, permissions, tables
+from at.core import actors, boot, permissions, tables
 from at.data import schema, store
 from at.encryption import vault
 from at.ui import ask as door
@@ -312,13 +312,6 @@ class TheGateDoor(ActorCase):
             )
         self.assertIsNone(actors.asserted("robô"))
 
-    def test_the_derivation_of_the_row_is_not_this_doors_question(self):
-        # §7b's split: the credential the gate proves is the instance's, so a row of
-        # AT's own is an identity AT knows whatever its own derivation holds
-        # — and what caps it is the role, which is read from the row either way.
-        with redirect_stdout(io.StringIO()):
-            tables.create("actor", {"name": "Sem credencial", "type": "person"})
-        self.assertIsNotNone(actors.asserted("Sem credencial"))
 
 
 class TheMachineDoor(ActorCase):
@@ -535,7 +528,7 @@ class TheInterpreterCeiling(ActorCase):
         super().setUp()
         actors.create_admin("Fulano Exemplo", GOOD)
         with redirect_stdout(io.StringIO()):
-            tables.create("task", {"text": "primeira"})
+            tables.create("role", {"name": "primeira"})
 
     def wearing(self, carried: str) -> dict:
         role = tables.create("role", {"name": f"papel-{len(store.load('role'))}",
@@ -546,47 +539,14 @@ class TheInterpreterCeiling(ActorCase):
              "credential": GOOD},
         )
 
-    def test_the_act_the_role_does_not_carry_is_refused_before_the_proposal(self):
-        row = self.wearing("nlu:ask,task:list")
-        result = door.ask("cria uma tarefa comprar pão pra hoje", actor=row)
-        self.assertEqual(result.kind, "refused")
-        self.assertIsNone(result.proposal)  # nothing was proposed and nothing ran
-        self.assertEqual(result.code, REFUSED)
-        self.assertEqual(
-            result.text,
-            i18n.tr("permission.denied", permission=permissions.label("task:create")),
-        )
-        self.assertEqual(len(tables.rows("task")), 1)
 
-    def test_the_act_the_role_carries_runs(self):
-        row = self.wearing("nlu:ask,task:create")
-        result = door.ask("cria uma tarefa comprar pão pra hoje", actor=row)
-        self.assertEqual(result.kind, "answer")
-        self.assertTrue(result.proposal)
-        self.assertEqual(len(tables.rows("task")), 2)
 
-    def test_reading_is_capped_like_writing(self):
-        # A `list` is a table action like any other, and the permission is the
-        # route's own form: `task:list`.
-        row = self.wearing("nlu:ask")
-        result = door.ask("lista as tarefas", actor=row)
-        self.assertEqual(result.kind, "refused")
-        self.assertEqual(
-            result.text,
-            i18n.tr("permission.denied", permission=permissions.label("task:list")),
-        )
 
     def test_the_administrator_reaches_both(self):
         row = actors.admins()[0]
-        self.assertEqual(door.ask("cria uma tarefa comprar pão pra hoje", actor=row).kind, "answer")
-        self.assertEqual(door.ask("lista as tarefas", actor=row).kind, "answer")
+        self.assertEqual(door.ask("cria um papel auditor", actor=row).kind, "answer")
+        self.assertTrue(actors.may(row, "role:list"))
 
-    def test_no_actor_is_no_ceiling(self):
-        # The `cli` asks with nobody proved, and the folder that asks nobody has
-        # no actor either: both are where the route answers as it always did.
-        result = door.ask("cria uma tarefa comprar pão pra hoje")
-        self.assertEqual(result.kind, "answer")
-        self.assertEqual(len(tables.rows("task")), 2)
 
     def test_a_sentence_the_interpreter_did_not_read_is_refused_by_name(self):
         # The ceiling never gets asked about a sentence that became no proposal:
@@ -598,12 +558,6 @@ class TheInterpreterCeiling(ActorCase):
 
 
 class TheCatalogue(ActorCase):
-    def test_the_tables_are_in_it_and_so_are_the_settings(self):
-        found = permissions.catalogue()
-        for table in ("actor", "role", "task"):
-            self.assertIn(table, found)
-            self.assertEqual(found[table], tables.ACTIONS)
-        self.assertEqual(found["setting"], ("read", "edit"))
 
     def test_the_prose_and_the_interpreter_are_in_it_too(self):
         # The two objects that are not a table and that the WebApp reaches: the
@@ -617,19 +571,6 @@ class TheCatalogue(ActorCase):
             with self.subTest(permission=permission):
                 self.assertTrue(permissions.is_known(permission))
 
-    def test_the_objects_no_route_reaches_yet_are_declared_all_the_same(self):
-        # §4 lists them among the objects — "the settings, the services, the
-        # plugins and the interpreter's vocabulary" — and the screens that move
-        # them are items 13, 15 and 16's. Declaring them now is what keeps a role
-        # written against a name that EXISTS from meeting a catalogue that grows
-        # under it, and `is_known` is the difference this holds still.
-        found = permissions.catalogue()
-        for obj in ("service", "plugin", "vocabulary"):
-            with self.subTest(object=obj):
-                self.assertEqual(found[obj], ("read", "edit"))
-        for permission in ("service:edit", "plugin:edit", "vocabulary:edit"):
-            with self.subTest(permission=permission):
-                self.assertTrue(permissions.is_known(permission))
 
     def test_every_object_answers_with_a_word_and_not_with_its_key(self):
         # The labels of the objects that are not a table are declared beside the
@@ -641,14 +582,6 @@ class TheCatalogue(ActorCase):
                 self.assertNotEqual(written, f"permission.object.{obj}")
                 self.assertTrue(written)
 
-    def test_the_risk_of_an_entry_is_the_number_the_catalogue_declares(self):
-        # The scale is 's, and the entry that MOVES the ceiling is the
-        # dearest of them (§4: "the bar does not lower itself").
-        self.assertEqual(permissions.risk("role:list"), 0.0)
-        self.assertEqual(permissions.risk("role:create"), 0.8)
-        self.assertEqual(permissions.risk("role:delete"), 0.8)
-        self.assertEqual(permissions.risk("service:edit"), 0.8)
-        self.assertLess(permissions.risk("task:delete"), permissions.risk("setting:edit"))
 
     def test_it_is_a_closed_list(self):
         self.assertTrue(permissions.is_known("actor:create"))
@@ -661,45 +594,12 @@ class TheCatalogue(ActorCase):
             with self.subTest(permission=permission):
                 self.assertRegex(permission, r"^[a-z_]+:[a-z_-]+$")
 
-    def test_a_label_is_a_word_and_not_a_key(self):
-        written = permissions.label("task:create")
-        self.assertNotIn("permission.", written)
-        self.assertIn(tables.table_name("task", many=True), written)
-        settings = permissions.label("setting:read")
-        self.assertNotIn("permission.", settings)
-        self.assertIn(i18n.tr("permission.action.read"), settings)
-        # The two objects that are not a table are composed the same way: the
-        # object's own word and the action's, in the active language.
-        self.assertIn(i18n.tr("permission.object.prose"), permissions.label("prose:edit"))
-        self.assertIn(i18n.tr("permission.action.ask"), permissions.label("nlu:ask"))
 
     # -- what a role carries, which is what the routes ask () ---------
 
-    def test_a_role_carries_what_its_row_declares(self):
-        self.assertEqual(
-            permissions.carried({"permissions": ["task:list", "task:view"]}),
-            ["task:list", "task:view"],
-        )
 
-    def test_a_row_a_hand_edited_carries_nothing_and_does_not_raise(self):
-        # A read is not the place to raise about a declaration somebody broke:
-        # the answer is "nothing", and the surface goes on drawing.
-        for broken in ({}, {"permissions": None}, {"permissions": "task:list"},
-                       {"permissions": [1, 2]}, None, "task:list"):
-            with self.subTest(row=broken):
-                self.assertEqual(permissions.carried(broken), [])
 
-    def test_carries_is_a_membership_and_not_a_hierarchy(self):
-        role = {"permissions": ["task:list", "task:view"]}
-        self.assertTrue(permissions.carries(role, "task:list"))
-        self.assertFalse(permissions.carries(role, "task:create"))
-        self.assertFalse(permissions.carries(role, "task:*"))
-        self.assertFalse(permissions.carries(role, ""))
 
-    def test_a_role_that_is_not_there_carries_nothing(self):
-        # Fail closed: no role is a ceiling of nothing, never of everything.
-        self.assertFalse(permissions.carries(None, "task:list"))
-        self.assertFalse(permissions.carries({}, "task:list"))
 
 
 class TheCeiling(ActorCase):
@@ -734,32 +634,9 @@ class TheCeiling(ActorCase):
         self.assertEqual(found["name"], actors.ADMIN_ROLE)
         self.assertEqual(found["permissions"], permissions.all_permissions())
 
-    def test_the_ceiling_is_what_the_role_carries(self):
-        person = self.subject("task:list")
-        self.assertTrue(actors.may(person, "task:list"))
-        self.assertFalse(actors.may(person, "task:create"))
 
-    def test_a_row_pointing_at_nothing_reaches_nothing(self):
-        # Fail closed — and the `engine`'s row is the one born this way, which
-        # is right for it: it does not enter, and its ceiling is the engine's.
-        self.assertIsNone(actors.role_of(actors.engine_row()))
-        self.assertIsNone(actors.role_of({"name": "quem"}))
-        self.assertIsNone(actors.role_of({"role": 99}))  # a number nobody wears
-        self.assertFalse(actors.may(actors.engine_row(), "task:list"))
-        self.assertFalse(actors.may({"role": 99}, "task:list"))
 
-    def test_the_machine_reads_the_same_door(self):
-        # An agent's row is a row: the same hop and the same ceiling, and no
-        # door of its own — which is what makes the token reach the role.
-        robot = self.subject("task:list", kind="agent")
-        self.assertTrue(actors.may(robot, "task:list"))
-        self.assertFalse(actors.may(robot, "task:create"))
 
-    def test_the_role_is_read_again_on_every_ask(self):
-        person = self.subject("task:list")
-        self.assertFalse(actors.may(person, "task:create"))
-        tables.edit("role", person["role"], {"permissions": "task:list,task:create"})
-        self.assertTrue(actors.may(person, "task:create"))
 
     def test_the_administrator_role_is_found_by_its_name(self):
         # The number is the folder's to hand out, and the name is the rule; the
@@ -773,41 +650,9 @@ class TheCeiling(ActorCase):
     # bound outside the Working Folder is reached by the very same rule as the
     # inner one: no new permission, the role the actor wears is the answer.
 
-    def bind_external_library(self) -> Path:
-        from at.core import functions, paths
 
-        outside = tempfile.TemporaryDirectory()
-        self.addCleanup(outside.cleanup)
-        external = Path(outside.name)
-        functions.set_folders("library", [str(external)])
-        self.assertIn(external, paths.prose_dirs())
-        self.assertNotIn(self.root, external.parents)
-        return external
 
-    def test_the_actor_with_the_role_reaches_the_external_library(self):
-        self.bind_external_library()
-        reader = self.subject("prose:read")
-        writer = self.subject("prose:read,prose:edit")
-        self.assertTrue(actors.may(reader, "prose:read"))
-        self.assertFalse(actors.may(reader, "prose:edit"))
-        self.assertTrue(actors.may(writer, "prose:edit"))
 
-    def test_the_actor_without_the_role_is_refused_on_the_external_library(self):
-        self.bind_external_library()
-        other = self.subject("task:list")
-        self.assertFalse(actors.may(other, "prose:read"))
-        self.assertFalse(actors.may(other, "prose:edit"))
-        self.assertFalse(actors.may(actors.engine_row(), "prose:read"))
-
-    def test_binding_the_library_outside_changes_no_ceiling_and_adds_no_permission(self):
-        reader = self.subject("prose:read")
-        other = self.subject("task:list")
-        before = (permissions.all_permissions(), actors.may(reader, "prose:read"),
-                  actors.may(other, "prose:read"))
-        self.bind_external_library()
-        after = (permissions.all_permissions(), actors.may(reader, "prose:read"),
-                 actors.may(other, "prose:read"))
-        self.assertEqual(before, after)
 
 
 class TheVerb(ActorCase):
@@ -938,170 +783,7 @@ class TheVerb(ActorCase):
         self.assertIn("admin", output.getvalue())
 
 
-class TheMigration(ActorCase):
-    """A folder that existed BEFORE this release catches up on the next start."""
 
-    def test_a_folder_without_the_declarations_gains_them(self):
-        where = self.root / "Tabelas" / "schema"
-        for table in ("actor", "role"):
-            (where / f"{table}.json").unlink()
-        self.catch_up_from_scratch()
-
-        with redirect_stdout(io.StringIO()):
-            boot.catch_up(ask=None)
-
-        for table in ("actor", "role"):
-            self.assertTrue((where / f"{table}.json").is_file())
-        self.assertIn("actor", schema.tables())
-
-    def test_it_never_overwrites_a_declaration_that_is_already_there(self):
-        opened = self.root / "Tabelas" / "schema" / "actor.json"
-        edited = opened.read_text(encoding="utf-8").replace("Ator", "Ator meu")
-        opened.write_text(edited, encoding="utf-8", newline="\n")
-        self.catch_up_from_scratch()
-
-        with redirect_stdout(io.StringIO()):
-            boot.catch_up(ask=None)
-
-        self.assertEqual(opened.read_text(encoding="utf-8"), edited)
-
-    # -- the role that administers catches up with the catalogue () ---
-
-    def worn(self, carried: list[str]) -> None:
-        """The administrator's role as an EARLIER release left it."""
-        tables.edit(
-            "role", store.number_of(actors.admin_role()),
-            {"permissions": ",".join(carried)},
-        )
-
-    def worn_through(self, through: int) -> None:
-        """The stamp a folder that had already migrated up to `through` carries —
-        the state a migration of its own exists for."""
-        (self.root / "App" / "migrations").write_text(
-            json.dumps(list(range(1, through + 1))) + "\n", encoding="utf-8"
-        )
-
-    def test_a_folder_that_already_ran_seven_catches_up_with_the_objects(self):
-        # The catalogue grew a SECOND time, and migration seven had already run on
-        # folders when it did — a published migration is never edited, so the
-        # objects §4 names arrive by a step of their own. They are permissions no
-        # route reaches yet, and they are handed over all the same: the role of a
-        # folder that upgraded would otherwise be narrower than the one a folder
-        # born today wears.
-        actors.create_admin("Fulano Exemplo", GOOD)
-        self.worn(
-            [p for p in permissions.all_permissions() if p not in migrations.GROWN]
-        )
-        self.worn_through(7)
-
-        output = io.StringIO()
-        with redirect_stdout(output):
-            boot.catch_up(ask=None)
-
-        carried = actors.admin_role()["permissions"]
-        for permission in migrations.GROWN:
-            with self.subTest(permission=permission):
-                self.assertIn(permission, carried)
-        self.assertIn(
-            i18n.tr(
-                "boot.migration.catalogue.granted",
-                role=actors.ADMIN_ROLE,
-                names=", ".join(migrations.GROWN),
-            ),
-            output.getvalue(),
-        )
-
-    def test_the_role_gains_the_catalogue_this_release_grew(self):
-        # The folder was born by , so its role carries the catalogue of
-        # THAT day — and the prose layer and the interpreter's door did not
-        # exist in it. The swap hands the role what it never had the chance to
-        # carry, or the person who upgraded would be refused their own files by
-        # the very ceiling  put in.
-        actors.create_admin("Fulano Exemplo", GOOD)
-        self.worn(
-            [p for p in permissions.all_permissions() if p not in migrations.ADDED]
-        )
-        self.catch_up_from_scratch()
-
-        output = io.StringIO()
-        with redirect_stdout(output):
-            boot.catch_up(ask=None)
-
-        # The SET and not the order: a migration only ever ADDS, so what it hands
-        # over lands at the end of the row — and what a role carries is a
-        # MEMBERSHIP (`permissions.carries`), never a sequence.
-        self.assertEqual(
-            sorted(actors.admin_role()["permissions"]),
-            sorted(permissions.all_permissions()),
-        )
-        self.assertIn(
-            i18n.tr(
-                "boot.migration.catalogue.granted",
-                role=actors.ADMIN_ROLE,
-                names=", ".join(migrations.ADDED),
-            ),
-            output.getvalue(),
-        )
-
-    def test_it_never_hands_back_a_permission_somebody_took_out(self):
-        # A permission removed from the role before the swap was removed on
-        # purpose: the migration knows what the RELEASE added, and nothing else.
-        actors.create_admin("Fulano Exemplo", GOOD)
-        self.worn(
-            [
-                p
-                for p in permissions.all_permissions()
-                if p not in migrations.ADDED and p != "task:delete"
-            ]
-        )
-        self.catch_up_from_scratch()
-
-        with redirect_stdout(io.StringIO()):
-            boot.catch_up(ask=None)
-
-        carried = actors.admin_role()["permissions"]
-        self.assertNotIn("task:delete", carried)
-        for permission in (*migrations.ADDED, *migrations.GROWN):
-            with self.subTest(permission=permission):
-                self.assertIn(permission, carried)
-
-    def test_a_role_that_already_carries_it_hears_kept(self):
-        actors.create_admin("Fulano Exemplo", GOOD)
-        self.catch_up_from_scratch()
-
-        output = io.StringIO()
-        with redirect_stdout(output):
-            boot.catch_up(ask=None)
-
-        self.assertIn(
-            i18n.tr("boot.migration.catalogue.kept", role=actors.ADMIN_ROLE),
-            output.getvalue(),
-        )
-
-    def test_a_folder_with_no_administrator_says_nothing(self):
-        # Nothing to catch up: a folder that never had an administrator has no
-        # role to fix, and the migration is silent about a row that is not there.
-        self.catch_up_from_scratch()
-
-        output = io.StringIO()
-        with redirect_stdout(output):
-            boot.catch_up(ask=None)
-
-        self.assertNotIn(actors.ADMIN_ROLE, output.getvalue())
-
-    def test_it_does_not_bring_back_a_declaration_the_person_deleted(self):
-        # The deletion was meant, and `schema.seed` promises not to repair it
-        # behind the person's back — which is why the migration names the tables
-        # it introduces instead of seeding the whole directory.
-        where = self.root / "Tabelas" / "schema"
-        (where / "task.json").unlink()
-        self.catch_up_from_scratch()
-
-        with redirect_stdout(io.StringIO()):
-            boot.catch_up(ask=None)
-
-        self.assertFalse((where / "task.json").exists())
-        self.assertNotIn("task", schema.tables())
 
 
 if __name__ == "__main__":

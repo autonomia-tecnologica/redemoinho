@@ -50,7 +50,6 @@ const AT = `http://127.0.0.1:${process.env.AT_WEBAPP_PORT || "12345"}`;
 // itself, and the server has never heard of them.
 const SERVER_DOORS = [
   "/api", "/theme.css", "/base.css", "/icons", "/vendor", "/js",
-  "/sw.js", "/manifest.webmanifest",
 ];
 
 export default defineConfig({

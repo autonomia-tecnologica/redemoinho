@@ -1,6 +1,5 @@
 """The routes that reach the interpreter and the machine credentials: `_post_ask`
-(one sentence through the door), `_post_jev`, `_post_assist`, `_post_agent`,
-`_post_job` and `_post_convert`.
+(one sentence through the door), `_post_jev`, `_post_assist` and `_post_agent`.
 
 Moved out of `app.py` (B-6) without a change of behaviour. `AiRoutes` is a
 mixin (no `__init__`) the `Handler` inherits: it reads `_body`, `_json`, `_may`,
@@ -12,77 +11,15 @@ from __future__ import annotations
 
 from typing import cast
 
-from at import convert, i18n
-from at.core import actors, assist, audit, files, jobs, permissions, spelling, tables
-from at.prose import listing as prose
+from at import i18n
+from at.core import actors, assist, audit, tables
 from at.prose import payload as shape
 from at.ui import ask as door
 from at.ui.webapp import keys
-from at.ui.webapp.entry import _declare_args
 from at.ui.webapp.routes_base import RouteBase
 
 
 class AiRoutes(RouteBase):
-    def _post_convert(self) -> None:
-        """`{path, to}` → a DOCX or PDF landed in `Convertidos/` (TASK-165,
-        /4). The same door and the same refusals `_get_file` already
-        answers with — a path outside `Arquivos/` or a file that is not text
-        is refused by `prose` itself, never a second rule invented here.
-        """
-        payload = self._body()
-        if payload is None:
-            return
-        rel, to = payload.get("path"), payload.get("to")
-        if not isinstance(rel, str) or to not in convert.FORMATS:
-            self._json({"error": "bad request"}, 400)
-            return
-        info = prose.read(rel)
-        if info is None:
-            self._json({"error": i18n.tr("prose.not_served")}, 404)
-            return
-        # A conversion is of TEXT — a PDF, an image or a video opens in the page
-        # (`open`), and none of them is a markdown to convert.
-        if info.get("open") != "text":
-            self._json({"error": i18n.tr(str(info.get("reason") or "prose.not_supported"))}, 400)
-            return
-        where = prose.inside(rel)
-        assert where is not None  # `prose.read` above already served this path
-        try:
-            target = convert.convert(where, to)
-        except files.ReadOnly as error:
-            self._json({"error": f"read-only: {error.where}"}, 403)
-            return
-        self._json({"path": target.name})
-
-    def _post_spell(self) -> None:
-        """`{text, language}` -> `{available, findings}`: what the spelling-checker
-        found. Offsets and lengths leave in the UTF-16 units a browser string
-        counts (the motor's are code points); nothing here corrects anything.
-        `available: false` is the service being down — the page goes on without.
-        """
-        payload = self._body()
-        if payload is None:
-            return
-        text, language = payload.get("text"), payload.get("language")
-        if not isinstance(text, str) or language not in ("pt_BR", "en_US"):
-            self._json({"error": "bad request"}, 400)
-            return
-        found = spelling.check(text, language)
-        if found is None:
-            self._json({"available": False, "findings": []})
-            return
-        out = []
-        for item in found:
-            start = spelling.utf16_units(text, item.offset)
-            end = spelling.utf16_units(text, item.offset + item.length)
-            out.append({
-                "offset": start,
-                "length": end - start,
-                "message": item.message,
-                "suggestions": list(item.suggestions[:6]),
-            })
-        self._json({"available": True, "findings": out})
-
     def _post_ask(self) -> None:
         """One sentence through the interpreter's door: the proposal, and then.
 
@@ -277,61 +214,3 @@ class AiRoutes(RouteBase):
             self._json({"record": shape.record("actor", row)})
             return
         self._json({"error": f"unknown action: {action}"}, 400)
-
-    def _post_job(self) -> None:
-        """One act on a `job` — the page's own door to `at.ui.ask.job`
-        (relógio, /3), beside `_post_table` and never through it.
-
-        `declare` and `disable` (and `run`/`approve`/`refuse`, read the same
-        way for whichever fatia wires a button to them) are the object's OWN
-        acts (`jobs.ACTS`, `jobs.DECLARE`) — none of them rewrites a field of
-        a row through `tables.edit`, so none of them walks `door.run`, and
-        `door.job` is the one door that already knows how to run each, write
-        its line and version it, exactly as the `cli` does.
-        """
-        payload = self._body()
-        if payload is None:
-            return
-        action = payload.get("action")
-        if action != jobs.DECLARE and action not in jobs.ACTS:
-            self._json({"error": f"unknown action: {action}"}, 400)
-            return
-        # The permission is read off the catalogue like every other write's,
-        # and never composed: `job` narrows `declare` and `disable` to their
-        # own names (`permissions.NARROWED`), so this is the same door
-        # `_post_table` already asks.
-        needed = permissions.needed(jobs.JOB, action)
-        actor = self._actor()
-        if not self._may(
-            needed,
-            owing=lambda: door.denied(
-                jobs.JOB,
-                action,
-                actor=actor,
-                via=audit.WEBAPP,
-                reason=audit.DENIED,
-                saying=i18n.tr(
-                    "permission.denied", permission=permissions.label(needed)
-                ),
-            ),
-        ):
-            return
-        if action == jobs.DECLARE:
-            args = _declare_args(payload)
-            if args is None:
-                self._json({"error": "bad arguments"}, 400)
-                return
-        else:
-            args = [str(payload.get("id"))]
-        try:
-            code, answer = door.job(action, args, actor=actor, via=audit.WEBAPP)
-        except tables.TableError as error:
-            self._json({"error": str(error)}, 400)
-            return
-        except files.ReadOnly as error:
-            self._json({"error": f"read-only: {error.where}"}, 403)
-            return
-        if code != door.OK:
-            self._json({"error": answer}, 400)
-            return
-        self._json({"answer": answer})

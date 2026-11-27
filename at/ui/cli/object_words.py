@@ -1,10 +1,8 @@
-"""The words that are an object's own: `setting`, `ask`, `job` and the tables."""
+"""The words that are an object's own: `setting`, `ask` and the tables."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from at.core import actors, audit, files, jobs, permissions, tables
+from at.core import actors, audit, files, permissions, tables
 from at.i18n import tr
 from at.ui import ask as door
 from at.ui.ask import REFUSED, USAGE
@@ -71,77 +69,12 @@ def _ask(rest: list[str]) -> int:
     return result.code
 
 
-def _job(rest: list[str]) -> int:
-    """`at-cli job list|view|run|approve|refuse|declare|disable` — the demand
-    that waits, and the round the clock drives on its own (§4, ).
-
-    The seven words are the object's OWN, read from the catalogue the way a
-    table's actions are (`permissions.actions`) and not written here, so a word
-    the help offers is a word the dispatch accepts and the other way round. What
-    they answer is `at.ui.ask.job`, which is the door: the line, the version and
-    the ceiling all live there, and this surface only chooses WHERE the words go.
-
-    The actor is the first admin and the via is the terminal's, the same pair
-    every other word of this surface records: the `cli` is local by construction,
-    and whoever is in front of it is the folder's owner (§3). The approval is
-    therefore typed by a person — which is the whole of what it means.
-    """
-    action = rest[0] if rest else "list"
-    args = rest[1:] if rest else []
-    if action not in permissions.actions(jobs.JOB):
-        print(tr("table.error.unknown_action", action=action))
-        return USAGE
-    try:
-        # The door answers its own refusals (a state the act does not answer, a
-        # machine trying the approval) as text and a code, like `setting` does;
-        # what reaches here is the engine's, raised while the job RUNS.
-        code, answer = door.job(
-            action, args, actor=actors.first_admin(), via=audit.CLI
-        )
-    except tables.TableError as error:
-        print(error)
-        return REFUSED
-    except files.ReadOnly as error:
-        print(tr("cli.error.read_only", where=error.where))
-        return REFUSED
-    print(answer)
-    return code
-
-
-# The acts that are a TABLE's own — read the folder or the store and write no
-# row, so none of them walks `run` and none of them is one of `tables.ACTIONS`.
-# `secret scan` is the one  gave; `secret install-hooks` is its own
-# second act, writing two files and no row either; `reminder due` is 's
-# first slice. A fourth one is a fourth entry, not a fourth `if`.
-_OWN_ACTS: dict[tuple[str, str], Callable[[list[str]], tuple[int, str]]] = {
-    (permissions.SECRET, permissions.SCAN): door.scan,
-    (permissions.SECRET, permissions.INSTALL_HOOKS): door.install_hooks,
-    (permissions.REMINDER, permissions.DUE): door.reminder_due,
-}
-
-
 def _table(table: str, rest: list[str]) -> int:
     action = rest[0] if rest else "list"
     args = rest[1:] if rest else []
     if action not in tables.ACTIONS:
-        # An act the engine does not have is the object's OWN, and it does not
-        # walk `run`: `secret scan` reads the folder and writes nothing, so it
-        # records no line and versions nothing. `_OWN_ACTS` is the closed list of
-        # them, held to the same names `permissions.actions` answers with.
-        #
-        # The engine's own words keep dispatching exactly as they always did,
-        # including the ones a narrowed table does not answer: `audit delete`
-        # reaches the engine and is refused by it, and the attempt is a line
-        # (§3). A word the table does not answer is a refusal to RECORD, and a
-        # dispatch that turned it into a usage error would be a wall with no
-        # trail behind it.
-        own = _OWN_ACTS.get((table, action))
-        if own is None:
-            print(tr("table.error.unknown_action", action=action))
-            return USAGE
-        code, answer = own(args)
-        print(answer)
-        return code
+        print(tr("table.error.unknown_action", action=action))
+        return USAGE
     jsonout.attach("table", table)
     try:
         # The actor of an act typed here is the first admin, and the via is the

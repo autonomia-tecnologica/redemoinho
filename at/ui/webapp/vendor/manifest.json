@@ -16,27 +16,6 @@
       "bytes": 14008,
       "sha256": "e03e312b8b7abd8b69ecef4060ded626f80e45723becd13676ad8273cf568a6e"
     },
-    "font-silkscreen-400": {
-      "package": "@fontsource/silkscreen",
-      "version": "5.3.0",
-      "upstream": "files/silkscreen-latin-400-normal.woff2",
-      "bytes": 8404,
-      "sha256": "e6c72ea4702249202bcdd79d3343057e4e25ef1f04e3fcffd8602ab53b40b4cc"
-    },
-    "font-silkscreen-700": {
-      "package": "@fontsource/silkscreen",
-      "version": "5.3.0",
-      "upstream": "files/silkscreen-latin-700-normal.woff2",
-      "bytes": 7524,
-      "sha256": "5741b7f01a127f40ed70281fa2f686e8fc2cfe241930a120e4d1a1cebe78f995"
-    },
-    "font-unifrakturmaguntia": {
-      "package": "@fontsource/unifrakturmaguntia",
-      "version": "5.3.0",
-      "upstream": "files/unifrakturmaguntia-latin-400-normal.woff2",
-      "bytes": 26512,
-      "sha256": "a467466874b50cd9ffbe10e5caccd9b261f2bc2252bcfa7d160c744ed9da6f15"
-    },
     "marked": {
       "package": "marked",
       "version": "18.0.14",

@@ -15,32 +15,17 @@ write through `put`, and a surface that opened the file itself would be a second
 reader of a shape that has one home.
 
 **The core reads the same `get`, and that is not a hole in the door.** A setting
-is what the core reads of itself — `risk` its bar, `gate` its authenticator,
-`migrations` its decisions, `nlu` its switch, `versioning` its cadence — and
-those five ARE the core: the
-door is not a wall it is held behind, and wrapping each of those reads in a
-function of its own would be a second name for the same one. What the door is FOR
-is the other side: a surface, which has neither the shape of the file nor the
-right to move the keys AT writes.
+is what the core reads of itself — `nlu` its switch, `assist` its switch — and
+those ARE the core: the door is not a wall it is held behind, and wrapping each
+of those reads in a function of its own would be a second name for the same one.
+What the door is FOR is the other side: a surface, which has neither the shape of
+the file nor the right to move the keys AT writes.
 
 **The act is the WRITE, and the line is written where the actor is known.** §3
 makes a read not an act, so `keys` and a read of one key leave nothing at all;
 a setting that changes is an act like any other, and its line is born at the
 door the surfaces reach (`at.ui.ask`), which is where the actor and the via
 exist. Nothing is written here that would be a line without them.
-
-**The numbers a key carries are §4's per-argument declaration.** The risk of a
-demand is the highest among the action and the arguments it carries, and the
-settings are not a table — there is no declaration file for a key's number to
-live in, so it lives here, beside the key (`RAISED`).
-
-**And the folder adjusts the catalogue's numbers here too.** §5: "o risco de cada
-ação é ajustável em `settings.json`". The catalogue declares each entry's number
-(`permissions.risk`) and the settings carry the folder's OVERRIDE of it, under one
-key of their own (`BY_ACTION`) — a map of `object:action` → number. The key is
-named here because the door's list and the raise table both spell it, and what the
-override means — when it governs, and what a strange one is read as — is
-`at.core.risk`'s, which is where a demand is measured.
 """
 
 from __future__ import annotations
@@ -56,37 +41,6 @@ from at.i18n import tr
 # of guessing at it — the first run after an update is when structure changes
 # are applied (§3).
 SCHEMA = 1
-
-# The two keys of the RISK model, named once, because the door's list and the
-# raise table both spell them and a second spelling would be the one that drifts
-# (§4, ). They are the two halves of what the folder owns of a demand's
-# price: `THRESHOLD` is the bar a demand is measured against, and `BY_ACTION` is
-# the map of `object:action` → number that adjusts the catalogue's own numbers.
-THRESHOLD = "risk_threshold"
-BY_ACTION = "risk_by_action"
-
-# The cadence of the folder's versioning, in MINUTES (§4, ): how long the
-# folder may go unversioned while AT is being used. `0` is the person asking for
-# a version on every write, which is the choice and not the default. The key is
-# named here because the door's list spells it; what the number means — and what
-# a folder that never chose gets — is `at.core.versioning`'s, which is where the
-# version is taken.
-VERSIONING = "versioning_interval"
-
-# The extensions the versioning takes (): a list of names without the dot,
-# global to the folder for now. There is no panel surface for it yet, so the
-# folder's settings file is where it lives; what a folder that never chose gets
-# is `at.core.versioning.TEXT_EXTENSIONS`.
-VERSIONING_EXTENSIONS = "versioning_extensions"
-
-# The two adjustments of the AUTOMATIC backup (§4, ; TASK-133): where the
-# copy goes (`DESTINATION` — the very destination `backup make <destino>` types,
-# kept so the round that nobody types has one) and how many MINUTES may pass
-# between two copies (`INTERVAL`). The keys are named here because the door's
-# list spells them; what each means — and what a folder that never chose gets —
-# is `at.core.backup`'s, which is where the copy is decided.
-BACKUP_DESTINATION = "backup_destination"
-BACKUP_INTERVAL = "backup_interval"
 
 # The keys the product READS, in the order the door hands them over. A key the
 # folder carries and this tuple does not name is still shown — the file is the
@@ -105,36 +59,14 @@ KNOWN = (
     "assist",
     "basic_auth",
     "webapp_host",
-    THRESHOLD,
-    BY_ACTION,
-    "authenticator",
-    VERSIONING,
-    VERSIONING_EXTENSIONS,
-    BACKUP_DESTINATION,
-    BACKUP_INTERVAL,
-    "folders",
     "schema",
 )
 
 # The keys AT OWNS rather than the person, and the one write the door refuses
-# because of it: the shape version is what a migration reads to know how far
-# this folder has come, and a hand moving it would be the folder lying about its
-# own shape — the next update would skip the catch-up this stamp exists for.
+# because of it: the shape version is what a future release reads to know which
+# shape this folder was born in, and a hand moving it would be the folder lying
+# about its own shape.
 RESERVED = ("schema",)
-
-# The number each key RAISES a demand to when it is EDITED (§4, ). The
-# settings are not a table and have no schema to declare it in, so it is
-# declared here, beside the keys it belongs to — and `risk_threshold` is the one
-# §4 names: whichever demand moves the bar is priced for it, because whoever can
-# lower the wall learns where it is.
-#
-# **The map is the second key that moves the wall, and it is priced with the
-# bar.** §4's reason is exactly this one: an edit of `BY_ACTION` writes which
-# number each action of the catalogue carries, so it can walk an entry under the
-# bar without touching the bar at all — a demand that moves the numbers a demand
-# is measured by is the same act as moving the line, and it is priced the same.
-RAISED = {THRESHOLD: 0.95, BY_ACTION: 0.95}
-
 
 def exists() -> bool:
     return paths.settings_file().is_file()
@@ -169,8 +101,8 @@ def get(key: str, default: Any = None) -> Any:
 
     It answers the STORED value and never an invented one: what a key means when
     the folder never chose is each reader's, and they already answer it (`nlu`
-    its switch, `gate` its authenticator, `risk` its bar). A door that decided
-    here would be a second home for the same answer.
+    its switch). A door that decided here would be a second home for the same
+    answer.
     """
     return load().get(key, default)
 
@@ -239,16 +171,6 @@ def literal(text: str) -> Any:
         return json.loads(body)
     except JSONDecodeError:
         return text
-
-
-def raised(key: str) -> Any:
-    """The number this key raises a demand to, or `None` when it declares none.
-
-    A key nobody raised is not an error: it makes the demand no dearer than the
-    action already does, and the floor is the absence of a number and not a zero
-    written here.
-    """
-    return RAISED.get(key)
 
 
 class SettingsError(Exception):

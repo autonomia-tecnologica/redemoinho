@@ -1,4 +1,4 @@
-"""The first run: a folder becomes a Working Folder — and keeps up after that.
+"""The first run: a folder becomes a Working Folder.
 
 The folder is the binary's, so AT describes it and asks before writing a
 single file (§3). Two refusals are deliberate:
@@ -8,17 +8,6 @@ single file (§3). Two refusals are deliberate:
   fail-closed posture: what was not authorized does not happen.
 - **Declining is not an error.** Nothing is written, and AT says what to do
   instead of insisting.
-
-A folder that is ALREADY configured has its own first step, and it comes before
-anything else reads a path: the migrations that bring it up to the shape this
-release declares (§3). They run here, on the first start after the binary is
-replaced, and never anywhere else.
-
-The order matters, and it is the whole of the item this file answers: a folder
-that has not migrated yet is still found by its OLD name — `paths.instance_dir`
-reads what is on disk — so AT knows it is configured, catches it up, and only
-then works. Resolving the path first would offer to create a Working Folder on
-top of the one that is already there.
 """
 
 from __future__ import annotations
@@ -26,12 +15,19 @@ from __future__ import annotations
 import sys
 from typing import Callable
 
-from at.core import actors, files, functions, migrations, paths, settings, versioning
+from at.core import actors, files, paths, settings
 from at.data import schema
 from at.i18n import active_code, tr, write_active
 
 # What a person answers with, injected so a test can answer without a terminal.
 Ask = Callable[[str], str]
+
+# The answers that count as yes. A closed stdin is an unanswered question, never a yes.
+YES = frozenset({"s", "sim", "y", "yes"})
+
+
+def is_yes(answer: str) -> bool:
+    return answer.strip().lower() in YES
 
 
 def is_configured() -> bool:
@@ -44,15 +40,10 @@ def ensure_working_folder(ask: Ask | None = None) -> bool:
     `True` when the folder is ready — already configured, or just confirmed.
     `False` when it is not, and AT must stop without doing anything else.
     """
-    # The terminal is resolved ONCE, here, and both halves use the same door:
-    # the first run and the catch-up ask the person the same question, and a
-    # migration that got a `None` while a terminal sat in front of it would
-    # refuse to move a folder nobody was ever asked about.
     if ask is None and sys.stdin.isatty():
         ask = _ask
 
     if is_configured():
-        catch_up(ask)
         return True
 
     folder = paths.working_folder()
@@ -62,7 +53,7 @@ def ensure_working_folder(ask: Ask | None = None) -> bool:
         print(tr("boot.first_run.no_tty"))
         return False
 
-    if not migrations.is_yes(ask(tr("boot.first_run.confirm"))):
+    if not is_yes(ask(tr("boot.first_run.confirm"))):
         print(tr("boot.first_run.cancelled"))
         return False
 
@@ -75,47 +66,23 @@ def ensure_working_folder(ask: Ask | None = None) -> bool:
     return True
 
 
-def catch_up(ask: Ask | None = None) -> None:
-    """Bring a folder that already exists up to this release's shape.
-
-    Both halves are offers, and both say what they did: the migrations this
-    folder had not run, and — when the language changed since the folder was
-    named — the rename that follows the language. A refusal is a report too:
-    whoever declined is told what the folder keeps costing them, and is not
-    asked again about the same language.
-    """
-    migrations.run(ask)
-    migrations.offer_language(ask)
-    # The folder's versioning, on every start: the repository is born here when
-    # it could not be born before, and a folder that is not under versioning
-    # says so — rather than waiting quietly for a state nobody named.
-    versioning.notice()
-
-
-def create_working_folder(ask: Ask | None = None, *, harness: bool = True) -> None:
+def create_working_folder(ask: Ask | None = None) -> None:
     """Lay down what a Working Folder is born with (§4).
 
     `exist_ok` everywhere: running AT from a checkout means the folders may
     already be there, and finding them is not a conflict.
 
     Every folder is born under the name the ACTIVE LANGUAGE gives it, and the
-    three that no session fills yet — `Projetos/`, `Compartilhado/` and
-    `Harness/` — are born empty here: the folder is whole on its own from the
-    first run on.
-
-    `harness` is the optional function of the same name (): on, `Harness/`
-    is born with the format's `README.md`; off, the folder does not exist and the
-    function's row is born disabled. Nothing is erased either way.
+    ones that no session fills yet — `Compartilhado/` and `Harness/` — are born
+    empty here: the folder is whole on its own from the first run on.
     """
     paths.app_dir().mkdir(parents=True, exist_ok=True)
     for directory in (
         paths.data_dir(),
-        *(paths.mapped("prose", existing=False) or [paths.prose_dir()]),
-        paths.projects_dir(),
+        paths.prose_dir(),
         paths.shared_dir(),
         paths.strongbox_dir(),
-        paths.convert_dir(),
-        *([paths.harness_dir()] if harness else []),
+        paths.harness_dir(),
     ):
         directory.mkdir(parents=True, exist_ok=True)
 
@@ -128,12 +95,7 @@ def create_working_folder(ask: Ask | None = None, *, harness: bool = True) -> No
     # it is asked for, and `at-cli admin` is the door (§3, ).
     actors.seed_engine()
 
-    # The map of the functions, with today's folders ().
-    functions.seed()
-    if harness:
-        _write_harness_readme()
-    else:
-        functions.set_enabled(functions.HARNESS, False)
+    _write_harness_readme()
 
     settings.save({"schema": settings.SCHEMA})
 
@@ -142,16 +104,6 @@ def create_working_folder(ask: Ask | None = None, *, harness: bool = True) -> No
 
     _write_welcome()
     _write_root_note()
-
-    # Born in this release's shape, so it has nothing to catch up on: the stamp
-    # exists so the FIRST start of an old folder differs from the first start of
-    # a new one, and this is that difference.
-    migrations.record()
-
-    # LAST, and deliberately: versioning is the folder's own repository, and it
-    # is born over a folder that is already whole — so the first commit carries
-    # a Working Folder and not the pieces it was being assembled from.
-    versioning.start(ask)
 
 
 def _write_welcome() -> None:

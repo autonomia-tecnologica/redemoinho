@@ -2,31 +2,19 @@
   "pt_BR": {
     "locality": "BR",
     "expressions": {
-      "tarefa": "task",
-      "projeto": "project",
-      "nota": "note",
-      "lembrete": "reminder",
       "ator": "actor",
       "papel": "role",
       "segredo": "secret",
-      "auditoria": "audit",
-      "trabalho": "job",
-      "função": "function"
+      "auditoria": "audit"
     }
   },
   "en_US": {
     "locality": "US",
     "expressions": {
-      "task": "task",
-      "project": "project",
-      "note": "note",
-      "reminder": "reminder",
       "actor": "actor",
       "role": "role",
       "secret": "secret",
-      "audit": "audit",
-      "job": "job",
-      "function": "function"
+      "audit": "audit"
     }
   }
 }

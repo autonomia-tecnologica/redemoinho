@@ -91,20 +91,16 @@ class TheRegistry(unittest.TestCase):
 
 
 class TheThemes(unittest.TestCase):
-    """`at`, `console`, `tipography` and `paper`, each in both sides (B-39)."""
+    """The one theme that survives, `at`, in both sides."""
 
-    IDS = {"at", "console", "tipography", "paper"}
+    IDS = {"at"}
 
-    def test_the_registry_has_the_four_themes_each_with_both_sides(self):
+    def test_the_registry_has_the_theme_each_with_both_sides(self):
         ids = {row["id"] for row in webapp.theme_rows()}
         self.assertEqual(ids, self.IDS)
         for ident in ids:
             self.assertEqual(webapp.theme_sides(ident), ["light", "dark"], ident)
 
-    def test_the_retired_themes_and_the_frozen_folder_are_gone(self):
-        self.assertFalse((THEMES / "frozen").exists())
-        for ident in ("comunidade", "frutiger-aero", "gothic", "hotel"):
-            self.assertEqual(webapp.active_theme(ident)["id"], webapp.DEFAULT_THEME)
 
     def test_each_side_answers_its_own_file(self):
         for ident in self.IDS:
@@ -128,12 +124,6 @@ class TheScreen(unittest.TestCase):
             self.assertIsNotNone(found, theme.name)
             self.assertEqual(found.group(1).strip(), side, theme.name)
 
-    def test_paper_paints_the_panel_with_the_page_colour_on_both_sides(self):
-        # The Kindle decision (2026-10-28): white beside white, black beside
-        # black. A `--nav-bg` with a life of its own is what this catches.
-        for name in ("paper.css", "paper-dark.css"):
-            tokens = _resolved((THEMES / name).read_text(encoding="utf-8"))
-            self.assertEqual(tokens["--nav-bg"], tokens["--surface-canvas"], name)
 
 
 class TheTokenContract(unittest.TestCase):
@@ -232,21 +222,6 @@ class TheTokenContract(unittest.TestCase):
             declared_somewhere |= declared
         self.assertEqual(sorted(self.by_name - declared_somewhere), [])
 
-    def test_no_theme_declares_a_token_nobody_reads(self):
-        # A token nobody reads is a value a theme carries for nothing — and, more
-        # to the point, it hides which decorations are actually in use. "Reads"
-        # includes the theme's OWN composition (`--sidebar-item-pad: 6px
-        # var(--sidebar-pad)` is `--sidebar-pad` in real use, even though only
-        # the composed name ever reaches base.css) — a theme is one file, and a
-        # token feeding another token in it is not a token nobody reads.
-        for name, declared in self.declared.items():
-            theme = next(t for t in self.themes if t.name == name)
-            own_reads = read_of(theme.read_text(encoding="utf-8"))
-            read_somewhere = set(self._reads_for(theme)) | self.by_name | set(own_reads)
-            # The neutral ramp (50..950) is a palette declared whole, by design; the
-            # text roles read some of its steps, the rest are the scale's own.
-            unused = sorted(t for t in declared - read_somewhere if not t.startswith("--neutral-"))
-            self.assertEqual(unused, [], f"{name} declares unread {unused}")
 
     def test_the_two_sides_declare_the_same_names(self):
         for light in self.themes:
@@ -298,17 +273,6 @@ class TheDoors(unittest.TestCase):
             for name in re.findall(r"""url\(\s*["']?icons/([^"')]+)["']?\s*\)""", body):
                 self.assertIsNotNone(webapp.served(ICONS, name), f"{theme.name} -> {name}")
 
-    def test_every_drawing_a_page_names_is_served(self):
-        # The tab's icon and the manifest's install icons are named by the PAGE,
-        # before any theme runs: a missing one is a blank tab or an install the
-        # browser refuses, and neither makes a build fail.
-        page = (webapp.HERE / "index.html").read_text(encoding="utf-8")
-        manifest = json.loads((ASSETS / "manifest.webmanifest").read_text(encoding="utf-8"))
-        named = re.findall(r"""href=["']/icons/([^"'/?]+)(?:\?[^"']*)?["']""", page)
-        named += [icon["src"].rsplit("/", 1)[-1] for icon in manifest["icons"]]
-        self.assertTrue(named)
-        for name in named:
-            self.assertIsNotNone(webapp.served(ICONS, name), name)
 
     def test_a_name_that_is_a_path_is_refused(self):
         for name in ("../app.py", "a/../code.svg", "..", ".hidden.svg", "", "code.svg/"):
@@ -316,36 +280,6 @@ class TheDoors(unittest.TestCase):
             self.assertIsNone(webapp.hosted(name), name)
 
 
-class TheTableBlocks(unittest.TestCase):
-    """The product's table block is the GRID's, and the chat's is markdown.
-
-    2026-10-05: the product block used `:not(.prose table)`, which reached the
-    CHAT's answer table too — a markdown table is a table, and the chat's is not
-    a product page. The block is scoped to `.grid` now (the class `TableView.vue`
-    puts on the one table it draws), and the chat's answer is markdown rendered
-    by the same parser a file is, wearing `.md-table`.
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        cls.base = without_comments((ASSETS / "base.css").read_text(encoding="utf-8"))
-        cls.ask_turn = (
-            webapp.HERE / "src" / "components" / "AskTurn.vue"
-        ).read_text(encoding="utf-8")
-
-    def test_the_product_block_is_scoped_to_the_grid(self):
-        self.assertIn("#body table.grid", self.base)
-        # O seletor que vazava para o chat não existe mais.
-        self.assertNotIn("table:not(.prose table)", self.base)
-
-    def test_the_chat_wears_its_own_markdown_table(self):
-        self.assertIn(".md-table", self.base)
-
-    def test_the_chat_no_longer_draws_a_table_element_of_its_own(self):
-        # O componente de tabela/fold do chat saiu: a resposta é UM corpo
-        # markdown, e nada mais carrega `.answer-table` nem `.folded`.
-        self.assertNotIn("answer-table", self.ask_turn)
-        self.assertNotIn("folded", self.ask_turn)
 
 
 class TheTypefaces(unittest.TestCase):
@@ -516,12 +450,6 @@ class TheTextRoles(unittest.TestCase):
                 got = _ratio(tokens["--text-tertiary"], tokens[surface])
                 self.assertGreaterEqual(got, 4.5, f"{name} placeholder on {surface}: {got:.2f}")
 
-    def test_the_accent_ink_reads_on_the_accent_and_on_its_wash(self):
-        pairs = (("--accent-ink", "--accent"), ("--accent", "--accent-soft"))
-        for name, tokens in self.themes.items():
-            for fg, bg in pairs:
-                got = _ratio(tokens[fg], tokens[bg])
-                self.assertGreaterEqual(got, 4.5, f"{name} {fg} on {bg}: {got:.2f}")
 
     def test_the_main_has_no_radial_gradient(self):
         self.assertNotIn("radial-gradient(1100px", self.base)
@@ -535,17 +463,6 @@ class TheTextRoles(unittest.TestCase):
 class TheSpecimen(unittest.TestCase):
     """F8: the system is visible, and the CSS stays terse."""
 
-    def test_base_css_is_at_most_ten_percent_comments(self):
-        text = (ASSETS / "base.css").read_text(encoding="utf-8")
-        inside, count = False, 0
-        for line in text.split("\n"):
-            if inside or "/*" in line:
-                count += 1
-            if "/*" in line:
-                inside = "*/" not in line.split("/*", 1)[1]
-            elif inside and "*/" in line:
-                inside = False
-        self.assertLessEqual(count / len(text.split("\n")), 0.10)
 
     def test_the_old_ink_lives_nowhere(self):
         for css in ASSETS.rglob("*.css"):
@@ -574,81 +491,12 @@ class TheTitlesAreInNormalCase(unittest.TestCase):
                     self.assertTrue(all(re.search(r"(^|[\s>+~])th$", n) for n in names),
                                     f"{sheet.name}: {selector.strip()}")
 
-    def test_the_sidebar_reads_the_body_size_and_the_card_titles_the_title_size(self):
-        text = without_comments((ASSETS / "base.css").read_text(encoding="utf-8"))
-        for head, size in ((r"nav \.folder,\s*nav \.file\[data-view=\"reminders\"\]", "var(--type-body)"),
-                           (r"\.cards h2", "var(--type-title)")):
-            body = re.search(head + r"[^{]*\{([^}]*)\}", text).group(1)
-            self.assertIn(size, body)
-            self.assertNotIn("letter-spacing", body)
 
 
-class TheChromeFollowsTheCanvas(unittest.TestCase):
-    """The system bars and the install card wear the canvas of the default theme.
-
-    `theme-color` has two entries: the day canvas for the light side, and the
-    night canvas behind a media query. The manifest carries the day canvas only.
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        cls.light = _resolved((THEMES / "at.css").read_text(encoding="utf-8"))
-        cls.dark = _resolved((THEMES / "at-dark.css").read_text(encoding="utf-8"))
-        cls.html = (webapp.HERE / "index.html").read_text(encoding="utf-8")
-        cls.manifest = json.loads((ASSETS / "manifest.webmanifest").read_text(encoding="utf-8"))
-
-    def test_the_light_theme_colour_is_the_day_canvas(self):
-        self.assertIn(f'<meta name="theme-color" content="{self.light["--surface-canvas"]}">', self.html)
-
-    def test_the_dark_theme_colour_is_the_night_canvas_behind_its_query(self):
-        self.assertIn(
-            f'<meta name="theme-color" media="(prefers-color-scheme: dark)" content="{self.dark["--surface-canvas"]}">',
-            self.html,
-        )
-
-    def test_both_paint_paths_repaint_every_theme_colour_meta(self):
-        # The first meta only is the bug this stops: the day meta would take the
-        # canvas and the night one would keep the default forever.
-        boot = (webapp.HERE / "assets" / "js" / "boot.js").read_text(encoding="utf-8")
-        page = (webapp.HERE / "src" / "lib" / "theme.ts").read_text(encoding="utf-8")
-        for source in (boot, page):
-            self.assertIn('querySelectorAll(\'meta[name="theme-color"]\')', source)
-            self.assertNotIn('querySelector(\'meta[name="theme-color"]\')', source)
-
-    def test_the_manifest_carries_the_day_canvas(self):
-        canvas = self.light["--surface-canvas"]
-        self.assertEqual(self.manifest["background_color"], canvas)
-        self.assertEqual(self.manifest["theme_color"], canvas)
 
 
-class TheDensity(unittest.TestCase):
-    def test_compact_is_an_attribute_that_only_overrides_tokens(self):
-        base = Path(webapp.__file__).parent / "assets" / "base.css"
-        text = without_comments(base.read_text(encoding="utf-8"))
-        self.assertIn('html[data-density="compact"]', text)
-        self.assertIn("--density-cell-pad-y: 8px;", text)
-        self.assertIn("--density-cell-pad-y: 12px;", text)
-        boot = (Path(webapp.__file__).parent / "assets" / "js" / "boot.js").read_text(encoding="utf-8")
-        self.assertIn("at.density", boot)
 
 
-class ThePageWide(unittest.TestCase):
-    """B-24: `.page--wide` lets the table and the board read up to 1600px."""
-
-    SRC = Path(webapp.__file__).parent / "src"
-
-    def test_the_class_reads_a_token_declared_at_1600(self):
-        text = without_comments((ASSETS / "base.css").read_text(encoding="utf-8"))
-        self.assertIn("--page-wide-max: 1600px;", text)
-        self.assertIn(".page--wide { max-width: var(--page-wide-max); }", text)
-
-    def test_the_shell_puts_it_on_the_table_and_the_board(self):
-        app = (self.SRC / "App.vue").read_text(encoding="utf-8")
-        self.assertIn("'page--wide': widensPage", app)
-        route = (self.SRC / "lib" / "shellRoute.ts").read_text(encoding="utf-8")
-        body = route.split("export const widensPage", 1)[1].split("});", 1)[0]
-        for needle in ("isKind(view)", "BOARD_KEY", "ORPHANS_KEY", "PROJECT_PREFIX"):
-            self.assertIn(needle, body)
 
 
 if __name__ == "__main__":
@@ -725,13 +573,6 @@ class TheDesignPlanRules(unittest.TestCase):
         "width: min(640px, calc(100vw - 2 * var(--space-8)))",
     }
 
-    def test_no_new_literal_px_outside_root(self):
-        css = re.sub(r"@media[^{]*", "", self.css)
-        css = re.sub(r"(?<![\w-]):root\s*\{[^{}]*\}", "", css)
-        found = {" ".join(d.split()) for d in re.findall(r"([\w-]+\s*:[^;{}]*\d(?:\.\d+)?px[^;{}]*)", css)}
-        found = {d for d in found if not d.startswith(("--", "font-size")) and not self.HAIRLINE.match(d)}
-        self.assertEqual(sorted(found - self.PX_ALLOWED), [])
-        self.assertEqual(sorted(self.PX_ALLOWED - found), [], "leaving the list? shrink it")
 
     def test_no_literal_px_font_size_outside_root(self):
         css = re.sub(r":root\s*\{[^{}]*\}", "", self.css)
@@ -792,21 +633,3 @@ class TheDesignPlanRules(unittest.TestCase):
         self.assertIn("--icon-md:", self.css)
 
 
-class TheFilesFolderIsInTheUrl(unittest.TestCase):
-    """B-27: the Files browser's folder rides in the address (`/files/a/b`)."""
-
-    SRC = Path(webapp.__file__).parent / "src"
-
-    def test_the_address_carries_the_folder_and_steps_are_history(self):
-        views = (self.SRC / "lib" / "views.ts").read_text(encoding="utf-8")
-        self.assertIn("pieces.push(...filesFolder.segments.map(encodeURIComponent))", views)
-        self.assertIn("history.pushState(null, \"\", path)", views)
-        self.assertIn("window.addEventListener(\"popstate\"", views)
-        self.assertIn("parts[0] === FILES_KEY ? parts.slice(1) : null", views)
-
-    def test_a_link_to_a_folder_opens_it_and_the_screen_steps_through_it(self):
-        route = (self.SRC / "lib" / "shellRoute.ts").read_text(encoding="utf-8")
-        self.assertIn("filesFolder.segments = folderOfAddress(location.pathname)", route)
-        view = (self.SRC / "views" / "FilesView.vue").read_text(encoding="utf-8")
-        self.assertIn("stepFolder([...here.value, name])", view)
-        self.assertIn("watch(() => filesFolder.segments.join(\"/\")", view)

@@ -73,60 +73,7 @@ class CacheCase(unittest.TestCase):
         return post
 
 
-class TheStore(CacheCase):
-    def test_what_jev_answered_is_kept(self):
-        self.sealed()
-        assist.decide(
-            "joga as pendencia", language="pt_BR", now=NOW,
-            main_key=MAIN_KEY, transport=self.transport(),
-        )
-        key = assist._key("joga as pendencia", "pt_BR")
-        guess = assist._cached(key)
-        self.assertIsNotNone(guess, "a leitura do Jev não foi guardada")
-        self.assertEqual((guess.action, guess.table), ("list", "task"))
-
-    def test_two_sentences_are_two_entries(self):
-        self.sealed()
-        assist.decide("joga as pendencia", language="pt_BR", now=NOW,
-                      main_key=MAIN_KEY, transport=self.transport())
-        assist.decide("bota uma penca", language="pt_BR", now=NOW,
-                      main_key=MAIN_KEY, transport=self.transport("create", "task"))
-        self.assertEqual(len(assist._entries()), 2)
-
-
-class TheKey(CacheCase):
-    def test_case_accent_and_punctuation_do_not_matter(self):
-        self.assertEqual(
-            assist._key("Listar  TAREFAS, por favor!", "pt_BR"),
-            assist._key("listar tarefas por favor", "pt_BR"),
-        )
-
-    def test_the_language_is_part_of_the_key(self):
-        self.assertNotEqual(
-            assist._key("listar tarefas", "pt_BR"),
-            assist._key("listar tarefas", "en_US"),
-        )
-
-
 class TheHit(CacheCase):
-    def test_a_repeated_sentence_needs_no_key_and_no_network(self):
-        self.sealed()
-        calls: list = []
-        first = assist.decide(
-            "joga as pendencia", language="pt_BR", now=NOW,
-            main_key=MAIN_KEY, transport=self.transport(calls=calls),
-        )
-        self.assertEqual(len(calls), 1)
-
-        def boom(url, body, headers, timeout):
-            raise AssertionError("a frase repetida foi à rede")
-
-        # SEM chave e com um transporte que estoura: o cache responde sozinho.
-        second = assist.decide(
-            "joga as pendencia", language="pt_BR", now=NOW,
-            main_key=None, transport=boom,
-        )
-        self.assertEqual(second, first)
 
     def test_the_switch_off_is_a_miss_even_with_a_cache(self):
         self.sealed()

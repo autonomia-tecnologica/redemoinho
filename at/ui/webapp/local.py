@@ -124,9 +124,9 @@ def _idle_watch(server: "webapp.Server", timeout: float,
     """Fica de pé até que nenhuma aba tenha dado sinal de vida por `timeout`
     a fio — então volta, e é a volta que diz a `run` para derrubar o processo.
 
-    O sinal de vida É a conexão `/api/events` de uma aba aberta
-    (`webapp.events.Broadcaster`, `len(server.events)`); nada aqui lê o
-    conteúdo de um aviso, só se existe alguém ouvindo.
+    O sinal de vida é a última requisição atendida (`server.last_seen`): a
+    página não mantém conexão aberta, então uma aba ociosa por `timeout` deixa
+    de contar como viva.
 
     **E a RECUSA da pergunta da pasta é uma terceira morte** (TASK-169,
     /3): sem moldura não há processo nenhum para fechar — a aba é uma
@@ -135,20 +135,14 @@ def _idle_watch(server: "webapp.Server", timeout: float,
     esta função com um `_Server` de mentira que não carrega o campo — e um
     servidor de verdade sempre carrega.
     """
-    quiet_since: float | None = None
     while True:
         pause(poll)
         cancelled = getattr(server, "folder_cancelled", None)
         if cancelled is not None and cancelled.is_set():
             return
-        if len(server.events) > 0:
-            quiet_since = None
+        if time.monotonic() - server.last_seen < timeout:
             continue
-        now = time.monotonic()
-        if quiet_since is None:
-            quiet_since = now
-        elif now - quiet_since >= timeout:
-            return
+        return
 
 
 def _end_on_cancel(server: "webapp.Server", process: subprocess.Popen) -> None:
@@ -179,7 +173,7 @@ def run(opener: Callable[[str], Opened] = open_browser,
 
     threading.Thread(target=server.serve_forever, daemon=True,
                       name="at-webapp-local").start()
-    webapp.start_clock(server)
+    webapp.start_watch()
 
     print(i18n.tr("webapp.local_serving", url=url))
     opened = opener(url)

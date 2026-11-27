@@ -29,7 +29,7 @@ import { useMenus } from "../lib/tableMenus";
 import { useCellEdit } from "../lib/tableEdit";
 import FieldEditor from "./FieldEditor.vue";
 import EmptyState from "./EmptyState.vue";
-import type { DeclarableTable, FieldSpec, RecordRef, RecordRow } from "../lib/record";
+import type { FieldSpec, RecordRef, RecordRow } from "../lib/record";
 
 const props = withDefaults(
   defineProps<{
@@ -53,18 +53,13 @@ const props = withDefaults(
     // (TASK-120, ) — the context menu's own content, and never this
     // component's invention. Row-independent: one list for the whole table.
     actions?: string[];
-    // O PAINEL DE DECLARAR (relógio, /3): o que há para agendar,
-    // presente só no payload da tabela `job` — nas demais `actions` nunca
-    // traz `declare`, e o menu nem lê este prop.
-    declarable?: DeclarableTable[];
-    // O MODO DA TABELA (TASK-175): "tables" é a seção Tabelas, que edita como
-    // planilha — clicar numa célula edita ali mesmo. Sem isto (as telas de
-    // Configurações, `ActorView`/`RoleView`/`PeopleView`), o clique na linha
-    // continua abrindo o registro inteiro, como sempre foi.
-    section?: "tables" | "tasks" | null;
+    // O MODO DA TABELA: "tables" é a planilha — clicar numa célula edita ali
+    // mesmo. Sem isto (as telas de Configurações, `PeopleView`), o clique na
+    // linha abre o registro inteiro.
+    section?: "tables" | null;
   }>(),
   { schema: () => [], viewKey: null, page: null, rule: false, defaults: null,
-    actions: () => [], declarable: () => [], section: null },
+    actions: () => [], section: null },
 );
 
 const emit = defineEmits<{

@@ -13,7 +13,7 @@ from at.core import (
 )
 from at.i18n import tr
 from at.ui.ask_base import OK, REFUSED, USAGE
-from at.ui.ask_risk import _arrival, _line
+from at.ui.ask_ceiling import _line
 
 # ------------------------------------------------------------- the settings ---
 
@@ -46,9 +46,9 @@ def setting(
     `edit` is the act — it writes, leaves exactly one line, and ends in a version
     named by the very sentence the surface printed.
 
-    The value is read by the CORE (`settings.literal`): `0.95` is the float the
-    filter compares against and `forms` is the word the gate reads, and a surface
-    that decided which is which would be a second reader of the file's shape.
+    The value is read by the CORE (`settings.literal`): `true` is the boolean a
+    switch reads, and `nlu` is the word that names one, and a surface that decided
+    which is which would be a second reader of the file's shape.
     """
     if action == "list":
         if args:
@@ -61,10 +61,6 @@ def setting(
     if action != "edit" or len(args) != 2:
         return USAGE, tr("setting.error.arguments")
     key, typed = args
-    # The bar, read BEFORE the write — and it is this act that makes the reading
-    # matter: editing `risk_threshold` moves the bar, so a reading taken after
-    # the write would be the bar the demand chose and not the one it faced.
-    bar = _arrival()
     try:
         written = settings.put(key, settings.literal(typed))
     except settings.Refused as refused:
@@ -73,7 +69,7 @@ def setting(
         # `TheRefusalMask`).
         _line(
             permissions.SETTING, action, actor, via,
-            audit.REFUSED, refused.key, str(refused), threshold=bar,
+            audit.REFUSED, refused.key, str(refused),
         )
         return REFUSED, str(refused)
     except files.ReadOnly as error:
@@ -81,7 +77,7 @@ def setting(
         saying = tr("cli.error.read_only", where=error.where)
         _line(
             permissions.SETTING, action, actor, via,
-            audit.REFUSED, "cli.error.read_only", saying, threshold=bar,
+            audit.REFUSED, "cli.error.read_only", saying,
         )
         return REFUSED, saying
     # The value is read BACK, so what the answer says is what the file now holds
@@ -91,10 +87,7 @@ def setting(
         setting=written,
         value=_value_text(settings.get(written)),
     )
-    _line(
-        permissions.SETTING, action, actor, via, audit.OK, None, saying,
-        threshold=bar,
-    )
+    _line(permissions.SETTING, action, actor, via, audit.OK, None, saying)
     return OK, saying
 
 
@@ -117,8 +110,8 @@ def _settings_line(key: str) -> str:
     A key nobody set is an ANSWER and not a failure: §4's settings are the
     person's file, and a folder that never chose one is not a folder in trouble.
     What the door does not do is invent the default — that belongs to whoever
-    reads the key (`nlu` its switch, `risk` its bar), and a second home for it
-    here would be the one that drifts.
+    reads the key (`nlu` its switch), and a second home for it here would be the
+    one that drifts.
     """
     value = settings.get(key, _UNSET)
     if value is _UNSET:

@@ -29,10 +29,7 @@ all six as permissions: `secret` declares `read` and `edit`, its listing is
 not permissions it has. An object that is not a table declares the same thing in
 the same shape, one shelf up (`NARROWED`), because it has no schema to write it
 in — the settings answer `read` and `edit` there, and their `list` and `view` are
-the one read. **And `NARROWED` is also where an ACT of the object's own is
-declared** — one the engine does not have, which a declaration could never name
-because it is held to the engine's six: the `job`'s run and its two answers live
-there, and so does the `secret`'s scan, which reads the folder and writes no row.
+the one read.
 What the narrowing is FOR is that the ceiling is read from one place — `needed`
 is what the route, the interpreter and the role all ask — so an object cannot
 declare itself narrow for the help and wide for a route.
@@ -44,13 +41,8 @@ object's and the action's.
 
 from at.core.permissions_base import (  # noqa: F401
     DECLARED,
-    DUE,
     EXTRA,
-    INSTALL_HOOKS,
-    JOB,
     NARROWED,
-    REMINDER,
-    SCAN,
     SECRET,
     SETTING,
     WORD_PERMISSIONS,
@@ -76,14 +68,5 @@ from at.core.permissions_modifiers import (  # noqa: F401
     MODIFIERS,
     Modifier,
     modifiers,
-)
-from at.core.permissions_risk import (  # noqa: F401
-    ALLOWING,
-    RISK_ALLOW,
-    RISK_BY_ACTION,
-    RISK_READ,
-    RISK_REMOVE,
-    RISK_WRITE,
-    risk,
 )
 from at.core.permissions_roles import carried, carries  # noqa: F401

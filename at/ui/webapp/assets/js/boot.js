@@ -16,8 +16,8 @@
 // module graph under `js/`.
 //
 // The keys, the three states and the URL shape are the ones `theme.js` owns, and
-// the key and the class are the ones `motion.js` owns — nothing here may drift
-// from them (a test keeps each pair in agreement). An id that names no theme is
+// the key and the class of the panel are the ones `nav.ts` owns — nothing here may
+// drift from them (a test keeps each pair in agreement). An id that names no theme is
 // NOT an error: the server answers an id it does not know with the default,
 // which is the same theme `theme.js` resolves.
 try {
@@ -92,19 +92,6 @@ try {
     document.documentElement.classList.add("nav-rail");
   } else if (nav && nav.state === "open") {
     document.documentElement.classList.add("nav-open");
-  }
-  // MOTION enters through the same door and the same reason: the choice decides
-  // what the page WEARS, so it has to be on before the page is painted. The class
-  // is the one `base.css` reads; the name is `motion.js`'s.
-  const motion = JSON.parse(localStorage.getItem("at.motion"));
-  if (motion && motion.on === false) {
-    document.documentElement.classList.add("no-motion");
-  }
-  // DENSITY, the same door: `compact` is the only value written on the root
-  // (`data-density`); the key is `density.ts`'s.
-  const density = JSON.parse(localStorage.getItem("at.density"));
-  if (density && density.state === "compact") {
-    document.documentElement.setAttribute("data-density", "compact");
   }
 } catch (error) {
   // No localStorage (or one that refuses): the `link` stays as it arrived and
