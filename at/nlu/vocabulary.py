@@ -86,21 +86,6 @@ def particles(language: str) -> tuple[str, ...]:
     return tuple(found)
 
 
-def implies(language: str) -> dict[str, str]:
-    """The words that SET a value without naming the field it goes in.
-
-    `conclui a tarefa 3` is a done-task: the verb carries the value, and the
-    field it lands in is whichever closed vocabulary of the table already holds
-    it. It is written under `implies` and never under `expressions` because the
-    canonical it names is a VALUE and not a field: the same word on a table
-    that does not carry that value means nothing, and is spent as a particle
-    for that table — the matcher is what decides, by reading the declaration.
-
-    A language the product does not speak answers nothing, like every door here.
-    """
-    return _expressions(language, "implies")
-
-
 def openers(language: str) -> dict[str, str]:
     """As palavras de CORTESIA que abrem (ou fecham) um pedido.
 
@@ -126,21 +111,6 @@ def reasons(language: str) -> dict[str, str]:
     mora num bloco próprio e o matcher só a lê na ação que a usa.
     """
     return _expressions(language, "reasons")
-
-
-def hints(language: str) -> dict[str, str]:
-    """The words that NAME A TABLE without the table's own word in them.
-
-    `me lembra de X` says the row is a reminder — the verb already does, and
-    `lembra` alone is the `create` action. The difference between this and the
-    table vocabulary is that this one is spent ONLY when the sentence names no
-    table of its own (`cria um lembrete` keeps its word); a hint is what
-    settles which table a verb with no object meant, and nothing else.
-
-    A hint whose table is not declared in the folder is dropped by the
-    matcher, the same way a vocabulary word for an undeclared table is.
-    """
-    return _expressions(language, "hints")
 
 
 @lru_cache(maxsize=None)

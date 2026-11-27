@@ -83,7 +83,7 @@ ACT = "act"
 # dizem ONDE, na frase, ele está escrito — que é o que o código precisa para
 # gastar a palavra e não deixá-la vazar para os argumentos (o que o TypeSafe
 # recomenda: o código levanta os trechos, o modelo ESCOLHE o pretendido, e o
-# código copia). Sem isto, a gíria da ação vira `text` da tarefa.
+# código copia). Sem isto, a gíria da ação vira `text` do registro.
 ACTION_SPAN = "action_span"
 TABLE_SPAN = "table_span"
 

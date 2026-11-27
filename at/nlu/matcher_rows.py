@@ -87,13 +87,12 @@ def value_cut(words: list[str], marks: list[str | None], language: str) -> int |
     palavra de campo `motivo`. A palavra precisa ter sido gasta pela segmentação
     — a de um título comum (`pro`, `do`) não corta.
     """
-    implied = vocabulary.implies(language)
     reasons = {fold(word) for word in vocabulary.reasons(language)}
     for index, word in enumerate(words):
         if marks[index] is None:
             continue
         folded = fold(word)
-        if folded in VALUE_CUT or folded in implied or folded in reasons:
+        if folded in VALUE_CUT or folded in reasons:
             return index
         if marks[index] == REASON:
             return index

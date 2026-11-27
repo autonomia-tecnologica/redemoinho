@@ -13,7 +13,7 @@ def assist_preview(text: str, *, language: str | None = None, main_key: str | No
     """`assist "<frase>"` — what Jev would propose for `text`, without ever
     running it (TASK-180, /3).
 
-    **The act is a READ, the way `scan` and `reminder_due` already are.**
+    **The act is a READ, the way `list` and `view` are.**
     Nothing of the folder changes for having asked, so there is no actor, no
     via, and no line or version to leave — what this door owns is the
     SENTENCE, so the `cli` and any surface that comes after it read the same

@@ -54,8 +54,7 @@ so saying yes is saying that sentence again and walking the ordinary road; an
 o código planta `data` e `horário` antes delas, e o matcher lê a frase como
 qualquer outra. É por isso que a leitura da data e da hora continua 100%
 determinística: o Jev diz ONDE, e quem lê o valor é o matcher, com a mesma
-gramática de sempre. Uma data dita ancora a recorrência em `once` (a regra da
-pessoa, 2026-10-05), plantado antes do corpo para uma frequência falada vencer.
+gramática de sempre.
 
 **The switch is this module's own, separate from the interpreter's, and born
 ON.** `nlu.SWITCH` ("interpreter") governs the deterministic layer, which
@@ -87,7 +86,7 @@ fatia's own decision, not a gap in this one.
 — `at-cli assist "<frase>"` prints the action, the table, both confidences
 and the tier a real sentence would land in, and nothing about the folder
 changes for having asked. It is the surface `main_key` was always missing:
-read without echo, the same way `backup` and `admin` already read theirs.
+read without echo, the same way `admin` already reads its own.
 `preview` reads `_tier` RAW, on purpose: it is the engine's own judgment,
 off the scale `jev-test/slang_dispatch.py` proved — the dry run answers the
 same question in every folder, and whether this folder asks Jev at all is
@@ -458,12 +457,6 @@ def _real(span: str) -> bool:
     return bool(span) and span != jev.NONE
 
 
-# O valor de `freq` que faz de uma recorrência um compromisso de uma vez só —
-# a regra da pessoa (2026-10-05). É uma chave de enum como qualquer outra; o
-# que o código lê é a DECLARAÇÃO, nunca o nome.
-ONCE = "once"
-
-
 def _ground(text: str, guess: jev.Decision, language: str) -> str:
     """A frase reescrita nas palavras do vocabulário — o matcher lê uma frase
     comum, e não precisa conhecer gíria nenhuma.
@@ -498,38 +491,8 @@ def _ground(text: str, guess: jev.Decision, language: str) -> str:
         for word in (jev.spoken(guess.action, language), jev.spoken(guess.table, language))
         if word
     ]
-    # O `once` da regra vai ANTES do corpo: uma frequência que a pessoa DISSE
-    # (`todo dia`) vem depois e é a que fica — a última dita vence.
-    anchor = _anchor(guess, table, language)
-    if anchor:
-        parts.append(anchor)
     parts.extend(body)
     return " ".join(parts).strip()
-
-
-def _anchor(guess: jev.Decision, table: str, language: str) -> str:
-    """Uma DATA dita na frase faz da recorrência um compromisso de UMA VEZ (a
-    regra da pessoa, 2026-10-05): em vez do `daily` que a tabela traz por
-    padrão, o `once`. Uma frase sem data — só a hora, ou nada — não ancora nada
-    e deixa o `daily` da tabela valer.
-    """
-    if not _real(guess.day_span) or _freq_field(table) is None:
-        return ""
-    return jev.spoken(ONCE, language) or ""
-
-
-def _freq_field(table: str) -> str | None:
-    """O campo cuja lista fechada carrega o compromisso único — o `freq` de
-    qualquer tabela que recorra. Lido da DECLARAÇÃO (`enum`), nunca de um nome.
-    """
-    fields = (schema.of(table) or {}).get("fields")
-    if not isinstance(fields, dict):
-        return None
-    for name, field in fields.items():
-        enum = field.get("enum") if isinstance(field, dict) else None
-        if isinstance(enum, dict) and ONCE in enum:
-            return name
-    return None
 
 
 def _credential(main_key: str | None) -> str | None:

@@ -1,25 +1,21 @@
 {
   "pt_BR": {
     "locality": "BR",
-    "implies": {},
     "reasons": {
       "porque": "reason",
       "pois": "reason",
       "já que": "reason",
       "motivo": "reason",
       "razão": "reason"
-    },
-    "hints": {}
+    }
   },
   "en_US": {
     "locality": "US",
-    "implies": {},
     "reasons": {
       "because": "reason",
       "since": "reason",
       "reason": "reason",
       "why": "reason"
-    },
-    "hints": {}
+    }
   }
 }
