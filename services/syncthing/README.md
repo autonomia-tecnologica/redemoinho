@@ -46,8 +46,8 @@ para com erro); apagar subpasta ou arquivo apaga em todos.
 
 Sincronizaram entre o desktop e o NAS (ids `codigos`, `config`, `infra`) até 29/11/2026, quando viraram o repo
 `redemoinho` (): versionamento pelo git, remote no NAS (`README.md` da raiz). Saíram dos dois nós e do
-`compose.yaml`; os dados do NAS ficaram em `/home/fulano/Apps/syncthing/{Códigos,Config,Infra}` e a última cópia no HD
-em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (apagar é decisão do Fulano Exemplo).
+`compose.yaml`. A última cópia ficou só no HD, em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (e no B2);
+a do NAS foi apagada em 29/11/2026 (Fulano Exemplo), depois de igualar o HD a ela.
 
 ## Filtro: `stignore` (cada nó escolhe)
 
