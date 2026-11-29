@@ -50,40 +50,31 @@ public class WatchJob extends JobService {
     private void check() {
         boolean up = false;
         try {
-            String token = Session.token(this);
-            if (token == null) {
-                Session.needLogin(this);
-                return;
-            }
             long nowS = System.currentTimeMillis() / 1000L;
             String url = Config.NAS_URL + "/" + Config.HEARTBEAT_TOPIC + "/json?poll=1&since=1h";
-            HttpURLConnection c = Feed.get(url, token, false);
-            int code = c.getResponseCode();
-            if (Feed.needsLogin(c, code)) {
-                Session.needLogin(this);
-                c.disconnect();
+            HttpURLConnection c = Session.open(this, url, false);
+            if (c == null) {
+                Session.needLogin(this); // o Authelia recusou o refresh
                 return;
             }
-            if (code == 200) {
-                long last = 0;
-                try (BufferedReader r = new BufferedReader(
-                        new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = r.readLine()) != null) {
-                        if (line.isEmpty()) {
-                            continue;
-                        }
-                        JSONObject m = new JSONObject(line);
-                        if ("message".equals(m.optString("event"))) {
-                            last = Math.max(last, m.optLong("time", 0L));
-                        }
+            long last = 0;
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (line.isEmpty()) {
+                        continue;
+                    }
+                    JSONObject m = new JSONObject(line);
+                    if ("message".equals(m.optString("event"))) {
+                        last = Math.max(last, m.optLong("time", 0L));
                     }
                 }
-                if (last > 0) {
-                    Store.setHeartbeat(this, last * 1000L);
-                }
-                up = last > 0 && nowS - last <= STALE_S;
             }
+            if (last > 0) {
+                Store.setHeartbeat(this, last * 1000L);
+            }
+            up = last > 0 && nowS - last <= STALE_S;
         } catch (Exception e) {
             up = false; // sem resposta do ntfy ou do Authelia (sem Tailscale, sem rede, caído)
         }

@@ -88,38 +88,28 @@ public class AlertService extends Service {
         long backoff = BACKOFF_MIN_MS;
         while (running) {
             boolean needLogin = false;
+            boolean refresh = false; // sessão perto do fim: reconecta já, com um token novo
             try {
-                String token = null;
                 if (nas) {
-                    token = Session.token(this); // IOException: sem resposta do Authelia, espera e tenta
-                    if (token == null) {
-                        needLogin = true;
-                    }
-                }
-                if (!needLogin) {
-                    HttpURLConnection c = Feed.get(url, token, true);
-                    int code = c.getResponseCode();
-                    if (nas && Feed.needsLogin(c, code)) {
-                        needLogin = true;
-                        c.disconnect();
+                    // IOException: sem resposta do Authelia ou o NAS segue negando; espera e tenta
+                    HttpURLConnection c = Session.open(this, url, true);
+                    if (c == null) {
+                        needLogin = true; // o Authelia recusou o refresh
                     } else {
-                        if (code != 200) {
-                            throw new java.io.IOException("http " + code);
-                        }
-                        if (nas) {
-                            nasUp = true;
-                            Session.restored(this);
-                            Notifier.updateForeground(this, "Escutando o NAS");
-                        }
+                        nasUp = true;
+                        Session.restored(this);
+                        Notifier.updateForeground(this, "Escutando o NAS");
                         backoff = BACKOFF_MIN_MS;
-                        try (BufferedReader r = new BufferedReader(
-                                new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
-                            String line;
-                            while (running && (line = r.readLine()) != null) {
-                                handle(line);
-                            }
-                        }
+                        refresh = read(c, true);
                     }
+                } else {
+                    HttpURLConnection c = Feed.get(url, null, true);
+                    int code = c.getResponseCode();
+                    if (code != 200) {
+                        throw new java.io.IOException("http " + code);
+                    }
+                    backoff = BACKOFF_MIN_MS;
+                    read(c, false);
                 }
             } catch (Exception e) {
                 // sem rede, sem Tailscale ou ntfy caído: a espera abaixo cuida
@@ -129,6 +119,9 @@ public class AlertService extends Service {
             }
             if (!running) {
                 break;
+            }
+            if (refresh) {
+                continue; // sem espera: o próximo Session.open já pega o token renovado
             }
             long wait = backoff;
             if (nas && needLogin) {
@@ -149,6 +142,23 @@ public class AlertService extends Service {
                 backoff = Math.min(backoff * 2, BACKOFF_MAX_MS);
             }
         }
+    }
+
+    /**
+     * Lê o stream linha a linha até cair. No stream do NAS, para antes de a sessão vencer (true: renovar).
+     */
+    private boolean read(HttpURLConnection c, boolean nas) throws java.io.IOException {
+        try (BufferedReader r = new BufferedReader(
+                new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while (running && (line = r.readLine()) != null) {
+                handle(line);
+                if (nas && Session.refreshIfNearExpiry(this)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void handle(String line) {

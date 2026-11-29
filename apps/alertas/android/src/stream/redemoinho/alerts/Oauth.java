@@ -95,7 +95,7 @@ final class Oauth {
     }
 
     /** Volta do Firefox: troca o código (com o verificador) e cria ou atualiza a conta. */
-    static void complete(Context c, String code, String verifier) throws IOException {
+    static synchronized void complete(Context c, String code, String verifier) throws IOException {
         JSONObject j;
         try {
             j = post(TOKEN_URL, form(
@@ -126,7 +126,7 @@ final class Oauth {
     static synchronized String accessToken(Context c, Account acc) throws IOException {
         AccountManager am = AccountManager.get(c);
         String cached = am.peekAuthToken(acc, TOKEN_TYPE);
-        if (cached != null && System.currentTimeMillis() < expires(am, acc) - SKEW_MS) {
+        if (cached != null && !TokenLife.needsRefresh(expires(am, acc), System.currentTimeMillis(), SKEW_MS)) {
             return cached;
         }
         String refresh = am.getPassword(acc);
@@ -173,6 +173,15 @@ final class Oauth {
     static Account account(Context c) {
         Account[] all = AccountManager.get(c).getAccountsByType(ACCOUNT_TYPE);
         return all.length == 0 ? null : all[0];
+    }
+
+    /** Sessão perto do fim (o stream aberto renova antes de vencer, sem esperar um 401). */
+    static boolean nearExpiry(Context c) {
+        Account acc = account(c);
+        if (acc == null) {
+            return false;
+        }
+        return TokenLife.needsRefresh(expires(AccountManager.get(c), acc), System.currentTimeMillis(), SKEW_MS);
     }
 
     private static long expiresAt(JSONObject j) {
