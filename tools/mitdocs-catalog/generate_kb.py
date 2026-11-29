@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera o KB navegável do Pajero TR4 a partir da raspagem do MitDocs.
 
-Lê (somente leitura) data/diagramas.jsonl e data/pecas.jsonl e escreve
+Lê (somente leitura) diagramas.jsonl e pecas.jsonl de Biblioteca/Vida pessoal/Carro/TR4/MitDocs/ e escreve
 uma árvore markdown em Biblioteca/Vida pessoal/Carro/TR4/:
 
     Índice.md            porta de entrada
@@ -13,7 +13,7 @@ uma árvore markdown em Biblioteca/Vida pessoal/Carro/TR4/:
 As pastas seguem o padrão de `Biblioteca/`: nome capitalizado (`Imagens`,
 `Seções`, `Peças`), como em `Biblioteca/Música/Imagens` e `Biblioteca/Viagens/Imagens`.
 
-FASE 2 (opcional): se data/detalhes.jsonl existir, ele enriquece a busca com
+FASE 2 (opcional): se MitDocs/detalhes.jsonl existir, ele enriquece a busca com
 as descrições alternativas (sinônimos) e com as aplicações por part number.
 O arquivo ainda não existe; a ausência dele não muda nada.
 
@@ -38,7 +38,7 @@ from urllib.parse import quote
 # --------------------------------------------------------------- constantes
 
 RAIZ = Path(__file__).resolve().parent
-DADOS_PADRAO = RAIZ / "data"
+DADOS_PADRAO = Path.home() / "Codes/home/Biblioteca/Vida pessoal/Carro/TR4/MitDocs"
 DESTINO_PADRAO = (
     Path.home() / "Codes/home/Biblioteca/Vida pessoal/Carro/TR4"
 )
@@ -689,7 +689,7 @@ def indice(estrutura, agora: str, cobertura: str, invalidas: int,
     linhas.append("")
     linhas.append("---")
     linhas.append("")
-    linhas.append("Regenerar: `python3 tools/mitdocs-catalog/generate_kb.py`.")
+    linhas.append("Regenerar: `python3 ~/Codes/redemoinho/tools/mitdocs-catalog/generate_kb.py` (dados em `MitDocs/`).")
     linhas.append("")
     return "\n".join(linhas)
 

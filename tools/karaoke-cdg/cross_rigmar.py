@@ -10,12 +10,12 @@ match is NOT included; the collection is never imported wholesale.
     python3 -I cross_rigmar.py --curated-only # only songs marked `curated`
     python3 -I cross_rigmar.py --out /tmp/x.tsv
 
-Inputs (cached under data/, see README.md for provenance):
-  data/rar-contents-list.txt -- real inventory of the 13 RAR volumes (the
+Inputs (in Biblioteca/Música/Karaokê/, see README.md for provenance):
+  Karaokê/rar-contents-list.txt -- real inventory of the 13 RAR volumes (the
                                  source of truth: 87.855 .cdg files)
-  data/rigmar_raw.csv        -- Rigmar "Raw CSV.csv" (song book; lists 242
+  Karaokê/rigmar_raw.csv        -- Rigmar "Raw CSV.csv" (song book; lists 242
                                  ranking songs that have no file in the RAR)
-  data/ia/*.json             -- archive.org metadata for the per-song items
+  Karaokê/ia/*.json             -- archive.org metadata for the per-song items
 
 The RAR inventory is preferred: a song is included only when a real `.cdg`
 exists. The `.mp3`/`.mp2`/`.cdg` names are the ones the extractor will see.
@@ -35,6 +35,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_DIR = Path.home() / "Codes/home/Biblioteca/Música/Biblioteca"
+INPUT_DIR = Path.home() / "Codes/home/Biblioteca/Música/Karaokê"
 DEFAULT_OUT = Path("/home/fulano/Músicas/Dados/biblioteca/rigmar-ranking.tsv")
 DEFAULT_USC_DIR = Path.home() / "Codes/ultrastar-chart-generator"
 
@@ -134,13 +135,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
     parser.add_argument("--rigmar", type=Path,
-                        default=SCRIPT_DIR / "data/rar-contents-list.txt",
+                        default=INPUT_DIR / "rar-contents-list.txt",
                         help="RAR inventory (preferred) or the CSV song book")
     parser.add_argument("--rigmar-csv", type=Path,
-                        default=SCRIPT_DIR / "data/rigmar_raw.csv",
+                        default=INPUT_DIR / "rigmar_raw.csv",
                         help="CSV used when --rigmar is missing")
     parser.add_argument("--ia-dir", type=Path,
-                        default=SCRIPT_DIR / "data/ia")
+                        default=INPUT_DIR / "ia")
     parser.add_argument("--usc-dir", type=Path,
                         default=Path(os.environ.get("USC_DIR", DEFAULT_USC_DIR)))
     parser.add_argument("--out", type=Path, default=None)
