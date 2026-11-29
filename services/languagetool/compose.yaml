@@ -1,5 +1,5 @@
 # LanguageTool do NAS (desde 29/11/2026; antes no desktop, ). Container só dele (regra do NAS:
-# um serviço por container). Imagem fixada em tag exata (Infra/README.md). 6.6 desta imagem está quebrada
+# um serviço por container). Imagem fixada em tag exata (README.md da raiz). 6.6 desta imagem está quebrada
 # (JRE 11 contra classe 61).
 #
 # Escuta só no loopback do NAS; o Caddy do NAS atende languagetool.<dominio> (exposure admin, gate de IP

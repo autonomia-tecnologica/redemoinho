@@ -1,4 +1,4 @@
-# Base fixa: mesma patch do pinning do resto de Infra/ (tag exata, nunca latest).
+# Base fixa: mesma patch do pinning do resto do repo (tag exata, nunca latest).
 FROM python:3.13.5-slim-bookworm
 
 RUN useradd --system --uid 10001 apps

@@ -14,7 +14,7 @@ name: uptime-kuma
 
 services:
   uptime-kuma:
-    # Tag exata (Infra/README.md: nunca latest nem só o major). 2.5.12 é a estável 2.x mais nova em 29/11/2026
+    # Tag exata (README.md da raiz: nunca latest nem só o major). 2.5.12 é a estável 2.x mais nova em 29/11/2026
     # (a 3.0.0 ainda é beta).
     image: louislam/uptime-kuma:2.5.12
     restart: unless-stopped

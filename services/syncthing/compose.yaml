@@ -1,5 +1,5 @@
 # Syncthing do NAS (sincroniza a Biblioteca com o desktop), desde 28/11/2026. Container só dele
-# (regra do NAS: um serviço por container). Imagem oficial, tag exata (Infra/README.md).
+# (regra do NAS: um serviço por container). Imagem oficial, tag exata (README.md da raiz).
 #
 # GUI: só em 127.0.0.1:8384 do NAS. O Caddy do NAS (network_mode host) atende syncthing.<dominio>
 # com forward_auth do Authelia (catálogo: login authelia, exposure admin, gate de IP de admin). O

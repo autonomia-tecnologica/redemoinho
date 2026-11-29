@@ -16,7 +16,7 @@ name: adguard
 
 services:
   adguard:
-    # Tag fixa (Infra/README.md: nunca latest). v1.0.0 é a estável mais nova em 29/11/2026 (a tag latest é ela).
+    # Tag fixa (README.md da raiz: nunca latest). v1.0.0 é a estável mais nova em 29/11/2026 (a tag latest é ela).
     image: adguard/adguardhome:v1.0.0
     restart: unless-stopped
     network_mode: host

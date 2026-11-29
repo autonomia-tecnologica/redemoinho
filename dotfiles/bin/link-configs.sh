@@ -2,7 +2,7 @@
 #
 # link-configs.sh
 # Links every file under home/ to the matching path in $HOME, so the configs are
-# owned by Config/ (edit live == edit the repo file). The tree IS the reference:
+# owned by dotfiles/ (edit live == edit the repo file). The tree IS the reference:
 # home/.zshrc lands on ~/.zshrc, home/.config/ghostty/config.ghostty lands on
 # ~/.config/ghostty/config.ghostty. There is no table to keep in sync — and no
 # ignore list either: everything under home/ is material, and nothing outside it
@@ -20,7 +20,7 @@
 #   bin/link-configs.sh            # ensure every file under home/ is linked
 #   bin/link-configs.sh --force    # replace targets that diverge (backed up first)
 #
-# Moving a file inside home/, or moving Config/ itself, needs this script re-run:
+# Moving a file inside home/, or moving dotfiles/ itself, needs this script re-run:
 # the $HOME pointers follow the path, not the file.
 
 set -euo pipefail

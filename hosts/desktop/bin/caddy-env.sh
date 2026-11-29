@@ -8,8 +8,8 @@ set -euo pipefail
 umask 077
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"      # hosts/desktop
-repo="$(cd "$here/../.." && pwd)"                            # raiz do checkout (tem Config/)
-vault="${VAULT_FILE:-$repo/Config/secrets.enc.yaml}"
+repo="$(cd "$here/../.." && pwd)"                            # raiz do checkout (tem dotfiles/)
+vault="${VAULT_FILE:-$repo/dotfiles/secrets.enc.yaml}"
 dest="${CADDY_ENV_FILE:-$HOME/.config/caddy/.env}"
 key="cloudflare_dns01_token"
 
