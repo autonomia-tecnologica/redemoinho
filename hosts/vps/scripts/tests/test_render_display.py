@@ -114,6 +114,7 @@ def test_real_labels_match_the_agreed_names():
         "ntfy": ("ntfy", "Notificações push"),
         "adguard": ("AdGuard", "DNS Seguro"),
         "uptime-kuma": ("Status", "Está de pé"),
+        "metrics": ("Métricas", "CPU, RAM, disco e containers"),
     }
 
 
