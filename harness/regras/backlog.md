@@ -37,6 +37,7 @@ fica a mecânica que precisa de contexto.
 
 ## Decisão grande ou pequena
 
+- Pela divisão arquiteta × IA: grande é da pessoa (arquiteta); implementação é da IA.
 - Grande (pergunta à pessoa, em enquete): o que toca `ARCH.md` (regra dura de desenho, que mora lá) ou
   quebra o harness; irreversível ou externo: push, apagar dado, ação em repo alheio.
 - `a lista de pendencias` é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
@@ -53,7 +54,7 @@ fica a mecânica que precisa de contexto.
 
 ## Refinamento em lote
 
-- Pedido de refinar vale para tudo de `A refinar`, numa rodada só.
+- Refinamento vale para tudo de `A refinar`, numa rodada só.
 - Cada item sai com `Caminhos`, `Depende de`, `Aceite`, `Validação` e `Suposições:`, decidindo pelo padrão.
 - Só o item com decisão grande fica em `A refinar`, com `Falta decidir:` e as perguntas no questionário
   único da abertura (ver acima).
