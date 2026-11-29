@@ -1,0 +1,19 @@
+# Monta os downloads do Transmission do NAS (/home/fulano/Downloads lá) em /home/fulano/Torrents no
+# desktop, por sshfs (sem servidor novo no NAS). É o que o Tremotesf abre: o mapeamento de pastas
+# dele liga /home/fulano/Downloads (remoto) a /home/fulano/Torrents (local).
+# Instalar (usuário, sem root):
+#   systemctl --user link ~/Codes/redemoinho/hosts/desktop/systemd/torrents-mount.service
+#   systemctl --user enable --now torrents-mount.service
+[Unit]
+Description=Downloads do Transmission do NAS em /home/fulano/Torrents (sshfs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/sshfs nas:/home/fulano/Downloads /home/fulano/Torrents -f -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,BatchMode=yes,idmap=user,default_permissions
+ExecStop=/usr/bin/fusermount3 -u /home/fulano/Torrents
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

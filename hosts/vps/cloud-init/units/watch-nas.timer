@@ -1,0 +1,12 @@
+# Timer do vigia do NAS (): a cada 2 min. Ver watch-nas.service.
+[Unit]
+Description=Timer de 2 min para watch-nas.service
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=10s
+Unit=watch-nas.service
+
+[Install]
+WantedBy=timers.target

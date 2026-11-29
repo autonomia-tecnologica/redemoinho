@@ -1,0 +1,47 @@
+# Jellyfin do NAS (migrado do desktop, onde era o pacote nativo jellyfin-server 12.4, em 27/11/2026).
+#
+# Os dados vieram do desktop (/var/lib/jellyfin e /etc/jellyfin) para /home/fulano/Apps/jellyfin/ e
+# são montados nos MESMOS caminhos de dentro do desktop, para o banco (que guarda caminhos absolutos
+# de metadados) continuar válido sem remapear nada. A mídia também fica no mesmo /home/fulano.
+#
+# Rede: o Jellyfin é o único app do NAS que escuta direto na LAN (8096), além do SSH; o Caddy do NAS
+# atende jellyfin.<dominio> pela tailnet.
+#
+# O Caddy chega ao Jellyfin pelo gateway da rede do compose (172.19.0.1). Esse IP está em KnownProxies
+# (network.xml), senão o Jellyfin vê todo acesso pela tailnet como LAN e o limite de bitrate remoto
+# do `visitante` (10 Mbit/s) não vale. Se a rede jellyfin_default for recriada com outro gateway,
+# atualizar o KnownProxies.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/jellyfin/compose.yaml up -d
+
+name: jellyfin
+
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12.4.20261026-211555
+    restart: unless-stopped
+    # uid/gid do usuário jellyfin do desktop (dono dos dados copiados); 944 = media (leitura da
+    # mídia e escrita de legenda/NFO); 992 = render do NAS (Quick Sync em /dev/dri).
+    user: "945:945"
+    group_add:
+      - "944"
+      - "992"
+    environment:
+      TZ: "America/Sao_Paulo"
+      JELLYFIN_DATA_DIR: /var/lib/jellyfin
+      JELLYFIN_CONFIG_DIR: /etc/jellyfin
+      JELLYFIN_CACHE_DIR: /var/cache/jellyfin
+      JELLYFIN_LOG_DIR: /var/log/jellyfin
+      # Endereço que a descoberta na LAN anuncia (sem isso sai o IP interno do Docker).
+      JELLYFIN_PublishedServerUrl: http://<ip-nas-lan>:8096
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - /home/fulano/Apps/jellyfin/var/lib/jellyfin:/var/lib/jellyfin
+      - /home/fulano/Apps/jellyfin/etc/jellyfin:/etc/jellyfin
+      - /home/fulano/Apps/jellyfin/var/cache/jellyfin:/var/cache/jellyfin
+      - /home/fulano/Apps/jellyfin/var/log/jellyfin:/var/log/jellyfin
+      - /home/fulano:/home/fulano
+    ports:
+      - "8096:8096"
+    mem_limit: 3g

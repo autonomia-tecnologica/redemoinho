@@ -1,0 +1,53 @@
+#cloud-config
+# Bootstrap for the infra box.
+# Target: Oracle Cloud Free Tier, Ampere A1 (ARM), Ubuntu 24.04 (aarch64).
+# Installs Docker Engine + Tailscale. No secrets here (no auth keys, no SSH
+# keys): SSH key is pasted in the Oracle console, Tailscale auth happens
+# interactively in scripts/bootstrap.sh.
+#
+# In Oracle: paste the whole file into the instance's
+# "Advanced options -> Management -> Initialization script (user_data)".
+#
+# Design note: EVERYTHING apt lives in one runcmd (repo + install), with
+# `set -e` and a dpkg lock timeout. Splitting installs across cloud-init
+# phases (`package_update`, `packages`) races for the apt lock and can fail
+# the Docker step silently while later steps succeed (seen 2026-09: the
+# runcmd script has no `set -e`, so a failed apt-get update inside a block
+# just moved on). One consumer, one lock, failures are loud.
+#
+# Gotcha: cloud-init runs this under /bin/sh (dash) — `set -o pipefail` is a
+# bashism and aborts the whole script (seen 2026-09). Use `set -eu` and avoid
+# relying on pipeline exit codes (curl -f with `-o`, no pipes to tee).
+
+runcmd:
+  - |
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    APT="apt-get -o DPkg::Lock::Timeout=300 -y"
+
+    echo "==> base packages"
+    $APT update
+    $APT install ca-certificates curl gnupg git
+
+    echo "==> docker engine (official apt repo)"
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+
+    echo "==> tailscale (official apt repo; files verified 2026-09)"
+    curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg
+    curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list
+
+    echo "==> install everything"
+    $APT update
+    $APT install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin tailscale
+
+    echo "==> enable services"
+    systemctl enable --now docker tailscaled
+
+    command -v docker >/dev/null || { echo "FATAL: docker missing"; exit 1; }
+    command -v tailscale >/dev/null || { echo "FATAL: tailscale missing"; exit 1; }
+    echo "==> done: docker $(docker --version) / tailscale $(tailscale version | head -1)"
+
+final_message: "Bootstrap done. Next: ssh in and run scripts/bootstrap.sh (tailscale up -> compose up -> serve)."

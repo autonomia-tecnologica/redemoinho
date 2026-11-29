@@ -1,0 +1,267 @@
+# O nome de cada serviço no cofre, por domínio registrável.
+# Curado em 2026-09-28. Uma linha por domínio: <domínio><TAB><nome>.
+# Linhas com # são comentário. Edite à vontade: o script lê daqui.
+# O que não estiver aqui cai no nome automático, e o script avisa quais são.
+2bemcasa.com.br	2BemCasa
+accor.com	Accor
+active.com	Active
+activision.com	Activision
+agendeumaconsulta.com.br	Hospital Life Center
+allya.com.br	Allya
+alvanista.com	Alvanista
+amazon.com	Amazon
+amedigital.com	Ame Digital
+americanas.com.br	Americanas
+anatel.gov.br	SEI Anatel
+ankiweb.net	AnkiWeb
+apple.com	Apple ID
+appliveexperience.com.br	App Live Experience
+arturia.com	Arturia
+asaas.com	Asaas
+at.local	AT
+autentique.com.br	Autentique
+avalanchestudios.com	Apex Connect
+azure.com	Microsoft Azure
+azurewebsites.net	Copasa
+b3.com.br	B3
+bandcamp.com	Bandcamp
+battle.net	Battle.net
+bethesda.net	Bethesda
+bh-airport.com.br	BH Airport
+bilheto.com.br	Bilheto
+binance.com	Binance
+blablacar.com.br	BlaBlaCar
+bmfbovespa.com.br	Tesouro Direto
+btgpactual.com	BTG Pactual
+btgpactualdigital.com	BTG Pactual Digital
+buser.com.br	Buser
+cacaushow.com.br	Cacau Show
+caixa.gov.br	Caixa
+callofduty.com	Call of Duty
+camisadimona.com.br	Camisa Dimona
+carrefour.com.br	Carrefour
+casacharmedecor.com.br	Casa Charm Decor
+casasbahia.com.br	Casas Bahia
+ccbb.com.br	CCBB
+censys.io	Censys
+centraldemarcacao.com.br	Mater Dei Central de Marcação
+certmetrics.com	CertMetrics
+chocolartatelier.com.br	Chocolart Atelier
+cinemark.com.br	Cinemark
+cinetheatrobrasil.com.br	Cine Theatro Brasil
+cisecurity.org	CIS Workbench
+clear.com.br	Clear
+clubedoingresso.com	Clube do Ingresso
+clubegiro.com.br	Clube Giro
+cnpq.br	CNPq
+cobasi.com.br	Cobasi
+collact.com.br	Collact
+com.vc	Rico
+conviso.com.br	Conviso
+convisoappsec.com	Conviso AppSec
+copaair.com	Copa Airlines
+correios.com.br	Correios
+cortecloud.com	Corte Cloud
+cultura.gov.br	Cultura gov.br
+cvc.com.br	CVC
+d4sign.com.br	D4Sign
+dayforcehcm.com	Dayforce
+decathlon.com.br	Decathlon
+decathlon.net	Decathlon
+diorelle.com.br	Diorelle
+discordapp.com	Discord
+docker.com	Docker
+doconline.net.br	DocOnline
+doctoralia.com.br	Doctoralia
+documentodoestudante.com.br	Documento do Estudante
+docusign.com	DocuSign
+drogaraia.com.br	Drogaria Raia
+dropbox.com	Dropbox
+ea.com	EA
+eleventickets.com	Eleven Tickets
+epicgames.com	Epic Games
+eventbrite.com	Eventbrite
+eventbrite.com.br	Eventbrite
+eventim.com.br	Eventim
+fastshop.com.br	Fast Shop
+fotop.com.br	Fotop
+freenom.com	Freenom
+future.com.br	Future
+garmin.com	Garmin
+gat.digital	GAT Digital
+generated.photos	Generated Photos
+genymotion.com	Genymotion
+getninjas.com.br	GetNinjas
+getpostman.com	Postman
+ggames.com.br	GGames
+github.com	GitHub
+godaddy.com	GoDaddy
+godigibee.io	Digibee
+godream.com.br	GoDream
+gog.com	GOG
+google.com	Google
+grayhatwarfare.com	Grayhat Warfare
+grouvee.com	Grouvee
+gsuplementos.com.br	Growth Supplements
+guiabolso.com.br	GuiaBolso
+gympass.com	Gympass
+hackaflag.com.br	HackaFlag
+hackerone.com	HackerOne
+hackthebox.eu	Hack The Box
+hbatools.com.br	HBA Tools
+hbomax.com	HBO Max
+hermespardini.com.br	Hermes Pardini
+hotmart.com	Hotmart
+howlongtobeat.com	HowLongToBeat
+hpe.com	HPE
+huggingface.co	Hugging Face
+humblebundle.com	Humble Bundle
+ibm.com	IBM
+icims.com	Atlassian Careers
+immunityinc.com	Immunity
+ingresso.com	Ingresso.com
+inss.gov.br	INSS
+instructure.com	AWS Academy
+invisionapp.com	InVision
+itau.com.br	Itaú
+kalypsolauncher.com	Kalypso Launcher
+kmdevantagens.com.br	KM de Vantagens
+kony.com	Kony
+korg.com	Korg
+kotas.com.br	Kotas
+latamairlines.com	LATAM
+ldc.com.br	LDC
+leagueoflegends.com	League of Legends
+leanpub.com	Leanpub
+linkedin.com	LinkedIn
+live.com	Outlook.com
+livepass.com.br	Livepass
+localiza.com	Localiza
+lojaeletrica.com.br	Loja Elétrica
+loungekey.com	LoungeKey
+luadishop.com.br	Luadishop
+lustosa.com.br	Lustosa
+m5stack.com	M5Stack
+madesa.com	Madesa
+mailgun.com	Mailgun
+marmitafitness.com	Marmita Fitness
+mastercard.com	Mastercard
+materdei.com.br	Mater Dei
+mcprohosting.com	MCProHosting
+mec.gov.br	MEC
+mega.nz	MEGA
+meleveagora.com.br	Me Leve Agora
+mercadolivre.com.br	Mercado Livre
+mindthesec.com.br	Mind The Sec
+mobly.com.br	Mobly
+movesamba.com.br	Move Samba
+muambator.com.br	Muambator
+muaway.net	Muaway
+muna.com.br	Muna
+musicdot.com.br	MusicDot
+namecheap.com	Namecheap
+naomeperturbe.com.br	Não Me Perturbe
+naotempreco.com.br	Não Tem Preço
+natura.com.br	Natura
+netcombo.com.br	NET Combo
+netseeds.shop	Netseeds
+netshoes.com.br	Netshoes
+ngrok.com	ngrok
+novadax.com.br	NovaDAX
+npmjs.com	npm
+nvidia.com	NVIDIA
+olhonocarro.com.br	Olho no Carro
+openguessr.com	OpenGuessr
+opensubtitles.com	OpenSubtitles
+opensubtitles.org	OpenSubtitles
+oracle.com	Oracle
+oraclecloud.com	Oracle Cloud
+pactonet.com.br	PactoNet
+paga1leva2.com.br	Paga 1 Leva 2
+paradoxplaza.com	Paradox Plaza
+paypal.com	PayPal
+pearsonvue.com	Pearson VUE
+pedroartevidro.com.br	Pedro Arte Vidro
+pentestit.ru	PentestIT
+pichau.com.br	Pichau
+playvalorant.com	VALORANT
+pokerstars.com	PokerStars
+pontofrio.com.br	Ponto Frio
+poptickets.com.br	Pop Tickets
+ppy.sh	osu!
+profes.com.br	Profes
+programasaudeativa.com.br	Programa Saúde Ativa
+proton.me	Proton
+protonmail.com	Proton Mail
+protonvpn.com	Proton VPN
+prudential.com	Prudential
+pucminas.br	PUC Minas
+raidforums.com	RaidForums
+rawg.io	RAWG
+reclameaqui.com.br	Reclame Aqui
+reddit.com	Reddit
+reformaagrariabh.com.br	Reforma Agrária BH
+registro.br	Registro.br
+registrocivil.org.br	Registro Civil
+retroachievements.org	RetroAchievements
+riachuelo.com.br	Riachuelo
+rockstargames.com	Rockstar Games
+root-me.org	Root-Me
+rosegtreinamentos.net.br	Roseg Treinamentos
+ryver.com	Ryver
+samsung.com	Samsung
+scenestream.net	SceneStream
+screenscraper.fr	ScreenScraper
+sescmg.com.br	SESC MG
+sharecare.com.br	Sharecare
+shotgun.live	Shotgun
+skoob.com.br	Skoob
+slack.com	Slack
+smartsheet.com	Smartsheet
+smiles.com.br	Smiles
+spotify.com	Spotify
+steampowered.com	Steam
+steinberg.net	Steinberg
+submarino.com.br	Submarino
+sulamericaseguros.com.br	SulAmérica
+sumup.com	SumUp
+supernosso.com	Super Nosso
+suvinil.com.br	Suvinil
+sympla.com.br	Sympla
+teachable.com	Teachable
+tenable.com	Tenable
+themoviedb.org	TMDB
+ticket360.com.br	Ticket360
+ticketbrasil.com.br	Ticket Brasil
+ticketsports.com.br	TicketSports
+totalacesso.com	Total Acesso
+trinks.com	Trinks
+turismoitaipu.com.br	Turismo Itaipu
+twitch.tv	Twitch
+twitter.com	Twitter
+uber.com	Uber
+ubisoft.com	Ubisoft
+uol.com.br	UOL
+usvisa-info.com	Visto Americano (AIS)
+vaaoteatromg.com.br	VAAO Teatro MG
+valepagamentosemergenciais.com	Vale Pagamentos Emergenciais
+verdemaratevoce.com.br	Verdemar
+viacaocometa.com.br	Viação Cometa
+vinhofacil.com.br	Vinho Fácil
+virustotal.com	VirusTotal
+vivino.com	Vivino
+vivo.com.br	Vivo
+voeazul.com.br	Azul
+voegol.com.br	GOL
+vrchat.com	VRChat
+wigle.net	WiGLE
+wikiloc.com	Wikiloc
+wine.com.br	Wine
+wise.com	Wise
+worldoftrucks.com	World of Trucks
+wpvulndb.com	WPScan
+youracclaim.com	Acclaim
+z-lib.fm	Z-Library
+zattini.com.br	Zattini
+zelo.com.br	Zelo
+zenklub.com.br	Zenklub

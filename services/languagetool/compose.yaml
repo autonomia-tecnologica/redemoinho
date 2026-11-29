@@ -1,0 +1,28 @@
+# LanguageTool do NAS (desde 29/11/2026; antes no desktop, ). Container só dele (regra do NAS:
+# um serviço por container). Imagem fixada em tag exata (Infra/README.md). 6.6 desta imagem está quebrada
+# (JRE 11 contra classe 61).
+#
+# Escuta só no loopback do NAS; o Caddy do NAS atende languagetool.<dominio> (exposure admin, gate de IP
+# admin-ips.caddy, sem login: ltex-ls-plus, VS Code e review.py não fazem login).
+# Os clientes: nvim (dotfiles/home/.config/nvim/init.lua), VS Code (dotfiles/env/manifest.yaml) e
+# tools/text-review/config.json apontam para https://languagetool.<dominio>.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/languagetool/compose.yaml up -d
+# URL no NAS:     http://127.0.0.1:8081  (loopback; o Caddy é que publica)
+
+name: infra-languagetool
+
+services:
+  languagetool:
+    image: erikvl87/languagetool:6.8
+    restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    environment:
+      Java_Xmx: "1g"
+      langtool_pipelinePrewarming: "true"
+    ports:
+      - "127.0.0.1:8081:8010"
+    mem_limit: 2048m
+    security_opt: [no-new-privileges:true]

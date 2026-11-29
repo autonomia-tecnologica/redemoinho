@@ -1,0 +1,48 @@
+# Backup do NAS ( e 112). Dois serviços, cada um no seu container (regra do NAS, Infra/README.md).
+# Quem chama são os scripts de bin/, pela unit nas-backup.service (systemd, de sistema).
+#
+#   radicale-tar: tar full do Radicale (/home/fulano/Apps/radicale) para /mnt/Backup/Radicale.
+#                 Usa a imagem do próprio Radicale (infra/radicale:3.9.2, já construída); só muda o comando.
+#   rclone:       rclone sync do HD de backup para o Backblaze B2 (remote crypt `b2crypt`, do
+#                 /etc/nas-backup/rclone.conf, que é gerado no desktop). Chave sem readFiles nem deleteFiles.
+#
+# Uso (no NAS): bash /srv/redemoinho/services/backup/bin/backup-radicale.sh  e  bin/backup-b2.sh [--dry-run]
+# Rodar manualmente sem a unit: docker compose -f /srv/redemoinho/services/backup/compose.yaml run -T --rm rclone version
+
+name: backup
+
+services:
+  radicale-tar:
+    image: infra/radicale:3.9.2
+    pull_policy: never
+    # Mesmo uid dos dados do Radicale (946) e grupo media (944): lê /data e escreve em /out sem root.
+    user: "946:944"
+    entrypoint: ["tar"]
+    restart: "no"
+    network_mode: none
+    volumes:
+      - /home/fulano/Apps/radicale:/data:ro
+      - /mnt/Backup/Radicale:/out
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  rclone:
+    image: rclone/rclone:1.76.0
+    pull_policy: missing
+    restart: "no"
+    # Root só para LER o HD inteiro (há pastas do Immich com modo 700, de outro uid). A única capacidade
+    # dada é DAC_READ_SEARCH (ler e percorrer sem checar dono); nada é escrito no HD.
+    user: "0:0"
+    environment:
+      RCLONE_CONFIG: /config/rclone.conf
+      HOME: /tmp
+    volumes:
+      - /mnt/Backup:/hd:ro
+      - /etc/nas-backup/rclone.conf:/config/rclone.conf:ro
+    tmpfs:
+      - /tmp
+    mem_limit: 2g
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    security_opt: [no-new-privileges:true]

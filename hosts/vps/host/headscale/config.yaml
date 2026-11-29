@@ -1,0 +1,95 @@
+# Headscale da VPS. Escuta em 127.0.0.1:8080; o Caddy (vpn.<dominio>) é a única entrada HTTP.
+# Domínio: as variáveis HEADSCALE_SERVER_URL, HEADSCALE_DNS_BASE_DOMAIN e
+# HEADSCALE_OIDC_ISSUER do compose sobrepõem os valores abaixo (padrão example.org).
+# Segredo só por arquivo: client_secret_path (ver ../README.md).
+
+server_url: https://vpn.example.org
+listen_addr: 127.0.0.1:8080
+metrics_listen_addr: 127.0.0.1:9090
+grpc_listen_addr: 127.0.0.1:50443
+grpc_allow_insecure: false
+
+# Só o Caddy local fala com o Headscale; honra X-Forwarded-For dele.
+trusted_proxies:
+  - 127.0.0.1/32
+
+database:
+  type: sqlite
+  sqlite:
+    path: /var/lib/headscale/db.sqlite
+    write_ahead_log: true
+
+noise:
+  private_key_path: /var/lib/headscale/noise_private.key
+
+prefixes:
+  v4: 192.0.2.10/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+
+derp:
+  server:
+    enabled: true
+    region_id: 999
+    region_code: "vpn"
+    region_name: "DERP do redemoinho"
+    verify_clients: true
+    stun_listen_addr: "0.0.0.0:3478"
+    private_key_path: /var/lib/headscale/derp_server_private.key
+    automatically_add_embedded_derp_region: true
+    ipv4: 203.0.113.10
+  # DERP só o embutido: sem o mapa público da Tailscale.
+  urls: []
+  paths: []
+  auto_update_enabled: false
+  update_frequency: 3h
+
+disable_check_updates: true
+
+node:
+  # Chave de nó expira em 180 dias (renovação pelo cliente).
+  expiry: 180d
+  ephemeral:
+    inactivity_timeout: 30m
+
+log:
+  level: info
+  format: json
+
+policy:
+  mode: file
+  path: /etc/headscale/policy.hujson
+
+dns:
+  magic_dns: true
+  base_domain: ts.example.org
+  # : sem override, cada aparelho usa o próprio DNS (em casa, o NAS/AdGuard). O global é só o
+  # que o Tailscale usa onde não consegue ler o DNS do sistema (Android): sem ele, o Android no 4G fica
+  # sem DNS. Quad9 (o Tailscale fala DoH com esses IPs).
+  override_local_dns: false
+  nameservers:
+    global:
+      - 9.9.9.9
+      - 149.112.112.112
+  search_domains: []
+  # Nomes do catálogo (desktop/services.yaml + vps.yaml -> extra-records.json, gerado por render.py).
+  extra_records_path: /var/lib/headscale/extra-records.json
+
+unix_socket: /var/run/headscale/headscale.sock
+unix_socket_permission: "0770"
+
+oidc:
+  only_start_if_oidc_is_available: true
+  issuer: https://auth.example.org
+  client_id: headscale
+  client_secret_path: /secrets/headscale_oidc_client_secret
+  scope: ["openid", "profile", "email", "groups"]
+  # Só quem está no grupo vpn entra na tailnet.
+  allowed_groups:
+    - vpn
+  pkce:
+    enabled: true
+    method: S256
+
+tuning:
+  register_cache_max_entries: 1024

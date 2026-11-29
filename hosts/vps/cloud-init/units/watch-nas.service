@@ -1,0 +1,16 @@
+# Vigia do NAS na VPS (): checa o nó tag:homenas e avisa por fora no ntfy.sh. Disparado pelo
+# watch-nas.timer a cada 2 min. Roda como watch-nas (sem privilégio); o tópico entra por LoadCredential
+# (o arquivo root 0600 é lido pelo systemd, não pelo usuário). Os comandos com privilégio vão por sudo,
+# com as linhas de host/sudoers.d/watch-nas. Ver hosts/vps/host/README.md.
+[Unit]
+Description=Vigia do NAS (tag:homenas) com aviso no ntfy.sh
+After=docker.service tailscaled.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=watch-nas
+Group=watch-nas
+StateDirectory=watch-nas
+LoadCredential=public-topic:/etc/infra/secrets/alerts/public-topic
+ExecStart=/usr/bin/bash /srv/infra/host/bin/watch-nas.sh

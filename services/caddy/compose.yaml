@@ -1,0 +1,30 @@
+# Caddy do desktop (). network_mode host: escuta só no IP da tailnet (192.0.2.10),
+# definido no desktop.caddy gerado. Nada daqui vai para o repo: a config vem de
+# ~/.config/caddy/site (bin/caddy-sync.sh) e o token de ~/.config/caddy/.env (bin/caddy-env.sh).
+# Imagem: infra/caddy:2.11.9-cf0.2.4 (Dockerfile ao lado: Caddy 2.11.9 + caddy-dns/cloudflare v0.2.4).
+services:
+  caddy:
+    build: .
+    image: infra/caddy:2.11.9-cf0.2.4
+    container_name: caddy
+    restart: unless-stopped
+    network_mode: host
+    # Processo root (uid 0, como sempre) com grupo 1000: o access.log sai 0640 root:1000, e o usuário
+    # `nas` (gid 1000 no NAS; `user` também é 1000 no desktop) lê sem root. Sem `group_add`: ele
+    # daria grupo suplementar, e o arquivo criado continuaria com grupo root.
+    user: "0:1000"
+    env_file:
+      - ${HOME}/.config/caddy/.env
+      # Senhas internas Caddy -> serviço (ex.: SYNCTHING_GUI_AUTH no NAS), geradas no próprio nó, 0600,
+      # fora do .env do cofre (que o caddy-env.sh reescreve). Opcional: o desktop não tem.
+      - path: ${HOME}/.config/caddy/internal-auth.env
+        required: false
+    # CADDY_CONFIG: o Caddyfile do nó (desktop.caddy no desktop; desktop-<nó>.caddy no NAS, ver caddy-sync.sh --node).
+    command: caddy run --config /etc/caddy/${CADDY_CONFIG:-desktop.caddy} --adapter caddyfile
+    volumes:
+      # desktop.caddy + admin-ips.caddy (gerados; somente leitura)
+      - ${HOME}/.config/caddy/site:/etc/caddy:ro
+      # certificados (DNS-01 do curinga)
+      - ${HOME}/.local/share/caddy:/data
+      # access.log (o desktop.caddy escreve em /var/log/caddy/access.log)
+      - ${HOME}/.local/state/caddy:/var/log/caddy

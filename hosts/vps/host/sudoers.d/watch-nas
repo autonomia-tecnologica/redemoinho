@@ -1,0 +1,3 @@
+# : o usuário watch-nas (vigia do NAS, host/bin/watch-nas.sh) só roda estas duas linhas como root,
+# sem senha. Nada além: headscale nodes list (só leitura) e ping ao NAS na tailnet.
+watch-nas ALL=(root) NOPASSWD: /usr/bin/docker exec headscale headscale nodes list -o json, /usr/bin/tailscale ping -c 2 --timeout 5s 192.0.2.10

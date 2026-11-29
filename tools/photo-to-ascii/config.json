@@ -1,0 +1,12 @@
+{
+  "clahe_clip": 2.0,
+  "clahe_tiles": 8,
+  "dpi": 300,
+  "font": "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+  "font_size": 3.2,
+  "gamma": 1.1,
+  "invert": false,
+  "margin_mm": 5.0,
+  "page": "A4",
+  "ramp": "fine"
+}

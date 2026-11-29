@@ -1,0 +1,34 @@
+# O terminal do Fulano Exemplo.
+#
+# Sem perfil: uma instância tem um config só, e toda aba nova nasce daqui. Não
+# existe um "perfil default" de onde ela possa cair para outro lugar — que era
+# exatamente o furo do Konsole.
+#
+# Um tema só, em toda janela e aba.
+
+font-family = Hack Nerd Font Mono
+font-size = 13
+
+# Abre maximizada. Vale para janela nova, não para aba nem split — que é o que
+# se quer aqui, já que a aba já nasce do tamanho da janela.
+maximize = true
+
+theme = pessoal-breath
+
+# Copiar de dentro de um TUI que escreve no clipboard via OSC 52 (o Claude Code
+# em fullscreen escreve duas vezes: xclip nativo + OSC 52). No KDE Wayland o
+# claim do OSC 52 é cancelado, o Ghostty fica com o cache de formatos velho, e
+# o Ctrl+Shift+V deixa de colar — a tecla vaza como sequência CSI-u e aparece
+# como "8;6u". Negando o OSC 52, sobra a escrita nativa, que funciona.
+clipboard-write = deny
+
+# Só consome o Ctrl+Shift+C quando há seleção nativa do Ghostty. Sem seleção
+# nativa, a tecla passa para o Claude Code, que copia a seleção interna dele.
+keybind = performable:ctrl+shift+c=copy_to_clipboard:mixed
+
+# Sem margem em volta do terminal (o tmux já desenha o próprio layout). O que sobra
+# da divisão da janela em células é pintado com a cor de fundo, sem faixa de respiro.
+window-padding-x = 0
+window-padding-y = 0
+window-padding-balance = false
+window-padding-color = extend

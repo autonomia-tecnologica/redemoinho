@@ -1,0 +1,22 @@
+# Caddy runs plain HTTP on :80 only. HTTPS is terminated by Tailscale Serve,
+# which proxies to this Caddy (http://127.0.0.1:8080). Requests keep the
+# tailnet Host header. The root is free; each service owns a path prefix
+# (handle_path strips it before the reverse_proxy), so one hostname can serve
+# N services.
+#
+#   Service routing:
+#     /languagetool/*  -> languagetool:8010    (first service; strip prefix)
+#
+#   Next service example:
+#     handle_path /notes/* { reverse_proxy notes:3000 }
+
+:80 {
+	handle_path /languagetool/* {
+		reverse_proxy languagetool:8010
+	}
+	# Landing page (www/) + fallback 404
+	handle {
+		root * /srv/www
+		file_server
+	}
+}

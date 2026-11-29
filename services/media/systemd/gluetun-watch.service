@@ -1,0 +1,18 @@
+# No NAS: reinicia o Transmission sempre que o gluetun reinicia (ver ../gluetun-watch.sh).
+#
+# Instalar no NAS:
+#   sudo install -m 0644 gluetun-watch.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now gluetun-watch
+[Unit]
+Description=Reinicia o Transmission quando o gluetun reinicia
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/bin/sh /srv/redemoinho/services/media/gluetun-watch.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

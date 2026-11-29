@@ -1,0 +1,32 @@
+# Calibre Content Server do NAS (migrado do desktop, onde era a unit nativa calibre-server.service,
+# em 27/11/2026). Container só dele (regra do NAS: um serviço por container).
+#
+# Biblioteca no mesmo caminho do desktop (/home/fulano/Livros); config e usuários vieram de
+# /var/lib/calibre-server para /home/fulano/Apps/calibre. Escuta só no loopback; o Caddy do NAS atende
+# calibre.<dominio> pela tailnet.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/calibre/compose.yaml up -d --build
+
+name: calibre
+
+services:
+  calibre:
+    build: .
+    image: infra/calibre:9.14.0
+    restart: unless-stopped
+    # uid do usuário calibre do desktop (dono dos dados copiados); 944 = media.
+    user: "938:944"
+    environment:
+      TZ: "America/Sao_Paulo"
+      HOME: /config
+    command:
+      - --port=8080
+      - /home/fulano/Livros
+    volumes:
+      - /home/fulano/Apps/calibre:/config
+      - /home/fulano/Livros:/home/fulano/Livros
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 1g
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

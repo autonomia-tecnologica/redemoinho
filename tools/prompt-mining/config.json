@@ -1,0 +1,24 @@
+{
+  "history": "~/.claude/history.jsonl",
+  "out_dir": "data",
+  "min_chars": 25,
+  "max_chars": 1500,
+  "exclude_projects": [],
+  "model": "sonnet",
+  "tone_sample": 400,
+  "chunk_chars": 30000,
+  "max_prompts": 8,
+  "workspace_settings": "~/.config/ai-tmux-workspace/settings.json",
+  "workspace_prompts_cap": 12,
+  "profanity": [
+    "porra", "caralh\\w*", "krl", "pqp", "merda", "bosta", "cacete", "foda\\w*", "fod[ae]r?\\w*",
+    "put[ao]s?", "puta\\s+que\\s+pariu", "vsf", "vtnc", "tnc", "cu", "buceta", "viado", "arrombad\\w*",
+    "desgra[cç]\\w*", "filh[oa]\\s+da\\s+put\\w*", "fdp", "babaca", "idiota", "burr[oa]"
+  ],
+  "redact": [
+    "[\\w.+-]+@[\\w-]+\\.[\\w.-]+",
+    "\\b(?:sk|ghp|gho|xox[abp]|AKIA)[-_A-Za-z0-9]{12,}",
+    "\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b",
+    "\\b[A-Za-z0-9_\\-]{32,}\\b"
+  ]
+}

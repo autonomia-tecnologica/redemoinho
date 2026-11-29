@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Fulano Exemplo" }],
+        "Description": "Particle field that reacts to the mouse",
+        "Id": "dev.Fulano Exemplo.reactive",
+        "License": "MIT",
+        "Name": "Reactive Particles",
+        "Version": "0.1"
+    }
+}

@@ -1,0 +1,142 @@
+# NAS: o que roda lá e de onde vem
+
+Índice de tudo que está instalado no NAS (`ssh nas`) e não vem só de pacote do Debian. Regra
+(`README.md` da raiz): cada arquivo tem fonte no repo; nada mora só no NAS. Arquivo novo instalado no NAS
+entra aqui no mesmo passo.
+
+Varredura de leitura feita em 27/11/2026 (`/etc/systemd/system`, `~nas/.config/systemd/user`, `/usr/local/{bin,sbin}`,
+`/etc/docker`, `/etc/sudoers.d`, cron, `/etc/modprobe.d`, `/etc/sysctl.d`, fstab, crypttab, containers). Nada foi
+instalado nem alterado no NAS.
+
+Os arquivos marcados como **espelho** estão em `hosts/nas/` ou no repo, e o `test-espelho.sh` compara cada um com o
+NAS. Segredo não é espelhado: aparece só como caminho.
+
+## Sistema
+
+| No NAS | Fonte no repo | Como instalar | Espelho |
+|---|---|---|---|
+| `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `hosts/nas/etc/docker/daemon.json` | `sudo install -m 0644 hosts/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
+| `/etc/sudoers.d/nas` (`nas ALL=(ALL) NOPASSWD:ALL`) | `hosts/nas/etc/sudoers.d/nas` | `sudo install -m 0644 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas` e `sudo visudo -c` | sim |
+| `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`; ) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
+| `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker; ) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
+| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS; ) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila; ) | sim |
+| `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7; ) | `services/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
+| `/etc/resolv.conf.head` (DNS do host: Quad9 direto, sem depender do AdGuard; ) | `hosts/nas/etc/resolv.conf.head` | `sudo install -m 0644 -o root -g root hosts/nas/etc/resolv.conf.head /etc/resolv.conf.head`; o dhcpcd põe o bloco na frente no próximo lease; para já, `sudo sh -c '{ cat /etc/resolv.conf.head; cat /etc/resolv.conf; } > /etc/resolv.conf.tmp && mv /etc/resolv.conf.tmp /etc/resolv.conf'` | sim |
+| `/etc/systemd/system/nas-dns-ll.service` (`<dns-ipv6-ll>` no `enp3s0`, DNS IPv6 da casa; ) | `hosts/nas/etc/systemd/system/nas-dns-ll.service` | `sudo install -m 0644 -o root -g root hosts/nas/etc/systemd/system/nas-dns-ll.service /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-dns-ll.service` | sim |
+| `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian; ) | `hosts/nas/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root hosts/nas/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
+| `/etc/systemd/system/nas-backup.service` e `.timer` | `services/backup/systemd/` | `sudo install -m 0644 services/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
+| `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `nas`; ) | `services/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/ntfy/systemd/ntfy-heartbeat.service services/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/ntfy/bin/heartbeat.sh`, espelhado) | sim |
+| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `nas`; ) | `hosts/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root hosts/nas/systemd/watch-vps.service hosts/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `hosts/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/hosts/nas/bin/`) | sim |
+| `/etc/systemd/system/docker.service.d/requires-media.conf` | `services/media/systemd/docker-requires-media.conf` | `sudo install -D -m 0644 services/media/systemd/docker-requires-media.conf /etc/systemd/system/docker.service.d/requires-media.conf`; `sudo systemctl daemon-reload` (o cabeçalho do arquivo diz o mesmo) | sim |
+| pacote `age` (Debian 13, `apt install age`; 1.2.1) | — | `sudo apt-get install -y age` (o backup da VPS cifra com ele; ) | não |
+| pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 () | — | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
+| `/usr/local/sbin/backup-mount` (link simbólico) | `services/immich/bin/backup-mount.sh` (roda de `/srv/redemoinho`) | `sudo ln -s /srv/redemoinho/services/immich/bin/backup-mount.sh /usr/local/sbin/backup-mount` | sim |
+| `/etc/fstab`, linha do `/home/fulano` | (sem arquivo; a linha é esta) | `UUID=<uuid> /home/fulano ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
+
+O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no boot; a senha é digitada à mão por
+`backup-mount`. As demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
+
+## Usuário `nas` (systemd --user)
+
+| No NAS | Fonte no repo | Como instalar | Espelho |
+|---|---|---|---|
+| `~nas/.config/systemd/user/caddy-sync.service` (link) | `hosts/desktop/systemd/caddy-sync.service` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.service` | sim |
+| `~nas/.config/systemd/user/caddy-sync.timer` (link) | `hosts/desktop/systemd/caddy-sync.timer` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.timer`; `systemctl --user enable --now caddy-sync.timer` | sim |
+| `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
+| `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers e HD para o Kuma, a cada 5 min; ) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
+
+## Stacks Docker Compose
+
+Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um clone do
+repo, dono `nas`, que o hook `post-receive` do remote (`/home/fulano/Apps/git/redemoinho.git`) avança a cada `git push nas`
+(29/11/2026; antes era `/srv/home`, link para as pastas do Syncthing). Mudou compose ou arquivo montado: depois do push,
+falta só o `docker compose up -d` do stack. Subir ou atualizar: ver o README do stack. Os containers e os projetos Compose em execução (27/11/2026):
+
+| Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
+|---|---|---|---|
+| `caddy` | `services/caddy/compose.yaml`, `Dockerfile` | `~nas/.config/caddy/.env` | Site em `~nas/.config/caddy/site/`: `desktop-nas.caddy` e `admin-ips.caddy`, gerados por `hosts/desktop/scripts/render.py` (`caddy-sync --node nas`); não espelhados aqui. |
+| `calibre` | `services/calibre/compose.yaml`, `Dockerfile` | — | — |
+| `immich` | `services/immich/docker-compose.yml`, `README.md` | `~nas/.config/immich/.env`, `~nas/.config/immich/immich.json` | `immich.json` é gerado por `services/immich/render-config.sh` no desktop. |
+| `infra-desktop` (stack `services/media`) | `services/media/compose.yaml`, `media-env.sh`, `bazarr-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
+| `jellyfin` | `services/jellyfin/compose.yaml` | — | — |
+| `visualizer` | `services/visualizer/compose.yaml`, `Caddyfile`, `README.md` | — | PWA do Visualizador (, desde 29/11/2026; saiu do desktop). Porta `127.0.0.1:8092`. Biblioteca em `/home/fulano/Playlists` (fora do Syncthing), copiada do desktop por `services/visualizer/scripts/sync-library.sh`. Sobe com `docker compose -f /srv/redemoinho/services/visualizer/compose.yaml up -d`. |
+| `languagetool` | `services/languagetool/compose.yaml`, `README.md` | — | Corretor de textos (LanguageTool 6.8), desde 29/11/2026 (). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). |
+| `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | — | — |
+| `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | — (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas, desde 28/11/2026 (). Imagem `vaultwarden/server:1.37.5`. Dados em `/home/fulano/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
+| `adguard` | `services/adguard/compose.yaml`, `README.md` | — (sem segredo: painel sem login próprio, `users: []`; config em `/home/fulano/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa, desde 29/11/2026 (). Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `services/adguard/README.md`. |
+| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | — (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa, desde 29/11/2026 (). Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `/home/fulano/Apps/ntfy`. |
+| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé", desde 29/11/2026 (). Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `/home/fulano/Apps/uptime-kuma` (a criar com root). Subir: `services/uptime-kuma/README.md`. |
+| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | — (config e chave de API em `/home/fulano/Apps/syncthing/config`, fora do repo) | Biblioteca () e Códigos, Config, Infra (), desde 28/11/2026 (Harness saiu em 29/11/2026); Apps (com o celular; foi Temp), desde 29/11/2026. Imagem `syncthing/syncthing:2.1.7`. |
+| `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `services/backup/README.md`. |
+
+## Impressora (CUPS, )
+
+- Fila `<modelo-impressora>`: <marca-impressora> <modelo-impressora> no USB do NAS (`usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>`),
+  driver brlaser no modelo <modelo-driver> (`/usr/share/cups/drv/<arquivo-driver>.drv`), compartilhada, A4,
+  padrão do servidor. **Não espelhada** de propósito: o PPD e o estado moram em `/etc/cups` e a fila é
+  criada/atualizada pelo `install.sh` (rodar de novo não duplica).
+- Serve em `http://<ip-nas-lan>:631/printers/<modelo-impressora>`, sem anunciar nada: **sem painel**
+  (`WebInterface No`; GET responde “Interface web está desabilitada” e `/admin` dá 426, não 404) e **sem
+  mDNS/Avahi** (pacote purgado, 5353 fechada). O cliente Windows chega por IP: na rede 100 direto, na 68
+  via NAT. O `cupsd` escuta só `127.0.0.1:631` e `<ip-nas-lan>:631`; não responde na tailnet nem em
+  IPv6. O nftables repete: só TCP 631 de `<rede-lan>` na `enp3s0`. O `cups-browsed` (que veio com o
+  `cups-filters`) fica desligado: a fila é fixa e não se quer fila dinâmica criada por descoberta.
+- O IP vem por DHCP: `<ip-nas-lan>` está reservado na <roteador-principal> (rede 100). Detalhes, cliente novo e desfazer:
+  `services/cups/README.md`.
+
+## Dados sincronizados (não são código; instalados à mão)
+
+| No NAS | Fonte no repo | Como instalar | Espelho |
+|---|---|---|---|
+| `/home/fulano/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore /home/fulano/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
+| `/home/fulano/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore-pastas /home/fulano/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
+
+O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`.
+
+## Segredos (só cito; nunca espelhado nem lido para este índice)
+
+- `/etc/nas-backup/rclone.conf` (`root`, `0600`): chave B2 `nas-backup` () e senha do crypt. Origem:
+  `services/backup/README.md`, seção Credencial.
+- `~nas/.config/caddy/.env` (`0600`): token da Cloudflare. Fora do repo (`Biblioteca/Tecnologia/README.md`).
+- `~nas/.config/caddy/internal-auth.env` (`0600`): também `NTFY_AUTHZ` (Bearer do usuário interno `caddy` no ntfy; ver `services/ntfy/README.md`).
+- `~nas/.config/ntfy/alerts-test.token` (`0600`, dir `0700`): token só de escrita do publicador de teste no ntfy. Ver `services/ntfy/README.md`.
+- `~nas/.config/ntfy/public-topic` (`0600`): tópico público do ntfy.sh (), cópia do desktop (`~/.config/alerts-app/public-topic`); o vigia `watch-vps` lê. Copiado à mão, nunca impresso.
+- `~nas/.config/ntfy/heartbeat.token` (`0600`): token só de escrita em `alerts-heartbeat` (heartbeat da central, , usuário `alerts-heartbeat` do ntfy). Ver `services/ntfy/README.md`, seção Heartbeat.
+- `~nas/.config/uptime-kuma/` (dir `0700`): `ntfy.token` (só escrita em `alerts`) e `push-<nome>.token` (monitores Push), `0600`. Ver `services/uptime-kuma/README.md`.
+- `~nas/.config/caddy/internal-auth.env` (`0600`): `SYNCTHING_GUI_AUTH`, senha interna Caddy → Syncthing, gerada no
+  NAS. Ver `services/syncthing/README.md`, seção Senha interna.
+- `~nas/.config/immich/.env` e `~nas/.config/immich/immich.json` (`0600`): variáveis do compose e segredo do client OIDC.
+  Ver `services/immich/README.md`.
+- `~nas/.config/media/.env` (`0600`): variáveis da stack `media`. Fora do repo (`Biblioteca/Tecnologia/README.md`).
+- `/etc/nas-backup/vps_backup_ed25519` (`root`, `0600`; `.pub` ao lado): chave SSH do backup da VPS (), só do
+  NAS. A VPS aceita só o comando forçado (`command=`, `from="192.0.2.10"`, `restrict`). `known_hosts_vps` é a chave
+  pública da VPS, fixada. Ver `services/backup/README.md`, seção Backup da VPS.
+- `~nas/.docker/.token_seed` (e `buildx/`): estado do Docker buildx, com semente de token. Não é config do repo.
+- `~nas/.ssh/authorized_keys`: chaves públicas de acesso. Não espelhado. Hoje: `agent_ed25519` do agente
+  com `from="192.0.2.10/10"` (só pela tailnet) e a `id_ed25519.pub` do Fulano Exemplo (, 29/11/2026). A
+  `nas_ed25519` foi tirada (o agente é a única chave do cliente em `ssh nas`). Revogar: tirar a linha da chave.
+
+## Derivados e restos (não são config; não espelhados)
+
+- `~nas/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:nas 0640` (o Caddy roda com grupo 1000, `services/caddy/compose.yaml`; o usuário `nas` lê sem sudo, rotação incluída; ver `services/caddy/README.md`).
+- `~nas/dryrun2.log`, `~nas/dryrun3.log`, `~nas/send1.log`: logs de rodadas de teste do backup, de 27/11/2026, fora do
+  repo. Apagar é decisão do Fulano Exemplo.
+- Volumes e redes Docker (`immich_model-cache`, `backup_default` etc.): estado do Docker, não config.
+
+## Padrão do Debian (não é config própria; sem espelho)
+
+`/etc/sudoers.d/README`, `/etc/cron.d/popularity-contest`, `/etc/cron.daily/*`, `/etc/cron.weekly/man-db`,
+`/etc/modprobe.d/intel-microcode-blacklist.conf` (do pacote `intel-microcode`), `/etc/modules-load.d/modules.conf`
+(link), `/etc/sysctl.d/README.sysctl`. `/usr/local/bin` vazio. Crontabs de usuário: nenhum.
+
+## Teste de espelho
+
+`bash hosts/nas/test-espelho.sh` (da raiz do repo). Compara 56 pares (NAS × repo) por `ssh nas` + `sudo cat` +
+`cmp`. Só imprime caminhos e veredito. Sai com 1 se algo difere.
+
+Desde 29/11/2026 () o que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
+o clone do NAS está no mesmo commit que o HEAD local e sem mudança local. Os pares são só o que está instalado fora do
+clone (`/etc`, `/usr/local`, units do usuário `nas`, `.stignore` da Biblioteca).
+
+- Unit que roda script do espelho chama `/usr/bin/bash <script>`, nunca o script direto: o Syncthing grava tudo
+  0644 (`ignorePerms`), e exec direto falha com `203/EXEC`.

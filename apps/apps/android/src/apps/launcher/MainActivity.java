@@ -1,0 +1,108 @@
+package apps.launcher;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/**
+ * Casca do front da página de aplicações: abre {@code Config.SERVER_URL} numa WebView. A tela,
+ * a busca, a lista (de /api/apps) e o cache são do próprio front (web), o mesmo da página.
+ * Links para fora do servidor abrem no navegador.
+ */
+public class MainActivity extends Activity {
+
+    private static final String OFFLINE_PAGE =
+            "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\">"
+            + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+            + "<meta name=\"color-scheme\" content=\"light dark\">"
+            + "<p style=\"font:16px system-ui;padding:24px\">"
+            + "Sem conexão com a VPN. Ligue o Tailscale e volte ao app.</p>";
+
+    private WebView web;
+    private String host;
+    private boolean offline;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (getActionBar() != null) {
+            getActionBar().hide(); // o título já está na página
+        }
+        host = Uri.parse(Config.SERVER_URL).getHost();
+
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true); // a última lista fica no localStorage do front
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("https".equals(uri.getScheme()) && host.equals(uri.getHost())) {
+                    return false; // o próprio front
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {
+                    // sem app para abrir: fica onde está
+                }
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                // Só a página principal: sem rede e sem o front no cache do service worker.
+                if (request.isForMainFrame()) {
+                    offline = true;
+                    view.loadDataWithBaseURL(null, OFFLINE_PAGE, "text/html", "utf-8", null);
+                }
+            }
+        });
+        setContentView(web);
+
+        if (state == null) {
+            web.loadUrl(Config.SERVER_URL + "/");
+        } else {
+            web.restoreState(state);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Voltou ao app depois da página de erro: tenta o front de novo.
+        if (offline) {
+            offline = false;
+            web.loadUrl(Config.SERVER_URL + "/");
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+}

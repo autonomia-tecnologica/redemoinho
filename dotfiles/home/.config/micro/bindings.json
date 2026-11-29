@@ -1,0 +1,6 @@
+{
+  "Ctrl-s": "lua:escrita.save",
+  "F8": "lua:escrita.next_warning",
+  "F7": "lua:escrita.previous_warning",
+  "F9": "command:print"
+}
