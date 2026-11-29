@@ -11,9 +11,9 @@ casando artista + título normalizados. A coleção nunca é importada inteira.
   conversor concordam nas chaves.
 - `extract_rigmar.py` — de um volume baixado (`.7z` do archive.org ou
   `partNN.rar`), extrai **só** os `.cdg`/áudio do manifesto.
-- `data/rigmar_raw.csv` — `Raw CSV.csv` do item
+- `Biblioteca/Música/Karaokê/rigmar_raw.csv` — `Raw CSV.csv` do item
   `rigmar-karaoke-collection-2021` (90.474 pares artista/título, cp1252).
-- `data/ia/{modern,sunfly,mp3cdg}.json` — metadados dos itens por música
+- `Biblioteca/Música/Karaokê/ia/{modern,sunfly,mp3cdg}.json` — metadados dos itens por música
   (`ModernRockPopKaraokeCollection1630`, `MutzNutzSunflyKaraokeWorldStarsMegaPack`,
   `KaraokeMP3CDG`), baixados do endpoint `archive.org/metadata/<id>`.
 
@@ -24,7 +24,7 @@ rigmar_artist, rigmar_title, rigmar_variants, item_file`).
 ## Estado em 02/11/2026
 
 - Ranking completo (8 décadas): **46.744 músicas**, 23.377 curadas.
-- No **inventário real do RAR** (`data/rar-contents-list.txt`, 87.855 CDGs):
+- No **inventário real do RAR** (`Biblioteca/Música/Karaokê/rar-contents-list.txt`, 87.855 CDGs):
   **7.637 músicas do ranking** (5.437 curadas). O CSV de song book lista 242
   músicas do ranking que **não têm arquivo** no pacote — por isso ele não é a
   fonte de verdade. Itens por música: HM 487, Sunfly 419, MP3+CDG 7; só 41

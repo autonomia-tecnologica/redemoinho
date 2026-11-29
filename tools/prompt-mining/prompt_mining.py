@@ -6,9 +6,9 @@
      ai-tmux-workspace prompt wheel (kept few on purpose).
 
 Steps (each one reads the output of the previous):
-  clean     history.jsonl -> data/cleaned.jsonl + data/stats.json  (offline, no LLM)
-  tone      cleaned -> data/tone.md                                (one `claude -p` call)
-  requests  cleaned -> data/requests.json                          (map/reduce via `claude -p`)
+  clean     history.jsonl -> <out_dir>/cleaned.jsonl + stats.json  (offline, no LLM)
+  tone      cleaned -> <out_dir>/tone.md                          (one `claude -p` call)
+  requests  cleaned -> <out_dir>/requests.json                    (map/reduce via `claude -p`)
   export    requests.json -> workspace settings.json["prompts"]    (explicit, capped, with backup)
   all       clean + tone + requests (never export)
 
@@ -153,7 +153,7 @@ def cmd_tone(cfg):
     stats = {k: v for k, v in stats.items() if not k.startswith("top_projects")}
     result = ask(cfg, TONE_PROMPT.format(stats=json.dumps(stats, ensure_ascii=False), sample=body))
     (cfg["out_dir"] / "tone.md").write_text(result + "\n", encoding="utf-8")
-    print(f"data/tone.md ({len(result.split())} words)")
+    print(f"{cfg['out_dir'] / 'tone.md'} ({len(result.split())} words)")
 
 
 MAP_PROMPT = """Mensagens reais que uma pessoa digitou para um assistente de código (ordem cronológica, projeto entre colchetes).
