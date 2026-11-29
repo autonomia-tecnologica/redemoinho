@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Avança o clone que o NAS roda (/srv/redemoinho) a cada push na main. Só fast-forward; com mudança
+# local no clone, para e avisa (nunca sobrescreve). Fonte: README.md da raiz do redemoinho.
+set -euo pipefail
+unset GIT_DIR
+clone=/srv/redemoinho
+while read -r _old new ref; do
+  [[ "$ref" == refs/heads/main ]] || continue
+  if [[ -n "$(git -C "$clone" status --porcelain)" ]]; then
+    echo "post-receive: $clone tem mudança local; não atualizei (veja git -C $clone status)." >&2; exit 0
+  fi
+  git -C "$clone" pull -q --ff-only origin main
+  echo "post-receive: $clone em $(git -C "$clone" rev-parse --short HEAD)"
+done

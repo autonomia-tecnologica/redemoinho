@@ -32,6 +32,8 @@ PAIRS=(
   "/etc/systemd/system/docker.service.d/requires-media.conf|services/media/systemd/docker-requires-media.conf"
   "/etc/cups/cupsd.conf|services/cups/etc/cups/cupsd.conf"
   "/usr/share/cups/drv/<arquivo-driver>.drv|services/cups/etc/cups/drv/<arquivo-driver>.drv"
+  # hook do remote git (atualiza /srv/redemoinho a cada push)
+  "/home/fulano/Apps/git/redemoinho.git/hooks/post-receive|hosts/nas/git/post-receive"
   # link para o script do repo (/srv/redemoinho)
   "/usr/local/sbin/backup-mount|services/immich/bin/backup-mount.sh"
   # usuário nas (systemd --user)

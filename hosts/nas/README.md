@@ -45,6 +45,16 @@ O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no 
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
 | `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers e HD para o Kuma, a cada 5 min; ) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
+## Remote git do redemoinho (, 29/11/2026)
+
+| No NAS | Fonte | Como instalar |
+|---|---|---|
+| `/home/fulano/Apps/git/redemoinho.git` (bare, dono `nas`, `0750`) | — | `git init --bare -b main` |
+| `.../redemoinho.git/hooks/post-receive` | `hosts/nas/git/post-receive` | `install -m 0755` (avança `/srv/redemoinho` com `pull --ff-only`) |
+| `/srv/redemoinho` (clone, dono `nas`) | o próprio repo | `sudo install -d -o nas -g nas /srv/redemoinho`; `git clone /home/fulano/Apps/git/redemoinho.git /srv/redemoinho` |
+
+Backup: `services/backup/bin/backup-git.sh` (HD e B2).
+
 ## Stacks Docker Compose
 
 Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um clone do
