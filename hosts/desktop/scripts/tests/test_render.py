@@ -79,6 +79,7 @@ def test_real_catalog_has_full_hosts():
         "visualizer": "visualizer", "transmission": "transmission", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status",
+        "metrics": "metrics",
     }
 
 
@@ -91,6 +92,17 @@ def test_real_catalog_uptime_kuma_is_admin_authelia_on_nas():
     assert kuma["port"] == 3001
     assert kuma["exposure"] == "admin"
     assert kuma["login"] == "authelia"
+
+
+def test_real_catalog_metrics_is_admin_authelia_on_nas():
+    """: o painel do Beszel é admin, atrás do Authelia, no NAS, em 127.0.0.1:8090."""
+    data = render.load_catalog(REAL_CATALOG)
+    metrics = next(s for s in data["services"] if s["name"] == "metrics")
+    assert metrics["host"] == "metrics"
+    assert metrics["node"] == "nas"
+    assert metrics["port"] == 8090
+    assert metrics["exposure"] == "admin"
+    assert metrics["login"] == "authelia"
 
 
 def test_real_catalog_amigos_are_jellyfin_calibre_visualizer_only():
@@ -529,7 +541,7 @@ def test_real_catalog_nodes_hold_the_agreed_services():
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
-    assert by_node["nas"] == {"jellyfin", "sonarr", "radarr", "prowlarr", "bazarr", "transmission", "calibre", "radicale", "immich", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "visualizer", "ntfy", "adguard", "uptime-kuma"}
+    assert by_node["nas"] == {"jellyfin", "sonarr", "radarr", "prowlarr", "bazarr", "transmission", "calibre", "radicale", "immich", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "visualizer", "ntfy", "adguard", "uptime-kuma", "metrics"}
     assert by_node.get("desktop", set()) == {s["name"] for s in data["services"]} - by_node["nas"]
 
 

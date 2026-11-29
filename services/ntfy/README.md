@@ -129,3 +129,20 @@ com o token, `alerts*` lê (200); gravar em `alerts` dá 403; ler outro tópico 
 Usuário `uptime-kuma`, só escrita em `alerts` (`ntfy access uptime-kuma alerts wo`). O token vai para o Kuma
 (notificação ntfy, autenticação por token) e fica em `~nas/.config/uptime-kuma/ntfy.token` (0600). Passo a passo,
 revogar e o uso no Kuma: `services/uptime-kuma/README.md`. Criado em 29/11/2026; nenhum outro serviço usa esse token.
+
+## Beszel ()
+
+Usuário `beszel`, só escrita em `alerts` (`ntfy access beszel alerts wo`): publica o alerta de limite do hub
+(`services/beszel/README.md`). Token em `~nas/.config/ntfy/beszel.token` (0600); o hub o lê de lá e nunca o imprime.
+Criado em 29/11/2026; nenhum outro serviço usa esse token.
+
+    C="docker compose -f /srv/redemoinho/services/ntfy/compose.yaml run --rm -T"
+    export NTFY_PASSWORD="$(openssl rand -hex 24)"
+    $C -e NTFY_PASSWORD ntfy user add beszel
+    unset NTFY_PASSWORD
+    $C ntfy access beszel alerts wo
+    umask 077
+    $C ntfy token add --label beszel beszel </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/beszel.token
+    chmod 600 ~/.config/ntfy/beszel.token
+
+Revogar: `$C ntfy user del beszel` e apagar o arquivo do token.

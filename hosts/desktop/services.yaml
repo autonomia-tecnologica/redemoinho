@@ -118,6 +118,16 @@ services:
     login: authelia
     note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host, desde 29/11/2026; ). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Login pelo Authelia (forward_auth, admins), gate de IP admin; sem login próprio no Kuma se o 2.x deixar (ver services/uptime-kuma/README.md).
 
+  - name: metrics
+    node: nas
+    host: metrics
+    label: Métricas
+    description: CPU, RAM, disco e containers
+    port: 8090
+    exposure: admin
+    login: authelia
+    note: Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026; ). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. O superusuário fica no NAS, fora do repo.
+
   - name: ntfy
     node: nas
     host: ntfy

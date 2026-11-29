@@ -1,0 +1,55 @@
+# Beszel no NAS (painel de CPU, RAM, disco, temperatura e containers, e alerta de limite), desde 29/11/2026
+# (). Dois containers, um por função (regra do NAS):
+#   beszel        o hub (painel e alertas), escuta só em 127.0.0.1:8090 do NAS;
+#   beszel-agent  o agente do NAS, escuta só em 127.0.0.1:45876; o hub o alcança por SSH (chave pública).
+#
+# Rede do host (network_mode: host) nos dois, porque o hub e o agente falam pelo loopback.
+# Quem chega ao hub é o Caddy do NAS, com gate de IP admin e Authelia (hosts/desktop/services.yaml, host metrics).
+# Login: TRUSTED_AUTH_HEADER=Remote-Email, só de TRUSTED_PROXY_IPS=127.0.0.1 (o Authelia que o Caddy chama);
+# DISABLE_PASSWORD_AUTH=true, sem senha de usuário no hub. Superusuário com senha em ~nas (fora do repo).
+# Dados do hub: /home/fulano/Apps/beszel (dono 952:944). O agente não grava nada.
+# Socket do Docker montado só para leitura (risco anotado em services/beszel/README.md).
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/beszel/compose.yaml up -d
+# Ver services/beszel/README.md (ordem: hub, chave, agente).
+
+name: beszel
+
+services:
+  beszel:
+    # Tag exata (README.md da raiz). 0.21.2 é a mais nova em 29/11/2026 (Docker Hub, 2026-11-12).
+    image: henrygd/beszel:0.21.2
+    restart: unless-stopped
+    network_mode: host
+    # uid próprio (dono dos dados) e grupo media 944 (regra de grupo do NAS).
+    user: "952:944"
+    command: serve --http 127.0.0.1:8090
+    environment:
+      TZ: "America/Sao_Paulo"
+      APP_URL: "https://metrics.example.org"
+      TRUSTED_AUTH_HEADER: "Remote-Email"
+      TRUSTED_PROXY_IPS: "127.0.0.1"
+      DISABLE_PASSWORD_AUTH: "true"
+    volumes:
+      - /home/fulano/Apps/beszel:/beszel_data
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  beszel-agent:
+    # Mesma versão do hub (README.md da raiz: tag exata, nunca latest).
+    image: henrygd/beszel-agent:0.21.2
+    restart: unless-stopped
+    network_mode: host
+    # uid 952 e grupo 103 (docker), para ler o socket; sem root no agente.
+    user: "952:944"
+    group_add: ["103"]
+    environment:
+      TZ: "America/Sao_Paulo"
+      LISTEN: "127.0.0.1:45876"
+      # Chave pública do hub (gerada pelo hub; vem do --env-file, não do repo). Ver services/beszel/README.md.
+      KEY: "${BESZEL_KEY}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
