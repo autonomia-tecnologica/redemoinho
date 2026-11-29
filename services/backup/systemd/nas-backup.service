@@ -1,0 +1,22 @@
+[Unit]
+Description=Backup do NAS: tar do Radicale e do Vaultwarden, cópia do Syncthing, dos repos git e da VPS no HD, depois HD inteiro para o Backblaze B2 (, 112, 113, 115 e 126)
+Documentation=file:///srv/redemoinho/services/backup/README.md
+# Sem o HD de backup montado, falha sem gravar nada (aparece em systemctl --failed).
+RequiresMountsFor=/mnt/Backup /home/fulano
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/bash /srv/redemoinho/services/backup/bin/backup-radicale.sh
+ExecStart=/usr/bin/bash /srv/redemoinho/services/backup/bin/backup-vaultwarden.sh
+ExecStart=/usr/bin/bash /srv/redemoinho/services/backup/bin/backup-syncthing.sh
+ExecStart=/usr/bin/bash /srv/redemoinho/services/backup/bin/backup-git.sh
+ExecStart=/usr/bin/bash /srv/redemoinho/services/backup/bin/backup-vps.sh
+ExecStart=/usr/bin/bash /srv/redemoinho/services/backup/bin/backup-b2.sh
+# : heartbeat no Uptime Kuma só se tudo acima passou (o "-" ignora falha do push: sem o Kuma,
+# o backup não quebra; o monitor "nas-backup" acusa em 26 h sem push). Token do nas, lido pelo root.
+Environment=KUMA_TOKEN_DIR=/home/nas/.config/uptime-kuma
+-ExecStart=/usr/bin/bash /srv/redemoinho/services/uptime-kuma/bin/push.sh nas-backup up "nas-backup concluído"

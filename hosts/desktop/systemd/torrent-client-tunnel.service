@@ -1,0 +1,13 @@
+# Túnel SSH até o RPC do Torrent-client do NAS (127.0.0.1:9091 lá, pela rede do vpn-client).
+# O Torrent-remote do desktop fala com 127.0.0.1:9091 aqui; nenhum torrent baixa no desktop.
+[Unit]
+Description=Túnel SSH para o RPC do Torrent-client do NAS
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:9091:127.0.0.1:9091 nas
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

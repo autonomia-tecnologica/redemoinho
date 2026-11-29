@@ -1,0 +1,47 @@
+# Streaming do NAS (migrado do desktop, onde era o pacote nativo streaming-server 12.4, em 27/11/2026).
+#
+# Os dados vieram do desktop (/var/lib/streaming e /etc/streaming) para /home/fulano/Apps/streaming/ e
+# são montados nos MESMOS caminhos de dentro do desktop, para o banco (que guarda caminhos absolutos
+# de metadados) continuar válido sem remapear nada. A mídia também fica no mesmo /home/fulano.
+#
+# Rede: o Streaming é o único app do NAS que escuta direto na LAN (8096), além do SSH; o Caddy do NAS
+# atende streaming.<dominio> pela tailnet.
+#
+# O Caddy chega ao Streaming pelo gateway da rede do compose (172.19.0.1). Esse IP está em KnownProxies
+# (network.xml), senão o Streaming vê todo acesso pela tailnet como LAN e o limite de bitrate remoto
+# do `visitante` (10 Mbit/s) não vale. Se a rede streaming_default for recriada com outro gateway,
+# atualizar o KnownProxies.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/streaming/compose.yaml up -d
+
+name: streaming
+
+services:
+  streaming:
+    image: streaming/streaming:12.4.20261026-211555
+    restart: unless-stopped
+    # uid/gid do usuário streaming do desktop (dono dos dados copiados); 944 = media (leitura da
+    # mídia e escrita de legenda/NFO); 992 = render do NAS (Quick Sync em /dev/dri).
+    user: "945:945"
+    group_add:
+      - "944"
+      - "992"
+    environment:
+      TZ: "America/Sao_Paulo"
+      STREAMING_DATA_DIR: /var/lib/streaming
+      STREAMING_CONFIG_DIR: /etc/streaming
+      STREAMING_CACHE_DIR: /var/cache/streaming
+      STREAMING_LOG_DIR: /var/log/streaming
+      # Endereço que a descoberta na LAN anuncia (sem isso sai o IP interno do Docker).
+      STREAMING_PublishedServerUrl: http://<ip-nas-lan>:8096
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - /home/fulano/Apps/streaming/var/lib/streaming:/var/lib/streaming
+      - /home/fulano/Apps/streaming/etc/streaming:/etc/streaming
+      - /home/fulano/Apps/streaming/var/cache/streaming:/var/cache/streaming
+      - /home/fulano/Apps/streaming/var/log/streaming:/var/log/streaming
+      - /home/fulano:/home/fulano
+    ports:
+      - "8096:8096"
+    mem_limit: 3g

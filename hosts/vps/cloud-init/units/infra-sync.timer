@@ -1,0 +1,12 @@
+# Roda infra-sync.service 2 min após o boot e depois a cada 1 min.
+[Unit]
+Description=Timer de 1 min para infra-sync.service
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=infra-sync.service
+
+[Install]
+WantedBy=timers.target

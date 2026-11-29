@@ -1,0 +1,15 @@
+# Configuração da VPS (dono: hosts/vps/). O que roda na própria VPS e o IP dela na tailnet.
+# Serviços do desktop estão em hosts/desktop/services.yaml (este render só LÊ aquele).
+#
+# vps_tailnet_ip: A de `apps.<dominio>` (à mão na Cloudflare) e extra-record do apps. O Authelia
+#   (`authelia.upstream` no catálogo do desktop) tem de estar neste IP: o render confere.
+# apps: apps que rodam na VPS (container em host/apps), atendidas pelo Caddy da VPS
+#   (internal.caddy). Não têm grant de porta. audience é derivado: admin vê tudo; amigos
+#   veem os de exposure amigos.
+
+vps_tailnet_ip: 192.0.2.10
+
+apps:
+  - name: apps
+    host: apps
+    port: 8700                   # loopback da VPS; Caddy repassa X-Forwarded-For

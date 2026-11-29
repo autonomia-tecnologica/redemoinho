@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Deploy da VPS (VPS, tailnet 192.0.2.10) por SSH; a 22 pública está fechada ().  do  (BACKLOG).
+# Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/; o que roda na VPS
+# é ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
+#
+# Modos (um por execução):
+#   --dry-run          lista arquivos e chaves de segredo (sem valores). Não toca a VPS.
+#   --bootstrap        1.ª vez: entra como root (pede senha) e cria o admin com a chave pública.
+#   (sem flag)         sincroniza, prepara o host, grava segredos, gera o que falta e sobe o stack.
+#   --join-tailnet     registra a VPS na tailnet como tag:proxy (exige o user Fulano Exemplo no Headscale).
+#   --lock-ssh         fecha o sshd e a 22 pública. Só roda se o acesso pela tailnet funcionar.
+#
+# Firewall: o prepare carrega o nftables com um reversor (120 s). O deploy abre um ssh novo
+# e só então roda confirm-firewall (cancela o reversor e grava para o boot). Sem o ssh novo,
+# o deploy para antes de gravar segredos.
+#
+# Opções:
+#   --com-testes       (com o modo padrão) envia a policy com o bloco `tests`. Sem a flag,
+#                      o primeiro deploy sobe sem `tests`: eles citam users e nós que ainda não existem.
+#
+# Variáveis (opcionais): VPS, ADMIN_USER, ROOT_USER, VPN_DOMAIN, PUBKEY_FILE, SECRETS_FILE.
+#
+# Segredos: as chaves de SECRET_MAP vêm de dotfiles/secrets.enc.yaml (sops+age). Tudo chega à
+# VPS por pipe (stdin do ssh). Nenhum valor passa por argv, nem aparece na saída. Chave nova
+# entra pelo popup (Biblioteca/Tecnologia/README.md: request-secret.sh <chave>), não por este script.
+# O Caddy do desktop (desktop.caddy, token DNS e gate do AT) não passa por aqui: é a .
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # .../hosts/vps/scripts
+vps="$(cd "$here/.." && pwd)"                            # .../hosts/vps
+repo="$(cd "$here/../../.." && pwd)"                         # raiz do checkout (tem Config/)
+
+VPS="${VPS:-192.0.2.10}"
+ADMIN_USER="${ADMIN_USER:-admin}"
+ROOT_USER="${ROOT_USER:-root}"
+DOMAIN="${VPN_DOMAIN:-example.org}"
+TS_HOSTNAME="${TS_HOSTNAME:-vps}"
+PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/agent_ed25519.pub}"
+# Todo ssh do script usa só a chave dedicada (a privada é a pública sem .pub).
+ssh() { command ssh -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
+SECRETS_FILE="${SECRETS_FILE:-$repo/Config/secrets.enc.yaml}"
+INFRA=/srv/infra
+
+# Chave sops -> arquivo na VPS (modo 0400, root).
+SECRET_MAP=(
+  "cloudflare_dns01_token|/etc/infra/secrets/caddy/cloudflare_dns01_token"
+  "vpn_authelia_users_yml|/srv/vpn/authelia/users.yml"
+)
+# Gerados na VPS pelo bootstrap.sh gen (nunca saem da VPS).
+GENERATED=(authelia_session_secret authelia_storage_key authelia_reset_jwt_secret
+  authelia_oidc_hmac_secret authelia_oidc_jwk.pem headscale_oidc_client_secret
+  headscale_oidc_client_secret_digest photos_oidc_client_secret photos_oidc_client_secret_digest)
+
+die() { echo "deploy: $*" >&2; exit 1; }
+usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
+
+mode=deploy
+com_testes=0
+while (( $# )); do
+  case "$1" in
+    --dry-run) mode=dry ;;
+    --bootstrap) mode=bootstrap ;;
+    --join-tailnet) mode=join ;;
+    --lock-ssh) mode=lock ;;
+    --com-testes) com_testes=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "opção desconhecida: $1 (ver --help)" ;;
+  esac
+  shift
+done
+
+ssh_admin() { ssh "$ADMIN_USER@$VPS" "$@"; }
+# IP da tailnet (vps.yaml): o nome vps.ts.<dominio> cai no wildcard do DNS e aponta para o desktop.
+ts_host() { sed -n 's/^vps_tailnet_ip: *\([0-9.]*\).*/\1/p' "$vps/vps.yaml"; }
+
+# Monta a árvore que vai para a VPS, em um diretório temporário (sem segredos).
+stage_tree() {
+  local out="$1" gen="$1/.gen"
+  mkdir -p "$out/srv/infra/host" "$out/srv/infra/cloud-init" "$out/srv/vpn/caddy" \
+           "$out/srv/vpn/apps" "$out/srv/vpn/headscale" "$gen"
+  cp -a "$vps/host/." "$out/srv/infra/host/"
+  cp -a "$vps/cloud-init/." "$out/srv/infra/cloud-init/"
+  python3 -I "$here/render.py" "$gen" --domain "$DOMAIN" >/dev/null
+  if (( com_testes )); then
+    cp "$gen/policy.hujson" "$out/srv/infra/host/headscale/policy.hujson"
+  else
+    jq 'del(.tests)' "$gen/policy.hujson" > "$out/srv/infra/host/headscale/policy.hujson"
+  fi
+  cp "$vps/host/caddy/Caddyfile" "$out/srv/vpn/caddy/Caddyfile"
+  cp "$gen/internal.caddy" "$out/srv/vpn/caddy/internal.caddy"
+  cp "$gen/apps.json" "$out/srv/vpn/apps/apps.json"
+  cp "$gen/extra-records.json" "$out/srv/vpn/headscale/extra-records.json"
+  # Lado da VPS do backup (): a chave do NAS força este arquivo (authorized_keys do admin).
+  install -d -m0755 "$out/srv/infra/backup"
+  cp "$repo/services/backup/bin/backup-vps-remote.py" "$out/srv/infra/backup/backup-vps-remote.py"
+  rm -rf "$gen"
+}
+
+# Só nomes e presença. As chaves do sops ficam em texto claro; nenhum valor é decifrado aqui.
+check_secret_keys() {
+  [[ -f "$SECRETS_FILE" ]] || die "arquivo de segredos não existe: $SECRETS_FILE"
+  local keys=() entry
+  for entry in "${SECRET_MAP[@]}"; do keys+=("${entry%%|*}"); done
+  python3 -I - "$SECRETS_FILE" "${keys[@]}" <<'PY'
+import sys, yaml
+data = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
+for k in sys.argv[2:]:
+    print(k + "\t" + ("presente" if k in data else "AUSENTE"))
+PY
+}
+
+put_secrets() {
+  local entry key dest val
+  for entry in "${SECRET_MAP[@]}"; do
+    key="${entry%%|*}"; dest="${entry#*|}"
+    val="$(sops --decrypt --extract "[\"$key\"]" "$SECRETS_FILE")"
+    # Valor em pipe: printf -> stdin do ssh -> cat remoto. Só o caminho vai em argv.
+    if [[ "$dest" == /srv/vpn/authelia/users.yml ]]; then
+      printf '%s\n' "$val" | ssh_admin "sudo sh -c 'umask 077; cat > $dest && chmod 0400 $dest'"
+    else
+      printf '%s' "$val" | ssh_admin "sudo sh -c 'umask 077; cat > $dest && chmod 0400 $dest'"
+    fi
+    unset val
+    echo "segredo gravado: $key -> $dest (valor não exibido)"
+  done
+}
+
+case "$mode" in
+  dry)
+    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+    stage_tree "$tmp"
+    echo "== arquivos (origem local -> destino na VPS)"
+    (cd "$tmp" && find srv -type f | sort) | while read -r f; do echo "  $f -> /$f"; done
+    echo
+    echo "== policy enviada: $( (( com_testes )) && echo 'COM tests' || echo 'SEM tests (primeiro deploy)' )"
+    echo
+    echo "== segredos (chave sops -> arquivo na VPS; valores não exibidos)"
+    check_secret_keys | while IFS=$'\t' read -r k st; do
+      dest=""
+      for entry in "${SECRET_MAP[@]}"; do [[ "${entry%%|*}" == "$k" ]] && dest="${entry#*|}"; done
+      echo "  $k [$st] -> $dest"
+    done
+    echo
+    echo "== gerados na VPS, sem valor (bootstrap.sh gen; só os que faltarem): ${GENERATED[*]}"
+    echo
+    echo "== passos remotos, em ordem (deploy padrão):"
+    echo "  sync -> bootstrap.sh prepare -> ssh novo (teste) -> bootstrap.sh confirm-firewall -> segredos -> bootstrap.sh gen -> bootstrap.sh up -> bootstrap.sh status"
+    echo "  (se o ssh novo falhar, o deploy para antes dos segredos e o reversor da VPS desfaz o firewall em 120 s)"
+    echo "  depois, à mão: --join-tailnet (com o user Fulano Exemplo já criado) e --lock-ssh"
+    echo
+    echo "dry-run: nada enviado à VPS"
+    ;;
+
+  bootstrap)
+    [[ -f "$PUBKEY_FILE" ]] || die "chave pública não existe: $PUBKEY_FILE (ajuste PUBKEY_FILE)"
+    key="$(cat "$PUBKEY_FILE")"
+    echo "entrando como $ROOT_USER@$VPS (vai pedir senha)"
+    ssh "$ROOT_USER@$VPS" "bash -s -- create-admin $(printf '%q' "$key")" < "$vps/cloud-init/bootstrap.sh"
+    ssh_admin true && echo "login do $ADMIN_USER por chave: ok. Agora rode o deploy padrão."
+    ;;
+
+  deploy)
+    missing="$(check_secret_keys | awk -F'\t' '$2=="AUSENTE"{print $1}')"
+    [[ -z "$missing" ]] || die "segredo ausente em $SECRETS_FILE: $missing (crie com request-secret.sh <chave>, Biblioteca/Tecnologia/README.md)"
+    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+    stage_tree "$tmp"
+    echo "== sincronizando árvore"
+    tar -C "$tmp" --owner=0 --group=0 -cf - srv | ssh_admin "sudo tar -C / --no-same-owner -xf -"
+    echo "== preparando o host (firewall ativo, com reversor de 120 s)"
+    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh prepare"
+    # Conexão NOVA, de fora, com o firewall já carregado. Só com ela confirmamos: sem ela, o
+    # reversor da VPS desfaz a tabela inet infra sozinho em até 120 s.
+    echo "== conferindo ssh novo com o firewall ativo"
+    if ! ssh -o ConnectTimeout=15 "$ADMIN_USER@$VPS" true; then
+      die "sem ssh novo depois do prepare: o firewall não deixou a 22 entrar. Nada foi confirmado; o reversor desfaz a tabela inet infra em até ${NFT_REVERT_SECS:-120} s. Segredos não gravados. Ver scripts/README.md (roteiro de volta)."
+    fi
+    echo "== ssh novo ok: confirmando o firewall (cancela o reversor e grava para o boot)"
+    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh confirm-firewall"
+    echo "== gravando segredos"
+    put_secrets
+    echo "== gerando o que falta"
+    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh gen"
+    echo "== subindo o stack"
+    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh up"
+    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh status"
+    ;;
+
+  join)
+    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh join-tailnet"
+    ;;
+
+  lock)
+    # O reload do nftables corta a sessão que não está na tailnet: por isso o acesso
+    # é conferido antes, pelo nome da tailnet.
+    ssh "$ADMIN_USER@$(ts_host)" true >/dev/null 2>&1 \
+      || die "sem SSH pela tailnet ($(ts_host)); não feche a 22 pública. Ver scripts/README.md"
+    ssh "$ADMIN_USER@$(ts_host)" "sudo $INFRA/cloud-init/bootstrap.sh lock-ssh"
+    ;;
+esac

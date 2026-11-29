@@ -1,0 +1,21 @@
+# Editors / OS noise
+*.swp
+*~
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# sops / age — never commit plaintext secrets or local decryption keys
+secrets.yaml
+secrets.yml
+secrets.plain*
+*.age
+keys.txt
+age-*.txt
+
+# O cofre (`secrets.enc.yaml`) NÃO é ignorado de propósito: a regra é que o que
+# está cifrado não é dado sensível, então ele sobe. O que nunca sobe é a chave
+# (`keys.txt`, em ~/.config/sops/age/, fora de qualquer repositório) e qualquer
+# segredo em claro.

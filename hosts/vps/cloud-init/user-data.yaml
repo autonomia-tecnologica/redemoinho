@@ -1,0 +1,29 @@
+#cloud-config
+# Estado-alvo da VPS (203.0.113.10),  do  (BACKLOG).
+#
+# Este arquivo só cria a base que o SSH precisa: pacotes e o usuário `admin`.
+# A chave pública do admin NÃO vai aqui (é do Fulano Exemplo, fica fora do repo): entra
+# por `deploy.sh --bootstrap`, que chama `cloud-init/bootstrap.sh create-admin`.
+# Todo o resto (docker, nftables, fail2ban, sshd, timers, stack) é aplicado por
+# `deploy.sh`, de forma idempotente. Se o cloud-init da VPS for usado no
+# (re)install, este arquivo sozinho não basta: rode o deploy depois.
+hostname: redemoinho-vps
+manage_etc_hosts: true
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - jq
+  - nftables
+  - fail2ban
+  - unattended-upgrades
+  - openssl
+users:
+  - default
+  - name: admin
+    shell: /bin/bash
+    groups: [sudo]
+    lock_passwd: true
+    # Chave pública entra por bootstrap.sh create-admin; nunca senha.
+    ssh_authorized_keys: []

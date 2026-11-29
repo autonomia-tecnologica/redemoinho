@@ -1,0 +1,308 @@
+{
+  "/main/capturesettings/moviequality": {
+    "label": "Movie Resolution",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "1920x1080; 30p",
+    "choices": {
+      "0": "1920x1080; 60i",
+      "1": "1920x1080; 50i",
+      "2": "1920x1080; 30p",
+      "3": "1920x1080; 25p",
+      "4": "1920x1080; 24p",
+      "5": "1280x720; 60p",
+      "6": "1280x720; 50p"
+    }
+  },
+  "/main/capturesettings/moviequality2": {
+    "label": "Movie Quality",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "High",
+    "choices": {
+      "0": "Norm",
+      "1": "High"
+    }
+  },
+  "/main/capturesettings/microphone": {
+    "label": "Microphone",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "Auto sensitivity",
+    "choices": {
+      "0": "Auto sensitivity",
+      "1": "High sensitivity",
+      "2": "Medium sensitivity",
+      "3": "Low sensitivity",
+      "4": "Microphone off",
+      "5": "Unknown value 0005"
+    }
+  },
+  "/main/imgsettings/movieiso": {
+    "label": "Movie ISO Speed",
+    "readonly": true,
+    "type": "RADIO",
+    "current": "400",
+    "choices": {
+      "0": "100",
+      "1": "125",
+      "2": "160",
+      "3": "200",
+      "4": "250",
+      "5": "320",
+      "6": "400",
+      "7": "500",
+      "8": "640",
+      "9": "800",
+      "10": "1000",
+      "11": "1250",
+      "12": "1600",
+      "13": "2000",
+      "14": "2500",
+      "15": "3200",
+      "16": "4000",
+      "17": "5000",
+      "18": "6400",
+      "19": "8000",
+      "20": "10000",
+      "21": "12800",
+      "22": "25600"
+    }
+  },
+  "/main/capturesettings/movieshutterspeed": {
+    "label": "Movie Shutter Speed 2",
+    "readonly": true,
+    "type": "RADIO",
+    "current": "1/60",
+    "choices": {
+      "0": "1/8000",
+      "1": "1/6400",
+      "2": "1/5000",
+      "3": "1/4000",
+      "4": "1/3200",
+      "5": "1/2500",
+      "6": "1/2000",
+      "7": "1/1600",
+      "8": "1/1250",
+      "9": "1/1000",
+      "10": "1/800",
+      "11": "1/640",
+      "12": "1/500",
+      "13": "1/400",
+      "14": "1/320",
+      "15": "1/250",
+      "16": "1/200",
+      "17": "1/160",
+      "18": "1/125",
+      "19": "1/100",
+      "20": "1/80",
+      "21": "1/60",
+      "22": "1/50",
+      "23": "1/40",
+      "24": "1/30"
+    }
+  },
+  "/main/capturesettings/movief-number": {
+    "label": "Movie F-Number",
+    "readonly": true,
+    "type": "RADIO",
+    "current": "f/4",
+    "choices": {
+      "0": "f/2,8",
+      "1": "f/3,2",
+      "2": "f/3,5",
+      "3": "f/4",
+      "4": "f/4,5",
+      "5": "f/5",
+      "6": "f/5,6",
+      "7": "f/6,3",
+      "8": "f/7,1",
+      "9": "f/8",
+      "10": "f/9",
+      "11": "f/10",
+      "12": "f/11",
+      "13": "f/13",
+      "14": "f/14",
+      "15": "f/16",
+      "16": "f/18",
+      "17": "f/20",
+      "18": "f/22"
+    }
+  },
+  "/main/capturesettings/movieexposurecompensation": {
+    "label": "Movie Exposure Compensation",
+    "readonly": true,
+    "type": "RADIO",
+    "current": "0",
+    "choices": {
+      "0": "-3",
+      "1": "-2,666",
+      "2": "-2,333",
+      "3": "-2",
+      "4": "-1,666",
+      "5": "-1,333",
+      "6": "-1",
+      "7": "-0,666",
+      "8": "-0,333",
+      "9": "0",
+      "10": "0,333",
+      "11": "0,666",
+      "12": "1",
+      "13": "1,333",
+      "14": "1,666",
+      "15": "2",
+      "16": "2,333",
+      "17": "2,666",
+      "18": "3"
+    }
+  },
+  "/main/imgsettings/whitebalance": {
+    "label": "WhiteBalance",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "Color Temperature",
+    "choices": {
+      "0": "Automatic",
+      "1": "Daylight",
+      "2": "Fluorescent",
+      "3": "Tungsten",
+      "4": "Flash",
+      "5": "Cloudy",
+      "6": "Shade",
+      "7": "Color Temperature",
+      "8": "Preset"
+    }
+  },
+  "/main/other/d01e": {
+    "label": "White Balance Colour Temperature",
+    "readonly": false,
+    "type": "MENU",
+    "current": "10",
+    "choices": {
+      "0": "0",
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12",
+      "13": "13",
+      "14": "14",
+      "15": "15",
+      "16": "16",
+      "17": "17",
+      "18": "18",
+      "19": "19",
+      "20": "20",
+      "21": "21",
+      "22": "22",
+      "23": "23",
+      "24": "24",
+      "25": "25",
+      "26": "26",
+      "27": "27",
+      "28": "28",
+      "29": "29",
+      "30": "30"
+    }
+  },
+  "/main/other/d150": {
+    "label": "Tune Colour Temperature",
+    "readonly": false,
+    "type": "RANGE",
+    "current": "84",
+    "bottom": "0",
+    "top": "168",
+    "step": "1"
+  },
+  "/main/other/d200": {
+    "label": "Active Pic Ctrl Item",
+    "readonly": false,
+    "type": "MENU",
+    "current": "2",
+    "choices": {
+      "0": "1",
+      "1": "2",
+      "2": "3",
+      "3": "4",
+      "4": "5",
+      "5": "6",
+      "6": "101",
+      "7": "102",
+      "8": "103",
+      "9": "104",
+      "10": "201",
+      "11": "202",
+      "12": "203",
+      "13": "204",
+      "14": "205",
+      "15": "206",
+      "16": "207",
+      "17": "208",
+      "18": "209"
+    }
+  },
+  "/main/imgsettings/colorspace": {
+    "label": "Color Space",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "sRGB",
+    "choices": {
+      "0": "sRGB",
+      "1": "AdobeRGB"
+    }
+  },
+  "/main/capturesettings/highisonr": {
+    "label": "High ISO Noise Reduction",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "Normal",
+    "choices": {
+      "0": "Off",
+      "1": "Low",
+      "2": "Normal",
+      "3": "High"
+    }
+  },
+  "/main/capturesettings/dlighting": {
+    "label": "Active D-Lighting",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "Off",
+    "choices": {
+      "0": "Extra high",
+      "1": "High",
+      "2": "Normal",
+      "3": "Low",
+      "4": "Off",
+      "5": "Auto"
+    }
+  },
+  "/main/capturesettings/autodistortioncontrol": {
+    "label": "Auto Distortion Control",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "Off",
+    "choices": {
+      "0": "On",
+      "1": "Off"
+    }
+  },
+  "/main/settings/flickerreduction": {
+    "label": "Flicker Reduction",
+    "readonly": false,
+    "type": "RADIO",
+    "current": "Auto",
+    "choices": {
+      "0": "50 Hz",
+      "1": "60 Hz",
+      "2": "Auto"
+    }
+  }
+}

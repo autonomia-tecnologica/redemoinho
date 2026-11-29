@@ -1,0 +1,35 @@
+# Pessoas da tailnet, grupos e tags (dono: hosts/vps/). Headscale user = `name`.
+# Grupos: admins e amigos. Usado na policy (group:...), no bloco tests, no apps.json e no
+# mapa de tags do node-map (host/bin/node-map.sh). O gate de IP de admin é do desktop
+# (hosts/desktop/scripts/gates.py, que lê este arquivo). Usuário Headscale,
+# não credencial: as credenciais do Authelia ficam fora do repo (users.yml na VPS).
+#
+# Serviços do desktop (portas, hosts, login, exposure) ficam em hosts/desktop/services.yaml;
+# o render desta pasta só LÊ aquele catálogo.
+#
+# `tags`: tag do Headscale -> grupos. Um nó com a tag entra nos grupos como se fosse de uma
+# pessoa. O desktop (`tag:homedesktop`) é a estação do Fulano Exemplo e não pertence a nenhum user:
+# vira `admins`. O NAS (`tag:homenas`, 192.0.2.10) também vira `admins`.
+#
+# `people` fica por último: host/bin/amigo-add.sh e amigo-revoke.sh (via scripts/amigos.py)
+# editam esse bloco por texto.
+
+# `node_tags`: nó do catálogo do desktop (`nodes` de services.yaml) -> tag que o nó tem na tailnet.
+# A policy usa a tag de cada nó para a porta crua de cada serviço (`raw_ports` em render.py): a
+# porta do Streaming do NAS é `tag:homenas:8096`, não `tag:homedesktop:8096`. Todo nó com rota
+# precisa de tag aqui, e a tag precisa estar em `tags`.
+node_tags:
+  desktop: "tag:homedesktop"
+  nas: "tag:homenas"
+
+tags:
+  "tag:homedesktop": [admins]
+  "tag:homenas": [admins]
+
+people:
+  - name: Fulano Exemplo
+    groups: [admins]
+  - name: carla
+    groups: [amigos]
+  - name: lucas
+    groups: [amigos]

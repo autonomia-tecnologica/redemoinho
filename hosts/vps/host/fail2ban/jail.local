@@ -1,0 +1,40 @@
+# fail2ban da VPS (VPS). Instalado em /etc/fail2ban/jail.d/infra.local pelo
+# cloud-init/bootstrap.sh (prepare).  do  (BACKLOG).
+#
+# Os três jails leem o access.log JSON do Caddy (host/caddy/Caddyfile, snippet
+# `accesslog`), que vem montado em /var/log/infra/caddy/access.log. Ban pelo
+# nftables (tabela própria do fail2ban, antes da `inet infra`).
+# Tailnet e loopback nunca são banidos: a ACL do Headscale já filtra.
+
+[caddy-404]
+enabled     = true
+port        = http,https
+filter      = caddy-404
+logpath     = /var/log/infra/caddy/access.log
+banaction   = nftables-multiport
+ignoreip    = 127.0.0.1/8 ::1 192.0.2.10/10
+findtime    = 5m
+maxretry    = 20
+bantime     = 1h
+
+[headscale-ts2021]
+enabled     = true
+port        = http,https
+filter      = headscale-ts2021
+logpath     = /var/log/infra/caddy/access.log
+banaction   = nftables-multiport
+ignoreip    = 127.0.0.1/8 ::1 192.0.2.10/10
+findtime    = 10m
+maxretry    = 10
+bantime     = 2h
+
+[authelia]
+enabled     = true
+port        = http,https
+filter      = authelia
+logpath     = /var/log/infra/caddy/access.log
+banaction   = nftables-multiport
+ignoreip    = 127.0.0.1/8 ::1 192.0.2.10/10
+findtime    = 10m
+maxretry    = 5
+bantime     = 4h

@@ -1,0 +1,195 @@
+{
+  "groups": {
+    "group:admins": [
+      "Fulano Exemplo@"
+    ],
+    "group:amigos": [
+      "carla@",
+      "lucas@"
+    ]
+  },
+  "tagOwners": {
+    "tag:proxy": [
+      "group:admins"
+    ],
+    "tag:homedesktop": [
+      "group:admins"
+    ],
+    "tag:homenas": [
+      "group:admins"
+    ]
+  },
+  "grants": [
+    {
+      "src": [
+        "group:admins"
+      ],
+      "dst": [
+        "*"
+      ],
+      "ip": [
+        "*"
+      ]
+    },
+    {
+      "src": [
+        "group:amigos"
+      ],
+      "dst": [
+        "tag:homenas"
+      ],
+      "ip": [
+        "tcp:443"
+      ]
+    },
+    {
+      "src": [
+        "group:amigos"
+      ],
+      "dst": [
+        "tag:proxy"
+      ],
+      "ip": [
+        "tcp:443"
+      ]
+    },
+    {
+      "src": [
+        "tag:homedesktop"
+      ],
+      "dst": [
+        "tag:proxy"
+      ],
+      "ip": [
+        "tcp:443",
+        "tcp:9091",
+        "tcp:22"
+      ]
+    },
+    {
+      "src": [
+        "tag:homenas"
+      ],
+      "dst": [
+        "tag:proxy"
+      ],
+      "ip": [
+        "tcp:443",
+        "tcp:9091",
+        "tcp:22"
+      ]
+    },
+    {
+      "src": [
+        "tag:homedesktop"
+      ],
+      "dst": [
+        "tag:homenas"
+      ],
+      "ip": [
+        "tcp:443",
+        "tcp:22",
+        "tcp:22000"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "src": "Fulano Exemplo@",
+      "accept": [
+        "tag:proxy:443",
+        "tag:proxy:22",
+        "tag:homedesktop:22",
+        "tag:homedesktop:443",
+        "tag:homenas:22",
+        "tag:homenas:443"
+      ]
+    },
+    {
+      "src": "carla@",
+      "accept": [
+        "tag:proxy:443",
+        "tag:homenas:443"
+      ],
+      "deny": [
+        "tag:proxy:22",
+        "tag:proxy:80",
+        "tag:proxy:9091",
+        "tag:homedesktop:22",
+        "tag:homedesktop:80",
+        "tag:homenas:22",
+        "tag:homenas:80",
+        "tag:homenas:8096",
+        "tag:homenas:8080",
+        "tag:homenas:2283",
+        "tag:homenas:8222",
+        "tag:homenas:3000",
+        "tag:homenas:3001",
+        "tag:homenas:8093",
+        "tag:homenas:5232",
+        "tag:homenas:8384",
+        "tag:homenas:8989",
+        "tag:homenas:7878",
+        "tag:homenas:9696",
+        "tag:homenas:6767",
+        "tag:homenas:8092",
+        "tag:homenas:9091",
+        "tag:homenas:8081"
+      ]
+    },
+    {
+      "src": "tag:proxy",
+      "accept": [],
+      "deny": [
+        "tag:homedesktop:22",
+        "tag:homedesktop:443",
+        "tag:homenas:22",
+        "tag:homenas:443",
+        "tag:homenas:8096",
+        "tag:homenas:8080",
+        "tag:homenas:2283",
+        "tag:homenas:8222",
+        "tag:homenas:3000",
+        "tag:homenas:3001",
+        "tag:homenas:8093",
+        "tag:homenas:5232",
+        "tag:homenas:8384",
+        "tag:homenas:8989",
+        "tag:homenas:7878",
+        "tag:homenas:9696",
+        "tag:homenas:6767",
+        "tag:homenas:8092",
+        "tag:homenas:9091",
+        "tag:homenas:8081"
+      ]
+    },
+    {
+      "src": "tag:homedesktop",
+      "accept": [
+        "tag:proxy:443",
+        "tag:proxy:9091",
+        "tag:proxy:22",
+        "tag:homenas:443",
+        "tag:homenas:22"
+      ],
+      "deny": [
+        "tag:proxy:80",
+        "tag:homenas:80"
+      ]
+    },
+    {
+      "src": "tag:homenas",
+      "accept": [
+        "tag:proxy:443",
+        "tag:proxy:9091",
+        "tag:proxy:22"
+      ],
+      "deny": [
+        "tag:proxy:80",
+        "tag:homedesktop:22",
+        "tag:homedesktop:443",
+        "tag:homedesktop:80"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,440 @@
+#!/usr/bin/env python3
+"""Gera o desktop.caddy (Caddy do desktop) a partir de services.yaml, ou checa portas (--lint).
+
+Uso:
+    render.py OUT_DIR [--node NOME] [--catalog CAMINHO] [--domain DOMINIO]
+    render.py --lint [--catalog CAMINHO] [--infra-dir CAMINHO]
+
+OUT_DIR recebe: desktop.caddy (nó desktop, ou sem --node) ou desktop-<NOME>.caddy (outro nó). O Caddy
+roda no desktop (container, network_mode host) e escuta só no IP da tailnet do desktop. --node
+gera só os serviços com `node: NOME` do catálogo, com bind no IP desse nó. Não gera nada da VPS: isso
+é hosts/vps/scripts/render.py, que LÊ este catálogo (um sentido só; este script não importa nada de
+hosts/vps/).
+
+Só biblioteca padrão e PyYAML.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ipaddress
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+DEFAULT_CATALOG = SCRIPT_DIR.parent / "services.yaml"
+REPO_DIR = SCRIPT_DIR.parents[2]
+# Onde moram os stacks que o lint olha: services/<stack> e hosts/<host>.
+DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "hosts"]
+
+# Pastas que o lint não olha (da VPS, ou legado ainda não migrado).
+LINT_EXCLUDED = {"vps", "oracle"}
+
+EXPOSURES = ("admin", "amigos", "local")
+LOGINS = ("authelia", "oidc", "app", "none")
+GATES = {"admin": "admin-ips.caddy"}
+AUTHELIA_COPY_HEADERS = "Remote-User Remote-Groups Remote-Name Remote-Email"
+NAME_RE = re.compile(r"^[a-z0-9-]+$")
+# Variável de ambiente do token DNS-01 no desktop (vem de ~/.config/caddy/.env).
+CLOUDFLARE_ENV = "CLOUDFLARE_API_TOKEN"
+
+PORT_FLAG_RE = re.compile(r"--port=(\d+)")
+
+
+class CatalogError(ValueError):
+    """Catálogo inválido. A mensagem diz o que corrigir."""
+
+
+# ---------------------------------------------------------------- catálogo
+
+
+def _check_name(kind: str, value, seen: set[str]) -> None:
+    if not isinstance(value, str) or not NAME_RE.match(value):
+        raise CatalogError(f"{kind} inválido: {value!r}")
+    if value in seen:
+        raise CatalogError(f"{kind} repetido: {value}")
+    seen.add(value)
+
+
+def _check_text(where: str, svc: dict, key: str) -> None:
+    """`label` e `description` são opcionais; se existem, são texto não vazio."""
+    if key in svc:
+        value = svc[key]
+        if not isinstance(value, str) or not value.strip():
+            raise CatalogError(f"{where}: `{key}` precisa ser texto não vazio")
+
+
+def _check_ipv4(key: str, value) -> None:
+    try:
+        ipaddress.IPv4Address(value)
+    except (ValueError, TypeError) as exc:
+        raise CatalogError(f"`{key}` precisa ser um IPv4 da tailnet: {value!r}") from exc
+
+
+def split_upstream(upstream: str) -> tuple[str, int]:
+    host, sep, port = str(upstream).rpartition(":")
+    if not sep or not host or not port.isdigit():
+        raise CatalogError(f"`authelia.upstream` precisa ser host:porta: {upstream!r}")
+    _check_ipv4("authelia.upstream", host)
+    return host, int(port)
+
+
+def load_catalog(path: Path) -> dict:
+    """Lê e valida services.yaml do desktop. Levanta CatalogError com a primeira falha."""
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise CatalogError(f"não consegui ler {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise CatalogError("o catálogo precisa ser um mapa YAML na raiz")
+
+    for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "authelia", "services"):
+        if key not in data:
+            raise CatalogError(f"falta a chave `{key}`")
+    _check_ipv4("desktop_tailnet_ip", data["desktop_tailnet_ip"])
+    # Sem `nodes:` vale só o desktop (o comportamento de antes). Com `nodes:`, o do desktop
+    # tem de ser o desktop_tailnet_ip (é dele o bind padrão e o A do curinga).
+    nodes = data.get("nodes") or {data["desktop_pc"]: data["desktop_tailnet_ip"]}
+    if not isinstance(nodes, dict) or not nodes:
+        raise CatalogError("`nodes` precisa ser um mapa nome -> IP da tailnet")
+    for node_name, node_ip in nodes.items():
+        _check_name("nó (`nodes`)", node_name, set())
+        _check_ipv4(f"nodes.{node_name}", node_ip)
+    if nodes.get(data["desktop_pc"]) != data["desktop_tailnet_ip"]:
+        raise CatalogError(f"`nodes.{data['desktop_pc']}` precisa ser igual a `desktop_tailnet_ip`")
+    data["nodes"] = nodes
+    if not isinstance(data["authelia"], dict) or "upstream" not in data["authelia"]:
+        raise CatalogError("`authelia.upstream` é obrigatório")
+    split_upstream(data["authelia"]["upstream"])
+
+    services = data["services"]
+    if not isinstance(services, list) or not services:
+        raise CatalogError("`services` precisa ser uma lista não vazia")
+
+    names: set[str] = set()
+    hosts: set[str] = set()
+    ports: set[int] = set()
+
+    for svc in services:
+        if not isinstance(svc, dict):
+            raise CatalogError("cada item de `services` precisa ser um mapa")
+        name = svc.get("name")
+        _check_name("`name`", name, names)
+
+        port = svc.get("port")
+        if not isinstance(port, int) or not 1 <= port <= 65535:
+            raise CatalogError(f"{name}: `port` precisa ser inteiro de 1 a 65535")
+        if port in ports:
+            raise CatalogError(f"{name}: porta {port} já usada por outro serviço")
+        ports.add(port)
+
+        node = svc.get("node", data["desktop_pc"])
+        if not isinstance(node, str) or node not in nodes:
+            raise CatalogError(f"{name}: `node` precisa ser um de nodes ({', '.join(nodes)})")
+        svc["node"] = node
+
+        exposure = svc.get("exposure")
+        if exposure not in EXPOSURES:
+            raise CatalogError(f"{name}: `exposure` precisa ser {'|'.join(EXPOSURES)}")
+        if exposure == "local":
+            continue
+
+        login = svc.get("login")
+        if login not in LOGINS:
+            raise CatalogError(f"{name}: `login` precisa ser {'|'.join(LOGINS)}")
+        if exposure == "admin" and login not in ("authelia", "oidc", "app", "none"):
+            raise CatalogError(f"{name}: exposure admin exige login authelia, oidc, app ou none")
+        if exposure == "amigos" and login not in ("app", "none", "authelia"):
+            raise CatalogError(f"{name}: exposure amigos exige login app, none ou authelia")
+
+        _check_name(f"{name}: `host`", svc.get("host"), hosts)
+        _check_text(name, svc, "label")
+        _check_text(name, svc, "description")
+
+        gate = svc.get("gate", "admin" if exposure == "admin" else None)
+        if gate not in (None, *GATES):
+            raise CatalogError(f"{name}: `gate` precisa ser {'|'.join(GATES)} ou ausente")
+        svc["gate"] = gate
+
+        bypass = svc.get("bypass_paths") or []
+        if not isinstance(bypass, list) or not all(
+            isinstance(p, str) and p.startswith("/") for p in bypass
+        ):
+            raise CatalogError(f"{name}: `bypass_paths` precisa ser lista de caminhos com /")
+        if bypass and login != "authelia":
+            raise CatalogError(f"{name}: `bypass_paths` só faz sentido com login authelia")
+        if login == "oidc" and svc.get("gate") != "admin" and exposure == "admin":
+            raise CatalogError(f"{name}: login oidc exige o gate admin (admin-ips.caddy)")
+        svc["bypass_paths"] = bypass
+
+        header_up = svc.get("header_up") or {}
+        if not isinstance(header_up, dict) or not all(
+            isinstance(v, str) and (v.startswith("/") or (v.startswith("{") and v.endswith("}")))
+            for v in header_up.values()
+        ):
+            raise CatalogError(f"{name}: `header_up` precisa mapear header -> caminho absoluto ou placeholder do Caddy ({{...}})")
+        svc["header_up"] = header_up
+
+        basic_challenge = svc.get("basic_challenge", False)
+        if not isinstance(basic_challenge, bool):
+            raise CatalogError(f"{name}: `basic_challenge` precisa ser booleano (true|false)")
+        if basic_challenge and login != "authelia":
+            raise CatalogError(f"{name}: `basic_challenge` só faz sentido com login authelia")
+        svc["basic_challenge"] = basic_challenge
+    return data
+
+
+def desktop_services(catalog: dict, node: str | None = None) -> list[dict]:
+    """Serviços com rota no Caddy (tudo que não é `local`); com `node`, só os desse nó."""
+    return [
+        s for s in catalog["services"]
+        if s["exposure"] != "local" and (node is None or s["node"] == node)
+    ]
+
+
+def fqdn(catalog: dict, host: str) -> str:
+    return f"{host}.{catalog['domain']}"
+
+
+def upstream(svc: dict) -> str:
+    """Upstream sempre em loopback do desktop (rede do host)."""
+    return f"127.0.0.1:{svc['port']}"
+
+
+# ---------------------------------------------------------------- saída
+
+
+def _ident(svc: dict) -> str:
+    return "@" + svc["name"].replace("-", "_")
+
+
+def _header_value(value: str) -> str:
+    """Caminho absoluto vira placeholder de arquivo; placeholder fica como está."""
+    return value if value.startswith("{") else "{file." + value + "}"
+
+
+def _host_block(catalog: dict, svc: dict) -> list[str]:
+    """Um site por host, com bind no IP da tailnet do nó do serviço. Matchers no nível do site; handles por ordem."""
+    ident = _ident(svc)
+    gate = GATES.get(svc["gate"]) if svc["gate"] else None
+    authelia = svc["login"] == "authelia"
+    out = [f"{fqdn(catalog, svc['host'])} {{"]
+    out.append(f"\tbind {catalog['nodes'][svc['node']]}")
+    out.append("\timport accesslog")
+
+    if svc["bypass_paths"]:
+        out.append(f"\t{ident}_bypass {{")
+        out.append(f"\t\tpath {' '.join(svc['bypass_paths'])}")
+        if gate:
+            out.append(f"\t\timport {gate}")
+        out.append("\t}")
+        out.append(f"\thandle {ident}_bypass {{")
+        out.append(f"\t\treverse_proxy {upstream(svc)}")
+        out.append("\t}")
+
+    if gate:
+        out.append(f"\t{ident} {{")
+        out.append(f"\t\timport {gate}")
+        out.append("\t}")
+        out.append(f"\thandle {ident} {{")
+    else:
+        out.append("\thandle {")
+
+    if authelia:
+        if svc["basic_challenge"]:
+            # Desafio explícito: o Authelia só o devolve a quem já manda Authorization; o Thunderbird
+            # só manda credencial depois do 401 com WWW-Authenticate. O `header` do Caddy roda antes
+            # do forward_auth (ordem de diretivas) e vale para a resposta do 401.
+            out.append('\t\theader WWW-Authenticate `Basic realm="authelia"`')
+        out.append(f"\t\tforward_auth {catalog['authelia']['upstream']} {{")
+        out.append("\t\t\turi /api/authz/forward-auth")
+        out.append(f"\t\t\tcopy_headers {AUTHELIA_COPY_HEADERS}")
+        out.append("\t\t}")
+    if svc["header_up"]:
+        out.append(f"\t\treverse_proxy {upstream(svc)} {{")
+        for header, value in svc["header_up"].items():
+            out.append(f"\t\t\theader_up {header} {_header_value(value)}")
+        out.append("\t\t}")
+    else:
+        out.append(f"\t\treverse_proxy {upstream(svc)}")
+    out.append("\t}")
+
+    if gate or svc["bypass_paths"]:
+        out.append("\thandle {")
+        out.append("\t\trespond 404")
+        out.append("\t}")
+    out.append("}")
+    out.append("")
+    return out
+
+
+def config_file_name(catalog: dict, node: str) -> str:
+    """desktop.caddy para o desktop (o nome de sempre); desktop-<nó>.caddy para os outros."""
+    return "desktop.caddy" if node == catalog["desktop_pc"] else f"desktop-{node}.caddy"
+
+
+def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
+    """desktop.caddy: Caddyfile do Caddy do desktop (container, network_mode host).
+
+    Escuta só no IP da tailnet do nó (padrão: desktop). Certificado curinga por DNS-01, com o token
+    em CLOUDFLARE_API_TOKEN (ambiente do container). Ao lado, no nó: admin-ips.caddy e
+    """
+    node = node or catalog["desktop_pc"]
+    bind = catalog["nodes"][node]
+    out = [
+        "# Gerado por hosts/desktop/scripts/render.py a partir de services.yaml.",
+        "# Caddyfile do Caddy do desktop (container, network_mode host). Não editar à mão.",
+        *([f"# Nó {node} (`nodes` do services.yaml): só os serviços com node: {node}."]
+          if node != catalog["desktop_pc"] else []),
+        "# Espera no desktop: CLOUDFLARE_API_TOKEN no ambiente; admin-ips.caddy na mesma",
+        "# pasta (remote_ip).",
+        "{",
+        "\tlog {",
+        "\t\toutput stdout",
+        "\t\tformat json",
+        "\t}",
+        f"\tacme_dns cloudflare {{env.{CLOUDFLARE_ENV}}}",
+        "}",
+        "",
+        "# Log de acesso por site: arquivo único em /var/log/caddy/access.log (montado do host).",
+        "(accesslog) {",
+        "\tlog {",
+        "\t\toutput file /var/log/caddy/access.log {",
+        "\t\t\tmode 0640",
+        "\t\t\troll_size 50mb",
+        "\t\t\troll_keep 5",
+        "\t\t}",
+        "\t\tformat json",
+        "\t}",
+        "}",
+        "",
+        "# Curinga *.<dominio> (DNS-01). Host sem rota cai aqui: 404.",
+        f"*.{catalog['domain']} {{",
+        f"\tbind {bind}",
+        "\timport accesslog",
+        "\trespond 404",
+        "}",
+        "",
+    ]
+    for svc in sorted(desktop_services(catalog, node), key=lambda s: s["host"]):
+        out.extend(_host_block(catalog, svc))
+    return "\n".join(out)
+
+
+def write_outputs(catalog: dict, out_dir: Path, node: str | None = None) -> list[Path]:
+    node = node or catalog["desktop_pc"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / config_file_name(catalog, node)
+    target.write_text(render_desktop_caddy(catalog, node), encoding="utf-8")
+    return [target]
+
+
+# ---------------------------------------------------------------- lint
+
+
+def _compose_published_ports(path: Path) -> list[tuple[str, str]]:
+    """Portas publicadas de um compose: (rótulo, porta do host, como texto)."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    found: list[tuple[str, str]] = []
+    for svc_name, svc in (data.get("services") or {}).items():
+        for entry in (svc or {}).get("ports") or []:
+            if isinstance(entry, dict):
+                host_part = str(entry.get("published", ""))
+            elif isinstance(entry, int):
+                continue  # só porta do container, não publica
+            else:
+                text = str(entry).split("/")[0]
+                parts = text.split(":")
+                if len(parts) == 1:
+                    continue
+                host_part = parts[-2]
+            if not host_part:
+                continue
+            found.append((f"{svc_name}: {entry}", host_part))
+    return found
+
+
+def lint(catalog_ports: set[int], infra_dirs: Path | list[Path]) -> list[str]:
+    """Problemas: porta publicada em services/* ou hosts/* sem entrada no catálogo do desktop."""
+    if isinstance(infra_dirs, Path):
+        infra_dirs = [infra_dirs]
+    problems: list[str] = []
+    for infra_dir in infra_dirs:
+        problems += _lint_dir(catalog_ports, infra_dir)
+    return problems
+
+
+def _lint_dir(catalog_ports: set[int], infra_dir: Path) -> list[str]:
+    problems: list[str] = []
+    for stack in sorted(infra_dir.iterdir()):
+        if not stack.is_dir() or stack.name in LINT_EXCLUDED:
+            continue
+        for path in sorted(stack.rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            rel = path.relative_to(infra_dir.parent)
+            if path.name in ("compose.yaml", "docker-compose.yml"):
+                for label, raw in _compose_published_ports(path):
+                    try:
+                        port = int(raw)
+                    except ValueError:
+                        problems.append(f"{rel}: porta não resolvida ({label})")
+                        continue
+                    if port not in catalog_ports:
+                        problems.append(f"{rel}: porta {port} sem entrada no catálogo ({label})")
+            elif path.suffix == ".service":
+                for match in PORT_FLAG_RE.finditer(path.read_text(encoding="utf-8")):
+                    port = int(match.group(1))
+                    if port not in catalog_ports:
+                        problems.append(f"{rel}: porta {port} sem entrada no catálogo (--port)")
+    return problems
+
+
+# ---------------------------------------------------------------- CLI
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out_dir", nargs="?", type=Path, help="pasta de saída")
+    parser.add_argument("--lint", action="store_true", help="checa portas de services/* e hosts/* contra o catálogo")
+    parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
+    parser.add_argument("--infra-dir", type=Path, action="append",
+                        help="pasta de stacks (repete; padrão: services e hosts)")
+    parser.add_argument("--domain", help="sobrepõe `domain` do catálogo")
+    parser.add_argument("--node", help="nó a gerar (um nome de `nodes`; padrão: desktop)")
+    args = parser.parse_args(argv)
+
+    try:
+        catalog = load_catalog(args.catalog)
+    except CatalogError as exc:
+        print(f"catálogo inválido: {exc}", file=sys.stderr)
+        return 2
+
+    if args.lint:
+        ports = {s["port"] for s in catalog["services"]}
+        problems = lint(ports, args.infra_dir or DEFAULT_INFRA_DIRS)
+        for problem in problems:
+            print(problem)
+        if problems:
+            print(f"lint falhou: {len(problems)} problema(s)", file=sys.stderr)
+            return 1
+        print("lint ok: toda porta publicada em services/* e hosts/* está no catálogo")
+        return 0
+
+    if args.out_dir is None:
+        parser.error("informe OUT_DIR, ou use --lint")
+    if args.node and args.node not in catalog["nodes"]:
+        print(f"nó desconhecido: {args.node} (nodes: {', '.join(catalog['nodes'])})", file=sys.stderr)
+        return 2
+    if args.domain:
+        catalog["domain"] = args.domain
+    for path in write_outputs(catalog, args.out_dir, args.node):
+        print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

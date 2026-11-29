@@ -1,0 +1,34 @@
+# ntfy no NAS (serviço de push da casa), desde 29/11/2026 (). Container só dele (regra do NAS).
+#
+# Acesso: só admin pela tailnet. O Caddy do NAS atende ntfy.<dominio> com o gate de IP admin
+# (admin-ips.caddy, como o Vaultwarden). Sem forward_auth: os clientes de push (app Android, curl)
+# não passam pelo Authelia. Login: o do próprio ntfy (usuário admin, tokens por tópico).
+# Config: server.yml desta pasta (montada em /etc/ntfy/server.yml). Sem Firebase, sem upstream, sem
+# anexos: nada sai da casa.
+# Dados: /home/fulano/Apps/ntfy (auth.db, cache.db; dono 949:944). Sem backup do auth.db: as contas se
+# refazem em minutos (services/ntfy/README.md).
+# Escuta só no loopback do NAS; a porta do container é 8080 (uid 949 não bind em 80, sem NET_BIND).
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/ntfy/compose.yaml up -d
+# Ver services/ntfy/README.md.
+
+name: ntfy
+
+services:
+  ntfy:
+    # Tag fixa (Infra/README.md: nunca latest). v2.38.3 é a estável mais nova em 29/11/2026.
+    image: binwiederhier/ntfy:v2.38.3
+    command: serve
+    restart: unless-stopped
+    # uid 949 (dono dos dados, conta própria do ntfy) e grupo media 944 (regra de grupo do NAS).
+    user: "949:944"
+    environment:
+      TZ: "America/Sao_Paulo"
+    volumes:
+      - /home/fulano/Apps/ntfy:/var/lib/ntfy
+      - ./server.yml:/etc/ntfy/server.yml:ro
+    ports:
+      - "127.0.0.1:8093:8080"
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

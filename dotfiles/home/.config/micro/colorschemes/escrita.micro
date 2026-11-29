@@ -1,0 +1,4 @@
+include "default"
+
+# Spelling errors flagged by the escrita plugin (shown through the search highlight).
+color-link hlsearch "bold #ff4d4d"

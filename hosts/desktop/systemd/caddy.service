@@ -1,0 +1,15 @@
+[Unit]
+Description=Caddy (proxy reverso do desktop)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/user/Codes/redemoinho/services/caddy
+ExecStart=/usr/bin/docker compose --env-file %h/.config/caddy/.env up -d
+ExecStop=/usr/bin/docker compose --env-file %h/.config/caddy/.env down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=default.target

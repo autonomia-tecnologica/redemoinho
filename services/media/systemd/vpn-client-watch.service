@@ -1,0 +1,18 @@
+# No NAS: reinicia o Torrent-client sempre que o vpn-client reinicia (ver ../vpn-client-watch.sh).
+#
+# Instalar no NAS:
+#   sudo install -m 0644 vpn-client-watch.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now vpn-client-watch
+[Unit]
+Description=Reinicia o Torrent-client quando o vpn-client reinicia
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/bin/sh /srv/redemoinho/services/media/vpn-client-watch.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

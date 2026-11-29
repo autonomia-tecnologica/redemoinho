@@ -1,0 +1,40 @@
+{
+  "encode": {
+    "video_codec": "libx265",
+    "preset": "slow",
+    "crf": 21,
+    "pix_fmt": "yuv420p10le",
+    "deinterlace": "bwdif=mode=send_frame:parity=auto:deint=all",
+    "audio_codec_filter": "ac3",
+    "attempts": 3,
+    "min_duration_ratio": 0.95
+  },
+  "discs": {
+    "seu-jorge-ana-carolina": {
+      "source": "/home/fulano/.dvd-seujorge-ana/VIDEO_TS",
+      "out": "/home/fulano/Shows/Ana Carolina & Seu Jorge",
+      "artist": "Ana Carolina & Seu Jorge",
+      "album": "Ana & Jorge - Ao Vivo",
+      "jobs": [
+        {"title": 1, "folder": "", "file": "Programa principal (91 min).mkv", "name": "Ana Carolina & Seu Jorge - Programa principal"},
+        {"title": 3, "folder": "", "file": "Programa 2 (83 min).mkv", "name": "Ana Carolina & Seu Jorge - Programa 2", "expected_seconds": 4993.6},
+        {"title": 4, "folder": "Extras", "file": "01 - Clipe (1m38).mkv", "name": "Ana Carolina & Seu Jorge - Clipe", "expected_seconds": 98.4},
+        {"title": 5, "folder": "Extras", "file": "02 - Ana Carolina (6m20).mkv", "name": "Ana Carolina & Seu Jorge - Ana Carolina", "expected_seconds": 380.5},
+        {"title": 6, "folder": "Extras", "file": "03 - Bastidores (16 min).mkv", "name": "Ana Carolina & Seu Jorge - Bastidores", "expected_seconds": 961.9},
+        {"title": 8, "folder": "Extras", "file": "04 - Logo (9s).mkv", "name": "Logo", "expected_seconds": 8.8},
+        {"title": 9, "folder": "Extras", "file": "05 - Logo 2 (12s).mkv", "name": "Logo 2", "expected_seconds": 12.0}
+      ]
+    },
+    "fagner": {
+      "source": "/run/media/desktop/FAGNER",
+      "out": "/home/fulano/Shows/Fagner",
+      "artist": "Fagner",
+      "album": "",
+      "jobs": [
+        {"title": 4, "folder": "", "file": "Show (87 min).mkv", "name": "Fagner - Show", "expected_seconds": 5220.4},
+        {"title": 2, "folder": "Extras", "file": "01 - Extra (7 min).mkv", "name": "Fagner - Extra 1", "expected_seconds": 441.3},
+        {"title": 3, "folder": "Extras", "file": "02 - Extra (1m24).mkv", "name": "Fagner - Extra 2", "expected_seconds": 84.3}
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Cache e ambiente (regenerável)
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+
+# Segredo nunca entra (README.md, Regras)
+.env
+*.keystore
+*.jks
+
+# Saída de build e dado gerado: o dado mora na Biblioteca, o APK em ~/Codes/home/Apps
+*.apk
+tools/industrial-visualizer/work/
+tools/prompt-mining/data/
+tools/mitdocs-catalog/data/
+tools/karaoke-cdg/data/

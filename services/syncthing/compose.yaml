@@ -1,0 +1,37 @@
+# Syncthing do NAS (sincroniza a Biblioteca com o desktop), desde 28/11/2026. Container só dele
+# (regra do NAS: um serviço por container). Imagem oficial, tag exata (Infra/README.md).
+#
+# GUI: só em 127.0.0.1:8384 do NAS. O Caddy do NAS (network_mode host) atende syncthing.<dominio>
+# com forward_auth do Authelia (catálogo: login authelia, exposure admin, gate de IP de admin). O
+# Caddy reescreve o Host para o upstream (header_up Host {http.reverse_proxy.upstream.hostport}),
+# porque o Syncthing confere o Host da GUI.
+# Protocolo: 192.0.2.10:22000 só na tailnet. Sem descoberta global, sem relay, sem NAT; os nós se
+# conhecem por endereço fixo (tcp://192.0.2.10:22000 e tcp://192.0.2.10:22000).
+# Config (chave de API, ids, senha da GUI): /home/fulano/Apps/syncthing/config. Não vai para o repo.
+# Dados: /home/fulano/Apps/syncthing/Biblioteca (disco B, sem cifra, como o Radicale).
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
+
+name: syncthing
+
+services:
+  syncthing:
+    image: syncthing/syncthing:2.1.7
+    restart: unless-stopped
+    # uid 947 (dono da config e dos dados, conta própria do Syncthing) e grupo media 944.
+    user: "947:944"
+    environment:
+      STHOMEDIR: /var/syncthing/config
+      STGUIADDRESS: 0.0.0.0:8384
+      STNOUPGRADE: "1"
+      TZ: "America/Sao_Paulo"
+    volumes:
+      - /home/fulano/Apps/syncthing/config:/var/syncthing/config
+      - /home/fulano/Apps/syncthing/Biblioteca:/data/Biblioteca
+      - /home/fulano/Apps/syncthing/Apps:/data/Apps
+    ports:
+      - "127.0.0.1:8384:8384"
+      - "192.0.2.10:22000:22000/tcp"
+    mem_limit: 768m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

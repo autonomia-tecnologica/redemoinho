@@ -1,0 +1,97 @@
+# Env manifest — source of truth for OS-level environment variables.
+# Plain values are declared inline; secrets are stored encrypted in the
+# secrets file (sops + age) and referenced as "@<key>".
+#
+# Target types:
+#   settings_json — merge `vars` into an existing JSON file at `merge_into`;
+#                   drop keys in `remove`; preserve all other keys.
+#   environmentd  — own an entire ~/.config/environment.d/*.conf file;
+#                   delete files in `prune_legacy` from the same directory.
+#   env_file      — own an entire KEY=VALUE file (e.g. a consumer `.env`)
+#                   at `file`; values are written dotenv-safe.
+#   flags_file    — own an entire literal-lines file (e.g. an app's CLI
+#                   flags file) at `path`; content comes verbatim from `lines`.
+
+secrets_file: secrets.enc.yaml
+
+targets:
+  # `claude` sozinho usa a assinatura Claude (OAuth em ~/.claude/.credentials.json).
+  # Nenhuma variável de provedor mora no settings.json padrão: DeepSeek e
+  # OpenRouter são escolhidos pelo alias, que passa --settings (ccds/ccor).
+  # Este alvo preserva o resto do documento (plugins, tui, ...) e remove só o
+  # que versões antigas escreveram aqui — sem `env`, sem `model` fixo.
+  - name: claude-settings
+    type: settings_json
+    path: ~/.claude/settings.json
+    remove: [env, model]
+
+  # O target `scripts-env` saiu em 2026-09-27. Ele apontava para
+  # ~/bill/scripts/.env e a sandbox `bill` foi aposentada em 25/09 — mas o
+  # engine cria os diretórios pais do alvo (atomic_write), então rodá-lo
+  # recriava /home/user/bill/ do nada. O consumer (gaming/rawg_syncer.py)
+  # morreu junto, e as três chaves RAWG ficaram sem uso no cofre.
+
+  # Ghostty (GTK4) em Wayland/KDE sem módulo de entrada não compõe tecla morta
+  # (´ ~ ^ `). Tem de estar no ambiente de quando o Ghostty nasce — por isso
+  # environment.d (lido no login) e não .zshrc, que roda depois, dentro dele.
+  # `simple` usa o Compose do sistema e o ~/.XCompose. Vale após novo login.
+  - name: input-method
+    type: environmentd
+    path: ~/.config/environment.d/input-method.conf
+    vars:
+      GTK_IM_MODULE: simple
+
+  - name: code-flags
+    type: flags_file
+    path: ~/.config/code-flags.conf
+    # Read by the /usr/bin/code wrapper (Arch/Manjaro) and appended to argv.
+    # Forces X11/XWayland: on native Wayland, Electron bypasses the GTK3 input
+    # context and ignores GTK_IM_MODULE=cedilla, so `'`+`c` yields "ć" (from the
+    # system Compose) instead of "ç". On X11 it uses GtkIMContext — the same
+    # path Firefox takes — and the cedilla module composes "ç" again.
+    lines:
+      - "# VSCode: force X11 (XWayland). Owned by the Config manifest"
+      - "# (target code-flags) — edit there, not here."
+      - "# Dropping this line brings the ć back: on Wayland-native Electron"
+      - "# skips GTK_IM_MODULE=cedilla."
+      - "--ozone-platform=x11"
+
+  - name: vscode-settings
+    type: settings_json
+    path: ~/.config/Code/User/settings.json
+    # User scope (not a .code-workspace): LanguageTool follows every project.
+    # It talks to the private LT on the NAS (https://languagetool.example.org,
+    # Caddy do NAS, gate de IP admin, sem login; desde 29/11/2026, ), the
+    # same engine the Obsidian plugin uses. Só alcançável pela tailnet.
+    #
+    # language=auto + preferredVariants is the only combination that checks the
+    # pt-BR/en-US pair: the detector can tell those are Latin-script languages
+    # but not which variant, and LanguageTool errors out if preferredVariants is
+    # set with a fixed language.
+    vars:
+      languageToolLinter.serviceType: external
+      languageToolLinter.external.url: "https://languagetool.example.org"
+      languageToolLinter.languageTool.language: auto
+      languageToolLinter.languageTool.preferredVariants: "pt-BR,en-US"
+      languageToolLinter.languageTool.motherTongue: "pt-BR"
+      languageToolLinter.lintOnOpen: true
+      # Live checking, on purpose. Measured on this host, the pt-BR rule set has
+      # a FIXED ~0.3s floor per check — 0.30s for the single character "a",
+      # while en-US costs 0.013s on the same input. It is the Portuguese grammar
+      # pass: not size, not the network, not language detection (auto and fixed
+      # pt-BR cost the same), and no setting removes it. Scoping the check to a
+      # paragraph would not help either — with TYPOS off, a paragraph is 0.31s
+      # and a 2000-word note is 0.46s, i.e. near-flat.
+      #
+      # What DOES scale with document size is the TYPOS category: that same
+      # 2000-word note is 2.5s with it and 0.46s without. Since cSpell already
+      # spells by instant dictionary lookup, TYPOS is the duplicate work and is
+      # off: the two tools split the job — cSpell spells, LanguageTool does
+      # grammar. Dropping the line below makes long notes lag on every keystroke.
+      languageToolLinter.lintOnChange: true
+      languageToolLinter.languageTool.disabledCategories: "TYPOS"
+      # The extension activates on plaintext/markdown/mdx/html; dropping html
+      # leaves prose only (markdown, mdx, plaintext). Code language ids it never
+      # touches, so the exclusion list stays this short.
+      languageToolLinter.disabledLanguageIds:
+        - html

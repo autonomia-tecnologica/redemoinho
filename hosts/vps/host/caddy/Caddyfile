@@ -1,0 +1,70 @@
+# Caddy da VPS (VPS). Escrito à mão. Fica na pasta montada em /etc/caddy, junto
+# com internal.caddy (render.py, só o app `apps`). Os serviços do desktop são atendidos
+# pelo Caddy do desktop (desktop.caddy), não por este. Ver ../README.md.
+#
+# Domínio: variável VPN_DOMAIN (padrão example.org, o mesmo do catálogo do desktop).
+# DNS-01 pela Cloudflare: token em arquivo montado, nunca no repo. Usado pelo certificado
+# de `apps.`, cujo nome aponta para o IP da tailnet (o HTTP-01 não alcança esse IP).
+{
+	admin 127.0.0.1:2019
+	log {
+		output stdout
+		format json
+	}
+	acme_dns cloudflare {file./run/secrets/cloudflare_dns01_token}
+	# Sem HTTP/3: na 1.ª requisição de uma conexão QUIC retomada (0-RTT) o app de apps
+	# recebia a página vazia (19 de 19 casos no log, 29/11/2026; F5 resolvia). h2 nunca falhou.
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Log de acesso por site (o `log` global acima só leva o log de execução ao stdout).
+# Um arquivo só para todos os sites: /var/log/caddy/access.log, montado do host em
+# /var/log/infra/caddy/access.log (lido pelo fail2ban, host/fail2ban/).
+(accesslog) {
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50mb
+			roll_keep 5
+		}
+		format json
+	}
+}
+
+# Só o protocolo do Headscale. O resto do vpn. é 404 (inclui /api, /metrics,
+# /debug e /swagger, bloqueados de propósito).
+vpn.{$VPN_DOMAIN:example.org} {
+	import accesslog
+	@blocked path /api/* /metrics /debug/* /swagger*
+	respond @blocked 404
+
+	@headscale path /ts2021 /key /machine/* /register/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204
+	handle @headscale {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+# Portal do Authelia (login OIDC do Headscale e 2FA das rotas admin).
+auth.{$VPN_DOMAIN:example.org} {
+	import accesslog
+	# Ponte do App Alertas (): o Authelia devolve o código por form_post (POST), e o Firefox
+	# não manda POST a um esquema próprio. Aqui o POST vira 303 para stream.redemoinho.alerts:/oauth2redirect
+	# com code e state. O código só vale com o verificador PKCE, que fica no app. Corpo do pedido não é logado.
+	handle /oauth2/app/alerts {
+		templates
+		header Cache-Control no-store
+		respond 303 {
+			body `{{- $q := printf "code=%s&state=%s" (.Req.FormValue "code" | urlquery) (.Req.FormValue "state" | urlquery) -}}{{- .RespHeader.Set "Location" (printf "stream.redemoinho.alerts:/oauth2redirect?%s" $q) -}}`
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:9091
+	}
+}
+
+import internal.caddy

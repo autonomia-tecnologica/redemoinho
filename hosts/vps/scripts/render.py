@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""Gera os artefatos da VPS a partir do catálogo do desktop e de people.yaml / vps.yaml.
+
+Uso:
+    render.py OUT_DIR [--desktop-catalog CAMINHO] [--people CAMINHO] [--vps CAMINHO]
+                      [--domain DOMINIO] [--date AAAA-MM-DD]
+
+Entradas (donos diferentes, um sentido só):
+    hosts/desktop/services.yaml  serviços do desktop. Este script só LÊ (nunca escreve nele).
+    hosts/vps/people.yaml     pessoas, grupos e tags (esta pasta).
+    hosts/vps/vps.yaml        IP da VPS na tailnet e apps da VPS (esta pasta).
+
+OUT_DIR recebe: internal.caddy (Caddy da VPS: só o app `apps`), grants.hujson, policy.hujson,
+extra-records.json e apps.json. policy.hujson é JSON estrito (sem comentário). O desktop.caddy e
+o gate de IP de admin (admin-ips.caddy) não saem daqui: são de hosts/desktop/.
+
+Só biblioteca padrão e PyYAML.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import importlib.util
+import ipaddress
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+SCRIPT_DIR = Path(__file__).resolve().parent            # .../hosts/vps/scripts
+VPS_DIR = SCRIPT_DIR.parent                          # .../hosts/vps
+INFRA_DIR = SCRIPT_DIR.parents[1]                        # .../hosts
+DESKTOP_DIR = INFRA_DIR / "desktop"
+DEFAULT_DESKTOP_CATALOG = DESKTOP_DIR / "services.yaml"
+DEFAULT_PEOPLE = VPS_DIR / "people.yaml"
+DEFAULT_VPS = VPS_DIR / "vps.yaml"
+
+
+def _load_desktop_render():
+    """Carrega o validador do catálogo do desktop. Dependência de leitura: o desktop não importa isto."""
+    path = DESKTOP_DIR / "scripts" / "render.py"
+    spec = importlib.util.spec_from_file_location("desktop_render", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+desktop = _load_desktop_render()
+CatalogError = desktop.CatalogError
+
+GROUPS = ("admins", "amigos")
+NAME_RE = re.compile(r"^[a-z0-9-]+$")
+APPS_EXPOSURE = "vps"
+# Política: 443 nas apps da VPS e nas rotas do desktop (tag:homedesktop) e do NAS (tag:homenas),
+# para amigos; admins tudo.
+DESKTOP_HTTPS = "tcp:443"
+NAS_HTTPS = "tcp:443"
+VPS_HTTPS = "tcp:443"
+VPS_SSH = "tcp:22"
+# Syncthing (): só o desktop disca para o NAS, na porta 22000 da tailnet (192.0.2.10).
+NAS_SYNC = "tcp:22000"
+
+
+# ---------------------------------------------------------------- carga e validação
+
+
+def _load_yaml(path: Path) -> dict:
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise CatalogError(f"não consegui ler {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise CatalogError(f"{path.name} precisa ser um mapa YAML na raiz")
+    return data
+
+
+def _load_vps(path: Path) -> dict:
+    data = _load_yaml(path)
+    if "vps_tailnet_ip" not in data:
+        raise CatalogError("vps.yaml: falta `vps_tailnet_ip`")
+    try:
+        ipaddress.IPv4Address(data["vps_tailnet_ip"])
+    except (ValueError, TypeError) as exc:
+        raise CatalogError(f"`vps_tailnet_ip` precisa ser um IPv4 da tailnet: {data['vps_tailnet_ip']!r}") from exc
+    apps = data.get("apps") or []
+    if not isinstance(apps, list):
+        raise CatalogError("vps.yaml: `apps` precisa ser uma lista")
+    for app in apps:
+        if not isinstance(app, dict):
+            raise CatalogError("cada item de `apps` precisa ser um mapa")
+        port = app.get("port")
+        if not isinstance(port, int) or not 1 <= port <= 65535:
+            raise CatalogError(f"app {app.get('name')}: `port` precisa ser inteiro de 1 a 65535")
+    data["apps"] = apps
+    return data
+
+
+def _load_people(path: Path) -> dict:
+    data = _load_yaml(path)
+    people = data.get("people") or []
+    if not isinstance(people, list):
+        raise CatalogError("`people` precisa ser uma lista")
+    seen: set[str] = set()
+    for person in people:
+        if not isinstance(person, dict) or not isinstance(person.get("name"), str):
+            raise CatalogError("cada pessoa precisa de `name`")
+        if person["name"] in seen:
+            raise CatalogError(f"pessoa repetida: {person['name']}")
+        seen.add(person["name"])
+        bad = [g for g in (person.get("groups") or []) if g not in GROUPS]
+        if bad:
+            raise CatalogError(f"{person['name']}: grupo inválido {bad}; use {GROUPS}")
+    tags = data.get("tags") or {}
+    if not isinstance(tags, dict):
+        raise CatalogError("`tags` precisa ser um mapa tag -> grupos")
+    for tag, groups in tags.items():
+        if not isinstance(tag, str) or not tag.startswith("tag:"):
+            raise CatalogError(f"tag inválida em `tags`: {tag!r} (use tag:nome)")
+        if not isinstance(groups, list) or not groups or any(g not in GROUPS for g in groups):
+            raise CatalogError(f"{tag}: grupos inválidos {groups!r}; use {GROUPS}")
+    node_tags = data.get("node_tags") or {}
+    if not isinstance(node_tags, dict):
+        raise CatalogError("`node_tags` precisa ser um mapa nó -> tag")
+    for node, tag in node_tags.items():
+        if not isinstance(tag, str) or tag not in tags:
+            raise CatalogError(f"node_tags.{node}: tag {tag!r} não está em `tags`")
+    return {"people": people, "tags": tags, "node_tags": node_tags}
+
+
+def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path) -> dict:
+    """Catálogo unido para o render da VPS. Levanta CatalogError com a primeira falha.
+
+    Serviços vêm do desktop (validados pelo próprio validador de lá). Apps, IP da VPS, pessoas
+    e tags vêm desta pasta. Confere que o Authelia (catálogo do desktop) está no IP da VPS.
+    """
+    cat = desktop.load_catalog(desktop_path)
+    vps = _load_vps(vps_path)
+    people = _load_people(people_path)
+
+    auth_host, _ = desktop.split_upstream(cat["authelia"]["upstream"])
+    if auth_host != str(vps["vps_tailnet_ip"]):
+        raise CatalogError(
+            "`authelia.upstream` (desktop) precisa usar o `vps_tailnet_ip` de vps.yaml (Authelia na VPS)"
+        )
+
+    names: set[str] = set()
+    hosts: set[str] = set()
+    for svc in cat["services"]:
+        if svc["exposure"] != "local":
+            names.add(svc["name"])
+            hosts.add(svc["host"])
+    for app in vps["apps"]:
+        desktop._check_name("app `name`", app.get("name"), names)
+        desktop._check_name(f"{app['name']}: `host`", app.get("host"), hosts)
+        desktop._check_text(app["name"], app, "label")
+        desktop._check_text(app["name"], app, "description")
+
+    cat["vps_tailnet_ip"] = str(vps["vps_tailnet_ip"])
+    cat["apps"] = vps["apps"]
+    cat["people"] = people["people"]
+    cat["tags"] = people["tags"]
+    cat["node_tags"] = people["node_tags"]
+    for svc in routed(cat):
+        if svc["node"] not in cat["node_tags"]:
+            raise CatalogError(
+                f"{svc['name']}: o nó {svc['node']!r} não tem tag em `node_tags` (people.yaml)"
+            )
+    return cat
+
+
+def routed(catalog: dict) -> list[dict]:
+    """Serviços do desktop com rota (o que o Caddy do desktop atende)."""
+    return desktop.desktop_services(catalog)
+
+
+def node_tag(catalog: dict, svc: dict) -> str:
+    """Tag que o nó do serviço tem na tailnet (`node_tags` de people.yaml)."""
+    return catalog["node_tags"][svc["node"]]
+
+
+def _fqdn(catalog: dict, host: str) -> str:
+    return desktop.fqdn(catalog, host)
+
+
+def _authelia_port(catalog: dict) -> int:
+    return desktop.split_upstream(catalog["authelia"]["upstream"])[1]
+
+
+# ---------------------------------------------------------------- saídas
+
+
+def render_vps_caddy(catalog: dict) -> str:
+    """internal.caddy: só os apps da VPS. Importado pelo Caddyfile da VPS (host/caddy/Caddyfile)."""
+    out = [
+        "# Gerado por hosts/vps/scripts/render.py a partir de vps.yaml. Não editar à mão.",
+        "# Importado pelo Caddyfile da VPS. Só os apps da VPS (apps.<dominio>); os serviços do",
+        "# desktop são atendidos pelo Caddy do desktop (desktop.caddy, hosts/desktop/).",
+        "",
+    ]
+    for app in sorted(catalog["apps"], key=lambda a: a["host"]):
+        out.append(f"{_fqdn(catalog, app['host'])} {{")
+        out.append("\timport accesslog")
+        out.append("\thandle {")
+        out.append(f"\t\treverse_proxy 127.0.0.1:{app['port']} {{")
+        out.append("\t\t\theader_up X-VPN-Client-IP {remote_host}")
+        out.append("\t\t}")
+        out.append("\t}")
+        out.append("}")
+        out.append("")
+    return "\n".join(out)
+
+
+def _groups(catalog: dict) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {f"group:{g}": [] for g in GROUPS}
+    for person in catalog["people"]:
+        for group in person.get("groups") or []:
+            groups[f"group:{group}"].append(f"{person['name']}@")
+    return {k: sorted(v) for k, v in sorted(groups.items())}
+
+
+def _first_person(catalog: dict, group: str) -> str:
+    for person in catalog["people"]:
+        if group in (person.get("groups") or []):
+            return person["name"]
+    raise CatalogError(f"o bloco tests precisa de ao menos uma pessoa em {group}")
+
+
+def _desktop_serves(catalog: dict) -> bool:
+    """O desktop ainda atende alguma rota (`node` = desktop no catálogo)? Sem rota, não há 443 de amigos para ele."""
+    return any(s["node"] == catalog["desktop_pc"] for s in routed(catalog))
+
+
+def _service_grants(catalog: dict) -> list[dict]:
+    """Grants fora do admin (admin tem tudo, na policy).
+
+    amigos: 443 no Caddy do NAS (tag:homenas) e 443 no Caddy da VPS (apps); 443 no Caddy do desktop
+    (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`;  tirou o último).
+    desktop (tag:homedesktop): 443, a porta do Authelia na VPS (forward_auth) e SSH (deploy), só na tailnet.
+    NAS (tag:homenas): 443, a porta do Authelia na VPS (forward_auth) e SSH só para a VPS (backup, ).
+    desktop -> NAS: 443 (abre os apps do NAS), SSH e 22000 (Syncthing, ).
+    """
+    authelia = f"tcp:{_authelia_port(catalog)}"
+    amigos_desktop = (
+        [{"src": ["group:amigos"], "dst": ["tag:homedesktop"], "ip": [DESKTOP_HTTPS]}]
+        if _desktop_serves(catalog) else []
+    )
+    return [
+        *amigos_desktop,
+        {"src": ["group:amigos"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS]},
+        {"src": ["group:amigos"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS]},
+        {"src": ["tag:homedesktop"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
+        {"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
+        {"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS, VPS_SSH, NAS_SYNC]},
+    ]
+
+
+def render_grants(catalog: dict) -> str:
+    """grants.hujson: fragmento para a policy do Headscale (grupos e grants sem admin)."""
+    body = {"groups": _groups(catalog), "grants": _service_grants(catalog)}
+    header = (
+        "// Gerado por hosts/vps/scripts/render.py. Fragmento; a policy completa é\n"
+        "// policy.hujson (mesmo conteúdo, sem comentário).\n"
+    )
+    return header + json.dumps(body, indent=2, ensure_ascii=False) + "\n"
+
+
+def _tests(catalog: dict) -> list[dict]:
+    owner = _first_person(catalog, "admins") + "@"
+    friend = _first_person(catalog, "amigos") + "@"
+    proxy_443 = f"tag:proxy:{VPS_HTTPS.split(':')[1]}"
+    authelia = f"tag:proxy:{_authelia_port(catalog)}"
+    desktop_443 = f"tag:homedesktop:{DESKTOP_HTTPS.split(':')[1]}"
+    nas_443 = f"tag:homenas:{NAS_HTTPS.split(':')[1]}"
+    # Porta crua do serviço no nó dele (desktop ou NAS): não é publicada na tailnet; amigos não a
+    # alcançam. A tag é a do nó que serve o serviço (`node_tags`), não a do desktop.
+    raw_ports = [f"{node_tag(catalog, s)}:{s['port']}" for s in routed(catalog)]
+    return [
+        {
+            "src": owner,
+            "accept": [proxy_443, "tag:proxy:22", "tag:homedesktop:22", desktop_443,
+                       "tag:homenas:22", nas_443],
+        },
+        {
+            "src": friend,
+            "accept": [proxy_443, *([desktop_443] if _desktop_serves(catalog) else []), nas_443],
+            "deny": ["tag:proxy:22", "tag:proxy:80", authelia, "tag:homedesktop:22",
+                     "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80", *raw_ports],
+        },
+        {
+            "src": "tag:proxy",
+            "accept": [],
+            "deny": ["tag:homedesktop:22", desktop_443, "tag:homenas:22", nas_443, *raw_ports],
+        },
+        {
+            "src": "tag:homedesktop",
+            "accept": [proxy_443, authelia, "tag:proxy:22", nas_443, "tag:homenas:22"],
+            "deny": ["tag:proxy:80", "tag:homenas:80"],
+        },
+        {
+            "src": "tag:homenas",
+            "accept": [proxy_443, authelia, "tag:proxy:22"],
+            "deny": ["tag:proxy:80", "tag:homedesktop:22", desktop_443, "tag:homedesktop:80"],
+        },
+    ]
+
+
+def render_policy(catalog: dict) -> str:
+    """policy.hujson: policy completa do Headscale (JSON estrito, sem comentário)."""
+    body = {
+        "groups": _groups(catalog),
+        "tagOwners": {
+            "tag:proxy": ["group:admins"],
+            "tag:homedesktop": ["group:admins"],
+            "tag:homenas": ["group:admins"],
+        },
+        "grants": [
+            {"src": ["group:admins"], "dst": ["*"], "ip": ["*"]},
+            *_service_grants(catalog),
+        ],
+        "tests": _tests(catalog),
+    }
+    return json.dumps(body, indent=2, ensure_ascii=False) + "\n"
+
+
+def render_extra_records(catalog: dict) -> str:
+    """Um A por host: serviço do desktop -> IP do nó dele (`nodes`); apps da VPS -> vps_tailnet_ip."""
+    records = [
+        {"name": _fqdn(catalog, s["host"]), "type": "A", "value": catalog["nodes"][s["node"]]}
+        for s in routed(catalog)
+    ]
+    records += [
+        {"name": _fqdn(catalog, a["host"]), "type": "A", "value": catalog["vps_tailnet_ip"]}
+        for a in catalog["apps"]
+    ]
+    records.sort(key=lambda r: r["name"])
+    return json.dumps(records, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def _display(svc: dict) -> dict:
+    """label/description do catálogo, só quando existem (o app cai no `name` sem eles)."""
+    return {k: svc[k] for k in ("label", "description") if k in svc}
+
+
+def render_apps(catalog: dict, generated_on: str) -> str:
+    """apps.json: lido pelo app da VPS. Admin vê tudo; amigos, só exposure amigos."""
+    apps = []
+    for svc in sorted(routed(catalog), key=lambda s: s["name"]):
+        groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "amigos"]
+        apps.append({
+            "name": svc["name"],
+            "href": f"https://{_fqdn(catalog, svc['host'])}",
+            "groups": groups,
+            **_display(svc),
+        })
+    people = {p["name"]: list(p.get("groups") or []) for p in catalog["people"]}
+    # Tags entram no mesmo mapa: node-map.json põe a tag como "user" do nó tagueado.
+    for tag, groups in (catalog.get("tags") or {}).items():
+        people[tag] = sorted(groups)
+    body = {"generated_on": generated_on, "apps": apps, "people": people}
+    return json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def write_outputs(catalog: dict, out_dir: Path, generated_on: str) -> list[Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    files = {
+        "internal.caddy": render_vps_caddy(catalog),
+        "grants.hujson": render_grants(catalog),
+        "policy.hujson": render_policy(catalog),
+        "extra-records.json": render_extra_records(catalog),
+        "apps.json": render_apps(catalog, generated_on),
+    }
+    written = []
+    for rel, content in files.items():
+        target = out_dir / rel
+        target.write_text(content, encoding="utf-8")
+        written.append(target)
+    return written
+
+
+# ---------------------------------------------------------------- CLI
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out_dir", type=Path, help="pasta de saída")
+    parser.add_argument("--desktop-catalog", type=Path, default=DEFAULT_DESKTOP_CATALOG,
+                        help="catálogo do desktop (só leitura)")
+    parser.add_argument("--people", type=Path, default=DEFAULT_PEOPLE, help="people.yaml")
+    parser.add_argument("--vps", type=Path, default=DEFAULT_VPS, help="vps.yaml")
+    parser.add_argument("--domain", help="sobrepõe `domain` do catálogo")
+    parser.add_argument("--date", help="data de geração AAAA-MM-DD (padrão: hoje)")
+    args = parser.parse_args(argv)
+
+    try:
+        catalog = load_catalog(args.desktop_catalog, args.people, args.vps)
+    except CatalogError as exc:
+        print(f"catálogo inválido: {exc}", file=sys.stderr)
+        return 2
+    if args.domain:
+        catalog["domain"] = args.domain
+    generated_on = args.date or dt.date.today().isoformat()
+    try:
+        dt.date.fromisoformat(generated_on)
+    except ValueError:
+        parser.error("--date precisa ser AAAA-MM-DD")
+    try:
+        written = write_outputs(catalog, args.out_dir, generated_on)
+    except CatalogError as exc:
+        print(f"catálogo inválido: {exc}", file=sys.stderr)
+        return 2
+    for path in written:
+        print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

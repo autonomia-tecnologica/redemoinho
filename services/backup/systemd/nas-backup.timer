@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup diário do NAS ()
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+Unit=nas-backup.service
+
+[Install]
+WantedBy=timers.target

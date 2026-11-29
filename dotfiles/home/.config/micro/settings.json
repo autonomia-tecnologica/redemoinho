@@ -1,0 +1,9 @@
+{
+    "colorscheme": "escrita",
+    "escrita.printer": "<modelo-impressora>",
+    "ruler": false,
+    "savecursor": true,
+    "softwrap": true,
+    "statusformatr": "$(contagem.palavras) · $(contagem.caracteres)",
+    "wordwrap": true
+}

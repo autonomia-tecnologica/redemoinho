@@ -1,0 +1,6 @@
+{
+  "roots": ["/home/fulano/Filmes", "/home/fulano/Séries"],
+  "from_suffix": "pt-BR",
+  "to_suffix": "",
+  "extension": "srt"
+}

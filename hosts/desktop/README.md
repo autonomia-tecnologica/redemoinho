@@ -1,0 +1,204 @@
+# desktop: serviços, Caddy, backup e alertas
+
+O desktop é o nó `tag:homedesktop` (`192.0.2.10`) da tailnet. Desde 29/11/2026 () o Caddy do
+desktop está **desligado** e nenhum host do catálogo tem `node: desktop`: o `visualizer.` foi para o NAS.
+Se o desktop voltar a servir rota, é só ligar o `caddy.service` e o `caddy-sync.timer` de novo
+(`systemctl --user link` + `enable --now`). O NAS (`nas`, `tag:homenas`, `192.0.2.10`, LAN `<ip-nas-lan>`) atende
+`streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing, ) `photos.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
+`caddy-sync --node nas`) desde 27/11/2026, e `visualizer.` desde 29/11/2026. O nó de cada host é o `node` do `services.yaml`.
+A VPS (`192.0.2.10`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
+launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
+
+DNS (à mão, na Cloudflare, sem proxy): `*` A `192.0.2.10` (NAS); `apps` A `192.0.2.10`; `vpn` e `auth` com
+o IP público da VPS (`203.0.113.10`).
+
+Esta pasta é dona do que roda nesta máquina:
+
+- `services.yaml`: o catálogo dos serviços do desktop (host, porta, login, exposure, label).
+- `scripts/render.py`: gera o `desktop.caddy` a partir do catálogo (`--node NOME` gera o `desktop-NOME.caddy` só com os
+  serviços desse nó), e faz o lint de portas.
+- `scripts/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
+- `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
+- `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
+  nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
+- `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
+- `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
+  em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026, ).
+- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
+- `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
+- `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `tools/music/`, que completa
+  cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
+- `systemd/torrents-mount.service`: sshfs de `nas:/home/fulano/Downloads` em `/home/fulano/Torrents` (27/11/2026), para
+  abrir aqui o que o Torrent-client do NAS baixa. No Torrent-remote, pasta montada: remoto `/home/fulano/Downloads`,
+  local `/home/fulano/Torrents`. Torrent posto à mão (sem categoria do *arr) nunca é apagado sozinho.
+- `systemd/torrent-client-tunnel.service`: túnel SSH `127.0.0.1:9091` → RPC do Torrent-client do NAS (pela rede do
+  `vpn-client`). O Torrent-remote (Flatpak `org.equeim.Torrent-remote`, handler de `magnet:` e `.torrent`) fala com ele; o
+  desktop não baixa torrent nenhum (o `torrent-client-gtk` saiu em 27/11/2026). Ligar com
+  `systemctl --user link` + `enable --now`, como os outros.
+
+O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README de lá). A VPS só
+**lê** o `services.yaml` daqui (um sentido: `hosts/vps/scripts/render.py` gera a policy, os
+grants, o `extra-records.json` e o `apps.json`). Nenhum script desta pasta importa nada de
+`hosts/vps/`: o único contato é ler `hosts/vps/people.yaml` como dado (grupos e tags), e o
+daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS desde o ).
+
+## Caddy do desktop (, 67 e 68)
+
+**Desligado desde 29/11/2026 ().** Os passos abaixo valem para religar; o `visualizer` agora roda no NAS.
+
+Arquivos de `~/.config/caddy/` (fora do repo):
+
+| arquivo | conteúdo | quem grava |
+|---|---|---|
+| `.env` (0600) | `CLOUDFLARE_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
+| `site/desktop.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
+| `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
+
+Visualizer (NAS) e Books (NAS) não têm gate de IP: a porta é a tailnet e a ACL (grupo `amigos` ou
+`admins`, em `hosts/vps/`) decide quem chega. O gate de admin segue a regra: nó com tag pertence à
+tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao usuário. Sem nó no grupo,
+o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
+
+Login: rotas `login: authelia` usam o `forward_auth` do Authelia da VPS (`192.0.2.10:9091`). Photos
+(`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth`: o app de celular não atravessa
+`forward_auth`. Streaming faz login no próprio app; o Visualizer não tem login. Books (`books.`,
+`login: authelia`, `exposure: amigos`) tem regra `one_factor` no Authelia para `group:admins` e `group:amigos`
+(um login só, sem `--enable-auth` no Books). Radicale
+(`radicale.`, `login: authelia`) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
+aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
+
+Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
+
+    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
+    bash ~/Codes/redemoinho/hosts/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
+    mkdir -p ~/.local/state/caddy ~/.local/share/caddy ~/.config/caddy/site
+    systemctl --user link ~/Codes/redemoinho/hosts/desktop/systemd/caddy-sync.service \
+      ~/Codes/redemoinho/hosts/desktop/systemd/caddy-sync.timer
+    systemctl --user enable --now caddy-sync.timer                         # 3. timer: gates a cada 2 min
+    systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop.caddy)
+    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml up -d          # 4. sobe o Caddy
+
+Sem a imagem (passo 1), a rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o
+`desktop.caddy` no `site/` (passo 3b), o Caddy não sobe.
+
+Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de trocar a config):
+
+    docker run --rm -e CLOUDFLARE_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-cf0.2.4 \
+      caddy validate --config /etc/caddy/desktop.caddy --adapter caddyfile
+
+O `desktop.caddy` é gerado com `python3 -I hosts/desktop/scripts/render.py "$(mktemp -d)"`.
+
+## Backup da VPS: saiu do desktop ()
+
+O backup diário da VPS roda no **NAS** desde o  (`services/backup/bin/backup-vps.sh`, na unit
+`nas-backup`, com cópia no HD de backup e no B2). Os arquivos `bin/backup-vps*` e os units
+`vps-backup.{service,timer}` saíram deste repo; nada mais agenda o backup pelo desktop. Para a
+descrição, a restauração e o ensaio, ver `services/backup/README.md`, seção "Backup da VPS".
+
+## Daemon de alertas ()
+
+`bin/alerts-daemon.py` (Python stdlib; unit `--user` `alerts-daemon.service`, `Restart=always`) faz no desktop o que o
+APK faz no A17 (`apps/alertas/`), com as mesmas regras:
+
+- Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
+  (usuário `desktop`; `~nas/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
+  argv ou log daqui; criado como o `alerts-heartbeat`, ver `services/ntfy/README.md`). E o tópico de fora, em
+  `https://ntfy.sh`, com o tópico lido de `~/.config/alerts-app/public-topic` (fora do repo).
+- Heartbeat (`alerts-heartbeat`, só do NAS) nunca vira notificação; alimenta o vigia.
+- Duplicata: pelo `sequence_id` (ou título e texto), em 10 min; vale entre as duas fontes.
+- Vigia: sem heartbeat do NAS há 15 min (inclui ssh fora do ar), "NAS sem sinal" uma vez; na volta, "NAS voltou a
+  responder". No start há 15 min de carência. Prioridade 4 ou mais vira urgente.
+- Reconecta com espera de 5 s a 60 s.
+
+Instalar (usuário, sem root):
+
+    systemctl --user link ~/Codes/redemoinho/hosts/desktop/systemd/alerts-daemon.service
+    systemctl --user enable --now alerts-daemon.service
+
+Ver: `systemctl --user status alerts-daemon.service` e `journalctl --user -u alerts-daemon.service`.
+
+Os checks do antigo `vps-monitor` (health, certificado, nó homedesktop, disco da VPS) saíram com o script; viram
+monitores do Uptime Kuma (, `services/uptime-kuma/`).
+
+## Syncthing do desktop ()
+
+Par do Syncthing do NAS (`services/syncthing/README.md`, que tem a configuração e a regra do `.stignore`).
+
+- Pacote `syncthing` 2.1.7 do Manjaro (`pacman`, instalado com `pkexec` em 28/11/2026). Serviço de **usuário**, o
+  unit que o pacote traz: `systemctl --user enable --now syncthing.service`. Sem unit no repo (é o do pacote).
+- Estado e config: `~/.local/state/syncthing/` (chave de API no `config.xml`, fora do repo).
+- GUI em `127.0.0.1:8384` (padrão do Syncthing, só loopback).
+- Protocolo em `tcp://192.0.2.10:22000` (só tailnet), sem descoberta global nem relay. Nó NAS:
+  `tcp://192.0.2.10:22000`, ID `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
+- Pasta `biblioteca`: `~/Codes/home/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
+  de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
+- Se a unit cair ao subir antes da tailnet (o `192.0.2.10` ainda não existe), `systemctl --user restart syncthing`.
+
+## Lint e testes
+
+    python3 -I hosts/desktop/scripts/render.py --lint          # toda porta publicada em services/* e hosts/* está no catálogo
+    pytest hosts/desktop/scripts/tests                          # venv de scratch; pytest não vem no sistema
+
+Os testes cobrem o catálogo, o `desktop.caddy`, o lint, os grupos e IPs dos gates, a instalação
+atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify injetados, sem rede).
+O backup da VPS tem os seus testes em `services/backup/tests/` ().
+
+O lint ignora `hosts/vps` (VPS) e `hosts/oracle` (stack antiga). Os demais compose e `.service` são lidos.
+
+## Bind só em loopback (serviço não é exposto por si só)
+
+Toda porta publicada de um serviço do desktop fica em `127.0.0.1` (ou só no IP da tailnet, pelo
+Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
+
+| serviço | onde está o bind | estado |
+|---|---|---|
+| Photos `2283` | `services/photos/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do desktop faz o proxy direto |
+| Series-manager `8989`, Movie-manager `7878`, Indexer `9696`, Subtitles `6767`, Torrent-client RPC `9091` | `services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado desde 27/11/2026) | em `127.0.0.1` |
+| Books `8080` | `services/books/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada desde 27/11/2026) | em `127.0.0.1` |
+| Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
+| LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026, ) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
+| **Streaming `8096`** (NAS, não mais o desktop) | `services/streaming/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do Fulano Exemplo)**, ver abaixo |
+| Torrent-client P2P | `services/media/compose.yaml` (NAS): **sem porta publicada**; o Torrent-client usa a rede do `vpn-client` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
+| **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | nativo no desktop, escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); ver "Firewall do desktop" |
+| KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (; KDE Connect não usado, só fechado, não desinstalado) |
+
+## Firewall do desktop ()
+
+`/etc/nftables.conf` espelhado em `hosts/desktop/etc/nftables.conf`. Tabela própria `inet desktop`, sem
+`flush ruleset` (o Docker põe as regras dele em `ip filter`/`ip nat`, que ficam intactas). Unit `nftables`
+do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não há drop-in.
+
+- `input`: `policy drop`. Liberados: `ct state invalid` (drop), `established,related`, `lo`, ICMP/ICMPv6, `tailscale0`
+  inteira (Caddy em `192.0.2.10:80/443`, Syncthing em `192.0.2.10:22000`), DHCP/DHCPv6 de `enp7s0` (sem isso o
+  boot perde o IP, porque o nftables carrega antes da rede) e o Sunshine da LAN.
+- Sem chain `forward`: o Docker filtra o encaminhamento nas tabelas dele. Uma chain `drop` aqui derrubaria os
+  containers (drop é final).
+- Containers que falam com serviços do host pelo gateway da bridge (`docker0`/`br-*`) **são bloqueados** na
+  `input` (diferente do NAS, que libera `br-*`). Hoje o desktop não tem container de serviço: o `caddy` e o `visualizer` saíram em 29/11/2026 ().
+- Nomes por `iifname`, não `iif`: `tailscale0` pode não existir no boot quando o arquivo carrega.
+- Aplicar: `pkexec` com `nft -c -f` antes; `nft -f /etc/nftables.conf`; `systemctl enable nftables`. A unit é
+  `oneshot` sem `RemainAfterExit`, então `systemctl is-active` mostra `inactive (dead)` mesmo com as regras
+  carregadas: conferir com `nft list table inet desktop`.
+- **UDP 41641 de entrada liberado** em `enp7s0` (IPv4 e IPv6), para o WireGuard do Tailscale (decisão da sessão,
+  mesmo padrão do NAS, ).
+- **Pendência em aberto:** o NAS (`192.0.2.10`) ainda não alcança `192.0.2.10` (ping, 443 e 22000 sem resposta),
+  mesmo com UDP 41641 liberado. Os pacotes WireGuard do NAS chegam à `enp7s0` e nenhum ICMP do NAS aparece no
+  `tailscale0`. Suspeita: política de ACL da tailnet, aplicada pelo próprio `tailscaled` depois do nftables (não
+  confirmado; checar a ACL no painel do Tailscale para `tagged-devices` → desktop). desktop → NAS segue ok.
+- Desfazer: `pkexec sh -c 'nft delete table inet desktop; systemctl disable nftables'`. Backup do estado antes do
+   em `/var/backups/desktop-119/` (`nftables.conf.antes`, `ruleset.antes.txt`).
+
+**Streaming em `0.0.0.0:8096`, agora no NAS.** Desde 27/11/2026 o Streaming roda no NAS (`services/streaming/`),
+e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão do Fulano Exemplo (): ele
+fecha o bind no próprio Streaming (Painel > Rede > endereços de bind), sem regra de nftables nova. Até lá, a
+LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.
+
+**Torrent-client P2P.** Deixou de ser exceção pública em 25/11/2026: o Torrent-client roda na rede do `vpn-client`
+(`network_mode: service:vpn-client`) e a porta 51413 não é mais publicada nem aberta no roteador. O Surfshark não
+tem port forwarding, então chegam menos peers; em troca nada de P2P entra pela rede de casa.
+
+## AT: desligado
+
+O webapp do AT saiu de uso em 27/11/2026: a unit `at-webapp-instance.service` foi desativada, o
+`at.` saiu do catálogo e o Caddy não monta mais o gate.
+

@@ -1,0 +1,18 @@
+# Monta o HD de backup do NAS (/mnt/Backup lá, LUKS aberto à mão com `sudo backup-mount`) em
+# /mnt/Backup no desktop, por sshfs. Se o HD não estiver montado no NAS, aparece a pasta vazia.
+# Instalar (usuário, sem root; /mnt/Backup criado uma vez com pkexec, dono desktop):
+#   systemctl --user link ~/Codes/redemoinho/hosts/desktop/systemd/backup-mount.service
+#   systemctl --user enable --now backup-mount.service
+[Unit]
+Description=HD de backup do NAS em /mnt/Backup (sshfs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/sshfs nas:/mnt/Backup /mnt/Backup -f -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,BatchMode=yes,idmap=user,default_permissions
+ExecStop=/usr/bin/fusermount3 -u /mnt/Backup
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

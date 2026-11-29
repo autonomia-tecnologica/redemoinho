@@ -1,0 +1,12 @@
+# Timer do heartbeat da central de alertas (): a cada 5 min. Ver ntfy-heartbeat.service.
+[Unit]
+Description=Heartbeat da central de alertas a cada 5 min
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=10s
+Unit=ntfy-heartbeat.service
+
+[Install]
+WantedBy=timers.target

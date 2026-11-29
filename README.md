@@ -1,0 +1,44 @@
+# redemoinho
+
+O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas e dotfiles. Nasceu em
+29/11/2026 da junção de `Códigos/`, `Infra/` e `Config/` da Pasta de Trabalho (`~/Codes/home`), que
+saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos) moram na Biblioteca
+(`~/Codes/home/Biblioteca`), nunca aqui.
+
+| pasta | o que é |
+|---|---|
+| `apps/` | apps com tela: APKs (e o front que eles abrem). Um app por pasta. O APK sai em `~/Codes/home/Apps/`, que o Syncthing leva ao celular |
+| `services/` | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
+| `hosts/` | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS), `oracle` |
+| `tools/` | ferramentas e scripts avulsos, um assunto por pasta (tabela em `tools/README.md`) |
+| `dotfiles/` | o ambiente do desktop: `home/` espelha o `$HOME`, `bin/link-configs.sh` faz os links |
+
+## Regras
+
+- Código em inglês (pastas, arquivos, identificadores, em todos os níveis). Texto para gente, comentário e
+  README em pt-BR. Sem i18n: a interface é só pt-BR. Nome de app pode ser pt-BR ou inglês, caso a caso
+  (`alertas`, `lauda`, `apps`).
+- Código genérico: nada de caminho, título ou parâmetro da demanda fixo; entra por argumento ou `config.json`.
+- Antes de escrever script novo, procure um que já faça isso ou quase.
+- Pasta nova, renomeada ou removida atualiza a tabela do README dela no mesmo passo.
+- Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
+  `dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
+
+## Serviços
+
+- No NAS, cada serviço no seu container; sem imagem oficial, `Dockerfile` no stack com versão fixa.
+- Imagem sempre com tag exata, nunca `latest` nem só o major; digest só além da tag.
+- Login: o Authelia é prioridade máxima na rede doméstica; login local do app só quando o Authelia não funcionar
+  com ele (e o motivo vai no `note` do `services.yaml`). Entre o Caddy e o app, credencial interna aleatória
+  (gerada no servidor, fora do repo, injetada pelo Caddy); nenhuma conta humana no app.
+- Ingress: só a VPS é pública (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS
+  na tailnet (gerado por `hosts/desktop/`). Sem `tailscale serve`/`funnel`.
+
+## Git, remote e deploy
+
+- Remote `nas`: repo bare em `nas:/home/fulano/Apps/git/redemoinho.git`, por ssh na tailnet. Privado, sem GitHub.
+- O hook `post-receive` do remote atualiza o clone que o NAS roda, `/srv/redemoinho` (as units e os composes
+  do NAS apontam para lá). Deploy no NAS: `git push nas`, e depois o `docker compose ... up -d` do stack.
+  Nunca editar `/srv/redemoinho` à mão: o hook só avança (`--ff-only`) e para se houver mudança local.
+- Backup: o NAS copia `/home/fulano/Apps/git` para o HD (`services/backup/bin/backup-git.sh`), que sobe ao B2.
+- Conferir o NAS: `bash hosts/nas/test-espelho.sh` (arquivos instalados em `/etc` e o commit do clone).

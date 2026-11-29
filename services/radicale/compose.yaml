@@ -1,0 +1,29 @@
+# Radicale do NAS (agenda, contatos e tarefas), desde 27/11/2026. Container só dele (regra do NAS:
+# um serviço por container).
+#
+# Login: o Authelia da VPS (forward_auth do Caddy do NAS, login: authelia no catálogo). O Radicale
+# aceita o Remote-User do Caddy (config desta pasta, [auth] http_remote_user).
+# Dados: /home/fulano/Apps/radicale (disco B, sem cifra) até o NVMe protegido chegar.
+# Escuta só no loopback do NAS; o Caddy do NAS atende radicale.<dominio> pela tailnet.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/radicale/compose.yaml up -d --build
+
+name: radicale
+
+services:
+  radicale:
+    build: .
+    image: infra/radicale:3.9.2
+    restart: unless-stopped
+    # uid 946 (dono dos dados, conta própria do Radicale) e grupo media 944 (regra de grupo do NAS).
+    user: "946:944"
+    environment:
+      TZ: "America/Sao_Paulo"
+    volumes:
+      - ./config:/etc/radicale/config:ro
+      - /home/fulano/Apps/radicale:/data
+    ports:
+      - "127.0.0.1:5232:5232"
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

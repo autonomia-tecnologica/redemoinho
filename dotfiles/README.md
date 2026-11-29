@@ -1,0 +1,137 @@
+# Config
+
+Owner of the OS environment for this machine (Arch/Manjaro). Reproduces env state from one
+folder: `clone → decrypt → apply`.
+
+> **Onde esta pasta mora (2026-09-27):** em `~/Codes/redemoinho/dotfiles/`, dentro da instância do
+> AT. Ela nasceu como `dotfiles/`; morou na raiz do `~/Infraestrutura`, virou repo próprio
+> (`Fulano Exemplo/dotfiles`), virou pasta comum dentro da sandbox `bill` (`infra/dotfiles/`,
+> 2026-09-18), e quando a sandbox foi aposentada, em 25/09, foi para `~/Infraestrutura/dotfiles/`.
+> Em 2026-09-27 veio para cá junto com a config do Ghostty, e **o nome `dotfiles` morreu**: o que
+> vivia dentro dele vive dentro de `Config/`.
+>
+> **O AT não conhece esta pasta.** As pastas internas são um conjunto fechado de seis em
+> `at/core/paths.py` (`app`/`data`/`prose`/`projects`/`shared`/`harness`) — não há `config`. O
+> motor não a resolve, não a cria no boot e não a migra: ela é material de quem usa, e o
+> versionamento é o do `Fulano Exemplo/produtividade`.
+>
+> Os ponteiros do `$HOME` para cá são feitos por `bin/link-configs.sh`. Mover esta pasta sem
+> re-rodar o script deixa o shell **e** o terminal pendurados — foi o que a mudança de 2026-09-27
+> exigiu, como a de 25/09 antes dela.
+>
+> **O layout mudou em 2026-09-29:** a pasta passou a espelhar o `$HOME` em `home/`, sem nome de
+> usuário no caminho (`home/.zshrc` é `~/.zshrc`; `home/user/.zshrc` amarraria o repo ao nome do
+> usuário e quebraria num clone novo). O que antes era `ghostty/`, `applications/` e
+> `bin/ghostty-atividade` virou o caminho de destino inteiro — `home/.config/ghostty/…`,
+> `home/.local/share/applications/…`, `home/.local/bin/…`. Com isso o destino de um arquivo
+> passou a ser o caminho dele, e a tabela de links, que era declarada no script **e** repetida
+> aqui, morreu.
+
+## What lives here
+
+| path | role |
+|---|---|
+| `env/manifest.yaml` | declarative source of truth: which vars go to which target. Plain values inline, secrets referenced as `@<key>` |
+| `secrets.enc.yaml` | secret values, encrypted with [sops] + [age]. Stays in the folder and **is committed** — see *Secrets* |
+| `bin/apply-env.py` | the engine: resolves the manifest and writes/merges targets, idempotently |
+| `bin/link-configs.sh` | (re)link every `$HOME` pointer to this folder (idempotent) |
+| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages (official repos / AUR) |
+| `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma) |
+
+A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
+`apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
+usuário moram em `home/.local/bin/`.
+
+Targets implemented so far: `settings_json` (merge `vars` into a JSON file and drop keys in
+`remove`, preserving everything else), `environmentd` (own a `~/.config/environment.d/*.conf`
+file), `env_file` (own a consumer `KEY=VALUE` `.env`, dotenv-safe), `flags_file` (own a
+literal-lines CLI flags file — e.g. `~/.config/code-flags.conf`, which pins VSCode to X11 so
+`GTK_IM_MODULE=cedilla` applies and `'`+`c` composes `ç`).
+
+The `claude-settings` target only **removes** `env` and `model` from `~/.claude/settings.json`:
+plain `claude` must use the Claude subscription (OAuth), with no provider variable in the shell or
+in the standard JSON. DeepSeek and OpenRouter are selected per invocation by the alias with its own
+JSON (`ccds` → `settings.deepseek.json`, `ccor` → `settings.openrouter.json`). `environmentd` and
+`env_file` are currently unused: `env_file` lost its only target (`~/bill/scripts/.env`) on
+2026-09-27, and the `claude.conf` under `environment.d` was removed on 2026-11-04 so no
+`ANTHROPIC_*` leaks into the graphical session. Future targets (shell/zsh) plug in as new
+handlers.
+
+## Secrets
+
+`secrets.enc.yaml` is the sops + age vault. It stays in this folder — `bin/apply-env.py` resolves
+it as `REPO_ROOT/secrets.enc.yaml`, so taking it away breaks the engine — and it **is committed**,
+like every other encrypted thing here. The rule is *encrypted is not sensitive*: what never goes up
+is a secret **in the clear**.
+
+The age private key lives at `~/.config/sops/age/keys.txt`, outside every repository. It is the one
+thing that never travels, and nothing here touches it.
+
+One gap, still open: **there is no supported way to *write* to the vault.** The interface this
+README used to name, `os/manage_secrets.py`, lived in the retired `bill` sandbox. Rotating or
+adding a value is an open problem.
+
+## Links
+
+`bin/link-configs.sh` links **every file under `home/`** to the matching path in `$HOME`. The tree
+*is* the reference: there is no table to keep in sync, and no ignore list either — everything under
+`home/` is material, and nothing outside it is ever linked.
+
+Files are linked one by one, never a directory as a whole. That is what keeps `~/.config/ghostty/` a
+real directory instead of a symlink into the repo, because Ghostty writes `crash/` there and that
+must not land inside the repository.
+
+It is idempotent, and `--force` backs up and replaces anything that diverges. Two cases need no
+`--force`, both of them consequences of a move: a symlink pointing into the repo is re-pointed even
+when it is dangling (which is exactly what moving a file leaves behind), and an ancestor that is a
+symlink into the repo is replaced by a real directory — without that, linking into it would write
+the symlink inside the repository itself.
+
+Reinstalling oh-my-zsh overwrites `~/.zshrc` — restore the link by re-running the script. Moving a
+file inside `home/`, or moving `Config/` itself, needs the same re-run: the pointers follow the
+path, not the file.
+
+## Usage
+
+```sh
+bin/apply-env.py --show      # resolve + print vars, secrets masked
+bin/apply-env.py --dry-run   # preview writes/removals, change nothing
+bin/apply-env.py             # apply all targets (idempotent)
+bin/apply-env.py --target claude-settings
+```
+
+Changing a target or value is a two-step edit:
+
+1. Edit `env/manifest.yaml`. For a secret, there is **no supported interface right now** (see
+   *Secrets*) — never edit or handle secret values by hand.
+2. Re-run `bin/apply-env.py` (or `--target <name>` for one target).
+
+If an `environmentd` target is ever added again, its values only reach graphical apps on the next
+login (logout/login).
+
+## Package lists
+
+Snapshot of explicitly-installed packages (this machine), so a rebuild can reinstall the exact
+set. Restore on a fresh install:
+
+```sh
+sudo pacman -S --needed - < pkg/pkglist.txt      # official repos
+yay -S --needed - < pkg/pkglist-aur.txt          # AUR
+```
+
+**Refreshing these lists has no mechanism right now.** `bill backup pacman-pkgs` / `aur-pkgs` died
+with the sandbox (2026-09-25), and `bin/backup-pkgs.sh` had been retired before that
+(2026-09-16). The snapshots are frozen at whatever date they carry.
+
+## Bootstrap (new machine)
+
+```sh
+sudo pacman -S --needed age sops
+git clone https://github.com/Fulano Exemplo/produtividade.git ~/Codes/home
+# restore your age key to ~/.config/sops/age/keys.txt (chmod 600), then:
+cd ~/Codes/redemoinho/dotfiles
+bin/link-configs.sh          # points $HOME at this folder
+bin/apply-env.py             # writes the manifest's targets
+```
+
+[sops]: https://github.com/getsops/sops [age]: https://age-encryption.org/

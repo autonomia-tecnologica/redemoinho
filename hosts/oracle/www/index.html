@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>desktop</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #0f1216; color: #e6e9ee; min-height: 100vh; display: flex;
+    flex-direction: column; align-items: center; padding: 24px 16px 48px;
+  }
+  main { width: 100%; max-width: 720px; }
+  header h1 { font-size: 1.3rem; margin: 4px 0; }
+  header p { color: #8b95a3; margin: 2px 0 18px; font-size: .85rem; }
+  .servicos { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .servico {
+    border: 1px solid #2a313c; border-radius: 999px; padding: 4px 12px;
+    font-size: .8rem; color: #9fb4d6; background: #161b22;
+  }
+  .card {
+    background: #161b22; border: 1px solid #2a313c; border-radius: 14px; padding: 16px;
+  }
+  textarea {
+    width: 100%; min-height: 130px; resize: vertical; border-radius: 10px;
+    border: 1px solid #2a313c; background: #0f1216; color: inherit;
+    padding: 10px; font: inherit; line-height: 1.5;
+  }
+  .linha { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  select, button {
+    border-radius: 9px; border: 1px solid #2a313c; background: #1c232b;
+    color: inherit; padding: 8px 12px; font: inherit; font-size: .9rem;
+  }
+  button { background: #2f6fed; border-color: #2f6fed; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .status { color: #8b95a3; font-size: .8rem; margin-top: 10px; }
+  #results { margin-top: 14px; display: grid; gap: 8px; }
+  .match {
+    background: #1c232b; border: 1px solid #2a313c; border-radius: 10px; padding: 10px 12px;
+    font-size: .88rem;
+  }
+  .match .msg { color: #ffd479; }
+  .match .ctx { color: #8b95a3; margin-top: 4px; font-size: .8rem; word-break: break-word; }
+  .match .fix { display: inline-block; margin-top: 6px; color: #6ee7a0; }
+  mark { background: #3a2f12; color: #ffd479; border-radius: 3px; padding: 0 2px; }
+  footer { margin-top: 28px; color: #5b6472; font-size: .72rem; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>desktop</h1>
+    <p>servidor pessoal · acesso privado (tailnet)</p>
+    <div class="servicos" id="servicos"><span class="servico">carregando serviços…</span></div>
+  </header>
+
+  <div class="card">
+    <textarea id="txt" placeholder="Escreva ou cole um texto pra corrigir…">isto esta erado e vou testar a correcao no celular</textarea>
+    <div class="linha">
+      <label>idioma
+        <select id="lang">
+          <option value="auto">auto</option>
+          <option value="pt-BR" selected>pt-BR</option>
+          <option value="en-US">en-US</option>
+          <option value="es">es</option>
+        </select>
+      </label>
+      <button id="run">Corrigir</button>
+      <button id="limpar" type="button">Limpar</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div id="results"></div>
+  </div>
+
+  <footer>serviços só da sua tailnet · nada exposto à internet</footer>
+</main>
+<script>
+const lang = document.getElementById('lang');
+const txt  = document.getElementById('txt');
+const run  = document.getElementById('run');
+const res  = document.getElementById('results');
+const statusEl = document.getElementById('status');
+
+document.getElementById('servicos').innerHTML =
+  '<span class="servico">languagetool · /languagetool</span>';
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function applyMarks(text, matches){
+  let out = escapeHtml(text); const marks=[];
+  for (const m of matches){ const ctx=m.context||{}; marks.push([ctx.offset??0,(ctx.offset??0)+(ctx.length??m.length??0)]); }
+  // aplicar do fim pro início para não deslocar
+  marks.sort((a,b)=>b[0]-a[0]);
+  for (const [s,e] of marks){ if(e<=s) continue; const before=out.slice(0,s), mid=out.slice(s,e), after=out.slice(e);
+    out = before + '<mark>' + mid + '</mark>' + after; }
+  return out;
+}
+
+async function check(){
+  const text = txt.value.trim(); if(!text){ statusEl.textContent='Escreve algo primeiro.'; return; }
+  run.disabled = true; statusEl.textContent = 'corrigindo…';
+  res.innerHTML='';
+  const body = new URLSearchParams({ language: lang.value, text });
+  try{
+    const r = await fetch('/languagetool/v2/check', { method:'POST', body });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    const ms = d.matches||[];
+    statusEl.textContent = ms.length ? ms.length+' ocorrência'+(ms.length>1?'s':'')+' · '+(d.language?.name||'') : 'Nenhum erro encontrado.';
+    const ctxText = (ms[0]?.context?.text) || text;
+    res.innerHTML = ms.map(m=>{
+      const fix=(m.replacements||[]).map(x=>escapeHtml(x.value)).join(', ');
+      const start=document.createElement('div');
+      return '<div class="match"><div class="msg">'+escapeHtml(m.message)+'</div>'+
+        '<div class="ctx">'+applyMarks(ctxText,ms)+'</div>'+
+        (fix?'<div class="fix">sugestão: '+fix+'</div>':'')+'</div>';
+    }).join('');
+  }catch(e){ statusEl.textContent='Falhou: '+e.message+' (confere se o celular está na tailnet)'; }
+  finally{ run.disabled=false; }
+}
+run.onclick = check;
+document.getElementById('limpar').onclick = ()=>{ txt.value=''; res.innerHTML=''; statusEl.textContent=''; };
+txt.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter') check(); });
+</script>
+</body>
+</html>

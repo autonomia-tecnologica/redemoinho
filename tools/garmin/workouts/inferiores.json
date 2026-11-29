@@ -1,0 +1,124 @@
+{
+  "name": "Inferiores",
+  "description": "Inferiores: coxa, glúteos, panturrilha e core",
+  "blocks": [
+    {
+      "sets": 3,
+      "rest": 60,
+      "items": [
+        {
+          "category": "SQUAT",
+          "name": "WIDE_STANCE_BARBELL_SQUAT",
+          "reps": 10,
+          "kg": 70
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "HIP_RAISE",
+          "name": "BARBELL_HIP_THRUST_ON_FLOOR",
+          "reps": 12,
+          "kg": 100
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 60,
+      "items": [
+        {
+          "category": "LUNGE",
+          "name": "DUMBBELL_OVERHEAD_BULGARIAN_SPLIT_SQUAT",
+          "reps": 10
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "LEG_CURL",
+          "name": "WEIGHTED_LEG_CURL",
+          "reps": 12,
+          "kg": 50
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "HYPEREXTENSION",
+          "name": "HYPEREXTENSION",
+          "reps": 12,
+          "kg": 20
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "CRUNCH",
+          "name": "WEIGHTED_LEG_EXTENSIONS",
+          "reps": 12,
+          "kg": 80
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "CALF_RAISE",
+          "name": "WEIGHTED_STANDING_CALF_RAISE",
+          "reps": 13,
+          "kg": 100
+        },
+        {
+          "category": "BANDED_EXERCISES",
+          "name": "LEG_ABDUCTION",
+          "reps": 12,
+          "kg": 70
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "LEG_RAISE",
+          "name": "HANGING_KNEE_RAISE",
+          "reps": 12
+        }
+      ]
+    },
+    {
+      "sets": 3,
+      "rest": 45,
+      "items": [
+        {
+          "category": "CRUNCH",
+          "name": "WEIGHTED_ELBOW_TO_KNEE_CRUNCH",
+          "reps": 12,
+          "kg": 15
+        },
+        {
+          "category": "CRUNCH",
+          "name": "STANDING_SIDE_CRUNCH",
+          "reps": 12,
+          "kg": 15
+        }
+      ]
+    }
+  ]
+}

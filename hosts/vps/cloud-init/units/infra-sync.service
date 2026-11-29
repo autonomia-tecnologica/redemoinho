@@ -1,0 +1,11 @@
+# Atualiza o mapa IP -> user (app `apps`) a partir do Headscale. Disparado pelo
+# infra-sync.timer a cada minuto. Idempotente. Os gates de IP (admin-ips.caddy) são do
+# desktop (hosts/desktop/scripts/gates.py), não desta unit.
+[Unit]
+Description=Sincroniza node-map.json com o Headscale
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/host/bin/node-map.sh

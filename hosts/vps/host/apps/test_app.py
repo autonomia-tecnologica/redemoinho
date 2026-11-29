@@ -1,0 +1,208 @@
+"""Testes do filtro, do /api/apps e do front estático. Rodar: pytest hosts/vps/host/apps"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import app  # noqa: E402
+
+APPS = {
+    "apps": [
+        {"name": "streaming", "href": "https://streaming.x.test", "groups": ["admins", "amigos"]},
+        {"name": "books", "href": "https://books.x.test", "groups": ["admins", "amigos"]},
+        {"name": "filebrowser", "href": "https://files.x.test", "groups": ["admins", "amigos"]},
+        {"name": "series-manager", "href": "https://series-manager.x.test", "groups": ["admins"]},
+        {"name": "at", "href": "https://at.x.test", "groups": ["admins"]},
+    ],
+    "people": {"Fulano Exemplo": ["admins"], "joao": ["amigos"], "sem-grupo": []},
+}
+NODES = {"192.0.2.10": "Fulano Exemplo", "192.0.2.10": "joao", "192.0.2.10": "sem-grupo"}
+
+
+def names(client_ip: str) -> set[str]:
+    return {a["name"] for a in app.visible_apps(APPS, NODES, client_ip)}
+
+
+def test_admin_sees_everything():
+    assert names("192.0.2.10") == {"streaming", "books", "filebrowser", "series-manager", "at"}
+
+
+def test_friend_sees_only_jf_cb_fl():
+    assert names("192.0.2.10") == {"streaming", "books", "filebrowser"}
+
+
+def test_unknown_ip_sees_nothing():
+    assert names("192.0.2.10") == set()
+
+
+def test_user_without_groups_sees_nothing():
+    assert names("192.0.2.10") == set()
+
+
+def test_missing_files_fail_closed(tmp_path):
+    assert app.load_json(tmp_path / "nao-existe.json", {}) == {}
+    (tmp_path / "ruim.json").write_text("{não é json", encoding="utf-8")
+    assert app.load_json(tmp_path / "ruim.json", {}) == {}
+
+
+def _serve(data_dir: Path):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(data_dir))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}/"
+
+
+def _get(url: str, headers: dict | None = None):
+    try:
+        resp = urlopen(Request(url, headers=headers or {}))
+        return resp.status, resp.headers, resp.read().decode("utf-8")
+    except HTTPError as err:
+        return err.code, err.headers, err.read().decode("utf-8")
+
+
+def _get_bytes(url: str, headers: dict | None = None):
+    try:
+        resp = urlopen(Request(url, headers=headers or {}))
+        return resp.status, resp.headers, resp.read()
+    except HTTPError as err:
+        return err.code, err.headers, err.read()
+
+
+def _with_data(tmp_path):
+    (tmp_path / "apps.json").write_text(json.dumps(APPS), encoding="utf-8")
+    (tmp_path / "node-map.json").write_text(json.dumps(NODES), encoding="utf-8")
+    return _serve(tmp_path)
+
+
+# ---------------------------------------------------------------- /api/apps
+
+
+def test_api_returns_filtered_json(tmp_path):
+    server, url = _with_data(tmp_path)
+    try:
+        status, headers, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
+        assert status == 200 and headers["Content-Type"].startswith("application/json")
+        assert headers["Cache-Control"] == "no-store"
+        items = json.loads(body)["apps"]
+        assert {i["name"] for i in items} == {"streaming", "books", "filebrowser"}
+        for i in items:
+            assert set(i) == {"name", "label", "description", "href"}
+            assert i["label"]  # cai no name sem label
+        _, _, stranger = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
+        assert json.loads(stranger) == {"apps": []}
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_api_label_and_description_blank_count_as_missing():
+    item = app.api_item({"name": "subtitles", "href": "https://b.test", "label": "  ", "description": ""})
+    assert item == {"name": "subtitles", "label": "subtitles", "description": None, "href": "https://b.test"}
+    item = app.api_item({"name": "x", "href": "https://x.test", "label": "X", "description": " Legendas "})
+    assert item["label"] == "X" and item["description"] == "Legendas"
+
+
+def test_api_unavailable_without_data(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        status, _, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
+        assert status == 503
+        assert json.loads(body)["apps"] == []
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+# ---------------------------------------------------------------- front estático
+
+
+def test_front_is_the_same_for_everyone(tmp_path):
+    """A página não depende de quem pede: o filtro mora só no /api/apps."""
+    server, url = _with_data(tmp_path)
+    try:
+        _, h1, admin = _get(url, {"X-VPN-Client-IP": "192.0.2.10"})
+        _, _, stranger = _get(url, {"X-VPN-Client-IP": "192.0.2.10"})
+        assert admin == stranger
+        assert h1["Content-Type"].startswith("text/html") and h1["Cache-Control"] == "no-cache"
+        assert "https://" not in admin  # nenhum app no HTML
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_page_csp_is_self_only_without_inline(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        _, headers, page = _get(url)
+        csp = headers["Content-Security-Policy"]
+        for directive in ("default-src 'none'", "script-src 'self'", "style-src 'self'",
+                          "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'",
+                          "frame-ancestors 'none'"):
+            assert directive in csp
+        assert "unsafe" not in csp and "nonce" not in csp and "http" not in csp
+        assert headers["X-Frame-Options"] == "DENY" and headers["X-Content-Type-Options"] == "nosniff"
+        # nada inline nem externo no HTML
+        assert re.findall(r"<script[^>]*>", page) == ['<script src="/app.js" defer>']
+        assert "<style" not in page and 'style="' not in page
+        assert not re.search(r"\son[a-z]+=", page)
+        assert all(h.startswith("/") and not h.startswith("//")
+                   for h in re.findall(r'(?:href|src)="([^"]+)"', page))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_static_files_are_served_without_data(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        for path, (_, ctype, cache) in app.STATIC_FILES.items():
+            status, headers, body = _get_bytes(url + path.lstrip("/"))
+            assert status == 200, path
+            assert headers["Content-Type"] == ctype and headers["Cache-Control"] == cache
+            assert body
+        st, _, manifest = _get_bytes(url + "manifest.webmanifest")
+        doc = json.loads(manifest)
+        assert doc["display"] == "standalone" and doc["start_url"] == "/"
+        assert {i["purpose"] for i in doc["icons"]} == {"any", "maskable"}
+        for icon in doc["icons"]:
+            _, _, png = _get_bytes(url + icon["src"].lstrip("/"))
+            assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_service_worker_csp_and_never_caches_the_api(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        _, headers, sw = _get(url + "sw.js")
+        assert headers["Content-Security-Policy"] == "default-src 'none'; connect-src 'self'"
+        shell = re.search(r"const SHELL = \[(.*?)\];", sw, re.S).group(1)
+        assert "/api/" not in shell  # a lista é por pessoa: fora do cache do worker
+        cached = set(re.findall(r'"(/[^"]*)"', shell))
+        assert cached <= set(app.STATIC_FILES) and "/" in cached
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_unknown_paths_are_404(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        for path in ("nao-existe", "static/sw.js", "app.py", "..%2fapp.py", "icon-999.png", "api/apps/x"):
+            status, headers, _ = _get(url + path)
+            assert status == 404, path
+            assert "script-src 'self'" in headers["Content-Security-Policy"]
+    finally:
+        server.shutdown()
+        server.server_close()

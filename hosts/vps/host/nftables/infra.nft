@@ -1,0 +1,58 @@
+# Firewall da VPS (VPS). Tabela própria `inet infra`: não mexe no ruleset do
+# Docker nem no do fail2ban. Instalado em /etc/infra/nftables/infra.nft pelo
+# cloud-init/bootstrap.sh (prepare) e carregado no boot por /etc/nftables.conf
+# (só depois de `confirm-firewall`).
+#
+# Política: input fecha tudo que não está na lista; forward fica aberto (o Docker
+# usa o próprio encadeamento); saída aberta.
+#
+# Authelia (9091) escuta em 0.0.0.0 (compose), mas só a tailnet o alcança: o input
+# fecha 9091 para a internet porque nenhuma regra pública o libera.
+#
+# A regra da 22 vem de /etc/infra/nftables/ssh.nft, incluído dentro da chain (o
+# arquivo traz a própria regra, sem depender de nome de interface):
+#   antes do lock-ssh:  tcp dport 22 accept
+#   depois do lock-ssh: iifname "tailscale0" tcp dport 22 accept
+#
+# Recarregar troca a tabela inteira numa transação só (o delete fica no mesmo
+# arquivo), sem tocar nas outras tabelas. Conferir sem aplicar: `nft -c -f`.
+
+table inet infra
+delete table inet infra
+
+table inet infra {
+	chain input {
+		type filter hook input priority filter; policy drop;
+
+		iif "lo" accept
+		ct state invalid drop
+		ct state established,related accept
+
+		# Tudo que vem da tailnet já passou pela ACL do Headscale. Inclui o Authelia
+		# (tcp 9091, grant tag:homedesktop -> tag:proxy: forward_auth do desktop) e o
+		# Caddy da VPS (443, para apps.). Nenhuma regra pública abre 9091.
+		iifname "tailscale0" accept
+
+		# SSH: a regra está em ssh.nft (ver cabeçalho).
+		include "/etc/infra/nftables/ssh.nft"
+
+		# HTTP/HTTPS público: novas conexões por IP (30/min, rajada 20).
+		# O meter expira em 10 min sem tráfego.
+		tcp dport { 80, 443 } ct state new meter http_new_rate { ip saddr timeout 10m limit rate over 30/minute burst 20 packets } drop
+		tcp dport { 80, 443 } accept
+
+		# WireGuard do Tailscale.
+		udp dport 41641 accept
+
+		# STUN do DERP embutido: 20 pacotes por segundo por IP.
+		udp dport 3478 meter stun_rate { ip saddr timeout 10m limit rate over 20/second burst 20 packets } drop
+		udp dport 3478 accept
+
+		# ICMP e ICMPv6 (PMTU e vizinhança IPv6), com teto global.
+		meta l4proto { icmp, ipv6-icmp } limit rate 50/second burst 100 packets accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+	}
+}
