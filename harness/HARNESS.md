@@ -15,6 +15,8 @@ no harness do workspace.
 
 - O desenvolvedor está abaixo do ambiente de trabalho: quem não pede para alterá-lo, respeita-o.
 - A autonomia é com risco assumido: leia o código; se não for ler, saiba os riscos que está assumindo.
+- A pessoa é arquiteta: decisão grande é dela (desenho em `ARCH.md`, harness, segurança, irreversível
+  ou externo); decisão de implementação é da IA, que decide e segue sem pedir autorização.
 - A LLM muda rápido: o ambiente limita o espalhamento com choke points (dono único por efeito) e
   `ARCH.md`.
 - Falha é aceita; a resposta é corrigir, não tirar a liberdade da pessoa.
@@ -57,8 +59,9 @@ no harness do workspace.
 ## Conversa
 
 - Autonomia por padrão: a sessão decide e segue.
-- Pergunta à pessoa só no caso grande: o que toca `ARCH.md` (regra dura de desenho) ou quebra o
-  harness, ou irreversível/externa (push, apagar dado). Fora disso, a sessão segue sozinha.
+- Pergunta à pessoa só no caso grande, pela divisão arquiteta × IA (Filosofia): o que toca `ARCH.md`
+  (regra dura de desenho) ou quebra o harness, ou irreversível/externa (push, apagar dado). Fora disso,
+  a sessão segue sozinha.
 - Pergunta grande vai como enquete: opções objetivas, recomendada primeiro, uma dúvida por enquete; no
   refinamento, o questionário único (ver Backlog).
 - Enquete com opção Recomendada: o gate avisa (`ask_gate` no `config.yaml`: warn|block|off, padrão
@@ -100,9 +103,9 @@ no harness do workspace.
   com `ARCH.md` nem com o harness, a sessão toma sozinha.
 - Tarefa que a pessoa pede entra já refinada (`Caminhos`, `Depende de`, `Aceite`, `Validação`); o leve
   se decide sozinho.
-- Refinar só com pedido da pessoa ("não refinar sem pedido"); o pedido vale para tudo de `A refinar`:
-  refina tudo na mesma rodada, decidindo pelo padrão. `A refinar` termina vazia, salvo item com decisão
-  grande (aí pergunta).
+- Refinar não pede autorização: a sessão refina qualquer demanda (nova ou de `A refinar`) quando
+  precisar, decidindo a implementação pelo padrão, numa rodada só. `A refinar` termina vazia, salvo item
+  com decisão grande (aí pergunta).
 - Refinamento com decisão grande: as perguntas vão no questionário único da abertura (até 4, recomendada
   primeiro em cada uma); o item sai com `Suposições:`. "Salva sem refinar" vale a qualquer momento, sem
   enquete.
