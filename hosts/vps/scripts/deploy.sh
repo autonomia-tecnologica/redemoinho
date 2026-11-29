@@ -28,7 +28,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # .../hosts/vps/scripts
 vps="$(cd "$here/.." && pwd)"                            # .../hosts/vps
-repo="$(cd "$here/../../.." && pwd)"                         # raiz do checkout (tem Config/)
+repo="$(cd "$here/../../.." && pwd)"                         # raiz do checkout (tem dotfiles/)
 
 VPS="${VPS:-192.0.2.10}"
 ADMIN_USER="${ADMIN_USER:-admin}"
@@ -38,7 +38,7 @@ TS_HOSTNAME="${TS_HOSTNAME:-vps}"
 PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/agent_ed25519.pub}"
 # Todo ssh do script usa só a chave dedicada (a privada é a pública sem .pub).
 ssh() { command ssh -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
-SECRETS_FILE="${SECRETS_FILE:-$repo/Config/secrets.enc.yaml}"
+SECRETS_FILE="${SECRETS_FILE:-$repo/dotfiles/secrets.enc.yaml}"
 INFRA=/srv/infra
 
 # Chave sops -> arquivo na VPS (modo 0400, root).

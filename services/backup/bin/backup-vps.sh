@@ -5,7 +5,7 @@
 # deploy.sh) por um comando FORÇADO na chave do NAS (authorized_keys do admin: `command=`, `from=`,
 # `restrict`). Esta chave não abre shell: qualquer comando que o NAS peça é trocado pelo backup.
 # O stream (tar.gz) vem pela saída do ssh e é cifrado com age para a chave pública em
-# vps-age-recipient.txt (a mesma de Config/.sops.yaml). O arquivo intermediário é só o stream cifrado.
+# vps-age-recipient.txt (a mesma de dotfiles/.sops.yaml). O arquivo intermediário é só o stream cifrado.
 #
 # Bancos do Headscale e do Authelia, chaves Noise e DERP, JWK do Authelia, users.yml e a
 # authelia_storage_key (sem ela o TOTP guardado no banco não abre; decidido pelo Fulano Exemplo, 29/11/2026).

@@ -1,19 +1,20 @@
-# Config
+# dotfiles
 
 Owner of the OS environment for this machine (Arch/Manjaro). Reproduces env state from one
 folder: `clone → decrypt → apply`.
 
-> **Onde esta pasta mora (2026-09-27):** em `~/Codes/redemoinho/dotfiles/`, dentro da instância do
-> AT. Ela nasceu como `dotfiles/`; morou na raiz do `~/Infraestrutura`, virou repo próprio
+> **Onde esta pasta mora (29/11/2026):** em `~/Codes/redemoinho/dotfiles/`, no repo `redemoinho`
+> (versionado, remote no NAS). Até 29/11/2026 era `~/Codes/home/Config/`, e antes disso (2026-09-27)
+> morava dentro da instância do AT. Ela nasceu como `dotfiles/`; morou na raiz do `~/Infraestrutura`, virou repo próprio
 > (`Fulano Exemplo/dotfiles`), virou pasta comum dentro da sandbox `bill` (`infra/dotfiles/`,
 > 2026-09-18), e quando a sandbox foi aposentada, em 25/09, foi para `~/Infraestrutura/dotfiles/`.
 > Em 2026-09-27 veio para cá junto com a config do Ghostty, e **o nome `dotfiles` morreu**: o que
-> vivia dentro dele vive dentro de `Config/`.
+> vivia dentro dele viveu dentro de `Config/` até voltar a se chamar `dotfiles/` (29/11/2026).
 >
 > **O AT não conhece esta pasta.** As pastas internas são um conjunto fechado de seis em
 > `at/core/paths.py` (`app`/`data`/`prose`/`projects`/`shared`/`harness`) — não há `config`. O
 > motor não a resolve, não a cria no boot e não a migra: ela é material de quem usa, e o
-> versionamento é o do `Fulano Exemplo/produtividade`.
+> versionamento é o do repo `redemoinho`.
 >
 > Os ponteiros do `$HOME` para cá são feitos por `bin/link-configs.sh`. Mover esta pasta sem
 > re-rodar o script deixa o shell **e** o terminal pendurados — foi o que a mudança de 2026-09-27
@@ -88,7 +89,7 @@ symlink into the repo is replaced by a real directory — without that, linking 
 the symlink inside the repository itself.
 
 Reinstalling oh-my-zsh overwrites `~/.zshrc` — restore the link by re-running the script. Moving a
-file inside `home/`, or moving `Config/` itself, needs the same re-run: the pointers follow the
+file inside `home/`, or moving `dotfiles/` itself, needs the same re-run: the pointers follow the
 path, not the file.
 
 ## Usage

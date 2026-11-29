@@ -126,7 +126,7 @@ def _recipient_file(tmp: Path, recipient: str) -> Path:
 
 
 def test_chave_publica_do_backup_e_a_do_sops():
-    """A chave de destino no NAS é a mesma de Config/.sops.yaml (a pública; não é segredo)."""
+    """A chave de destino no NAS é a mesma de dotfiles/.sops.yaml (a pública; não é segredo)."""
     sops = set(re.findall(r"age1[0-9a-z]{50,}", SOPS_CFG.read_text(encoding="utf-8")))
     here = set(re.findall(r"age1[0-9a-z]{50,}", RECIPIENT_FILE.read_text(encoding="utf-8")))
     assert here and here == sops

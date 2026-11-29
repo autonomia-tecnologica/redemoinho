@@ -16,7 +16,7 @@ name: ntfy
 
 services:
   ntfy:
-    # Tag fixa (Infra/README.md: nunca latest). v2.38.3 é a estável mais nova em 29/11/2026.
+    # Tag fixa (README.md da raiz: nunca latest). v2.38.3 é a estável mais nova em 29/11/2026.
     image: binwiederhier/ntfy:v2.38.3
     command: serve
     restart: unless-stopped

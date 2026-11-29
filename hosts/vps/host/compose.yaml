@@ -3,7 +3,7 @@
 # desktop são atendidos pelo Caddy do desktop (fora desta stack). O Headscale escuta só
 # em 127.0.0.1. O Authelia escuta em 0.0.0.0:9091: o loopback é o do auth. (Caddy da VPS) e
 # a tailnet (192.0.2.10:9091, forward_auth do desktop); a internet fica fechada pelo
-# nftables (host/nftables/infra.nft). Imagens com tag exata (Infra/README.md).
+# nftables (host/nftables/infra.nft). Imagens com tag exata (README.md da raiz).
 #
 # Dados e segredos ficam fora do repo, em VPN_ROOT (padrão /srv/vpn, dono root, 0700):
 #   $VPN_ROOT/caddy/            montada em /etc/caddy (Caddyfile copiado do repo + internal.caddy)

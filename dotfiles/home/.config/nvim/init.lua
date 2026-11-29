@@ -4,7 +4,7 @@
 
 -- User data (dictionary, disabled rules, hidden false positives) lives in
 -- ltex/<kind>.<lang>.txt next to this file, one entry per line, and is versioned
--- in Config/. LTeX hands "add to dictionary" & co. to the *client* as commands, so
+-- in dotfiles/. LTeX hands "add to dictionary" & co. to the *client* as commands, so
 -- we implement them: append to the file, update the live settings, notify.
 local langs = { "pt-BR", "en-US" }
 local kinds = { "dictionary", "disabledRules", "hiddenFalsePositives" }

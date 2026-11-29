@@ -8,8 +8,8 @@ set -euo pipefail
 umask 077
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # services/media
-repo="$(cd "$here/../.." && pwd)"                            # raiz do checkout (tem Config/)
-vault="${VAULT_FILE:-$repo/Config/secrets.enc.yaml}"
+repo="$(cd "$here/../.." && pwd)"                            # raiz do checkout (tem dotfiles/)
+vault="${VAULT_FILE:-$repo/dotfiles/secrets.enc.yaml}"
 dest="${MEDIA_ENV_FILE:-$HOME/.config/media/.env}"
 
 mkdir -p "$(dirname "$dest")"

@@ -25,8 +25,8 @@ vps="$(cd "$here/../.." && pwd)"                     # .../hosts/vps
 repo="$(cd "$here/../../../.." && pwd)"                  # raiz do checkout
 
 DOMAIN="${VPN_DOMAIN:-example.org}"
-SECRETS="${SECRETS:-$repo/Config/secrets.enc.yaml}"
-SOPSCFG="${SOPSCFG:-$repo/Config/.sops.yaml}"
+SECRETS="${SECRETS:-$repo/dotfiles/secrets.enc.yaml}"
+SOPSCFG="${SOPSCFG:-$repo/dotfiles/.sops.yaml}"
 CATALOG="${CATALOG:-$vps/people.yaml}"
 DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
 VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
