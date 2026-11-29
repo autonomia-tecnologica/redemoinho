@@ -30,6 +30,7 @@ PAIRS=(
   "/etc/systemd/system/watch-vps.service|hosts/nas/systemd/watch-vps.service"
   "/etc/systemd/system/watch-vps.timer|hosts/nas/systemd/watch-vps.timer"
   "/etc/systemd/system/docker.service.d/requires-media.conf|services/media/systemd/docker-requires-media.conf"
+  "/etc/systemd/system/vpn-client-watch.service|services/media/systemd/vpn-client-watch.service"
   "/etc/cups/cupsd.conf|services/cups/etc/cups/cupsd.conf"
   "/usr/share/cups/drv/<arquivo-driver>.drv|services/cups/etc/cups/drv/<arquivo-driver>.drv"
   # hook do remote git (atualiza /srv/redemoinho a cada push)
