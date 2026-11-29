@@ -23,6 +23,16 @@ O app não tem tela de login nem guarda senha. A entrada é uma conta no Android
 - Token: o refresh fica na conta (senha da conta no `AccountManager`); o access token (1 h) sai por
   `AccountManager.getAuthToken` (`Authenticator` + `Oauth.accessToken`) e é renovado sozinho. O Authelia gira o
   refresh a cada uso: o app grava o novo antes de qualquer outra coisa. Validade do refresh: 30 dias.
+  `authenticator.xml` tem `customTokens="true"`: sem isso, o AccountManager devolve o token em cache sem chamar o
+  `Authenticator` (a validade não era conferida) e o app caía em 401 de hora em hora. Agora todo pedido passa por
+  `Oauth.accessToken`, que decide cache ou refresh (renova 60 s antes de vencer, `SKEW_MS`). Refresh em voo único:
+  `Oauth.accessToken` e `Oauth.complete` são `synchronized`, e stream, heartbeat e vigia passam por `Session.open`.
+- Negado pelo NAS (401, ou 302 para o auth, com o token ainda válido na conta): `Session.open` invalida o token
+  (`invalidateAuthToken`), pega outro pelo refresh e tenta uma vez mais (`TokenLife.MAX_ATTEMPTS`). Se ainda negar, não
+  pede login: é uma falha de rede/NAS, a rodada espera e tenta de novo. "Entrar de novo" só quando o Authelia
+  recusa o refresh (400/401 do `/api/oidc/token`, `Session.open` devolve null).
+- Stream do NAS aberto: a cada linha (keepalive de ~30 s) confere se a sessão está a menos de 60 s de vencer
+  (`Session.refreshIfNearExpiry`); se estiver, reconecta já com um token novo, sem esperar o 401.
 - Sem refresh válido (o Authelia recusa, 400/401): notificação "Entrar de novo" que abre o Firefox. Sem rede
   (Tailscale desligado, NAS fora): não é sessão vencida; o app espera e tenta de novo.
 - Escopos: `offline_access authelia.bearer.authz`, `audience` `https://ntfy.example.org`. Sem `openid`
@@ -45,13 +55,15 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   - `Authenticator.java` e `AuthService.java`: o autenticador da conta (addAccount, getAuthToken; sem senha local).
   - `LoginActivity.java`: faz o PAR e abre o Firefox (também é o que o Android abre em Configurações > Contas).
   - `CallbackActivity.java`: a volta do Firefox (`stream.redemoinho.alerts:/oauth2redirect`).
-  - `Session.java`: token da conta (`AccountManager.getAuthToken`), "Entrar de novo" e o aviso de volta.
+  - `Session.java`: token da conta (`AccountManager.getAuthToken`), `open` (o pedido ao NAS com invalidar e renovar
+    uma vez), `refreshIfNearExpiry`, "Entrar de novo" e o aviso de volta.
+  - `TokenLife.java`: regras puras da sessão (vence em menos de SKEW? tenta de novo?), sem Android; testadas na JVM.
   - `AlertService.java`: serviço em primeiro plano; um stream para o NAS (Bearer) e outro para o ntfy.sh
     (tópico de fora). Reconecta com espera (5 s a 60 s); sem sessão, confere de novo a cada 5 min. Entrar de novo
     acorda a espera.
   - `WatchJob.java`: vigia do heartbeat, `JobScheduler` a cada 15 min, independente do serviço.
   - `Notifier.java`: canais "Alertas", "NAS sem sinal", "Entrar de novo" e "Conexão" (a fixa, prioridade mínima).
-  - `Feed.java`: HTTP (`HttpURLConnection`) sem seguir redirecionamento; 401 ou 302 para o auth = sessão vencida.
+  - `Feed.java`: HTTP (`HttpURLConnection`) sem seguir redirecionamento; 401 ou 302 para o auth = negado (ver `Session.open`).
   - `Store.java`: estado no aparelho (SharedPreferences): último heartbeat, NAS fora, dedupe, entrada em curso (state e verificador).
   - `Bars.java`: espaço das barras do sistema (alvo 35 desenha atrás delas).
   - `BootReceiver.java`: depois do boot, sobe o serviço e o vigia.
@@ -88,8 +100,8 @@ O APK não leva segredo de login: o cliente do Authelia é público (sem senha),
   e texto. Mesma chave em 10 min: aparece uma vez.
 - Vigia (`WatchJob`): lê o heartbeat dos últimos 60 min; sem mensagem nova em 15 min, ou sem resposta do ntfy ou do
   Authelia (sem Tailscale, sem rede, NAS fora), "NAS sem sinal" uma vez; quando volta, "NAS voltou a responder".
-- Sessão vencida (Authelia recusa o refresh, ou o stream responde 401/302 para `auth.`): "Entrar de novo" uma vez;
-  toque abre o Firefox para entrar.
+- Sessão vencida (só quando o Authelia recusa o refresh): "Entrar de novo" uma vez; toque abre o Firefox para
+  entrar. Um 401/302 do NAS com o token renovado não vira "Entrar de novo": a rodada espera e tenta de novo.
 - Sem Firebase, sem senha local, sem token humano no app.
 
 ## Validado daqui (29/11/2026)
@@ -105,6 +117,9 @@ O APK não leva segredo de login: o cliente do Authelia é público (sem senha),
 - `pytest` em `hosts/vps/scripts/tests` e `host/apps`: 146 passando (2 testes novos do client e da ponte).
 - `python3 -I build.py`: compila e assina. `apksigner verify`: `Verifies`, esquema v3. `aapt2 dump badging`:
   `stream.redemoinho.alerts`, `minSdk` 29, `targetSdk` 35, rótulo "Alertas". `classes.dex` sem `androidx`.
+-  (29/11/2026, sessão): `python3 -I build.py` exit 0 (APK 36 KiB, sem `androidx`, `TokenLife` no dex);
+  `aapt2 dump xmltree --file res/xml/authenticator.xml` do APK: `customTokens(0x0101033b)=true`;
+  `TokenLifeTest`: 8 de 8 ok. Não testado daqui: o 401 real do NAS com a sessão renovada e a virada de hora no A17.
 - Não testado daqui: o login de ponta a ponta (precisa do 2FA no Firefox), a volta do `stream.redemoinho.alerts` no
   Firefox do A17, a conta em Configurações > Contas, e o refresh que gira.
 
@@ -131,8 +146,21 @@ Feito aqui: o build e os checks de cima. O resto é no celular e no NAS. Fazer n
 10. Sem Tailscale: desligar o Tailscale no A17, esperar uns 20 min: "NAS sem sinal" (sem a tailnet o app não alcança o NAS). Religar.
 11. Sessão vencida (opcional): em Configurações > Contas > Redemoinho, apagar a conta; o app pede "Entrar de novo";
     tocar, entrar, e a conta volta.
+12. Deslogar não pode acontecer (): deixar o app aberto 2 h (sem mexer). No NAS, `ssh nas`, depois
+    o log `~/.local/state/caddy/access.log` (formato JSON do Caddy: conferir o campo do status e o User-Agent
+    Dalvik antes de filtrar; o comando exato não foi testado no NAS). Não pode haver 401 do Dalvik, nem na virada
+    da hora (20:30, 21:31 e similares UTC). Só 200. Se aparecer 401, anotar a hora.
 
-Resultado esperado: os passos 4, 5, 7 a 10 passam. Se algum falhar, anotar o passo e a hora, e avisar.
+Resultado esperado: os passos 4, 5, 7 a 10 e 12 passam. Se algum falhar, anotar o passo e a hora, e avisar.
+
+## Testes na JVM
+
+Só a lógica pura (sem Android), `tests/stream/redemoinho/alerts/TokenLifeTest.java`:
+
+    javac -d /tmp/vida android/src/stream/redemoinho/alerts/TokenLife.java tests/stream/redemoinho/alerts/TokenLifeTest.java
+    java -cp /tmp/vida stream.redemoinho.alerts.TokenLifeTest
+
+Sai com 0 se os critérios passam. O resto da sessão (AccountManager, 401 real do NAS) só se prova no aparelho (passo 12).
 
 ## Em aberto
 
