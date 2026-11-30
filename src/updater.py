@@ -31,7 +31,9 @@ from i18n import t
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKSPACE = ROOT / "bin" / "workspace"
-DEFAULT_REPO_URL = "https://github.com/org-exemplo/ai-tmux-workspace.git"
+DEFAULT_REPO_URL = "https://github.com/org-exemplo/ai-workspace.git"
+# Accepted for one version so a clone made under the old name can still update.
+LEGACY_REPO_URL = "https://github.com/org-exemplo/ai-tmux-workspace.git"
 RECORD_FILE = "update-previous.json"
 SNAPSHOT_DIR = "update-snapshot"
 # Files whose change means a running Claude Code session or OpenCode plugin must be restarted.
@@ -74,9 +76,16 @@ def expected_remote():
 
 
 def same_remote(actual, expected):
+    """Same repository, accepting the old and the new canonical URL as aliases of each other."""
     def normal(url):
         return url.strip().rstrip("/").removesuffix(".git")
-    return normal(actual) == normal(expected)
+
+    def aliases(url):
+        key = normal(url)
+        old, new = normal(LEGACY_REPO_URL), normal(DEFAULT_REPO_URL)
+        return {old, new} if key in (old, new) else {key}
+
+    return bool(aliases(actual) & aliases(expected))
 
 
 def record_path():

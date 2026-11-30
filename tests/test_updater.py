@@ -1,7 +1,7 @@
 """`workspace update` (src/updater.py): show, --apply, --rollback, and the checks around them.
 
 Everything runs under a temporary HOME with a local git remote and TMUX_TMPDIR pointing at an empty
-folder, so no test touches the real ~/.local/share/ai-tmux-workspace, ~/.config or a tmux server.
+folder, so no test touches the real ~/.local/share/ai-workspace, ~/.config or a tmux server.
 """
 import os
 import shutil
@@ -54,7 +54,7 @@ class UpdateTest(unittest.TestCase):
         claude = self.stubs / "claude"
         claude.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         claude.chmod(0o755)
-        self.share = self.home / ".local" / "share" / "ai-tmux-workspace"
+        self.share = self.home / ".local" / "share" / "ai-workspace"
         self.clone = self.share / "app"
         self.installed_harness = self.share / "harness"
 
@@ -294,6 +294,11 @@ class UpdaterHelpersTest(unittest.TestCase):
     def test_remote_comparison_ignores_a_trailing_slash_and_dot_git(self):
         self.assertTrue(updater.same_remote("https://host/org/repo.git/", "https://host/org/repo"))
         self.assertFalse(updater.same_remote("https://host/org/other", "https://host/org/repo"))
+
+    def test_remote_comparison_accepts_the_old_and_new_canonical_urls(self):
+        self.assertTrue(updater.same_remote(updater.LEGACY_REPO_URL, updater.DEFAULT_REPO_URL))
+        self.assertTrue(updater.same_remote(updater.DEFAULT_REPO_URL, updater.LEGACY_REPO_URL))
+        self.assertFalse(updater.same_remote("https://host/org/other.git", updater.DEFAULT_REPO_URL))
 
     def test_changed_files_are_grouped_by_what_they_change(self):
         groups = updater.group_changes([

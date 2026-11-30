@@ -1,7 +1,7 @@
 """`installer.overlay_harness` removes only what the overlay itself installed and the repo no longer has ().
 
 Every test runs under a temporary HOME and a temporary WS_STATE: the record lives in that state dir, the copy
-lives in a temporary installed-harness folder. Nothing touches ~/.local/share/ai-tmux-workspace or the real state.
+lives in a temporary installed-harness folder. Nothing touches ~/.local/share/ai-workspace or the real state.
 """
 import json
 import os
@@ -35,7 +35,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.home = base / "home"
         self.state = base / "state"
         self.source = base / "canonical" / "harness"
-        self.target = base / "local" / "share" / "ai-tmux-workspace" / "harness"
+        self.target = base / "local" / "share" / "ai-workspace" / "harness"
         self.home.mkdir()
         self.source.mkdir(parents=True)
         patch = mock.patch.dict(os.environ, {"HOME": str(self.home), "WS_STATE": str(self.state)})

@@ -331,7 +331,7 @@ class SettingsTest(unittest.TestCase):
     def test_opencode_deepseek_profile_keeps_no_claude_flag(self):
         self.configure({"manage": True, "agent": "opencode-deepseek", "profiles": {
             "opencode-deepseek": {"harness": "opencode", "command": "opencode",
-                                  "config": "~/.config/ai-tmux-workspace/opencode-deepseek.json",
+                                  "config": "~/.config/ai-workspace/opencode-deepseek.json",
                                   "model": "deepseek/deepseek-flash"}}})
         proc = self.run_lib("profile-cmd")
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -349,7 +349,7 @@ class SettingsTest(unittest.TestCase):
     # --- OpenCode harness ------------------------------------------------------------------
     def opencode_profile(self, **extra):
         profile = {"harness": "opencode", "command": "opencode",
-                   "config": "~/.config/ai-tmux-workspace/opencode.json"}
+                   "config": "~/.config/ai-workspace/opencode.json"}
         profile.update(extra)
         self.configure({"agent": "opencode", "profiles": {"opencode": profile}})
 

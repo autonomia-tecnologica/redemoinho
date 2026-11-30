@@ -172,7 +172,7 @@ class MinimumTmuxVersionTest(unittest.TestCase):
 class HarnessCommandTest(unittest.TestCase):
     """The hook command must quote its script path and use the interpreter exported by the launcher."""
 
-    COMMAND = '"$HOME/.local/share/ai-tmux-workspace/security/gate.py"'
+    COMMAND = '"$HOME/.local/share/ai-workspace/security/gate.py"'
 
     def commands(self, settings):
         return [hook["command"]

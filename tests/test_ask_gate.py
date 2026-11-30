@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HARNESS = ROOT / "security" / "gate.py"
 REPO_SETTINGS = ROOT / "security" / "settings.json"
-PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/ai-tmux-workspace/security/gate.py"'
+PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/ai-workspace/security/gate.py"'
 
 
 def option(label):
@@ -44,6 +44,21 @@ class AskGateTest(unittest.TestCase):
 
     def set_mode(self, mode):
         self.config.write_text(f"notifications: true\nask_gate: {mode}\n", encoding="utf-8")
+
+    def test_legacy_config_is_read_when_the_new_path_is_absent(self):
+        legacy = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text("ask_gate: block\n", encoding="utf-8")
+        env = self.env()
+        env.pop("AT_WS_CONFIG")
+        payload = {"hook_event_name": "PreToolUse", "session_id": "sess-legacy",
+                   "cwd": "/work/some-repo", "tool_name": "AskUserQuestion",
+                   "tool_input": {"questions": [question("Fazer commit?", RECOMMENDED)]}}
+        proc = subprocess.run([sys.executable, str(HARNESS)], input=json.dumps(payload), env=env,
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = json.loads(proc.stdout)["hookSpecificOutput"]
+        self.assertEqual(out["permissionDecision"], "deny")
 
     def env(self):
         env = dict(os.environ, HOME=str(self.home), AT_WS_CONFIG=str(self.config),

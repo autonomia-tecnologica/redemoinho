@@ -26,7 +26,8 @@ fallback, and quotes the script path.
 
 The harness text directory comes from AT_HARNESS_DIR or --harness (render); the default is derived
 from Path.home(). The session state comes from AT_HARNESS_STATE, defaulting under WS_STATE (or
-~/.config/ai-tmux-workspace/state, the same owner as the workspace state). The installed mechanism
+~/.config/ai-workspace/state, the same owner as the workspace state). The old layout
+is still read when it is the only one present; nothing is written there. The installed mechanism
 directory (`security/`) is resolved by the workspace when it builds the hook command, not here.
 Stdlib only, and no import from src/: this file is installed on its own.
 """
@@ -38,7 +39,10 @@ import sys
 import time
 from pathlib import Path
 
-DEFAULT_HARNESS_DIR = Path(".local", "share", "ai-tmux-workspace", "harness")
+DEFAULT_HARNESS_DIR = Path(".local", "share", "ai-workspace", "harness")
+LEGACY_HARNESS_DIR = Path(".local", "share", "ai-tmux-workspace", "harness")
+DEFAULT_CONFIG_DIR = Path(".config", "ai-workspace")
+LEGACY_CONFIG_DIR = Path(".config", "ai-tmux-workspace")
 GATE_ITEM_ID = "F07"
 DEFAULT_GATE_TOOLS = ("Write", "Edit", "NotebookEdit")
 ASK_TOOL = "AskUserQuestion"
@@ -46,7 +50,7 @@ ASK_MODES = ("warn", "block", "off")
 ASK_DEFAULT_MODE = "warn"
 ASK_RECOMMENDED = "(Recomendad"
 ASK_BIG_HEADER = "Grande:"
-HOOK_SCRIPT = '"$HOME/.local/share/ai-tmux-workspace/security/gate.py"'
+HOOK_SCRIPT = '"$HOME/.local/share/ai-workspace/security/gate.py"'
 
 USAGE = """usage: gate.py [--help]
        gate.py render [--harness DIR] [--out FILE]
@@ -278,17 +282,25 @@ def yaml_loads(text):
 # --- paths and harness data --------------------------------------------------------------------
 
 def harness_dir(override=None):
-    """Installed harness text directory: argument, AT_HARNESS_DIR, or the default under Path.home()."""
+    """Installed harness text directory: argument, AT_HARNESS_DIR, or the default under Path.home().
+
+    The old layout's copy is still read when the new one does not exist; the hook never
+    writes to it.
+    """
     if override:
         return Path(override).expanduser()
     from_env = os.environ.get("AT_HARNESS_DIR")
     if from_env:
         return Path(from_env).expanduser()
-    return Path.home() / DEFAULT_HARNESS_DIR
+    default = Path.home() / DEFAULT_HARNESS_DIR
+    legacy = Path.home() / LEGACY_HARNESS_DIR
+    if not default.is_dir() and legacy.is_dir():
+        return legacy
+    return default
 
 
 def state_dir():
-    """Directory of the per-session read markers."""
+    """Directory of the per-session read markers (and of the ask-gate log)."""
     if os.environ.get("AT_HARNESS_STATE"):
         return Path(os.environ["AT_HARNESS_STATE"]).expanduser()
     base = os.environ.get("WS_STATE")
@@ -296,7 +308,7 @@ def state_dir():
         return Path(base).expanduser() / "harness"
     override = os.environ.get("AT_WS_CONFIG")
     folder = (Path(override).expanduser().parent if override
-              else Path.home() / ".config" / "ai-tmux-workspace")
+              else Path.home() / DEFAULT_CONFIG_DIR)
     return folder / "state" / "harness"
 
 
@@ -459,7 +471,11 @@ def config_path():
     override = os.environ.get("AT_WS_CONFIG")
     if override:
         return Path(override).expanduser()
-    return Path.home() / ".config" / "ai-tmux-workspace" / "config.yaml"
+    default = Path.home() / DEFAULT_CONFIG_DIR / "config.yaml"
+    legacy = Path.home() / LEGACY_CONFIG_DIR / "config.yaml"
+    if not default.is_file() and legacy.is_file():
+        return legacy
+    return default
 
 
 def ask_gate_mode():
@@ -493,7 +509,7 @@ def _log_ask(data, nudges, mode):
     """One JSON line per nudged question in $WS_STATE/ask_gate.jsonl: session, repo, header, question.
     The option texts are never written."""
     base = os.environ.get("WS_STATE")
-    folder = Path(base).expanduser() if base else Path.home() / ".config" / "ai-tmux-workspace" / "state"
+    folder = Path(base).expanduser() if base else Path.home() / DEFAULT_CONFIG_DIR / "state"
     folder.mkdir(parents=True, exist_ok=True)
     cwd = data.get("cwd")
     repo = Path(cwd).name if isinstance(cwd, str) and cwd else ""

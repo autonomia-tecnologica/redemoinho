@@ -8,7 +8,7 @@
      PERSONAL_KEYS (profiles, groups, paths...) are never offered. Each change is identified by its
      kind, path and value; the identities already applied are kept in state/config-offered.json next
      to config.yaml, so a pattern the person removed does not come back.
-  2. the installed harness (~/.local/share/ai-tmux-workspace/harness): drift.check() reports it and
+  2. the installed harness (~/.local/share/ai-workspace/harness): drift.check() reports it and
      installer.overlay_harness writes harness_source() over it: this checkout's harness/ (regras/ included),
      or the canonical source only when there is none. Only what the overlay installed before (state/
      harness-overlay.json) and the source no longer has is removed; forcado.yaml, source.json and extras stay.

@@ -135,7 +135,7 @@ class InstallerTest(unittest.TestCase):
                               check=False, timeout=60)
 
     def config(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         return yaml_min.loads(path.read_text(encoding="utf-8")), path
 
     def remove(self, stdin="s\n", **overrides):
@@ -145,13 +145,13 @@ class InstallerTest(unittest.TestCase):
         link = self.home / ".local" / "bin" / "workspace"
         self.assertTrue(link.is_symlink(), "the CLI symlink must exist")
         self.assertEqual(Path(os.readlink(link)), ROOT / "bin" / "workspace")
-        self.assertTrue((self.home / ".config" / "ai-tmux-workspace" / "config.yaml").is_file())
-        harness = self.home / ".local" / "share" / "ai-tmux-workspace" / "harness"
+        self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
+        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         for name in ("forcado.yaml", "HARNESS.md", "CLAUDE.md", "regras/agents.md", "source.json"):
             self.assertTrue((harness / name).is_file(), f"missing harness file: {name}")
         for name in ("harness.py", "policy.yaml", "opencode-policy.js", "settings.json"):
             self.assertFalse((harness / name).exists(), f"mechanism must not live in harness/: {name}")
-        security = self.home / ".local" / "share" / "ai-tmux-workspace" / "security"
+        security = self.home / ".local" / "share" / "ai-workspace" / "security"
         for name in ("gate.py", "settings.json", "paths.py", "yaml_min.py", "i18n/pt-BR.json"):
             self.assertTrue((security / name).is_file(), f"missing security file: {name}")
         for name in ("policy.yaml", "policy.py", "privileged.py", "opencode-policy.js"):
@@ -162,8 +162,8 @@ class InstallerTest(unittest.TestCase):
                 for hook in group["hooks"]:
                     self.assertIn("security/gate.py", hook["command"])
         self.assertEqual(stat.S_IMODE((harness / "HARNESS.md").stat().st_mode), 0o444)
-        self.assertIn(">>> ai-tmux-workspace >>>", (self.home / ".zshrc").read_text(encoding="utf-8"))
-        completions = self.home / ".local" / "share" / "ai-tmux-workspace" / "completions"
+        self.assertIn(">>> ai-workspace >>>", (self.home / ".zshrc").read_text(encoding="utf-8"))
+        completions = self.home / ".local" / "share" / "ai-workspace" / "completions"
         self.assertTrue((completions / "workspace.zsh").is_file())
         self.assertTrue((completions / "workspace.bash").is_file())
         claude = self.home / ".claude" / "settings.json"
@@ -195,11 +195,11 @@ class InstallerTest(unittest.TestCase):
         (legacy / "a.json").write_text("old\n", encoding="utf-8")
         installed = self.install(WS_STATE=None)
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        state = self.home / ".config" / "ai-tmux-workspace" / "state"
+        state = self.home / ".config" / "ai-workspace" / "state"
         self.assertEqual((state / "tabs" / "a.json").read_text(encoding="utf-8"), "old\n")
         self.assertFalse((legacy / "a.json").exists())
-        self.assertTrue((self.home / ".config" / "ai-tmux-workspace" / "conference").is_dir())
-        self.assertTrue((self.home / ".local" / "share" / "ai-tmux-workspace" / "harness").is_dir())
+        self.assertTrue((self.home / ".config" / "ai-workspace" / "conference").is_dir())
+        self.assertTrue((self.home / ".local" / "share" / "ai-workspace" / "harness").is_dir())
 
     def test_aborts_without_confirmation(self):
         before = snapshot(self.home)
@@ -271,7 +271,7 @@ class InstallerTest(unittest.TestCase):
         result = self.install(AT_WS_CONFIG=str(custom))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(custom.is_file())
-        self.assertFalse((self.home / ".config" / "ai-tmux-workspace" / "config.yaml").exists())
+        self.assertFalse((self.home / ".config" / "ai-workspace" / "config.yaml").exists())
         removed = self.remove(AT_WS_CONFIG=str(custom))
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertFalse(custom.exists())
@@ -288,8 +288,7 @@ class InstallerTest(unittest.TestCase):
         executable(missing_bin / "pacman")
         result = self.install("s\ns\ns\ns\ns\ns\n1\n1\ns\ns\ns\ns\n", PATH=str(missing_bin))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("faltando (obrigatórias): tmux, git, claude", result.stdout)
-        self.assertIn("pkexec pacman -S --needed tmux", result.stdout)
+        self.assertIn("faltando (obrigatórias): git, claude", result.stdout)
         self.assertIn("pkexec pacman -S --needed git", result.stdout)
         self.assertIn("curl -fsSL https://claude.ai/install.sh | bash", result.stdout)
         # The assistant only shows the commands: it must not try to run the package manager.
@@ -349,7 +348,7 @@ class InstallerTest(unittest.TestCase):
     def test_install_records_source_json_and_locks_the_harness_copy(self):
         installed = self.install()
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        harness = self.home / ".local" / "share" / "ai-tmux-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         record = json.loads((harness / "source.json").read_text(encoding="utf-8"))
         self.assertEqual(record["source"], str(self.source.resolve()))
         self.assertIsNone(record["commit"])
@@ -376,7 +375,7 @@ class InstallerTest(unittest.TestCase):
         path = str(Path(git).parent) + os.pathsep + self.env()["PATH"]
         installed = self.install(PATH=path)
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        harness = self.home / ".local" / "share" / "ai-tmux-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         record = json.loads((harness / "source.json").read_text(encoding="utf-8"))
         self.assertEqual(record["commit"], head)
 
@@ -437,13 +436,13 @@ class InstallerTest(unittest.TestCase):
         self.assertIs(cfg["harness_managed"], True)
         self.assertEqual(cfg["profiles"], {"claude": "claude"})
         self.assertEqual(cfg["agent"], "claude")
-        harness = self.home / ".local" / "share" / "ai-tmux-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         self.assertTrue((harness / "HARNESS.md").is_file())
         self.assertEqual(stat.S_IMODE((harness / "HARNESS.md").stat().st_mode), 0o444)
         claude_md = self.home / ".claude" / "CLAUDE.md"
         shim = claude_md.read_text(encoding="utf-8")
-        self.assertEqual(shim.count(">>> ai-tmux-workspace harness >>>"), 1)
-        self.assertIn("@~/.local/share/ai-tmux-workspace/harness/HARNESS.md", shim)
+        self.assertEqual(shim.count(">>> ai-workspace harness >>>"), 1)
+        self.assertIn("@~/.local/share/ai-workspace/harness/HARNESS.md", shim)
         self.assertEqual(shim.count("@"), 1, "the shim is one import line, nothing else")
         self.assertFalse((self.home / ".claude" / "settings.json").exists(),
                          "manage: false must not register hooks")
@@ -553,7 +552,7 @@ class InstallerTest(unittest.TestCase):
 
     # 23 () ----------------------------------------------------------------------------
     def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         original = {
             "manage": True,
@@ -593,8 +592,8 @@ class InstallerTest(unittest.TestCase):
         second = self.install("s\ns\ns\nn\ns\n1\n1\ns\ns\ns\n")
         self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
         shim = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8")
-        self.assertEqual(shim.count(">>> ai-tmux-workspace harness >>>"), 1)
-        self.assertEqual(shim.count("<<< ai-tmux-workspace harness <<<"), 1)
+        self.assertEqual(shim.count(">>> ai-workspace harness >>>"), 1)
+        self.assertEqual(shim.count("<<< ai-workspace harness <<<"), 1)
         cfg, _path = self.config()
         self.assertIs(cfg["harness_managed"], True)
 
@@ -607,8 +606,8 @@ class InstallerTest(unittest.TestCase):
         cfg, _path = self.config()
         self.assertIs(cfg["manage"], False)
         self.assertIs(cfg["harness_managed"], False)
-        self.assertFalse((self.home / ".local" / "share" / "ai-tmux-workspace" / "harness").exists())
-        self.assertFalse((self.home / ".local" / "share" / "ai-tmux-workspace" / "security").exists())
+        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "harness").exists())
+        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "security").exists())
         self.assertFalse((self.home / ".claude").exists())
         self.assertIn(i18n.t("installer.harness_managed.skipped"), installed.stdout)
         removed = self.remove()
@@ -617,7 +616,7 @@ class InstallerTest(unittest.TestCase):
 
     # 26 () ---------------------------------------------------------------------------
     def test_existing_config_migrates_the_known_legacy_profile_names(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         original = {
             "manage": True,
@@ -674,7 +673,7 @@ class InstallerTest(unittest.TestCase):
 
     # 26b () --------------------------------------------------------------------------
     def test_the_old_claude_deepseek_command_line_is_removed(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         path.write_text(yaml_min.dumps({
             "manage": True,
@@ -691,7 +690,7 @@ class InstallerTest(unittest.TestCase):
 
     # 26c () --------------------------------------------------------------------------
     def test_an_existing_opencode_profile_is_left_as_it_is(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         existing = {"harness": "opencode", "command": "opencode", "config": "~/mine.json"}
         path.write_text(yaml_min.dumps({
@@ -712,7 +711,7 @@ class InstallerTest(unittest.TestCase):
 
     # 27 () ---------------------------------------------------------------------------
     def test_a_deepseek_profile_from_another_harness_is_preserved(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         profile = {"harness": "opencode", "command": "opencode",
                    "config": "~/deepseek.json", "model": "deepseek/deepseek-flash"}
@@ -729,7 +728,7 @@ class InstallerTest(unittest.TestCase):
 
     # 27b () --------------------------------------------------------------------------
     def test_a_legacy_opencode_name_from_another_harness_is_preserved(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         profiles = {
             "opencode-claude": "claude --settings ~/.claude/opencode-claude.json",
@@ -776,7 +775,7 @@ class InstallerTest(unittest.TestCase):
         self.assertIn("xcode-select --install", result.stderr)
 
     # 30 (macOS) -------------------------------------------------------------------------------
-    def test_installer_warns_about_old_python_and_tmux_and_repeats_it_at_the_end(self):
+    def test_installer_warns_about_old_python_and_repeats_it_at_the_end(self):
         fake = self.root / "old-tools-bin"
         fake.mkdir()
         # Real interpreter for everything except the version probe, so the install still works.
@@ -788,8 +787,6 @@ case "${{1:-}}" in
 esac
 exec {shlex.quote(sys.executable)} "$@"
 """)
-        executable(fake / "tmux",
-                   "#!/bin/sh\n[ \"${1:-}\" = \"-V\" ] && { printf 'tmux 3.3a\\n'; exit 0; }\nexit 0\n")
         executable(fake / "git")
         executable(fake / "claude")
         path = str(fake) + os.pathsep + os.environ.get("PATH", "")
@@ -797,10 +794,10 @@ exec {shlex.quote(sys.executable)} "$@"
         installed = self.install("s\ns\ns\ns\ns\ns\n1\n1\ns\ns\ns\ns\n", PATH=path)
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
         self.assertIn("python3 3.8 < 3.9", installed.stdout)
-        self.assertIn("tmux 3.3 < 3.4", installed.stdout)
         # The install completes, but finish() repeats the unmet requirements: never a silent success.
-        self.assertEqual(installed.stdout.count("tmux 3.3 < 3.4"), 2)
         self.assertEqual(installed.stdout.count("python3 3.8 < 3.9"), 2)
+        # tmux belongs to the UI, not to the installer's required tools any more.
+        self.assertNotIn("tmux 3.3 < 3.4", installed.stdout)
 
     # 31 (macOS) -------------------------------------------------------------------------------
     def test_darwin_without_a_package_manager_shows_homebrew_and_never_sudo(self):
@@ -813,7 +810,7 @@ exec {shlex.quote(sys.executable)} "$@"
                               AT_WS_PLATFORM="darwin")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("https://raw.githubusercontent.com/Homebrew/install", result.stdout)
-        self.assertIn("brew install bash tmux python", result.stdout)
+        self.assertIn("brew install bash python", result.stdout)
         # The text may mention sudo (it says the installer never runs it); no line may start with it.
         self.assertFalse(any(line.strip().startswith("sudo") for line in result.stdout.splitlines()))
 
@@ -875,7 +872,7 @@ class CurlInstallTest(unittest.TestCase):
         executable(self.bin / "claude")
         (self.bin / "python3").symlink_to(sys.executable)
         (self.home / ".zshrc").write_text("# my zshrc\n", encoding="utf-8")
-        self.install_dir = self.home / ".local" / "share" / "ai-tmux-workspace" / "app"
+        self.install_dir = self.home / ".local" / "share" / "ai-workspace" / "app"
 
     def env(self, **overrides):
         env = {key: value for key, value in os.environ.items()
@@ -915,8 +912,8 @@ class CurlInstallTest(unittest.TestCase):
         link = self.home / ".local" / "bin" / "workspace"
         self.assertTrue(link.is_symlink())
         self.assertEqual(Path(os.readlink(link)), self.install_dir / "bin" / "workspace")
-        self.assertTrue((self.home / ".config" / "ai-tmux-workspace" / "config.yaml").is_file())
-        self.assertFalse((self.home / ".config" / "ai-tmux-workspace" / "app").exists())
+        self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
+        self.assertFalse((self.home / ".config" / "ai-workspace" / "app").exists())
         self.assertNotEqual(snapshot(self.home), before)
 
     # 2 ---------------------------------------------------------------------------------------
@@ -983,7 +980,7 @@ class CurlInstallTest(unittest.TestCase):
                                AT_WS_REPO_URL=remote.as_uri(), AT_WS_INSTALL_DIR=str(self.install_dir))
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertFalse(self.install_dir.exists())
-        self.assertFalse((self.home / ".local" / "share" / "ai-tmux-workspace").exists())
+        self.assertFalse((self.home / ".local" / "share" / "ai-workspace").exists())
         self.assertEqual(snapshot(self.home), before)
 
     # 7 ---------------------------------------------------------------------------------------
@@ -1003,7 +1000,7 @@ class ShimMergeTest(unittest.TestCase):
     """Unit tests of the Claude shim merge: the block is created, replaced in place, and never
     touches the person's text outside the markers."""
 
-    IMPORT = "@~/.local/share/ai-tmux-workspace/harness/HARNESS.md"
+    IMPORT = "@~/.local/share/ai-workspace/harness/HARNESS.md"
 
     def setUp(self):
         import installer
@@ -1045,9 +1042,9 @@ class ShimRefreshTest(unittest.TestCase):
     """`reload` runs `lib.py shim-refresh`: the same block as install, only with `manage: false`
     (install writes the shim only then). Runs in a throwaway HOME; the person's CLAUDE.md is never used."""
 
-    BLOCK = (">>> ai-tmux-workspace harness >>>\n"
-             "@~/.local/share/ai-tmux-workspace/harness/HARNESS.md\n"
-             "<<< ai-tmux-workspace harness <<<")
+    BLOCK = (">>> ai-workspace harness >>>\n"
+             "@~/.local/share/ai-workspace/harness/HARNESS.md\n"
+             "<<< ai-workspace harness <<<")
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -1106,8 +1103,8 @@ PROVIDER_NAMES = ["claude", "opencode"]
 
 def make_plan(**overrides):
     values = dict(providers=list(PROVIDER_NAMES), dependency_lines=["encontradas: tmux"],
-                  cli_link="~/.local/bin/workspace", config_path="~/.config/ai-tmux-workspace/config.yaml",
-                  harness_path="~/.local/share/ai-tmux-workspace/harness",
+                  cli_link="~/.local/bin/workspace", config_path="~/.config/ai-workspace/config.yaml",
+                  harness_path="~/.local/share/ai-workspace/harness",
                   settings_path="~/.claude/settings.json", shim_path="~/.claude/CLAUDE.md",
                   clone_url="https://example.invalid/harness.git", harness_missing=False)
     values.update(overrides)
@@ -1262,7 +1259,7 @@ class TuiWizardTest(unittest.TestCase):
         self.assertEqual(wizard.handle_key("enter"), installer_tui.CLOSE)
 
     def test_old_config_skips_every_question(self):
-        plan = make_plan(legacy_config="~/.config/ai-tmux-workspace/config.yaml")
+        plan = make_plan(legacy_config="~/.config/ai-workspace/config.yaml")
         self.assertEqual(installer_tui.Wizard(plan).screens(),
                          [installer_tui.WELCOME, installer_tui.DEPS, installer_tui.SUMMARY,
                           installer_tui.PROGRESS, installer_tui.DONE])
@@ -1556,7 +1553,7 @@ class TuiInstallTest(unittest.TestCase):
         return json.loads(result.stdout.strip().splitlines()[-1]), result
 
     def config(self):
-        path = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
+        path = self.home / ".config" / "ai-workspace" / "config.yaml"
         return yaml_min.loads(path.read_text(encoding="utf-8")), path
 
     def manifest(self):
@@ -1571,7 +1568,7 @@ class TuiInstallTest(unittest.TestCase):
         self.assertIs(cfg["harness_managed"], True)
         self.assertEqual(cfg["profiles"], {"claude": "claude"})
         self.assertEqual(cfg["agent"], "claude")
-        harness = self.home / ".local" / "share" / "ai-tmux-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         self.assertTrue((harness / "HARNESS.md").is_file())
         self.assertTrue((self.home / ".claude" / "settings.json").is_file())
         self.assertTrue(any(entry["path"].endswith("config.yaml") for entry in self.manifest()["entries"]))
@@ -1582,7 +1579,7 @@ class TuiInstallTest(unittest.TestCase):
         cfg, _path = self.config()
         self.assertIs(cfg["manage"], True)
         self.assertIs(cfg["harness_managed"], False)
-        self.assertFalse((self.home / ".local" / "share" / "ai-tmux-workspace" / "harness").exists())
+        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "harness").exists())
         self.assertTrue((self.home / ".claude" / "settings.json").is_file(), "manage still registers hooks")
 
     def test_manage_no_and_harness_no_install_no_harness_and_no_hooks(self):
@@ -1591,7 +1588,7 @@ class TuiInstallTest(unittest.TestCase):
         cfg, _path = self.config()
         self.assertIs(cfg["manage"], False)
         self.assertIs(cfg["harness_managed"], False)
-        self.assertFalse((self.home / ".local" / "share" / "ai-tmux-workspace" / "harness").exists())
+        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "harness").exists())
         self.assertFalse((self.home / ".claude").exists())
         self.assertTrue(self.manifest()["entries"], "the manifest records what was touched")
 
@@ -1603,7 +1600,7 @@ class TuiInstallTest(unittest.TestCase):
         self.assertIs(cfg["manage"], False)
         self.assertIs(cfg["harness_managed"], True)
         shim = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8")
-        self.assertEqual(shim.count(">>> ai-tmux-workspace harness >>>"), 1)
+        self.assertEqual(shim.count(">>> ai-workspace harness >>>"), 1)
         self.assertFalse((self.home / ".claude" / "settings.json").exists())
         self.assertFalse((self.state / "settings").exists())
 

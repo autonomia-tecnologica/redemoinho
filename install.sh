@@ -6,12 +6,12 @@
 #
 # From a checkout: ./install.sh
 # From the web:
-#   curl -fsSL https://raw.githubusercontent.com/org-exemplo/ai-tmux-workspace/main/install.sh | sh
-# Piped, it clones the code into ~/.local/share/ai-tmux-workspace/app first.
+#   curl -fsSL https://raw.githubusercontent.com/org-exemplo/ai-workspace/main/install.sh | sh
+# Piped, it clones the code into ~/.local/share/ai-workspace/app first.
 set -eu
 
-REPO_URL="${AT_WS_REPO_URL:-https://github.com/org-exemplo/ai-tmux-workspace.git}"
-INSTALL_DIR="${AT_WS_INSTALL_DIR:-$HOME/.local/share/ai-tmux-workspace/app}"
+REPO_URL="${AT_WS_REPO_URL:-https://github.com/org-exemplo/ai-workspace.git}"
+INSTALL_DIR="${AT_WS_INSTALL_DIR:-$HOME/.local/share/ai-workspace/app}"
 
 # The installer needs Python >= 3.9 (it uses str.removeprefix). On a fresh macOS
 # /usr/bin/python3 is the Xcode Command Line Tools shim: `command -v` succeeds, but running it
@@ -28,7 +28,7 @@ python_hint() {
 }
 
 if ! command -v python3 >/dev/null 2>&1; then
-  printf 'ai-tmux-workspace: python3 >= 3.9 is required to run the installer.\n' >&2
+  printf 'ai-workspace: python3 >= 3.9 is required to run the installer.\n' >&2
   python_hint
   exit 1
 fi
@@ -38,7 +38,7 @@ PYTHON_PATH="$(command -v python3)"
 # pop the CLT installer. Detect that before running anything.
 if [ "$(platform)" = "Darwin" ] && [ "$PYTHON_PATH" = "/usr/bin/python3" ] \
    && ! xcode-select -p >/dev/null 2>&1; then
-  printf 'ai-tmux-workspace: python3 >= 3.9 is required; the macOS Command Line Tools are not installed.\n' >&2
+  printf 'ai-workspace: python3 >= 3.9 is required; the macOS Command Line Tools are not installed.\n' >&2
   python_hint
   exit 1
 fi
@@ -47,7 +47,7 @@ fi
 # not `command -v`. `set -e` does not abort inside the `if` condition.
 PYTHON_VERSION="$("$PYTHON_PATH" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
 if ! "$PYTHON_PATH" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
-  printf 'ai-tmux-workspace: python3 >= 3.9 is required (found: %s).\n' "${PYTHON_VERSION:-unknown}" >&2
+  printf 'ai-workspace: python3 >= 3.9 is required (found: %s).\n' "${PYTHON_VERSION:-unknown}" >&2
   python_hint
   exit 1
 fi
@@ -60,13 +60,13 @@ fi
 
 if [ -z "$ROOT" ] || [ ! -f "$ROOT/src/installer.py" ] || [ ! -f "$ROOT/bin/workspace" ]; then
   if ! command -v git >/dev/null 2>&1; then
-    printf 'ai-tmux-workspace: git is required to install from the web.\n' >&2
+    printf 'ai-workspace: git is required to install from the web.\n' >&2
     exit 1
   fi
   if [ -d "$INSTALL_DIR/.git" ]; then
     git -C "$INSTALL_DIR" pull --ff-only
   elif [ -e "$INSTALL_DIR" ]; then
-    printf 'ai-tmux-workspace: %s exists and is not a git checkout; remove it or set AT_WS_INSTALL_DIR.\n' "$INSTALL_DIR" >&2
+    printf 'ai-workspace: %s exists and is not a git checkout; remove it or set AT_WS_INSTALL_DIR.\n' "$INSTALL_DIR" >&2
     exit 1
   else
     mkdir -p "$(dirname -- "$INSTALL_DIR")"

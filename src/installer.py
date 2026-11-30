@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive installer for ai-tmux-workspace, and its killswitch.
+"""Interactive installer for ai-workspace, and its killswitch.
 
 `install.sh` checks python3 and calls this assistant; `remove.sh` calls it with `--remove`.
 On a terminal that can take it, the assistant is a full-screen wizard (`installer_tui`, curses):
@@ -42,14 +42,13 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(os.environ.get("HOME") or Path.home())
 
 # Minimum versions checked by the dependency step. The launcher is POSIX/bash-3.2 safe, so the
-# macOS system bash is enough; tmux 3.4 is required by the status bar (range/mouse_status_range),
-# and the code uses str.removeprefix (Python 3.9).
-MIN_VERSIONS = {"python3": (3, 9), "tmux": (3, 4), "bash": (3, 2)}
+# macOS system bash is enough; the code uses str.removeprefix (Python 3.9). tmux belongs to the UI
+# still present in this phase, but the installer no longer requires it.
+MIN_VERSIONS = {"python3": (3, 9), "bash": (3, 2)}
 HOMEBREW_BOOTSTRAP = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
 # Output pattern per probe; None means the tool has no version check here.
 VERSION_PROBES = {
     "python3": (("-c", "import sys; print('%d.%d' % sys.version_info[:2])"), r"(\d+)\.(\d+)"),
-    "tmux": (("-V",), r"tmux\s+(?:next-)?(\d+)\.(\d+)"),
     "bash": (("--version",), r"version\s+(\d+)\.(\d+)"),
 }
 
@@ -129,7 +128,7 @@ POLICY_SOURCES = (
     ("i18n", "pt-BR.json", "i18n/pt-BR.json"),
 )
 CLI_DIR = Path(".local", "bin")
-REQUIRED = ("tmux", "python3", "git", "claude")
+REQUIRED = ("python3", "git", "claude")
 OPTIONAL = ("gh", "nvim", "micro")
 MANIFEST_VERSION = 1
 
@@ -169,7 +168,7 @@ PACKAGE_NAMES = {
 CLAUDE_INSTALLER = "curl -fsSL https://claude.ai/install.sh | bash"
 
 ZSH_COMPLETION = """#compdef workspace
-# ai-tmux-workspace autocomplete (managed by install.sh)
+# ai-workspace autocomplete (managed by install.sh)
 _workspace_completion() {
   local -a commands
   commands=(
@@ -185,7 +184,7 @@ else
 fi
 """
 
-BASH_COMPLETION = """# ai-tmux-workspace autocomplete (managed by install.sh)
+BASH_COMPLETION = """# ai-workspace autocomplete (managed by install.sh)
 _workspace_completion() {
   local cur
   cur="${COMP_WORDS[COMP_CWORD]}"
@@ -198,9 +197,9 @@ _workspace_completion() {
 complete -F _workspace_completion workspace
 """
 
-ZSH_BLOCK = """# >>> ai-tmux-workspace >>>
-[ -f "$HOME/.local/share/ai-tmux-workspace/completions/workspace.zsh" ] && . "$HOME/.local/share/ai-tmux-workspace/completions/workspace.zsh"
-# <<< ai-tmux-workspace >>>
+ZSH_BLOCK = """# >>> ai-workspace >>>
+[ -f "$HOME/.local/share/ai-workspace/completions/workspace.zsh" ] && . "$HOME/.local/share/ai-workspace/completions/workspace.zsh"
+# <<< ai-workspace >>>
 """
 
 def completion_text(template):
@@ -211,9 +210,9 @@ def completion_text(template):
     return template.replace("__COMMANDS__", commands)
 
 
-BASH_BLOCK = """# >>> ai-tmux-workspace >>>
-[ -f "$HOME/.local/share/ai-tmux-workspace/completions/workspace.bash" ] && . "$HOME/.local/share/ai-tmux-workspace/completions/workspace.bash"
-# <<< ai-tmux-workspace >>>
+BASH_BLOCK = """# >>> ai-workspace >>>
+[ -f "$HOME/.local/share/ai-workspace/completions/workspace.bash" ] && . "$HOME/.local/share/ai-workspace/completions/workspace.bash"
+# <<< ai-workspace >>>
 """
 
 
@@ -809,7 +808,7 @@ class Assistant:
         path.write_text(content, encoding="utf-8")
         os.chmod(path, mode)
 
-    def append_block(self, path, block, marker=">>> ai-tmux-workspace >>>"):
+    def append_block(self, path, block, marker=">>> ai-workspace >>>"):
         path = Path(path)
         self.ensure_dir(path.parent)
         existing = path.read_text(encoding="utf-8") if path.exists() else ""
@@ -916,8 +915,8 @@ class Assistant:
             if platform_name() == "darwin" and manager is None:
                 self.ui.line(t("installer.deps.command", name="Homebrew",
                                command=HOMEBREW_BOOTSTRAP))
-                self.ui.line(t("installer.deps.command", name="bash tmux python",
-                               command="brew install bash tmux python"))
+                self.ui.line(t("installer.deps.command", name="bash python",
+                               command="brew install bash python"))
             for name, _label in unmet:
                 command = install_command(name, manager)
                 if command:
@@ -1328,8 +1327,11 @@ def security_files(source=None):
 
 # Claude shim: one import line between two markers the installation owns. Text outside the markers is
 # the person's and is never rewritten; the block itself is replaced in place, so a second run is a no-op.
-SHIM_START = ">>> ai-tmux-workspace harness >>>"
-SHIM_END = "<<< ai-tmux-workspace harness <<<"
+# The old layout's markers are still recognized and upgraded in place.
+SHIM_START = ">>> ai-workspace harness >>>"
+SHIM_END = "<<< ai-workspace harness <<<"
+LEGACY_SHIM_START = ">>> ai-tmux-workspace harness >>>"
+LEGACY_SHIM_END = "<<< ai-tmux-workspace harness <<<"
 
 
 class ShimError(ValueError):
@@ -1342,14 +1344,21 @@ def shim_block(import_line):
 
 def merge_shim(existing, block):
     """`existing` with the managed block set to `block`: replaced where the block is, appended when
-    there is none. Every byte outside the markers is kept as it was."""
-    if SHIM_START not in existing and SHIM_END not in existing:
+    there is none. Every byte outside the markers is kept as it was. A block written by the old
+    layout is upgraded in place to the new markers."""
+    new_present = SHIM_START in existing or SHIM_END in existing
+    legacy_present = LEGACY_SHIM_START in existing or LEGACY_SHIM_END in existing
+    if new_present and legacy_present:
+        raise ShimError("markers repeated or unpaired")
+    if not new_present and not legacy_present:
         prefix = "" if not existing or existing.endswith("\n") else "\n"
         return existing + prefix + block + "\n"
-    if existing.count(SHIM_START) != 1 or existing.count(SHIM_END) != 1:
+    start_marker, end_marker = ((SHIM_START, SHIM_END) if new_present
+                                else (LEGACY_SHIM_START, LEGACY_SHIM_END))
+    if existing.count(start_marker) != 1 or existing.count(end_marker) != 1:
         raise ShimError("markers repeated or unpaired")
-    start = existing.index(SHIM_START)
-    end = existing.index(SHIM_END)
+    start = existing.index(start_marker)
+    end = existing.index(end_marker)
     if end < start:
         raise ShimError("end marker before start marker")
     line_start = existing.rfind("\n", 0, start) + 1
@@ -1530,8 +1539,8 @@ def tui_plan():
         lines.append(t("installer.deps.missing_required", names=", ".join(label for _n, label in unmet)))
         if platform_name() == "darwin" and manager is None:
             lines.append(t("installer.deps.command", name="Homebrew", command=HOMEBREW_BOOTSTRAP))
-            lines.append(t("installer.deps.command", name="bash tmux python",
-                           command="brew install bash tmux python"))
+            lines.append(t("installer.deps.command", name="bash python",
+                           command="brew install bash python"))
         for name, _label in unmet:
             command = install_command(name, manager)
             lines.append(t("installer.deps.command", name=name, command=command) if command

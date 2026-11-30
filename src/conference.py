@@ -2,7 +2,7 @@
 """Conference mode: one persistent log per workspace and one isolated agent run per repo.
 
 The conference belongs to the workspace, not to the agent session: it lives under
-`~/.config/ai-tmux-workspace/conference` (override with `WS_CONFERENCE`), so closing the screen
+`~/.config/ai-workspace/conference` (override with `WS_CONFERENCE`), so closing the screen
 (Esc or Ctrl+X), reopening it or restarting the workspace resumes the same log and participants.
 `/clear` in the message box archives the log, starts an empty one and keeps the participants; the
 old log never comes back in a prompt.

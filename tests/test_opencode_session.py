@@ -26,7 +26,7 @@ plugin.recordSession(
 class OpenCodeSessionTest(unittest.TestCase):
     def test_plugin_is_a_native_v2_plugin(self):
         source = PLUGIN.read_text(encoding="utf-8")
-        self.assertIn('id: "ai-tmux-workspace.state"', source)
+        self.assertIn('id: "ai-workspace.state"', source)
         self.assertIn("setup(ctx)", source)
         self.assertIn("ctx.event.subscribe", source)
         self.assertNotIn("module.exports", source)
