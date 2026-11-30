@@ -13,6 +13,7 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 | `ai-shitposting/` | `ai_shitposting.py`: shitpost com IA a partir de um clipe — baixa a fonte, transcreve, monta a amostra de voz de cada personagem e fala textos novos com voz clonada (XTTS); fonte, trechos e roteiro em `config.json` |
 | `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
 | `bitwarden/` | normaliza o cofre Bitwarden (funde duplicatas, arruma nome, URL e CPF) e lista contas repetidas sem mostrar senha |
+| `cli/` | `redemoinho`: dispatcher central com allowlist explícita em `commands.json`; nomes desconhecidos não executam nada |
 | `dvd-rip/` | `rip_dvd.py` converte títulos de DVD para x265 MKV, tudo por disco em `config.json`; `identify_dvd.py` identifica as músicas de um DVD de coletânea pelo áudio |
 | `eink-badger/` | firmware MicroPython do crachá e-ink (Badger 2040) e a leitura do sensor BME280 |
 | `face-swap/` | `face_swap.py`: troca de rosto em vídeo com vários rostos (`faces` numera, `swap` troca por mapa `índice=nome`), fala por TTS (`speak`) e lipsync com Wav2Lip; fontes e modelos em `config.json` |
