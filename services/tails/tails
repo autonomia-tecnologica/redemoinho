@@ -86,7 +86,7 @@ unset key
 
 for _ in $(seq 1 90); do
   [[ -S "$sock" ]] && break
-  kill -0 "$helper_pid" 2>/dev/null || die "tails-net falhou antes de abrir a VM (veja a mensagem acima)"
+  kill -0 "$helper_pid" 2>/dev/null || { wait "$helper_pid" || true; die "tails-net falhou antes de abrir a VM (veja a mensagem acima)"; }
   sleep 1
 done
 [[ -S "$sock" ]] || die "a VM não abriu o socket SPICE em 90 s"

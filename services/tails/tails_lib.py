@@ -109,7 +109,8 @@ def qemu_args(iso, sock, mem=4096, cpus=2):
         "-chardev", "spicevmc,id=vdagent,name=vdagent",
         "-device", "virtserialport,chardev=vdagent,name=com.redhat.spice.0",
         "-spice", f"unix=on,addr={sock},disable-ticketing=on",
-        "-device", "usb-tablet",
+        "-device", "qemu-xhci,id=xhci",
+        "-device", "usb-tablet,bus=xhci.0",
         "-no-reboot",
     ]
 
