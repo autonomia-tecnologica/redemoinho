@@ -43,7 +43,8 @@ Onde não há mecanismo (Rofi/Fuzzel mostram o SVG colorido), fica o colorido. N
 - `desktop/icons.json` é o manifesto: id (= nome do ícone no `.desktop`), rótulo, tipo
   (`own`/`system`/`upstream`), licença, origem, modo `symbolic` e, quando houver,
   `symbolic_path`.
-- `desktop/upstream/` guarda logo oficial versionado quando o pacote não instala o SVG.
+- `desktop/upstream/` guarda logo oficial versionado quando o pacote não instala o SVG; a entrada
+  `upstream` exige `sha256` e o gerador recusa hash diferente.
 - `desktop/symbolic/` guarda o símbolo chapado desenhado por nós para app sem `-symbolic` oficial.
 - `desktop/NOTICE.md` resume marcas e licenças; a marca continua do dono.
 - Nada de Papirus/Breeze como fonte: são restyle de terceiro. O oficial é o `hicolor` do pacote ou

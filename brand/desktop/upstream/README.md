@@ -6,10 +6,13 @@ Use esta pasta só quando o SVG oficial do app **não** estiver instalado em
 Regra:
 
 1. baixe o SVG do repositório ou do site oficial do projeto;
-2. anote a URL, a licença e a versão/commit na entrada do `../icons.json`;
+2. anote a URL, a licença, a versão/commit e o `sha256` na entrada do `../icons.json`;
 3. salve como `<id>.svg` aqui (o `id` é o nome do ícone no `.desktop`);
-4. no manifesto, use `"kind": "upstream"` e `"path": "desktop/upstream/<id>.svg"`;
+4. no manifesto, use `"kind": "upstream"`, `"path": "desktop/upstream/<id>.svg"` e
+   `"sha256": "<64 hex>"`; o gerador recusa `upstream` sem hash ou com hash diferente;
 5. não recolora, não redesenhe, não converta PNG para SVG.
+
+O hash se calcula com `sha256sum desktop/upstream/<id>.svg`.
 
 Se a licença não permitir redistribuir o logo, não versione o arquivo: mantenha a entrada
 `"kind": "system"` e deixe o app opcional. O tema gerado localmente pode usar o SVG instalado pelo

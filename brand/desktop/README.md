@@ -80,6 +80,10 @@ O gerador procura, nesta ordem:
 `hicolor` é onde o próprio app instala o logo oficial. Papirus, Breeze e outros temas de terceiros
 reescrevem o desenho; por isso não entram na busca. Ler `/usr/share` é permitido; escrever lá não.
 
+O ícone do sistema é local: muda quando o pacote atualiza. Para saída reproduzível, versione o SVG
+oficial em `upstream/` e use `"kind": "upstream"` com `"sha256"`; o gerador recusa hash ausente ou
+diferente.
+
 ## Comandos
 
 Da raiz do repo:
