@@ -120,7 +120,6 @@ chamada, declarado no README do stack; nada de socket, servidor ou API própria 
 
 | dívida | motivo | direção da correção |
 |---|---|---|
-| falta o freio `tests/test_architecture.py` na raiz | o `HARNESS.md` cita esse freio para a categoria Arquitetura, mas a raiz não tem `tests/`; este `ARCH.md` nasceu sem gate | criar o teste que reprova seção mínima faltando ou módulo não citado |
 | este `ARCH.md` foi derivado do `README.md`, do `Makefile` e do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código no mesmo dia, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | `dotfiles/pkg/*.txt` sem mecanismo de atualização | `bill backup pacman-pkgs` / `aur-pkgs` morreu | script de snapshot próprio ou remover os arquivos |
 
