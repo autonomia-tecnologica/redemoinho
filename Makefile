@@ -1,0 +1,98 @@
+# Automação headless do monorepo Redemoinho.
+#
+# A mesma sequência roda na CI (.github/workflows/ci.yml): cada suíte roda de
+# dentro da sua pasta, com `unittest discover -s tests`. O make não eleva
+# privilégio: nada de elevação, serviço residente ou segredo.
+
+PYTHON ?= python3
+PATTERN ?= test_*.py
+GITLEAKS ?= gitleaks
+PACMAN ?= pacman
+DEPS_FILE ?= deps/arch.txt
+
+ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
+
+# Pasta de cada suíte. O alvo é `test-<pasta>` e a pasta de testes é `tests`.
+SUITES := \
+	tools/ai-workspace \
+	brand \
+	dotfiles \
+	services \
+	tools/cli \
+	tools/waydroid
+
+SUITE_tools/ai-workspace := tools/ai-workspace
+SUITE_brand := brand
+SUITE_dotfiles := dotfiles/home/.local/bin
+SUITE_services := services/vm-vpn
+SUITE_tools/cli := tools/cli
+SUITE_tools/waydroid := tools/waydroid
+
+TEST_TARGETS := $(addprefix test-,$(SUITES))
+
+.DEFAULT_GOAL := help
+.PHONY: help test check deps secrets $(TEST_TARGETS)
+
+# Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
+# uma suíte opcional não falhar por ausência.
+define run_suite
+set -eu; dir='$(ROOT)$(1)'; if [ ! -d "$$dir/tests" ]; then echo "skip $$dir (suíte ausente)"; else echo "== $$dir"; ( cd "$$dir" && $(PYTHON) -m unittest discover -s tests -p '$(PATTERN)' ); fi
+endef
+
+help:
+	@echo "alvos:"
+	@echo "  test                     roda todas as suítes que existem"
+	@echo "  test-<pasta>             roda uma suíte:"
+	@echo "                             $(TEST_TARGETS)"
+	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
+	@echo "                             fora disso, imprime o comando para a pessoa"
+	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
+	@echo "  check                    secrets + test"
+	@echo
+	@echo "pastas de teste:"
+	@$(foreach suite,$(SUITES),echo "  $(suite) -> $(SUITE_$(suite))/tests";)
+
+test:
+	@status=0; \
+	for suite in $(SUITES); do \
+		$(MAKE) --no-print-directory -C "$(ROOT)" test-$$suite || status=1; \
+	done; \
+	if [ "$$status" -ne 0 ]; then \
+		echo "falhou: pelo menos uma suíte"; \
+		exit 1; \
+	fi
+
+$(TEST_TARGETS): test-%:
+	@$(call run_suite,$(SUITE_$*))
+
+deps:
+	@if [ -z "$(strip $(DEPS))" ]; then \
+		echo "sem dependências em $(DEPS_FILE)"; \
+		exit 1; \
+	fi; \
+	if [ "$$(id -u)" -eq 0 ]; then \
+		echo "== pacman: $(DEPS)"; \
+		$(PACMAN) -S --needed --noconfirm $(DEPS); \
+	else \
+		echo "dependências de $(DEPS_FILE):"; \
+		echo "  $(PACMAN) -S --needed $(DEPS)"; \
+		echo "instale com a elevação que você usa; o make não eleva."; \
+	fi
+
+secrets:
+	@if command -v $(GITLEAKS) >/dev/null 2>&1; then \
+		echo "== gitleaks"; \
+		cd "$(ROOT)" && $(GITLEAKS) git --redact .; \
+	else \
+		echo "skip gitleaks (binário ausente)"; \
+	fi
+
+check:
+	@status=0; \
+	$(MAKE) --no-print-directory -C "$(ROOT)" secrets || status=1; \
+	$(MAKE) --no-print-directory -C "$(ROOT)" test || status=1; \
+	if [ "$$status" -ne 0 ]; then \
+		echo "falhou: check"; \
+		exit 1; \
+	fi

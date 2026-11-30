@@ -1,29 +1,6 @@
-name: CI
-
-on:
-  push:
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  test:
-    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-        python-version: ["3.11", "3.12"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Architecture invariants
-        run: python3 -m unittest tests.test_architecture
-      - name: Unit tests
-        run: python3 -m unittest discover tests
-      - name: Launcher help
-        run: bash bin/workspace --help
+# Ponteiro: a fonte de verdade da CI é a raiz do monorepo.
+#
+# O workflow que roda em push/PR mora em `.github/workflows/ci.yml` na raiz; a
+# sequência local equivalente é `make deps` (uma vez) e `make test` na raiz,
+# com as dependências de sistema declaradas em `deps/arch.txt`. Este arquivo não
+# declara workflow, jobs nem matriz.
