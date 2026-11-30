@@ -73,9 +73,38 @@ os 19 papéis seguem sendo os mesmos.
 
 ## Perfil de tela principal (opt-in)
 
-`ui.toml` é um fragmento TOML de `[ui]`: sidebar colapsada em rail compacto, linhas mínimas, sem
-barra de abas quando só há uma aba, estado por glifo e sem som. Ele é a sugestão de tela principal
-do Redemoinho, não uma imposição: o Herdr é da pessoa e `[ui]` é dela.
+`ui.toml` é um fragmento TOML de `[ui]`: sidebar à esquerda com spaces e tarefas, linhas mínimas,
+sem barra de abas quando só há uma aba, estado por glifo e sem som. A sidebar abre expandida para
+spaces e tarefas aparecerem à esquerda e continua colapsável: `sidebar_collapsed_mode = "compact"`
+transforma o painel num rail estreito quando a pessoa quiser. É a sugestão de tela principal do
+Redemoinho, não uma imposição: o Herdr é da pessoa e `[ui]` é dela.
+
+### Sidebar: spaces e tarefas
+
+A linha de cada space é desenhada pelo Herdr em `[ui.sidebar.spaces]` e usa campos que ele já
+conhece:
+
+| linha | campos | o que mostra |
+|---|---|---|
+| 1 | `state_icon`, `workspace` | estado por glifo e nome do space |
+| 2 | `branch`, `git_status` | branch e estado do git |
+| 3 | `$next`, `$tasks` | próximo item e itens abertos do `a lista de pendencias` |
+
+`$next` e `$tasks` não são campos do Herdr: são tokens publicados pelo workspace
+(`workspace report-metadata`, `--source redemoinho.tasks`). Sem publicação, ficam vazios e não
+quebram a sidebar. Quando o workspace passar a publicar `$task` e `$desc` (tarefa em foco e
+descrição), a linha `["$task", "$desc"]` pode ser acrescentada; até lá, os dois tokens ficam
+vazios.
+
+### Centro e direita
+
+O layout de panes é do Herdr, não do tema: `ui.toml` não cria painel, não divide terminal e não sobe
+agente. A convenção de uso do Redemoinho é o agente principal (`claude`, `opencode` ou `codex`) no
+centro do space e os subagentes em splits à direita, abertos pela pessoa quando precisar. A sidebar
+continua à esquerda, mostrando spaces e tarefas; ela não é uma UI do workspace nem um segundo painel
+de agentes.
+
+### Como adotar
 
 Não há merge automático de `[ui]` nesta fatia. Para adotar:
 
@@ -84,6 +113,14 @@ Não há merge automático de `[ui]` nesta fatia. Para adotar:
    existe (o arquivo do tema é a fonte; o seu config continua sendo seu);
 3. valide com `herdr config check`;
 4. recarregue com `herdr server reload-config`.
+
+As três linhas de `[ui.sidebar.spaces]` ficam assim no seu config:
+
+```toml
+[ui.sidebar.spaces]
+row_gap = 0
+rows = [["state_icon", "workspace"], ["branch", "git_status"], ["$next", "$tasks"]]
+```
 
 O `../install_herdr.py` continua aplicando só `[theme*]`; ele não escreve `[ui]` e não sobrescreve
 escolha da pessoa. Um `--ui` futuro, se existir, só pode acrescentar o que falta, nunca trocar um
@@ -135,7 +172,7 @@ igual ao atual, não escreve nem cria backup. `--dry-run` imprime o arquivo fina
 | paleta, papéis de sidebar, acento e estado | Redemoinho | vêm de `../tokens.json`; não se inventa hex |
 | `brand/dist/herdr/redemoinho.toml` | Redemoinho (gerado) | saída de `../make_theme.py`; não editar à mão (R11) |
 | `../install_herdr.py`, `--dry-run`, `--check` e backup | Redemoinho | userland, destino em `$HOME` |
-| `ui.toml` | Redemoinho (sugestão) | perfil de tela mínimo; a pessoa mescla e mantém o que quiser |
+| `ui.toml` | Redemoinho (sugestão) | perfil de tela com spaces e tarefas à esquerda; a pessoa mescla e mantém o que quiser |
 | `name = "catppuccin"` | Herdr | seletor do preset base do app; não é cor nem marca |
 | `config.toml`, `[keys]`, `[ui]`, atalhos e layout | Herdr e a pessoa | o merge preserva; a marca não define |
 | `herdr server reload-config` | Herdr | recarrega depois de aplicar |
@@ -159,7 +196,9 @@ sendo os ativos próprios; o tema do Herdr só pinta a interface que o app desen
   sem merge automático. Se o Herdr mudar um nome de papel, o gerador é ajustado na fonte
   (`../make_theme.py`), não no arquivo instalado;
 - `ui.toml` é estático: não carrega data, hostname, caminho absoluto, `~` nem valor aleatório, e o
-  teste confere TOML válido com chaves conhecidas do Herdr;
+  teste confere TOML válido com chaves conhecidas do Herdr; as linhas de space usam só campos do
+  Herdr (`state_icon`, `workspace`, `branch`, `git_status`) e tokens `$...` publicados pelo
+  workspace;
 - a variante mono de `brand/dist/mono/` não inclui o Herdr nesta rodada; o tema aplicado é o
   colorido.
 
@@ -171,5 +210,6 @@ python3 -m unittest brand.tests.test_herdr_identity brand.tests.test_herdr brand
 
 `../tests/test_herdr_identity.py` confere que todo hex do fragmento existe em `tokens.json`, que
 os papéis de sidebar e estado vêm dos tokens de tema, que a geração é repetível, que `ui.toml` é
-TOML válido e só usa chaves conhecidas do Herdr (sem hex) e que duas instalações com o mesmo config
-de partida dão o mesmo byte. `../tests/test_herdr.py` cobre o merge e a CLI do instalador.
+TOML válido, só usa chaves conhecidas do Herdr (sem hex) e mostra spaces e tarefas nas linhas de
+`[ui.sidebar.spaces]`, e que duas instalações com o mesmo config de partida dão o mesmo byte.
+`../tests/test_herdr.py` cobre o merge e a CLI do instalador.

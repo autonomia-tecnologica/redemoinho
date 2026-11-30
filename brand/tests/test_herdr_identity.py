@@ -84,6 +84,17 @@ HERDR_UI_KEY_PREFIXES = (
     "ui.sound.agents.",
 )
 
+# Campos que o Herdr já desenha na linha de espaço. Tokens com `$` vêm do
+# workspace via `workspace report-metadata`; `$task`/`$desc` dependem do .
+HERDR_SPACE_BUILTINS = frozenset({
+    "state_icon",
+    "state_text",
+    "workspace",
+    "branch",
+    "git_status",
+})
+WORKSPACE_SPACE_TOKENS = frozenset({"next", "tasks", "task", "desc"})
+
 
 def leaf_paths(node: dict, prefix: str = "ui"):
     """Todo caminho escalar do TOML, como `ui.sidebar.agents.row_gap`."""
@@ -230,14 +241,42 @@ class MainScreenProfileTests(unittest.TestCase):
 
     def test_profile_is_minimal_and_silent(self):
         ui = self.data["ui"]
-        self.assertIs(ui["sidebar_start_collapsed"], True)
+        self.assertIs(ui["sidebar_start_collapsed"], False)
         self.assertEqual(ui["sidebar_collapsed_mode"], "compact")
         self.assertIs(ui["pane_scrollbars"], False)
         self.assertIs(ui["hide_tab_bar_when_single_tab"], True)
         self.assertEqual(ui["status_indicators"], "symbols")
         self.assertIs(ui["sidebar"]["agents"]["row_gap"], 0)
         self.assertIs(ui["sidebar"]["spaces"]["row_gap"], 0)
+        self.assertEqual(
+            ui["sidebar"]["spaces"]["rows"],
+            [
+                ["state_icon", "workspace"],
+                ["branch", "git_status"],
+                ["$next", "$tasks"],
+            ],
+        )
         self.assertIs(ui["sound"]["enabled"], False)
+
+    def test_space_rows_use_known_herdr_fields_and_workspace_tokens(self):
+        rows = self.data["ui"]["sidebar"]["spaces"]["rows"]
+        self.assertTrue(rows)
+        for row in rows:
+            with self.subTest(row=row):
+                self.assertTrue(row)
+                for token in row:
+                    if token.startswith("$"):
+                        self.assertIn(
+                            token[1:],
+                            WORKSPACE_SPACE_TOKENS,
+                            f"{token} não é token publicado pelo workspace",
+                        )
+                    else:
+                        self.assertIn(
+                            token,
+                            HERDR_SPACE_BUILTINS,
+                            f"{token} não é campo conhecido da linha de space",
+                        )
 
     def test_profile_has_no_color_or_theme(self):
         self.assertIsNone(HEX.search(self.text))
@@ -378,6 +417,28 @@ class DocumentationTests(unittest.TestCase):
             "herdr server reload-config",
             "auto_switch",
             "idempotente",
+        ):
+            with self.subTest(chunk=chunk):
+                self.assertIn(chunk, self.text)
+
+    def test_readme_documents_spaces_tasks_and_the_center_right_convention(self):
+        for chunk in (
+            "[ui.sidebar.spaces]",
+            "`state_icon`",
+            "`workspace`",
+            "`branch`",
+            "`git_status`",
+            "`$next`",
+            "`$tasks`",
+            "`$task`",
+            "`$desc`",
+            "subagentes",
+            "centro",
+            "à direita",
+            "mescle só essas chaves",
+            "herdr config check",
+            "herdr server reload-config",
+            "não escreve `[ui]`",
         ):
             with self.subTest(chunk=chunk):
                 self.assertIn(chunk, self.text)
