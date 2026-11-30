@@ -58,7 +58,6 @@ KNOWN = (
     # dois nomes que se tocariam não coexistem).
     "assist",
     "basic_auth",
-    "webapp_host",
     "schema",
 )
 

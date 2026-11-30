@@ -1,8 +1,7 @@
-# AT — shared ignore rules.
-# The stack the README defines: Python as the core, delivered as a single binary,
-# with the WebApp in TypeScript/Vue/Vite. Two groups are specific to this repo:
-# the local agent harness (development only) and the runtime state a Working
-# Folder creates.
+# Atchi — shared ignore rules.
+# The stack the README defines: Python as the core, delivered as a single binary.
+# Two groups are specific to this repo: the local agent harness (development
+# only) and the runtime state a Working Folder creates.
 
 # --- Local agent harness (development only, not part of this repository) -----
 /.claude
@@ -62,7 +61,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# --- Build output (core binary and WebApp bundle) ----------------------------
+# --- Build output (core binary) ----------------------------------------------
 build/
 dist/
 dist-ssr/

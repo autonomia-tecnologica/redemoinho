@@ -9,7 +9,6 @@
     "object.plugin": "Plugins",
     "object.vocabulary": "Vocabulário",
     "object.strongbox": "Cofre",
-    "object.webapp": "WebApp",
     "object.cli": "Terminal",
     "object.help": "Ajuda",
     "action.read": "Ler",
@@ -73,12 +72,10 @@
     "desc.vocabulary.edit": "Edita o vocabulário.",
     "desc.assist.ask": "Pergunta ao assistente o sentido de uma frase.",
     "desc.strongbox.read": "Lista o que está no Cofre.",
-    "desc.webapp.run": "Sobe o servidor do WebApp.",
     "desc.cli.admin": "Cria o primeiro administrador.",
     "desc.cli.lang": "Escolhe o idioma do Atchi.",
     "desc.cli.search": "Busca registros na pasta.",
     "desc.help.show": "Mostra a ajuda.",
-    "modifier.webapp.port": "Porta que o Atchi escuta",
     "modifier.secret.install_hooks.repo": "O repositório git a proteger"
   },
   "en_US": {
@@ -91,7 +88,6 @@
     "object.plugin": "Plugins",
     "object.vocabulary": "Vocabulary",
     "object.strongbox": "Vault",
-    "object.webapp": "WebApp",
     "object.cli": "Terminal",
     "object.help": "Help",
     "action.read": "Read",
@@ -155,12 +151,10 @@
     "desc.vocabulary.edit": "Edits the vocabulary.",
     "desc.assist.ask": "Asks the assistant what a sentence means.",
     "desc.strongbox.read": "Lists what is in the Vault.",
-    "desc.webapp.run": "Starts the WebApp server.",
     "desc.cli.admin": "Creates the first administrator.",
     "desc.cli.lang": "Chooses Atchi's language.",
     "desc.cli.search": "Searches the folder for records.",
     "desc.help.show": "Shows the help.",
-    "modifier.webapp.port": "Port Atchi listens on",
     "modifier.secret.install_hooks.repo": "The git repository to protect"
   }
 }

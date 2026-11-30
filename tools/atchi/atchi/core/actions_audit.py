@@ -5,7 +5,7 @@ Jev incluso).
 **Por que isto existe.** As /4 e 2/4 fecharam o CATÁLOGO — toda ação
 de toda palavra da CLI tem uma permissão —, mas nada ainda cruzava essa lista
 fechada com as portas de fato: uma permissão podia nascer no catálogo e nunca
-ganhar rota nenhuma, nem na CLI, nem no WebApp, nem na frase, sem que ninguém
+ganhar rota nenhuma, nem na CLI, nem na página, nem na frase, sem que ninguém
 visse — até alguém tropeçar nela em produção, perguntando por que um papel que
 a carrega não consegue fazer nada com ela. `reach` é a resposta a essa
 pergunta, por permissão; `orphans` é a lista do que não tem resposta nenhuma.
@@ -16,17 +16,13 @@ pergunta, por permissão; `orphans` é a lista do que não tem resposta nenhuma.
   (`tables.ACTIONS`) mapeado pela narrowing de cada tabela, e os atos
   PRÓPRIOS de um objeto são lidos do mesmo catálogo
   (`permissions.actions`) pelas portas que os despacham. As palavras que não
-  são tabela (`webapp`, `admin`, `help`...) vêm de
+  são tabela (`admin`, `help`...) vêm de
   `permissions.WORD_PERMISSIONS` — a mesma lista que a /4 já prova contra
   `tree.WORDS`, lida aqui e não copiada de novo.
-- `WEB` — uma rota de `atchi/ui/webapp/app.py` checa esta permissão por nome
-  (`_may`/`_legal`). Não há como descobrir isso sem ler o despacho: uma rota
-  HTTP é código, não uma declaração. `WEB_PERMISSIONS`, abaixo, é essa leitura
-  feita à mão — o preço de auditar uma superfície que não é dado. A rota
-  genérica de tabela soma a isso: toda LEITURA (`list`) e as duas escritas que
-  ela oferece hoje (`create`, `edit` — `atchi.ui.webapp.app.TABLE_WRITES`); um
-  fechamento e uma exclusão não têm rota ainda, e não é desta auditoria
-  inventar uma só para fechar um buraco que é da página.
+- `WEB` — uma rota da página checava esta permissão por nome (`_may`/`_legal`).
+  `WEB_PERMISSIONS`, abaixo, é essa leitura feita à mão. A rota genérica de
+  tabela somava a isso: toda LEITURA (`list`) e as duas escritas que ela
+  oferecia (`create`, `edit`); um fechamento e uma exclusão não têm rota.
 - `LLM` — a frase alcança: o que `atchi.nlu.matcher` consegue PROPOR a partir do
   vocabulário embalado (`atchi.nlu.vocabulary`), sem perguntar nada ao Jev — uma
   leitura ESTÁTICA, como a fatia pede. Só os verbos que o vocabulário hoje
@@ -51,12 +47,10 @@ CLI = "cli"
 WEB = "web"
 LLM = "llm"
 
-# As permissões que uma rota de `atchi/ui/webapp/app.py` checa POR NOME — lidas
-# do arquivo (`_may`/`_legal`, cada ocorrência) e não de um catálogo, porque
-# não existe um: a rota é código, e o nome que ela passa é o fato inteiro.
-# Manter esta lista é o preço de auditar uma superfície que não é dado; uma
-# rota nova que esta lista esquece é um buraco que esta auditoria cala, e uma
-# que muda o nome que checa é uma que tirou esta lista da verdade.
+# As permissões que a página checava POR NOME — lidas do arquivo e não de um
+# catálogo, porque não existe um: a rota é código, e o nome que ela passa é o
+# fato inteiro. Uma rota nova que esta lista esquece é um buraco que esta
+# auditoria cala.
 WEB_PERMISSIONS: tuple[str, ...] = (
     "setting:read",
     "setting:edit",
@@ -71,9 +65,8 @@ WEB_PERMISSIONS: tuple[str, ...] = (
     "actor:edit",
 )
 
-# As duas escritas que a rota genérica de tabela oferece hoje
-# (`atchi.ui.webapp.app.TABLE_WRITES`) — um `cancel`/`delete` não tem rota, então
-# nenhuma tabela alcança essas duas permissões pelo `web`, só pelo `cli`.
+# As duas escritas que a rota genérica de tabela oferecia — um `cancel`/`delete`
+# não tinha rota, então nenhuma tabela alcança essas duas pelo `web`.
 _TABLE_WEB_WRITES = ("create", "edit")
 
 
@@ -133,9 +126,9 @@ def reach() -> dict[str, frozenset[str]]:
     return {permission: frozenset(marks) for permission, marks in found.items()}
 
 
-# As permissões que UMA ROTA de `atchi/ui/webapp/app.py` demanda por nome, e que
-# o catálogo precisa conhecer — a checagem que a mão de `WEB_PERMISSIONS` pede:
-# uma rota que exija um nome que o catálogo não tem falha FECHADO (recusa o
+# As permissões que UMA ROTA da página demanda por nome, e que o catálogo
+# precisa conhecer — a checagem que a mão de `WEB_PERMISSIONS` pede: uma rota
+# que exija um nome que o catálogo não tem falha FECHADO (recusa o
 # administrador), então este cruzamento é um defeito de verdade e não um
 # detalhe da auditoria. `reach()` descarta o fantasma; este predicado o aponta.
 def unknown_web_permissions() -> list[str]:

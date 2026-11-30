@@ -357,7 +357,6 @@ class TheCompletion(Scratch):
         script = install.completion_text("atchi", (("nowhere", ("in", "it")),), "bash")
         self.assertIn("nowhere", script)
         self.assertIn("in it", script)
-        self.assertNotIn("webapp", script)
 
 
 class TheFpathReminder(Scratch):

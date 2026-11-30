@@ -400,7 +400,7 @@ def asserted(name: str) -> dict | None:
     **There is no credential to compare, and that is the point.** The value this
     door reads is a header any client can write, so it is worth exactly what
     says it came through the gate — and that is the gate secret, which is not
-    read here: the caller proves it before asking (`ui/webapp/app.py`), because
+    read here: the caller proves it before asking, because
     it is a fact about the REQUEST and not about the row. A name nobody wears is
     `None`, and no row is invented for an identity the folder does not know.
     """

@@ -19,16 +19,11 @@ is the gate over that promise, and it is the only place the declaration
    so no copy can drift apart from what it copies;
 4. **the word answers.** The product's own MIT, every component of THIS artifact,
    and the vendors' texts only when they are asked for.
-
-The typefaces are declared where the WebApp's own vendor manifest pins them, and
-the two lists are held one-to-one here, because a font whose licence stopped
-travelling with it would be a font the artifact serves without its terms.
 """
 
 from __future__ import annotations
 
 import io
-import json
 import os
 import re
 import tempfile
@@ -47,10 +42,6 @@ ROOT = Path(__file__).resolve().parents[2]
 SPECS = {
     paths.ARTIFACT: ROOT / "atchi.spec",
 }
-
-# The WebApp's vendor manifest, where the typefaces are pinned, and the folder
-# beside it that carries their licences.
-VENDOR = ROOT / "atchi" / "ui" / "webapp" / "vendor"
 
 # What each `SPDX` identifier has to LOOK like in the text that claims it. The
 # point is not to parse a licence — no machine does that well — but to refuse the
@@ -153,39 +144,6 @@ class TheArtifacts(unittest.TestCase):
                     )
 
 
-    def test_the_declared_typefaces_are_the_pinned_ones(self):
-        # The vendor manifest pins what the WebApp HOSTS; the declaration says
-        # what its licence is. One-to-one, or a font is served without its terms.
-        manifest = json.loads((VENDOR / "manifest.json").read_text(encoding="utf-8"))
-        pinned = {
-            said["package"].removeprefix("@fontsource/")
-            for key, said in manifest["files"].items()
-            if key.startswith("font-")
-        }
-        declared = {
-            component.text.removesuffix("-LICENSE").rsplit("/", 1)[-1]
-            for component in licenses.declared(paths.ARTIFACT)
-            if component.key.startswith("font-")
-        }
-        self.assertEqual(pinned, declared)
-
-    def test_a_hosted_dependency_and_its_licence_agree_on_the_version(self):
-        # The renderer is pinned in the WebApp's own vendor manifest — the sha256
-        # travels THERE — and declared here, where the terms travel. The two ends
-        # are one version: a bump on one side alone would serve a file whose
-        # licence names another.
-        manifest = json.loads((VENDOR / "manifest.json").read_text(encoding="utf-8"))
-        declared = {
-            component.key: component
-            for component in licenses.declared(paths.ARTIFACT)
-        }
-        self.assertIn("marked", declared)
-        self.assertEqual(
-            declared["marked"].version, manifest["files"]["marked"]["version"],
-        )
-
-
-
 class TheWord(unittest.TestCase):
     """`license` — the notices' only door out of a single-file artifact."""
 
@@ -227,9 +185,8 @@ class TheWord(unittest.TestCase):
 
     def test_the_vendors_legalese_comes_only_when_it_is_asked_for(self):
         _, summary = self.run_words("license")
-        self.assertNotIn("SIL OPEN FONT LICENSE", summary)
+        self.assertNotIn("Apache License", summary)
         _, full = self.run_words("license", "--include-texts")
-        self.assertIn("SIL OPEN FONT LICENSE", full)
         self.assertIn("Apache License", full)
 
     def test_a_flag_it_does_not_offer_is_a_usage_error(self):

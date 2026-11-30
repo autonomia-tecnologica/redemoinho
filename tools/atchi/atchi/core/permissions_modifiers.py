@@ -11,8 +11,8 @@ from typing import NamedTuple
 #
 # TASK-186, /4: o motor de Actions centralizado. Até aqui o catálogo
 # dizia qual permissão um ato demanda; o que ele calava é que vários desses
-# atos aceitam um FLAG ou um ARGUMENTO que muda o que o ato faz — `webapp run
-# --port`, `backup make <destino>`, `job run <id>` — e essa forma só existia
+# atos aceitam um FLAG ou um ARGUMENTO que muda o que o ato faz — `backup make
+# <destino>`, `job run <id>` — e essa forma só existia
 # no código do despacho (`atchi/ui/cli/__init__.py`), sem nenhuma declaração ao
 # lado de `NARROWED`/`EXTRA` que uma página pudesse ler.
 
@@ -23,7 +23,7 @@ class Modifier(NamedTuple):
     `destino`, `id`); `key` é a chave i18n do rótulo; `kind` é `FLAG` ou
     `ARGUMENT`, para a página (/4) desenhar os dois de jeito diferente.
 
-    Não é parser nem validador: a CLI (`_webapp`, `_backup`, `_job`, em
+    Não é parser nem validador: a CLI (`_backup`, `_job`, em
     `atchi/ui/cli/__init__.py`) já decide à mão o que cada um FAZ, e continua
     sendo o único lugar que decide. Um modificador que o código deixa de
     aceitar, ou um que ele passa a aceitar e este dicionário não acompanha, é
@@ -46,7 +46,7 @@ FLAG = "flag"
 ARGUMENT = "argument"
 
 # Os modificadores que o ato de cada entrada aceita — o MÍNIMO que o prompt
-# desta fatia nomeou (backup sem flag, `webapp run`, `secret scan`, as três
+# desta fatia nomeou (backup sem flag, `secret scan`, as três
 # palavras do `job`), não o catálogo inteiro: cobrir toda ação é o ideal, e
 # fica para quando a página (/4) expuser a lacuna.
 #
@@ -55,11 +55,7 @@ ARGUMENT = "argument"
 # a tupla vazia diz exatamente isso — ausente do dicionário diria a mesma
 # coisa por um segundo caminho, que é o segundo lar que este módulo já recusa
 # em outro lugar (`narrowed`'s own docstring).
-MODIFIERS: dict[str, tuple[Modifier, ...]] = {
-    "webapp:run": (
-        Modifier("--port", "permission.modifier.webapp.port", FLAG),
-    ),
-}
+MODIFIERS: dict[str, tuple[Modifier, ...]] = {}
 
 
 def modifiers(permission: str) -> tuple[Modifier, ...]:

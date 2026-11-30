@@ -1,6 +1,6 @@
 """The surfaces — different ways of reaching the same `core` (§5).
 
-`cli` and `webapp` exist today. The rule is one-way: everything the WebApp
+`cli` exists today. The rule is one-way: everything the page
 offers is reachable from the CLI.
 
 `ask` is not a surface: it is the interpreter's DOOR, and the surfaces that reach

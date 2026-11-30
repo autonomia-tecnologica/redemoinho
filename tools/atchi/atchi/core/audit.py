@@ -73,11 +73,10 @@ OUTCOMES = (OK, REFUSED)
 # terminal is recorded as `nlu`, because the road the act came through is the
 # interpreter's and not the cloth it was typed on.
 CLI = "cli"
-WEBAPP = "webapp"
 NLU = "nlu"
 ENGINE = "engine"
 WIZARD = "wizard"
-VIAS = (CLI, WEBAPP, NLU, ENGINE, WIZARD)
+VIAS = (CLI, NLU, ENGINE, WIZARD)
 
 # The reason a ceiling records. It is a KEY like every other reason, never a
 # sentence: whoever reads it asks `i18n` for the words in their own language.

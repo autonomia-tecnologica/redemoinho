@@ -42,7 +42,6 @@ SETTING = Node(
 )
 
 WORDS: tuple[Node, ...] = (
-    Node("webapp", "cli.webapp.about", (Node("run", "cli.webapp.run.about"),)),
     Node("search", "cli.search.about"),
     Node("admin", "cli.admin.about"),
     Node("lang", "cli.lang.about"),
@@ -72,7 +71,7 @@ WORDS: tuple[Node, ...] = (
 
 # The interpreter's word, and the other spelling that answers to it: `ask` is
 # the machine's, `pedir` is the one the derived document writes, and they are
-# one door — the same way `webapp` answers to `run`.
+# one door.
 ASK = Node("ask", "cli.ask.about", (Node("pedir", "cli.ask.pedir.about"),))
 
 # Command and subcommand words exist only in their canonical English spelling,

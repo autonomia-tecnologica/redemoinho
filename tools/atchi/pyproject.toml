@@ -39,9 +39,7 @@ exclude = ["atchi.tests*"]
 # graph: without them the built artifact ships no `blocks/*.json` (every surface
 # answers in raw keys), no `defaults/*.json` (the first run seeds no system
 # table) and no `vocabulary/*.json` (the interpreter names nothing a person
-# says). The WebApp's `assets/`, `dist/` and `vendor/` are collected by
-# `atchi.spec` instead, because they must stay out of a wheel: `dist/` is derived,
-# and the three together are what the single binary carries (§3).
+# says). They are what the single binary carries (§3).
 [tool.setuptools.package-data]
 "atchi.i18n" = ["blocks/*.json", "vocabulary/*.json"]
 "atchi.data" = ["defaults/*.json"]

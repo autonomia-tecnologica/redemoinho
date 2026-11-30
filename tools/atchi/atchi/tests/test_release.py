@@ -270,7 +270,7 @@ class TheSbom(unittest.TestCase):
     """: the composition published as one CycloneDX artifact.
 
     Every number here is read off a REAL file this checkout already carries —
-    `builder.json`, the two requirements files, the frontend's lock — so the
+    `builder.json`, the two requirements files — so the
     suite reads the same sources the generator does and compares, instead of a fixture nobody keeps in step with them.
     """
 
@@ -321,15 +321,6 @@ class TheSbom(unittest.TestCase):
         # a component without a home to read one from is not invented.
         names = [c["name"] for c in self.doc["components"]]
         self.assertNotIn("binutils", names)
-
-    def test_the_frontends_one_runtime_dependency_is_the_locks_resolved_version(self):
-        lock = json.loads((build.ROOT / "atchi" / "ui" / "webapp" / "package-lock.json")
-                          .read_text(encoding="utf-8"))
-        resolved = lock["packages"]["node_modules/vue"]
-        vue = self.by_name("vue")
-        self.assertEqual(vue["version"], resolved["version"])
-        self.assertTrue(vue["hashes"])
-        self.assertEqual(vue["hashes"][0]["alg"], "SHA-512")
 
     def test_write_lands_the_file_beside_where_the_binaries_would_go(self):
         with tempfile.TemporaryDirectory() as scratch:

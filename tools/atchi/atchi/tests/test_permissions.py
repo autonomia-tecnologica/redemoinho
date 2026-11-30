@@ -2,7 +2,7 @@
 
 `tree.WORDS` is the closed list of words the CLI offers that are not a table —
 and until this slice, `permissions.py` was silent about every one of them: a
-role could not be written against `webapp:run` or `backup:restore` because
+role could not be written against `backup:restore` because
 neither existed. This file is the proof the catalogue caught up: every word of
 `tree.WORDS`, besides `ASK` (the interpreter's, read off `tree.words()` and not
 this list) and the table words (which come from `data/schema/`, not from
@@ -62,7 +62,7 @@ class TheWordsOfTheTree(unittest.TestCase):
         # `assist` and `setting` were catalogued before it and are somebody
         # else's gap to close, not this test's to fail on. `help` joined in
         # /4, and its label is this test's to prove the same way.
-        for word in ("webapp", "admin", "lang", "help"):
+        for word in ("admin", "lang", "help"):
             for permission in WORD_PERMISSIONS[word]:
                 obj, _, action = permission.partition(":")
                 with self.subTest(permission=permission):
@@ -80,15 +80,13 @@ class TheWordsOfTheTree(unittest.TestCase):
 # a FORMA — cada entrada coberta tem um `name`, uma `key` que traduz para algo
 # diferente da própria chave, e um `kind` dentre os dois que o módulo conhece
 # —, não a cobertura total do catálogo (a própria ressalva do módulo).
-COVERED_PERMISSIONS = (
-    "webapp:run",
-)
+COVERED_PERMISSIONS: tuple[str, ...] = ()
 
 
 class TheModifiersOfAnAct(unittest.TestCase):
     # `job` e `secret` são tabelas: `is_known` lê `catalogue()`, que por sua
     # vez lê `schema.declared()` — e isso só responde dentro de uma Pasta de
-    # Trabalho. `webapp`/`backup` não precisam dela (vivem em `EXTRA`), mas a
+    # Trabalho. `backup` não precisa dela (vive em `EXTRA`), mas a
     # classe toda sobe uma, do mesmo jeito que `test_cli.py` já faz.
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -121,14 +119,6 @@ class TheModifiersOfAnAct(unittest.TestCase):
                     self.assertTrue(modifier.name)
                     self.assertIn(modifier.kind, (permissions.FLAG, permissions.ARGUMENT))
                     self.assertNotEqual(tr(modifier.key), modifier.key)
-
-    def test_webapp_run_carries_its_one_flag(self):
-        names = {m.name for m in permissions.modifiers("webapp:run")}
-        self.assertEqual(names, {"--port"})
-        for modifier in permissions.modifiers("webapp:run"):
-            with self.subTest(name=modifier.name):
-                self.assertEqual(modifier.kind, permissions.FLAG)
-
 
     def test_an_unmapped_permission_answers_with_nothing(self):
         self.assertEqual(permissions.modifiers("task:list"), ())

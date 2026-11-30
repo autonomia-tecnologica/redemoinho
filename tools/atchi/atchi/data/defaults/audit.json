@@ -56,7 +56,6 @@
       "required": true,
       "enum": {
         "cli": "table.audit.field.via.cli",
-        "webapp": "table.audit.field.via.webapp",
         "nlu": "table.audit.field.via.nlu",
         "engine": "table.audit.field.via.engine",
         "wizard": "table.audit.field.via.wizard"

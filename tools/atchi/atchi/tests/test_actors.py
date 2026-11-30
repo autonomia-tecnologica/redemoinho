@@ -279,7 +279,7 @@ class TheGateDoor(ActorCase):
     still here is that the identity answers a ROW — the folder's own, with the
     role the ceiling is read from — and that this door asks nothing else. The
     gate secret is not read here on purpose: it is a fact about the REQUEST, and
-    the surface proves it before asking (`ui/webapp/app.py`).
+    the surface proves it before asking.
     """
 
     def setUp(self):

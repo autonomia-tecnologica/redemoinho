@@ -126,10 +126,9 @@ def _extension() -> str:
 def source() -> bool:
     """Whether this run is the CHECKOUT and not the bundle.
 
-    The one place that asks, and the three that read it ask for reasons of their
-    own: `working_folder` asks whose folder this is, and the WebApp asks whether
-    to expose the Forms (`ui/webapp/app.py`) — a run from the source tree serves
-    whoever is testing it, and it serves them without an entrance.
+    The one place that asks, and the readers ask for reasons of their own:
+    `working_folder` asks whose folder this is — a run from the source tree
+    belongs to whoever is testing it.
 
     **It is the ARTIFACT that answers, and nothing else does.** No flag and no
     environment variable turns the entrance off, because both of them travel:

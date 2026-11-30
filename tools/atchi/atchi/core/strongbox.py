@@ -10,9 +10,8 @@ selar — e só então troca o arquivo em claro pelo `.enc`.
 este módulo pede `seal_bytes`/`unseal_bytes` e nunca implementa a primitiva.
 
 **A chave é entregue na subida e mantida em memória — nunca a Chave Principal no
-processo.** O mesmo desenho do WebApp (§4, ,
-`atchi/ui/webapp/keys.py`): `keys.boot` deriva a chave do escopo `cofre` direto da
-Chave Principal desta subida, a menos que o ambiente já a entregue pronta. O
+processo.** A chave do escopo `cofre` é derivada direto da Chave Principal desta
+subida, a menos que o ambiente já a entregue pronta. O
 processo a lê (ou deriva) uma vez e a guarda —, e um `tick` sem chave ainda
 varre (o retrato do vigia segue vivo), só não sela nada, porque um arquivo
 selado sem chave seria um envelope que este mesmo processo não saberia reabrir.
