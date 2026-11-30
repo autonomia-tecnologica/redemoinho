@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from atchi.core import files, tables
+import sys
+
+from atchi.core import boot, credentials, files, tables
 from atchi.i18n import tr
 from atchi.ui import ask as door
-from atchi.ui.ask import REFUSED, USAGE
+from atchi.ui.ask import OK, REFUSED, USAGE
 from atchi.ui.ask_settings import ACTIONS
 from atchi.ui.cli import jsonout
 from atchi.ui.cli.common import reject as _reject
@@ -17,15 +19,94 @@ def _setting(rest: list[str]) -> int:
     §5 says the `cli` reaches everything, and the settings are reachable by one
     road only: the three words are the object's own actions, and the door is
     `atchi.ui.ask.setting`, which owns the read and the write.
+
+    `edit` é a escrita, e é a única das três que chama o boot: `list` e `view`
+    não criam `App/`.
     """
     action = rest[0] if rest else "list"
     args = rest[1:] if rest else []
     if action not in ACTIONS:
         print(tr("table.error.unknown_action", action=action))
         return USAGE
+    if action == "edit":
+        boot.ensure_working_folder()
     code, answer = door.setting(action, args)
     print(answer)
     return code
+
+
+def _jev(rest: list[str]) -> int:
+    """`atchi jev status|key [--clear]` — a credencial do Jev.
+
+    `status` responde a origem e um fingerprint, nunca a chave. `key` lê a chave
+    do stdin — sem eco quando há um terminal, e do próprio stdin quando não há —
+    e a grava em `App/jev.key` (0600); `--clear` apaga o arquivo. A leitura não
+    cria pasta nenhuma: só `store` e `clear` chamam o boot.
+    """
+    action = rest[0] if rest else "status"
+    args = rest[1:] if rest else []
+    if action == "status":
+        if args:
+            print(tr("jev.error.arguments"))
+            return USAGE
+        return _jev_status()
+    if action != "key":
+        print(tr("jev.error.arguments"))
+        return USAGE
+    clear = "--clear" in args
+    extra = [arg for arg in args if arg != "--clear"]
+    if extra:
+        print(tr("jev.error.arguments"))
+        return USAGE
+    if clear:
+        try:
+            if credentials.clear():
+                print(tr("jev.key.cleared"))
+        except files.ReadOnly as error:
+            print(tr("cli.error.read_only", where=error.where))
+            return REFUSED
+        return _jev_status()
+    value = _secret()
+    if not value.strip():
+        print(tr("jev.key.nothing"))
+        return REFUSED
+    try:
+        credentials.store(value)
+    except credentials.Invalid:
+        print(tr("jev.key.nothing"))
+        return REFUSED
+    except files.ReadOnly as error:
+        print(tr("cli.error.read_only", where=error.where))
+        return REFUSED
+    print(tr("jev.key.stored"))
+    return _jev_status()
+
+
+def _jev_status() -> int:
+    """A origem e o fingerprint — as duas coisas que não são a chave."""
+    found = credentials.status()
+    origin = tr(f"jev.status.{found['source']}")
+    fingerprint = (
+        tr("jev.status.fingerprint", fingerprint=found["fingerprint"])
+        if found["fingerprint"]
+        else ""
+    )
+    print(tr("jev.status.line", source=origin, fingerprint=fingerprint))
+    jsonout.attach("source", found["source"])
+    jsonout.attach("fingerprint", found["fingerprint"])
+    return OK
+
+
+def _secret() -> str:
+    """A chave lida do stdin, sem eco quando há um terminal."""
+    if sys.stdin.isatty():
+        import getpass
+
+        try:
+            return getpass.getpass(tr("jev.key.prompt"))
+        except EOFError:
+            return ""
+    return sys.stdin.readline()
 
 
 def _ask(rest: list[str]) -> int:

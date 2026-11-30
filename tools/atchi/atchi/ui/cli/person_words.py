@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from atchi import i18n
-from atchi.core import assist
+from atchi.core import assist, boot
 from atchi.i18n import tr
 from atchi.ui import ask as door
 from atchi.ui.ask import OK, REFUSED, USAGE
@@ -40,10 +40,10 @@ def _lang(rest: list[str]) -> int:
         print(tr("cli.lang.error.unsupported", code=code, codes=", ".join(i18n.SUPPORTED)))
         return USAGE
 
+    boot.ensure_working_folder()
     i18n.write_active(code)
     print(tr("cli.lang.chosen", code=code))
     return OK
-
 
 def _assist(rest: list[str]) -> int:
     """`atchi assist "<frase>"` — what Jev would propose, without running it.
@@ -51,8 +51,8 @@ def _assist(rest: list[str]) -> int:
     The sentence is ONE argument, the same rule `ask` already holds to: a
     phrase the shell split in two is two phrases.
 
-    A credencial vem de `ATCHI_JEV_API_KEY` enquanto `atchi.core.credentials`
-    não existe (a fase seguinte): sem ela, o assist responde que não tem o que
+    A credencial vem de `atchi.core.credentials`: `ATCHI_JEV_API_KEY` quando
+    existe, senão `App/jev.key`. Sem ela, o assist responde que não tem o que
     mostrar, e nada muda na pasta.
     """
     if len(rest) != 1:

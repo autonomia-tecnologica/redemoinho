@@ -109,12 +109,20 @@ class TheKey(CacheCase):
         self.assertNotEqual(assist._key("list items", "pt_BR"),
                             assist._key("list items", "en_US"))
 
+    def test_the_key_is_a_sha256_hash_and_not_the_phrase(self):
+        key = assist._key("joga os itens", "pt_BR")
+        self.assertEqual(len(key), 64)
+        self.assertTrue(all(character in "0123456789abcdef" for character in key))
+        self.assertNotIn("joga", key)
+        self.assertNotIn("pt_BR", key)
+
 
 class TheHit(CacheCase):
     def test_a_repeated_sentence_needs_no_key_and_no_network(self):
         self.credential()
         first = assist.decide("joga os itens", language="pt_BR", now=NOW,
                               transport=self.transport("list", "item"))
+        os.environ.pop("ATCHI_JEV_API_KEY", None)
         calls: list = []
 
         def network(url, body, headers, timeout):
@@ -140,6 +148,23 @@ class TheHit(CacheCase):
 
 
 class TheStaleEntry(CacheCase):
+    def test_an_entry_under_the_old_raw_key_is_not_read_and_the_file_remains(self):
+        # A versão anterior gravava `idioma:frase`; a chave agora é um hash. A
+        # entrada antiga é um miss — e o arquivo não é apagado: o que outra
+        # versão escreveu não é desta para destruir.
+        old_key = f"pt_BR:{assist._normalize('joga os itens')}"
+        entry = {
+            "action": "list", "action_confidence": 0.99,
+            "table": "item", "table_confidence": 0.99,
+            "intent": jev.NONE,
+        }
+        files.atomic_write_text(
+            assist.cache_file(),
+            json.dumps({old_key: entry}, ensure_ascii=False) + "\n",
+        )
+        self.assertIsNone(assist._cached(assist._key("joga os itens", "pt_BR")))
+        self.assertIn(old_key, files.read_json(assist.cache_file(), default={}))
+
     def test_a_table_the_folder_no_longer_declares_is_a_miss(self):
         self.credential()
         key = assist._key("joga os itens", "pt_BR")

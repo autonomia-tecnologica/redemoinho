@@ -14,16 +14,16 @@ import sys
 from collections.abc import Sequence
 
 from atchi import __version__
-from atchi.core import boot, install, paths
+from atchi.core import install, paths
 from atchi.data import schema
 from atchi.i18n import tr
 from atchi.ui import ask as door  # noqa: F401 — the name stays reachable here
-from atchi.ui.ask import OK, REFUSED, USAGE
+from atchi.ui.ask import OK, REFUSED, USAGE  # noqa: F401 — re-exported to the tests
 from atchi.ui.cli import jsonout, tree
 from atchi.ui.cli.common import Ask
 from atchi.ui.cli.common import reject_extra as _reject_extra
 from atchi.ui.cli.file_words import _installed, _license, _search
-from atchi.ui.cli.object_words import _ask, _setting, _table
+from atchi.ui.cli.object_words import _ask, _jev, _setting, _table
 from atchi.ui.cli.person_words import _assist, _lang
 from atchi.ui.words import HELP_WORDS
 
@@ -51,13 +51,10 @@ def _dispatch(words: list[str]) -> int:
 
     if not words:
         # Without a word there is no command to run: the help is the answer,
-        # and the same tree `help` prints. It runs before the Working Folder is
-        # confirmed because reading the tree writes nothing.
+        # and the same tree `help` prints. Reading writes nothing, so no folder
+        # is born for it.
         print(tree.as_text())
         return OK
-
-    if not boot.ensure_working_folder():
-        return REFUSED
 
     word, rest = words[0], words[1:]
 
@@ -105,6 +102,9 @@ def _dispatch(words: list[str]) -> int:
 
     if word == tree.SETTING.name:
         return _setting(rest)
+
+    if word == tree.JEV.name:
+        return _jev(rest)
 
     # The interpreter's word is read off the tree, so a switch that turns it off
     # takes it out of the dispatch and out of the help in the same breath.

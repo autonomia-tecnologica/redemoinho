@@ -37,7 +37,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from atchi import i18n
-from atchi.core import tables
+from atchi.core import settings, tables
 from atchi.data import schema
 from atchi.nlu import vocabulary
 from atchi.nlu.normalizer import fold
@@ -46,10 +46,22 @@ from atchi.nlu.normalizer import fold
 # to carry because it is the one that knows what it is for.
 SERVICE = "jev"
 
-# TypeSafe's System One endpoint and the model this product speaks to. Named
-# here because this is the one module that reaches either.
-ENDPOINT = "https://api.typesafe.ai/v1/systemone"
-MODEL = "jev-latest"
+# O endpoint e o modelo são AJUSTES da pasta, nunca constantes do produto: o
+# serviço pode mudar de endereço ou de modelo sem uma versão nova, e a pessoa
+# pode apontar para outra instância sem editar o código. Os padrões moram em
+# `settings.DEFAULTS`, que é onde toda leitura de ajuste sem escolha responde.
+ENDPOINT_KEY = "jev_endpoint"
+MODEL_KEY = "jev_model"
+
+
+def endpoint() -> str:
+    """O endereço do serviço, como esta pasta o escolheu."""
+    return str(settings.get(ENDPOINT_KEY))
+
+
+def model() -> str:
+    """O modelo desta conversa, como esta pasta o escolheu."""
+    return str(settings.get(MODEL_KEY))
 
 # How long a call waits before this process stops waiting on it: a sentence
 # somebody typed is not left hanging on a service that did not answer.
@@ -180,7 +192,7 @@ def decide(
     body = json.dumps(
         {
             "state": text,
-            "model": MODEL,
+            "model": model(),
             "questions": {
                 ACTION: {
                     "type": "choice",
@@ -233,7 +245,7 @@ def decide(
         }
     ).encode("utf-8")
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    raw = post(ENDPOINT, body, headers, TIMEOUT)
+    raw = post(endpoint(), body, headers, TIMEOUT)
     return _read(raw)
 
 

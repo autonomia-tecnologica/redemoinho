@@ -42,7 +42,7 @@ ROOT_ENV_ALIAS = "AT_ROOT"
 NAMES: dict[str, dict[str, str]] = {
     "app": {"pt_BR": "App", "en_US": "App"},
     "data": {"pt_BR": "Tabelas", "en_US": "Tables"},
-    "prose": {"pt_BR": "Biblioteca", "en_US": "Library"},
+    "prose": {"pt_BR": "Arquivos", "en_US": "Files"},
     "shared": {"pt_BR": "Compartilhado", "en_US": "Shared"},
     # The one whose name is the same word in both languages, like `App/`: a
     # person looking for what an agent loads looks for `harness` in either, and
@@ -62,7 +62,7 @@ NAMES: dict[str, dict[str, str]] = {
 # product writes today. Declining a rename costs a name that disagrees with the
 # screen, never the files.
 FORMER: dict[str, dict[str, str]] = {
-    "prose": {"pt_BR": "Arquivos", "en_US": "Files"},
+    "prose": {"pt_BR": "Biblioteca", "en_US": "Library"},
     "shared": {"pt_BR": "Compartilhada"},
 }
 
@@ -219,10 +219,21 @@ def root_note() -> Path:
     """`README.md`, at the folder's root — where such a reader looks first.
 
     It is the folder presenting itself: written once, by Atchi, and never brought
-    back after the person deletes it. Not inside `Biblioteca/`: that folder is
+    back after the person deletes it. Not inside `Arquivos/`: that folder is
     the person's material. The name does not follow the language.
     """
     return working_folder() / ROOT_NOTE
+
+
+def jev_key_file() -> Path:
+    """`App/jev.key` — a credencial do Jev, uma linha e modo `0600`.
+
+    A chave não mora em `settings.json`: settings é o que a pessoa ajusta, e um
+    segredo que aparecesse numa listagem de ajustes seria um segredo mostrado. O
+    nome do arquivo é o do serviço, e quem o lê e escreve é
+    `atchi.core.credentials`, a porta única da credencial.
+    """
+    return app_dir() / "jev.key"
 
 
 
@@ -271,7 +282,7 @@ def data_dir() -> Path:
 
 
 def prose_dir() -> Path:
-    """`Biblioteca/` — every file that is not structured data (§4)."""
+    """`Arquivos/` — every file that is not structured data (§4)."""
     return folder("prose")
 
 

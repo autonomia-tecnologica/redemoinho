@@ -414,6 +414,7 @@ class TheField(RulerCase):
         # baixo, duas vezes, e a de cima nunca.
         super().setUp()
         self.where = paths.data_dir() / schema.SCHEMA_DIR / "moment.json"
+        self.where.parent.mkdir(parents=True, exist_ok=True)
         self.where.write_text(
             json.dumps(
                 {

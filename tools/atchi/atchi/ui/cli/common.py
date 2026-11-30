@@ -8,8 +8,7 @@ from atchi.i18n import tr
 from atchi.ui import ask as door
 from atchi.ui.ask import USAGE
 
-# What a person answers with, injected so a test can answer without a terminal —
-# the same shape `boot.ensure_working_folder` takes.
+# What a person answers with, injected so a test can answer without a terminal.
 Ask = Callable[[str], str]
 
 

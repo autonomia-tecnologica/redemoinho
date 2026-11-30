@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from atchi import nlu
-from atchi.core import tables
+from atchi.core import boot, tables
 from atchi.data import schema
 from atchi.i18n import tr
 from atchi.ui.ask_base import OK, USAGE, _sets, rejected
@@ -80,7 +80,12 @@ def _written(
     table: str, action: str, values: dict, leftovers: list[str]
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
     """The four writes of the engine's six — `create`, `cancel`, `delete`, `edit` —
-    each with the arguments it takes, or the word rejected."""
+    each with the arguments it takes, or the word rejected.
+
+    A primeira escrita cria a Pasta de Trabalho (`App/` e `Arquivos/`): o boot é
+    desta porta, não do processo que só leu.
+    """
+    boot.ensure_working_folder()
     if action == "create":
         if leftovers:
             return USAGE, rejected(action), None, None, None
