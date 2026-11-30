@@ -45,6 +45,11 @@ MODES = ("all", "internal", "removable", "open")
 EMPTY = {"text": "", "tooltip": "", "class": ""}
 
 
+def text_markup(value: str) -> str:
+    """Texto ao lado do glifo 2px acima da linha de base (centro óptico)."""
+    return f"<span rise='2048'>{value}</span>"
+
+
 def human_size(size: float) -> str:
     """Tamanho curto em pt-BR: 7,5G, 931G, 1,5T."""
     try:
@@ -225,9 +230,10 @@ def _text(entries: list[dict]) -> str:
         if entry["removable"]:
             label = f" {html.escape(entry['name'], quote=False)}"
         if entry["mounted"] and entry["pct"] is not None:
-            chunk = f"{ICON_MARKUP}{label} {entry['pct']}%"
+            text = f"{label} {entry['pct']}%"
         else:
-            chunk = f"{ICON_MARKUP}{label} {human_size(entry['total'])}"
+            text = f"{label} {human_size(entry['total'])}"
+        chunk = f"{ICON_MARKUP}{text_markup(text)}"
         if entry["critical"]:
             chunk = f'<span foreground="#f87171">{chunk}</span>'
         chunks.append(chunk)

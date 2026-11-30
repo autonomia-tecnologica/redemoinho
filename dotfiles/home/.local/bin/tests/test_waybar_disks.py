@@ -135,18 +135,23 @@ def render(devices, usage=REAL_USAGE, mode="all"):
     return mod.render(devices, fake_statvfs(usage), mode=mode)
 
 
+def value(text):
+    """Texto ao lado do glifo no span de rise (2px acima da linha de base)."""
+    return mod.text_markup(text)
+
+
 class WaybarDisksTest(unittest.TestCase):
     def test_dois_internos_sem_nome_e_pendrive_com_nome(self):
         out = render(real_devices())
 
         self.assertEqual(out["text"].count(mod.ICON), 3)
         # Interno mostra só ícone + uso; o modelo fica no tooltip.
-        self.assertIn(f"{mod.ICON_MARKUP} 71%", out["text"])
-        self.assertIn(f"{mod.ICON_MARKUP} 15%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 71%')}", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 15%')}", out["text"])
         self.assertNotIn("Kingston", out["text"])
         self.assertNotIn("Samsung", out["text"])
         # Removível conserva o nome curto.
-        self.assertIn(f"{mod.ICON_MARKUP} Cruzer 7,5G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' Cruzer 7,5G')}", out["text"])
         self.assertEqual(out["class"], "")
         self.assertNotIn("#f87171", out["text"])
 
@@ -186,9 +191,14 @@ class WaybarDisksTest(unittest.TestCase):
                 with self.subTest(chunk=chunk):
                     self.assertTrue(chunk.startswith(markup))
                     rest = chunk[len(markup):]
+                    # O valor sobe 2px no span de rise, na mesma linha de base.
+                    prefix = "<span rise='2048'>"
+                    self.assertTrue(rest.startswith(prefix))
+                    self.assertTrue(rest.endswith("</span>"))
+                    inner = rest[len(prefix):-len("</span>")]
                     # Exatamente um espaço entre o ícone e o primeiro valor.
-                    self.assertRegex(rest, r"^ \S")
-                    self.assertNotIn("  ", rest)
+                    self.assertRegex(inner, r"^ \S")
+                    self.assertNotIn("  ", inner)
 
     def test_modo_internal_so_internos_sem_nome(self):
         out = render(real_devices(), mode="internal")
@@ -197,8 +207,8 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertNotIn("Cruzer", out["text"])
         self.assertNotIn("KINGSTON", out["text"])
         self.assertNotIn("Kingston", out["text"])
-        self.assertIn(f"{mod.ICON_MARKUP} 71%", out["text"])
-        self.assertIn(f"{mod.ICON_MARKUP} 15%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 71%')}", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 15%')}", out["text"])
         # O tooltip mantém o modelo e a montagem de cada interno.
         self.assertIn("KINGSTON SNV3S1000G", out["tooltip"])
         self.assertIn(
@@ -273,7 +283,7 @@ class WaybarDisksTest(unittest.TestCase):
         ]
         out = render(devices, {"/crit": (100 * GB, 95 * GB, 5 * GB)})
 
-        self.assertIn(f"{mod.ICON_MARKUP} 95%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 95%')}", out["text"])
         self.assertNotIn("Kingston", out["text"])
         self.assertIn('<span foreground="#f87171">', out["text"])
         self.assertTrue(out["text"].endswith("</span>"))
@@ -303,8 +313,8 @@ class WaybarDisksTest(unittest.TestCase):
 
         self.assertEqual(names, ["Kingston 932G", "Kingston 466G"])
         # Interno não mostra nome; o desambiguado continua no tooltip.
-        self.assertIn(f"{mod.ICON_MARKUP} 932G", out["text"])
-        self.assertIn(f"{mod.ICON_MARKUP} 466G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 932G')}", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 466G')}", out["text"])
         self.assertIn("Tamanho: 932G", out["tooltip"])
 
     def test_human_size_pt_br(self):
@@ -316,7 +326,7 @@ class WaybarDisksTest(unittest.TestCase):
     def test_disco_sem_modelo_usa_o_device(self):
         out = render([disk("sdb", SIZE_USB, None, tran="usb", hotplug=True)])
 
-        self.assertIn(f"{mod.ICON_MARKUP} sdb 7,5G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' sdb 7,5G')}", out["text"])
 
     def test_lsblk_falhando_devolve_json_vazio(self):
         buffer = io.StringIO()
@@ -333,7 +343,7 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertEqual(
             math.ceil(71406284800 * 100 / (71406284800 + 427586326528)), 15
         )
-        self.assertIn(f"{mod.ICON_MARKUP} 15%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP}{value(' 15%')}", out["text"])
 
 
 class Recorder:
@@ -556,6 +566,30 @@ class WaybarDisksMenuConfigTest(unittest.TestCase):
         self.assertIn('"eject": "~/.local/bin/waybar-disks eject"', block)
         self.assertNotIn("waybar-disks menu", block)
         self.assertNotIn("rofi", block)
+
+    def test_texto_com_icone_sobe_dois_pixels_e_cpu_fechado(self):
+        text = self.CONFIG.read_text(encoding="utf-8")
+
+        def block(name):
+            match = re.search(
+                rf'"{re.escape(name)}": \{{.*?^\s*\}},', text, re.S | re.M
+            )
+            self.assertIsNotNone(match, name)
+            return match.group(0)
+
+        # Os quatro formatos com glifo + valor sobem o valor 2px (rise).
+        for name in ("custom/memory", "custom/cpu", "custom/temp", "pulseaudio"):
+            with self.subTest(module=name):
+                self.assertIn("<span rise='2048'>", block(name))
+        self.assertIn("{volume}%", block("pulseaudio"))
+        # Clock não tem glifo, mas divide a linha de base; sobe junto.
+        self.assertIn(
+            '"format": "<span rise=\'2048\'>{:%H:%M}</span>"', block("clock")
+        )
+        # O speedometer aberto (󰓅) parecia cortado; o gauge fechado (󰊚) não.
+        cpu = block("custom/cpu")
+        self.assertIn("󰊚", cpu)
+        self.assertNotIn("󰓅", cpu)
 
     def test_xml_tem_abrir_no_yazi_e_ejetar(self):
         root = ET.parse(self.XML).getroot()
