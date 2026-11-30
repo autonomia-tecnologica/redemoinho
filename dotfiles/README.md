@@ -37,7 +37,7 @@ folder: `clone → decrypt → apply`.
 | `bin/apply-env.py` | the engine: resolves the manifest and writes/merges targets, idempotently |
 | `bin/link-configs.sh` | (re)link every `$HOME` pointer to this folder (idempotent) |
 | `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages (official repos / AUR) |
-| `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop, no visual do i3 do EndeavourOS com a paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna) |
+| `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
@@ -99,6 +99,20 @@ bin/apply-env.py --show      # resolve + print vars, secrets masked
 bin/apply-env.py --dry-run   # preview writes/removals, change nothing
 bin/apply-env.py             # apply all targets (idempotent)
 bin/apply-env.py --target claude-settings
+```
+
+## Tema do desktop
+
+`home/.local/bin/redemoinho-theme` gera o `brand/dist/` a partir de `brand/tokens.json`
+e aplica Sway, Waybar, Rofi, Ghostty, GTK e KDE. Ele faz backup do que não for symlink
+antes de trocar e recarrega Sway/Waybar. O Firefox é opcional (`--firefox`) porque mexe
+no `user.js` do perfil.
+
+```sh
+redemoinho-theme              # aplica e recarrega
+redemoinho-theme --dry-run    # mostra o que faria
+redemoinho-theme --no-reload  # aplica sem recarregar
+redemoinho-theme --firefox    # inclui userChrome/userContent/user.js
 ```
 
 Changing a target or value is a two-step edit:

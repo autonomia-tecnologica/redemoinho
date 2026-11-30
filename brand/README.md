@@ -59,6 +59,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 
 ## Como rodar
 
+- Aplicar tudo no desktop (gera, copia com backup e recarrega): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
 - Gerar os temas (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` está atualizado: `python3 brand/make_theme.py --check`
