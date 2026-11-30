@@ -58,16 +58,37 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
 | `apps/alertas.svg` | ícone do app Alertas (o sino), na mesma grade dos ícones de serviço |
+| `services/*.svg` | os 17 ícones de serviço (próprios e legado desenhado de terceiros), validados por `make_services.py` |
 | `ui/*.svg` | ícones de interface (viewBox 24, traço 2, `currentColor`): `search`, `external-link`, `chevron-right` |
+| `AGENTS.md` | protocolo para uma LLM orquestrar a identidade: decide o passo e lê o resultado |
+| `ICONS.md` | estrutura unificada de ícones: quatro classes e o contrato por plataforma |
+| `RULES.md` | regras duras da identidade: o que é obrigatório, o que está cumprido e o que falta |
+| `manifest.json` | manifesto de extração: o que é identidade, o que é consumidor e o que bloqueia |
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis claro/escuro, tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `make_theme.py` | gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
+| `make_icon_theme.py` | gera o tema de ícones XDG e a variante chapada (`symbolic`) a partir de `desktop/icons.json`; `--check` |
+| `Makefile` | sequência determinística da identidade: `generate`, `check`, `test` e `install-icons` |
 | `install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
+| `herdr/README.md` | contrato visual do Herdr como consumidor da marca: o que consome, o perfil opt-in e como aplicar |
+| `herdr/ui.toml` | perfil de tela principal do Herdr, opt-in: sidebar compacta, linhas mínimas, sem barra com uma aba só e sem som |
+| `desktop/README.md` | a fatia Linux desktop (Sway sobre Arch base): o que consome do tema e o contrato do tema XDG |
+| `desktop/icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
+| `desktop/install.sh` | instala o tema em `~/.local/share/icons/Redemoinho` como usuário; `--dry-run`, `--no-generate` e `--uninstall` |
+| `desktop/app-menu.md` | menu de apps do Sway (Rofi/Fuzzel/Wofi); não é o launcher Android |
+| `desktop/NOTICE.md` | marcas e licenças dos logos de terceiros |
+| `desktop/symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
+| `desktop/upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
+| `desktop/vm-vpn.svg` | ícone da VM para a barra (viewBox 24, cores da paleta) |
 | `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
+| `make_android_iconpack.py` | gera o pacote ADW do Kvaesitso e o APK separado; `--check` compara sem escrever |
+| `android/README.md` | a porta Android: o launcher Kvaesitso, o contrato da tela principal, o pacote de ícones e a aplicação no aparelho |
+| `android/launchers.md` | a escolha do launcher Android (Kvaesitso, ) e o que ele lê do pacote ADW |
+| `android/iconpack/` | pacote ADW gerado: `appfilter.xml`, `drawable.xml`, `iconpack.xml`, `AndroidManifest.xml` e os drawables adaptativos |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
 | `tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
@@ -75,6 +96,12 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
 | `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
 | `tests/test_herdr.py` | testes do merge do Herdr: preserva `[keys]`/`[ui]`, troca `[theme*]`, idempotência e `--check` |
+| `tests/test_herdr_identity.py` | testes do contrato do Herdr: fragmento só com tokens da marca, `ui.toml` válido e instalação determinística |
+| `tests/test_android_iconpack.py` | testes do pacote Android e do `make_android_iconpack.py` (ADW, camadas, APK e `--check`) |
+| `tests/test_icon_theme.py` | testes do tema de ícones XDG e do `make_icon_theme.py` |
+| `tests/test_manifest.py` | testes do manifesto de extração |
+| `tests/test_security.py` | cobra a política de segurança e o endurecimento do gerador de ícones |
+| `tests/test_userland.py` | cobra que a identidade é userland: nada de sudo ou escrita fora de `$HOME` |
 
 ## Como rodar
 
@@ -83,7 +110,14 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 - Gerar os temas coloridos e a variante mono (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` e `brand/dist/mono/` estão atualizados: `python3 brand/make_theme.py --check`
+- Gerar o tema de ícones XDG e a variante chapada: `python3 brand/make_icon_theme.py` (e `--out <pasta>`)
+- Conferir o tema de ícones XDG: `python3 brand/make_icon_theme.py --check`
+- Instalar o tema de ícones no usuário: `bash brand/desktop/install.sh` (ou `make -C brand install-icons`)
+- Sequência determinística da identidade: `make -C brand generate`, `make -C brand check`, `make -C brand test` e `make -C brand install-icons`
 - Aplicar o tema no Herdr (preserva `[keys]`/`[ui]`, com backup): `python3 brand/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml --target ~/.config/herdr/config.toml`; `--check` e `--dry-run`
+- Perfil de tela do Herdr (opt-in): mesclar as chaves de `brand/herdr/ui.toml` no `[ui]` do `~/.config/herdr/config.toml`, mantendo o que já existe, e validar com `herdr config check`; o `install_herdr.py` não toca em `[ui]` e não há merge automático
+- Gerar o pacote Android (ADW do Kvaesitso): `python3 brand/make_android_iconpack.py` (e `--apk --sdk "$ANDROID_SDK_ROOT"` para o APK separado)
+- Conferir o pacote Android sem escrever: `python3 brand/make_android_iconpack.py --check`
 - Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/make_services.py` (e `--out <pasta>`)
 - Conferir os 17 ícones de serviço contra a grade: `python3 brand/make_services.py --check`
