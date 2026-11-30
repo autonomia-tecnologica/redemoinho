@@ -6,8 +6,8 @@
 #
 # Um tema só, em toda janela e aba: o Redemoinho, gerado por brand/make_theme.py.
 
-font-family = Hack Nerd Font Mono
-font-size = 13
+# A fonte (Hack Nerd Font Mono + fallback) e o tamanho vêm do tema; não repetir
+# aqui para não prender um valor que o tema já define.
 
 # Abre maximizada. Vale para janela nova, não para aba nem split — que é o que
 # se quer aqui, já que a aba já nasce do tamanho da janela.

@@ -7,10 +7,10 @@ cursor-text = #08161f
 selection-background = #1d5f8a
 selection-foreground = #f7fbfd
 
-# Fonte: JetBrains Mono, com Noto Sans Mono como fallback.
-font-family = JetBrains Mono
+# Fonte única: Hack Nerd Font Mono, com Noto Sans Mono como fallback.
+font-family = Hack Nerd Font Mono
 font-family = Noto Sans Mono
-font-size = 11
+font-size = 13
 window-padding-x = 12
 window-padding-y = 10
 window-theme = dark

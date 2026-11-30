@@ -127,6 +127,29 @@ def kebab_case(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower()
 
 
+# Famílias genéricas do CSS: não são nomes de fonte instaláveis; o Ghostty e o
+# Pango querem só os nomes concretos da stack.
+GENERIC_FAMILIES = frozenset({
+    "monospace", "sans-serif", "serif", "cursive", "fantasy", "system-ui",
+    "mono", "ui-monospace", "ui-sans-serif", "inherit",
+})
+
+
+def font_families(family: str) -> list[str]:
+    """Nomes concretos de família a partir da stack CSS do token.
+
+    A stack vem pronta para CSS (`"Hack Nerd Font Mono", "Noto Sans Mono",
+    "monospace"`); aqui sobram só os nomes reais, sem aspas e sem os genéricos,
+    para emissores que pedem um nome por linha (Ghostty) ou sem aspas (Pango).
+    """
+    names: list[str] = []
+    for part in family.split(","):
+        name = part.strip().strip("\"'")
+        if name and name.lower() not in GENERIC_FAMILIES:
+            names.append(name)
+    return names
+
+
 def header(prefix: str, suffix: str = "") -> str:
     return f"{prefix} {HEADER}{suffix}"
 
@@ -314,6 +337,7 @@ def waybar_style(tokens: dict) -> str:
 
 def ghostty_theme(tokens: dict) -> str:
     term = tokens["terminal"]
+    font = term["font"]
     lines = [
         header("#"),
         "",
@@ -324,10 +348,12 @@ def ghostty_theme(tokens: dict) -> str:
         f"selection-background = {term['selection']}",
         f"selection-foreground = {term['selectionText']}",
         "",
-        "# Fonte: JetBrains Mono, com Noto Sans Mono como fallback.",
-        "font-family = JetBrains Mono",
-        "font-family = Noto Sans Mono",
-        "font-size = 11",
+        "# Fonte única: Hack Nerd Font Mono, com Noto Sans Mono como fallback.",
+    ]
+    for name in font_families(font["family"]):
+        lines.append(f"font-family = {name}")
+    lines += [
+        f"font-size = {font['size']}",
         "window-padding-x = 12",
         "window-padding-y = 10",
         "window-theme = dark",
@@ -357,7 +383,7 @@ def gtk_settings(tokens: dict, version: int) -> str:
         "",
         "[Settings]",
         "gtk-application-prefer-dark-theme=true",
-        f"gtk-font-name={font['family']} {font['size']}",
+        f"gtk-font-name={font['family'].replace('\"', '')} {font['size']}",
         "gtk-icon-theme-name=Papirus-Dark",
         "gtk-cursor-theme-name=Adwaita",
         "gtk-cursor-theme-size=24",
@@ -379,19 +405,20 @@ def gtk_settings(tokens: dict, version: int) -> str:
     return "\n".join(lines)
 
 
-def gtk_css(tokens: dict, mode: str, version: int) -> str:
+def gtk_css(tokens: dict, version: int) -> str:
     """CSS do GTK 3/4 no tema Luna, com as cores nomeadas do libadwaita.
 
     O libadwaita (Ghostty, diálogos do portal) só pinta `*_bg_color`/`*_fg_color`;
     sem elas o widget cai no azul do Adwaita. O GTK3 usa a mesma base e completa
     menu, check/radio, switch, scale, scrollbar, combobox e notebook. O gerador
-    não importa Gtk: toda cor sai de brand/tokens.json.
+    não importa Gtk: toda cor e toda medida sai de brand/tokens.json.
     """
-    gtk = tokens["platform"]["gtk"][mode]
+    gtk = tokens["platform"]["gtk"]["dark"]
     font = tokens["platform"]["gtk"]["font"]
-    theme = tokens["theme"][mode]
-    kde = tokens["platform"]["kde"][mode]
+    theme = tokens["theme"]["dark"]
+    kde = tokens["platform"]["kde"]["dark"]
     radius = tokens["radius"]
+    geom = tokens["geometry"]
     selected = gtk["selected"]
     focus_halo = rgba_css(theme["glow"], 0.35)
     shadow = rgba_css(tokens["palette"]["navy-deep"], 0.32)
@@ -400,8 +427,8 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
     control = radius["control"]
     card = radius["card"]
     lines = [
-        header(f"/* {mode}; GTK {version} —"),
-        " * Copie para ~/.config/gtk-%d.0/%s." % (version, "gtk.css" if mode == "dark" else "gtk-light.css"),
+        header(f"/* GTK {version} —"),
+        " * Copie para ~/.config/gtk-%d.0/gtk.css." % version,
         " */",
         "",
         "/* Cores nomeadas do libadwaita: é o que o Ghostty e os diálogos do portal",
@@ -463,7 +490,7 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "",
         "/* Fonte de UI do token, para o app não cair no padrão do toolkit. */",
         "* {",
-        f'    font-family: "{font["family"]}";',
+        f"    font-family: {font['family']};",
         "}",
         "",
         "window, .background {",
@@ -477,7 +504,7 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "    color: @headerbar_fg_color;",
         "    border-bottom: 1px solid @headerbar_border_color;",
         "    box-shadow: none;",
-        "    min-height: 44px;",
+        f"    min-height: {geom['headerbarHeight']}px;",
         "    background-image: none;",
         "}",
         "",
@@ -492,8 +519,8 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "    color: @theme_fg_color;",
         "    border: 1px solid @borders;",
         f"    border-radius: {control}px;",
-        "    padding: 6px 14px;",
-        "    min-height: 36px;",
+        f"    padding: {geom['buttonPadding']};",
+        f"    min-height: {geom['controlHeight']}px;",
         "    box-shadow: none;",
         "    background-image: none;",
         "}",
@@ -530,8 +557,8 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "    color: @theme_fg_color;",
         "    border: 1px solid @borders;",
         f"    border-radius: {control}px;",
-        "    padding: 6px 10px;",
-        "    min-height: 36px;",
+        f"    padding: {geom['entryPadding']};",
+        f"    min-height: {geom['controlHeight']}px;",
         "    box-shadow: none;",
         "    background-image: none;",
         "}",
@@ -730,14 +757,15 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "notebook > header, notebook header {",
         "    background-color: @theme_bg_color;",
         "    border-color: @borders;",
-        "    padding: 4px;",
+        f"    padding: {geom['spacing']}px;",
         "    background-image: none;",
         "}",
         "",
         "notebook tab {",
         "    background-color: transparent;",
         "    color: @luna_muted;",
-        "    padding: 6px 12px;",
+        f"    padding: {geom['tabPadding']};",
+        f"    min-height: {geom['controlHeight']}px;",
         "    margin: 0 2px;",
         f"    border-radius: {control}px;",
         "}",
@@ -760,6 +788,8 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "    color: @theme_fg_color;",
         "    border: 1px solid @borders;",
         f"    border-radius: {control}px;",
+        f"    padding: {geom['buttonPadding']};",
+        f"    min-height: {geom['controlHeight']}px;",
         "}",
         "",
         "textview, textview > text, textview text {",
@@ -965,16 +995,14 @@ def kde_section(title: str, *, background: str, alternate: str, foreground: str,
     return lines
 
 
-def kde_colors(tokens: dict, mode: str) -> str:
-    k = tokens["platform"]["kde"][mode]
-    name = "RedemoinhoLight" if mode == "light" else "Redemoinho"
-    label = "Redemoinho (claro)" if mode == "light" else "Redemoinho"
+def kde_colors(tokens: dict) -> str:
+    k = tokens["platform"]["kde"]["dark"]
     lines = [
         header("#"),
         "",
         "[General]",
-        f"ColorScheme={name}",
-        f"Name={label}",
+        "ColorScheme=Redemoinho",
+        "Name=Redemoinho",
         "shadeSortColumn=true",
         "",
     ]
@@ -1035,7 +1063,6 @@ def kde_colors(tokens: dict, mode: str) -> str:
 
 def firefox_user_chrome(tokens: dict) -> str:
     f = tokens["platform"]["firefox"]
-    light = tokens["theme"]["light"]
     halo = rgba_css(f["focus"], 0.35)
     lines = [
         header("/*"),
@@ -1055,24 +1082,6 @@ def firefox_user_chrome(tokens: dict) -> str:
         f"    --luna-focus: {f['focus']};",
         f"    --luna-popup: {f['popup']};",
         f"    --luna-popup-text: {f['popupText']};",
-        "}",
-        "",
-        "/* O user.js fixa o escuro hoje; o claro fica pronto para quando o Firefox",
-        "   seguir o sistema. */",
-        "@media (prefers-color-scheme: light) {",
-        "    :root {",
-        f"        --luna-bg: {light['bg']};",
-        f"        --luna-toolbar: {light['surface']};",
-        f"        --luna-toolbar-hover: {light['hover']};",
-        f"        --luna-text: {light['text']};",
-        f"        --luna-muted: {light['muted']};",
-        f"        --luna-line: {light['line']};",
-        f"        --luna-accent: {light['accent']};",
-        f"        --luna-on-accent: {light['onAccent']};",
-        f"        --luna-focus: {light['accent']};",
-        f"        --luna-popup: {light['surface']};",
-        f"        --luna-popup-text: {light['text']};",
-        "    }",
         "}",
         "",
         "/* Janela, barra de abas e barra de ferramentas. */",
@@ -1238,7 +1247,6 @@ def firefox_user_chrome(tokens: dict) -> str:
 
 def firefox_user_content(tokens: dict) -> str:
     f = tokens["platform"]["firefox"]
-    light = tokens["theme"]["light"]
     lines = [
         header("/*"),
         " * Copie para <perfil>/chrome/userContent.css (about:blank, nova aba e páginas internas).",
@@ -1298,17 +1306,6 @@ def firefox_user_content(tokens: dict) -> str:
         "",
         "    .top-site-outer .title, .section-title, .addon-name {",
         "        color: var(--luna-content-text) !important;",
-        "    }",
-        "",
-        "    @media (prefers-color-scheme: light) {",
-        "        :root {",
-        f"            --luna-content-bg: {light['bg']};",
-        f"            --luna-content-text: {light['text']};",
-        f"            --luna-content-muted: {light['muted']};",
-        f"            --luna-content-line: {light['line']};",
-        f"            --luna-content-link: {light['accent']};",
-        f"            --luna-content-accent: {light['accent']};",
-        "        }",
         "    }",
         "}",
         "",
@@ -1612,66 +1609,41 @@ HERDR_ROLES = (
 )
 
 
-def herdr_palette(tokens: dict, mode: str) -> dict[str, str]:
-    """Papéis do Herdr a partir dos tokens Luna (escuro por padrão)."""
-    theme = tokens["theme"][mode]
+def herdr_palette(tokens: dict) -> dict[str, str]:
+    """Papéis do Herdr a partir dos tokens Luna (só escuro)."""
+    theme = tokens["theme"]["dark"]
     term = tokens["terminal"]
-    if mode == "light":
-        roles = {
-            "accent": theme["accent"],
-            "panel_bg": theme["surface"],
-            "sidebar_bg": theme["bg"],
-            "active_row_bg": theme["active"],
-            "selection_bg": theme["primary"],
-            "surface0": theme["surface"],
-            "surface1": theme["track"],
-            "surface_dim": theme["hover"],
-            "overlay0": theme["line"],
-            "overlay1": theme["muted"],
-            "text": theme["text"],
-            "subtext0": theme["muted"],
-            "green": theme["ok"],
-            "yellow": theme["warn"],
-            "red": theme["bad"],
-            "blue": theme["primary"],
-            "teal": tokens["palette"]["teal"],
-            "mauve": term["ansi"][5],
-            "peach": theme["warn"],
-        }
-    else:
-        roles = {
-            "accent": theme["accent"],
-            "panel_bg": theme["surface"],
-            "sidebar_bg": theme["bg"],
-            "active_row_bg": theme["active"],
-            "selection_bg": theme["primary"],
-            "surface0": theme["surface"],
-            "surface1": theme["track"],
-            "surface_dim": theme["hover"],
-            "overlay0": theme["line"],
-            "overlay1": theme["muted"],
-            "text": theme["text"],
-            "subtext0": theme["muted"],
-            "green": theme["ok"],
-            "yellow": theme["warn"],
-            "red": theme["bad"],
-            "blue": term["ansi"][4],
-            "teal": term["ansi"][6],
-            "mauve": term["ansi"][13],
-            "peach": term["ansi"][11],
-        }
+    roles = {
+        "accent": theme["accent"],
+        "panel_bg": theme["surface"],
+        "sidebar_bg": theme["bg"],
+        "active_row_bg": theme["active"],
+        "selection_bg": theme["primary"],
+        "surface0": theme["surface"],
+        "surface1": theme["track"],
+        "surface_dim": theme["hover"],
+        "overlay0": theme["line"],
+        "overlay1": theme["muted"],
+        "text": theme["text"],
+        "subtext0": theme["muted"],
+        "green": theme["ok"],
+        "yellow": theme["warn"],
+        "red": theme["bad"],
+        "blue": term["ansi"][4],
+        "teal": term["ansi"][6],
+        "mauve": term["ansi"][13],
+        "peach": term["ansi"][11],
+    }
     return {role: roles[role].lower() for role in HERDR_ROLES}
 
 
 def herdr_theme(tokens: dict) -> str:
     """Fragmento TOML mesclado em ~/.config/herdr/config.toml pelo install_herdr.py.
 
-    O `[theme.custom]` usa o tema escuro (superfície padrão da marca); o claro só
-    entra com `auto_switch = true`, por isso vem também em `[theme.custom.light]`.
-    Não mexe em `[ui]`: o merge preserva o resto do config.
+    Só o tema escuro (superfície padrão da marca); sem tabela clara. Não mexe em
+    `[ui]`: o merge preserva o resto do config.
     """
-    dark = herdr_palette(tokens, "dark")
-    light = herdr_palette(tokens, "light")
+    dark = herdr_palette(tokens)
     lines = [
         header("#"),
         "# Aplicado por brand/install_herdr.py; recarregue com `herdr server reload-config`.",
@@ -1683,7 +1655,6 @@ def herdr_theme(tokens: dict) -> str:
     for title, roles in (
         ("theme.custom", dark),
         ("theme.custom.dark", dark),
-        ("theme.custom.light", light),
     ):
         lines.append(f"[{title}]")
         for role in HERDR_ROLES:
@@ -1699,71 +1670,58 @@ def herdr_theme(tokens: dict) -> str:
 OPENCODE_HUES = ("gray", "red", "orange", "yellow", "green", "cyan", "blue", "purple")
 OPENCODE_HUE_ALIASES = ("accent", "interactive", "neutral")
 
-# Passos da rampa: no escuro, 100 é o mais claro; no claro, 100 é o mais escuro.
+# Passos da rampa: no escuro, 100 é o mais claro.
 OPENCODE_RAMP = {
-    "dark": {100: 0.62, 200: 0.44, 300: 0.24, 400: 0.0,
-             500: 0.14, 600: 0.30, 700: 0.47, 800: 0.64, 900: 0.80},
-    "light": {100: 0.48, 200: 0.30, 300: 0.13, 400: 0.0,
-              500: 0.18, 600: 0.36, 700: 0.54, 800: 0.72, 900: 0.88},
+    100: 0.62, 200: 0.44, 300: 0.24, 400: 0.0,
+    500: 0.14, 600: 0.30, 700: 0.47, 800: 0.64, 900: 0.80,
 }
 
 
-def opencode_hue_anchors(tokens: dict, mode: str) -> dict[str, str]:
+def opencode_hue_anchors(tokens: dict) -> dict[str, str]:
     """Cor central (passo 400) de cada família, derivada dos tokens Luna."""
     palette = tokens["palette"]
-    theme = tokens["theme"][mode]
+    theme = tokens["theme"]["dark"]
     ansi = tokens["terminal"]["ansi"]
     orange = mix_hex(theme["warn"], theme["bad"], 0.42)
-    if mode == "dark":
-        return {
-            "gray": palette["steel-soft"],
-            "red": theme["bad"],
-            "orange": orange,
-            "yellow": ansi[11],
-            "green": theme["ok"],
-            "cyan": ansi[6],
-            "blue": palette["blue-bright"],
-            "purple": ansi[13],
-        }
     return {
-        "gray": palette["steel"],
+        "gray": palette["steel-soft"],
         "red": theme["bad"],
         "orange": orange,
-        "yellow": mix_hex(ansi[3], palette["navy-deep"], 0.28),
+        "yellow": ansi[11],
         "green": theme["ok"],
-        "cyan": mix_hex(ansi[6], palette["navy-deep"], 0.42),
-        "blue": palette["blue-deep"],
-        "purple": mix_hex(ansi[5], palette["navy-deep"], 0.42),
+        "cyan": ansi[6],
+        "blue": palette["blue-bright"],
+        "purple": ansi[13],
     }
 
 
-def opencode_hue_palette(tokens: dict, mode: str) -> dict[str, dict[str, str] | str]:
+def opencode_hue_palette(tokens: dict) -> dict[str, dict[str, str] | str]:
     """As oito famílias de hue com os nove passos exigidos pelo tema V2."""
     moon = tokens["palette"]["moon"]
     navy = tokens["palette"]["navy-deep"]
-    ramp = OPENCODE_RAMP[mode]
+    ramp = OPENCODE_RAMP
     palette: dict[str, dict[str, str]] = {}
-    for hue, core in opencode_hue_anchors(tokens, mode).items():
+    for hue, core in opencode_hue_anchors(tokens).items():
         steps: dict[str, str] = {}
         for step, weight in ramp.items():
             if weight == 0:
                 steps[str(step)] = core
             else:
-                target = moon if (mode == "dark") == (step < 500) else navy
+                target = moon if step < 500 else navy
                 steps[str(step)] = mix_hex(core, target, weight)
         palette[hue] = steps
     palette.update({
-        "accent": "$hue.cyan" if mode == "dark" else "$hue.blue",
-        "interactive": "$hue.cyan" if mode == "dark" else "$hue.blue",
+        "accent": "$hue.cyan",
+        "interactive": "$hue.cyan",
         "neutral": "$hue.gray",
     })
     return palette
 
 
-def opencode_tokens(tokens: dict, mode: str) -> dict:
-    """Grupos semânticos do tema V2 para um modo, com as cores Luna."""
+def opencode_tokens(tokens: dict) -> dict:
+    """Grupos semânticos do tema V2 para o escuro, com as cores Luna."""
     palette = tokens["palette"]
-    theme = tokens["theme"][mode]
+    theme = tokens["theme"]["dark"]
     ansi = tokens["terminal"]["ansi"]
     text = theme["text"]
     bg = theme["bg"]
@@ -1773,13 +1731,13 @@ def opencode_tokens(tokens: dict, mode: str) -> dict:
     ok = theme["ok"]
     warn = theme["warn"]
     bad = theme["bad"]
-    info = accent if mode == "light" else ansi[4]
-    link_alt = palette["blue-deep"] if mode == "light" else ansi[6]
-    keyword = mix_hex(ansi[13], palette["navy-deep"], 0.42) if mode == "light" else ansi[13]
-    faint = palette["steel"] if mode == "dark" else palette["steel-soft"]
-    subtle = palette["steel"] if mode == "light" else palette["steel-soft"]
-    function = theme["primary"] if mode == "light" else ansi[4]
-    variable = theme["bad"] if mode == "light" else ansi[1]
+    info = ansi[4]
+    link_alt = ansi[6]
+    keyword = ansi[13]
+    faint = palette["steel"]
+    subtle = palette["steel-soft"]
+    function = ansi[4]
+    variable = ansi[1]
     return {
         "text": {
             "base": text,
@@ -1788,8 +1746,8 @@ def opencode_tokens(tokens: dict, mode: str) -> dict:
             "action": {
                 "primary": {
                     "base": accent,
-                    "$hovered": palette["blue-bright"] if mode == "light" else text,
-                    "$focused": accent,
+                    "$hovered": text,
+                    "$focused": theme["onAccent"],
                     "$selected": theme["onAccent"],
                     "$disabled": muted,
                 },
@@ -1823,7 +1781,7 @@ def opencode_tokens(tokens: dict, mode: str) -> dict:
                     "base": "transparent",
                     "$hovered": theme["hover"],
                     "$focused": accent,
-                    "$selected": "transparent",
+                    "$selected": accent,
                 },
                 "secondary": {"base": "transparent"},
                 "destructive": {"base": bad},
@@ -1837,7 +1795,7 @@ def opencode_tokens(tokens: dict, mode: str) -> dict:
             },
         },
         "border": {"base": line},
-        "scrollbar": {"base": palette["steel-dark"] if mode == "dark" else palette["steel"]},
+        "scrollbar": {"base": palette["steel-dark"]},
         "diff": {
             "text": {
                 "added": ok,
@@ -1904,20 +1862,16 @@ def opencode_tokens(tokens: dict, mode: str) -> dict:
 def opencode_theme(tokens: dict) -> str:
     """Tema V2 completo em JSON, no formato de ~/.config/opencode/themes/.
 
-    O `base` já é o escuro da marca; o modo claro substitui os grupos
-    semânticos e traz a própria paleta de hues. Referências `$` seguem o
-    formato do OpenCode e são resolvidas na leitura.
+    Só o escuro: o `base` traz os grupos semânticos e o `dark` a paleta de
+    hues. Referências `$` seguem o formato do OpenCode e são resolvidas na
+    leitura. O texto de um item selecionado/em foco usa `on_accent` sobre o
+    destaque `accent`, nunca a mesma cor nos dois.
     """
     categorical = ["accent", "cyan", "green", "orange", "red", "blue", "purple"]
     theme = {
         "$schema": "https://opencode.ai/theme.json",
-        "base": {"categorical": categorical, **opencode_tokens(tokens, "dark")},
-        "light": {
-            "hue": opencode_hue_palette(tokens, "light"),
-            "categorical": categorical,
-            **opencode_tokens(tokens, "light"),
-        },
-        "dark": {"hue": opencode_hue_palette(tokens, "dark")},
+        "base": {"categorical": categorical, **opencode_tokens(tokens)},
+        "dark": {"hue": opencode_hue_palette(tokens)},
     }
     return json.dumps(theme, indent=2, ensure_ascii=False) + "\n"
 
@@ -1984,7 +1938,7 @@ def claude_theme(tokens: dict) -> str:
         "userMessageBackgroundHover": theme["hover"],
         "bashMessageBackgroundColor": mix_hex(bg, palette["teal"], 0.20),
         "memoryBackgroundColor": mix_hex(bg, theme["primary"], 0.22),
-        "selectionBg": theme["primary"],
+        "selectionBg": theme["accent"],
         "composerSidebarBackground": mix_hex(bg, theme["surface"], 0.55),
         # Medidor de uso e rótulos
         "rate_limit_fill": theme["accent"],
@@ -2187,7 +2141,6 @@ def wofi_style(tokens: dict) -> str:
 # --------------------------------------------------------------------------- #
 
 def web_tokens(tokens: dict) -> str:
-    light = tokens["theme"]["light"]
     dark = tokens["theme"]["dark"]
     typo = tokens["type"]
     motion = tokens["motion"]
@@ -2202,12 +2155,12 @@ def web_tokens(tokens: dict) -> str:
 
     lines = [
         header("/*"),
-        " * Tokens Luna em CSS. `:root` é o claro; o escuro entra por prefers-color-scheme.",
+        " * Tokens Luna em CSS, só escuro.",
         " */",
         "",
         ":root {",
-        "    color-scheme: light dark;",
-        *theme_block(light),
+        "    color-scheme: dark;",
+        *theme_block(dark),
         f"    --luna-font-ui: {typo['family']};",
         f"    --luna-font-mono: {typo['mono']};",
         f"    --luna-text-base: {typo['base']['size']}px;",
@@ -2248,19 +2201,12 @@ def web_tokens(tokens: dict) -> str:
         f"    --luna-radius-card: {radius['card']}px;",
         f"    --luna-bar-height: {tokens['bar']['height']}px;",
         f"    --luna-action-hover: {tokens['palette']['blue-bright']};",
-        f"    --luna-focus-halo: {rgba_css(light['glow'], 0.35)};",
+        f"    --luna-focus-halo: {rgba_css(dark['glow'], 0.35)};",
         f"    --luna-motion-fast: {motion['fast']}ms;",
         f"    --luna-motion-base: {motion['base']}ms;",
         f"    --luna-motion-slow: {motion['slow']}ms;",
         f"    --luna-ease: {motion['easing']};",
         "    --luna-max-width: 560px;",
-        "}",
-        "",
-        "@media (prefers-color-scheme: dark) {",
-        "    :root {",
-        *theme_block(dark, "        "),
-        f"        --luna-focus-halo: {rgba_css(dark['glow'], 0.35)};",
-        "    }",
         "}",
         "",
         "body {",
@@ -2302,8 +2248,8 @@ def web_tokens(tokens: dict) -> str:
 # Android
 # --------------------------------------------------------------------------- #
 
-def android_colors(tokens: dict, mode: str) -> str:
-    android = tokens["platform"]["android"][mode]
+def android_colors(tokens: dict) -> str:
+    android = tokens["platform"]["android"]["dark"]
     roles = (
         "bg", "surface", "elevated", "text", "muted", "line", "track", "hover",
         "active", "accent", "onAccent", "primary", "onPrimary", "ok", "warn",
@@ -2384,7 +2330,6 @@ def rasterize(svg_text: str, width: int, height: int) -> bytes:
 # --------------------------------------------------------------------------- #
 
 def preview_html(tokens: dict) -> str:
-    light = tokens["theme"]["light"]
     dark = tokens["theme"]["dark"]
     typo = tokens["type"]
     motion = tokens["motion"]
@@ -2451,25 +2396,16 @@ def preview_html(tokens: dict) -> str:
 <style>
 {header("/*", " */")}
 :root {{
-    color-scheme: light dark;
-    --bg: {light['bg']}; --surface: {light['surface']}; --text: {light['text']};
-    --muted: {light['muted']}; --line: {light['line']}; --track: {light['track']};
-    --hover: {light['hover']}; --active: {light['active']}; --accent: {light['accent']};
-    --on-accent: {light['onAccent']}; --primary: {light['primary']}; --ok: {light['ok']};
-    --warn: {light['warn']}; --bad: {light['bad']}; --glow: {light['glow']};
+    color-scheme: dark;
+    --bg: {dark['bg']}; --surface: {dark['surface']}; --text: {dark['text']};
+    --muted: {dark['muted']}; --line: {dark['line']}; --track: {dark['track']};
+    --hover: {dark['hover']}; --active: {dark['active']}; --accent: {dark['accent']};
+    --on-accent: {dark['onAccent']}; --primary: {dark['primary']}; --ok: {dark['ok']};
+    --warn: {dark['warn']}; --bad: {dark['bad']}; --glow: {dark['glow']};
     --radius-control: {radius['control']}px; --radius-card: {radius['card']}px;
     --font-ui: {typo['family']}; --font-mono: {typo['mono']};
     --fast: {motion['fast']}ms; --base: {motion['base']}ms; --slow: {motion['slow']}ms;
     --ease: {motion['easing']};
-}}
-@media (prefers-color-scheme: dark) {{
-    :root {{
-        --bg: {dark['bg']}; --surface: {dark['surface']}; --text: {dark['text']};
-        --muted: {dark['muted']}; --line: {dark['line']}; --track: {dark['track']};
-        --hover: {dark['hover']}; --active: {dark['active']}; --accent: {dark['accent']};
-        --on-accent: {dark['onAccent']}; --primary: {dark['primary']}; --ok: {dark['ok']};
-        --warn: {dark['warn']}; --bad: {dark['bad']}; --glow: {dark['glow']};
-    }}
 }}
 * {{ box-sizing: border-box; }}
 body {{
@@ -2560,7 +2496,6 @@ footer {{ margin-top: 48px; color: var(--muted); font-size: {typo['caption']['si
 <section>
     <h2>Paleta</h2>
     <div class="panels">
-        <div class="panel"><h3>Claro</h3><div class="swatches">{swatches(light)}</div></div>
         <div class="panel"><h3>Escuro</h3><div class="swatches">{swatches(dark)}</div></div>
     </div>
 </section>
@@ -2627,14 +2562,11 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "sway/redemoinho-bar-colors.snippet": sway_bar_snippet(tokens),
         "waybar/style.css": waybar_style(tokens),
         "ghostty/redemoinho": ghostty_theme(tokens),
-        "gtk-3.0/gtk.css": gtk_css(tokens, "dark", 3),
-        "gtk-3.0/gtk-light.css": gtk_css(tokens, "light", 3),
+        "gtk-3.0/gtk.css": gtk_css(tokens, 3),
         "gtk-3.0/settings.ini": gtk_settings(tokens, 3),
-        "gtk-4.0/gtk.css": gtk_css(tokens, "dark", 4),
-        "gtk-4.0/gtk-light.css": gtk_css(tokens, "light", 4),
+        "gtk-4.0/gtk.css": gtk_css(tokens, 4),
         "gtk-4.0/settings.ini": gtk_settings(tokens, 4),
-        "kde/Redemoinho.colors": kde_colors(tokens, "dark"),
-        "kde/RedemoinhoLight.colors": kde_colors(tokens, "light"),
+        "kde/Redemoinho.colors": kde_colors(tokens),
         "firefox/userChrome.css": firefox_user_chrome(tokens),
         "firefox/userContent.css": firefox_user_content(tokens),
         "firefox/user.js": firefox_user_js(tokens),
@@ -2646,8 +2578,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "opencode/redemoinho.json": opencode_theme(tokens),
         "claude/redemoinho.json": claude_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
-        "android/values/colors.xml": android_colors(tokens, "light"),
-        "android/values-night/colors.xml": android_colors(tokens, "dark"),
+        "android/values/colors.xml": android_colors(tokens),
         "preview.html": preview_html(tokens),
     }
     for name in ACTION_ICONS:
@@ -2678,12 +2609,9 @@ def render_mono(tokens: dict) -> dict[str, str | bytes]:
         "waybar/style.css": waybar_style(mono),
         "rofi/redemoinho.rasi": rofi_theme(mono),
         "ghostty/redemoinho": ghostty_theme(mono),
-        "gtk-3.0/gtk.css": gtk_css(mono, "dark", 3),
-        "gtk-3.0/gtk-light.css": gtk_css(mono, "light", 3),
-        "gtk-4.0/gtk.css": gtk_css(mono, "dark", 4),
-        "gtk-4.0/gtk-light.css": gtk_css(mono, "light", 4),
-        "kde/Redemoinho.colors": kde_colors(mono, "dark"),
-        "kde/RedemoinhoLight.colors": kde_colors(mono, "light"),
+        "gtk-3.0/gtk.css": gtk_css(mono, 3),
+        "gtk-4.0/gtk.css": gtk_css(mono, 4),
+        "kde/Redemoinho.colors": kde_colors(mono),
         "firefox/userChrome.css": firefox_user_chrome(mono),
         "firefox/userContent.css": firefox_user_content(mono),
         "firefox/user.js": firefox_user_js(mono),
