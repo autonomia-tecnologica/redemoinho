@@ -24,6 +24,8 @@ help:
 	@echo "  clean            apaga brand/dist (tudo é regenerável)"
 	@echo
 	@echo "não roda make_ui_icons.py: ele copia para o portal, que é consumidor."
+	@echo "o patch do backup do Kvaesitso não tem alvo: ele recebe um arquivo do aparelho"
+	@echo "  (brand/android/kvaesitso_backup.py; receita em brand/android/README.md)."
 
 generate:
 	$(PYTHON) $(BRAND)make_theme.py

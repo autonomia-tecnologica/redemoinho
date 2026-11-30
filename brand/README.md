@@ -151,7 +151,7 @@ Saída de `brand/dist/`:
 - `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
 - `web/tokens.css`
 - `android/values/colors.xml` e `android/values-night/colors.xml`
-- `wallpapers/redemoinho-1080x2400.{svg,png}`
+- `wallpapers/redemoinho-1080x2400.{svg,png}` (genérica) e `redemoinho-1080x2340.{svg,png}` (A17)
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `make_wallpaper.py`)
 - `preview.html`
 

@@ -2387,6 +2387,13 @@ def preview_html(tokens: dict) -> str:
         for name in ("Sway", "Ghostty", "GTK 3/4", "KDE/Dolphin", "Firefox", "Rofi", "Wofi", "Android", "Web")
     )
 
+    wallpaper_cards = "\n        ".join(
+        f'<img src="wallpapers/{variant["name"]}.png" '
+        f'alt="Papel de parede {variant["width"]} por {variant["height"]}, '
+        f'fundo navy com a espiral em glow">'
+        for variant in tokens["wallpaper"]["variants"]
+    )
+
     html = f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -2539,7 +2546,7 @@ footer {{ margin-top: 48px; color: var(--muted); font-size: {typo['caption']['si
 <section>
     <h2>Papéis de parede</h2>
     <div class="wallpapers">
-        <img src="wallpapers/redemoinho-1080x2400.png" alt="Papel de parede 1080 por 2400, fundo navy com a espiral em glow">
+        {wallpaper_cards}
     </div>
 </section>
 

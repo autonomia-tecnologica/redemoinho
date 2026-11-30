@@ -64,6 +64,7 @@ EXPECTED = {
     "android/values/colors.xml",
     "preview.html",
     "wallpapers/redemoinho-1080x2400.svg",
+    "wallpapers/redemoinho-1080x2340.svg",
 }
 
 EXPECTED_MONO = {
@@ -174,7 +175,14 @@ class TokensV2Tests(unittest.TestCase):
 
     def test_wallpaper_variants(self):
         variants = TOKENS["wallpaper"]["variants"]
-        self.assertEqual([(v["width"], v["height"]) for v in variants], [(1080, 2400)])
+        self.assertEqual(
+            [(v["width"], v["height"]) for v in variants],
+            [(1080, 2400), (1080, 2340)],
+        )
+        self.assertEqual(
+            [v["name"] for v in variants],
+            ["redemoinho-1080x2400", "redemoinho-1080x2340"],
+        )
         self.assertEqual(TOKENS["wallpaper"]["background"], "#061b31")
         self.assertGreaterEqual(TOKENS["wallpaper"]["strokeOpacity"], 0.06)
         self.assertLessEqual(TOKENS["wallpaper"]["strokeOpacity"], 0.10)
@@ -200,7 +208,10 @@ class BuildTests(BuildCase):
         names = {path.relative_to(self.out).as_posix() for path in self.files}
         expected = set(EXPECTED) | set(EXPECTED_MONO)
         if shutil.which("rsvg-convert") is not None:
-            expected |= {"wallpapers/redemoinho-1080x2400.png"}
+            expected |= {
+                f"wallpapers/{variant['name']}.png"
+                for variant in TOKENS["wallpaper"]["variants"]
+            }
         self.assertEqual(names, expected)
         for rel in expected:
             with self.subTest(rel=rel):
@@ -1251,8 +1262,25 @@ class PreviewTests(BuildCase):
             with self.subTest(role=role):
                 self.assertIn(f"{TOKENS['type'][role]['size']}/{TOKENS['type'][role]['weight']}", text)
         self.assertIn("wallpapers/redemoinho-1080x2400.png", text)
+        self.assertIn("wallpapers/redemoinho-1080x2340.png", text)
         self.assertNotIn("redemoinho-3840x2160", text)
         self.assertNotIn("Um redemoinho sob a lua", text)
+
+    def test_preview_lists_every_wallpaper_variant(self):
+        text = self.read("preview.html")
+        variants = TOKENS["wallpaper"]["variants"]
+        for variant in variants:
+            with self.subTest(name=variant["name"]):
+                self.assertIn(f'src="wallpapers/{variant["name"]}.png"', text)
+                self.assertIn(
+                    f'alt="Papel de parede {variant["width"]} por {variant["height"]}',
+                    text,
+                )
+        self.assertEqual(
+            text.count('src="wallpapers/'),
+            len(variants),
+            "a prévia precisa listar exatamente as variantes dos tokens",
+        )
 
 
 class CheckTests(unittest.TestCase):
