@@ -23,6 +23,7 @@ SUITES := \
 	dotfiles \
 	services \
 	services/backup \
+	services/uptime-kuma \
 	hosts/vps/scripts \
 	hosts/desktop/scripts \
 	tools/cli \
@@ -37,6 +38,7 @@ SUITE_brand := brand
 SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_services := services/vm-vpn
 SUITE_services/backup := services/backup
+SUITE_services/uptime-kuma := services/uptime-kuma
 SUITE_hosts/vps/scripts := hosts/vps/scripts
 SUITE_hosts/desktop/scripts := hosts/desktop/scripts
 SUITE_tools/cli := tools/cli
