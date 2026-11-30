@@ -1,5 +1,10 @@
 # ai-tmux-workspace
 
+> **Corte 177–179 (headless).** O comando agora é só configuração/harness: `--help`, `--version`,
+> `install`, `install-hooks`, `update`, `doctor`, `config`, `worktree`, `backlog`, `env`, `command` e
+> `migrate`. A interface tmux, as sessões e a conferência foram removidas; o restante deste README
+> descreve a versão anterior e será reescrito no .
+
 > **Sem garantia (no warranty).** Este software é fornecido "como está", sem garantia de qualquer tipo, expressa ou implícita — incluindo comercialização, adequação a um propósito específico e não violação. Os autores não respondem por qualquer dano, perda de dados ou prejuízo decorrente do uso ou da impossibilidade de usar este software. A licença completa está em [`LICENSE`](LICENSE).
 >
 > O workspace executa um agente de IA com acesso ao seu sistema de arquivos, terminal e credenciais. Use por sua conta e risco: revise as permissões, mantenha backups e leia o código antes de confiar.

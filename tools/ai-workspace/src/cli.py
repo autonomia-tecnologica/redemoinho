@@ -156,7 +156,8 @@ def install_hooks_command(rest):
 
 def migrate_command(rest):
     try:
-        moved = paths.ensure_layout()
+        moved = paths.migrate_layout()
+        moved += paths.ensure_layout()
     except OSError as error:
         print(error, file=sys.stderr)
         return 1

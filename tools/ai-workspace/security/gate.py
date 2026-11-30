@@ -40,9 +40,9 @@ import time
 from pathlib import Path
 
 DEFAULT_HARNESS_DIR = Path(".local", "share", "ai-workspace", "harness")
-LEGACY_HARNESS_DIR = Path(".local", "share", "ai-tmux-workspace", "harness")
+LEGACY_HARNESS_DIR = Path(".local", "share", "ai-tmux-workspace", "harness")  # legacy path
 DEFAULT_CONFIG_DIR = Path(".config", "ai-workspace")
-LEGACY_CONFIG_DIR = Path(".config", "ai-tmux-workspace")
+LEGACY_CONFIG_DIR = Path(".config", "ai-tmux-workspace")  # legacy path
 GATE_ITEM_ID = "F07"
 DEFAULT_GATE_TOOLS = ("Write", "Edit", "NotebookEdit")
 ASK_TOOL = "AskUserQuestion"

@@ -1,5 +1,8 @@
 # Segurança
 
+> **Corte 177–179 (headless).** O workspace não abre janela, não gerencia servidor tmux e não guarda
+> estado de sessão; o restante deste documento descreve a versão anterior e será atualizado no .
+
 Este documento explica o que o ai-tmux-workspace protege, o que ele não protege hoje e o que é só atrito. O resumo está no [`README.md`](README.md), em "Segurança: resumo".
 
 ## Papéis
