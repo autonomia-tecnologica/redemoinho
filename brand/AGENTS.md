@@ -30,8 +30,10 @@ roda o gerador.
 1. **Classifique o alvo**
    - é nosso? (app da suíte, portal, símbolo, serviço próprio) → asset próprio, paleta da marca;
    - é de terceiro? (Firefox, Streaming, Photos, Movie-manager...) → logo oficial, cor original, placa navy.
-2. **Classifique a plataforma**: o desktop suportado é **Sway + Arch Linux** (Arch puro,
-   EndeavourOS ou Manjaro). Android e web são portas; serviço/portal vem por último (consome os
+2. **Classifique a plataforma**: o desktop suportado é **Sway + Arch Linux base**; Manjaro,
+   EndeavourOS e outros derivados são compatibilidade, não dependência. Não introduza pacote ou
+   caminho de derivado; as dependências do desktop estão declaradas em `dotfiles/pkg/arch-base.txt`.
+   Android e web são portas; serviço/portal vem por último (consome os
    mesmos SVGs). O **launcher Android** é o  (pacote de ícones + `monochrome`), não o
    Rofi/Fuzzel do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
    backlog.
@@ -122,8 +124,8 @@ Nada acima pede root. O destino do `install-icons` é
 - Precisa de `sudo`/root ou de escrever fora de `$HOME`.
 - Precisa escolher o **launcher Android** () ou mudar a fonte para monoespaçada (decisão
   de token na sessão de temas).
-- O pedido é para GNOME, KDE/Plasma, X11 ou Windows/macOS nativo; o alvo é Sway + Arch. Emulador
-  fora do Arch é o , futuro.
+- O pedido é para GNOME, KDE/Plasma, X11 ou Windows/macOS nativo; o alvo é Sway + Arch Linux base.
+  Emulador fora do Arch é o , futuro.
 - Precisa de fork de app de terceiro.
 - A regra e o pedido se contradizem (ex.: "deixa o logo colorido" num ícone próprio, "clareia o
   fundo" na identidade escura).

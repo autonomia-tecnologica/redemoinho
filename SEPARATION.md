@@ -145,12 +145,15 @@ Atualizar remote, hook `post-receive`, backup do NAS e `test-espelho.sh` a cada 
 Só depois que os quatro repos tiverem remote próprio e backup: aposentar os caminhos antigos e
 atualizar o `README.md` da pasta de trabalho.
 
-## Primeira fatia: Sway + Arch Linux
+## Primeira fatia: Sway + Arch Linux base
 
-O desktop suportado é **Sway sobre Arch Linux** — Arch puro, EndeavourOS ou Manjaro, sem
-diferença de identidade. GNOME, KDE/Plasma e X11 não são alvo; o que existir deles é
+O desktop suportado é **Sway sobre Arch Linux base**. Manjaro, EndeavourOS e qualquer outro
+derivado são compatibilidade, não dependência: nada na identidade exige pacote, caminho ou
+comportamento que só exista neles. GNOME, KDE/Plasma e X11 não são alvo; o que existir deles é
 compatibilidade. Android é porta da suíte, não desktop. Emulador do Redemoinho em Windows/macOS é
-item futuro (193), não suporte nativo.
+item futuro (193), não suporte nativo. As dependências de sistema do desktop ficam declaradas em
+`dotfiles/pkg/arch-base.txt` (pacotes Arch); `dotfiles/pkg/pkglist.txt` é o snapshot da máquina,
+não o alvo.
 
 O que já existe e continua valendo:
 
