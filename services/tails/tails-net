@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Helper root do `tails` (chamado por pkexec). Monta o netns `tails` com uma única interface WireGuard
+# (`wg-tails`) do Surfshark e roda o QEMU da VM dentro dele, como o usuário que chamou.
+# Kill switch pelo desenho: o netns só tem `lo` e `wg-tails`; túnel caído = sem rota = VM sem rede.
+#
+# Uso:
+#   tails-net up <iso> <endpoint host:porta> <chave pública do peer> <endereço/CIDR> <dns> <dir runtime>
+#       a chave privada WireGuard vem por stdin (uma linha); nunca em argv.
+#   tails-net down      derruba a VM, o netns e a interface (também feito ao sair do `up`).
+# Instalação e permissões: services/tails/README.md.
+set -euo pipefail
+umask 077
+
+readonly NS=tails
+readonly IF=wg-tails
+readonly STATE=/run/tails-net
+LIB="${TAILS_LIB:-/usr/local/lib/tails/tails_lib.py}"
+
+die() { echo "tails-net: $*" >&2; exit 1; }
+[[ $EUID -eq 0 ]] || die "precisa de root (rode pelo pkexec do tails)"
+
+down_net() {
+  set +e
+  if [[ -f "$STATE/qemu.pid" ]]; then
+    local qp
+    qp="$(cat "$STATE/qemu.pid")"
+    if [[ "$qp" =~ ^[0-9]+$ ]] && kill -0 "$qp" 2>/dev/null; then
+      kill "$qp" 2>/dev/null
+      for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$qp" 2>/dev/null || break; sleep 1; done
+      kill -9 "$qp" 2>/dev/null
+    fi
+  fi
+  ip netns del "$NS" 2>/dev/null
+  ip link del "$IF" 2>/dev/null
+  rm -rf "/etc/netns/$NS" "$STATE"
+  set -e
+}
+
+up() {
+  [[ $# -eq 6 ]] || die "uso: tails-net up <iso> <endpoint> <peer> <endereço> <dns> <dir runtime>"
+  local iso="$1" endpoint="$2" peer="$3" addr="$4" dns="$5" rundir="$6"
+  local uid name gid home key hs qargs=() qpid
+
+  # quem chamou: pkexec põe o uid original em PKEXEC_UID
+  uid="${PKEXEC_UID:-}"
+  [[ "$uid" =~ ^[0-9]+$ && "$uid" -ne 0 ]] || die "PKEXEC_UID ausente ou root: recuso"
+  IFS=: read -r name _ _ gid _ home _ < <(getent passwd "$uid") || die "uid $uid sem conta"
+
+  # argumentos: tudo com formato fechado, o ISO só sob o cache do próprio usuário
+  [[ "$iso" == "$home/.cache/tails/"*.iso && "$iso" != *..* && -f "$iso" ]] \
+    || die "ISO fora de $home/.cache/tails: recuso"
+  [[ "$rundir" == "/run/user/$uid/tails" ]] || die "diretório runtime fora de /run/user/$uid/tails"
+  [[ "$endpoint" =~ ^[a-z0-9.-]+:[0-9]{1,5}$ ]] || die "endpoint com formato inesperado"
+  [[ "$peer" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "chave pública do peer com formato inesperado"
+  [[ "$addr" =~ ^[0-9.]+/[0-9]{1,2}$ ]] || die "endereço com formato inesperado"
+  [[ "$dns" =~ ^[0-9.]+$ ]] || die "DNS com formato inesperado"
+
+  IFS= read -r key || die "chave WireGuard esperada na entrada padrão"
+  [[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "chave WireGuard com formato inesperado"
+
+  [[ ! -e "/run/netns/$NS" ]] || die "netns $NS já existe: rode 'tails-net down' antes"
+  mkdir -p "$STATE"
+  chmod 700 "$STATE"
+  trap 'down_net' EXIT
+  trap 'exit 130' INT TERM
+
+  # a interface nasce no netns raiz (o socket UDP fica lá) e depois vai para o netns
+  ip netns add "$NS"
+  ip link add "$IF" type wireguard
+  printf '%s\n' "$key" | wg set "$IF" private-key /dev/stdin \
+    peer "$peer" endpoint "$endpoint" allowed-ips 0.0.0.0/0 persistent-keepalive 25
+  unset key
+  ip link set "$IF" netns "$NS"
+  ip -n "$NS" link set lo up
+  ip -n "$NS" address add "$addr" dev "$IF"
+  ip -n "$NS" link set "$IF" up
+  ip -n "$NS" route add default dev "$IF"
+  install -d -m 755 "/etc/netns/$NS"
+  printf 'nameserver %s\n' "$dns" > "/etc/netns/$NS/resolv.conf"
+
+  # só abre a VM com handshake feito com o Surfshark
+  for _ in $(seq 1 30); do
+    hs="$(ip netns exec "$NS" wg show "$IF" latest-handshakes | awk '{print $2}' || true)"
+    [[ "$hs" =~ ^[1-9][0-9]*$ ]] && break
+    sleep 1
+  done
+  [[ "${hs:-0}" =~ ^[1-9][0-9]*$ ]] || die "sem handshake com o Surfshark em 30 s"
+
+  mapfile -d '' -t qargs < <(python3 -I "$LIB" qemu-args --iso "$iso" --sock "$rundir/spice.sock")
+  [[ ${#qargs[@]} -gt 0 ]] || die "não consegui montar a linha do QEMU"
+
+  # QEMU no netns, como o usuário que chamou (KVM pelo grupo kvm do usuário)
+  ip netns exec "$NS" setpriv --reuid="$uid" --regid="$gid" --init-groups \
+    env -i HOME="$home" USER="$name" PATH=/usr/bin:/bin XDG_RUNTIME_DIR="/run/user/$uid" \
+    "${qargs[@]}" &
+  qpid=$!
+  echo "$qpid" > "$STATE/qemu.pid"
+  wait "$qpid" || true
+}
+
+case "${1:-}" in
+  up) shift; up "$@" ;;
+  down) down_net ;;
+  *) die "uso: tails-net up <...> | tails-net down" ;;
+esac

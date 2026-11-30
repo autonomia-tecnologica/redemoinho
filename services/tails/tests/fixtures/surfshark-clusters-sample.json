@@ -1,0 +1,263 @@
+[
+ {
+  "connectionName": "ar-bua.prod.surfshark.com",
+  "countryCode": "AR",
+  "country": "Argentina",
+  "load": 28,
+  "pubKey": "JeHzAD4ZNXnFw4TdG37pi8bHPy6CQQqeRXK09pMHVyU=",
+  "type": "generic",
+  "location": "Buenos Aires"
+ },
+ {
+  "connectionName": "br-sao.prod.surfshark.com",
+  "countryCode": "BR",
+  "country": "Brazil",
+  "load": 39,
+  "pubKey": "IFTVXxhLEqVgZI/JGOPRtmrNUQW1DNljeBe8Ys7v90A=",
+  "type": "generic",
+  "location": "Sao Paulo"
+ },
+ {
+  "connectionName": "jp-tok.prod.surfshark.com",
+  "countryCode": "JP",
+  "country": "Japan",
+  "load": 18,
+  "pubKey": "YJSjrc/WWOjQUyUi4iYcHb7LsWWoCY+2fK8/8VtC/BY=",
+  "type": "generic",
+  "location": "Tokyo"
+ },
+ {
+  "connectionName": "nl-ams.prod.surfshark.com",
+  "countryCode": "NL",
+  "country": "Netherlands",
+  "load": 22,
+  "pubKey": "Lxg3jAOKcBA9tGBtB6vEWMFl5LUEB6AwOpuniYn1cig=",
+  "type": "generic",
+  "location": "Amsterdam"
+ },
+ {
+  "connectionName": "us-mia.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 41,
+  "pubKey": "KvJ/jtWb8BsBI85OcZnOIJu9kfh12mCMR4cejWFpDCc=",
+  "type": "generic",
+  "location": "Miami"
+ },
+ {
+  "connectionName": "us-clt.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 31,
+  "pubKey": "tLnNDtNUOScxIU6t70ujsx1erSWOj9hWkWJD5iJwPwc=",
+  "type": "generic",
+  "location": "Charlotte"
+ },
+ {
+  "connectionName": "us-atl.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 31,
+  "pubKey": "SgciXll6wGQhcyxPUdp0V0z6WwN9P3fqDoeh3N3xNjc=",
+  "type": "generic",
+  "location": "Atlanta"
+ },
+ {
+  "connectionName": "us-ash.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "9ef2f8mXHnAxx06lx4OxhtzASfJgv6YfEimuVyef6QE=",
+  "type": "generic",
+  "location": "Ashburn"
+ },
+ {
+  "connectionName": "us-nyc.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 35,
+  "pubKey": "rhuoCmHdyYrh0zW3J0YXZK4aN3It7DD26TXlACuWnwU=",
+  "type": "generic",
+  "location": "New York"
+ },
+ {
+  "connectionName": "us-bna.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "BNaDm2NLUySO0sNiCxaYkE5KS1i6KgshxVZudNli4jI=",
+  "type": "generic",
+  "location": "Nashville"
+ },
+ {
+  "connectionName": "us-hou.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 37,
+  "pubKey": "1g84fGxVJokKXdMYEJKjN6/opyYN/YSHmrMyw0v6VnM=",
+  "type": "generic",
+  "location": "Houston"
+ },
+ {
+  "connectionName": "us-bos.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 42,
+  "pubKey": "V0vpMcp0/586Y/q1EzW9PhM45JhypnCYgmrP0rzDEVw=",
+  "type": "generic",
+  "location": "Boston"
+ },
+ {
+  "connectionName": "us-buf.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "156ry2sOmv+I9KYTy2jR4/BLTnPT+Qn+DoCNqOon1ys=",
+  "type": "generic",
+  "location": "Buffalo"
+ },
+ {
+  "connectionName": "us-dtw.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 31,
+  "pubKey": "WFhlLK8H1pRzgMggza5NhBMjIcGhmsCqjR8+yFRfXhg=",
+  "type": "generic",
+  "location": "Detroit"
+ },
+ {
+  "connectionName": "us-dal.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 35,
+  "pubKey": "0iwHQpV+rsOg38ogv4g4XMLJa51YqWY/yKWR9UEUMDk=",
+  "type": "generic",
+  "location": "Dallas"
+ },
+ {
+  "connectionName": "us-ltm.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "Smruh1SmMqi7CecjV/+yI4Sy62gpAr+Uddq+9K6iLB0=",
+  "type": "generic",
+  "location": "Latham"
+ },
+ {
+  "connectionName": "us-chi.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 30,
+  "pubKey": "DpMfulanF/MVHmt3AX4dqLqcyE0dpPqYBjDlWMaUI00=",
+  "type": "generic",
+  "location": "Chicago"
+ },
+ {
+  "connectionName": "us-kan.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 36,
+  "pubKey": "SWN/jzfK69ucEUqQyPejKb9wWxwUoOgG37YlgeCmvjg=",
+  "type": "generic",
+  "location": "Kansas City"
+ },
+ {
+  "connectionName": "us-oma.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 30,
+  "pubKey": "7Z8FJEl+BtQuAyNuUWIZxHGrQP7rumhFlIq4azHvCgs=",
+  "type": "generic",
+  "location": "Omaha"
+ },
+ {
+  "connectionName": "us-den.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 31,
+  "pubKey": "AnRLZKBwCfuGFZfoa3dsdjpcpvgFsQhASmjHXhIJLgM=",
+  "type": "generic",
+  "location": "Denver"
+ },
+ {
+  "connectionName": "us-phx.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "HDCyeD2+lw6KHVMu7Opkt4V4ikYZHzQNWmwklBMb4Ac=",
+  "type": "generic",
+  "location": "Phoenix"
+ },
+ {
+  "connectionName": "us-slc.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "jxotWPy1jNzKzjqSqg6KkWnoOsp/FbrTK4+j9gluSFA=",
+  "type": "generic",
+  "location": "Salt Lake City"
+ },
+ {
+  "connectionName": "us-las.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 38,
+  "pubKey": "Nw5CG5BOvqb8GXVEKLOo7v3gGvP7WaUYlJT++c3c31g=",
+  "type": "generic",
+  "location": "Las Vegas"
+ },
+ {
+  "connectionName": "us-lax.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 35,
+  "pubKey": "m+L7BVQWDwU2TxjfspMRLkRctvmo7fOkd+eVk6KC5lM=",
+  "type": "generic",
+  "location": "Los Angeles"
+ },
+ {
+  "connectionName": "us-sjc.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 34,
+  "pubKey": "sDDS1f/+IqVljMN7GzMFeAbNescQUTLIt0xio0W61Q0=",
+  "type": "generic",
+  "location": "San Jose"
+ },
+ {
+  "connectionName": "us-sfo.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 32,
+  "pubKey": "7SpGSSI78hf8jy689ec5Ql0/Gsq0LLHDmjEFsGUWl1k=",
+  "type": "generic",
+  "location": "San Francisco"
+ },
+ {
+  "connectionName": "us-bdn.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 31,
+  "pubKey": "YaxEFQHtwF/EGvf5s/aLlX5Jr0djKTV5oNcAcIwAz0E=",
+  "type": "generic",
+  "location": "Bend"
+ },
+ {
+  "connectionName": "us-sea.prod.surfshark.com",
+  "countryCode": "US",
+  "country": "United States",
+  "load": 34,
+  "pubKey": "SpMH/p90bg9ZAG6V2DWJQ9csWPVnKcDVppIp9Xul5G8=",
+  "type": "generic",
+  "location": "Seattle"
+ },
+ {
+  "connectionName": "x-static.prod.surfshark.com",
+  "countryCode": "BR",
+  "country": "Brazil",
+  "load": 1,
+  "pubKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "type": "static",
+  "location": "Sao Paulo"
+ }
+]
