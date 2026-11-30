@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import pathlib
 import subprocess
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -25,7 +26,9 @@ class ThemeCommandTests(unittest.TestCase):
 
     def test_dry_run_lists_the_adopted_files_without_writing(self):
         before = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
-        result = subprocess.run([str(SCRIPT), "--dry-run"], capture_output=True, text=True, env=ENV)
+        with tempfile.TemporaryDirectory() as state:
+            env = {**ENV, "XDG_STATE_HOME": state}
+            result = subprocess.run([str(SCRIPT), "--dry-run"], capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("make_theme.py", result.stdout)
         self.assertIn("make_icons.py", result.stdout)
@@ -33,6 +36,7 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("rofi/redemoinho.rasi", result.stdout)
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
         self.assertIn("kde/Redemoinho.colors", result.stdout)
+        self.assertIn("yazi/theme.toml", result.stdout)
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
         self.assertEqual(before, after)
 

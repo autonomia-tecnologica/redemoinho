@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE).
+# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, yazi).
 #
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
 # copia (com backup do que não for symlink) e recarrega Sway/Waybar. Firefox é
 # opcional (--firefox) porque mexe no user.js do perfil.
+#
+# Se o modo atual for mono, restaura o modo colorido (redemoinho-mode color)
+# antes de copiar. Assim o redemoinho-theme nunca escreve no diretório mono.
 #
 # Uso:
 #   redemoinho-theme              # aplica e recarrega
@@ -23,7 +26,7 @@ reload=1
 firefox=0
 
 usage() {
-    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^set -euo pipefail/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'
 }
 
 while (( $# )); do
@@ -87,6 +90,22 @@ else
     echo "aviso: rsvg-convert ausente; logo da Waybar mantido" >&2
 fi
 
+# Se o desktop estiver em P&B, volta ao colorido antes de adotar: o modo mono
+# troca os symlinks para as cópias em $XDG_DATA_HOME e não podemos copiar por
+# cima delas.
+mode_state="${XDG_STATE_HOME:-$HOME/.local/state}/redemoinho/mode"
+if [[ -f "$mode_state" ]] && [[ "$(cat "$mode_state" 2>/dev/null)" == "mono" ]]; then
+    mode_bin="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/redemoinho-mode"
+    if [[ -x "$mode_bin" ]]; then
+        echo "Modo mono ativo: restaurando o colorido antes de copiar"
+        mode_args=(color --root "$ROOT" --no-reload)
+        (( dry_run )) && mode_args+=(--dry-run)
+        run "$mode_bin" "${mode_args[@]}"
+    else
+        echo "aviso: modo mono ativo, mas não achei $mode_bin" >&2
+    fi
+fi
+
 echo "Adotando no ~/.config"
 install_file "$DIST/sway/redemoinho-colors.conf" "$HOME/.config/sway/redemoinho-colors.conf"
 install_file "$DIST/waybar/style.css"            "$HOME/.config/waybar/style.css"
@@ -95,6 +114,7 @@ install_file "$DIST/rofi/redemoinho.rasi"        "$HOME/.config/rofi/redemoinho.
 install_file "$DIST/ghostty/redemoinho"          "$HOME/.config/ghostty/themes/redemoinho"
 install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
+install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
 
 # KDE/Dolphin: instala o esquema e aponta o kdeglobals (Dolphin pega ao abrir).
 install_file "$DIST/kde/Redemoinho.colors" "$HOME/.local/share/color-schemes/Redemoinho.colors"
