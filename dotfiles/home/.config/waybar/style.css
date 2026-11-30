@@ -1,40 +1,54 @@
 /* Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
  * Barra da Waybar compacta, no visual de terminal da Redemoinho.
- * Fonte Noto Sans Mono/Hack Nerd Font Propo 12px; barras em cima e embaixo
- * (config.jsonc e top.jsonc).
+ * Fonte "Hack Nerd Font Mono" 12px e um padding horizontal só
+ * (token platform.waybar.padding); barras em cima e embaixo (config.jsonc e
+ * top.jsonc).
  */
 
 * {
-    font-family: "Noto Sans Mono", "Hack Nerd Font Propo";
+    font-family: "Hack Nerd Font Mono";
     font-size: 12px;
     border: none;
     border-radius: 0;
     min-height: 0;
     margin: 0;
+    padding: 0;
 }
 window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
 
-#workspaces button { padding: 1px 4px; min-width: 0; color: #94aebf; background: #08161f; }
+/* Um padding horizontal só (token platform.waybar.padding) e nenhum
+   vertical: a altura da barra centraliza o texto sozinha. */
+#workspaces button,
+#mode,
+#image,
+#custom-terminal,
+#custom-browser,
+#custom-email,
+#custom-files,
+#custom-disk,
+#custom-disk-removable,
+#custom-memory,
+#custom-cpu,
+#custom-temp,
+#pulseaudio,
+#tray,
+#clock,
+#custom-power { padding: 0 6px; }
+
+/* O vermelho é aplicado por disco no span do módulo (waybar-disks); não há
+   regra #custom-disk.critical para não pintar o pendrive junto. */
+#workspaces button { min-width: 0; color: #94aebf; background: #08161f; }
 #workspaces button.focused { background: #1d5f8a; color: #f7fbfd; }
 #workspaces button.urgent { background: #f87171; color: #061b31; }
-#mode { padding: 0 4px; background: #f87171; color: #061b31; }
+#mode { background: #f87171; color: #061b31; }
 
-/* Imagens: logo do Redemoinho no canto esquerdo (abre a busca) e os logos
-   chapados de Claude/OpenCode no centro. */
-#image { padding: 1px 5px; }
+/* Ícones: terminal, Firefox, Thunderbird e arquivos no mesmo glifo da
+   barra, na cor de ícone do token. */
+#custom-terminal, #custom-browser, #custom-email, #custom-files { color: #8fd0f0; }
 
-#custom-terminal, #custom-browser, #custom-files { padding: 1px 5px; }
-#custom-terminal { color: #8fd0f0; }
-#custom-browser  { color: #8fd0f0; }
-#custom-files    { color: #8fd0f0; }
-
-#custom-disk, #custom-memory, #custom-cpu, #custom-temp, #pulseaudio, #clock { padding: 1px 4px; }
-/* O vermelho é aplicado por disco no span do módulo; colorir #custom-disk.critical
-   inteiro deixaria o pendrive vermelho junto. */
-#custom-power { padding: 1px 6px; }
 #clock { font-feature-settings: "tnum"; font-weight: bold; }
 
 /* Barra superior: caminho da janela focada (waybar-pwd). */
 window#waybar.top { border-bottom: 1px solid #274b60; }
-#custom-pwd { padding: 1px 10px; }
+#custom-pwd { padding: 0 10px; }
 #custom-pwd.empty { padding: 0; }

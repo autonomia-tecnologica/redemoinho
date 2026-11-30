@@ -398,13 +398,21 @@ class SwayTests(BuildCase):
 
 
 class WaybarTests(BuildCase):
+    MODULES = (
+        "#workspaces button", "#mode", "#image", "#custom-terminal",
+        "#custom-browser", "#custom-email", "#custom-files", "#custom-disk",
+        "#custom-disk-removable", "#custom-memory", "#custom-cpu", "#custom-temp",
+        "#pulseaudio", "#tray", "#clock", "#custom-power",
+    )
+
     def test_colors_come_from_tokens(self):
         text = self.read("waybar/style.css")
         bar = TOKENS["platform"]["waybar"]
+        padding = f"0 {bar['padding']}px"
         self.assertIn(f"window#waybar {{ background: {bar['background']};", text)
         self.assertIn(f"color: {bar['text']}; min-height: {bar['height']}px; }}", text)
         self.assertIn(
-            f"#workspaces button {{ padding: 1px 4px; min-width: 0; color: {bar['muted']}; "
+            f"#workspaces button {{ min-width: 0; color: {bar['muted']}; "
             f"background: {bar['background']}; }}",
             text,
         )
@@ -421,21 +429,48 @@ class WaybarTests(BuildCase):
             text,
         )
         self.assertIn(
-            f"#mode {{ padding: 0 4px; background: {bar['critical']}; "
+            f"#mode {{ background: {bar['critical']}; "
             f"color: {urgent['text']}; }}",
             text,
         )
-        for launcher in ("terminal", "browser", "files"):
+        for launcher in ("terminal", "browser", "email", "files"):
             with self.subTest(launcher=launcher):
                 self.assertIn(f"#custom-{launcher}", text)
-        self.assertEqual(text.count(f"color: {bar['icon']};"), 3)
-        self.assertIn("#image { padding: 1px 5px; }", text)
+        self.assertIn(
+            f"#custom-terminal, #custom-browser, #custom-email, #custom-files "
+            f"{{ color: {bar['icon']}; }}",
+            text,
+        )
         self.assertIn(f"font-family: {bar['fontFamily']};", text)
         self.assertIn(f"font-size: {bar['fontSize']}px;", text)
         self.assertIn('font-feature-settings: "tnum"; font-weight: bold;', text)
         self.assertIn(f"border-bottom: 1px solid {bar['separator']};", text)
         self.assertIn("#custom-pwd", text)
         self.assertIn("#custom-pwd.empty", text)
+        self.assertIn(f"#custom-power {{ padding: {padding}; }}", text)
+
+    def test_every_module_shares_one_horizontal_padding(self):
+        text = self.read("waybar/style.css")
+        padding = f"0 {TOKENS['platform']['waybar']['padding']}px"
+        rule = css_rule(text, "#custom-power")
+        self.assertIn(f"padding: {padding};", rule)
+        for module in self.MODULES:
+            if module == "#custom-power":
+                continue
+            with self.subTest(module=module):
+                self.assertIn(f"{module},", text)
+        # Nada de padding vertical nem de valores fixos antigos.
+        for literal in ("1px 4px", "1px 5px", "padding: 1px", "padding: 0 4px",
+                        "padding: 0 5px"):
+            with self.subTest(literal=literal):
+                self.assertNotIn(literal, text)
+
+    def test_single_mono_font_reaches_the_bar(self):
+        text = self.read("waybar/style.css")
+        self.assertEqual(TOKENS["platform"]["waybar"]["fontFamily"],
+                         '"Hack Nerd Font Mono"')
+        self.assertEqual(text.count("font-family:"), 1)
+        self.assertIn('font-family: "Hack Nerd Font Mono";', text)
 
 
 class KdeTests(BuildCase):
