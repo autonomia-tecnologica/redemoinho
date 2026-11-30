@@ -1,9 +1,10 @@
 """Tests for the workspace-generated settings: the gate base (hooks + deny) merged with each
 profile's own settings, the `--settings` launch flag, and the refusal to write a literal access key.
 
-Each test runs `src/lib.py` in a child process with temporary HOME, WS_STATE, AT_WS_CONFIG and
-AT_HARNESS_DIR, so the real config, cache and installed harness are never read or written. The
-committed security/settings.json is the explicit fallback until  installs the harness."""
+Each test runs `src/lib.py` or `src/cli.py command` in a child process with temporary HOME, WS_STATE,
+AT_WS_CONFIG and AT_HARNESS_DIR, so the real config, cache and installed harness are never read or
+written. The committed security/settings.json is the explicit fallback until  installs the
+harness."""
 import json
 import os
 import shutil
@@ -17,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "src" / "lib.py"
+CLI = ROOT / "src" / "cli.py"
 
 FAKE_KEY = "sk-" + "fake-" + "0" * 30      # assembled at runtime: no key-like literal in the repo
 
@@ -62,6 +64,13 @@ class SettingsTest(unittest.TestCase):
 
     def run_lib(self, *args, harness=None, security=None):
         return subprocess.run([sys.executable, str(LIB), *args],
+                              env=self.env(harness, security), capture_output=True, text=True,
+                              check=False)
+
+    def run_launch(self, profile="", harness=None, security=None):
+        """The launch line comes from the CLI/adapters, never from the config core."""
+        args = ["command", profile] if profile else ["command"]
+        return subprocess.run([sys.executable, str(CLI), *args],
                               env=self.env(harness, security), capture_output=True, text=True,
                               check=False)
 
@@ -187,7 +196,7 @@ class SettingsTest(unittest.TestCase):
     def test_literal_key_in_the_profile_command_is_refused(self):
         self.configure({"agent": "deepseek", "profiles": {
             "deepseek": f"claude --api-key {FAKE_KEY}"}})
-        proc = self.run_lib("profile-cmd", "deepseek")
+        proc = self.run_launch("deepseek")
         self.assertEqual(proc.returncode, 2)
         self.assertIn("apiKeyHelper", proc.stderr)         # the message points to the vault helper
 
@@ -201,7 +210,7 @@ class SettingsTest(unittest.TestCase):
     # 3 ---------------------------------------------------------------------------------------
     def test_launch_command_appends_the_generated_settings(self):
         self.mapping_profile({})
-        proc = self.run_lib("profile-cmd", "deepseek")
+        proc = self.run_launch("deepseek")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = proc.stdout.strip()
         self.assertTrue(out.startswith("env ENABLE_TOOL_SEARCH=false claude --settings "))
@@ -209,7 +218,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_default_claude_profile_gets_the_base_without_a_model(self):
         self.configure({"agent": "claude", "profiles": {"claude": "claude"}})
-        proc = self.run_lib("profile-cmd", "claude")
+        proc = self.run_launch("claude")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = proc.stdout.strip()
         self.assertTrue(out.startswith("claude --settings "))
@@ -221,7 +230,7 @@ class SettingsTest(unittest.TestCase):
     def test_legacy_string_profile_with_settings_is_left_untouched(self):
         self.configure({"agent": "deepseek", "profiles": {
             "deepseek": "claude --settings ~/.claude/settings.deepseek.json"}})
-        proc = self.run_lib("profile-cmd", "deepseek")
+        proc = self.run_launch("deepseek")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("claude --settings ~/.claude/settings.deepseek.json", proc.stdout)
         self.assertNotIn(str(self.state / "settings"), proc.stdout)
@@ -254,7 +263,7 @@ class SettingsTest(unittest.TestCase):
     # --- manage () -------------------------------------------------------------------
     def test_manage_false_launches_pure_claude_and_generates_no_settings(self):
         self.configure({"manage": False, "agent": "claude", "profiles": {"claude": "claude"}})
-        proc = self.run_lib("profile-cmd", "claude")
+        proc = self.run_launch("claude")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.strip(), "claude")
         ensured = self.run_lib("ensure-settings", "claude")
@@ -264,7 +273,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_manage_missing_keeps_the_historical_managed_behavior(self):
         self.configure({"agent": "claude", "profiles": {"claude": "claude"}})
-        proc = self.run_lib("profile-cmd", "claude")
+        proc = self.run_launch("claude")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("--settings", proc.stdout)
         self.assertTrue((self.state / "settings" / "claude.json").is_file())
@@ -289,7 +298,7 @@ class SettingsTest(unittest.TestCase):
             "opencode-deepseek": {"harness": "opencode", "command": "opencode",
                                   "config": "~/.config/ai-workspace/opencode-deepseek.json",
                                   "model": "deepseek/deepseek-flash"}}})
-        proc = self.run_lib("profile-cmd")
+        proc = self.run_launch()
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = proc.stdout.strip()
         self.assertEqual(out, "env OPENCODE_CONFIG=" +
@@ -311,7 +320,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_opencode_launch_exports_the_config_and_adds_no_claude_flag(self):
         self.opencode_profile()
-        proc = self.run_lib("profile-cmd", "opencode")
+        proc = self.run_launch("opencode")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = proc.stdout.strip()
         self.assertEqual(out, "env OPENCODE_CONFIG=" +
@@ -322,7 +331,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_opencode_profile_defaults_to_the_opencode_command(self):
         self.configure({"agent": "opencode", "profiles": {"opencode": {"harness": "opencode"}}})
-        proc = self.run_lib("profile-cmd", "opencode")
+        proc = self.run_launch("opencode")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.strip(),
                          "env OPENCODE_CONFIG=" +
