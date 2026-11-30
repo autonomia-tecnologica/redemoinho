@@ -151,7 +151,10 @@ def write_config_class(src: Path, cfg: dict, topic: str) -> None:
         f"    static final String OAUTH_CLIENT_ID = {json.dumps(oauth['client_id'])};",
         f"    static final String OAUTH_REDIRECT_URI = {json.dumps(oauth['redirect_uri'])};",
         f"    static final String OAUTH_SCOPE = {json.dumps(oauth['scope'])};",
-        f"    static final String OAUTH_AUDIENCE = {json.dumps(oauth['audience'])};",
+        "    static final String[] OAUTH_AUDIENCES = {"
+        + ", ".join(json.dumps(a) for a in oauth["audience"]) + "};",
+        f"    static final String METRICS_URL = {json.dumps(cfg['metrics_url'].rstrip('/'))};",
+        f"    static final String[] MACHINE_ORDER = {{{', '.join(json.dumps(n) for n in cfg['machine_order'])}}};",
         f"    static final String NAS_TOPICS = {json.dumps(cfg['nas_topics'])};",
         f"    static final String HEARTBEAT_TOPIC = {json.dumps(cfg['heartbeat_topic'])};",
         f"    static final String PUBLIC_URL = {json.dumps(cfg['public_url'].rstrip('/'))};",

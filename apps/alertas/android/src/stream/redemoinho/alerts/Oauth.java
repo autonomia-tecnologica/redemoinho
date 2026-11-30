@@ -34,7 +34,7 @@ final class Oauth {
     static final String CLIENT_ID = Config.OAUTH_CLIENT_ID;
     static final String REDIRECT_URI = Config.OAUTH_REDIRECT_URI;
     static final String SCOPE = Config.OAUTH_SCOPE;
-    static final String AUDIENCE = Config.OAUTH_AUDIENCE;
+    static final String[] AUDIENCES = Config.OAUTH_AUDIENCES;
     private static final String PAR_URL = Config.AUTH_BASE + "/api/oidc/pushed-authorization-request";
     private static final String AUTHZ_URL = Config.AUTH_BASE + "/api/oidc/authorization";
     private static final String TOKEN_URL = Config.AUTH_BASE + "/api/oidc/token";
@@ -71,19 +71,26 @@ final class Oauth {
     static Flow startPar() throws IOException {
         String verifier = random(32);
         String state = random(16);
-        String body = form(
+        // A audience só casa com a URL exata; o resource (RFC 8707) casa por prefixo de caminho, e é
+        // ele que deixa o Bearer valer em /alerts/json etc. (testado num Authelia 4.39.28 local). Uma
+        // de cada por serviço: ntfy (notificações) e metrics (tela de máquinas, ).
+        java.util.List<String> kv = new java.util.ArrayList<>(java.util.Arrays.asList(
                 "client_id", CLIENT_ID,
                 "response_type", "code",
                 "response_mode", "form_post",
                 "redirect_uri", REDIRECT_URI,
-                "scope", SCOPE,
-                "audience", AUDIENCE,
-                // A audience só casa com a URL exata; o resource (RFC 8707) casa por prefixo de caminho, e é
-                // ele que deixa o Bearer valer em /alerts/json etc. (testado num Authelia 4.39.28 local).
-                "resource", AUDIENCE,
+                "scope", SCOPE));
+        for (String a : AUDIENCES) {
+            kv.add("audience");
+            kv.add(a);
+            kv.add("resource");
+            kv.add(a);
+        }
+        kv.addAll(java.util.Arrays.asList(
                 "state", state,
                 "code_challenge", challenge(verifier),
-                "code_challenge_method", "S256");
+                "code_challenge_method", "S256"));
+        String body = form(kv.toArray(new String[0]));
         try {
             JSONObject j = post(PAR_URL, body);
             String requestUri = j.getString("request_uri");

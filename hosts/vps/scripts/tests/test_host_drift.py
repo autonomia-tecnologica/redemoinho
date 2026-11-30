@@ -214,7 +214,7 @@ def test_authelia_alerts_app_client_matches_plan():
     assert client["redirect_uris"] == [f"https://auth.{domain}/oauth2/app/alerts"]
     assert client["scopes"] == ["offline_access", "authelia.bearer.authz"]
     assert "openid" not in client["scopes"]
-    assert client["audience"] == [f"https://ntfy.{domain}"]
+    assert client["audience"] == [f"https://ntfy.{domain}", f"https://metrics.{domain}"]
     assert client["grant_types"] == ["authorization_code", "refresh_token"]
     assert client["response_types"] == ["code"]
     assert client["response_modes"] == ["form_post"]
