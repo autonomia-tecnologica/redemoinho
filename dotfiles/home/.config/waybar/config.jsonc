@@ -57,7 +57,7 @@
     "cursor": false,
     "format": "<span font='Hack Nerd Font Propo 12'>󰉋</span>",
     "tooltip": false,
-    "on-click": "dolphin"
+    "on-click": "ghostty -e yazi"
   },
   "custom/disk": {
     "cursor": false,

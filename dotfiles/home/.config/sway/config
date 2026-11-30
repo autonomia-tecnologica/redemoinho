@@ -6,7 +6,7 @@ include ~/.config/sway/redemoinho-colors.conf
 
 set $mod Mod4
 set $term ghostty
-set $files dolphin
+set $files ghostty -e yazi
 set $menu rofi -show drun -config ~/.config/rofi/rofidmenu.rasi
 
 # Monitores: os dois em 1920x1080, DP-2 à esquerda (como no Plasma).
