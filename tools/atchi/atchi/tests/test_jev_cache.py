@@ -47,7 +47,7 @@ class CacheCase(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -105,10 +105,6 @@ class TheKey(CacheCase):
                          assist._key("joga os itens", "pt_BR"))
         self.assertEqual(assist._key("jóga os itens", "pt_BR"),
                          assist._key("joga os itens", "pt_BR"))
-
-    def test_the_language_is_part_of_the_key(self):
-        self.assertNotEqual(assist._key("list items", "pt_BR"),
-                            assist._key("list items", "en_US"))
 
     def test_the_key_is_a_sha256_hash_and_not_the_phrase(self):
         key = assist._key("joga os itens", "pt_BR")

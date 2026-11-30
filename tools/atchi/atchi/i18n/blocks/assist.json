@@ -26,33 +26,5 @@
     "criteria.subintent.instructions": "A mesma frase, agora o jeito específico da intenção. Cada opção vem escrita como intenção.subintenção; escolha a que melhor descreve a frase. Se nenhuma serve, responda 'none'.",
     "criteria.none.intent": "A frase não é conversa de nenhuma destas intenções",
     "criteria.none.subintent": "Nenhum destes jeitos específicos serve"
-  },
-  "en_US": {
-    "criteria.action.instructions": "The sentence is from someone using the Atchi working folder, written in informal English or slang. Judge which of these actions the person wants to take. Each option already names, in parentheses, the words the system recognizes WITHOUT any help — the question is only about what the sentence says OUTSIDE them: slang, jargon, a way of saying it the system does not know yet. If the sentence asks for none of these actions, answer 'none'.",
-    "criteria.table.instructions": "The same sentence, now about which kind of record it is about. Each option already names, in parentheses, the words the system recognizes WITHOUT any help — judge only what is left outside them. If the sentence is about none of these kinds, answer 'none'.",
-    "criteria.option": "{said} (already recognized, with no help at all, as: {examples})",
-    "criteria.none.action": "The sentence asks for none of this system's actions",
-    "criteria.none.table": "The sentence is about none of these kinds of record",
-    "criteria.span.action": "These are the SPANS of the sentence, one per word. Pick the span that asks for the ACTION — the command, the word saying what to do. It is usually a verb, and it may be slang. If the sentence writes the action in no word at all, answer 'none'.",
-    "criteria.span.table": "The same spans of the sentence. Pick the span that names the TABLE — the kind of record (task, project, note…). It may be slang. If the kind is written in no word at all, answer 'none'.",
-    "criteria.span.day": "The same spans of the sentence. Pick the span that says WHEN — the DATE: 'today', 'tomorrow', 'friday'. Only the date; the time ('at 6pm') belongs to another span. If the sentence names no date, answer 'none'.",
-    "criteria.span.time": "The same spans of the sentence. Pick the span that says Atchi WHAT TIME — the HOUR: '6pm', 'at 9', 'noon'. Only the hour; the day ('today') belongs to another span. If the sentence names no time, answer 'none'.",
-    "criteria.span.none": "No word of the sentence carries this",
-    "criteria.action.desc.list": "Show several items at once, a listing",
-    "criteria.action.desc.view": "Show the details of one specific item",
-    "criteria.action.desc.create": "Make a new item exist that did not exist before",
-    "criteria.action.desc.edit": "Change a value of an item that already exists",
-    "criteria.action.desc.cancel": "End a record, closing it with a reason, without erasing it",
-    "criteria.action.desc.delete": "Remove an item completely, as if it had never existed",
-    "preview.off": "The assist is off in this folder. `setting edit assist true` turns it on.",
-    "preview.none": "The assist has nothing to show: either there is no Jev credential in the environment, or Jev did not answer.",
-    "preview.line": "{action} ({action_confidence}) · {table} ({table_confidence}) — {tier}.",
-    "preview.tier.auto": "would apply directly",
-    "preview.tier.confirm": "would ask before applying",
-    "preview.tier.refuse": "would not apply",
-    "criteria.intent.instructions": "The same sentence, now about the INTENT of whoever wrote it when it asks for no action on records: conversation. Pick the intent that best describes the sentence. If it is conversation of none of these, answer 'none'.",
-    "criteria.subintent.instructions": "The same sentence, now the specific way of the intent. Each option is written as intent.subintent; pick the one that best describes the sentence. If none fits, answer 'none'.",
-    "criteria.none.intent": "The sentence is conversation of none of these intents",
-    "criteria.none.subintent": "None of these specific ways fits"
   }
 }

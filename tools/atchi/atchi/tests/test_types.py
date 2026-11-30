@@ -88,7 +88,7 @@ class TypeCase(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -175,12 +175,10 @@ class TheDay(TypeCase):
             tables.create("moment", {"text": "café", "since": "2026-10-03T10:00:00Z"})
         self.assertIn("Nome", str(refused.exception))
 
-    def test_a_refused_value_is_answered_in_the_active_language(self):
-        with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
-            i18n.reset()
-            with self.assertRaises(tables.TableError) as refused:
-                tables.create("moment", {"text": "coffee", "since": "03/10/2026"})
-        self.assertIn("Name", str(refused.exception))
+    def test_a_refused_value_is_answered_in_the_language(self):
+        with self.assertRaises(tables.TableError) as refused:
+            tables.create("moment", {"text": "café", "since": "03/10/2026"})
+        self.assertIn("Nome", str(refused.exception))
         self.assertNotIn("table.field.name", str(refused.exception))
 
 
@@ -243,14 +241,6 @@ class TheDisplay(TypeCase):
     def test_a_day_reads_in_the_locale_order(self):
         row = tables.create("moment", {"text": "café", "since": "2026-10-03"})
         self.assertEqual(tables.text_of("moment", "since", row["since"]), "03/10/2026")
-
-    def test_the_other_language_reads_the_same_day_its_own_way(self):
-        row = tables.create("moment", {"text": "coffee", "since": "2026-10-03"})
-        with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
-            i18n.reset()
-            self.assertEqual(
-                tables.text_of("moment", "since", row["since"]), "10/03/2026"
-            )
 
     def test_an_instant_reads_in_the_readers_clock(self):
         written = "2026-09-22T20:40:52.295Z"

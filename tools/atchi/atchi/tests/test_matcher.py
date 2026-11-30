@@ -65,7 +65,7 @@ class MatcherCase(unittest.TestCase):
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
             os.environ,
-            {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR", "TZ": ZONE},
+            {"ATCHI_ROOT": str(self.root), "TZ": ZONE},
         )
         self.env.start()
         time.tzset()
@@ -83,17 +83,17 @@ class MatcherCase(unittest.TestCase):
         store.reset()
         self.scratch.cleanup()
 
-    def propose(self, sentence: str, language: str = "pt_BR"):
-        """What the sentence proposes, read at the ruler's own clock."""
-        with mock.patch.dict(os.environ, {"AT_LANG": language}), declared.wording():
+    def propose(self, sentence: str):
+        """O que a frase propõe, no relógio do teste."""
+        with declared.wording():
             i18n.reset()
-            return nlu.propose(sentence, language=language, now=NOW)
+            return nlu.propose(sentence, now=NOW)
 
-    def ask(self, sentence: str, language: str = "pt_BR", **kw):
-        """The door, with the test's own wording in the catalogue."""
-        with mock.patch.dict(os.environ, {"AT_LANG": language}), declared.wording():
+    def ask(self, sentence: str, **kw):
+        """A porta, com o texto das tabelas do teste no catálogo."""
+        with declared.wording():
             i18n.reset()
-            return door.ask(sentence, language=language, now=NOW, **kw)
+            return door.ask(sentence, now=NOW, **kw)
 
     def run_words(self, *words: str) -> tuple[int, str]:
         output = io.StringIO()

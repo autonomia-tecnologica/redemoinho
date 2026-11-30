@@ -23,7 +23,7 @@ class JsonOut(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(Path(self.scratch.name)), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(Path(self.scratch.name))}
         )
         self.env.start()
         i18n.reset()
@@ -142,9 +142,6 @@ class JsonOut(unittest.TestCase):
 
     # ------------------------------------------------------ the other words ---
 
-    def readers(self, ask=None, secret=None):
-        return mock.patch.object(cli, "_readers", return_value=(ask, secret))
-
 
 
 
@@ -154,15 +151,8 @@ class JsonOut(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("MIT", body["message"])
 
-    def test_lang_shows_and_chooses(self):
-        code, body = self.say("lang", "--json")
-        self.assertEqual(code, 0)
-        self.assertIn("pt_BR", body["message"])
-        with self.readers(ask=lambda q: "n"):
-            code, body = self.say("lang", "en_US", "--json")
-        self.assertEqual(code, 0)
-        self.assertIn("en_US", body["message"])
-        self.assertEqual(self.say("lang", "es", "--json")[0], 2)
+    def test_the_language_word_is_gone(self):
+        self.assertEqual(self.say("lang", "--json")[0], 2)
 
     def test_assist_that_cannot_preview_is_a_refusal(self):
         code, body = self.say("assist", "oi", "--json")

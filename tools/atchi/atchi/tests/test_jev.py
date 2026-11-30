@@ -34,7 +34,7 @@ class JevCase(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -110,21 +110,12 @@ class TheGrounding(JevCase):
         self.assertIn("cria", criteria["create"])
         self.assertIn("criar", criteria["create"])
 
-    def test_the_two_languages_ground_the_same_canonicals_in_their_own_words(self):
-        pt = jev._action_criteria("pt_BR")
-        en = jev._action_criteria("en_US")
-        self.assertIn("cria", pt["create"])
-        self.assertIn("create", en["create"])
-        self.assertNotIn("cria", en["create"])
-
     def test_an_action_criterion_carries_a_meaning_and_not_only_its_synonyms(self):
         # A bare label plus its own synonyms measured WORSE than the prototype
         # against the live Jev (the fatia's own "medição real") — a sentence of
         # MEANING is what the prototype had and a label alone does not say.
         pt = jev._action_criteria("pt_BR")
         self.assertIn("Fazer existir um item novo", pt["create"])
-        en = jev._action_criteria("en_US")
-        self.assertIn("Make a new item exist", en["create"])
 
 
 
@@ -132,7 +123,7 @@ class TheGrounding(JevCase):
     def test_spoken_answers_none_for_a_canonical_no_vocabulary_names(self):
         self.assertIsNone(jev.spoken("not-a-real-canonical", "pt_BR"))
 
-    def test_the_criteria_keys_are_in_the_catalogue_of_both_languages(self):
+    def test_the_criteria_keys_are_in_the_catalogue(self):
         for key in (
             "assist.criteria.action.instructions",
             "assist.criteria.table.instructions",
@@ -141,9 +132,8 @@ class TheGrounding(JevCase):
             "assist.criteria.none.table",
             *(f"assist.criteria.action.desc.{action}" for action in tables.ACTIONS),
         ):
-            for language in i18n.SUPPORTED:
-                with self.subTest(key=key, language=language):
-                    self.assertNotEqual(i18n.text(key, language), key)
+            with self.subTest(key=key):
+                self.assertNotEqual(i18n.tr(key), key)
 
 
 class TheRequest(JevCase):

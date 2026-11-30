@@ -24,31 +24,5 @@
     "ask.slang_changes": "Entendi \"{text}\".\n\nO que muda:\n\n{changes}\n\nConfirma?",
     "ask.change": "{field}: {old} → {new}",
     "proposal": "{action} {table}: {fields}"
-  },
-  "en_US": {
-    "error.no_such_day": "There is no day {value}.",
-    "error.no_such_clock": "There is no hour {value}.",
-    "error.no_action": "I did not understand what to do with \"{text}\". I list, view, create, edit, cancel and delete records in your folder. Try, for example: \"list tasks\" or \"create task buy bread\".",
-    "error.no_table": "I got the action, but not which record it is about: \"{text}\". Say which kind too — for example: \"list tasks\".",
-    "error.no_such_table": "There is no {word}.",
-    "error.no_table_bare": "You didn't say what to {action}. I have: {names}.",
-    "error.two_actions": "One action per request: the sentence names {first} and {second}.",
-    "error.two_tables": "One table per request: the sentence names {first} and {second}.",
-    "error.no_ref": "I found no {table} named \"{text}\". The ones that exist: {existing}. Nothing was created.",
-    "ask.no_row": "Which {text} record? The sentence does not say. Repeat the request with the identifier (for example, `{text} 3`).",
-    "error.no_title": "I found no {table} with \"{text}\" in the title.",
-    "ask.which_hour": "Half of which hour? Name the hour with it, as in `half past two`.",
-    "ask.which_field": "Which field holds {text}? This table declares no open day field.",
-    "ask.which_row": "More than one record matches what you said. Which one?\n{text}\nRepeat the request with the identifier (for example, ``).",
-    "ask.which_number": "More than one loose number in the sentence ({text}): which one is the record? Repeat the request with the identifier (for example, `task 3`) and keep the others tied to their field (`project 2`).",
-    "ask.edit_what": "What do you want to change in {text}? Say the field and the new value, as in `deadline friday`.",
-    "ask.edit_confirm": "Edit {id}?\n\nWhat changes:\n\n{changes}\n\nConfirm?",
-    "ask.write_confirm": "I will {text}.\n\nConfirm?",
-    "ask.which_ref": "It is not clear which one you meant. Nothing was created.\n{text}\nRepeat the request with the exact name or the identifier.",
-    "ask.what": "What goes in {text}? Say it together with the request.",
-    "ask.slang": "Got it: \"{text}\". Confirm?",
-    "ask.slang_changes": "Got it: \"{text}\".\n\nWhat changes:\n\n{changes}\n\nConfirm?",
-    "ask.change": "{field}: {old} → {new}",
-    "proposal": "{action} {table}: {fields}"
   }
 }

@@ -1,10 +1,9 @@
 """`settings.json` — the instance's key-value configuration (§4).
 
 It lives in the instance folder, whose internal name is `app` and whose face is
-`App/` (`paths.instance_dir` resolves it). Deliberately not the home of the
-active language: that lives in `i18n/active`, beside it, because the catalogs
-are packed into the binary and only the choice is the folder's. This file
-carries what is neither translation nor table.
+`App/` (`paths.instance_dir` resolves it). Não é a casa do idioma: há uma língua
+só, e o catálogo viaja dentro do binário. Este arquivo carrega o que não é
+tradução nem tabela.
 
 **This module is the DOOR.** §4 makes the settings reachable through the core
 API — the door is here: `keys` says which keys the folder hands over, `get` is

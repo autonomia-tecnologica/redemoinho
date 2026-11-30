@@ -75,7 +75,7 @@ def propose(
 
         decided = assist.decide(
             text,
-            language=language or i18n.active_code(),
+            language=language or i18n.CODE,
             now=now,
         )
         if decided is not None:

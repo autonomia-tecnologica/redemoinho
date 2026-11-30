@@ -21,26 +21,5 @@
       "motivo": "reason",
       "razão": "reason"
     }
-  },
-  "en_US": {
-    "locality": "US",
-    "expressions": {
-      "id": "id",
-      "status": "status",
-      "state": "status",
-      "description": "desc",
-      "details": "desc",
-      "name": "name",
-      "type": "type",
-      "service": "service",
-      "value": "value",
-      "credential": "credential",
-      "what": "what",
-      "table": "table",
-      "when": "when",
-      "via": "via",
-      "reason": "reason",
-      "why": "reason"
-    }
   }
 }

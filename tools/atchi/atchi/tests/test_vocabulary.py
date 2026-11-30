@@ -1,9 +1,9 @@
 """The vocabulary and the mechanical tolerance — the data, and the algorithm.
 
 Two halves of one subject, and they are checked as two. The DATA is the packed
-pairs: both languages side by side, every canonical a name that exists somewhere
-else in the product, and the first list covering the tables, their fields and
-their closed vocabularies. The ALGORITHM is what forgives how a word was written:
+pairs: na língua do produto, todo canônico é um nome que existe em outro lugar do
+produto, e a primeira lista cobre as tabelas, seus campos e seus vocabulários
+fechados. The ALGORITHM is what forgives how a word was written:
 case, accents, a plural, a typo — and the tie, which it does not forgive, because
 a word that names two things names none.
 
@@ -15,11 +15,9 @@ the defect this file exists to catch by name.
 from __future__ import annotations
 
 import json
-import os
 import tomllib
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from atchi import i18n, nlu
 from atchi.core import tables
@@ -58,7 +56,7 @@ def entries() -> list[tuple[str, str, str]]:
 
 
 class ThePairs(unittest.TestCase):
-    """The data: what it names, and that the two languages name the same thing."""
+    """O dado: o que ele nomeia."""
 
     def test_every_canonical_is_a_name_the_product_declares(self):
         declared = universe()
@@ -86,25 +84,8 @@ class ThePairs(unittest.TestCase):
         }
         self.assertEqual(ambiguous, {})
 
-    def test_the_two_languages_name_the_same_canonicals(self):
-        # A translation that lags is a defect, not a state — the same gate the
-        # i18n blocks answer to.
-        named: dict[str, set[str]] = {language: set() for language in i18n.SUPPORTED}
-        for language, _, canonical in entries():
-            named[language].add(canonical)
-        for language in i18n.SUPPORTED:
-            other = next(code for code in i18n.SUPPORTED if code != language)
-            with self.subTest(language=language):
-                self.assertEqual(
-                    sorted(named[language] - named[other]),
-                    [],
-                    f"{language} names canonicals {other} does not",
-                )
-
-    def test_every_language_says_where_its_words_belong(self):
-        for language in i18n.SUPPORTED:
-            with self.subTest(language=language):
-                self.assertTrue(vocabulary.locality(language))
+    def test_the_language_says_where_its_words_belong(self):
+        self.assertTrue(vocabulary.locality(i18n.CODE))
 
     def test_the_payload_travels_in_the_wheel_and_in_the_binary(self):
         # A payload no import graph sees: left out, the whole vocabulary is
@@ -121,18 +102,15 @@ class TheFirstList(unittest.TestCase):
     """What the first list claims to cover: the product's own declarations."""
 
     def test_it_covers_every_table_its_fields_and_its_closed_values(self):
-        covered: dict[str, set[str]] = {}
-        for language in i18n.SUPPORTED:
-            covered[language] = set(vocabulary.of(language).values())
+        covered = set(vocabulary.of(i18n.CODE).values())
         for name in sorted(universe() - set(tables.ACTIONS)):
-            for language in i18n.SUPPORTED:
-                with self.subTest(language=language, name=name):
-                    self.assertIn(
-                        name,
-                        covered[language],
-                        f"no expression of {language} names {name!r}; the first list "
-                        f"covers the tables, their fields and their closed values",
-                    )
+            with self.subTest(name=name):
+                self.assertIn(
+                    name,
+                    covered,
+                    f"no expression names {name!r}; the first list covers the "
+                    f"tables, their fields and their closed values",
+                )
 
 
 class TheParticles(unittest.TestCase):
@@ -145,29 +123,24 @@ class TheParticles(unittest.TestCase):
     walk past it untouched.
     """
 
-    def test_both_languages_carry_particles(self):
-        for language in i18n.SUPPORTED:
-            with self.subTest(language=language):
-                self.assertTrue(vocabulary.particles(language))
+    def test_the_language_carries_particles(self):
+        self.assertTrue(vocabulary.particles(i18n.CODE))
 
     def test_the_particles_are_written_under_a_key_of_their_own(self):
         blocks = {
             block.name: json.loads(block.read_text(encoding="utf-8"))
             for block in vocabulary.files()
         }
-        for language in i18n.SUPPORTED:
-            with self.subTest(language=language):
-                self.assertIn("particles", blocks["particle.json"][language])
-                self.assertNotIn("expressions", blocks["particle.json"][language])
+        self.assertIn("particles", blocks["particle.json"][i18n.CODE])
+        self.assertNotIn("expressions", blocks["particle.json"][i18n.CODE])
 
     def test_a_particle_is_never_also_an_expression(self):
         # A word cannot carry a meaning and carry none at once: the segmentation
         # would spend it as one of the two, in silence.
-        for language in i18n.SUPPORTED:
-            spoken = {normalizer.fold(word) for word in vocabulary.of(language)}
-            for particle in vocabulary.particles(language):
-                with self.subTest(language=language, particle=particle):
-                    self.assertNotIn(normalizer.fold(particle), spoken)
+        spoken = {normalizer.fold(word) for word in vocabulary.of(i18n.CODE)}
+        for particle in vocabulary.particles(i18n.CODE):
+            with self.subTest(particle=particle):
+                self.assertNotIn(normalizer.fold(particle), spoken)
 
 
 class TheTolerance(unittest.TestCase):
@@ -183,14 +156,8 @@ class TheTolerance(unittest.TestCase):
             with self.subTest(written=written):
                 self.assertEqual(nlu.canonical(written, "pt_BR"), "desc")
 
-    def test_the_active_language_is_the_one_that_names(self):
-        with mock.patch.dict(os.environ, {"AT_LANG": "pt_BR"}):
-            i18n.reset()
-            self.assertEqual(nlu.canonical("nome"), "name")
-        with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
-            i18n.reset()
-            self.assertEqual(nlu.canonical("name"), "name")
-        i18n.reset()
+    def test_the_language_is_the_one_that_names(self):
+        self.assertEqual(nlu.canonical("nome"), "name")
 
 
 class TheResidue(unittest.TestCase):
@@ -201,11 +168,9 @@ class TheResidue(unittest.TestCase):
             with self.subTest(written=written):
                 self.assertIsNone(nlu.canonical(written, "pt_BR"))
 
-    def test_a_word_of_the_other_language_names_nothing_here(self):
+    def test_a_word_of_another_language_names_nothing_here(self):
         self.assertIsNone(nlu.canonical("task", "pt_BR"))
-        self.assertIsNone(nlu.canonical("tarefa", "en_US"))
         self.assertIsNone(nlu.canonical("deadline", "pt_BR"))
-        self.assertIsNone(nlu.canonical("prazo", "en_US"))
 
     def test_a_short_word_is_not_forgiven_a_letter(self):
         # `vrr` is one letter from `ver` and `idz` is one from `id`, and a word

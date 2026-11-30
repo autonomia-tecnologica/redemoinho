@@ -40,7 +40,7 @@ class ConfirmCase(unittest.TestCase):
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
             os.environ,
-            {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR", "TZ": ZONE},
+            {"ATCHI_ROOT": str(self.root), "TZ": ZONE},
         )
         self.env.start()
         time.tzset()

@@ -45,7 +45,7 @@ ID = re.compile(r"^[a-z][a-z0-9_-]*$")
 RESERVED = (
     "list", "find", "read", "write", "move", "copy", "delete", "mkdir",
     "schema", "jev", "ask", "assist", "search", "setting", "install",
-    "uninstall", "license", "version", "help", "lang", "ajuda", "pedir",
+    "uninstall", "license", "version", "help", "ajuda", "pedir",
 )
 
 # The field types the engine knows. An absent `type` is `text`, which is why it
