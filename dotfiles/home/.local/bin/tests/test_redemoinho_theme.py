@@ -46,6 +46,7 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn(".config/opencode/themes/redemoinho.json", result.stdout)
         self.assertIn(".claude/themes/redemoinho.json", result.stdout)
         self.assertIn("redemoinho-claude-statusline", result.stdout)
+        self.assertIn("redemoinho-menu --warm-icons", result.stdout)
         self.assertIn("/theme", result.stdout)
         self.assertIn("Theme -> redemoinho", result.stdout)
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
