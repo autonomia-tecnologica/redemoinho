@@ -12,7 +12,7 @@
 #                           ssh novo de fora ter funcionado; o deploy.sh faz isso)
 #   gen                     gera os segredos que não vêm do repo (só os que faltam), inclusive
 #                           os clientes OIDC do Headscale e do Photos, e os digests deles
-#   up                      sobe Authelia, Caddy, Headscale e apps, nessa ordem; depois reinicia
+#   up                      sobe Authelia, Caddy, Headscale, apps e o agente do Beszel, nessa ordem; depois reinicia
 #                           Authelia/Headscale só se a config deles mudou (config-restart.sh)
 #   join-tailnet            registra a VPS na tailnet como tag:proxy (chave de uso único)
 #   lock-ssh                sshd e nftables só pela tailnet; 22 pública fechada
@@ -127,7 +127,7 @@ EOF
   # os segredos ficam em SECRETS, 0700.
   install -d -m0711 "$VPN_ROOT"
   install -d -m0755 "$VPN_ROOT"/{caddy,caddy-data,authelia,headscale,apps,run/headscale}
-  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/photos"
+  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/photos" "$SECRETS/beszel"
   install -d -m0755 /var/log/infra/caddy
 
   # fail2ban: jails e filtros do repo (lêem o access.log do Caddy).
@@ -241,6 +241,8 @@ up() {
   docker compose -f compose.yaml up -d --build authelia
   docker compose -f compose.yaml up -d --build caddy
   docker compose -f compose.yaml up -d --build headscale apps
+  # Agente do Beszel (): precisa de $SECRETS/beszel/agent.env (o deploy.sh grava antes do up).
+  docker compose -f compose.yaml up -d beszel-agent
   # Authelia e Headscale leem a config só na subida: o compose não recria por mudança de
   # bind mount. Reinicia só o que mudou (Authelia primeiro), espera /health e grava o registro.
   # shellcheck source=config-restart.sh

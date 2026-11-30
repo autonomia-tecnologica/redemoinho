@@ -18,11 +18,14 @@
 #   --com-testes       (com o modo padrão) envia a policy com o bloco `tests`. Sem a flag,
 #                      o primeiro deploy sobe sem `tests`: eles citam users e nós que ainda não existem.
 #
-# Variáveis (opcionais): VPS, ADMIN_USER, ROOT_USER, VPN_DOMAIN, PUBKEY_FILE, SECRETS_FILE.
+# Variáveis (opcionais): VPS, ADMIN_USER, ROOT_USER, VPN_DOMAIN, PUBKEY_FILE, SECRETS_FILE, BESZEL_ENV_FILE.
 #
 # Segredos: as chaves de SECRET_MAP vêm de dotfiles/secrets.enc.yaml (sops+age). Tudo chega à
 # VPS por pipe (stdin do ssh). Nenhum valor passa por argv, nem aparece na saída. Chave nova
 # entra pelo popup (Biblioteca/Tecnologia/README.md: request-secret.sh <chave>), não por este script.
+# Agente do Beszel (): BESZEL_KEY sai de ~/.config/beszel/.env do desktop (onde roda este
+# script; 0600, fora do repo; a linha pública do hub) e vira /etc/infra/secrets/beszel/agent.env na VPS.
+# Não está no cofre sops de propósito: a chave é pública e o cofre não muda para isso.
 # O Caddy do desktop (desktop.caddy, token DNS e gate do AT) não passa por aqui: é a .
 set -euo pipefail
 
@@ -39,6 +42,8 @@ PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/agent_ed25519.pub}"
 # Todo ssh do script usa só a chave dedicada (a privada é a pública sem .pub).
 ssh() { command ssh -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
 SECRETS_FILE="${SECRETS_FILE:-$repo/dotfiles/secrets.enc.yaml}"
+BESZEL_ENV_FILE="${BESZEL_ENV_FILE:-$HOME/.config/beszel/.env}"
+BESZEL_DEST=/etc/infra/secrets/beszel/agent.env
 INFRA=/srv/infra
 
 # Chave sops -> arquivo na VPS (modo 0400, root).
@@ -109,6 +114,25 @@ for k in sys.argv[2:]:
 PY
 }
 
+# Chave do agente do Beszel: só presença (valor nunca impresso nem em argv).
+check_beszel_key() {
+  if [[ -f "$BESZEL_ENV_FILE" ]] && grep -q '^BESZEL_KEY=.' "$BESZEL_ENV_FILE"; then
+    echo "presente"
+  else
+    echo "AUSENTE"
+  fi
+}
+
+put_beszel_key() {
+  [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver services/beszel/README.md, passo 3)"
+  # O valor sai do .env local e entra no ssh por pipe; a linha KEY= é montada aqui, sem eco.
+  local val
+  val="$(sed -n 's/^BESZEL_KEY=//p' "$BESZEL_ENV_FILE" | head -n 1)"
+  printf 'KEY=%s\n' "$val" | ssh_admin "sudo sh -c 'umask 077; mkdir -p /etc/infra/secrets/beszel && cat > $BESZEL_DEST && chmod 0400 $BESZEL_DEST'"
+  unset val
+  echo "segredo gravado: beszel (BESZEL_KEY) -> $BESZEL_DEST (valor não exibido)"
+}
+
 put_secrets() {
   local entry key dest val
   for entry in "${SECRET_MAP[@]}"; do
@@ -143,8 +167,11 @@ case "$mode" in
     echo
     echo "== gerados na VPS, sem valor (bootstrap.sh gen; só os que faltarem): ${GENERATED[*]}"
     echo
+    echo "== agente do Beszel (chave local -> arquivo na VPS; valor não exibido)"
+    echo "  BESZEL_KEY [$(check_beszel_key)] de $BESZEL_ENV_FILE -> $BESZEL_DEST"
+    echo
     echo "== passos remotos, em ordem (deploy padrão):"
-    echo "  sync -> bootstrap.sh prepare -> ssh novo (teste) -> bootstrap.sh confirm-firewall -> segredos -> bootstrap.sh gen -> bootstrap.sh up -> bootstrap.sh status"
+    echo "  sync -> bootstrap.sh prepare -> ssh novo (teste) -> bootstrap.sh confirm-firewall -> segredos -> beszel (agent.env) -> bootstrap.sh gen -> bootstrap.sh up (inclui beszel-agent) -> bootstrap.sh status"
     echo "  (se o ssh novo falhar, o deploy para antes dos segredos e o reversor da VPS desfaz o firewall em 120 s)"
     echo "  depois, à mão: --join-tailnet (com o user Fulano Exemplo já criado) e --lock-ssh"
     echo
@@ -162,6 +189,7 @@ case "$mode" in
   deploy)
     missing="$(check_secret_keys | awk -F'\t' '$2=="AUSENTE"{print $1}')"
     [[ -z "$missing" ]] || die "segredo ausente em $SECRETS_FILE: $missing (crie com request-secret.sh <chave>, Biblioteca/Tecnologia/README.md)"
+    [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver services/beszel/README.md, passo 3)"
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     stage_tree "$tmp"
     echo "== sincronizando árvore"
@@ -178,6 +206,8 @@ case "$mode" in
     ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh confirm-firewall"
     echo "== gravando segredos"
     put_secrets
+    echo "== gravando chave do agente do Beszel"
+    put_beszel_key
     echo "== gerando o que falta"
     ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh gen"
     echo "== subindo o stack"

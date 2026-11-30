@@ -11,7 +11,7 @@ atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do 
 
 | Caminho | O que é |
 |---|---|
-| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`. Rede do host. |
+| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps` e o agente do Beszel `henrygd/beszel-agent:0.21.2` (, `192.0.2.10:45876`). Rede do host. |
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/cloudflare@v0.2.4`. |
 | `caddy/Caddyfile` | `vpn.`, `auth.` e `import internal.caddy` (que traz só `apps.`). Sem curinga: o `*.<dominio>` é do desktop. |
 | `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `192.0.2.10:9091` (forward_auth do desktop). |
@@ -106,6 +106,18 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 O bloco `tests` roda no `policy set` e no boot. Os usuários `Fulano Exemplo` e `carla` precisam existir no
 Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
+## Agente do Beszel ()
+
+- `beszel-agent` no `compose.yaml`: `network_mode: host`, `LISTEN: 192.0.2.10:45876` (o IP da tailnet da VPS,
+  `vps_tailnet_ip` em `../vps.yaml`), `user: 65534:65534` (sem root), `group_add: ["988"]` (o grupo docker desta
+  VPS, só para ler o socket), socket `:ro`, `mem_limit: 128m`, `no-new-privileges`.
+- Chave: `BESZEL_KEY` (a linha pública do hub) vai para `/etc/infra/secrets/beszel/agent.env` (0400, root), que é o
+  `env_file` do agente. O `deploy.sh` grava esse arquivo por pipe, a partir de `~/.config/beszel/.env` do desktop
+  (`BESZEL_ENV_FILE`); não entra no cofre sops, então a chave não muda o `secrets.enc.yaml`. Sem esse arquivo o deploy para antes.
+- Quem sobe é o `bootstrap.sh up` (depois da stack), com `docker compose up -d beszel-agent`. A policy só deixa
+  `tag:homenas` alcançar `45876` (grant em `../scripts/render.py`).
+- Ver `hosts/vps/scripts/tests/test_beszel_agent.py` e `services/beszel/README.md` (seção dos agentes).
+
 ## Segredos (só nomes; valores fora do repo)
 
 Segredos em `SECRETS_ROOT` (padrão `/etc/infra/secrets`, dono root, 0700); dados em `VPN_ROOT`
@@ -119,6 +131,8 @@ gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arqui
   VPS, PKCS#1 ou PKCS#8), `headscale_oidc_client_secret_digest` (pbkdf2 do valor abaixo).
 - `headscale/`: `headscale_oidc_client_secret` (valor em claro, gerado na VPS pelo `gen`, só se faltar;
   o Headscale o lê).
+- `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`), gravado pelo `deploy.sh` a partir de
+  `~/.config/beszel/.env` do desktop; o agente o lê como `env_file`.
 - `photos/`: `oidc_client_secret` (valor em claro do client `photos`, gerado pelo `gen`, só se faltar).
   Só sai da VPS por pipe: o `services/photos/render-config.sh` (no desktop) lê e grava
   `~/.config/photos/photos.json`, fora do repo. O digest `photos_oidc_client_secret_digest` (em `authelia/`)
@@ -250,3 +264,11 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Espera-se "NAS fora do ar" no A17 cerca de 4 min depois, e "NAS voltou" depois que o tailscaled voltar. O A17
   depende do APK do .
 
+##  (agente do Beszel na VPS; só o repo, nada implantado)
+
+- `pytest hosts/vps/scripts/tests`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
+- `python3 -I hosts/desktop/scripts/render.py --lint`: ok.
+- `bash -n` em `deploy.sh` e `bootstrap.sh`: ok (`shellcheck` não está instalado na máquina).
+- `docker compose -f compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
+  Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
+- `deploy.sh --dry-run`: lista `BESZEL_KEY [presente]` e o passo `beszel (agent.env)`; nada enviado à VPS.
