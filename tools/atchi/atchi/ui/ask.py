@@ -1,0 +1,335 @@
+"""The interpreter's door — one sentence becomes one proposal, and it runs.
+
+It is **not a surface**: it is what the surfaces that reach the interpreter read.
+`ask` is the word the `cli` offers, and the same road is walked by anything that
+reaches the layer — `nlu.propose` for the reading and the table engine for the
+writing — with no step of its own. So the words are composed HERE, once, and read
+back by every surface, and a surface that wrote a second sentence would be a
+second engine.
+
+The engine answers in its OWN words. The proposal is spelled the way the engine
+spells its actions, its tables and its values — a closed value in the reader's
+language, a day in their own locale — because a proposal is something a person
+checks before trusting it. What follows it is the message the engine would have
+given the `cli`: `table.created`, `table.edited`, or the refusal it raised.
+
+`run` is the same door for ONE table action, from the words of a surface or from a
+proposal: there is one engine, and a second path into it would be a second one.
+
+The sentences about a WORD — the word took no argument, the folder is read-only —
+are the `cli` block's, and they are read here rather than copied into a second
+home: the same sentence would otherwise live twice, and the two would drift.
+
+**The settings are the second door of this module.** `setting` is here beside
+`run`, and not inside `core.settings`: what that module owns is the FILE (which
+keys exist, what a value is, what a write refuses), and what this one owns is
+the ACT. A read leaves nothing; an edit is a write like any other.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, cast
+
+from atchi import nlu
+from atchi.core import (
+    assist,
+    io,
+    jev,
+    tables,
+)
+from atchi.data import schema, store
+from atchi.i18n import tr
+
+# The door's pieces live in their own modules; every name a caller reached by
+# `atchi.ui.ask.<name>` is read back here, so the door stays ONE address.
+from atchi.ui.ask_base import OK, REFUSED, USAGE, _sets, _sign, rejected, surplus  # noqa: F401
+from atchi.ui.ask_listing import (  # noqa: F401
+    _described,
+    _kept,
+    _listing,
+    _matches,
+    _table_rows,
+    _viewing,
+    card,
+    rendered,
+)
+from atchi.ui.ask_reads import _jev_label, assist_preview  # noqa: F401
+from atchi.ui.ask_run import _acted, execute, run  # noqa: F401
+from atchi.ui.ask_settings import setting  # noqa: F401
+
+
+@dataclass(frozen=True)
+class Result:
+    """What the door answers, in the engine's words and in no other.
+
+    `kind` is one of three, and the difference between the last two is the whole
+    of what a surface has to draw apart:
+
+    - `answer` — the sentence became a proposal, so `proposal` is the proposal and
+      `text` is what the engine said about it. The engine may have REFUSED the
+      write (`table.error.*`), and that is an answer like any other: the proposal
+      was made, and the refusal is the engine's own sentence about it.
+    - `question` — the sentence admitted more than one reading, and `text` is the
+      question (§9). Nothing was proposed, so nothing was written.
+    - `refused` — the sentence was not read at all, and `text` names the reason.
+
+    A fourth, `intent`, is the assist reading the sentence as CONVERSATION (a
+    greeting, thanks, a request for help): nothing was proposed or written, and
+    `text` is what is said back — a line of the chat, not an error.
+    """
+
+    kind: str
+    proposal: str | None
+    text: str
+    code: int = OK
+    # Whether the assist could still answer THIS sentence if a Main Key
+    # arrived with it: `True` for any `refused` with the switch on and no key
+    # already tried — o Jev lê TODA frase (a leitura primária), então QUALQUER
+    # recusa sem chave pode virar resposta com uma. A surface reads this to
+    # offer the retry.
+    assist: bool = False
+    # The REWRITTEN sentence a "Confirmar" would resubmit — the one Jev's own
+    # `CONFIRM` tier asks the person to repeat (TASK-183) — or `None` for every
+    # other `question`: the ordinary ambiguity `nlu`'s own grammar raises
+    # (`ask.which_hour`, `ask.which_field`) names the SAME phrase that was
+    # already refused, and resubmitting it verbatim would only ask the same
+    # question again. A surface tells the two apart by this field alone, never
+    # by the question's `key`, which is this module's to read and not the
+    # page's to compare against.
+    confirm: str | None = None
+    # A `list`'s own header and cells, when the proposal was one and it found
+    # rows — `None` for every other action, and for a `list` that found none.
+    # A surface that draws an actual table reads this; one that only prints
+    # reads `text`, which carries the same rows as the `cli`'s own ASCII.
+    table: tuple[list[str], list[list[str]]] | None = None
+    # A `list`'s own bullets — one line per row, its TITLE and nothing else —
+    # when the sentence did NOT say "tabela"/"table" (the person's own default,
+    # 03/10/2026). Mutually exclusive with `table`: a `list` fills exactly one
+    # of the two, never both and never neither when it found rows.
+    bullets: list[str] | None = None
+    # The ACTION a bare verb named with nothing to act on — "listar", alone —
+    # so a surface can complete it from whatever is typed NEXT, the way a
+    # person finishing their own sentence a beat late still gets read
+    # (`nlu.error.no_table_bare`, `lib/chat.ts`). `None` for every other
+    # refusal and for every answer and question.
+    awaiting: str | None = None
+    # THE RECORD an action about ONE row left behind — `create`, `edit`,
+    # `cancel`, `delete` and `view` — as a CARD a surface draws (the person's
+    # own ask, 20/10/2026: "mostra o objeto inteiro"). `None` for `list` (its
+    # own `table`/`bullets` are the shape), for a demand that
+    # WAITED, and for a sentence that answered nothing but a refusal.
+    #
+    # The card is the ONE the record's page already draws (`record`, `app.py`),
+    # and it is built HERE because the door is where the row is; the page
+    # composes no card of its own (§3). Only the fields the table declares as
+    # its `columns` travel — the same ones a listing shows, the person's rule
+    # ("os campos principais da tabela, definido no schema") — so the card is
+    # as wide as the table says and never as wide as the row.
+    record: dict | None = None
+    # THE SENTENCE THE CONVERSATION ADDS AROUND THE CARD — "Pronto, criei
+    # TASK-2:" — composed HERE, for the reason the whole module exists: the
+    # words are composed once, and what a surface decides is only where they
+    # GO. `text` is still the engine's own answer (the fact, the line the
+    # version carries); this is what a conversation says about it, and a
+    # surface that is not a conversation never draws it.
+    #
+    # `None` for everything the card does not answer — a `list`, a
+    # question, a refusal — and for a demand that waited: there is no row to
+    # show, so there is no sentence to lead into it.
+    lead: str | None = None
+    # O desfecho `intent` (conversa: saudação, agradecimento, ajuda…): `text` é a
+    # fala já resolvida no idioma ativo, e estes dois dizem QUAL intenção e
+    # subintenção a produziram. `None` em todo outro desfecho.
+    intent: str | None = None
+    subintent: str | None = None
+
+
+def ask(
+    text: str,
+    *,
+    language: str | None = None,
+    now: datetime | None = None,
+    confirmed: bool = False,
+) -> Result:
+    """One sentence, read and — when it is a write — run.
+
+    A question and a refusal are ANSWERS and not failures: they come back in the
+    result, with the words the person reads, and `code` says what a process would
+    have exited with.
+    """
+    try:
+        proposed = nlu.propose(text, language=language, now=now, confirmed=confirmed)
+    except nlu.Refused as refused:
+        # The refusal already speaks the active language — the reason's key is
+        # i18n's — so it is read as it stands.
+        #
+        # O assist poderia ter uma resposta para ESTA frase — ele é a leitura
+        # PRIMÁRIA agora, e só não foi consultado porque esta chamada não
+        # trouxe uma credencial para abrir. `hinted` é esse fato e nada mais:
+        # uma superfície o lê para oferecer o retry, ou não.
+        hinted = assist.enabled()
+        # A BARE VERB carries the action it named forward — the one thing a
+        # surface needs to complete it from whatever arrives next, the way
+        # `lib/chat.ts` reads "sim"/"não" against an open CONFIRM question.
+        awaiting = cast("str | None", refused.kw.get("canonical")) if refused.key == "nlu.error.no_table_bare" else None
+        return Result("refused", None, str(refused), REFUSED, assist=hinted, awaiting=awaiting)
+    if isinstance(proposed, nlu.Intent):
+        return Result("intent", None, tr(proposed.key), OK,
+                      intent=proposed.intent, subintent=proposed.subintent)
+    if isinstance(proposed, nlu.Question):
+        # The question carries the phrase it is about, so the surface asks in the
+        # active language without knowing which one the phrase was written in.
+        #
+        # The assist's OWN question (`assist.ASK_KEY`) is the one a "Confirmar"
+        # may resubmit as it stands — `_rewrite` already planted the guessed
+        # action and table in it, so repeating it walks straight into `match`
+        # (TASK-183). Every other question is the grammar's own ambiguity, about
+        # the SAME phrase that was already refused, and `confirm` stays `None`
+        # for it: a button that resubmitted it would only ask the same question
+        # back.
+        confirmable = proposed.text if proposed.key == assist.ASK_KEY else None
+        # An `edit`'s confirmation also shows WHAT CHANGES, field by field; a
+        # question with no diff speaks the ordinary `key` sentence.
+        saying = (
+            tr("nlu.ask.slang_changes", text=proposed.text, changes=proposed.changes)
+            if proposed.changes
+            else tr(proposed.key, text=proposed.text)
+        )
+        return Result(
+            "question", None, saying, REFUSED,
+            confirm=confirmable,
+        )
+
+    written = proposed_text(proposed)
+    # O PRINCIPAL É OBRIGATÓRIO (03/11/2026): um `create` que não o disse (`cria uma
+    # tarefa pra hoje`) pergunta o que falta, pela pergunta que o matcher já tem, e
+    # não grava nada.
+    primary = schema.primary(proposed.table)
+    if proposed.action == "create" and primary and not proposed.values.get(primary):
+        return Result(
+            "question", written,
+            tr("nlu.ask.what", text=tables.label(proposed.table, primary)),
+            REFUSED,
+        )
+    # Todo `edit` de registro existente confirma antes de gravar, em toda
+    # porta (03/11/2026). O "Confirmar" reenvia a frase com `confirmed` (o mesmo
+    # caminho do assist); a linha que não existe segue o caminho de sempre, que a
+    # recusa pelo motor.
+    if proposed.action == "edit" and not confirmed and proposed.row is not None:
+        existing = store.find(proposed.table, proposed.row)
+        if existing is not None:
+            return Result(
+                "question", written,
+                tr(
+                    "nlu.ask.edit_confirm",
+                    id=tables.format_id(proposed.table, proposed.row),
+                    changes=_edit_changes(proposed, existing),
+                ),
+                REFUSED, confirm=text,
+            )
+    try:
+        code, answer, row, table_rows, bullets = execute(proposed)
+    except tables.TableError as error:
+        return Result("answer", written, str(error), REFUSED)
+    except io.ReadOnly as error:
+        return Result("answer", written, tr("cli.error.read_only", where=error.where), REFUSED)
+    # THE CARD of the row the act touched — one row's own action, and only
+    # it: a `list` answers its own shape (above), and a demand that WAITED
+    # answered `None` from `run` (nothing was written to show).
+    shown = card(proposed.table, row) if row is not None else None
+    lead = _lead(proposed, shown, table_rows, bullets, answer)
+    return Result(
+        "answer", written, answer, code,
+        table=table_rows, bullets=bullets,
+        record=shown,
+        # THE LEAD names the row by the engine's OWN id (`shown_id`) and never
+        # by its title: a title is text, and text belongs to the person the
+        # row is about — the card under it carries the whole of what the row
+        # says, and a sentence that repeated it would be a second telling.
+        lead=lead,
+        intent=jev.ACT, subintent=f"{proposed.table}.{proposed.action}",
+    )
+
+
+def _edit_changes(proposal: nlu.Proposal, row: dict) -> str:
+    """O que a edição MUDA, campo a campo (`campo: antigo → novo`), uma linha por campo."""
+    lines = [
+        tr(
+            "nlu.ask.change",
+            field=tables.label(proposal.table, name),
+            old=tables.text_of(proposal.table, name, row.get(name)),
+            new=tables.text_of(proposal.table, name, value),
+        )
+        for name, value in proposal.values.items()
+    ]
+    return "\n".join(f"- {line}" for line in lines)
+
+
+def say(table: str, action: str, **kw: object) -> str:
+    """A fala humana de `objeto.ação` — a intenção `act` (`intent.act.<tabela>.<ação>`),
+    e, quando a combinação não tem mensagem própria, a da AÇÃO (`intent.act.<ação>`).
+    Uma mensagem por chave: o i18n não tem variantes."""
+    key = f"intent.act.{table}.{action}"
+    if tr(key) == key:
+        key = f"intent.act.{action}"
+    return tr(key, **kw)
+
+
+def _lead(proposed: nlu.Proposal, shown: dict | None, table_rows, bullets, answer: str) -> str | None:
+    """A frase que a conversa diz ANTES do cartão ou da listagem.
+
+    Cartão: nomeia a linha pelo id do motor (`shown_id`), nunca pelo título. Lista
+    com linhas: a fala da lista. Lista vazia SEM filtro: a fala de vazio. Lista
+    vazia COM filtro (ou num dia): `None` — o texto do motor já diz o filtro, e uma
+    frase genérica por cima o repetiria. Qualquer outra coisa: `None`."""
+    if shown:
+        return say(proposed.table, proposed.action, id=shown["shown_id"])
+    if proposed.action != "list":
+        return None
+    if table_rows is not None or bullets is not None:
+        return say(proposed.table, "list")
+    if answer == tr("table.word.empty"):
+        return say(proposed.table, "list.empty")
+    return None
+
+
+def proposed_text(proposal: nlu.Proposal) -> str:
+    """The proposal, written with the engine's own words.
+
+    The action and the table are named the way the engine names them and every
+    value is written the way the listing would write it, because a proposal is
+    something a person checks before trusting it.
+
+    **A `list`'s own residue is left out** — `_kept` never filters by the
+    primary field either (its own docstring: "listar tarefas comprar pão" is
+    not "the tasks whose text is exactly comprar pão"), and a proposal that
+    showed it as `Texto = comprar pão` would be claiming a filter that never
+    runs. `create`/`edit` keep it: there the primary IS the value being
+    written, not residue a list could not place anywhere else.
+    """
+    primary = schema.primary(proposal.table) if proposal.action == "list" else None
+    fields = ", ".join(
+        f"{tables.label(proposal.table, name)} "
+        f"{_sign(proposal.ranges.get(name, '='))} "
+        f"{tables.text_of(proposal.table, name, value)}"
+        for name, value in proposal.values.items()
+        if name != primary
+    )
+    return tr(
+        "nlu.proposal",
+        action=tr(f"table.action.{proposal.action}"),
+        table=tables.table_name(proposal.table),
+        fields=fields or tr("table.word.none"),
+    )
+
+
+def __getattr__(name: str) -> Any:
+    """`last_rows` is WRITTEN by the listing that owns it; read here live, so
+    `atchi.ui.ask.last_rows` is never a stale copy taken at import."""
+    if name == "last_rows":
+        from atchi.ui import ask_listing  # noqa: PLC0415
+
+        return ask_listing.last_rows
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
