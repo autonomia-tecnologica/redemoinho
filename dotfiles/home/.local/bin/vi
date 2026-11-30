@@ -1,0 +1,4 @@
+#!/bin/sh
+# vi do ambiente: o nvim é o editor. Shim para quem abre o vi fora do shell
+# (o yazi chama por exec, sem alias).
+exec nvim "$@"
