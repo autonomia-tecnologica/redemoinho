@@ -35,5 +35,6 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `dotfiles/secrets.enc.yaml` |
 | `subtitle-suffix/` | `rename_suffix.py` tira o sufixo `.pt-BR` das legendas (`Nome.pt-BR.srt` vira `Nome.srt`, igual ao vídeo); `--file` é o modo que o pós-processamento do Bazarr chama, sem argumento varre as pastas de `config.json`; nunca sobrescreve |
 | `text-review/` | `review.py`: corretor do fluxo de escrita no micro; aplica só o que está em `Biblioteca/Escrita/Regras de revisão.yaml` e mostra a gramática sem aplicar |
+| `waydroid/` | `waydroid-apk.sh`: instala e abre os APKs da suíte no Waydroid do desktop, sem root; `status`, `install`, `list`, `launch` e `test`, com os pacotes lidos do APK ou de `packages.json` |
 | `ai-workspace/` | controla o ambiente de trabalho (harness, config, hooks, backlog e worktrees); migrado do repo próprio com histórico; a config mora em `~/.config/ai-workspace/config.yaml` |
 | `youtube/` | `create_playlist.py`: cria playlist não listada no YouTube a partir de um JSON de faixas |
