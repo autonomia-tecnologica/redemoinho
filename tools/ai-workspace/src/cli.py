@@ -1,8 +1,10 @@
 """Headless `workspace` CLI.
 
 The command is a dispatcher only: config, worktrees, installer, updater and backlog keep their own
-owners. Nothing here opens a window, starts an agent or migrates state without being asked.
+owners. Nothing here opens a window, starts an agent or migrates state without being asked; `open`
+delegates the agent launch to Herdr.
 """
+import json
 import os
 import shlex
 import subprocess
@@ -17,9 +19,11 @@ if str(SRC) not in sys.path:
 import backlog          # noqa: E402
 import config_cmd       # noqa: E402
 import drift            # noqa: E402
+import herdr            # noqa: E402
 import installer        # noqa: E402
 import lib              # noqa: E402
 import paths            # noqa: E402
+import tasks            # noqa: E402
 import updater          # noqa: E402
 import worktrees        # noqa: E402
 from i18n import t      # noqa: E402
@@ -28,11 +32,11 @@ PROGRAM = "workspace"
 BACKLOG = ROOT / "a lista de pendencias"
 
 LIVE_COMMANDS = ("install", "install-hooks", "update", "doctor", "config", "worktree",
-                 "backlog", "env", "command", "migrate")
+                 "backlog", "open", "tasks", "env", "command", "migrate")
 
 # Commands of the removed drawing/session layer: they are unknown now, not silently ignored.
 REMOVED_COMMANDS = frozenset({
-    "open", "dev", "side", "left", "send", "type", "options", "menu", "plugins-sync",
+    "dev", "side", "left", "send", "type", "options", "menu", "plugins-sync",
     "stop", "kill", "restart", "reload", "fit", "mview", "view", "status", "repo", "privileged",
 })
 
@@ -154,6 +158,158 @@ def install_hooks_command(rest):
     return 0
 
 
+def _launch_parts(command):
+    """Env assignments and arguments after the agent binary in a `lib.launch_command` line."""
+    parts = shlex.split(command)
+    env = {}
+    while parts:
+        if parts[0] == "env":
+            parts = parts[1:]
+            continue
+        if "=" not in parts[0] or parts[0].startswith("-"):
+            break
+        name, value = parts[0].split("=", 1)
+        env[name] = value
+        parts = parts[1:]
+    if not parts:
+        raise lib.SettingsError(t("cli.open.empty_command"))
+    return env, parts[1:]
+
+
+def _parse_open(rest):
+    """(repo, agent, label) from `open <repo> [--agent claude|opencode] [--label TEXT]`."""
+    repo, agent, label = "", "", ""
+    index = 0
+    while index < len(rest):
+        arg = rest[index]
+        if arg in ("-h", "--help"):
+            raise ValueError
+        if arg in ("--agent", "--label"):
+            if index + 1 >= len(rest):
+                raise ValueError
+            if arg == "--agent":
+                agent = rest[index + 1]
+            else:
+                label = rest[index + 1]
+            index += 2
+            continue
+        if arg.startswith("--agent="):
+            agent = arg.split("=", 1)[1]
+        elif arg.startswith("--label="):
+            label = arg.split("=", 1)[1]
+        elif arg.startswith("-"):
+            raise ValueError
+        elif not repo:
+            repo = arg
+        else:
+            raise ValueError
+        index += 1
+    return repo, agent, label
+
+
+def open_command(rest):
+    """Open a repo in Herdr: workspace, right pane and an agent from the profile."""
+    try:
+        repo, agent, label = _parse_open(rest)
+    except ValueError:
+        print(t("cli.open.usage", program=PROGRAM), file=sys.stderr)
+        return 2
+    if not repo:
+        print(t("cli.open.usage", program=PROGRAM), file=sys.stderr)
+        return 2
+    if agent and agent not in ("claude", "opencode"):
+        print(t("cli.open.bad_agent", agent=agent), file=sys.stderr)
+        return 2
+    if not herdr.available():
+        print(t("cli.open.herdr_missing"), file=sys.stderr)
+        return 1
+    try:
+        repo_path = worktrees.resolve_repo(repo)
+        profile = agent or lib.default_profile()
+        launch = lib.launch_command(profile)
+        if agent and lib.profile_harness(profile) != agent:
+            launch = agent                    # the profile is not configured for the chosen harness
+        env, agent_args = _launch_parts(launch)
+        title = label or os.path.basename(repo_path.rstrip(os.sep)) or repo_path
+        workspace = herdr.create_workspace(repo_path, title, focus=True)
+        pane = herdr.split_pane(workspace["pane_id"], "right", cwd=repo_path, env=env)
+        herdr.start_agent(pane, agent or lib.profile_harness(profile), profile, agent_args)
+        try:
+            items = tasks.items(repo_path)
+        except tasks.TaskError:
+            items = None
+        if items is not None:
+            herdr.report_tasks(workspace["workspace_id"], items, tasks.summary(items)["next"])
+    except (worktrees.WorktreeError, lib.SettingsError, herdr.HerdrError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(t("cli.open.done", label=title, workspace=workspace["workspace_id"]))
+    return 0
+
+
+def _herdr_workspace_id():
+    """Workspace id from the Herdr pane env or from the plugin context JSON."""
+    value = os.environ.get("HERDR_WORKSPACE_ID")
+    if value:
+        return value
+    raw = os.environ.get("HERDR_PLUGIN_CONTEXT_JSON")
+    if not raw:
+        return ""
+    try:
+        context = json.loads(raw)
+    except ValueError:
+        return ""
+    if isinstance(context, dict) and isinstance(context.get("workspace_id"), str):
+        return context["workspace_id"]
+    return ""
+
+
+def tasks_command(rest):
+    """`tasks [--json] [--next]`: the open backlog of the current repo, no Herdr required."""
+    as_json = "--json" in rest
+    only_next = "--next" in rest
+    if any(arg not in ("--json", "--next") for arg in rest):
+        print(t("cli.tasks.usage", program=PROGRAM), file=sys.stderr)
+        return 2
+    try:
+        items = tasks.items(Path.cwd())
+    except tasks.TaskError as error:
+        print(error, file=sys.stderr)
+        return 1
+    workspace_id = _herdr_workspace_id()
+    if workspace_id:
+        try:
+            if herdr.available():
+                herdr.report_tasks(workspace_id, items, tasks.summary(items)["next"])
+        except herdr.HerdrError:
+            pass                          # the list is the important output; the token is best effort
+    if only_next:
+        next_id = tasks.summary(items)["next"]
+        item = next((entry for entry in backlog.ordered(items) if entry["id"] == next_id), None)
+        if item is None:
+            if as_json:
+                print("null")
+            else:
+                print(t("cli.tasks.empty"))
+            return 0
+        if as_json:
+            print(json.dumps(item, ensure_ascii=False, indent=2))
+        else:
+            print(tasks.render_text([item]))
+        return 0
+    if as_json:
+        print(tasks.render_json(items))
+        return 0
+    if not items:
+        print(t("cli.tasks.empty"))
+        return 0
+    summary = tasks.summary(items)
+    print(t("cli.tasks.header", count=summary["count"],
+            next=summary["next"] if summary["next"] is not None else "-"))
+    print(tasks.render_text(items))
+    return 0
+
+
 def migrate_command(rest):
     try:
         moved = paths.migrate_layout()
@@ -196,6 +352,10 @@ def main(argv=None):
         return worktrees.main(rest)
     if command == "backlog":
         return backlog_command(rest)
+    if command == "open":
+        return open_command(rest)
+    if command == "tasks":
+        return tasks_command(rest)
     if command == "env":
         return env_command(rest)
     if command == "command":
