@@ -190,7 +190,8 @@ def waybar_style(tokens: dict) -> str:
     lines = [
         header("/*"),
         " * Barra da Waybar compacta, no visual de terminal da Redemoinho.",
-        " * Fonte Noto Sans Mono/Hack Nerd Font Propo 12px; barra embaixo (config.jsonc).",
+        " * Fonte Noto Sans Mono/Hack Nerd Font Propo 12px; barras em cima e embaixo",
+        " * (config.jsonc e top.jsonc).",
         " */",
         "",
         "* {",
@@ -220,7 +221,12 @@ def waybar_style(tokens: dict) -> str:
         "/* O vermelho é aplicado por disco no span do módulo; colorir #custom-disk.critical",
         "   inteiro deixaria o pendrive vermelho junto. */",
         "#custom-power { padding: 1px 6px; }",
-        "#clock { font-feature-settings: \"tnum\"; }",
+        "#clock { font-feature-settings: \"tnum\"; font-weight: bold; }",
+        "",
+        "/* Barra superior: caminho da janela focada (waybar-pwd). */",
+        f"window#waybar.top {{ border-bottom: 1px solid {bar['separator']}; }}",
+        "#custom-pwd { padding: 1px 10px; }",
+        "#custom-pwd.empty { padding: 0; }",
         "",
     ]
     return "\n".join(lines)

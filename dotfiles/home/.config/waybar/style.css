@@ -1,6 +1,7 @@
 /* Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
  * Barra da Waybar compacta, no visual de terminal da Redemoinho.
- * Fonte Noto Sans Mono/Hack Nerd Font Propo 12px; barra embaixo (config.jsonc).
+ * Fonte Noto Sans Mono/Hack Nerd Font Propo 12px; barras em cima e embaixo
+ * (config.jsonc e top.jsonc).
  */
 
 * {
@@ -30,4 +31,9 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
 /* O vermelho é aplicado por disco no span do módulo; colorir #custom-disk.critical
    inteiro deixaria o pendrive vermelho junto. */
 #custom-power { padding: 1px 6px; }
-#clock { font-feature-settings: "tnum"; }
+#clock { font-feature-settings: "tnum"; font-weight: bold; }
+
+/* Barra superior: caminho da janela focada (waybar-pwd). */
+window#waybar.top { border-bottom: 1px solid #274b60; }
+#custom-pwd { padding: 1px 10px; }
+#custom-pwd.empty { padding: 0; }

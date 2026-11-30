@@ -108,6 +108,17 @@ bar {
     swaybar_command waybar
 }
 
+# Barra de cima: só o caminho da janela focada (waybar-pwd), no mesmo estilo da
+# barra de baixo. O `id` é o que vira `waybar -b bar-1`. O swaybar_command é
+# execvp(3): a string inteira é um executável, sem shell e sem `~`. Por isso o
+# caminho absoluto do wrapper, que resolve o config e repassa o `-b`.
+# O reload do Sway não cria barra nova: ela nasce no start do Sway.
+bar {
+    id bar-1
+    position top
+    swaybar_command /home/user/.local/bin/waybar-top
+}
+
 # Agente de senha (pkexec do vm-vpn) e portal de tela.
 # O agente do GNOME substitui o do KDE, que sai junto com o Plasma.
 exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
