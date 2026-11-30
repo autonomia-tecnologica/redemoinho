@@ -195,8 +195,8 @@ Feito aqui: o build e os checks de cima. O resto é no celular e no NAS. Fazer n
    depois `systemctl list-timers ntfy-heartbeat.timer`.
 8. Alerta de teste (no desktop): `ssh nas 'T=$(tr -d "\n" < ~/.config/ntfy/alerts-test.token); curl -s -H "Authorization: Bearer $T" -H "Title: Teste" -d "Chegou no A17" http://127.0.0.1:8093/alerts'`.
    A notificação de título "Teste" tem de chegar em segundos. Repetir o mesmo comando: não chega de novo (dedupe, 10 min).
-9. Vigia: `ssh nas 'sudo systemctl stop ntfy-heartbeat.timer'`. Esperar uns 20 min: "NAS sem sinal". Religar
-   com `ssh nas 'sudo systemctl start ntfy-heartbeat.timer'`: em até 20 min, "NAS voltou a responder".
+9. Vigia: `ssh -t nas 'sudo systemctl stop ntfy-heartbeat.timer'`. Esperar uns 20 min: "NAS sem sinal". Religar
+   com `ssh -t nas 'sudo systemctl start ntfy-heartbeat.timer'`: em até 20 min, "NAS voltou a responder".
 10. Sem Tailscale: desligar o Tailscale no A17, esperar uns 20 min: "NAS sem sinal" (sem a tailnet o app não alcança o NAS). Religar.
 11. Sessão vencida (opcional): em Configurações > Contas > Redemoinho, apagar a conta; o app pede "Entrar de novo";
     tocar, entrar, e a conta volta.

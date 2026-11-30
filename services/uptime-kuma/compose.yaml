@@ -4,8 +4,8 @@
 # Rede do host (network_mode: host): o Kuma faz os checks a partir do NAS (HTTP da VPS e dos domínios,
 # TCP dos nós da tailnet) e recebe os pushes em loopback. Escuta só em 127.0.0.1:3001 (UPTIME_KUMA_HOST).
 # Quem chega é o Caddy do NAS, com gate de IP admin e Authelia (hosts/desktop/services.yaml, host status).
-# Dados: /home/fulano/Apps/uptime-kuma (dono 951:944). Sem Docker socket: o vigia de containers e do HD é um
-# script no NAS (bin/vigia.sh, timer de usuário) que faz push num monitor Push do Kuma. Ver README.md.
+# Dados: /home/fulano/Apps/uptime-kuma (dono 951:944). Sem Docker socket: o vigia de containers, do HD e do
+# SMART é um script no NAS (bin/vigia.sh, timer de usuário) que faz push num monitor Push do Kuma. Ver README.md.
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/uptime-kuma/compose.yaml up -d
 # Ver services/uptime-kuma/README.md.
