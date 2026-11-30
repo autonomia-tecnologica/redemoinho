@@ -1,0 +1,207 @@
+"""Cobra a política de segurança e o endurecimento do gerador de ícones.
+
+Rodar: python3 -m unittest discover -s brand/tests -p 'test_*.py'
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BRAND = ROOT / "brand"
+sys.path.insert(0, str(BRAND))
+
+import make_icon_theme as mi  # noqa: E402
+
+SECRET_PATTERNS = (
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+)
+NETWORK_IMPORT = re.compile(
+    r"(?m)^\s*(?:import|from)\s+(?:requests|urllib|http\.client|socket|httpx|aiohttp)\b"
+)
+NETWORK_SHELL = re.compile(r"\b(?:curl|wget|git\s+clone|pacman\s+-S)\b")
+TEXT_SUFFIXES = {
+    ".py", ".md", ".json", ".sh", ".svg", ".css", ".conf", ".rasi", ".snippet",
+    ".txt", ".colors", ".xml", ".html", ".js", ".mjs", ".yaml", ".yml",
+}
+
+
+def production_files() -> list[pathlib.Path]:
+    return sorted(
+        path for path in BRAND.rglob("*")
+        if path.is_file()
+        and "__pycache__" not in path.parts
+        and "tests" not in path.parts
+        and path.suffix in {".py", ".sh"}
+    )
+
+
+def text_files() -> list[pathlib.Path]:
+    files = [
+        path for path in BRAND.rglob("*")
+        if path.is_file()
+        and "__pycache__" not in path.parts
+        and "dist" not in path.parts
+        and (path.suffix in TEXT_SUFFIXES or path.name == "Makefile")
+    ]
+    policy = ROOT / "SECURITY.md"
+    if policy.is_file():
+        files.append(policy)
+    return sorted(set(files))
+
+
+class PolicyTests(unittest.TestCase):
+    def test_security_policy_exists_and_is_substantial(self):
+        policy = ROOT / "SECURITY.md"
+        self.assertTrue(policy.is_file())
+        text = policy.read_text(encoding="utf-8")
+        self.assertGreater(len(text), 3000)
+        self.assertIn("Segurança é a prioridade", text)
+
+    def test_policy_has_the_required_sections(self):
+        text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        for section in (
+            "Modelo de ameaça",
+            "Invariantes",
+            "SVG: a fronteira",
+            "Instalador",
+            "Reportar uma vulnerabilidade",
+            "Versões suportadas",
+            "Lacunas conhecidas",
+            "Revisão",
+        ):
+            with self.subTest(section=section):
+                self.assertIn(section, text)
+
+    def test_policy_is_explicit_about_private_reporting_and_userland(self):
+        text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertIn("abra issue pública", text)
+        self.assertIn("Fulano Exemplo", text)
+        self.assertIn("sudo", text)
+        self.assertIn("Build sem rede", text)
+        self.assertIn("root", text)
+
+    def test_manifest_points_to_the_policy(self):
+        manifest = json.loads((BRAND / "manifest.json").read_text(encoding="utf-8"))
+        security = manifest["security"]
+        self.assertEqual(security["policy"], "SECURITY.md")
+        self.assertEqual(security["priority"], 1)
+        self.assertTrue((ROOT / security["policy"]).is_file())
+        self.assertIn("issue pública", security["report"])
+
+
+class SvgHardeningTests(unittest.TestCase):
+    def assert_rejected(self, body: str) -> None:
+        with self.assertRaises(ValueError):
+            mi.check_vector(body, "teste")
+
+    def test_clean_svg_passes(self):
+        mi.check_vector(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+            '<rect width="10" height="10" fill="#10304b"/></svg>',
+            "limpo",
+        )
+
+    def test_rejects_code_and_active_content(self):
+        cases = {
+            "script": "<script>alert(1)</script>",
+            "foreignObject": '<foreignObject width="1" height="1"/>',
+            "iframe": "<iframe src='x'/>",
+            "event": '<rect onload="alert(1)"/>',
+            "anchor": '<a href="https://example.invalid">x</a>',
+            "animate": '<animate attributeName="x" values="0;1"/>',
+            "handler": '<handler type="text/javascript"/>',
+            "listener": '<listener event="click"/>',
+            "expression": '<style>div{width:expression(alert(1))}</style>',
+            "behavior": '<style>div{behavior:url(#x)}</style>',
+        }
+        for name, body in cases.items():
+            with self.subTest(name=name):
+                self.assert_rejected(body)
+
+    def test_rejects_external_references(self):
+        cases = {
+            "href": '<use xlink:href="https://example.invalid/x.svg"/>',
+            "href_protocol_relative": '<use href="//example.invalid/x.svg"/>',
+            "href_file": '<use href="file:///etc/passwd"/>',
+            "css_import": '<style>@import url("https://example.invalid/x.css");</style>',
+            "css_url": '<style>div{background:url(https://example.invalid/x.png)}</style>',
+        }
+        for name, body in cases.items():
+            with self.subTest(name=name):
+                self.assert_rejected(body)
+
+    def test_rejects_embedded_raster_and_data(self):
+        cases = {
+            "image": '<image href="x.png"/>',
+            "data_image": '<use href="data:image/png;base64,AAAA"/>',
+            "data_css": '<style>div{background:url(data:image/png;base64,AAAA)}</style>',
+        }
+        for name, body in cases.items():
+            with self.subTest(name=name):
+                self.assert_rejected(body)
+
+    def test_rejects_xml_entities_and_stylesheets(self):
+        self.assert_rejected('<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>')
+        self.assert_rejected('<?xml-stylesheet href="https://example.invalid/x.css"?>')
+
+    def test_rejects_oversized_svg(self):
+        self.assert_rejected("a" * (mi.MAX_BYTES + 1))
+
+    def test_generated_output_has_no_external_reference(self):
+        theme = {
+            "canvas": 108,
+            "plate": "#10304b",
+            "box": 72,
+        }
+        clean = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+            '<rect width="10" height="10" fill="#ff0000"/></svg>'
+        )
+        out = mi.normalize_official(clean, "Foo", theme)
+        self.assertNotIn('href="http', out)
+        self.assertNotIn("url(http", out)
+        self.assertNotIn("data:", out)
+        self.assertNotIn("<script", out)
+
+
+class SupplyChainTests(unittest.TestCase):
+    def test_no_network_import_in_identity_scripts(self):
+        for path in production_files():
+            if path.suffix != ".py":
+                continue
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.name):
+                self.assertIsNone(NETWORK_IMPORT.search(text), f"{path}: importa rede")
+
+    def test_no_network_command_in_identity_scripts(self):
+        for path in production_files():
+            if path.suffix not in {".sh"} and path.name != "Makefile":
+                continue
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.name):
+                self.assertIsNone(NETWORK_SHELL.search(text), f"{path}: comando de rede")
+
+    def test_no_high_signal_secret(self):
+        for path in text_files():
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for pattern in SECRET_PATTERNS:
+                with self.subTest(path=path.name, pattern=pattern.pattern):
+                    self.assertIsNone(pattern.search(text), f"{path}: possível segredo")
+
+    def test_installer_stays_inside_home(self):
+        text = (BRAND / "desktop" / "install.sh").read_text(encoding="utf-8")
+        self.assertIn('case "$DEST_REAL" in', text)
+        self.assertIn('"$HOME_REAL"/*', text)
+        self.assertNotIn("sudo", text.replace("nada de sudo", ""))
+
+
+if __name__ == "__main__":
+    unittest.main()

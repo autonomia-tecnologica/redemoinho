@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "theme": {
+    "id": "Redemoinho",
+    "name": "Redemoinho",
+    "comment": "Ícones da rede Redemoinho: grade 108, placa navy, logo oficial de cada app.",
+    "canvas": 108,
+    "plate": "#10304b",
+    "box": 72,
+    "inherits": "hicolor"
+  },
+  "apps": [
+    {
+      "id": "redemoinho",
+      "label": "Redemoinho",
+      "kind": "own",
+      "path": "redemoinho.svg",
+      "required": true,
+      "license": "repo",
+      "upstream": "brand/redemoinho.svg"
+    },
+    {
+      "id": "visualizer",
+      "label": "Visualizador",
+      "kind": "own",
+      "path": "services/visualizer.svg",
+      "required": true,
+      "license": "repo",
+      "upstream": "brand/services/visualizer.svg"
+    },
+    {
+      "id": "firefox",
+      "label": "Firefox",
+      "kind": "system",
+      "names": ["firefox", "firefox-esr"],
+      "required": false,
+      "license": "MPL-2.0",
+      "upstream": "https://www.mozilla.org/firefox/",
+      "trademark": "Mozilla Foundation"
+    },
+    {
+      "id": "com.mitchellh.ghostty",
+      "label": "Ghostty",
+      "kind": "system",
+      "names": ["com.mitchellh.ghostty", "ghostty"],
+      "required": false,
+      "license": "MIT",
+      "upstream": "https://ghostty.org/",
+      "trademark": "Ghostty contributors"
+    },
+    {
+      "id": "mpv",
+      "label": "mpv",
+      "kind": "system",
+      "names": ["mpv"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://mpv.io/",
+      "trademark": "mpv contributors"
+    },
+    {
+      "id": "vlc",
+      "label": "VLC",
+      "kind": "system",
+      "names": ["vlc"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://www.videolan.org/vlc/",
+      "trademark": "VideoLAN"
+    },
+    {
+      "id": "gimp",
+      "label": "GIMP",
+      "kind": "system",
+      "names": ["gimp"],
+      "required": false,
+      "license": "GPL-3.0-or-later",
+      "upstream": "https://www.gimp.org/",
+      "trademark": "GIMP contributors"
+    },
+    {
+      "id": "inkscape",
+      "label": "Inkscape",
+      "kind": "system",
+      "names": ["inkscape"],
+      "required": false,
+      "license": "GPL-3.0-or-later",
+      "upstream": "https://inkscape.org/",
+      "trademark": "Inkscape contributors"
+    },
+    {
+      "id": "keepassxc",
+      "label": "KeePassXC",
+      "kind": "system",
+      "names": ["keepassxc"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://keepassxc.org/",
+      "trademark": "KeePassXC Team"
+    },
+    {
+      "id": "libreoffice-startcenter",
+      "label": "LibreOffice",
+      "kind": "system",
+      "names": ["libreoffice-startcenter", "libreoffice-main"],
+      "required": false,
+      "license": "MPL-2.0",
+      "upstream": "https://www.libreoffice.org/",
+      "trademark": "The Document Foundation"
+    },
+    {
+      "id": "chromium",
+      "label": "Chromium",
+      "kind": "system",
+      "names": ["chromium", "chromium-browser"],
+      "required": false,
+      "license": "BSD-3-Clause",
+      "upstream": "https://www.chromium.org/",
+      "trademark": "The Chromium Authors"
+    },
+    {
+      "id": "org.kde.dolphin",
+      "label": "Dolphin",
+      "kind": "system",
+      "names": ["org.kde.dolphin", "dolphin"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://apps.kde.org/dolphin/",
+      "trademark": "KDE e.V."
+    },
+    {
+      "id": "org.kde.konsole",
+      "label": "Konsole",
+      "kind": "system",
+      "names": ["org.kde.konsole", "konsole"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://apps.kde.org/konsole/",
+      "trademark": "KDE e.V."
+    },
+    {
+      "id": "org.kde.kate",
+      "label": "Kate",
+      "kind": "system",
+      "names": ["org.kde.kate", "kate"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://apps.kde.org/kate/",
+      "trademark": "KDE e.V."
+    },
+    {
+      "id": "org.kde.gwenview",
+      "label": "Gwenview",
+      "kind": "system",
+      "names": ["org.kde.gwenview", "gwenview"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://apps.kde.org/gwenview/",
+      "trademark": "KDE e.V."
+    },
+    {
+      "id": "org.kde.spectacle",
+      "label": "Spectacle",
+      "kind": "system",
+      "names": ["org.kde.spectacle", "spectacle"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://apps.kde.org/spectacle/",
+      "trademark": "KDE e.V."
+    },
+    {
+      "id": "rofi",
+      "label": "Rofi",
+      "kind": "system",
+      "names": ["rofi"],
+      "required": false,
+      "license": "MIT",
+      "upstream": "https://github.com/davatorium/rofi",
+      "trademark": "Rofi contributors"
+    },
+    {
+      "id": "transmission",
+      "label": "Transmission",
+      "kind": "system",
+      "names": ["transmission", "transmission-gtk"],
+      "required": false,
+      "license": "GPL-2.0-or-later",
+      "upstream": "https://transmissionbt.com/",
+      "trademark": "Transmission contributors"
+    },
+    {
+      "id": "calibre",
+      "label": "Calibre",
+      "kind": "system",
+      "names": ["calibre", "calibre-gui"],
+      "required": false,
+      "license": "GPL-3.0-or-later",
+      "upstream": "https://calibre-ebook.com/",
+      "trademark": "Kovid Goyal"
+    }
+  ]
+}

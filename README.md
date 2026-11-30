@@ -14,6 +14,17 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 | `dotfiles/` | o ambiente do desktop: `home/` espelha o `$HOME`, `bin/link-configs.sh` faz os links |
 | `brand/` | a marca da rede: o símbolo (`redemoinho.svg`), a regra dos ícones (`README.md`) e o gerador dos PNG, favicon, ícone adaptativo e prévia (`make_icons.py`) |
 
+## Documentos de base
+
+- **`SECURITY.md`** — **segurança é a prioridade**: modelo de ameaça, invariantes, o que o
+  gerador recusa e como reportar uma falha sem abrir issue pública.
+- **`SEPARATION.md`** — plano de separação do repo; a identidade (`brand/`) sai primeiro.
+- **`brand/RULES.md`** — regras duras (vetor, logo oficial, escuro, mono, Sway+Arch, FOSS,
+  userland, determinismo).
+- **`brand/ICONS.md`** — a estrutura unificada de ícones: próprio, terceiro oficial, chapado e
+  interface, por plataforma.
+- **`brand/AGENTS.md`** — protocolo para uma LLM orquestrar a aplicação sem inventar valor.
+
 ## Regras
 
 - Código em inglês (pastas, arquivos, identificadores, em todos os níveis). Texto para gente, comentário e
