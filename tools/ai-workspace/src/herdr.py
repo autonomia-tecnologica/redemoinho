@@ -178,7 +178,8 @@ def report_tasks(workspace_id, tasks, next_id):
     next_value = "" if next_id is None else str(next_id)
     args = ["workspace", "report-metadata", str(workspace_id), "--source", SOURCE,
             "--token", f"tasks={count}", "--token", f"next={next_value}"]
-    return _result(_call(args), "workspace report-metadata")
+    _call(args)  # a successful report-metadata answers with empty stdout
+    return {"tasks": count, "next": next_value}
 
 
 def worktree_create(repo, branch, base=None, label=None, trust_repository=False):
