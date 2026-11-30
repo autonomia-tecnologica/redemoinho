@@ -406,6 +406,13 @@ class IconCacheTests(unittest.TestCase):
             )
         self.assertEqual(self.firefox(items).icon, "firefox")
 
+    def test_absolute_icon_path_does_not_need_the_icon_theme(self) -> None:
+        source = self.root / "fora-do-tema.png"
+        source.write_bytes(b"png")
+
+        self.assertEqual(mod.icon_source(str(source), None), source)
+        self.assertIsNone(mod.icon_source(str(self.root / "nao-existe.png"), None))
+
     @unittest.skipUnless(Image is not None, "Pillow ausente")
     @unittest.skipUnless(shutil.which("rsvg-convert"), "rsvg-convert ausente")
     def test_mask_rounds_the_corners_and_keeps_the_center(self) -> None:
