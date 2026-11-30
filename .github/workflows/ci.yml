@@ -31,6 +31,8 @@ jobs:
             dir: services/vm-vpn
           - name: services/backup
             dir: services/backup
+          - name: services/uptime-kuma
+            dir: services/uptime-kuma
           - name: hosts/vps/scripts
             dir: hosts/vps/scripts
           - name: hosts/desktop/scripts
