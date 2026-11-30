@@ -1,7 +1,7 @@
 // Barra do sway compacta, no visual de terminal da Redemoinho (30/11/2026).
 // Os números reaproveitam os scripts de ~/.config/i3blocks/scripts.
 // Ícones: todos do conjunto Material Design da Hack Nerd Font Propo, num tamanho só (12pt).
-// O canto esquerdo é o logo do Redemoinho e abre a busca de apps (mesmo alvo do Super+D).
+// O canto esquerdo é o logo do Redemoinho e abre o menu único (mesmo alvo do Super sozinho).
 // O PNG é o monocromático de brand/redemoinho.svg (traço moon, fundo transparente).
 {
   "position": "bottom",
@@ -33,7 +33,7 @@
     "path": "~/.config/waybar/redemoinho.png",
     "size": 29,
     "tooltip": false,
-    "on-click": "rofi -show drun -config ~/.config/rofi/rofidmenu.rasi"
+    "on-click": "~/.local/bin/redemoinho-menu"
   },
   "sway/workspaces": {
     "cursor": false,
@@ -139,6 +139,6 @@
     "cursor": false,
     "format": "<span font='Hack Nerd Font Propo 12'>󰐥</span>",
     "tooltip": false,
-    "on-click": "~/.config/i3blocks/scripts/powermenu"
+    "on-click": "~/.local/bin/redemoinho-menu"
   }
 }

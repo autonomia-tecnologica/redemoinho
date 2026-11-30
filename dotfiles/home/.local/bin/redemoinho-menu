@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Menu único do Redemoinho: ações fixas e aplicações numa lista só.
+
+O bloco de ações (energia, modo P&B, recarregar) fica no topo, separado da
+lista de apps por um cabeçalho não selecionável. O Rofi é só o adaptador: a
+lista é montada aqui (uma linha por item) e a escolha volta pelo índice, então
+o layout não muda quando o launcher definitivo trocar.
+
+Uso:
+    redemoinho-menu
+
+Variáveis:
+    XDG_DATA_HOME, XDG_DATA_DIRS   onde procurar os arquivos .desktop
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+# Ícones da Hack Nerd Font Propo (Material Design), no texto da linha.
+ICON_POWER = "\U000f0425"    # power
+ICON_RESTART = "\U000f0709"  # restart
+ICON_LOGOUT = "\U000f0343"   # logout
+ICON_LOCK = "\U000f033e"     # lock
+ICON_THEME = "\U000f050e"    # theme-light-dark
+ICON_RELOAD = "\U000f0450"   # refresh (seta circular)
+
+PROMPT = "Aplicações"
+HEADER_ACTIONS = "Ações"
+HEADER_APPS = "Aplicações"
+
+# Códigos de campo da chave Exec (Desktop Entry Specification).
+FIELD_CODES = frozenset("fFuUdDnNickvm")
+
+
+@dataclass(frozen=True)
+class DesktopApp:
+    """Entrada de um arquivo .desktop já filtrada e pronta para o menu."""
+
+    desktop_id: str
+    name: str
+    exec_line: str
+    icon: str
+    terminal: bool
+
+
+@dataclass(frozen=True)
+class MenuItem:
+    """Uma linha do menu; `text` já vem em Pango markup."""
+
+    text: str
+    kind: str  # "action" | "separator" | "app"
+    icon: str = ""
+    command: tuple[str, ...] = ()
+
+
+def is_true(value: str | None) -> bool:
+    """Valor booleano do .desktop (true/false), sem depender de caixa."""
+    return value is not None and value.strip().lower() in {"true", "1"}
+
+
+def parse_desktop_file(path: Path) -> dict[str, str]:
+    """Lê só a seção [Desktop Entry], ignorando grupos e comentários."""
+    values: dict[str, str] = {}
+    in_entry = False
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return values
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            in_entry = line == "[Desktop Entry]"
+            continue
+        if not in_entry:
+            continue
+        key, sep, value = line.partition("=")
+        if sep:
+            values.setdefault(key.strip(), value.strip())
+    return values
+
+
+def split_exec(command: str) -> list[str]:
+    """Quebra a linha Exec em argv como a especificação manda (sem shell)."""
+    args: list[str] = []
+    current: list[str] = []
+    in_quotes = False
+    escaped = False
+    started = False
+    for char in command:
+        if escaped:
+            current.append(char)
+            escaped = False
+            started = True
+        elif char == "\\":
+            escaped = True
+            started = True
+        elif char == '"':
+            in_quotes = not in_quotes
+            started = True
+        elif char.isspace() and not in_quotes:
+            if started:
+                args.append("".join(current))
+                current = []
+                started = False
+        else:
+            current.append(char)
+            started = True
+    if started:
+        args.append("".join(current))
+    return args
+
+
+def strip_field_codes(argument: str) -> str:
+    """Remove %f, %F, %u, %U, %i, %c, %k (e os demais) de um argumento."""
+    result: list[str] = []
+    index = 0
+    while index < len(argument):
+        char = argument[index]
+        if char == "%" and index + 1 < len(argument):
+            code = argument[index + 1]
+            if code == "%":
+                result.append("%")
+                index += 2
+                continue
+            if code in FIELD_CODES:
+                index += 2
+                continue
+        result.append(char)
+        index += 1
+    return "".join(result)
+
+
+def parse_exec(command: str) -> list[str]:
+    """argv do Exec com os códigos de campo removidos; nunca usa shell."""
+    argv: list[str] = []
+    for argument in split_exec(command):
+        cleaned = strip_field_codes(argument)
+        if cleaned:
+            argv.append(cleaned)
+    return argv
+
+
+def applications_dir(base: Path) -> Path:
+    return base / "applications"
+
+
+def load_apps(data_home: Path, data_dirs: list[Path]) -> list[DesktopApp]:
+    """Lê os .desktop dos diretórios XDG; o primeiro id encontrado vence."""
+    found: dict[str, DesktopApp] = {}
+    seen: set[str] = set()
+    for base in [data_home, *data_dirs]:
+        directory = applications_dir(base)
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.rglob("*.desktop")):
+            if not path.is_file() or path.name.startswith("."):
+                continue
+            relative = path.relative_to(directory).as_posix()
+            desktop_id = relative.replace("/", "-")
+            # O id de um diretório de maior prioridade esconde o dos demais,
+            # mesmo quando a entrada está oculta (NoDisplay/Hidden).
+            if desktop_id in seen:
+                continue
+            seen.add(desktop_id)
+            entry = parse_desktop_file(path)
+            if is_true(entry.get("NoDisplay")) or is_true(entry.get("Hidden")):
+                continue
+            name = entry.get("Name", "").strip()
+            exec_line = entry.get("Exec", "").strip()
+            if not name or not exec_line:
+                continue
+            if not parse_exec(exec_line):
+                continue
+            found[desktop_id] = DesktopApp(
+                desktop_id=desktop_id,
+                name=name,
+                exec_line=exec_line,
+                icon=entry.get("Icon", "").strip(),
+                terminal=is_true(entry.get("Terminal")),
+            )
+    return sorted(found.values(), key=lambda app: (app.name.casefold(), app.desktop_id))
+
+
+def app_command(app: DesktopApp) -> tuple[str, ...]:
+    """gtk-launch quando existe; senão o Exec, no Ghostty se Terminal=true."""
+    if shutil.which("gtk-launch"):
+        return ("gtk-launch", app.desktop_id)
+    argv = parse_exec(app.exec_line)
+    if not argv:
+        return ()
+    if app.terminal:
+        return ("ghostty", "-e", *argv)
+    return tuple(argv)
+
+
+def action_items(home: Path) -> list[MenuItem]:
+    """Bloco fixo do topo; o lock só entra se o swaylock existir."""
+    mode = home / ".local/bin/redemoinho-mode"
+    rows: list[tuple[str, str, tuple[str, ...]]] = [
+        (ICON_POWER, "Desligar", ("systemctl", "poweroff")),
+        (ICON_RESTART, "Reiniciar", ("systemctl", "reboot")),
+        (ICON_LOGOUT, "Sair", ("swaymsg", "exit")),
+    ]
+    if shutil.which("swaylock"):
+        rows.append((ICON_LOCK, "Bloquear", ("swaylock",)))
+    rows.extend(
+        [
+            (ICON_THEME, "Modo P&B", (str(mode), "toggle")),
+            (ICON_RELOAD, "Recarregar Sway", ("swaymsg", "reload")),
+        ]
+    )
+    return [
+        MenuItem(f"{glyph}  {escape(label)}", "action", command=command)
+        for glyph, label, command in rows
+    ]
+
+
+def separator(text: str, alpha: str = "55%") -> MenuItem:
+    return MenuItem(f'<span alpha="{alpha}">{escape(text)}</span>', "separator")
+
+
+def build_items(
+    home: Path | None = None,
+    data_home: Path | None = None,
+    data_dirs: list[Path] | None = None,
+) -> list[MenuItem]:
+    """Monta a lista final: Ações, separador, apps em ordem alfabética."""
+    if home is None:
+        home = Path.home()
+    if data_home is None:
+        data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+    if data_dirs is None:
+        raw = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+        data_dirs = [Path(part) for part in raw.split(":") if part]
+
+    items = [separator(HEADER_ACTIONS)]
+    items.extend(action_items(home))
+    items.append(separator(f"─────────────  {HEADER_APPS}  ─────────────", alpha="40%"))
+    for app in load_apps(data_home, data_dirs):
+        command = app_command(app)
+        if not command:
+            continue
+        name = escape(app.name.replace("\0", " ").replace("\n", " "))
+        items.append(MenuItem(name, "app", icon=app.icon, command=command))
+    return items
+
+
+def encode_row(item: MenuItem) -> str:
+    """Linha do Rofi: texto + opções da linha separadas por NUL/US."""
+    text = item.text.replace("\0", " ").replace("\n", " ")
+    extras: list[str] = []
+    if item.icon:
+        icon = item.icon.replace("\0", "").replace("\n", "")
+        extras.append(f"icon\x1f{icon}")
+    if item.kind == "separator":
+        extras.append("nonselectable\x1ftrue")
+    return text + "".join(f"\0{extra}" for extra in extras)
+
+
+def rofi_payload(items: list[MenuItem]) -> str:
+    return "".join(f"{encode_row(item)}\n" for item in items)
+
+
+def rofi_command(theme: Path) -> list[str]:
+    command = [
+        "rofi",
+        "-dmenu",
+        "-i",
+        "-show-icons",
+        "-markup-rows",
+        "-no-custom",
+        "-format",
+        "i",
+        "-p",
+        PROMPT,
+    ]
+    if theme.is_file():
+        command.extend(["-theme", str(theme)])
+    return command
+
+
+def ask(items: list[MenuItem], theme: Path) -> str | None:
+    """Abre o Rofi e devolve a saída crua; None quando cancela/falha."""
+    try:
+        result = subprocess.run(
+            rofi_command(theme),
+            input=rofi_payload(items).encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError as exc:
+        print(f"redemoinho-menu: rofi: {exc}", file=sys.stderr)
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("utf-8", "replace").strip()
+
+
+def resolve_choice(choice: str | None, items: list[MenuItem]) -> MenuItem | None:
+    """Traduz o índice do Rofi (ou o texto, como reserva) em item."""
+    if not choice:
+        return None
+    try:
+        index = int(choice)
+    except ValueError:
+        for item in items:
+            if item.text == choice:
+                return None if item.kind == "separator" else item
+        return None
+    if 0 <= index < len(items):
+        item = items[index]
+        return None if item.kind == "separator" else item
+    return None
+
+
+def launch(command: tuple[str, ...]) -> int:
+    """Dispara o comando solto do menu, sem shell e sem esperar."""
+    if not command:
+        return 1
+    try:
+        subprocess.Popen(
+            list(command),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+        )
+    except OSError as exc:
+        print(f"redemoinho-menu: {' '.join(command)}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def main() -> int:
+    theme = Path.home() / ".config/rofi/menu.rasi"
+    items = build_items()
+    if not items:
+        return 1
+    item = resolve_choice(ask(items, theme), items)
+    if item is None:
+        return 0
+    return launch(item.command)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
