@@ -146,23 +146,35 @@ def widest_window(folded: list[str], position: int, widest: int, language: str):
 
 
 def machine_word(word: str) -> str | None:
-    """The machine word a person wrote as it is — a table's id, a field's name.
+    """The machine word a person wrote as it is — a table's or a field's.
 
     The packed vocabulary is the product's, and a table a person declares in
     their own folder names nothing there yet: what still names it is the word the
-    declaration itself carries, written as the declaration writes it. A
-    per-instance vocabulary is 's, and this is the piece of it that costs
-    nothing today — which is how the matcher meets the schema in hand.
+    declaration itself carries, written as the declaration writes it.
+
+    The id is one of those words, and the LABEL is the other. A person says
+    `tarefa` because the table is called `tarefa` on the screen, even when its
+    machine id is `task` — the label the declaration gave it is the vocabulary
+    the person actually uses. Both are folded and compared, for the table and
+    for every field.
     """
     written = fold(word)
+    if not written:
+        return None
     for name, declared in schema.tables().items():
         if fold(name) == written:
+            return name
+        if fold(tables.table_name(name)) == written:
+            return name
+        if fold(tables.table_name(name, many=True)) == written:
             return name
         fields = declared.get("fields")
         if not isinstance(fields, dict):
             continue
         for field in fields:
             if fold(field) == written:
+                return field
+            if fold(tables.label(name, field)) == written:
                 return field
     return None
 

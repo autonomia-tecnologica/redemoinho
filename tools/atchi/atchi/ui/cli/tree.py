@@ -51,6 +51,19 @@ JEV = Node(
     ),
 )
 
+# O schema das tabelas: ler, conferir e criar. É um objeto próprio, e não um ato
+# de uma tabela, porque a tabela que ele descreve pode ainda não existir.
+SCHEMA = Node(
+    "schema",
+    "schema.about",
+    (
+        Node("list", "schema.action.list"),
+        Node("show", "schema.action.show"),
+        Node("validate", "schema.action.validate"),
+        Node("new", "schema.action.new"),
+    ),
+)
+
 # Os oito atos de `Arquivos/`. São palavras do nível raiz, como `search`, e
 # cada uma responde a uma ação do pacote `atchi.files`.
 FILE_ACTIONS = ("list", "find", "read", "write", "move", "copy", "delete", "mkdir")
@@ -71,6 +84,7 @@ WORDS: tuple[Node, ...] = (
     Node("assist", "cli.assist.about"),
     SETTING,
     JEV,
+    SCHEMA,
     # The pair that puts the file where commands are found (§3, ). They
     # are words like the others here and unlike the others in `cli/main`, which
     # runs them BEFORE the Working Folder is confirmed: what they are about is
