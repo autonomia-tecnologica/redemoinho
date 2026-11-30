@@ -146,6 +146,15 @@ class HerdrTest(unittest.TestCase):
                          ["agent", "start", "claude", "--kind", "claude", "--pane", "w1:p2",
                           "--", "--settings", "/tmp/settings.json"])
 
+    def test_report_tasks_accepts_an_empty_metadata_response(self):
+        self.fake.write_text(
+            FAKE.replace('emit({"result": {"ok": True}})', 'pass'),
+            encoding="utf-8",
+        )
+        self.fake.chmod(0o755)
+        result = herdr.report_tasks("w1", [{"id": 197}], 197)
+        self.assertEqual(result, {"tasks": 1, "next": "197"})
+
     def test_report_tasks_writes_the_count_and_next_tokens(self):
         herdr.report_tasks("w1", [{"id": 197}, {"id": 198}], 197)
         entry = self.entries()[-1]
