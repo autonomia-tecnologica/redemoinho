@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
   <title>Bazarr</title>
   <rect width="108" height="108" fill="#10304b"/>
-  <g fill="#e6f3fa" fill-rule="evenodd">
-    <path d="M40 34 H68 A10 10 0 0 1 78 44 V50 A10 10 0 0 1 68 60 H48 L34 72 L38 60 H40 A10 10 0 0 1 30 50 V44 A10 10 0 0 1 40 34 Z M40 39 H68 V45 H40 Z M40 51 H62 V56 H40 Z"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 32 H64 A16 16 0 0 1 80 48 V60 A16 16 0 0 1 64 76 H44 A16 16 0 0 1 28 60 V48 A16 16 0 0 1 44 32 Z"/>
+    <path d="M41 45 H67"/>
+    <path d="M41 57 H59"/>
   </g>
 </svg>
