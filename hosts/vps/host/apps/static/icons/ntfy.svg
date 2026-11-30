@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>ntfy</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="#e6f3fa" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 32 H66 A16 16 0 0 1 82 48 V52 A16 16 0 0 1 66 68 H50 L38 77 L40 68 H42 A16 16 0 0 1 26 52 V48 A16 16 0 0 1 42 32 Z"/>
+  </g>
+</svg>

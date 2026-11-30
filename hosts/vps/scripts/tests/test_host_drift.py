@@ -131,6 +131,20 @@ def test_authelia_portal_port_matches_catalog():
     assert 'address: "tcp://127.0.0.1:9091/"' in text
 
 
+def test_authelia_assets_are_mounted_and_configured():
+    """Logo/favicon da marca (): asset_path no YAML e o diretório montado no compose."""
+    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    assert "theme: dark" in text
+    # asset_path é do bloco `server:` do Authelia, não de topo.
+    server = text.split("\nserver:", 1)[1].split("\nlog:", 1)[0]
+    assert "  asset_path: '/config/assets/'" in server
+    compose = (HOST / "compose.yaml").read_text(encoding="utf-8")
+    authelia = compose.split("  authelia:", 1)[1].split("\n  headscale:", 1)[0]
+    assert "./authelia/assets:/config/assets:ro" in authelia
+    for name in ("logo.png", "favicon.ico"):
+        assert (HOST / "authelia" / "assets" / name).is_file(), name
+
+
 def test_authelia_forward_auth_is_on_vps_tailnet_ip():
     """O desktop chama o Authelia pelo IP da VPS na tailnet (grant tag:homedesktop -> tag:proxy:9091)."""
     assert CATALOG["authelia"]["upstream"] == f"{CATALOG['vps_tailnet_ip']}:9091"

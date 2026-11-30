@@ -1,6 +1,6 @@
 # alerts-app (APK de alertas, )
 
-O front único das notificações da casa no A17. Um app só, com ícone: assina o ntfy do NAS (com o login do
+O front único das notificações da casa no A17. Um app só, com o ícone da marca (a espiral do Redemoinho): assina o ntfy do NAS (com o login do
 Authelia, por Bearer) e o tópico de fora no ntfy.sh, tira duplicata, e vigia o heartbeat do NAS. Se o
 heartbeat para, o próprio app avisa "NAS sem sinal" (sem depender de nada do NAS para isso). Só FOSS; sem
 Firebase.
@@ -95,9 +95,10 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   - `Store.java`: estado no aparelho (SharedPreferences): último heartbeat, NAS fora, dedupe, entrada em curso (state e verificador).
   - `Bars.java`: espaço das barras do sistema (alvo 35 desenha atrás delas).
   - `BootReceiver.java`: depois do boot, sobe o serviço e o vigia.
-- `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor do ícone,
+- `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor de fundo do ícone,
   saída, SDK e o cliente OAuth (`oauth`, com as duas audiences). Sem segredo.
-- `build.py`: gera recursos (ícone de sino adaptável e de notificação, textos), `Config.java`, compila, converte em dex, assina e confere.
+- `build.py`: gera recursos (ícone da marca em `brand/redemoinho.svg`, adaptável; o sino só como ícone de notificação,
+  `ic_stat_bell`), `Config.java`, compila, converte em dex, assina e confere.
 
 Lado da VPS (fora desta pasta): `hosts/vps/host/authelia/configuration.yml` (client `alerts-app`, `alerts_app`
 lifespan, Bearer no forward-auth) e `hosts/vps/host/caddy/Caddyfile` (ponte `/oauth2/app/alerts`). Testes do drift
@@ -108,7 +109,10 @@ em `hosts/vps/scripts/tests/test_host_drift.py`.
     python3 -I apps/alertas/build.py
 
 Sai em `Apps/alertas.apk` (o Syncthing leva ao celular). Precisa do Android SDK em `sdk_dir` (build-tools e
-platform do `config.json`), `javac` e Pillow. Confere a assinatura no fim (`apksigner verify`).
+platform do `config.json`), `javac`, Pillow e `rsvg-convert`. Confere a assinatura no fim (`apksigner verify`).
+
+O ícone do app e da conta é a espiral da marca, lida de `brand/redemoinho.svg` e rasterizada pelo
+`rsvg-convert` (fundo `#10304b` de `icon_color`). O sino continua só como ícone de notificação (`ic_stat_bell`).
 
 ## Segredos (fora do repo, em `~/.config/alerts-app/`, diretório 0700)
 

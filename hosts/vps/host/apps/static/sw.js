@@ -3,7 +3,7 @@
 // cache se cair. A lista (/api/apps) é por pessoa e nunca passa pelo cache daqui; a última lista
 // boa fica no localStorage do app.js.
 // Versão: mude a cada troca deste arquivo ou da CSP dele; o navegador só reinstala se os bytes mudarem.
-const VERSION = "2026-11-29.3";
+const VERSION = "2026-11-30.1";
 const CACHE = "apps-shell-" + VERSION;
 const SHELL = [
   "/",

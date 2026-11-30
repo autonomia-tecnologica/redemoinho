@@ -34,3 +34,10 @@ def test_enter_opens_highlighted_or_first_visible():
     assert "current !== -1 ? current : visibleIndexes()[0]" in enter
     assert "target !== undefined" in enter
     assert 'window.location.assign(links[target].getAttribute("href"))' in enter
+
+
+def test_front_uses_the_service_icon_and_falls_back_to_the_letter():
+    assert 'img.src = "/icons/" + iconName + ".svg";' in SCRIPT
+    assert "img.width = 40;" in SCRIPT and "img.height = 40;" in SCRIPT
+    assert 'img.loading = "lazy";' in SCRIPT
+    assert 'img.addEventListener("error", function () { img.remove(); });' in SCRIPT

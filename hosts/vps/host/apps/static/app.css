@@ -60,6 +60,8 @@ body {
   display: grid; place-items: center;
   color: var(--moon); font-size: 17px; font-weight: 600;
 }
+/* Ícone do serviço cobre o fallback (letra + hue); some se a imagem falhar. */
+.icon img { width: 40px; height: 40px; display: block; border-radius: 12px; }
 /* Fallback sem ícone próprio: tints Luna (navy, steel, blue, teal), sem estado. */
 .hue-0 { background: #10304b; }
 .hue-1 { background: #45677e; }

@@ -6,7 +6,7 @@ lado deste arquivo; os argumentos sobrepõem. Não há segredo no repo: a chave 
 do ntfy.sh ficam em ~/.config/alerts-app/ (0700 o diretório, 0600 os arquivos), criados no primeiro
 build se faltarem. Guarde-os: sem a chave, o APK novo não instala por cima do antigo.
 
-Gera também o ícone (sino, adaptável e de notificação) e Config.java com as URLs, o cliente OAuth e o tópico.
+Gera também o ícone da marca (espiral, adaptável) e o sino de notificação, e Config.java com as URLs, o cliente OAuth e o tópico.
 
 Uso: build.py [--config config.json] [--output CAMINHO] [--nas-url URL]
 """
@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -30,6 +31,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ANDROID = HERE / "android"
+BRAND_SVG = HERE.parents[1] / "brand" / "redemoinho.svg"
 PACKAGE = "stream.redemoinho.alerts"
 PKG_DIR = Path(*PACKAGE.split("."))
 MIN_SDK = 29
@@ -66,6 +68,21 @@ def draw_bell(size: int, span: float, fg, bg=None, radius: float = 0.0) -> Image
     return im.resize((size, size), Image.LANCZOS)
 
 
+def brand_foreground(size: int) -> Image.Image:
+    """Espiral da marca (brand/redemoinho.svg), sem o rect de fundo, rasterizada em PNG."""
+    if shutil.which("rsvg-convert") is None:
+        sys.exit("rsvg-convert não encontrado (pacote librsvg): necessário para o ícone da marca")
+    svg = BRAND_SVG.read_text(encoding="utf-8")
+    foreground = re.sub(r"<rect\b[^>]*/>", "", svg, count=1)
+    with tempfile.TemporaryDirectory(prefix="alerts-icon-") as tmp_name:
+        src = Path(tmp_name) / "foreground.svg"
+        png = Path(tmp_name) / "foreground.png"
+        src.write_text(foreground, encoding="utf-8")
+        run("rsvg-convert", "-w", str(size), "-o", png, src)
+        with Image.open(png) as im:
+            return im.convert("RGBA")
+
+
 def escape_xml(text: str) -> str:
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace("'", "\\'").replace('"', '\\"'))
@@ -80,9 +97,9 @@ def write_resources(res: Path, cfg: dict) -> None:
         f'    <color name="ic_bg">{cfg["icon_color"]}</color>\n</resources>\n',
         encoding="utf-8",
     )
-    # Ícone adaptável: fundo na cor, sino branco dentro da zona segura (66 de 108 dp).
+    # Ícone adaptável: fundo navy da marca, espiral branca dentro da zona segura (66 de 108 dp).
     (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
-    draw_bell(432, 0.50, (255, 255, 255)).save(res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True)
+    brand_foreground(432).save(res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True)
     (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
     (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'

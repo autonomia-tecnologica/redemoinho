@@ -23,6 +23,7 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 UNAVAILABLE_MESSAGE = "Não foi possível carregar suas aplicações agora. Tente de novo daqui a pouco."
 NOT_FOUND_PAGE = '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>404</title><p>Não encontrado.</p>'
@@ -45,6 +46,12 @@ STATIC_FILES = {
     "/icon-maskable-512.png": ("icon-maskable-512.png", "image/png", "public, max-age=86400"),
     "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png", "public, max-age=86400"),
 }
+# Ícones dos serviços (brand/services/*.svg copiados para static/icons/): mapa fixo, sem caminho
+# vindo da requisição, então `..` não alcança nada.
+STATIC_FILES.update({
+    f"/icons/{path.name}": (f"icons/{path.name}", "image/svg+xml", "public, max-age=86400")
+    for path in sorted((STATIC_DIR / "icons").glob("*.svg"))
+})
 
 # CSP: só arquivos da própria origem, nada inline nem externo.
 PAGE_CSP = (
@@ -85,13 +92,37 @@ def visible_apps(apps_doc: dict, node_map: dict, client_ip: str) -> list[dict]:
 
 
 def api_item(app: dict) -> dict:
-    """Item do /api/apps: nome de exibição, descrição (ou null) e link. Sem os grupos."""
+    """Item do /api/apps: nome de exibição, descrição (ou null), link e ícone do serviço. Sem os grupos."""
     return {
         "name": app.get("name"),
         "label": _text(app, "label") or app.get("name"),
         "description": _text(app, "description"),
         "href": app.get("href"),
+        "icon": _icon(app),
     }
+
+
+def _icon(app: dict) -> str | None:
+    """Primeiro rótulo do host do link (`jellyfin.dominio` -> `jellyfin`).
+
+    O host nem sempre é o slug do serviço (ex.: `vault` no catálogo é `vaultwarden`): se não houver
+    SVG com o rótulo do host, usa o `name` do catálogo, que é o nome do arquivo em static/icons/.
+    Sem host, None.
+    """
+    href = app.get("href")
+    if not isinstance(href, str):
+        return None
+    host = urlsplit(href).hostname
+    if not host:
+        return None
+    label = host.split(".", 1)[0]
+    if f"/icons/{label}.svg" in STATIC_FILES:
+        return label
+    name = app.get("name")
+    if isinstance(name, str) and f"/icons/{name}.svg" in STATIC_FILES:
+        return name
+    # Sem SVG próprio: o front cai na letra/hue, sem pedir um 404.
+    return None
 
 
 def _text(app: dict, key: str) -> str | None:

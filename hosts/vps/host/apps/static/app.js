@@ -91,6 +91,17 @@
       }).join(" "));
       var icon = el("span", "icon " + hue(name), label.charAt(0).toUpperCase());
       icon.setAttribute("aria-hidden", "true");
+      var iconName = text(a.icon);
+      if (iconName) {
+        var img = document.createElement("img");
+        img.alt = "";
+        img.width = 40;
+        img.height = 40;
+        img.src = "/icons/" + iconName + ".svg";
+        img.loading = "lazy";
+        img.addEventListener("error", function () { img.remove(); });
+        icon.appendChild(img);
+      }
       var body = el("span", "text");
       body.appendChild(el("span", "name", label));
       if (desc) { body.appendChild(el("span", "sub", desc)); }
