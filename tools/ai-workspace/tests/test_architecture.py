@@ -24,14 +24,25 @@ ARCH_SECTIONS = (
     "## Direção de dependência",
     "## Dono único por efeito",
     "## Eventos",
-    "## Estado vivo no tmux",
-    "## UI",
-    "## Ciclo de vida de sessão",
+    "## Ciclo de vida do agente",
     "## Adaptadores de agente",
+    "## Integração externa",
     "## Config e estado",
     "## Idioma e contratos",
     "## Dívidas conhecidas",
     "## Manutenção",
+)
+
+# The headless target has no old surface: these words may only appear as LEGACY_* constants or in a
+# declared debt line. The architecture document and the short headless docs must stay clean.
+LEGACY_SURFACE = ("viewer", "tmux", "painel", "statusbar", "ai-tmux-workspace",
+                  "ambiente-de-trabalho", "pkexec")
+HEADLESS_DOCS = (
+    "README.md",
+    "SECURITY.md",
+    "install.sh",
+    "remove.sh",
+    ".github/workflows/ci.yml",
 )
 
 # No module may emit a guarded terminal effect: the drawing layer was removed.
@@ -51,6 +62,13 @@ RAW_IMPORT = re.compile(r"^(?:import[ \t]+(?:termios|tty)\b|from[ \t]+(?:termios
 SIGWINCH = re.compile(r"^[ \t]*signal\.signal\(\s*signal\.SIGWINCH\s*,\s*(.+?)\)[ \t]*$", re.M)
 DRAW_CALL = re.compile(r"\b(?:draw|paint|redraw|render|_draw|_paint|_redraw)\s*\(")
 STDOUT_WRITE = re.compile(r"\bsys\.stdout\.write\s*\(")
+
+# The workspace consumes an external session tool; it never opens a socket or serves its own API.
+SOCKET_SERVER = re.compile(
+    r"(?:^[ \t]*import[ \t]+socket\b|^[ \t]*from[ \t]+socket[ \t]+import\b"
+    r"|\.listen[ \t]*\(|\.bind[ \t]*\(|serve_forever[ \t]*\()",
+    re.M,
+)
 
 
 def _function_body(text, name):
@@ -143,6 +161,23 @@ class ArchitectureTest(unittest.TestCase):
     def test_stdout_write_is_not_an_effect(self):
         self.assertEqual(effects('sys.stdout.write("{\\"ok\\": true}")\n'), [])
 
+    def test_no_src_module_opens_a_socket_or_server(self):
+        bad = {}
+        for path in sorted(SRC.glob("*.py")):
+            if SOCKET_SERVER.search(path.read_text(encoding="utf-8")):
+                bad[path.name] = "socket/server"
+        self.assertEqual(
+            bad, {},
+            "the workspace consumes the external session tool and never opens its own socket or "
+            "server (ARCH.md, Integração externa): " + repr(bad),
+        )
+
+    def test_socket_or_server_is_reproved(self):
+        self.assertTrue(SOCKET_SERVER.search("import socket\n"))
+        self.assertTrue(SOCKET_SERVER.search("from socket import socket\n"))
+        self.assertTrue(SOCKET_SERVER.search("server.listen(5)\n"))
+        self.assertFalse(SOCKET_SERVER.search("self.listen_count = 0\n"))
+
 
 def arch_headings(text):
     """Level-2 headings of `text`, stripped, so a section title is matched as a heading."""
@@ -173,6 +208,28 @@ class ArchDocumentTest(unittest.TestCase):
             missing, [],
             "ARCH.md must name every top-level src/*.py in a layer table; missing: "
             + ", ".join(missing) + " (src/agents/ enters by layer, not by this test)",
+        )
+
+    def test_arch_md_has_no_legacy_surface(self):
+        text = ARCH.read_text(encoding="utf-8")
+        found = [term for term in LEGACY_SURFACE if term in text]
+        self.assertEqual(
+            found, [],
+            "ARCH.md describes the headless target: the old surface may only appear in a declared "
+            "debt line: " + repr(found),
+        )
+
+    def test_headless_docs_have_no_legacy_surface(self):
+        bad = {}
+        for relative in HEADLESS_DOCS:
+            path = ROOT / relative
+            text = path.read_text(encoding="utf-8")
+            found = [term for term in LEGACY_SURFACE if term in text]
+            if found:
+                bad[relative] = found
+        self.assertEqual(
+            bad, {},
+            "the headless docs must not name the old surface: " + repr(bad),
         )
 
 
