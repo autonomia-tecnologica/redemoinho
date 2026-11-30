@@ -3,7 +3,11 @@
 # Só pacote do repositório oficial do Arch; nada específico de derivado.
 python
 python-pillow
+python-pytest
+python-yaml
+python-numpy
 git
 make
 librsvg
 imagemagick
+age
