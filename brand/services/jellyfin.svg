@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Jellyfin</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 26 L78.25 68 L29.75 68 Z"/>
+    <path d="M54 41 L63.53 57.5 L44.47 57.5 Z" fill="#e6f3fa" stroke-width="5"/>
+  </g>
+</svg>

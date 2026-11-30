@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Immich</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="#e6f3fa">
+    <path transform="translate(54 54) rotate(0)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
+    <path transform="translate(54 54) rotate(90)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
+    <path transform="translate(54 54) rotate(180)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
+    <path transform="translate(54 54) rotate(270)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
+  </g>
+</svg>
