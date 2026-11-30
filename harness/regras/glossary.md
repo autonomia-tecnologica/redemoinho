@@ -44,6 +44,10 @@ não estiver claro; não leia a pasta.
 - **Home** — a sessão principal, cliente do workspace.
 - **Caixa** — área em que a sessão pode agir, imposta pelo SO. Hoje não há caixa: a política de
   capacidades foi removida e o agente roda com a conta da pessoa.
+- **Comando administrativo** — o que muda a máquina fora da caixa da sessão: sistema, pacotes,
+  serviços, usuários, montagens, kernel, rede e afins. A decisão é da pessoa; a sessão pede fora do
+  painel do agente, mostra o comando inteiro e espera a autorização antes de qualquer execução, e
+  nunca executa por conta própria nem por caminho indireto. Detalhe em `permissions.md`.
 - **Harness (de inferência)** — a camada de texto que orienta o agente; não é garantia. A LLM pode
   ignorar, intencional ou não.
 - **Harness determinístico** — o freio em código: hook, allowlist, `forcado.yaml`, sandbox

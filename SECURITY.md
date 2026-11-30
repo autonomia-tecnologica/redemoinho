@@ -24,18 +24,18 @@ Quem instala é você. O `install.sh` mostra o que vai fazer e pede confirmaçã
 
 - Mostra a lista do que vai restaurar ou apagar e pede confirmação. Nada fora da lista é tocado.
 - Só restaura caminhos dentro da sua home e da config. Entrada fora disso é pulada e o manifesto é mantido para você ver.
-- Recusa rodar como root ou sob `sudo`/`pkexec`.
+- Recusa rodar como root (uid 0).
 - Se alguma entrada falhar, o manifesto fica para nova tentativa.
 - A pasta do clone (`~/.local/share/ai-tmux-workspace/app`) não é apagada: fica para reinstalar. Um clone do harness com alterações locais também é mantido.
 
 Limite: `settings.json` é restaurado como arquivo inteiro a partir do backup (`settings.json.bak-workspace`). Alterações que você fez em `~/.claude/settings.json` depois da instalação se perdem nessa restauração.
 
-## O workspace nunca roda privilegiado
+## O workspace nunca executa comando administrativo
 
-- O instalador recusa rodar como root (uid 0) e também quando detecta `sudo`, `pkexec` ou `doas` pelas variáveis de ambiente que eles definem.
-- O instalador não instala pacotes e não executa `sudo`/`pkexec`. Quando falta uma dependência, mostra o comando para você rodar.
-- Há um caminho para comandos privilegiados (`workspace privileged`): o comando completo é exibido, você confirma que leu, e ele roda numa tela separada do tmux, que você vê e fecha. Fora de um cliente tmux anexado, nada roda.
-- Não há mais aprovação de comando administrativo pedido à IA por janela do desktop: esse fluxo foi removido. `sudo` e afins seguem o `deny` e as permissões do Claude Code.
+- O instalador recusa rodar como root (uid 0), sem detectar variáveis de ambiente de ferramentas de elevação.
+- O instalador não instala pacotes e não executa comando administrativo. Quando falta uma dependência, mostra o comando para você rodar com a elevação que usa.
+- Comando administrativo pedido à sessão é decisão da pessoa: a sessão pede fora do painel do agente, mostra o comando inteiro e espera a autorização antes de qualquer execução. A sessão nunca executa por conta própria, nem por caminho indireto; não embrulha o pedido numa ferramenta de elevação e não pede senha.
+- A categoria administrativa é negada por padrão (`deny` da settings gerada). A lista concreta de comandos é dado do freio em `harness/forcado.yaml`, não regra escrita.
 
 Isso impede que o workspace se eleve. Não impede que o agente, rodando com a sua conta, faça o que essa conta permite.
 
@@ -50,7 +50,7 @@ Isso impede que o workspace se eleve. Não impede que o agente, rodando com a su
 
 **Atrito (reduz erro, não é barreira):**
 
-- `deny` de `Bash`. A lista atual bloqueia `sudo` e escrita em `.env`, `*.pem` e `*.key`. Um comando diferente faz o mesmo efeito sem passar por ela.
+- `deny` de `Bash`. A lista atual nega a categoria administrativa e escrita em `.env`, `*.pem` e `*.key`. Um comando diferente faz o mesmo efeito sem passar por ela.
 - Gate de leitura do harness. Obriga a ler o `HARNESS.md` antes de escrever, mas não restringe o quê nem onde. Um `python` ou `node` liberado pelas permissões do Claude Code pode ler e escrever o que quiser.
 - Sem caixa por repo. A restrição de escrita ao próprio repo e a leitura só entre repos do mesmo grupo foram removidas junto com a política; `groups` só organiza a lista e a conferência.
 

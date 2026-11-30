@@ -11,7 +11,6 @@
 #   workspace doctor          drift check of the installed harness (--warn: only warns, used by reload)
 #   workspace config [update [--apply]]  show the config; update compares config.yaml, the harness, settings and hooks with this repo (src/config_cmd.py)
 #   workspace worktree new <repo> <branch> [base] | list <repo> | remove <repo> <branch> | merge <repo> <branch>
-#   workspace privileged <cmd...>  system step: full command on a separate screen, exit code returned
 #   workspace repo list | on <nome> | off <nome>  repos of the "repos_folder" and their switch (config.yaml)
 #   workspace dev [profile]   window on the workspace's own code (role self): the only session that edits it; not in config
 #   workspace stop [profile]   kill the profile's tmux server (saves the tabs first)
@@ -1070,8 +1069,8 @@ if not isinstance(cfg, dict):
 
 changed = []
 hooks = cfg.setdefault("hooks", {})
-# PreToolUse waits for the person's answer to an administrative command (), so its timeout
-# covers the approval window (privileged.APPROVAL_SECONDS = 120 plus margin). Other events keep 5 seconds.
+# PreToolUse can wait for the person's answer to a hook prompt, so its timeout has a wide margin;
+# other events keep 5 seconds.
 PRETOOL_TIMEOUT = 130
 for ev in EVENTS:
     timeout = PRETOOL_TIMEOUT if ev == "PreToolUse" else 5
@@ -1154,7 +1153,6 @@ case "${1:-}" in
   update) shift; "$PYTHON" "$SRC/updater.py" "$@" ;;
   -h|--help) msg cli.help ;;
   install-hooks) install_hooks ;;
-  privileged) shift; "$PYTHON" "$SRC/installer.py" --privileged "$@" ;;
   doctor) shift; doctor "$@" ;;
   config) shift; "$PYTHON" "$SRC/config_cmd.py" "$@" ;;
   stop) shift; lifecycle_each server_down "${1:-}" ;;

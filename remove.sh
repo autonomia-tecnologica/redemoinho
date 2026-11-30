@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Killswitch: undoes install.sh from its backup manifest, restoring the previous state, then removes
-# the clone that `install.sh` made (~/.local/share/ai-workspace/app). Refuses to run as root/under
-# sudo. With no manifest there is nothing to remove. A dev checkout is never removed: only INSTALL_DIR,
+# the clone that `install.sh` made (~/.local/share/ai-workspace/app). Refuses to run as root.
+# With no manifest there is nothing to remove. A dev checkout is never removed: only INSTALL_DIR,
 # and only when it is a real clone of this repo (not a symlink, origin = AT_WS_REPO_URL).
 set -euo pipefail
 

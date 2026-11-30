@@ -30,12 +30,12 @@ itens:
     falha: "fechar (proposto)"
 
   - id: F03
-    regra: "Comando de root usa pkexec, nunca sudo"
+    regra: "Comando administrativo é decisão da pessoa; a sessão nunca executa por conta própria"
     texto: HARNESS.md
     tipo: deny
     alvo: Bash
-    padrao: "sudo *"
-    acao: "negar: a sessão pede ao ambiente, que abre a tela separada e usa pkexec"
+    padrao: "@admin"
+    acao: "negar e devolver que a pessoa decide e roda fora da sessão"
     falha: "fechar"
     status: decidida
 
@@ -98,3 +98,12 @@ itens:
     acao: "reprovar arquivo novo que emita o efeito fora da allowlist; a lista só encolhe"
     falha: "reprovar"
     status: decidida
+
+# Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
+# render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
+listas:
+  admin:
+    - "sudo *"
+    - "doas *"
+    - "su *"
+    - "pkexec *"

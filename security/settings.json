@@ -55,6 +55,9 @@
   "permissions": {
     "deny": [
       "Bash(sudo:*)",
+      "Bash(doas:*)",
+      "Bash(su:*)",
+      "Bash(pkexec:*)",
       "Edit(./**/.env)",
       "Edit(./**/*.pem)",
       "Edit(./**/*.key)"

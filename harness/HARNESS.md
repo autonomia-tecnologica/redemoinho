@@ -45,7 +45,10 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Sessão de repo escreve só no próprio repo e em `/tmp`.
 - Home lê e edita qualquer repo do ambiente; não edita o código do workspace.
 - Código do workspace é protegido: só a sessão com root nele escreve.
-- Comando administrativo: a sessão nunca executa por conta própria; mostra o comando, pede a aprovação explícita da pessoa e só então roda, fora do agente. A saída e o código de saída voltam para a sessão.
+- Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
+  agente, mostra o comando inteiro e espera a autorização dela antes de qualquer execução. A sessão
+  nunca executa comando administrativo por conta própria, nem por caminho indireto. A saída e o
+  código de saída voltam para a sessão.
 - Não encerrar sessões que não criou.
 
 ## Modelo
@@ -144,6 +147,8 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Sessão principal em `acceptEdits`; `auto` só dentro da caixa; sem caixa, não.
 - `bypassPermissions` só por escolha da pessoa; `deny` vale em todo modo.
 - Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio. Irmão lê irmão (só leitura, ); repo não edita repo irmão: pede por mensagem e quem edita é a sessão do irmão.
+- A categoria administrativa é negada por padrão; a lista concreta é dado do freio, não regra.
+  Detalhe em `harness/regras/permissions.md`.
 - Toda ação deixa rastro; pendência de freio em código vai para `Segurança`.
 
 ## Commits

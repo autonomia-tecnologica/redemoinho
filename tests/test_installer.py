@@ -31,20 +31,6 @@ BASH = shutil.which("bash") or "/bin/bash"
 INSTALL = ROOT / "install.sh"
 REMOVE = ROOT / "remove.sh"
 INSTALLER = ROOT / "src" / "installer.py"
-# Stands in for tmux: an attached client and a popup that runs the command string it receives.
-FAKE_TMUX = """#!/bin/sh
-case "${1:-}" in
-  list-clients) printf 'client\\n' ;;
-  display-popup)
-    shift
-    while [ "$#" -gt 1 ]; do shift; done
-    command="$1"
-    command="${command#\\"}"
-    command="${command%\\"}"
-    printf '\\n' | /bin/sh -c "$command"
-    ;;
-esac
-"""
 
 
 def snapshot(root):
@@ -208,13 +194,8 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual(snapshot(self.home), before, "nothing may be written before confirming")
 
     # 3 ---------------------------------------------------------------------------------------
-    def test_refuses_to_run_as_root_or_under_sudo(self):
+    def test_refuses_to_run_as_root(self):
         before = snapshot(self.home)
-        under_sudo = self.install("s\n", SUDO_USER="desktop")
-        self.assertEqual(under_sudo.returncode, 1)
-        self.assertIn("root", under_sudo.stderr.lower())
-        self.assertEqual(snapshot(self.home), before)
-
         unshare = shutil.which("unshare")
         if not unshare:
             self.skipTest("unshare not available to simulate uid 0")
@@ -287,7 +268,7 @@ class InstallerTest(unittest.TestCase):
         result = self.install("s\ns\ns\ns\ns\ns\n1\n1\ns\ns\ns\ns\n", PATH=str(missing_bin))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("faltando (obrigatórias): git, claude", result.stdout)
-        self.assertIn("pkexec pacman -S --needed git", result.stdout)
+        self.assertIn("pacman -S --needed git", result.stdout)
         self.assertIn("curl -fsSL https://claude.ai/install.sh | bash", result.stdout)
         # The assistant only shows the commands: it must not try to run the package manager.
         self.assertNotIn("password", result.stderr.lower())
@@ -391,38 +372,14 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(keys)
         self.assertEqual(sorted(key for key in keys if key not in strings), [])
 
-    # 16 --------------------------------------------------------------------------------------
-    def test_privileged_outside_tmux_prints_the_command_and_runs_nothing(self):
-        marker = self.root / "privileged-ran"
+    # 16 () ---------------------------------------------------------------------------
+    def test_workspace_privileged_is_an_unknown_command(self):
         result = subprocess.run(
-            [sys.executable, str(INSTALLER), "--privileged", "sh", "-c", f"touch {marker}"],
-            input="s\n", env=self.env(TMUX=""), capture_output=True, text=True, check=False,
-            timeout=60)
-        self.assertEqual(result.returncode, 125, result.stdout + result.stderr)
-        self.assertIn(f"sh -c 'touch {marker}'", result.stdout)
-        self.assertFalse(marker.exists(), "nothing privileged may run outside tmux")
+            [BASH, str(ROOT / "bin" / "workspace"), "privileged", "true"],
+            env=self.env(TMUX=""), capture_output=True, text=True, check=False, timeout=60)
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
 
-    # 17 --------------------------------------------------------------------------------------
-    def test_privileged_inside_tmux_runs_on_the_popup_and_returns_the_exit_code(self):
-        executable(self.bin / "tmux", FAKE_TMUX)
-        result = subprocess.run(
-            [sys.executable, str(INSTALLER), "--privileged", "sh", "-c", "exit 7"],
-            input="", env=self.env(TMUX="/tmp/fake-tmux,1,0"), capture_output=True, text=True,
-            check=False, timeout=60)
-        self.assertEqual(result.returncode, 7, result.stdout + result.stderr)
-
-    # 18 --------------------------------------------------------------------------------------
-    def test_workspace_privileged_uses_the_same_entry_point(self):
-        marker = self.root / "workspace-privileged-ran"
-        result = subprocess.run(
-            [BASH, str(ROOT / "bin" / "workspace"), "privileged", "sh", "-c", f"touch {marker}"],
-            input="s\n", env=self.env(TMUX=""), capture_output=True, text=True, check=False,
-            timeout=60)
-        self.assertEqual(result.returncode, 125, result.stdout + result.stderr)
-        self.assertIn(f"sh -c 'touch {marker}'", result.stdout)
-        self.assertFalse(marker.exists())
-
-    # 19 () ----------------------------------------------------------------------------
+    # 17 () ----------------------------------------------------------------------------
     def test_install_without_management_writes_pure_claude_and_no_settings_or_hooks(self):
         before = snapshot(self.home)
         # install, cli, completion, manage (no), harness_managed (yes), providers (only claude),

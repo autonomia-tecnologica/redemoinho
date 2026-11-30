@@ -656,6 +656,20 @@ def _tool_glob(tool, pattern):
     return f"{tool}({glob})"
 
 
+def _expand_pattern(document, pattern):
+    """Patterns for a deny item: `@name` reads the list `name` from the top-level `listas`.
+
+    The list is data of the forced rules; the rule only names the category. A missing list produces
+    no entry (the committed settings.json stays the fallback) instead of a literal `@name` pattern.
+    """
+    if not pattern.startswith("@"):
+        return [pattern]
+    values = (document.get("listas") or {}).get(pattern[1:])
+    if not isinstance(values, list):
+        return []
+    return [value for value in values if isinstance(value, str) and value.strip()]
+
+
 def deny_entries(document):
     """permissions.deny entries of every item with `tipo: deny`, in declaration order."""
     entries, seen = [], set()
@@ -665,9 +679,11 @@ def deny_entries(document):
         tools = [part.strip() for part in str(item.get("alvo") or "").split("|") if part.strip()]
         patterns = item.get("padrao")
         patterns = patterns if isinstance(patterns, list) else [patterns]
+        expanded = []
         for pattern in patterns:
-            if not isinstance(pattern, str) or not pattern.strip():
-                continue
+            if isinstance(pattern, str) and pattern.strip():
+                expanded.extend(_expand_pattern(document, pattern.strip()))
+        for pattern in expanded:
             for tool in tools:
                 # Claude Code's Edit deny already covers Write; a Write(...) deny entry is never
                 # matched and only shows a warning, so it is emitted as Edit(...).

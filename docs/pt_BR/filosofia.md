@@ -32,7 +32,7 @@
 - Segurança é premissa, não opcional: o padrão é o seguro.
 - Menos seguro é escolha informada, com o preço dito antes; quem escolhe é a pessoa.
 - Menor privilégio para pessoa, programa e agente; rastro de toda ação; segredo nunca em claro.
-- Comando administrativo (root, instalação, alteração de sistema) nunca é executado por LLM por conta própria: o agente diz que pode executar, mostra o comando e espera a confirmação explícita da pessoa. Só então roda, pela aprovação administrativa do sistema, de modo que a pessoa saiba o que está autorizando na máquina dela.
+- Comando administrativo (root, instalação, alteração de sistema) nunca é executado por LLM por conta própria: o agente pede fora do painel dele, mostra o comando inteiro e espera a autorização explícita da pessoa. A pessoa autoriza e roda na máquina dela, de modo que saiba o que está autorizando; a sessão nunca executa, nem por caminho indireto.
 - O que não se mede se declara, em vez de virar promessa.
 - **Negado por padrão.** O ambiente declara os repositórios e as pastas de dados livres; o resto é fechado. Não existe permissão implícita.
 - **Uma regra, os dois harnesses.** Claude e OpenCode usam a mesma política central e a mesma decisão. Só entra configuração que dê para centralizar; o que não centraliza não entra.

@@ -33,8 +33,8 @@ entidade que trabalha. Não se defenda dizendo que "não foi esta sessão": resp
 - Quando a sessão precisa que a pessoa rode algo no terminal, entrega **um comando, numa linha**. Não
   uma sequência de passos para ela montar, nem dois blocos para colar em ordem. Encadeia com `&&` ou
   `$(...)` e devolve tudo de uma vez, pronto para colar.
-- **Comando administrativo:** a sessão não executa por conta própria. Mostra o comando completo e
-  espera a confirmação explícita da pessoa; a execução passa pela aprovação administrativa do sistema.
-  Fora do fluxo de aprovação, a sessão entrega o comando de uma linha para a pessoa rodar.
+- **Comando administrativo:** a sessão não executa por conta própria. Pede fora do painel do agente,
+  mostra o comando completo e espera a autorização explícita da pessoa, que autoriza e roda na
+  máquina dela. Detalhe em `permissions.md`.
 - O que só a pessoa edita (home, configuração, repo de que a sessão não é dona) não vira item: a
   sessão entrega o comando ou o patch e segue o que não depende dele.

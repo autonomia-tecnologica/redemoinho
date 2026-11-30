@@ -6,13 +6,11 @@ On a terminal that can take it, the assistant is a full-screen wizard (`installe
 it collects every answer on its screens and installs once, at the summary. Otherwise (no TTY,
 TERM=dumb, no curses, or `--text`) it is the step-by-step text mode, where every step asks for
 explicit confirmation. Both run the same `Assistant`. Every path it touches is recorded in a
-manifest with a backup, and privileged commands are only shown: the system steps that ask for sudo
-belong to backlog , so this installer never runs sudo/pkexec or installs packages.
-When a system step does run one (`--privileged`, also `workspace privileged`), it goes through
-tmux.privileged (): a separate tmux screen with the full command visible first, the output
-kept until the person closes it, and the exit code returned. Outside tmux nothing runs.
+manifest with a backup, and system commands are only shown: the installer never runs an
+administrative command or installs packages. The person runs what is shown with the elevation they
+use.
 
-Stdlib only. All end-user text comes from i18n/pt-BR.json (`installer.*` and `privileged.*` keys).
+Stdlib only. All end-user text comes from i18n/pt-BR.json (`installer.*` keys).
 
 Path overrides (also used by the tests): HOME, AT_WS_CONFIG, WS_STATE,
 AT_HARNESS_SOURCE (disables the default harness search when set), AT_WS_INSTALL_STATE, SHELL,
@@ -32,7 +30,6 @@ import sys
 from pathlib import Path
 
 import colors
-import tmux
 import yaml_min
 import paths
 import installer_tui
@@ -404,9 +401,7 @@ def file_for_edit(path):
 
 
 def is_root():
-    if os.geteuid() == 0:
-        return True
-    return any(os.environ.get(name) for name in ("SUDO_USER", "SUDO_UID", "PKEXEC_UID", "DOAS_USER"))
+    return os.geteuid() == 0
 
 
 def package_manager():
@@ -431,26 +426,7 @@ def install_command(name, manager):
     if manager == "brew":
         return f"brew install {package}"
     flags = "-S --needed" if manager == "pacman" else "install -y"
-    return f"pkexec {manager} {flags} {package}"
-
-
-# --- privileged commands -----------------------------------------------------------------------
-
-PRIVILEGED_NOT_RUN = 125    # shell convention: the command was not executed
-
-
-def run_privileged(argv):
-    """Entry point for a privileged command (a system step or `workspace privileged`).
-
-    tmux.privileged runs it on a separate tmux screen and returns its exit code. Without an
-    attached client nothing runs: the command is printed and the person confirms; this returns
-    PRIVILEGED_NOT_RUN so a caller never mistakes it for success.
-    """
-    if not argv:
-        UI().error(t("privileged.usage"))
-        return 2
-    code = tmux.privileged(argv)
-    return PRIVILEGED_NOT_RUN if code is None else code
+    return f"{manager} {flags} {package}"
 
 
 # --- text UI -----------------------------------------------------------------------------------
@@ -892,7 +868,7 @@ class Assistant:
         if unmet:
             self.ui.warn(t("installer.deps.missing_required",
                            names=", ".join(label for _name, label in unmet)))
-            # A fresh Mac has no package manager: show Homebrew first, never sudo.
+            # A fresh Mac has no package manager: show Homebrew first, never an elevated command.
             if platform_name() == "darwin" and manager is None:
                 self.ui.line(t("installer.deps.command", name="Homebrew",
                                command=HOMEBREW_BOOTSTRAP))
@@ -1550,8 +1526,6 @@ def main(argv=None):
     if argv and argv[0] in ("-h", "--help"):
         ui.line(t("installer.usage"))
         return 0
-    if argv and argv[0] == "--privileged":
-        return run_privileged(argv[1:])
     assistant = Assistant(ui)
     if "--remove" in argv:
         return assistant.remove()
