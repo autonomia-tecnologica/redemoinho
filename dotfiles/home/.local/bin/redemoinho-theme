@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, yazi, Herdr).
+# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, yazi, dunst, Herdr).
 #
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
 # copia (com backup do que não for symlink) e recarrega Sway/Waybar; no Herdr,
@@ -124,6 +124,7 @@ install_file "$DIST/ghostty/redemoinho"          "$HOME/.config/ghostty/themes/r
 install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
+install_file "$DIST/dunst/dunstrc"               "$HOME/.config/dunst/dunstrc"
 
 # Ícones das ações do menu: mesma coluna e tamanho dos apps (menu.rasi).
 actions_dir="${XDG_DATA_HOME:-$HOME/.local/share}/redemoinho/rofi/actions"
@@ -240,6 +241,14 @@ if (( reload && ! dry_run )); then
     if pgrep -x waybar >/dev/null; then
         pkill -USR2 -x waybar >/dev/null 2>&1 && echo "Waybar: recarregada"
     fi
+    if command -v dunstctl >/dev/null && pgrep -x dunst >/dev/null; then
+        if dunstctl reload >/dev/null 2>&1; then
+            echo "Dunst: recarregado"
+        fi
+    fi
+fi
+if (( dry_run )) && (( reload )); then
+    echo "executa: dunstctl reload (se o dunst estiver rodando)"
 fi
 
 # Herdr: o config já foi mesclado; recarrega se houver servidor.
