@@ -2,10 +2,11 @@
   "name": "redemoinho-identity",
   "version": 0,
   "status": "seed",
-  "scope": "Marca, design system, ícones, temas e protocolo de aplicação da rede Redemoinho. Desktop suportado: Sway + Arch Linux (Arch, EndeavourOS, Manjaro). Android e web são portas.",
+  "scope": "Marca, design system, ícones, temas e protocolo de aplicação da rede Redemoinho. Desktop suportado: Sway sobre Arch Linux base; derivados são compatibilidade, não alvo. Android e web são portas.",
   "support": {
     "desktop": "sway",
-    "distros": ["arch", "endeavouros", "manjaro"],
+    "distros": ["arch"],
+    "compatible": ["endeavouros", "manjaro"],
     "out_of_scope": ["gnome", "kde", "x11", "windows", "macos"],
     "ports": ["android", "web"],
     "android_launcher": "kvaesitso (; porta Android, não o Sway + Arch do desktop)"
