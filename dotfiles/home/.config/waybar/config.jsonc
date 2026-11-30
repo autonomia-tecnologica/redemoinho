@@ -1,0 +1,104 @@
+// Barra do sway: visual do i3 do EndeavourOS, na Waybar para centralizar os atalhos (30/11/2026).
+// Os números reaproveitam os scripts de ~/.config/i3blocks/scripts.
+// Ícones: todos do conjunto Material Design da Hack Nerd Font Propo, num tamanho só (13pt).
+{
+  "position": "bottom",
+  "spacing": 0,
+  "modules-left": [
+    "sway/workspaces",
+    "sway/mode"
+  ],
+  "modules-center": [
+    "custom/terminal",
+    "custom/browser",
+    "custom/files"
+  ],
+  "modules-right": [
+    "custom/disk",
+    "custom/memory",
+    "custom/cpu",
+    "custom/temp",
+    "pulseaudio",
+    "clock",
+    "custom/power"
+  ],
+  "sway/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "1:󰆍": "<span font='Hack Nerd Font Propo 13'>󰆍</span>",
+      "2:󰈹": "<span font='Hack Nerd Font Propo 13'>󰈹</span>",
+      "3:󰉋": "<span font='Hack Nerd Font Propo 13'>󰉋</span>",
+      "4:󰗒": "<span font='Hack Nerd Font Propo 13'>󰗒</span>",
+      "5:󰭹": "<span font='Hack Nerd Font Propo 13'>󰭹</span>",
+      "default": "{name}"
+    },
+    "disable-scroll": true
+  },
+  "custom/terminal": {
+    "format": "<span font='Hack Nerd Font Propo 13'>󰆍</span>",
+    "tooltip": false,
+    "on-click": "ghostty"
+  },
+  "custom/browser": {
+    "format": "<span font='Hack Nerd Font Propo 13'>󰈹</span>",
+    "tooltip": false,
+    "on-click": "firefox"
+  },
+  "custom/files": {
+    "format": "<span font='Hack Nerd Font Propo 13'>󰉋</span>",
+    "tooltip": false,
+    "on-click": "dolphin"
+  },
+  "custom/disk": {
+    "exec": "~/.local/bin/waybar-disks",
+    "interval": 30,
+    "return-type": "json",
+    "escape": false,
+    "format": "{}",
+    "tooltip": true
+  },
+  "custom/memory": {
+    "exec": "~/.config/i3blocks/scripts/memory",
+    "interval": 2,
+    "format": "<span font='Hack Nerd Font Propo 13'>󰍛</span> {}",
+    "tooltip": false
+  },
+  "custom/cpu": {
+    "exec": "~/.config/i3blocks/scripts/cpu_usage",
+    "interval": 2,
+    "format": "<span font='Hack Nerd Font Propo 13'>󰓅</span> {}",
+    "tooltip": false
+  },
+  "custom/temp": {
+    "exec": "~/.config/i3blocks/scripts/temperature 2>/dev/null",
+    "interval": 30,
+    "format": "<span font='Hack Nerd Font Propo 13'>󰔏</span>{}",
+    "tooltip": false
+  },
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "<span font='Hack Nerd Font Propo 13'>󰝟</span> mudo",
+    "format-icons": {
+      "default": [
+        "<span font='Hack Nerd Font Propo 13'>󰕿</span>",
+        "<span font='Hack Nerd Font Propo 13'>󰖀</span>",
+        "<span font='Hack Nerd Font Propo 13'>󰕾</span>"
+      ]
+    },
+    "scroll-step": 5,
+    "on-click": "pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "tooltip": false
+  },
+  "clock": {
+    "format": "{:L%d/%m/%Y %H:%M}",
+    "locale": "pt_BR.UTF-8",
+    "tooltip": true,
+    "tooltip-format": "{:L%A, %d de %B de %Y}"
+  },
+  "custom/power": {
+    "format": "<span font='Hack Nerd Font Propo 13'>󰐥</span>",
+    "tooltip": false,
+    "on-click": "~/.config/i3blocks/scripts/powermenu"
+  }
+}
