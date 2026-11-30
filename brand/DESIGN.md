@@ -184,13 +184,14 @@ sinal.
 | borda focada inativa | `#2a7fb0` |
 | borda sem foco | `#274b60` |
 
-Fonte Noto Sans 10, borda 1, gaps 6/3. O `include` do arquivo gerado fica no topo do config.
+Fonte Noto Sans 10, borda 1, gaps 4/2. O `include` do arquivo gerado fica no topo do config.
 
 A barra é a Waybar (a swaybar não centraliza). Ela usa os mesmos tokens da tabela acima e o
 `dist/waybar/style.css`: fundo `#08161f`, texto `#e6f3fa`, apoio `#94aebf`, workspace focado
 `#1d5f8a`/`#f7fbfd`, hover `#143344`, urgente `#b91c1c`/`#ffffff`, crítico `#f87171` e os três
-lançadores em `#8fd0f0`. Fonte Noto Sans/Hack Nerd Font Propo 15 (1,5× o i3 original de 10),
-posição embaixo.
+lançadores em `#8fd0f0`. Fonte Noto Sans Mono/Hack Nerd Font Propo 12, barra de 24 px, ícones de
+12 e paddings de 1–4 px: densidade compacta, cara de terminal, posição embaixo. O desktop é
+compacto de propósito; os apps mantêm a escala de 15/16.
 
 ### Ghostty
 
@@ -223,8 +224,9 @@ destaque `#1d5f8a`, foco `#8fd0f0`, linha `#274b60`.
 
 ### Rofi / Wofi
 
-Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 12, padding 12; texto `#e6f3fa`,
-apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte Noto Sans 10.
+Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 8, padding 8; texto `#e6f3fa`,
+apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte JetBrains Mono 10, janela
+de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### Android
 

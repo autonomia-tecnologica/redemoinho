@@ -1,6 +1,6 @@
-// Barra do sway: visual do i3 do EndeavourOS, na Waybar para centralizar os atalhos (30/11/2026).
+// Barra do sway compacta, no visual de terminal da Redemoinho (30/11/2026).
 // Os números reaproveitam os scripts de ~/.config/i3blocks/scripts.
-// Ícones: todos do conjunto Material Design da Hack Nerd Font Propo, num tamanho só (13pt).
+// Ícones: todos do conjunto Material Design da Hack Nerd Font Propo, num tamanho só (12pt).
 // O canto esquerdo é o logo do Redemoinho e abre a busca de apps (mesmo alvo do Super+D).
 // O PNG é o monocromático de brand/redemoinho.svg (traço moon, fundo transparente).
 {
@@ -27,7 +27,7 @@
   ],
   "image#launcher": {
     "path": "~/.config/waybar/redemoinho.png",
-    "size": 20,
+    "size": 18,
     "tooltip": false,
     "on-click": "rofi -show drun -config ~/.config/rofi/rofidmenu.rasi"
   },
@@ -36,17 +36,17 @@
     "disable-scroll": true
   },
   "custom/terminal": {
-    "format": "<span font='Hack Nerd Font Propo 13'>󰆍</span>",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰆍</span>",
     "tooltip": false,
     "on-click": "ghostty"
   },
   "custom/browser": {
-    "format": "<span font='Hack Nerd Font Propo 13'>󰈹</span>",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰈹</span>",
     "tooltip": false,
     "on-click": "firefox"
   },
   "custom/files": {
-    "format": "<span font='Hack Nerd Font Propo 13'>󰉋</span>",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰉋</span>",
     "tooltip": false,
     "on-click": "dolphin"
   },
@@ -61,29 +61,29 @@
   "custom/memory": {
     "exec": "~/.config/i3blocks/scripts/memory",
     "interval": 2,
-    "format": "<span font='Hack Nerd Font Propo 13'>󰍛</span> {}",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰍛</span> {}",
     "tooltip": false
   },
   "custom/cpu": {
     "exec": "~/.config/i3blocks/scripts/cpu_usage",
     "interval": 2,
-    "format": "<span font='Hack Nerd Font Propo 13'>󰓅</span> {}",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰓅</span> {}",
     "tooltip": false
   },
   "custom/temp": {
     "exec": "~/.config/i3blocks/scripts/temperature 2>/dev/null",
     "interval": 30,
-    "format": "<span font='Hack Nerd Font Propo 13'>󰔏</span>{}",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰔏</span>{}",
     "tooltip": false
   },
   "pulseaudio": {
     "format": "{icon} {volume}%",
-    "format-muted": "<span font='Hack Nerd Font Propo 13'>󰝟</span> mudo",
+    "format-muted": "<span font='Hack Nerd Font Propo 12'>󰝟</span> mudo",
     "format-icons": {
       "default": [
-        "<span font='Hack Nerd Font Propo 13'>󰕿</span>",
-        "<span font='Hack Nerd Font Propo 13'>󰖀</span>",
-        "<span font='Hack Nerd Font Propo 13'>󰕾</span>"
+        "<span font='Hack Nerd Font Propo 12'>󰕿</span>",
+        "<span font='Hack Nerd Font Propo 12'>󰖀</span>",
+        "<span font='Hack Nerd Font Propo 12'>󰕾</span>"
       ]
     },
     "scroll-step": 5,
@@ -98,7 +98,7 @@
     "tooltip-format": "{:L%A, %d de %B de %Y}"
   },
   "custom/power": {
-    "format": "<span font='Hack Nerd Font Propo 13'>󰐥</span>",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰐥</span>",
     "tooltip": false,
     "on-click": "~/.config/i3blocks/scripts/powermenu"
   }

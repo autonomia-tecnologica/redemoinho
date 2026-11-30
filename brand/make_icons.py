@@ -23,7 +23,7 @@ DEFAULT_OUT = HERE / "dist"
 SIZES = (16, 32, 48, 180, 192, 512)  # PNG pedidos pela grade; 180 é o apple-touch
 ICO_SIZES = (16, 32, 48)
 ADAPTIVE_PX = 432  # 108 dp no xxxhdpi: camadas do ícone adaptativo
-WAYBAR_PX = 64  # logo da Waybar: traço em fundo transparente
+WAYBAR_PX = 96  # logo da Waybar: traço em fundo transparente
 SAFE_RADIUS = 33  # zona segura: círculo de 66/108 no centro (54, 54)
 PREVIEW_MASKS = ("círculo", "squircle", "quadrado arredondado")
 

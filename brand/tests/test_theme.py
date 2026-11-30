@@ -221,12 +221,10 @@ class WaybarTests(BuildCase):
     def test_colors_come_from_tokens(self):
         text = self.read("waybar/style.css")
         bar = TOKENS["platform"]["waybar"]
+        self.assertIn(f"window#waybar {{ background: {bar['background']};", text)
+        self.assertIn(f"color: {bar['text']}; min-height: {bar['height']}px; }}", text)
         self.assertIn(
-            f"window#waybar {{ background: {bar['background']}; color: {bar['text']}; }}",
-            text,
-        )
-        self.assertIn(
-            f"#workspaces button {{ padding: 2px 6px; color: {bar['muted']}; "
+            f"#workspaces button {{ padding: 1px 4px; min-width: 0; color: {bar['muted']}; "
             f"background: {bar['background']}; }}",
             text,
         )
@@ -243,7 +241,7 @@ class WaybarTests(BuildCase):
             text,
         )
         self.assertIn(
-            f"#mode {{ padding: 0 6px; background: {bar['critical']}; "
+            f"#mode {{ padding: 0 4px; background: {bar['critical']}; "
             f"color: {urgent['text']}; }}",
             text,
         )
@@ -251,8 +249,8 @@ class WaybarTests(BuildCase):
             with self.subTest(launcher=launcher):
                 self.assertIn(f"#custom-{launcher}", text)
         self.assertEqual(text.count(f"color: {bar['icon']};"), 3)
-        self.assertIn('font-family: "Noto Sans", "Hack Nerd Font Propo";', text)
-        self.assertIn("font-size: 15px;", text)
+        self.assertIn(f"font-family: {bar['fontFamily']};", text)
+        self.assertIn(f"font-size: {bar['fontSize']}px;", text)
 
 
 class KdeTests(BuildCase):

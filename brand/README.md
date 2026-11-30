@@ -93,7 +93,7 @@ Saída de `brand/dist/`:
 
 Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
 `favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px),
-`waybar/redemoinho.png` (64 px, só o traço em fundo transparente para a Waybar) e
+`waybar/redemoinho.png` (96 px, só o traço em fundo transparente para a Waybar) e
 `preview-masks.png` (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
 
 Saída de `make_services.py` (em `brand/dist/services/`): `grid.png` (os 18 ícones — 17 serviços
