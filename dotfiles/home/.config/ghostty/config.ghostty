@@ -13,6 +13,12 @@
 # se quer aqui, já que a aba já nasce do tamanho da janela.
 maximize = true
 
+# Fechar aba ou painel com processo rodando não pede confirmação: o diálogo a
+# cada Ctrl+D no meio de um build atrapalha mais do que protege, e o que se
+# perde é só a aba, não a sessão inteira. Fechar a janela ou sair do Ghostty
+# continua encerrando o programa e os processos dele.
+confirm-close-surface = false
+
 theme = redemoinho
 
 # Copiar de dentro de um TUI. O Claude Code em fullscreen escreve o clipboard
