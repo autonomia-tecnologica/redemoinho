@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import pathlib
@@ -129,6 +130,22 @@ class ManifestTests(unittest.TestCase):
     def test_rejects_bad_symbolic_path(self):
         data = manifest()
         data["apps"][1]["symbolic_path"] = 42
+        with self.assertRaises(ValueError):
+            mi.validate_manifest(data)
+
+    def test_upstream_requires_sha256(self):
+        data = manifest()
+        data["apps"][1] = {
+            "id": "foo", "label": "Foo", "kind": "upstream",
+            "path": "tests/fixtures/upstream-example.svg", "required": True,
+            "license": "MIT", "upstream": "https://example.invalid/foo",
+        }
+        with self.assertRaises(ValueError):
+            mi.validate_manifest(data)
+
+    def test_rejects_bad_sha256(self):
+        data = manifest()
+        data["apps"][1]["sha256"] = "abc"
         with self.assertRaises(ValueError):
             mi.validate_manifest(data)
 
@@ -295,6 +312,31 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(files, sorted(p.relative_to(second) for p in second.rglob("*") if p.is_file()))
         for rel in files:
             self.assertEqual((first / rel).read_bytes(), (second / rel).read_bytes())
+
+    def upstream_manifest(self, digest: str) -> dict:
+        return manifest(apps=[{
+            "id": "foo",
+            "label": "Foo",
+            "kind": "upstream",
+            "path": "tests/fixtures/upstream-example.svg",
+            "required": True,
+            "license": "MIT",
+            "upstream": "https://example.invalid/foo",
+            "sha256": digest,
+        }])
+
+    def test_upstream_with_correct_sha_is_generated(self):
+        fixture = ROOT / "brand/tests/fixtures/upstream-example.svg"
+        digest = hashlib.sha256(fixture.read_bytes()).hexdigest()
+        theme_tmp, report = self.build(self.upstream_manifest(digest))
+        self.assertEqual(report[0]["status"], "written")
+        text = (theme_tmp / "scalable/apps/foo.svg").read_text(encoding="utf-8")
+        self.assertIn('fill="#ff8800"', text)
+
+    def test_upstream_with_wrong_sha_fails(self):
+        digest = "0" * 64
+        with self.assertRaises(ValueError):
+            self.build(self.upstream_manifest(digest))
 
 
 class SymbolicTests(unittest.TestCase):

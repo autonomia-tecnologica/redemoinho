@@ -52,8 +52,8 @@ revisado, não um efeito colateral.
 absoluto de usuário, número aleatório ou ordem instável. `--check` falha se `dist/` estiver velho.
 
 **S7 — Procedência.** Logo de terceiro é o oficial, vetorial, sem recoloração nem redesenho. Cada
-entrada declara `license`, `upstream` e, quando versionada, o hash. Marca continua do dono; o repo
-não a relicencia.
+entrada declara `license`, `upstream` e, quando versionada, o `sha256` (obrigatório em `upstream`;
+o gerador recusa hash ausente ou diferente). Marca continua do dono; o repo não a relicencia.
 
 **S8 — Falha fechado.** SVG inválido, app sem ícone oficial ou campo faltando no manifesto não
 "passa do jeito que dá": é recusado, pulado com aviso ou erro. `--strict` transforma opcional

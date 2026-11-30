@@ -21,6 +21,7 @@ Saída: `Redemoinho/index.theme`, `Redemoinho/scalable/apps/<id>.svg` e, quando 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import pathlib
@@ -112,6 +113,11 @@ def validate_manifest(data: dict) -> None:
         if "symbolic_path" in app:
             if not isinstance(app["symbolic_path"], str) or not app["symbolic_path"]:
                 raise ValueError(f"manifesto: symbolic_path inválido em {app['id']}")
+        digest = app.get("sha256")
+        if digest is not None and not re.fullmatch(r"[0-9a-f]{64}", str(digest)):
+            raise ValueError(f"manifesto: sha256 inválido em {app['id']}")
+        if app["kind"] == "upstream" and not digest:
+            raise ValueError(f"manifesto: {app['id']} upstream precisa de sha256")
         if app["kind"] == "system":
             names = app.get("names")
             if not isinstance(names, list) or not names:
@@ -307,6 +313,15 @@ def resolve_local(app: dict) -> pathlib.Path:
     if not path.is_file():
         raise ValueError(f"{app['id']}: não achei {path}")
     return path
+
+
+def verify_sha256(path: pathlib.Path, app: dict) -> None:
+    expected = app.get("sha256")
+    if not expected:
+        return
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError(f"{app['id']}: sha256 não bate ({actual} != {expected})")
 
 
 # --------------------------------------------------------------------------- #
@@ -507,6 +522,7 @@ def build_theme(manifest: dict, out: pathlib.Path, icon_dirs: list[pathlib.Path]
             try:
                 if app["kind"] == "own":
                     source = resolve_local(app)
+                    verify_sha256(source, app)
                     text = source.read_text(encoding="utf-8")
                     validate_own(text, str(source.name), canvas)
                     (apps_tmp / f"{app['id']}.svg").write_text(
@@ -529,6 +545,7 @@ def build_theme(manifest: dict, out: pathlib.Path, icon_dirs: list[pathlib.Path]
                     )
                 else:  # upstream
                     source = resolve_local(app)
+                    verify_sha256(source, app)
                     text = source.read_text(encoding="utf-8")
                     (apps_tmp / f"{app['id']}.svg").write_text(
                         normalize_official(text, app["label"], theme, str(source)), encoding="utf-8"
@@ -552,7 +569,7 @@ def build_theme(manifest: dict, out: pathlib.Path, icon_dirs: list[pathlib.Path]
                             (symbolic_tmp / f"{app['id']}-symbolic.svg").write_text(out, encoding="utf-8")
                             entry["symbolic"] = "generated"
                         else:
-                            sym = resolve_symbolic(app, icon_dirs)
+                            sym = resolve_symbolic(app, icon_dirs) if app["kind"] == "system" else None
                             if sym is not None:
                                 out = symbolic_from_source(
                                     sym.read_text(encoding="utf-8"), app["label"], str(sym)
