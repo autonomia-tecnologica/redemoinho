@@ -30,8 +30,8 @@ REPO_DIR = SCRIPT_DIR.parents[2]
 # Onde moram os stacks que o lint olha: services/<stack> e hosts/<host>.
 DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "hosts"]
 
-# Pastas que o lint não olha (da VPS, ou legado ainda não migrado).
-LINT_EXCLUDED = {"vps", "oracle"}
+# Pastas que o lint não olha (da VPS).
+LINT_EXCLUDED = {"vps"}
 
 EXPOSURES = ("admin", "amigos", "local")
 LOGINS = ("authelia", "oidc", "app", "none")
