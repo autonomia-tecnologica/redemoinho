@@ -73,7 +73,8 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
-| `make_theme.py` | gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
+| `make_theme.py` | CLI fina: gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
+| `theme/` | pacote do gerador: `core.py` (tokens, cor/contraste, mono e escrita), `generate.py` (montagem e `--check`) e um módulo por plataforma que só devolve texto/bytes |
 | `make_icon_theme.py` | gera o tema de ícones XDG e a variante chapada (`symbolic`) a partir de `desktop/icons.json`; `--check` |
 | `Makefile` | sequência determinística da identidade: `generate`, `check`, `test` e `install-icons` |
 | `install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
@@ -99,6 +100,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
 | `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
+| `tests/test_theme_architecture.py` | freio da quebra: entrada fina, um módulo por plataforma, gerador não importa gerador e não escreve arquivo |
 | `tests/test_herdr.py` | testes do merge do Herdr: preserva `[keys]`/`[ui]`, troca `[theme*]`, idempotência e `--check` |
 | `tests/test_herdr_identity.py` | testes do contrato do Herdr: fragmento só com tokens da marca, `ui.toml` válido e instalação determinística |
 | `tests/test_android_iconpack.py` | testes do pacote Android e do `make_android_iconpack.py` (ADW, camadas, APK e `--check`) |
