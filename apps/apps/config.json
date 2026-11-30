@@ -2,7 +2,7 @@
   "server_url": "https://apps.example.org",
   "app_name": "Apps",
   "package_id": "stream.redemoinho.apps",
-  "icon_color": "#1d4ed8",
+  "icon_color": "#10304b",
   "output": "/home/user/Codes/home/Apps/apps.apk",
   "sdk_dir": "/home/user/.local/opt/android/Sdk",
   "build_tools": "35.0.0",

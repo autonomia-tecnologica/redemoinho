@@ -2,8 +2,13 @@ package apps.launcher;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -14,8 +19,15 @@ import android.webkit.WebViewClient;
  * Casca do front da página de aplicações: abre {@code Config.SERVER_URL} numa WebView. A tela,
  * a busca, a lista (de /api/apps) e o cache são do próprio front (web), o mesmo da página.
  * Links para fora do servidor abrem no navegador.
+ *
+ * O fundo da janela e da WebView segue o tema claro/escuro do sistema, com as mesmas cores do
+ * front (claro #f3f8fb, escuro #08161f): sem piscar branco/cinza ao abrir. As barras do sistema
+ * ficam na cor do fundo, com ícones escuros no claro e claros no escuro.
  */
 public class MainActivity extends Activity {
+
+    private static final int BG_LIGHT = 0xFFF3F8FB;
+    private static final int BG_DARK = 0xFF08161F;
 
     private static final String OFFLINE_PAGE =
             "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\">"
@@ -34,14 +46,20 @@ public class MainActivity extends Activity {
     private boolean offline;
 
     @Override
+    @SuppressWarnings("deprecation") // setStatusBarColor/setNavigationBarColor: alvo 34, sem edge-to-edge
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (getActionBar() != null) {
-            getActionBar().hide(); // o título já está na página
-        }
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        int bg = dark ? BG_DARK : BG_LIGHT;
+        Window window = getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(bg)); // fundo antes da WebView pintar
+        window.setStatusBarColor(bg);
+        window.setNavigationBarColor(bg);
         host = Uri.parse(Config.SERVER_URL).getHost();
 
         web = new WebView(this);
+        web.setBackgroundColor(bg); // sem branco entre a abertura e a página
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true); // a última lista fica no localStorage do front
@@ -72,6 +90,20 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Depois do setContentView: antes dele o DecorView (e o controlador) ainda é nulo.
+            // Ícones da barra do sistema: escuros no tema claro, claros no escuro.
+            WindowInsetsController ic = window.getInsetsController();
+            if (ic != null) {
+                ic.setSystemBarsAppearance(
+                        dark ? 0
+                                : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                  | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
 
         if (state == null) {
             web.loadUrl(Config.SERVER_URL + "/");

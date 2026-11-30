@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import secrets
 import shutil
 import subprocess
@@ -30,8 +29,10 @@ from urllib.parse import urlparse
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
+from brand_icon import brand_foreground  # noqa: E402
+
 ANDROID = HERE / "android"
-BRAND_SVG = HERE.parents[1] / "brand" / "redemoinho.svg"
 PACKAGE = "stream.redemoinho.alerts"
 PKG_DIR = Path(*PACKAGE.split("."))
 MIN_SDK = 29
@@ -66,21 +67,6 @@ def draw_bell(size: int, span: float, fg, bg=None, radius: float = 0.0) -> Image
     d.rounded_rectangle(box(0.04, 0.74, 0.96, 0.84), radius=int(k * 0.05), fill=fg)   # aro
     d.ellipse(box(0.41, 0.84, 0.59, 1.00), fill=fg)            # badalo
     return im.resize((size, size), Image.LANCZOS)
-
-
-def brand_foreground(size: int) -> Image.Image:
-    """Espiral da marca (brand/redemoinho.svg), sem o rect de fundo, rasterizada em PNG."""
-    if shutil.which("rsvg-convert") is None:
-        sys.exit("rsvg-convert não encontrado (pacote librsvg): necessário para o ícone da marca")
-    svg = BRAND_SVG.read_text(encoding="utf-8")
-    foreground = re.sub(r"<rect\b[^>]*/>", "", svg, count=1)
-    with tempfile.TemporaryDirectory(prefix="alerts-icon-") as tmp_name:
-        src = Path(tmp_name) / "foreground.svg"
-        png = Path(tmp_name) / "foreground.png"
-        src.write_text(foreground, encoding="utf-8")
-        run("rsvg-convert", "-w", str(size), "-o", png, src)
-        with Image.open(png) as im:
-            return im.convert("RGBA")
 
 
 def escape_xml(text: str) -> str:

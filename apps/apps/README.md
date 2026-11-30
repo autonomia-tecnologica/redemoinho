@@ -19,7 +19,8 @@ Lê `config.json` (URL do servidor, nome, id do pacote, cor do ícone, saída, S
 `--output` e `--server-url` sobrepõem. A saída padrão é `Apps/apps.apk`, que o Syncthing
 leva ao celular (pasta Apps, `services/syncthing/README.md`).
 
-Precisa do Android SDK em `sdk_dir` (build-tools e platform do `config.json`), `javac` e Pillow.
+Precisa do Android SDK em `sdk_dir` (build-tools e platform do `config.json`), `javac`, Pillow e
+`rsvg-convert` (librsvg), como o alertas.
 
 ## Chave de assinatura
 
@@ -31,6 +32,9 @@ efêmera; se sumir, o próximo build cria outra e o APK é reinstalado no celula
 ## Arquivos
 
 - `android/AndroidManifest.xml`: pacote `apps.launcher` (o id final vem de `package_id`).
-- `android/src/apps/launcher/MainActivity.java`: a WebView (JS e DOM storage ligados, sem acesso a arquivo) e o desvio de links externos.
-- `build.py`: gera `strings.xml`, o ícone adaptável (grade 2x2, o mesmo desenho do PWA) e
-  `Config.java` (URL), compila, assina e confere.
+- `android/res/values/styles.xml` e `values{,-night}/colors.xml`: tema `AppTheme` (filho de `Theme.DeviceDefault.DayNight`, sem barra de ações) e o fundo da janela nas cores de `brand/tokens.json` (`platform.android.light.bg` / `platform.android.dark.bg`), para abrir sem piscar.
+- `android/src/apps/launcher/MainActivity.java`: a WebView (JS e DOM storage ligados, sem acesso a arquivo) e o desvio de links externos; fundo da janela/WebView e barras do sistema na cor do tema claro/escuro (sem flash branco/cinza ao abrir).
+- `build.py`: gera `strings.xml`, o ícone adaptável (a espiral de `brand/redemoinho.svg`, sem o
+  `rect` de fundo, rasterizada com `rsvg-convert` pelo módulo comum `apps/brand_icon.py`, sobre o
+  navy `#10304b` — o mesmo ícone e a mesma zona segura do alertas) e `Config.java` (URL), compila,
+  assina e confere.

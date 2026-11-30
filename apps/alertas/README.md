@@ -97,8 +97,8 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   - `BootReceiver.java`: depois do boot, sobe o serviço e o vigia.
 - `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor de fundo do ícone,
   saída, SDK e o cliente OAuth (`oauth`, com as duas audiences). Sem segredo.
-- `build.py`: gera recursos (ícone da marca em `brand/redemoinho.svg`, adaptável; o sino só como ícone de notificação,
-  `ic_stat_bell`), `Config.java`, compila, converte em dex, assina e confere.
+- `build.py`: gera recursos (ícone da marca pelo módulo comum `apps/brand_icon.py`, adaptável; o sino só
+  como ícone de notificação, `ic_stat_bell`), `Config.java`, compila, converte em dex, assina e confere.
 
 Lado da VPS (fora desta pasta): `hosts/vps/host/authelia/configuration.yml` (client `alerts-app`, `alerts_app`
 lifespan, Bearer no forward-auth) e `hosts/vps/host/caddy/Caddyfile` (ponte `/oauth2/app/alerts`). Testes do drift
@@ -112,7 +112,8 @@ Sai em `Apps/alertas.apk` (o Syncthing leva ao celular). Precisa do Android SDK 
 platform do `config.json`), `javac`, Pillow e `rsvg-convert`. Confere a assinatura no fim (`apksigner verify`).
 
 O ícone do app e da conta é a espiral da marca, lida de `brand/redemoinho.svg` e rasterizada pelo
-`rsvg-convert` (fundo `#10304b` de `icon_color`). O sino continua só como ícone de notificação (`ic_stat_bell`).
+`apps/brand_icon.py` (módulo comum com o app de aplicações) com `rsvg-convert`; fundo `#10304b` de
+`icon_color`. O sino continua só como ícone de notificação (`ic_stat_bell`), desenhado aqui.
 
 ## Segredos (fora do repo, em `~/.config/alerts-app/`, diretório 0700)
 
