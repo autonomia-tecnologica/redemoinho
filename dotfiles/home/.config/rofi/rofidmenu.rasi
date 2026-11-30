@@ -19,6 +19,9 @@ configuration {
 @theme "~/.config/rofi/redemoinho.rasi"
 
 window {
+    /* Abre junto do logo da barra: canto inferior esquerdo. */
+    location:     southwest;
+    anchor:       southwest;
     width:        480px;
     padding:      8px;
     border:       1px;
@@ -27,6 +30,8 @@ window {
 }
 
 mainbox {
+    /* Lista em cima, busca embaixo (perto da barra). */
+    children: [ listview, inputbar ];
     spacing: 6px;
 }
 
