@@ -42,6 +42,7 @@ EXPECTED = {
     "rofi/redemoinho.rasi",
     "wofi/style.css",
     "yazi/theme.toml",
+    "herdr/redemoinho.toml",
     "web/tokens.css",
     "android/values/colors.xml",
     "android/values-night/colors.xml",
@@ -477,6 +478,41 @@ class YaziTests(BuildCase):
         self.assertEqual(data["status"]["perm_read"]["fg"], dark["ok"])
         self.assertEqual(data["status"]["perm_write"]["fg"], dark["warn"])
         self.assertEqual(data["status"]["perm_exec"]["fg"], dark["bad"])
+
+
+class HerdrTests(BuildCase):
+    def test_fragment_has_the_theme_tables_and_accent(self):
+        text = self.read("herdr/redemoinho.toml")
+        for table in ("[theme]", "[theme.custom]", "[theme.custom.dark]",
+                      "[theme.custom.light]"):
+            with self.subTest(table=table):
+                self.assertIn(f"{table}\n", text)
+        self.assertIn('name = "catppuccin"', text)
+        self.assertIn('accent = "#8fd0f0"', text)
+        self.assertIn(mt.HEADER, text)
+        self.assertNotIn("[ui]", text)
+
+    def test_roles_come_from_tokens_in_lowercase(self):
+        data = tomllib.loads(self.read("herdr/redemoinho.toml"))
+        custom = data["theme"]["custom"]
+        dark = mt.herdr_palette(TOKENS, "dark")
+        light = mt.herdr_palette(TOKENS, "light")
+        self.assertEqual(set(dark), set(mt.HERDR_ROLES))
+        for role in mt.HERDR_ROLES:
+            with self.subTest(role=role, mode="dark"):
+                self.assertEqual(custom[role], dark[role])
+                self.assertEqual(custom["dark"][role], dark[role])
+            with self.subTest(role=role, mode="light"):
+                self.assertEqual(custom["light"][role], light[role])
+        self.assertEqual(dark["accent"], TOKENS["theme"]["dark"]["accent"])
+        self.assertEqual(light["accent"], TOKENS["theme"]["light"]["accent"])
+        self.assertEqual(dark["blue"], TOKENS["terminal"]["ansi"][4])
+        self.assertEqual(dark["teal"], TOKENS["terminal"]["ansi"][6])
+        self.assertEqual(dark["mauve"], TOKENS["terminal"]["ansi"][13])
+        self.assertEqual(dark["peach"], TOKENS["terminal"]["ansi"][11])
+        for color in (*dark.values(), *light.values()):
+            with self.subTest(color=color):
+                self.assertRegex(color, r"^#[0-9a-f]{6}$")
 
 
 class LauncherTests(BuildCase):
