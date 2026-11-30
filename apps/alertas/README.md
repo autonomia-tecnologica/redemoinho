@@ -5,6 +5,11 @@ Authelia, por Bearer) e o tópico de fora no ntfy.sh, tira duplicata, e vigia o 
 heartbeat para, o próprio app avisa "NAS sem sinal" (sem depender de nada do NAS para isso). Só FOSS; sem
 Firebase.
 
+Tela principal (): uma linha por máquina (NAS, desktop, VPS) com no ar ou fora, CPU, RAM, disco e
+temperatura máxima, e "visto há X". Lê o hub do Beszel (`metrics.`) com o mesmo Bearer, direto, sem serviço
+em segundo plano: atualiza ao abrir e a cada 30 s com a tela aberta. Tema claro e escuro do sistema. Conta e
+heartbeat continuam na tela, em letra pequena.
+
 Texto que o Fulano Exemplo vê fala o nome da coisa: "NAS", "VPS", "conta Redemoinho". Nunca "central" (não é termo dele).
 
 Molde: `apps/apps/` (Java puro, sem AndroidX, sem Gradle, assinatura e ícone do mesmo jeito). O
@@ -35,8 +40,11 @@ O app não tem tela de login nem guarda senha. A entrada é uma conta no Android
   (`Session.refreshIfNearExpiry`); se estiver, reconecta já com um token novo, sem esperar o 401.
 - Sem refresh válido (o Authelia recusa, 400/401): notificação "Entrar de novo" que abre o Firefox. Sem rede
   (Tailscale desligado, NAS fora): não é sessão vencida; o app espera e tenta de novo.
-- Escopos: `offline_access authelia.bearer.authz`, `audience` `https://ntfy.example.org`. Sem `openid`
-  (o nome da conta é fixo, "Redemoinho"). Política `admins_2fa`: só admin, com 2FA.
+- Escopos: `offline_access authelia.bearer.authz`, `audience` (e `resource`, RFC 8707, um de cada) em
+  `https://ntfy.example.org` e `https://metrics.example.org` (`config.json`, `oauth.audience`). Sem
+  `openid` (o nome da conta é fixo, "Redemoinho"). Política `admins_2fa`: só admin, com 2FA.
+- Token antigo: a conta criada antes do  não tem a audience do `metrics.`. Por isso a tela pede "entrar de
+  novo" depois do deploy (ver Teste no A17, passo 0).
 - Stream do ntfy: `Authorization: Bearer <access>`. O forward-auth do NAS aceita Bearer (Authelia); o Caddy do NAS
   troca pelo token interno do ntfy depois (`header_up`), o app não tem token do ntfy.
 - Só com o Firefox instalado o login abre nele; sem ele, o navegador padrão (o login é o mesmo Authelia), mas a
@@ -50,7 +58,14 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   notificação, serviço em primeiro plano (`specialUse`), boot e contas. `queries` do Firefox (Android 11+).
 - `android/res/xml/authenticator.xml`: o autenticador da conta (tipo `stream.redemoinho`).
 - `android/src/stream/redemoinho/alerts/`:
-  - `MainActivity.java`: tela de estado (conta, sessão, último heartbeat, NAS ok ou sem sinal). Sobe o serviço e o vigia.
+  - `MainActivity.java`: tela de máquinas (cartão por máquina, barras, estado) com a linha de conta, sessão, heartbeat
+    e NAS em letra pequena. Lê o hub em segundo plano (`Session.open`), atualiza a cada 30 s com a tela aberta.
+    Sobe o serviço e o vigia.
+  - `Machines.java`: modelo e parse do hub do Beszel (`items`, `info`: cpu, mp, dp, dt, status, updated), faixas de
+    cor e "visto há X". Puro, sem Android (testado na JVM).
+  - `Json.java`: leitor JSON mínimo e puro, para o `Machines` e o teste na JVM (o `org.json` do Android não roda na JVM).
+  - `Theme.java`: cores claras e escuras (verde, âmbar e vermelho sóbrios, com contraste).
+  - `BarView.java`: barra de porcentagem com cantos arredondados.
   - `Oauth.java`: PKCE, PAR, troca do código, refresh (com a conta e o cache do token). Constantes do OAuth em `Config`.
   - `Authenticator.java` e `AuthService.java`: o autenticador da conta (addAccount, getAuthToken; sem senha local).
   - `LoginActivity.java`: faz o PAR e abre o Firefox (também é o que o Android abre em Configurações > Contas).
@@ -67,7 +82,8 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   - `Store.java`: estado no aparelho (SharedPreferences): último heartbeat, NAS fora, dedupe, entrada em curso (state e verificador).
   - `Bars.java`: espaço das barras do sistema (alvo 35 desenha atrás delas).
   - `BootReceiver.java`: depois do boot, sobe o serviço e o vigia.
-- `config.json`: URLs do NAS, tópicos, cor do ícone, saída, SDK e o cliente OAuth (`oauth`). Sem segredo.
+- `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor do ícone,
+  saída, SDK e o cliente OAuth (`oauth`, com as duas audiences). Sem segredo.
 - `build.py`: gera recursos (ícone de sino adaptável e de notificação, textos), `Config.java`, compila, converte em dex, assina e confere.
 
 Lado da VPS (fora desta pasta): `hosts/vps/host/authelia/configuration.yml` (client `alerts-app`, `alerts_app`
@@ -102,9 +118,18 @@ O APK não leva segredo de login: o cliente do Authelia é público (sem senha),
   Authelia (sem Tailscale, sem rede, NAS fora), "NAS sem sinal" uma vez; quando volta, "NAS voltou a responder".
 - Sessão vencida (só quando o Authelia recusa o refresh): "Entrar de novo" uma vez; toque abre o Firefox para
   entrar. Um 401/302 do NAS com o token renovado não vira "Entrar de novo": a rodada espera e tenta de novo.
+- Máquinas (`GET metrics.../api/collections/systems/records`, com o Bearer): `info.cpu`, `info.mp` (RAM %),
+  `info.dp` (disco %), `info.dt` (temperatura máxima; sem sensor, a VPS, fica "sem sensor"), `status` (`up` = no ar;
+  `paused` = pausada; o resto = fora) e `updated` (último contato). Cor: verde abaixo de 75 %, âmbar de 75 até o
+  limite de alerta do Beszel (CPU e RAM 90, disco 85, temperatura a partir de 70 e vermelho a partir de 80), vermelho
+  a partir do limite. Sem resposta: "Sem resposta do hub", com os números de antes.
 - Sem Firebase, sem senha local, sem token humano no app.
 
 ## Validado daqui (29/11/2026)
+-  (30/11/2026): hub no loopback do NAS com `Remote-Email: fulano@example.org` dá 200 com as três
+  máquinas (mesmo com um `Authorization: Bearer` estranho no cabeçalho); `metrics.` sem sessão dá 302. Bearer no
+  forward-auth não provado daqui (sem token do app): só no A17 (passo 0). `MachinesTest`: 37 de 37. `pytest` de
+  `hosts/vps/scripts/tests`: 139 passando. Captura no Waydroid com fixture (tema claro, escuro e uma máquina fora).
 
 - Authelia (`authelia/authelia:4.39.28`, config real com segredos falsos): `validate-config` sem erros. VPS:
   `deploy.sh --com-testes` ok (authelia e headscale reiniciados, `vpn health` 200).
@@ -126,6 +151,10 @@ O APK não leva segredo de login: o cliente do Authelia é público (sem senha),
 ## Teste no A17 (do Fulano Exemplo)
 
 Feito aqui: o build e os checks de cima. O resto é no celular e no NAS. Fazer nesta ordem:
+
+0. Depois do deploy da VPS (com a audience do `metrics.` no Authelia): em Configurações > Contas, apagar a conta
+   "Redemoinho" e tocar "Entrar na conta Redemoinho" de novo. Sem isso, a tela de máquinas diz que o NAS recusou a
+   sessão (o token antigo não tem a audience nova).
 
 1. Instalar: o Syncthing leva `Apps/alertas.apk` ao A17 (pasta Apps). Abrir o arquivo e instalar (liberar
    "instalar apps desconhecidos" para o gerenciador de arquivos, se pedir). Se o APK antigo (WebView) já estiver
@@ -151,16 +180,27 @@ Feito aqui: o build e os checks de cima. O resto é no celular e no NAS. Fazer n
     Dalvik antes de filtrar; o comando exato não foi testado no NAS). Não pode haver 401 do Dalvik, nem na virada
     da hora (20:30, 21:31 e similares UTC). Só 200. Se aparecer 401, anotar a hora.
 
-Resultado esperado: os passos 4, 5, 7 a 10 e 12 passam. Se algum falhar, anotar o passo e a hora, e avisar.
+Na tela de máquinas (passo 0 feito): as três máquinas aparecem com os números do hub; desligar um agente
+(`ssh nas 'docker stop beszel-beszel-agent-1'`) mostra a máquina como "fora" em até 30 s, e religar, "no ar".
+Sem Tailscale, a tela diz "Sem resposta do hub" e não trava.
+
+Resultado esperado: os passos 0, 4, 5, 7 a 10 e 12 passam. Se algum falhar, anotar o passo e a hora, e avisar.
 
 ## Testes na JVM
 
-Só a lógica pura (sem Android), `tests/stream/redemoinho/alerts/TokenLifeTest.java`:
+Só a lógica pura (sem Android): `TokenLifeTest` (sessão) e `MachinesTest` (parse do hub com a fixture real
+`tests/fixtures/systems.json`, sem segredo: IPs e ids trocados; cores e "visto há X"). Rodar do diretório do app:
 
+    mkdir -p /tmp/vida
     javac -d /tmp/vida android/src/stream/redemoinho/alerts/TokenLife.java tests/stream/redemoinho/alerts/TokenLifeTest.java
     java -cp /tmp/vida stream.redemoinho.alerts.TokenLifeTest
+    javac -d /tmp/vida android/src/stream/redemoinho/alerts/Json.java android/src/stream/redemoinho/alerts/Machines.java tests/stream/redemoinho/alerts/MachinesTest.java
+    java -cp /tmp/vida stream.redemoinho.alerts.MachinesTest tests/fixtures/systems.json
 
-Sai com 0 se os critérios passam. O resto da sessão (AccountManager, 401 real do NAS) só se prova no aparelho (passo 12).
+Saem com 0 se os critérios passam. O resto da sessão (AccountManager, 401 real do NAS) só se prova no aparelho (passo 12).
+
+Captura da tela (só para desenho, fora do repo): um APK de scratch com a fixture embutida no lugar do hub, e
+`adb shell screencap`. Não entra no build.
 
 ## Em aberto
 

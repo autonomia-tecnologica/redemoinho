@@ -2,6 +2,8 @@
   "nas_url": "https://ntfy.example.org",
   "auth_url": "https://auth.example.org/",
   "public_url": "https://ntfy.sh",
+  "metrics_url": "https://metrics.example.org",
+  "machine_order": ["nas", "desktop", "vps"],
   "nas_topics": "alerts,alerts-heartbeat",
   "heartbeat_topic": "alerts-heartbeat",
   "app_name": "Alertas",
@@ -16,6 +18,9 @@
     "client_id": "alerts-app",
     "redirect_uri": "https://auth.example.org/oauth2/app/alerts",
     "scope": "offline_access authelia.bearer.authz",
-    "audience": "https://ntfy.example.org"
+    "audience": [
+      "https://ntfy.example.org",
+      "https://metrics.example.org"
+    ]
   }
 }
