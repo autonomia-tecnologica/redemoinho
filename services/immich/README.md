@@ -3,7 +3,7 @@
 Stack de fotos e vídeos do Fulano Exemplo, no NAS desde 27/11/2026 (antes no desktop). Definição em `docker-compose.yml` (Immich `v3.3.3`,
 Postgres, Valkey e machine learning). Todos os dados (biblioteca, Postgres, Fotos e Vídeos) moram no HD de backup (LUKS), montado à mão no NAS em `/mnt/Backup`; nada do Immich fica no disco do NAS.
 
-**Depois de cada boot do NAS:** `ssh -t nas sudo backup-mount` (pede a senha do LUKS, monta e sobe o stack). Para soltar o HD: `ssh nas sudo backup-mount --lock`.
+**Depois de cada boot do NAS:** `ssh -t nas sudo backup-mount` (pede a senha do LUKS, monta e sobe o stack). Para soltar o HD: `ssh -t nas sudo backup-mount --lock`.
 
 Acesso: `https://immich.<dominio>` pelo **Caddy do NAS** (`services/caddy` + `desktop-nas.caddy`), que escuta
 só no IP da tailnet (`192.0.2.10`). O Caddy fala com `127.0.0.1:2283` direto; a VPS não está no caminho

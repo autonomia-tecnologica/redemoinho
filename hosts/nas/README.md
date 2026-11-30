@@ -16,7 +16,7 @@ NAS. Segredo não é espelhado: aparece só como caminho.
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
 | `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `hosts/nas/etc/docker/daemon.json` | `sudo install -m 0644 hosts/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
-| `/etc/sudoers.d/nas` (`nas ALL=(ALL) NOPASSWD:ALL`) | `hosts/nas/etc/sudoers.d/nas` | `sudo install -m 0644 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas` e `sudo visudo -c` | sim |
+| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel; ) | `hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. A automação continua com `sudo -n`; o resto (`backup-mount`, `test-espelho.sh`, instalação à mão) pede senha — por ssh, use `ssh -t nas` para o sudo interativo | sim |
 | `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`; ) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
 | `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker; ) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
 | `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS; ) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila; ) | sim |
@@ -43,7 +43,7 @@ O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no 
 | `~nas/.config/systemd/user/caddy-sync.service` (link) | `hosts/desktop/systemd/caddy-sync.service` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.service` | sim |
 | `~nas/.config/systemd/user/caddy-sync.timer` (link) | `hosts/desktop/systemd/caddy-sync.timer` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.timer`; `systemctl --user enable --now caddy-sync.timer` | sim |
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
-| `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers e HD para o Kuma, a cada 5 min; ) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
+| `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min;  e 145) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
 ## Remote git do redemoinho (, 29/11/2026)
 
@@ -146,6 +146,10 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
 
 `bash hosts/nas/test-espelho.sh` (da raiz do repo). Compara 56 pares (NAS × repo) por `ssh nas` + `sudo cat` +
 `cmp`. Só imprime caminhos e veredito. Sai com 1 se algo difere.
+
+Desde o , o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `nas` e,
+como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present”. Para rodar, libere `sudo cat` só na hora
+(fora da allowlist permanente) ou adapte o teste para uma sessão com `ssh -t`. A automação do NAS não depende dele.
 
 Desde 29/11/2026 () o que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
 o clone do NAS está no mesmo commit que o HEAD local e sem mudança local. Os pares são só o que está instalado fora do
