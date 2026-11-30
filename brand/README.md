@@ -24,7 +24,7 @@ imagem nem script (o script recusa).
 | cores por ícone | só navy e moon. Steel, blue e glow não entram no ícone: ficam na interface (ver Dúvidas) |
 | monocromático | só o traço, com fundo transparente; o sistema pinta pelo alfa |
 
-Os ícones de serviço () usam a mesma grade, o mesmo traço e as mesmas duas cores.
+Os ícones de serviço () e os de app (`apps/`, ) usam a mesma grade, o mesmo traço e as mesmas duas cores.
 
 ## Identidade (Luna)
 
@@ -45,6 +45,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | arquivo | o que é |
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
+| `apps/alertas.svg` | ícone do app Alertas (o sino), na mesma grade dos ícones de serviço |
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis claro/escuro, tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |

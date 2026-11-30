@@ -3,6 +3,7 @@
   "app_name": "Apps",
   "package_id": "stream.redemoinho.apps",
   "icon_color": "#10304b",
+  "icon_svg": "brand/redemoinho.svg",
   "output": "/home/user/Codes/home/Apps/apps.apk",
   "sdk_dir": "/home/user/.local/opt/android/Sdk",
   "build_tools": "35.0.0",

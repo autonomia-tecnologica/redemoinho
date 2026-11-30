@@ -1,8 +1,10 @@
-"""Rasteriza a marca do Redemoinho para os ícones dos apps (apps.apk e alertas.apk).
+"""Rasteriza um SVG da marca para os ícones dos apps (apps.apk e alertas.apk).
 
-A fonte é `brand/redemoinho.svg`: o `rect` de fundo sai (o fundo do ícone adaptativo é a cor
-sólida de `ic_launcher.xml`, `#10304b`) e sobra a espiral. O PNG sai pelo `rsvg-convert`
-(librsvg), nunca desenhado à parte (regra do `brand/README.md`).
+A fonte é o SVG de entrada (`brand/redemoinho.svg` no app de aplicações, `brand/apps/alertas.svg`
+no alertas): o `rect` de fundo sai (o fundo do ícone adaptativo é a cor sólida de
+`ic_launcher.xml`, `#10304b`) e sobra o desenho. Caminhos relativos são resolvidos a partir da raiz
+do repo. O PNG sai pelo `rsvg-convert` (librsvg), nunca desenhado à parte (regra do
+`brand/README.md`).
 """
 
 from __future__ import annotations
@@ -16,15 +18,18 @@ from pathlib import Path
 
 from PIL import Image
 
-BRAND_SVG = Path(__file__).resolve().parent.parent / "brand" / "redemoinho.svg"
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def brand_foreground(size: int) -> Image.Image:
-    """A espiral da marca, sem o fundo, em RGBA de `size` × `size` (dentro da zona segura)."""
+def brand_foreground(size: int, svg: str | Path) -> Image.Image:
+    """O desenho do SVG, sem o fundo, em RGBA de `size` × `size` (dentro da zona segura)."""
     if shutil.which("rsvg-convert") is None:
         sys.exit("rsvg-convert não encontrado (pacote librsvg): necessário para o ícone da marca")
-    svg = BRAND_SVG.read_text(encoding="utf-8")
-    foreground = re.sub(r"<rect\b[^>]*/>", "", svg, count=1)
+    svg_path = Path(svg)
+    if not svg_path.is_absolute():
+        svg_path = REPO_ROOT / svg_path
+    text = svg_path.read_text(encoding="utf-8")
+    foreground = re.sub(r"<rect\b[^>]*/>", "", text, count=1)
     with tempfile.TemporaryDirectory(prefix="brand-icon-") as tmp_name:
         src = Path(tmp_name) / "foreground.svg"
         png = Path(tmp_name) / "foreground.png"

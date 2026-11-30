@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera o APK do app de aplicações (Android), sem Gradle: aapt2, javac, d8, zipalign, apksigner.
 
-Tudo o que é da demanda (URL do servidor, nome, id do pacote, cor do ícone, saída, SDK)
+Tudo o que é da demanda (URL do servidor, nome, id do pacote, cor e SVG do ícone, saída, SDK)
 vem de config.json ao lado deste arquivo; os argumentos sobrepõem.
 
 A chave de assinatura fica fora da pasta (keystore_dir, 0700), criada na primeira vez.
@@ -46,9 +46,11 @@ def write_resources(res: Path, cfg: dict) -> None:
         f'    <color name="ic_bg">{color}</color>\n</resources>\n',
         encoding="utf-8",
     )
-    # Ícone adaptável: fundo navy da marca, espiral branca dentro da zona segura (66 de 108 dp).
+    # Ícone adaptável: fundo navy da marca, o desenho de `icon_svg` dentro da zona segura (66 de 108 dp).
     (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
-    brand_foreground(432).save(res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True)
+    brand_foreground(432, cfg["icon_svg"]).save(
+        res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True
+    )
     (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
     (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'

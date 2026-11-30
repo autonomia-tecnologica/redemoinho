@@ -8,6 +8,8 @@
   "heartbeat_topic": "alerts-heartbeat",
   "app_name": "Alertas",
   "icon_color": "#10304b",
+  "icon_svg": "brand/apps/alertas.svg",
+  "account_svg": "brand/redemoinho.svg",
   "output": "/home/user/Codes/home/Apps/alertas.apk",
   "sdk_dir": "/home/user/.local/opt/android/Sdk",
   "build_tools": "35.0.0",
