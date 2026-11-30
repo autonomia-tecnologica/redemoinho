@@ -99,9 +99,10 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 - desktop: `hosts/desktop/beszel/compose.yaml`, agente em `192.0.2.10:45876`. Cadastrado no hub como sistema
   `desktop` (`host` 192.0.2.10, porta 45876, `users` = `fulano@example.org`), com os mesmos alertas do `nas`
   (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
-- VPS: pendente (ver abaixo). Grants da policy (`hosts/vps/scripts/render.py`): só `tag:homenas` alcança
-  `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Amigos e os demais nós não alcançam essa porta.
-- Pendente no deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) o agente da VPS em
-  `192.0.2.10:45876` ainda não está no `hosts/vps/host/compose.yaml`; faltam o grupo docker do host e o
-  caminho da chave no segredo da VPS; (2) o sistema `vps` ainda não foi cadastrado no hub (não cadastrar antes do
-  agente subir, senão o alerta de status dispara); (3) a policy só passa a valer na VPS depois do deploy.
+- VPS: `hosts/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `192.0.2.10:45876`, uid 65534, grupo
+  docker 988 (socket `:ro`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo `deploy.sh`, a partir de
+  `~/.config/beszel/.env` do desktop. Grants da policy (`hosts/vps/scripts/render.py`): só `tag:homenas`
+  alcança `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Amigos e os demais nós não alcançam essa porta.
+- Pendente depois do deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) confirmar o agente no ar
+  (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` 192.0.2.10, porta 45876,
+  `users` = `fulano@example.org`), só depois do agente subir, senão o alerta de status dispara.

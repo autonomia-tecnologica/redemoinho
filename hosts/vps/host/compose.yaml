@@ -12,6 +12,7 @@
 #     caddy/     cloudflare_dns01_token                   -> /run/secrets
 #     authelia/  authelia_* e headscale_oidc_client_secret_digest -> /secrets
 #     headscale/ headscale_oidc_client_secret                       -> /secrets
+#     beszel/    agent.env (BESZEL_KEY, gravado pelo deploy.sh)   -> env_file do beszel-agent
 #   /var/log/infra/caddy/       access.log do Caddy (JSON), lido pelo fail2ban
 #   $VPN_ROOT/authelia/         users.yml, db.sqlite3, notificações   -> /data
 #   $VPN_ROOT/headscale/        banco, chaves, extra-records.json     -> /var/lib/headscale
@@ -79,3 +80,24 @@ services:
     command: ["--host", "127.0.0.1", "--port", "8700", "--data", "/data"]
     volumes:
       - ${VPN_ROOT:-/srv/vpn}/apps:/data:ro
+
+  # Agente do Beszel (): só o agente; o hub é o do NAS (services/beszel/). Escuta só no IP
+  # da tailnet da VPS (192.0.2.10:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
+  # Sem root: uid 65534 (nobody) e o grupo docker (988 nesta VPS) só para ler o socket, montado :ro.
+  # Chave (BESZEL_KEY, a linha pública do hub): o deploy grava ${SECRETS_ROOT}/beszel/agent.env por pipe.
+  beszel-agent:
+    # Mesma versão do hub e dos agentes do NAS e do desktop (tag exata, README.md da raiz).
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    user: "65534:65534"
+    group_add: ["988"]
+    env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/beszel/agent.env
+    environment:
+      TZ: "America/Sao_Paulo"
+      LISTEN: "192.0.2.10:45876"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
