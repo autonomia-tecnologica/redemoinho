@@ -37,6 +37,7 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("rofi/actions/power.svg", result.stdout)
         self.assertIn("rofi/actions/reload.svg", result.stdout)
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
+        self.assertIn("gtk-4.0/gtk.css", result.stdout)
         self.assertIn("kde/Redemoinho.colors", result.stdout)
         self.assertIn("yazi/theme.toml", result.stdout)
         self.assertIn("dunst/dunstrc", result.stdout)
@@ -77,6 +78,26 @@ class ThemeCommandTests(unittest.TestCase):
             chrome = mozilla / "abc.default" / "chrome"
             self.assertFalse((chrome / "userContent.css").exists())
             self.assertFalse((chrome / "redemoinho-wallpaper.png").exists())
+
+
+class QtEnvironmentTests(unittest.TestCase):
+    """Qt (Ark/Okular/Kdenlive) herda o GTK3 pelo environment.d do dotfiles."""
+
+    CONF = ROOT / "dotfiles/home/.config/environment.d/10-qt.conf"
+
+    def test_qt_platform_theme_is_gtk3(self):
+        self.assertTrue(self.CONF.is_file(), self.CONF)
+        lines = [
+            line.strip()
+            for line in self.CONF.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertIn("QT_QPA_PLATFORMTHEME=gtk3", lines)
+        # A alternativa plasma-integration+kde fica documentada, não ativa.
+        text = self.CONF.read_text(encoding="utf-8")
+        self.assertIn("plasma-integration", text)
+        self.assertIn("QT_QPA_PLATFORMTHEME=kde", text)
+        self.assertNotIn("QT_QPA_PLATFORMTHEME=kde", lines)
 
 
 if __name__ == "__main__":

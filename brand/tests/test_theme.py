@@ -430,6 +430,86 @@ class GtkTests(BuildCase):
                 self.assertIn(f"border-radius: {TOKENS['radius']['control']}px;", text)
                 self.assertIn(f"border-radius: {TOKENS['radius']['card']}px;", text)
 
+    def test_libadwaita_named_colors_come_from_the_tokens(self):
+        for rel, mode in (
+            ("gtk-3.0/gtk.css", "dark"),
+            ("gtk-4.0/gtk.css", "dark"),
+            ("gtk-3.0/gtk-light.css", "light"),
+            ("gtk-4.0/gtk-light.css", "light"),
+        ):
+            text = self.read(rel)
+            gtk = TOKENS["platform"]["gtk"][mode]
+            selected = gtk["selected"]
+            on_accent = TOKENS["theme"][mode]["onAccent"]
+            expected = {
+                "window_bg_color": gtk["window"],
+                "window_fg_color": gtk["fg"],
+                "view_bg_color": gtk["base"],
+                "view_fg_color": gtk["fg"],
+                "headerbar_bg_color": gtk["base"],
+                "headerbar_fg_color": gtk["fg"],
+                "headerbar_border_color": gtk["line"],
+                "popover_bg_color": gtk["base"],
+                "popover_fg_color": gtk["fg"],
+                "dialog_bg_color": gtk["base"],
+                "dialog_fg_color": gtk["fg"],
+                "accent_bg_color": selected["background"],
+                "accent_fg_color": selected["text"],
+                "destructive_bg_color": gtk["error"],
+                "destructive_fg_color": on_accent,
+                "success_bg_color": gtk["success"],
+                "success_fg_color": on_accent,
+                "warning_bg_color": gtk["warning"],
+                "warning_fg_color": on_accent,
+                "error_bg_color": gtk["error"],
+                "error_fg_color": on_accent,
+                "card_bg_color": gtk["base"],
+                "sidebar_bg_color": gtk["window"],
+                "thumbnail_bg_color": gtk["base"],
+            }
+            with self.subTest(rel=rel):
+                for name, value in expected.items():
+                    self.assertIn(f"@define-color {name} {value};", text)
+
+    def test_gtk4_covers_popover_menu_modelbutton_and_widgets(self):
+        for rel in ("gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css"):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                for selector in (
+                    "popover.menu", "modelbutton", "modelbutton:hover",
+                    "modelbutton:disabled", "dialog", "tooltip",
+                    "checkbutton", "switch", "switch:checked", "scale trough",
+                    "scale highlight", "scale slider", "scrollbar slider",
+                    "combobox", "dropdown", "notebook tab", "textview",
+                    "selection", "entry placeholder", ":disabled",
+                ):
+                    self.assertIn(selector, text)
+                # O GTK4 não desenha o `menu` do GTK3; o menu dele é o popover.
+                self.assertNotIn("menuitem {", text)
+
+    def test_gtk3_covers_menu_and_the_native_widgets(self):
+        for rel in ("gtk-3.0/gtk.css", "gtk-3.0/gtk-light.css"):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                for selector in (
+                    "menu {", "menuitem {", "menuitem:hover", "menuitem:disabled",
+                    "check", "radio", "switch", "switch:checked", "scale trough",
+                    "scale highlight", "scale slider", "scrollbar slider",
+                    "combobox", "notebook tab", "dialog", "tooltip", "selection",
+                    "entry placeholder", ":disabled",
+                ):
+                    self.assertIn(selector, text)
+                self.assertIn("popover.menu", text)  # apps GTK3 com libadwaita
+                self.assertNotIn("modelbutton", text)
+
+    def test_mono_gtk_keeps_the_named_colors(self):
+        mono = mt.mono_tokens(TOKENS)["platform"]["gtk"]["dark"]
+        text = self.read("mono/gtk-4.0/gtk.css")
+        self.assertIn(f"@define-color window_bg_color {mono['window']};", text)
+        self.assertIn(f"@define-color accent_bg_color {mono['selected']['background']};", text)
+        self.assertIn("popover.menu", text)
+        self.assertIn("modelbutton", text)
+
 
 class FirefoxTests(BuildCase):
     def test_user_js_prefs(self):
