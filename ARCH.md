@@ -214,3 +214,4 @@ responde, antes do próximo passo.
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho
 - A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS é o VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
 - A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho
+- As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora — nada de `plasma-integration` nem de contar com KDE para herdar a paleta · 2026-11-30 · redemoinho
