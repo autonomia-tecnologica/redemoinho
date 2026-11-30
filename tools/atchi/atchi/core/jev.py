@@ -37,14 +37,13 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from atchi import i18n
-from atchi.core import permissions, tables
+from atchi.core import tables
 from atchi.data import schema
 from atchi.nlu import vocabulary
 from atchi.nlu.normalizer import fold
 
-# The Cofre's scope for this credential (`atchi.core.secrets.seal`'s `service`) —
-# a name like any other service's, and this module's own to carry because it is
-# the one that knows what it is for.
+# The service's own name: a name like any other service's, and this module's own
+# to carry because it is the one that knows what it is for.
 SERVICE = "jev"
 
 # TypeSafe's System One endpoint and the model this product speaks to. Named
@@ -351,16 +350,11 @@ def _read_intent(answers: dict) -> dict:
 #   extends to an instance's own table the moment its declaration carries one.
 
 def _action_criteria(language: str) -> dict[str, str]:
-    # The LABEL is `permissions.action_label`'s own — it reads `i18n.tr`
-    # ambient, like every label in the product — and it agrees with
-    # `language` in every caller `decide` has today (`language` is always
-    # `nlu.propose`'s own, which already matches the active code). The
-    # DESCRIPTION and the EXAMPLES beside it are drawn for `language` itself
-    # (`_text`, `_synonyms`), so the day the two may legitimately differ is
-    # the day this label is the one piece still worth a second look.
+    # The LABEL is the engine's own `table.action.*`, written in `language`
+    # beside the description and the examples — so the three halves agree.
     return _criteria(
         tables.ACTIONS,
-        (permissions.action_label(action) for action in tables.ACTIONS),
+        (i18n.text(f"table.action.{action}", language) for action in tables.ACTIONS),
         (_text(f"assist.criteria.action.desc.{action}", language) for action in tables.ACTIONS),
         language,
         "assist.criteria.none.action",

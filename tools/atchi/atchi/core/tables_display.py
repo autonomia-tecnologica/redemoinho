@@ -8,11 +8,9 @@ from typing import Any
 
 from atchi.core.tables_base import (
     _INSTANT_SHAPE,
-    _checked,
     enum_label,
     enum_values,
     format_id,
-    opaque,
     title,
 )
 from atchi.data import schema, store
@@ -85,18 +83,9 @@ def text_of(table: str, field: str, value: Any) -> str:
     A field of one of the two types about time is written the way the READER's
     locale writes it — the day in their order, the instant in their clock.
     """
-    _checked(table)
     declared = schema.field(table, field)
     if value is None:
         return tr("table.word.none")
-    kind = opaque(table, field)
-    if kind is not None:
-        # The mask, and never the value. The display does not refuse — a listing
-        # that crashed on the very field it is meant to hide would be a worse
-        # answer than the one that says there is something here you do not read.
-        # A value that is not there, which is what a clearing leaves, reads as
-        # nothing and never as a hidden something.
-        return tr(f"table.word.{kind}") if value else tr("table.word.none")
     written = _locale_writer(declared)
     if written is not None:
         return written(value)

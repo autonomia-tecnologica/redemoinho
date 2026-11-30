@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from atchi.core.tables_base import TableError, _checked, enum_values, number_of, table_name
+from atchi.core.tables_base import TableError, enum_values, number_of, table_name
 from atchi.data import schema, store
 
 
@@ -17,7 +17,7 @@ def rows(table: str, show_all: bool = False) -> list[dict]:
     an order answers "which one comes first" from one place — the CLI's listing
     and the page's table read the same one.
     """
-    declared = _checked(table)
+    declared = schema.of(table) or {}
     loaded = store.load(table)
     fields = declared.get("fields")
     if not show_all and isinstance(fields, dict):

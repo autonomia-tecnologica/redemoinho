@@ -26,7 +26,7 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import boot, paths, permissions, tables
+from atchi.core import boot, paths, tables
 from atchi.data import schema, store
 from atchi.ui.cli import main, tree
 
@@ -408,26 +408,16 @@ class TheDoor(Closing):
         self.assertEqual(code, 1)
         self.assertIn("lifecycle", text)
 
-    def test_the_help_offers_the_two_words_under_every_table_that_answers_them(self):
-        #  made the closing and the deletion words of every table, and a
-        # table may still narrow itself to fewer of the engine's six ('s
-        # `secret` is the first, and 's `job` answers acts of its own
-        # besides). So what the help offers is what the table ANSWERS, and a
-        # table that narrows itself nowhere answers all six.
+    def test_the_help_offers_the_six_words_under_every_table(self):
+        # Every declared table answers the engine's six actions.
         code, text = self.words("help")
         self.assertEqual(code, 0)
         for node in tree.table_nodes():
             with self.subTest(table=node.name):
                 offered = [child.name for child in node.children]
-                self.assertEqual(offered, list(permissions.actions(node.name)))
-                # The narrowing is read through the CATALOGUE's door and not off
-                # the file: an object may narrow itself in its own declaration or
-                # in `permissions.NARROWED` — the `job` does the second, because
-                # its acts are not the engine's six and no declaration can name
-                # them — and the help reads whichever one answered.
-                if not permissions.narrowed(node.name):
-                    for action in ("cancel", "delete"):
-                        self.assertIn(action, offered)
+                self.assertEqual(offered, list(tables.ACTIONS))
+                for action in ("cancel", "delete"):
+                    self.assertIn(action, offered)
                 self.assertIn(f"{node.name}", text)
 
     def test_a_field_of_the_tables_own_named_reason_is_not_taken_from_it(self):

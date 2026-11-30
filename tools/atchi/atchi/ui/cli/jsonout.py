@@ -9,10 +9,10 @@ usage). What reaches stdout is ONE JSON object, UTF-8:
 
 plus what the word knows as structure:
 
-- a table's `list` carries `table` (the WebApp's `table_payload`) and a `view`
-  or a write carries `record` (the WebApp's `record`) — the shape is
-  `atchi.prose.payload`'s, the page's own, and not a second one;
-- `version` carries `version`; `secret scan` carries `findings`.
+- a table's `list` carries `table` and a `view`
+  or a write carries `record` — the shape is
+  `atchi.prose.payload`'s, and not a second one;
+- `version` carries `version`.
 
 A `list` narrowed by a filter carries the rows the filter kept.
 
@@ -87,9 +87,4 @@ def _structured(words: list[str], code: int, extra: dict) -> dict:
         found["table"] = payload.table_payload(
             table, show_all="--all" in words, rows=door.last_rows
         )
-    if words[:2] == ["secret", "scan"] and door.last_scan is not None:
-        found["findings"] = [
-            {"rule": f.rule, "where": f.where, "line": f.line, "commit": f.commit}
-            for f in door.last_scan.findings
-        ]
     return found

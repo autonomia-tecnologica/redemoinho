@@ -24,7 +24,6 @@ from atchi.tests import declared
 from atchi.ui import ask as door
 
 NOW = datetime(2026, 10, 23, 10, 0)
-MAIN_KEY = "uma-frase-bem-longa-de-exemplo-mesmo"
 
 
 def answers(action="none", table="none", intent="none", intent_confidence=0.0,
@@ -65,7 +64,7 @@ class IntentCase(unittest.TestCase):
 
     def decide(self, text, raw, language="pt_BR"):
         with mock.patch.object(assist, "_credential", return_value="k"):
-            return assist.decide(text, language=language, now=NOW, main_key=MAIN_KEY,
+            return assist.decide(text, language=language, now=NOW,
                                  transport=lambda *a: raw)
 
 

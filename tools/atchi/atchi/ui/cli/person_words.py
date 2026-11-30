@@ -1,77 +1,13 @@
-"""The words that talk to a person: `admin`, `lang`, `assist`."""
+"""The words that talk to a person: `lang`, `assist`."""
 
 from __future__ import annotations
 
 from atchi import i18n
-from atchi.core import actors, assist, tables
+from atchi.core import assist
 from atchi.i18n import tr
 from atchi.ui import ask as door
 from atchi.ui.ask import OK, REFUSED, USAGE
-from atchi.ui.cli.common import Ask
-from atchi.ui.cli.common import readers as _readers
 from atchi.ui.cli.common import reject as _reject
-
-
-def _admin(
-    rest: list[str],
-    ask: Ask | None = None,
-    secret: Ask | None = None,
-) -> int:
-    """`atchi admin` — the first administrator, asked for and never seeded.
-
-    The credential is read WITHOUT ECHO (`getpass`): it does not travel through
-    the command line, so it stays out of the shell's history and out of anybody's
-    `ps`. It is read twice because a credential is not recovered — there is no
-    "forgot the password" in a folder on your own disk — and the person is told
-    that where they read it, before typing it the second time: a rule the person
-    meets only in the refusal is a rule they learn by paying for it.
-
-    **The price comes BEFORE the reader, and it is the sentence the refusal
-    would say.** `admin.error.short` is the one string that says what the Main
-    Key costs — 16 characters, and it is a phrase —, and this door prints it
-    once, before the first read, instead of holding a second sentence that could
-    drift from the rule the engine enforces (`actors.check_credential`). The
-    number is NOT written here either: it is `actors.MIN_CREDENTIAL`, which is
-    the vault's own floor (§4, ) — whoever asks does not decide the
-    rule, and does not spell it again.
-
-    The two readers are injectable, the way `boot.ensure_working_folder` takes
-    its `ask`: a test covers both the refusal without a terminal and the whole
-    conversation without one.
-    """
-    if rest:
-        return _reject("admin")
-    if ask is None and secret is None:
-        ask, secret = _readers()
-    if ask is None or secret is None:
-        # The same refusal the first run makes (`boot`): a credential typed
-        # where nobody could answer is not a credential.
-        print(tr("admin.no_tty"))
-        return REFUSED
-
-    try:
-        existing = actors.admins()
-        if existing:
-            raise actors.AdminError(
-                "exists", name=tables.title("actor", existing[0])
-            )
-        name = ask(tr("admin.name")).strip()
-        # The price, before the person types: the same sentence the refusal
-        # uses, and the floor out of the engine — never a 16 spelled here.
-        print(tr("admin.error.short", min=actors.MIN_CREDENTIAL))
-        credential = secret(tr("admin.credential"))
-        # Why twice, said before the second read: the string is not recovered,
-        # and a typo would cost exactly what it sealed.
-        print(tr("admin.credential.twice"))
-        if credential != secret(tr("admin.credential.again")):
-            raise actors.AdminError("error.mismatch")
-        row = actors.create_admin(name, credential)
-    except (actors.AdminError, tables.TableError) as refused:
-        print(refused)
-        return REFUSED
-
-    print(tr("admin.created", name=tables.title("actor", row)))
-    return OK
 
 
 def _lang(rest: list[str]) -> int:
@@ -109,30 +45,21 @@ def _lang(rest: list[str]) -> int:
     return OK
 
 
-def _assist(rest: list[str], secret: Ask | None = None) -> int:
-    """`atchi assist "<frase>"` — what Jev would propose, without running
-    it (TASK-180, /3).
+def _assist(rest: list[str]) -> int:
+    """`atchi assist "<frase>"` — what Jev would propose, without running it.
 
     The sentence is ONE argument, the same rule `ask` already holds to: a
     phrase the shell split in two is two phrases.
 
-    The Main Key is read WITHOUT ECHO, the same way `backup` and `admin`
-    already read theirs: it does not travel through the command line, so it
-    never lands in the shell's history nor anybody's `ps`. It is read lazily
-    — only once the cheap check already passed — so a folder with the switch
-    off never gets as far as asking a person to type it.
+    A credencial vem de `ATCHI_JEV_API_KEY` enquanto `atchi.core.credentials`
+    não existe (a fase seguinte): sem ela, o assist responde que não tem o que
+    mostrar, e nada muda na pasta.
     """
     if len(rest) != 1:
         return _reject("assist")
     if not assist.enabled():
         print(tr("assist.preview.off"))
         return REFUSED
-    if secret is None:
-        secret = _readers()[1]
-    if secret is None:
-        print(tr("assist.preview.no_tty"))
-        return REFUSED
-    main_key = secret(tr("assist.preview.phrase"))
-    code, answer = door.assist_preview(rest[0], main_key=main_key)
+    code, answer = door.assist_preview(rest[0])
     print(answer)
     return code

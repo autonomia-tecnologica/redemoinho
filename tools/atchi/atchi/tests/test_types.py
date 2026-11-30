@@ -42,36 +42,36 @@ INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 MOMENT = {
     "id": "moment",
     "order": 90,
-    "name": {"one": "table.actor.name.one", "many": "table.actor.name.many"},
+    "name": {"one": "table.field.name", "many": "table.field.name"},
     "store": "data/moments.jsonl",
     "primary": "text",
     "columns": ["text"],
     "fields": {
         "id": {"label": "table.field.id"},
-        "text": {"label": "table.actor.field.name"},
-        "since": {"label": "table.actor.field.name", "type": "day"},
-        "when": {"label": "table.actor.field.role", "type": "instant"},
+        "text": {"label": "table.field.name"},
+        "since": {"label": "table.field.name", "type": "day"},
+        "when": {"label": "table.field.when", "type": "instant"},
         "state": {
-            "label": "table.actor.field.type",
+            "label": "table.field.type",
             "enum": {
-                "todo": "table.actor.field.type.person",
-                "doing": "table.actor.field.type.agent",
+                "todo": "table.field.type",
+                "doing": "table.field.type",
             },
             "default": "todo",
         },
-        "note": {"label": "table.actor.field.credential"},
+        "note": {"label": "table.field.name"},
         # One log that declares its type, and one that declares none: the first
         # follows the declaration, and the second is what a log born before the
         # types existed keeps carrying — a day.
         "log_day": {
-            "label": "table.actor.field.role",
+            "label": "table.field.when",
             "type": "list",
             "tracks": "state",
             "append": {"text": "state", "stamp": "at", "type": "day"},
             "default": [],
         },
         "log_plain": {
-            "label": "table.actor.field.role",
+            "label": "table.field.when",
             "type": "list",
             "tracks": "note",
             "append": {"text": "note", "stamp": "at"},
@@ -180,7 +180,7 @@ class TheDay(TypeCase):
             with self.assertRaises(tables.TableError) as refused:
                 tables.create("moment", {"text": "coffee", "since": "03/10/2026"})
         self.assertIn("Name", str(refused.exception))
-        self.assertNotIn("table.actor.field.name", str(refused.exception))
+        self.assertNotIn("table.field.name", str(refused.exception))
 
 
 class TheInstant(TypeCase):
@@ -213,12 +213,12 @@ class TheInstant(TypeCase):
     def test_a_bare_day_is_not_an_instant(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "when": "2026-09-22"})
-        self.assertIn("Papel", str(refused.exception))
+        self.assertIn("Quando", str(refused.exception))
 
     def test_what_is_not_an_instant_is_refused_by_its_label(self):
         with self.assertRaises(tables.TableError) as refused:
             tables.create("moment", {"text": "café", "when": "meio-dia"})
-        self.assertIn("Papel", str(refused.exception))
+        self.assertIn("Quando", str(refused.exception))
 
 
 class TheStamp(TypeCase):

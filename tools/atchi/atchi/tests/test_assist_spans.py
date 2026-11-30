@@ -20,13 +20,12 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import assist, boot, jev, secrets
+from atchi.core import assist, boot, jev
 from atchi.data import schema, store
 from atchi.nlu.proposal import Proposal
 from atchi.nlu.reading import Question
 from atchi.tests import declared
 
-MAIN_KEY = "uma-frase-bem-longa"
 NOW = datetime(2026, 10, 3, 9, 0)
 
 
@@ -42,7 +41,7 @@ class SpanCase(unittest.TestCase):
         schema.reset()
         with redirect_stdout(io.StringIO()):
             boot.create_working_folder()
-        secrets.seal("jev", jev.SERVICE, "a-chave-do-jev", MAIN_KEY)
+        os.environ["ATCHI_JEV_API_KEY"] = "a-chave-do-jev"
         declared.install(declared.ITEM, declared.PROJETO)
 
     def tearDown(self):
@@ -66,7 +65,7 @@ class SpanCase(unittest.TestCase):
     def read(self, text: str, action: str, table: str,
              action_span: str = jev.NONE, table_span: str = jev.NONE):
         return assist.decide(
-            text, language="pt_BR", now=NOW, main_key=MAIN_KEY,
+            text, language="pt_BR", now=NOW,
             transport=self.answer(action, table, action_span, table_span),
         )
 
@@ -86,31 +85,31 @@ class TheAgreement(SpanCase):
 
 
 class TheSlang(SpanCase):
-    # `papel` is the product vocabulary's own word for the role table, so the
-    # confirmed sentence can name it; the slang is the Jev's span, never text.
+    # `item` is the test table's own word, so the confirmed sentence can name
+    # it; the slang is the Jev's span, never text.
 
     def test_it_confirms_with_a_canonical_sentence_and_not_the_slang(self):
         # A ESCRITA sempre pergunta — e a pergunta traz a frase canônica, sem a gíria.
-        found = self.read("bota uma penca", "create", "role", "bota", "penca")
+        found = self.read("bota uma penca", "create", "item", "bota", "penca")
         self.assertIsInstance(found, Question)
         self.assertEqual(found.key, assist.ASK_KEY)
         self.assertNotIn("bota", found.text)
         self.assertNotIn("penca", found.text)
-        self.assertIn("papel", found.text)
+        self.assertIn("item", found.text)
 
     def test_the_confirmed_canonical_sentence_reads_without_jev(self):
         # O que o "Confirmar" reenvia é a frase canônica MARCADA (`confirmed`):
         # `propose` a lê SÓ com o matcher — não volta a perguntar ao Jev.
         from atchi.nlu import propose
         with mock.patch.object(jev, "_post", side_effect=AssertionError("no Jev")):
-            found = propose("criar papel auditor sozinho", language="pt_BR",
+            found = propose("criar item revisor sozinho", language="pt_BR",
                             confirmed=True, now=NOW)
         self.assertIsInstance(found, Proposal)
-        self.assertEqual(found.table, "role")
+        self.assertEqual(found.table, "item")
 
     def test_the_slang_action_does_not_leak_into_the_text(self):
-        # `bota` é a ação em gíria; ela não pode virar o nome do papel novo.
-        found = self.read("bota penca comprar leite", "create", "role", "bota", "penca")
+        # `bota` é a ação em gíria; ela não pode virar o nome do item novo.
+        found = self.read("bota penca comprar leite", "create", "item", "bota", "penca")
         self.assertIsInstance(found, Question)
         from atchi.nlu import propose
         proposal = propose(found.text, confirmed=True, now=NOW)

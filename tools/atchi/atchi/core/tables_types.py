@@ -15,7 +15,6 @@ from atchi.core.tables_base import (
     number_of,
     utc,
 )
-from atchi.encryption import password, vault
 
 
 def _day(table: str, name: str, raw: Any) -> str:
@@ -69,64 +68,12 @@ def _instant(table: str, name: str, raw: Any) -> str:
         ) from None
 
 
-def _hashed(table: str, name: str, field: dict, raw: Any) -> str:
-    """The derivation of what was typed, and never what was typed (§4).
-
-    There is no method to choose here: the module that holds the primitive fixes
-    it, and the closed list keeps the declaration from reaching it. What the
-    declaration CAN say is a ceiling, and it measures the credential as it was
-    typed — a value past it is refused before anything is derived.
-
-    Nothing typed is not derived: the field is left empty, which is what
-    `_require` refuses when the table declares it required and what a row reads
-    back as nothing. A derivation of the empty value would be a credential
-    nobody holds — not even whoever typed nothing — wearing the mask of one.
-    """
-    if raw is None:
-        return ""
-    text = raw.strip() if isinstance(raw, str) else str(raw)
-    if not text:
-        return ""
-    ceiling = field.get("max_length")
-    if isinstance(ceiling, int) and len(text) > ceiling:
-        raise TableError("error.too_long", field=label(table, name), max=ceiling)
-    return password.derive(text)
-
-
-def _sealed(table: str, name: str, raw: Any) -> str:
-    """The envelope that was handed in, and never anything else (§4).
-
-    The engine does NOT seal: sealing needs the Main Key, and no module holds a
-    key while Atchi is up (§4, the three grades are a surface's choice). What the
-    type does is the other half, and it is the half a table can do alone — it
-    refuses what is not an envelope, so a cleartext typed into a sealed field is
-    a refusal and not a secret written into a file a person copies and commits.
-    The envelope seals the value by ITSELF (`vault.SEALED` ahead of it and the
-    nonce inside the payload), so the field carries no second spelling of the
-    algorithm and needs nothing beside it.
-
-    Nothing typed is nothing stored, like the hashed field: an empty sealed field
-    is what a clearing leaves, and it reads as nothing.
-    """
-    text = raw.strip() if isinstance(raw, str) else ""
-    if not text:
-        return ""
-    header, _, payload = text.partition(":")
-    if header != vault.SEALED or not payload:
-        raise TableError("error.not_sealed", field=label(table, name))
-    return text
-
-
 def _value(table: str, name: str, field: dict, raw: Any) -> Any:
     kind = field.get("type")
     if kind == "day":
         return _day(table, name, raw)
     if kind == "instant":
         return _instant(table, name, raw)
-    if kind == "hashed":
-        return _hashed(table, name, field, raw)
-    if kind == "sealed":
-        return _sealed(table, name, raw)
     if not isinstance(raw, str):
         return raw
     return _typed_text(table, name, field, raw)

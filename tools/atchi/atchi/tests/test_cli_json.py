@@ -166,8 +166,7 @@ class JsonOut(unittest.TestCase):
         self.assertEqual(self.say("lang", "es", "--json")[0], 2)
 
     def test_assist_that_cannot_preview_is_a_refusal(self):
-        with self.readers(secret=lambda q: "uma frase de passe bem longa para o teste"):
-            code, body = self.say("assist", "oi", "--json")
+        code, body = self.say("assist", "oi", "--json")
         self.assertEqual(code, 1)
         self.assertFalse(body["ok"])
         self.assertEqual(self.say("assist", "--json")[0], 2)
@@ -175,7 +174,7 @@ class JsonOut(unittest.TestCase):
     def test_setting_list_and_a_wrong_action(self):
         code, body = self.say("setting", "list", "--json")
         self.assertEqual(code, 0)
-        self.assertIn("interpreter", body["message"])
+        self.assertIn("assist", body["message"])
         self.assertEqual(self.say("setting", "view", "--json")[0], 2)
         self.assertEqual(self.say("setting", "nada", "--json")[0], 2)
 

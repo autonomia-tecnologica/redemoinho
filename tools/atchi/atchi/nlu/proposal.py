@@ -7,7 +7,7 @@ validates and writes** (§4) — so a proposal is the shape of an intention, and
 `atchi.core.tables` is what says whether it may become one.
 
 It is one action because the item fixed it that way: a batch would be an action
-of its own the day a batch API exists, with its own permission. A sentence that
+of its own the day a batch API exists, with its own act. A sentence that
 names two is refused, never disambiguated.
 """
 

@@ -4,9 +4,10 @@ A store is one line per row, one row per JSON object, in file order. Nothing her
 knows what a field means: the schema says that, and the engine applies it.
 
 **The id counter lives in the Working Folder, not in the schema.** It counts what
-happened in *this* folder, and the schema ships with the product — putting the
-two in one file would publish one instance's numbering to every other. It goes in
-`app/counters.json`, and it is written BEFORE the row: a number that was handed
+happened in *this* folder, and the schema is the instance's too — putting the
+two in one file would mix a numbering that is written many times with a
+declaration a person edits rarely. It goes in `app/counters.json`, and it is
+written BEFORE the row: a number that was handed
 out is spent even if the write that followed failed, because an id that comes
 back is an id two rows can answer to.
 """

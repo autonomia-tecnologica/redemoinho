@@ -9,21 +9,16 @@ from atchi.i18n import tr
 from atchi.ui.ask_base import OK, REFUSED
 
 
-def assist_preview(text: str, *, language: str | None = None, main_key: str | None = None) -> tuple[int, str]:
+def assist_preview(text: str, *, language: str | None = None) -> tuple[int, str]:
     """`assist "<frase>"` — what Jev would propose for `text`, without ever
-    running it (TASK-180, /3).
+    running it.
 
-    **The act is a READ, the way `list` and `view` are.**
-    Nothing of the folder changes for having asked, so there is no actor, no
-    via, and no line or version to leave — what this door owns is the
-    SENTENCE, so the `cli` and any surface that comes after it read the same
-    one.
-
-    `main_key` is handed in rather than read here: the Vault's credential is
-    opened by `atchi.core.assist`, and a surface that read the vault itself
-    would be a second door into it.
+    **The act is a READ, the way `list` and `view` are.** Nothing of the folder
+    changes for having asked, so there is no line or version to leave — what this
+    door owns is the SENTENCE, so the `cli` and any surface that comes after it
+    read the same one.
     """
-    found = assist.preview(text, language=language or i18n.active_code(), main_key=main_key)
+    found = assist.preview(text, language=language or i18n.active_code())
     if found is None:
         return REFUSED, tr("assist.preview.none")
     return OK, tr(

@@ -7,12 +7,11 @@ are packed into the binary and only the choice is the folder's. This file
 carries what is neither translation nor table.
 
 **This module is the DOOR.** §4 makes the settings reachable through the core
-API — `setting:read` and `setting:edit` are permissions — and the door is here:
-`keys` says which keys the folder hands over, `get` is the one read, `put` is the
-one write, and `literal` is what a value a person typed becomes. **No surface
-composes this path or touches the JSON**: the read goes through `get` and the
-write through `put`, and a surface that opened the file itself would be a second
-reader of a shape that has one home.
+API — the door is here: `keys` says which keys the folder hands over, `get` is
+the one read, `put` is the one write, and `literal` is what a value a person
+typed becomes. **No surface composes this path or touches the JSON**: the read
+goes through `get` and the write through `put`, and a surface that opened the
+file itself would be a second reader of a shape that has one home.
 
 **The core reads the same `get`, and that is not a hole in the door.** A setting
 is what the core reads of itself — `nlu` its switch, `assist` its switch — and
@@ -21,11 +20,9 @@ of those reads in a function of its own would be a second name for the same one.
 What the door is FOR is the other side: a surface, which has neither the shape of
 the file nor the right to move the keys Atchi writes.
 
-**The act is the WRITE, and the line is written where the actor is known.** §3
-makes a read not an act, so `keys` and a read of one key leave nothing at all;
-a setting that changes is an act like any other, and its line is born at the
-door the surfaces reach (`atchi.ui.ask`), which is where the actor and the via
-exist. Nothing is written here that would be a line without them.
+**The act is the WRITE.** §3 makes a read not an act, so `keys` and a read of
+one key leave nothing at all; a setting that changes is an act like any other.
+Nothing is written here that would be a line without a caller.
 """
 
 from __future__ import annotations
@@ -49,15 +46,13 @@ SCHEMA = 1
 # Being known is not being adjustable: `schema` and `folders` are Atchi's own
 # record of a shape and of a decision (the first run, and the language rename),
 # and the door shows them because a folder that hides what it wrote would be a
-# folder with a secret.
+# folder that hides what it wrote.
 KNOWN = (
-    "interpreter",
     # TASK-180: o switch próprio do assist (`atchi.core.assist.SWITCH`) —
-    # separado de `interpreter` porque um não chama serviço nenhum e o outro
+    # separado do interpretador porque um não chama serviço nenhum e o outro
     # chama o Jev, e os dois não podem ser o mesmo nome (a regra do glossário:
     # dois nomes que se tocariam não coexistem).
     "assist",
-    "basic_auth",
     "schema",
 )
 
@@ -155,7 +150,7 @@ def literal(text: str) -> Any:
 
     §4's settings are key-value properties, and the values are the ones JSON
     writes — `0.95` is the float the filter compares against, `true` turns a
-    permission on, and `forms` is a word. Reading all three as text would make
+    switch on, and `forms` is a word. Reading all three as text would make
     the bar a string and the switch a word nothing answers.
 
     The three JSON literals are forgiven their case, and only they: a person

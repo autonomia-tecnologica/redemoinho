@@ -63,7 +63,7 @@ def atomic_write_text(path: Path, text: str, mode: int | None = None) -> None:
 
     `mode` is for the files whose CONTENT is a credential, and it exists because
     the default is the umask's — right for everything a person reads, wrong for a
-    secret. The permission goes on the TEMPORARY file and `os.replace` carries it
+    secret. The mode goes on the TEMPORARY file and `os.replace` carries it
     onto the target: a `chmod` afterwards would leave a window in which the value
     is written and the world can still read it.
     """

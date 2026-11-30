@@ -21,29 +21,24 @@ product ().
 from __future__ import annotations
 
 from atchi import __version__, nlu
-from atchi.core import permissions
+from atchi.core import tables
 from atchi.data import schema
 from atchi.i18n import tr
 from atchi.ui.words import Node, completion_words, scoped, section, width
 
-# The settings' word. The object is NOT a table — there is no schema to generate
-# the word from — so it is declared here, beside `lang` and `admin`, which are
-# the other words about the folder itself. What it ANSWERS is not written here:
-# `list`, `view` and `edit` are read off the catalogue (`permissions.actions`),
-# which is where an object that is not a table declares its narrowing, so the
-# help and the dispatch offer the same three words the door takes.
+# The settings' three words. The object is NOT a table — there is no schema to
+# generate the word from — so it is declared here. `list` and `view` are the
+# read, `edit` is the write, and the door reads the same three.
+SETTING_ACTIONS = ("list", "view", "edit")
+
 SETTING = Node(
-    permissions.SETTING,
+    "setting",
     "setting.about",
-    tuple(
-        Node(action, permissions.action_key(action))
-        for action in permissions.actions(permissions.SETTING)
-    ),
+    tuple(Node(action, f"table.action.{action}") for action in SETTING_ACTIONS),
 )
 
 WORDS: tuple[Node, ...] = (
     Node("search", "cli.search.about"),
-    Node("admin", "cli.admin.about"),
     Node("lang", "cli.lang.about"),
     # The dry run of the slang layer (TASK-180, /3): what Jev would
     # propose for a phrase, never applied. No child of its own — a child
@@ -62,7 +57,7 @@ WORDS: tuple[Node, ...] = (
     # The last two are about the FILE, like `install` above and unlike everything
     # else here: `version` says which build this is, and `license` says what that
     # build carries from outside and under which terms (§3, ). Neither is
-    # about the folder, so neither asks a permission — and `license` is the only
+    # about the folder, so neither asks anything — and `license` is the only
     # door the notices have out of a single-file artifact (`atchi/core/licenses.py`).
     Node("license", "cli.license.about"),
     Node("help", "cli.help.about"),
@@ -77,25 +72,6 @@ ASK = Node("ask", "cli.ask.about", (Node("pedir", "cli.ask.pedir.about"),))
 # Command and subcommand words exist only in their canonical English spelling,
 # in every language: the text around them is interface and goes through `i18n`,
 # the word of a command is not (the technology's historical convention).
-
-# The four words that are the artifact's OWN INTERFACE, and not an act on the
-# Working Folder — so none of them has a permission to carry (TASK-186, fatia
-# 1/4, `help` carved out of it in /4 — the person's own call, below).
-# Each reason is the code's own, not one invented for this list:
-#
-# - `install`/`uninstall` run BEFORE the folder is even confirmed (`cli`'s
-#   `main`: "the only words that do"), so there is no actor and no role yet to
-#   hold a ceiling for them to answer to.
-# - `license`'s own docstring says it plainly: "Nothing here is about the
-#   Working Folder, so there is no permission and no folder to read: the same
-#   place `version` and `help` answer from."
-# - `version` prints what the binary is, reading nothing the folder owns.
-NAMED_EXCEPTIONS = ("version", "license", "install", "uninstall")
-
-# Every other non-table word's permissions live in `permissions.WORD_PERMISSIONS`
-# (the audit in `core` reads them, and `core` cannot import the CLI); re-exported
-# here because the words and their permissions are read together.
-WORD_PERMISSIONS = permissions.WORD_PERMISSIONS
 
 
 def words() -> tuple[Node, ...]:
@@ -120,22 +96,17 @@ def ask_words() -> tuple[str, ...]:
 def table_nodes() -> tuple[Node, ...]:
     """One root per declared table, each carrying the actions it answers.
 
-    The action list is read through the catalogue (`permissions.actions`) and not
-    copied here: a word that dispatches is a word the help offers, and a table
-    that narrows itself — one that answers `read` and `edit` and not the six —
-    offers the narrowed list in the help and in the dispatch at once, from the
-    one declaration. The KEY of each action is `permissions.action_key` for the
-    same reason: the engine's six are named by the engine's block, and the acts
-    an object declares of its own — the `job`'s run and its two answers — by the
-    catalogue's.
+    The action list is the engine's own (`tables.ACTIONS`) and not a copy made
+    here: a word that dispatches is a word the help offers, and the KEY of each
+    action is `table.action.<ação>`, the engine's block.
     """
     return tuple(
         Node(
             str(declared["id"]),
             schema.name_key(str(declared["id"]), many=True) or str(declared["id"]),
             tuple(
-                Node(action, permissions.action_key(action))
-                for action in permissions.actions(str(declared["id"]))
+                Node(action, f"table.action.{action}")
+                for action in tables.ACTIONS
             ),
         )
         for declared in schema.declared()

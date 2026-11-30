@@ -161,7 +161,7 @@ def act(
             os.symlink(artifact_at, temporary)
             os.replace(temporary, link)
     except OSError:
-        # A directory that cannot be written — a permission, a read-only mount.
+        # A directory that cannot be written — a restrictive mode, a read-only mount.
         # The install does not bring the machine down over its own directory.
         print(tr("install.no_dir", bin=into))
         return HELD

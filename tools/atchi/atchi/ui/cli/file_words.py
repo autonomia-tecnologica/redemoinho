@@ -21,8 +21,8 @@ def _license(rest: list[str], texts: bool = False) -> int:
     how whoever needs them reaches them, and the help says the flag, like every
     other flag of the product.
 
-    Nothing here is about the Working Folder, so there is no permission and no
-    folder to read: the same place `version` and `help` answer from.
+    Nothing here reads the Working Folder: same place `version` and `help`
+    answer from.
     """
     for flag in rest:
         if flag == "--include-texts":

@@ -16,7 +16,7 @@ never become a title.
 
 **One action per request.** A sentence naming two actions is refused and not
 disambiguated — a batch would be an action of its own the day a batch API
-exists, with its own permission — and the same holds for two tables. A sentence
+exists, with its own act — and the same holds for two tables. A sentence
 the catalogue does not reach is refused BY NAME, with the reason's key: what does
 not resolve is residue, never a guess.
 

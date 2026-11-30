@@ -37,19 +37,19 @@ class Translation(unittest.TestCase):
 
     def test_a_missing_key_answers_with_the_key(self):
         # Visible, never silent: an empty string would hide the defect.
-        self.assertEqual(i18n.tr("boot.no.such.key"), "boot.no.such.key")
+        self.assertEqual(i18n.tr("nada.no.such.key"), "nada.no.such.key")
 
     def test_placeholders_are_filled_from_the_call(self):
-        text = i18n.tr("boot.first_run.notice", folder="/tmp/somewhere")
-        self.assertIn("/tmp/somewhere", text)
+        text = i18n.tr("install.done", word="atchi", link="/tmp/l", target="/tmp/t")
+        self.assertIn("/tmp/l", text)
 
     def test_the_environment_decides_the_language(self):
         self.assertEqual(i18n.active_code(), "pt_BR")
         self.assertEqual(i18n.active_origin(), "env")
 
     def test_a_block_namespaces_the_keys_of_its_file(self):
-        # `blocks/boot.json` holds `first_run.confirm`, read as `boot.…`.
-        self.assertNotEqual(i18n.tr("boot.first_run.confirm"), "boot.first_run.confirm")
+        # `blocks/install.json` holds `done`, read as `install.done`.
+        self.assertNotEqual(i18n.tr("install.done"), "install.done")
 
 
 if __name__ == "__main__":

@@ -10,9 +10,7 @@ Two places are searched, and each says what it reads:
   TEXT (the same question the editor asks, `prose.listing.is_text`). A file above
   `MAX_CONTENT_BYTES` is found by its name only: reading a gigabyte to find a word
   is the very thing a live search must not do.
-- the tables — the fields that declare `searchable: true`, and only those. A
-  `hashed` or `sealed` field never answers, whatever it declares: its value does
-  not come out of the engine (§4), and a search would be a way around that.
+- the tables — the fields that declare `searchable: true`, and only those.
 
 A hit is a dict, the same shape for every surface (the `cli` prints it, the
 page's overlay will draw it):
@@ -104,7 +102,6 @@ def searchable(table: str) -> list[str]:
     return [
         name for name, declared in fields.items()
         if isinstance(declared, dict) and declared.get("searchable")
-        and tables.opaque(table, name) is None
     ]
 
 

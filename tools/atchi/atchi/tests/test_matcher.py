@@ -30,7 +30,7 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n, nlu
-from atchi.core import audit, boot, permissions, settings, tables
+from atchi.core import boot, settings, tables
 from atchi.data import schema, store
 from atchi.tests import declared
 from atchi.ui import ask as door
@@ -504,30 +504,26 @@ class TheDoor(MatcherCase):
         self.assertEqual(code, 0)
         self.assertEqual(store.load("item")[0]["value"], 5)
 
-    def test_cancel_closes_the_row_with_history_and_audits_it(self):
+    def test_cancel_closes_the_row_with_history(self):
         self.ask("cria item comprar pão")
         result = self.ask("cancela  motivo sumiu")
         self.assertEqual(result.kind, "answer")
         row = store.load("item")[0]
         self.assertEqual(row["status"], "cancelled")
         self.assertIn("sumiu", row.get("desc", ""))
-        self.assertIn("item:cancel", [line["what"] for line in store.load("audit")])
 
-    def test_delete_takes_the_row_out_and_audits_it(self):
+    def test_delete_takes_the_row_out(self):
         self.ask("cria item comprar pão")
         self.ask("apaga ")
         self.assertEqual(store.load("item"), [])
-        self.assertIn("item:delete", [line["what"] for line in store.load("audit")])
 
-    def test_a_row_that_another_row_names_is_not_deleted_and_the_refusal_is_audited(self):
+    def test_a_row_that_another_row_names_is_not_deleted(self):
         self.ask("cria projeto TR4")
         self.ask("cria item comprar pão projeto TR4")
         result = self.ask("apaga projeto 1")
         self.assertEqual(result.code, 1)
         self.assertIn("branch", result.text)
         self.assertEqual(len(store.load("projeto")), 1)
-        refused = [line for line in store.load("audit") if line["what"] == "projeto:delete"]
-        self.assertEqual([line["status"] for line in refused], [audit.REFUSED])
 
     def test_the_door_takes_one_sentence_and_no_more(self):
         # The words after the sentence are not a second sentence: the door reads the
@@ -535,43 +531,6 @@ class TheDoor(MatcherCase):
         code, text = self.run_words("ask", "cria item comprar pão", "e lista item")
         self.assertEqual(code, 2)
         self.assertEqual(store.load("item"), [])
-
-
-class TheCeiling(MatcherCase):
-    """The door carries the actor's ceiling: what the role does not carry is refused,
-    and the refusal leaves its own audit line (§3, §5)."""
-
-    def wearing(self, carried: str) -> dict:
-        role = tables.create("role", {"name": f"papel-{len(store.load('role'))}",
-                                      "permissions": carried})
-        return tables.create(
-            "actor",
-            {"name": "Leitor", "type": "person", "role": str(store.number_of(role)),
-             "credential": "uma-frase-bem-longa"},
-        )
-
-    def test_a_role_without_the_table_action_is_refused_and_audited(self):
-        row = self.wearing("nlu:ask")
-        result = self.ask("cria item comprar pão", actor=row)
-        self.assertEqual(result.kind, "refused")
-        self.assertEqual(store.load("item"), [])
-        lines = [line for line in store.load("audit")
-                 if line.get("what") == "item:create"]
-        self.assertEqual(len(lines), 1)
-        self.assertEqual(lines[0]["status"], audit.REFUSED)
-        self.assertEqual(lines[0]["reason"], "permission.denied")
-
-    def test_a_role_that_carries_the_permission_is_let_through(self):
-        row = self.wearing("nlu:ask,item:create")
-        result = self.ask("cria item comprar pão", actor=row)
-        self.assertEqual(result.kind, "answer")
-        self.assertEqual(len(store.load("item")), 1)
-
-    def test_the_permission_asked_is_the_one_the_proposal_names(self):
-        self.assertEqual(permissions.needed("item", "create"), "item:create")
-
-    def test_no_actor_is_the_folder_that_asks_nobody(self):
-        self.assertEqual(self.ask("cria item comprar pão", actor=None).kind, "answer")
 
 
 class TheSwitch(MatcherCase):
