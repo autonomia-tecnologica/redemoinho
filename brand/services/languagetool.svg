@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>LanguageTool</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 32 H68 A8 8 0 0 1 76 40 V56 A8 8 0 0 1 68 64 H48 L40 74 L40 64 A8 8 0 0 1 32 56 V40 A8 8 0 0 1 40 32 Z"/>
+    <path d="M46 48 L52 54 L64 42"/>
+  </g>
+</svg>
