@@ -4,10 +4,12 @@
 # domínio sai da variável VPN_DOMAIN. Nenhum valor real neste arquivo (ver ../README.md).
 # Tema escuro da paleta Luna (). A cor própria do portal fica no logo/favicon ():
 # o Caddy da VPS não tem replace-response para injetar CSS, então não há CSS próprio aqui.
+# `server.asset_path` (Authelia 4.39) serve o logo e o favicon da marca montados de ./authelia/assets.
 theme: dark
 
 server:
   address: "tcp://127.0.0.1:9091/"
+  asset_path: '/config/assets/'
   # forward-auth aceita Basic (HeaderAuthorization) além do cookie: o DAVx⁵ do Radicale
   # sincroniza com a senha do Authelia (regra one_factor só do Radicale, abaixo). Cache de Basic
   # desligado. Sintaxe conferida na doc do Authelia (server-endpoints-authz).

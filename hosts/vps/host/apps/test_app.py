@@ -28,6 +28,13 @@ APPS = {
 }
 NODES = {"192.0.2.10": "Fulano Exemplo", "192.0.2.10": "joao", "192.0.2.10": "sem-grupo"}
 
+# Os 17 serviços do catálogo (hosts/desktop/services.yaml) com SVG em static/icons/.
+SERVICES = (
+    "streaming", "books", "photos", "vaultwarden", "adguard", "uptime-kuma", "metrics",
+    "ntfy", "radicale", "syncthing", "series-manager", "movie-manager", "indexer", "subtitles",
+    "visualizer", "torrent-client", "languagetool",
+)
+
 
 def names(client_ip: str) -> set[str]:
     return {a["name"] for a in app.visible_apps(APPS, NODES, client_ip)}
@@ -96,8 +103,12 @@ def test_api_returns_filtered_json(tmp_path):
         items = json.loads(body)["apps"]
         assert {i["name"] for i in items} == {"streaming", "books", "filebrowser"}
         for i in items:
-            assert set(i) == {"name", "label", "description", "href"}
+            assert set(i) == {"name", "label", "description", "href", "icon"}
             assert i["label"]  # cai no name sem label
+        # Só os serviços que têm SVG da marca; filebrowser fica na letra.
+        assert {i["name"]: i["icon"] for i in items} == {
+            "streaming": "streaming", "books": "books", "filebrowser": None,
+        }
         _, _, stranger = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
         assert json.loads(stranger) == {"apps": []}
     finally:
@@ -107,9 +118,23 @@ def test_api_returns_filtered_json(tmp_path):
 
 def test_api_label_and_description_blank_count_as_missing():
     item = app.api_item({"name": "subtitles", "href": "https://b.test", "label": "  ", "description": ""})
-    assert item == {"name": "subtitles", "label": "subtitles", "description": None, "href": "https://b.test"}
+    assert item == {"name": "subtitles", "label": "subtitles", "description": None,
+                    "href": "https://b.test", "icon": "subtitles"}
     item = app.api_item({"name": "x", "href": "https://x.test", "label": "X", "description": " Legendas "})
     assert item["label"] == "X" and item["description"] == "Legendas"
+
+
+def test_api_icon_is_the_first_host_label():
+    assert app.api_item({"name": "streaming", "href": "https://streaming.example.org"})["icon"] == "streaming"
+    assert app.api_item({"name": "filebrowser", "href": "https://files.x.test"})["icon"] is None
+    assert app.api_item({"name": "local", "href": "/sem-host"})["icon"] is None
+    assert app.api_item({"name": "sem-link"})["icon"] is None
+
+
+def test_api_icon_falls_back_to_the_catalog_name_when_host_differs():
+    """vault e status não têm SVG; o name do catálogo (vaultwarden, uptime-kuma) tem."""
+    assert app.api_item({"name": "vaultwarden", "href": "https://vault.example.org"})["icon"] == "vaultwarden"
+    assert app.api_item({"name": "uptime-kuma", "href": "https://status.example.org"})["icon"] == "uptime-kuma"
 
 
 def test_api_unavailable_without_data(tmp_path):
@@ -177,6 +202,35 @@ def test_static_files_are_served_without_data(tmp_path):
         for icon in doc["icons"]:
             _, _, png = _get_bytes(url + icon["src"].lstrip("/"))
             assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_service_icons_are_the_brand_svgs_in_static_files():
+    expected = {f"/icons/{name}.svg" for name in SERVICES}
+    assert len(expected) == 17
+    assert expected <= set(app.STATIC_FILES)
+    for path in expected:
+        filename, ctype, cache = app.STATIC_FILES[path]
+        assert filename == path.lstrip("/")
+        assert ctype == "image/svg+xml"
+        assert cache == "public, max-age=86400"
+        assert "<svg" in (app.STATIC_DIR / filename).read_text(encoding="utf-8")
+
+
+def test_icon_is_served_and_unknown_or_traversal_is_404(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        status, headers, body = _get_bytes(url + "icons/streaming.svg")
+        assert status == 200
+        assert headers["Content-Type"] == "image/svg+xml"
+        assert headers["Cache-Control"] == "public, max-age=86400"
+        assert b"<svg" in body
+        for path in ("icons/nao-existe.svg", "icons/../app.py"):
+            status, headers, _ = _get(url + path)
+            assert status == 404, path
+            assert "script-src 'self'" in headers["Content-Security-Policy"]
     finally:
         server.shutdown()
         server.server_close()

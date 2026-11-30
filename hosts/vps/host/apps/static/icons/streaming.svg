@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Streaming</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 27 Q56 27 57.5 29.5 L78 67.5 Q80 70.5 76 70.5 L32 70.5 Q28 70.5 30 67.5 L50.5 29.5 Q52 27 54 27 Z"/>
+  </g>
+  <path d="M54 48.81 C51.46 48.81 43.26 63.69 44.51 66.19 S62.27 68.67 63.51 66.19 S56.56 48.81 54 48.81 Z" fill="#e6f3fa"/>
+</svg>

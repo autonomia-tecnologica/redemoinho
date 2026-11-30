@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Series-manager</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78.85 64.55 A27.0 27.0 0 0 1 64.55 78.85 M43.45 78.85 A27.0 27.0 0 0 1 29.15 64.55 M29.15 43.45 A27.0 27.0 0 0 1 43.45 29.15 M64.55 29.15 A27.0 27.0 0 0 1 78.85 43.45"/>
+  </g>
+  <path d="M48.00 54.00 A6.0 6.0 0 1 0 60.00 54.00 A6.0 6.0 0 1 0 48.00 54.00 Z" fill="#e6f3fa"/>
+</svg>

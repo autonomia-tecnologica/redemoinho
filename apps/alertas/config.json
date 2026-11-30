@@ -7,7 +7,7 @@
   "nas_topics": "alerts,alerts-heartbeat",
   "heartbeat_topic": "alerts-heartbeat",
   "app_name": "Alertas",
-  "icon_color": "#b45309",
+  "icon_color": "#10304b",
   "output": "/home/user/Codes/home/Apps/alertas.apk",
   "sdk_dir": "/home/user/.local/opt/android/Sdk",
   "build_tools": "35.0.0",

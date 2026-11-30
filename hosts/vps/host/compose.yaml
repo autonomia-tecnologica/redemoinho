@@ -50,6 +50,7 @@ services:
       VPN_DOMAIN: ${VPN_DOMAIN:-example.org}
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./authelia/assets:/config/assets:ro
       - ${SECRETS_ROOT:-/etc/infra/secrets}/authelia:/secrets:ro
       - ${VPN_ROOT:-/srv/vpn}/authelia:/data
 
