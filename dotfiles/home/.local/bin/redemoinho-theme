@@ -125,6 +125,12 @@ install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
 
+# Ícones das ações do menu: mesma coluna e tamanho dos apps (menu.rasi).
+actions_dir="${XDG_DATA_HOME:-$HOME/.local/share}/redemoinho/rofi/actions"
+for action in power restart logout lock contrast reload; do
+    install_file "$DIST/rofi/actions/$action.svg" "$actions_dir/$action.svg"
+done
+
 # OpenCode e Claude Code: temas drop-in; o nome do arquivo é o slug do tema.
 install_file "$DIST/opencode/redemoinho.json"    "$HOME/.config/opencode/themes/redemoinho.json"
 install_file "$DIST/claude/redemoinho.json"      "$HOME/.claude/themes/redemoinho.json"
