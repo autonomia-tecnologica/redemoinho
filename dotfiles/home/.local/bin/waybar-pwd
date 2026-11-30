@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Caminho da janela focada para a barra superior da Waybar.
+
+O Sway só expõe o pid do cliente; o Ghostty é um processo só para todas as
+janelas, então o caminho não sai de /proc/<pid>/cwd. A resolução tenta, nesta
+ordem:
+
+  1. título que já é um caminho (idle do zsh: ~/Codes/home);
+  2. sessão do OpenCode aberta na janela (título "OC | <título>") -> diretório
+     salvo no banco do OpenCode;
+  3. o cwd do shell filho do cliente, casado com o título truncado;
+  4. /proc/<pid>/cwd para apps que não são terminais.
+
+A saída é JSON no formato do módulo custom da Waybar. O caminho sai absoluto:
+"pwd" com a barra da raiz, não "~".
+
+Uso: waybar-pwd   (a Waybar chama a cada segundo; stdlib apenas)
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+SHELLS = {"sh", "bash", "zsh", "fish", "dash", "ksh", "mksh", "tcsh", "csh", "nu"}
+
+
+def run_swaymsg() -> dict | None:
+    try:
+        proc = subprocess.run(
+            ["swaymsg", "-t", "get_tree", "-r"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def all_nodes(tree: dict) -> list[dict]:
+    found: list[dict] = []
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        found.append(node)
+        stack.extend(node.get("nodes") or ())
+        stack.extend(node.get("floating_nodes") or ())
+    return found
+
+
+def focused_node(tree: dict) -> dict | None:
+    return next((node for node in all_nodes(tree) if node.get("focused")), None)
+
+
+def read_cwd(pid: int) -> str | None:
+    try:
+        cwd = os.readlink(f"/proc/{pid}/cwd")
+    except OSError:
+        return None
+    return cwd if os.path.isabs(cwd) else None
+
+
+def process_table() -> dict[int, tuple[int, str]]:
+    """pid -> (ppid, comm) lendo /proc; o kernel pode não ter PROC_CHILDREN."""
+    table: dict[int, tuple[int, str]] = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text()
+            comm = stat[stat.index("(") + 1 : stat.rindex(")")]
+            fields = stat[stat.rindex(")") + 2 :].split()
+            table[int(entry.name)] = (int(fields[1]), comm)
+        except (OSError, ValueError, IndexError):
+            continue
+    return table
+
+
+def shell_cwds(pid: int, unique: bool = True) -> list[str]:
+    """cwds dos shells descendentes do cliente (uma janela por shell).
+
+    unique=False preserva as repetições: duas janelas no mesmo diretório são
+    duas reivindicações, e é isso que o infer_from_siblings precisa contar.
+    """
+    table = process_table()
+    children: dict[int, list[int]] = {}
+    for child, (parent, _comm) in table.items():
+        children.setdefault(parent, []).append(child)
+
+    found: list[str] = []
+    stack = children.get(pid, [])
+    seen: set[int] = set()
+    while stack:
+        child = stack.pop()
+        if child in seen:
+            continue
+        seen.add(child)
+        comm = table.get(child, (0, ""))[1]
+        if comm in SHELLS:
+            cwd = read_cwd(child)
+            if cwd and (not unique or cwd not in found):
+                found.append(cwd)
+        stack.extend(children.get(child, []))
+    return found
+
+
+def title_path(name: str, roots: list[str]) -> str | None:
+    """Interpreta o título do zsh como caminho, inclusive truncado à esquerda."""
+    if not name:
+        return None
+    expanded = os.path.expanduser(name)
+    if expanded.startswith("/") and os.path.isdir(expanded):
+        return os.path.normpath(expanded)
+
+    # Truncamento do prompt: "…/Codes/home", "../Codes/home", "..<Codes/home".
+    tail = re.sub(r"^(?:…|\.\.\.|\.\.<?|\.\.\.<)+", "", name).lstrip("/")
+    if not tail:
+        return None
+    matches = [cwd for cwd in roots if cwd == tail or cwd.endswith("/" + tail)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def opencode_db() -> Path | None:
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    path = Path(base) / "opencode" / "opencode.db"
+    return path if path.is_file() else None
+
+
+def opencode_directory(name: str) -> str | None:
+    """Diretório da sessão cujo título a janela mostra ("OC | ...")."""
+    title = name[5:].strip() if name.startswith("OC | ") else ""
+    if not title:
+        return None
+    db = opencode_db()
+    if db is None:
+        return None
+    truncated = title.endswith("…")
+    prefix = title[:-1] if truncated else title
+    escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    try:
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=0.5)
+    except sqlite3.Error:
+        return None
+    try:
+        row = conn.execute(
+            "SELECT directory FROM session_v2 "
+            "WHERE title = ? OR title LIKE ? ESCAPE '\\' "
+            "ORDER BY (title = ?) DESC, time_updated DESC LIMIT 1",
+            (prefix, escaped + "%", prefix),
+        ).fetchone()
+    except sqlite3.Error:
+        return None
+    finally:
+        conn.close()
+    if not row or not row[0]:
+        return None
+    directory = row[0]
+    return directory if os.path.isdir(directory) else None
+
+
+def infer_from_siblings(tree: dict, node: dict, cache: dict[str, str]) -> str | None:
+    """Último recurso: uma janela sem título de caminho, mas a única sem dono.
+
+    As outras janelas do mesmo Ghostty já reivindicaram seus cwds; se sobra
+    exatamente um cwd e esta é a única janela sem caminho, ele é dela.
+    """
+    pid = node.get("pid")
+    if not isinstance(pid, int):
+        return None
+    roots = shell_cwds(pid, unique=False)
+    if not roots:
+        return None
+    claimed: list[str] = []
+    for other in all_nodes(tree):
+        if other.get("app_id", "").lower() != "com.mitchellh.ghostty":
+            continue
+        if other.get("pid") != pid or other.get("id") == node.get("id"):
+            continue
+        path = cache.get(str(other.get("id")))
+        if not path:
+            path = opencode_directory((other.get("name") or "").strip())
+        if not path:
+            path = title_path((other.get("name") or "").strip(), list(dict.fromkeys(roots)))
+        if not path:
+            return None
+        claimed.append(path)
+    remaining = list(roots)
+    for path in claimed:
+        if path in remaining:
+            remaining.remove(path)
+    if len(remaining) == 1:
+        cache[str(node.get("id"))] = remaining[0]
+        return remaining[0]
+    return None
+
+
+def cache_file() -> Path:
+    base = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    return Path(base) / "waybar-pwd.json"
+
+
+def cache_session() -> str:
+    """Identidade do Sway na sessão; ids de con recomeçam do zero no restart."""
+    sock = os.environ.get("SWAYSOCK") or ""
+    if not sock:
+        runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+        candidates = glob.glob(os.path.join(runtime, "sway-ipc.*.sock"))
+        if candidates:
+            sock = max(candidates, key=lambda path: os.stat(path).st_mtime)
+    return Path(sock).name if sock else ""
+
+
+def load_cache() -> dict[str, str]:
+    try:
+        data = json.loads(cache_file().read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(data, dict) or data.get("session") != cache_session():
+        return {}
+    paths = data.get("paths")
+    return paths if isinstance(paths, dict) else {}
+
+
+def save_cache(cache: dict[str, str]) -> None:
+    path = cache_file()
+    tmp = path.with_suffix(".tmp")
+    payload = {
+        "session": cache_session(),
+        "paths": dict(list(cache.items())[-100:]),
+    }
+    try:
+        tmp.write_text(json.dumps(payload))
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def resolve(node: dict, cache: dict[str, str]) -> str | None:
+    name = (node.get("name") or "").strip()
+    app_id = (node.get("app_id") or "").lower()
+    pid = node.get("pid")
+    con_id = str(node.get("id", ""))
+
+    if app_id == "com.mitchellh.ghostty":
+        directory = opencode_directory(name)
+        if directory:
+            cache[con_id] = directory
+            return directory
+        roots = shell_cwds(pid) if isinstance(pid, int) else []
+        directory = title_path(name, roots)
+        if directory:
+            cache[con_id] = directory
+            return directory
+        # Título que não é caminho (comando rodando, tela inicial do OpenCode):
+        # repete o último caminho conhecido desta mesma janela.
+        if con_id in cache and os.path.isdir(cache[con_id]):
+            return cache[con_id]
+        if len(roots) == 1:
+            cache[con_id] = roots[0]
+            return roots[0]
+        # Várias janelas do mesmo Ghostty e o título não diz qual: não inventa.
+        return None
+    if isinstance(pid, int):
+        return read_cwd(pid)
+    return None
+
+
+def escape_markup(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def main() -> int:
+    tree = run_swaymsg()
+    node = focused_node(tree) if tree else None
+    cache = load_cache()
+    before = dict(cache)
+    directory = resolve(node, cache) if node else None
+    if directory is None and node and tree:
+        directory = infer_from_siblings(tree, node, cache)
+    if cache != before:
+        save_cache(cache)
+
+    if directory:
+        safe = escape_markup(directory)
+        icon = "<span font='Hack Nerd Font Propo 12'>󰉋</span>"
+        payload = {"text": f"{icon}  {safe}", "tooltip": safe, "class": "path"}
+    else:
+        payload = {"text": "", "tooltip": "", "class": "empty"}
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

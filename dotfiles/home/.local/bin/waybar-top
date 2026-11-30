@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Wrapper do swaybar_command da barra de cima.
+#
+# O Sway executa `swaybar_command` com execvp(3): a string inteira vira argv[0],
+# sem shell, sem dividir em argumentos e sem expandir `~`. Por isso o caminho do
+# config não pode ir no `swaybar_command` — fica aqui, onde o shell expande.
+#
+# Uso pelo Sway: waybar-top -b bar-1
+set -eu
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/waybar/top.jsonc"
+exec waybar -c "$config" "$@"

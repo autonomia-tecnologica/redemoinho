@@ -251,6 +251,10 @@ class WaybarTests(BuildCase):
         self.assertEqual(text.count(f"color: {bar['icon']};"), 3)
         self.assertIn(f"font-family: {bar['fontFamily']};", text)
         self.assertIn(f"font-size: {bar['fontSize']}px;", text)
+        self.assertIn('font-feature-settings: "tnum"; font-weight: bold;', text)
+        self.assertIn(f"border-bottom: 1px solid {bar['separator']};", text)
+        self.assertIn("#custom-pwd", text)
+        self.assertIn("#custom-pwd.empty", text)
 
 
 class KdeTests(BuildCase):
