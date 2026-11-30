@@ -2,6 +2,7 @@
 
 No real Herdr is installed or called. Every repository and a lista de pendencias is temporary.
 """
+import ast
 import json
 import os
 import subprocess
@@ -17,6 +18,52 @@ sys.path.insert(0, str(SRC))
 import herdr  # noqa: E402
 
 CLI = SRC / "cli.py"
+HERDR = SRC / "herdr.py"
+PLUGIN = ROOT / "herdr-plugin"
+
+# A public adapter function needs a caller outside tests/. The allowlist is empty by design: an
+# exception is an explicit edit with a reason, never a quiet addition.
+HERDR_ALLOWED = {}
+EXPECTED_HERDR_ALLOWED = frozenset()
+
+
+def public_functions(text):
+    """Top-level functions of `text` whose name does not start with `_`, in source order."""
+    return [node.name for node in ast.parse(text).body
+            if isinstance(node, ast.FunctionDef) and not node.name.startswith("_")]
+
+
+def herdr_references(text):
+    """Names of `herdr` functions that `text` uses, ignoring definitions, imports and strings."""
+    tree = ast.parse(text)
+    modules = set()
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "herdr":
+                    modules.add(alias.asname or "herdr")
+        elif isinstance(node, ast.ImportFrom) and node.module == "herdr":
+            for alias in node.names:
+                imported.add(alias.asname or alias.name)
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in imported:
+            found.add(node.id)
+        elif (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+              and node.value.id in modules):
+            found.add(node.attr)
+    return found
+
+
+def callers_of(names):
+    """Public `names` referenced by `src/*.py` or `herdr-plugin/*.py` outside the adapter itself."""
+    found = set()
+    for path in sorted(SRC.glob("*.py")) + sorted(PLUGIN.glob("*.py")):
+        if path == HERDR:
+            continue
+        found |= herdr_references(path.read_text(encoding="utf-8"))
+    return found & set(names)
 
 FAKE = r'''#!/usr/bin/env python3
 import json
@@ -238,6 +285,45 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         create = next(entry for entry in self.entries() if entry[:2] == ["workspace", "create"])
         self.assertEqual(create[:4], ["workspace", "create", "--cwd", str(checkout)])
+
+
+class HerdrBrakeTest(unittest.TestCase):
+    """`src/herdr.py` is a minimal wrapper: a public function only lives with a real consumer."""
+
+    def test_public_functions_are_the_top_level_defs_without_underscore(self):
+        text = ("def available():\n    pass\n\ndef _private():\n    pass\n\n"
+                "class C:\n    def method(self):\n        pass\n")
+        self.assertEqual(public_functions(text), ["available"])
+
+    def test_definition_import_and_string_are_not_callers(self):
+        text = 'import herdr\nfrom herdr import version\n"herdr.available"\n'
+        self.assertEqual(herdr_references(text), set())
+
+    def test_attribute_and_from_import_count_as_callers(self):
+        self.assertEqual(herdr_references("import herdr\nherdr.available()\n"), {"available"})
+        self.assertEqual(herdr_references("from herdr import version\nversion()\n"), {"version"})
+        self.assertEqual(herdr_references("import herdr as h\nh.worktree_list(1)\n"),
+                         {"worktree_list"})
+
+    def test_every_public_function_has_a_caller_outside_tests(self):
+        names = public_functions(HERDR.read_text(encoding="utf-8"))
+        referenced = callers_of(names)
+        missing = sorted(name for name in names
+                         if name not in referenced and name not in HERDR_ALLOWED)
+        self.assertEqual(
+            missing, [],
+            "src/herdr.py is a minimal wrapper: every public function needs a caller in src/ or "
+            "herdr-plugin/ (tests/ does not count); orphans: " + ", ".join(missing)
+            + " (ARCH.md, Integração externa)",
+        )
+
+    def test_allowlist_is_exactly_empty(self):
+        self.assertEqual(set(HERDR_ALLOWED), EXPECTED_HERDR_ALLOWED)
+
+    def test_every_exception_has_a_reason(self):
+        for name, reason in HERDR_ALLOWED.items():
+            with self.subTest(function=name):
+                self.assertTrue(reason.strip(), f"{name} needs a reason")
 
 
 if __name__ == "__main__":

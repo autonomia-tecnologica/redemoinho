@@ -27,7 +27,8 @@ ferramenta externa da pessoa.
   direto. Nada executa o agente, envia prompt, roda comando no terminal ou fecha o terminal. O workspace
   não expõe API de controle, socket nem servidor próprio. Sem o Herdr instalado, `install`, `config`,
   `update`, `env`, `command`, `backlog` e `worktree merge` continuam funcionando; `open` e
-  `worktree new|list|remove` falham curto, como o `open`.
+  `worktree new|list|remove` falham curto, como o `open`. Mínimo de código: wrapper só com consumidor;
+  `tests/test_herdr.py` reprova função pública do adaptador sem chamador em `src/` ou `herdr-plugin/`.
 - **Núcleo pequeno.** Config, perfis, settings, instalação, atualização, `worktree merge` e leitura do
   `a lista de pendencias`.
 

@@ -136,6 +136,10 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   é dono do próprio setup (ver README).
 - Operação sem chamador não ganha função: `agent list|get|read|wait`, `pane read|wait-output` e
   `notification show` não têm wrapper enquanto nenhum comando ou plugin desta fatia as pedir.
+- Mínimo de código: wrapper só com consumidor. `tests/test_herdr.py` lê `src/herdr.py`, lista as
+  funções públicas e reprova cada uma sem chamador em `src/*.py` ou `herdr-plugin/*.py` (fora do
+  próprio adaptador e de `tests/`). A allowlist é vazia: exceção exige edição explícita e motivo. O
+  freio é estático e simples; não prova uso em runtime.
 - Quando a operação é natural de um plugin ou ação do Herdr, o próprio plugin chama `herdr` direto, sem
   wrapper Python e sem passar por `src/herdr.py`. O adaptador continua só para o que o workspace executa.
 - Continuam proibidos em qualquer caminho: `agent prompt`, `pane run`, `pane send-text`, `pane send-keys`,
@@ -203,5 +207,7 @@ em `config/config.example.yaml`; o repo guarda só a estrutura.
 - `tests/test_architecture.py` reprova `ARCH.md` ausente, seção mínima faltando, módulo de `src/` não
   citado, import de camada de cima, chamada ao multiplexador externo, efeito de terminal e nome antigo
   nos documentos headless.
+- `tests/test_herdr.py` reprova função pública de `src/herdr.py` sem chamador fora de `tests/`; a
+  allowlist é vazia e exceção exige edição explícita e motivo ("wrapper só com consumidor").
 - O teste mantém as allowlists vazias: exceção nova exige edição explícita e justificativa aqui.
 - Quando o freio não couber, a dívida é declarada aqui com motivo e vira item de `Segurança`.
