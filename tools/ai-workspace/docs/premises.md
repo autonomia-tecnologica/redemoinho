@@ -4,8 +4,8 @@ Contrato de organização para toda fatia nova. Diz o que vale antes da primeira
 premissa mora e como ela se prova. Não substitui o [`ARCH.md`](../ARCH.md) (camadas, donos e
 dívidas) nem o [`HARNESS.md`](../harness/HARNESS.md) (regra de sessão); não fixa valor de demanda.
 
-A ordem é a da pessoa: **1. Segurança**, **2. Identidade visual**, **3. Automação**. Em conflito,
-vale a de cima.
+A ordem é a da pessoa: **1. Segurança**, **2. Autonomia**, **3. Identidade visual**, **4. Automação**.
+Em conflito, vale a de cima.
 
 Convenção de caminho: relativo à raiz do repo que possui o arquivo. `brand/` e o `SECURITY.md` da
 raiz são do Redemoinho; `tools/ai-workspace/` é o workspace. Nenhum caminho absoluto de máquina
@@ -48,7 +48,50 @@ entra neste documento.
 - Segredo fora do repo (`.env` em `~/.config`, `sops`); nenhum valor em código, teste, doc ou log.
 - Se a fatia precisa de root, ela não é identidade nem workspace: para e devolve a decisão à pessoa.
 
-## 2. Identidade visual
+## 2. Autonomia
+
+**O que vale**
+
+- Componente maduro antes de código próprio. O que a pessoa quer desenvolver é o produto; o resto
+  é integração. Por padrão, procurar componente bom, mantido e FOSS, e não gerenciar código.
+- Mais declarativo, menos código: tema, ícone, markdown, config e plugin antes de um módulo novo.
+  Código é bem-vindo quando necessário — e sempre será; o que não se admite é código sem dono e
+  sem motivo.
+- A autonomia é da pessoa: ela escolhe o que fica na tela, o que vira componente e o que sai. A
+  sessão não troca componente maduro por código próprio sem motivo dito.
+- Cada dependência nova declara licença, manutenção, versão fixa e o que ela substitui de código
+  nosso.
+- Alvo de sistema: **Arch Linux base image** (compatível). Nada de dependência de Manjaro,
+  EndeavourOS ou outro derivado; o que existir de derivado é compatibilidade. Cada projeto declara
+  as dependências de sistema (pacotes Arch) num arquivo legível.
+
+**Onde mora**
+
+- As escolhas de componente: Herdr (sessão, panes, worktree, notificação), Claude Code e OpenCode
+  (agente), Kvaesitso (launcher Android), Lawnicons (ícones), `sops` (segredo), `git` e o resto do
+  userland.
+- O que sobra de código próprio: `tools/ai-workspace/src/` (config, harness, perfis, settings) e o
+  miolo que não existe pronto; `ARCH.md` diz o dono de cada efeito.
+- O declarativo: `brand/tokens.json`, `brand/*.svg`, `config.yaml`, `herdr-plugin/*.toml`,
+  `a lista de pendencias` e os markdowns de regra.
+- O sistema: `brand/manifest.json` (distros), `brand/desktop/` e `dotfiles/pkg/` (dependências de
+  sistema); o alvo é Arch Linux base, não o snapshot de uma máquina Manjaro.
+
+**Como se prova**
+
+- A fatia diz qual componente maduro usa e o que sobra de código próprio; o handback traz a
+  contagem de linhas que entraram, saíram ou foram substituídas.
+- `wc -l` do módulo que o componente cobre; teste do que permanece; `--check` do que é declarativo.
+- Dependência nova com licença, versão fixa e motivo no commit/README.
+
+**O que exige de uma fatia nova**
+
+- Antes de escrever: procurar componente maduro; se não houver, escrever o mínimo e dizer por quê.
+- Preferir config/tema/ícone/markdown a módulo; preferir plugin do Herdr a camada no workspace.
+- Apagar o código que o componente cobre na mesma fatia, não deixar os dois caminhos.
+- Declarar as dependências de sistema (pacotes Arch) e não introduzir pacote ou caminho de derivado.
+
+## 3. Identidade visual
 
 **O que vale**
 
@@ -79,7 +122,7 @@ entra neste documento.
 - Artefato novo declara de onde veio o token/ícone e entra com `--check` ou teste de paridade.
 - Nada de emoji, logo de terceiro redesenhado, hex solto ou caminho de máquina.
 
-## 3. Automação
+## 4. Automação
 
 **O que vale**
 
@@ -129,10 +172,10 @@ entra neste documento.
 | `tools/ai-workspace/security/` | Segurança | freio determinístico (`gate.py`, `settings.json`) |
 | `tools/ai-workspace/harness/forcado.yaml` | Segurança | declaração do que vira hook ou `deny` |
 | `tools/ai-workspace/harness/HARNESS.md` | Segurança | regra enxuta lida pela LLM |
-| `tools/ai-workspace/ARCH.md` | Segurança, Automação | camadas, donos e dívidas; a prova é `tests/test_architecture.py` |
+| `tools/ai-workspace/ARCH.md` | Segurança, Autonomia, Automação | camadas, donos e dívidas; a prova é `tests/test_architecture.py` |
 | `tools/ai-workspace/.github/workflows/ci.yml` | Automação | CI do workspace |
 | `tools/ai-workspace/tests/` | Segurança, Automação | provas executáveis do workspace |
-| `tools/README.md` | Automação | índice das ferramentas; pasta nova atualiza a tabela |
+| `tools/README.md` | Autonomia, Automação | índice das ferramentas; pasta nova atualiza a tabela |
 
 ## Checklist de pasta, app ou serviço novo
 
@@ -140,6 +183,10 @@ entra neste documento.
 - [ ] `README.md` na pasta diz o que é, como roda e o comando de validação; a tabela do README pai
       (`tools/README.md` ou a raiz) muda no mesmo passo.
 - [ ] Código genérico: nada da demanda fixo; parâmetros por argumento ou `config.json`/`config.yaml`.
+- [ ] Componente maduro antes de código próprio: a fatia diz o que usa e o que sobra; declarativo
+      (tema, ícone, markdown, config) antes de módulo novo; se escrever, diz por quê.
+- [ ] Dependências de sistema declaradas (pacotes Arch); nenhum `manjaro-*`/`endeavouros-*` no que é
+      do projeto; derivado é compatibilidade, não dependência.
 - [ ] Teste headless no mesmo commit, com o comando de validação no README.
 - [ ] Segredo fora do repo (`.env` em `~/.config`, `sops`); `gitleaks dir --redact .` antes do push.
 - [ ] Identidade consome `brand/`; não redesenha, não inventa hex; `--check` ou paridade quando adotar
