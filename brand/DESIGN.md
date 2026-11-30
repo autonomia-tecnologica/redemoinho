@@ -158,6 +158,26 @@ sinal.
 
 **Vazio** — título 17/500, apoio 15/400 `apoio`, centralizado, 48 de respiro no topo.
 
+## Tela principal mínima
+
+Vale para as superfícies principais — Herdr, desktop (Sway) e launcher Android. A tela mostra busca,
+estado e o essencial; o resto vive em plugin, menu, comando ou app drawer. Não há painel, widget nem
+grade de ícones fixa. Painel sob demanda abre quando é pedido e não é a tela principal. A regra dura é
+a R16; esta seção diz como ela vira desenho, sem valor novo: a fonte continua `tokens.json`.
+
+| premissa | decisão visual |
+|---|---|
+| **Segurança** | O estado é discreto: ponto de 8 px com texto `state`, sobre a superfície padrão, sem painel, número grande ou ruído decorativo. O que não é essencial não ocupa a tela. |
+| **Autonomia** | A pessoa escolhe o que fica à mão; o sistema sugere no máximo o essencial (busca e estado). Favorito, atalho e plugin entram por escolha dela, não por padrão. |
+| **Identidade** | Fundo navy escuro, texto moon, apoio steel e um acento azul/glow só para foco e ação; mono como voz e a família do sistema no texto, como em `tokens.json`. Sem gradiente, sombra, cor extra ou decoração. |
+| **Automação** | A mesma composição em todas as superfícies: busca, estado e o essencial, sempre na mesma ordem. Nada de carrossel, widget animado ou conteúdo que muda sozinho; o que aparece vem do token. |
+
+Na prática, a hierarquia é a de `tokens.json`: `display` no título, `body`/`base` no essencial, `state`
+no estado e `caption` no apoio; margem de 20 no celular e 24 no desktop; alvo de 48. A busca é o
+`Campo` (48, 52 no portal) com a lupa inline; o estado usa o `Estado` (ponto + palavra); o resto é uma
+linha de lista ou um botão fantasma, não um cartão a mais. O painel, quando aberto, pode mostrar o que
+a tela principal não mostra; ele não vira a tela principal.
+
 ## Ícones
 
 - Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
