@@ -153,7 +153,7 @@ class TheRequest(JevCase):
         jev.decide("joga os itens", language="pt_BR", api_key="k",
                    transport=self.fake("list", "item", 0.9, 0.9))
         self.assertEqual(self.last_body["state"], "joga os itens")
-        self.assertEqual(self.last_body["model"], jev.MODEL)
+        self.assertEqual(self.last_body["model"], jev.model())
 
     def test_the_questions_are_the_engine_s_own_choices(self):
         jev.decide("joga os itens", language="pt_BR", api_key="k",
@@ -251,15 +251,15 @@ class TheDefaultTransport(JevCase):
     def test_a_successful_call_reads_the_body_back(self):
         body = json.dumps({"ok": True}).encode("utf-8")
         with mock.patch("urllib.request.urlopen", return_value=Answer(200, body)):
-            self.assertEqual(jev._post(jev.ENDPOINT, b"{}", {}, 1.0), body)
+            self.assertEqual(jev._post(jev.endpoint(), b"{}", {}, 1.0), body)
 
     def test_an_http_error_becomes_a_jev_error(self):
         error = urllib.error.HTTPError(
-            jev.ENDPOINT, 401, "unauthorized", {}, io.BytesIO(b"bad key")
+            jev.endpoint(), 401, "unauthorized", {}, io.BytesIO(b"bad key")
         )
         with mock.patch("urllib.request.urlopen", side_effect=error):
             with self.assertRaises(jev.JevError) as refused:
-                jev._post(jev.ENDPOINT, b"{}", {}, 1.0)
+                jev._post(jev.endpoint(), b"{}", {}, 1.0)
             self.assertIn("401", str(refused.exception))
 
     def test_a_network_error_becomes_a_jev_error(self):
@@ -268,7 +268,7 @@ class TheDefaultTransport(JevCase):
             side_effect=urllib.error.URLError("no route"),
         ):
             with self.assertRaises(jev.JevError):
-                jev._post(jev.ENDPOINT, b"{}", {}, 1.0)
+                jev._post(jev.endpoint(), b"{}", {}, 1.0)
 
 
 if __name__ == "__main__":

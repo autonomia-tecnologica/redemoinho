@@ -35,7 +35,7 @@ class Resolution(unittest.TestCase):
     def test_a_folder_under_the_retired_name_is_still_found(self):
         # A pessoa não perde os arquivos: a resolução aceita a grafia que a
         # pasta ainda carrega, e `prose_dir()` a devolve.
-        old = self.root / "Arquivos"
+        old = self.root / "Biblioteca"
         old.mkdir()
         (old / "nota.md").write_text("olá\n", encoding="utf-8")
         self.assertEqual(paths.folder("prose"), old)
@@ -49,7 +49,7 @@ class Resolution(unittest.TestCase):
         # foram declaradas, e o nome interno por último.
         self.assertEqual(
             paths.candidates("prose"),
-            ("Biblioteca", "Library", "Arquivos", "Files", "prose"),
+            ("Arquivos", "Files", "Biblioteca", "Library", "prose"),
         )
 
     def test_a_shared_folder_under_the_retired_name_is_still_found(self):

@@ -37,30 +37,50 @@ from atchi.i18n import tr
 # The shape version. It exists so a later release can migrate a folder instead
 # of guessing at it — the first run after an update is when structure changes
 # are applied (§3).
-SCHEMA = 1
+SCHEMA = 2
 
 # The keys the product READS, in the order the door hands them over. A key the
 # folder carries and this tuple does not name is still shown — the file is the
 # person's — and it comes after these, by name.
 #
-# Being known is not being adjustable: `schema` and `folders` are Atchi's own
-# record of a shape and of a decision (the first run, and the language rename),
-# and the door shows them because a folder that hides what it wrote would be a
+# Being known is not being adjustable: `schema` is Atchi's own record of a shape,
+# and the door shows it because a folder that hides what it wrote would be a
 # folder that hides what it wrote.
 KNOWN = (
-    # TASK-180: o switch próprio do assist (`atchi.core.assist.SWITCH`) —
-    # separado do interpretador porque um não chama serviço nenhum e o outro
-    # chama o Jev, e os dois não podem ser o mesmo nome (a regra do glossário:
-    # dois nomes que se tocariam não coexistem).
+    # O switch próprio do assist (`atchi.core.assist.SWITCH`) — separado do
+    # interpretador porque um não chama serviço nenhum e o outro chama o Jev, e
+    # os dois não podem ser o mesmo nome (a regra do glossário: dois nomes que se
+    # tocariam não coexistem).
     "assist",
+    # O serviço do Jev: para onde a chamada vai e qual modelo ela nomeia. O
+    # endpoint e o modelo são ajustes da pasta, e nunca constantes do código.
+    "jev_endpoint",
+    "jev_model",
+    # O teto do texto que a busca lê de um arquivo. O valor é da pasta porque o
+    # custo de varrer um arquivo enorme também é.
+    "search_max_bytes",
     "schema",
 )
+
+# O que cada chave conhecida vale quando a pasta nunca a escolheu. Um leitor lê
+# este mapa e não inventa o seu: o valor do switch e o endereço do serviço têm
+# uma casa só, e é esta.
+DEFAULTS: dict[str, Any] = {
+    "assist": True,
+    "jev_endpoint": "https://api.typesafe.ai/v1/systemone",
+    "jev_model": "jev-latest",
+    "search_max_bytes": 1048576,
+}
 
 # The keys Atchi OWNS rather than the person, and the one write the door refuses
 # because of it: the shape version is what a future release reads to know which
 # shape this folder was born in, and a hand moving it would be the folder lying
 # about its own shape.
 RESERVED = ("schema",)
+
+# O que distingue uma chave que a pasta não carrega de uma que carrega `null`.
+_UNSET = object()
+
 
 def exists() -> bool:
     return paths.settings_file().is_file()
@@ -91,14 +111,20 @@ def save(settings: dict[str, Any]) -> None:
 
 
 def get(key: str, default: Any = None) -> Any:
-    """The value on disk, or `default` — the read the CORE does of its own file.
+    """The value on disk, or the key's default — the read the CORE does of its file.
 
-    It answers the STORED value and never an invented one: what a key means when
-    the folder never chose is each reader's, and they already answer it (`nlu`
-    its switch). A door that decided here would be a second home for the same
-    answer.
+    It answers the STORED value first, then the default the product declares for
+    a key the folder never chose (`DEFAULTS`), and only then the caller's own
+    `default`. A door that invented a value here for EVERY key would be a second
+    home for the same answer; these four are the product's defaults and they live
+    in one place, which is this table.
     """
-    return load().get(key, default)
+    carried = load()
+    if key in carried:
+        return carried[key]
+    if key in DEFAULTS:
+        return DEFAULTS[key]
+    return default
 
 
 # ---------------------------------------------------------------- the door ---

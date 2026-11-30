@@ -197,6 +197,7 @@ class Closing(unittest.TestCase):
 
     def declare(self, table: dict) -> None:
         where = paths.data_dir() / schema.SCHEMA_DIR / f"{table['id']}.json"
+        where.parent.mkdir(parents=True, exist_ok=True)
         where.write_text(
             json.dumps(table, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

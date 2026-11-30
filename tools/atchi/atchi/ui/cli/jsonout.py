@@ -77,6 +77,10 @@ def _structured(words: list[str], code: int, extra: dict) -> dict:
         found["version"] = extra["version"]
     if "hits" in extra:
         found["hits"] = extra["hits"]
+    # A credencial do Jev responde origem e fingerprint — nunca o valor.
+    for key in ("source", "fingerprint"):
+        if key in extra:
+            found[key] = extra[key]
     table = words[0]
     action = words[1] if len(words) > 1 else "list"
     if "row" in extra:

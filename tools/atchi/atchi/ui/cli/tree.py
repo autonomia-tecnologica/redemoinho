@@ -37,6 +37,20 @@ SETTING = Node(
     tuple(Node(action, f"table.action.{action}") for action in SETTING_ACTIONS),
 )
 
+# A credencial do Jev: ler a origem, e gravar ou apagar a chave. É um objeto do
+# catálogo, como `setting`, e as ações são estáticas porque não há schema nem
+# tabela por trás — só a porta única de `atchi.core.credentials`.
+JEV_STATUS = "status"
+JEV_KEY = "key"
+JEV = Node(
+    "jev",
+    "jev.about",
+    (
+        Node(JEV_STATUS, "jev.status.about"),
+        Node(JEV_KEY, "jev.key.about"),
+    ),
+)
+
 WORDS: tuple[Node, ...] = (
     Node("search", "cli.search.about"),
     Node("lang", "cli.lang.about"),
@@ -48,6 +62,7 @@ WORDS: tuple[Node, ...] = (
     # `ASK`, which the INTERPRETER's switch does take out of the tree.
     Node("assist", "cli.assist.about"),
     SETTING,
+    JEV,
     # The pair that puts the file where commands are found (§3, ). They
     # are words like the others here and unlike the others in `cli/main`, which
     # runs them BEFORE the Working Folder is confirmed: what they are about is

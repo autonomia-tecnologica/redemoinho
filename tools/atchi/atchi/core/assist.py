@@ -66,10 +66,10 @@ takes `propose` out of the core API before this module is ever reached, and
 turning this one off takes only the Jev fallback out, leaving the
 deterministic reading exactly as it was.
 
-**A credencial vem do ambiente, e este módulo não sela nada.** A chave do Jev
-chega de `ATCHI_JEV_API_KEY` (`_credential`) enquanto `atchi.core.credentials`
-não existe: sem ela, o Jev não é consultado e o matcher determinístico responde.
-A fase seguinte dá à chave a casa dela em `App/jev.key`.
+**A credencial vem de `atchi.core.credentials`, a porta única.** A chave do Jev
+chega de `ATCHI_JEV_API_KEY` quando existe, e de `App/jev.key` quando não; sem
+nenhuma das duas, o Jev não é consultado e o matcher determinístico responde.
+Este módulo não sela, não configura e não guarda a chave.
 
 **/3 wires the first surface, and it is a DRY RUN.** `preview` is
 `decide`'s own call to Jev and `_tier`'s own reading of it, with no
@@ -85,15 +85,15 @@ same question in every folder, and whether this folder asks Jev at all is
 
 from __future__ import annotations
 
+import hashlib
 import json
-import os
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import cast
 
-from atchi.core import files, jev, paths, settings, tables
+from atchi.core import credentials, files, jev, paths, settings, tables
 from atchi.data import schema, store
 from atchi.i18n import tr
 from atchi.nlu import matcher
@@ -136,10 +136,10 @@ def enabled() -> bool:
 
 # ------------------------------------------------------------------- cache ---
 #
-# O cache das leituras do Jev: a frase normalizada (mais o idioma, porque o
-# rewrite é por idioma) vira a decisão que o Jev deu UMA vez. Bate = nenhuma
-# rede e NENHUMA chave — o cache não abre credencial nenhuma, que é o ponto: a
-# frase repetida responde offline. Erra = pergunta ao Jev e guarda.
+# O cache das leituras do Jev: `sha256(idioma + frase normalizada)` vira a
+# decisão que o Jev deu UMA vez. Bate = nenhuma rede e NENHUMA chave — o cache
+# não abre credencial nenhuma, que é o ponto: a frase repetida responde offline.
+# Erra = pergunta ao Jev e guarda.
 #
 # **Uma entrada que o motor não reconhece é MISS.** A decisão guardada nomeia
 # uma ação e uma tabela; se a ação sumiu de `tables.ACTIONS`, ou a tabela não é
@@ -170,7 +170,15 @@ def _normalize(text: str) -> str:
 
 
 def _key(text: str, language: str) -> str:
-    return f"{language}:{_normalize(text)}"
+    """A chave do cache: `sha256(idioma + frase normalizada)`, em hexadecimal.
+
+    A frase crua não entra no arquivo: o cache é estado do serviço, e uma frase
+    de uma pessoa não precisa ficar legível nele. A chave antiga (idioma + frase
+    crua) deixa de ser lida — o cache se cura sozinho —, e o arquivo não é
+    apagado: o que foi escrito por uma versão anterior não é desta para destruir.
+    """
+    normalized = language + _normalize(text)
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
 def _entries() -> dict:
@@ -487,10 +495,9 @@ def _ground(text: str, guess: jev.Decision, language: str) -> str:
 
 
 def _credential() -> str | None:
-    """The Jev API key, from the environment — or `None` when it is not there.
+    """A chave do Jev — de `atchi.core.credentials`, a porta única.
 
-    A credencial ainda não tem casa própria: `atchi.core.credentials` nasce na
-    fase seguinte, e até lá a chave vem de `ATCHI_JEV_API_KEY`. Sem ela, o Jev
+    `ATCHI_JEV_API_KEY` tem precedência; sem ela, `App/jev.key`. Sem chave, o Jev
     não é consultado e o matcher determinístico responde.
     """
-    return os.environ.get("ATCHI_JEV_API_KEY") or None
+    return credentials.api_key()
