@@ -62,6 +62,13 @@ def gtk_css(tokens: dict, version: int) -> str:
     tooltip = kde["tooltip"]
     control = radius["control"]
     card = radius["card"]
+    # O slider do scrollbar do GTK4 tem 4px de borda transparente em cada lado:
+    # `min-width` conta a caixa de conteúdo, então 14px deixam 6px visíveis (com
+    # 6px o GTK4 avisa "reported min width -2").
+    scrollbar_min = 14 if version == 4 else 6
+    # O slider da escala do GTK4 tem margem -9px e borda 1px de cada lado; com
+    # 14px o GTK4 reporta mínimo -2. 18px (como o nativo) mantém a conta >= 0.
+    scale_min = 18 if version == 4 else 14
     lines = [
         header(f"/* GTK {version} —"),
         " * Copie para ~/.config/gtk-%d.0/gtk.css." % version,
@@ -135,7 +142,10 @@ def gtk_css(tokens: dict, version: int) -> str:
         "    background-image: none;",
         "}",
         "",
-        "headerbar {",
+        # `window` na frente vence a regra de mesma especificidade do libadwaita,
+        # que é carregada depois do gtk.css do usuário; sem isso a headerbar fica
+        # com a altura e o padding do Adwaita em vez da geometria do token.
+        "window headerbar {",
         "    background-color: @headerbar_bg_color;",
         "    color: @headerbar_fg_color;",
         "    border-bottom: 1px solid @headerbar_border_color;",
@@ -144,7 +154,11 @@ def gtk_css(tokens: dict, version: int) -> str:
         "    background-image: none;",
         "}",
         "",
-        "headerbar button {",
+        "window headerbar > windowhandle > box {",
+        "    padding: 0 6px;",
+        "}",
+        "",
+        "window headerbar button {",
         "    background-color: transparent;",
         "    border: 1px solid transparent;",
         "    box-shadow: none;",
@@ -307,11 +321,13 @@ def gtk_css(tokens: dict, version: int) -> str:
         "    background-color: @theme_hover_bg_color;",
         "    border: 1px solid @borders;",
         "    border-radius: 999px;",
+        "    background-image: none;",
         "}",
         "",
         "switch:checked {",
         "    background-color: @accent_bg_color;",
         "    border-color: @accent_bg_color;",
+        "    background-image: none;",
         "}",
         "",
         "switch slider {",
@@ -319,10 +335,12 @@ def gtk_css(tokens: dict, version: int) -> str:
         "    border-radius: 999px;",
         "    min-width: 18px;",
         "    min-height: 18px;",
+        "    background-image: none;",
         "}",
         "",
         "switch:checked slider {",
         "    background-color: @accent_fg_color;",
+        "    background-image: none;",
         "}",
         "",
         "scale trough {",
@@ -344,25 +362,28 @@ def gtk_css(tokens: dict, version: int) -> str:
         "    background-color: @theme_base_color;",
         "    border: 1px solid @accent_color;",
         "    border-radius: 999px;",
-        "    min-width: 14px;",
-        "    min-height: 14px;",
+        f"    min-width: {scale_min}px;",
+        f"    min-height: {scale_min}px;",
         "    background-image: none;",
         "}",
         "",
         "scrollbar {",
         "    background-color: @theme_bg_color;",
         "    border: none;",
+        "    background-image: none;",
         "}",
         "",
         "scrollbar trough {",
         "    background-color: @theme_bg_color;",
+        "    background-image: none;",
         "}",
         "",
         "scrollbar slider {",
         "    background-color: @luna_muted;",
         "    border-radius: 999px;",
-        "    min-width: 6px;",
-        "    min-height: 6px;",
+        f"    min-width: {scrollbar_min}px;",
+        f"    min-height: {scrollbar_min}px;",
+        "    background-image: none;",
         "}",
         "",
         "scrollbar slider:hover {",

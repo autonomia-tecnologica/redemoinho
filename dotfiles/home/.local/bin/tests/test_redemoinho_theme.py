@@ -52,6 +52,9 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn(".claude/themes/redemoinho.json", result.stdout)
         self.assertIn("redemoinho-claude-statusline", result.stdout)
         self.assertIn("redemoinho-menu --warm-icons", result.stdout)
+        # O portal GTK3 mantém o CSS no start; o tema reinicia para os diálogos
+        # de arquivo pegarem a headerbar nova sem logout.
+        self.assertIn("systemctl --user restart xdg-desktop-portal-gtk", result.stdout)
         self.assertIn("/theme", result.stdout)
         self.assertIn("Theme -> redemoinho", result.stdout)
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
@@ -69,6 +72,7 @@ class ThemeCommandTests(unittest.TestCase):
             env = {
                 **ENV,
                 "HOME": home,
+                "XDG_CONFIG_HOME": str(pathlib.Path(home) / ".config"),
                 "XDG_STATE_HOME": state,
                 "HERDR_CONFIG_PATH": str(pathlib.Path(home) / ".config/herdr/config.toml"),
             }
@@ -82,6 +86,33 @@ class ThemeCommandTests(unittest.TestCase):
             chrome = mozilla / "abc.default" / "chrome"
             self.assertFalse((chrome / "userContent.css").exists())
             self.assertFalse((chrome / "redemoinho-wallpaper.png").exists())
+
+    def test_firefox_dry_run_finds_the_xdg_profile(self):
+        # Firefox 161 guarda o perfil em $XDG_CONFIG_HOME/mozilla/firefox.
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as state:
+            config = pathlib.Path(home) / ".config"
+            profile = config / "mozilla" / "firefox" / "xyz.default-release"
+            profile.mkdir(parents=True)
+            (config / "mozilla" / "firefox" / "profiles.ini").write_text(
+                "[Profile0]\nName=default-release\nIsRelative=1\nPath=xyz.default-release\n"
+                "[Install4F96D1932A9F858E]\nDefault=xyz.default-release\nLocked=1\n",
+                encoding="utf-8",
+            )
+            env = {
+                **ENV,
+                "HOME": home,
+                "XDG_CONFIG_HOME": str(config),
+                "XDG_STATE_HOME": state,
+                "HERDR_CONFIG_PATH": str(pathlib.Path(home) / ".config/herdr/config.toml"),
+            }
+            result = subprocess.run(
+                [str(SCRIPT), "--firefox", "--dry-run"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(str(profile / "chrome/userChrome.css"), result.stdout)
+            self.assertIn("redemoinho-wallpaper.png", result.stdout)
+            self.assertFalse((profile / "chrome" / "userChrome.css").exists())
 
 
 class QtEnvironmentTests(unittest.TestCase):

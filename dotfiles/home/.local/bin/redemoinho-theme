@@ -128,6 +128,20 @@ install_file "$DIST/gtk-4.0/settings.ini"        "$HOME/.config/gtk-4.0/settings
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
 install_file "$DIST/dunst/dunstrc"               "$HOME/.config/dunst/dunstrc"
 
+# O xdg-desktop-portal-gtk (GTK3, dono dos diálogos de arquivo) lê o gtk.css no
+# start e não o recarrega; sem o restart a headerbar do diálogo fica com o tema
+# antigo até o logout. O restart é barato e o portal volta sob demanda.
+if (( dry_run )); then
+    echo "executa: systemctl --user restart xdg-desktop-portal-gtk (se ativo)"
+elif command -v systemctl >/dev/null \
+    && systemctl --user is-active --quiet xdg-desktop-portal-gtk 2>/dev/null; then
+    if systemctl --user restart xdg-desktop-portal-gtk >/dev/null 2>&1; then
+        echo "Portal GTK: recarregado"
+    else
+        echo "aviso: não consegui reiniciar o xdg-desktop-portal-gtk" >&2
+    fi
+fi
+
 # Ícones das ações do menu: mesma coluna e tamanho dos apps (menu.rasi).
 actions_dir="${XDG_DATA_HOME:-$HOME/.local/share}/redemoinho/rofi/actions"
 for action in power restart logout lock contrast reload; do
@@ -187,8 +201,20 @@ fi
 
 if (( firefox )); then
     profile=""
-    ini="$HOME/.mozilla/firefox/profiles.ini"
-    if [[ -f "$ini" ]]; then
+    profile_dir=""
+    # O Firefox moderno guarda o perfil em $XDG_CONFIG_HOME/mozilla/firefox
+    # (ex.: 161); versões antigas usam ~/.mozilla/firefox. Os dois valem.
+    ini=""
+    for candidate in \
+        "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox/profiles.ini" \
+        "$HOME/.mozilla/firefox/profiles.ini"; do
+        if [[ -f "$candidate" ]]; then
+            ini="$candidate"
+            profile_dir="$(dirname "$candidate")"
+            break
+        fi
+    done
+    if [[ -n "$ini" ]]; then
         profile="$(python3 - "$ini" <<'PY'
 import configparser, sys
 c = configparser.RawConfigParser()
@@ -215,7 +241,7 @@ PY
 )"
     fi
     if [[ -n "$profile" ]]; then
-        [[ "$profile" = /* ]] || profile="$HOME/.mozilla/firefox/$profile"
+        [[ "$profile" = /* ]] || profile="$profile_dir/$profile"
         mkdir -p "$profile/chrome"
         # Papel de parede da nova aba: o mesmo PNG do desktop, ao lado do
         # userContent.css (o url("redemoinho-wallpaper.png") resolve no chrome).

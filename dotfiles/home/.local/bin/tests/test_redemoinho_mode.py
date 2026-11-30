@@ -41,6 +41,7 @@ class ModeTestBase(unittest.TestCase):
         self.env = {
             **os.environ,
             "HOME": str(self.home),
+            "XDG_CONFIG_HOME": str(self.home / ".config"),
             "XDG_STATE_HOME": str(self.state_home),
             "XDG_DATA_HOME": str(self.data_home),
             "REDEMOINHO_ROOT": str(ROOT),
@@ -245,6 +246,34 @@ class ModeTests(ModeTestBase):
         ):
             self.assertEqual(path.read_bytes(), (DIST / "mono" / name).read_bytes(), name)
             self.assertTrue((self.state_dir / "backup" / name).is_file(), name)
+
+        result = self.run_mode("color", "--no-reload")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for path, data in originals.items():
+            self.assertEqual(path.read_bytes(), data, path)
+
+    def test_firefox_profile_under_xdg_config_is_found(self):
+        # Firefox 161 usa $XDG_CONFIG_HOME/mozilla/firefox, não ~/.mozilla.
+        base = self.home / ".config/mozilla/firefox"
+        profile = base / "xyz.default-release"
+        (profile / "chrome").mkdir(parents=True)
+        (base / "profiles.ini").write_text(
+            "[Profile0]\nName=default-release\nIsRelative=1\nPath=xyz.default-release\n"
+            "[Install4F96D1932A9F858E]\nDefault=xyz.default-release\nLocked=1\n",
+            encoding="utf-8",
+        )
+        originals = {
+            profile / "chrome/userChrome.css": b"chrome colorido\n",
+            profile / "chrome/userContent.css": b"content colorido\n",
+            profile / "user.js": b"// user.js colorido\n",
+        }
+        for path, data in originals.items():
+            path.write_bytes(data)
+
+        result = self.run_mode("mono", "--no-reload")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((profile / "chrome/userChrome.css").read_bytes(),
+                         (DIST / "mono/firefox/userChrome.css").read_bytes())
 
         result = self.run_mode("color", "--no-reload")
         self.assertEqual(result.returncode, 0, result.stderr)

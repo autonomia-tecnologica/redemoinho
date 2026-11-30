@@ -56,8 +56,13 @@ def xdg_dir(variable: str, default: pathlib.Path) -> pathlib.Path:
 
 def firefox_profile(home: pathlib.Path) -> pathlib.Path | None:
     """Perfil padrão do Firefox (mesma ordem do redemoinho-theme)."""
-    ini = home / ".mozilla/firefox/profiles.ini"
-    if not ini.is_file():
+    # Firefox moderno: $XDG_CONFIG_HOME/mozilla/firefox; antigo: ~/.mozilla.
+    dirs = [
+        xdg_dir("XDG_CONFIG_HOME", home / ".config") / "mozilla/firefox",
+        home / ".mozilla/firefox",
+    ]
+    ini = next((base / "profiles.ini" for base in dirs if (base / "profiles.ini").is_file()), None)
+    if ini is None:
         return None
     parser = configparser.RawConfigParser()
     parser.read(ini)
@@ -83,7 +88,7 @@ def firefox_profile(home: pathlib.Path) -> pathlib.Path | None:
         return None
     profile = pathlib.Path(name)
     if not profile.is_absolute():
-        profile = home / ".mozilla/firefox" / profile
+        profile = ini.parent / profile
     return profile
 
 
