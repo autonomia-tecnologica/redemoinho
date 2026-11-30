@@ -25,13 +25,13 @@ implementam a mesma decisão, com a mesma política.
 
 ## Caixa da sessão
 
-- Sessão aberta num repo escreve só nesse repo e em `/tmp`. A home pode escrever em qualquer repo do
-  ambiente. Configuração da máquina é somente leitura para sessão de repo; quem altera é a home.
-- `/tmp` é a única área global liberada; o resto do sistema é leitura, e só quando a forma de uso
-  exigir.
+- A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
+  `config.yaml`); o resto do sistema é leitura, e só quando a forma de uso exigir.
+- Repo irmão é leitura: a sessão não edita repo irmão, pede por mensagem à sessão dele. Código do
+  workspace (`tools/ai-workspace/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
 - A caixa é imposta pelo SO (usuário, ACL, namespace) quando a plataforma permitir; na primeira
-  versão, a caixa é a política de harness (pasta do repo + `/tmp`, configuração read-only), declarada
-  como atrito. Windows e ambiente corporativo podem não permitir usuário à parte; ali a política de
+  versão, a caixa é a política de harness (pasta do repo + `/tmp` + `~/.config`), declarada como
+  atrito. Windows e ambiente corporativo podem não permitir usuário à parte; ali a política de
   harness continua sendo a caixa disponível.
 
 ## Formas de uso
@@ -54,10 +54,11 @@ implementam a mesma decisão, com a mesma política.
 
 ## Sessões
 
-- Sessão é relativa a um repo ou à home; pasta livre não recebe sessão.
+- Sessão é relativa a um repo; pasta livre não recebe sessão.
 - Toda comunicação entre agentes é autorizada pela pessoa no agente que recebe.
-- Qualquer sessão pode mandar um pedido à home; a home executa operações do ambiente sempre depois da
-  autorização da pessoa. Recusa, expiração ou ausência de pessoa não executa nem deixa efeito.
+- Uma sessão manda pedido a outra; a que recebe executa somente depois da autorização da pessoa.
+  Recusa, expiração ou ausência de pessoa não executa nem deixa efeito.
+- Repo não edita repo irmão: pede por mensagem, e quem edita é a sessão do irmão.
 
 ## Rastro e degraus
 

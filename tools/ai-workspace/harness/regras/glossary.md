@@ -29,8 +29,8 @@ não estiver claro; não leia a pasta.
 
 ## Termos
 
-- **Ambiente de trabalho** — o conjunto que a pessoa usa: repositórios, pastas livres, a home, o
-  workspace, o `HARNESS.md` e as features de segurança.
+- **Ambiente de trabalho** — o conjunto que a pessoa usa: repositórios, pastas livres, o workspace, o
+  `HARNESS.md` e as features de segurança.
 - **Workspace** — a instância do `ai-workspace` que organiza o ambiente: repositórios, sessões e o
   código instalado.
 - **Repositório** — pasta de código versionada, aberta numa janela e numa sessão.
@@ -40,8 +40,7 @@ não estiver claro; não leia a pasta.
   permissão de escrita; cada sessão edita o próprio repo e pede a edição ao irmão.
 - **Pasta livre** — pasta que não é repositório; entra na navegação, mas não vira repo.
 - **Pasta de Trabalho** — a pasta principal da pessoa.
-- **Sessão** — instância de agente com papel e raiz, relativa a um repositório ou à home.
-- **Home** — a sessão principal, cliente do workspace.
+- **Sessão** — instância de agente com papel e raiz, relativa a um repositório.
 - **Caixa** — área em que a sessão pode agir, imposta pelo SO. Hoje não há caixa: a política de
   capacidades foi removida e o agente roda com a conta da pessoa.
 - **Comando administrativo** — o que muda a máquina fora da caixa da sessão: sistema, pacotes,
@@ -71,8 +70,6 @@ não estiver claro; não leia a pasta.
 - **Backlog** — o arquivo de tarefas abertas de cada repo.
 - **Entry point** — arquivo que existe por causa de uma ferramenta (`CLAUDE.md`, configuração do
   OpenCode) e só aponta para o `HARNESS.md`; não carrega regra.
-- **Harness da home** — o harness específico da home; nesta fase só aponta ou detalha, nunca se
-  sobrepõe ao `HARNESS.md`.
 - **Política** — a política central de capacidades: um motor, dois adaptadores (Claude e OpenCode);
   negado por padrão; permissão por forma de uso; a mesma decisão nos dois.
 - **Forma de uso** — a capacidade (ler repo, editar repo, ler/escrever git, rodar teste, rodar build,

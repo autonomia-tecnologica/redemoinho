@@ -188,8 +188,9 @@ metadata. O formato abaixo é o padrão do Herdr; ajuste à vontade:
 rows = [["state_icon", "workspace", "tab"], ["agent"], ["terminal_title_stripped"]]
 ```
 
-A config é sua: o tema do Redemoinho (`brand/`) não escreve `[ui]`. Sem o Herdr, `workspace tasks`
-continua listando o backlog; publicar o token é best effort e nunca quebra o comando.
+A sessão gerencia a config da máquina; o tema do Redemoinho (`brand/`) não escreve `[ui]`. Sem o
+Herdr, `workspace tasks` continua listando o backlog; publicar o token é best effort e nunca quebra o
+comando.
 
 ## Plugins do Herdr
 

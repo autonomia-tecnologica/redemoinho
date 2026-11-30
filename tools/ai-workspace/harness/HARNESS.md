@@ -7,7 +7,7 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 ## Contexto
 
 - Contexto separado por repositório, sessão e ferramenta.
-- Este arquivo vence harness de home ou repo; `CLAUDE.md` e config do OpenCode só apontam para cá.
+- Este arquivo vence harness de repo; `CLAUDE.md` e config do OpenCode só apontam para cá.
 - A cópia instalada é somente leitura.
 
 ## Filosofia
@@ -48,8 +48,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
   `harness/regras/ambiente.md`.
 - A sessão roda na ferramenta de sessão da pessoa; o `ai-workspace` não abre janela.
 - Pasta livre não recebe agente.
-- Sessão de repo escreve só no próprio repo e em `/tmp`.
-- Home lê e edita qualquer repo do ambiente; não edita o código do workspace.
+- A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
+  `config.yaml`); o resto do sistema é leitura.
+- Repo irmão é leitura; a edição no irmão é pedida por mensagem.
 - Código do workspace é protegido: só a sessão com root nele escreve.
 - Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
   agente, mostra o comando inteiro e espera a autorização dela antes de qualquer execução. A sessão
@@ -81,9 +82,8 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
   warn); só pergunta sem recomendada ou com header `Grande:` passa sem aviso.
 - Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
   no commit e segue; a pessoa veta no PR.
-- Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (home,
-  `config.yaml`, repo de que a sessão não é dona) não vira item: a sessão entrega esse comando ou
-  patch e segue.
+- Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (repo de que a
+  sessão não é dona, cofre de segredos) não vira item: a sessão entrega esse comando ou patch e segue.
 - Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
@@ -167,7 +167,7 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 
 - Política única para Claude e OpenCode; negado por padrão; falha fechada.
 - Permissão por forma de uso, nunca por comando solto.
-- Caixa: repo no próprio repo e `/tmp`, e leitura (só leitura) dos repos irmãos declarados no `config.yaml`; home nos repos do ambiente; config da máquina read-only.
+- Caixa: escrita no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive `config.yaml`); leitura (só leitura) dos repos irmãos declarados no `config.yaml` e do resto do sistema; código do workspace e repo irmão read-only.
 - Sessão principal em `acceptEdits`; `auto` só dentro da caixa; sem caixa, não.
 - `bypassPermissions` só por escolha da pessoa; `deny` vale em todo modo.
 - Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio. Irmão lê irmão (só leitura, ); repo não edita repo irmão: pede por mensagem e quem edita é a sessão do irmão.

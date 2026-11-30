@@ -8,8 +8,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
   (arquivos que não são repositório, como `Documentos`, `Imagens` e `Vídeos`).
 - Cada repositório é um repo de código e é organizado pelo workspace. A sessão roda na ferramenta de
   sessão da pessoa; o `ai-workspace` não abre janela.
-- Pasta livre não vira repo, não entra na home e não recebe agente: a pessoa navega e age nos arquivos
-  pelo mesmo mecanismo dos arquivos de repo, com outra interface. Ainda não está implementada.
+- Pasta livre não vira repo e não recebe agente: a pessoa navega e age nos arquivos pelo mesmo
+  mecanismo dos arquivos de repo, com outra interface. Ainda não está implementada.
 
 ## Sistema
 
@@ -21,20 +21,20 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
   próprio repo, para a instalação e a validação conferirem sem adivinhar.
 - O desktop herda a regra: Sway sobre Arch base, sem exigir pacote de derivado.
 
-## Home e sessões
+## Sessões
 
-- A **home** é a sessão principal, cliente do workspace. Pode ler e editar qualquer repositório do
-  ambiente; o recomendado é trabalhar em cada pasta individualmente, e a home serve para o que cruza
-  repos, configuração e navegação.
-- Sessão de repo escreve só no próprio repo e em `/tmp`. Para mexer em outro repo, ela manda mensagem
-  ao repo irmão; não edita. O repo irmão recebe o pedido e decide na própria sessão.
-- O harness vale na home como em qualquer sessão, e a home pode instalar skills. A cópia instalada do
-  `HARNESS.md` é somente leitura; a regra muda no canônico, neste repositório.
+- A sessão é relativa a um repo. O que cruza repos, configuração e navegação também roda na sessão de
+  repo, com a leitura dos irmãos e a escrita em `~/.config`.
+- A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
+  `config.yaml`). Para mexer em outro repo, ela manda mensagem ao repo irmão; não edita. O repo irmão
+  recebe o pedido e decide na própria sessão.
+- O harness vale em qualquer sessão. A cópia instalada do `HARNESS.md` é somente leitura; a regra muda
+  no canônico, neste repositório.
 
 ## Caminho protegido
 
-- O código do workspace é caminho protegido: sessão de repo, home e repo irmão não escrevem nele; só a
-  sessão cujo root é o próprio código do workspace escreve. Leitura é permitida.
+- O código do workspace é caminho protegido: nenhuma sessão escreve nele, exceto a sessão cujo root é
+  o próprio código do workspace. Leitura é permitida.
 - A separação entre repositórios é regra de harness. O repositório não é fronteira de segurança a esse
   nível; a trava em código (política, sandbox, usuário de SO) é feature de segurança e entra em degraus.
 
