@@ -36,7 +36,7 @@ from pathlib import Path
 import drift
 import installer
 import lib
-import session
+import paths
 import yaml_min
 from i18n import t
 
@@ -428,7 +428,7 @@ def security_drift():
 def _security_step(apply):
     """(exit status, pending) for the installed security/ files against this checkout."""
     print(t("config.section.security"))
-    if not session.harness_managed():
+    if not lib.harness_managed():
         print(t("config.security.skipped"))
         return 0, False
     drifted = security_drift()
@@ -497,7 +497,12 @@ def _profiles_step(apply):
 
 
 def _run_hook_step(env=None, capture=True):
-    return subprocess.run([installer.BASH, str(WORKSPACE), "install-hooks"], env=env,
+    # The check runs under a temporary HOME (see hooks_would_change), but the gate command must be
+    # the installed one, or the comparison would always differ from the real settings.
+    base = dict(os.environ if env is None else env)
+    base.setdefault("AT_SECURITY_DIR", str(lib.security_dir()))
+    base.setdefault("AT_HARNESS_DIR", str(paths.harness_dir()))
+    return subprocess.run([installer.BASH, str(WORKSPACE), "install-hooks"], env=base,
                           capture_output=capture, text=True)
 
 

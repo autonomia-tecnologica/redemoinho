@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Single owner of the workspace paths: config/state, conference and the installed copy.
+"""Single owner of the workspace paths: config/state and the installed copy.
 
 The layout keeps the person's data and the code apart:
 
-    ~/.config/ai-workspace/                 config.yaml, state/, conference/
+    ~/.config/ai-workspace/                 config.yaml, state/
     ~/.local/share/ai-workspace/            app/, harness/, security/
 
 `config_dir()` is the control plane: this module only locates it; who may write it is not decided here.
-The environment keeps every historical override (`WS_STATE`, `WS_CONFERENCE`, `AT_WS_CONFIG`,
-`AT_HARNESS_DIR`, `AT_SECURITY_DIR`, `AT_WS_INSTALL_DIR`) ahead of the default.
+The environment keeps every historical override (`WS_STATE`, `AT_WS_CONFIG`, `AT_HARNESS_DIR`,
+`AT_SECURITY_DIR`, `AT_WS_INSTALL_DIR`) ahead of the default.
 
 The old layout's folders are read for compatibility and migrated once, non-destructively,
 by `migrate_layout()`: a destination that already exists is never overwritten. The old clone in
 `app/` is never moved or removed.
 
-This is foundation and runs early: stdlib only, no import from `lib` or `session`, and
-every function reads the environment at call time (tests replace HOME/WS_STATE/AT_WS_CONFIG in the
-same process). A failure is reported as one line on stderr; user-facing text belongs to i18n.
+This is foundation and runs early: stdlib only, no import from `lib`, and every function reads the
+environment at call time (tests replace HOME/WS_STATE/AT_WS_CONFIG in the same process). A failure is
+reported as one line on stderr; user-facing text belongs to i18n.
 """
 import errno
 import os
@@ -27,8 +27,8 @@ from pathlib import Path
 
 CONFIG_DIRNAME = (".config", "ai-workspace")
 INSTALL_DIRNAME = (".local", "share", "ai-workspace")
-LEGACY_CONFIG_DIRNAME = (".config", "ai-tmux-workspace")
-LEGACY_INSTALL_DIRNAME = (".local", "share", "ai-tmux-workspace")
+LEGACY_CONFIG_DIRNAME = (".config", "ai-tmux-workspace")  # legacy path, read only
+LEGACY_INSTALL_DIRNAME = (".local", "share", "ai-tmux-workspace")  # legacy path, read only
 
 
 def _env_path(name):
@@ -82,14 +82,6 @@ def state_dir():
 def settings_dir():
     """Workspace-generated per-profile settings."""
     return state_dir() / "settings"
-
-
-def conference_dir():
-    """Conference folder: WS_CONFERENCE, or the `conference/` folder of the control plane."""
-    override = _env_path("WS_CONFERENCE")
-    if override is not None:
-        return override
-    return config_dir() / "conference"
 
 
 def layout_root():
@@ -259,12 +251,12 @@ def _rewrite_decisions_line(path, legacy_root, target_root):
 def migrate_layout():
     """Move the old layout into the new one; return the migrated names.
 
-    Idempotent and non-destructive: an explicit AT_WS_CONFIG/WS_STATE/WS_CONFERENCE (and the install
-    overrides) disable the matching migration, an entry already present at the destination is left
-    where it is, and `app/` is never moved. `os.rename` is used; on a different device the entry is
-    copied and the old one stays. `decisions.md` (person data referenced by the config) follows the
-    config, and a `decisions:` line still pointing at the legacy folder is rewritten in place, including
-    when the config had already been migrated by an earlier run.
+    Idempotent and non-destructive: an explicit AT_WS_CONFIG/WS_STATE (and the install overrides)
+    disable the matching migration, an entry already present at the destination is left where it is,
+    and `app/` is never moved. `os.rename` is used; on a different device the entry is copied and the
+    old one stays. `decisions.md` (person data referenced by the config) follows the config, and a
+    `decisions:` line still pointing at the legacy folder is rewritten in place, including when the
+    config had already been migrated by an earlier run.
     """
     moved = []
     if _env_path("AT_WS_CONFIG") is None:
@@ -275,8 +267,6 @@ def migrate_layout():
                 entries = ["config.yaml", "decisions.md"]
                 if _env_path("WS_STATE") is None:
                     entries.append("state")
-                if _env_path("WS_CONFERENCE") is None:
-                    entries.append("conference")
                 for name in entries:
                     source = source_config / name
                     if not (source.exists() or source.is_symlink()):
@@ -330,14 +320,14 @@ def migrate_state():
 
 
 def ensure_layout(migrate=True):
-    """Create the control plane, state and conference folders; migrate the old layout and state.
+    """Create the control plane and state folders; migrate the old layout and state.
 
     `migrate_layout()` always runs (it only moves missing entries). The `migrate` flag controls the
     old `~/.cache/workspace` migration. The installed copy is not created here: that is the
     installer's job. Returns the names moved by `migrate_state()` (empty when nothing moved).
     """
     migrate_layout()
-    for directory in (config_dir(), state_dir(), conference_dir()):
+    for directory in (config_dir(), state_dir()):
         directory.mkdir(parents=True, exist_ok=True)
     return migrate_state() if migrate else []
 
