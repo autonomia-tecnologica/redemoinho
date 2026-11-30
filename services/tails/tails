@@ -10,7 +10,7 @@ set -euo pipefail
 umask 077
 
 readonly TAILS_SIGNING_FPR="A490D0F4D311A4153E2BB7CADBB802B258ACD84F"   # Tails developers <tails@tails.net>
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"                 # services/tails
+here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"   # services/tails, mesmo pelo symlink
 repo="$(cd "$here/../.." && pwd)"
 lib="$here/tails_lib.py"
 cache="${TAILS_CACHE:-$HOME/.cache/tails}"
