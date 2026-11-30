@@ -2,7 +2,7 @@
 # Gera a config OAuth do Immich (login pelo Authelia da VPS) em ~/.config/immich/immich.json.
 #
 # O arquivo tem o segredo do cliente OIDC `immich` em claro, então:
-#   - mora FORA do repo (Biblioteca/Tecnologia/README.md), modo 0600, pasta 0700;
+#   - mora FORA do repo (~/Biblioteca/Tecnologia/README.md), modo 0600, pasta 0700;
 #   - o segredo vem da VPS por ssh (`sudo cat` do arquivo que o `bootstrap.sh gen` criou)
 #     e entra por pipe: nunca em argv, nunca em variável de ambiente, nunca no chat;
 #   - o compose monta o arquivo ro e aponta IMMICH_CONFIG_FILE para ele.

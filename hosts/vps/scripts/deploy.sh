@@ -22,7 +22,7 @@
 #
 # Segredos: as chaves de SECRET_MAP vêm de dotfiles/secrets.enc.yaml (sops+age). Tudo chega à
 # VPS por pipe (stdin do ssh). Nenhum valor passa por argv, nem aparece na saída. Chave nova
-# entra pelo popup (Biblioteca/Tecnologia/README.md: request-secret.sh <chave>), não por este script.
+# entra pelo popup (~/Biblioteca/Tecnologia/README.md: request-secret.sh <chave>), não por este script.
 # Agente do Beszel (): BESZEL_KEY sai de ~/.config/beszel/.env do desktop (onde roda este
 # script; 0600, fora do repo; a linha pública do hub) e vira /etc/infra/secrets/beszel/agent.env na VPS.
 # Não está no cofre sops de propósito: a chave é pública e o cofre não muda para isso.
@@ -188,7 +188,7 @@ case "$mode" in
 
   deploy)
     missing="$(check_secret_keys | awk -F'\t' '$2=="AUSENTE"{print $1}')"
-    [[ -z "$missing" ]] || die "segredo ausente em $SECRETS_FILE: $missing (crie com request-secret.sh <chave>, Biblioteca/Tecnologia/README.md)"
+    [[ -z "$missing" ]] || die "segredo ausente em $SECRETS_FILE: $missing (crie com request-secret.sh <chave>, ~/Biblioteca/Tecnologia/README.md)"
     [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver services/beszel/README.md, passo 3)"
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     stage_tree "$tmp"
