@@ -84,7 +84,7 @@ Ordem de uso:
 2. Segredos que faltam: crie cada um pelo popup, `request-secret.sh <chave>` (Biblioteca/Tecnologia/README.md).
    Chaves do deploy: `cloudflare_dns01_token` e `vpn_authelia_users_yml` (o `users.yml` inteiro,
    com hashes; ver exemplo abaixo).
-   O gate do AT não é chave e não vai para a VPS (): é arquivo local do desktop, `App/services/caddy/gate`.
+   O gate do desktop não é chave e não vai para a VPS (): é arquivo local do desktop.
    O segredo do cliente OIDC do Headscale não é criado à mão: o `bootstrap.sh gen` o gera na VPS.
 3. `deploy.sh --bootstrap` (só na 1.ª vez): entra como `root` (pede a senha da VPS) e cria o
    usuário `admin` com a chave de `PUBKEY_FILE` (padrão `~/.ssh/agent_ed25519.pub`). Confira

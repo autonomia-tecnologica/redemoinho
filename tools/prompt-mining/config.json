@@ -1,6 +1,6 @@
 {
   "history": "~/.claude/history.jsonl",
-  "out_dir": "~/Codes/home/Biblioteca/Tecnologia/IA/Prompt mining",
+  "out_dir": "~/Biblioteca/Tecnologia/IA/Prompt mining",
   "min_chars": 25,
   "max_chars": 1500,
   "exclude_projects": [],
@@ -8,7 +8,7 @@
   "tone_sample": 400,
   "chunk_chars": 30000,
   "max_prompts": 8,
-  "workspace_settings": "~/.config/ai-tmux-workspace/settings.json",
+  "workspace_settings": "~/.config/ai-workspace/settings.json",
   "workspace_prompts_cap": 12,
   "profanity": [
     "porra", "caralh\\w*", "krl", "pqp", "merda", "bosta", "cacete", "foda\\w*", "fod[ae]r?\\w*",

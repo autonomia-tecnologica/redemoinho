@@ -31,7 +31,7 @@ Não pertence:
 - `apps/`: os apps têm lógica própria; consomem a identidade, não a definem;
 - `dotfiles/`: é a máquina do Fulano Exemplo; consome a identidade e guarda segredo (`sops`);
 - `tools/`: ferramentas avulsas, um assunto por pasta;
-- `~/Codes/home/Biblioteca/`: dado, fora de qualquer repo de código;
+- `~/Biblioteca/`: dado, fora de qualquer repo de código;
 - `brand/dist/`: saída regenerável, nunca fonte.
 
 ## Userland e determinismo

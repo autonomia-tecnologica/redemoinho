@@ -7,8 +7,8 @@ RequiresMountsFor=/mnt/Data /home/fulano
 
 [Service]
 Type=simple
-WorkingDirectory=%h/Codes/redemoinho/tools/music
-ExecStart=/usr/bin/python3 %h/Codes/redemoinho/tools/music/download-spotdl.py --meta 500
+WorkingDirectory=%h/Repos/redemoinho/tools/music
+ExecStart=/usr/bin/python3 %h/Repos/redemoinho/tools/music/download-spotdl.py --meta 500
 # Só reinicia se cair; quando a meta é atingida ou passam 3 rodadas sem baixar nada,
 # o processo sai com 0 e o serviço termina.
 Restart=on-failure

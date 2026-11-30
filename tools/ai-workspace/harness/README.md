@@ -5,9 +5,9 @@ Ele não é o `HARNESS.md` do workspace — o arquivo instalado em
 `~/.local/share/ai-workspace/harness/HARNESS.md`, que vence em segurança, isolamento e no que ele
 já declara.
 
-**Não confunda com a `Harness/` da Pasta de Trabalho.** Aquela pasta é da pessoa: é a face da função
-`harness` do AT, com os documentos dela, e o projeto não a lê nem a edita. A pasta do harness adicional
-é outra coisa, e é versionada junto com o projeto.
+**Não confunda com a pasta pessoal de regras.** Aquela pasta é da pessoa, com os documentos dela, e o
+projeto não a lê nem a edita. A pasta do harness adicional é outra coisa, e é versionada junto com o
+projeto.
 
 **Texto, não motor.** Esta pasta guarda só regra e declaração. O motor e o freio determinístico
 (o gate do Claude, o plugin de estado do OpenCode e as settings renderizadas) moram em

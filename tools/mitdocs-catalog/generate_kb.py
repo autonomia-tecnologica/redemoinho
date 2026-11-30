@@ -38,21 +38,21 @@ from urllib.parse import quote
 # --------------------------------------------------------------- constantes
 
 RAIZ = Path(__file__).resolve().parent
-DADOS_PADRAO = Path.home() / "Codes/home/Biblioteca/Vida pessoal/Carro/TR4/MitDocs"
+DADOS_PADRAO = Path.home() / "Biblioteca/Vida pessoal/Carro/TR4/MitDocs"
 DESTINO_PADRAO = (
-    Path.home() / "Codes/home/Biblioteca/Vida pessoal/Carro/TR4"
+    Path.home() / "Biblioteca/Vida pessoal/Carro/TR4"
 )
 
 MARCA = "<!-- gerado por generate_kb.py — não editar à mão -->"
 
 # O padrão é o caminho RELATIVO (`../Imagens/x.webp`): desde o commit 9996c19
-# do AT (21/10/2026) o `lib/relative.ts` resolve um `src` sem esquema contra a
+# do servidor legado (21/10/2026) o `lib/relative.ts` resolve um `src` sem esquema contra a
 # pasta do arquivo e o reescreve na porta dos bytes (`/api/file/bytes?path=`)
 # antes de o `<img>` desenhar. O mesmo caminho serve em qualquer visualizador
 # de markdown offline, então o KB deixa de depender da rota para abrir.
 #
 # A rota explícita abaixo continua existindo para o modo `at`, que só é preciso
-# num AT anterior a esse commit — nele o relativo caía no fallback da SPA e
+# num servidor anterior a esse commit — nele o relativo caía no fallback da SPA e
 # voltava `index.html`, que o `<img>` não desenha.
 AT_BYTES = "/api/file/bytes?path="
 
@@ -388,12 +388,12 @@ def url_imagem(nome: str, modo: str, rel_arquivos: str) -> str:
     """O `src` de um diagrama.
 
     `relativo` (padrão) gera `../Imagens/x.webp` — caminho relativo à pasta da
-    página, que o AT resolve contra a pasta do arquivo e reescreve na porta dos
+    página, que o servidor resolve contra a pasta do arquivo e reescreve na porta dos
     bytes (`lib/relative.ts`), e que também abre em qualquer visualizador de
     markdown offline (editor, gist local).
 
     `at` gera a rota explícita `/api/file/bytes?path=<relativo a Biblioteca/>`.
-    Só é preciso num AT anterior ao commit 9996c19 (21/10/2026), em que o
+    Só é preciso num servidor anterior ao commit 9996c19 (21/10/2026), em que o
     `src` relativo caía no fallback da SPA e voltava `index.html`.
     """
     if modo == "relativo":
@@ -689,7 +689,7 @@ def indice(estrutura, agora: str, cobertura: str, invalidas: int,
     linhas.append("")
     linhas.append("---")
     linhas.append("")
-    linhas.append("Regenerar: `python3 ~/Codes/redemoinho/tools/mitdocs-catalog/generate_kb.py` (dados em `MitDocs/`).")
+    linhas.append("Regenerar: `python3 ~/Repos/redemoinho/tools/mitdocs-catalog/generate_kb.py` (dados em `MitDocs/`).")
     linhas.append("")
     return "\n".join(linhas)
 
@@ -705,9 +705,9 @@ def main(argv=None) -> int:
     ap.add_argument("--no-images", action="store_true",
                     help="não copia os .webp (só markdown)")
     ap.add_argument("--image-mode", choices=("relativo", "at"), default="relativo",
-                    help="'relativo' (padrão): ../Imagens/x.webp — o AT resolve e "
+                    help="'relativo' (padrão): ../Imagens/x.webp — o servidor resolve e "
                          "abre em qualquer visualizador; 'at': "
-                         "/api/file/bytes?path=..., só para AT anterior a 9996c19")
+                         "/api/file/bytes?path=..., só para servidor anterior a 9996c19")
     args = ap.parse_args(argv)
 
     dados = args.data.resolve()
@@ -722,13 +722,13 @@ def main(argv=None) -> int:
     detalhes, inv_detalhes = coletar_detalhes(dados)
     locais = locais_do_pn(estrutura)
 
-    # O caminho que o AT espera em `?path=` é relativo a `Biblioteca/`, não à
+    # O caminho que o servidor espera em `?path=` é relativo a `Biblioteca/`, não à
     # pasta do KB. Descobrimos por onde o destino cai dentro de `Biblioteca/`;
     # fora dele (teste, destino `--dest` qualquer) não há prefixo a somar.
     rel_arquivos = ""
     try:
         rel_arquivos = destino.relative_to(
-            Path.home() / "Codes/home/Biblioteca").as_posix()
+            Path.home() / "Biblioteca").as_posix()
     except ValueError:
         rel_arquivos = ""
 

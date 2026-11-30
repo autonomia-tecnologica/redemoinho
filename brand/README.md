@@ -6,7 +6,7 @@ aqui.
 
 ## Regra (Fulano Exemplo)
 
-- A identidade do Redemoinho é separada da do organizacao-anterior: nada do site ou da marca do AT entra aqui.
+- A identidade do Redemoinho é separada da do organizacao-anterior: nada do site ou da marca dela entra aqui.
 - Todo ícone nasce vetorial (SVG), quadrado, com o desenho dentro da zona segura do ícone adaptativo do Android.
 - PNG e mipmap saem sempre do SVG, pelo `make_icons.py`; nunca desenhados à parte.
 

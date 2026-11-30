@@ -31,7 +31,7 @@ from pathlib import Path
 
 DEST = Path("/home/fulano/Músicas/Biblioteca")
 AUDIO = Path("/home/fulano/Músicas/Audio")
-BASE = Path("/home/user/Codes/home/Biblioteca/Música/Biblioteca")
+BASE = Path("/home/user/Biblioteca/Música/Biblioteca")
 DATA = Path("/home/fulano/Músicas/Dados/biblioteca")
 CAT = DATA / "catalogo"
 RANKING = BASE / "ranking.json"

@@ -7,7 +7,7 @@
 # Chave que termina em _pass/_password/_key/_token/_secret abre campo oculto.
 # Cancelar o popup, ou deixar vazio, pula a chave (não grava nada).
 set -euo pipefail
-SECRETS="${SECRETS:-$HOME/Codes/redemoinho/dotfiles/secrets.enc.yaml}"
+SECRETS="${SECRETS:-$HOME/Repos/redemoinho/dotfiles/secrets.enc.yaml}"
 # sops acha o .sops.yaml pelo cwd quando lê de /dev/stdin; aponta explícito.
 SOPSCFG="$(dirname "$SECRETS")/.sops.yaml"
 
@@ -19,7 +19,7 @@ for k in "$@"; do
 Vai direto para o sops. A sessão não vê." --width=420) \
     || { echo "pulado: $k"; continue; }
   [ -n "$val" ] || { echo "vazio, pulado: $k"; continue; }
-  # O temporário nasce fora da pasta versionada: o agente do AT commita a
+  # O temporário nasce fora da pasta versionada: a sessão commita a
   # árvore em qualquer momento e um `secrets.enc.yaml.XXXXXX` vira ruído.
   cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/segredos"
   install -d -m 700 "$cachedir"

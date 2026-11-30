@@ -6,7 +6,7 @@
 # Uso: generate-wireguard-key.sh <chave>   ex.: surfshark_wireguard_private_key
 # Se a chave já existir no cofre, NÃO sobrescreve (aborta): apagar à mão primeiro, de propósito.
 set -euo pipefail
-SECRETS="${SECRETS:-$HOME/Codes/redemoinho/dotfiles/secrets.enc.yaml}"
+SECRETS="${SECRETS:-$HOME/Repos/redemoinho/dotfiles/secrets.enc.yaml}"
 SOPSCFG="$(dirname "$SECRETS")/.sops.yaml"
 [ $# -eq 1 ] || { echo "uso: $0 <chave-do-cofre>" >&2; exit 2; }
 

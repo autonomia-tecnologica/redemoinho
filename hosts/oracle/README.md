@@ -6,8 +6,8 @@
 > sandbox antiga foi aposentada e deletada. O conteúdo veio inteiro; o que mudou
 > foi o lugar. Este repositório é o backup dela: `Fulano Exemplo/infraestrutura`.
 >
-> **Os `dotfiles/` saíram daqui em 2026-09-27.** Viraram `~/Codes/redemoinho/dotfiles/`,
-> dentro da instância do AT: o `~/.zshrc`, o `env/manifest.yaml` e o cofre do age
+> **Os `dotfiles/` saíram daqui em 2026-09-27.** Viraram `~/Repos/redemoinho/dotfiles/`,
+> dentro do checkout: o `~/.zshrc`, o `env/manifest.yaml` e o cofre do age
 > apontam para lá agora, e o nome `dotfiles` morreu.
 >
 > **A caixa `infra-01` não existe mais (2026-09-16).** O que este repo guarda

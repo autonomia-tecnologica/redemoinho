@@ -42,14 +42,14 @@ services:
     port: 8989
     exposure: admin
     login: authelia
-  - name: at
-    host: at
+  - name: pwa
+    host: pwa
     port: 8765
     exposure: admin
     login: authelia
     bypass_paths: [/sw.js, /icons/*]
     header_up:
-      X-AT-Gate: /run/secrets/at_gate
+      X-App-Gate: /run/secrets/app_gate
   - name: torrent-client
     port: 9091
     exposure: local
@@ -231,7 +231,7 @@ def test_accepts_basic_challenge_with_authelia(tmp_path):
     text = MINIMAL.replace("    login: authelia\n    bypass_paths",
                            "    login: authelia\n    basic_challenge: true\n    bypass_paths", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
-    block = render.render_desktop_caddy(data).split("at.example.test {", 1)[1].split("\n}\n", 1)[0]
+    block = render.render_desktop_caddy(data).split("pwa.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert 'header WWW-Authenticate `Basic realm="authelia"`' in block
     assert block.index("header WWW-Authenticate") < block.index("forward_auth")
 
@@ -329,7 +329,7 @@ def test_non_text_description_is_rejected(tmp_path):
 def test_desktop_caddy_one_site_per_host_and_no_apps(catalog):
     text = render.render_desktop_caddy(catalog)
     for host in ("streaming.example.test {", "arquivos.example.test {", "series-manager.example.test {",
-                 "at.example.test {"):
+                 "pwa.example.test {"):
         assert host in text
     assert "files.example.test" not in text
     assert "apps.example.test" not in text
@@ -339,7 +339,7 @@ def test_desktop_caddy_one_site_per_host_and_no_apps(catalog):
 def test_desktop_caddy_binds_every_site_to_tailnet_ip(catalog):
     text = render.render_desktop_caddy(catalog)
     sites = [l for l in text.splitlines() if l.endswith(" {") and not l.startswith(("(", "\t"))]
-    assert len(sites) == 5  # curinga + streaming, arquivos, series-manager, at
+    assert len(sites) == 5  # curinga + streaming, arquivos, series-manager, pwa
     assert text.count("\n\tbind 192.0.2.10\n") == len(sites)
     assert "bind 0.0.0.0" not in text and "bind :443" not in text
 
@@ -383,12 +383,12 @@ def test_desktop_caddy_arquivos_no_gate_no_login(catalog):
     assert "reverse_proxy 127.0.0.1:8091" in block
 
 
-def test_desktop_caddy_at_bypass_pwa_then_gated_authelia_with_gate_header(catalog):
-    block = render.render_desktop_caddy(catalog).split("at.example.test {", 1)[1].split("\n}\n", 1)[0]
+def test_desktop_caddy_bypass_pwa_then_gated_authelia_with_gate_header(catalog):
+    block = render.render_desktop_caddy(catalog).split("pwa.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "path /sw.js /icons/*" in block
-    assert "handle @at_bypass" in block
-    assert "header_up X-AT-Gate {file./run/secrets/at_gate}" in block
-    assert block.index("handle @at_bypass") < block.index("handle @at {")
+    assert "handle @pwa_bypass" in block
+    assert "header_up X-App-Gate {file./run/secrets/app_gate}" in block
+    assert block.index("handle @pwa_bypass") < block.index("handle @pwa {")
 
 
 def test_desktop_caddy_local_services_have_no_route(catalog):

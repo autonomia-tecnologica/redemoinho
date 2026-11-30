@@ -164,7 +164,7 @@ def test_authelia_listens_on_all_interfaces_for_tailnet_and_loopback():
 def test_caddy_vps_has_no_wildcard_and_no_desktop_secret():
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
     assert "*." not in text
-    assert "at_gate" not in text
+    assert "app_gate" not in text
 
 
 def test_caddy_uses_own_public_resolv_conf():

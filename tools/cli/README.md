@@ -57,8 +57,8 @@ partial match: `ai` não casa `ai-workspace`.
 ## Instalar uma vez
 
 ```sh
-ln -sf ~/Codes/redemoinho/tools/cli/redemoinho ~/.local/bin/redemoinho
-ln -sf ~/Codes/redemoinho/tools/ai-workspace/bin/ai-workspace ~/.local/bin/ai-workspace
+ln -sf ~/Repos/redemoinho/tools/cli/redemoinho ~/.local/bin/redemoinho
+ln -sf ~/Repos/redemoinho/tools/ai-workspace/bin/ai-workspace ~/.local/bin/ai-workspace
 ```
 
 `~/.local/bin` precisa estar no `PATH`. Depois disso, `redemoinho <nome>` e o comando individual

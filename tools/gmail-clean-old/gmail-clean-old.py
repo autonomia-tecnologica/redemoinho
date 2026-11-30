@@ -12,7 +12,7 @@ estar no meio de cada uma, enchendo o contexto — foi o que estourou a sessão 
 2026-10-05. Aqui é um processo só, sem modelo nenhum no laço: o IMAP faz
 `SEARCH` uma vez e `COPY` em lote pra `[Gmail]/Trash`.
 
-Onde mora a senha: **selada no cofre do AT**, não num arquivo em claro. A App
+Onde mora a senha: **selada no cofre legado**, não num arquivo em claro. A App
 Password do Gmail é uma linha da tabela `secret` de escopo `gmail`, selada com
 a Chave Principal (`at.core.secrets`), a mesma porta que a credencial do Jev
 usa. A Chave Principal vem do ambiente (`AT_MAIN_KEY`) ou de
@@ -65,7 +65,7 @@ MAIN_KEY_FILE = (".config", "at", "AT_MAIN_KEY")
 
 
 # --------------------------------------------------------------------------
-# O cofre do AT — a mesma porta que `at.core.assist` usa pra credencial do Jev.
+# O cofre legado — a mesma porta que `at.core.assist` usa pra credencial do Jev.
 # --------------------------------------------------------------------------
 
 def repo_dir() -> Path:
@@ -73,7 +73,7 @@ def repo_dir() -> Path:
 
 
 def _enter_engine():
-    """Roda o FONTE do motor copiado em `App/at`, como o `at-cli.py` da pasta."""
+    """Roda o FONTE do motor legado copiado em `App/at`, como o CLI da pasta."""
     repo = repo_dir()
     if str(repo / "App") not in sys.path:
         sys.path.insert(0, str(repo / "App"))

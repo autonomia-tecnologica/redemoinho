@@ -18,29 +18,32 @@ A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa 
 - O centro é o que a pessoa lê, escreve e entende; o resto é janela.
 - Mora sob o guarda-chuva organizacao-anterior; este repo estrutura a parte do ambiente.
 
-## 2. O que une a tríade
+## 2. O que une o ambiente
 
-- **AT**: o core, o motor de tarefas, o "sistema operacional da pessoa".
-- **home**: a Pasta de Trabalho da pessoa, com os dados e as regras dela.
-- **ai-workspace**: onde se constrói: repositórios, aplicações, código determinístico.
+- **checkout**: `~/Repos/redemoinho` é a pasta primária: código, regras, serviços e dotfiles num repo só.
+- **dados da pessoa**: `~/Biblioteca` (base de conhecimento), `~/Apps` (APKs instaláveis) e `~/Scripts`
+  (scripts e pastas soltas) moram fora do checkout.
+- **ai-workspace**: onde se prepara a sessão: harness, config, hooks e a linha de comando do agente.
 - Os três seguem este texto; cada um cita, nenhum repete.
-- São dois planos: o de **uso** (AT, o que roda todo dia) e o de **construção** (ai-workspace, onde a LLM escreve código). A home é a ponte entre os dois.
+- São dois planos: o de **uso** (o checkout e os dados que ele opera) e o de **construção**
+  (ai-workspace, onde a LLM escreve código). A pasta primária é a ponte entre os dois.
 
-## 3. Core único e interfaces
+## 3. Um dono por efeito
 
-- Um core só, o AT: nele moram as regras, os dados e as decisões.
-- WebApp e `cli` são interfaces, cada uma com suas particularidades.
-- Interface pede ao core; não guarda uma segunda verdade nem decide sozinha.
-- Uma ação existe uma vez, declarada no core; cada interface só a apresenta.
-- O ai-workspace é cliente do AT: lê e escreve por `at-cli --json`. O AT não conhece a ferramenta de sessão.
-- O AT absorve conceitos do plano de construção (fila de trabalho, agente como ator, aprovação), nunca a tela nem o agente.
-- O site compartilha identidade e filosofia, mas não fala com o AT.
+- Não há core nem webapp: o ambiente é o checkout, os dados e o harness; `atchi` é uma ferramenta de
+  linha de comando, não um core.
+- Cada efeito tem um dono único: a marca em `brand/`, os stacks em `services/`, as units em `hosts/`,
+  o harness em `tools/ai-workspace/`.
+- Interface não guarda uma segunda verdade: quem apresenta um dado lê do dono.
+- Uma ação existe uma vez, no dono do efeito; cada interface só a apresenta.
+- O ai-workspace prepara a sessão e lê o `a lista de pendencias`; não executa o agente nem guarda estado de sessão.
+- O site compartilha identidade e filosofia, mas não é o ambiente.
 
 ## 4. Segurança
 
 **Regra.** O padrão é o fechado; menos seguro é escolha informada, com o preço dito antes, e quem escolhe é a pessoa.
 
-**Motivo.** Segurança é o viés principal do ambiente: sem ela, autonomia e automação viram risco. O ambiente de trabalho e o ai-workspace se propõem a ser o controlador da segurança do ambiente de trabalho — com ou sem IA, por tipo de arquivo, por comando do sistema operacional ou com o AT como ponte.
+**Motivo.** Segurança é o viés principal do ambiente: sem ela, autonomia e automação viram risco. O checkout e o ai-workspace se propõem a ser o controlador da segurança do ambiente de trabalho — com ou sem IA, por tipo de arquivo, por comando do sistema operacional ou com o harness como ponte.
 
 - Segurança é premissa, não opcional.
 - Menor privilégio para pessoa, programa e agente; rastro de toda ação; segredo nunca em claro.
@@ -136,7 +139,7 @@ A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa 
 ## 15. Precedência
 
 - Na sessão, o `HARNESS.md` manda em segurança, isolamento e operação; este texto é a referência que ele cita, não um segundo harness.
-- Entre documentos de projeto: Filosofia (este texto) > documento fundador do AT > `CLAUDE.md`.
+- Entre documentos de projeto: Filosofia (este texto) > documento fundador do ambiente > `CLAUDE.md`.
 - Em conflito, vale o de cima; o de baixo se corrige.
 
 ## 16. Como cada repo cita este texto

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Abre Claude, OpenCode ou o Herdr numa janela Ghostty dentro de ~/Codes/home.
+# Abre Claude, OpenCode ou o Herdr numa janela Ghostty dentro do checkout
+# ~/Repos/redemoinho (a pasta primária do ambiente).
 #
 # Uso: ai-agent claude|opencode|herdr
 #
@@ -14,9 +15,9 @@ case "$agent" in
     *) echo "uso: ai-agent claude|opencode|herdr" >&2; exit 2 ;;
 esac
 
-workspace="$HOME/Codes/home"
+workspace="$HOME/Repos/redemoinho"
 if [[ ! -d $workspace ]]; then
-    echo "ai-agent: não achei ~/Codes/home" >&2
+    echo "ai-agent: não achei ~/Repos/redemoinho" >&2
     exit 1
 fi
 

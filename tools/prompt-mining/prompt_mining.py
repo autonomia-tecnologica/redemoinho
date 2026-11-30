@@ -3,7 +3,7 @@
 
   1. a tone-of-voice prompt (how the user writes and wants to be answered);
   2. the "cream of the crop" recurring requests, as candidates for the
-     ai-tmux-workspace prompt wheel (kept few on purpose).
+     ai-workspace prompt wheel (kept few on purpose).
 
 Steps (each one reads the output of the previous):
   clean     history.jsonl -> <out_dir>/cleaned.jsonl + stats.json  (offline, no LLM)
