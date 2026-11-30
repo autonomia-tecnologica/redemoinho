@@ -4,7 +4,8 @@ A estrutura unificada de ícones (desktop, Android, web) está em `../ICONS.md`.
 fatia de desktop da identidade. O alvo é **Sway sobre Arch Linux** — Arch puro,
 EndeavourOS ou Manjaro, sem diferença de identidade. GNOME, KDE/Plasma e X11 não são suporte; o
 que existir deles é compatibilidade. Ela não substitui `brand/DESIGN.md` nem `brand/tokens.json`;
-ela diz como o desktop consome os dois e qual é o contrato para o launcher.
+ela diz como o desktop consome os dois. O **launcher Android** é outro assunto, em
+`../android/launchers.md`; o menu de apps do Sway está em `app-menu.md`.
 
 ## O que tem aqui
 
@@ -12,7 +13,7 @@ ela diz como o desktop consome os dois e qual é o contrato para o launcher.
 |---|---|
 | `icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
 | `install.sh` | instala o tema em `${XDG_DATA_HOME:-$HOME/.local/share}/icons/Redemoinho` (userland) |
-| `launchers.md` | contrato XDG e candidatos de launcher; a escolha é o  |
+| `app-menu.md` | menu de apps do Sway (Rofi/Fuzzel/Wofi); não é o launcher Android |
 | `NOTICE.md` | marcas e licenças dos logos de terceiros |
 | `symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
@@ -34,15 +35,16 @@ Redemoinho/
 
 Regras do desenho:
 
-- tela 108 × 108, placa navy `#10304b`, sem canto arredondado (o launcher arredonda);
+- tela 108 × 108, placa navy `#10304b`, sem canto arredondado (a máscara do sistema ou do
+  launcher Android arredonda);
 - app próprio: o SVG da marca entra como está (já está na grade 108);
 - app de terceiro: o SVG oficial entra centralizado numa caixa de 72, **sem recoloração**;
 - só SVG; se o pacote só tiver PNG, o app fica de fora (não rasterizar para "resolver");
 - nada de `sudo`: a instalação é toda em `$HOME`.
 
-Por que a caixa é 72: no desktop a placa é quadrada e o launcher normalmente mostra o ícone
-inteiro. No Android a máscara é outra e a caixa será menor (a zona segura de raio 33); isso é
-trabalho de outra fatia.
+Por que a caixa é 72: no desktop a placa é quadrada e o tema XDG mostra o ícone inteiro. No
+Android a máscara é outra e a caixa será menor (a zona segura de raio 33); isso é a fatia
+`../android/`, não este tema.
 
 ## Chapado e tintável (symbolic)
 
@@ -50,7 +52,8 @@ Onde a plataforma deixa mudar só a cor, o tema entrega também `symbolic/apps/<
 com `currentColor`:
 
 - **GTK/desktop:** ícone `-symbolic`; o tema pinta conforme o `color` do widget;
-- **Android:** camada `monochrome` do ícone adaptativo (a mesma ideia, no pacote do launcher);
+- **Android:** camada `monochrome` do ícone adaptativo (a mesma ideia, no pacote do launcher —
+  ver `../android/README.md`);
 - **Web/PWA:** `mask-image` + `background: currentColor` (a família de interface já usa isso).
 
 O ícone colorido oficial continua sendo o principal; o chapado é o modo secundário. A origem:
@@ -123,8 +126,8 @@ normalizado.
 
 ## O que ainda falta
 
-- escolher o launcher e escrever o adaptador fino ();
 - aplicar o tema no Sway/Waybar/Rofi (sessão de temas; não nesta rodada);
 - decidir o token monoespaçado e regenerar os temas (sessão de temas);
-- Android: mesma grade, caixa segura menor e pacote de ícone do launcher;
+- **launcher Android**: escolher e suportar (, `../android/launchers.md`);
+- Android: mesma grade, caixa segura menor e pacote de ícone do **launcher Android**;
 - migrar os ícones de serviço de terceiros para os logos oficiais ().

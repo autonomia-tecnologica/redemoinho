@@ -11,7 +11,8 @@ ele não está pronto: pare e proponha o script antes de "aplicar no olho".
 3. `brand/tokens.json` — a fonte única de cor, tipo, grade, movimento e plataforma.
 4. `brand/ICONS.md` — as classes de ícone e o que cada plataforma pinta.
 5. `brand/manifest.json` — o que é identidade, o que é consumidor e o que bloqueia a extração.
-6. `brand/desktop/README.md` — a primeira fatia (Sway + Arch) e o contrato de launcher.
+6. `brand/desktop/README.md` — a primeira fatia (Sway + Arch) e o menu de apps do Sway.
+7. `brand/android/launchers.md` — o launcher Android, que é outra fatia ().
 
 ## Regra de ouro
 
@@ -31,7 +32,8 @@ roda o gerador.
    - é de terceiro? (Firefox, Jellyfin, Immich, Radarr...) → logo oficial, cor original, placa navy.
 2. **Classifique a plataforma**: o desktop suportado é **Sway + Arch Linux** (Arch puro,
    EndeavourOS ou Manjaro). Android e web são portas; serviço/portal vem por último (consome os
-   mesmos SVGs). GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
+   mesmos SVGs). O **launcher Android** é o  (pacote de ícones + `monochrome`), não o
+   Rofi/Fuzzel do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
    backlog.
 3. **Escolha o gancho menos invasivo**, nesta ordem:
    1. gerador da identidade (`make_theme.py`, `make_icon_theme.py`);
@@ -76,9 +78,10 @@ Nada acima pede root. O destino do `install-icons` é
 | GTK 3/4 | `brand/dist/gtk-{3,4}.0/gtk.css` | copiar para `~/.config/gtk-*.0/` | misturar tema claro |
 | KDE/Dolphin | `brand/dist/kde/Redemoinho.colors` | copiar para `~/.local/share/color-schemes/` e apontar `kdeglobals` | editar o esquema instalado |
 | Firefox | `brand/dist/firefox/{userChrome,userContent,user.js}` | copiar para o perfil (`--firefox`) | mexer em perfil errado |
-| Rofi/Wofi | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do launcher | tema pronto de terceiro |
+| Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |
-| Android | `brand/dist/android/values{,-night}/colors.xml`, `Theme.java` no app | consumir token; ícone adaptativo pela grade | cor nova no app |
+| Android (apps) | `brand/dist/android/values{,-night}/colors.xml`, `Theme.java` no app | consumir token; ícone adaptativo pela grade | cor nova no app |
+| Launcher Android | `brand/android/`, `brand/ICONS.md` | : launcher FOSS + Lawnicons + pacote Redemoinho | criar pacote antes de escolher o launcher |
 | Web/portal | `brand/dist/web/tokens.css`, ícones em `brand/{services,ui}/` | copiar para o estático do portal | CSS com hex solto |
 
 ## Ícones
@@ -117,8 +120,8 @@ Nada acima pede root. O destino do `install-icons` é
 
 - Precisa de licença, marca ou aprovação de terceiro.
 - Precisa de `sudo`/root ou de escrever fora de `$HOME`.
-- Precisa escolher o launcher () ou mudar a fonte para monoespaçada (decisão de token na
-  sessão de temas).
+- Precisa escolher o **launcher Android** () ou mudar a fonte para monoespaçada (decisão
+  de token na sessão de temas).
 - O pedido é para GNOME, KDE/Plasma, X11 ou Windows/macOS nativo; o alvo é Sway + Arch. Emulador
   fora do Arch é o , futuro.
 - Precisa de fork de app de terceiro.

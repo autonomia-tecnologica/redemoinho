@@ -30,6 +30,8 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("windows", support["out_of_scope"])
         self.assertIn("macos", support["out_of_scope"])
         self.assertEqual(set(support["ports"]), {"android", "web"})
+        self.assertIn("191", support["android_launcher"])
+        self.assertIn("Sway", support["android_launcher"])
 
     def test_future_has_the_emulators_but_not_as_support(self):
         future = {entry["id"] for entry in MANIFEST["future"]}
@@ -96,6 +98,7 @@ class ManifestTests(unittest.TestCase):
             "brand/desktop",
             "brand/desktop/symbolic",
             "brand/desktop/upstream",
+            "brand/android",
             "brand/make_icon_theme.py",
             "brand/Makefile",
         ):

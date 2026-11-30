@@ -160,11 +160,12 @@ sem caminho absoluto.
    versionado em `desktop/upstream/`.
 4. Licença do repo e dos assets ainda está em aberto (bloqueio do ); a política de
    segurança não depende dela, mas a publicação depende.
-5. Launcher específico e Android ainda não têm adaptador; quando tiverem, herdam S2–S10.
+5. O **launcher Android** () ainda não tem adaptador; quando tiver, herda S2–S10. O menu
+   do Sway (Rofi/Fuzzel) é outro assunto e não é o launcher Android.
 6. Não há fuzzing contínuo do parser de SVG; é candidato quando o repo de identidade existir.
 
 ## Revisão
 
-Revisar este arquivo quando: mudar o gerador de SVG, o instalador, o contrato de launcher, a
-licença, a origem dos logos ou o modelo de ameaça da casa. A regra de ouro continua: **na dúvida,
+Revisar este arquivo quando: mudar o gerador de SVG, o instalador, o contrato do **launcher
+Android**, a licença, a origem dos logos ou o modelo de ameaça da casa. A regra de ouro continua: **na dúvida,
 não executa, não baixa, não pede root e não guarda segredo.**
