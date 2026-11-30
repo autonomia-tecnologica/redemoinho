@@ -155,7 +155,7 @@ responde, antes do próximo passo.
 - Tom objetivo e técnico em documentação, comentários e texto de UI: sem metáfora, slogan ou texto de marketing · 2026-11-30 · geral
 - Interface só em pt-BR, sem i18n multi-idioma: o texto ao usuário mora no `strings.xml` do app ou no README, nunca na lógica · 2026-11-30 · redemoinho
 - Acima de 200k de contexto (sessão principal ou subagente) parar e entregar ao arquiteto para limpar a sessão; o mínimo fica na sessão principal. "Ignore limites de contexto" manda ir ao máximo definido · 2026-11-30 · geral
-- No Redemoinho só entra pacote de repositório oficial; nada do AUR, nem como dependência nem como alternativa sugerida · 2026-11-30 · redemoinho
+- Pacote de repositório oficial é o padrão; AUR só quando não houver alternativa oficial, com o motivo registrado no item · 2026-11-30 · redemoinho
 - A home não tem pasta primária; o layout é `~/Repos` (só repositórios, inclusive o checkout `~/Repos/redemoinho`), `~/Scripts` (scripts e pastas soltas), `~/Apps` e `~/Biblioteca` na raiz; `~/Codes` e `~/Codes/home` não existem; o backlog pessoal foi absorvido no `a lista de pendencias` do Redemoinho · 2026-11-30 · geral
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness) · 2026-11-30 · redemoinho
 - Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em worktree não disputem o mesmo arquivo · 2026-11-30 · redemoinho
@@ -164,6 +164,7 @@ responde, antes do próximo passo.
 - O Moonlight troca para o VT do gamescope manualmente (Ctrl+Alt+F2) · 2026-11-30 · redemoinho
 - Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
 - Coisas visuais são testadas no guest Arch+Sway do vm-vpn, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
+- Toda VM do vm-vpn nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM · 2026-11-30 · redemoinho
 - O modo preto e branco é um filtro monocromático por cima do desktop, não uma repintura dos apps · 2026-11-30 · redemoinho
 - O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
