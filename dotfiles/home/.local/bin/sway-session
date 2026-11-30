@@ -366,8 +366,8 @@ def save(quiet: bool = False, protect_empty: bool = False) -> int:
 
     if protect_empty and not windows:
         # Na inicialização/logout o Sway pode ainda estar desmontando as janelas.
-        # Não troque um snapshot bom por um vazio; o save com debounce (eventos)
-        # continua podendo gravar uma sessão realmente vazia.
+        # Não troque um snapshot bom por um vazio. O daemon usa protect_empty em
+        # todo save periódico; só o `save` manual pode gravar uma sessão vazia.
         try:
             previous = load_session()
         except RuntimeError:
@@ -727,6 +727,87 @@ def daemon_lock_with_retry(timeout: float = 5.0):
         time.sleep(0.5)
 
 
+def parse_events(buffer: str, chunk: str) -> tuple[list[dict], str]:
+    """Acumula o texto do subscribe e devolve os eventos JSON completos.
+
+    O subscribe emite um objeto JSON por linha. A última linha pode chegar
+    pela metade; ela fica no buffer para a próxima leitura, sem quebrar o parse.
+    """
+    buffer += chunk
+    *lines, remainder = buffer.split("\n")
+
+    events: list[dict] = []
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(event, dict):
+            events.append(event)
+    return events, remainder
+
+
+def is_window_close(event: dict) -> bool:
+    """O payload do subscribe não tem `type`; fechamento tem change+container."""
+    return event.get("change") == "close" and "container" in event
+
+
+def is_workspace_empty(event: dict) -> bool:
+    return (
+        event.get("change") == "empty"
+        and "container" not in event
+        and ("current" in event or "old" in event)
+    )
+
+
+def is_shutdown(event: dict) -> bool:
+    """Shutdown do Sway: payload magro `{"change": "exit"}`, sem container."""
+    return (
+        event.get("change") == "exit"
+        and "container" not in event
+        and "current" not in event
+        and "old" not in event
+    )
+
+
+def event_triggers_save(event: dict) -> bool:
+    """Só abrir/mover janela e mudanças de workspace pedem snapshot."""
+    if is_window_close(event) or is_workspace_empty(event):
+        return False
+
+    change = event.get("change")
+    if "container" in event:
+        # Evento de janela. Focar/titular não muda o que o restore recria.
+        return change in ("new", "move")
+    if "current" in event or "old" in event:
+        return change in ("init", "focus", "move", "rename")
+    return False
+
+
+def batch_triggers_save(events: list[dict]) -> bool:
+    """Se o lote tem qualquer fechamento, ignora o lote inteiro."""
+    if any(is_window_close(event) for event in events):
+        return False
+    return any(event_triggers_save(event) for event in events)
+
+
+def save_on_subscribe_eof() -> bool | None:
+    """EOF do subscribe: só salva o pendente se o Sway ainda responde.
+
+    Devolve None quando o Sway sumiu (o daemon deve sair sem gravar um estado
+    parcial), True se gravou e False se o Sway está vivo mas um restore segura
+    o lock (o save continua pendente).
+    """
+    try:
+        get_tree()
+    except RuntimeError:
+        return None
+    return guarded_save(0, protect_empty=True)
+
+
 def daemon() -> int:
     lock = daemon_lock_with_retry()
     if lock is None:
@@ -774,9 +855,18 @@ def daemon() -> int:
                 file=sys.stderr,
             )
 
+        shutdown_seen = False
+        sway_gone = False
+
         while not stop:
             proc = subprocess.Popen(
-                ["swaymsg", "-t", "subscribe", "-m", '["window","workspace"]'],
+                [
+                    "swaymsg",
+                    "-t",
+                    "subscribe",
+                    "-m",
+                    '["window","workspace","shutdown"]',
+                ],
                 env=sway_env(),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
@@ -787,6 +877,7 @@ def daemon() -> int:
 
             pending = False
             last_event = time.monotonic()
+            event_buffer = ""
 
             while not stop:
                 readable, _, _ = select.select([fd], [], [], 0.5)
@@ -794,12 +885,25 @@ def daemon() -> int:
                     chunk = os.read(fd, 65536)
                     if not chunk:
                         break
-                    pending = True
-                    last_event = time.monotonic()
+                    events, event_buffer = parse_events(
+                        event_buffer, chunk.decode("utf-8", "replace")
+                    )
+                    if events:
+                        if any(is_shutdown(event) for event in events):
+                            # O Sway está desligando: não salve nada, nem no
+                            # save final, para não apagar o snapshot bom.
+                            shutdown_seen = True
+                            stop = True
+                            break
+                        if batch_triggers_save(events):
+                            pending = True
+                            last_event = time.monotonic()
+                        # Lote com fechamento (ou só focus/título/workspace vazio)
+                        # é ignorado por inteiro: fechar janela nunca salva.
 
                 if pending and time.monotonic() - last_event >= DEBOUNCE:
                     try:
-                        if guarded_save(0):
+                        if guarded_save(0, protect_empty=True):
                             pending = False
                         # Se o restore está ativo, mantém pendente e tenta de novo.
                     except Exception as exc:  # noqa: BLE001
@@ -814,7 +918,12 @@ def daemon() -> int:
 
             if pending and not stop:
                 try:
-                    guarded_save(0, protect_empty=True)
+                    outcome = save_on_subscribe_eof()
+                    if outcome is None:
+                        # O Sway sumiu (EOF no meio do desligamento): sair sem
+                        # gravar, para não persistir um snapshot parcial.
+                        sway_gone = True
+                        break
                 except Exception as exc:  # noqa: BLE001
                     print(f"{APP}: aviso: save falhou: {exc}", file=sys.stderr)
 
@@ -849,10 +958,11 @@ def daemon() -> int:
                     print(f"{APP}: aviso: save pós-reconexão falhou: {exc}", file=sys.stderr)
                 time.sleep(1.0)
 
-        try:
-            guarded_save(0, protect_empty=True)
-        except Exception as exc:  # noqa: BLE001
-            print(f"{APP}: aviso: save final falhou: {exc}", file=sys.stderr)
+        if not shutdown_seen and not sway_gone:
+            try:
+                guarded_save(0, protect_empty=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"{APP}: aviso: save final falhou: {exc}", file=sys.stderr)
         return 0
     finally:
         lock.close()

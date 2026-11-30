@@ -41,6 +41,7 @@ inputbar {
 }
 
 prompt {
+    background-color: transparent;
     text-color: @muted;
 }
 
