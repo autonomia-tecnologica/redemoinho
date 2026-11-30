@@ -11,7 +11,7 @@ from typing import cast
 
 from atchi.core import tables
 from atchi.data import schema, store
-from atchi.nlu import pending, vocabulary
+from atchi.nlu import vocabulary
 from atchi.nlu.matcher_fields import REASON, declared_fields, field_before
 from atchi.nlu.matcher_segment import PARTICLE
 from atchi.nlu.normalizer import fold
@@ -135,9 +135,6 @@ def _take_titled_before_value(
         if run[0] < end and field_before(table, marks, run[0]) is None
     ]
     tail = [run for run in runs if run not in before]
-    pinned = pending.pinned(table)
-    if pinned is not None:
-        return pinned, tail
     if not before:
         rows = tables.rows(table, show_all=True) if cut is not None else []
         if not rows:
@@ -169,8 +166,11 @@ def _take_titled_before_value(
 
 
 def _ask_which_row(table: str, found: list[dict]) -> Question:
-    """A pergunta "qual?" com as linhas `found`, e a resposta por número (a mesma
-    de `delete` e `view`: `pending.offer`)."""
+    """A pergunta "qual?" com as linhas `found`, numeradas na própria pergunta.
+
+    O número só vale dentro desta resposta: a invocação seguinte não tem
+    memória da pergunta, e o pedido precisa ser repetido com o identificador.
+    """
     primary = schema.primary(table)
     lines = [
         f"{index}. {tables.format_id(table, store.number_of(row))} · {row.get(primary, '')}"
@@ -178,8 +178,6 @@ def _ask_which_row(table: str, found: list[dict]) -> Question:
     ]
     if len(found) > MAX_CHOICES:
         lines.append("…")
-    numbers = [number for number in map(store.number_of, found[:MAX_CHOICES]) if number is not None]
-    pending.offer(table, numbers)
     return Question("nlu.ask.which_row", "\n".join(lines))
 
 
@@ -199,9 +197,6 @@ def _take_plain(table: str, words: list[str], runs: list[tuple[int, int]]):
     ]
     if not chunk:
         return None, runs
-    pinned = pending.pinned(table)
-    if pinned is not None:
-        return pinned, []
     if len(chunk) == 1:
         number = tables.number_of(table, chunk[0])
         if number is not None:
@@ -226,8 +221,6 @@ def _take_plain(table: str, words: list[str], runs: list[tuple[int, int]]):
     ]
     if len(found) > MAX_CHOICES:
         lines.append("…")
-    numbers = [number for number in map(store.number_of, found[:MAX_CHOICES]) if number is not None]
-    pending.offer(table, numbers)
     return Question("nlu.ask.which_row", "\n".join(lines)), runs
 
 

@@ -1,34 +1,29 @@
-"""The date, the time and the number, per language — code, and never a table.
+"""The date, the time and the number — code, and never a table.
 
 The normalizer of  is three pieces and this is the third. The slang and
 jargon map is **data**, and it is the vocabulary packed beside the `i18n` blocks
 (slice 5). The mechanical tolerance is **algorithm** (slice 5). What is left —
 and it is the piece that decides what a word means — is this: the **grammar**,
-which is code, one module per language, because here a word does not mean
-anything alone. `meia` is half a dozen and is half past; `duas` is two and is two
+which is code. `meia` is half a dozen and is half past; `duas` is two and is two
 o'clock; `sexta` is a weekday. The declared type of the field is what tells them
 apart, and where it does not, the phrase is asked back.
 
-Each language is a module beside this one, named by the very code the product
-already calls it (`i18n.SUPPORTED`) — which is why the dispatch below is a name
-and not a list. The two are written with the same shape so a reader can read one
-against the other: `read_day`, `read_instant` and `read_number` are the whole
-contract, and `read()` is what picks them. What the languages have in common is
-not a rule of any language — the Gregorian calendar, the clock, the number a
-numeral spells — so it lives here, and neither language writes a second calendar
-of its own. The fold that compares a phrase to the language's own words is not
-here: it is the product's one fold, and it lives with the rest of the mechanical
-tolerance, in `atchi.nlu.normalizer`.
+There is one language: `pt_BR`. The grammar is a module of its own, and this
+module imports it directly — no dynamic dispatch, no second language. What the
+language has in common with the calendar is not a rule of the language — the
+Gregorian calendar, the clock, the number a numeral spells — so it lives here,
+and the language module does not write a second calendar of its own. The fold
+that compares a phrase to the language's own words is not here: it is the
+product's one fold, and it lives with the rest of the mechanical tolerance, in
+`atchi.nlu.normalizer`.
 """
 
 from __future__ import annotations
 
-import importlib
 import re
 from datetime import date, datetime, time, timedelta
 from typing import cast
 
-from atchi import i18n
 from atchi.core import tables
 from atchi.nlu.normalizer import fold
 from atchi.nlu.reading import Refused, Residue, Value
