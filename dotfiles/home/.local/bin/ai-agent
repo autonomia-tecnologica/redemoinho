@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Abre Claude ou OpenCode numa janela Ghostty dentro do ai-workspace.
+#
+# Uso: ai-agent claude|opencode
+#
+# Os ícones do centro da Waybar chamam este script. O `cd` é explícito porque o
+# Ghostty herda o cwd da janela focada quando já existe uma instância aberta —
+# `--working-directory` só vale para a primeira janela do processo.
+set -eu
+
+agent="${1:-}"
+case "$agent" in
+    claude|opencode) ;;
+    *) echo "uso: ai-agent claude|opencode" >&2; exit 2 ;;
+esac
+
+workspace="${AI_WORKSPACE_DIR:-$HOME/Codes/ai-workspace}"
+if [[ ! -d $workspace ]]; then
+    # Nome anterior do repo; some quando a renomeação para ai-workspace entrar.
+    workspace="$HOME/Codes/ai-tmux-workspace"
+fi
+if [[ ! -d $workspace ]]; then
+    echo "ai-agent: não achei o ai-workspace em ~/Codes" >&2
+    exit 1
+fi
+
+# `exec zsh` no fim mantém a janela viva (no diretório certo) depois que o
+# agente sai; `-i` carrega o .zshrc, que põe claude/opencode no PATH.
+command="cd $(printf '%q' "$workspace") && $agent; exec zsh"
+exec ghostty -e zsh -ic "$command"

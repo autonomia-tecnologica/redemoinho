@@ -303,7 +303,7 @@ redemoinho-theme --firefox    # inclui o perfil do Firefox
 Ou arquivo por arquivo (exemplos; o `dist/` tem o caminho de cada um):
 
 ```
-# Sway: incluir no topo do config
+# Sway: o include das cores já mora no redemoinho-sway.conf, que o config inclui
 include ~/.config/sway/redemoinho-colors.conf
 
 # Ghostty: copiar o tema e apontar no config

@@ -14,7 +14,9 @@
   "modules-center": [
     "custom/terminal",
     "custom/browser",
-    "custom/files"
+    "custom/files",
+    "custom/claude",
+    "custom/opencode"
   ],
   "modules-right": [
     "custom/disk",
@@ -58,6 +60,18 @@
     "format": "<span font='Hack Nerd Font Propo 12'>󰉋</span>",
     "tooltip": false,
     "on-click": "ghostty -e yazi"
+  },
+  "custom/claude": {
+    "cursor": false,
+    "format": "<span font='Hack Nerd Font Propo 12'>󰙴</span>",
+    "tooltip": false,
+    "on-click": "~/.local/bin/ai-agent claude"
+  },
+  "custom/opencode": {
+    "cursor": false,
+    "format": "<span font='Hack Nerd Font Propo 12'>󰅴</span>",
+    "tooltip": false,
+    "on-click": "~/.local/bin/ai-agent opencode"
   },
   "custom/disk": {
     "cursor": false,
