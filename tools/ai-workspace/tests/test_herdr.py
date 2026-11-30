@@ -32,9 +32,7 @@ if log:
 def emit(value):
     print(json.dumps(value))
 
-if args[:1] == ["--version"]:
-    print("herdr 0.9.5")
-elif args[:2] == ["workspace", "create"]:
+if args[:2] == ["workspace", "create"]:
     emit({"result": {"workspace": {"workspace_id": "w1"},
                      "tab": {"tab_id": "t1"},
                      "root_pane": {"pane_id": "w1:p1"}}})
@@ -44,9 +42,6 @@ elif args[:2] == ["agent", "start"]:
     emit({"result": {"agent": {"name": args[2] if len(args) > 2 else "agent"}}})
 elif args[:2] == ["workspace", "report-metadata"]:
     emit({"result": {"ok": True}})
-elif args[:2] == ["worktree", "create"]:
-    emit({"result": {"workspace": {"workspace_id": "w9"},
-                     "worktree": {"checkout_path": "/tmp/checkout"}}})
 else:
     emit({"result": {}})
 '''
@@ -119,9 +114,8 @@ class HerdrTest(unittest.TestCase):
                               capture_output=True, text=True, check=False, timeout=60)
 
     # adapter ---------------------------------------------------------------------------------
-    def test_available_and_version_use_the_configured_binary(self):
+    def test_available_uses_the_configured_binary(self):
         self.assertTrue(herdr.available())
-        self.assertEqual(herdr.version(), "herdr 0.9.5")
         os.environ["HERDR_BIN_PATH"] = str(self.root / "absent")
         self.assertFalse(herdr.available())
 
@@ -161,13 +155,6 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(entry[:5], ["workspace", "report-metadata", "w1", "--source",
                                      "redemoinho.tasks"])
         self.assertEqual(entry[5:], ["--token", "tasks=2", "--token", "next=197"])
-
-    def test_worktree_create_is_delegated_to_herdr(self):
-        result = herdr.worktree_create(self.repo, "feature", "main")
-        self.assertEqual(result, {"workspace_id": "w9", "path": "/tmp/checkout"})
-        self.assertEqual(self.entries()[-1],
-                         ["worktree", "create", "--cwd", str(self.repo), "--branch", "feature",
-                          "--base", "main"])
 
     # CLI -------------------------------------------------------------------------------------
     def test_open_without_herdr_exits_one_with_the_install_hint(self):

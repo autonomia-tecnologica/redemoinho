@@ -20,10 +20,13 @@ ferramenta externa da pessoa.
   imprime a linha do agente; o processo sobe pela ferramenta de sessão da pessoa.
 - **Dois harnesses.** `claude` (Claude Code) e `opencode` (OpenCode) passam por adaptadores; toda
   diferença entre eles mora em `src/agents/`.
-- **Herdr é a integração externa (alvo, /185).** O Herdr é a ferramenta de sessão; o workspace
-  entrega o ambiente e a linha de comando, e só o adaptador `src/herdr.py` fala com ele. O workspace não
-  expõe API de controle, socket nem servidor próprio. Sem o Herdr instalado, `install`, `config`,
-  `update`, `env`, `command`, `worktree` e `backlog` continuam funcionando.
+- **Herdr é a integração externa (alvo, /185/191).** O Herdr é a ferramenta de sessão; o
+  workspace entrega o ambiente e a linha de comando, e o adaptador `src/herdr.py` fala com ele só no
+  que um comando do workspace usa hoje. Observação, espera e notificação não ganham wrapper: quando um
+  plugin ou ação do Herdr precisa disso, ele chama `herdr` direto. Nada executa o agente, envia prompt,
+  roda comando no terminal ou fecha o terminal. O workspace não expõe API de controle, socket nem servidor
+  próprio. Sem o Herdr instalado, `install`, `config`, `update`, `env`, `command`, `worktree` e `backlog`
+  continuam funcionando.
 - **Núcleo pequeno.** Config, perfis, settings, instalação, atualização, worktree e leitura do
   `a lista de pendencias`.
 

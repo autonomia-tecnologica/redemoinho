@@ -1,8 +1,9 @@
 """Thin adapter over the external Herdr multiplexer.
 
-The workspace owns no server and no socket: every operation here is one `herdr` CLI call. The binary
-comes from `HERDR_BIN_PATH` (Herdr exports it to plugins and panes) or from `PATH`. Responses are JSON;
-a missing field raises a short, already translated error and never a traceback.
+The workspace owns no server and no socket: every operation here is one `herdr` CLI call. Only what a
+workspace command uses lives here; a Herdr plugin or action calls `herdr` directly, without this wrapper.
+The binary comes from `HERDR_BIN_PATH` (Herdr exports it to plugins and panes) or from `PATH`. Responses
+are JSON; a missing field raises a short, already translated error and never a traceback.
 """
 import json
 import os
@@ -101,24 +102,6 @@ def _nested(result, *path):
     return value if isinstance(value, str) and value else ""
 
 
-def version():
-    """Version text reported by `herdr --version`, or "" when the command prints nothing."""
-    binary = _binary()
-    if not binary:
-        raise HerdrError(t("herdr.missing"))
-    try:
-        result = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=10,
-                                env=dict(os.environ))
-    except FileNotFoundError:
-        raise HerdrError(t("herdr.missing"))
-    except (OSError, subprocess.SubprocessError) as error:
-        raise HerdrError(t("herdr.failed", command="--version", error=error))
-    if result.returncode != 0:
-        raise HerdrError(t("herdr.failed", command="--version",
-                           error=_short(result.stderr or result.stdout)))
-    return (result.stdout or "").strip().splitlines()[0] if (result.stdout or "").strip() else ""
-
-
 def create_workspace(repo, label=None, focus=True):
     """Create a Herdr workspace at `repo` and return its workspace, tab and root pane ids."""
     args = ["workspace", "create", "--cwd", os.path.abspath(str(repo))]
@@ -180,18 +163,3 @@ def report_tasks(workspace_id, tasks, next_id):
             "--token", f"tasks={count}", "--token", f"next={next_value}"]
     _call(args)  # a successful report-metadata answers with empty stdout
     return {"tasks": count, "next": next_value}
-
-
-def worktree_create(repo, branch, base=None, label=None, trust_repository=False):
-    """Create a Herdr-managed worktree for `branch`; return its workspace id and checkout path."""
-    args = ["worktree", "create", "--cwd", os.path.abspath(str(repo)), "--branch", str(branch)]
-    if base:
-        args += ["--base", str(base)]
-    if label:
-        args += ["--label", str(label)]
-    if trust_repository:
-        args.append("--trust-repository")
-    result = _result(_call(args), "worktree create")
-    workspace = _nested(result, "workspace", "workspace_id")
-    path = _nested(result, "worktree", "checkout_path")
-    return {"workspace_id": workspace, "path": path}
