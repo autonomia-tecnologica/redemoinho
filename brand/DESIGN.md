@@ -43,26 +43,23 @@ Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um g
 
 ### Papéis semânticos
 
-| papel | claro | escuro |
-|---|---|---|
-| fundo | `#f3f8fb` | `#08161f` |
-| superfície (cartão, barra, menu) | `#ffffff` | `#102a3a` |
-| superfície elevada | `#eef7fc` | `#143344` |
-| texto | `#0f2230` | `#e6f3fa` |
-| texto de apoio | `#546874` | `#94aebf` |
-| linha | `#cfdde6` | `#274b60` |
-| trilho | `#dbe6ee` | `#1c3b4d` |
-| realce | `#e9f1f6` | `#143344` |
-| ativo | `#dcebf4` | `#1b4156` |
-| acento (texto/foco) | `#1d5f8a` | `#8fd0f0` |
-| ação (botão) | `#1d5f8a` | `#1d5f8a` |
-| texto da ação | `#e6f3fa` | `#e6f3fa` |
-| ok | `#15803d` | `#4ade80` |
-| aviso | `#b45309` | `#fbbf24` |
-| ruim | `#b91c1c` | `#f87171` |
-
-O apoio claro é `#546874`, não `#5b6f7d`: sobre o ativo `#dcebf4` o primeiro dá 4,8:1 e o segundo
-ficaria em 4,3:1.
+| papel | escuro |
+|---|---|
+| fundo | `#08161f` |
+| superfície (cartão, barra, menu) | `#102a3a` |
+| superfície elevada | `#143344` |
+| texto | `#e6f3fa` |
+| texto de apoio | `#94aebf` |
+| linha | `#274b60` |
+| trilho | `#1c3b4d` |
+| realce | `#143344` |
+| ativo | `#1b4156` |
+| acento (texto/foco) | `#8fd0f0` |
+| ação (botão) | `#1d5f8a` |
+| texto da ação | `#e6f3fa` |
+| ok | `#4ade80` |
+| aviso | `#fbbf24` |
+| ruim | `#f87171` |
 
 ### Proporção
 
@@ -73,9 +70,6 @@ vermelho só aparecem quando são dado (estado, barra, alerta) — nunca como de
 
 | combinação | razão |
 |---|---|
-| texto no fundo claro | 15,2:1 |
-| apoio no fundo claro | 4,9:1 |
-| acento no fundo claro | 6,4:1 |
 | texto no fundo escuro | 16,2:1 |
 | apoio no fundo escuro | 7,9:1 |
 | acento no fundo escuro | 10,9:1 |
@@ -325,7 +319,6 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 - Alvo ≥ 48 dp; área de toque da linha inteira.
 - Suporta fonte do sistema em 200% sem cortar; nada de altura fixa em texto.
 - Movimento respeita `prefers-reduced-motion`.
-- Contraste do apoio claro foi ajustado para 4,8:1 sobre o ativo; não voltar para `#5b6f7d`.
 
 ## Regras de uso
 
