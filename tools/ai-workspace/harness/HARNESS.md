@@ -84,7 +84,7 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (home,
   `config.yaml`, repo de que a sessão não é dona) não vira item: a sessão entrega esse comando ou
   patch e segue.
-- Antes de perguntar, ler o `Decidido` do item e o arquivo de decisões da pessoa (`decisions` no `config.yaml`); pergunta só o que não está lá.
+- Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
 

@@ -39,11 +39,13 @@ fica a mecânica que precisa de contexto.
 
 ## Arquivo de decisões da pessoa
 
-- Arquivo único e pessoal, fora de qualquer repo: `decisions` no `config.yaml` (padrão
-  `~/.config/ai-workspace/decisions.md`). Não é versionado e não vira regra do harness.
+- Decisão da pessoa mora no `ARCH.md` do repo, seção `## Decisões do arquiteto`: é versionada e vale
+  como regra do repo. Fora dele fica só atalho: `decisions` no `config.yaml` aponta para o `ARCH.md`,
+  ou um symlink para ele.
 - Uma linha por decisão, nesta ordem: `- <regra> · <AAAA-MM-DD> · <escopo>`, em que o escopo é `geral`
   ou o nome do repo. Exemplo: `- Usar o padrão recomendado em nome de branch · 2026-11-23 · geral`.
 - Só entra decisão da pessoa que valha além do item; o que vale só para o item fica no `Decidido` dele.
+- Pedido novo do arquiteto que conflite com seção do `ARCH.md` é avisado antes de executar.
 
 ## Ciclo
 
