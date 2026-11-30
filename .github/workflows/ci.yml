@@ -17,6 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         suite:
+          - name: apps
+            dir: apps
           - name: tools/ai-workspace
             dir: tools/ai-workspace
           - name: brand

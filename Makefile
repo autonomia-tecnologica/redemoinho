@@ -15,6 +15,7 @@ DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | t
 
 # Pasta de cada suíte. O alvo é `test-<pasta>` e a pasta de testes é `tests`.
 SUITES := \
+	apps \
 	tools/ai-workspace \
 	brand \
 	dotfiles \
@@ -22,6 +23,7 @@ SUITES := \
 	tools/cli \
 	tools/waydroid
 
+SUITE_apps := apps
 SUITE_tools/ai-workspace := tools/ai-workspace
 SUITE_brand := brand
 SUITE_dotfiles := dotfiles/home/.local/bin

@@ -12,7 +12,6 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 
 | pasta | o que é |
 |---|---|
-| `ai-shitposting/` | `ai_shitposting.py`: shitpost com IA a partir de um clipe — baixa a fonte, transcreve, monta a amostra de voz de cada personagem e fala textos novos com voz clonada (XTTS); fonte, trechos e roteiro em `config.json` |
 | `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
 | `bitwarden/` | normaliza o cofre Bitwarden (funde duplicatas, arruma nome, URL e CPF) e lista contas repetidas sem mostrar senha |
 | `cli/` | `redemoinho`: dispatcher central com allowlist explícita em `commands.json`; nomes desconhecidos não executam nada |
@@ -34,6 +33,8 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 | `photo-to-ascii/` | converte uma foto em arte ASCII para impressão (PDF/PNG) |
 | `photos-videos-backup/` | arquivar, normalizar e corrigir datas de fotos e vídeos nos backups |
 | `prompt-mining/` | `prompt_mining.py`: limpa o histórico do Claude Code (tira palavrão, mascara segredo) e destila um prompt de tom de voz e os pedidos recorrentes mais valiosos para a roda de prompts do workspace (`clean`, `tone`, `requests`, `export`) |
+| `reactive-wallpaper/` | papel de parede do Plasma (KPackage): campo de partículas em shader que reage ao mouse; pacote em `dev.Fulano Exemplo.reactive/` |
+| `room-calculator/` | `room_calculator.py`: app Tkinter que lê um CSV de paredes (`cômodo, x1, y1, x2, y2`, em metros), desenha a planta e calcula as áreas |
 | `roms-1g1r/` | aplica o set 1G1R nas ROMs: casa por CRC, troca o set antigo e repassa a mídia |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `dotfiles/secrets.enc.yaml` |
 | `subtitle-suffix/` | `rename_suffix.py` tira o sufixo `.pt-BR` das legendas (`Nome.pt-BR.srt` vira `Nome.srt`, igual ao vídeo); `--file` é o modo que o pós-processamento do Subtitles chama, sem argumento varre as pastas de `config.json`; nunca sobrescreve |
