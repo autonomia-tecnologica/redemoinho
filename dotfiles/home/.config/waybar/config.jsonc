@@ -15,7 +15,7 @@
     "custom/terminal",
     "custom/browser",
     "custom/files",
-    "image#claude"
+    "image#herdr"
   ],
   "modules-right": [
     "custom/disk",
@@ -60,12 +60,12 @@
     "tooltip": false,
     "on-click": "ghostty -e yazi"
   },
-  "image#claude": {
-    "path": "~/.config/waybar/claude.svg",
-    "size": 14,
+  "image#herdr": {
+    "path": "~/.config/waybar/herdr.svg",
+    "size": 16,
     "cursor": false,
     "tooltip": false,
-    "on-click": "~/.local/bin/ai-agent claude"
+    "on-click": "~/.local/bin/ai-agent herdr"
   },
   "custom/disk": {
     "cursor": false,

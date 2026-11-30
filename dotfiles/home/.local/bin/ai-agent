@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Abre Claude ou OpenCode numa janela Ghostty dentro de ~/Codes/home.
+# Abre Claude, OpenCode ou o Herdr numa janela Ghostty dentro de ~/Codes/home.
 #
-# Uso: ai-agent claude|opencode
+# Uso: ai-agent claude|opencode|herdr
 #
 # Os ícones do centro da Waybar chamam este script. O `cd` é explícito porque o
 # Ghostty herda o cwd da janela focada quando já existe uma instância aberta —
@@ -10,8 +10,8 @@ set -eu
 
 agent="${1:-}"
 case "$agent" in
-    claude|opencode) ;;
-    *) echo "uso: ai-agent claude|opencode" >&2; exit 2 ;;
+    claude|opencode|herdr) ;;
+    *) echo "uso: ai-agent claude|opencode|herdr" >&2; exit 2 ;;
 esac
 
 workspace="$HOME/Codes/home"
