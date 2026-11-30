@@ -20,7 +20,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 from i18n import t
-from session import harness_managed
+from lib import harness_managed
 import paths
 
 ROOT = Path(__file__).resolve().parent.parent

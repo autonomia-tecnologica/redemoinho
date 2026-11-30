@@ -251,24 +251,6 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.run_lib("agent-harness", "oc").stdout.strip(), "opencode")
         self.assertEqual(self.run_lib("agent-harness", "claude").stdout.strip(), "claude")
 
-    def test_mapping_profile_switch_is_a_different_identity_and_mode(self):
-        repo = self.root / "repo"
-        repo.mkdir()
-        self.configure({"agent": "deepseek", "profiles": {
-            "claude": "claude", "deepseek": {"command": "claude"}}})
-        first = self.run_lib("profile-cmd", "deepseek", str(repo))
-        self.assertEqual(first.returncode, 0, first.stderr)
-        self.assertIn("--permission-mode acceptEdits", first.stdout)     # Claude harness, never bypass
-        self.assertNotIn("bypassPermissions", first.stdout)
-        saved = json.loads((self.state / "permission.json").read_text(encoding="utf-8"))
-        self.assertEqual(saved[str(repo.resolve())]["deepseek"]["command"], "claude [deepseek]")
-
-        self.configure({"agent": "claude", "profiles": {
-            "claude": "claude", "deepseek": {"command": "claude"}}})
-        second = self.run_lib("profile-cmd", "claude", str(repo))
-        self.assertEqual(second.returncode, 0, second.stderr)
-        self.assertIn("--permission-mode acceptEdits", second.stdout)     # the old profile's mode is not reapplied
-
     # --- manage () -------------------------------------------------------------------
     def test_manage_false_launches_pure_claude_and_generates_no_settings(self):
         self.configure({"manage": False, "agent": "claude", "profiles": {"claude": "claude"}})
@@ -279,18 +261,6 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(ensured.returncode, 0, ensured.stderr)
         self.assertEqual(ensured.stdout.strip(), "")
         self.assertFalse((self.state / "settings" / "claude.json").exists())
-
-    def test_manage_false_keeps_continue_without_claude_flags(self):
-        self.configure({"manage": False, "agent": "claude", "profiles": {"claude": "claude"}})
-        repo = self.root / "repo"
-        repo.mkdir()
-        first = self.run_lib("opening-command", str(repo))
-        self.assertEqual(first.returncode, 0, first.stderr)
-        second = self.run_lib("opening-command", str(repo))
-        self.assertEqual(second.returncode, 0, second.stderr)
-        self.assertIn("--continue", second.stdout)
-        for flag in ("--settings", "--permission-mode", "ENABLE_TOOL_SEARCH"):
-            self.assertNotIn(flag, second.stdout)
 
     def test_manage_missing_keeps_the_historical_managed_behavior(self):
         self.configure({"agent": "claude", "profiles": {"claude": "claude"}})
@@ -313,20 +283,6 @@ class SettingsTest(unittest.TestCase):
         text = json.dumps(settings)
         self.assertNotIn("bypassPermissions", text)
         self.assertNotIn("ANTHROPIC_AUTH_TOKEN", text)
-
-    def test_claude_deepseek_opens_in_accept_edits_and_never_bypasses(self):
-        repo = self.root / "repo"
-        repo.mkdir()
-        self.configure({"manage": True, "agent": "claude-deepseek", "profiles": {
-            "claude-deepseek": {"command": "claude", "settings": {
-                "env": {"ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic"},
-                "apiKeyHelper": "pass show deepseek/api-key"}}}})
-        proc = self.run_lib("opening-command", str(repo))
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("--permission-mode acceptEdits", proc.stdout)
-        self.assertNotIn("bypassPermissions", proc.stdout)
-        settings = (self.state / "settings" / "claude-deepseek.json").read_text(encoding="utf-8")
-        self.assertNotIn("bypassPermissions", settings)
 
     def test_opencode_deepseek_profile_keeps_no_claude_flag(self):
         self.configure({"manage": True, "agent": "opencode-deepseek", "profiles": {

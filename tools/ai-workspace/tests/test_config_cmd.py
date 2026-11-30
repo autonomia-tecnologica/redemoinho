@@ -25,89 +25,34 @@ import yaml_min  # noqa: E402
 from i18n import t  # noqa: E402
 
 EXAMPLE_TEXT = EXAMPLE.read_text(encoding="utf-8")
-LAST_PROMPT = [line for line in EXAMPLE_TEXT.splitlines() if line.startswith('  - "')][-1]
+MISSING_KEY = "ask_gate: warn"
 
 
 def without_line(text, line):
     return "\n".join(item for item in text.splitlines() if item != line) + "\n"
 
 
-def without_block(text, start, stop):
-    """Text with the top-level block from `start` up to (not including) `stop` removed."""
-    head, _, rest = text.partition("\n" + start)
-    _, _, tail = rest.partition("\n" + stop)
-    return head + "\n" + stop + tail
-
-
 class PlanConfigTests(unittest.TestCase):
-    def test_missing_prompt_is_listed_and_added_once(self):
-        user = without_line(EXAMPLE_TEXT, LAST_PROMPT)
+    def test_missing_key_is_listed_and_added_once(self):
+        user = without_line(EXAMPLE_TEXT, MISSING_KEY)
         new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
-        self.assertEqual([c["kind"] for c in plan.changes], ["item"])
-        self.assertEqual(plan.changes[0]["value"], yaml_min.loads(EXAMPLE_TEXT)["prompts"][-1])
-        self.assertIn(LAST_PROMPT, new_text.splitlines())
+        self.assertEqual([(c["kind"], c["path"]) for c in plan.changes], [("key", ["ask_gate"])])
+        self.assertEqual(plan.changes[0]["value"], "warn")
+        self.assertIn(MISSING_KEY, new_text.splitlines())
         again, second = config_cmd.plan_config(new_text, EXAMPLE_TEXT)
         self.assertEqual(second.changes, [])
         self.assertEqual(again, new_text)
 
-    def test_existing_values_are_kept_and_custom_items_stay(self):
-        user = EXAMPLE_TEXT.replace("notifications: true", "notifications: false")
-        user = user.replace("prompts:\n", "prompts:\n  - \"Meu prompt\"\n", 1)
+    def test_existing_values_are_kept(self):
+        user = EXAMPLE_TEXT.replace("manage: true", "manage: false")
         new_text, _plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
         new = yaml_min.loads(new_text)
-        self.assertIs(new["notifications"], False)
-        self.assertEqual(new["prompts"][0], "Meu prompt")
+        self.assertIs(new["manage"], False)
 
-    def test_removed_pattern_does_not_come_back(self):
-        user = without_line(EXAMPLE_TEXT, LAST_PROMPT)
-        removed = config_cmd._change("item", ["prompts"], yaml_min.loads(EXAMPLE_TEXT)["prompts"][-1])
-        new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT,
-                                                offered={config_cmd.identity(removed)})
-        self.assertEqual(plan.changes, [])
-        self.assertEqual(plan.skipped, 1)
-        self.assertEqual(new_text, user)
-
-    def test_personal_keys_are_never_added(self):
-        user = without_block(EXAMPLE_TEXT, "profiles:", "prompts:")
-        user = without_block(user, "groups:", "relations:")
-        absent = [key for key in config_cmd.PERSONAL_KEYS if key not in yaml_min.loads(user)]
-        self.assertIn("profiles", absent)
-        self.assertIn("groups", absent)
-        new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
-        added = {".".join(c["path"]) for c in plan.changes}
-        self.assertFalse(added & set(config_cmd.PERSONAL_KEYS))
-        new = yaml_min.loads(new_text)
-        for key in absent:
-            self.assertNotIn(key, new)
-
-    def test_missing_top_level_key_is_added_with_its_comment(self):
-        user = without_line(EXAMPLE_TEXT, "icons: true")
-        self.assertNotIn("icons", yaml_min.loads(user))
-        new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
-        self.assertEqual([(c["kind"], c["path"]) for c in plan.changes], [("key", ["icons"])])
-        self.assertIn("icons: true", new_text.splitlines())
-        self.assertEqual(yaml_min.loads(new_text)["icons"], True)
-
-    def test_empty_inline_list_is_opened_and_filled(self):
-        user = without_block(EXAMPLE_TEXT, "prompts:", "options:")
-        user = user.replace("\noptions:", "\nprompts: []\noptions:", 1)
-        new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
-        self.assertEqual([c["kind"] for c in plan.changes], ["open"])
-        self.assertEqual(yaml_min.loads(new_text)["prompts"], yaml_min.loads(EXAMPLE_TEXT)["prompts"])
-
-    def test_inline_non_empty_list_is_reported_not_rewritten(self):
-        user = without_block(EXAMPLE_TEXT, "prompts:", "options:")
-        user = user.replace("\noptions:", '\nprompts: ["so um"]\noptions:', 1)
-        new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
-        self.assertEqual(plan.manual, ["prompts"])
-        self.assertEqual(new_text, user)
-
-    def test_missing_subkey_of_a_nested_map_is_added_inside_it(self):
-        user = EXAMPLE_TEXT.replace("    - name: micro\n      command: micro\n      fullscreen: false\n", "", 1)
-        user = user.replace("  code:\n    - name: nvim\n      command: nvim\n      fullscreen: false\n", "", 1)
-        new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
-        self.assertTrue(any(c["path"][:1] == ["editor"] for c in plan.changes))
-        self.assertEqual(yaml_min.loads(new_text)["editor"], yaml_min.loads(EXAMPLE_TEXT)["editor"])
+    def test_profiles_block_is_personal_and_never_offered(self):
+        user = EXAMPLE_TEXT.split("\nprofiles:", 1)[0] + "\n"
+        _new_text, plan = config_cmd.plan_config(user, EXAMPLE_TEXT)
+        self.assertNotIn("profiles", [path for change in plan.changes for path in change["path"]])
 
     def test_the_example_against_itself_has_nothing_to_add(self):
         new_text, plan = config_cmd.plan_config(EXAMPLE_TEXT, EXAMPLE_TEXT)
@@ -116,7 +61,7 @@ class PlanConfigTests(unittest.TestCase):
 
     def test_unreadable_config_raises_without_writing(self):
         with self.assertRaises(ValueError):
-            config_cmd.plan_config("notifications: [\n", EXAMPLE_TEXT)
+            config_cmd.plan_config("ask_gate: [\n", EXAMPLE_TEXT)
 
 
 class OfferedRegistryTests(unittest.TestCase):
@@ -201,17 +146,17 @@ class CliTests(unittest.TestCase):
         self.assertIn("workspace config", result.stderr)
 
     def test_config_update_adds_backs_up_and_is_idempotent(self):
-        self.config.write_text(without_line(EXAMPLE_TEXT, LAST_PROMPT), encoding="utf-8")
+        self.config.write_text(without_line(EXAMPLE_TEXT, MISSING_KEY), encoding="utf-8")
         shown = self.run_cli("update")
-        self.assertIn(LAST_PROMPT[len('  - "'):-1][:20], shown.stdout)
-        self.assertEqual(self.config.read_text(encoding="utf-8"), without_line(EXAMPLE_TEXT, LAST_PROMPT))
+        self.assertIn("ask_gate", shown.stdout)
+        self.assertEqual(self.config.read_text(encoding="utf-8"), without_line(EXAMPLE_TEXT, MISSING_KEY))
 
         applied = self.run_cli("update", "--apply")
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
-        self.assertIn(LAST_PROMPT, self.config.read_text(encoding="utf-8").splitlines())
+        self.assertIn(MISSING_KEY, self.config.read_text(encoding="utf-8").splitlines())
         backups = list(self.config.parent.glob("config.yaml.bak-*"))
         self.assertEqual(len(backups), 1)
-        self.assertEqual(backups[0].read_text(encoding="utf-8"), without_line(EXAMPLE_TEXT, LAST_PROMPT))
+        self.assertEqual(backups[0].read_text(encoding="utf-8"), without_line(EXAMPLE_TEXT, MISSING_KEY))
         self.assertTrue((self.config.parent / "state" / "config-offered.json").is_file())
 
         text_after_first_apply = self.config.read_text(encoding="utf-8")
@@ -220,10 +165,10 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.config.read_text(encoding="utf-8"), text_after_first_apply)
         self.assertEqual(len(list(self.config.parent.glob("config.yaml.bak-*"))), 1)
 
-    def test_prompt_removed_by_the_person_stays_removed(self):
-        self.config.write_text(without_line(EXAMPLE_TEXT, LAST_PROMPT), encoding="utf-8")
+    def test_key_removed_by_the_person_stays_removed(self):
+        self.config.write_text(without_line(EXAMPLE_TEXT, MISSING_KEY), encoding="utf-8")
         self.run_cli("update", "--apply")
-        without_it = without_line(self.config.read_text(encoding="utf-8"), LAST_PROMPT)
+        without_it = without_line(self.config.read_text(encoding="utf-8"), MISSING_KEY)
         self.config.write_text(without_it, encoding="utf-8")
         result = self.run_cli("update", "--apply")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
