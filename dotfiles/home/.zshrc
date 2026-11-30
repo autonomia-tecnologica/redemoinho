@@ -4,7 +4,7 @@
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
 
-# at-cli/at-deploy completions live here; must be on fpath before compinit runs
+# Completions das ferramentas (workspace, atchi) vivem aqui; precisam estar no fpath antes do compinit
 # (oh-my-zsh.sh below calls compinit itself).
 fpath=(~/.local/share/zsh/site-functions $fpath)
 

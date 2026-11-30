@@ -11,7 +11,7 @@ node_modules/
 *.keystore
 *.jks
 
-# Saída de build: o APK sai em ~/Codes/home/Apps; dado (inclusive gerado) mora na Biblioteca
+# Saída de build: o APK sai em ~/Apps; dado (inclusive gerado) mora na Biblioteca
 *.apk
 
 # Saída do gerador de ícones (brand/make_icons.py): regenerável do SVG

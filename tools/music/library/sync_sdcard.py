@@ -34,7 +34,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASE = Path("/home/user/Codes/home/Biblioteca/Música/Biblioteca")
+BASE = Path("/home/user/Biblioteca/Música/Biblioteca")
 DEST = Path("/home/fulano/Músicas/Biblioteca")
 STAGE_ROOT = Path("/home/fulano/Músicas/Dados/biblioteca/sync-staging")
 EXTRAS = Path("/home/fulano/Músicas/Dados/biblioteca/catalogo/novos-do-celular")

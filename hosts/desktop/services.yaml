@@ -31,7 +31,7 @@
 #   gate       (opcional) admin: gate de IP (admin-ips.caddy). Padrão: admin para
 #                exposure admin; nenhum para amigos.
 #   bypass_paths (opcional) caminhos servidos direto ao backend, sem forward_auth
-#                nem header (PWA do AT). Ainda passam pelo gate de IP.
+#                nem header (ex.: PWA). Ainda passam pelo gate de IP.
 #   header_up  (opcional) mapa header -> arquivo montado no desktop (Caddy lê
 #                `{file.<caminho>}`; nunca o valor no repo) ou placeholder do Caddy entre chaves
 #                (ex.: `{http.reverse_proxy.upstream.hostport}`, o upstream da rota).

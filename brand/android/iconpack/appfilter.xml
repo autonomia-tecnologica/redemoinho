@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<resources>
+    <item component="ComponentInfo{stream.redemoinho.alerts/stream.redemoinho.alerts.MainActivity}" drawable="alertas"/>
+    <item component="ComponentInfo{stream.redemoinho.apps/apps.launcher.MainActivity}" drawable="apps"/>
+    <item component="ComponentInfo{stream.redemoinho.lauda/stream.redemoinho.lauda.ui.MainActivity}" drawable="lauda"/>
+</resources>

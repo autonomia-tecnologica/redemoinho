@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/home/user/Codes/redemoinho/services/caddy
+WorkingDirectory=/home/user/Repos/redemoinho/services/caddy
 ExecStart=/usr/bin/docker compose --env-file %h/.config/caddy/.env up -d
 ExecStop=/usr/bin/docker compose --env-file %h/.config/caddy/.env down
 TimeoutStartSec=0

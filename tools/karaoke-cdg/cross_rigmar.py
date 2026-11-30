@@ -20,7 +20,7 @@ Inputs (in Biblioteca/Música/Karaokê/, see README.md for provenance):
 The RAR inventory is preferred: a song is included only when a real `.cdg`
 exists. The `.mp3`/`.mp2`/`.cdg` names are the ones the extractor will see.
 
-The matcher is the product's own (`~/Codes/ultrastar-chart-generator`), the same
+The matcher is the product's own (`~/Repos/ultrastar-chart-generator`), the same
 one the converter uses, so the manifest and the CDG reader agree on keys.
 """
 from __future__ import annotations
@@ -34,10 +34,10 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DEFAULT_DATA_DIR = Path.home() / "Codes/home/Biblioteca/Música/Biblioteca"
-INPUT_DIR = Path.home() / "Codes/home/Biblioteca/Música/Karaokê"
+DEFAULT_DATA_DIR = Path.home() / "Biblioteca/Música/Biblioteca"
+INPUT_DIR = Path.home() / "Biblioteca/Música/Karaokê"
 DEFAULT_OUT = Path("/home/fulano/Músicas/Dados/biblioteca/rigmar-ranking.tsv")
-DEFAULT_USC_DIR = Path.home() / "Codes/ultrastar-chart-generator"
+DEFAULT_USC_DIR = Path.home() / "Repos/ultrastar-chart-generator"
 
 ITEMS = {
     "hm": "modern.json",

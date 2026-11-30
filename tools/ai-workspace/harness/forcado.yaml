@@ -1,0 +1,109 @@
+# Harness forçado: lista declarativa do que deve virar bloqueio de hook ou deny.
+#
+# Não é código e não é executado. A implementação (hook, permissão, configuração
+# de ferramenta) fica fora deste repositório. Item com "status: decidida" foi
+# confirmado pela pessoa. Campos marcados "(proposto)" são sugestão para quem
+# implementar, não decisão tomada.
+#
+# tipo:
+#   hook      bloqueia ou age num evento da ferramenta
+#   deny      nega uma ação por padrão de ferramenta e alvo
+#   check     reprova um arquivo ou estado numa conferência
+#   lembrete  só lembra; não é segurança
+versao: 1
+itens:
+  - id: F01
+    regra: "Scan de segredos antes de todo commit"
+    texto: HARNESS.md
+    tipo: hook
+    evento: "antes de commit"
+    acao: "rodar o scan de segredos do repo e bloquear se achar algo ou se o scan falhar"
+    falha: "fechar (proposto)"
+
+  - id: F02
+    regra: "Mensagem de commit sem coautoria nem rastro de ferramenta, com última linha AI Generated"
+    texto: HARNESS.md
+    tipo: hook
+    evento: "commit-msg"
+    acao: "reprovar a mensagem que tenha linha de coautoria ou não termine com a linha de atribuição"
+    parametro: "linha de atribuição: AI Generated (valor do ambiente)"
+    falha: "fechar (proposto)"
+
+  - id: F03
+    regra: "Comando administrativo é decisão da pessoa; a sessão nunca executa por conta própria"
+    texto: HARNESS.md
+    tipo: deny
+    alvo: Bash
+    padrao: "@admin"
+    acao: "negar e devolver que a pessoa decide e roda fora da sessão"
+    falha: "fechar"
+    status: decidida
+
+  - id: F04
+    regra: "a lista de pendencias ignorado pelo git"
+    texto: HARNESS.md
+    tipo: check
+    alvo: ".gitignore do repo"
+    padrao: "linha /a lista de pendencias"
+    evento: "criação do repo e antes de commit"
+    falha: "reprovar se a linha faltar"
+
+  - id: F05
+    regra: "Segredo em claro não é escrito em arquivo do repo"
+    texto: HARNESS.md
+    tipo: deny
+    alvo: "Write|Edit"
+    padrao:
+      - "**/.env"
+      - "**/*.pem"
+      - "**/*.key"
+    excecao: "arquivos de modelo (sufixo .example) ficam de fora"
+    acao: "negar e orientar o canal seguro"
+    falha: "fechar"
+    status: decidida
+
+  - id: F06
+    regra: "Imagem de container com tag exata de versão, nunca latest nem tag só de major"
+    texto: HARNESS.md
+    tipo: check
+    alvo: "arquivos de compose"
+    padrao: "campo image sem tag exata, com latest, release ou tag só de major"
+    falha: "reprovar"
+
+  - id: F07
+    regra: "Ler o harness antes de escrever"
+    texto: HARNESS.md
+    tipo: lembrete
+    alvo: "Write|Edit|NotebookEdit"
+    acao: "hoje: negar a escrita até o harness ser lido na sessão; decisão: fica como lembrete (ver ORIGEM.md, D1)"
+    falha: "abrir (erro não bloqueia)"
+
+  - id: F08
+    regra: "Chave de acesso nunca vive dentro do ambiente"
+    texto: HARNESS.md
+    tipo: check
+    alvo: "settings geradas ou gerenciadas pelo workspace, e arquivos do repo"
+    padrao:
+      - "ANTHROPIC_AUTH_TOKEN com valor literal"
+      - "*_API_KEY com valor literal"
+    evento: "antes de gravar settings e antes de commit"
+    falha: "reprovar se houver valor literal de chave (apontar para o cofre em vez disso)"
+    status: decidida
+
+  - id: F09
+    regra: "Todo efeito tem um dono único; código novo não abre um segundo dono"
+    texto: "harness adicional do projeto (harness/choke-point.md)"
+    tipo: check
+    alvo: "tests/test_architecture.py (allowlist por efeito)"
+    acao: "reprovar arquivo novo que emita o efeito fora da allowlist; a lista só encolhe"
+    falha: "reprovar"
+    status: decidida
+
+# Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
+# render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
+listas:
+  admin:
+    - "sudo *"
+    - "doas *"
+    - "su *"
+    - "pkexec *"

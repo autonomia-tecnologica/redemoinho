@@ -19,7 +19,7 @@ try:
 except ImportError:
     sys.exit("falta o mutagen: rode com ~/.local/share/music-venv/bin/python")
 
-BASE = Path("/home/user/Codes/home/Biblioteca/Música/Biblioteca")
+BASE = Path("/home/user/Biblioteca/Música/Biblioteca")
 LIBRARY = Path("/home/fulano/Músicas/Biblioteca")
 
 

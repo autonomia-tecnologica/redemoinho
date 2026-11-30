@@ -1,0 +1,19 @@
+<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+      android:fillColor="#ffffff"
+      android:pathData="M34 40 H46 V66 H34 Z"/>
+    <path
+      android:fillColor="#ffffff"
+      android:pathData="M49 30 H61 V66 H49 Z"/>
+    <path
+      android:fillColor="#ffffff"
+      android:pathData="M64 44 H75 V66 H64 Z"/>
+    <path
+      android:fillColor="#ffffff"
+      android:pathData="M32 66 H76 V72 H32 Z"/>
+</vector>

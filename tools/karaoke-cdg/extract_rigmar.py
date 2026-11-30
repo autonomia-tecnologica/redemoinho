@@ -28,7 +28,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_MANIFEST = Path("/home/fulano/Músicas/Dados/biblioteca/rigmar-ranking.tsv")
-DEFAULT_USC_DIR = Path.home() / "Codes/ultrastar-chart-generator"
+DEFAULT_USC_DIR = Path.home() / "Repos/ultrastar-chart-generator"
 AUDIO_EXTS = {".mp3", ".mp2", ".flac", ".wav", ".m4a", ".ogg"}
 
 

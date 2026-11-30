@@ -16,7 +16,7 @@ local config = import("micro/config")
 local time = import("time")
 local util = import("micro/util")
 
-local SCRIPT = os.getenv("ESCRITA_SCRIPT") or (os.getenv("HOME") .. "/Codes/redemoinho/tools/text-review/review.py")
+local SCRIPT = os.getenv("ESCRITA_SCRIPT") or (os.getenv("HOME") .. "/Repos/redemoinho/tools/text-review/review.py")
 local LIVE = os.getenv("ESCRITA_LIVE") or (os.getenv("HOME") .. "/.cache/escrita/live.tsv")
 local EXTENSIONS = { md = true, markdown = true, mdx = true, txt = true, rst = true }
 local DELIMITERS = {

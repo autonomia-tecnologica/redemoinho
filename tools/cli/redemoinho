@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""`redemoinho`: dispatcher central para comandos definidos em `commands.json`.
+
+O nome do subcomando nunca vira busca no `PATH`, shell, glob ou descoberta de
+arquivos: ele precisa existir, exatamente, na allowlist versionada ao lado deste
+script. O arquivo é a única fonte dos nomes.
+
+Uso:
+    redemoinho
+    redemoinho --help | -h
+    redemoinho --version | -V
+    redemoinho list
+    redemoinho <nome> [args...]
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+PROGRAM = "redemoinho"
+NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+RESERVED = frozenset({"list"})
+
+SCRIPT = Path(__file__).resolve()
+COMMANDS_FILE = SCRIPT.parent / "commands.json"
+ROOT = SCRIPT.parent.parent.parent
+
+
+class ConfigError(Exception):
+    """`commands.json` ausente, malformado ou fora das regras de segurança."""
+
+
+def version() -> str:
+    """Revisão do checkout, ou `dev` quando não há repositório Git."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "describe", "--tags", "--always"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "dev"
+    if result.returncode != 0:
+        return "dev"
+    return result.stdout.strip() or "dev"
+
+
+def _resolve_relative(raw: str, kind: str) -> Path:
+    """Resolve um caminho relativo à raiz e recusa o que escapa dela."""
+    if not raw or "\x00" in raw:
+        raise ConfigError(f"{kind} vazio ou inválido")
+    path = Path(raw)
+    if path.is_absolute():
+        raise ConfigError(f"{kind} não pode ser absoluto: {raw}")
+    if ".." in path.parts:
+        raise ConfigError(f"{kind} não pode conter '..': {raw}")
+    try:
+        resolved = (ROOT / path).resolve()
+    except (OSError, RuntimeError) as error:
+        raise ConfigError(f"{kind} não pôde ser resolvido: {raw}: {error}") from None
+    try:
+        resolved.relative_to(ROOT)
+    except ValueError:
+        raise ConfigError(f"{kind} sai da raiz do repositório: {raw}") from None
+    return resolved
+
+
+def load_commands() -> dict[str, dict]:
+    """Lê e valida a allowlist. Falha fechada em qualquer entrada suspeita."""
+    try:
+        raw = COMMANDS_FILE.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise ConfigError(f"não foi possível ler {COMMANDS_FILE}: {error}") from None
+    try:
+        data = json.loads(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ConfigError(f"{COMMANDS_FILE} não é JSON válido: {error}") from None
+
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise ConfigError(f"{COMMANDS_FILE}: schema deve ser 1")
+    entries = data.get("commands")
+    if not isinstance(entries, dict):
+        raise ConfigError(f"{COMMANDS_FILE}: falta o objeto 'commands'")
+
+    commands: dict[str, dict] = {}
+    for name, entry in entries.items():
+        if not isinstance(name, str) or not NAME_RE.match(name):
+            raise ConfigError(f"nome de comando inválido: {name!r}")
+        if name in RESERVED:
+            raise ConfigError(f"nome de comando reservado: {name}")
+        if not isinstance(entry, dict):
+            raise ConfigError(f"{name}: entrada deve ser um objeto")
+
+        description = entry.get("description")
+        if not isinstance(description, str):
+            raise ConfigError(f"{name}: 'description' deve ser texto")
+
+        raw_path = entry.get("path")
+        if not isinstance(raw_path, str):
+            raise ConfigError(f"{name}: 'path' deve ser texto")
+        target = _resolve_relative(raw_path, f"{name}: path")
+
+        fallback = entry.get("fallback")
+        if fallback is not None:
+            if (
+                not isinstance(fallback, list)
+                or not fallback
+                or not all(isinstance(part, str) and part for part in fallback)
+            ):
+                raise ConfigError(f"{name}: 'fallback' deve ser uma lista de argumentos")
+
+        cwd = None
+        raw_cwd = entry.get("cwd")
+        if raw_cwd is not None:
+            if not isinstance(raw_cwd, str):
+                raise ConfigError(f"{name}: 'cwd' deve ser texto")
+            cwd = _resolve_relative(raw_cwd, f"{name}: cwd")
+
+        commands[name] = {
+            "description": description,
+            "path": target,
+            "fallback": fallback,
+            "cwd": cwd,
+        }
+    return commands
+
+
+def _command_lines(commands: dict[str, dict]) -> list[str]:
+    names = sorted(commands)
+    if not names:
+        return ["  (nenhum comando definido)"]
+    width = max(len(name) for name in names)
+    return [f"  {name:<{width}}  {commands[name]['description']}" for name in names]
+
+
+def help_text(commands: dict[str, dict]) -> str:
+    lines = [
+        f"{PROGRAM} — despacha para comandos definidos em tools/cli/commands.json",
+        "",
+        "Uso:",
+        f"  {PROGRAM}                    mostra esta ajuda",
+        f"  {PROGRAM} --help | -h        idem",
+        f"  {PROGRAM} --version | -V     versão do checkout",
+        f"  {PROGRAM} list               lista os comandos permitidos",
+        f"  {PROGRAM} <nome> [args...]   executa o comando <nome>",
+        "",
+        "Comandos permitidos:",
+    ]
+    lines.extend(_command_lines(commands))
+    return "\n".join(lines)
+
+
+def list_text(commands: dict[str, dict]) -> str:
+    return "\n".join(_command_lines(commands))
+
+
+def unknown(token: str, commands: dict[str, dict], invalid: bool = False) -> int:
+    label = "nome de comando inválido" if invalid else "comando desconhecido"
+    shown = token if NAME_RE.match(token) else repr(token)
+    print(f"{PROGRAM}: {label}: {shown}", file=sys.stderr)
+    names = ", ".join(sorted(commands)) or "(nenhum)"
+    print(f"Comandos permitidos: {names}", file=sys.stderr)
+    return 2
+
+
+def _exec(argv: list[str]) -> int:
+    """Substitui o processo pelo alvo; o exit code do alvo é preservado."""
+    try:
+        os.execvpe(argv[0], argv, os.environ)
+    except OSError as error:
+        print(f"{PROGRAM}: falha ao executar {argv[0]}: {error}", file=sys.stderr)
+        return 127
+    return 127  # inalcançável: execvpe bem-sucedido não retorna
+
+
+def run_command(name: str, rest: list[str], commands: dict[str, dict]) -> int:
+    entry = commands[name]
+
+    cwd = entry["cwd"]
+    if cwd is not None:
+        if not cwd.is_dir():
+            print(f"{PROGRAM}: diretório de trabalho inexistente: {cwd}", file=sys.stderr)
+            return 2
+        try:
+            os.chdir(cwd)
+        except OSError as error:
+            print(f"{PROGRAM}: falha ao entrar em {cwd}: {error}", file=sys.stderr)
+            return 2
+
+    target = entry["path"]
+    if target.exists():
+        if not target.is_file():
+            print(f"{PROGRAM}: alvo não é arquivo: {target}", file=sys.stderr)
+            return 2
+        if not os.access(target, os.X_OK):
+            print(f"{PROGRAM}: alvo não é executável: {target}", file=sys.stderr)
+            return 2
+        return _exec([str(target), *rest])
+
+    fallback = entry["fallback"]
+    if fallback:
+        return _exec([*fallback, *rest])
+
+    print(f"{PROGRAM}: comando indisponível, alvo não existe: {target}", file=sys.stderr)
+    return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+
+    try:
+        commands = load_commands()
+    except ConfigError as error:
+        print(f"{PROGRAM}: {error}", file=sys.stderr)
+        return 2
+
+    if not args:
+        print(help_text(commands))
+        return 0
+
+    token = args[0]
+    if token in ("--help", "-h"):
+        print(help_text(commands))
+        return 0
+    if token in ("--version", "-V"):
+        print(version())
+        return 0
+    if token == "list":
+        print(list_text(commands))
+        return 0
+
+    if not NAME_RE.match(token):
+        return unknown(token, commands, invalid=True)
+    if token not in commands:
+        return unknown(token, commands)
+    return run_command(token, args[1:], commands)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

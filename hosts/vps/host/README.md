@@ -59,7 +59,6 @@ dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `192.0.2.10`) ou NAS
 | `immich` | Immich `2283` | admin, `admin-ips.caddy` | OIDC do Authelia (client `immich`, 2FA por `admins_2fa`); sem forward_auth |
 | `sonarr` `radarr` `prowlarr` `bazarr` | Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767` (NAS) | admin | Authelia + 2FA |
 | `transmission` | Transmission `9091` (NAS: Caddy do NAS, `hosts/desktop/`, nó `nas`) | admin | Authelia + 2FA |
-| `at` | AT (desktop, porta em `at` do catálogo) | admin | Authelia + 2FA; `/sw.js`, `/manifest.webmanifest`, `/icons/*` sem Authelia; header `X-AT-Gate` de arquivo |
 | `apps` | app de aplicações, um launcher (VPS, `127.0.0.1:8700`) | tailnet | sem login próprio: mostra só os apps liberados para o user do IP de origem |
 | `vpn` | Headscale, só `/ts2021 /key /machine/* /register/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204`; o resto é 404 | público | OIDC do Headscale |
 | `auth` | portal do Authelia | público | — |
@@ -125,7 +124,7 @@ Segredos em `SECRETS_ROOT` (padrão `/etc/infra/secrets`, dono root, 0700); dado
 gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arquivos que o compose monta:
 
 - `caddy/`: `cloudflare_dns01_token` (DNS-01 da Cloudflare, do cofre; o certificado de `apps.`, cujo nome
-  aponta para o IP da tailnet). O gate do AT **não** vem mais para a VPS: é arquivo local do desktop ().
+  aponta para o IP da tailnet).
 - `authelia/`: `authelia_session_secret`, `authelia_storage_key`,
   `authelia_reset_jwt_secret`, `authelia_oidc_hmac_secret`, `authelia_oidc_jwk.pem` (RSA gerada na
   VPS, PKCS#1 ou PKCS#8), `headscale_oidc_client_secret_digest` (pbkdf2 do valor abaixo).
@@ -163,8 +162,6 @@ Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao am
 
 ## Pendências fora desta fatia
 
-- **AT:** porta fixa `webapp_port: 8765` (, entregue pelo AT); o login ponta a ponta de `at.` ainda
-  não foi testado. O gate do AT é local do desktop ().
 - **Jellyfin (NAS):** o usuário compartilhado `visitante` (10 Mbit/s por stream, 10% do upload) é configurado no próprio
   Jellyfin, não aqui.
 - **Calibre:** `calibre-server` precisa de autenticação ou ficar só na tailnet (hoje sem login no

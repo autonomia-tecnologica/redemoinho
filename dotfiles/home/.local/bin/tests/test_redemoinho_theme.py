@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import pathlib
 import subprocess
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -25,16 +26,78 @@ class ThemeCommandTests(unittest.TestCase):
 
     def test_dry_run_lists_the_adopted_files_without_writing(self):
         before = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
-        result = subprocess.run([str(SCRIPT), "--dry-run"], capture_output=True, text=True, env=ENV)
+        with tempfile.TemporaryDirectory() as state:
+            env = {**ENV, "XDG_STATE_HOME": state}
+            result = subprocess.run([str(SCRIPT), "--dry-run"], capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("make_theme.py", result.stdout)
         self.assertIn("make_icons.py", result.stdout)
         self.assertIn("waybar/style.css", result.stdout)
         self.assertIn("rofi/redemoinho.rasi", result.stdout)
+        self.assertIn("rofi/actions/power.svg", result.stdout)
+        self.assertIn("rofi/actions/reload.svg", result.stdout)
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
+        self.assertIn("gtk-4.0/gtk.css", result.stdout)
         self.assertIn("kde/Redemoinho.colors", result.stdout)
+        self.assertIn("yazi/theme.toml", result.stdout)
+        self.assertIn("dunst/dunstrc", result.stdout)
+        self.assertIn("opencode/redemoinho.json", result.stdout)
+        self.assertIn("claude/redemoinho.json", result.stdout)
+        self.assertIn("claude-statusline.py", result.stdout)
+        self.assertIn(".config/opencode/themes/redemoinho.json", result.stdout)
+        self.assertIn(".claude/themes/redemoinho.json", result.stdout)
+        self.assertIn("redemoinho-claude-statusline", result.stdout)
+        self.assertIn("redemoinho-menu --warm-icons", result.stdout)
+        self.assertIn("/theme", result.stdout)
+        self.assertIn("Theme -> redemoinho", result.stdout)
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
         self.assertEqual(before, after)
+
+    def test_firefox_dry_run_lists_the_wallpaper_and_writes_no_file(self):
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as state:
+            mozilla = pathlib.Path(home) / ".mozilla" / "firefox"
+            mozilla.mkdir(parents=True)
+            (mozilla / "profiles.ini").write_text(
+                "[Profile0]\nName=default\nIsRelative=1\nPath=abc.default\nDefault=1\n"
+                "[General]\nStartWithLastProfile=1\nVersion=2\n",
+                encoding="utf-8",
+            )
+            env = {
+                **ENV,
+                "HOME": home,
+                "XDG_STATE_HOME": state,
+                "HERDR_CONFIG_PATH": str(pathlib.Path(home) / ".config/herdr/config.toml"),
+            }
+            result = subprocess.run(
+                [str(SCRIPT), "--firefox", "--dry-run"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("redemoinho-wallpaper.png", result.stdout)
+            self.assertIn("userContent.css", result.stdout)
+            chrome = mozilla / "abc.default" / "chrome"
+            self.assertFalse((chrome / "userContent.css").exists())
+            self.assertFalse((chrome / "redemoinho-wallpaper.png").exists())
+
+
+class QtEnvironmentTests(unittest.TestCase):
+    """Qt (Ark/Okular/Kdenlive) herda o GTK3 pelo environment.d do dotfiles."""
+
+    CONF = ROOT / "dotfiles/home/.config/environment.d/10-qt.conf"
+
+    def test_qt_platform_theme_is_gtk3(self):
+        self.assertTrue(self.CONF.is_file(), self.CONF)
+        lines = [
+            line.strip()
+            for line in self.CONF.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertIn("QT_QPA_PLATFORMTHEME=gtk3", lines)
+        # A alternativa plasma-integration+kde fica documentada, não ativa.
+        text = self.CONF.read_text(encoding="utf-8")
+        self.assertIn("plasma-integration", text)
+        self.assertIn("QT_QPA_PLATFORMTHEME=kde", text)
+        self.assertNotIn("QT_QPA_PLATFORMTHEME=kde", lines)
 
 
 if __name__ == "__main__":

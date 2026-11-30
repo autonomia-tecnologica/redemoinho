@@ -56,6 +56,27 @@ class IsFirefoxTests(unittest.TestCase):
         self.assertFalse(mod.is_firefox({"app_id": "ghostty"}))
 
 
+class IsVmViewerTests(unittest.TestCase):
+    def test_app_id_remote_viewer(self):
+        self.assertTrue(mod.is_vm_viewer({"app_id": "remote-viewer"}))
+
+    def test_app_id_virt_viewer(self):
+        self.assertTrue(mod.is_vm_viewer({"app_id": "virt-viewer"}))
+
+    def test_class_com_maiusculas(self):
+        for cls in ("Remote-viewer", "VIRT-VIEWER", "Remote-Viewer"):
+            with self.subTest(cls=cls):
+                self.assertTrue(mod.is_vm_viewer({"window_properties": {"class": cls}}))
+
+    def test_app_id_com_maiusculas(self):
+        self.assertTrue(mod.is_vm_viewer({"app_id": "Remote-Viewer"}))
+
+    def test_nomes_parecidos_nao_sao_viewer(self):
+        for nome in ("viewer", "remoteviewer", "virt-viewer-helper", "firefox", "ghostty"):
+            with self.subTest(nome=nome):
+                self.assertFalse(mod.is_vm_viewer({"app_id": nome}))
+
+
 class ShouldPlaceTests(unittest.TestCase):
     def test_janela_normal(self):
         self.assertTrue(mod.should_place(window()))
@@ -70,6 +91,19 @@ class ShouldPlaceTests(unittest.TestCase):
 
     def test_firefox_sempre_move(self):
         self.assertTrue(mod.should_place(window(app_id="firefox", window_type="dialog")))
+
+    def test_viewer_sempre_move(self):
+        for extra in (
+            {"window_type": "dialog"},
+            {"window_type": "popup"},
+            {"floating": "user_on"},
+            {"floating": "auto_on"},
+        ):
+            for key in ("app_id", "class"):
+                con = window(app_id="remote-viewer", **extra) if key == "app_id" else \
+                    window(window_properties={"class": "Virt-Viewer"}, **extra)
+                with self.subTest(key=key, extra=extra):
+                    self.assertTrue(mod.should_place(con))
 
 
 class ResolveSidesTests(unittest.TestCase):
@@ -129,6 +163,33 @@ class HandleWindowTests(unittest.TestCase):
         with mock.patch.object(mod, "find_output", return_value="esquerda"), \
                 mock.patch.object(mod, "move_to", return_value=True) as move_to:
             mod.handle_window(self.event(app_id="firefox"), self.SIDES)
+        move_to.assert_called_once_with(10, "direita")
+
+    def test_viewer_vai_para_direita_mesmo_com_window_type_estranho(self):
+        for app_id in ("remote-viewer", "virt-viewer", "Remote-Viewer"):
+            with self.subTest(app_id=app_id):
+                with mock.patch.object(mod, "find_output", return_value="esquerda"), \
+                        mock.patch.object(mod, "move_to", return_value=True) as move_to:
+                    mod.handle_window(
+                        self.event(app_id=app_id, window_type="dialog"), self.SIDES
+                    )
+                move_to.assert_called_once_with(10, "direita")
+
+    def test_viewer_pela_classe_vai_para_direita(self):
+        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
+                mock.patch.object(mod, "move_to", return_value=True) as move_to:
+            mod.handle_window(
+                self.event(app_id="", window_properties={"class": "Virt-Viewer"}),
+                self.SIDES,
+            )
+        move_to.assert_called_once_with(10, "direita")
+
+    def test_viewer_flutuante_vai_para_direita(self):
+        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
+                mock.patch.object(mod, "move_to", return_value=True) as move_to:
+            mod.handle_window(
+                self.event(app_id="remote-viewer", floating="user_on"), self.SIDES
+            )
         move_to.assert_called_once_with(10, "direita")
 
     def test_app_comum_vai_para_esquerda(self):

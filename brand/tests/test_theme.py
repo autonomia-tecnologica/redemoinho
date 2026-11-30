@@ -4,6 +4,7 @@ Rodar: python3 -m unittest discover -s brand/tests -p 'test_*.py'
 """
 from __future__ import annotations
 
+import configparser
 import contextlib
 import io
 import json
@@ -11,8 +12,10 @@ import pathlib
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -22,7 +25,7 @@ sys.path.insert(0, str(HERE.parent))
 import make_theme as mt  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
-TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html", ".svg")
+TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html", ".svg", ".toml")
 
 EXPECTED = {
     "sway/redemoinho-colors.conf",
@@ -39,13 +42,82 @@ EXPECTED = {
     "firefox/userContent.css",
     "firefox/user.js",
     "rofi/redemoinho.rasi",
+    "rofi/actions/power.svg",
+    "rofi/actions/restart.svg",
+    "rofi/actions/logout.svg",
+    "rofi/actions/lock.svg",
+    "rofi/actions/contrast.svg",
+    "rofi/actions/reload.svg",
     "wofi/style.css",
+    "yazi/theme.toml",
+    "dunst/dunstrc",
+    "herdr/redemoinho.toml",
+    "opencode/redemoinho.json",
+    "claude/redemoinho.json",
     "web/tokens.css",
     "android/values/colors.xml",
     "android/values-night/colors.xml",
     "preview.html",
     "wallpapers/redemoinho-1080x2400.svg",
 }
+
+EXPECTED_MONO = {
+    "mono/sway/redemoinho-colors.conf",
+    "mono/waybar/style.css",
+    "mono/rofi/redemoinho.rasi",
+    "mono/ghostty/redemoinho",
+    "mono/gtk-3.0/gtk.css",
+    "mono/gtk-3.0/gtk-light.css",
+    "mono/gtk-4.0/gtk.css",
+    "mono/gtk-4.0/gtk-light.css",
+    "mono/kde/Redemoinho.colors",
+    "mono/kde/RedemoinhoLight.colors",
+    "mono/firefox/userChrome.css",
+    "mono/firefox/userContent.css",
+    "mono/firefox/user.js",
+    "mono/yazi/theme.toml",
+}
+
+# Mesmos pares cobrados em brand/tests/test_tokens.py.
+CONTRAST_PAIRS = (
+    ("text", "bg"),
+    ("text", "surface"),
+    ("muted", "bg"),
+    ("muted", "surface"),
+    ("muted", "hover"),
+    ("muted", "active"),
+    ("accent", "bg"),
+    ("accent", "surface"),
+    ("onPrimary", "primary"),
+    ("ok", "surface"),
+    ("warn", "surface"),
+    ("bad", "surface"),
+    ("ok", "bg"),
+    ("warn", "bg"),
+    ("bad", "bg"),
+)
+
+
+def contrast(a: str, b: str) -> float:
+    high, low = sorted((mt.relative_luminance(a), mt.relative_luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def hex_colors(value) -> set[str]:
+    found: set[str] = set()
+
+    def walk(item):
+        if isinstance(item, dict):
+            for child in item.values():
+                walk(child)
+        elif isinstance(item, list):
+            for child in item:
+                walk(child)
+        elif isinstance(item, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", item):
+            found.add(item)
+
+    walk(value)
+    return found
 
 
 def text_of(path: pathlib.Path) -> str:
@@ -122,13 +194,17 @@ class BuildCase(unittest.TestCase):
 class BuildTests(BuildCase):
     def test_expected_files_exist(self):
         names = {path.relative_to(self.out).as_posix() for path in self.files}
-        expected = set(EXPECTED)
+        expected = set(EXPECTED) | set(EXPECTED_MONO)
         if shutil.which("rsvg-convert") is not None:
             expected |= {"wallpapers/redemoinho-1080x2400.png"}
         self.assertEqual(names, expected)
         for rel in expected:
             with self.subTest(rel=rel):
                 self.assertTrue((self.out / rel).exists())
+
+    def test_mono_has_no_wallpaper(self):
+        names = {path.relative_to(self.out).as_posix() for path in self.files}
+        self.assertFalse({name for name in names if name.startswith("mono/wallpapers/")})
 
     def test_text_files_have_no_placeholders(self):
         for path in self.files:
@@ -184,6 +260,52 @@ class GhosttyTests(BuildCase):
         self.assertIn("window-padding-x = 12", text)
         self.assertIn("window-padding-y = 10", text)
         self.assertIn("window-theme = dark", text)
+
+
+class MonoThemeTests(BuildCase):
+    def test_mono_files_are_grayscale(self):
+        for path in self.files:
+            rel = path.relative_to(self.out).as_posix()
+            if not rel.startswith("mono/") or path.suffix not in TEXT_SUFFIXES:
+                continue
+            for color in hex_colors(text_of(path)):
+                red, green, blue = mt.hex_rgb(color)
+                with self.subTest(rel=rel, color=color):
+                    self.assertEqual((red, green, blue), (red, red, red))
+
+    def test_mono_preserves_wcag_luminance(self):
+        for color in sorted(hex_colors(TOKENS)):
+            gray = mt.mono_hex(color)
+            with self.subTest(color=color, gray=gray):
+                self.assertRegex(gray, r"^#[0-9a-f]{6}$")
+                # O cinza de 8 bits não representa toda luminância exata; o
+                # desvio máximo é o passo de quantização (abaixo de 0,005).
+                self.assertAlmostEqual(
+                    mt.relative_luminance(color),
+                    mt.relative_luminance(gray),
+                    delta=0.005,
+                )
+
+    def test_mono_theme_keeps_contrast_above_4_5(self):
+        mono = mt.mono_tokens(TOKENS)["theme"]
+        for mode in ("light", "dark"):
+            for fg, bg in CONTRAST_PAIRS:
+                with self.subTest(mode=mode, pair=f"{fg}/{bg}"):
+                    self.assertGreaterEqual(
+                        contrast(mono[mode][fg], mono[mode][bg]),
+                        4.5,
+                        f"{mode}: {fg} em {bg}",
+                    )
+
+    def test_mono_ghostty_and_sway_stay_in_step_with_tokens(self):
+        mono = mt.mono_tokens(TOKENS)
+        ghostty = self.read("mono/ghostty/redemoinho")
+        colors = re.findall(r"^palette = \d+=(#[0-9a-f]{6})$", ghostty, re.M)
+        self.assertEqual(colors, mono["terminal"]["ansi"])
+        sway = self.read("mono/sway/redemoinho-colors.conf")
+        self.assertIn(f"set $luna-bg {mono['platform']['sway']['background']}", sway)
+        self.assertIn(f"set $luna-workspace-focused-bg "
+                      f"{mono['platform']['sway']['bar']['focused']['background']}", sway)
 
 
 class SwayTests(BuildCase):
@@ -249,6 +371,7 @@ class WaybarTests(BuildCase):
             with self.subTest(launcher=launcher):
                 self.assertIn(f"#custom-{launcher}", text)
         self.assertEqual(text.count(f"color: {bar['icon']};"), 3)
+        self.assertIn("#image { padding: 1px 5px; }", text)
         self.assertIn(f"font-family: {bar['fontFamily']};", text)
         self.assertIn(f"font-size: {bar['fontSize']}px;", text)
         self.assertIn('font-feature-settings: "tnum"; font-weight: bold;', text)
@@ -307,6 +430,86 @@ class GtkTests(BuildCase):
                 self.assertIn(f"border-radius: {TOKENS['radius']['control']}px;", text)
                 self.assertIn(f"border-radius: {TOKENS['radius']['card']}px;", text)
 
+    def test_libadwaita_named_colors_come_from_the_tokens(self):
+        for rel, mode in (
+            ("gtk-3.0/gtk.css", "dark"),
+            ("gtk-4.0/gtk.css", "dark"),
+            ("gtk-3.0/gtk-light.css", "light"),
+            ("gtk-4.0/gtk-light.css", "light"),
+        ):
+            text = self.read(rel)
+            gtk = TOKENS["platform"]["gtk"][mode]
+            selected = gtk["selected"]
+            on_accent = TOKENS["theme"][mode]["onAccent"]
+            expected = {
+                "window_bg_color": gtk["window"],
+                "window_fg_color": gtk["fg"],
+                "view_bg_color": gtk["base"],
+                "view_fg_color": gtk["fg"],
+                "headerbar_bg_color": gtk["base"],
+                "headerbar_fg_color": gtk["fg"],
+                "headerbar_border_color": gtk["line"],
+                "popover_bg_color": gtk["base"],
+                "popover_fg_color": gtk["fg"],
+                "dialog_bg_color": gtk["base"],
+                "dialog_fg_color": gtk["fg"],
+                "accent_bg_color": selected["background"],
+                "accent_fg_color": selected["text"],
+                "destructive_bg_color": gtk["error"],
+                "destructive_fg_color": on_accent,
+                "success_bg_color": gtk["success"],
+                "success_fg_color": on_accent,
+                "warning_bg_color": gtk["warning"],
+                "warning_fg_color": on_accent,
+                "error_bg_color": gtk["error"],
+                "error_fg_color": on_accent,
+                "card_bg_color": gtk["base"],
+                "sidebar_bg_color": gtk["window"],
+                "thumbnail_bg_color": gtk["base"],
+            }
+            with self.subTest(rel=rel):
+                for name, value in expected.items():
+                    self.assertIn(f"@define-color {name} {value};", text)
+
+    def test_gtk4_covers_popover_menu_modelbutton_and_widgets(self):
+        for rel in ("gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css"):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                for selector in (
+                    "popover.menu", "modelbutton", "modelbutton:hover",
+                    "modelbutton:disabled", "dialog", "tooltip",
+                    "checkbutton", "switch", "switch:checked", "scale trough",
+                    "scale highlight", "scale slider", "scrollbar slider",
+                    "combobox", "dropdown", "notebook tab", "textview",
+                    "selection", "entry placeholder", ":disabled",
+                ):
+                    self.assertIn(selector, text)
+                # O GTK4 não desenha o `menu` do GTK3; o menu dele é o popover.
+                self.assertNotIn("menuitem {", text)
+
+    def test_gtk3_covers_menu_and_the_native_widgets(self):
+        for rel in ("gtk-3.0/gtk.css", "gtk-3.0/gtk-light.css"):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                for selector in (
+                    "menu {", "menuitem {", "menuitem:hover", "menuitem:disabled",
+                    "check", "radio", "switch", "switch:checked", "scale trough",
+                    "scale highlight", "scale slider", "scrollbar slider",
+                    "combobox", "notebook tab", "dialog", "tooltip", "selection",
+                    "entry placeholder", ":disabled",
+                ):
+                    self.assertIn(selector, text)
+                self.assertIn("popover.menu", text)  # apps GTK3 com libadwaita
+                self.assertNotIn("modelbutton", text)
+
+    def test_mono_gtk_keeps_the_named_colors(self):
+        mono = mt.mono_tokens(TOKENS)["platform"]["gtk"]["dark"]
+        text = self.read("mono/gtk-4.0/gtk.css")
+        self.assertIn(f"@define-color window_bg_color {mono['window']};", text)
+        self.assertIn(f"@define-color accent_bg_color {mono['selected']['background']};", text)
+        self.assertIn("popover.menu", text)
+        self.assertIn("modelbutton", text)
+
 
 class FirefoxTests(BuildCase):
     def test_user_js_prefs(self):
@@ -327,13 +530,405 @@ class FirefoxTests(BuildCase):
         self.assertIn(f"--luna-accent: {firefox['accent']};", chrome)
         self.assertIn(f"--luna-focus: {firefox['focus']};", chrome)
         for selector in ("#nav-bar", ".tabbrowser-tab[selected]", "#sidebar-box",
-                         "menupopup", "#urlbar"):
+                         "menupopup", "#urlbar", "#TabsToolbar", "#urlbar-background",
+                         "#PersonalToolbar", "#sidebar-splitter", "#appMenu-popup",
+                         ".urlbarView-row[selected]", ".panel-arrowcontent"):
             with self.subTest(selector=selector):
                 self.assertIn(selector, chrome)
         content = self.read("firefox/userContent.css")
         self.assertIn("@-moz-document", content)
         self.assertIn(firefox["contentBackground"], content)
         self.assertIn(firefox["contentText"], content)
+        for selector in ("#errorPageContainer", "#newtab-search-text",
+                         ".top-site-outer .tile", "about:newtab", "about:home"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, content)
+        self.assertIn("@media (prefers-color-scheme: light)", chrome)
+        self.assertIn("@media (prefers-color-scheme: light)", content)
+
+    def test_new_tab_uses_the_desktop_wallpaper_and_blank_stays_flat(self):
+        firefox = TOKENS["platform"]["firefox"]
+        wallpaper = TOKENS["wallpaper"]["background"]
+        content = self.read("firefox/userContent.css")
+        self.assertIn('--luna-wallpaper: url("redemoinho-wallpaper.png");', content)
+        self.assertIn(f"background-color: {wallpaper} !important;", content)
+        for rule in (
+            "background-image: var(--luna-wallpaper) !important;",
+            "background-size: cover !important;",
+            "background-position: center center !important;",
+            "background-repeat: no-repeat !important;",
+            "background-attachment: fixed !important;",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, content)
+
+        newtab = re.search(
+            r"@-moz-document url\('about:newtab'\), url\('about:home'\) \{(.+?)\n\}",
+            content,
+            re.S,
+        )
+        self.assertIsNotNone(newtab)
+        block = newtab.group(1)
+        self.assertIn("background-image: var(--luna-wallpaper) !important;", block)
+        self.assertIn(f"background-color: {wallpaper} !important;", block)
+        for selector in ("#root", ".outer-wrapper", ".activity-stream", ".main-content"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, block)
+
+        blank = re.search(
+            r"@-moz-document url\('about:blank'\) \{(.+?)\n\}", content, re.S)
+        self.assertIsNotNone(blank)
+        flat = blank.group(1)
+        self.assertIn(
+            f"background-color: {firefox['contentBackground']} !important;", flat)
+        self.assertNotIn("background-image", flat)
+        self.assertNotIn("redemoinho-wallpaper.png", flat)
+
+
+class YaziTests(BuildCase):
+    def test_theme_toml_is_valid_in_color_and_mono(self):
+        for rel, mono in (("yazi/theme.toml", False), ("mono/yazi/theme.toml", True)):
+            data = tomllib.loads(self.read(rel))
+            with self.subTest(rel=rel):
+                for section in ("app", "mgr", "mode", "status", "pick", "input",
+                                "notify", "filetype"):
+                    self.assertIn(section, data)
+                self.assertEqual(data["app"]["overall"]["bg"], TOKENS["terminal"]["bg"]
+                                 if not mono else mt.mono_hex(TOKENS["terminal"]["bg"]))
+                self.assertGreaterEqual(len(data["filetype"]["rules"]), 5)
+                self.assertEqual(data["filetype"]["rules"][0]["url"], "*/")
+                self.assertEqual(data["filetype"]["rules"][-1]["url"], "*")
+
+    def test_theme_toml_uses_the_token_palette(self):
+        data = tomllib.loads(self.read("yazi/theme.toml"))
+        dark = TOKENS["theme"]["dark"]
+        self.assertEqual(data["mgr"]["cwd"]["fg"], dark["accent"])
+        self.assertEqual(data["mode"]["normal_main"]["bg"], dark["accent"])
+        self.assertEqual(data["status"]["perm_read"]["fg"], dark["ok"])
+        self.assertEqual(data["status"]["perm_write"]["fg"], dark["warn"])
+        self.assertEqual(data["status"]["perm_exec"]["fg"], dark["bad"])
+
+
+class DunstTests(BuildCase):
+    def config(self) -> configparser.RawConfigParser:
+        parser = configparser.RawConfigParser()
+        parser.read_string(self.read("dunst/dunstrc"))
+        return parser
+
+    def test_base_settings_and_header(self):
+        text = self.read("dunst/dunstrc")
+        self.assertIn(mt.HEADER, text)
+        cfg = self.config()
+        self.assertEqual(cfg.get("global", "follow"), "mouse")
+        self.assertEqual(cfg.get("global", "height"), "(0, 120)")
+        self.assertEqual(cfg.get("global", "offset"), "(12, 12)")
+        self.assertEqual(cfg.get("global", "corner_radius"), "8")
+        self.assertEqual(cfg.get("global", "max_icon_size"), "22")
+        self.assertEqual(cfg.get("experimental", "pause_on_mouse_over"), "true")
+
+    def test_three_urgencies_expire_in_five_seconds(self):
+        cfg = self.config()
+        for section in ("urgency_low", "urgency_normal", "urgency_critical"):
+            with self.subTest(section=section):
+                self.assertEqual(cfg.get(section, "timeout"), "5s")
+
+    def test_app_timeout_is_overridden_by_a_glob_rule(self):
+        text = self.read("dunst/dunstrc")
+        cfg = self.config()
+        self.assertEqual(cfg.get("timeout-5s", "summary").strip('"'), "*")
+        self.assertEqual(cfg.get("timeout-5s", "override_dbus_timeout"), "5s")
+        # `summary~` é sintaxe do mako; no dunst a regra é glob em `summary`.
+        self.assertNotIn("summary~", text)
+
+    def test_colors_come_from_the_waybar_tokens(self):
+        cfg = self.config()
+        bar = TOKENS["platform"]["waybar"]
+        expected = {
+            "urgency_low": {
+                "background": f'"{bar["background"]}"',
+                "foreground": f'"{bar["muted"]}"',
+                "frame_color": f'"{bar["separator"]}"',
+                "highlight": f'"{bar["icon"]}"',
+            },
+            "urgency_normal": {
+                "background": f'"{bar["background"]}"',
+                "foreground": f'"{bar["text"]}"',
+                "frame_color": f'"{bar["separator"]}"',
+                "highlight": f'"{bar["icon"]}"',
+            },
+            "urgency_critical": {
+                "background": f'"{bar["background"]}"',
+                "foreground": f'"{bar["focused"]["text"]}"',
+                "frame_color": f'"{bar["critical"]}"',
+                "highlight": f'"{bar["critical"]}"',
+            },
+        }
+        for section, values in expected.items():
+            for key, value in values.items():
+                with self.subTest(section=section, key=key):
+                    self.assertEqual(cfg.get(section, key), value)
+
+
+class HerdrTests(BuildCase):
+    def test_fragment_has_the_theme_tables_and_accent(self):
+        text = self.read("herdr/redemoinho.toml")
+        for table in ("[theme]", "[theme.custom]", "[theme.custom.dark]",
+                      "[theme.custom.light]"):
+            with self.subTest(table=table):
+                self.assertIn(f"{table}\n", text)
+        self.assertIn('name = "catppuccin"', text)
+        self.assertIn('accent = "#8fd0f0"', text)
+        self.assertIn(mt.HEADER, text)
+        self.assertNotIn("[ui]", text)
+
+    def test_roles_come_from_tokens_in_lowercase(self):
+        data = tomllib.loads(self.read("herdr/redemoinho.toml"))
+        custom = data["theme"]["custom"]
+        dark = mt.herdr_palette(TOKENS, "dark")
+        light = mt.herdr_palette(TOKENS, "light")
+        self.assertEqual(set(dark), set(mt.HERDR_ROLES))
+        for role in mt.HERDR_ROLES:
+            with self.subTest(role=role, mode="dark"):
+                self.assertEqual(custom[role], dark[role])
+                self.assertEqual(custom["dark"][role], dark[role])
+            with self.subTest(role=role, mode="light"):
+                self.assertEqual(custom["light"][role], light[role])
+        self.assertEqual(dark["accent"], TOKENS["theme"]["dark"]["accent"])
+        self.assertEqual(light["accent"], TOKENS["theme"]["light"]["accent"])
+        self.assertEqual(dark["blue"], TOKENS["terminal"]["ansi"][4])
+        self.assertEqual(dark["teal"], TOKENS["terminal"]["ansi"][6])
+        self.assertEqual(dark["mauve"], TOKENS["terminal"]["ansi"][13])
+        self.assertEqual(dark["peach"], TOKENS["terminal"]["ansi"][11])
+        for color in (*dark.values(), *light.values()):
+            with self.subTest(color=color):
+                self.assertRegex(color, r"^#[0-9a-f]{6}$")
+
+
+class OpenCodeThemeTests(BuildCase):
+    def data(self) -> dict:
+        return json.loads(self.read("opencode/redemoinho.json"))
+
+    def test_schema_base_and_modes(self):
+        data = self.data()
+        self.assertEqual(data["$schema"], "https://opencode.ai/theme.json")
+        self.assertIn("base", data)
+        for mode in ("light", "dark"):
+            self.assertIn(mode, data)
+            self.assertEqual(set(data[mode]["hue"]),
+                             set(mt.OPENCODE_HUES) | set(mt.OPENCODE_HUE_ALIASES))
+            for alias in mt.OPENCODE_HUE_ALIASES:
+                with self.subTest(mode=mode, alias=alias):
+                    self.assertRegex(data[mode]["hue"][alias], r"^\$hue\.[a-z]+$")
+
+    def test_base_has_every_token_group(self):
+        base = self.data()["base"]
+        for group in ("text", "background", "border", "scrollbar", "diff",
+                      "syntax", "markdown", "@dialog", "categorical"):
+            with self.subTest(group=group):
+                self.assertIn(group, base)
+        for key in ("base", "muted", "faint", "action", "formfield", "feedback"):
+            self.assertIn(key, base["text"])
+        for action in ("primary", "secondary", "destructive"):
+            self.assertIn(action, base["text"]["action"])
+            self.assertIn(action, base["background"]["action"])
+        for key in ("base", "raised", "action", "formfield", "feedback"):
+            self.assertIn(key, base["background"])
+        for state in ("base", "high", "max"):
+            self.assertIn(state, base["background"]["raised"])
+        for section in ("text", "background", "highlight", "lineNumber"):
+            self.assertIn(section, base["diff"])
+        for key in ("comment", "keyword", "function", "variable", "string",
+                    "number", "type", "operator", "punctuation"):
+            self.assertIn(key, base["syntax"])
+        for key in ("text", "heading", "link", "linkText", "code", "blockQuote",
+                    "emphasis", "strong", "horizontalRule", "listItem",
+                    "listEnumeration", "image", "imageText", "codeBlock"):
+            self.assertIn(key, base["markdown"])
+        self.assertEqual(base["@dialog"]["background"]["base"],
+                         "$background.raised.base")
+
+    def test_hue_palettes_have_all_nine_steps(self):
+        steps = [str(step) for step in range(100, 1000, 100)]
+        for mode in ("light", "dark"):
+            for hue in mt.OPENCODE_HUES:
+                values = self.data()[mode]["hue"][hue]
+                with self.subTest(mode=mode, hue=hue):
+                    self.assertEqual(list(values), steps)
+                    for color in values.values():
+                        self.assertRegex(color, r"^#[0-9a-f]{6}$")
+
+    def test_hue_direction_follows_the_mode(self):
+        for mode in ("light", "dark"):
+            for hue in mt.OPENCODE_HUES:
+                values = self.data()[mode]["hue"][hue]
+                lums = [mt.relative_luminance(values[str(step)])
+                        for step in range(100, 1000, 100)]
+                with self.subTest(mode=mode, hue=hue):
+                    if mode == "dark":
+                        lums = [-value for value in lums]
+                    for previous, current in zip(lums, lums[1:]):
+                        self.assertLessEqual(previous, current + 1e-9)
+
+    def test_categorical_only_uses_known_names(self):
+        valid = set(mt.OPENCODE_HUES) | {"accent", "interactive", "neutral"}
+        for mode in ("base", "light"):
+            for hue in self.data()[mode]["categorical"]:
+                with self.subTest(mode=mode, hue=hue):
+                    self.assertIn(hue, valid)
+
+    def test_luna_colors_reach_the_semantic_groups(self):
+        data = self.data()
+        dark = TOKENS["theme"]["dark"]
+        light = TOKENS["theme"]["light"]
+        base = data["base"]
+        self.assertEqual(base["background"]["base"], dark["bg"])
+        self.assertEqual(base["background"]["raised"]["base"], dark["surface"])
+        self.assertEqual(base["text"]["base"], dark["text"])
+        self.assertEqual(base["text"]["muted"], dark["muted"])
+        self.assertEqual(base["border"]["base"], dark["line"])
+        self.assertEqual(base["diff"]["text"]["added"], dark["ok"])
+        self.assertEqual(base["diff"]["text"]["removed"], dark["bad"])
+        self.assertEqual(base["syntax"]["comment"], dark["muted"])
+        self.assertEqual(base["syntax"]["string"], dark["ok"])
+        self.assertEqual(base["syntax"]["number"], dark["warn"])
+        self.assertEqual(base["markdown"]["heading"], dark["accent"])
+        self.assertEqual(data["light"]["background"]["base"], light["bg"])
+        self.assertEqual(data["light"]["text"]["base"], light["text"])
+        self.assertEqual(data["light"]["border"]["base"], light["line"])
+        self.assertEqual(data["light"]["diff"]["text"]["added"], light["ok"])
+
+    def test_every_color_is_hex_transparent_or_a_reference(self):
+        data = self.data()
+        hue_names = set(mt.OPENCODE_HUES) | set(mt.OPENCODE_HUE_ALIASES)
+        found: list[tuple[str, str]] = []
+
+        def walk(item, path: str) -> None:
+            if isinstance(item, dict):
+                for key, value in item.items():
+                    walk(value, f"{path}.{key}" if path else key)
+            elif isinstance(item, list):
+                for index, value in enumerate(item):
+                    walk(value, f"{path}[{index}]")
+            elif isinstance(item, str) and path != "$schema" and not path.startswith(("base.categorical", "light.categorical")):
+                found.append((path, item))
+
+        walk(data, "")
+        for path, value in found:
+            with self.subTest(path=path, value=value):
+                if value.startswith("$hue."):
+                    self.assertIn(value.split(".")[1], hue_names)
+                elif value.startswith("$"):
+                    self.assertRegex(value, r"^\$[a-z]+\.")
+                else:
+                    self.assertTrue(
+                        value == "transparent" or re.fullmatch(r"#[0-9a-f]{6}", value),
+                        value,
+                    )
+
+    def test_json_is_deterministic(self):
+        self.assertEqual(self.read("opencode/redemoinho.json"),
+                         mt.opencode_theme(TOKENS))
+
+
+class ClaudeThemeTests(BuildCase):
+    def data(self) -> dict:
+        return json.loads(self.read("claude/redemoinho.json"))
+
+    def test_header_and_base(self):
+        data = self.data()
+        self.assertEqual(data["name"], "Redemoinho")
+        self.assertEqual(data["base"], "dark")
+        self.assertIn("overrides", data)
+
+    def test_overrides_cover_text_status_input_and_subagents(self):
+        overrides = self.data()["overrides"]
+        for token in (
+            "claude", "text", "inverseText", "inactive", "subtle", "suggestion",
+            "permission", "remember", "success", "error", "warning", "merged",
+            "promptBorder", "planMode", "autoAccept", "bashBorder", "ide",
+            "fastMode", "effortUltra", "diffAdded", "diffRemoved",
+            "diffAddedDimmed", "diffRemovedDimmed", "diffAddedWord",
+            "diffRemovedWord", "userMessageBackground", "userMessageBackgroundHover",
+            "bashMessageBackgroundColor", "memoryBackgroundColor", "selectionBg",
+            "composerSidebarBackground", "rate_limit_fill", "rate_limit_empty",
+            "briefLabelYou", "briefLabelClaude",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, overrides)
+        for hue in ("red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"):
+            with self.subTest(hue=hue):
+                self.assertIn(f"{hue}_FOR_SUBAGENTS_ONLY", overrides)
+
+    def test_colors_are_valid_and_come_from_the_palette(self):
+        overrides = self.data()["overrides"]
+        dark = TOKENS["theme"]["dark"]
+        self.assertEqual(overrides["claude"], dark["accent"])
+        self.assertEqual(overrides["text"], dark["text"])
+        self.assertEqual(overrides["inverseText"], dark["onAccent"])
+        self.assertEqual(overrides["success"], dark["ok"])
+        self.assertEqual(overrides["error"], dark["bad"])
+        self.assertEqual(overrides["warning"], dark["warn"])
+        self.assertEqual(overrides["selectionBg"], dark["primary"])
+        for token, value in overrides.items():
+            with self.subTest(token=token):
+                self.assertRegex(value, r"^#[0-9a-f]{6}$")
+
+    def test_json_is_deterministic(self):
+        self.assertEqual(self.read("claude/redemoinho.json"), mt.claude_theme(TOKENS))
+
+
+class ClaudeStatuslineTests(unittest.TestCase):
+    SCRIPT = ROOT / "brand/desktop/claude-statusline.py"
+
+    def run_statusline(self, payload: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(self.SCRIPT)],
+            input=payload,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def plain(self, text: str) -> str:
+        return re.sub(r"\x1b\[[0-9;]*m", "", text)
+
+    def test_minimal_and_invalid_input_still_print_a_line(self):
+        for payload in ("", "{}", '{"model": {}}', "not json"):
+            with self.subTest(payload=payload):
+                result = self.run_statusline(payload)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(result.stdout.strip())
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_shows_model_repo_branch_and_context(self):
+        payload = json.dumps({
+            "model": {"display_name": "Flash"},
+            "workspace": {
+                "current_dir": "/tmp/redemoinho",
+                "project_dir": "/tmp/redemoinho",
+                "repo": {"name": "redemoinho"},
+            },
+            "worktree": {"branch": "desktop/themes"},
+            "context_window": {"used_percentage": 42},
+        })
+        result = self.run_statusline(payload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("\x1b[38;2;", result.stdout)
+        text = self.plain(result.stdout)
+        for chunk in ("Flash", "redemoinho", "desktop/themes", "42%"):
+            with self.subTest(chunk=chunk):
+                self.assertIn(chunk, text)
+
+    def test_context_falls_back_to_current_usage(self):
+        payload = json.dumps({
+            "context_window": {
+                "context_window_size": 200000,
+                "current_usage": {"input_tokens": 100000},
+            }
+        })
+        result = self.run_statusline(payload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("50%", self.plain(result.stdout))
 
 
 class LauncherTests(BuildCase):
@@ -354,6 +949,24 @@ class LauncherTests(BuildCase):
         self.assertIn("#entry:selected", text)
         self.assertIn(f"background-color: {launcher['selected']['background']};", text)
         self.assertIn(f"color: {launcher['selected']['text']};", text)
+
+
+class ActionIconTests(BuildCase):
+    def test_action_icons_use_the_waybar_text_color(self):
+        color = TOKENS["platform"]["waybar"]["text"]
+        for name in mt.ACTION_ICONS:
+            rel = f"rofi/actions/{name}.svg"
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                self.assertIn(f'stroke="{color}"', text)
+                self.assertNotIn("currentColor", text)
+                self.assertTrue(text.startswith("<!--"))
+                self.assertIn(mt.HEADER, text)
+                self.assertIn("<svg ", text)
+
+    def test_mono_has_no_action_icons(self):
+        names = {path.relative_to(self.out).as_posix() for path in self.files}
+        self.assertFalse({name for name in names if name.startswith("mono/rofi/actions/")})
 
 
 class WebTests(BuildCase):
@@ -478,6 +1091,27 @@ class CheckTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
                 self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
             self.assertIn("falta: android/values/colors.xml", errors.getvalue())
+
+    def test_check_covers_the_mono_variant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "dist"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(mt.main(["--out", str(out)]), 0)
+
+            target = out / "mono/ghostty/redemoinho"
+            original = target.read_text(encoding="utf-8")
+            target.write_text(original + "# alterado\n", encoding="utf-8")
+            errors = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
+            self.assertIn("difere: mono/ghostty/redemoinho", errors.getvalue())
+
+            target.write_text(original, encoding="utf-8")
+            (out / "mono/yazi/theme.toml").unlink()
+            errors = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
+            self.assertIn("falta: mono/yazi/theme.toml", errors.getvalue())
 
 
 if __name__ == "__main__":

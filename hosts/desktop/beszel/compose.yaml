@@ -6,7 +6,7 @@
 # para ler o socket. Socket do Docker montado só para leitura (risco anotado em services/beszel/README.md).
 # Chave: BESZEL_KEY vem de ~/.config/beszel/.env (0600, fora do repo), a linha pública de id_ed25519 do hub.
 #
-# Subir: docker compose -f ~/Codes/redemoinho/hosts/desktop/beszel/compose.yaml \
+# Subir: docker compose -f ~/Repos/redemoinho/hosts/desktop/beszel/compose.yaml \
 #          --env-file ~/.config/beszel/.env up -d
 # Ver hosts/desktop/README.md (seção Beszel).
 

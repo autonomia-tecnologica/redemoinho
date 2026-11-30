@@ -22,7 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
-BASE = Path("/home/user/Codes/home/Biblioteca/Música/Biblioteca")
+BASE = Path("/home/user/Biblioteca/Música/Biblioteca")
 LIBRARY = Path("/home/fulano/Músicas/Biblioteca")
 CARD = Path("/run/media/desktop/ROMS")
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}

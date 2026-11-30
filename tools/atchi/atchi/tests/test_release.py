@@ -173,12 +173,12 @@ class TheGate(unittest.TestCase):
     def test_a_bundle_nobody_could_measure_fails_the_gate(self):
         # Medir nada não é não haver o que temer: um bundle que ninguém leu é um
         # bundle que ninguém provou, e o portão não passa o que não foi provado.
-        self.bundle("at-deploy", [("a.py", "/nowhere/a.py", "PYSOURCE")])
+        self.bundle("deploy", [("a.py", "/nowhere/a.py", "PYSOURCE")])
         self.assertFalse(self.held({}, (2, 35)))
 
     def test_what_the_release_promises_to_carry_is_checked(self):
         # O defeito que isto tranca, medido: um builder sem Tk produziu um
-        # `at-deploy` treze megabytes mais leve, SEM o runtime do próprio Wizard
+        # `deploy` treze megabytes mais leve, SEM o runtime do próprio Wizard
         # — e nada disse. Uma promessa que ninguém confere é uma promessa que se
         # perde em silêncio.
         carried = [Path("/x/libtk8.6.so"), Path("/x/libpython3.14.so.1.0")]
@@ -194,14 +194,14 @@ class TheGate(unittest.TestCase):
         self.assertFalse(held)
 
     def test_each_artifact_promises_its_own_payload(self):
-        # Os dois specs não prometem a mesma coisa: `at-deploy` nomeia `tkinter`
+        # Os dois specs não prometem a mesma coisa: `deploy` nomeia `tkinter`
         # (`hiddenimports`) pelo Wizard que carrega sem chamar, e `atchi` não
         # carrega Tk nenhum. Uma promessa só, para os dois, acusaria o errado.
         self.bundle("atchi", [("pc.so", str(self.elf), "EXTENSION")])
         with mock.patch.object(floor, "measure",
                                lambda paths: {self.elf: (2, 35)}):
             held = floor.report(self.root, (2, 35), out=io.StringIO(),
-                                wanted={"at-deploy": ["libtcl"]})
+                                wanted={"deploy": ["libtcl"]})
         self.assertTrue(held)
 
     def test_a_notice_the_release_promised_and_lost_fails_the_gate(self):

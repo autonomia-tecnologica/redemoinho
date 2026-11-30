@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image
 
-BASE = Path("/home/user/Codes/home/Biblioteca/Música/Biblioteca")
+BASE = Path("/home/user/Biblioteca/Música/Biblioteca")
 DEST = Path("/home/fulano/Músicas/Biblioteca")
 BACKUP = Path("/home/fulano/Músicas/Dados/biblioteca/old-covers")
 IMG = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}

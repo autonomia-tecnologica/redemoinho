@@ -1,0 +1,9 @@
+# Dependências de sistema de `make test` e da CI, no Arch Linux base.
+# Uma por linha; instaladas com `pacman -S --needed`.
+# Só pacote do repositório oficial do Arch; nada específico de derivado.
+python
+python-pillow
+git
+make
+librsvg
+imagemagick

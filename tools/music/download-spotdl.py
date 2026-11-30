@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Baixa o áudio original da biblioteca de música via spotdl.
 
-A lista canônica é `Biblioteca/Música/Biblioteca/biblioteca.json` (gerado pelo
+A lista canônica é `~/Biblioteca/Música/Biblioteca/biblioteca.json` (gerado pelo
 `library/collection.py`). O spotdl baixa para uma pasta de passagem:
 
     /home/fulano/Músicas/Audio/{artista}/{álbum}/{título}.opus
@@ -54,11 +54,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]
 BIBLIOTECA = Path(
     os.environ.get(
         "MML_BIBLIOTECA_JSON",
-        RAIZ / "Biblioteca/Música/Biblioteca/biblioteca.json",
+        Path.home() / "Biblioteca/Música/Biblioteca/biblioteca.json",
     )
 )
 DESTINO = Path(os.environ.get("SPOTDL_DESTINO", "/home/fulano/Músicas/Audio"))

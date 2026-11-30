@@ -19,8 +19,9 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
 #workspaces button.urgent { background: #f87171; color: #061b31; }
 #mode { padding: 0 4px; background: #f87171; color: #061b31; }
 
-/* Logo do Redemoinho no canto esquerdo; o clique abre a busca de apps. */
-#image { padding: 1px 8px 1px 6px; }
+/* Imagens: logo do Redemoinho no canto esquerdo (abre a busca) e os logos
+   chapados de Claude/OpenCode no centro. */
+#image { padding: 1px 5px; }
 
 #custom-terminal, #custom-browser, #custom-files { padding: 1px 5px; }
 #custom-terminal { color: #8fd0f0; }
