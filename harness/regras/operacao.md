@@ -13,8 +13,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Operação**.
   sistema.
 - **Job longo roda com limite de memória** (`systemd-run --user -p MemoryMax=...`), não com `nohup`
   ou `setsid`. Sem swap, o OOM pode matar o cgroup do terminal inteiro, com as sessões dentro.
-- **Comando administrativo:** a sessão mostra o comando e espera a confirmação explícita da pessoa;
-  nunca executa por conta própria. O detalhe da categoria fica na regra de permissões.
+- **Comando administrativo:** a sessão pede fora do painel do agente, mostra o comando completo e
+  espera a autorização explícita da pessoa; nunca executa por conta própria. O detalhe da categoria
+  fica em `permissions.md`.
 
 ## Infra
 

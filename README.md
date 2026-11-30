@@ -18,7 +18,7 @@ Formato padrão, de uma linha, sem clonar o repo na mão:
 curl -fsSL https://raw.githubusercontent.com/org-exemplo/ai-tmux-workspace/main/install.sh | sh
 ```
 
-O script baixa o código para `~/.local/share/ai-tmux-workspace/app`, cria o comando `workspace` em `~/.local/bin` e roda o assistente: dependências, autocomplete, `config.yaml` inicial, harness e hooks do Claude Code. Ele não usa `sudo`/`pkexec`; quando falta um pacote, só mostra o comando para você rodar. O assistente exige Python >= 3.9; no macOS veja os requisitos e limites na seção [macOS](#macos).
+O script baixa o código para `~/.local/share/ai-tmux-workspace/app`, cria o comando `workspace` em `~/.local/bin` e roda o assistente: dependências, autocomplete, `config.yaml` inicial, harness e hooks do Claude Code. Ele não executa comando administrativo; quando falta um pacote, só mostra o comando para você rodar com a elevação que usa. O assistente exige Python >= 3.9; no macOS veja os requisitos e limites na seção [macOS](#macos).
 
 Num terminal, o assistente é uma tela cheia com Voltar, Próximo e Concluir: ele pergunta se o workspace gerencia as configurações do Claude/OpenCode, se você quer o harness controlado, quais provedores incluir e qual é o padrão; mostra o resumo do que será criado ou alterado e só então instala, de uma vez, com o progresso por etapa. Sem terminal interativo, com `TERM=dumb`, sem curses ou com `--text` (`./install.sh --text`), ele usa o modo de texto, que pede confirmação a cada passo.
 
@@ -124,7 +124,7 @@ xcode-select --install          # Command Line Tools (git e python3)
 brew install bash tmux python
 ```
 
-Sem Homebrew, o instalador imprime a linha oficial de instalação (sem `sudo`) e o comando acima:
+Sem Homebrew, o instalador imprime a linha oficial de instalação (sem comando administrativo) e o comando acima:
 
 ```sh
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -267,7 +267,7 @@ O Claude executa comandos com as permissões da sua conta; o ai-tmux-workspace o
 - **Sem isolamento de sistema operacional hoje:** o agente roda com a sua conta. Usuário dedicado e arquivos de outro dono são objetivo do  (pausado), não garantia atual.
 - **Não instale pedindo a uma LLM:** o `install.sh` mostra o que vai fazer antes de tocar em qualquer coisa: na tela cheia, no resumo; no modo de texto (`--text`), pedindo confirmação a cada passo. Quem responde é você.
 - **Desfazer:** `remove.sh` restaura o que o instalador mudou, pelo manifesto de backup.
-- **Sem privilégio:** o workspace não roda como root nem sob `sudo`/`pkexec`. Passo de sistema do instalador (`workspace privileged`) mostra o comando inteiro, pede confirmação e roda numa tela separada do tmux.
+- **Sem privilégio:** o workspace não roda como root. Comando administrativo pedido à sessão é decisão da pessoa: a sessão pede fora do painel do agente, mostra o comando inteiro e espera a autorização antes de qualquer execução. Quando falta uma dependência, o instalador só mostra o comando para você rodar com a elevação que usa.
 - **Falha aberta:** nada impede a LLM de alterar o `config.yaml` (inclusive a lista de repos).
 - **Código gerado por IA:** SAST/DAST/SCA não substituem a leitura humana do PR; o que o ambiente
   exige no lugar — harness determinístico, choke points e revisão — está em

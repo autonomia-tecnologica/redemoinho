@@ -31,8 +31,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 ## Comando administrativo
 
 - Comando administrativo (root, instalação, alteração de sistema) nunca é executado pela sessão por
-  conta própria: ela diz que pode executar, mostra o comando e espera a confirmação explícita da pessoa.
-- Só depois da confirmação o comando roda, pela aprovação administrativa do sistema, de modo que a
-  pessoa saiba o que está autorizando na máquina dela.
-- O detalhe da categoria administrativa fica na regra de permissões; aqui vale o princípio: a decisão
+  conta própria: ela pede fora do painel do agente, mostra o comando inteiro e espera a autorização
+  explícita da pessoa.
+- A pessoa autoriza e roda na máquina dela; a sessão espera a autorização antes de qualquer execução
+  e não executa por caminho indireto. A saída e o código de saída voltam para a sessão.
+- O detalhe da categoria administrativa fica em `permissions.md`; aqui vale o princípio: a decisão
   é da pessoa, nunca da sessão.

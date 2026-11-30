@@ -38,6 +38,8 @@ já declara.
     despachar subagente, abrir worktree ou paralelizar fatias.
   - [`regras/isolamento.md`](regras/isolamento.md) — padrão fechado, caixa, formas de uso, auto mode,
     sessões e rastro.
+  - [`regras/permissions.md`](regras/permissions.md) — comando administrativo: definição, decisão da
+    pessoa, pedido fora do painel do agente e freio por categoria.
   - [`regras/commits.md`](regras/commits.md) — mensagem, scan de segredos e custo.
   - [`regras/segredos.md`](regras/segredos.md) — onde o segredo mora, canal seguro e chave de acesso.
   - [`regras/operacao.md`](regras/operacao.md) — operação da máquina e infra versionada.
