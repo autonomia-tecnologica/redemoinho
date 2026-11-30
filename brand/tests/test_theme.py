@@ -245,10 +245,11 @@ class WaybarTests(BuildCase):
             f"color: {urgent['text']}; }}",
             text,
         )
-        for launcher in ("terminal", "browser", "files", "claude", "opencode"):
+        for launcher in ("terminal", "browser", "files"):
             with self.subTest(launcher=launcher):
                 self.assertIn(f"#custom-{launcher}", text)
-        self.assertEqual(text.count(f"color: {bar['icon']};"), 5)
+        self.assertEqual(text.count(f"color: {bar['icon']};"), 3)
+        self.assertIn("#image { padding: 1px 5px; }", text)
         self.assertIn(f"font-family: {bar['fontFamily']};", text)
         self.assertIn(f"font-size: {bar['fontSize']}px;", text)
         self.assertIn('font-feature-settings: "tnum"; font-weight: bold;', text)

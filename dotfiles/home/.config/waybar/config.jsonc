@@ -15,8 +15,8 @@
     "custom/terminal",
     "custom/browser",
     "custom/files",
-    "custom/claude",
-    "custom/opencode"
+    "image#claude",
+    "image#opencode"
   ],
   "modules-right": [
     "custom/disk",
@@ -61,15 +61,17 @@
     "tooltip": false,
     "on-click": "ghostty -e yazi"
   },
-  "custom/claude": {
+  "image#claude": {
+    "path": "~/.config/waybar/claude.svg",
+    "size": 14,
     "cursor": false,
-    "format": "<span font='Hack Nerd Font Propo 12'>󰙴</span>",
     "tooltip": false,
     "on-click": "~/.local/bin/ai-agent claude"
   },
-  "custom/opencode": {
+  "image#opencode": {
+    "path": "~/.config/waybar/opencode.svg",
+    "size": 14,
     "cursor": false,
-    "format": "<span font='Hack Nerd Font Propo 12'>󰅴</span>",
     "tooltip": false,
     "on-click": "~/.local/bin/ai-agent opencode"
   },

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre Claude ou OpenCode numa janela Ghostty dentro do ai-workspace.
+# Abre Claude ou OpenCode numa janela Ghostty dentro de ~/Codes/home.
 #
 # Uso: ai-agent claude|opencode
 #
@@ -14,13 +14,9 @@ case "$agent" in
     *) echo "uso: ai-agent claude|opencode" >&2; exit 2 ;;
 esac
 
-workspace="${AI_WORKSPACE_DIR:-$HOME/Codes/ai-workspace}"
+workspace="$HOME/Codes/home"
 if [[ ! -d $workspace ]]; then
-    # Nome anterior do repo; some quando a renomeação para ai-workspace entrar.
-    workspace="$HOME/Codes/ai-tmux-workspace"
-fi
-if [[ ! -d $workspace ]]; then
-    echo "ai-agent: não achei o ai-workspace em ~/Codes" >&2
+    echo "ai-agent: não achei ~/Codes/home" >&2
     exit 1
 fi
 
