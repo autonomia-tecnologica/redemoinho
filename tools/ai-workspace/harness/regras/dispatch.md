@@ -20,6 +20,9 @@ Detalhe do que o `HARNESS.md` resume. A regra de rotina está lá; aqui fica o m
 ## Subagente
 
 - Descrição da chamada: `implementador-<id>` (ex.: `implementador-61`), para distinguir os workers.
+- Entrega é código + testes + validação rodada, com números; o integrador não aceita entrega sem testes
+  nem validação.
+- Exceção: item que declara `sem teste` e o motivo.
 - Ambiguidade leve: escolhe o padrão recomendado, segue e registra no handback
   `Decidido (pela sessão, por padrão): <decisão>, <motivo curto>`.
 - Devolve pergunta (para, não implementa) só se a decisão toca `ARCH.md` (regra dura de desenho), quebra o
