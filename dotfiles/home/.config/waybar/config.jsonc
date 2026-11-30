@@ -15,6 +15,7 @@
     "custom/terminal",
     "custom/browser",
     "custom/files",
+    "custom/vm",
     "image#claude",
     "image#opencode"
   ],
@@ -60,6 +61,12 @@
     "format": "<span font='Hack Nerd Font Propo 12'>󰉋</span>",
     "tooltip": false,
     "on-click": "ghostty -e yazi"
+  },
+  "custom/vm": {
+    "cursor": false,
+    "format": "<span font='Hack Nerd Font Propo 12'>󰖥</span>",
+    "tooltip": false,
+    "on-click": "~/.local/bin/vm-vpn-icon"
   },
   "image#claude": {
     "path": "~/.config/waybar/claude.svg",
