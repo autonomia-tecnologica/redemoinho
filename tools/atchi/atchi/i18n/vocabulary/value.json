@@ -1,0 +1,29 @@
+{
+  "pt_BR": {
+    "locality": "BR",
+    "expressions": {
+      "pessoa": "person",
+      "motor": "engine",
+      "agente": "agent",
+      "cli": "cli",
+      "nlu": "nlu",
+      "wizard": "wizard",
+      "ok": "ok",
+      "recusado": "refused",
+      "recusada": "refused"
+    }
+  },
+  "en_US": {
+    "locality": "US",
+    "expressions": {
+      "person": "person",
+      "engine": "engine",
+      "agent": "agent",
+      "cli": "cli",
+      "nlu": "nlu",
+      "wizard": "wizard",
+      "ok": "ok",
+      "refused": "refused"
+    }
+  }
+}
