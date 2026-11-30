@@ -25,6 +25,15 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
   `dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
 
+## Sessões em paralelo
+
+- Várias sessões podem trabalhar no repo ao mesmo tempo, desde que cada uma mexa em partes diferentes
+  (caminhos disjuntos). Se duas precisarem do mesmo arquivo, uma combina com a outra em vez de sobrescrever.
+- Separe o que é regra geral do que é implementação nativa. Regra geral — identidade visual (`brand/`),
+  arquitetura e documentação — muda pouco e vale para todos. Implementação nativa — apps (`apps/`),
+  ferramentas (`tools/`) e configurações (`dotfiles/`, `hosts/`, `services/`) — muda por app ou máquina e
+  não deve arrastar a regra junto.
+
 ## Serviços
 
 - No NAS, cada serviço no seu container; sem imagem oficial, `Dockerfile` no stack com versão fixa.
