@@ -3,5 +3,5 @@
     android:accountType="stream.redemoinho"
     android:customTokens="true"
     android:label="@string/account_label"
-    android:icon="@mipmap/ic_launcher"
+    android:icon="@mipmap/ic_account"
     android:smallIcon="@drawable/ic_stat_bell" />

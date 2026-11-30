@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Gera o APK de alertas (Android), sem Gradle e sem AndroidX: aapt2, javac, d8, zipalign, apksigner.
 
-Tudo o que é da demanda (URLs da central, tópicos, cor do ícone, saída, SDK) vem de config.json ao
+Tudo o que é da demanda (URLs da central, tópicos, cor e SVGs dos ícones, saída, SDK) vem de config.json ao
 lado deste arquivo; os argumentos sobrepõem. Não há segredo no repo: a chave de assinatura e o tópico
 do ntfy.sh ficam em ~/.config/alerts-app/ (0700 o diretório, 0600 os arquivos), criados no primeiro
 build se faltarem. Guarde-os: sem a chave, o APK novo não instala por cima do antigo.
 
-Gera também o ícone da marca (espiral, adaptável) e o sino de notificação, e Config.java com as URLs, o cliente OAuth e o tópico.
+Gera o ícone do app (o sino de `icon_svg`, adaptável), o da conta Redemoinho (a espiral de
+`account_svg`, em `ic_account`) e o sino de notificação, além de Config.java com as URLs, o cliente
+OAuth e o tópico.
 
 Uso: build.py [--config config.json] [--output CAMINHO] [--nas-url URL]
 """
@@ -83,9 +85,18 @@ def write_resources(res: Path, cfg: dict) -> None:
         f'    <color name="ic_bg">{cfg["icon_color"]}</color>\n</resources>\n',
         encoding="utf-8",
     )
-    # Ícone adaptável: fundo navy da marca, espiral branca dentro da zona segura (66 de 108 dp).
+    # Ícone adaptável: fundo navy da marca, o sino de `icon_svg` dentro da zona segura (66 de 108 dp).
     (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
-    brand_foreground(432).save(res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True)
+    brand_foreground(432, cfg["icon_svg"]).save(
+        res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True
+    )
+    # Ícone da conta Redemoinho: a espiral de `account_svg`, sobre o navy. A conta é a identidade
+    # Redemoinho; o app é o alerta (o `authenticator.xml` aponta para `ic_account`).
+    account = brand_foreground(432, cfg["account_svg"])
+    background = Image.new("RGBA", account.size, cfg["icon_color"])
+    Image.alpha_composite(background, account).save(
+        res / "mipmap-xxxhdpi" / "ic_account.png", optimize=True
+    )
     (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
     (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'

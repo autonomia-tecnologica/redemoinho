@@ -1,7 +1,8 @@
 # alerts-app (APK de alertas, )
 
-O front único das notificações da casa no A17. Um app só, com o ícone da marca (a espiral do Redemoinho): assina o ntfy do NAS (com o login do
-Authelia, por Bearer) e o tópico de fora no ntfy.sh, tira duplicata, e vigia o heartbeat do NAS. Se o
+O front único das notificações da casa no A17. Um app só, com o ícone do sino (a espiral fica na conta
+Redemoinho): assina o ntfy do NAS (com o login do Authelia, por Bearer) e o tópico de fora no ntfy.sh,
+tira duplicata, e vigia o heartbeat do NAS. Se o
 heartbeat para, o próprio app avisa "NAS sem sinal" (sem depender de nada do NAS para isso). Só FOSS; sem
 Firebase.
 
@@ -95,10 +96,12 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   - `Store.java`: estado no aparelho (SharedPreferences): último heartbeat, NAS fora, dedupe, entrada em curso (state e verificador).
   - `Bars.java`: espaço das barras do sistema (alvo 35 desenha atrás delas).
   - `BootReceiver.java`: depois do boot, sobe o serviço e o vigia.
-- `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor de fundo do ícone,
-  saída, SDK e o cliente OAuth (`oauth`, com as duas audiences). Sem segredo.
-- `build.py`: gera recursos (ícone da marca pelo módulo comum `apps/brand_icon.py`, adaptável; o sino só
-  como ícone de notificação, `ic_stat_bell`), `Config.java`, compila, converte em dex, assina e confere.
+- `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor de fundo e
+  SVGs dos ícones (`icon_svg` para o app, o sino; `account_svg` para a conta, a espiral), saída, SDK e o cliente
+  OAuth (`oauth`, com as duas audiences). Sem segredo.
+- `build.py`: gera recursos (ícone adaptável do app a partir de `icon_svg` pelo módulo comum `apps/brand_icon.py`;
+  `ic_account` da conta a partir de `account_svg`, sobre o navy; o sino de notificação `ic_stat_bell` continua
+  desenhado aqui), `Config.java`, compila, converte em dex, assina e confere.
 
 Lado da VPS (fora desta pasta): `hosts/vps/host/authelia/configuration.yml` (client `alerts-app`, `alerts_app`
 lifespan, Bearer no forward-auth) e `hosts/vps/host/caddy/Caddyfile` (ponte `/oauth2/app/alerts`). Testes do drift
@@ -111,9 +114,12 @@ em `hosts/vps/scripts/tests/test_host_drift.py`.
 Sai em `Apps/alertas.apk` (o Syncthing leva ao celular). Precisa do Android SDK em `sdk_dir` (build-tools e
 platform do `config.json`), `javac`, Pillow e `rsvg-convert`. Confere a assinatura no fim (`apksigner verify`).
 
-O ícone do app e da conta é a espiral da marca, lida de `brand/redemoinho.svg` e rasterizada pelo
-`apps/brand_icon.py` (módulo comum com o app de aplicações) com `rsvg-convert`; fundo `#10304b` de
-`icon_color`. O sino continua só como ícone de notificação (`ic_stat_bell`), desenhado aqui.
+O ícone do app é o sino de `brand/apps/alertas.svg` (`icon_svg` no `config.json`), na mesma grade dos
+ícones de serviço, rasterizado pelo `apps/brand_icon.py` (módulo comum com o app de aplicações) com
+`rsvg-convert`; o fundo adaptativo é `#10304b` de `icon_color`. A conta Redemoinho continua com a
+espiral: `ic_account` sai de `brand/redemoinho.svg` (`account_svg`), sobre o navy, e o
+`authenticator.xml` aponta para ela (a conta é a identidade; o app é o alerta). O sino de notificação
+(`ic_stat_bell`) segue branco, desenhado aqui, intocado.
 
 ## Segredos (fora do repo, em `~/.config/alerts-app/`, diretório 0700)
 
