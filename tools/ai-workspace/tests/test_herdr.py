@@ -42,6 +42,17 @@ elif args[:2] == ["agent", "start"]:
     emit({"result": {"agent": {"name": args[2] if len(args) > 2 else "agent"}}})
 elif args[:2] == ["workspace", "report-metadata"]:
     emit({"result": {"ok": True}})
+elif args[:2] == ["worktree", "create"]:
+    emit({"result": {"type": "worktree_created",
+                     "worktree": {"path": "/checkouts/feature", "branch": "feature"},
+                     "workspace": {"workspace_id": "w9"}}})
+elif args[:2] == ["worktree", "list"]:
+    emit({"result": {"type": "worktree_list", "source": {},
+                     "worktrees": [{"path": "/repo", "branch": "main",
+                                    "open_workspace_id": None}]}})
+elif args[:2] == ["worktree", "remove"]:
+    emit({"result": {"type": "worktree_removed", "workspace_id": "w9",
+                     "path": "/checkouts/feature", "forced": "--force" in args}})
 else:
     emit({"result": {}})
 '''
@@ -156,6 +167,31 @@ class HerdrTest(unittest.TestCase):
                                      "redemoinho.tasks"])
         self.assertEqual(entry[5:], ["--token", "tasks=2", "--token", "next=197"])
 
+    def test_worktree_create_passes_cwd_branch_and_base(self):
+        result = herdr.worktree_create(self.repo, "feature", "origin/main")
+        self.assertEqual(result, {"path": "/checkouts/feature", "branch": "feature",
+                                  "workspace_id": "w9"})
+        self.assertEqual(self.entries()[-1],
+                         ["worktree", "create", "--cwd", str(self.repo), "--branch", "feature",
+                          "--base", "origin/main"])
+        self.assertNotIn("--trust-repository", self.entries()[-1])
+
+    def test_worktree_list_returns_herdr_entries(self):
+        entries = herdr.worktree_list(self.repo)
+        self.assertEqual(entries, [{"path": "/repo", "branch": "main",
+                                    "open_workspace_id": None}])
+        self.assertEqual(self.entries()[-1], ["worktree", "list", "--cwd", str(self.repo)])
+
+    def test_worktree_remove_uses_force_only_when_asked(self):
+        self.assertEqual(herdr.worktree_remove("w9"), {"path": "/checkouts/feature",
+                                                       "forced": False})
+        self.assertEqual(self.entries()[-1], ["worktree", "remove", "--workspace", "w9"])
+        self.assertEqual(herdr.worktree_remove("w9", force=True), {"path": "/checkouts/feature",
+                                                                   "forced": True})
+        self.assertEqual(self.entries()[-1],
+                         ["worktree", "remove", "--workspace", "w9", "--force"])
+        self.assertNotIn("--trust-repository", self.entries()[-1])
+
     # CLI -------------------------------------------------------------------------------------
     def test_open_without_herdr_exits_one_with_the_install_hint(self):
         env = {key: value for key, value in self.env.items()
@@ -194,6 +230,14 @@ class HerdrTest(unittest.TestCase):
         self.assertIn("OPENCODE_CONFIG=", text)
         agent = next(entry for entry in self.entries() if entry[:2] == ["agent", "start"])
         self.assertIn("--standalone", agent)
+
+    def test_open_accepts_a_worktree_checkout(self):
+        checkout = self.root / "worktrees" / "feature"
+        checkout.mkdir(parents=True)
+        result = self.run_cli("open", str(checkout), "--agent", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        create = next(entry for entry in self.entries() if entry[:2] == ["workspace", "create"])
+        self.assertEqual(create[:4], ["workspace", "create", "--cwd", str(checkout)])
 
 
 if __name__ == "__main__":

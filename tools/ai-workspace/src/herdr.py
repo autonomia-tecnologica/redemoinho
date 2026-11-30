@@ -163,3 +163,40 @@ def report_tasks(workspace_id, tasks, next_id):
             "--token", f"tasks={count}", "--token", f"next={next_value}"]
     _call(args)  # a successful report-metadata answers with empty stdout
     return {"tasks": count, "next": next_value}
+
+
+def worktree_create(repo, branch, base=None):
+    """Create and open a worktree in Herdr; return its checkout path and workspace id.
+
+    Never passes `--trust-repository`: an untrusted repository fails with Herdr's own message.
+    """
+    args = ["worktree", "create", "--cwd", os.path.abspath(str(repo)), "--branch", str(branch)]
+    if base:
+        args += ["--base", str(base)]
+    result = _result(_call(args), "worktree create")
+    path = _nested(result, "worktree", "path")
+    if not path:
+        raise HerdrError(t("herdr.bad_response", command="worktree create"))
+    return {"path": path, "branch": _nested(result, "worktree", "branch"),
+            "workspace_id": _nested(result, "workspace", "workspace_id")}
+
+
+def worktree_list(repo):
+    """Worktrees of `repo` as Herdr reports them; each entry carries path, branch and workspace."""
+    result = _result(_call(["worktree", "list", "--cwd", os.path.abspath(str(repo))]),
+                     "worktree list")
+    entries = result.get("worktrees")
+    if not isinstance(entries, list):
+        raise HerdrError(t("herdr.bad_response", command="worktree list"))
+    return [dict(entry) for entry in entries if isinstance(entry, dict)]
+
+
+def worktree_remove(workspace_id, force=False):
+    """Remove the checkout of the worktree workspace; `force` only when the caller asked for it."""
+    if not workspace_id:
+        raise HerdrError(t("herdr.bad_response", command="worktree remove"))
+    args = ["worktree", "remove", "--workspace", str(workspace_id)]
+    if force:
+        args.append("--force")
+    result = _result(_call(args), "worktree remove")
+    return {"path": _nested(result, "path"), "forced": bool(result.get("forced"))}

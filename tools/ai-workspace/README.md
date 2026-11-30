@@ -20,14 +20,15 @@ ferramenta externa da pessoa.
   imprime a linha do agente; o processo sobe pela ferramenta de sessão da pessoa.
 - **Dois harnesses.** `claude` (Claude Code) e `opencode` (OpenCode) passam por adaptadores; toda
   diferença entre eles mora em `src/agents/`.
-- **Herdr é a integração externa (alvo, /185/191).** O Herdr é a ferramenta de sessão; o
+- **Herdr é a integração externa (alvo, /185/191/192).** O Herdr é a ferramenta de sessão; o
   workspace entrega o ambiente e a linha de comando, e o adaptador `src/herdr.py` fala com ele só no
-  que um comando do workspace usa hoje. Observação, espera e notificação não ganham wrapper: quando um
-  plugin ou ação do Herdr precisa disso, ele chama `herdr` direto. Nada executa o agente, envia prompt,
-  roda comando no terminal ou fecha o terminal. O workspace não expõe API de controle, socket nem servidor
-  próprio. Sem o Herdr instalado, `install`, `config`, `update`, `env`, `command`, `worktree` e `backlog`
-  continuam funcionando.
-- **Núcleo pequeno.** Config, perfis, settings, instalação, atualização, worktree e leitura do
+  que um comando do workspace usa hoje: `open` e `worktree new|list|remove`. Observação, espera e
+  notificação não ganham wrapper: quando um plugin ou ação do Herdr precisa disso, ele chama `herdr`
+  direto. Nada executa o agente, envia prompt, roda comando no terminal ou fecha o terminal. O workspace
+  não expõe API de controle, socket nem servidor próprio. Sem o Herdr instalado, `install`, `config`,
+  `update`, `env`, `command`, `backlog` e `worktree merge` continuam funcionando; `open` e
+  `worktree new|list|remove` falham curto, como o `open`.
+- **Núcleo pequeno.** Config, perfis, settings, instalação, atualização, `worktree merge` e leitura do
   `a lista de pendencias`.
 
 ## Instalação
@@ -85,12 +86,35 @@ workspace install-hooks            registra o gate nos hooks do Claude Code
 workspace update [--apply|--rollback]  mostra a atualização; --apply aplica; --rollback volta
 workspace doctor [--warn]          confere o harness instalado
 workspace config [update [--apply]]  mostra a config; update compara e acrescenta
-workspace worktree new|list|remove|merge <repo> ...
+workspace worktree new|list|remove <repo> ...  cria, lista e remove pelo Herdr
+workspace worktree merge <repo> <branch>       merge git no checkout principal
 workspace backlog list|check|parallel  lista/valida as tarefas do a lista de pendencias
 workspace env [perfil]             exports para a ferramenta de sessão externa
 workspace command [perfil]         linha do agente (não executa)
 workspace migrate                  cria a estrutura e migra o estado antigo
 ```
+
+## Worktrees
+
+`workspace worktree new|list|remove` é um wrapper mínimo de `herdr worktree create|list|remove`. O Herdr
+é dono do checkout e do workspace; o workspace só resolve o nome do repo, valida a branch e imprime o que
+o Herdr devolveu.
+
+- `new <repo> <branch> [base]` chama `herdr worktree create --cwd <repo> --branch <branch> [--base
+  <base>]`, abre o workspace e imprime o caminho do checkout.
+- `list <repo>` chama `herdr worktree list --cwd <repo>` e imprime `branch<TAB>caminho`.
+- `remove <repo> <branch> [--force]` localiza o workspace do worktree e chama `herdr worktree remove
+  --workspace <id>`. Sem `--force`, um worktree sujo falha; `--force` só é passado quando você pede. A
+  branch não é apagada; se quiser, remova com git depois.
+- `merge <repo> <branch>` continua git (`git merge --no-ff`): o Herdr não mergeia.
+- `--trust-repository` nunca é passado. Um repositório não confiável falha com a mensagem do Herdr;
+  confie nele pelo Herdr só depois de verificar o repositório.
+- O antigo preparo de `.workspace.yaml` (`include`, `shared` e `setup`) não é aplicado: o Herdr não o
+  cobre. Copie `.env` e arquivos locais, instale dependências e rode o setup do repo por conta própria
+  (ou deixe isso num script do próprio repositório).
+
+Sem `herdr` no `PATH`, `new`, `list` e `remove` falham curto com o comando de instalação; `merge`
+continua funcionando.
 
 ## Ciclo do agente
 
@@ -101,7 +125,8 @@ workspace migrate                  cria a estrutura e migra o estado antigo
 4. A ferramenta externa sobe o processo e é dona do id, da retomada, da janela e do encerramento. O
    workspace não guarda id de sessão, não restaura aba e não mata processo que não criou.
 
-Sem `herdr` no `PATH`, só o comando que depende dele falha, com mensagem curta e o comando de instalação.
+Sem `herdr` no `PATH`, só o comando que depende dele falha, com mensagem curta e o comando de
+instalação: `open`, `worktree new`, `worktree list` e `worktree remove`. `worktree merge` não depende.
 
 ## Segurança
 
