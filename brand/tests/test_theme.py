@@ -4,6 +4,7 @@ Rodar: python3 -m unittest discover -s brand/tests -p 'test_*.py'
 """
 from __future__ import annotations
 
+import configparser
 import contextlib
 import io
 import json
@@ -49,6 +50,7 @@ EXPECTED = {
     "rofi/actions/reload.svg",
     "wofi/style.css",
     "yazi/theme.toml",
+    "dunst/dunstrc",
     "herdr/redemoinho.toml",
     "opencode/redemoinho.json",
     "claude/redemoinho.json",
@@ -525,6 +527,64 @@ class YaziTests(BuildCase):
         self.assertEqual(data["status"]["perm_read"]["fg"], dark["ok"])
         self.assertEqual(data["status"]["perm_write"]["fg"], dark["warn"])
         self.assertEqual(data["status"]["perm_exec"]["fg"], dark["bad"])
+
+
+class DunstTests(BuildCase):
+    def config(self) -> configparser.RawConfigParser:
+        parser = configparser.RawConfigParser()
+        parser.read_string(self.read("dunst/dunstrc"))
+        return parser
+
+    def test_base_settings_and_header(self):
+        text = self.read("dunst/dunstrc")
+        self.assertIn(mt.HEADER, text)
+        cfg = self.config()
+        self.assertEqual(cfg.get("global", "follow"), "mouse")
+        self.assertEqual(cfg.get("global", "corner_radius"), "8")
+        self.assertEqual(cfg.get("global", "max_icon_size"), "22")
+        self.assertEqual(cfg.get("experimental", "pause_on_mouse_over"), "true")
+
+    def test_three_urgencies_expire_in_five_seconds(self):
+        cfg = self.config()
+        for section in ("urgency_low", "urgency_normal", "urgency_critical"):
+            with self.subTest(section=section):
+                self.assertEqual(cfg.get(section, "timeout"), "5s")
+
+    def test_app_timeout_is_overridden_by_a_glob_rule(self):
+        text = self.read("dunst/dunstrc")
+        cfg = self.config()
+        self.assertEqual(cfg.get("timeout-5s", "summary").strip('"'), "*")
+        self.assertEqual(cfg.get("timeout-5s", "override_dbus_timeout"), "5s")
+        # `summary~` é sintaxe do mako; no dunst a regra é glob em `summary`.
+        self.assertNotIn("summary~", text)
+
+    def test_colors_come_from_the_waybar_tokens(self):
+        cfg = self.config()
+        bar = TOKENS["platform"]["waybar"]
+        expected = {
+            "urgency_low": {
+                "background": bar["background"],
+                "foreground": bar["muted"],
+                "frame_color": bar["separator"],
+                "highlight": bar["icon"],
+            },
+            "urgency_normal": {
+                "background": bar["background"],
+                "foreground": bar["text"],
+                "frame_color": bar["separator"],
+                "highlight": bar["icon"],
+            },
+            "urgency_critical": {
+                "background": bar["background"],
+                "foreground": bar["focused"]["text"],
+                "frame_color": bar["critical"],
+                "highlight": bar["critical"],
+            },
+        }
+        for section, values in expected.items():
+            for key, value in values.items():
+                with self.subTest(section=section, key=key):
+                    self.assertEqual(cfg.get(section, key), value)
 
 
 class HerdrTests(BuildCase):

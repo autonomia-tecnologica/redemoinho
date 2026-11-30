@@ -39,6 +39,7 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
         self.assertIn("kde/Redemoinho.colors", result.stdout)
         self.assertIn("yazi/theme.toml", result.stdout)
+        self.assertIn("dunst/dunstrc", result.stdout)
         self.assertIn("opencode/redemoinho.json", result.stdout)
         self.assertIn("claude/redemoinho.json", result.stdout)
         self.assertIn("claude-statusline.py", result.stdout)
