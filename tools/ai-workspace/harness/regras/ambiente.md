@@ -11,6 +11,16 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 - Pasta livre não vira repo, não entra na home e não recebe agente: a pessoa navega e age nos arquivos
   pelo mesmo mecanismo dos arquivos de repo, com outra interface. Ainda não está implementada.
 
+## Sistema
+
+- O alvo é **Arch Linux base**. Manjaro, EndeavourOS e qualquer derivado são compatibilidade: o
+  projeto não depende de pacote, caminho ou comportamento que só exista neles.
+- Nada específico de derivado entra em código, config, script ou teste; dependência nova é de pacote
+  do Arch base.
+- Cada projeto e cada fatia declara as dependências de sistema (pacotes Arch) num arquivo legível do
+  próprio repo, para a instalação e a validação conferirem sem adivinhar.
+- O desktop herda a regra: Sway sobre Arch base, sem exigir pacote de derivado.
+
 ## Home e sessões
 
 - A **home** é a sessão principal, cliente do workspace. Pode ler e editar qualquer repositório do
