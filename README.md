@@ -12,6 +12,7 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 | `hosts/` | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS), `oracle` |
 | `tools/` | ferramentas e scripts avulsos, um assunto por pasta (tabela em `tools/README.md`) |
 | `dotfiles/` | o ambiente do desktop: `home/` espelha o `$HOME`, `bin/link-configs.sh` faz os links |
+| `brand/` | a marca da rede: o símbolo (`redemoinho.svg`), a regra dos ícones (`README.md`) e o gerador dos PNG, favicon, ícone adaptativo e prévia (`make_icons.py`) |
 
 ## Regras
 
