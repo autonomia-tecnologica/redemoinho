@@ -204,3 +204,16 @@ tem port forwarding, então chegam menos peers; em troca nada de P2P entra pela 
 O webapp do AT saiu de uso em 27/11/2026: a unit `at-webapp-instance.service` foi desativada, o
 `at.` saiu do catálogo e o Caddy não monta mais o gate.
 
+
+## Agente do Beszel ()
+
+`beszel/compose.yaml`: agente `henrygd/beszel-agent:0.21.2` (tag exata), o mesmo do NAS, só agente (o hub é o do
+NAS, `services/beszel/`). Escuta em `192.0.2.10:45876` (`LISTEN`, só a tailnet). Uid `1000:1000` e grupo docker
+(`958`) para o socket, que vai `:ro`. Rede do host. A chave pública do hub fica em `~/.config/beszel/.env` (0600,
+fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f /home/fulano/Apps/beszel/id_ed25519`
+e nunca é impressa. Subir:
+
+    docker compose -f ~/Codes/redemoinho/hosts/desktop/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d
+
+O hub alcança este agente pelo grant `tag:homenas` -> `tag:homedesktop:45876` (`hosts/vps/scripts/render.py`).
+Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o desktop como `down`.

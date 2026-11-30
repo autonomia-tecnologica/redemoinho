@@ -62,6 +62,9 @@ VPS_HTTPS = "tcp:443"
 VPS_SSH = "tcp:22"
 # Syncthing (): só o desktop disca para o NAS, na porta 22000 da tailnet (192.0.2.10).
 NAS_SYNC = "tcp:22000"
+# Beszel (): o hub do NAS (tag:homenas) alcança o agente do desktop (tag:homedesktop) e o da VPS
+# (tag:proxy) na porta 45876 da tailnet. Nenhum outro nó alcança essa porta.
+BESZEL_AGENT = "tcp:45876"
 
 
 # ---------------------------------------------------------------- carga e validação
@@ -254,6 +257,7 @@ def _service_grants(catalog: dict) -> list[dict]:
         {"src": ["tag:homedesktop"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
         {"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
         {"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS, VPS_SSH, NAS_SYNC]},
+        {"src": ["tag:homenas"], "dst": ["tag:homedesktop", "tag:proxy"], "ip": [BESZEL_AGENT]},
     ]
 
 
@@ -277,6 +281,9 @@ def _tests(catalog: dict) -> list[dict]:
     # Porta crua do serviço no nó dele (desktop ou NAS): não é publicada na tailnet; amigos não a
     # alcançam. A tag é a do nó que serve o serviço (`node_tags`), não a do desktop.
     raw_ports = [f"{node_tag(catalog, s)}:{s['port']}" for s in routed(catalog)]
+    # Agentes do Beszel (): só o hub do NAS (tag:homenas) alcança, na porta 45876 de cada nó.
+    beszel_desktop = f"tag:homedesktop:{BESZEL_AGENT.split(':')[1]}"
+    beszel_proxy = f"tag:proxy:{BESZEL_AGENT.split(':')[1]}"
     return [
         {
             "src": owner,
@@ -287,21 +294,23 @@ def _tests(catalog: dict) -> list[dict]:
             "src": friend,
             "accept": [proxy_443, *([desktop_443] if _desktop_serves(catalog) else []), nas_443],
             "deny": ["tag:proxy:22", "tag:proxy:80", authelia, "tag:homedesktop:22",
-                     "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80", *raw_ports],
+                     "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80", *raw_ports,
+                     beszel_desktop, beszel_proxy],
         },
         {
             "src": "tag:proxy",
             "accept": [],
-            "deny": ["tag:homedesktop:22", desktop_443, "tag:homenas:22", nas_443, *raw_ports],
+            "deny": ["tag:homedesktop:22", desktop_443, "tag:homenas:22", nas_443, *raw_ports,
+                     beszel_desktop],
         },
         {
             "src": "tag:homedesktop",
             "accept": [proxy_443, authelia, "tag:proxy:22", nas_443, "tag:homenas:22"],
-            "deny": ["tag:proxy:80", "tag:homenas:80"],
+            "deny": ["tag:proxy:80", "tag:homenas:80", beszel_proxy],
         },
         {
             "src": "tag:homenas",
-            "accept": [proxy_443, authelia, "tag:proxy:22"],
+            "accept": [proxy_443, authelia, "tag:proxy:22", beszel_desktop, beszel_proxy],
             "deny": ["tag:proxy:80", "tag:homedesktop:22", desktop_443, "tag:homedesktop:80"],
         },
     ]

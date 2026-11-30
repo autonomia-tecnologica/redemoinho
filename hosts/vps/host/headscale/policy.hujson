@@ -91,6 +91,18 @@
         "tcp:22",
         "tcp:22000"
       ]
+    },
+    {
+      "src": [
+        "tag:homenas"
+      ],
+      "dst": [
+        "tag:homedesktop",
+        "tag:proxy"
+      ],
+      "ip": [
+        "tcp:45876"
+      ]
     }
   ],
   "tests": [
@@ -135,7 +147,9 @@
         "tag:homenas:6767",
         "tag:homenas:8092",
         "tag:homenas:9091",
-        "tag:homenas:8081"
+        "tag:homenas:8081",
+        "tag:homedesktop:45876",
+        "tag:proxy:45876"
       ]
     },
     {
@@ -162,7 +176,8 @@
         "tag:homenas:6767",
         "tag:homenas:8092",
         "tag:homenas:9091",
-        "tag:homenas:8081"
+        "tag:homenas:8081",
+        "tag:homedesktop:45876"
       ]
     },
     {
@@ -176,7 +191,8 @@
       ],
       "deny": [
         "tag:proxy:80",
-        "tag:homenas:80"
+        "tag:homenas:80",
+        "tag:proxy:45876"
       ]
     },
     {
@@ -184,7 +200,9 @@
       "accept": [
         "tag:proxy:443",
         "tag:proxy:9091",
-        "tag:proxy:22"
+        "tag:proxy:22",
+        "tag:homedesktop:45876",
+        "tag:proxy:45876"
       ],
       "deny": [
         "tag:proxy:80",
