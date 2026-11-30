@@ -22,7 +22,7 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 - **`SECURITY.md`** — **segurança é a prioridade**: modelo de ameaça, invariantes, o que o
   gerador recusa e como reportar uma falha sem abrir issue pública.
 - **`SEPARATION.md`** — plano de separação do repo; a identidade (`brand/`) sai primeiro.
-- **`brand/RULES.md`** — regras duras (vetor, logo oficial, escuro, mono, Sway+Arch, FOSS,
+- **`brand/RULES.md`** — regras duras (vetor, logo oficial, escuro, mono, Sway+Arch Linux base, FOSS,
   userland, determinismo).
 - **`brand/ICONS.md`** — a estrutura unificada de ícones: próprio, terceiro oficial, chapado e
   interface, por plataforma.

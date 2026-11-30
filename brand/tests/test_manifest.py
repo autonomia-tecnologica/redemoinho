@@ -20,10 +20,12 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(MANIFEST["version"], 0)
         self.assertEqual(MANIFEST["status"], "seed")
 
-    def test_support_is_sway_on_arch_family(self):
+    def test_support_is_sway_on_arch_base(self):
         support = MANIFEST["support"]
         self.assertEqual(support["desktop"], "sway")
-        self.assertEqual(set(support["distros"]), {"arch", "endeavouros", "manjaro"})
+        self.assertEqual(support["distros"], ["arch"])
+        self.assertEqual(set(support["compatible"]), {"endeavouros", "manjaro"})
+        self.assertTrue(set(support["distros"]).isdisjoint(support["compatible"]))
         self.assertIn("gnome", support["out_of_scope"])
         self.assertIn("kde", support["out_of_scope"])
         self.assertIn("x11", support["out_of_scope"])
