@@ -1,10 +1,10 @@
-# DESIGN — o visual do AT
+# DESIGN — o visual do Atchi
 
-O WebApp é a tela de administração do AT: auditoria, segredos (tabela `secret`),
+O WebApp é a tela de administração do Atchi: auditoria, segredos (tabela `secret`),
 atores e papéis, Cofre (leitura dos arquivos selados) e configurações mínimas
 (idioma e o lado claro/escuro do tema `at`). Este documento registra o design
 visual que o código já tem. A fonte da verdade é o código; cada valor citado
-aponta o arquivo de onde vem. Caminhos relativos a `at/ui/webapp/`.
+aponta o arquivo de onde vem. Caminhos relativos a `atchi/ui/webapp/`.
 
 ## Princípios
 
@@ -104,7 +104,7 @@ vem de `--brand-logo`: `AT_LogoPrincipal_2.svg` (tinta escura) no claro,
 
 - Conjunto: traços do **Iconoir** 7.12.1 (MIT), estilo *regular*: 24×24,
   `stroke-width="1.5"`, `stroke="currentColor"`, sem preenchimento. A licença
-  está registrada em `at/vendor/licenses/manifest.json` (`iconoir`).
+  está registrada em `atchi/vendor/licenses/manifest.json` (`iconoir`).
 - Moram em `assets/icons/at2-*.svg`: navegação (`at2-nav-menu`, `-close`,
   `-back`, `-filter`, `-settings`, `-strongbox`, `-tables`), `at2-caret`.
 - Desenho: `base.css` (seção "icons") pinta um `::before` com
@@ -187,7 +187,7 @@ Ficaram:
   o `min(640px, …)` do diálogo não têm token equivalente. Ficam como estão até
   que um token seja decidido.
 - **`--density-*`** continua em `:root` sem um seletor que o mude.
-- **Licenças de backend.** `at/vendor/licenses/manifest.json` (fora deste
+- **Licenças de backend.** `atchi/vendor/licenses/manifest.json` (fora deste
   escopo, não editado) não lista Silkscreen nem UnifrakturMaguntia, então nada
   sobra nele por causa desta limpeza. Lista `iconoir`, `font-nunito-sans`,
   `marked` e `vue`, todos ainda usados.

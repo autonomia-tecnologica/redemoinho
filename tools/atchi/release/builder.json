@@ -10,7 +10,7 @@
   },
   "floor": "2.35",
   "payload": {
-    "at-cli": [
+    "atchi": [
       "LICENSE.md",
       "LICENSE.txt",
       "COPYING.txt",

@@ -1,23 +1,23 @@
-# AT
+# Atchi
 
 **Camada de produtividade para controle de LLMs.**
 
-O AT fica entre um assistente (o Jev, ou uma LLM) e uma pasta de trabalho. Quem
-pede algo pede ao AT; o AT interpreta, confere a permissão do ator e só então
+O Atchi fica entre um assistente (o Jev, ou uma LLM) e uma pasta de trabalho. Quem
+pede algo pede ao Atchi; o Atchi interpreta, confere a permissão do ator e só então
 age. A LLM propõe; quem decide é o núcleo, de forma determinística.
 
-- `at-cli`: a superfície principal.
+- `atchi`: a superfície principal.
 - Jev: o assistente; frase vira proposta, e a proposta passa pelas permissões.
 - Atores e permissões `objeto:ação`: quem pode o quê.
 - Cofre: segredos e arquivos selados (libsodium).
-- `audit`: uma linha por ação feita pelo AT, e só isso.
+- `audit`: uma linha por ação feita pelo Atchi, e só isso.
 - WebApp: administração.
 
 O mapa do código está em [ARCH.md](ARCH.md).
 
 ## Estado
 
-Em redução. O AT cresceu além do que devia e está sendo cortado até esse núcleo.
+Em redução. O Atchi cresceu além do que devia e está sendo cortado até esse núcleo.
 Espere mudanças que quebram.
 
 ## Desenvolvimento
