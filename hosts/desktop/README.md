@@ -21,6 +21,8 @@ Esta pasta é dona do que roda nesta máquina:
 - `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
+- `bin/iommu-groups.sh`: lista os grupos IOMMU (`/sys/kernel/iommu_groups`) e os dispositivos de cada um, sem root,
+  para o diagnóstico do passthrough da VL805 ().
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
 - `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
   em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026, ).
