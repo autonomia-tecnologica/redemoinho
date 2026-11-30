@@ -16,8 +16,8 @@ matcher determinístico. Nenhum modelo roda dentro do Atchi.
 
 **A escrita continua determinística** (§4, "o que não resolve é resíduo, nunca
 um palpite"): o que o Jev propõe é um REWRITE que o PRÓPRIO matcher resolve, e
-o motor determinístico executa o ato e o audita. O Jev sugere a leitura; quem
-age é o motor, sobre a frase reescrita nas palavras do vocabulário.
+o motor determinístico executa o ato. O Jev sugere a leitura; quem age é o
+motor, sobre a frase reescrita nas palavras do vocabulário.
 
 **O `nlu` continua inteiro.** `matcher.py`, `normalizer.py`, `interpreter.py`,
 `reading.py` e o vocabulário não carregam palavra deste módulo — a leitura
@@ -66,27 +66,17 @@ takes `propose` out of the core API before this module is ever reached, and
 turning this one off takes only the Jev fallback out, leaving the
 deterministic reading exactly as it was.
 
-**The credential lives in the Vault, scoped to `jev.SERVICE`, and this module
-never seals one.** Sealing is `atchi.core.secrets.seal`'s own door, carried out
-once by whoever provisions the folder with a Main Key — the same three grades
-of §4 govern how a caller comes to hold the string. What THIS module does is
-the read: a `main_key` handed to `decide` opens the one row of `secret` scoped
-`jev` (`atchi.core.secrets.open_value`), and no key at all — nobody passed one,
-the row is not there, the phrase is wrong — answers `None` exactly the way
-`open_value` already does, which this module turns into "stand by the
-refusal" rather than a crash over a credential that was never provisioned.
-`main_key` has no caller yet in `cli` or the WebApp (this fatia does not touch
-either): the engine is complete and proven with an injected key and an
-injected Jev client, and wiring a live Main Key through a surface is a later
-fatia's own decision, not a gap in this one.
+**A credencial vem do ambiente, e este módulo não sela nada.** A chave do Jev
+chega de `ATCHI_JEV_API_KEY` (`_credential`) enquanto `atchi.core.credentials`
+não existe: sem ela, o Jev não é consultado e o matcher determinístico responde.
+A fase seguinte dá à chave a casa dela em `App/jev.key`.
 
 **/3 wires the first surface, and it is a DRY RUN.** `preview` is
 `decide`'s own call to Jev and `_tier`'s own reading of it, with no
 `Refused` to carry in and no rewrite, no confirm and no match ever attempted
 — `atchi assist "<frase>"` prints the action, the table, both confidences
 and the tier a real sentence would land in, and nothing about the folder
-changes for having asked. It is the surface `main_key` was always missing:
-read without echo, the same way `admin` already reads its own.
+changes for having asked.
 `preview` reads `_tier` RAW, on purpose: it is the engine's own judgment,
 off the scale `jev-test/slang_dispatch.py` proved — the dry run answers the
 same question in every folder, and whether this folder asks Jev at all is
@@ -96,15 +86,15 @@ same question in every folder, and whether this folder asks Jev at all is
 from __future__ import annotations
 
 import json
+import os
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import cast
 
-from atchi.core import files, jev, paths, permissions, secrets, settings, tables
+from atchi.core import files, jev, paths, settings, tables
 from atchi.data import schema, store
-from atchi.encryption import vault
 from atchi.i18n import tr
 from atchi.nlu import matcher
 from atchi.nlu.proposal import Proposal
@@ -254,7 +244,6 @@ def decide(
     *,
     language: str,
     now: datetime | None = None,
-    main_key: str | None = None,
     transport: jev.Transport | None = None,
 ) -> Proposal | Question | Intent | None:
     """A leitura PRIMÁRIA: o que o Jev lê de `text`, ou `None` para deixar a
@@ -286,7 +275,7 @@ def decide(
     key = _key(text, language)
     guess = _cached(key)
     if guess is None:
-        api_key = _credential(main_key)
+        api_key = _credential()
         if api_key is None:
             return None
         try:
@@ -360,7 +349,6 @@ def preview(
     text: str,
     *,
     language: str,
-    main_key: str | None = None,
     transport: jev.Transport | None = None,
 ) -> Preview | None:
     """What Jev answers about `text`, and the tier it lands in — read only,
@@ -374,7 +362,7 @@ def preview(
     """
     if not enabled():
         return None
-    api_key = _credential(main_key)
+    api_key = _credential()
     if api_key is None:
         return None
     try:
@@ -488,64 +476,21 @@ def _ground(text: str, guess: jev.Decision, language: str) -> str:
         body.append(word)
     parts = [
         word
-        for word in (jev.spoken(guess.action, language), jev.spoken(guess.table, language))
+        for word in (
+            jev.spoken(guess.action, language),
+            jev.spoken(guess.table, language) or guess.table,
+        )
         if word
     ]
     parts.extend(body)
     return " ".join(parts).strip()
 
 
-def _credential(main_key: str | None) -> str | None:
-    """The Jev API key, opened from the Vault with `main_key` — or `None` for
-    every way there is nothing to open: no key was handed in, no row of
-    `secret` is scoped `jev` yet, or the phrase does not open the one there
-    is (`secrets.open_value`'s own three-ways-to-nothing)."""
-    if not main_key:
-        return None
-    row = _row(jev.SERVICE)
-    if row is None:
-        return None
-    return secrets.open_value(row, main_key)
+def _credential() -> str | None:
+    """The Jev API key, from the environment — or `None` when it is not there.
 
-
-def _row(service: str) -> dict | None:
-    """The one row of `secret` scoped to `service`, or `None` — read off the
-    store directly, the way a credential that proves nothing of its own is
-    found before anything about it is opened."""
-    for row in store.load(permissions.SECRET):
-        if row.get(secrets.SCOPE) == service:
-            return row
-    return None
-
-
-def configured() -> bool:
-    """Se a pasta tem a credencial do Jev selada — um `secret` de escopo `jev`.
-
-    É a pergunta da superfície: sem a linha, o Jev não é consultado (a leitura
-    cai no matcher), e é isso que a página diz em "Jev não configurado".
+    A credencial ainda não tem casa própria: `atchi.core.credentials` nasce na
+    fase seguinte, e até lá a chave vem de `ATCHI_JEV_API_KEY`. Sem ela, o Jev
+    não é consultado e o matcher determinístico responde.
     """
-    return _row(jev.SERVICE) is not None
-
-
-def configure(value: str, main_key: str) -> bool:
-    """Sela a credencial do Jev nesta pasta — cria a linha, ou reescreve a dela.
-
-    **Uma linha só por serviço.** Um segundo `secret` scoped `jev` deixaria a
-    pasta com dois valores e só o primeiro seria lido (`_row`), então a segunda
-    configuração REESCREVE a mesma linha — uma rotação, não uma cópia.
-
-    `False` é a Chave Principal que o Cofre recusa (a frase curta demais, o
-    escopo inválido); a mensagem é a do próprio Cofre, e quem a lê é a
-    superfície. O valor em claro não sai daqui (§4).
-    """
-    try:
-        envelope = vault.seal(value, secrets.key_of(jev.SERVICE, main_key))
-    except secrets.SecretsError:
-        return False
-    row = _row(jev.SERVICE)
-    if row is None:
-        tables.create("secret", {"name": jev.SERVICE, "service": jev.SERVICE,
-                                 secrets.SEALED: envelope})
-    else:
-        tables.edit("secret", store.number_of(row), {secrets.SEALED: envelope})
-    return True
+    return os.environ.get("ATCHI_JEV_API_KEY") or None

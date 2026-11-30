@@ -1,19 +1,18 @@
-"""The settings as the door's second act: `setting`, the line it owes and the version.
+"""The settings as the door's second act: `setting`, the read and the write.
 """
 
 from __future__ import annotations
 
 import json
 
-from atchi.core import (
-    audit,
-    files,
-    permissions,
-    settings,
-)
+from atchi.core import files, settings
 from atchi.i18n import tr
 from atchi.ui.ask_base import OK, REFUSED, USAGE
-from atchi.ui.ask_ceiling import _line
+
+# The three words the settings object answers. They are the object's own
+# actions, and the tree offers the same three: `list` and `view` are the read,
+# `edit` is the write.
+ACTIONS = ("list", "view", "edit")
 
 # ------------------------------------------------------------- the settings ---
 
@@ -23,28 +22,16 @@ from atchi.ui.ask_ceiling import _line
 _UNSET = object()
 
 
-def setting(
-    action: str,
-    args: list[str],
-    *,
-    actor: dict | None = None,
-    via: str = audit.ENGINE,
-) -> tuple[int, str]:
+def setting(action: str, args: list[str]) -> tuple[int, str]:
     """One act on the settings — the door the `cli` reaches them by (§4).
 
-    The settings are an OBJECT of the catalogue and not a table, so they do not
-    walk `run`: there are no rows, no fields and no lifecycle, and a sentence the
-    interpreter reads never lands here. What they share with a table act is the
-    whole of what §3 asks — the actor, the via and the line — and the line is
-    written HERE, at the door, for the same reason it is written there: the
-    engine does not know who asked nor by which road, and a line without them
-    would be a line that pretends.
+    The settings are an OBJECT and not a table, so they do not walk `run`: there
+    are no rows, no fields and no lifecycle, and a sentence the interpreter reads
+    never lands here.
 
-    **A read leaves nothing at all.** `list` and `view` are the one read
-    (`permissions.NARROWED`), §3 makes a read not an act, and the folder is not
-    versioned for one either: nothing changed, so there is nothing to keep. An
-    `edit` is the act — it writes, leaves exactly one line, and ends in a version
-    named by the very sentence the surface printed.
+    **A read leaves nothing at all.** `list` and `view` are the read, and the
+    folder is not versioned for one either: nothing changed, so there is nothing
+    to keep. An `edit` is the act.
 
     The value is read by the CORE (`settings.literal`): `true` is the boolean a
     switch reads, and `nlu` is the word that names one, and a surface that decided
@@ -64,31 +51,17 @@ def setting(
     try:
         written = settings.put(key, settings.literal(typed))
     except settings.Refused as refused:
-        # A refusal is an act and leaves a line, with the reason's KEY and no
-        # value — the value is what the person typed, and §3 keeps it out (§3,
-        # `TheRefusalMask`).
-        _line(
-            permissions.SETTING, action, actor, via,
-            audit.REFUSED, refused.key, str(refused),
-        )
         return REFUSED, str(refused)
     except files.ReadOnly as error:
         # The one writer's rule, answered here as the engine answers it there.
-        saying = tr("cli.error.read_only", where=error.where)
-        _line(
-            permissions.SETTING, action, actor, via,
-            audit.REFUSED, "cli.error.read_only", saying,
-        )
-        return REFUSED, saying
+        return REFUSED, tr("cli.error.read_only", where=error.where)
     # The value is read BACK, so what the answer says is what the file now holds
     # and not what was typed: the write is the file's, and the file is the truth.
-    saying = tr(
+    return OK, tr(
         "setting.edited",
         setting=written,
         value=_value_text(settings.get(written)),
     )
-    _line(permissions.SETTING, action, actor, via, audit.OK, None, saying)
-    return OK, saying
 
 
 def _settings_listing() -> str:

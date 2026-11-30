@@ -8,81 +8,26 @@ takes in the panel (`order`), and the fields it declares.
 the words themselves (§4) — so a translation changes nothing in the
 declaration, and the declaration changes nothing in a translation.
 
-The schema is DECLARATION, and it ships with the product; the rows are the
-instance's. That split is why the id counter does not live here (it counts what
-happened in one folder) — the store keeps it.
-
-The one door that writes a declaration is `seed`: it lays down the whole file
-where it is ABSENT, and it never overwrites one a person put there (§3).
+The schema is DECLARATION, and the folder is its only home: nothing ships with
+the product, and a new folder is born with no table at all. The ids are the
+instance's, like the rows.
 """
 
 from __future__ import annotations
 
 import json
 from functools import lru_cache
-from importlib import resources
 from pathlib import Path
 
-from atchi.core import files, paths
+from atchi.core import paths
 
 SCHEMA_DIR = "schema"
-BUNDLED = "defaults"
 SUFFIX = ".json"
 
 
 def directory() -> Path:
     """Where the declarations of THIS folder live."""
     return paths.data_dir() / SCHEMA_DIR
-
-
-
-def bundled() -> dict[str, dict]:
-    """The declarations that ship with the product.
-
-    §4 makes the schema DECLARATION: it is published, and the rows are the
-    instance's. So the product carries the system tables inside it, and the first
-    run writes them into the folder — "a pasta `./data` é criada automaticamente
-    na primeira execução, com as tabelas de sistema vigentes" (§4). After that
-    the folder's copy is the one that counts, because a person may edit it.
-    """
-    found: dict[str, dict] = {}
-    root = resources.files(__name__) / BUNDLED
-    for entry in sorted(root.iterdir(), key=lambda item: item.name):
-        if not entry.name.endswith(SUFFIX):
-            continue
-        try:
-            declared = json.loads(entry.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if isinstance(declared, dict):
-            found[str(declared.get("id") or entry.name[: -len(SUFFIX)])] = declared
-    return found
-
-
-def seed(where: Path) -> list[str]:
-    """Write the bundled declarations into `where`, the ones that are absent.
-
-    Only the absent ones: a declaration a person edited is theirs, and the
-    product overwriting it on the next run would be the opposite of a file a
-    person can own. A system table that was deleted is not silently recreated
-    either — "not deletable" belongs to the door that would delete it, not to a
-    repair that happens behind the person's back.
-    """
-    written: list[str] = []
-    for table, declared in bundled().items():
-        target = where / f"{table}{SUFFIX}"
-        if target.exists():
-            continue
-        body = json.dumps(declared, ensure_ascii=False, indent=2) + "\n"
-        files.atomic_write_text(target, body)
-        written.append(table)
-    if written:
-        # A table that was just born is a table the registry has to learn: the
-        # cache above was filled before the file existed, and whoever seeds and
-        # then writes — the first run — would be told the
-        # table declares no field.
-        reset()
-    return written
 
 
 @lru_cache(maxsize=None)

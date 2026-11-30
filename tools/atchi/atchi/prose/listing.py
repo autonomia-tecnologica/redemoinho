@@ -155,7 +155,7 @@ def inside(rel: str) -> Path | None:
 
     Nothing a caller sends is JOINED as a path: a segment that is `..`, or that
     starts with a dot, or an absolute name, is refused before the disk is
-    touched. This is the whole of the read and the write permission.
+    touched. This is the whole of the read and the write gate.
     """
     if not rel or rel.startswith("/") or "\\" in rel:
         return None

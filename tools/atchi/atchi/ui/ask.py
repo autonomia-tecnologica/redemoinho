@@ -1,11 +1,11 @@
 """The interpreter's door — one sentence becomes one proposal, and it runs.
 
 It is **not a surface**: it is what the surfaces that reach the interpreter read.
-`ask` is the word the `cli` offers, and the WebApp's box walks the same road —
-`nlu.propose` for the reading and the table engine for the writing — with no step
-of its own. What a surface decides is only where the words GO: a terminal prints
-them, the conversation keeps them. So the words are composed HERE, once, and read
-back by both, and a surface that wrote a second sentence would be a second engine.
+`ask` is the word the `cli` offers, and the same road is walked by anything that
+reaches the layer — `nlu.propose` for the reading and the table engine for the
+writing — with no step of its own. So the words are composed HERE, once, and read
+back by every surface, and a surface that wrote a second sentence would be a
+second engine.
 
 The engine answers in its OWN words. The proposal is spelled the way the engine
 spells its actions, its tables and its values — a closed value in the reader's
@@ -16,42 +16,14 @@ given the `cli`: `table.created`, `table.edited`, or the refusal it raised.
 `run` is the same door for ONE table action, from the words of a surface or from a
 proposal: there is one engine, and a second path into it would be a second one.
 
-**It is also where the LINE is born, and that is the same argument one floor
-down.** §3 makes every action that enters the core one line of the `audit`, and
-the one who knows the ACTOR and the VIA is a door — so `run` takes both, records
-the act or the refusal it raised. The writes the engine makes on Atchi's own behalf —
-the engine's row, a credential — do not pass here and do not
-leave a line: they have no actor and no via to name, and `atchi/core/audit.py` says
-what that costs. The page's table route walks this door too, so the `cli`, the
-interpreter and the WebApp all leave the same kind of trail.
-
-**The door carries the ceiling, and it is the same one for every surface.** §5 is
-explicit — "o que ela pode propor é o que ela já pode fazer" — and the sentence is
-about the interpreter, not about the WebApp's route: a surface that demanded the
-proposal's permission for itself would be a second ceiling, and the two would
-disagree the moment a third surface reached the door. So `ask` takes the ACTOR
-that is asking, the proposal answers the action and the table, and what the actor's
-role does not carry is refused HERE — before the proposal is shown and before
-anything runs. The `balloon`, the `chat` and `atchi ask` read this one door.
-
-**No actor is no ceiling, and that is not a hole.** The `cli` asks with nobody
-proved (there is no entrance in a terminal, and 's brief leaves the `cli`'s
-ceiling to its own item), and a WebApp in a folder with no credential to prove has
-no actor either (§3: "sem nenhuma forma de autenticação configurada, o Atchi escuta
-apenas 127.0.0.1"). Both are the folder that asks nobody, which is exactly where
-the routes answer as they always did — and where this door does too.
-
 The sentences about a WORD — the word took no argument, the folder is read-only —
 are the `cli` block's, and they are read here rather than copied into a second
 home: the same sentence would otherwise live twice, and the two would drift.
 
-**The settings are the second door of this module, and for the same reason.** §4
-makes them reachable through the core API, and the one who knows the actor and
-the via is a door — so `setting` is here, beside `run`, and not inside
-`core.settings`: what that module owns is the FILE (which keys exist, what a
-value is, what a write refuses), and what this one owns is the ACT (who did it,
-by which road, and the line it owes). A read leaves nothing; an edit is a write
-like any other, and it is one line and one version.
+**The settings are the second door of this module.** `setting` is here beside
+`run`, and not inside `core.settings`: what that module owns is the FILE (which
+keys exist, what a value is, what a write refuses), and what this one owns is
+the ACT. A read leaves nothing; an edit is a write like any other.
 """
 
 from __future__ import annotations
@@ -63,10 +35,8 @@ from typing import Any, cast
 from atchi import nlu
 from atchi.core import (
     assist,
-    audit,
     files,
     jev,
-    permissions,
     tables,
 )
 from atchi.data import schema, store
@@ -75,7 +45,6 @@ from atchi.i18n import tr
 # The door's pieces live in their own modules; every name a caller reached by
 # `atchi.ui.ask.<name>` is read back here, so the door stays ONE address.
 from atchi.ui.ask_base import OK, REFUSED, USAGE, _sets, _sign, rejected, surplus  # noqa: F401
-from atchi.ui.ask_ceiling import _line, ceiling, denied  # noqa: F401
 from atchi.ui.ask_listing import (  # noqa: F401
     _described,
     _kept,
@@ -182,36 +151,25 @@ def ask(
     *,
     language: str | None = None,
     now: datetime | None = None,
-    actor: dict | None = None,
-    main_key: str | None = None,
     confirmed: bool = False,
 ) -> Result:
     """One sentence, read and — when it is a write — run.
 
     A question and a refusal are ANSWERS and not failures: they come back in the
     result, with the words the person reads, and `code` says what a process would
-    have exited with. `actor` is the row of whoever is asking, and `None` is the
-    folder that asks nobody (`ceiling`).
-
-    `main_key` is handed straight to `nlu.propose`, which hands it to the
-    assist (TASK-180, /3) — this door opens no credential itself, the
-    same reason `atchi.core.assist` gives for reading it as an argument rather
-    than asking where it came from. A caller with no key to hand in passes
-    `None`, which is the whole of what `cli`'s `ask` word and a WebApp request
-    with nothing typed already do.
+    have exited with.
     """
     try:
-        proposed = nlu.propose(text, language=language, now=now, main_key=main_key,
-                               confirmed=confirmed)
+        proposed = nlu.propose(text, language=language, now=now, confirmed=confirmed)
     except nlu.Refused as refused:
         # The refusal already speaks the active language — the reason's key is
         # i18n's — so it is read as it stands.
         #
         # O assist poderia ter uma resposta para ESTA frase — ele é a leitura
         # PRIMÁRIA agora, e só não foi consultado porque esta chamada não
-        # trouxe uma Chave Principal para abrir a credencial. `hinted` é esse
-        # fato e nada mais: uma superfície o lê para oferecer o retry, ou não.
-        hinted = assist.enabled() and main_key is None
+        # trouxe uma credencial para abrir. `hinted` é esse fato e nada mais:
+        # uma superfície o lê para oferecer o retry, ou não.
+        hinted = assist.enabled()
         # A BARE VERB carries the action it named forward — the one thing a
         # surface needs to complete it from whatever arrives next, the way
         # `lib/chat.ts` reads "sim"/"não" against an open CONFIRM question.
@@ -244,25 +202,6 @@ def ask(
             confirm=confirmable,
         )
 
-    # The ceiling, before the proposal is shown and before anything runs: what the
-    # actor may propose is what it may already do (§5). A refusal is an ANSWER and
-    # not a crash of the request, like every other one this door gives.
-    missing = ceiling(actor, proposed)
-    if missing is not None:
-        saying = tr("permission.denied", permission=permissions.label(missing))
-        # A wall an actor found is a line (§3): it is the one the sight of a
-        # machine's own refusal would teach where the wall is, which is why only
-        # the admin carries `audit:read`.
-        denied(
-            proposed.table,
-            proposed.action,
-            actor=actor,
-            via=audit.NLU,
-            reason=audit.DENIED,
-            saying=saying,
-        )
-        return Result("refused", None, saying, REFUSED)
-
     written = proposed_text(proposed)
     # O PRINCIPAL É OBRIGATÓRIO (03/11/2026): um `create` que não o disse (`cria uma
     # tarefa pra hoje`) pergunta o que falta, pela pergunta que o matcher já tem, e
@@ -291,7 +230,7 @@ def ask(
                 REFUSED, confirm=text,
             )
     try:
-        code, answer, row, table_rows, bullets = execute(proposed, actor=actor)
+        code, answer, row, table_rows, bullets = execute(proposed)
     except tables.TableError as error:
         return Result("answer", written, str(error), REFUSED)
     except files.ReadOnly as error:

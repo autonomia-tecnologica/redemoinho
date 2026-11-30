@@ -1,7 +1,7 @@
 """The `nlu` layer: a sentence becomes one proposal, and nothing else (§4).
 
-It is a **resource, not a surface**: the WebApp and the `cli` reach it, the actor
-is the person and the via is `nlu`. Inside it, the glossary's three names hold —
+It is a **resource, not a surface**: any surface reaches it, and the reading
+is `nlu`'s. Inside it, the glossary's three names hold —
 `nlu` is this layer, the **interpreter** is whoever works in it, and the
 **vocabulary** is the dictionary it consults per language. The vocabulary is data
 and lands in slice 5; the grammar, which is code and lives one module per
@@ -60,7 +60,6 @@ def propose(
     *,
     language: str | None = None,
     now: datetime | None = None,
-    main_key: str | None = None,
     confirmed: bool = False,
 ) -> Proposal | Question | Intent:
     """What a sentence proposes, or the question it comes back as.
@@ -72,15 +71,13 @@ def propose(
     owning the words.
 
     **O JEV LÊ PRIMEIRO** (TASK-180, invertido a pedido da pessoa,
-    03/10/2026): quando o assist está ligado e uma Chave chega para abrir a
-    credencial, é o Jev quem lê a frase — a leitura primária. O matcher
-    determinístico é o APOIO: responde quando o Jev não tem o que dizer (sem
-    chave, switch desligado, Jev fora do ar, ou um palpite abaixo do piso), e
-    é ele que executa o ato sobre o rewrite que o Jev propôs. O import é
-    preguiçoso porque `match`, a gramática e o vocabulário não carregam palavra
-    do assist — a leitura determinística inteira continua aqui. `main_key` é
-    aceito de quem chama; sem ele, o Jev não é consultado e o matcher responde
-    como sempre respondeu.
+    03/10/2026): quando o assist está ligado e há uma credencial no ambiente,
+    é o Jev quem lê a frase — a leitura primária. O matcher determinístico é o
+    APOIO: responde quando o Jev não tem o que dizer (sem chave, switch
+    desligado, Jev fora do ar, ou um palpite abaixo do piso), e é ele que
+    executa o ato sobre o rewrite que o Jev propôs. O import é preguiçoso
+    porque `match`, a gramática e o vocabulário não carregam palavra do
+    assist — a leitura determinística inteira continua aqui.
 
     **`confirmed` é a frase canônica que o "Confirmar" reenvia**: com a marca,
     o Jev NÃO é consultado de novo — a frase é lida pelo matcher, direto. É o
@@ -106,7 +103,6 @@ def propose(
             text,
             language=language or i18n.active_code(),
             now=now,
-            main_key=main_key,
         )
         if decided is not None:
             return decided

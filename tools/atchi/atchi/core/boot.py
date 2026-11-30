@@ -15,7 +15,7 @@ from __future__ import annotations
 import sys
 from typing import Callable
 
-from atchi.core import actors, files, paths, settings
+from atchi.core import paths, settings
 from atchi.data import schema
 from atchi.i18n import active_code, tr, write_active
 
@@ -47,22 +47,28 @@ def ensure_working_folder(ask: Ask | None = None) -> bool:
         return True
 
     folder = paths.working_folder()
-    print(tr("boot.first_run.notice", folder=folder))
+    print(
+        f"O Atchi foi aberto na pasta {folder}.\n\n"
+        "Como não existe um arquivo App/settings.json aqui, entende-se que é uma "
+        "nova Pasta de Trabalho.\n\n"
+        "Confirma que o Atchi utilize essa pasta? Recomenda-se a utilização de "
+        "uma pasta vazia, em qualquer local do seu computador. Cancele e mova o "
+        "arquivo para outra pasta, se não concordar."
+    )
 
     if ask is None:
-        print(tr("boot.first_run.no_tty"))
+        print(
+            "Não há um terminal onde perguntar, então nada foi criado. Rode o "
+            "Atchi interativamente para confirmar a Pasta de Trabalho."
+        )
         return False
 
-    if not is_yes(ask(tr("boot.first_run.confirm"))):
-        print(tr("boot.first_run.cancelled"))
+    if not is_yes(ask("Confirma? [s/N] ")):
+        print("Nada foi criado. Mova o Atchi para outra pasta, se não era esta.")
         return False
 
     create_working_folder(ask)
-    print(tr("boot.first_run.created", folder=folder))
-    # The folder is born without an administrator ON PURPOSE, and the person is
-    # told where the first one comes from: seeding one would be a published
-    # credential, and the door that creates it lives in the `cli` (§3, ).
-    print(tr("boot.first_run.admin_needed"))
+    print(f"Pasta de Trabalho criada em {folder}.")
     return True
 
 
@@ -72,30 +78,14 @@ def create_working_folder(ask: Ask | None = None) -> None:
     `exist_ok` everywhere: running Atchi from a checkout means the folders may
     already be there, and finding them is not a conflict.
 
-    Every folder is born under the name the ACTIVE LANGUAGE gives it, and the
-    ones that no session fills yet — `Compartilhado/` and `Harness/` — are born
-    empty here: the folder is whole on its own from the first run on.
+    A new folder is born with ZERO tables: the declarations are the instance's,
+    and the product ships none. The folders are empty until the person writes
+    into them.
     """
     paths.app_dir().mkdir(parents=True, exist_ok=True)
-    for directory in (
-        paths.data_dir(),
-        paths.prose_dir(),
-        paths.shared_dir(),
-        paths.strongbox_dir(),
-        paths.harness_dir(),
-    ):
+    for directory in (paths.data_dir(), paths.prose_dir()):
         directory.mkdir(parents=True, exist_ok=True)
-
-    # The system tables arrive with the product and land in the folder here, so
-    # that the folder is whole on its own from the first run on (§4).
-    schema.seed(paths.data_dir() / schema.SCHEMA_DIR)
-
-    # The engine's row is born with the folder, because every act of the engine
-    # needs a row to be named in the `audit` (). The first ADMIN is not:
-    # it is asked for, and `atchi admin` is the door (§3, ).
-    actors.seed_engine()
-
-    _write_harness_readme()
+    (paths.data_dir() / schema.SCHEMA_DIR).mkdir(parents=True, exist_ok=True)
 
     settings.save({"schema": settings.SCHEMA})
 
@@ -103,7 +93,6 @@ def create_working_folder(ask: Ask | None = None) -> None:
     write_active(active_code())
 
     _write_welcome()
-    _write_root_note()
 
 
 def _write_welcome() -> None:
@@ -112,34 +101,6 @@ def _write_welcome() -> None:
     if welcome.exists():
         return
     welcome.write_text(tr("prose.welcome.body"), encoding="utf-8", newline="\n")
-
-
-def _write_harness_readme() -> None:
-    """`Harness/README.md` — the format, written once like the root note."""
-    readme = paths.harness_dir() / "README.md"
-    if readme.exists():
-        return
-    files.atomic_write_text(readme, tr("folder.harness.readme"))
-
-
-def _write_root_note() -> None:
-    """`README.md` — the folder introducing itself (§0, ).
-
-    Whoever opens the folder — a person, or a model working in it — reads what
-    its root carries, so the root carries a note that says what this folder is,
-    what it holds and how to reach the rest. It POINTS: the rules are the
-    product's, they live in the founding document, and a note that restated them
-    here would be the second copy of a rule (§0).
-
-    Written ONCE, like the welcome note and for the same reason: it is the
-    folder's, and a note that comes back is a note arguing with whoever deleted
-    it. It is deliberately NOT inside `Biblioteca/` — that folder is the person's
-    material, and this one is the folder's own.
-    """
-    note = paths.root_note()
-    if note.exists():
-        return
-    files.atomic_write_text(note, tr("folder.agent.body"))
 
 
 def _ask(question: str) -> str:

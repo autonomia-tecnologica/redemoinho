@@ -113,13 +113,6 @@ class TheEngine(Search):
 
 
 
-    def test_an_opaque_field_never_answers(self):
-        for entry in __import__("atchi.data.schema", fromlist=["x"]).declared():
-            table = str(entry["id"])
-            for name in search.searchable(table):
-                self.assertIsNone(tables.opaque(table, name))
-
-
 class TheWord(Search):
 
     def test_nothing_found_is_not_a_failure(self):

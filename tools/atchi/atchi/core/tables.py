@@ -11,7 +11,7 @@ instead of inventing a closing. `delete` takes the row out and refuses while
 anything NAMES it; what names a row is read off the declarations (`ref`), never
 off a scan of the folder. And a table may declare that NO row of its own is
 erased (`deletable`), which is the one refusal that comes before the row is
-looked for — the `audit` is that table (§4).
+looked for.
 
 What this module knows lives in the declaration, never in a list of names: the
 fields, their types, their closed vocabularies, their ceilings, their defaults,
@@ -23,34 +23,25 @@ from __future__ import annotations
 
 # The engine is split by responsibility into the flat `tables_*` modules; this one
 # is the door every caller already knows, and re-exports the whole of it (the
-# private names too: the suites reach `_hashed`, `_touch`, `_require`, ...).
+# private names too: the suites reach `_touch`, `_require`, ...).
 from atchi.core.tables_base import (  # noqa: F401
     _DAY_SHAPE,
     _INSTANT_SHAPE,
     _WHEN,
     ACTIONS,
-    LISTED_KEYS,
-    OPAQUE,
     READS,
     WRITES,
     TableError,
-    _checked,
     _message,
-    _refuse_unlisted_keys,
     columns,
     enum_label,
     enum_values,
     format_id,
-    hashed,
     label,
     number_of,
-    opaque,
-    raw_of,
-    sealed,
     table_name,
     title,
     utc,
-    verify,
     word,
 )
 from atchi.core.tables_close import (  # noqa: F401
@@ -77,11 +68,9 @@ from atchi.core.tables_display import (  # noqa: F401
 from atchi.core.tables_rows import _sort_key, find, ordered, rows, sort_spec  # noqa: F401
 from atchi.core.tables_types import (  # noqa: F401
     _day,
-    _hashed,
     _instant,
     _reference_value,
     _scalar,
-    _sealed,
     _value,
 )
 from atchi.core.tables_write import (  # noqa: F401

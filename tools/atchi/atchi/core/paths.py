@@ -44,13 +44,6 @@ NAMES: dict[str, dict[str, str]] = {
     "data": {"pt_BR": "Tabelas", "en_US": "Tables"},
     "prose": {"pt_BR": "Biblioteca", "en_US": "Library"},
     "shared": {"pt_BR": "Compartilhado", "en_US": "Shared"},
-    # A pasta que sela sozinha (TASK-154) — irmã de `prose`, e não dentro dela:
-    # o que entra aqui não é material solto, é o que a pessoa quer cifrado.
-    # O nome interno é `strongbox` e não `cofre`: a palavra em português só
-    # sobrevive onde ela JÁ é dado, não identificador — o escopo da chave
-    # derivada (`atchi.core.strongbox.SCOPE`) e o fingerprint do `.enc`, os dois
-    # congelados porque já há arquivo selado com eles no disco de verdade.
-    "strongbox": {"pt_BR": "Cofre", "en_US": "Vault"},
     # The one whose name is the same word in both languages, like `App/`: a
     # person looking for what an agent loads looks for `harness` in either, and
     # pt_BR took the word whole. It is declared here rather than spelled in the
@@ -294,21 +287,11 @@ def shared_dir() -> Path:
     return folder("shared")
 
 
-def strongbox_dir() -> Path:
-    """`Cofre/` — the folder that seals on its own (TASK-152, TASK-154).
-
-    A sibling of `Biblioteca/` and not a folder inside it: what a person drops
-    here is not loose material, it is asking to be ciphered — the vigia watches
-    it and the Cofre's own consumer is the one that answers.
-    """
-    return folder("strongbox")
-
-
 def harness_dir() -> Path:
     """`Harness/` — where what the agent loads lives (§2, ).
 
     Nobody's material and not Atchi's own state: it is what governs whoever works
-    in the folder — the skill that writes into a project's vault, the rule that
+    in the folder — the skill that guides a project's work, the rule that
     belongs to a project — beside the note that presents the folder, which sits
     at the root because that is where such a reader looks first. Atchi guarantees
     the place and writes nothing in it: it is born named and empty, like

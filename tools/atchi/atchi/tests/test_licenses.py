@@ -8,7 +8,7 @@ is the gate over that promise, and it is the only place the declaration
 (`atchi/vendor/licenses/manifest.json`) is held to what the tree actually has:
 
 1. **the text proves the identifier.** A declaration that says `Apache-2.0` over
-   a file that is not the Apache licence is a lie with a clean audit trail, so
+   a file that is not the Apache licence is a lie with a clean record, so
    each declared pair has to agree — and a licence nobody has stated a proof for
    fails here rather than passing quietly;
 2. **the artifact carries what it declares, and the specs collect it.** The

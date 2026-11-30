@@ -142,7 +142,7 @@ def deletable(table: str) -> bool:
     """Whether a row of this table may be taken out — declared, never assumed.
 
     §4 makes the deletability of a ROW a property the table declares in its own
-    schema, and `audit` declares that no row of its own is erased: it is a log,
+    schema, and a table may declare that no row of its own is erased: it is a log,
     and a log with holes is not one. A table that declares nothing is deletable,
     which is what every table was before the key existed.
     """

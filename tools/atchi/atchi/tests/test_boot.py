@@ -5,8 +5,7 @@ touches the checkout's own Working Folder.
 
 The names here are the ones `pt_BR` gives, and they are written out on purpose:
 a test that asked `paths` what a folder is called would agree with whatever
-`paths` did, which is the one thing this file has to hold still. The names are
-the FACE; the resolution through the internal name is `test_migrations`.
+`paths` did, which is the one thing this file has to hold still.
 """
 
 from __future__ import annotations
@@ -21,8 +20,7 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import actors, boot, settings
-from atchi.data import store
+from atchi.core import boot, paths, settings
 
 
 class _NoTerminal:
@@ -62,36 +60,16 @@ class FirstRun(unittest.TestCase):
         self.assertTrue((self.root / "Biblioteca").is_dir())
         self.assertEqual(settings.load()["schema"], settings.SCHEMA)
 
-    def test_the_folder_is_born_with_the_engines_row_and_no_person(self):
-        """Every act of the engine needs a row to be named in the `audit` (item
-        15) — and the FIRST ADMIN does not: it is asked for, because a seeded
-        credential is a published password (§3, ).
-        """
+    def test_a_new_folder_is_born_with_zero_tables(self):
         self.confirm()
-        rows = store.load("actor")
-        self.assertEqual([row.get("type") for row in rows], ["engine"])
-        self.assertEqual(actors.people(), [])
-        self.assertFalse(actors.can_expose())
+        self.assertEqual(list(paths.data_dir().glob("*.jsonl")), [])
+        self.assertEqual(list((paths.data_dir() / "schema").glob("*.json")), [])
 
-    def test_the_first_run_says_where_the_admin_is_born(self):
-        """The bridge the `cli` fatia keeps: the first start does NOT ask for
-        the Main Key — it says where the admin is born, and names the word that
-        asks for it (`atchi admin`). Inventing a second door here would be a
-        word the tree does not carry (§4, ).
-        """
-        output = io.StringIO()
-        with redirect_stdout(output):
-            boot.ensure_working_folder(ask=lambda question: "s")
-        said = output.getvalue()
-        self.assertIn(i18n.tr("boot.first_run.admin_needed"), said)
-        self.assertIn("atchi admin", said)
-        # And the sentence is the bridge, not a promise already kept: the
-        # folder it just made has nobody in it.
-        self.assertEqual(actors.admins(), [])
-
-
-
-
+    def test_the_folder_is_born_without_shared_or_harness_folders(self):
+        self.confirm()
+        self.assertFalse((self.root / "Compartilhado").exists())
+        self.assertFalse((self.root / "Harness").exists())
+        self.assertFalse((self.root / "Cofre").exists())
 
     def test_the_chosen_language_is_recorded_in_the_folder(self):
         self.confirm()
@@ -113,9 +91,6 @@ class FirstRun(unittest.TestCase):
         welcome = self.root / "Biblioteca" / i18n.tr("prose.welcome.filename")
         self.assertTrue(welcome.is_file())
         self.assertEqual(welcome.read_text(encoding="utf-8"), i18n.tr("prose.welcome.body"))
-
-
-
 
     def test_declining_writes_nothing(self):
         self.assertFalse(self.confirm("n"))
@@ -140,7 +115,6 @@ class FirstRun(unittest.TestCase):
         (self.root / "Tabelas").mkdir()
         self.assertTrue(self.confirm())
         self.assertTrue((self.root / "Tabelas").is_dir())
-
 
 
 if __name__ == "__main__":

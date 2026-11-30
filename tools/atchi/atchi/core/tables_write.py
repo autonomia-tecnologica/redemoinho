@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from atchi.core.tables_base import _WHEN, TableError, _checked, label
+from atchi.core.tables_base import _WHEN, TableError, label
 from atchi.core.tables_rows import find
 from atchi.core.tables_types import _value
 from atchi.data import schema, store
@@ -45,7 +45,7 @@ def _coerce(table: str, values: dict[str, Any], born: bool) -> dict:
     `born` is the difference between the two doors: a row being created receives
     the declared defaults, and an edit receives only what was typed.
     """
-    declared = _checked(table)
+    declared = schema.of(table) or {}
     fields = declared.get("fields")
     fields = fields if isinstance(fields, dict) else {}
 

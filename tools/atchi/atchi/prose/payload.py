@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import cast
 
 from atchi import i18n
-from atchi.core import permissions, tables
+from atchi.core import tables
 from atchi.data import schema, store
 
 
@@ -118,18 +118,8 @@ def schema_payload(table: str) -> list[dict]:
 
 
 def stored(table: str, name: str, value: object) -> object:
-    """The stored value a form starts from — and NOTHING for the field the engine
-    does not hand over.
-
-    It asks the ENGINE which fields those are (`tables.opaque`) and not a list of
-    types of its own: a credential is only ever compared and a sealed value is
-    only ever opened with the key, and the page carries neither — a cell draws
-    the mask and a form asks for a new credential. Any other field is handed over
-    as it is stored, and the engine's own door is what says so (`raw_of`).
-    """
-    if tables.opaque(table, name) is not None:
-        return None
-    return tables.raw_of(table, name, value)
+    """The stored value a form starts from."""
+    return value
 
 
 def record(table: str, row: dict) -> dict:
@@ -145,9 +135,7 @@ def record(table: str, row: dict) -> dict:
                 "name": name,
                 "type": field.get("type"),
                 # The value as a person reads it; `raw` as it is stored, so a
-                # field that is going to be edited starts from the truth — and
-                # the hashed field is handed over by nobody, so a credential
-                # never reaches the wire (`stored`).
+                # field that is going to be edited starts from the truth.
                 "value": tables.format_id(table, number) if name == "id"
                          and number is not None
                          else tables.text_of(table, name, row.get(name)),
@@ -163,32 +151,8 @@ def record(table: str, row: dict) -> dict:
 def says(table: str, row: dict) -> dict:
     """What the row has to be TOLD, over what the fields already say (§4, ).
 
-    Two facts of the two system tables do not fit the generic shape, and both are
-    read by the screen that shows them:
-
-    - a `role` that names a permission the catalogue does not have **does not take
-      Atchi down**: it says so, and the saying is what gets read. What the record
-      carries is the NAMES the catalogue does not know, so the screen lists them —
-      a write that dropped them silently, or kept them silently, would be the
-      screen deciding what §4 left to the person;
-    - an `actor`'s credential is a derivation that NEVER leaves its row, so the
-      payload cannot tell "there is one" from "there is none" by its value (the
-      cell draws the mask either way, and `stored` hands over nothing). What the
-      screen that mints and revokes needs is exactly that boolean, and the engine
-      is the one that knows it.
-
-    Anything else carries the generic shape and nothing more.
+    The generic shape carries the fields and nothing more.
     """
-    if table == "role":
-        return {
-            "unknown": [
-                name
-                for name in permissions.carried(row)
-                if not permissions.is_known(name)
-            ]
-        }
-    if table == "actor":
-        return {"has_credential": bool(row.get("credential"))}
     return {}
 
 

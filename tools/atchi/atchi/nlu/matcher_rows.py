@@ -152,7 +152,7 @@ def _take_titled_before_value(
         if number is not None:
             return number, tail
     primary = schema.primary(table)
-    if not primary or tables.opaque(table, primary) is not None:
+    if not primary:
         return None, runs
     wanted = fold(" ".join(chunk))
     found = [
@@ -208,7 +208,7 @@ def _take_plain(table: str, words: list[str], runs: list[tuple[int, int]]):
             return number, []
     wanted = fold(" ".join(chunk))
     primary = schema.primary(table)
-    if not primary or tables.opaque(table, primary) is not None:
+    if not primary:
         return None, runs
     found = [
         row for row in tables.rows(table, show_all=True)

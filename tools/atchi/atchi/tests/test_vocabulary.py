@@ -23,7 +23,6 @@ from unittest import mock
 
 from atchi import i18n, nlu
 from atchi.core import tables
-from atchi.data import schema
 from atchi.nlu import normalizer, vocabulary
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,24 +30,15 @@ SPEC = ROOT / "atchi.spec"
 
 
 def universe() -> set[str]:
-    """Every name a canonical may be: the actions, and the bundled declarations.
-
-    The action words are the engine's (`tables.ACTIONS`);  moves them into
-    the permission catalogue, and this door moves with them. The rest come from
-    the declarations the product ships: a table's id, a field's name, and every
-    value of a closed vocabulary.
-    """
+    """Every name a canonical may be: the actions, and the fields the
+    vocabulary itself names."""
     names: set[str] = set(tables.ACTIONS)
-    for declared in schema.bundled().values():
-        names.add(str(declared.get("id")))
-        fields = declared.get("fields")
-        if not isinstance(fields, dict):
+    for block in vocabulary.files():
+        if block.name not in ("field.json", "value.json"):
             continue
-        for name, field in fields.items():
-            names.add(name)
-            closed = field.get("enum") if isinstance(field, dict) else None
-            if isinstance(closed, dict):
-                names |= set(closed)
+        data = json.loads(block.read_text(encoding="utf-8"))
+        for section in data.values():
+            names |= set((section.get("expressions") or {}).values())
     return names
 
 
@@ -188,30 +178,18 @@ class TheTolerance(unittest.TestCase):
             with self.subTest(written=written):
                 self.assertEqual(nlu.canonical(written, "pt_BR"), "create")
 
-    def test_a_plural_is_the_same_word(self):
-        for written, language, expected in (
-            ("atores", "pt_BR", "actor"),
-            ("segredos", "pt_BR", "secret"),
-            ("auditorias", "pt_BR", "audit"),
-            ("actors", "en_US", "actor"),
-            ("roles", "en_US", "role"),
-            ("secrets", "en_US", "secret"),
-        ):
-            with self.subTest(written=written):
-                self.assertEqual(nlu.canonical(written, language), expected)
-
     def test_an_accent_left_out_is_the_same_word(self):
-        for written in ("PAPEL", "Papel"):
+        for written in ("DESCRIÇÃO", "Descricao", "descricao"):
             with self.subTest(written=written):
-                self.assertEqual(nlu.canonical(written, "pt_BR"), "role")
+                self.assertEqual(nlu.canonical(written, "pt_BR"), "desc")
 
     def test_the_active_language_is_the_one_that_names(self):
         with mock.patch.dict(os.environ, {"AT_LANG": "pt_BR"}):
             i18n.reset()
-            self.assertEqual(nlu.canonical("papel"), "role")
+            self.assertEqual(nlu.canonical("nome"), "name")
         with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
             i18n.reset()
-            self.assertEqual(nlu.canonical("role"), "role")
+            self.assertEqual(nlu.canonical("name"), "name")
         i18n.reset()
 
 

@@ -21,11 +21,10 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import assist, boot, files, jev, paths, secrets
+from atchi.core import assist, boot, files, jev, paths
 from atchi.data import schema, store
 from atchi.tests import declared
 
-MAIN_KEY = "uma-frase-bem-longa"
 NOW = datetime(2026, 10, 3, 9, 0)
 
 
@@ -63,8 +62,8 @@ class CacheCase(unittest.TestCase):
         store.reset()
         self.scratch.cleanup()
 
-    def sealed(self) -> dict:
-        return secrets.seal("jev", jev.SERVICE, "a-chave-do-jev", MAIN_KEY)
+    def credential(self) -> None:
+        os.environ["ATCHI_JEV_API_KEY"] = "a-chave-do-jev"
 
     def transport(self, action: str = "list", table: str = "item",
                   confidence: float = 0.99, calls: list | None = None):
@@ -79,20 +78,20 @@ class TheStore(CacheCase):
     """What Jev answered is kept, once, in the service's own file."""
 
     def test_what_jev_answered_is_kept(self):
-        self.sealed()
+        self.credential()
         assist.decide("joga os itens", language="pt_BR", now=NOW,
-                      main_key=MAIN_KEY, transport=self.transport("list", "item"))
+                      transport=self.transport("list", "item"))
         entry = files.read_json(assist.cache_file(), default={})[
             assist._key("joga os itens", "pt_BR")]
         self.assertEqual((entry["action"], entry["table"]), ("list", "item"))
         self.assertTrue(assist.cache_file().is_relative_to(paths.service_dir("jev")))
 
     def test_two_sentences_are_two_entries(self):
-        self.sealed()
+        self.credential()
         assist.decide("joga os itens", language="pt_BR", now=NOW,
-                      main_key=MAIN_KEY, transport=self.transport("list", "item"))
+                      transport=self.transport("list", "item"))
         assist.decide("bota o item", language="pt_BR", now=NOW,
-                      main_key=MAIN_KEY, transport=self.transport("create", "item"))
+                      transport=self.transport("create", "item"))
         self.assertEqual(len(files.read_json(assist.cache_file(), default={})), 2)
 
 
@@ -113,9 +112,9 @@ class TheKey(CacheCase):
 
 class TheHit(CacheCase):
     def test_a_repeated_sentence_needs_no_key_and_no_network(self):
-        self.sealed()
+        self.credential()
         first = assist.decide("joga os itens", language="pt_BR", now=NOW,
-                              main_key=MAIN_KEY, transport=self.transport("list", "item"))
+                              transport=self.transport("list", "item"))
         calls: list = []
 
         def network(url, body, headers, timeout):
@@ -123,26 +122,26 @@ class TheHit(CacheCase):
             raise jev.JevError("sem rede")
 
         again = assist.decide("joga os itens", language="pt_BR", now=NOW,
-                              main_key=None, transport=network)
+                              transport=network)
         self.assertEqual(calls, [])
         self.assertEqual((again.action, again.table), (first.action, first.table))
 
 
     def test_the_switch_off_is_a_miss_even_with_a_cache(self):
-        self.sealed()
+        self.credential()
         assist.decide("joga os itens", language="pt_BR", now=NOW,
-                      main_key=MAIN_KEY, transport=self.transport())
+                      transport=self.transport())
         from atchi.core import settings
         settings.save({**settings.load(), assist.SWITCH: False})
         self.assertIsNone(
             assist.decide("joga os itens", language="pt_BR", now=NOW,
-                          main_key=None, transport=self.transport())
+                          transport=self.transport())
         )
 
 
 class TheStaleEntry(CacheCase):
     def test_a_table_the_folder_no_longer_declares_is_a_miss(self):
-        self.sealed()
+        self.credential()
         key = assist._key("joga os itens", "pt_BR")
         assist._remember(key, jev.Decision("list", 0.99, "item", 0.99))
         self.assertIsNotNone(assist._cached(key))
@@ -159,7 +158,7 @@ class TheStaleEntry(CacheCase):
         # E o `decide` a trata como miss: sem chave, não há credencial, e a
         # frase volta ao matcher (None).
         self.assertIsNone(
-            assist.decide("frase velha", language="pt_BR", now=NOW, main_key=None)
+            assist.decide("frase velha", language="pt_BR", now=NOW)
         )
 
 

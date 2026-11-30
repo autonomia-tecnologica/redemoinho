@@ -23,9 +23,9 @@ inside `atchi/vendor/gitleaks/`.
 WebApp's typefaces, the Vue bundle and gitleaks. `declared` filters by the
 artifact that is ASKING, so the binary claims no component it does not hold.
 
-**Nothing here is a permission, and that is on purpose.** Reading a licence is
+**Nothing here reads the folder, and that is on purpose.** Reading a licence is
 about the FILE and not about the folder, the same way `version` and `help` are:
-it is answered before anything of the person's is touched, and no role gates it.
+it is answered before anything of the person's is touched, and nothing gates it.
 
 **What it does not do: it does not read the licence back off a binary.** The
 declaration is written by whoever embeds a component, and the suite checks it

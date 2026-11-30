@@ -1,19 +1,18 @@
-"""`run` — the one road a table action takes to the engine, with its line and version.
+"""`run` — the one road a table action takes to the engine.
 """
 
 from __future__ import annotations
 
 from atchi import nlu
-from atchi.core import audit, files, tables
+from atchi.core import tables
 from atchi.data import schema
 from atchi.i18n import tr
 from atchi.ui.ask_base import OK, USAGE, _sets, rejected
-from atchi.ui.ask_ceiling import _line
 from atchi.ui.ask_listing import _listing, _viewing
 
 
 def execute(
-    proposal: nlu.Proposal, *, actor: dict | None = None
+    proposal: nlu.Proposal,
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
     """Run the proposal through the table engine, and answer with its words.
 
@@ -29,8 +28,6 @@ def execute(
         args,
         (proposal.values, args),
         ranges=proposal.ranges,
-        actor=actor,
-        via=audit.NLU,
         full_table=proposal.full_table,
     )
 
@@ -42,59 +39,16 @@ def run(
     given: tuple[dict, list[str]] | None = None,
     ranges: dict[str, str] | None = None,
     *,
-    actor: dict | None = None,
-    via: str = audit.ENGINE,
     full_table: bool = True,
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
     """One table action, from the words of a surface or from a proposal.
-
-    **Every action that changes the folder ends in a version** (§4, ), and
-    **every write act — and every refusal — leaves exactly one line** (§3, item
-    15). This is where both happen: `run` is the ONE door the `cli`, the WebApp
-    and the interpreter reach the engine by, so a commit and a line here cover
-    the three surfaces at once and a fourth one gains them by using the same
-    door. The version is named by the ANSWER — the engine's own sentence, the
-    very one the surface prints — so `git log` reads like the table's own story
-    and no second wording of the act is written.
-
-    **A refusal takes the same road**: it is recorded, versioned, and then
-    RE-RAISED, because what the engine refused is the surface's to answer (the
-    `cli` prints it, the page draws it) and the log's to keep. The reason stored
-    is the refusal's own `i18n` KEY, never its words and never the value that
-    caused it (§3).
-
-    `given` is the `(values, leftovers)` a proposal already carries — the
-    interpreter read them out of the sentence, and only the road by which the
-    values arrived differs.
 
     The ANSWER comes back as text, never printed: where it goes is the surface's,
     and the words are the engine's in both. The ROW comes back beside it because
     the page's route answers with the RECORD it just wrote — a read, and a word
     the arguments were rejected for, answer `None`.
-
     """
-    try:
-        code, answer, row, table_rows, bullets = _acted(table, action, args, given, ranges, full_table)
-    except tables.TableError as error:
-        _line(table, action, actor, via, audit.REFUSED, f"table.{error.key}", str(error))
-        raise
-    except files.ReadOnly as error:
-        _line(
-            table, action, actor, via, audit.REFUSED, "cli.error.read_only",
-            tr("cli.error.read_only", where=error.where),
-        )
-        raise
-    if action in tables.WRITES:
-        if code == OK:
-            _line(table, action, actor, via, audit.OK, None, answer)
-        else:
-            # The word was given the wrong arguments: it never reached the
-            # engine, and the attempt is a line like any other (§3).
-            _line(
-                table, action, actor, via, audit.REFUSED,
-                "cli.error.rejected_arguments", answer,
-            )
-    return code, answer, row, table_rows, bullets
+    return _acted(table, action, args, given, ranges, full_table)
 
 
 def _acted(
@@ -105,17 +59,7 @@ def _acted(
     ranges: dict[str, str] | None = None,
     full_table: bool = True,
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
-    """The action itself — what `run` does before it records and versions.
-
-    Private on purpose: `run` is the door, and a caller that reached the engine
-    around it would be a second road that leaves no line and no version. The
-    third element is the ROW the act wrote, which the page's route answers with;
-    a read, and a word whose arguments were rejected, answer `None`. The fourth
-    and fifth are a `list`'s own two shapes — the grid (header and cells) and
-    the one-line-per-row bullets — a surface that draws either reads it instead
-    of parsing the second element's ASCII back apart; every other action
-    answers `None` for both, and a `list` only ever fills ONE of the two.
-    """
+    """The action itself — what `run` does before it answers."""
     if action == "list":
         values = given[0] if given is not None else {}
         code, answer, table_rows, bullets = _listing(table, args, values, ranges or {}, full_table)

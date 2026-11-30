@@ -14,7 +14,7 @@ import sys
 from collections.abc import Sequence
 
 from atchi import __version__
-from atchi.core import boot, install, paths, permissions
+from atchi.core import boot, install, paths
 from atchi.data import schema
 from atchi.i18n import tr
 from atchi.ui import ask as door  # noqa: F401 — the name stays reachable here
@@ -24,7 +24,7 @@ from atchi.ui.cli.common import Ask
 from atchi.ui.cli.common import reject_extra as _reject_extra
 from atchi.ui.cli.file_words import _installed, _license, _search
 from atchi.ui.cli.object_words import _ask, _setting, _table
-from atchi.ui.cli.person_words import _admin, _assist, _lang
+from atchi.ui.cli.person_words import _assist, _lang
 from atchi.ui.words import HELP_WORDS
 
 
@@ -97,16 +97,13 @@ def _dispatch(words: list[str]) -> int:
     if word == "search":
         return _search(rest)
 
-    if word == "admin":
-        return _admin(rest)
-
     if word == "lang":
         return _lang(rest)
 
     if word == "assist":
         return _assist(rest)
 
-    if word == permissions.SETTING:
+    if word == tree.SETTING.name:
         return _setting(rest)
 
     # The interpreter's word is read off the tree, so a switch that turns it off
