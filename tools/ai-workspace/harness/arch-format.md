@@ -21,10 +21,9 @@ Os títulos são exatos e nesta ordem:
 - `## Direção de dependência`
 - `## Dono único por efeito`
 - `## Eventos`
-- `## Estado vivo no tmux`
-- `## UI`
-- `## Ciclo de vida de sessão`
+- `## Ciclo de vida do agente`
 - `## Adaptadores de agente`
+- `## Integração externa`
 - `## Config e estado`
 - `## Idioma e contratos`
 - `## Dívidas conhecidas`
@@ -33,11 +32,16 @@ Os títulos são exatos e nesta ordem:
 Seções que o projeto não tem (por exemplo, `## Adaptadores de agente` num repo sem agentes) entram com
 uma linha dizendo que não se aplicam, para o teste ver o título.
 
-Os títulos novos são mínimos: `## Eventos` (evento → emissor → transporte → consumidor → dono; sinal só
-acorda, estado vem por releitura), `## Estado vivo no tmux` (opções e quem escreve/lê), `## UI` (foco,
-cursor e ativo separados; estilo como função do estado), `## Ciclo de vida de sessão`, `## Adaptadores de
-agente` (toda diferença de agente passa pelo adaptador) e `## Config e estado` (arquivo → dono do formato
-→ escritores).
+Os títulos novos são mínimos:
+
+- `## Eventos`: evento → emissor → transporte → consumidor → dono; sinal só acorda, estado vem por
+  releitura. Sem barramento nem processo residente, a seção diz isso e lista as leituras sob demanda.
+- `## Ciclo de vida do agente`: quem executa o processo, quem prepara os arquivos, o que o workspace
+  entrega e o que fica com a ferramenta externa (id, retomada, fim).
+- `## Adaptadores de agente`: toda diferença de agente passa pelo adaptador; contrato e proibições.
+- `## Integração externa`: a fronteira com o serviço externo, o único ponto de chamada e a proibição de
+  socket, servidor ou API própria.
+- `## Config e estado`: arquivo → dono do formato → escritores.
 
 ## Camadas
 
@@ -48,7 +52,8 @@ Uma tabela por camada, com as colunas:
 
 - Toda pasta e todo módulo de código aparecem em uma camada.
 - "Responsabilidade" diz o que a camada pode produzir; "proibido" diz o que ela não pode.
-- A camada de desenho é a única que pinta tela. Quem precisa de desenho pede a ela.
+- Neste repo não há camada de desenho: a interface é externa. Quem precisa de interface pede à
+  ferramenta de sessão, não pinta nada.
 
 ## Direção de dependência
 
@@ -63,16 +68,15 @@ Uma tabela por camada, com as colunas:
 Todo efeito tem um dono no código; o resto pede a ele. A pergunta é "quem pode produzir este efeito?",
 não "este código é igual?". Liste pelo menos:
 
-- desenho de tela;
-- chamada ao `tmux`;
+- texto ao usuário;
+- chamada a serviço externo (o adaptador é o único ponto);
 - escrita de arquivo;
 - formatação de caminho;
 - persistência;
 - i18n.
 
-Para cada efeito: dono e como se pede a ele. Tudo de desenho de tela mora só na camada de desenho.
-Antes de criar um segundo lugar que produz o efeito, altere o dono; cópia só como exceção declarada
-no próprio arquivo, com o motivo.
+Para cada efeito: dono e como se pede a ele. Antes de criar um segundo lugar que produz o efeito, altere
+o dono; cópia só como exceção declarada no próprio arquivo, com o motivo.
 
 ## Idioma e contratos
 
@@ -80,6 +84,7 @@ no próprio arquivo, com o motivo.
 - Texto ao usuário passa por i18n; não nasce no código.
 - Contratos externos (chaves de config, rótulos de formato) ficam como strings e são nomeados aqui
   quando fogem da regra.
+- Nome antigo só aparece como constante `LEGACY_*`, para leitura e migração.
 
 ## Dívidas conhecidas
 
