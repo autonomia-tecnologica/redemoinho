@@ -12,6 +12,18 @@ heartbeat continuam na tela, em letra pequena.
 
 Texto que o Fulano Exemplo vê fala o nome da coisa: "NAS", "VPS", "conta Redemoinho". Nunca "central" (não é termo dele).
 
+## Interface ()
+
+A tela segue a paleta Luna e a escala do portal (`brand/tokens.json`, fonte única): título 24/600, nome da
+máquina 17/500, estado 13/500, apoio 13/400, rótulo de métrica 12/600 em caixa alta com tracking de 0,08 em,
+número 22/500 e barra de 6 dp. Cartão de raio 16 com borda de 1 dp em `line`; grade 4/8/12/16/20/24/32 e
+raio 12 nos controles. A fonte é a do sistema (`sans-serif`), sem arquivo embarcado: o que aproxima do app
+de apps é o peso (medium/regular no lugar de tudo em negrito).
+
+Os botões são próprios, nada do `Button` cinza padrão: primário preenchido em `blue` com texto `moon`,
+secundário contornado, altura mínima de 48 dp, raio 12, ripple arredondado e sem elevação. Tema claro e
+escuro do sistema; texto e apoio ficam em 4,5:1 ou mais (`brand/tests/test_tokens.py`). O Lauda fica fora.
+
 Molde: `apps/apps/` (Java puro, sem AndroidX, sem Gradle, assinatura e ícone do mesmo jeito). O
 código mora aqui (`apps/`, regra do `README.md` da raiz).
 
@@ -59,17 +71,18 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
 - `android/res/xml/authenticator.xml`: o autenticador da conta (tipo `stream.redemoinho`).
 - `android/src/stream/redemoinho/alerts/`:
   - `MainActivity.java`: tela de máquinas (cartão por máquina, barras, estado) com a linha de conta, sessão, heartbeat
-    e NAS em letra pequena. Lê o hub em segundo plano (`Session.open`), atualiza a cada 30 s com a tela aberta.
-    Sobe o serviço e o vigia.
+    e NAS em letra pequena. Botões próprios (primário preenchido, secundário contornado) na paleta Luna. Lê o hub
+    em segundo plano (`Session.open`), atualiza a cada 30 s com a tela aberta. Sobe o serviço e o vigia.
   - `Machines.java`: modelo e parse do hub do Beszel (`items`, `info`: cpu, mp, dp, dt, status, updated), faixas de
     cor e "visto há X". Puro, sem Android (testado na JVM).
   - `Json.java`: leitor JSON mínimo e puro, para o `Machines` e o teste na JVM (o `org.json` do Android não roda na JVM).
-  - `Theme.java`: cores claras e escuras (verde, âmbar e vermelho sóbrios, com contraste).
-  - `BarView.java`: barra de porcentagem com cantos arredondados.
+  - `Theme.java`: paleta Luna, escala tipográfica e grade (fonte: `brand/tokens.json`), tema claro e escuro.
+  - `BarView.java`: barra de porcentagem de 6 dp com cantos arredondados.
   - `Oauth.java`: PKCE, PAR, troca do código, refresh (com a conta e o cache do token). Constantes do OAuth em `Config`.
   - `Authenticator.java` e `AuthService.java`: o autenticador da conta (addAccount, getAuthToken; sem senha local).
-  - `LoginActivity.java`: faz o PAR e abre o Firefox (também é o que o Android abre em Configurações > Contas).
-  - `CallbackActivity.java`: a volta do Firefox (`stream.redemoinho.alerts:/oauth2redirect`).
+  - `LoginActivity.java`: faz o PAR e abre o Firefox (também é o que o Android abre em Configurações > Contas); a
+    tela de espera usa a mesma paleta e fonte.
+  - `CallbackActivity.java`: a volta do Firefox (`stream.redemoinho.alerts:/oauth2redirect`), com a mesma tela de espera.
   - `Session.java`: token da conta (`AccountManager.getAuthToken`), `open` (o pedido ao NAS com invalidar e renovar
     uma vez), `refreshIfNearExpiry`, "Entrar de novo" e o aviso de volta.
   - `TokenLife.java`: regras puras da sessão (vence em menos de SKEW? tenta de novo?), sem Android; testadas na JVM.

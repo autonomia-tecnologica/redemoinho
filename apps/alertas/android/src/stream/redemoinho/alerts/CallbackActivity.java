@@ -3,6 +3,7 @@ package stream.redemoinho.alerts;
 import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,9 +17,15 @@ public class CallbackActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Theme.Palette pal = Theme.of(this);
         TextView t = new TextView(this);
         t.setText("Entrando na conta Redemoinho...");
-        t.setTextSize(16);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, Theme.BODY_SIZE);
+        t.setTextColor(pal.text);
+        t.setTypeface(Theme.typeface(Theme.BODY_WEIGHT));
+        t.setBackgroundColor(pal.bg);
+        t.setPadding(Theme.dp(this, Theme.SPACE_24), Theme.dp(this, Theme.SPACE_24),
+                Theme.dp(this, Theme.SPACE_24), Theme.dp(this, Theme.SPACE_24));
         t.setGravity(Gravity.CENTER);
         Bars.fit(t);
         setContentView(t);
