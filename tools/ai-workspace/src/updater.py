@@ -6,9 +6,9 @@ carries its harness, config, settings and hooks to the installed copy (config_cm
 
     workspace update                show: the installed and remote revision, the new commits, and what changes in
                                     code, config, harness, settings and hooks. Changes nothing.
-    workspace update --apply        fetch, check, fast-forward; then `config update --apply` and `reload` run from
-                                    the new code. A failing step undoes the whole update.
-    workspace update --rollback     back to the revision the last applied update left; then the same two steps.
+    workspace update --apply        fetch, check, fast-forward; then `config update --apply` runs from the
+                                    new code. A failing step undoes the whole update.
+    workspace update --rollback     back to the revision the last applied update left; then the same sync step.
 
 The revision before an applied update is kept in state/update-previous.json (paths.state_dir()). Before any
 step changes something, the installed config, harness, settings and hooks are copied to state/update-snapshot,
@@ -303,7 +303,7 @@ def hooks_drift():
 
 def transaction(clone, original, move, record):
     """Moves the clone with `move` (git args, or None for dev), then syncs config, harness, settings and hooks,
-    reloads, and calls `record()` (the revision file, or its removal). Any failing step restores the snapshot
+    and calls `record()` (the revision file, or its removal). Any failing step restores the snapshot
     and, when the clone moved, the revision `original`. Returns the status; prints ok/falhou per step.
     """
     try:
@@ -322,8 +322,6 @@ def transaction(clone, original, move, record):
         if run_workspace("config", "update", "--apply") != 0:
             raise StepFailed("update.config.failed")
         print(t("update.config.ok"))
-        # No session server to reload: the external session tool reads the new files on its own.
-        print(t("update.reload.none"))
         if record is not None:
             try:
                 record()
