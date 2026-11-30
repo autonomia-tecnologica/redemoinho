@@ -7,6 +7,7 @@ are JSON; a missing field raises a short, already translated error and never a t
 """
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -16,6 +17,9 @@ from i18n import t
 BINARY_ENV = "HERDR_BIN_PATH"
 SOURCE = "redemoinho.tasks"
 DEFAULT_TIMEOUT = 30
+# Herdr accepts `[a-z][a-z0-9_-]{0,31}` as an agent name.
+AGENT_NAME_MAX = 32
+AGENT_NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}\Z")
 
 
 class HerdrError(RuntimeError):
@@ -102,11 +106,106 @@ def _nested(result, *path):
     return value if isinstance(value, str) and value else ""
 
 
-def create_workspace(repo, label=None, focus=True):
-    """Create a Herdr workspace at `repo` and return its workspace, tab and root pane ids."""
+def _same_path(value, target):
+    return isinstance(value, str) and bool(value) and os.path.realpath(value) == target
+
+
+def _workspace_order():
+    result = _result(_call(["workspace", "list"]), "workspace list")
+    workspaces = result.get("workspaces")
+    if not isinstance(workspaces, list):
+        raise HerdrError(t("herdr.bad_response", command="workspace list"))
+    return [entry.get("workspace_id") for entry in workspaces
+            if isinstance(entry, dict) and isinstance(entry.get("workspace_id"), str)
+            and entry["workspace_id"]]
+
+
+def _panes():
+    result = _result(_call(["pane", "list"]), "pane list")
+    panes = result.get("panes")
+    if not isinstance(panes, list):
+        raise HerdrError(t("herdr.bad_response", command="pane list"))
+    return [pane for pane in panes if isinstance(pane, dict)]
+
+
+def find_workspace(repo, prefer=""):
+    """Workspace id whose pane is at `repo`, preferring `prefer`; "" when no workspace matches.
+
+    A workspace is the same one when a pane's `cwd` or `foreground_cwd` equals the resolved repo.
+    The caller's own workspace opens first so `open .` never jumps to another space of the repo.
+    """
+    target = os.path.realpath(str(repo))
+    panes = _panes()
+    found = []
+    for workspace in _workspace_order():
+        if workspace in found:
+            continue
+        if any(pane.get("workspace_id") == workspace
+               and (_same_path(pane.get("cwd"), target)
+                    or _same_path(pane.get("foreground_cwd"), target))
+               for pane in panes):
+            found.append(workspace)
+    if prefer and prefer in found:
+        return prefer
+    return found[0] if found else ""
+
+
+def focus_workspace(workspace_id):
+    """Focus an existing Herdr workspace and return its id."""
+    if not workspace_id:
+        raise HerdrError(t("herdr.bad_response", command="workspace focus"))
+    _call(["workspace", "focus", str(workspace_id)])
+    return str(workspace_id)
+
+
+def _live_agent_names():
+    result = _result(_call(["agent", "list"]), "agent list")
+    agents = result.get("agents")
+    if not isinstance(agents, list):
+        raise HerdrError(t("herdr.bad_response", command="agent list"))
+    return {entry["name"] for entry in agents
+            if isinstance(entry, dict) and isinstance(entry.get("name"), str)
+            and AGENT_NAME.match(entry["name"])}
+
+
+def _name_base(repo):
+    base = os.path.basename(os.path.realpath(str(repo)))
+    base = re.sub(r"[^a-z0-9_-]+", "-", base.lower())
+    base = re.sub(r"-{2,}", "-", base).strip("-_")
+    if not base or not base[0].isalpha():
+        base = f"repo-{base}" if base else "repo"
+    return (base[:AGENT_NAME_MAX].strip("-_") or "repo")
+
+
+def agent_name(repo):
+    """Free Herdr agent name derived from the repo basename.
+
+    The profile name (`claude`/`opencode`) is never used raw: Herdr requires a unique
+    `[a-z][a-z0-9_-]{0,31}` name, so a taken base gets `-2`, `-3`… suffixes.
+    """
+    taken = _live_agent_names()
+    base = _name_base(repo)
+    if base not in taken:
+        return base
+    for number in range(2, 1000):
+        suffix = f"-{number}"
+        stem = base[:AGENT_NAME_MAX - len(suffix)].strip("-_") or "agent"
+        candidate = f"{stem}{suffix}"
+        if candidate not in taken:
+            return candidate
+    raise HerdrError(t("herdr.agent_name_taken", name=base))
+
+
+def create_workspace(repo, label=None, focus=True, env=None):
+    """Create a Herdr workspace at `repo` and return its workspace, tab and root pane ids.
+
+    The agent starts later in this root pane (the center); `open` creates no shell pane.
+    """
     args = ["workspace", "create", "--cwd", os.path.abspath(str(repo))]
     if label:
         args += ["--label", str(label)]
+    for name, value in (env or {}).items():
+        args += ["--env", f"{name}={value}"]
     if focus:
         args.append("--focus")
     result = _result(_call(args), "workspace create")
@@ -118,28 +217,6 @@ def create_workspace(repo, label=None, focus=True):
         "tab_id": _nested(result, "tab", "tab_id"),
         "pane_id": _nested(result, "root_pane", "pane_id"),
     }
-
-
-def split_pane(pane_id, direction="right", ratio=None, cwd=None, env=None):
-    """Split `pane_id` and return the new pane id. `direction` is `right` or `down`."""
-    if isinstance(pane_id, dict):
-        pane_id = pane_id.get("pane_id") or pane_id.get("pane") or pane_id.get("root_pane_id", "")
-    if direction not in ("right", "down"):
-        raise HerdrError(t("herdr.bad_direction", direction=direction))
-    if not pane_id:
-        raise HerdrError(t("herdr.bad_response", command="pane split"))
-    args = ["pane", "split", str(pane_id), "--direction", direction]
-    if ratio is not None:
-        args += ["--ratio", str(ratio)]
-    if cwd:
-        args += ["--cwd", os.path.abspath(str(cwd))]
-    for name, value in (env or {}).items():
-        args += ["--env", f"{name}={value}"]
-    result = _result(_call(args), "pane split")
-    pane = _nested(result, "pane", "pane_id")
-    if not pane:
-        raise HerdrError(t("herdr.bad_response", command="pane split"))
-    return pane
 
 
 def start_agent(pane_id, kind, name, args=None, timeout=None):

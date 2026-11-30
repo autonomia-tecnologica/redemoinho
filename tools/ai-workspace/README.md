@@ -102,6 +102,16 @@ workspace migrate                  cria a estrutura e migra o estado antigo
 `workspace backlog` lê o `a lista de pendencias` local do ai-workspace quando ele existe (modo dev) e o da raiz
 do monorepo quando não existe (clone limpo). `workspace tasks` lê o backlog do repositório atual.
 
+`workspace open <repo>` mantém um workspace por repositório. Na criação, o agente principal sobe no
+próprio espaço, no terminal central: `open` não abre terminal de shell nem divide terminal (os
+subagentes você coloca depois, à direita). Se já existe workspace com um terminal no repo resolvido, o
+comando foca esse workspace (preferindo o workspace de onde você chamou quando o cwd bate, para `open .`
+não pular para outro espaço do mesmo repo) e republica o resumo do backlog, sem criar espaço, dividir
+terminal ou subir agente. Um repo diferente — inclusive um checkout de worktree — abre o espaço próprio.
+O nome do agente vem do nome da pasta do repo (minúsculo, com `-` no lugar do que não for `[a-z0-9_-]`),
+com sufixo `-2`, `-3`… quando já existe agente vivo com essa base; o nome do perfil (`claude`/`opencode`)
+não é usado cru. `--agent` e `--label` continuam valendo na criação.
+
 ## Worktrees
 
 `workspace worktree new|list|remove` é um wrapper mínimo de `herdr worktree create|list|remove`. O Herdr

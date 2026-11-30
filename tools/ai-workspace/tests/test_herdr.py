@@ -76,17 +76,38 @@ if log:
     with open(log, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(args) + "\n")
 
+state = {}
+state_path = os.environ.get("FAKE_HERDR_STATE")
+if state_path and os.path.isfile(state_path):
+    with open(state_path, encoding="utf-8") as handle:
+        state = json.load(handle)
+
 def emit(value):
     print(json.dumps(value))
 
-if args[:2] == ["workspace", "create"]:
+def live_names():
+    return {entry.get("name") for entry in state.get("agents", [])
+            if isinstance(entry, dict) and entry.get("name")}
+
+if args[:2] == ["workspace", "list"]:
+    emit({"result": {"type": "workspace_list", "workspaces": state.get("workspaces", [])}})
+elif args[:2] == ["pane", "list"]:
+    emit({"result": {"type": "pane_list", "panes": state.get("panes", [])}})
+elif args[:2] == ["agent", "list"]:
+    emit({"result": {"type": "agent_list", "agents": state.get("agents", [])}})
+elif args[:2] == ["workspace", "focus"]:
+    emit({"result": {"type": "workspace_focused",
+                     "workspace_id": args[2] if len(args) > 2 else ""}})
+elif args[:2] == ["workspace", "create"]:
     emit({"result": {"workspace": {"workspace_id": "w1"},
                      "tab": {"tab_id": "t1"},
                      "root_pane": {"pane_id": "w1:p1"}}})
-elif args[:2] == ["pane", "split"]:
-    emit({"result": {"pane": {"pane_id": "w1:p2"}}})
 elif args[:2] == ["agent", "start"]:
-    emit({"result": {"agent": {"name": args[2] if len(args) > 2 else "agent"}}})
+    name = args[2] if len(args) > 2 else "agent"
+    if name in live_names():
+        print("agent name %s is already used" % name, file=sys.stderr)
+        sys.exit(1)
+    emit({"result": {"agent": {"name": name}}})
 elif args[:2] == ["workspace", "report-metadata"]:
     emit({"result": {"ok": True}})
 elif args[:2] == ["worktree", "create"]:
@@ -118,6 +139,17 @@ BACKLOG = """Próximo id: 200
 """
 
 
+def workspace_entry(workspace_id, cwd):
+    """A `workspace list` entry for a workspace whose pane sits at `cwd`."""
+    return {"workspace_id": workspace_id, "label": Path(cwd).name}
+
+
+def pane_entry(workspace_id, cwd, pane_id=None):
+    """A `pane list` entry with `cwd`, `foreground_cwd` and the owning workspace."""
+    return {"workspace_id": workspace_id, "pane_id": pane_id or f"{workspace_id}:p1",
+            "cwd": str(cwd), "foreground_cwd": str(cwd)}
+
+
 class HerdrTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -142,18 +174,21 @@ class HerdrTest(unittest.TestCase):
                     if key not in ("AT_WS_CONFIG", "WS_STATE", "AT_WS_INSTALL_DIR",
                                    "AT_HARNESS_DIR", "AT_SECURITY_DIR", "HERDR_BIN_PATH",
                                    "HERDR_PLUGIN_CONTEXT_JSON", "HERDR_WORKSPACE_ID",
-                                   "FAKE_HERDR_LOG")}
+                                   "FAKE_HERDR_LOG", "FAKE_HERDR_STATE")}
         self.env.update(HOME=str(self.home), NO_COLOR="1", HERDR_BIN_PATH=str(self.fake),
                         FAKE_HERDR_LOG=str(self.log), AT_WS_CONFIG=str(self.config),
                         WS_STATE=str(self.state), AT_HARNESS_DIR=str(self.root / "no-harness"))
         self._old_bin = os.environ.get("HERDR_BIN_PATH")
         self._old_log = os.environ.get("FAKE_HERDR_LOG")
+        self._old_state = os.environ.get("FAKE_HERDR_STATE")
         os.environ["HERDR_BIN_PATH"] = str(self.fake)
         os.environ["FAKE_HERDR_LOG"] = str(self.log)
+        os.environ.pop("FAKE_HERDR_STATE", None)
 
         def restore():
             for name, value in (("HERDR_BIN_PATH", self._old_bin),
-                                ("FAKE_HERDR_LOG", self._old_log)):
+                                ("FAKE_HERDR_LOG", self._old_log),
+                                ("FAKE_HERDR_STATE", self._old_state)):
                 if value is None:
                     os.environ.pop(name, None)
                 else:
@@ -166,6 +201,15 @@ class HerdrTest(unittest.TestCase):
             return []
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()
                 if line.strip()]
+
+    def write_state(self, workspaces=(), panes=(), agents=()):
+        """Herdr state the fake answers `workspace list`, `pane list` and `agent list` with."""
+        path = self.root / "herdr-state.json"
+        path.write_text(json.dumps({"workspaces": list(workspaces), "panes": list(panes),
+                                    "agents": list(agents)}), encoding="utf-8")
+        self.env["FAKE_HERDR_STATE"] = str(path)
+        os.environ["FAKE_HERDR_STATE"] = str(path)
+        return path
 
     def run_cli(self, *args, env=None, cwd=None):
         return subprocess.run([sys.executable, str(CLI), *args], env=env or self.env,
@@ -184,14 +228,6 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(self.entries()[-1],
                          ["workspace", "create", "--cwd", str(self.repo), "--label", "demo",
                           "--focus"])
-
-    def test_split_pane_passes_direction_cwd_and_env(self):
-        pane = herdr.split_pane("w1:p1", "right", cwd=self.repo,
-                                env={"OPENCODE_CONFIG": "/tmp/config.json"})
-        self.assertEqual(pane, "w1:p2")
-        self.assertEqual(self.entries()[-1],
-                         ["pane", "split", "w1:p1", "--direction", "right",
-                          "--cwd", str(self.repo), "--env", "OPENCODE_CONFIG=/tmp/config.json"])
 
     def test_start_agent_passes_kind_pane_and_extra_arguments(self):
         herdr.start_agent("w1:p2", "claude", "claude", ["--settings", "/tmp/settings.json"])
@@ -246,6 +282,35 @@ class HerdrTest(unittest.TestCase):
                                     "open_workspace_id": None}])
         self.assertEqual(self.entries()[-1], ["worktree", "list", "--cwd", str(self.repo)])
 
+    def test_find_workspace_matches_the_pane_cwd_and_prefers_the_caller(self):
+        other = self.root / "other"
+        other.mkdir()
+        missing = self.root / "missing"
+        missing.mkdir()
+        self.write_state(
+            workspaces=[workspace_entry("w4", self.repo), workspace_entry("w6", self.repo),
+                        workspace_entry("w5", other)],
+            panes=[pane_entry("w4", self.repo), pane_entry("w6", self.repo),
+                   pane_entry("w5", other)])
+        self.assertEqual(herdr.find_workspace(self.repo), "w4")
+        self.assertEqual(herdr.find_workspace(self.repo, prefer="w6"), "w6")
+        self.assertEqual(herdr.find_workspace(other), "w5")
+        self.assertEqual(herdr.find_workspace(missing), "")
+
+    def test_focus_workspace_calls_herdr_with_the_id(self):
+        self.assertEqual(herdr.focus_workspace("w6"), "w6")
+        self.assertEqual(self.entries()[-1], ["workspace", "focus", "w6"])
+
+    def test_agent_name_is_sanitized_and_free_among_live_agents(self):
+        spaced = self.root / "My Repo!"
+        spaced.mkdir()
+        self.assertEqual(herdr.agent_name(spaced), "my-repo")
+        numbered = self.root / "2026-tool"
+        numbered.mkdir()
+        self.assertEqual(herdr.agent_name(numbered), "repo-2026-tool")
+        self.write_state(agents=[{"name": "repo"}, {"name": "claude"}])
+        self.assertEqual(herdr.agent_name(self.repo), "repo-2")
+
     def test_worktree_remove_uses_force_only_when_asked(self):
         self.assertEqual(herdr.worktree_remove("w9"), {"path": "/checkouts/feature",
                                                        "forced": False})
@@ -266,27 +331,76 @@ class HerdrTest(unittest.TestCase):
         self.assertIn("herdr.dev", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
-    def test_open_runs_workspace_pane_agent_and_token_in_order(self):
+    def test_open_runs_workspace_agent_and_token_in_order(self):
         result = self.run_cli("open", str(self.repo), "--agent", "claude", "--label", "demo")
         self.assertEqual(result.returncode, 0, result.stderr)
         entries = self.entries()
         create = next(entry for entry in entries if entry[:2] == ["workspace", "create"])
-        split = next(entry for entry in entries if entry[:2] == ["pane", "split"])
         agent = next(entry for entry in entries if entry[:2] == ["agent", "start"])
         report = next(entry for entry in entries
                       if entry[:2] == ["workspace", "report-metadata"])
         self.assertEqual(create, ["workspace", "create", "--cwd", str(self.repo),
                                   "--label", "demo", "--focus"])
-        self.assertEqual(split[:5], ["pane", "split", "w1:p1", "--direction", "right"])
-        self.assertIn("--cwd", split)
-        self.assertEqual(agent[:7], ["agent", "start", "claude", "--kind", "claude",
-                                     "--pane", "w1:p2"])
+        self.assertFalse([entry for entry in entries if entry[:2] == ["pane", "split"]],
+                         "the main agent owns the workspace root pane: no shell pane to split")
+        self.assertEqual(agent[:7], ["agent", "start", "repo", "--kind", "claude",
+                                     "--pane", "w1:p1"])
         self.assertEqual(agent[7], "--")
         self.assertIn("--settings", agent)
         self.assertEqual(report[5:], ["--token", "tasks=2", "--token", "next=197"])
         self.assertFalse([entry for entry in entries if entry[:2] == ["pane", "report-metadata"]],
                          "Herdr already renders agent/title/state; no pane tokens without a consumer")
         self.assertIn("demo", result.stdout)
+
+    def test_open_second_time_focuses_the_existing_workspace(self):
+        self.write_state(workspaces=[workspace_entry("w1", self.repo)],
+                         panes=[pane_entry("w1", self.repo)])
+        result = self.run_cli("open", str(self.repo), "--agent", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = self.entries()
+        self.assertIn(["workspace", "focus", "w1"], entries)
+        for command in (["workspace", "create"], ["pane", "split"], ["agent", "start"]):
+            self.assertFalse([entry for entry in entries if entry[:2] == command], command)
+        report = next(entry for entry in entries if entry[:2] == ["workspace", "report-metadata"])
+        self.assertEqual(report[2], "w1")
+        self.assertIn("já estava aberto", result.stdout)
+
+    def test_open_prefers_the_callers_workspace_when_the_cwd_matches(self):
+        self.write_state(
+            workspaces=[workspace_entry("w4", self.repo), workspace_entry("w6", self.repo)],
+            panes=[pane_entry("w4", self.repo), pane_entry("w6", self.repo)])
+        env = dict(self.env, HERDR_WORKSPACE_ID="w6")
+        result = self.run_cli("open", ".", env=env, cwd=self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        focus = [entry for entry in self.entries() if entry[:2] == ["workspace", "focus"]]
+        self.assertEqual(focus, [["workspace", "focus", "w6"]])
+
+    def test_open_uses_a_free_agent_name_when_the_profile_name_is_live(self):
+        self.write_state(agents=[{"name": "claude", "workspace_id": "w5",
+                                  "pane_id": "w5:p2"}])
+        result = self.run_cli("open", str(self.repo), "--agent", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        agent = next(entry for entry in self.entries() if entry[:2] == ["agent", "start"])
+        self.assertNotEqual(agent[2], "claude")
+        self.assertRegex(agent[2], r"^[a-z][a-z0-9_-]{0,31}$")
+
+    def test_open_agent_name_gets_a_suffix_when_the_repo_base_is_live(self):
+        self.write_state(agents=[{"name": "repo"}])
+        result = self.run_cli("open", str(self.repo), "--agent", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        agent = next(entry for entry in self.entries() if entry[:2] == ["agent", "start"])
+        self.assertEqual(agent[2], "repo-2")
+
+    def test_open_other_repo_still_creates_a_workspace(self):
+        other = self.root / "other"
+        other.mkdir()
+        self.write_state(workspaces=[workspace_entry("w4", other)],
+                         panes=[pane_entry("w4", other)])
+        result = self.run_cli("open", str(self.repo), "--agent", "claude")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = self.entries()
+        self.assertTrue([entry for entry in entries if entry[:2] == ["workspace", "create"]])
+        self.assertFalse([entry for entry in entries if entry[:2] == ["workspace", "focus"]])
 
     def test_tasks_without_herdr_still_lists_the_backlog(self):
         env = {key: value for key, value in self.env.items()
@@ -297,18 +411,22 @@ class HerdrTest(unittest.TestCase):
         self.assertIn("Primeira tarefa", result.stdout)
         self.assertFalse(self.log.exists())
 
-    def test_open_opencode_sets_the_generated_config_on_the_pane(self):
+    def test_open_opencode_sets_the_generated_config_on_the_workspace(self):
         result = self.run_cli("open", str(self.repo), "--agent", "opencode")
         self.assertEqual(result.returncode, 0, result.stderr)
-        split = next(entry for entry in self.entries() if entry[:2] == ["pane", "split"])
-        text = " ".join(split)
-        self.assertIn("OPENCODE_CONFIG=", text)
-        agent = next(entry for entry in self.entries() if entry[:2] == ["agent", "start"])
+        entries = self.entries()
+        create = next(entry for entry in entries if entry[:2] == ["workspace", "create"])
+        self.assertIn("OPENCODE_CONFIG=", " ".join(create))
+        self.assertFalse([entry for entry in entries if entry[:2] == ["pane", "split"]])
+        agent = next(entry for entry in entries if entry[:2] == ["agent", "start"])
+        self.assertEqual(agent[6], "w1:p1")
         self.assertIn("--standalone", agent)
 
     def test_open_accepts_a_worktree_checkout(self):
         checkout = self.root / "worktrees" / "feature"
         checkout.mkdir(parents=True)
+        self.write_state(workspaces=[workspace_entry("w4", self.repo)],
+                         panes=[pane_entry("w4", self.repo)])
         result = self.run_cli("open", str(checkout), "--agent", "claude")
         self.assertEqual(result.returncode, 0, result.stderr)
         create = next(entry for entry in self.entries() if entry[:2] == ["workspace", "create"])

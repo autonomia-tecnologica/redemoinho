@@ -129,8 +129,15 @@ geração de settings ainda mora em `lib` e será levada para o adaptador no  (v
 O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é uma só e mínima:
 
 - `src/herdr.py` é o único módulo de `src/` que chama o Herdr; ele embrulha só o que um comando do
-  workspace usa hoje: `workspace create`, `pane split`, `agent start`, `workspace report-metadata` e
-  `worktree create|list|remove`.
+  workspace usa hoje: `workspace create|list|focus`, `pane list`, `agent list|start`,
+  `workspace report-metadata` e `worktree create|list|remove`.
+- `workspace open` mantém um espaço por repo. Na criação, o agente principal sobe no terminal central do
+  espaço (o pane raiz devolvido por `workspace create`), sem `pane split` e sem terminal de shell; os
+  subagentes ficam à direita por escolha posterior da pessoa. Quando `workspace list` + `pane list`
+  mostram um terminal no repo resolvido, ele foca esse espaço (preferindo o `HERDR_WORKSPACE_ID` do
+  chamador) e só republica os tokens, sem criar espaço, dividir terminal ou subir agente. O nome do
+  agente vem do basename do repo, sanitizado para `[a-z][a-z0-9_-]{0,31}`, com sufixo `-2`, `-3`…
+  quando a base já está entre os agentes vivos de `agent list`; o nome do perfil não é usado cru.
 - A sidebar é do Herdr; o workspace só publica o que o Herdr não infere. `workspace open` e
   `workspace tasks` mandam `workspace report-metadata` com `--source redemoinho.tasks` e dois tokens
   curtos e estáveis: `tasks` (itens abertos) e `next` (id do próximo item, vazio quando não há).
@@ -147,9 +154,10 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   mergeia. O módulo não roda `git worktree`; o checkout e o workspace pertencem ao Herdr. O antigo
   preparo de `.workspace.yaml` (`include`, `shared`, `setup`) saiu: o Herdr não o cobre e o repositório
   é dono do próprio setup (ver README).
-- Operação sem chamador não ganha função: `agent list|get|read|wait`, `pane read|wait-output` e
-  `notification show` não têm wrapper enquanto nenhum comando ou plugin desta fatia as pedir. O aviso
-  de estado é nativo do Herdr; um aviso manual pontual chama `herdr` direto.
+- Operação sem chamador não ganha função: `agent get|read|wait`, `pane read|wait-output` e
+  `notification show` não têm wrapper enquanto nenhum comando ou plugin desta fatia as pedir. As listas
+  `workspace list`, `pane list` e `agent list` só existem para `open` idempotente e para o nome livre do
+  agente. O aviso de estado é nativo do Herdr; um aviso manual pontual chama `herdr` direto.
 - Mínimo de código: wrapper só com consumidor. `tests/test_herdr.py` lê `src/herdr.py`, lista as
   funções públicas e reprova cada uma sem chamador em `src/*.py` ou `herdr-plugin/*.py` (fora do
   próprio adaptador e de `tests/`). A allowlist é vazia: exceção exige edição explícita e motivo. O
