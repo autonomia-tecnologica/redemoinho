@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
   <title>Redemoinho</title>
   <rect width="108" height="108" fill="#10304b"/>
-  <g fill="none" stroke="#e6f3fa" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M80 54A26 26 0 0 1 54 80A13 13 0 0 1 41 67A6.5 6.5 0 0 1 47.5 60.5"/>
-    <path d="M28 54A26 26 0 0 1 54 28A13 13 0 0 1 67 41A6.5 6.5 0 0 1 60.5 47.5"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M81 54A27 27 0 0 1 54 81A16.69 16.69 0 0 1 37.31 64.31A10.31 10.31 0 0 1 47.63 54A6.37 6.37 0 0 1 54 60.37A3.94 3.94 0 0 1 50.06 64.31"/>
+    <path d="M27 54A27 27 0 0 1 54 27A16.69 16.69 0 0 1 70.69 43.69A10.31 10.31 0 0 1 60.37 54A6.37 6.37 0 0 1 54 47.63A3.94 3.94 0 0 1 57.94 43.69"/>
   </g>
 </svg>
