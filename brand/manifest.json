@@ -7,7 +7,8 @@
     "desktop": "sway",
     "distros": ["arch", "endeavouros", "manjaro"],
     "out_of_scope": ["gnome", "kde", "x11", "windows", "macos"],
-    "ports": ["android", "web"]
+    "ports": ["android", "web"],
+    "android_launcher": "tbd (; não é o menu do Sway)"
   },
   "security": {
     "policy": "SECURITY.md",
@@ -33,6 +34,7 @@
     { "path": "brand/desktop", "role": "fatia Linux desktop: manifesto de ícones, contrato de launcher e instalação userland" },
     { "path": "brand/desktop/symbolic", "role": "símbolos chapados desenhados por nós para apps sem -symbolic oficial" },
     { "path": "brand/desktop/upstream", "role": "logos oficiais versionados quando o pacote não instala o SVG" },
+    { "path": "brand/android", "role": "porta Android: contrato do launcher () e pacote de ícones" },
     { "path": "brand/make_icons.py", "role": "PNG, favicon, ícone adaptativo e prévia a partir do símbolo" },
     { "path": "brand/make_services.py", "role": "valida a grade dos ícones de serviço e gera a prévia" },
     { "path": "brand/make_ui_icons.py", "role": "valida e copia a família de interface" },
@@ -58,7 +60,7 @@
     { "id": "secrets", "why": "dotfiles/secrets.enc.yaml (sops/age) fica no repo de dotfiles, nunca na identidade" },
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
     { "id": "service-icons-legacy", "why": "os 17 ícones de brand/services/ ainda são desenho nosso, inclusive para apps de terceiro ()" },
-    { "id": "launcher", "why": "o launcher específico ainda não foi escolhido ()" },
+    { "id": "launcher", "why": "o launcher da tela inicial do Android ainda não foi escolhido (); o menu do Sway é outro assunto" },
     { "id": "mono", "why": "tokens.json ainda usa família proporcional na UI; a regra nova é monoespaçada" },
     { "id": "android", "why": "o Android reusa a grade com outra caixa segura; ainda não é esta fatia" }
   ],

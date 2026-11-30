@@ -20,14 +20,14 @@ themed icon, CSS mask).
 
 | plataforma | ícone colorido | chapado/tinta | como |
 |---|---|---|---|
-| Sway / Waybar / Rofi | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; Rofi não pinta SVG | `make_icon_theme.py`; Rofi é a escolha do  |
+| Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; Rofi/Fuzzel não pintam SVG | `make_icon_theme.py`; o menu do Sway é `desktop/app-menu.md` |
 | GTK 3/4 | `scalable/apps` | `-symbolic` + `currentColor` | `symbolic/apps/<id>-symbolic.svg` |
-| Android | ícone adaptativo 108 (fundo, frente, monochrome) | camada `monochrome` que o launcher pinta | `make_icons.py` para os nossos; launcher/pacote para terceiros |
+| Android | ícone adaptativo 108 (fundo, frente, monochrome) | camada `monochrome` que o **launcher Android** pinta | `make_icons.py` para os nossos; Lawnicons + pacote Redemoinho () |
 | Web/PWA/portal | SVG estático | `mask-image` + `background: currentColor` | `brand/ui/` e CSS |
 | Papel de parede | SVG da marca, glow/opacidade | não se aplica | `make_wallpaper.py` |
 
-Onde não há mecanismo (Rofi/Fuzzel mostram o SVG colorido), fica o colorido. Não se cria um
-"chapado" que o launcher não aplica.
+Onde não há mecanismo (Rofi/Fuzzel mostram o SVG colorido; um launcher Android sem tema mostra o
+colorido), fica o colorido. Não se cria um "chapado" que o menu ou o launcher não aplica.
 
 ## A grade
 
@@ -70,8 +70,8 @@ python3 brand/make_icon_theme.py --only firefox
 
 ## Onde isto está no backlog
 
-- **191** — escolher o launcher e o adaptador fino.
+- **191** — escolher o **launcher Android** e montar o pacote (Lawnicons + o que faltar).
 - **192** — migrar os 17 ícones de serviço de terceiros para o logo oficial.
 - **193** — emulador Windows/macOS (futuro).
 - **194** — fuzzing/checksums do parser e dos logos.
-- Android: pacote de ícone do launcher, quando o launcher for escolhido.
+- O menu do Sway (Rofi/Fuzzel) não é o launcher Android; ele já consome o tema XDG.
