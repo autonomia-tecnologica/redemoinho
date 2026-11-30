@@ -42,7 +42,7 @@ do sistema até o .
 
 A identidade visual completa — princípios, rampas, papéis claro/escuro, tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-Android, Web, Herdr) — está em `DESIGN.md`.
+Android, Web, Herdr, OpenCode, Claude Code) — está em `DESIGN.md`.
 
 `tokens.json` é a fonte única legível por máquina. `apps/alertas/.../Theme.java` e
 `hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra a paridade:
@@ -66,6 +66,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `make_theme.py` | gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
 | `install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
+| `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
@@ -78,6 +79,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 ## Como rodar
 
 - Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
+- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`); no OpenCode, `Ctrl+P` → Open settings → Theme → `redemoinho` (ou `theme.name` em `~/.config/opencode/cli.json`). A status line do Claude usa `~/.local/bin/redemoinho-claude-statusline` em `statusLine.command`.
 - Gerar os temas coloridos e a variante mono (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` e `brand/dist/mono/` estão atualizados: `python3 brand/make_theme.py --check`
@@ -109,6 +111,8 @@ Saída de `brand/dist/`:
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
 - `herdr/redemoinho.toml` (fragmento `[theme]` mesclado pelo `install_herdr.py`)
+- `opencode/redemoinho.json` (tema V2 para `~/.config/opencode/themes/`)
+- `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
 - `web/tokens.css`
 - `android/values/colors.xml` e `android/values-night/colors.xml`
 - `wallpapers/redemoinho-1080x2400.{svg,png}`

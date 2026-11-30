@@ -37,6 +37,14 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
         self.assertIn("kde/Redemoinho.colors", result.stdout)
         self.assertIn("yazi/theme.toml", result.stdout)
+        self.assertIn("opencode/redemoinho.json", result.stdout)
+        self.assertIn("claude/redemoinho.json", result.stdout)
+        self.assertIn("claude-statusline.py", result.stdout)
+        self.assertIn(".config/opencode/themes/redemoinho.json", result.stdout)
+        self.assertIn(".claude/themes/redemoinho.json", result.stdout)
+        self.assertIn("redemoinho-claude-statusline", result.stdout)
+        self.assertIn("/theme", result.stdout)
+        self.assertIn("Theme -> redemoinho", result.stdout)
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
         self.assertEqual(before, after)
 
