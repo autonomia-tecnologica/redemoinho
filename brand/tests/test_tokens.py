@@ -203,6 +203,7 @@ ADOPTED = {
     "ghostty/redemoinho": "dotfiles/home/.config/ghostty/themes/redemoinho",
     "gtk-3.0/gtk.css": "dotfiles/home/.config/gtk-3.0/gtk.css",
     "gtk-4.0/gtk.css": "dotfiles/home/.config/gtk-4.0/gtk.css",
+    "yazi/theme.toml": "dotfiles/home/.config/yazi/theme.toml",
 }
 
 # O PNG da Waybar é do make_icons.py, não do make_theme.py; a paridade só é
