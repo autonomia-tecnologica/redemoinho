@@ -193,7 +193,7 @@ responde, antes do próximo passo.
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness) · 2026-11-30 · redemoinho
 - Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em worktree não disputem o mesmo arquivo · 2026-11-30 · redemoinho
 - A licença é MIT para o código e CC BY 4.0 para o conteúdo · 2026-11-30 · redemoinho
-- O Sway usa 5 workspaces por monitor; terminal/pasta à esquerda, Firefox/VM à direita; app sem regra cai na workspace 1 do monitor focado · 2026-11-30 · redemoinho
+- O Sway usa 5 workspaces por monitor; terminal/pasta à esquerda, Firefox/Thunderbird/VM à direita; app sem regra cai na workspace 1 do monitor focado · 2026-11-30 · redemoinho
 - O Moonlight troca para o VT do gamescope manualmente (Ctrl+Alt+F2) · 2026-11-30 · redemoinho
 - Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
 - Coisas visuais são testadas no guest Arch+Sway do vm-vpn, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
