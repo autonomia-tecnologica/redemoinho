@@ -159,6 +159,18 @@ class TokensV2Tests(unittest.TestCase):
         self.assertEqual(TOKENS["motion"]["slow"], 240)
         self.assertEqual(TOKENS["motion"]["easing"], "cubic-bezier(.2,.8,.2,1)")
 
+    def test_type_linux_is_mono_and_android_is_google_sans(self):
+        typo = TOKENS["type"]
+        linux, android = typo["linux"], typo["android"]
+        self.assertEqual(linux["kind"], "monospaced")
+        self.assertEqual(linux["family"], typo["family"])
+        self.assertEqual(linux["family"], typo["mono"])
+        self.assertIn("Hack Nerd Font Mono", linux["family"])
+        self.assertEqual(android["kind"], "sans-serif")
+        self.assertEqual(android["family"], "Google Sans")
+        self.assertEqual(android["fallback"], ["Roboto", "sans-serif"])
+        self.assertNotEqual(linux["family"], android["family"])
+
     def test_terminal_has_sixteen_ansi_colors(self):
         self.assertEqual(len(TOKENS["terminal"]["ansi"]), 16)
         for color in TOKENS["terminal"]["ansi"]:
@@ -1203,6 +1215,16 @@ class WebTests(BuildCase):
         self.assertIn(f"--luna-ease: {motion['easing']};", text)
         self.assertIn("prefers-reduced-motion", text)
         self.assertIn(":focus-visible", text)
+
+    def test_android_class_overrides_the_ui_font(self):
+        text = self.read("web/tokens.css")
+        stack = mt.android_font(TOKENS)
+        self.assertIn(".android {", text)
+        self.assertIn(f"--luna-font-ui: {stack};", text)
+        self.assertEqual(stack, '"Google Sans", Roboto, sans-serif')
+        # O `:root` continua na pilha mono do Linux.
+        self.assertIn(f"--luna-font-ui: {TOKENS['type']['family']};", text)
+        self.assertNotIn(f".android {{\n    --luna-font-mono:", text)
 
 
 class AndroidTests(BuildCase):

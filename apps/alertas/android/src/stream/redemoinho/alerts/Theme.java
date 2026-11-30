@@ -6,11 +6,14 @@ import android.graphics.Typeface;
 
 /**
  * Paleta, escala e grade da interface (fonte única: brand/tokens.json, ). Tema claro e escuro do
- * sistema; a fonte é a do sistema (sans-serif), como o system-ui do front do portal. Os estados ficam em
- * verde, âmbar e vermelho sóbrios, com contraste.
+ * sistema; a fonte da UI é Google Sans, com o sans do aparelho (Roboto/SamsungOne) no lugar quando a
+ * família não existe (). Os estados ficam em verde, âmbar e vermelho sóbrios, com contraste.
  */
 final class Theme {
     private Theme() {}
+
+    // Família da UI no Android (): Google Sans, do sistema; sem TTF embarcado.
+    static final String FAMILY = "Google Sans";
 
     // Escala tipográfica (sp) e pesos: a mesma do portal (). display/título no maior peso do
     // conjunto, apoio e corpo em regular; nada de tudo-em-negrito.
@@ -92,9 +95,10 @@ final class Theme {
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** O peso pedido, na família do sistema; 400 e 500 caem em regular/medium, 600 em semibold. */
+    /** O peso pedido na Google Sans; sem a família, cai explicitamente no sans do sistema. */
     static Typeface typeface(int weight) {
-        return Typeface.create(Typeface.SANS_SERIF, weight, false);
+        Typeface face = Typeface.create(FAMILY, weight);
+        return face != null ? face : Typeface.create(Typeface.SANS_SERIF, weight);
     }
 
     static int dp(Context c, int v) {

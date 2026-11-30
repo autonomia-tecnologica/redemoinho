@@ -56,15 +56,19 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Cobrança:** os testes de tema conferem o escuro como padrão; a variante clara não é anunciada
   como identidade.
 
-## R5. Monoespaçado é a voz
+## R5. Linux mono, Android Google Sans
 
-- **Regra:** a tipografia da identidade é monoespaçada: terminal, barra, menu de apps, launcher
-  Android, rótulos e interface. A fonte do sistema pode ser usada, mas a família escolhida é mono.
-- **Hoje:** Ghostty, Waybar e Rofi já são mono; o Sway ainda usa `Noto Sans 10` e a UI web/Android
-  usa a família proporcional de `tokens.json`. **Lacuna aberta:** decidir o token e regenerar na
-  sessão de temas.
-- **Cobrança:** enquanto a lacuna existir, `brand/manifest.json` a lista em `blockers`; quando
-  fechar, o teste de tokens cobra a família mono.
+- **Regra:** no Linux (terminal, barra, menu de apps, launcher, rótulos e interface) a tipografia é
+  monoespaçada. No Android a UI é Google Sans; sem a família, cai no sans do aparelho (Roboto,
+  SamsungOne) — nada é embarcado, porque Google Sans não é FOSS. No Lauda, a UI sans e os controles
+  (rótulos, botões, campos) usam Google Sans; o serif editorial dos itens de menu/intro e o conteúdo
+  do editor seguem Source Serif 4, Inter e JetBrains Mono (as três OFL embarcadas).
+- **Hoje:** Ghostty, Waybar, Rofi e o portal no desktop usam a pilha mono de `type.linux`; Alertas,
+  Apps, os controles do Lauda e o portal no WebView usam `type.android` (`Google Sans` → `Roboto` →
+  `sans-serif`); o serif editorial e o conteúdo do Lauda ficam nas fontes do editor. O Sway ainda
+  usa `Noto Sans 10` ().
+- **Cobrança:** o teste de tokens cobra as duas famílias em `tokens.json`, a paridade de
+  `Theme.java`/`Ui.java`/`app.css` e a classe `android` do portal.
 
 ## R6. Sway + Arch Linux base é o alvo
 

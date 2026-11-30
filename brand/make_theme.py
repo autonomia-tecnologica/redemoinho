@@ -2140,11 +2140,24 @@ def wofi_style(tokens: dict) -> str:
 # CSS web
 # --------------------------------------------------------------------------- #
 
+def css_font_family(family: str, fallback: list[str]) -> str:
+    """Pilha CSS: nome com espaço entre aspas, o resto solto (`Roboto, sans-serif`)."""
+    names = [family, *fallback]
+    return ", ".join(f'"{name}"' if " " in name else name for name in names)
+
+
+def android_font(tokens: dict) -> str:
+    """Família Android (`type.android`) numa pilha CSS; única origem da string."""
+    spec = tokens["type"]["android"]
+    return css_font_family(spec["family"], spec["fallback"])
+
+
 def web_tokens(tokens: dict) -> str:
     dark = tokens["theme"]["dark"]
     typo = tokens["type"]
     motion = tokens["motion"]
     radius = tokens["radius"]
+    android_stack = android_font(tokens)
 
     def theme_block(theme: dict, indent: str = "    ") -> list[str]:
         keys = (
@@ -2207,6 +2220,10 @@ def web_tokens(tokens: dict) -> str:
         f"    --luna-motion-slow: {motion['slow']}ms;",
         f"    --luna-ease: {motion['easing']};",
         "    --luna-max-width: 560px;",
+        "}",
+        "",
+        ".android {",
+        f'    --luna-font-ui: {android_stack};',
         "}",
         "",
         "body {",

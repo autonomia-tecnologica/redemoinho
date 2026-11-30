@@ -18,8 +18,9 @@ Texto que o Fulano Exemplo vê fala o nome da coisa: "NAS", "VPS", "conta Redemo
 A tela segue a paleta Luna e a escala do portal (`brand/tokens.json`, fonte única): título 24/600, nome da
 máquina 17/500, estado 13/500, apoio 13/400, rótulo de métrica 12/600 em caixa alta com tracking de 0,08 em,
 número 22/500 e barra de 6 dp. Cartão de raio 16 com borda de 1 dp em `line`; grade 4/8/12/16/20/24/32 e
-raio 12 nos controles. A fonte é a do sistema (`sans-serif`), sem arquivo embarcado: o que aproxima do app
-de apps é o peso (medium/regular no lugar de tudo em negrito).
+raio 12 nos controles. A fonte da UI é Google Sans, do sistema (sem TTF embarcado): sem ela, o Android cai
+no sans do aparelho (Roboto/SamsungOne). O que aproxima do app de apps é o peso (medium/regular no lugar
+de tudo em negrito).
 
 Os botões são próprios, nada do `Button` cinza padrão: primário preenchido em `blue` com texto `moon`,
 secundário contornado, altura mínima de 48 dp, raio 12, ripple arredondado e sem elevação. Tema claro e

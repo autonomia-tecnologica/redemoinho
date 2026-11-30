@@ -184,6 +184,22 @@ def test_front_is_the_same_for_everyone(tmp_path):
         server.server_close()
 
 
+def test_front_uses_linux_mono_and_switches_to_google_sans_on_android():
+    """: o mesmo front; mono no desktop, Google Sans quando app.js vê Android."""
+    js = (app.STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    css = (app.STATIC_DIR / "app.css").read_text(encoding="utf-8")
+    assert 'if (IS_ANDROID) {' in js
+    assert 'document.documentElement.classList.add("android");' in js
+    assert (
+        'font-family: "Hack Nerd Font Mono", "Noto Sans Mono", "monospace";'
+        in css
+    )
+    assert (
+        'html.android body { font-family: "Google Sans", Roboto, sans-serif; }'
+        in css
+    )
+
+
 def test_page_csp_is_self_only_without_inline(tmp_path):
     server, url = _serve(tmp_path)
     try:

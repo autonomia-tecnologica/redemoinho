@@ -74,7 +74,7 @@ class ManifestTests(unittest.TestCase):
     def test_blockers_are_unique_and_cover_the_open_decisions(self):
         ids = [entry["id"] for entry in MANIFEST["blockers"]]
         self.assertEqual(len(ids), len(set(ids)))
-        for expected in ("license", "consumer-tests", "launcher", "mono", "android"):
+        for expected in ("license", "consumer-tests", "launcher", "android"):
             self.assertIn(expected, ids)
 
     def test_commands_are_deterministic_and_userland(self):
