@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Menu nativo do módulo custom/disk-removable, aberto colado no ícone.
+     Os ids casam com os menu-actions do config.jsonc; o GTK3 do tema pinta
+     menu e menuitem. -->
+<interface>
+  <object class="GtkMenu" id="menu">
+    <child>
+      <object class="GtkMenuItem" id="yazi">
+        <property name="label">Abrir no Yazi</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="eject">
+        <property name="label">Ejetar</property>
+      </object>
+    </child>
+  </object>
+</interface>

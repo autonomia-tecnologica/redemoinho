@@ -12,8 +12,8 @@ import io
 import json
 import math
 import re
-import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
@@ -421,12 +421,8 @@ class WaybarDisksEjectTest(unittest.TestCase):
             )
 
 
-class WaybarDisksMenuTest(unittest.TestCase):
-    """Menu do disco removível: lista, cancelamento, abrir e ejetar."""
-
-    def setUp(self):
-        self.runner = Recorder()
-        self.launcher = Recorder()
+class WaybarDisksOpenTest(unittest.TestCase):
+    """Abrir o primeiro removível montado (menu nativo da Waybar chama `open`)."""
 
     def usb(self, kname, model, mount, *, mounted=True):
         mounts = [mount] if mounted else []
@@ -441,203 +437,140 @@ class WaybarDisksMenuTest(unittest.TestCase):
             ],
         )
 
-    def entries(self, devices, usage):
-        collected = mod.collect(devices, fake_statvfs(usage))
-        return [entry for entry in collected if entry["removable"]]
-
-    def test_um_disco_montado_oferece_abrir_e_ejetar(self):
-        devices = [self.usb("sda", "Cruzer Blade", "/media/usb")]
-        options = mod.menu_options(
-            self.entries(devices, {"/media/usb": (SIZE_USB, GB, SIZE_USB - GB)})
+    @staticmethod
+    def internal():
+        return disk(
+            "nvme0n1",
+            SIZE_1TB,
+            "KINGSTON SNV3S1000G",
+            children=[partition("nvme0n1p2", SIZE_1TB, mounts=["/home"])],
         )
 
-        self.assertEqual(
-            [(label, action) for label, action, _ in options],
-            [("Abrir no Yazi", "open"), ("Ejetar", "eject")],
+    def test_open_abre_o_primeiro_removivel_montado(self):
+        devices = [self.internal(), self.usb("sda", "Cruzer Blade", "/media/usb")]
+        calls = []
+        code = mod.open_removable(
+            devices,
+            fake_statvfs(
+                {
+                    "/home": (SIZE_1TB, GB, SIZE_1TB - GB),
+                    "/media/usb": (SIZE_USB, GB, SIZE_USB - GB),
+                }
+            ),
+            launch=calls.append,
         )
 
-    def test_um_disco_desmontado_so_oferece_ejetar(self):
-        devices = [self.usb("sda", "Cruzer Blade", "/media/usb", mounted=False)]
-        options = mod.menu_options(self.entries(devices, {}))
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [["ghostty", "-e", "yazi", "/media/usb"]])
 
-        self.assertEqual(
-            [(label, action) for label, action, _ in options],
-            [("Ejetar", "eject")],
-        )
-
-    def test_varios_discos_desambiguam_pelo_nome_curto(self):
+    def test_open_ignora_interno_e_removivel_desmontado(self):
         devices = [
-            self.usb("sda", "Cruzer Blade", "/media/usb"),
+            self.internal(),
+            self.usb("sdb", "SanDisk Ultra", "/media/usb2", mounted=False),
+        ]
+        calls = []
+        code = mod.open_removable(
+            devices,
+            fake_statvfs({"/home": (SIZE_1TB, GB, SIZE_1TB - GB)}),
+            launch=calls.append,
+        )
+
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [])
+
+    def test_open_escolhe_o_primeiro_entre_dois_removiveis(self):
+        devices = [
             self.usb("sdb", "SanDisk Ultra", "/media/usb2"),
+            self.usb("sda", "Cruzer Blade", "/media/usb"),
         ]
         usage = {
             "/media/usb": (SIZE_USB, GB, SIZE_USB - GB),
             "/media/usb2": (SIZE_USB, GB, SIZE_USB - GB),
         }
-        options = mod.menu_options(self.entries(devices, usage))
+        calls = []
+        mod.open_removable(devices, fake_statvfs(usage), launch=calls.append)
 
-        self.assertEqual(
-            [label for label, _, _ in options],
-            [
-                "Abrir Cruzer no Yazi",
-                "Ejetar Cruzer",
-                "Abrir Sandisk no Yazi",
-                "Ejetar Sandisk",
-            ],
+        # A ordem é por device: sda vem antes de sdb.
+        self.assertEqual(calls, [["ghostty", "-e", "yazi", "/media/usb"]])
+
+    def test_open_sem_removivel_nao_lanca_nada(self):
+        calls = []
+        code = mod.open_removable(
+            [self.internal()],
+            fake_statvfs({"/home": (SIZE_1TB, GB, SIZE_1TB - GB)}),
+            launch=calls.append,
         )
 
-    def test_cancelar_o_menu_nao_faz_nada(self):
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [])
+
+    def test_spawn_detached_com_binario_ausente_devolve_false(self):
+        with mock.patch.object(mod.subprocess, "Popen", side_effect=FileNotFoundError):
+            self.assertFalse(mod.spawn_detached(["ghostty", "-e", "yazi", "/media/usb"]))
+
+    def test_main_open_usa_get_devices_e_nao_espera_terminal(self):
         devices = [self.usb("sda", "Cruzer Blade", "/media/usb")]
-        with mock.patch.object(mod, "rofi_choose") as rofi:
-            rofi.return_value = None
-            code = mod.menu(
-                devices,
-                choose=rofi,
-                run=self.runner,
-                launch=self.launcher,
-                statvfs_fn=fake_statvfs({"/media/usb": (SIZE_USB, GB, SIZE_USB - GB)}),
-            )
-
-        self.assertEqual(code, 0)
-        self.assertEqual(self.runner.calls, [])
-        self.assertEqual(self.launcher.calls, [])
-
-    def test_abrir_no_yazi_usa_o_mountpoint_do_disco_escolhido(self):
-        devices = [self.usb("sda", "Cruzer Blade", "/media/usb")]
-        code = mod.menu(
-            devices,
-            choose=lambda options: 0,
-            run=self.runner,
-            launch=self.launcher,
-            statvfs_fn=fake_statvfs({"/media/usb": (SIZE_USB, GB, SIZE_USB - GB)}),
-        )
-
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            self.launcher.calls, [["ghostty", "-e", "yazi", "/media/usb"]]
-        )
-        self.assertEqual(self.runner.calls, [])
-
-    def test_ejetar_age_so_no_disco_escolhido_e_atualiza_a_waybar(self):
-        devices = [
-            self.usb("sda", "Cruzer Blade", "/media/usb"),
-            self.usb("sdb", "SanDisk Ultra", "/media/usb2"),
-        ]
-        usage = {
-            "/media/usb": (SIZE_USB, GB, SIZE_USB - GB),
-            "/media/usb2": (SIZE_USB, GB, SIZE_USB - GB),
-        }
-        code = mod.menu(
-            devices,
-            choose=lambda options: 3,  # "Ejetar Sandisk", o segundo disco
-            run=self.runner,
-            launch=self.launcher,
-            statvfs_fn=fake_statvfs(usage),
-        )
-
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            self.runner.calls,
-            [
-                ["udisksctl", "unmount", "-b", "/dev/sdb1"],
-                ["udisksctl", "power-off", "-b", "/dev/sdb"],
-                ["pkill", "-RTMIN+10", "-x", "waybar"],
-            ],
-        )
-        flat = " ".join(" ".join(call) for call in self.runner.calls)
-        self.assertNotIn("/dev/sda", flat)
-        self.assertEqual(self.launcher.calls, [])
-
-    def test_ejetar_disco_desmontado_desliga_sem_desmontar(self):
-        devices = [self.usb("sda", "Cruzer Blade", "/media/usb", mounted=False)]
-        code = mod.menu(
-            devices,
-            choose=lambda options: 0,
-            run=self.runner,
-            launch=self.launcher,
-            statvfs_fn=fake_statvfs({}),
-        )
-
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            self.runner.calls,
-            [
-                ["udisksctl", "power-off", "-b", "/dev/sda"],
-                ["pkill", "-RTMIN+10", "-x", "waybar"],
-            ],
-        )
-
-    def test_sem_removivel_nao_abre_o_menu(self):
-        devices = [
-            disk(
-                "nvme0n1",
-                SIZE_1TB,
-                "KINGSTON SNV3S1000G",
-                children=[partition("nvme0n1p2", SIZE_1TB, mounts=["/home"])],
-            )
-        ]
-        choices = []
-        code = mod.menu(
-            devices,
-            choose=lambda options: choices.append(options),
-            run=self.runner,
-            launch=self.launcher,
-            statvfs_fn=fake_statvfs({"/home": (SIZE_1TB, GB, SIZE_1TB - GB)}),
-        )
-
-        self.assertEqual(code, 0)
-        self.assertEqual(choices, [])
-        self.assertEqual(self.runner.calls, [])
-        self.assertEqual(self.launcher.calls, [])
-
-    def test_main_menu_despacha_para_o_menu_sem_rofi_real(self):
-        devices = [self.usb("sda", "Cruzer Blade", "/tmp")]
+        launcher = Recorder()
         with mock.patch.object(mod, "get_devices", return_value=devices), \
-             mock.patch.object(mod, "rofi_choose", return_value=0), \
-             mock.patch.object(mod, "launch_detached", self.launcher):
-            self.assertEqual(mod.main(["menu"], run=self.runner), 0)
+             mock.patch.object(mod, "spawn_detached", launcher), \
+             mock.patch.object(
+                 mod,
+                 "collect",
+                 return_value=[
+                     {
+                         "removable": True,
+                         "mounted": True,
+                         "mounts": ["/media/usb"],
+                     }
+                 ],
+             ):
+            self.assertEqual(mod.main(["open"]), 0)
 
         self.assertEqual(
-            self.launcher.calls, [["ghostty", "-e", "yazi", "/tmp"]]
+            launcher.calls, [["ghostty", "-e", "yazi", "/media/usb"]]
         )
-        self.assertEqual(self.runner.calls, [])
 
-    def test_rofi_choose_le_o_indice_e_trata_cancelamento(self):
-        options = [("Abrir no Yazi", "open", {}), ("Ejetar", "eject", {})]
-        completed = mock.Mock(returncode=0, stdout="1\n")
-        with mock.patch.object(mod.subprocess, "run", return_value=completed) as run:
-            self.assertEqual(
-                mod.rofi_choose(options, theme=Path("/nao/existe.rasi")), 1
-            )
 
-        self.assertEqual(run.call_args.kwargs["input"], "Abrir no Yazi\nEjetar\n")
-        cancelled = mock.Mock(returncode=1, stdout="")
-        with mock.patch.object(mod.subprocess, "run", return_value=cancelled):
-            self.assertIsNone(mod.rofi_choose(options))
+class WaybarDisksMenuConfigTest(unittest.TestCase):
+    """O menu é o nativo da Waybar, ancorado no módulo (sem Rofi)."""
 
-    def test_rofi_command_usa_o_menu_rasi_quando_existe(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            theme = Path(tmp) / "menu.rasi"
-            command = mod.rofi_command(theme)
-            self.assertNotIn("-theme", command)
-            theme.write_text("* {}\n", encoding="utf-8")
-            command = mod.rofi_command(theme)
+    CONFIG = SCRIPT.parents[2] / ".config/waybar/config.jsonc"
+    XML = SCRIPT.parents[2] / ".config/waybar/disk-menu.xml"
 
-        self.assertIn("-dmenu", command)
-        self.assertIn("-no-custom", command)
-        self.assertEqual(command[command.index("-format") + 1], "i")
-        self.assertEqual(command[command.index("-theme") + 1], str(theme))
-
-    def test_on_click_do_modulo_abre_o_menu(self):
-        config = SCRIPT.parents[2] / ".config/waybar/config.jsonc"
-        text = config.read_text(encoding="utf-8")
+    def module_block(self) -> str:
+        text = self.CONFIG.read_text(encoding="utf-8")
         match = re.search(
             r'"custom/disk-removable": \{.*?^\s*\},', text, re.S | re.M
         )
         self.assertIsNotNone(match)
-        block = match.group(0)
+        return match.group(0)
 
-        self.assertIn('"on-click": "~/.local/bin/waybar-disks menu"', block)
+    def test_modulo_usa_o_menu_nativo_da_waybar(self):
+        block = self.module_block()
+
+        self.assertIn('"menu": "on-click"', block)
+        self.assertIn(
+            '"menu-file": "~/.config/waybar/disk-menu.xml"', block
+        )
+        self.assertIn('"yazi": "~/.local/bin/waybar-disks open"', block)
+        self.assertIn('"eject": "~/.local/bin/waybar-disks eject"', block)
+        self.assertNotIn("waybar-disks menu", block)
+        self.assertNotIn("rofi", block)
+
+    def test_xml_tem_abrir_no_yazi_e_ejetar(self):
+        root = ET.parse(self.XML).getroot()
+
+        menus = [obj for obj in root.iter("object") if obj.get("id") == "menu"]
+        self.assertEqual(len(menus), 1)
+        self.assertEqual(menus[0].get("class"), "GtkMenu")
+
+        items = {}
+        for obj in root.iter("object"):
+            if obj.get("id") in {"yazi", "eject"}:
+                label = obj.find("property[@name='label']")
+                self.assertIsNotNone(label, obj.get("id"))
+                items[obj.get("id")] = label.text
+        self.assertEqual(items, {"yazi": "Abrir no Yazi", "eject": "Ejetar"})
 
 
 if __name__ == "__main__":

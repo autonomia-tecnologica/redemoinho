@@ -9,11 +9,14 @@ Modos de linha de comando (sem argumento = tudo, como antes):
 
 - `internal`: só os internos, sem nome no texto (o modelo fica no tooltip);
 - `removable`: só os removíveis, com o nome curto e a dica de clique;
+- `open`: abre no Yazi o primeiro removível montado, num terminal Ghostty
+  destacado; sem removível montado não faz nada;
 - `eject`: desmonta e desliga os removíveis (nunca os internos) e avisa a
-  Waybar pelo sinal RTMIN+10;
-- `menu`: abre no Rofi as opções do disco removível clicado ("Abrir no Yazi",
-  quando montado, e "Ejetar"); cancelar não faz nada. Ejetar age só no disco
-  escolhido e avisa a Waybar pelo mesmo sinal.
+  Waybar pelo sinal RTMIN+10.
+
+O menu do disco removível é o nativo da Waybar (`menu-file` +
+`menu-actions`), aberto colado no módulo: "Abrir no Yazi" chama `open` e
+"Ejetar" chama `eject`.
 """
 
 from __future__ import annotations
@@ -24,7 +27,6 @@ import math
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 ICON = "\U000f02ca"  # 󰋊 (Material Design harddisk)
 # Mesmo span dos módulos inline do config.jsonc: a Propo mantém o desenho cheio
@@ -38,9 +40,7 @@ LSBLK = [
     "NAME,KNAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS,TRAN,RM,HOTPLUG,MODEL,PKNAME",
 ]
 CRITICAL = 90
-MODES = ("all", "internal", "removable", "menu")
-THEME = Path.home() / ".config/rofi/menu.rasi"
-PROMPT = "Disco removível"
+MODES = ("all", "internal", "removable", "open")
 
 EMPTY = {"text": "", "tooltip": "", "class": ""}
 
@@ -326,63 +326,8 @@ def eject(disks: list[dict], run=None) -> bool:
     return acted
 
 
-def menu_options(entries: list[dict]) -> list[tuple[str, str, dict]]:
-    """Opções do menu para os removíveis, na ordem em que aparecem.
-
-    Cada opção é (rótulo, ação, entrada). Com mais de um disco o rótulo leva o
-    nome curto para desambiguar; um disco não montado só oferece "Ejetar".
-    """
-    multiple = len(entries) > 1
-    options: list[tuple[str, str, dict]] = []
-    for entry in entries:
-        if entry["mounted"]:
-            label = (
-                "Abrir no Yazi"
-                if not multiple
-                else f"Abrir {entry['name']} no Yazi"
-            )
-            options.append((label, "open", entry))
-        label = "Ejetar" if not multiple else f"Ejetar {entry['name']}"
-        options.append((label, "eject", entry))
-    return options
-
-
-def rofi_command(theme: Path | None = None) -> list[str]:
-    command = ["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", PROMPT]
-    theme = THEME if theme is None else theme
-    if theme.is_file():
-        command.extend(["-theme", str(theme)])
-    return command
-
-
-def rofi_choose(
-    options: list[tuple[str, str, dict]], theme: Path | None = None
-) -> int | None:
-    """Roda o Rofi e devolve o índice escolhido; cancelar/falhar devolve None."""
-    if not options:
-        return None
-    payload = "\n".join(label for label, _, _ in options) + "\n"
-    try:
-        result = subprocess.run(
-            rofi_command(theme),
-            input=payload,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if result.returncode != 0:
-        return None
-    try:
-        index = int(result.stdout.strip())
-    except ValueError:
-        return None
-    return index if 0 <= index < len(options) else None
-
-
-def launch_detached(argv: list[str]) -> bool:
-    """Abre um programa sem segurar o menu (stdio nulo, sessão própria)."""
+def spawn_detached(argv: list[str]) -> bool:
+    """Abre um programa sem segurar a Waybar (stdio nulo, sessão própria)."""
     try:
         subprocess.Popen(
             argv,
@@ -396,42 +341,13 @@ def launch_detached(argv: list[str]) -> bool:
     return True
 
 
-def menu(
-    devices: list[dict],
-    choose=None,
-    run=None,
-    launch=None,
-    statvfs_fn=None,
-) -> int:
-    """Menu do disco removível: escolhe, abre no Yazi ou ejeta só o escolhido."""
-    entries = [entry for entry in collect(devices, statvfs_fn) if entry["removable"]]
-    options = menu_options(entries)
-    if not options:
-        return 0
-
-    choose = choose or rofi_choose
-    run = run or run_command
-    launch = launch or launch_detached
-
-    index = choose(options)
-    if index is None or not 0 <= index < len(options):
-        return 0
-
-    _, action, entry = options[index]
-    acted = False
-    if action == "open":
-        if entry["mounts"]:
+def open_removable(disks: list[dict], statvfs_fn=None, launch=None) -> int:
+    """Abre no Yazi o primeiro removível montado; sem ele, não faz nada."""
+    launch = launch or spawn_detached
+    for entry in collect(disks, statvfs_fn):
+        if entry["removable"] and entry["mounted"] and entry["mounts"]:
             launch(["ghostty", "-e", "yazi", entry["mounts"][0]])
-    elif action == "eject":
-        target = [
-            disk
-            for disk in devices
-            if (disk.get("kname") or disk.get("name")) == entry["device"]
-        ]
-        acted = eject(target, run)
-
-    if acted:
-        run(["pkill", "-RTMIN+10", "-x", "waybar"])
+            break
     return 0
 
 
@@ -449,9 +365,9 @@ def main(argv: list[str] | None = None, run=None) -> int:
             run(["pkill", "-RTMIN+10", "-x", "waybar"])
         return 0
 
-    if args and args[0] == "menu":
+    if args and args[0] == "open":
         try:
-            return menu(get_devices(), run=run)
+            return open_removable(get_devices())
         except Exception:
             return 0
 
