@@ -241,8 +241,21 @@ def _agent_launch(profile, agent):
     return adapter.launch(launch_profile or None)
 
 
+def _publish_tasks(workspace_id, repo_path):
+    """Publish the backlog tokens of `repo_path`; a missing backlog stays silent."""
+    try:
+        items = tasks.items(repo_path)
+    except tasks.TaskError:
+        return
+    herdr.report_tasks(workspace_id, items, tasks.summary(items)["next"])
+
+
 def open_command(rest):
-    """Open a repo in Herdr: workspace, right pane and an agent from the profile."""
+    """Open a repo in Herdr: focus the workspace already there, or create one with an agent.
+
+    One workspace per repo. A second `open` on the same repo focuses the existing workspace and
+    publishes the tokens, without creating a space, splitting a pane or starting an agent.
+    """
     try:
         repo, agent, label = _parse_open(rest)
     except ValueError:
@@ -259,19 +272,24 @@ def open_command(rest):
         return 1
     try:
         repo_path = worktrees.resolve_repo(repo)
+        title = label or os.path.basename(repo_path.rstrip(os.sep)) or repo_path
+        existing = herdr.find_workspace(repo_path, prefer=_herdr_workspace_id())
+        if existing:
+            herdr.focus_workspace(existing)
+            try:
+                _publish_tasks(existing, repo_path)
+            except herdr.HerdrError:
+                pass                       # the focus is the important effect; the token is best effort
+            print(t("cli.open.existing", label=title, workspace=existing))
+            return 0
         profile = agent or lib.default_profile()
         launch = _agent_launch(profile, agent)
         env, agent_args = _launch_parts(launch)
-        title = label or os.path.basename(repo_path.rstrip(os.sep)) or repo_path
-        workspace = herdr.create_workspace(repo_path, title, focus=True)
-        pane = herdr.split_pane(workspace["pane_id"], "right", cwd=repo_path, env=env)
-        herdr.start_agent(pane, agent or lib.profile_harness(profile), profile, agent_args)
-        try:
-            items = tasks.items(repo_path)
-        except tasks.TaskError:
-            items = None
-        if items is not None:
-            herdr.report_tasks(workspace["workspace_id"], items, tasks.summary(items)["next"])
+        name = herdr.agent_name(repo_path)      # before any effect: a taken name must not leave a space
+        workspace = herdr.create_workspace(repo_path, title, focus=True, env=env)
+        root_pane = workspace["pane_id"]       # the main agent owns the center pane; no shell pane
+        herdr.start_agent(root_pane, agent or lib.profile_harness(profile), name, agent_args)
+        _publish_tasks(workspace["workspace_id"], repo_path)
     except (worktrees.WorktreeError, lib.SettingsError, herdr.HerdrError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
