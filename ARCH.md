@@ -118,6 +118,7 @@ fora dele. Papéis e endpoints nas fichas de [`hosts/`](hosts/ARCH.md) e [`servi
 | `ARCH.md` | a pessoa (arquiteta) | a sessão propõe; a pessoa decide |
 | `dotfiles/pkg/*.txt` | snapshot manual | a pessoa |
 | `apps/<nome>/config.json` | `build.py` do app | a pessoa |
+| `brand/android/kvaesitso/a17.kvaesitso` | Kvaesitso (ZIP exportado) | a pessoa (exporta) e `kvaesitso_backup.py` (patch) |
 
 Cada ficha de camada repete só os arquivos do próprio domínio.
 
@@ -208,3 +209,4 @@ responde, antes do próximo passo.
 - Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só — não item a item por widget · 2026-11-30 · redemoinho
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho
 - A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS é o VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
+- A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho
