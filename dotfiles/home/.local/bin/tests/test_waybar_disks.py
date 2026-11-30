@@ -142,7 +142,7 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertIn("Samsung 15%", out["text"])
         self.assertIn("Cruzer 7,5G", out["text"])
         self.assertEqual(out["class"], "")
-        self.assertNotIn("#e53935", out["text"])
+        self.assertNotIn("#f87171", out["text"])
 
         self.assertIn("KINGSTON SNV3S1000G", out["tooltip"])
         self.assertIn("nvme0n1 (interno)", out["tooltip"])
@@ -182,7 +182,7 @@ class WaybarDisksTest(unittest.TestCase):
         out = render(devices, {"/media/usb": (SIZE_USB, SIZE_USB, 0)})
 
         self.assertIn("Cruzer 100%", out["text"])
-        self.assertNotIn("#e53935", out["text"])
+        self.assertNotIn("#f87171", out["text"])
         self.assertEqual(out["class"], "")
 
     def test_interno_critico_fica_vermelho(self):
@@ -197,7 +197,7 @@ class WaybarDisksTest(unittest.TestCase):
         out = render(devices, {"/crit": (100 * GB, 95 * GB, 5 * GB)})
 
         self.assertIn("Kingston 95%", out["text"])
-        self.assertIn('<span foreground="#e53935">', out["text"])
+        self.assertIn('<span foreground="#f87171">', out["text"])
         self.assertTrue(out["text"].endswith("</span>"))
         self.assertEqual(out["class"], "critical")
 
@@ -213,7 +213,7 @@ class WaybarDisksTest(unittest.TestCase):
         out = render(devices, {"/wd": (100 * GB, 91 * GB, 9 * GB)})
 
         self.assertEqual(out["class"], "critical")
-        self.assertIn("#e53935", out["text"])
+        self.assertIn("#f87171", out["text"])
 
     def test_nomes_duplicados_desambiguam_pelo_tamanho(self):
         devices = [

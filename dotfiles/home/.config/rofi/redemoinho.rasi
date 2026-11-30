@@ -1,0 +1,68 @@
+/* Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
+ * Copie para ~/.config/rofi/redemoinho.rasi e use com -theme.
+ */
+
+* {
+    bg: #08161f;
+    fg: #e6f3fa;
+    muted: #94aebf;
+    line: #274b60;
+    sel-bg: #1d5f8a;
+    sel-fg: #f7fbfd;
+    urgent: #f87171;
+    font: "Noto Sans 10";
+    radius: 12px;
+    pad: 12px;
+}
+
+window {
+    transparency: "96%";
+    background-color: @bg;
+    border: 1px;
+    border-color: @line;
+    border-radius: @radius;
+    padding: @pad;
+    width: 640px;
+}
+
+mainbox {
+    spacing: 8px;
+}
+
+inputbar {
+    children: [ prompt, entry ];
+    spacing: 8px;
+    padding: 8px;
+    background-color: @bg;
+}
+
+prompt {
+    text-color: @muted;
+}
+
+entry {
+    text-color: @fg;
+    placeholder-color: @muted;
+    cursor: text;
+}
+
+listview {
+    lines: 10;
+    spacing: 4px;
+    padding: 4px 0 0 0;
+}
+
+element {
+    padding: 8px 12px;
+    border-radius: 8px;
+    text-color: @fg;
+}
+
+element selected {
+    background-color: @sel-bg;
+    text-color: @sel-fg;
+}
+
+element urgent {
+    text-color: @urgent;
+}

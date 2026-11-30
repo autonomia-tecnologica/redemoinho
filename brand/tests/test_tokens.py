@@ -193,5 +193,38 @@ class PortalCssTests(unittest.TestCase):
         self.assertIn('content="light dark"', html)
 
 
+DIST = ROOT / "brand/dist"
+
+# Arquivos adotados no dotfiles: cópia exata do que o make_theme.py gera.
+ADOPTED = {
+    "sway/redemoinho-colors.conf": "dotfiles/home/.config/sway/redemoinho-colors.conf",
+    "waybar/style.css": "dotfiles/home/.config/waybar/style.css",
+    "rofi/redemoinho.rasi": "dotfiles/home/.config/rofi/redemoinho.rasi",
+    "ghostty/redemoinho": "dotfiles/home/.config/ghostty/themes/redemoinho",
+    "gtk-3.0/gtk.css": "dotfiles/home/.config/gtk-3.0/gtk.css",
+    "gtk-4.0/gtk.css": "dotfiles/home/.config/gtk-4.0/gtk.css",
+}
+
+
+@unittest.skipUnless(
+    DIST.is_dir(),
+    "brand/dist não existe; rode `python3 brand/make_theme.py` antes deste teste",
+)
+class AdoptedThemeTests(unittest.TestCase):
+    def test_adopted_files_match_generated(self):
+        for generated, adopted in ADOPTED.items():
+            with self.subTest(generated=generated):
+                source = DIST / generated
+                target = ROOT / adopted
+                self.assertTrue(source.exists(), f"gere primeiro: {source}")
+                self.assertTrue(target.exists(), f"adote no dotfiles: {target}")
+                self.assertEqual(
+                    target.read_bytes(),
+                    source.read_bytes(),
+                    f"{adopted} divergiu de brand/dist/{generated}; "
+                    "rode `python3 brand/make_theme.py` e copie de novo",
+                )
+
+
 if __name__ == "__main__":
     unittest.main()

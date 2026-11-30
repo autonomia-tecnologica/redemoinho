@@ -1,6 +1,8 @@
 # Sway do desktop: o mínimo para começar (30/11/2026). Atalhos no padrão do i3; Super = $mod.
-# Visual: o i3 padrão do EndeavourOS (endeavouros-i3wm-setup), portado. Cores do Redemoinho,
-# modo preto e branco e menu rápido ficam para depois.
+# Visual: o i3 padrão do EndeavourOS (endeavouros-i3wm-setup), portado, com as cores e a
+# grade do Redemoinho em redemoinho-colors.conf (gerado por brand/make_theme.py).
+
+include ~/.config/sway/redemoinho-colors.conf
 
 set $mod Mod4
 set $term ghostty
@@ -96,28 +98,11 @@ bindsym XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
 bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
 bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
-font pango:Noto Sans Regular 10
-default_border pixel 1
-default_floating_border pixel 1
-gaps inner 6
-gaps outer 3
-
-# Cores do i3 do EndeavourOS
-set $darkblue    #08052b
-set $lightblue   #5294e2
-set $urgentred   #e53935
-set $white       #ffffff
-set $black       #000000
-set $purple      #e345ff
-set $darkgrey    #383c4a
-set $grey        #b0b5bd
-set $mediumgrey  #8b8b8b
-set $yellowbrown #e1b700
-# class                 border     bground    text    indicator    child_border
-client.focused          $lightblue $darkblue  $white  $mediumgrey  $mediumgrey
-client.unfocused        $darkblue  $darkblue  $grey   $darkgrey    $darkgrey
-client.focused_inactive $darkblue  $darkblue  $grey   $black       $black
-client.urgent           $urgentred $urgentred $white  $yellowbrown $yellowbrown
+font pango:$luna-font
+default_border pixel $luna-border
+default_floating_border pixel $luna-border
+gaps inner $luna-gaps-inner
+gaps outer $luna-gaps-outer
 
 bar {
     swaybar_command waybar

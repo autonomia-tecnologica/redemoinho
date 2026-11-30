@@ -207,7 +207,7 @@ def _text(entries: list[dict]) -> str:
         else:
             chunk = f"{ICON} {name} {human_size(entry['total'])}"
         if entry["critical"]:
-            chunk = f'<span foreground="#e53935">{chunk}</span>'
+            chunk = f'<span foreground="#f87171">{chunk}</span>'
         chunks.append(chunk)
     return "   ".join(chunks)
 
