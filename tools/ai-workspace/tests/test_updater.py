@@ -150,6 +150,8 @@ class UpdateTest(unittest.TestCase):
         self.assertIn("ok: config, harness, settings e hooks em dia", result.stdout)
         self.assertIn("pronto", result.stdout)
         self.assertNotIn("hooks ou plugins mudaram", result.stdout)
+        self.assertNotIn("recarregar", result.stdout.lower())
+        self.assertNotIn("reload", result.stdout.lower())
         # Every file of the repo's harness/ (regras/ included) is byte-identical in the installed copy.
         self.assertRepoHarnessInstalled()
         # Files the repo does not ship stay where they are: nothing is removed.
@@ -178,6 +180,7 @@ class UpdateTest(unittest.TestCase):
         result = self.run_update(["--apply"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(i18n.t("update.restart"), result.stdout)
+        self.assertNotIn("workspace restart", result.stdout)
 
     def test_dirty_clone_aborts_and_changes_nothing(self):
         before = self.head()

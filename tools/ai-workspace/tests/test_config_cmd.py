@@ -165,6 +165,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.config.read_text(encoding="utf-8"), text_after_first_apply)
         self.assertEqual(len(list(self.config.parent.glob("config.yaml.bak-*"))), 1)
 
+    def test_apply_done_message_names_new_sessions_without_reload(self):
+        self.config.write_text(without_line(EXAMPLE_TEXT, MISSING_KEY), encoding="utf-8")
+        applied = self.run_cli("update", "--apply")
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertIn(t("config.done"), applied.stdout)
+        self.assertIn("sessões novas já leem a versão nova", applied.stdout)
+        self.assertNotIn("reload", applied.stdout.lower())
+        self.assertNotIn("recarregar", applied.stdout.lower())
+
     def test_key_removed_by_the_person_stays_removed(self):
         self.config.write_text(without_line(EXAMPLE_TEXT, MISSING_KEY), encoding="utf-8")
         self.run_cli("update", "--apply")
