@@ -90,7 +90,7 @@ workspace update [--apply|--rollback]  mostra a atualização; --apply aplica; -
 workspace doctor [--warn]          confere o harness instalado
 workspace config [update [--apply]]  mostra a config; update compara e acrescenta
 workspace open <repo> [--agent claude|opencode] [--label nome]  abre workspace e agente no Herdr
-workspace tasks [--json|--next]    lista o backlog do repositório atual
+workspace tasks [--json|--next]    lista o backlog do repositório atual, agrupado por categoria
 workspace worktree new|list|remove <repo> ...  cria, lista e remove pelo Herdr
 workspace worktree merge <repo> <branch>       merge git no checkout principal
 workspace backlog list|check|parallel  lista/valida as tarefas do a lista de pendencias
@@ -101,6 +101,13 @@ workspace migrate                  cria a estrutura e migra o estado antigo
 
 `workspace backlog` lê o `a lista de pendencias` local do ai-workspace quando ele existe (modo dev) e o da raiz
 do monorepo quando não existe (clone limpo). `workspace tasks` lê o backlog do repositório atual.
+
+Cada item do `a lista de pendencias` tem título no cabeçalho, `- Descrição: <uma linha>` e `- Categoria:`; os dois
+campos são obrigatórios em item novo e `workspace backlog check` reprova a falta. Item antigo sem
+`Descrição:` cai no fallback (`Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título) sem quebrar. O
+`workspace tasks` agrupa por categoria e mostra `#id prioridade status — título` com a descrição em
+linha quebrada na largura do terminal (mínimo de 60 colunas). `--json` traz os mesmos itens, com
+`category` e `description`.
 
 `workspace open <repo>` mantém um workspace por repositório. Na criação, o agente principal sobe no
 próprio espaço, no terminal central: `open` não abre terminal de shell nem divide terminal (os
@@ -144,15 +151,26 @@ redemoinho.tasks`), e o Herdr mostra os tokens onde você mandar:
 |---|---|
 | `$tasks` | itens abertos do `a lista de pendencias` |
 | `$next` | id do próximo item (vazio quando não há) |
+| `$task` | título do próximo item |
+| `$desc` | descrição curta do próximo item (até 120 caracteres) |
 
 `workspace`, `branch`, `git_status`, `agent`, `terminal_title` e `state_icon` já são campos do Herdr;
-não vêm do workspace. Para ver os dois tokens na linha de espaços, mescle no seu
+não vêm do workspace. Para ver os quatro tokens na linha de espaços, mescle no seu
 `~/.config/herdr/config.toml`:
 
 ```toml
 [ui.sidebar.spaces]
-rows = [["state_icon", "workspace"], ["branch", "git_status"], ["$tasks", "$next"]]
+rows = [
+  ["state_icon", "workspace"],
+  ["branch", "git_status"],
+  ["$tasks", "$next"],
+  ["$task"],
+  ["$desc"],
+]
 ```
+
+`rows` é a lista de linhas da sidebar; cada linha é uma lista de campos. Ajuste a ordem e junte os
+tokens numa linha só se preferir (por exemplo `["$task", "$desc"]`).
 
 Em `[ui.sidebar.agents]` as linhas usam só os campos do Herdr — o workspace não publica pane
 metadata. O formato abaixo é o padrão do Herdr; ajuste à vontade:

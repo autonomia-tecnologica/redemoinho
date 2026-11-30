@@ -85,6 +85,11 @@ command = "herdr plugin pane open --plugin redemoinho.tasks --entrypoint tasks"
 description = "tarefas do repo"
 ```
 
-No popup, `Enter` abre o próximo item no `$EDITOR`, um número abre o item escolhido e `q` fecha. O
-token `tasks`/`next` (contagem e próximo item) vai para a sidebar do workspace quando `workspace open`
-ou o próprio popup roda dentro de um workspace Herdr.
+No popup, `Enter` abre o próximo item no `$EDITOR`, um número abre o item escolhido e `q` fecha. A
+lista é a mesma do `workspace tasks`: agrupada por categoria, com `#id prioridade status — título` e a
+descrição em linha quebrada. Os tokens `tasks`, `next`, `task` e `desc` (contagem, próximo id, título e
+descrição curta do próximo) vão para a sidebar do workspace quando `workspace open` ou o próprio popup
+roda dentro de um workspace Herdr.
+
+O formato do item tem título no cabeçalho, `- Descrição: <uma linha>` e `- Categoria:` obrigatória;
+`workspace backlog check` reprova a falta.

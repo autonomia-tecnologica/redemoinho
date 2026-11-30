@@ -33,6 +33,30 @@ def _harness_status(text):
     return (kind, reason.strip()) if kind in HARNESS_STATUS else (None, text.strip())
 
 
+def _plain(text):
+    """Field value without surrounding quotes and extra whitespace."""
+    value = text.strip()
+    if value.startswith('"'):
+        value = value[1:].strip()
+        if value.endswith('"'):
+            value = value[:-1].strip()
+    elif value.startswith("“"):
+        value = value[1:].strip()
+        if value.endswith("”"):
+            value = value[:-1].strip()
+    return value
+
+
+# Fallback sources for an old item that predates the mandatory `- Descrição:` line, most specific first.
+DESCRIPTION_FALLBACK = ("pedido", "escopo", "contexto", "aceite")
+FALLBACK = {
+    "pedido": re.compile(r"^-\s*Pedido(?:\s*\([^)]*\))?:\s*(.*?)\s*$"),
+    "escopo": re.compile(r"^-\s*Escopo:\s*(.*?)\s*$"),
+    "contexto": re.compile(r"^-\s*Contexto(?:\s*\([^)]*\))?:\s*(.*?)\s*$"),
+    "aceite": re.compile(r"^-\s*(?:Aceite(?:\s*\([^)]*\))?|Conferir):\s*(.*?)\s*$"),
+}
+
+
 def parse(path):
     """-> None if the file has no recognizable sections, else the list of open items (see document)."""
     doc = document(path)
@@ -42,11 +66,13 @@ def parse(path):
 def document(path):
     """-> None if the file has no recognizable sections, else {"items": [...], "gone": [int],
     "legacy": [int], "done": [int], "next_id": int|None}. Items: {"id", "title", "category": str
-    ("" if missing), "status": ready|refine|blocked, "status_reason": str ("" unless blocked),
-    "deps": [int], "paths": [str], "priority": P0|P1|P2|P3, "accept": str, "blocked": bool,
-    "cycle": bool, "unblocks": int, "typo": [int], "cross": [int]}. `status` comes from the item's
-    `Status:` line (ready | blocked: <motivo>) when valid, else from its section. "status_raw" is set
-    when the `Status:` value is invalid (diagnostics only).
+    ("" if missing), "description": str (one line; `Pedido`/`Escopo`/`Contexto`/`Aceite` or the
+    title for an old item), "missing_category": bool, "missing_description": bool (no explicit
+    `Descrição:` and no fallback source), "status": ready|refine|blocked, "status_reason": str
+    ("" unless blocked), "deps": [int], "paths": [str], "priority": P0|P1|P2|P3, "accept": str,
+    "blocked": bool, "cycle": bool, "unblocks": int, "typo": [int], "cross": [int]}. `status` comes
+    from the item's `Status:` line (ready | blocked: <motivo>) when valid, else from its section.
+    "status_raw" is set when the `Status:` value is invalid (diagnostics only).
     "gone": ids below "Próximo id" that the file no longer lists (taken as delivered; the skill shows
     them so a typo or a lost item is not mistaken for a delivery). "legacy": ids under the old
     "A validar" section (closed, not listed). "done": ids with `Status: done` (closed, not listed)."""
@@ -69,7 +95,8 @@ def document(path):
                 cur = None
                 continue
             cur = {"id": int(m.group(1)), "title": m.group(2), "status": section, "status_reason": "",
-                   "deps": [], "paths": [], "priority": DEFAULT_PRIORITY, "accept": "", "category": ""}
+                   "deps": [], "paths": [], "priority": DEFAULT_PRIORITY, "accept": "", "category": "",
+                   "description": "", "_explicit": "", "_fallback": {}}
             items.append(cur)
             listed.add(cur["id"])
         elif cur is not None:
@@ -89,6 +116,13 @@ def document(path):
             c = re.match(r"^-\s*Categoria:\s*(.*?)\s*$", line)
             if c:
                 cur["category"] = c.group(1)
+            de = re.match(r"^-\s*Descrição:\s*(.*?)\s*$", line)
+            if de:
+                cur["_explicit"] = _plain(de.group(1))
+            for key, pattern in FALLBACK.items():
+                match = pattern.match(line)
+                if match:
+                    cur["_fallback"].setdefault(key, _plain(match.group(1)))
             p = re.match(r"^-\s*Caminhos:\s*(.*)$", line)
             if p:
                 cur["paths"] = _paths(p.group(1))
@@ -108,6 +142,13 @@ def document(path):
         return None
     done = [i["id"] for i in items if i.get("done")]     # `done` leaves the file; not an open item
     items = [i for i in items if not i.get("done")]
+    for item in items:
+        explicit = item.pop("_explicit", "")
+        sources = item.pop("_fallback", {})
+        fallback = next((sources[key] for key in DESCRIPTION_FALLBACK if sources.get(key)), "")
+        item["missing_category"] = not item.get("category", "").strip()
+        item["missing_description"] = not explicit and not fallback
+        item["description"] = explicit or fallback or item.get("title", "")
     resolve(items, next_id)
     present = listed | set(legacy) | set(done)
     gone = [n for n in range(1, next_id or 0) if n not in present]

@@ -5,6 +5,8 @@ output shown by `workspace tasks` and by the Herdr popup.
 """
 import json
 import os
+import shutil
+import textwrap
 from pathlib import Path
 
 import backlog
@@ -79,15 +81,34 @@ def _status(item):
     return t(f"tasks.list.status.{item.get('status', 'ready')}")
 
 
-def render_text(items):
-    """Plain list, one line per item, in `backlog.ordered` order."""
+def _width():
+    """Terminal width for wrapping a description, never narrower than 60 columns."""
+    return max(60, shutil.get_terminal_size((80, 24)).columns)
+
+
+def render_text(items, width=None):
+    """Plain text grouped by category, in `backlog.ordered` order.
+
+    Each item is `#id priority status — title` followed by its description wrapped to the terminal
+    width. The description is edited by the person/session in the item; this module never generates
+    one at render time.
+    """
+    width = max(60, width or _width())
     lines = []
-    for item in backlog.ordered(items):
-        lines.append(t("tasks.list.item", id=item["id"], priority=item.get("priority", ""),
-                       status=_status(item), title=item.get("title", "")))
+    for category, entries in backlog.groups(backlog.ordered(items)):
+        if lines:
+            lines.append("")
+        lines.append(category or t("tasks.list.uncategorized"))
+        for item in entries:
+            lines.append(t("tasks.list.item", id=item["id"], priority=item.get("priority", ""),
+                           status=_status(item), title=item.get("title", "")))
+            description = item.get("description", "")
+            if description:
+                lines.append(textwrap.fill(description, width=width,
+                                           initial_indent="  ", subsequent_indent="  "))
     return "\n".join(lines)
 
 
 def render_json(items):
-    """JSON array of the same items, for `workspace tasks --json` and the popup."""
+    """JSON array of the same items (`category` and `description` included), for `tasks --json`."""
     return json.dumps(backlog.ordered(items), ensure_ascii=False, indent=2)

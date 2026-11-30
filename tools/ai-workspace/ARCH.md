@@ -93,7 +93,7 @@ lê o dono do estado no momento em que roda, e o estado não viaja em sinal.
 | harness instalado mudou | instalador ou `config update` | árvore `~/.local/share/ai-workspace/harness` | `workspace doctor` (`src/drift.py`) | `src/drift.py` |
 | settings de perfil geradas | `prepare` do adaptador | `$WS_STATE/settings/` | a ferramenta externa que sobe o agente | `src/lib.py` + `src/agents/` |
 | agente ficou `done` ou `blocked` | Herdr | toast/som da UI do Herdr (`[ui.toast]`, `[ui.sound]`) | a pessoa | Herdr |
-| resumo do backlog na sidebar | `workspace open` ou `workspace tasks` | `workspace report-metadata` (`--source redemoinho.tasks`) | Herdr (linha do espaço) | `src/herdr.py` |
+| resumo do backlog na sidebar | `workspace open` ou `workspace tasks` | `workspace report-metadata` (`--source redemoinho.tasks`, tokens `tasks`/`next`/`task`/`desc`) | Herdr (linha do espaço) | `src/herdr.py` |
 
 Sem evento, sem cópia: quem precisa do estado relê o arquivo do dono.
 
@@ -139,12 +139,13 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   agente vem do basename do repo, sanitizado para `[a-z][a-z0-9_-]{0,31}`, com sufixo `-2`, `-3`…
   quando a base já está entre os agentes vivos de `agent list`; o nome do perfil não é usado cru.
 - A sidebar é do Herdr; o workspace só publica o que o Herdr não infere. `workspace open` e
-  `workspace tasks` mandam `workspace report-metadata` com `--source redemoinho.tasks` e dois tokens
-  curtos e estáveis: `tasks` (itens abertos) e `next` (id do próximo item, vazio quando não há).
-  Nome, `branch`, `git_status`, `agent`, `terminal_title` e `state_icon` já são campos do Herdr e não
-  são duplicados. Sem consumidor, não há `pane report-metadata`: o workspace não publica token de
-  agente. Onde os tokens aparecem é escolha da pessoa, em `[ui.sidebar.spaces].rows` do
-  `~/.config/herdr/config.toml`; o workspace não escreve nem gera essa config.
+  `workspace tasks` mandam `workspace report-metadata` com `--source redemoinho.tasks` e quatro tokens
+  curtos e estáveis: `tasks` (itens abertos), `next` (id do próximo item, vazio quando não há), `task`
+  (título do próximo) e `desc` (descrição curta do próximo, até 120 caracteres). Nome, `branch`,
+  `git_status`, `agent`, `terminal_title` e `state_icon` já são campos do Herdr e não são duplicados.
+  Sem consumidor, não há `pane report-metadata`: o workspace não publica token de agente. Onde os
+  tokens aparecem é escolha da pessoa, em `[ui.sidebar.spaces].rows` do `~/.config/herdr/config.toml`;
+  o workspace não escreve nem gera essa config.
 - Notificação de `done` e `blocked` é do Herdr. Ele classifica o agente em `idle`, `working`, `blocked`
   e `done` e dispara toast/som (`[ui.toast]`, `[ui.sound]`) quando o agente muda de estado em espaço de
   segundo plano. O workspace não faz `agent wait` em polling, não mantém daemon, cron ou estado de

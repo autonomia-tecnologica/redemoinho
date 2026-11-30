@@ -130,10 +130,12 @@ BACKLOG = """Próximo id: 200
 ## Refinadas
 
 ### 197. Primeira tarefa
+- Descrição: fazer a primeira coisa
 - Categoria: Arquitetura
 - Prioridade: P1
 
 ### 198. Tarefa bloqueada
+- Descrição: espera a 197
 - Categoria: Arquitetura
 - Depende de: 197
 """
@@ -242,20 +244,29 @@ class HerdrTest(unittest.TestCase):
         )
         self.fake.chmod(0o755)
         result = herdr.report_tasks("w1", [{"id": 197}], 197)
-        self.assertEqual(result, {"tasks": 1, "next": "197"})
+        self.assertEqual(result, {"tasks": 1, "next": "197", "task": "", "desc": ""})
 
-    def test_report_tasks_writes_the_count_and_next_tokens(self):
-        herdr.report_tasks("w1", [{"id": 197}, {"id": 198}], 197)
+    def test_report_tasks_writes_the_four_backlog_tokens(self):
+        herdr.report_tasks("w1", [{"id": 197}, {"id": 198}], 197,
+                           task_title="Primeira tarefa", task_desc="fazer a primeira coisa")
         entry = self.entries()[-1]
         self.assertEqual(entry[:5], ["workspace", "report-metadata", "w1", "--source",
                                      "redemoinho.tasks"])
-        self.assertEqual(entry[5:], ["--token", "tasks=2", "--token", "next=197"])
+        self.assertEqual(entry[5:], ["--token", "tasks=2", "--token", "next=197",
+                                     "--token", "task=Primeira tarefa",
+                                     "--token", "desc=fazer a primeira coisa"])
 
-    def test_report_tasks_publishes_only_the_two_backlog_tokens(self):
+    def test_report_tasks_publishes_only_the_backlog_tokens(self):
         herdr.report_tasks("w1", [{"id": 197}], None)
         entry = self.entries()[-1]
         tokens = [entry[index + 1] for index, item in enumerate(entry) if item == "--token"]
-        self.assertEqual(tokens, ["tasks=1", "next="])
+        self.assertEqual(tokens, ["tasks=1", "next=", "task=", "desc="])
+
+    def test_report_tasks_truncates_the_description_token(self):
+        result = herdr.report_tasks("w1", [{"id": 197}], 197, task_title="Tarefa",
+                                    task_desc="palavra " * 40)
+        self.assertEqual(len(result["desc"]), 120)
+        self.assertTrue(result["desc"].startswith("palavra palavra"))
 
     def test_readme_documents_every_published_sidebar_token(self):
         herdr.report_tasks("w1", [], None)
@@ -347,7 +358,9 @@ class HerdrTest(unittest.TestCase):
                                      "--pane", "w1:p1"])
         self.assertEqual(agent[7], "--")
         self.assertIn("--settings", agent)
-        self.assertEqual(report[5:], ["--token", "tasks=2", "--token", "next=197"])
+        self.assertEqual(report[5:], ["--token", "tasks=2", "--token", "next=197",
+                                      "--token", "task=Primeira tarefa",
+                                      "--token", "desc=fazer a primeira coisa"])
         self.assertFalse([entry for entry in entries if entry[:2] == ["pane", "report-metadata"]],
                          "Herdr already renders agent/title/state; no pane tokens without a consumer")
         self.assertIn("demo", result.stdout)
