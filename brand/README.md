@@ -64,7 +64,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
-| `make_theme.py` | gera os temas de plataforma em `dist/` a partir de `tokens.json` |
+| `make_theme.py` | gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
@@ -76,9 +76,9 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 ## Como rodar
 
 - Aplicar tudo no desktop (gera, copia com backup e recarrega): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
-- Gerar os temas (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
+- Gerar os temas coloridos e a variante mono (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
-- Conferir se `brand/dist/` está atualizado: `python3 brand/make_theme.py --check`
+- Conferir se `brand/dist/` e `brand/dist/mono/` estão atualizados: `python3 brand/make_theme.py --check`
 - Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/make_services.py` (e `--out <pasta>`)
 - Conferir os 17 ícones de serviço contra a grade: `python3 brand/make_services.py --check`
@@ -104,11 +104,19 @@ Saída de `brand/dist/`:
 - `kde/Redemoinho.colors` e `kde/RedemoinhoLight.colors`
 - `firefox/{userChrome.css,userContent.css,user.js}`
 - `rofi/redemoinho.rasi` e `wofi/style.css`
+- `yazi/theme.toml`
 - `web/tokens.css`
 - `android/values/colors.xml` e `android/values-night/colors.xml`
 - `wallpapers/redemoinho-1080x2400.{svg,png}`
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `make_wallpaper.py`)
 - `preview.html`
+
+A variante preto e branco sai em `brand/dist/mono/` na mesma rodada, com os mesmos caminhos
+relativos de Sway, Waybar, Rofi, Ghostty, GTK 3/4, KDE, Firefox e yazi. Ela não é uma segunda
+paleta: `mono_tokens()` converte cada cor hexadecimal de `tokens.json` no cinza de mesma
+luminância relativa (WCAG), então os pares de `tests/test_tokens.py` mantêm o contraste. O papel
+de parede fica fora da variante nesta fatia. A chrome do Firefox não tem teste automatizado de
+aparência, só a geração e os seletores cobrados em `tests/test_theme.py`.
 
 Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
 `favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px),
