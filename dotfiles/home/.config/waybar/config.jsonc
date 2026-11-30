@@ -1,7 +1,10 @@
 // Barra do sway compacta, no visual de terminal da Redemoinho (30/11/2026).
 // Os números reaproveitam os scripts de ~/.config/i3blocks/scripts.
-// Ícones: glifos Material Design da Hack Nerd Font Mono, herdados da fonte única
-// da barra (o style.css não usa span de fonte por ícone).
+// Regra única de ícone: todo ícone é glifo Material Design da Hack Nerd Font
+// Propo em span de 12pt (≈16px, o platform.waybar.iconSize) e é seguido de
+// exatamente um espaço antes do valor. A fonte Mono comprime o glifo na célula
+// monoespaçada; a Propo mantém o desenho cheio. O texto segue em Hack Nerd Font
+// Mono 12px, herdado do style.css.
 // A bandeja é o módulo `tray` da própria Waybar e só aparece quando há item SNI.
 // O canto esquerdo é o logo do Redemoinho e abre o menu único (mesmo alvo do Super sozinho).
 // O PNG é o monocromático de brand/redemoinho.svg (traço moon, fundo transparente).
@@ -34,7 +37,7 @@
   "image#launcher": {
     "cursor": false,
     "path": "~/.config/waybar/redemoinho.png",
-    "size": 18,
+    "size": 24,
     "tooltip": false,
     "on-click": "~/.local/bin/redemoinho-menu"
   },
@@ -73,7 +76,7 @@
   },
   "image#herdr": {
     "path": "~/.config/waybar/herdr.svg",
-    "size": 16,
+    "size": 18,
     "cursor": false,
     "tooltip": false,
     "on-click": "~/.local/bin/ai-agent herdr"
@@ -102,27 +105,27 @@
     "cursor": false,
     "exec": "~/.config/i3blocks/scripts/memory",
     "interval": 2,
-    "format": "󰍛 {}",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰍛</span> {}",
     "tooltip": false
   },
   "custom/cpu": {
     "cursor": false,
     "exec": "~/.config/i3blocks/scripts/cpu_usage",
     "interval": 2,
-    "format": "󰓅 {}",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰓅</span> {}",
     "tooltip": false
   },
   "custom/temp": {
     "cursor": false,
     "exec": "~/.config/i3blocks/scripts/temperature 2>/dev/null | sed 's/^[^ ]* //'",
     "interval": 30,
-    "format": "󰔏{}",
+    "format": "<span font='Hack Nerd Font Propo 12'>󰔏</span> {}",
     "tooltip": false
   },
   "pulseaudio": {
     "cursor": false,
-    "format": "{icon} {volume}%",
-    "format-muted": "󰝟 mudo",
+    "format": "<span font='Hack Nerd Font Propo 12'>{icon}</span> {volume}%",
+    "format-muted": "<span font='Hack Nerd Font Propo 12'>󰝟</span> mudo",
     "format-icons": {
       "default": [
         "󰕿",
@@ -136,8 +139,8 @@
     "tooltip": false
   },
   "tray": {
-    "icon-size": 14,
-    "spacing": 8,
+    "icon-size": 16,
+    "spacing": 6,
     "show-passive-items": false
   },
   "clock": {
