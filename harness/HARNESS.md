@@ -1,9 +1,8 @@
 # HARNESS.md
 
 Regras operacionais para a LLM, só com tópicos: o texto é enxuto de propósito para gastar menos token
-em toda sessão. Descrição aberta em `ambiente-de-trabalho`; bloqueios em `forcado.yaml`. Termo ou
-motivo: `harness/regras/glossary.md`, quando não estiver claro; os demais arquivos de `regras/` ficam
-no harness do workspace.
+em toda sessão. Descrição e histórico em `harness/regras/`; bloqueios em `harness/forcado.yaml`.
+Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 
 ## Contexto
 
@@ -22,8 +21,8 @@ no harness do workspace.
 - Falha é aceita; a resposta é corrigir, não tirar a liberdade da pessoa.
 - Dois vocabulários: harness de inferência é texto, que a LLM pode ignorar; harness determinístico é
   hook, política, allowlist, `forcado.yaml`, sandbox, e é o que força.
-- O glossário canônico mora em `ambiente-de-trabalho`; o glossário daqui é harness adicional, lido
-  só sob demanda. Harness pessoal de repo é permitido, nos limites deste arquivo.
+- O glossário canônico é `harness/regras/glossary.md`, lido só quando um termo ou o motivo não
+  estiver claro. Harness pessoal de repo é permitido, nos limites deste arquivo.
 - SAST/DAST/SCA não bastam para código gerado por IA quando ninguém lê o PR: o ambiente exige harness
   determinístico, choke points e revisão.
 
@@ -41,12 +40,13 @@ no harness do workspace.
 
 ## Ambiente
 
-- Um repo por janela; pasta livre não recebe agente.
+- A sessão roda na ferramenta de sessão da pessoa; o `ai-workspace` não abre janela.
+- Pasta livre não recebe agente.
 - Sessão de repo escreve só no próprio repo e em `/tmp`.
 - Home lê e edita qualquer repo do ambiente; não edita o código do workspace.
 - Código do workspace é protegido: só a sessão com root nele escreve.
-- Comando interativo ou privilegiado: tela separada da sessão, nunca no painel do agente. A saída e o código de saída voltam para a sessão.
-- Não matar sessões ou janelas que não criou.
+- Comando administrativo: a sessão nunca executa por conta própria; mostra o comando, pede a aprovação explícita da pessoa e só então roda, fora do agente. A saída e o código de saída voltam para a sessão.
+- Não encerrar sessões que não criou.
 
 ## Modelo
 

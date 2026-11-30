@@ -152,7 +152,7 @@ class YamlConfigTest(ConfigTestCase):
         self.assertEqual(lib.group_mates(c), [])        # another group: no mates
 
     def test_group_mates_of_five_repos_in_one_group(self):
-        names = ["ai-workspace", "at", "site", "home", "ambiente-de-trabalho"]
+        names = ["ai-workspace", "at", "site", "home", "docs"]
         lines = ["groups:", "  Autonomia:"] + [f"    - {self.dir / name}" for name in names]
         self.write("config.yaml", "\n".join(lines) + "\n")
         for name in names:

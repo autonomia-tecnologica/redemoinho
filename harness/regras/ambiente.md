@@ -1,0 +1,38 @@
+# Ambiente
+
+Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
+
+## Repositórios e pastas
+
+- O ambiente de trabalho é composto por **repositórios** (código versionado) e **pastas livres**
+  (arquivos que não são repositório, como `Documentos`, `Imagens` e `Vídeos`).
+- Cada repositório é um repo de código e é organizado pelo workspace. A sessão roda na ferramenta de
+  sessão da pessoa; o `ai-workspace` não abre janela.
+- Pasta livre não vira repo, não entra na home e não recebe agente: a pessoa navega e age nos arquivos
+  pelo mesmo mecanismo dos arquivos de repo, com outra interface. Ainda não está implementada.
+
+## Home e sessões
+
+- A **home** é a sessão principal, cliente do workspace. Pode ler e editar qualquer repositório do
+  ambiente; o recomendado é trabalhar em cada pasta individualmente, e a home serve para o que cruza
+  repos, configuração e navegação.
+- Sessão de repo escreve só no próprio repo e em `/tmp`. Para mexer em outro repo, ela manda mensagem
+  ao repo irmão; não edita. O repo irmão recebe o pedido e decide na própria sessão.
+- O harness vale na home como em qualquer sessão, e a home pode instalar skills. A cópia instalada do
+  `HARNESS.md` é somente leitura; a regra muda no canônico, neste repositório.
+
+## Caminho protegido
+
+- O código do workspace é caminho protegido: sessão de repo, home e repo irmão não escrevem nele; só a
+  sessão cujo root é o próprio código do workspace escreve. Leitura é permitida.
+- A separação entre repositórios é regra de harness. O repositório não é fronteira de segurança a esse
+  nível; a trava em código (política, sandbox, usuário de SO) é feature de segurança e entra em degraus.
+
+## Comando administrativo
+
+- Comando administrativo (root, instalação, alteração de sistema) nunca é executado pela sessão por
+  conta própria: ela diz que pode executar, mostra o comando e espera a confirmação explícita da pessoa.
+- Só depois da confirmação o comando roda, pela aprovação administrativa do sistema, de modo que a
+  pessoa saiba o que está autorizando na máquina dela.
+- O detalhe da categoria administrativa fica na regra de permissões; aqui vale o princípio: a decisão
+  é da pessoa, nunca da sessão.

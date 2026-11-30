@@ -6,6 +6,8 @@
 
 ![Demo: repos, agente e tarefas](docs/demo.gif)
 
+**Definição do projeto:** um ambiente de trabalho para sentir que se tem o controle da LLM, com interações mais significativas sem abrir mão da segurança.
+
 Workspace minimalista baseado em tmux, sem pretensão de ser algo novo: só uma abordagem específica (um repo por janela, agente Claude Code ao lado).
 
 ## Instalação
@@ -22,7 +24,7 @@ Num terminal, o assistente é uma tela cheia com Voltar, Próximo e Concluir: el
 
 Desfazer: `bash ~/.local/share/ai-tmux-workspace/app/remove.sh` (restaura o que o instalador mudou, apaga o clone em `app/` e o link; só remove a pasta se for um clone git deste repo, nunca um checkout de dev ou symlink). Atualizar a instalação: `workspace update` mostra a versão instalada e a remota, os commits novos e o que muda em código, config, harness, settings e hooks; nada muda até `workspace update --apply`, que faz fetch e fast-forward do clone (sem merge; clone sujo, remoto diferente do esperado ou histórico divergente abortam e dizem o que fazer), depois roda `config update --apply` (config, harness com `regras/`, settings e hooks) e `reload`. Ele avisa `workspace restart` só quando hook ou plugin mudou. A revisão anterior fica guardada: `workspace update --rollback` volta o clone e a cópia instalada para ela. Se um passo falha no meio, tudo volta como estava. Sem rede, nada muda. Quem desenvolve roda `./install.sh` do próprio clone (modo dev): é o mesmo assistente, sem baixar nada; lá `workspace update` diz que está em checkout de desenvolvimento, não usa git, e `--apply` só leva o harness, a config, as settings e os hooks à cópia instalada. `AT_WS_REPO_URL` aponta o remoto esperado (o mesmo do instalador).
 
-A filosofia do ambiente de trabalho mora em `ambiente-de-trabalho` (`docs/pt_BR/filosofia.md`) e vale sobre este repo. O manifesto da organizacao-anterior mora primariamente no site (`site/i18n/pt_BR.json`).
+A filosofia do ambiente de trabalho mora aqui, em `docs/pt_BR/filosofia.md`, e vale sobre este repo. O manifesto da organizacao-anterior mora primariamente no site (`site/i18n/pt_BR.json`).
 
 **Configuração:** um único `~/.config/ai-tmux-workspace/config.yaml` (`manage`, `profiles`, `main`, `groups` e `prompts`; modelo em `config/config.example.yaml`). O repo guarda só a estrutura. Outro caminho: `AT_WS_CONFIG`. Quem ainda tem o `settings.json` antigo pode migrar pela tela de opções (`ctrl+b o`).
 
@@ -230,7 +232,7 @@ lado do nome indica que existem); `→` abre a lista e `←` fecha, como nos pai
 
 O texto que o agente recebe em toda sessão é o `harness/HARNESS.md` deste repo, com só tópicos
 operacionais: ele é enxuto de propósito, para gastar menos token por sessão. A descrição aberta e o
-histórico das regras ficam no repositório `ambiente-de-trabalho`; o instalador copia a versão enxuta
+histórico das regras ficam em `harness/regras/`; o instalador copia a versão enxuta
 por cima da cópia da fonte. O detalhe que não cabe nessa versão fica em `harness/regras/`, com o
 gatilho de quando ler; o `HARNESS.md` resume a regra e aponta o arquivo. O `source.json` continua
 registrando o sha256 da fonte descritiva e o da cópia instalada, e o `workspace doctor` compara os
@@ -259,7 +261,7 @@ o aviso sem abortar.
 
 ## Segurança: resumo
 
-O Claude executa comandos com as permissões da sua conta; o ai-tmux-workspace organiza tmux, sessões, config e hooks; a regra do ambiente mora em `ambiente-de-trabalho`.
+O Claude executa comandos com as permissões da sua conta; o ai-tmux-workspace organiza tmux, sessões, config e hooks; a regra do ambiente mora em `harness/HARNESS.md`.
 
 - **Forçado x recomendado:** o hook (código) é o freio que conta; o `HARNESS.md` é texto que a LLM pode ignorar. Hoje o hook só trava escrita até o harness ser lido e aplica o orçamento da conferência: não há política de capacidades.
 - **Sem isolamento de sistema operacional hoje:** o agente roda com a sua conta. Usuário dedicado e arquivos de outro dono são objetivo do  (pausado), não garantia atual.

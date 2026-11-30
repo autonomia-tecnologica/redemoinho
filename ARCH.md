@@ -4,7 +4,7 @@ Camadas, direção das dependências e dono de cada efeito deste repositório. V
 [`harness/arch-format.md`](harness/arch-format.md).
 
 [`harness/HARNESS.md`](harness/HARNESS.md) é o texto de regra enxuto e canônico: só tópicos, e é ele
-que vale para a LLM. A descrição aberta mora no repo irmão `ambiente-de-trabalho`; a cópia instalada é
+que vale para a LLM. A descrição aberta mora em `harness/regras/`; a cópia instalada é
 somente leitura e `CLAUDE.md`/config do OpenCode só apontam para ela. Precedência: este `ARCH.md` vence
 em arquitetura; o `HARNESS.md` vence em segurança e isolamento.
 

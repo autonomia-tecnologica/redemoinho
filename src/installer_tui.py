@@ -56,7 +56,6 @@ class Plan:
     harness_path: str
     settings_path: str
     shim_path: str
-    clone_url: str
     harness_missing: bool = False
     legacy_config: str = ""     # display path of an old config that the install leaves alone
 
@@ -275,7 +274,7 @@ def summary_lines(wizard):
                        default=answers["default"] or t("installer.tui.none")))
     if harness:
         if plan.harness_missing:
-            lines.append(t("installer.tui.summary.clone", url=plan.clone_url))
+            lines.append(t("installer.harness.missing", path=plan.harness_path))
         lines.append(t("installer.tui.summary.harness", path=plan.harness_path))
         if not manage:
             lines.append(t("installer.tui.summary.shim", path=plan.shim_path))

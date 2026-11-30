@@ -31,7 +31,6 @@ BASH = shutil.which("bash") or "/bin/bash"
 INSTALL = ROOT / "install.sh"
 REMOVE = ROOT / "remove.sh"
 INSTALLER = ROOT / "src" / "installer.py"
-CLONE_URL = "https://github.com/org-exemplo/ambiente-de-trabalho.git"
 # Stands in for tmux: an attached client and a popup that runs the command string it receives.
 FAKE_TMUX = """#!/bin/sh
 case "${1:-}" in
@@ -232,14 +231,13 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(snapshot(self.home), before)
 
     # 4 ---------------------------------------------------------------------------------------
-    def test_missing_harness_offers_the_clone_command_and_declining_aborts(self):
+    def test_missing_harness_source_aborts_without_cloning(self):
         missing = self.root / "missing-harness"
         before = snapshot(self.home)
         result = self.install("s\ns\ns\ns\ns\n1\n1\ns\nn\n", AT_HARNESS_SOURCE=str(missing))
         self.assertEqual(result.returncode, 1)
-        self.assertIn("git clone --depth 1", result.stdout)
-        self.assertIn(CLONE_URL, result.stdout)
-        self.assertIn(str(missing), result.stdout)
+        self.assertNotIn("git clone", result.stdout)
+        self.assertIn(str(missing), result.stdout + result.stderr)
         self.assertFalse(missing.exists())
         # The partial work is in the manifest and the killswitch undoes it.
         removed = self.remove()
@@ -1106,7 +1104,7 @@ def make_plan(**overrides):
                   cli_link="~/.local/bin/workspace", config_path="~/.config/ai-workspace/config.yaml",
                   harness_path="~/.local/share/ai-workspace/harness",
                   settings_path="~/.claude/settings.json", shim_path="~/.claude/CLAUDE.md",
-                  clone_url="https://example.invalid/harness.git", harness_missing=False)
+                  harness_missing=False)
     values.update(overrides)
     return installer_tui.Plan(**values)
 
@@ -1279,11 +1277,13 @@ class TuiWizardTest(unittest.TestCase):
         self.assertIn(i18n.t("installer.tui.summary.nothing_harness"), none)
         self.assertIn(i18n.t("installer.tui.summary.nothing_hooks"), none)
 
-    def test_summary_announces_the_clone_only_when_no_harness_copy_exists(self):
+    def test_summary_announces_the_missing_harness_source(self):
         wizard = installer_tui.Wizard(make_plan(harness_missing=True))
-        self.assertTrue(any("example.invalid" in line for line in installer_tui.summary_lines(wizard)))
+        self.assertTrue(any(i18n.t("installer.harness.missing", path="~/.local/share/ai-workspace/harness")
+                            in line for line in installer_tui.summary_lines(wizard)))
         wizard = installer_tui.Wizard(make_plan(harness_missing=False))
-        self.assertFalse(any("example.invalid" in line for line in installer_tui.summary_lines(wizard)))
+        self.assertFalse(any(i18n.t("installer.harness.missing", path="~/.local/share/ai-workspace/harness")
+                             in line for line in installer_tui.summary_lines(wizard)))
 
     def test_view_marks_the_radio_and_the_checkbox_rows(self):
         wizard, _ = drive(["enter", "enter"])

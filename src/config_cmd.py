@@ -352,14 +352,8 @@ def _inside(path, root):
 
 
 def harness_source():
-    """Directory copied to the installed harness. AT_HARNESS_SOURCE keeps the installer's rule; otherwise
-    it is this checkout's `harness/` (the text `workspace update` brings with the code), and only when
-    that is missing the canonical source the installer looks for."""
-    if os.environ.get("AT_HARNESS_SOURCE"):
-        return installer.harness_source()
-    own = ROOT / "harness"
-    if (own / "HARNESS.md").is_file():
-        return own
+    """Directory copied to the installed harness: this checkout's `harness/` (the text `workspace
+    update` brings with the code), or AT_HARNESS_SOURCE when the tests set it."""
     return installer.harness_source()
 
 

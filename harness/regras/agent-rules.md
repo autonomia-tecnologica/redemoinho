@@ -1,6 +1,7 @@
 # Regras de agente
 
-Estas regras agora moram no `HARNESS.md` instalado em
-`~/.local/share/ai-tmux-workspace/harness/HARNESS.md`, seções **Backlog**, **Agentes** e **Commits**.
+As regras de agente moram no `HARNESS.md`, seções **Backlog**, **Agentes** e **Commits**. O detalhe
+está em `backlog.md` (mecânica do backlog), `agentes.md` (papéis, comunicação e custo), `dispatch.md`
+(modo de execução e worktree) e `commits.md` (mensagem e scan).
 
-Este arquivo não carrega regra e não se sobrepõe ao `HARNESS.md`.
+Este arquivo é só o mapa; não carrega regra e não se sobrepõe ao `HARNESS.md`.

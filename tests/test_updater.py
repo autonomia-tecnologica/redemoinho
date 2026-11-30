@@ -139,8 +139,8 @@ class UpdateTest(unittest.TestCase):
 
     def test_apply_fast_forwards_syncs_the_harness_and_keeps_the_previous_revision(self):
         before = self.head()
-        # forcado.yaml comes from another source than the repo: the update must not remove it.
-        (self.installed_harness / "forcado.yaml").write_text("versao: 1\n", encoding="utf-8")
+        # A file the repo does not ship stays where it is: the update must not remove it.
+        (self.installed_harness / "EXTRA.md").write_text("extra\n", encoding="utf-8")
         new = self.remote_commit({"harness/README.md": "harness novo\n", "NOVO.md": "novo\n"})
         result = self.run_update(["--apply"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -153,9 +153,11 @@ class UpdateTest(unittest.TestCase):
         # Every file of the repo's harness/ (regras/ included) is byte-identical in the installed copy.
         self.assertRepoHarnessInstalled()
         # Files the repo does not ship stay where they are: nothing is removed.
-        self.assertEqual((self.installed_harness / "forcado.yaml").read_text(encoding="utf-8"), "versao: 1\n")
+        self.assertEqual((self.installed_harness / "EXTRA.md").read_text(encoding="utf-8"), "extra\n")
         self.assertEqual(
             (self.installed_harness / "README.md").read_text(encoding="utf-8"), "harness novo\n")
+        self.assertEqual((self.installed_harness / "forcado.yaml").read_text(encoding="utf-8"),
+                         (self.clone / "harness" / "forcado.yaml").read_text(encoding="utf-8"))
         record = self.record().read_text(encoding="utf-8")
         self.assertIn(before, record)
         self.assertIn(new, record)

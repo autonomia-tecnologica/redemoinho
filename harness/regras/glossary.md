@@ -3,8 +3,7 @@
 Termos usados no `HARNESS.md` e o motivo das regras. Consulte o verbete quando o termo ou o motivo
 não estiver claro; não leia a pasta.
 
-> O glossário canônico do ambiente mora no repo irmão `ambiente-de-trabalho`. Esta cópia é o harness
-> adicional deste repo: vale como regra daqui, é lida só quando a tarefa pede e não se sobrepõe ao
+> Este é o glossário canônico do ambiente. É lido só quando a tarefa pede e não se sobrepõe ao
 > `HARNESS.md` em segurança, isolamento e no que ele já declara.
 
 ## Racional
@@ -32,11 +31,13 @@ não estiver claro; não leia a pasta.
 
 - **Ambiente de trabalho** — o conjunto que a pessoa usa: repositórios, pastas livres, a home, o
   workspace, o `HARNESS.md` e as features de segurança.
-- **Workspace** — a instância do `ai-tmux-workspace` que organiza o ambiente: janelas, painel,
-  sessões e o código instalado.
+- **Workspace** — a instância do `ai-workspace` que organiza o ambiente: repositórios, sessões e o
+  código instalado.
 - **Repositório** — pasta de código versionada, aberta numa janela e numa sessão.
 - **Grupo** — os repos listados na mesma entrada de `groups` no `config.yaml`; repos do mesmo grupo se
   leem (só leitura), e grupo é a única relação entre repos. A relação é declarada, nunca inferida.
+  **Repositório irmão** é o mesmo vínculo visto de um repo: o outro membro do grupo. Irmão não é
+  permissão de escrita; cada sessão edita o próprio repo e pede a edição ao irmão.
 - **Pasta livre** — pasta que não é repositório; entra na navegação, mas não vira repo.
 - **Pasta de Trabalho** — a pasta principal da pessoa.
 - **Sessão** — instância de agente com papel e raiz, relativa a um repositório ou à home.
@@ -64,3 +65,19 @@ não estiver claro; não leia a pasta.
 - **Fio da meada** — o que já foi decidido e o que falta, guardados no item.
 - **Dono único** — quem pode produzir um efeito no código; o resto pede a ele.
 - **Backlog** — o arquivo de tarefas abertas de cada repo.
+- **Entry point** — arquivo que existe por causa de uma ferramenta (`CLAUDE.md`, configuração do
+  OpenCode) e só aponta para o `HARNESS.md`; não carrega regra.
+- **Harness da home** — o harness específico da home; nesta fase só aponta ou detalha, nunca se
+  sobrepõe ao `HARNESS.md`.
+- **Política** — a política central de capacidades: um motor, dois adaptadores (Claude e OpenCode);
+  negado por padrão; permissão por forma de uso; a mesma decisão nos dois.
+- **Forma de uso** — a capacidade (ler repo, editar repo, ler/escrever git, rodar teste, rodar build,
+  rede, instalar, administrar, configuração, `/tmp`), nunca o comando solto. Cada forma tem a própria
+  allowlist; `git` ou `python` soltos não são permissão.
+- **Adversário** — a própria LLM, intencional ou não. É contra ela que o freio determinístico vale; o
+  harness é texto e não a contém.
+- **Contexto** — o que a sessão sabe e carrega: regras, arquivos lidos, histórico. Separar contextos
+  por repo e por sessão evita confusão, custo e perda de segurança.
+- **Participante** — cada repo/sessão que responde numa conferência.
+- **Ganho de integração** — quando ler o código instalado ou usar um recurso do ambiente compensa
+  para a tarefa; não é leitura padrão.

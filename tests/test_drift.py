@@ -35,7 +35,7 @@ class DriftTest(unittest.TestCase):
         self.home = self.root / "home"
         self.state = self.root / "state"
         self.ws = self.root / "code"
-        self.source = self.root / "ambiente-de-trabalho" / "harness"
+        self.source = self.root / "canonical" / "harness"
         self.installed = self.home / ".local" / "share" / "ai-workspace" / "harness"
         for path in (self.home, self.state, self.ws / "src", self.source, self.installed):
             path.mkdir(parents=True, exist_ok=True)
