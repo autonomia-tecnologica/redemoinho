@@ -540,6 +540,8 @@ class DunstTests(BuildCase):
         self.assertIn(mt.HEADER, text)
         cfg = self.config()
         self.assertEqual(cfg.get("global", "follow"), "mouse")
+        self.assertEqual(cfg.get("global", "height"), "(0, 120)")
+        self.assertEqual(cfg.get("global", "offset"), "(12, 12)")
         self.assertEqual(cfg.get("global", "corner_radius"), "8")
         self.assertEqual(cfg.get("global", "max_icon_size"), "22")
         self.assertEqual(cfg.get("experimental", "pause_on_mouse_over"), "true")
@@ -563,22 +565,22 @@ class DunstTests(BuildCase):
         bar = TOKENS["platform"]["waybar"]
         expected = {
             "urgency_low": {
-                "background": bar["background"],
-                "foreground": bar["muted"],
-                "frame_color": bar["separator"],
-                "highlight": bar["icon"],
+                "background": f'"{bar["background"]}"',
+                "foreground": f'"{bar["muted"]}"',
+                "frame_color": f'"{bar["separator"]}"',
+                "highlight": f'"{bar["icon"]}"',
             },
             "urgency_normal": {
-                "background": bar["background"],
-                "foreground": bar["text"],
-                "frame_color": bar["separator"],
-                "highlight": bar["icon"],
+                "background": f'"{bar["background"]}"',
+                "foreground": f'"{bar["text"]}"',
+                "frame_color": f'"{bar["separator"]}"',
+                "highlight": f'"{bar["icon"]}"',
             },
             "urgency_critical": {
-                "background": bar["background"],
-                "foreground": bar["focused"]["text"],
-                "frame_color": bar["critical"],
-                "highlight": bar["critical"],
+                "background": f'"{bar["background"]}"',
+                "foreground": f'"{bar["focused"]["text"]}"',
+                "frame_color": f'"{bar["critical"]}"',
+                "highlight": f'"{bar["critical"]}"',
             },
         }
         for section, values in expected.items():
