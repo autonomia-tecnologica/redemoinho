@@ -14,6 +14,10 @@
   O hub NÃO cria o usuário sozinho pelo cabeçalho: sem registro em `users`, o `Remote-Email` não autentica
   (testado: 401). O registro foi criado pela API do superusuário (`POST /api/collections/users/records`, com
   senha aleatória descartada, já que o login é só pelo cabeçalho). Criar de novo se o registro sumir.
+  Papel `admin` (campo `role`): sem ele o hub recusa enviar alerta para endereço interno ("Only admins can send to
+  internal destinations", no log interno `/api/logs`, não no `docker logs`), e o ntfy do loopback é interno.
+  Achado de 30/11/2026: o `webhooks` do `user_settings` também sumiu uma vez (registro regravado só com
+  `chartTime` e `emails`); se os alertas pararem, confira os dois.
 
 ## Superusuário (no NAS, fora do repo; nunca impresso)
 
