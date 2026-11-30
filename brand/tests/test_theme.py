@@ -535,7 +535,7 @@ class GtkTests(BuildCase):
                 self.assertIn(f"@define-color borders {gtk['line']};", text)
                 self.assertIn(
                     f"@define-color theme_selected_bg_color {gtk['selected']['background']};", text)
-                for selector in ("headerbar", "button", "entry", "list row:selected",
+                for selector in ("window headerbar", "button", "entry", "list row:selected",
                                  "popover", "tooltip"):
                     self.assertIn(selector, text)
                 self.assertIn(f"border-radius: {TOKENS['radius']['control']}px;", text)
@@ -678,10 +678,28 @@ class GtkTests(BuildCase):
                 self.assertIn("background-color: @theme_bg_color;", content)
                 self.assertIn("background-image: none;", content)
 
+    def test_scrollbar_slider_counts_the_gtk4_native_border(self):
+        # GTK4 desenha o slider com 4px de borda transparente por lado; o
+        # min-width conta a caixa de conteúdo e precisa somar a borda.
+        for rel, size in (("gtk-3.0/gtk.css", 6), ("gtk-4.0/gtk.css", 14)):
+            with self.subTest(rel=rel):
+                slider = css_rule(self.read(rel), "scrollbar slider")
+                self.assertIn(f"min-width: {size}px;", slider)
+                self.assertIn(f"min-height: {size}px;", slider)
+
+    def test_scale_slider_counts_the_gtk4_native_margin(self):
+        # A margem -9px do slider nativo do GTK4 exige mínimo 18px para não
+        # produzir "reported min width -2"; o GTK3 aceita o slider de 14px.
+        for rel, size in (("gtk-3.0/gtk.css", 14), ("gtk-4.0/gtk.css", 18)):
+            with self.subTest(rel=rel):
+                slider = css_rule(self.read(rel), "scale slider")
+                self.assertIn(f"min-width: {size}px;", slider)
+                self.assertIn(f"min-height: {size}px;", slider)
+
     def test_native_widgets_disable_background_images(self):
         common = (
             "window, .background",
-            "headerbar",
+            "window headerbar",
             "button",
             "entry, spinbutton",
             "list, treeview, .view",
@@ -692,6 +710,13 @@ class GtkTests(BuildCase):
             "scale trough",
             "scale highlight",
             "scale slider",
+            "switch",
+            "switch:checked",
+            "switch slider",
+            "switch:checked slider",
+            "scrollbar",
+            "scrollbar trough",
+            "scrollbar slider",
         )
         gtk3 = common + ("menu", "menuitem", "menuitem:hover")
         gtk4 = common + ("popover.menu modelbutton, modelbutton",)
@@ -759,13 +784,17 @@ class GtkTests(BuildCase):
         geom = TOKENS["geometry"]
         text = self.read("gtk-3.0/gtk.css")
         button = css_rule(text, "button")
-        headerbar = css_rule(text, "headerbar")
+        headerbar = css_rule(text, "window headerbar")
         entry = css_rule(text, "entry, spinbutton")
         notebook_tab = css_rule(text, "notebook tab")
         dialog_action = css_rule(text, "dialog .dialog-action-area button, .dialog-action-area button")
         self.assertIn(f"min-height: {geom['controlHeight']}px;", button)
         self.assertIn(f"padding: {geom['buttonPadding']};", button)
         self.assertIn(f"min-height: {geom['headerbarHeight']}px;", headerbar)
+        # O libadwaita carrega depois do gtk.css; sem `window` na frente e sem
+        # zerar o padding do windowhandle a headerbar mantém a altura do Adwaita.
+        handle = css_rule(text, "window headerbar > windowhandle > box")
+        self.assertIn("padding: 0 6px;", handle)
         self.assertIn(f"min-height: {geom['controlHeight']}px;", entry)
         self.assertIn(f"padding: {geom['entryPadding']};", entry)
         self.assertIn(f"padding: {geom['tabPadding']};", notebook_tab)
@@ -804,11 +833,22 @@ class FirefoxTests(BuildCase):
         self.assertIn(f"--luna-accent: {firefox['accent']};", chrome)
         self.assertIn(f"--luna-focus: {firefox['focus']};", chrome)
         for selector in ("#nav-bar", ".tabbrowser-tab[selected]", "#sidebar-box",
-                         "menupopup", "#urlbar", "#TabsToolbar", "#urlbar-background",
+                         "menupopup", ".menupopup-arrowscrollbox", "#urlbar",
+                         "#urlbar-input-container",
+                         "#TabsToolbar", "#urlbar-background",
                          "#PersonalToolbar", "#sidebar-splitter", "#appMenu-popup",
                          ".urlbarView-row[selected]", ".panel-arrowcontent"):
             with self.subTest(selector=selector):
                 self.assertIn(selector, chrome)
+        # O fundo nativo da urlbar usa gradiente; sem zerar a imagem o foco
+        # deixa a barra branca por cima da cor do tema.
+        self.assertIn("background-image: none !important;",
+                      css_rule(chrome, "#urlbar-background"))
+        self.assertIn(
+            "background-image: none !important;",
+            css_rule(chrome, "#urlbar[focused='true'] > #urlbar-background, "
+                            "#searchbar:focus-within"),
+        )
         content = self.read("firefox/userContent.css")
         self.assertIn("@-moz-document", content)
         self.assertIn(firefox["contentBackground"], content)
@@ -836,8 +876,11 @@ class FirefoxTests(BuildCase):
             with self.subTest(rule=rule):
                 self.assertIn(rule, content)
 
+        # url() exige o endereço exato; a nova aba carrega about:newtab com
+        # fragmento, então só o prefixo casa (bug visto no Firefox 161).
         newtab = re.search(
-            r"@-moz-document url\('about:newtab'\), url\('about:home'\) \{(.+?)\n\}",
+            r"@-moz-document url-prefix\('about:newtab'\), "
+            r"url-prefix\('about:home'\) \{(.+?)\n\}",
             content,
             re.S,
         )
@@ -845,7 +888,8 @@ class FirefoxTests(BuildCase):
         block = newtab.group(1)
         self.assertIn("background-image: var(--luna-wallpaper) !important;", block)
         self.assertIn(f"background-color: {wallpaper} !important;", block)
-        for selector in ("#root", ".outer-wrapper", ".activity-stream", ".main-content"):
+        for selector in ("#root", "#root > *", ".outer-wrapper", ".activity-stream",
+                         ".main-content"):
             with self.subTest(selector=selector):
                 self.assertIn(selector, block)
 
