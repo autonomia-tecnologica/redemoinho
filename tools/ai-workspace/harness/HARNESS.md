@@ -113,7 +113,8 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Seções: `## Refinadas`, `## A refinar`.
 - Entrega concluída sai do `a lista de pendencias` na hora de fechar; fica no commit/PR. Validação humana é
   opcional e acontece por PR, nunca por seção do backlog.
-- Item: `Categoria`, `Caminhos`, `Depende de`, `Prioridade`, `Aceite`, `Validação`, `Suposições`.
+- Item: título no cabeçalho, `Descrição` (uma linha) e `Categoria` obrigatórios; `Caminhos`, `Depende de`, `Prioridade`, `Aceite`, `Validação`, `Suposições`.
+- `Descrição` é uma linha curta do que está pendente, editada pela pessoa/sessão; item antigo sem ela usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título.
 - Prioridade (`P0`–`P3`) e ordem são da IA: ela define, reordena e refina sem perguntar; a pessoa pode
   priorizar algo por cima, e o `Decidido` dela vence.
 - Categorias fixas: `Segurança` (freio em código), `HARNESS.md` (regra escrita) e `Arquitetura`

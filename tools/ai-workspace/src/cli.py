@@ -163,6 +163,12 @@ def backlog_command(rest):
             print(t("cli.backlog.issue.cross", id=item["id"],
                     deps=", ".join(str(d) for d in item["cross"])))
             issues += 1
+        if item.get("missing_category"):
+            print(t("cli.backlog.issue.missing_category", id=item["id"]))
+            issues += 1
+        if item.get("missing_description"):
+            print(t("cli.backlog.issue.missing_description", id=item["id"]))
+            issues += 1
     if not issues:
         print(t("cli.backlog.check_ok", count=len(items)))
     return 1 if issues else 0
@@ -247,7 +253,11 @@ def _publish_tasks(workspace_id, repo_path):
         items = tasks.items(repo_path)
     except tasks.TaskError:
         return
-    herdr.report_tasks(workspace_id, items, tasks.summary(items)["next"])
+    ordered = backlog.ordered(items)
+    nxt = ordered[0] if ordered else None
+    herdr.report_tasks(workspace_id, items, nxt["id"] if nxt else None,
+                       task_title=nxt.get("title", "") if nxt else "",
+                       task_desc=nxt.get("description", "") if nxt else "")
 
 
 def open_command(rest):
@@ -326,16 +336,21 @@ def tasks_command(rest):
     except tasks.TaskError as error:
         print(error, file=sys.stderr)
         return 1
+    ordered = backlog.ordered(items)
+    next_item = ordered[0] if ordered else None
+    next_id = next_item["id"] if next_item else None
     workspace_id = _herdr_workspace_id()
     if workspace_id:
         try:
             if herdr.available():
-                herdr.report_tasks(workspace_id, items, tasks.summary(items)["next"])
+                herdr.report_tasks(workspace_id, items, next_id,
+                                   task_title=next_item.get("title", "") if next_item else "",
+                                   task_desc=(next_item.get("description", "")
+                                              if next_item else ""))
         except herdr.HerdrError:
             pass                          # the list is the important output; the token is best effort
     if only_next:
-        next_id = tasks.summary(items)["next"]
-        item = next((entry for entry in backlog.ordered(items) if entry["id"] == next_id), None)
+        item = next_item
         if item is None:
             if as_json:
                 print("null")
@@ -353,9 +368,7 @@ def tasks_command(rest):
     if not items:
         print(t("cli.tasks.empty"))
         return 0
-    summary = tasks.summary(items)
-    print(t("cli.tasks.header", count=summary["count"],
-            next=summary["next"] if summary["next"] is not None else "-"))
+    print(t("cli.tasks.header", count=len(items), next=next_id if next_id is not None else "-"))
     print(tasks.render_text(items))
     return 0
 

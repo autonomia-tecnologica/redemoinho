@@ -85,11 +85,23 @@ def _items(repo, module):
 
 
 def _render(items, module):
+    """The same grouped title+description render; `src/tasks.py` owns it when available."""
     if module is not None:
         return module.render_text(items)
-    return "\n".join(t("tasks.list.item", id=item["id"], priority=item.get("priority", ""),
-                       status=item.get("status", ""), title=item.get("title", ""))
-                     for item in items)
+    groups = {}
+    for item in items:
+        groups.setdefault(item.get("category", ""), []).append(item)
+    lines = []
+    for category, entries in groups.items():
+        if lines:
+            lines.append("")
+        lines.append(category or t("tasks.list.uncategorized"))
+        for item in entries:
+            lines.append(t("tasks.list.item", id=item["id"], priority=item.get("priority", ""),
+                           status=item.get("status", ""), title=item.get("title", "")))
+            if item.get("description"):
+                lines.append(t("tasks.list.description", description=item["description"]))
+    return "\n".join(lines)
 
 
 def _line_of(backlog_path, item_id):

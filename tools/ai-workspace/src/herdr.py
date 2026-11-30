@@ -232,19 +232,24 @@ def start_agent(pane_id, kind, name, args=None, timeout=None):
     return _result(_call(argv), "agent start")
 
 
-def report_tasks(workspace_id, tasks, next_id):
-    """Publish the backlog summary as the workspace tokens `tasks` and `next`.
+def report_tasks(workspace_id, tasks, next_id, task_title="", task_desc=""):
+    """Publish the backlog summary as the workspace tokens `tasks`, `next`, `task` and `desc`.
 
-    These two are the only sidebar tokens the workspace owns. Herdr already renders `workspace`,
-    `branch`, `git_status`, `agent`, `terminal_title` and `state_icon`; the person chooses where
-    `$tasks` and `$next` appear in `[ui.sidebar.spaces].rows` of their own Herdr config.
+    These four are the only sidebar tokens the workspace owns; `tasks` and `next` stay first and
+    stable. Herdr already renders `workspace`, `branch`, `git_status`, `agent`, `terminal_title`
+    and `state_icon`; the person chooses where the tokens appear in `[ui.sidebar.spaces].rows` of
+    their own Herdr config. `task` is the next item's title and `desc` a short one-liner of its
+    description.
     """
     count = len(tasks) if isinstance(tasks, (list, tuple)) else int(tasks)
     next_value = "" if next_id is None else str(next_id)
+    title = _short(task_title, 120)
+    description = _short(task_desc, 120)
     args = ["workspace", "report-metadata", str(workspace_id), "--source", SOURCE,
-            "--token", f"tasks={count}", "--token", f"next={next_value}"]
+            "--token", f"tasks={count}", "--token", f"next={next_value}",
+            "--token", f"task={title}", "--token", f"desc={description}"]
     _call(args)  # a successful report-metadata answers with empty stdout
-    return {"tasks": count, "next": next_value}
+    return {"tasks": count, "next": next_value, "task": title, "desc": description}
 
 
 def worktree_create(repo, branch, base=None):

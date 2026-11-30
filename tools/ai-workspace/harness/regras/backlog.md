@@ -6,6 +6,10 @@ fica a mecânica que precisa de contexto.
 ## Formato
 
 - Título do item: `### N. Título curto`, em pt-BR.
+- Depois do título, `- Descrição: <uma linha>` e `- Categoria: <Segurança|HARNESS.md|Arquitetura>` são
+  obrigatórios em item novo; `workspace backlog check` reprova a falta de qualquer um.
+- Item antigo sem `Descrição:` usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título, sem quebrar.
+- Exemplo: `### 12. Tarefa curta` + `- Descrição: o que falta.` + `- Categoria: Arquitetura`.
 - Em `A refinar`, o item pode trazer `Contexto (data)` e `Falta decidir:`.
 - `Suposições:` (item refinado): o que a sessão assumiu no refinamento e por quê, uma linha por
   suposição; `nenhuma` se não assumiu nada. A pessoa veta por exceção; o veto vira `Decidido` do item.

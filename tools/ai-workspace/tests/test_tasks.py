@@ -19,22 +19,27 @@ import tasks  # noqa: E402
 CLI = SRC / "cli.py"
 PLUGIN = ROOT / "herdr-plugin" / "tasks.py"
 
+LONG = ("descrição longa da tarefa P1, com palavras suficientes para passar da largura de um "
+        "terminal de oitenta colunas sem cortar o final FIM")
 FIXTURE = """Próximo id: 200
 
 ## Refinadas
 
 ### 197. Tarefa P1
+- Descrição: %s
 - Categoria: Arquitetura
 - Prioridade: P1
 
 ### 198. Tarefa P0
+- Descrição: primeira tarefa a fazer
 - Categoria: Arquitetura
 - Prioridade: P0
 
 ### 199. Bloqueada
-- Categoria: Arquitetura
+- Descrição: depende da 197
+- Categoria: HARNESS.md
 - Depende de: 197
-"""
+""" % LONG
 
 FAKE = r'''#!/usr/bin/env python3
 import json
@@ -78,12 +83,26 @@ class TasksTest(unittest.TestCase):
 
     def test_render_text_uses_the_dependency_priority_order(self):
         text = tasks.render_text(tasks.items(self.repo))
-        self.assertTrue(text.splitlines()[0].startswith("198"))
+        self.assertLess(text.index("#198"), text.index("#197"))
         self.assertIn("Tarefa P0", text)
+        self.assertIn("primeira tarefa a fazer", text)
 
-    def test_render_json_is_a_json_array(self):
+    def test_render_text_groups_by_category_with_title_and_description(self):
+        text = tasks.render_text(tasks.items(self.repo))
+        self.assertIn("Arquitetura\n#198 P0 pronta — Tarefa P0", text)
+        self.assertIn("HARNESS.md\n#199", text)
+        self.assertIn("depende da 197", text)
+
+    def test_render_text_wraps_the_long_description_without_cutting_it(self):
+        text = tasks.render_text(tasks.items(self.repo), width=60)
+        self.assertIn("FIM", text)
+        self.assertTrue(all(len(line) <= 60 for line in text.splitlines()), text)
+
+    def test_render_json_is_a_json_array_with_category_and_description(self):
         data = json.loads(tasks.render_json(tasks.items(self.repo)))
         self.assertEqual([item["id"] for item in data], [198, 197, 199])
+        self.assertEqual(data[0]["category"], "Arquitetura")
+        self.assertEqual(data[0]["description"], "primeira tarefa a fazer")
 
     def test_missing_backlog_raises_a_task_error(self):
         empty = self.root / "empty"
@@ -97,6 +116,12 @@ class TasksTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Tarefa P0", result.stdout)
         self.assertIn("Tarefa P1", result.stdout)
+
+    def test_tasks_in_80_columns_shows_the_whole_description(self):
+        result = self.run_cli("tasks", env=dict(self.env, COLUMNS="80"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("FIM", result.stdout)
+        self.assertIn("#198 P0 pronta — Tarefa P0", result.stdout)
 
     def test_tasks_json_and_next_are_machine_readable(self):
         result = self.run_cli("tasks", "--json")
@@ -126,7 +151,32 @@ class TasksTest(unittest.TestCase):
         calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
         report = next(entry for entry in calls if entry[:2] == ["workspace", "report-metadata"])
         self.assertEqual(report[2], "w1")
-        self.assertEqual(report[5:], ["--token", "tasks=3", "--token", "next=198"])
+        self.assertEqual(report[5:], ["--token", "tasks=3", "--token", "next=198",
+                                      "--token", "task=Tarefa P0",
+                                      "--token", "desc=primeira tarefa a fazer"])
+
+    def test_backlog_check_rejects_missing_category_and_description(self):
+        bad = self.root / "bad"
+        bad.mkdir()
+        (bad / "a lista de pendencias").write_text("""Próximo id: 3
+
+## Refinadas
+
+### 1. Sem campos
+
+### 2. Completa
+- Descrição: ok
+- Categoria: Arquitetura
+""", encoding="utf-8")
+        script = ("import sys; sys.path.insert(0, %r); import cli; "
+                  "cli.backlog_path = lambda root=None: %r; "
+                  "sys.exit(cli.backlog_command(['check']))" % (str(SRC), str(bad / "a lista de pendencias")))
+        result = subprocess.run([sys.executable, "-c", script], cwd=str(self.repo), env=self.env,
+                                capture_output=True, text=True, check=False, timeout=60)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("sem categoria", result.stdout)
+        self.assertIn("sem descrição", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
 
     # plugin ----------------------------------------------------------------------------------
     def test_plugin_reads_the_repo_from_the_context_and_runs(self):
@@ -137,6 +187,8 @@ class TasksTest(unittest.TestCase):
                                 stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Tarefa P0", result.stdout)
+        self.assertIn("primeira tarefa a fazer", result.stdout)
+        self.assertIn("Arquitetura", result.stdout)
         self.assertNotIn("Traceback", result.stderr)
 
     def test_plugin_accepts_the_repo_as_the_first_argument(self):

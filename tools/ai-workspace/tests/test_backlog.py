@@ -91,6 +91,62 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual(item["paths"], ["src/prioridade.py"])
         self.assertIn("Prioridade: P0", item["accept"])
 
+    def test_explicit_description_and_category_are_parsed(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### 1. A
+- Descrição: uma linha curta
+- Categoria: Arquitetura
+- Pedido: isto nao vale como descricao
+""")
+        item = items[0]
+        self.assertEqual(item["description"], "uma linha curta")
+        self.assertEqual(item["category"], "Arquitetura")
+        self.assertFalse(item["missing_description"])
+        self.assertFalse(item["missing_category"])
+
+    def test_description_falls_back_in_field_order_and_strips_quotes(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### 1. A
+- Aceite: criterio aceito
+- Contexto (30/11): contexto antigo
+- Escopo: escopo antigo
+- Pedido (Fulano Exemplo, 30/11/2026): "o pedido original"
+- Categoria: Arquitetura
+
+### 2. B
+- Contexto: so contexto
+- Categoria: HARNESS.md
+
+### 3. C
+- Aceite: so aceite
+- Categoria: Segurança
+""")
+        by = self.by_id(items)
+        self.assertEqual(by[1]["description"], "o pedido original")
+        self.assertEqual(by[2]["description"], "so contexto")
+        self.assertEqual(by[3]["description"], "so aceite")
+        for item in items:
+            self.assertFalse(item["missing_description"])
+
+    def test_old_item_without_source_falls_back_to_title_and_is_flagged(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### 1. Item antigo
+- Prioridade: P1
+""")
+        item = items[0]
+        self.assertEqual(item["description"], "Item antigo")
+        self.assertTrue(item["missing_description"])
+        self.assertTrue(item["missing_category"])
+
     def test_acceptance_regex(self):
         items = self.by_id(self.parse("""Próximo id: 100
 
