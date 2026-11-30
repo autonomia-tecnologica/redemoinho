@@ -18,10 +18,17 @@
 <main class="wrap">
 <h1 class="title">Aplicações</h1>
 <div id="lista" hidden>
+<div class="search-field">
 <label class="sr-only" for="busca">Buscar aplicações</label>
+<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <circle cx="11" cy="11" r="7"></circle>
+  <path d="m16.5 16.5 4.5 4.5"></path>
+</svg>
 <input id="busca" class="search" type="search" role="combobox" aria-autocomplete="list"
   aria-expanded="true" aria-controls="apps" autocomplete="off" autocapitalize="none"
   autocorrect="off" spellcheck="false" placeholder="Buscar aplicação">
+</div>
 <ul id="apps" class="list" role="listbox" aria-label="Aplicações"></ul>
 </div>
 <div id="vazio" class="empty" role="status" hidden>

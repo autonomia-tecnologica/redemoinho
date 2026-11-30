@@ -70,6 +70,14 @@
     return IS_ANDROID && /^redemoinho:\/\/[a-z0-9-]+$/.test(href);
   }
 
+  // Ícone de destino no fim da linha, escolhido pelo href. Decorativo (aria-hidden): a
+  // linha inteira é o alvo, então o span não recebe foco nem vira link por conta própria.
+  function rowIcon(href) {
+    var icon = el("span", /^https:\/\//.test(href) ? "go go-external" : "go go-app");
+    icon.setAttribute("aria-hidden", "true");
+    return icon;
+  }
+
   function render(apps) {
     var items = (apps || []).filter(function (a) {
       return a && typeof a.href === "string" && isAppLink(a.href);
@@ -122,6 +130,7 @@
       if (desc) { body.appendChild(el("span", "sub", desc)); }
       link.appendChild(icon);
       link.appendChild(body);
+      link.appendChild(rowIcon(a.href));
       li.appendChild(link);
       list.appendChild(li);
       rows.push(li);

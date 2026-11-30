@@ -1,7 +1,8 @@
 # brand
 
-Os ícones da rede Redemoinho: o símbolo (espiral) e, depois, os ícones dos serviços (). Esta pasta é a
-regra: quem desenha um ícone novo segue o que está aqui.
+Os ícones da rede Redemoinho: o símbolo (espiral), os ícones dos serviços () e a família de
+interface da web/Android (). Esta pasta é a regra: quem desenha um ícone novo segue o que está
+aqui.
 
 ## Regra (Fulano Exemplo)
 
@@ -26,6 +27,17 @@ imagem nem script (o script recusa).
 
 Os ícones de serviço () e os de app (`apps/`, ) usam a mesma grade, o mesmo traço e as mesmas duas cores.
 
+## Ícones de interface
+
+A família de interface mora em `ui/` () e é outra grade: viewBox 24, traço 2, `stroke="currentColor"`,
+`fill="none"`, pontas e juntas redondas. Sem cor fixa, texto, filtro, imagem nem script; o CSS pinta pelo
+`currentColor`. Nome em inglês. Entram só os ícones que a interface usa hoje: `search`, `external-link` e
+`chevron-right`; `refresh`, `close` e `arrow-left` só quando o front precisar.
+
+A fonte é `ui/`; `make_ui_icons.py` valida a família e copia os SVG para
+`hosts/vps/host/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
+do sistema até o .
+
 ## Identidade (Luna)
 
 A identidade visual completa — princípios, rampas, papéis claro/escuro, tipografia, grade,
@@ -46,14 +58,17 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
 | `apps/alertas.svg` | ícone do app Alertas (o sino), na mesma grade dos ícones de serviço |
+| `ui/*.svg` | ícones de interface (viewBox 24, traço 2, `currentColor`): `search`, `external-link`, `chevron-right` |
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis claro/escuro, tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
+| `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `make_theme.py` | gera os temas de plataforma em `dist/` a partir de `tokens.json` |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
+| `tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
 | `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
 | `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
@@ -67,6 +82,8 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 - Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/make_services.py` (e `--out <pasta>`)
 - Conferir os 17 ícones de serviço contra a grade: `python3 brand/make_services.py --check`
+- Copiar os ícones de interface para o portal: `python3 brand/make_ui_icons.py` (e `--out <pasta>`)
+- Conferir a cópia dos ícones de interface byte a byte: `python3 brand/make_ui_icons.py --check`
 - Gerar o papel de parede de desktop: `python3 brand/make_wallpaper.py` (e `--out <pasta>`)
 - Conferir se o papel de parede está atualizado: `python3 brand/make_wallpaper.py --check`
 - Opacidade do traço (6–10%, padrão dos tokens): `--opacity 0.08`
@@ -102,6 +119,9 @@ Saída de `make_services.py` (em `brand/dist/services/`): `grid.png` (os 18 íco
 e o símbolo — em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
 em vizinho mais próximo), `masks-{photos,streaming,subtitles}.png` (círculo, squircle e quadrado
 arredondado, com as miniaturas de 16, 32 e 48) e `<nome>-512.png` de cada ícone.
+
+Saída de `make_ui_icons.py`: cópia byte a byte de `brand/ui/*.svg` em
+`hosts/vps/host/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).
 
 O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
 git; o que for adotado de vez entra no `dotfiles/` pelo  ou por um item próprio, sempre a
