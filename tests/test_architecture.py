@@ -80,7 +80,7 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 SIZE_EXCEPTIONS = {
     "tools/music/download-spotdl.py": 1671,
     "tools/ai-workspace/src/installer.py": 1598,
-    "brand/tests/test_theme.py": 1442,
+    "brand/tests/test_theme.py": 1187,
     "services/visualizer/app/legacy/render.js": 1266,
     "services/visualizer/app/render.js": 1256,
     "tools/ai-workspace/tests/test_installer.py": 1154,

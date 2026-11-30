@@ -27,6 +27,13 @@ PLATFORMS = (
     "wallpaper", "preview",
 )
 
+# Partes privadas de uma plataforma: módulos que só ela importa para dividir um
+# gerador grande. Não são plataformas (não entram em PLATFORMS) e não podem ser
+# usados por outra plataforma.
+PLATFORM_PARTS = {
+    "gtk": {".gtk3", ".gtk4", ".gtk_base"},
+}
+
 # Biblioteca padrão permitida nos geradores (nenhuma dependência nova).
 STDLIB = {"__future__", "json"}
 
@@ -92,19 +99,36 @@ class PlatformTests(unittest.TestCase):
         for name in PLATFORMS:
             path = THEME / f"{name}.py"
             modules = imported_modules(tree_of(path))
+            allowed = {".core"} | PLATFORM_PARTS.get(name, set())
             with self.subTest(module=name):
                 self.assertIn(".core", modules, f"{path.name} não importa o núcleo")
                 for imported in modules:
                     if imported in STDLIB:
                         continue
-                    self.assertEqual(imported, ".core",
-                                     f"{path.name} importa `{imported}` fora do núcleo")
+                    self.assertIn(imported, allowed,
+                                  f"{path.name} importa `{imported}` fora do núcleo")
+
+    def test_platform_parts_depend_only_on_core(self):
+        for parts in PLATFORM_PARTS.values():
+            for part in parts:
+                path = THEME / f"{part.lstrip('.')}.py"
+                with self.subTest(module=part):
+                    for imported in imported_modules(tree_of(path)):
+                        if imported in STDLIB:
+                            continue
+                        self.assertEqual(imported, ".core",
+                                         f"{path.name} importa `{imported}` fora do núcleo")
 
     def test_platform_does_not_write_files(self):
-        for name in PLATFORMS:
-            path = THEME / f"{name}.py"
+        paths = [THEME / f"{name}.py" for name in PLATFORMS]
+        paths += [
+            THEME / f"{part.lstrip('.')}.py"
+            for parts in PLATFORM_PARTS.values()
+            for part in parts
+        ]
+        for path in paths:
             calls = called_names(tree_of(path))
-            with self.subTest(module=name):
+            with self.subTest(module=path.name):
                 self.assertEqual(calls & WRITE_CALLS, set(),
                                  f"{path.name} escreve arquivo; só devolve texto/bytes")
 
