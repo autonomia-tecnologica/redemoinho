@@ -202,6 +202,28 @@ PY
     if [[ -n "$profile" ]]; then
         [[ "$profile" = /* ]] || profile="$HOME/.mozilla/firefox/$profile"
         mkdir -p "$profile/chrome"
+        # Papel de parede da nova aba: o mesmo PNG do desktop, ao lado do
+        # userContent.css (o url("redemoinho-wallpaper.png") resolve no chrome).
+        wallpaper="$DIST/wallpapers/redemoinho-1920x1080.png"
+        if [[ ! -f "$wallpaper" ]]; then
+            if command -v rsvg-convert >/dev/null \
+                && { command -v magick >/dev/null || command -v convert >/dev/null; }; then
+                if (( dry_run )); then
+                    run python3 "$BRAND/make_wallpaper.py"
+                elif ! python3 "$BRAND/make_wallpaper.py" >/dev/null; then
+                    echo "aviso: não consegui gerar $wallpaper; a nova aba fica na cor do tema" >&2
+                fi
+            else
+                echo "aviso: rsvg-convert/ImageMagick ausentes; nova aba fica na cor do tema" >&2
+            fi
+        fi
+        if (( dry_run )); then
+            printf 'copia: %s -> %s\n' "$wallpaper" "$profile/chrome/redemoinho-wallpaper.png"
+        elif [[ -f "$wallpaper" ]]; then
+            install_file "$wallpaper" "$profile/chrome/redemoinho-wallpaper.png"
+        else
+            echo "aviso: falta $wallpaper; a nova aba fica na cor do tema" >&2
+        fi
         install_file "$DIST/firefox/userChrome.css"  "$profile/chrome/userChrome.css"
         install_file "$DIST/firefox/userContent.css" "$profile/chrome/userContent.css"
         install_file "$DIST/firefox/user.js"         "$profile/user.js"

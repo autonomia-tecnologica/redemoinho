@@ -464,6 +464,44 @@ class FirefoxTests(BuildCase):
         self.assertIn("@media (prefers-color-scheme: light)", chrome)
         self.assertIn("@media (prefers-color-scheme: light)", content)
 
+    def test_new_tab_uses_the_desktop_wallpaper_and_blank_stays_flat(self):
+        firefox = TOKENS["platform"]["firefox"]
+        wallpaper = TOKENS["wallpaper"]["background"]
+        content = self.read("firefox/userContent.css")
+        self.assertIn('--luna-wallpaper: url("redemoinho-wallpaper.png");', content)
+        self.assertIn(f"background-color: {wallpaper} !important;", content)
+        for rule in (
+            "background-image: var(--luna-wallpaper) !important;",
+            "background-size: cover !important;",
+            "background-position: center center !important;",
+            "background-repeat: no-repeat !important;",
+            "background-attachment: fixed !important;",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, content)
+
+        newtab = re.search(
+            r"@-moz-document url\('about:newtab'\), url\('about:home'\) \{(.+?)\n\}",
+            content,
+            re.S,
+        )
+        self.assertIsNotNone(newtab)
+        block = newtab.group(1)
+        self.assertIn("background-image: var(--luna-wallpaper) !important;", block)
+        self.assertIn(f"background-color: {wallpaper} !important;", block)
+        for selector in ("#root", ".outer-wrapper", ".activity-stream", ".main-content"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, block)
+
+        blank = re.search(
+            r"@-moz-document url\('about:blank'\) \{(.+?)\n\}", content, re.S)
+        self.assertIsNotNone(blank)
+        flat = blank.group(1)
+        self.assertIn(
+            f"background-color: {firefox['contentBackground']} !important;", flat)
+        self.assertNotIn("background-image", flat)
+        self.assertNotIn("redemoinho-wallpaper.png", flat)
+
 
 class YaziTests(BuildCase):
     def test_theme_toml_is_valid_in_color_and_mono(self):
