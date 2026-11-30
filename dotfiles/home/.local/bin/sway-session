@@ -18,9 +18,10 @@ Limitações conhecidas:
   * O estado interno dos apps (abas, buffers, posição de reprodução) não é
     capturado: só o comando, o workspace e o lado.
   * Janelas flutuantes voltam tileadas; o retângulo é salvo para diagnóstico,
-    mas a política de assign (Firefox à direita, resto à esquerda) prevalece.
-  * Por isso, uma janela que não é Firefox e foi salva no lado direito por uma
-    configuração antiga volta para a esquerda.
+    mas a política de assign (Firefox/Thunderbird à direita, resto à esquerda)
+    prevalece.
+  * Por isso, uma janela que não é Firefox/Thunderbird e foi salva no lado
+    direito por uma configuração antiga volta para a esquerda.
 """
 
 from __future__ import annotations
