@@ -21,6 +21,9 @@ window {
     /* Abre junto do logo da barra: canto inferior esquerdo. */
     location:     southwest;
     anchor:       southwest;
+    /* No Rofi o offset positivo sobe a janela: 32px libera a barra de ~31px
+       e deixa o logo fora do retângulo de clique. */
+    y-offset:     32px;
     width:        480px;
     padding:      8px;
     border:       1px;
