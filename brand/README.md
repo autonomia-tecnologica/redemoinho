@@ -42,7 +42,7 @@ do sistema até o .
 
 A identidade visual completa — princípios, rampas, papéis claro/escuro, tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-Android, Web) — está em `DESIGN.md`.
+Android, Web, Herdr) — está em `DESIGN.md`.
 
 `tokens.json` é a fonte única legível por máquina. `apps/alertas/.../Theme.java` e
 `hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra a paridade:
@@ -65,6 +65,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `make_theme.py` | gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
+| `install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
@@ -72,13 +73,15 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
 | `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
+| `tests/test_herdr.py` | testes do merge do Herdr: preserva `[keys]`/`[ui]`, troca `[theme*]`, idempotência e `--check` |
 
 ## Como rodar
 
-- Aplicar tudo no desktop (gera, copia com backup e recarrega): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
+- Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
 - Gerar os temas coloridos e a variante mono (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` e `brand/dist/mono/` estão atualizados: `python3 brand/make_theme.py --check`
+- Aplicar o tema no Herdr (preserva `[keys]`/`[ui]`, com backup): `python3 brand/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml --target ~/.config/herdr/config.toml`; `--check` e `--dry-run`
 - Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/make_services.py` (e `--out <pasta>`)
 - Conferir os 17 ícones de serviço contra a grade: `python3 brand/make_services.py --check`
@@ -105,6 +108,7 @@ Saída de `brand/dist/`:
 - `firefox/{userChrome.css,userContent.css,user.js}`
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
+- `herdr/redemoinho.toml` (fragmento `[theme]` mesclado pelo `install_herdr.py`)
 - `web/tokens.css`
 - `android/values/colors.xml` e `android/values-night/colors.xml`
 - `wallpapers/redemoinho-1080x2400.{svg,png}`
