@@ -9,19 +9,23 @@
   `/home/fulano/Apps/beszel`.
 - Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
   (`TRUSTED_PROXY_IPS`). `DISABLE_PASSWORD_AUTH=true`: ninguém entra com senha de usuário.
-- Usuário do Beszel = o e-mail do Fulano Exemplo, lido do `Remote-Email` na primeira entrada; o e-mail não entra no repo.
-  Se o hub não criar o usuário sozinho com o cabeçalho, criar à mão pela tela de administração (ver "Pendências").
+- Usuário do Beszel: `fulano@example.org`, o usuário `Fulano Exemplo` do Authelia (e-mail fixo, ver
+  `services/photos/README.md`). É um identificador de login, não um endereço que recebe e-mail.
+  O hub NÃO cria o usuário sozinho pelo cabeçalho: sem registro em `users`, o `Remote-Email` não autentica
+  (testado: 401). O registro foi criado pela API do superusuário (`POST /api/collections/users/records`, com
+  senha aleatória descartada, já que o login é só pelo cabeçalho). Criar de novo se o registro sumir.
 
 ## Superusuário (no NAS, fora do repo; nunca impresso)
 
 Diretório `~nas/.config/beszel/` (0700) com `superuser.pass` (0600), senha gerada por `openssl rand`. Serve para a
-tela de administração do hub (`/_/` no loopback) e para o CLI. Criar o arquivo antes do `up`:
+tela de administração do hub (`/_/` no loopback) e para a API de administração. Criar o arquivo antes do `up`:
 
     umask 077
     install -d -m 0700 ~/.config/beszel
     openssl rand -hex 24 > ~/.config/beszel/superuser.pass
 
-Criar o superusuário no hub (depois do `up` do hub, com a senha lida de arquivo; a saída não mostra a senha):
+Criar o superusuário no hub (depois do `up` do hub, com a senha lida de arquivo; a saída não mostra a senha). O
+e-mail do superusuário é `fulano@example.org` (é só identificador; autentica no hub com a senha do arquivo):
 
     docker exec beszel /beszel superuser upsert fulano@example.org "$(cat ~/.config/beszel/superuser.pass)"
 
@@ -29,7 +33,8 @@ Criar o superusuário no hub (depois do `up` do hub, com a senha lida de arquivo
 
 Usuário `beszel`, só escrita em `alerts` (ver `services/ntfy/README.md`, seção Beszel). Token em
 `~nas/.config/ntfy/beszel.token` (0600). A notificação do hub usa o formato
-`ntfy://:TOKEN@127.0.0.1:8093/alerts?scheme=http`; o `scheme=http` é suposição a testar (o hub está no loopback).
+`ntfy://:TOKEN@127.0.0.1:8093/alerts?scheme=http`. O ntfy do loopback responde HTTP puro (`/v1/health`), então
+`scheme=http` é o certo. O teste de notificação do hub (`/api/beszel/test-notification`) devolveu `err: false`.
 
 ## Subir (no NAS)
 
@@ -43,10 +48,10 @@ Passo 2, o hub:
     docker compose -f /srv/redemoinho/services/beszel/compose.yaml up -d beszel
     docker ps --filter name=beszel
 
-Passo 3, a chave: o hub grava o par de chaves em `/home/fulano/Apps/beszel` (chave pública em `id_ed25519.pub`;
-conferir o nome no primeiro `up`). A linha pública (sem imprimir, só para o `.env`):
+Passo 3, a chave: o hub grava o par de chaves em `/home/fulano/Apps/beszel/id_ed25519` (só a privada, 0600, dono
+952; não existe `id_ed25519.pub`). A linha pública sai com `ssh-keygen -y` (sem imprimir, só para o `.env`):
 
-    printf 'BESZEL_KEY=%s\n' "$(cat /home/fulano/Apps/beszel/id_ed25519.pub)" > ~/.config/beszel/.env
+    printf 'BESZEL_KEY=%s\n' "$(sudo ssh-keygen -y -f /home/fulano/Apps/beszel/id_ed25519)" > ~/.config/beszel/.env
     chmod 600 ~/.config/beszel/.env
 
 Passo 4, o agente (com a chave):
@@ -54,16 +59,22 @@ Passo 4, o agente (com a chave):
     docker compose -f /srv/redemoinho/services/beszel/compose.yaml --env-file ~/.config/beszel/.env config -q
     docker compose -f /srv/redemoinho/services/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d beszel-agent
 
-Passo 5, na tela do hub: adicionar o sistema `nas` com o endereço `127.0.0.1:45876` (o hub conecta por SSH no
-agente). O NAS aparece com CPU, RAM, disco, temperatura e containers.
+Passo 5, o sistema `nas` no hub: `name=nas`, `host=127.0.0.1`, `port=45876`, `users` = o registro
+`fulano@example.org` (campo obrigatório). Feito pela API do superusuário (equivalente à tela "adicionar
+sistema"). O hub conecta por SSH no agente, e o NAS aparece com CPU, RAM, disco, temperatura e containers.
+
+Aviso `WARN Data directory not found` no log do agente: ele procura um diretório de dados (`DATA_DIR`, padrão
+`/var/lib/beszel-agent`) que nenhuma função usada aqui precisa; o compose não o monta. Não afeta as métricas,
+o SSH nem os containers. Deixado de propósito.
 
 ## Alerta de limite (no hub)
 
-Notificação: ntfy (`ntfy://:TOKEN@127.0.0.1:8093/alerts?scheme=http`), em Configurações > Notificações.
-Limites do sistema `nas`: disco 85%, temperatura 80 °C, CPU 90% por 10 min, RAM 90%, nó fora do ar por 5 min.
+Notificação (em `user_settings` do usuário `fulano@example.org`, campo `webhooks`): a URL ntfy acima.
+Alertas do sistema `nas` (coleção `alerts`, usuário `fulano@example.org`): disco 85%, temperatura 80 °C,
+CPU 90% por 10 min, RAM 90%, status (nó fora do ar) por 5 min.
 
-Teste (aceite): baixar o limite de disco para 1% por um instante; a mensagem "TESTE" tem de cair no tópico
-`alerts`; voltar o limite para 85%.
+Teste (aceite): baixar o limite de disco para 1% por um instante; a mensagem tem de cair no tópico `alerts`;
+voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=true`) e o limite voltou a 85%.
 
 ## Checagem
 
@@ -81,7 +92,4 @@ Teste (aceite): baixar o limite de disco para 1% por um instante; a mensagem "TE
 
 ## Pendências
 
-- Confirmar na primeira subida: o nome do arquivo de chave no hub, e se o `TRUSTED_AUTH_HEADER` cria o usuário
-  sozinho (sem isso, criar o usuário pela tela de administração com o e-mail do Fulano Exemplo).
-- Confirmar `scheme=http` na URL do ntfy com o alerta de teste.
 - O catálogo (`services.yaml`) e a policy da VPS chegam ao NAS e à VPS só pelo push e pelo deploy da VPS ().
