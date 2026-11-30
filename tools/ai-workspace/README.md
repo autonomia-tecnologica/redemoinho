@@ -94,6 +94,9 @@ workspace command [perfil]         linha do agente (não executa)
 workspace migrate                  cria a estrutura e migra o estado antigo
 ```
 
+`workspace backlog` lê o `a lista de pendencias` local do ai-workspace quando ele existe (modo dev) e o da raiz
+do monorepo quando não existe (clone limpo). `workspace tasks` lê o backlog do repositório atual.
+
 ## Worktrees
 
 `workspace worktree new|list|remove` é um wrapper mínimo de `herdr worktree create|list|remove`. O Herdr
