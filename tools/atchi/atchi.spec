@@ -1,12 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""The build that derives `dist/atchi` — the app's artifact (§3, ).
+"""The build that derives `dist/atchi` — o único artefato do produto (§3).
 
 Build it from the repository root, with the PyInstaller version the README pins:
 
     .venv/bin/pyinstaller --clean --noconfirm atchi.spec
 
-**The one artifact** carries the folder and the app: the tables, the files, the
-interpreter and the command line.
+**O artefato** carrega a pasta e o app: as tabelas, os arquivos, o intérprete e
+a linha de comando. Não há web, nem Vue, nem frontend: a CLI é a única
+superfície.
 
 The product carries payloads that no import graph can see, so the list below is
 written by hand rather than collected: this file is the one place that says what
@@ -37,12 +38,11 @@ NAME = "atchi.exe" if sys.platform == "win32" else "atchi"
 
 # (source, destination). The destination is where the code looks at runtime, and
 # repeating the source's last segment is required, not redundant: a directory
-# source lands its CONTENTS in the dest folder. The two `iterdir()` reads in
-# `atchi/i18n` and `atchi/data/schema` anchor on their package directories.
+# source lands its CONTENTS in the dest folder. The `iterdir()` read in
+# `atchi/i18n` anchors on its package directory.
 DATAS = [
     ("atchi/i18n/blocks", "atchi/i18n/blocks"),
     ("atchi/i18n/vocabulary", "atchi/i18n/vocabulary"),
-    ("atchi/data/defaults", "atchi/data/defaults"),
     # The notices of everything above, and of everything the import graph brings
     # on its own (). The artifact is ONE file, so a third party's licence
     # has nowhere to sit beside it: the texts travel INSIDE, and `atchi license`
@@ -62,29 +62,10 @@ a = Analysis(
     pathex=[SPECPATH],
     binaries=[],
     datas=DATAS,
-    # `_cffi_backend` is the cffi runtime's own C extension, and no import graph
-    # reaches it: `nacl.bindings` loads it through cffi, at RUNTIME. The
-    # `hook-nacl.py` of `pyinstaller-hooks-contrib` collects `nacl`'s `_lib/`
-    # extensions and leaves this one behind, so a binary built without it dies on
-    # `import nacl.bindings` — `No module named '_cffi_backend'` — which is the
-    # product's one runtime dependency failing to travel. Named here by hand, like
-    # every other payload no import graph can see.
-    #
-    # A GRAMMAR DE CADA IDIOMA, pelo mesmo motivo: `atchi.nlu.grammar.of` carrega o
-    # idioma por `importlib.import_module` DINÂMICO, e o grafo do PyInstaller não
-    # segue import dinâmico — sem esta linha o binário sobe, a tabela abre, e uma
-    # frase com data ou número (`hoje`, `3`) estoura com `No module named
-    # 'atchi.nlu.grammar.pt_BR'` no meio da rota: o 502 que não diz de onde veio.
-    # Um por idioma que `atchi/i18n.SUPPORTED` nomeia.
-    hiddenimports=[
-        "_cffi_backend",
-        "atchi.nlu.grammar.pt_BR",
-        "atchi.nlu.grammar.en_US",
-    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    # The suite reads the TypeScript sources and is excluded from the wheel
+    # The suite reads the sources and is excluded from the wheel
     # (`pyproject.toml`); it has no business inside the binary either.
     excludes=["atchi.tests"],
     noarchive=False,

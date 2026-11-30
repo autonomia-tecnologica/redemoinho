@@ -11,9 +11,9 @@ artefato é um arquivo só e não tem pasta ao lado para o aviso morar, então o
 textos viajam dentro e saem por essa palavra;
 `--include-texts` traz o texto inteiro de cada um.
 
-A regra que decide o que pode viajar dentro de um artefato está no §3 —
-`docs/pt_BR/rules.md`, "Dependência externa" (e `docs/en_US/rules.md`,
-"External dependency"). Este arquivo é a licença; a regra não se repete aqui.
+A regra que decide o que pode viajar dentro do artefato: uma dependência
+externa só entra se a licença dela permitir, e o que ela exigir viaja junto.
+Este arquivo é a licença; a regra não se repete aqui.
 
 ## As artes também são MIT
 

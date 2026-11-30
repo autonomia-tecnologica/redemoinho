@@ -2,9 +2,9 @@
 matcher determinístico como apoio (TASK-180; invertido a pedido da pessoa,
 03/10/2026 — o motor é provado com um cliente Jev FALSO, nunca um real).
 
-Três coisas são regradas: o SWITCH, nascido ligado e separado do `nlu.SWITCH`;
-o JEV PRIMEIRO, consultado para TODA frase (`nlu.propose` pergunta a ele antes
-de tentar o matcher determinístico — não há mais gatilho); e a REGRA que o
+Três coisas são regradas: o interruptor do assist, nascido ligado; o JEV
+PRIMEIRO, consultado para TODA frase (`nlu.propose` pergunta a ele antes de
+tentar o matcher determinístico — não há mais gatilho); e a REGRA que o
 protótipo (`jev-test/slang_dispatch.py`) provou antes deste módulo existir —
 uma leitura aplica, uma escrita SEMPRE pergunta, e abaixo do piso (ou um
 palpite que não nomeia nada) é o mesmo que palpite nenhum.
@@ -41,7 +41,7 @@ class AssistCase(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -80,18 +80,15 @@ class AssistCase(unittest.TestCase):
 
 
 class TheSwitch(AssistCase):
-    """Born on, separate from the interpreter's own."""
+    """O interruptor do assist nasce ligado e governa só a chamada ao Jev."""
 
     def test_the_switch_is_born_on(self):
         self.assertTrue(assist.enabled())
 
-    def test_it_is_not_the_interpreter_s_switch(self):
-        self.assertNotEqual(assist.SWITCH, nlu.SWITCH)
+    def test_turning_it_off_does_not_touch_the_interpreter(self):
         settings.save({**settings.load(), assist.SWITCH: False})
-        self.assertTrue(nlu.enabled())
         self.assertFalse(assist.enabled())
-
-
+        self.assertEqual(nlu.resolve("sexta", "day", now=NOW).value, "2026-09-25")
 
 
 class TheCredential(AssistCase):
@@ -417,14 +414,14 @@ class TheCLIWord(AssistCase):
 
 
 class TheSwitchThroughSetting(AssistCase):
-    """The generic `setting edit` already reaches the assist's own switch —
-    proven through the real `cli`, and independent of the interpreter's."""
+    """O `setting edit` chega ao interruptor do assist pelo `cli` de verdade,
+    e não toca a leitura determinística."""
 
     def test_setting_edit_turns_it_off_and_on(self):
         self.assertTrue(assist.enabled())
         self.assertEqual(main(["setting", "edit", "assist", "false"]), OK)
         self.assertFalse(assist.enabled())
-        self.assertTrue(nlu.enabled())
+        self.assertEqual(nlu.resolve("sexta", "day", now=NOW).value, "2026-09-25")
         self.assertEqual(main(["setting", "edit", "assist", "true"]), OK)
         self.assertTrue(assist.enabled())
 

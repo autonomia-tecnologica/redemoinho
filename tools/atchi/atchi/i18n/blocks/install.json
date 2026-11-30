@@ -19,26 +19,5 @@
     "uninstall.removed": "{path} saiu.",
     "uninstall.kept": "{path} não é do Atchi, e ele não tira o que não pôs.",
     "uninstall.nothing": "Não há `{word}` instalado em {bin}."
-  },
-  "en_US": {
-    "note": "Completion for `{word}`, generated from the product's word tree (§5).",
-    "done": "`{word}`: {link} → {target}.",
-    "already": "`{word}` was already at {link}, pointing at {target}.",
-    "no_artifact": "There is no {artifact} in {folder}. The install links the artifact that lives in the folder — put the binary where you want the Working Folder, and run `{word} install` again.",
-    "no_dir": "Could not write into {bin}.",
-    "held.file": "{link} is already there and is not Atchi's. Atchi does not overwrite what it did not put there: move or delete that file, and run it again.",
-    "held.link": "{link} is a link to {other}, and not to this artifact. Atchi does not overwrite what it did not put there.",
-    "recorded": "The installation was recorded in {where}.",
-    "no_folder": "This folder is not Atchi's yet — {settings} is missing —, so nothing was recorded: while it is like this, the install uses {bin}.",
-    "collision.shadowing": "There is already an `{word}` on this machine, at {other}. Since {bin} comes first on the PATH, Atchi's is the one that answers.",
-    "collision.shadowed": "There is already an `{word}` on this machine, at {other}, and it comes BEFORE {bin} on the PATH: it is the one that answers, and Atchi's link will not be found while that is so.",
-    "off_path": "{bin} is not on the PATH, so `{word}` will not be found. Put that directory on the PATH — Atchi does not edit your shell.",
-    "completion.written": "The {shell} completion is at {path}.",
-    "completion.fpath": "zsh reads that directory through its fpath, and it is not there by default. Put this in your `~/.zshrc` once:\n  fpath=({folder} $fpath)",
-    "completion.unknown": "`{shell}` is not a shell Atchi knows how to complete: no completion was written.",
-    "completion.no_shell": "Could not tell which shell you are in ($SHELL is empty): no completion was written.",
-    "uninstall.removed": "{path} is gone.",
-    "uninstall.kept": "{path} is not Atchi's, and Atchi does not take back what it did not put there.",
-    "uninstall.nothing": "There is no `{word}` installed in {bin}."
   }
 }

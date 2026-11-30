@@ -6,11 +6,10 @@ ones that must come back as a question. A fourth is the rule underneath all
 three — what does not resolve is **residue, never a guess** — and it is checked
 on its own, because it is the one that fails silently when it fails.
 
-Both languages are ruled, because the grammar is code per language and the same
-word does not live in the same domain in the two: `duas` is two and two o'clock,
-`meia` is half and is half past, and English says the half from the other end
-(`half past two`). The clock is injected and the zone is the process's, the same
-path `test_types` takes, so no sentence here depends on the day it is run.
+A gramática é uma só, em português: `duas` é dois e são duas horas, `meia` é
+metade e é meia hora. O relógio é injetado e o fuso é o do processo, o mesmo
+caminho que `test_types` toma, para nenhuma frase aqui depender do dia em que a
+suíte roda.
 
 Nothing in this file needs a network or a model, and one test says so out loud.
 """
@@ -63,7 +62,7 @@ class RulerCase(unittest.TestCase):
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
             os.environ,
-            {"AT_LANG": "pt_BR", "TZ": ZONE, "ATCHI_ROOT": str(self.root)},
+            {"TZ": ZONE, "ATCHI_ROOT": str(self.root)},
         )
         self.env.start()
         time.tzset()
@@ -78,13 +77,12 @@ class RulerCase(unittest.TestCase):
         self.scratch.cleanup()
 
     @contextmanager
-    def speaking(self, language: str):
-        with mock.patch.dict(os.environ, {"AT_LANG": language}):
+    def speaking(self):
+        i18n.reset()
+        try:
+            yield
+        finally:
             i18n.reset()
-            try:
-                yield
-            finally:
-                i18n.reset()
 
     @contextmanager
     def zone(self, name: str):
@@ -99,9 +97,9 @@ class RulerCase(unittest.TestCase):
             time.tzset()
 
     def read(self, phrase: str, kind: str, language: str = "pt_BR", now=NOW):
-        """What the active language's grammar reads in a phrase."""
-        with self.speaking(language):
-            return nlu.resolve(phrase, kind, now=now)
+        """O que a gramática lê numa frase."""
+        with self.speaking():
+            return nlu.resolve(phrase, kind, language=language, now=now)
 
     def value(self, phrase: str, kind: str, language: str = "pt_BR", now=NOW):
         """The value a phrase resolves to — loud when it does not resolve."""
@@ -113,7 +111,7 @@ class RulerCase(unittest.TestCase):
 
 
 class TheRuler(RulerCase):
-    """The sentences that must work, in both languages."""
+    """As frases que precisam funcionar."""
 
     def test_the_named_sentences_resolve_in_portuguese(self):
         # The item's own list — `sexta`, `amanhã`, `dia 3`, `duas` and `meia` —
@@ -128,24 +126,11 @@ class TheRuler(RulerCase):
             with self.subTest(phrase=phrase, kind=kind):
                 self.assertEqual(self.value(phrase, kind), expected)
 
-    def test_the_named_sentences_resolve_in_english(self):
-        for phrase, kind, expected in (
-            ("friday", "day", "2026-09-25"),
-            ("tomorrow", "day", "2026-09-23"),
-            ("the 3rd", "day", "2026-10-03"),
-            ("two", "number", 2),
-            ("half", "number", 0.5),
-        ):
-            with self.subTest(phrase=phrase, kind=kind):
-                self.assertEqual(self.value(phrase, kind, "en_US"), expected)
-
     def test_a_word_that_lives_in_two_domains_answers_the_declared_one(self):
         # `duas` is two and is two o'clock: the field's type is what decides, and
         # both answers come from the same word.
         self.assertEqual(self.value("duas", "number"), 2)
         self.assertEqual(self.value("duas", "instant"), "2026-09-22T05:00:00.000Z")
-        self.assertEqual(self.value("two", "number", "en_US"), 2)
-        self.assertEqual(self.value("two", "instant", "en_US"), "2026-09-22T05:00:00.000Z")
 
     def test_half_is_half_of_something_and_half_past_an_hour(self):
         # The pair the item names: `meia` is metade and são trinta minutos. In a
@@ -155,11 +140,6 @@ class TheRuler(RulerCase):
         self.assertEqual(self.value("duas e meia", "number"), 2.5)
         self.assertEqual(self.value("duas e meia", "instant"), "2026-09-22T05:30:00.000Z")
         self.assertEqual(self.value("meio-dia e meia", "instant"), "2026-09-22T15:30:00.000Z")
-        self.assertEqual(self.value("half", "number", "en_US"), 0.5)
-        self.assertEqual(self.value("two and a half", "number", "en_US"), 2.5)
-        self.assertEqual(
-            self.value("half past two", "instant", "en_US"), "2026-09-22T05:30:00.000Z"
-        )
 
     def test_the_weekday_is_the_coming_one_and_today_counts(self):
         # The 22nd is a Tuesday: `terça` is today itself, and the week follows.
@@ -182,83 +162,58 @@ class TheRuler(RulerCase):
         self.assertEqual(self.value("dia 3", "day"), "2026-10-03")    # this month's has gone
         self.assertEqual(self.value("dia três", "day"), "2026-10-03")
         self.assertEqual(self.value("dia 31", "day"), "2026-10-31")   # September is too short
-        self.assertEqual(self.value("the 22nd", "day", "en_US"), "2026-09-22")
-        self.assertEqual(self.value("the 31st", "day", "en_US"), "2026-10-31")
 
     def test_a_clock_time_is_read_to_the_minute(self):
         for phrase in ("14:30", "14h30"):
             with self.subTest(phrase=phrase):
                 self.assertEqual(self.value(phrase, "instant"), "2026-09-22T17:30:00.000Z")
         self.assertEqual(self.value("14h", "instant"), "2026-09-22T17:00:00.000Z")
-        self.assertEqual(self.value("2:30 pm", "instant", "en_US"), "2026-09-22T17:30:00.000Z")
-        self.assertEqual(self.value("2pm", "instant", "en_US"), "2026-09-22T17:00:00.000Z")
-        self.assertEqual(self.value("11am", "instant", "en_US"), "2026-09-22T14:00:00.000Z")
 
     def test_the_two_hours_the_language_writes_whole(self):
         self.assertEqual(self.value("meia-noite", "instant"), "2026-09-22T03:00:00.000Z")
         self.assertEqual(self.value("meio-dia", "instant"), "2026-09-22T15:00:00.000Z")
-        self.assertEqual(self.value("midnight", "instant", "en_US"), "2026-09-22T03:00:00.000Z")
-        self.assertEqual(self.value("noon", "instant", "en_US"), "2026-09-22T15:00:00.000Z")
 
     def test_a_written_numeral_is_read_in_the_language_of_the_reader(self):
-        # The separator is the language's: a Portuguese `3.5` is three thousand
-        # and a half of nothing, and reading it as three and a half would be a
-        # defect dressed up as a feature.
+        # O separador é o da língua: um `3.5` em português é três mil e tanto, e
+        # lê-lo como três e meio seria um defeito disfarçado de recurso.
         self.assertEqual(self.value("3,5", "number"), 3.5)
-        self.assertEqual(self.value("3.5", "number", "en_US"), 3.5)
         self.assertEqual(self.value("três", "number"), 3)
         self.assertEqual(self.value("vinte", "number"), 20)
-        self.assertEqual(self.value("twenty", "number", "en_US"), 20)
 
     def test_case_and_accents_are_the_writers_to_skip(self):
         self.assertEqual(self.value("SEXTA", "day"), "2026-09-25")
         self.assertEqual(self.value("Sabado", "day"), "2026-09-26")
         self.assertEqual(self.value("amanha", "day"), "2026-09-23")
-        self.assertEqual(self.value("FRIDAY", "day", "en_US"), "2026-09-25")
 
 
 class WhatIsRefused(RulerCase):
     """An expression of the kind that names a value no calendar or clock has."""
 
     def test_a_day_no_month_carries_is_refused(self):
-        for phrase, language in (
-            ("dia 32", "pt_BR"),
-            ("dia 0", "pt_BR"),
-            ("the 32nd", "en_US"),
-        ):
+        for phrase in ("dia 32", "dia 0"):
             with self.subTest(phrase=phrase):
                 with self.assertRaises(nlu.Refused) as refused:
-                    self.read(phrase, "day", language)
+                    self.read(phrase, "day")
                 self.assertEqual(refused.exception.key, "nlu.error.no_such_day")
 
     def test_an_hour_no_clock_has_is_refused(self):
-        for phrase, language in (
-            ("25:00", "pt_BR"),
-            ("14:75", "pt_BR"),
-            ("25:00", "en_US"),
-            ("13pm", "en_US"),
-        ):
+        for phrase in ("25:00", "14:75"):
             with self.subTest(phrase=phrase):
                 with self.assertRaises(nlu.Refused) as refused:
-                    self.read(phrase, "instant", language)
+                    self.read(phrase, "instant")
                 self.assertEqual(refused.exception.key, "nlu.error.no_such_clock")
 
-    def test_the_refusal_speaks_the_active_language(self):
+    def test_the_refusal_speaks_the_language(self):
         with self.assertRaises(nlu.Refused) as refused:
             self.read("dia 32", "day")
         self.assertEqual(str(refused.exception), "Não existe o dia 32.")
-        with self.speaking("en_US"):
-            with self.assertRaises(nlu.Refused) as refused:
-                self.read("the 32nd", "day", "en_US")
-        self.assertEqual(str(refused.exception), "There is no day 32.")
 
-    def test_the_reason_of_a_refusal_is_in_the_catalogue_of_both_languages(self):
+    def test_the_reason_of_a_refusal_is_in_the_catalogue(self):
         # A refusal leaves a key, and a key that has no text is a raw key on the
-        # screen — so the two languages carry it or the ruler fails here.
+        # screen — so the catalogue carries it or the ruler fails here.
         for key in ("nlu.error.no_such_day", "nlu.error.no_such_clock"):
-            for language in i18n.SUPPORTED:
-                with self.subTest(key=key, language=language):
-                    self.assertNotEqual(i18n.text(key, language), key)
+            with self.subTest(key=key):
+                self.assertNotEqual(i18n.tr(key), key)
 
 
 class WhatIsAskedBack(RulerCase):
@@ -270,26 +225,17 @@ class WhatIsAskedBack(RulerCase):
         self.assertEqual(question.key, "nlu.ask.which_hour")
         self.assertEqual(question.text, "meia")
 
-    def test_english_asks_the_same_way(self):
-        question = self.read("half", "instant", "en_US")
-        self.assertIsInstance(question, nlu.Question)
-        self.assertEqual(question.key, "nlu.ask.which_hour")
-        self.assertEqual(question.text, "half")
-
     def test_the_question_is_never_the_likeliest_reading(self):
         # The same word answers where the type does settle it, and asks where it
         # does not: nothing is filled in for the hour that was not said.
         self.assertEqual(self.value("meia", "number"), 0.5)
         self.assertEqual(self.value("duas e meia", "instant"), "2026-09-22T05:30:00.000Z")
         self.assertIsInstance(self.read("meia", "instant"), nlu.Question)
-        self.assertIsInstance(self.read("half", "instant", "en_US"), nlu.Question)
 
-    def test_the_question_is_in_the_catalogue_of_both_languages(self):
-        for language in i18n.SUPPORTED:
-            with self.subTest(language=language):
-                text = i18n.text("nlu.ask.which_hour", language)
-                self.assertNotEqual(text, "nlu.ask.which_hour")
-                self.assertIn("hora" if language == "pt_BR" else "hour", text)
+    def test_the_question_is_in_the_catalogue(self):
+        text = i18n.tr("nlu.ask.which_hour")
+        self.assertNotEqual(text, "nlu.ask.which_hour")
+        self.assertIn("hora", text)
 
 
 class TheComposedDay(RulerCase):
@@ -310,19 +256,6 @@ class TheComposedDay(RulerCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertEqual(self.value(phrase, "day"), expected)
-
-    def test_english_names_its_own(self):
-        for phrase, expected in (
-            ("day after tomorrow", "2026-09-24"),
-            ("in 3 days", "2026-09-25"),
-            ("in two weeks", "2026-10-06"),
-            ("next week", "2026-10-05"),
-            ("this weekend", "2026-09-26"),
-            ("next monday", "2026-10-05"),
-            ("tonight", "2026-09-22"),
-        ):
-            with self.subTest(phrase=phrase):
-                self.assertEqual(self.value(phrase, "day", "en_US"), expected)
 
     def test_a_period_of_the_day_is_a_day_and_not_a_guessed_hour(self):
         # `hoje de manhã` nomeia o dia; a hora que a manhã sugere não é esta
@@ -357,12 +290,10 @@ class TheResidue(RulerCase):
                 self.assertIsInstance(reading, nlu.Residue)
                 self.assertEqual(reading.text, phrase)
 
-    def test_a_word_of_the_other_language_is_residue(self):
-        # The grammar is the active language's, and a word of the other one is
-        # not half-read: it is not a date here at all.
+    def test_a_word_of_another_language_is_residue(self):
+        # A gramática é a portuguesa, e uma palavra de outra língua não é
+        # meio-lida: não é uma data aqui.
         self.assertIsInstance(self.read("friday", "day"), nlu.Residue)
-        self.assertIsInstance(self.read("sexta", "day", "en_US"), nlu.Residue)
-        self.assertIsInstance(self.read("amanhã", "day", "en_US"), nlu.Residue)
 
     def test_a_word_of_another_domain_is_residue(self):
         # A day asked of an instant field is not turned into midnight: the clock
@@ -508,14 +439,6 @@ class TheHourOfDay(RulerCase):
             with self.subTest(phrase=phrase):
                 self.assertEqual(self.value(phrase, "time"), expected)
 
-    def test_english_reads_its_own_times(self):
-        for phrase, expected in (
-            ("2pm", "14:00"), ("12am", "00:00"), ("noon", "12:00"),
-            ("14:30", "14:30"), ("half past two", "02:30"),
-        ):
-            with self.subTest(phrase=phrase):
-                self.assertEqual(self.value(phrase, "time", "en_US"), expected)
-
     def test_an_hour_no_clock_has_is_refused(self):
         with self.assertRaises(nlu.Refused):
             self.value("25h", "time")
@@ -528,24 +451,18 @@ class TheHourOfDay(RulerCase):
 
 
 class TheLanguage(RulerCase):
-    """The two grammars, and the active language choosing between them."""
+    """Há uma gramática só, e ela carrega os quatro leitores."""
 
-    def test_both_languages_carry_the_same_readers(self):
-        for code in i18n.SUPPORTED:
-            module = grammar.of(code)
-            for kind, reader in grammar.KINDS.items():
-                with self.subTest(language=code, kind=kind):
-                    self.assertTrue(callable(getattr(module, reader, None)))
+    def test_the_grammar_carries_every_reader(self):
+        module = grammar.of("pt_BR")
+        for kind, reader in grammar.KINDS.items():
+            with self.subTest(kind=kind):
+                self.assertTrue(callable(getattr(module, reader, None)))
 
-    def test_a_language_without_a_grammar_reads_in_the_source_language(self):
-        # The fallback is `i18n`'s own: a translation that lags must not leave a
-        # sentence unreadable.
+    def test_any_language_name_reads_in_portuguese(self):
+        # O argumento `language` continua na assinatura, mas não escolhe mais
+        # nada: a única gramática é a portuguesa.
         self.assertEqual(self.value("sexta", "day", "fr_FR"), "2026-09-25")
-
-    def test_the_named_language_and_the_active_one_agree(self):
-        self.assertEqual(self.value("friday", "day", "en_US"), "2026-09-25")
-        self.assertEqual(nlu.resolve("friday", "day", language="en_US", now=NOW).value,
-                         "2026-09-25")
 
 
 class TheRulerIsDeterministic(RulerCase):
@@ -557,7 +474,6 @@ class TheRulerIsDeterministic(RulerCase):
         ("duas", "instant"),
         ("meia", "number"),
         ("friday", "day"),
-        ("half past two", "instant"),
     )
 
     def test_the_same_sentence_gives_the_same_reading(self):
