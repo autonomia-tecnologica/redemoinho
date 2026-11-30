@@ -186,6 +186,12 @@ sinal.
 
 Fonte Noto Sans 10, borda 1, gaps 6/3. O `include` do arquivo gerado fica no topo do config.
 
+A barra é a Waybar (a swaybar não centraliza). Ela usa os mesmos tokens da tabela acima e o
+`dist/waybar/style.css`: fundo `#08161f`, texto `#e6f3fa`, apoio `#94aebf`, workspace focado
+`#1d5f8a`/`#f7fbfd`, hover `#143344`, urgente `#b91c1c`/`#ffffff`, crítico `#f87171` e os três
+lançadores em `#8fd0f0`. Fonte Noto Sans/Hack Nerd Font Propo 15 (1,5× o i3 original de 10),
+posição embaixo.
+
 ### Ghostty
 
 Fundo `#08161f`, texto `#e6f3fa`, cursor `#8fd0f0`, seleção `#1d5f8a`/`#f7fbfd`. ANSI:
@@ -257,10 +263,13 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 ## Arquivos e aplicação
 
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
-- `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Ghostty, GTK, KDE, Firefox, Rofi,
-  Wofi, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se `dist/` estiver velho.
+- `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
+  Firefox, Rofi, Wofi, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se
+  `dist/` estiver velho.
 - `make_icons.py` — ícones a partir de `redemoinho.svg`.
-- `tests/` — paridade tokens ↔ código, contraste e geração.
+- `make_services.py` — valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
+- `tests/` — paridade tokens ↔ código, contraste e geração; também cobra que as cópias adotadas no
+  `dotfiles/` sejam idênticas ao `dist/`.
 
 Gerar e conferir:
 
