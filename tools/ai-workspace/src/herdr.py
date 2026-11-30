@@ -26,6 +26,62 @@ class HerdrError(RuntimeError):
     """The Herdr call failed or returned something the workspace cannot read."""
 
 
+class Target:
+    """Global Herdr options: a saved machine, a named session or an SSH remote.
+
+    The values are passed through exactly as the person typed them; an empty value omits the
+    option. The workspace never invents a host. The prefix goes before the Herdr subcommand.
+    """
+
+    OPTIONS = {"--machine": "machine", "--session": "session", "--remote": "remote"}
+
+    def __init__(self, machine="", session="", remote=""):
+        self.machine = machine or ""
+        self.session = session or ""
+        self.remote = remote or ""
+
+    @classmethod
+    def parse(cls, argv):
+        """(Target, remaining args) after removing the global options; ValueError when invalid.
+
+        Accepts `--name value` and `--name=value` anywhere in the command line. A missing or
+        empty value, or one that reads as another option, is refused before any Herdr call.
+        """
+        values, rest = {}, []
+        index = 0
+        while index < len(argv):
+            arg = argv[index]
+            name, sep, inline = arg.partition("=")
+            field = cls.OPTIONS.get(name)
+            if field is None:
+                rest.append(arg)
+                index += 1
+                continue
+            if sep:
+                value = inline
+                index += 1
+            else:
+                if index + 1 >= len(argv):
+                    raise ValueError(name)
+                value = argv[index + 1]
+                index += 2
+            if not value or value.startswith("-"):
+                raise ValueError(name)
+            values[field] = value
+        return cls(**values), rest
+
+    def prefix(self):
+        """Global arguments in the fixed order `--machine`, `--session`, `--remote`."""
+        args = []
+        if self.machine:
+            args += ["--machine", str(self.machine)]
+        if self.session:
+            args += ["--session", str(self.session)]
+        if self.remote:
+            args += ["--remote", str(self.remote)]
+        return args
+
+
 def _binary():
     """The binary to call: `HERDR_BIN_PATH` when set, else `herdr` from PATH ("" when absent)."""
     explicit = os.environ.get(BINARY_ENV)
@@ -49,14 +105,19 @@ def _short(text, limit=300):
     return text[:limit]
 
 
-def _call(args, timeout=DEFAULT_TIMEOUT):
-    """Run `herdr *args` and return the parsed JSON object ({} for an empty response)."""
+def _call(args, timeout=DEFAULT_TIMEOUT, target=None):
+    """Run `herdr [target] *args` and return the parsed JSON object ({} for an empty response).
+
+    `target` is the optional global prefix (machine, session, remote); the command name in an
+    error stays the subcommand, without the prefix.
+    """
     binary = _binary()
     if not binary:
         raise HerdrError(t("herdr.missing"))
+    prefix = target.prefix() if target is not None else []
     try:
-        result = subprocess.run([binary, *args], capture_output=True, text=True, timeout=timeout,
-                                env=dict(os.environ))
+        result = subprocess.run([binary, *prefix, *args], capture_output=True, text=True,
+                                timeout=timeout, env=dict(os.environ))
     except FileNotFoundError:
         raise HerdrError(t("herdr.missing"))
     except subprocess.TimeoutExpired:
@@ -110,8 +171,8 @@ def _same_path(value, target):
     return isinstance(value, str) and bool(value) and os.path.realpath(value) == target
 
 
-def _workspace_order():
-    result = _result(_call(["workspace", "list"]), "workspace list")
+def _workspace_order(target=None):
+    result = _result(_call(["workspace", "list"], target=target), "workspace list")
     workspaces = result.get("workspaces")
     if not isinstance(workspaces, list):
         raise HerdrError(t("herdr.bad_response", command="workspace list"))
@@ -120,29 +181,29 @@ def _workspace_order():
             and entry["workspace_id"]]
 
 
-def _panes():
-    result = _result(_call(["pane", "list"]), "pane list")
+def _panes(target=None):
+    result = _result(_call(["pane", "list"], target=target), "pane list")
     panes = result.get("panes")
     if not isinstance(panes, list):
         raise HerdrError(t("herdr.bad_response", command="pane list"))
     return [pane for pane in panes if isinstance(pane, dict)]
 
 
-def find_workspace(repo, prefer=""):
+def find_workspace(repo, prefer="", target=None):
     """Workspace id whose pane is at `repo`, preferring `prefer`; "" when no workspace matches.
 
     A workspace is the same one when a pane's `cwd` or `foreground_cwd` equals the resolved repo.
     The caller's own workspace opens first so `open .` never jumps to another space of the repo.
     """
-    target = os.path.realpath(str(repo))
-    panes = _panes()
+    resolved = os.path.realpath(str(repo))
+    panes = _panes(target=target)
     found = []
-    for workspace in _workspace_order():
+    for workspace in _workspace_order(target=target):
         if workspace in found:
             continue
         if any(pane.get("workspace_id") == workspace
-               and (_same_path(pane.get("cwd"), target)
-                    or _same_path(pane.get("foreground_cwd"), target))
+               and (_same_path(pane.get("cwd"), resolved)
+                    or _same_path(pane.get("foreground_cwd"), resolved))
                for pane in panes):
             found.append(workspace)
     if prefer and prefer in found:
@@ -150,16 +211,16 @@ def find_workspace(repo, prefer=""):
     return found[0] if found else ""
 
 
-def focus_workspace(workspace_id):
+def focus_workspace(workspace_id, target=None):
     """Focus an existing Herdr workspace and return its id."""
     if not workspace_id:
         raise HerdrError(t("herdr.bad_response", command="workspace focus"))
-    _call(["workspace", "focus", str(workspace_id)])
+    _call(["workspace", "focus", str(workspace_id)], target=target)
     return str(workspace_id)
 
 
-def _live_agent_names():
-    result = _result(_call(["agent", "list"]), "agent list")
+def _live_agent_names(target=None):
+    result = _result(_call(["agent", "list"], target=target), "agent list")
     agents = result.get("agents")
     if not isinstance(agents, list):
         raise HerdrError(t("herdr.bad_response", command="agent list"))
@@ -177,13 +238,13 @@ def _name_base(repo):
     return (base[:AGENT_NAME_MAX].strip("-_") or "repo")
 
 
-def agent_name(repo):
+def agent_name(repo, target=None):
     """Free Herdr agent name derived from the repo basename.
 
     The profile name (`claude`/`opencode`) is never used raw: Herdr requires a unique
     `[a-z][a-z0-9_-]{0,31}` name, so a taken base gets `-2`, `-3`… suffixes.
     """
-    taken = _live_agent_names()
+    taken = _live_agent_names(target=target)
     base = _name_base(repo)
     if base not in taken:
         return base
@@ -196,7 +257,7 @@ def agent_name(repo):
     raise HerdrError(t("herdr.agent_name_taken", name=base))
 
 
-def create_workspace(repo, label=None, focus=True, env=None):
+def create_workspace(repo, label=None, focus=True, env=None, target=None):
     """Create a Herdr workspace at `repo` and return its workspace, tab and root pane ids.
 
     The agent starts later in this root pane (the center); `open` creates no shell pane.
@@ -208,7 +269,7 @@ def create_workspace(repo, label=None, focus=True, env=None):
         args += ["--env", f"{name}={value}"]
     if focus:
         args.append("--focus")
-    result = _result(_call(args), "workspace create")
+    result = _result(_call(args, target=target), "workspace create")
     workspace = _nested(result, "workspace", "workspace_id")
     if not workspace:
         raise HerdrError(t("herdr.bad_response", command="workspace create"))
@@ -219,7 +280,7 @@ def create_workspace(repo, label=None, focus=True, env=None):
     }
 
 
-def start_agent(pane_id, kind, name, args=None, timeout=None):
+def start_agent(pane_id, kind, name, args=None, timeout=None, target=None):
     """Start `kind` (`claude` or `opencode`) in an idle shell pane and return Herdr's result."""
     if kind not in ("claude", "opencode"):
         raise HerdrError(t("herdr.bad_kind", kind=kind))
@@ -229,10 +290,10 @@ def start_agent(pane_id, kind, name, args=None, timeout=None):
     extra = shlex.split(args) if isinstance(args, str) else [str(item) for item in (args or [])]
     if extra:
         argv += ["--", *extra]
-    return _result(_call(argv), "agent start")
+    return _result(_call(argv, target=target), "agent start")
 
 
-def report_tasks(workspace_id, tasks, next_id, task_title="", task_desc=""):
+def report_tasks(workspace_id, tasks, next_id, task_title="", task_desc="", target=None):
     """Publish the backlog summary as the workspace tokens `tasks`, `next`, `task` and `desc`.
 
     These four are the only sidebar tokens the workspace owns; `tasks` and `next` stay first and
@@ -248,11 +309,11 @@ def report_tasks(workspace_id, tasks, next_id, task_title="", task_desc=""):
     args = ["workspace", "report-metadata", str(workspace_id), "--source", SOURCE,
             "--token", f"tasks={count}", "--token", f"next={next_value}",
             "--token", f"task={title}", "--token", f"desc={description}"]
-    _call(args)  # a successful report-metadata answers with empty stdout
+    _call(args, target=target)  # a successful report-metadata answers with empty stdout
     return {"tasks": count, "next": next_value, "task": title, "desc": description}
 
 
-def worktree_create(repo, branch, base=None):
+def worktree_create(repo, branch, base=None, target=None):
     """Create and open a worktree in Herdr; return its checkout path and workspace id.
 
     Never passes `--trust-repository`: an untrusted repository fails with Herdr's own message.
@@ -260,7 +321,7 @@ def worktree_create(repo, branch, base=None):
     args = ["worktree", "create", "--cwd", os.path.abspath(str(repo)), "--branch", str(branch)]
     if base:
         args += ["--base", str(base)]
-    result = _result(_call(args), "worktree create")
+    result = _result(_call(args, target=target), "worktree create")
     path = _nested(result, "worktree", "path")
     if not path:
         raise HerdrError(t("herdr.bad_response", command="worktree create"))
@@ -268,22 +329,22 @@ def worktree_create(repo, branch, base=None):
             "workspace_id": _nested(result, "workspace", "workspace_id")}
 
 
-def worktree_list(repo):
+def worktree_list(repo, target=None):
     """Worktrees of `repo` as Herdr reports them; each entry carries path, branch and workspace."""
-    result = _result(_call(["worktree", "list", "--cwd", os.path.abspath(str(repo))]),
-                     "worktree list")
+    result = _result(_call(["worktree", "list", "--cwd", os.path.abspath(str(repo))],
+                           target=target), "worktree list")
     entries = result.get("worktrees")
     if not isinstance(entries, list):
         raise HerdrError(t("herdr.bad_response", command="worktree list"))
     return [dict(entry) for entry in entries if isinstance(entry, dict)]
 
 
-def worktree_remove(workspace_id, force=False):
+def worktree_remove(workspace_id, force=False, target=None):
     """Remove the checkout of the worktree workspace; `force` only when the caller asked for it."""
     if not workspace_id:
         raise HerdrError(t("herdr.bad_response", command="worktree remove"))
     args = ["worktree", "remove", "--workspace", str(workspace_id)]
     if force:
         args.append("--force")
-    result = _result(_call(args), "worktree remove")
+    result = _result(_call(args, target=target), "worktree remove")
     return {"path": _nested(result, "path"), "forced": bool(result.get("forced"))}

@@ -76,6 +76,18 @@ if log:
     with open(log, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(args) + "\n")
 
+# Global Herdr options come before the subcommand; strip them for dispatch, keep them in the log.
+prefix = []
+while len(args) >= 2 and args[0] in ("--machine", "--session", "--remote"):
+    prefix += args[:2]
+    args = args[2:]
+
+fail = os.environ.get("FAKE_HERDR_FAIL")
+if fail and " ".join(args[:2]) == fail:
+    print("herdr: connection refused", file=sys.stderr)
+    print("second line from the remote server", file=sys.stderr)
+    sys.exit(1)
+
 state = {}
 state_path = os.environ.get("FAKE_HERDR_STATE")
 if state_path and os.path.isfile(state_path):
@@ -176,7 +188,7 @@ class HerdrTest(unittest.TestCase):
                     if key not in ("AT_WS_CONFIG", "WS_STATE", "AT_WS_INSTALL_DIR",
                                    "AT_HARNESS_DIR", "AT_SECURITY_DIR", "HERDR_BIN_PATH",
                                    "HERDR_PLUGIN_CONTEXT_JSON", "HERDR_WORKSPACE_ID",
-                                   "FAKE_HERDR_LOG", "FAKE_HERDR_STATE")}
+                                   "FAKE_HERDR_LOG", "FAKE_HERDR_STATE", "FAKE_HERDR_FAIL")}
         self.env.update(HOME=str(self.home), NO_COLOR="1", HERDR_BIN_PATH=str(self.fake),
                         FAKE_HERDR_LOG=str(self.log), AT_WS_CONFIG=str(self.config),
                         WS_STATE=str(self.state), AT_HARNESS_DIR=str(self.root / "no-harness"))
@@ -186,6 +198,7 @@ class HerdrTest(unittest.TestCase):
         os.environ["HERDR_BIN_PATH"] = str(self.fake)
         os.environ["FAKE_HERDR_LOG"] = str(self.log)
         os.environ.pop("FAKE_HERDR_STATE", None)
+        os.environ.pop("FAKE_HERDR_FAIL", None)
 
         def restore():
             for name, value in (("HERDR_BIN_PATH", self._old_bin),
@@ -332,6 +345,53 @@ class HerdrTest(unittest.TestCase):
                          ["worktree", "remove", "--workspace", "w9", "--force"])
         self.assertNotIn("--trust-repository", self.entries()[-1])
 
+    # global target options -------------------------------------------------------------------
+    def test_target_prefix_goes_before_the_subcommand_in_fixed_order(self):
+        target = herdr.Target(remote="desktop@nas", session="work", machine="nas")
+        herdr.create_workspace(self.repo, "demo", target=target)
+        self.assertEqual(self.entries()[-1],
+                         ["--machine", "nas", "--session", "work", "--remote", "desktop@nas",
+                          "workspace", "create", "--cwd", str(self.repo), "--label", "demo",
+                          "--focus"])
+
+    def test_target_is_forwarded_by_every_herdr_call(self):
+        target = herdr.Target(machine="nas")
+        herdr.find_workspace(self.repo, target=target)
+        herdr.focus_workspace("w1", target=target)
+        herdr.agent_name(self.repo, target=target)
+        herdr.report_tasks("w1", [], None, target=target)
+        herdr.start_agent("w1:p1", "claude", "repo", target=target)
+        herdr.worktree_create(self.repo, "feature", target=target)
+        herdr.worktree_list(self.repo, target=target)
+        herdr.worktree_remove("w9", target=target)
+        entries = self.entries()
+        self.assertTrue(entries)
+        for entry in entries:
+            with self.subTest(entry=entry):
+                self.assertEqual(entry[:2], ["--machine", "nas"])
+
+    def test_target_omits_the_options_not_given(self):
+        herdr.focus_workspace("w1", target=herdr.Target(session="work"))
+        self.assertEqual(self.entries()[-1], ["--session", "work", "workspace", "focus", "w1"])
+        self.assertNotIn("--machine", self.entries()[-1])
+        self.assertNotIn("--remote", self.entries()[-1])
+
+    def test_target_parse_accepts_space_and_equals_forms_anywhere(self):
+        target, rest = herdr.Target.parse(
+            ["repo", "--machine=nas", "--session", "work", "--remote", "desktop@nas"])
+        self.assertEqual(rest, ["repo"])
+        self.assertEqual(target.prefix(),
+                         ["--machine", "nas", "--session", "work", "--remote", "desktop@nas"])
+        empty, rest = herdr.Target.parse(["repo", "feature"])
+        self.assertEqual(rest, ["repo", "feature"])
+        self.assertEqual(empty.prefix(), [])
+
+    def test_target_parse_refuses_a_missing_or_option_like_value(self):
+        for argv in (["--machine"], ["--machine="], ["--session", "--remote", "host"],
+                     ["--remote", ""], ["--remote", "-x"]):
+            with self.subTest(argv=argv), self.assertRaises(ValueError):
+                herdr.Target.parse(argv)
+
     # CLI -------------------------------------------------------------------------------------
     def test_open_without_herdr_exits_one_with_the_install_hint(self):
         env = {key: value for key, value in self.env.items()
@@ -444,6 +504,87 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         create = next(entry for entry in self.entries() if entry[:2] == ["workspace", "create"])
         self.assertEqual(create[:4], ["workspace", "create", "--cwd", str(checkout)])
+
+    # global target options -------------------------------------------------------------------
+    def test_open_forwards_the_global_options_to_every_herdr_call(self):
+        result = self.run_cli("open", str(self.repo), "--agent", "claude",
+                              "--machine", "nas", "--session", "work",
+                              "--remote", "desktop@nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prefix = ["--machine", "nas", "--session", "work", "--remote", "desktop@nas"]
+        entries = self.entries()
+        self.assertTrue(entries)
+        for entry in entries:
+            with self.subTest(entry=entry):
+                self.assertEqual(entry[:len(prefix)], prefix)
+
+    def test_open_sends_only_the_global_options_given(self):
+        result = self.run_cli("open", str(self.repo), "--agent", "claude",
+                              "--session", "work")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for entry in self.entries():
+            with self.subTest(entry=entry):
+                self.assertEqual(entry[:2], ["--session", "work"])
+                self.assertNotIn("--machine", entry)
+                self.assertNotIn("--remote", entry)
+
+    def test_open_refuses_an_invalid_global_option_before_herdr(self):
+        for args in (["--machine"], ["--machine="], ["--remote", "-x"]):
+            with self.subTest(args=args):
+                result = self.run_cli("open", str(self.repo), *args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(self.log.exists(), "no Herdr call for an invalid option")
+
+    def test_open_connection_failure_is_one_line_without_retry(self):
+        env = dict(self.env, FAKE_HERDR_FAIL="workspace list")
+        result = self.run_cli("open", str(self.repo), "--machine", "nas", env=env)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        lines = [line for line in result.stderr.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 1, result.stderr)
+        self.assertIn("workspace list", lines[0])
+        self.assertNotIn("Traceback", result.stderr)
+        attempts = [entry for entry in self.entries() if entry[-2:] == ["workspace", "list"]]
+        self.assertEqual(len(attempts), 1, "no blind retry after a connection failure")
+
+    def test_worktree_new_forwards_the_global_options(self):
+        subprocess.run(["git", "-C", str(self.repo), "init", "-q", "-b", "main"], check=True)
+        result = self.run_cli("worktree", "new", str(self.repo), "feature",
+                              "--machine", "nas", "--session", "work",
+                              "--remote", "desktop@nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.entries()[-1],
+                         ["--machine", "nas", "--session", "work", "--remote", "desktop@nas",
+                          "worktree", "create", "--cwd", str(self.repo), "--branch", "feature"])
+
+    def test_worktree_list_forwards_only_the_options_given(self):
+        subprocess.run(["git", "-C", str(self.repo), "init", "-q", "-b", "main"], check=True)
+        result = self.run_cli("worktree", "list", str(self.repo), "--session", "work")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.entries()[-1],
+                         ["--session", "work", "worktree", "list", "--cwd", str(self.repo)])
+
+    def test_worktree_connection_failure_is_one_line_without_retry(self):
+        subprocess.run(["git", "-C", str(self.repo), "init", "-q", "-b", "main"], check=True)
+        env = dict(self.env, FAKE_HERDR_FAIL="worktree create")
+        result = self.run_cli("worktree", "new", str(self.repo), "feature",
+                              "--machine", "nas", env=env)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        lines = [line for line in result.stderr.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 1, result.stderr)
+        self.assertIn("worktree create", lines[0])
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(len(self.entries()), 1, "no blind retry after a connection failure")
+
+    def test_tasks_does_not_accept_the_global_options(self):
+        result = self.run_cli("tasks", "--machine", "nas", cwd=self.repo)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_help_lists_the_global_options(self):
+        result = self.run_cli("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for option in ("--machine", "--session", "--remote"):
+            self.assertIn(option, result.stdout)
 
 
 class HerdrBrakeTest(unittest.TestCase):

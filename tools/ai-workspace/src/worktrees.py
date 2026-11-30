@@ -129,26 +129,26 @@ def merge(repo, branch):
     return out.strip()
 
 
-def new(repo, branch, base=None):
+def new(repo, branch, base=None, target=None):
     """Create and open the worktree through Herdr; return its checkout path."""
     repo = _require_repo(resolve_repo(repo))
     validate_branch(branch)
-    return Path(herdr.worktree_create(repo, branch, base)["path"])
+    return Path(herdr.worktree_create(repo, branch, base, target=target)["path"])
 
 
-def list_worktrees(repo):
+def list_worktrees(repo, target=None):
     """[{"path": ..., "branch": ..., "open_workspace_id": ...}] as Herdr reports them."""
-    return herdr.worktree_list(_require_repo(resolve_repo(repo)))
+    return herdr.worktree_list(_require_repo(resolve_repo(repo)), target=target)
 
 
-def _find_worktree(repo, branch):
-    for entry in list_worktrees(repo):
+def _find_worktree(repo, branch, target=None):
+    for entry in list_worktrees(repo, target=target):
         if entry.get("branch") == branch:
             return entry
     raise WorktreeError(t("worktree.not_found", branch=branch))
 
 
-def remove(repo, branch, force=False):
+def remove(repo, branch, force=False, target=None):
     """Remove the checkout through Herdr; `force` is passed only when the caller asked for it.
 
     Herdr removes a worktree by workspace id, so the worktree must be open as a Herdr workspace.
@@ -156,11 +156,11 @@ def remove(repo, branch, force=False):
     """
     repo = _require_repo(resolve_repo(repo))
     validate_branch(branch)
-    entry = _find_worktree(repo, branch)
+    entry = _find_worktree(repo, branch, target=target)
     workspace = entry.get("open_workspace_id") or ""
     if not workspace:
         raise WorktreeError(t("worktree.not_open", branch=branch, path=entry.get("path", "")))
-    result = herdr.worktree_remove(workspace, force=force)
+    result = herdr.worktree_remove(workspace, force=force, target=target)
     return {"path": result["path"] or entry.get("path", ""), "forced": result["forced"]}
 
 
@@ -171,18 +171,23 @@ def _usage():
 
 def main(argv):
     """CLI: new <repo> <branch> [base] · list <repo> · remove <repo> <branch> [--force] ·
-    merge <repo> <branch>."""
+    merge <repo> <branch>. Global Herdr options (`--machine`, `--session`, `--remote`) apply to
+    the commands that talk to Herdr; `merge` is local git."""
+    try:
+        target, argv = herdr.Target.parse(argv)
+    except ValueError:
+        return _usage()
     if not argv:
         return _usage()
     command, args = argv[0], argv[1:]
     try:
         if command == "new" and len(args) in (2, 3):
-            print(new(args[0], args[1], args[2] if len(args) > 2 else None))
+            print(new(args[0], args[1], args[2] if len(args) > 2 else None, target=target))
         elif command == "list" and len(args) == 1:
-            for entry in list_worktrees(args[0]):
+            for entry in list_worktrees(args[0], target=target):
                 print(f"{entry.get('branch') or '(detached)'}\t{entry.get('path', '')}")
         elif command == "remove" and len(args) in (2, 3) and args[2:] in ([], ["--force"]):
-            result = remove(args[0], args[1], force=args[2:] == ["--force"])
+            result = remove(args[0], args[1], force=args[2:] == ["--force"], target=target)
             print(t("worktree.removed", path=result["path"]))
         elif command == "merge" and len(args) == 2:
             merge(args[0], args[1])
