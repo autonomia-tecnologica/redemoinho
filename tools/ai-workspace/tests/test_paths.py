@@ -72,7 +72,6 @@ class PathsTest(unittest.TestCase):
             self.assertEqual(paths.legacy_config_path(), config / "settings.json")
             self.assertEqual(paths.state_dir(), config / "state")
             self.assertEqual(paths.settings_dir(), config / "state" / "settings")
-            self.assertEqual(paths.conference_dir(), config / "conference")
             self.assertEqual(paths.install_dir(), install)
             self.assertEqual(paths.harness_dir(), install / "harness")
             self.assertEqual(paths.security_dir(), install / "security")
@@ -84,7 +83,6 @@ class PathsTest(unittest.TestCase):
 
     def test_overrides_win_and_are_read_at_call_time(self):
         state = self.root / "state"
-        conference = self.root / "conference"
         install = self.root / "install"
         harness = self.root / "harness"
         security = self.root / "security"
@@ -93,12 +91,11 @@ class PathsTest(unittest.TestCase):
             self.assertEqual(paths.state_dir(), self.home / ".config" / "ai-workspace" / "state")
             self.assertEqual(paths.config_path(),
                              self.home / ".config" / "ai-workspace" / "config.yaml")
-        with self.env(WS_STATE=str(state), WS_CONFERENCE=str(conference),
+        with self.env(WS_STATE=str(state),
                       AT_WS_INSTALL_DIR=str(install), AT_HARNESS_DIR=str(harness),
                       AT_SECURITY_DIR=str(security), AT_WS_CONFIG=str(config)):
             self.assertEqual(paths.state_dir(), state)
             self.assertEqual(paths.settings_dir(), state / "settings")
-            self.assertEqual(paths.conference_dir(), conference)
             self.assertEqual(paths.install_dir(), install)
             self.assertEqual(paths.harness_dir(), harness)
             self.assertEqual(paths.security_dir(), security)
@@ -123,7 +120,6 @@ class PathsTest(unittest.TestCase):
         with self.env(AT_WS_CONFIG=str(config)):
             self.assertEqual(paths.config_dir(), config.parent)
             self.assertEqual(paths.state_dir(), config.parent / "state")
-            self.assertEqual(paths.conference_dir(), config.parent / "conference")
             self.assertEqual(paths.legacy_config_path(), config.with_suffix(".json"))
 
     def test_security_dir_is_the_harness_sibling_when_only_the_harness_is_declared(self):
@@ -211,12 +207,12 @@ class PathsTest(unittest.TestCase):
         with self.env():
             moved = paths.migrate_layout()
 
-        self.assertEqual(moved, ["config.yaml", "state", "conference",
-                                 "harness", "security", "worktrees", "completions"])
+        self.assertEqual(moved, ["config.yaml", "state", "harness", "security",
+                                 "worktrees", "completions"])
         config = self.home / ".config" / "ai-workspace"
         self.assertEqual((config / "config.yaml").read_text(encoding="utf-8"), "agent: claude\n")
         self.assertEqual((config / "state" / "tabs" / "a.json").read_text(encoding="utf-8"), "old\n")
-        self.assertTrue((config / "conference" / "log.jsonl").is_file())
+        self.assertTrue((legacy_config / "conference" / "log.jsonl").is_file())
         install = self.home / ".local" / "share" / "ai-workspace"
         self.assertTrue((install / "harness" / "HARNESS.md").is_file())
         self.assertTrue((install / "security" / "gate.py").is_file())
@@ -243,7 +239,7 @@ class PathsTest(unittest.TestCase):
         with self.env():
             moved = paths.migrate_layout()
 
-        self.assertEqual(moved, ["conference", "security", "worktrees", "completions"])
+        self.assertEqual(moved, ["security", "worktrees", "completions"])
         self.assertEqual((config / "config.yaml").read_text(encoding="utf-8"), "new\n")
         self.assertEqual((config / "state" / "tabs" / "a.json").read_text(encoding="utf-8"), "new\n")
         self.assertEqual((install / "harness" / "HARNESS.md").read_text(encoding="utf-8"), "# NEW\n")
@@ -254,8 +250,8 @@ class PathsTest(unittest.TestCase):
         (self.home / ".config" / "ai-workspace").mkdir(parents=True)
         with self.env():
             moved = paths.migrate_layout()
-        self.assertEqual(moved, ["config.yaml", "state", "conference",
-                                 "harness", "security", "worktrees", "completions"])
+        self.assertEqual(moved, ["config.yaml", "state", "harness", "security",
+                                 "worktrees", "completions"])
 
     def test_layout_migration_is_disabled_by_an_explicit_config(self):
         legacy_config, _legacy_install = self.create_legacy_layout()
@@ -266,10 +262,9 @@ class PathsTest(unittest.TestCase):
         self.assertTrue((legacy_config / "state" / "tabs" / "a.json").is_file())
         self.assertTrue((legacy_config / "conference" / "log.jsonl").is_file())
 
-    def test_layout_migration_respects_ws_state_and_ws_conference(self):
+    def test_layout_migration_respects_ws_state(self):
         legacy_config, _legacy_install = self.create_legacy_layout()
-        with self.env(WS_STATE=str(self.root / "state"),
-                      WS_CONFERENCE=str(self.root / "conference")):
+        with self.env(WS_STATE=str(self.root / "state")):
             moved = paths.migrate_layout()
         self.assertEqual(moved, ["config.yaml", "harness", "security", "worktrees", "completions"])
         self.assertTrue((legacy_config / "state" / "tabs" / "a.json").is_file())
@@ -279,7 +274,7 @@ class PathsTest(unittest.TestCase):
         _legacy_config, legacy_install = self.create_legacy_layout()
         with self.env(AT_WS_INSTALL_DIR=str(self.root / "install")):
             moved = paths.migrate_layout()
-        self.assertEqual(moved, ["config.yaml", "state", "conference"])
+        self.assertEqual(moved, ["config.yaml", "state"])
         self.assertTrue((legacy_install / "harness" / "HARNESS.md").is_file())
 
     def test_layout_migration_copies_on_cross_device_and_keeps_the_legacy(self):
@@ -319,7 +314,7 @@ class PathsTest(unittest.TestCase):
         config = self.home / ".config" / "ai-workspace"
         self.write(config / "config.yaml",
                    "agent: claude\ndecisions: ~/.config/ai-tmux-workspace/decisions.md\n")
-        with self.env(WS_STATE=str(self.root / "state"), WS_CONFERENCE=str(self.root / "conference"),
+        with self.env(WS_STATE=str(self.root / "state"),
                       AT_WS_INSTALL_DIR=str(self.root / "install")):
             moved = paths.migrate_layout()
 
@@ -355,7 +350,7 @@ class PathsTest(unittest.TestCase):
         self.write(config / "config.yaml",
                    "decisions: ~/.config/ai-tmux-workspace/decisions.md\n")
         self.write(config / "decisions.md", "- new\n")
-        with self.env(WS_STATE=str(self.root / "state"), WS_CONFERENCE=str(self.root / "conference"),
+        with self.env(WS_STATE=str(self.root / "state"),
                       AT_WS_INSTALL_DIR=str(self.root / "install")):
             moved = paths.migrate_layout()
 
@@ -367,7 +362,7 @@ class PathsTest(unittest.TestCase):
             "decisions: ~/.config/ai-workspace/decisions.md\n")
 
     # --- layout and CLI -----------------------------------------------------------------------
-    def test_ensure_layout_creates_config_state_and_conference_and_migrates(self):
+    def test_ensure_layout_creates_config_and_state_and_migrates(self):
         legacy = self.create_legacy(**{"cache-tabs/a.json": "x"})
         self.create_legacy_layout(app=False)
         install = self.home / ".local" / "share" / "ai-workspace"
@@ -377,7 +372,7 @@ class PathsTest(unittest.TestCase):
         self.assertEqual(moved, ["cache-tabs"])
         self.assertTrue(config.is_dir())
         self.assertTrue((config / "state").is_dir())
-        self.assertTrue((config / "conference").is_dir())
+        self.assertFalse((config / "conference").exists())
         self.assertTrue((config / "state" / "tabs" / "a.json").is_file())
         self.assertTrue((config / "state" / "cache-tabs" / "a.json").is_file())
         self.assertTrue((config / "config.yaml").is_file())
