@@ -29,9 +29,6 @@ accent = "#8fd0f0"
 
 [theme.custom.dark]
 accent = "#8fd0f0"
-
-[theme.custom.light]
-accent = "#1d5f8a"
 """
 
 CURRENT = """# config local do Herdr
@@ -75,7 +72,7 @@ class MergeTests(unittest.TestCase):
         self.assertNotIn("#111111", self.merged)
         self.assertNotIn("[theme.other]", self.merged)
         self.assertNotIn("theme.accent", self.merged)
-        self.assertIn("[theme.custom.light]", self.merged)
+        self.assertNotIn("[theme.custom.light]", self.merged)
         self.assertEqual(self.merged.count("[theme]"), 1)
         self.assertIn(install_herdr.START, self.merged)
         self.assertIn(install_herdr.END, self.merged)

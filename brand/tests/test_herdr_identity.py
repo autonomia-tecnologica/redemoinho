@@ -163,25 +163,23 @@ class FragmentIdentityTests(unittest.TestCase):
             with self.subTest(color=color):
                 self.assertIn(color, allowed, f"{color} não existe em tokens.json")
 
-    def test_every_role_is_present_in_each_mode(self):
+    def test_every_role_is_present_in_dark(self):
         custom = self.data["theme"]["custom"]
         self.assertEqual(set(custom["dark"]), set(mt.HERDR_ROLES))
-        self.assertEqual(set(custom["light"]), set(mt.HERDR_ROLES))
-        self.assertEqual(set(custom) - {"dark", "light"}, set(mt.HERDR_ROLES))
+        self.assertEqual(set(custom) - {"dark"}, set(mt.HERDR_ROLES))
+        self.assertNotIn("light", custom)
 
-    def test_dark_is_the_default_and_light_is_optional(self):
+    def test_dark_is_the_default(self):
         theme = self.data["theme"]
         self.assertEqual(theme["name"], "catppuccin")
         default = {role: theme["custom"][role] for role in mt.HERDR_ROLES}
         self.assertEqual(default, theme["custom"]["dark"])
         dark = TOKENS["theme"]["dark"]
-        light = TOKENS["theme"]["light"]
         self.assertEqual(theme["custom"]["accent"], dark["accent"])
-        self.assertEqual(theme["custom"]["light"]["accent"], light["accent"])
-        self.assertNotEqual(theme["custom"]["accent"], theme["custom"]["light"]["accent"])
+        self.assertNotIn("light", theme["custom"])
 
     def test_sidebar_roles_come_from_the_theme_tokens(self):
-        for mode in ("dark", "light"):
+        for mode in ("dark",):
             roles = self.data["theme"]["custom"][mode]
             theme = TOKENS["theme"][mode]
             expected = {
@@ -202,7 +200,7 @@ class FragmentIdentityTests(unittest.TestCase):
                     self.assertEqual(roles[role], color)
 
     def test_state_roles_come_from_the_theme_tokens(self):
-        for mode in ("dark", "light"):
+        for mode in ("dark",):
             roles = self.data["theme"]["custom"][mode]
             theme = TOKENS["theme"][mode]
             with self.subTest(mode=mode):

@@ -1,4 +1,4 @@
-/* dark; GTK 3 — Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
+/* GTK 3 — Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
  * Copie para ~/.config/gtk-3.0/gtk.css.
  */
 
@@ -31,18 +31,18 @@
 @define-color accent_bg_color #1d5f8a;
 @define-color accent_fg_color #f7fbfd;
 @define-color accent_color #8fd0f0;
-@define-color destructive_bg_color #f87171;
+@define-color destructive_bg_color #8fd0f0;
 @define-color destructive_fg_color #061b31;
-@define-color destructive_color #f87171;
+@define-color destructive_color #8fd0f0;
 @define-color success_bg_color #4ade80;
 @define-color success_fg_color #061b31;
 @define-color success_color #4ade80;
 @define-color warning_bg_color #fbbf24;
 @define-color warning_fg_color #061b31;
 @define-color warning_color #fbbf24;
-@define-color error_bg_color #f87171;
+@define-color error_bg_color #8fd0f0;
 @define-color error_fg_color #061b31;
-@define-color error_color #f87171;
+@define-color error_color #8fd0f0;
 @define-color shade_color rgba(6, 27, 49, 0.32);
 
 /* Aliases do GTK 3 e do tema atual (mantidos para os apps antigos). */
@@ -61,7 +61,7 @@
 
 /* Fonte de UI do token, para o app não cair no padrão do toolkit. */
 * {
-    font-family: "JetBrains Mono";
+    font-family: "Hack Nerd Font Mono", "Noto Sans Mono", "monospace";
 }
 
 window, .background {
@@ -336,6 +336,7 @@ notebook tab {
     background-color: transparent;
     color: @luna_muted;
     padding: 6px 12px;
+    min-height: 36px;
     margin: 0 2px;
     border-radius: 12px;
 }
@@ -358,6 +359,8 @@ dialog .dialog-action-area button, .dialog-action-area button {
     color: @theme_fg_color;
     border: 1px solid @borders;
     border-radius: 12px;
+    padding: 6px 14px;
+    min-height: 36px;
 }
 
 textview, textview > text, textview text {
