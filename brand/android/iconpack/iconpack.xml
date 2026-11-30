@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<resources>
+    <string name="iconpack_name">Redemoinho</string>
+    <string name="iconpack_description">Suíte Redemoinho e serviços da casa.</string>
+    <string name="iconpack_author">Redemoinho</string>
+    <string-array name="icon_pack" translatable="false">
+        <item>adguard</item>
+        <item>alertas</item>
+        <item>apps</item>
+        <item>subtitles</item>
+        <item>books</item>
+        <item>photos</item>
+        <item>streaming</item>
+        <item>languagetool</item>
+        <item>lauda</item>
+        <item>metrics</item>
+        <item>ntfy</item>
+        <item>indexer</item>
+        <item>movie-manager</item>
+        <item>radicale</item>
+        <item>series-manager</item>
+        <item>syncthing</item>
+        <item>torrent-client</item>
+        <item>uptime_kuma</item>
+        <item>vaultwarden</item>
+        <item>visualizer</item>
+    </string-array>
+</resources>

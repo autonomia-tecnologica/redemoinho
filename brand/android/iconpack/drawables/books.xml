@@ -1,0 +1,6 @@
+<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@drawable/plate"/>
+  <foreground android:drawable="@drawable/books_foreground"/>
+  <monochrome android:drawable="@drawable/books_monochrome"/>
+</adaptive-icon>
