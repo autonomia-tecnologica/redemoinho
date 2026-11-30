@@ -1,25 +1,17 @@
-"""Agent adapters behind one ACP-shaped interface.
+"""Agent adapters behind one small interface.
 
-`adapter_for(profile)` is the only entry point the workspace needs: the window profile chooses the
-harness, and the caller receives the same `initialize`/`session`/`prompt`/`update`
-surface for Claude Code or OpenCode. The package does not depend on ACP; it only imitates its shape.
+`adapter_for(profile)` is the only entry point the workspace needs: the profile chooses the harness,
+and the caller receives the same `prepare`/`launch` surface for Claude Code or OpenCode. An adapter
+only prints a command; the external session tool runs it.
 """
 from .base import (
     HARNESS_CLAUDE,
     HARNESS_OPENCODE,
-    LIFECYCLE,
     METHODS,
     PROTOCOL,
-    SESSION_ID_AGENT,
-    SESSION_ID_SOURCES,
-    SESSION_ID_WORKSPACE,
     Adapter,
-    Prompt,
-    Session,
-    Update,
-    read_stream as _read_stream,
 )
-from .claude import ALLOWED_TOOLS, DISALLOWED_TOOLS, ClaudeAdapter
+from .claude import ClaudeAdapter
 from .opencode import OpenCodeAdapter
 
 CLAUDE = HARNESS_CLAUDE
@@ -38,23 +30,13 @@ def adapter(harness, profile=None):
 
 
 def adapter_for(profile=None):
-    """Adapter of a profile, resolved by `lib.profile_harness` (the window profile decides)."""
+    """Adapter of a profile, resolved by `lib.profile_harness` (the profile decides)."""
     import lib
 
     return adapter(lib.profile_harness(profile), profile)
 
 
-def read_stream(stream, repo="", on_status=None, profile=None, selected=None):
-    """Final text of a stream. `profile` names the adapter; without it the event shape decides."""
-    chosen = selected
-    if chosen is None and profile:
-        chosen = adapter_for(profile)
-    return _read_stream(stream, repo, on_status, adapter=chosen)
-
-
 __all__ = [
-    "ADAPTERS", "CLAUDE", "HARNESS_CLAUDE", "HARNESS_OPENCODE", "LIFECYCLE", "METHODS", "OPENCODE",
-    "PROTOCOL", "SESSION_ID_AGENT", "SESSION_ID_SOURCES", "SESSION_ID_WORKSPACE", "Adapter",
-    "ClaudeAdapter", "OpenCodeAdapter", "Prompt", "Session", "Update", "adapter", "adapter_for",
-    "read_stream", "ALLOWED_TOOLS", "DISALLOWED_TOOLS",
+    "ADAPTERS", "CLAUDE", "HARNESS_CLAUDE", "HARNESS_OPENCODE", "METHODS", "OPENCODE", "PROTOCOL",
+    "Adapter", "ClaudeAdapter", "OpenCodeAdapter", "adapter", "adapter_for",
 ]
