@@ -98,9 +98,9 @@ class FirstRun(unittest.TestCase):
 
     def test_the_folder_is_born_with_a_welcome_note_in_the_active_language(self):
         boot.create_working_folder()
-        welcome = self.root / "Arquivos" / i18n.tr("prose.welcome.filename")
+        welcome = self.root / "Arquivos" / i18n.tr("files.welcome.filename")
         self.assertTrue(welcome.is_file())
-        self.assertEqual(welcome.read_text(encoding="utf-8"), i18n.tr("prose.welcome.body"))
+        self.assertEqual(welcome.read_text(encoding="utf-8"), i18n.tr("files.welcome.body"))
 
     def test_a_configured_folder_is_never_reconfigured(self):
         boot.create_working_folder()

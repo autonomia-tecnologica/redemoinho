@@ -93,7 +93,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import cast
 
-from atchi.core import credentials, files, jev, paths, settings, tables
+from atchi.core import credentials, io, jev, paths, settings, tables
 from atchi.data import schema, store
 from atchi.i18n import tr
 from atchi.nlu import matcher
@@ -182,7 +182,7 @@ def _key(text: str, language: str) -> str:
 
 
 def _entries() -> dict:
-    data = files.read_json(cache_file(), default={})
+    data = io.read_json(cache_file(), default={})
     return data if isinstance(data, dict) else {}
 
 
@@ -241,7 +241,7 @@ def _remember(key: str, guess: jev.Decision) -> None:
         "intent_confidence": guess.intent_confidence,
         "subintent": guess.subintent,
     }
-    files.atomic_write_text(
+    io.atomic_write_text(
         cache_file(),
         json.dumps(data, ensure_ascii=False, indent=2) + "\n",
     )

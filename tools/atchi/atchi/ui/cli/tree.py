@@ -51,7 +51,15 @@ JEV = Node(
     ),
 )
 
+# Os oito atos de `Arquivos/`. São palavras do nível raiz, como `search`, e
+# cada uma responde a uma ação do pacote `atchi.files`.
+FILE_ACTIONS = ("list", "find", "read", "write", "move", "copy", "delete", "mkdir")
+FILE_WORDS: tuple[Node, ...] = tuple(
+    Node(action, f"files.{action}.about") for action in FILE_ACTIONS
+)
+
 WORDS: tuple[Node, ...] = (
+    *FILE_WORDS,
     Node("search", "cli.search.about"),
     Node("lang", "cli.lang.about"),
     # The dry run of the slang layer (TASK-180, /3): what Jev would

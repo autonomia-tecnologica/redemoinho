@@ -18,7 +18,7 @@ from atchi.i18n import active_code, tr, write_active
 
 # O que toda Pasta de Trabalho carrega. `Tabelas/` não está aqui de propósito:
 # ela nasce com a primeira declaração ou linha, nunca com o boot.
-BORN = ("app", "prose")
+BORN = ("app", "files")
 
 
 def is_configured() -> bool:
@@ -57,7 +57,7 @@ def create_working_folder() -> None:
 
 def _write_welcome() -> None:
     """The welcome note is written once: a person who deleted it meant it."""
-    welcome = paths.prose_dir() / tr("prose.welcome.filename")
+    welcome = paths.files_dir() / tr("files.welcome.filename")
     if welcome.exists():
         return
-    welcome.write_text(tr("prose.welcome.body"), encoding="utf-8", newline="\n")
+    welcome.write_text(tr("files.welcome.body"), encoding="utf-8", newline="\n")

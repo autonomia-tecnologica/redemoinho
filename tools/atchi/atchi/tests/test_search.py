@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import boot, paths, search, tables
+from atchi.core import boot, paths, search, settings, tables
 from atchi.tests import declared
 from atchi.ui.cli import main
 
@@ -39,7 +39,7 @@ class Search(unittest.TestCase):
         self.scratch.cleanup()
 
     def put(self, name: str, data: bytes | str) -> Path:
-        where = paths.prose_dir() / name
+        where = paths.files_dir() / name
         where.parent.mkdir(parents=True, exist_ok=True)
         where.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
         return where
@@ -66,10 +66,16 @@ class TheEngine(Search):
         self.assertEqual(search.search("segredo"), [])
 
     def test_a_file_over_the_ceiling_is_found_by_name_only(self):
-        self.put("grande.txt", "agulha" + "x" * (search.MAX_CONTENT_BYTES + 1))
+        self.put("grande.txt", "agulha" + "x" * (search.DEFAULT_MAX_CONTENT_BYTES + 1))
         hits = search.search("agulha")
         self.assertEqual(hits, [])
         self.assertEqual(len(search.search("grande")), 1)
+
+    def test_the_ceiling_comes_from_the_folder_settings(self):
+        self.put("nota.md", "agulha")
+        settings.put("search_max_bytes", 3)
+        self.assertEqual(search.search("agulha"), [])
+        self.assertEqual(len(search.search("nota")), 1)
 
 
 

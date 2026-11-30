@@ -13,8 +13,7 @@ from unittest import mock
 
 from atchi import __version__, i18n
 from atchi.core import boot
-from atchi.data import schema
-from atchi.prose import payload
+from atchi.data import payload, schema
 from atchi.tests import declared
 from atchi.ui import cli
 from atchi.ui.cli import main

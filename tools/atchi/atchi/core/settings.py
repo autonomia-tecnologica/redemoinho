@@ -31,7 +31,7 @@ import json
 from json import JSONDecodeError
 from typing import Any
 
-from atchi.core import files, paths
+from atchi.core import io, paths
 from atchi.i18n import tr
 
 # The shape version. It exists so a later release can migrate a folder instead
@@ -107,7 +107,7 @@ def load() -> dict[str, Any]:
 
 def save(settings: dict[str, Any]) -> None:
     text = json.dumps(settings, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    files.atomic_write_text(paths.settings_file(), text)
+    io.atomic_write_text(paths.settings_file(), text)
 
 
 def get(key: str, default: Any = None) -> Any:

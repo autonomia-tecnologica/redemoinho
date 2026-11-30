@@ -70,7 +70,7 @@ PARCEL = {
 }
 
 # The same table with the two decisions made the other way: the reason is a
-# requirement and it lands in a field of prose, not in the log.
+# requirement and it lands in a text field, not in the log.
 RECEIPT = {
     "id": "receipt",
     "order": 91,
@@ -277,7 +277,7 @@ class TheCancel(Closing):
         self.assertEqual(closed["status"], "cancelled")
         self.assertNotIn("", [str(entry) for entry in closed["history"]])
 
-    def test_the_reason_joins_the_prose_already_there_instead_of_replacing_it(self):
+    def test_the_reason_joins_the_text_already_there_instead_of_replacing_it(self):
         row = tables.create("ticket", {"text": "café", "note": "primeira linha"})
         closed = tables.cancel("ticket", row["id"], "acabou")
         self.assertTrue(closed["note"].startswith("primeira linha"))

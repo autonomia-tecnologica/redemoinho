@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-from atchi.core import files, settings
+from atchi.core import io, settings
 from atchi.i18n import tr
 from atchi.ui.ask_base import OK, REFUSED, USAGE
 
@@ -52,7 +52,7 @@ def setting(action: str, args: list[str]) -> tuple[int, str]:
         written = settings.put(key, settings.literal(typed))
     except settings.Refused as refused:
         return REFUSED, str(refused)
-    except files.ReadOnly as error:
+    except io.ReadOnly as error:
         # The one writer's rule, answered here as the engine answers it there.
         return REFUSED, tr("cli.error.read_only", where=error.where)
     # The value is read BACK, so what the answer says is what the file now holds

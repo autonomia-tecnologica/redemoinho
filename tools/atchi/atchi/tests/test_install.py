@@ -28,7 +28,8 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import files, install, paths
+from atchi.core import install, paths
+from atchi.core import io as core_io
 from atchi.ui.cli import USAGE, main, tree
 
 
@@ -182,7 +183,7 @@ class TheLink(Scratch):
 
     def test_read_only_refuses_the_link_and_the_record(self):
         with mock.patch.dict(os.environ, {"ATCHI_READONLY": "1"}):
-            with self.assertRaises(files.ReadOnly):
+            with self.assertRaises(core_io.ReadOnly):
                 self.act_directly(("--bin", str(self.bin)))
         self.assertFalse(self.link().exists())
         self.assertFalse((self.root / "App" / "install.json").exists())
@@ -446,7 +447,7 @@ class TheUndo(Scratch):
     def test_read_only_refuses_the_undo_too(self):
         self.act(("--bin", str(self.bin)))
         with mock.patch.dict(os.environ, {"ATCHI_READONLY": "1"}):
-            with self.assertRaises(files.ReadOnly):
+            with self.assertRaises(core_io.ReadOnly):
                 install.undo(paths.ARTIFACT, paths.artifact_file(), bin_flag=str(self.bin))
         self.assertTrue(self.link().is_symlink())
 

@@ -1,4 +1,4 @@
-"""`polish_text`: the first letter of a prose field is capitalised, and nothing else moves."""
+"""`polish_text`: the first letter of a text field is capitalised, and nothing else moves."""
 
 import unittest
 from unittest import mock
@@ -14,7 +14,7 @@ def polished(text: str, field: str = "text") -> str:
 
 
 class PolishTest(unittest.TestCase):
-    def test_prose_gets_its_first_letter_capitalised(self):
+    def test_text_gets_its_first_letter_capitalised(self):
         self.assertEqual(polished("falar com fulano"), "Falar com fulano")
 
     def test_only_the_first_letter_moves(self):

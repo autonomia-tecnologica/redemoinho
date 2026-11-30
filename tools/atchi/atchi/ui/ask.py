@@ -35,7 +35,7 @@ from typing import Any, cast
 from atchi import nlu
 from atchi.core import (
     assist,
-    files,
+    io,
     jev,
     tables,
 )
@@ -233,7 +233,7 @@ def ask(
         code, answer, row, table_rows, bullets = execute(proposed)
     except tables.TableError as error:
         return Result("answer", written, str(error), REFUSED)
-    except files.ReadOnly as error:
+    except io.ReadOnly as error:
         return Result("answer", written, tr("cli.error.read_only", where=error.where), REFUSED)
     # THE CARD of the row the act touched — one row's own action, and only
     # it: a `list` answers its own shape (above), and a demand that WAITED
@@ -245,7 +245,7 @@ def ask(
         table=table_rows, bullets=bullets,
         record=shown,
         # THE LEAD names the row by the engine's OWN id (`shown_id`) and never
-        # by its title: a title is prose, and prose belongs to the person the
+        # by its title: a title is text, and text belongs to the person the
         # row is about — the card under it carries the whole of what the row
         # says, and a sentence that repeated it would be a second telling.
         lead=lead,

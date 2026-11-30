@@ -93,7 +93,7 @@ class TheConvertWord(Dispatch):
     """`atchi convert <arquivo> --to pdf|docx` (TASK-165, /4)."""
 
     def _source(self, name: str = "nota.md") -> None:
-        (paths.prose_dir() / name).write_text("# Título\n\nUm parágrafo.", encoding="utf-8")
+        (paths.files_dir() / name).write_text("# Título\n\nUm parágrafo.", encoding="utf-8")
 
 
 

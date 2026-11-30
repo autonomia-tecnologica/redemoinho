@@ -1,4 +1,4 @@
-"""The door's listing and prose: rows narrowed by the sentence, cards, grids and views.
+"""The door's listing and text: rows narrowed by the sentence, cards, grids and views.
 """
 
 from __future__ import annotations
@@ -169,7 +169,7 @@ def card(table: str, row: dict) -> dict:
     one (`text_of`) — the closed vocabulary's word, the reference's title — so
     the card shows what the listing shows and never a raw number.
 
-    It is the CARD's shape, not the record's (`atchi.prose.payload.record`): a
+    It is the CARD's shape, not the record's (`atchi.data.payload.record`): a
     full record carries every declared field, `raw` values, references and the
     editor's own facts. A chat answer has no editor — what it needs is the row
     as a person reads it.

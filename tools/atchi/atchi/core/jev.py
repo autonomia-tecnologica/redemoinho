@@ -356,7 +356,7 @@ def _read_intent(answers: dict) -> dict:
 #   (`assist.criteria.action.desc.*`) — the same shelf the instructions
 #   already sit on;
 # - a table's meaning is ALREADY written, in `desc` (`data/schema/<table>
-#   .json`) — the architecture's own prose, which `schema.py`'s docstring
+#   .json`) — the architecture's own text, which `schema.py`'s docstring
 #   already marks as "no text a person reads" (never `i18n`, never a label).
 #   Jev is not a person; reusing it here costs nothing new to maintain and
 #   extends to an instance's own table the moment its declaration carries one.

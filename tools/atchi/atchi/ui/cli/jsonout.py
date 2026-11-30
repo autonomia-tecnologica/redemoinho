@@ -11,8 +11,10 @@ plus what the word knows as structure:
 
 - a table's `list` carries `table` and a `view`
   or a write carries `record` — the shape is
-  `atchi.prose.payload`'s, and not a second one;
-- `version` carries `version`.
+  `atchi.data.payload`'s, and not a second one;
+- `version` carries `version`;
+- um comando de arquivo carrega os campos do ato — `entries`, `matches`,
+  `path`, `text`, `bytes`, `source`, `destination`.
 
 A `list` narrowed by a filter carries the rows the filter kept.
 
@@ -28,7 +30,7 @@ import io
 import json
 from collections.abc import Callable
 
-from atchi.prose import payload
+from atchi.data import payload
 from atchi.ui import ask as door
 
 FLAG = "--json"
@@ -79,6 +81,12 @@ def _structured(words: list[str], code: int, extra: dict) -> dict:
         found["hits"] = extra["hits"]
     # A credencial do Jev responde origem e fingerprint — nunca o valor.
     for key in ("source", "fingerprint"):
+        if key in extra:
+            found[key] = extra[key]
+    # Os campos de um ato sobre `Arquivos/`, cada um com o nome que o comando
+    # declarou na ajuda.
+    for key in ("entries", "matches", "pattern", "path", "text", "bytes",
+                "destination", "recursive", "append"):
         if key in extra:
             found[key] = extra[key]
     table = words[0]

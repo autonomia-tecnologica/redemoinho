@@ -18,7 +18,8 @@ from datetime import datetime
 from unittest import mock
 
 from atchi import i18n, nlu
-from atchi.core import assist, boot, files, jev
+from atchi.core import assist, boot, jev
+from atchi.core import io as core_io
 from atchi.data import schema, store
 from atchi.tests import declared
 from atchi.ui import ask as door
@@ -136,7 +137,7 @@ class TheCache(IntentCase):
         entry = {"action": "list", "action_confidence": 0.9, "table": "item",
                  "table_confidence": 0.9, "action_span": "", "table_span": "",
                  "day_span": "none", "time_span": "none"}
-        files.atomic_write_text(assist.cache_file(),
+        core_io.atomic_write_text(assist.cache_file(),
                                 json.dumps({assist._key("lista item", "pt_BR"): entry}))
         guess = assist._cached(assist._key("lista item", "pt_BR"))
         self.assertEqual((guess.intent, guess.intent_confidence, guess.subintent),
