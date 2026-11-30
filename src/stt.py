@@ -22,7 +22,7 @@ def available(platform=None):
 def default_models(platform=None):
     """Default model cache: the legacy Linux install path, or the per-user cache elsewhere."""
     if (platform or sys.platform).startswith("linux"):
-        return "/mnt/Data/LLM/at-whisper/models"
+        return "/mnt/Data/Models/at-whisper/models"
     return os.path.expanduser("~/.cache/at-whisper/models")
 
 

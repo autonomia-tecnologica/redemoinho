@@ -52,7 +52,7 @@ def available(platform=None):
 def default_ggml_model(platform=None):
     """Default whisper.cpp model file: the legacy Linux install path, or the cache elsewhere."""
     if (platform or sys.platform).startswith("linux"):
-        return "/mnt/Data/LLM/at-whisper/ggml/ggml-small.bin"
+        return "/mnt/Data/Models/at-whisper/ggml/ggml-small.bin"
     return os.path.expanduser("~/.cache/at-whisper/ggml/ggml-small.bin")
 
 
