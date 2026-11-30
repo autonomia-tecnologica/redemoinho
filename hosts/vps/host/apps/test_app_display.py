@@ -20,8 +20,11 @@ def test_front_never_builds_html_from_data():
     assert "textContent" in SCRIPT
 
 
-def test_front_only_links_https():
-    assert "/^https:\\/\\//.test(a.href)" in SCRIPT
+def test_front_links_https_and_redemoinho_only_on_android():
+    assert "/^https:\\/\\//.test(href)" in SCRIPT
+    assert "IS_ANDROID && /^redemoinho:\\/\\/[a-z0-9-]+$/.test(href)" in SCRIPT
+    assert "/Android/i.test(navigator.userAgent)" in SCRIPT
+    assert "typeof a.href === \"string\" && isAppLink(a.href)" in SCRIPT
 
 
 def test_front_falls_back_to_name_and_hides_empty_description():

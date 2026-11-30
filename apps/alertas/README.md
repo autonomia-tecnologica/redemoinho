@@ -69,6 +69,7 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
 
 - `android/AndroidManifest.xml`: pacote `stream.redemoinho.alerts`, `minSdk` 29, alvo 35, permissões de rede,
   notificação, serviço em primeiro plano (`specialUse`), boot e contas. `queries` do Firefox (Android 11+).
+  A `MainActivity` tem o `MAIN`/`LAUNCHER` e o deep link da suíte, `redemoinho://alertas` ().
 - `android/res/xml/authenticator.xml`: o autenticador da conta (tipo `stream.redemoinho`).
 - `android/src/stream/redemoinho/alerts/`:
   - `MainActivity.java`: tela de máquinas (cartão por máquina, barras, estado) com a linha de conta, sessão, heartbeat

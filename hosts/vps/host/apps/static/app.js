@@ -7,6 +7,9 @@
   var API = "/api/apps";
   var CACHE_KEY = "apps:last";
   var HUES = 8;
+  // Deep link dos APKs da suíte (redemoinho://<slug>): só faz sentido no Android; no desktop
+  // o item não aparece (o app instalado é quem trata o link).
+  var IS_ANDROID = /Android/i.test(navigator.userAgent);
   var MSG = {
     loading: "Carregando…",
     emptyTitle: "Nada liberado para você ainda",
@@ -62,9 +65,14 @@
     emptyText.textContent = message;
   }
 
+  function isAppLink(href) {
+    if (/^https:\/\//.test(href)) { return true; }
+    return IS_ANDROID && /^redemoinho:\/\/[a-z0-9-]+$/.test(href);
+  }
+
   function render(apps) {
     var items = (apps || []).filter(function (a) {
-      return a && typeof a.href === "string" && /^https:\/\//.test(a.href);
+      return a && typeof a.href === "string" && isAppLink(a.href);
     });
     list.textContent = "";
     rows = [];
