@@ -7,7 +7,8 @@ O que o Herdr consome é um fragmento TOML em `brand/dist/herdr/redemoinho.toml`
 
 O Herdr não tem tema drop-in. As cores vivem em `[theme]` no `~/.config/herdr/config.toml`, então
 `../install_herdr.py` mescla um bloco gerenciado no arquivo existente. `[keys]`, `[ui]`, atalhos,
-layout e comentários fora do tema são do Herdr e da pessoa; o instalador não os toca.
+layout e comentários fora do tema são do Herdr e da pessoa; o instalador não os toca. O layout da
+tela principal é uma sugestão separada, em `ui.toml` (opt-in), e não entra no fragmento de cor.
 
 ## O que o Herdr consome
 
@@ -19,9 +20,9 @@ O fragmento gerado tem quatro tabelas:
 - `[theme.custom.dark]` — o mesmo escuro, para o Herdr escolher quando o modo do sistema é escuro;
 - `[theme.custom.light]` — o claro de compatibilidade, usado só com `auto_switch`.
 
-Os 19 papéis de `HERDR_ROLES` cobrem superfície, sidebar, texto, estado e sintaxe. O Herdr não
-recebe tipografia nem layout daqui: o fragmento não tem `[ui]` e o instalador preserva o que já
-existe.
+Os 19 papéis de `HERDR_ROLES` cobrem superfície, sidebar, texto, estado e sintaxe. O fragmento não
+tem `[ui]`: tipografia e layout não entram por ele. O perfil de tela principal é um arquivo à
+parte, `ui.toml`, e o instalador preserva o `[ui]` que já existe.
 
 ### Sidebar e superfície
 
@@ -55,6 +56,39 @@ existe.
 Os valores acima são os atuais de `tokens.json`; se a fonte mudar, o gerador muda o fragmento e a
 tabela é atualizada junto. Não se escolhe hex aqui.
 
+## Filosofia → decisão visual
+
+O Herdr é de customização (a visão deles é "no two Herdr look alike"); o tema do Redemoinho não é
+um preset de estoque. As premissas valem nesta ordem e cada uma vira uma decisão concreta:
+
+| premissa | decisão visual | onde |
+|---|---|---|
+| 1. Segurança | estado discreto, sem ruído decorativo; sem som, sem scrollbar decorativa e estado por glifo, não só por cor | `pane_scrollbars = false`, `status_indicators = "symbols"`, `[ui.sound] enabled = false` |
+| 2. Autonomia | o perfil é sugestão; a pessoa escolhe o que mescla e mantém o que já tem | `ui.toml` opt-in; `[ui]` continua dela e o instalador não o toca |
+| 3. Identidade visual | navy/mono/escuro, silencioso; a cor vem de `tokens.json`, não de hex local | `[theme.custom]` gerado; `name` base é do Herdr |
+| 4. Automação | determinístico: arquivo estático, TOML válido, teste de chaves e `--check` | `../tests/test_herdr_identity.py`; `../install_herdr.py --check` |
+
+O perfil não muda a cor: `ui.toml` só tem layout. O `[theme]` continua vindo de `../tokens.json` e
+os 19 papéis seguem sendo os mesmos.
+
+## Perfil de tela principal (opt-in)
+
+`ui.toml` é um fragmento TOML de `[ui]`: sidebar colapsada em rail compacto, linhas mínimas, sem
+barra de abas quando só há uma aba, estado por glifo e sem som. Ele é a sugestão de tela principal
+do Redemoinho, não uma imposição: o Herdr é da pessoa e `[ui]` é dela.
+
+Não há merge automático de `[ui]` nesta fatia. Para adotar:
+
+1. leia `ui.toml` e escolha as chaves que fazem sentido;
+2. mescle só essas chaves no `[ui]` do seu `~/.config/herdr/config.toml`, preservando o que já
+   existe (o arquivo do tema é a fonte; o seu config continua sendo seu);
+3. valide com `herdr config check`;
+4. recarregue com `herdr server reload-config`.
+
+O `../install_herdr.py` continua aplicando só `[theme*]`; ele não escreve `[ui]` e não sobrescreve
+escolha da pessoa. Um `--ui` futuro, se existir, só pode acrescentar o que falta, nunca trocar um
+valor que já está lá.
+
 ## Como aplicar
 
 Da raiz do repo:
@@ -86,6 +120,9 @@ python3 brand/install_herdr.py \
 O `redemoinho-theme` dos dotfiles faz a sequência acima. Rodar `install_herdr.py` direto serve para
 revisar ou para conferir uma máquina sem aplicar o resto do desktop.
 
+O bloco acima aplica só `[theme*]`. O perfil de `ui.toml` é opt-in e não passa por esse comando:
+mescle à mão no seu config (seção anterior) e rode `herdr config check` antes de recarregar.
+
 O merge troca o bloco entre `# >>> redemoinho herdr >>>` e `# <<< redemoinho herdr <<<`, remove as
 tabelas `[theme*]` e as chaves `theme.*` antigas e mantém o resto do arquivo. Se o resultado já for
 igual ao atual, não escreve nem cria backup. `--dry-run` imprime o arquivo final e nunca escreve;
@@ -98,6 +135,7 @@ igual ao atual, não escreve nem cria backup. `--dry-run` imprime o arquivo fina
 | paleta, papéis de sidebar, acento e estado | Redemoinho | vêm de `../tokens.json`; não se inventa hex |
 | `brand/dist/herdr/redemoinho.toml` | Redemoinho (gerado) | saída de `../make_theme.py`; não editar à mão (R11) |
 | `../install_herdr.py`, `--dry-run`, `--check` e backup | Redemoinho | userland, destino em `$HOME` |
+| `ui.toml` | Redemoinho (sugestão) | perfil de tela mínimo; a pessoa mescla e mantém o que quiser |
 | `name = "catppuccin"` | Herdr | seletor do preset base do app; não é cor nem marca |
 | `config.toml`, `[keys]`, `[ui]`, atalhos e layout | Herdr e a pessoa | o merge preserva; a marca não define |
 | `herdr server reload-config` | Herdr | recarrega depois de aplicar |
@@ -117,18 +155,21 @@ sendo os ativos próprios; o tema do Herdr só pinta a interface que o app desen
   aleatório;
 - `--check` é o contrato: mesma entrada, mesmo byte; `dist` velho ou destino ausente falha;
 - nada aqui pede root, escreve em `/etc` ou `/usr`, ou copia para fora de `$HOME` (R8);
-- o fragmento não define `[ui]`/`[keys]`; se o Herdr mudar um nome de papel, o gerador é ajustado
-  na fonte (`../make_theme.py`), não no arquivo instalado;
+- o fragmento não define `[ui]`/`[keys]`; o perfil de `ui.toml` é um arquivo estático separado,
+  sem merge automático. Se o Herdr mudar um nome de papel, o gerador é ajustado na fonte
+  (`../make_theme.py`), não no arquivo instalado;
+- `ui.toml` é estático: não carrega data, hostname, caminho absoluto, `~` nem valor aleatório, e o
+  teste confere TOML válido com chaves conhecidas do Herdr;
 - a variante mono de `brand/dist/mono/` não inclui o Herdr nesta rodada; o tema aplicado é o
   colorido.
 
 ## Prova
 
 ```sh
-python3 -m unittest brand.tests.test_herdr_identity brand.tests.test_manifest
+python3 -m unittest brand.tests.test_herdr_identity brand.tests.test_herdr brand.tests.test_manifest
 ```
 
 `../tests/test_herdr_identity.py` confere que todo hex do fragmento existe em `tokens.json`, que
-os papéis de sidebar e estado vêm dos tokens de tema, que a geração é repetível e que duas
-instalações com o mesmo config de partida dão o mesmo byte. `../tests/test_herdr.py` cobre o merge
-e a CLI do instalador.
+os papéis de sidebar e estado vêm dos tokens de tema, que a geração é repetível, que `ui.toml` é
+TOML válido e só usa chaves conhecidas do Herdr (sem hex) e que duas instalações com o mesmo config
+de partida dão o mesmo byte. `../tests/test_herdr.py` cobre o merge e a CLI do instalador.
