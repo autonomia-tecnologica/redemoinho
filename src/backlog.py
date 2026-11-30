@@ -6,7 +6,9 @@ ITEM = re.compile(r"^###\s+(\d+)\.\s*(.*?)\s*$")
 # "a validar" is legacy: backlogs written before the section was dropped still carry it. Its items are
 # closed (not listed, their ids count as done), so the panel never shows them and no backlog turns "sem formato".
 SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"}
-PRIORITIES = ("P0", "P1", "P2")
+# Escala do harness (harness/regras/backlog.md): P0 blocks the current goal or is a safety/data risk,
+# P1 is the plan's next step, P2 is improvement/debt without blocking, P3 is an idea/someday.
+PRIORITIES = ("P0", "P1", "P2", "P3")
 DEFAULT_PRIORITY = "P2"
 # Campo `Status` do harness (harness/regras/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
@@ -19,7 +21,7 @@ def _paths(text):
 
 
 def _priority(text):
-    """Explicit priority P0/P1/P2 (case-insensitive); absent or invalid is P2."""
+    """Explicit priority P0/P1/P2/P3 (case-insensitive); absent or invalid is P2."""
     value = text.strip().upper()
     return value if value in PRIORITIES else DEFAULT_PRIORITY
 
@@ -41,7 +43,7 @@ def document(path):
     """-> None if the file has no recognizable sections, else {"items": [...], "gone": [int],
     "legacy": [int], "done": [int], "next_id": int|None}. Items: {"id", "title", "category": str
     ("" if missing), "status": ready|refine|blocked, "status_reason": str ("" unless blocked),
-    "deps": [int], "paths": [str], "priority": P0|P1|P2, "accept": str, "blocked": bool,
+    "deps": [int], "paths": [str], "priority": P0|P1|P2|P3, "accept": str, "blocked": bool,
     "cycle": bool, "unblocks": int, "typo": [int], "cross": [int]}. `status` comes from the item's
     `Status:` line (ready | blocked: <motivo>) when valid, else from its section. "status_raw" is set
     when the `Status:` value is invalid (diagnostics only).
@@ -175,13 +177,14 @@ def parallel_ids(items):
 
 def _priority_rank(i):
     p = i.get("priority", DEFAULT_PRIORITY)
-    return PRIORITIES.index(p) if p in PRIORITIES else len(PRIORITIES) - 1
+    return PRIORITIES.index(p) if p in PRIORITIES else PRIORITIES.index(DEFAULT_PRIORITY)
 
 
 def ordered(items):
     """Priority-aware topological order: an item only comes after what it depends on; among the
-    items whose dependencies are already placed, explicit priority (P0 first), then `unblocks`
-    (larger first), then file order choose the next one. Cycle members go at the end."""
+    items whose dependencies are already placed, explicit priority (P0 before P1, P2 and P3), then
+    `unblocks` (larger first), then file order choose the next one. So the order is stable within
+    the same priority: the existing impact/file order is kept. Cycle members go at the end."""
     by_id = {i["id"]: i for i in items}
     pos = {i["id"]: n for n, i in enumerate(items)}
     pending = {i["id"]: {d for d in i["deps"] if d in by_id and not by_id[d].get("cycle")}

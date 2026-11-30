@@ -61,6 +61,9 @@ class BacklogTest(unittest.TestCase):
 
 ### 5. E
 - Prioridade: urgente
+
+### 6. F
+- Prioridade: P3
 """))
         self.assertEqual(items[1]["priority"], "P0")
         self.assertEqual(items[2]["priority"], "P1")
@@ -68,6 +71,25 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual(items[4]["priority"], "P2")       # absent defaults to P2
         self.assertEqual(items[5]["priority"], "P2")       # invalid defaults to P2
         self.assertEqual(items[5]["priority_raw"], "urgente")
+        self.assertEqual(items[6]["priority"], "P3")
+
+    def test_priority_line_does_not_steal_other_fields(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### 1. A
+- Categoria: Prioridade
+- Caminhos: `src/prioridade.py`
+- Aceite: manter Prioridade: P0 no texto
+- Observação: Prioridade: P1
+- Prioridade: P3
+""")
+        item = items[0]
+        self.assertEqual(item["priority"], "P3")
+        self.assertEqual(item["category"], "Prioridade")
+        self.assertEqual(item["paths"], ["src/prioridade.py"])
+        self.assertIn("Prioridade: P0", item["accept"])
 
     def test_acceptance_regex(self):
         items = self.by_id(self.parse("""Próximo id: 100
@@ -127,6 +149,32 @@ class BacklogTest(unittest.TestCase):
         ids = [i["id"] for i in backlog.ordered(items)]
         self.assertEqual(ids, [3, 4, 1, 2])
         self.assertLess(ids.index(1), ids.index(2))        # never before its dependency
+
+    def test_priority_order_is_stable_within_level(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### 1. p2 first
+- Prioridade: P2
+
+### 2. p3
+- Prioridade: P3
+
+### 3. p0 first
+- Prioridade: P0
+
+### 4. p2 second
+- Prioridade: P2
+
+### 5. p1
+- Prioridade: P1
+
+### 6. p0 second
+- Prioridade: P0
+""")
+        ids = [i["id"] for i in backlog.ordered(items)]
+        self.assertEqual(ids, [3, 6, 5, 1, 4, 2])          # P0->P3, file order kept within a level
 
     def test_unblocks_breaks_priority_ties(self):
         items = self.parse("""Próximo id: 100
