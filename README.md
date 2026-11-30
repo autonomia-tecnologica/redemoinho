@@ -47,6 +47,26 @@ ambiente, que detalha as mesmas premissas, em
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
   `dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
 
+## Desenvolvimento
+
+Na raiz do repo, instale uma vez as dependências de sistema declaradas em
+[`deps/arch.txt`](deps/arch.txt) (pacotes do Arch Linux base):
+
+```sh
+make deps
+```
+
+O alvo instala com `pacman` só se já for root; fora disso, imprime o comando e não eleva
+privilégio. Depois, a mesma sequência que a CI roda:
+
+```sh
+make test      # todas as suítes (ou make test-<pasta>)
+make check     # make secrets + make test
+make secrets   # gitleaks no histórico, se o binário existir
+```
+
+`make -n test` mostra o que rodaria, sem executar.
+
 ## Sessões em paralelo
 
 - Várias sessões podem trabalhar no repo ao mesmo tempo, desde que cada uma mexa em partes diferentes

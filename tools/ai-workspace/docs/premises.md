@@ -74,8 +74,9 @@ entra neste documento.
   miolo que não existe pronto; `ARCH.md` diz o dono de cada efeito.
 - O declarativo: `brand/tokens.json`, `brand/*.svg`, `config.yaml`, `herdr-plugin/*.toml`,
   `a lista de pendencias` e os markdowns de regra.
-- O sistema: `brand/manifest.json` (distros), `brand/desktop/` e `dotfiles/pkg/` (dependências de
-  sistema); o alvo é Arch Linux base, não o snapshot de uma máquina Manjaro.
+- O sistema: `deps/arch.txt` (dependências do `make test` e da CI), `brand/manifest.json` (distros),
+  `brand/desktop/` e `dotfiles/pkg/` (dependências de sistema); o alvo é Arch Linux base, não o
+  snapshot de uma máquina Manjaro.
 
 **Como se prova**
 
@@ -137,6 +138,8 @@ entra neste documento.
 **Onde mora**
 
 - `tools/ai-workspace/.github/workflows/ci.yml` (invariantes de arquitetura, testes e launcher).
+- `Makefile` da raiz (`deps`, `test`, `check`, `secrets`) e `deps/arch.txt` (dependências de sistema
+  do Arch Linux base); a CI da raiz (`.github/workflows/ci.yml`) roda a mesma sequência.
 - `brand/Makefile` (`generate`, `check`, `test`, `install-icons`).
 - Scripts e testes: `tools/ai-workspace/bin/` e `tools/ai-workspace/tests/`, `brand/make_*.py` e
   `brand/tests/`.
@@ -146,6 +149,8 @@ entra neste documento.
 
 - Workspace: `python3 -m unittest tests.test_architecture`, `python3 -m unittest discover tests` e
   `bash bin/workspace --help`.
+- Raiz: `make test` roda todas as suítes; `make check` soma `make secrets` e `make -n test` é o
+  dry-run. Dependências de sistema: `deps/arch.txt`.
 - Identidade: `make -C brand check`.
 - A fatia entrega o comando que a valida, rodado, com o resultado no handback.
 
@@ -166,6 +171,8 @@ entra neste documento.
 | `brand/ICONS.md` | Identidade visual | estrutura de ícones por classe e plataforma |
 | `brand/manifest.json` | Identidade visual | manifesto de assets e bloqueios |
 | `brand/Makefile` | Identidade visual, Automação | sequência `generate`/`check`/`test` |
+| `Makefile` | Automação | sequência da raiz: `deps`, `test`, `check`, `secrets` |
+| `deps/arch.txt` | Automação, Autonomia | dependências de sistema do `make test` e da CI (Arch Linux base) |
 | `brand/tests/` | Identidade visual, Segurança, Automação | provas de token, ícone, tema e segurança |
 | `SECURITY.md` | Segurança | modelo de ameaça da identidade |
 | `tools/ai-workspace/SECURITY.md` | Segurança | modelo do workspace, garantias e riscos |
