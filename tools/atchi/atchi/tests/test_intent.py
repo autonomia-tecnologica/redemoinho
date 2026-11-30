@@ -169,7 +169,7 @@ class TheActs(IntentCase):
                               if k.startswith("act.")])
 
     def test_listing_answers_the_lead_of_list_and_the_act_intent(self):
-        door.ask("cria item comprar pão", now=NOW)
+        door.ask("cria item comprar pão", now=NOW, confirmed=True)
         result = door.ask("lista item", now=NOW)
         self.assertEqual(result.lead, "Aqui está o que encontrei.")
         self.assertEqual((result.intent, result.subintent), ("act", "item.list"))
@@ -179,7 +179,7 @@ class TheActs(IntentCase):
         self.assertEqual(result.lead, "Não achei nada por aqui.")
 
     def test_create_answers_the_create_message_with_the_id(self):
-        result = door.ask("cria item comprar pão", now=NOW)
+        result = door.ask("cria item comprar pão", now=NOW, confirmed=True)
         self.assertEqual(result.lead, "Pronto, criei branch. Ficou assim:")
         self.assertEqual((result.intent, result.subintent), ("act", "item.create"))
 

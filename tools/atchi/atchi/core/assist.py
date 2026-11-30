@@ -56,15 +56,12 @@ qualquer outra. É por isso que a leitura da data e da hora continua 100%
 determinística: o Jev diz ONDE, e quem lê o valor é o matcher, com a mesma
 gramática de sempre.
 
-**The switch is this module's own, separate from the interpreter's, and born
-ON.** `nlu.SWITCH` ("interpreter") governs the deterministic layer, which
-calls no service and so has nothing to weigh against being on by default; this
-one (`SWITCH`, "assist") governs a call OUT, and still starts on — a folder
-that never chose gets the feature, and `settings.json` is where it is turned
-back off. The two switches share nothing: turning the interpreter off already
-takes `propose` out of the core API before this module is ever reached, and
-turning this one off takes only the Jev fallback out, leaving the
-deterministic reading exactly as it was.
+**O interruptor é só deste módulo, e nasce LIGADO.** O interpretador
+determinístico não tem interruptor: ele é o núcleo e não chama serviço nenhum.
+Este (`SWITCH`, "assist") governa uma chamada para FORA, e ainda assim começa
+ligado — uma pasta que nunca escolheu recebe o recurso, e `settings.json` é onde
+ele se desliga. Desligá-lo tira só a leitura do Jev, e deixa a leitura
+determinística exatamente como era.
 
 **A credencial vem de `atchi.core.credentials`, a porta única.** A chave do Jev
 chega de `ATCHI_JEV_API_KEY` quando existe, e de `App/jev.key` quando não; sem
@@ -100,11 +97,9 @@ from atchi.nlu import matcher
 from atchi.nlu.proposal import Proposal
 from atchi.nlu.reading import Intent, Question, Refused
 
-# The key of this module's own switch in `app/settings.json` — separate from
-# `atchi.nlu.SWITCH`, because two switches that touched each other would be the
-# two names the glossary already forbids touching. Born ON (see the module
-# docstring): a folder that never chose still gets the fallback, and turning
-# it off is what `settings.json` is for.
+# A chave do interruptor deste módulo em `App/settings.json`. Nasce LIGADO (ver
+# o docstring do módulo): uma pasta que nunca escolheu ainda recebe a leitura do
+# Jev, e desligar é o que `settings.json` serve para fazer.
 SWITCH = "assist"
 
 # The three tiers `_tier` answers with, and the only three there are.

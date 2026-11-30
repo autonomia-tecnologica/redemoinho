@@ -112,8 +112,8 @@ def _dispatch(words: list[str]) -> int:
     if word == tree.SCHEMA.name:
         return _schema(rest)
 
-    # The interpreter's word is read off the tree, so a switch that turns it off
-    # takes it out of the dispatch and out of the help in the same breath.
+    # A palavra do interpretador é lida da árvore, como todas as outras: há uma
+    # lista só, e a ajuda lê a mesma.
     if word in tree.ask_words():
         return _ask(rest)
 

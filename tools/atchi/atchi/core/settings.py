@@ -14,8 +14,8 @@ goes through `get` and the write through `put`, and a surface that opened the
 file itself would be a second reader of a shape that has one home.
 
 **The core reads the same `get`, and that is not a hole in the door.** A setting
-is what the core reads of itself — `nlu` its switch, `assist` its switch — and
-those ARE the core: the door is not a wall it is held behind, and wrapping each
+is what the core reads of itself — `assist` o interruptor dele — e esse é o
+núcleo: a porta não é um muro atrás do qual ele fica, e embrulhar cada
 of those reads in a function of its own would be a second name for the same one.
 What the door is FOR is the other side: a surface, which has neither the shape of
 the file nor the right to move the keys Atchi writes.
@@ -47,10 +47,9 @@ SCHEMA = 2
 # and the door shows it because a folder that hides what it wrote would be a
 # folder that hides what it wrote.
 KNOWN = (
-    # O switch próprio do assist (`atchi.core.assist.SWITCH`) — separado do
-    # interpretador porque um não chama serviço nenhum e o outro chama o Jev, e
-    # os dois não podem ser o mesmo nome (a regra do glossário: dois nomes que se
-    # tocariam não coexistem).
+    # O interruptor próprio do assist (`atchi.core.assist.SWITCH`): liga e
+    # desliga a consulta ao Jev, e não a leitura determinística, que não chama
+    # serviço nenhum.
     "assist",
     # O serviço do Jev: para onde a chamada vai e qual modelo ela nomeia. O
     # endpoint e o modelo são ajustes da pasta, e nunca constantes do código.
