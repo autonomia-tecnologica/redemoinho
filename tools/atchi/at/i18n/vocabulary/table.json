@@ -1,0 +1,20 @@
+{
+  "pt_BR": {
+    "locality": "BR",
+    "expressions": {
+      "ator": "actor",
+      "papel": "role",
+      "segredo": "secret",
+      "auditoria": "audit"
+    }
+  },
+  "en_US": {
+    "locality": "US",
+    "expressions": {
+      "actor": "actor",
+      "role": "role",
+      "secret": "secret",
+      "audit": "audit"
+    }
+  }
+}
