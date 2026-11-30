@@ -8,7 +8,7 @@ mecânica do backlog em `backlog.md`.
 1. Refinar: `A refinar` vira `ready` numa rodada só; para só no item com decisão grande (pergunta).
 2. Despachar: para cada item `ready` sem `Depende de`, a sessão cria uma worktree (branch por fatia,
    nome do item) e manda um subagente `implementador-<id>`.
-3. Conferir: entrega = código + testes + `Validação` rodada, com números.
+3. Conferir: entrega = código + testes + validação rodada, com números; não aceita entrega sem testes.
 4. Fechar: mescla a branch da fatia na `main` (fast-forward; rebase se a `main` andou), roda a
    `Validação` a cada merge, tira o item do `a lista de pendencias` e commita.
 5. Limpar: remove as worktrees e branches que criou. Não mexe em worktree de outra sessão.

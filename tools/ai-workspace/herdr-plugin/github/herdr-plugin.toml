@@ -1,0 +1,14 @@
+id = "redemoinho.github"
+name = "GitHub"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Mostra, somente leitura, PRs abertos e checks do repositório da janela via `gh`."
+platforms = ["linux", "macos"]
+
+[[panes]]
+id = "github"
+title = "GitHub"
+placement = "popup"
+width = "80%"
+height = "70%"
+command = ["python3", "github.py"]

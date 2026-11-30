@@ -27,6 +27,7 @@ histórico; push só quando o mantenedor pedir.
 | Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; chamar o Herdr; importar camada acima; desenhar interface |
 | Serviços | `src/drift.py`, `src/tasks.py` | doctor do harness instalado; resumo/render das tarefas do `a lista de pendencias` | escrever a config; chamar o Herdr; importar camada acima |
 | Integração externa | `src/herdr.py`, `src/worktrees.py` | única fronteira de `src/` com o Herdr, mínima: só o que um comando do workspace usa (abrir workspace, dividir terminal, subir agente, publicar tokens, worktree create/list/remove); `worktrees.py` é o comando de worktree (resolve repo, valida branch, delega ao adaptador e faz o merge git) | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; executar o agente ou enviar entrada a ele; embrulhar operação sem chamador; ser chamado por camada abaixo; reimplementar `git worktree` fora do Herdr |
+| Plugins do Herdr | `herdr-plugin/` | popups v1 linkáveis (`redemoinho.tasks`, `redemoinho.repos`, `redemoinho.diff`, `redemoinho.github`, `redemoinho.sessions`); leem `HERDR_PLUGIN_CONTEXT_JSON` e chamam `herdr`, `bin/workspace`, `git` ou `gh` direto | abrir socket ou servidor próprio; executar agente ou enviar entrada; fechar pane/sessão; fazer push; criar/remover worktree; duplicar o parser do `a lista de pendencias` ou a lógica de `src/` |
 | Instalação e atualização | `src/installer.py`, `src/installer_tui.py`, `src/config_cmd.py`, `src/updater.py` | instalação/remoção com manifesto e backup; `workspace config update`; atualização e rollback | executar comando administrativo; executar o agente; chamar o Herdr; desenhar interface (a tela cheia de `installer_tui.py` é dívida até o ) |
 | Entrada | `bin/workspace`, `src/cli.py` | launcher e despacho dos comandos | implementar efeito que tem dono; abrir o agente por conta própria; chamar o Herdr fora de `src/herdr.py` |
 | Regra | `harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `forcado.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
@@ -70,6 +71,7 @@ Todo efeito tem um dono; o resto pede a ele. A pergunta é "quem pode produzir e
 | linha do agente | `src/agents/` | `agents.adapter_for(perfil).launch()`; a linha é impressa, nunca executada pelo workspace |
 | chamada ao Herdr a partir de `src/` | `src/herdr.py` | o comando pede ao adaptador; nada de `subprocess` com o Herdr fora dele |
 | ação/observação do Herdr fora do workspace | o plugin/ação do Herdr | chama `herdr` direto, sem wrapper Python; o adaptador não embrulha operação sem chamador |
+| lista de repos do plugin | `src/worktrees.py` (`configured_repos`) | o plugin `repos` importa a função; não relê a config nem ganha parser próprio |
 | obra de worktree | `src/worktrees.py` | funções do módulo; `new`/`list`/`remove` pedem ao adaptador do Herdr, `merge` é git; nenhum outro lugar cria ou remove worktree |
 | lista e resumo das tarefas | `src/tasks.py` | funções do módulo; o parser continua em `src/backlog.py` |
 | manifesto e backup da instalação | `src/installer.py` | o instalador e o `remove.sh` pedem a ele |
@@ -160,11 +162,19 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   `workspace list`, `pane list` e `agent list` só existem para `open` idempotente e para o nome livre do
   agente. O aviso de estado é nativo do Herdr; um aviso manual pontual chama `herdr` direto.
 - Mínimo de código: wrapper só com consumidor. `tests/test_herdr.py` lê `src/herdr.py`, lista as
-  funções públicas e reprova cada uma sem chamador em `src/*.py` ou `herdr-plugin/*.py` (fora do
+  funções públicas e reprova cada uma sem chamador em `src/*.py` ou `herdr-plugin/**/*.py` (fora do
   próprio adaptador e de `tests/`). A allowlist é vazia: exceção exige edição explícita e motivo. O
   freio é estático e simples; não prova uso em runtime.
 - Quando a operação é natural de um plugin ou ação do Herdr, o próprio plugin chama `herdr` direto, sem
   wrapper Python e sem passar por `src/herdr.py`. O adaptador continua só para o que o workspace executa.
+- Os popups linkáveis vivem em subpastas de `herdr-plugin/` (`repos`, `diff`, `github`, `sessions`, além de
+  `tasks`). Cada um lê `HERDR_PLUGIN_CONTEXT_JSON` e é dono do próprio efeito de leitura: `repos` pede a
+  lista a `src/worktrees.py` (`configured_repos`) e abre o escolhido com `bin/workspace open`; `diff` usa
+  `git -C` somente leitura (`rev-parse`, `status`, `diff`, com `--no-optional-locks`); `github` usa `gh pr
+  list` e `gh pr checks` somente leitura e avisa curto sem `gh`; `sessions` chama `herdr agent list` direto
+  e filtra o espaço atual. Nenhum plugin executa agente, envia entrada, fecha pane/sessão, faz push ou
+  cria/remove worktree, e nenhum duplica o parser do `a lista de pendencias` ou a lógica de `src/`.
+- Sem plugin linkado, o workspace não muda: `src/` e `bin/` não dependem de `herdr-plugin/`.
 - Continuam proibidos em qualquer caminho: `agent prompt`, `pane run`, `pane send-text`, `pane send-keys`,
   `pane close` e qualquer comando que execute o agente, feche ou mate a sessão. `--machine`, sessão
   nomeada e evento ao vivo ficam para o .
@@ -232,5 +242,7 @@ em `config/config.example.yaml`; o repo guarda só a estrutura.
   nos documentos headless.
 - `tests/test_herdr.py` reprova função pública de `src/herdr.py` sem chamador fora de `tests/`; a
   allowlist é vazia e exceção exige edição explícita e motivo ("wrapper só com consumidor").
+- `tests/test_herdr_plugins.py` cobre os quatro popups com fakes de `herdr`, `git` e `gh`, sem rede nem
+  janela: manifestos, contexto, geometria e a fronteira de não controle.
 - O teste mantém as allowlists vazias: exceção nova exige edição explícita e justificativa aqui.
 - Quando o freio não couber, a dívida é declarada aqui com motivo e vira item de `Segurança`.
