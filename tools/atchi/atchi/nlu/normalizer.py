@@ -60,7 +60,7 @@ def canonical(text: str, language: str | None = None, *, tolerant: bool = True) 
     and never a coin toss: a word that names two things names none, and comes
     back as nothing for whoever asked to treat as a residue.
     """
-    pairs = _pairs(language or i18n.active_code())
+    pairs = _pairs(language or i18n.CODE)
     spoken = fold(text)
     if not spoken:
         return None

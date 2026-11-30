@@ -62,7 +62,7 @@ class RulerCase(unittest.TestCase):
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
             os.environ,
-            {"AT_LANG": "pt_BR", "TZ": ZONE, "ATCHI_ROOT": str(self.root)},
+            {"TZ": ZONE, "ATCHI_ROOT": str(self.root)},
         )
         self.env.start()
         time.tzset()
@@ -77,13 +77,12 @@ class RulerCase(unittest.TestCase):
         self.scratch.cleanup()
 
     @contextmanager
-    def speaking(self, language: str):
-        with mock.patch.dict(os.environ, {"AT_LANG": language}):
+    def speaking(self):
+        i18n.reset()
+        try:
+            yield
+        finally:
             i18n.reset()
-            try:
-                yield
-            finally:
-                i18n.reset()
 
     @contextmanager
     def zone(self, name: str):
@@ -98,9 +97,9 @@ class RulerCase(unittest.TestCase):
             time.tzset()
 
     def read(self, phrase: str, kind: str, language: str = "pt_BR", now=NOW):
-        """What the active language's grammar reads in a phrase."""
-        with self.speaking(language):
-            return nlu.resolve(phrase, kind, now=now)
+        """O que a gramática lê numa frase."""
+        with self.speaking():
+            return nlu.resolve(phrase, kind, language=language, now=now)
 
     def value(self, phrase: str, kind: str, language: str = "pt_BR", now=NOW):
         """The value a phrase resolves to — loud when it does not resolve."""
@@ -464,7 +463,6 @@ class TheLanguage(RulerCase):
         # O argumento `language` continua na assinatura, mas não escolhe mais
         # nada: a única gramática é a portuguesa.
         self.assertEqual(self.value("sexta", "day", "fr_FR"), "2026-09-25")
-        self.assertEqual(self.value("sexta", "day", "en_US"), "2026-09-25")
 
 
 class TheRulerIsDeterministic(RulerCase):

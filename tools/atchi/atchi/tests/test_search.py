@@ -26,7 +26,7 @@ class Search(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(
             os.environ,
-            {"ATCHI_ROOT": str(Path(self.scratch.name)), "AT_LANG": "pt_BR"},
+            {"ATCHI_ROOT": str(Path(self.scratch.name))},
         )
         self.env.start()
         i18n.reset()

@@ -74,7 +74,6 @@ FILE_WORDS: tuple[Node, ...] = tuple(
 WORDS: tuple[Node, ...] = (
     *FILE_WORDS,
     Node("search", "cli.search.about"),
-    Node("lang", "cli.lang.about"),
     # The dry run of the slang layer (TASK-180, /3): what Jev would
     # propose for a phrase, never applied. No child of its own — a child
     # named `ask` would be the very word `ASK` below already is, and the

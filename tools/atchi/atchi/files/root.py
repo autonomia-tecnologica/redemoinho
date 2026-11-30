@@ -23,7 +23,7 @@ from atchi.i18n import tr
 
 # O nome canônico. `paths` é quem resolve a pasta que já existe; este módulo é a
 # porta que valida o que entra e o que sai.
-ROOT_NAME = paths.NAMES["files"]["pt_BR"]
+ROOT_NAME = paths.NAMES["files"]
 
 # Os nomes que a pasta já carregou, na ordem em que a resolução os tenta. A
 # lista vive em `paths.candidates`; aqui ela só é exposta para quem precisa

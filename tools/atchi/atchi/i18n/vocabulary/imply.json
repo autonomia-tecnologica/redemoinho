@@ -8,14 +8,5 @@
       "motivo": "reason",
       "razão": "reason"
     }
-  },
-  "en_US": {
-    "locality": "US",
-    "reasons": {
-      "because": "reason",
-      "since": "reason",
-      "reason": "reason",
-      "why": "reason"
-    }
   }
 }

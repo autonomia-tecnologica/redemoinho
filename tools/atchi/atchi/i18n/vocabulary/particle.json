@@ -60,34 +60,5 @@
       "todos",
       "todas"
     ]
-  },
-  "en_US": {
-    "locality": "US",
-    "particles": [
-      "a",
-      "an",
-      "the",
-      "to",
-      "for",
-      "of",
-      "in",
-      "on",
-      "with",
-      "without",
-      "that",
-      "my",
-      "me",
-      "it",
-      "please",
-      "as",
-      "at",
-      "by",
-      "into",
-      "from",
-      "about",
-      "on the",
-      "off",
-      "because"
-    ]
   }
 }

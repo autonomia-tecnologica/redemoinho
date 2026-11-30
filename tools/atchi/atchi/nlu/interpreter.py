@@ -41,6 +41,6 @@ def resolve(
     `Question`; an expression that names a value which cannot exist raises
     `Refused`, and nothing here ever answers with a guess.
     """
-    language = language or i18n.active_code()
+    language = language or i18n.CODE
     now = now or datetime.now()
     return grammar.read(language, kind)(text, now)

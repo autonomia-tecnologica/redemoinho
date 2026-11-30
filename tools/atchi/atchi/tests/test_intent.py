@@ -46,7 +46,7 @@ class IntentCase(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": self.scratch.name, "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": self.scratch.name}
         )
         self.env.start()
         i18n.reset()
@@ -155,18 +155,16 @@ class TheActs(IntentCase):
 
     ACTIONS = ("list", "view", "create", "edit", "cancel", "delete")
 
-    def test_every_action_has_a_generic_message_in_both_tracks(self):
-        for language in i18n.SUPPORTED:
-            for action in self.ACTIONS + ("list.empty",):
-                key = f"intent.act.{action}"
-                self.assertNotEqual(i18n.text(key, language), key, (language, key))
+    def test_every_action_has_a_generic_message(self):
+        for action in self.ACTIONS + ("list.empty",):
+            key = f"intent.act.{action}"
+            self.assertNotEqual(i18n.tr(key), key, key)
 
     def test_act_is_never_an_option_of_the_intent_question(self):
-        for language in i18n.SUPPORTED:
-            self.assertNotIn(jev.ACT, jev.intents(language))
-            self.assertNotIn(jev.ACT, jev.intent_criteria(language))
-            self.assertFalse([k for k in jev.subintent_criteria(language)
-                              if k.startswith("act.")])
+        self.assertNotIn(jev.ACT, jev.intents("pt_BR"))
+        self.assertNotIn(jev.ACT, jev.intent_criteria("pt_BR"))
+        self.assertFalse([k for k in jev.subintent_criteria("pt_BR")
+                          if k.startswith("act.")])
 
     def test_listing_answers_the_lead_of_list_and_the_act_intent(self):
         door.ask("cria item comprar pão", now=NOW, confirmed=True)
@@ -190,24 +188,18 @@ class TheActs(IntentCase):
 
 
 class TheCatalogue(unittest.TestCase):
-    def test_every_intent_has_a_message_and_a_description_in_both_tracks(self):
-        for language in i18n.SUPPORTED:
-            intents = jev.intents(language)
-            self.assertEqual(
-                set(intents),
-                {"greeting", "thanks", "farewell", "help", "complaint", "out_of_scope"},
-            )
-            for name in intents:
-                subs = jev.subintents(name, language)
-                self.assertIn(assist.PLAIN, subs)
-                for sub in subs:
-                    key = f"intent.{name}.{sub}"
-                    self.assertNotEqual(i18n.text(key, language), key, (language, key))
-
-    def test_the_two_tracks_declare_the_same_keys(self):
-        self.assertEqual(i18n.keys_out_of_step().get("intent"), None)
-        self.assertEqual(jev.subintent_criteria("pt_BR").keys(),
-                         jev.subintent_criteria("en_US").keys())
+    def test_every_intent_has_a_message_and_a_description(self):
+        intents = jev.intents("pt_BR")
+        self.assertEqual(
+            set(intents),
+            {"greeting", "thanks", "farewell", "help", "complaint", "out_of_scope"},
+        )
+        for name in intents:
+            subs = jev.subintents(name, "pt_BR")
+            self.assertIn(assist.PLAIN, subs)
+            for sub in subs:
+                key = f"intent.{name}.{sub}"
+                self.assertNotEqual(i18n.tr(key), key, key)
 
     def test_the_criteria_carry_the_none_option(self):
         self.assertIn(jev.NONE, jev.intent_criteria("pt_BR"))
