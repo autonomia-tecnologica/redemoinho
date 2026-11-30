@@ -1,0 +1,122 @@
+/* dark; GTK 3 — Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
+ * Copie para ~/.config/gtk-3.0/gtk.css.
+ */
+
+@define-color theme_bg_color #08161f;
+@define-color theme_base_color #102a3a;
+@define-color theme_fg_color #e6f3fa;
+@define-color theme_text_color #e6f3fa;
+@define-color theme_unfocused_bg_color #08161f;
+@define-color theme_unfocused_fg_color #94aebf;
+@define-color theme_selected_bg_color #1d5f8a;
+@define-color theme_selected_fg_color #f7fbfd;
+@define-color theme_hover_bg_color #143344;
+@define-color borders #274b60;
+@define-color accent_color #8fd0f0;
+@define-color success_color #4ade80;
+@define-color warning_color #fbbf24;
+@define-color error_color #f87171;
+@define-color luna_line #274b60;
+@define-color luna_muted #94aebf;
+
+window, .background {
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
+}
+
+headerbar {
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
+    border-bottom: 1px solid @borders;
+    box-shadow: none;
+    min-height: 44px;
+}
+
+headerbar button {
+    background-color: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+}
+
+button {
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
+    border: 1px solid @borders;
+    border-radius: 12px;
+    padding: 6px 14px;
+    min-height: 36px;
+    box-shadow: none;
+}
+
+button:hover {
+    background-color: @theme_hover_bg_color;
+}
+
+button:active, button:checked {
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
+}
+
+button:focus-visible, entry:focus-visible {
+    outline: 2px solid @accent_color;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(143, 208, 240, 0.35);
+}
+
+entry, spinbutton {
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
+    border: 1px solid @borders;
+    border-radius: 12px;
+    padding: 6px 10px;
+    min-height: 36px;
+    box-shadow: none;
+}
+
+entry:focus, spinbutton:focus {
+    border-color: @accent_color;
+    box-shadow: 0 0 0 4px rgba(143, 208, 240, 0.35);
+}
+
+list, treeview, .view {
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
+}
+
+list row:hover, treeview:hover {
+    background-color: @theme_hover_bg_color;
+}
+
+list row:selected, treeview:selected, .view:selected {
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
+    border-radius: 12px;
+}
+
+popover, popover.background, menu {
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
+    border: 1px solid @borders;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(4, 18, 31, .24);
+}
+
+tooltip {
+    background-color: #061b31;
+    color: #e6f3fa;
+    border: 1px solid @borders;
+    border-radius: 12px;
+}
+
+.card, frame {
+    background-color: @theme_base_color;
+    border: 1px solid @borders;
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+separator {
+    background-color: @borders;
+    min-width: 1px;
+    min-height: 1px;
+}

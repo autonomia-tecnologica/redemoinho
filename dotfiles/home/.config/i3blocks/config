@@ -5,22 +5,22 @@ markup=pango
 
 [terminal]
 full_text= 
-color=#807dfe
+color=#8fd0f0
 command=swaymsg -q exec ghostty
 
 [browser]
 full_text= 
-color=#ff7f81
+color=#8fd0f0
 command=swaymsg -q exec firefox
 
 [files]
 full_text= 
-color=#7f3fbf
+color=#8fd0f0
 command=swaymsg -q exec dolphin
 
 [simple-2]
 full_text=: :
-color=#717171
+color=#94aebf
 
 [disk]
 label= 
@@ -45,7 +45,7 @@ interval=30
 
 [simple-2]
 full_text=: :
-color=#717171
+color=#94aebf
 
 [pavucontrol]
 full_text=♪
@@ -65,4 +65,4 @@ command=~/.config/i3blocks/scripts/powermenu
 
 [simple-2]
 full_text=: :
-color=#717171
+color=#94aebf

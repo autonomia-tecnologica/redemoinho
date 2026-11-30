@@ -180,6 +180,49 @@ def sway_bar_snippet(tokens: dict) -> str:
 
 
 # --------------------------------------------------------------------------- #
+# Waybar
+# --------------------------------------------------------------------------- #
+
+def waybar_style(tokens: dict) -> str:
+    bar = tokens["platform"]["waybar"]
+    focused = bar["focused"]
+    urgent = bar["urgent"]
+    lines = [
+        header("/*"),
+        " * Barra da Waybar no visual do i3 do EndeavourOS, com as cores do Redemoinho.",
+        " * Fonte Noto Sans/Hack Nerd Font Propo 15px; barra embaixo (config.jsonc).",
+        " */",
+        "",
+        "* {",
+        '    font-family: "Noto Sans", "Hack Nerd Font Propo";',
+        "    font-size: 15px;",
+        "    border: none;",
+        "    border-radius: 0;",
+        "    min-height: 0;",
+        "    margin: 0;",
+        "}",
+        f"window#waybar {{ background: {bar['background']}; color: {bar['text']}; }}",
+        "",
+        f"#workspaces button {{ padding: 2px 6px; color: {bar['muted']}; background: {bar['background']}; }}",
+        f"#workspaces button.focused {{ background: {focused['background']}; color: {focused['text']}; }}",
+        f"#workspaces button.urgent {{ background: {urgent['background']}; color: {urgent['text']}; }}",
+        f"#mode {{ padding: 0 6px; background: {bar['critical']}; color: {urgent['text']}; }}",
+        "",
+        "#custom-terminal, #custom-browser, #custom-files { padding: 2px 7px; }",
+        f"#custom-terminal {{ color: {bar['icon']}; }}",
+        f"#custom-browser  {{ color: {bar['icon']}; }}",
+        f"#custom-files    {{ color: {bar['icon']}; }}",
+        "",
+        "#custom-disk, #custom-memory, #custom-cpu, #custom-temp, #pulseaudio, #clock { padding: 2px 6px; }",
+        "/* O vermelho é aplicado por disco no span do módulo; colorir #custom-disk.critical",
+        "   inteiro deixaria o pendrive vermelho junto. */",
+        "#custom-power { padding: 2px 8px; }",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
 # Ghostty
 # --------------------------------------------------------------------------- #
 
@@ -1200,6 +1243,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
     files: dict[str, str | bytes] = {
         "sway/redemoinho-colors.conf": sway_colors(tokens),
         "sway/redemoinho-bar-colors.snippet": sway_bar_snippet(tokens),
+        "waybar/style.css": waybar_style(tokens),
         "ghostty/redemoinho": ghostty_theme(tokens),
         "gtk-3.0/gtk.css": gtk_css(tokens, "dark", 3),
         "gtk-3.0/gtk-light.css": gtk_css(tokens, "light", 3),

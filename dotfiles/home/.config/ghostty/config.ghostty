@@ -4,7 +4,7 @@
 # existe um "perfil default" de onde ela possa cair para outro lugar — que era
 # exatamente o furo do Konsole.
 #
-# Um tema só, em toda janela e aba.
+# Um tema só, em toda janela e aba: o Redemoinho, gerado por brand/make_theme.py.
 
 font-family = Hack Nerd Font Mono
 font-size = 13
@@ -13,7 +13,7 @@ font-size = 13
 # se quer aqui, já que a aba já nasce do tamanho da janela.
 maximize = true
 
-theme = pessoal-breath
+theme = redemoinho
 
 # Copiar de dentro de um TUI que escreve no clipboard via OSC 52 (o Claude Code
 # em fullscreen escreve duas vezes: xclip nativo + OSC 52). No KDE Wayland o

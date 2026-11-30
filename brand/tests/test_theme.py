@@ -27,6 +27,7 @@ TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml",
 EXPECTED = {
     "sway/redemoinho-colors.conf",
     "sway/redemoinho-bar-colors.snippet",
+    "waybar/style.css",
     "ghostty/redemoinho",
     "gtk-3.0/gtk.css",
     "gtk-3.0/gtk-light.css",
@@ -214,6 +215,44 @@ class SwayTests(BuildCase):
             f"urgent_workspace {urgent['background']} {urgent['background']} {urgent['text']}",
             text,
         )
+
+
+class WaybarTests(BuildCase):
+    def test_colors_come_from_tokens(self):
+        text = self.read("waybar/style.css")
+        bar = TOKENS["platform"]["waybar"]
+        self.assertIn(
+            f"window#waybar {{ background: {bar['background']}; color: {bar['text']}; }}",
+            text,
+        )
+        self.assertIn(
+            f"#workspaces button {{ padding: 2px 6px; color: {bar['muted']}; "
+            f"background: {bar['background']}; }}",
+            text,
+        )
+        focused = bar["focused"]
+        self.assertIn(
+            f"#workspaces button.focused {{ background: {focused['background']}; "
+            f"color: {focused['text']}; }}",
+            text,
+        )
+        urgent = bar["urgent"]
+        self.assertIn(
+            f"#workspaces button.urgent {{ background: {urgent['background']}; "
+            f"color: {urgent['text']}; }}",
+            text,
+        )
+        self.assertIn(
+            f"#mode {{ padding: 0 6px; background: {bar['critical']}; "
+            f"color: {urgent['text']}; }}",
+            text,
+        )
+        for launcher in ("terminal", "browser", "files"):
+            with self.subTest(launcher=launcher):
+                self.assertIn(f"#custom-{launcher}", text)
+        self.assertEqual(text.count(f"color: {bar['icon']};"), 3)
+        self.assertIn('font-family: "Noto Sans", "Hack Nerd Font Propo";', text)
+        self.assertIn("font-size: 15px;", text)
 
 
 class KdeTests(BuildCase):

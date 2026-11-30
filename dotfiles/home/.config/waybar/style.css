@@ -1,4 +1,8 @@
-/* Cores do i3 do EndeavourOS; tamanho 1,5x da barra original (Noto Sans 10). Ícones: tamanho no config. */
+/* Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
+ * Barra da Waybar no visual do i3 do EndeavourOS, com as cores do Redemoinho.
+ * Fonte Noto Sans/Hack Nerd Font Propo 15px; barra embaixo (config.jsonc).
+ */
+
 * {
     font-family: "Noto Sans", "Hack Nerd Font Propo";
     font-size: 15px;
@@ -7,17 +11,17 @@
     min-height: 0;
     margin: 0;
 }
-window#waybar { background: #383c4a; color: #ffffff; }
+window#waybar { background: #08161f; color: #e6f3fa; }
 
-#workspaces button { padding: 2px 6px; color: #b0b5bd; background: #383c4a; }
-#workspaces button.focused { background: #b0b5bd; color: #383c4a; }
-#workspaces button.urgent { background: #e53935; color: #ffffff; }
-#mode { padding: 0 6px; background: #e53935; }
+#workspaces button { padding: 2px 6px; color: #94aebf; background: #08161f; }
+#workspaces button.focused { background: #1d5f8a; color: #f7fbfd; }
+#workspaces button.urgent { background: #f87171; color: #061b31; }
+#mode { padding: 0 6px; background: #f87171; color: #061b31; }
 
 #custom-terminal, #custom-browser, #custom-files { padding: 2px 7px; }
-#custom-terminal { color: #807dfe; }
-#custom-browser  { color: #ff7f81; }
-#custom-files    { color: #7f3fbf; }
+#custom-terminal { color: #8fd0f0; }
+#custom-browser  { color: #8fd0f0; }
+#custom-files    { color: #8fd0f0; }
 
 #custom-disk, #custom-memory, #custom-cpu, #custom-temp, #pulseaudio, #clock { padding: 2px 6px; }
 /* O vermelho é aplicado por disco no span do módulo; colorir #custom-disk.critical
