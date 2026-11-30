@@ -50,6 +50,32 @@ class ThemeCommandTests(unittest.TestCase):
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
         self.assertEqual(before, after)
 
+    def test_firefox_dry_run_lists_the_wallpaper_and_writes_no_file(self):
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as state:
+            mozilla = pathlib.Path(home) / ".mozilla" / "firefox"
+            mozilla.mkdir(parents=True)
+            (mozilla / "profiles.ini").write_text(
+                "[Profile0]\nName=default\nIsRelative=1\nPath=abc.default\nDefault=1\n"
+                "[General]\nStartWithLastProfile=1\nVersion=2\n",
+                encoding="utf-8",
+            )
+            env = {
+                **ENV,
+                "HOME": home,
+                "XDG_STATE_HOME": state,
+                "HERDR_CONFIG_PATH": str(pathlib.Path(home) / ".config/herdr/config.toml"),
+            }
+            result = subprocess.run(
+                [str(SCRIPT), "--firefox", "--dry-run"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("redemoinho-wallpaper.png", result.stdout)
+            self.assertIn("userContent.css", result.stdout)
+            chrome = mozilla / "abc.default" / "chrome"
+            self.assertFalse((chrome / "userContent.css").exists())
+            self.assertFalse((chrome / "redemoinho-wallpaper.png").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
