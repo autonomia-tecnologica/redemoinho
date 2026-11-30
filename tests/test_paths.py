@@ -292,6 +292,80 @@ class PathsTest(unittest.TestCase):
         self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
         self.assertTrue((self.home / ".config" / "ai-workspace" / "state" / "tabs" / "a.json").is_file())
 
+    # --- the decisions file follows the config ------------------------------------------------
+    def decisions_layout(self, config_text):
+        """Legacy layout with a config that names the decisions file, plus a bare destination."""
+        legacy_config, _legacy_install = self.create_legacy_layout(config_text=config_text)
+        self.write(legacy_config / "decisions.md", "- one\n")
+        return legacy_config
+
+    def test_layout_migrates_decisions_and_rewrites_the_config_line(self):
+        legacy_config = self.decisions_layout(
+            "agent: claude\ndecisions: ~/.config/ai-tmux-workspace/decisions.md\n")
+        with self.env():
+            moved = paths.migrate_layout()
+
+        self.assertIn("decisions.md", moved)
+        config = self.home / ".config" / "ai-workspace"
+        self.assertEqual((config / "decisions.md").read_text(encoding="utf-8"), "- one\n")
+        self.assertEqual(
+            (config / "config.yaml").read_text(encoding="utf-8"),
+            "agent: claude\ndecisions: ~/.config/ai-workspace/decisions.md\n")
+        self.assertFalse((legacy_config / "decisions.md").exists())
+        self.assertFalse((legacy_config / "config.yaml").exists())
+
+    def test_layout_moves_decisions_when_the_config_was_already_migrated(self):
+        legacy_config = self.decisions_layout("agent: claude\n")
+        config = self.home / ".config" / "ai-workspace"
+        self.write(config / "config.yaml",
+                   "agent: claude\ndecisions: ~/.config/ai-tmux-workspace/decisions.md\n")
+        with self.env(WS_STATE=str(self.root / "state"), WS_CONFERENCE=str(self.root / "conference"),
+                      AT_WS_INSTALL_DIR=str(self.root / "install")):
+            moved = paths.migrate_layout()
+
+        self.assertEqual(moved, ["decisions.md"])
+        self.assertEqual((config / "decisions.md").read_text(encoding="utf-8"), "- one\n")
+        self.assertEqual(
+            (config / "config.yaml").read_text(encoding="utf-8"),
+            "agent: claude\ndecisions: ~/.config/ai-workspace/decisions.md\n")
+        self.assertFalse((legacy_config / "decisions.md").exists())
+
+    def test_layout_keeps_a_decisions_path_outside_the_legacy_folder(self):
+        text = "decisions: ~/notas/decisoes.md\n"
+        legacy_config, _legacy_install = self.create_legacy_layout(config_text=text)
+        with self.env():
+            paths.migrate_layout()
+
+        config = self.home / ".config" / "ai-workspace"
+        self.assertEqual((config / "config.yaml").read_text(encoding="utf-8"), text)
+        self.assertFalse((legacy_config / "config.yaml").exists())
+
+    def test_layout_decisions_migration_is_idempotent(self):
+        self.decisions_layout("decisions: ~/.config/ai-tmux-workspace/decisions.md\n")
+        config = self.home / ".config" / "ai-workspace"
+        with self.env():
+            self.assertTrue(paths.migrate_layout())
+            migrated = (config / "config.yaml").read_text(encoding="utf-8")
+            self.assertEqual(paths.migrate_layout(), [])
+        self.assertEqual((config / "config.yaml").read_text(encoding="utf-8"), migrated)
+
+    def test_layout_never_overwrites_an_existing_decisions_file(self):
+        legacy_config = self.decisions_layout("decisions: ~/.config/ai-tmux-workspace/decisions.md\n")
+        config = self.home / ".config" / "ai-workspace"
+        self.write(config / "config.yaml",
+                   "decisions: ~/.config/ai-tmux-workspace/decisions.md\n")
+        self.write(config / "decisions.md", "- new\n")
+        with self.env(WS_STATE=str(self.root / "state"), WS_CONFERENCE=str(self.root / "conference"),
+                      AT_WS_INSTALL_DIR=str(self.root / "install")):
+            moved = paths.migrate_layout()
+
+        self.assertEqual(moved, [])
+        self.assertEqual((config / "decisions.md").read_text(encoding="utf-8"), "- new\n")
+        self.assertEqual((legacy_config / "decisions.md").read_text(encoding="utf-8"), "- one\n")
+        self.assertEqual(
+            (config / "config.yaml").read_text(encoding="utf-8"),
+            "decisions: ~/.config/ai-workspace/decisions.md\n")
+
     # --- layout and CLI -----------------------------------------------------------------------
     def test_ensure_layout_creates_config_state_and_conference_and_migrates(self):
         legacy = self.create_legacy(**{"cache-tabs/a.json": "x"})
