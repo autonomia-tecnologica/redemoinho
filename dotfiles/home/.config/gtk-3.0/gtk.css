@@ -59,6 +59,11 @@
 @define-color luna_line #274b60;
 @define-color luna_muted #94aebf;
 
+/* Fonte de UI do token, para o app não cair no padrão do toolkit. */
+* {
+    font-family: "JetBrains Mono";
+}
+
 window, .background {
     background-color: @theme_bg_color;
     color: @theme_fg_color;
@@ -296,12 +301,15 @@ notebook {
 notebook > header, notebook header {
     background-color: @theme_bg_color;
     border-color: @borders;
+    padding: 4px;
 }
 
 notebook tab {
     background-color: transparent;
     color: @luna_muted;
     padding: 6px 12px;
+    margin: 0 2px;
+    border-radius: 12px;
 }
 
 notebook tab:hover, notebook tab:checked {
@@ -379,6 +387,22 @@ menuitem:hover accelerator {
 menu separator {
     background-color: @borders;
     min-height: 1px;
+}
+
+/* Cabeçalho de coluna do treeview (abas do pavucontrol e afins). */
+treeview header button {
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
+    border: 1px solid @borders;
+    padding: 4px 6px;
+}
+
+scale marks {
+    color: @luna_muted;
+}
+
+scale value {
+    color: @theme_fg_color;
 }
 
 /* Estados desligados: texto de apoio, sem o cinza do tema nativo. */

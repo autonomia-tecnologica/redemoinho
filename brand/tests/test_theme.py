@@ -25,7 +25,8 @@ sys.path.insert(0, str(HERE.parent))
 import make_theme as mt  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
-TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html", ".svg", ".toml")
+TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html",
+                 ".svg", ".toml", ".ini")
 
 EXPECTED = {
     "sway/redemoinho-colors.conf",
@@ -34,8 +35,10 @@ EXPECTED = {
     "ghostty/redemoinho",
     "gtk-3.0/gtk.css",
     "gtk-3.0/gtk-light.css",
+    "gtk-3.0/settings.ini",
     "gtk-4.0/gtk.css",
     "gtk-4.0/gtk-light.css",
+    "gtk-4.0/settings.ini",
     "kde/Redemoinho.colors",
     "kde/RedemoinhoLight.colors",
     "firefox/userChrome.css",
@@ -496,11 +499,52 @@ class GtkTests(BuildCase):
                     "check", "radio", "switch", "switch:checked", "scale trough",
                     "scale highlight", "scale slider", "scrollbar slider",
                     "combobox", "notebook tab", "dialog", "tooltip", "selection",
-                    "entry placeholder", ":disabled",
+                    "entry placeholder", ":disabled", "treeview header button",
+                    "scale marks", "scale value",
                 ):
                     self.assertIn(selector, text)
                 self.assertIn("popover.menu", text)  # apps GTK3 com libadwaita
                 self.assertNotIn("modelbutton", text)
+
+    def test_font_family_comes_from_the_token(self):
+        family = TOKENS["platform"]["gtk"]["font"]["family"]
+        expected = f'font-family: "{family}";'
+        for rel in (
+            "gtk-3.0/gtk.css", "gtk-3.0/gtk-light.css",
+            "gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css",
+            "mono/gtk-3.0/gtk.css", "mono/gtk-4.0/gtk.css",
+        ):
+            with self.subTest(rel=rel):
+                self.assertIn(expected, self.read(rel))
+
+    def test_settings_ini_has_the_font_icons_and_dark_theme(self):
+        gtk = TOKENS["platform"]["gtk"]
+        font = gtk["font"]
+        for rel in ("gtk-3.0/settings.ini", "gtk-4.0/settings.ini"):
+            text = self.read(rel)
+            with self.subTest(rel=rel):
+                self.assertIn("[Settings]", text)
+                self.assertIn("gtk-application-prefer-dark-theme=true", text)
+                self.assertIn(f"gtk-font-name={font['family']} {font['size']}", text)
+                self.assertIn("gtk-icon-theme-name=Papirus-Dark", text)
+                # Resíduo do Breeze e valor da máquina não entram no gerado.
+                self.assertNotIn("gtk-modules", text)
+                self.assertNotIn("gtk-xft-dpi", text)
+
+    def test_gtk3_settings_has_the_gtk3_only_keys(self):
+        text = self.read("gtk-3.0/settings.ini")
+        gtk4 = self.read("gtk-4.0/settings.ini")
+        for key in (
+            "gtk-button-images=true",
+            "gtk-menu-images=true",
+            "gtk-toolbar-style=3",
+            "gtk-primary-button-warps-slider=true",
+            "gtk-cursor-blink=true",
+            "gtk-cursor-blink-time=1000",
+        ):
+            with self.subTest(key=key):
+                self.assertIn(key, text)
+                self.assertNotIn(key, gtk4)
 
     def test_mono_gtk_keeps_the_named_colors(self):
         mono = mt.mono_tokens(TOKENS)["platform"]["gtk"]["dark"]

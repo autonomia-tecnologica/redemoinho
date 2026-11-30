@@ -109,7 +109,7 @@
       ]
     },
     "scroll-step": 5,
-    "on-click": "pavucontrol",
+    "on-click": "pavucontrol --tab=2",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     "tooltip": false
   },
