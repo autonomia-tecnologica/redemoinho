@@ -1,8 +1,3 @@
-# Lista de plugins do yazi (26.x) versionada: o `rev` e o `hash` fixam a versão
-# que o `ya pkg install` baixa num clone novo. O download é passo de máquina, com
-# rede, e não mora no repo; `~/.config/yazi/plugins/` é estado da máquina, não
-# versionado. O plugin `mount` é o gerenciador de discos, na tecla `M`.
-
 [[plugin.deps]]
 use = "yazi-rs/plugins:mount"
 rev = "1ef5fe0"

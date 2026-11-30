@@ -168,6 +168,7 @@ bin/apply-env.py             # writes the manifest's targets
 
 Depois dos dois, o yazi ainda precisa de `ya pkg install`: ele baixa (com rede) o plugin `mount`
 que o `home/.config/yazi/package.toml` fixa em `rev`/`hash`. O `$HOME/.config/yazi/plugins/` que o
-comando cria é estado da máquina, não versionado.
+comando cria é estado da máquina, não versionado. O `ya pkg` reescreve o `package.toml` a cada
+`install`/`add`/`upgrade` (e não preserva comentário), então esse arquivo é dele.
 
 [sops]: https://github.com/getsops/sops [age]: https://age-encryption.org/
