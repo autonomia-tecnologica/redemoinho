@@ -167,8 +167,9 @@ class HerdrTest(unittest.TestCase):
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()
                 if line.strip()]
 
-    def run_cli(self, *args, env=None):
+    def run_cli(self, *args, env=None, cwd=None):
         return subprocess.run([sys.executable, str(CLI), *args], env=env or self.env,
+                              cwd=str(cwd) if cwd else None,
                               capture_output=True, text=True, check=False, timeout=60)
 
     # adapter ---------------------------------------------------------------------------------
@@ -213,6 +214,22 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(entry[:5], ["workspace", "report-metadata", "w1", "--source",
                                      "redemoinho.tasks"])
         self.assertEqual(entry[5:], ["--token", "tasks=2", "--token", "next=197"])
+
+    def test_report_tasks_publishes_only_the_two_backlog_tokens(self):
+        herdr.report_tasks("w1", [{"id": 197}], None)
+        entry = self.entries()[-1]
+        tokens = [entry[index + 1] for index, item in enumerate(entry) if item == "--token"]
+        self.assertEqual(tokens, ["tasks=1", "next="])
+
+    def test_readme_documents_every_published_sidebar_token(self):
+        herdr.report_tasks("w1", [], None)
+        entry = self.entries()[-1]
+        names = [entry[index + 1].split("=", 1)[0]
+                 for index, item in enumerate(entry) if item == "--token"]
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("[ui.sidebar.spaces]", readme)
+        for name in names:
+            self.assertIn(f'"${name}"', readme)
 
     def test_worktree_create_passes_cwd_branch_and_base(self):
         result = herdr.worktree_create(self.repo, "feature", "origin/main")
@@ -267,7 +284,18 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(agent[7], "--")
         self.assertIn("--settings", agent)
         self.assertEqual(report[5:], ["--token", "tasks=2", "--token", "next=197"])
+        self.assertFalse([entry for entry in entries if entry[:2] == ["pane", "report-metadata"]],
+                         "Herdr already renders agent/title/state; no pane tokens without a consumer")
         self.assertIn("demo", result.stdout)
+
+    def test_tasks_without_herdr_still_lists_the_backlog(self):
+        env = {key: value for key, value in self.env.items()
+               if key not in ("HERDR_BIN_PATH", "FAKE_HERDR_LOG")}
+        env.update(PATH=str(self.root / "empty-bin"), HERDR_WORKSPACE_ID="w1")
+        result = self.run_cli("tasks", env=env, cwd=self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Primeira tarefa", result.stdout)
+        self.assertFalse(self.log.exists())
 
     def test_open_opencode_sets_the_generated_config_on_the_pane(self):
         result = self.run_cli("open", str(self.repo), "--agent", "opencode")

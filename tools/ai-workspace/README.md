@@ -87,6 +87,8 @@ workspace install-hooks            registra o gate nos hooks do Claude Code
 workspace update [--apply|--rollback]  mostra a atualização; --apply aplica; --rollback volta
 workspace doctor [--warn]          confere o harness instalado
 workspace config [update [--apply]]  mostra a config; update compara e acrescenta
+workspace open <repo> [--agent claude|opencode] [--label nome]  abre workspace e agente no Herdr
+workspace tasks [--json|--next]    lista o backlog do repositório atual
 workspace worktree new|list|remove <repo> ...  cria, lista e remove pelo Herdr
 workspace worktree merge <repo> <branch>       merge git no checkout principal
 workspace backlog list|check|parallel  lista/valida as tarefas do a lista de pendencias
@@ -119,6 +121,37 @@ o Herdr devolveu.
 
 Sem `herdr` no `PATH`, `new`, `list` e `remove` falham curto com o comando de instalação; `merge`
 continua funcionando.
+
+## Sidebar do Herdr
+
+A sidebar é desenhada pelo Herdr; o workspace não tem interface nem tema próprio. `workspace open` e
+`workspace tasks` publicam só o resumo do backlog como metadata de workspace (`--source
+redemoinho.tasks`), e o Herdr mostra os tokens onde você mandar:
+
+| token | valor |
+|---|---|
+| `$tasks` | itens abertos do `a lista de pendencias` |
+| `$next` | id do próximo item (vazio quando não há) |
+
+`workspace`, `branch`, `git_status`, `agent`, `terminal_title` e `state_icon` já são campos do Herdr;
+não vêm do workspace. Para ver os dois tokens na linha de espaços, mescle no seu
+`~/.config/herdr/config.toml`:
+
+```toml
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace"], ["branch", "git_status"], ["$tasks", "$next"]]
+```
+
+Em `[ui.sidebar.agents]` as linhas usam só os campos do Herdr — o workspace não publica pane
+metadata. O formato abaixo é o padrão do Herdr; ajuste à vontade:
+
+```toml
+[ui.sidebar.agents]
+rows = [["state_icon", "workspace", "tab"], ["agent"], ["terminal_title_stripped"]]
+```
+
+A config é sua: o tema do Redemoinho (`brand/`) não escreve `[ui]`. Sem o Herdr, `workspace tasks`
+continua listando o backlog; publicar o token é best effort e nunca quebra o comando.
 
 ## Ciclo do agente
 

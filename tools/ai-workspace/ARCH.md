@@ -93,6 +93,7 @@ lê o dono do estado no momento em que roda, e o estado não viaja em sinal.
 | harness instalado mudou | instalador ou `config update` | árvore `~/.local/share/ai-workspace/harness` | `workspace doctor` (`src/drift.py`) | `src/drift.py` |
 | settings de perfil geradas | `prepare` do adaptador | `$WS_STATE/settings/` | a ferramenta externa que sobe o agente | `src/lib.py` + `src/agents/` |
 | evento do Herdr | Herdr | chamada ao adaptador | `src/herdr.py` | `src/herdr.py` |
+| resumo do backlog na sidebar | `workspace open` ou `workspace tasks` | `workspace report-metadata` (`--source redemoinho.tasks`) | Herdr (linha do espaço) | `src/herdr.py` |
 
 Sem evento, sem cópia: quem precisa do estado relê o arquivo do dono.
 
@@ -129,6 +130,13 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
 - `src/herdr.py` é o único módulo de `src/` que chama o Herdr; ele embrulha só o que um comando do
   workspace usa hoje: `workspace create`, `pane split`, `agent start`, `workspace report-metadata` e
   `worktree create|list|remove`.
+- A sidebar é do Herdr; o workspace só publica o que o Herdr não infere. `workspace open` e
+  `workspace tasks` mandam `workspace report-metadata` com `--source redemoinho.tasks` e dois tokens
+  curtos e estáveis: `tasks` (itens abertos) e `next` (id do próximo item, vazio quando não há).
+  Nome, `branch`, `git_status`, `agent`, `terminal_title` e `state_icon` já são campos do Herdr e não
+  são duplicados. Sem consumidor, não há `pane report-metadata`: o workspace não publica token de
+  agente. Onde os tokens aparecem é escolha da pessoa, em `[ui.sidebar.spaces].rows` do
+  `~/.config/herdr/config.toml`; o workspace não escreve nem gera essa config.
 - `src/worktrees.py` é o dono do comando de worktree: resolve o repo, valida a branch e delega
   `new`/`list`/`remove` ao adaptador. `merge` continua git (`git merge --no-ff`) porque o Herdr não
   mergeia. O módulo não roda `git worktree`; o checkout e o workspace pertencem ao Herdr. O antigo
