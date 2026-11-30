@@ -2,7 +2,7 @@
 # Gera a config OAuth do Photos (login pelo Authelia da VPS) em ~/.config/photos/photos.json.
 #
 # O arquivo tem o segredo do cliente OIDC `photos` em claro, então:
-#   - mora FORA do repo (Biblioteca/Tecnologia/README.md), modo 0600, pasta 0700;
+#   - mora FORA do repo (~/Biblioteca/Tecnologia/README.md), modo 0600, pasta 0700;
 #   - o segredo vem da VPS por ssh (`sudo cat` do arquivo que o `bootstrap.sh gen` criou)
 #     e entra por pipe: nunca em argv, nunca em variável de ambiente, nunca no chat;
 #   - o compose monta o arquivo ro e aponta PHOTOS_CONFIG_FILE para ele.

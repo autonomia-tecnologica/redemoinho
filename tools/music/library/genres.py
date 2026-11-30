@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-LIBRARY_JSON = Path(__file__).resolve().parents[3] / "Biblioteca/Música/Biblioteca/biblioteca.json"
+LIBRARY_JSON = Path.home() / "Biblioteca/Música/Biblioteca/biblioteca.json"
 RANKING_JSON = LIBRARY_JSON.with_name("ranking.json")
 
 GENRES = [

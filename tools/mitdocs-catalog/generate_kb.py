@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Gera o KB navegável do Pajero TR4 a partir da raspagem do MitDocs.
 
-Lê (somente leitura) diagramas.jsonl e pecas.jsonl de Biblioteca/Vida pessoal/Carro/TR4/MitDocs/ e escreve
-uma árvore markdown em Biblioteca/Vida pessoal/Carro/TR4/:
+Lê (somente leitura) diagramas.jsonl e pecas.jsonl de ~/Biblioteca/Vida pessoal/Carro/TR4/MitDocs/ e escreve
+uma árvore markdown em ~/Biblioteca/Vida pessoal/Carro/TR4/:
 
     Índice.md            porta de entrada
     Seções/<secao>.md    uma página por seção; categorias como seções internas
@@ -10,8 +10,8 @@ uma árvore markdown em Biblioteca/Vida pessoal/Carro/TR4/:
     Part numbers.md      busca por part number -> página da peça
     Imagens/*.webp       cópia dos diagramas referenciados
 
-As pastas seguem o padrão de `Biblioteca/`: nome capitalizado (`Imagens`,
-`Seções`, `Peças`), como em `Biblioteca/Música/Imagens` e `Biblioteca/Viagens/Imagens`.
+As pastas seguem o padrão de `~/Biblioteca/`: nome capitalizado (`Imagens`,
+`Seções`, `Peças`), como em `~/Biblioteca/Música/Imagens` e `~/Biblioteca/Viagens/Imagens`.
 
 FASE 2 (opcional): se MitDocs/detalhes.jsonl existir, ele enriquece a busca com
 as descrições alternativas (sinônimos) e com as aplicações por part number.
@@ -701,7 +701,7 @@ def main(argv=None) -> int:
     ap.add_argument("--data", type=Path, default=DADOS_PADRAO,
                     help="pasta com diagramas.jsonl, pecas.jsonl e images/")
     ap.add_argument("--dest", type=Path, default=DESTINO_PADRAO,
-                    help="pasta do KB (padrão: Biblioteca/Vida pessoal/Carro/TR4)")
+                    help="pasta do KB (padrão: ~/Biblioteca/Vida pessoal/Carro/TR4)")
     ap.add_argument("--no-images", action="store_true",
                     help="não copia os .webp (só markdown)")
     ap.add_argument("--image-mode", choices=("relativo", "at"), default="relativo",
