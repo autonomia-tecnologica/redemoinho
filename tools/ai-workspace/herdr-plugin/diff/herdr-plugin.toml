@@ -1,0 +1,14 @@
+id = "redemoinho.diff"
+name = "Diff"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Mostra, somente leitura, o status e o diff do worktree da janela."
+platforms = ["linux", "macos"]
+
+[[panes]]
+id = "diff"
+title = "Diff"
+placement = "popup"
+width = "80%"
+height = "70%"
+command = ["python3", "diff.py"]

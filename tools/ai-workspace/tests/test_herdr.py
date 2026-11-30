@@ -59,7 +59,7 @@ def herdr_references(text):
 def callers_of(names):
     """Public `names` referenced by `src/*.py` or `herdr-plugin/*.py` outside the adapter itself."""
     found = set()
-    for path in sorted(SRC.glob("*.py")) + sorted(PLUGIN.glob("*.py")):
+    for path in sorted(SRC.glob("*.py")) + sorted(PLUGIN.rglob("*.py")):
         if path == HERDR:
             continue
         found |= herdr_references(path.read_text(encoding="utf-8"))

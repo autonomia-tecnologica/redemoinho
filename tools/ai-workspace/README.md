@@ -183,6 +183,48 @@ rows = [["state_icon", "workspace", "tab"], ["agent"], ["terminal_title_stripped
 A config é sua: o tema do Redemoinho (`brand/`) não escreve `[ui]`. Sem o Herdr, `workspace tasks`
 continua listando o backlog; publicar o token é best effort e nunca quebra o comando.
 
+## Plugins do Herdr
+
+Além de `redemoinho.tasks` (documentado em [`harness/README.md`](harness/README.md)), o workspace traz
+quatro popups linkáveis em subpastas de [`herdr-plugin/`](herdr-plugin/). Todos usam
+`placement = "popup"` (80% × 70%), leem `HERDR_PLUGIN_CONTEXT_JSON` e chamam `herdr`, `bin/workspace`,
+`git` ou `gh` direto. Nenhum abre socket, servidor ou interface própria, e nenhum duplica o parser do
+`a lista de pendencias` nem a lógica de `src/`.
+
+| plugin | id | o que faz |
+|---|---|---|
+| `repos` | `redemoinho.repos` | lista os repos da config e abre o escolhido com `workspace open` |
+| `diff` | `redemoinho.diff` | mostra status e diff do worktree com `git -C`, somente leitura |
+| `github` | `redemoinho.github` | mostra PRs abertos e checks com `gh`, somente leitura |
+| `sessions` | `redemoinho.sessions` | lista os agentes vivos do espaço atual com `herdr agent list` |
+
+Linkar cada um (ação da pessoa; o Herdr não vem instalado):
+
+```bash
+herdr plugin link tools/ai-workspace/herdr-plugin/repos
+herdr plugin link tools/ai-workspace/herdr-plugin/diff
+herdr plugin link tools/ai-workspace/herdr-plugin/github
+herdr plugin link tools/ai-workspace/herdr-plugin/sessions
+```
+
+Abrir o popup da janela atual:
+
+```bash
+herdr plugin pane open --plugin redemoinho.repos --entrypoint repos
+herdr plugin pane open --plugin redemoinho.diff --entrypoint diff
+herdr plugin pane open --plugin redemoinho.github --entrypoint github
+herdr plugin pane open --plugin redemoinho.sessions --entrypoint sessions
+```
+
+Como no plugin de tarefas, a tecla aponta para o mesmo `plugin pane open`. No `repos`, `Enter` abre o
+primeiro, um número ou nome abre o escolhido e `q` sai; `workspace open` é quem sobe o agente e o espaço,
+nunca o plugin. `diff` só roda `git rev-parse`, `git status` e `git diff` (com `--no-optional-locks`);
+`github` só roda `gh pr list` e `gh pr checks` e avisa curto quando o `gh` não está no `PATH`; `sessions`
+só lê `herdr agent list` e filtra o espaço atual. Nenhum deles executa agente, envia entrada, fecha
+pane/sessão, faz push ou cria/remove worktree. Nos popups de leitura, `Enter` ou `q` fecha.
+
+Sem plugin linkado, o workspace continua igual: nada em `src/` ou `bin/` depende dele.
+
 ## Notificação de done e blocked
 
 O Herdr classifica o agente em `idle`, `working`, `blocked` e `done`. O aviso de `done` (terminou) e
