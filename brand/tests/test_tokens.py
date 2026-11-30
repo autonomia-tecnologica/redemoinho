@@ -202,7 +202,9 @@ ADOPTED = {
     "rofi/redemoinho.rasi": "dotfiles/home/.config/rofi/redemoinho.rasi",
     "ghostty/redemoinho": "dotfiles/home/.config/ghostty/themes/redemoinho",
     "gtk-3.0/gtk.css": "dotfiles/home/.config/gtk-3.0/gtk.css",
+    "gtk-3.0/settings.ini": "dotfiles/home/.config/gtk-3.0/settings.ini",
     "gtk-4.0/gtk.css": "dotfiles/home/.config/gtk-4.0/gtk.css",
+    "gtk-4.0/settings.ini": "dotfiles/home/.config/gtk-4.0/settings.ini",
     "yazi/theme.toml": "dotfiles/home/.config/yazi/theme.toml",
 }
 

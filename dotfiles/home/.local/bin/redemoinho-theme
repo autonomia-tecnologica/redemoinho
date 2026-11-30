@@ -122,7 +122,9 @@ install_file "$BRAND/desktop/vm-vpn.svg"         "$HOME/.config/waybar/vm-vpn.sv
 install_file "$DIST/rofi/redemoinho.rasi"        "$HOME/.config/rofi/redemoinho.rasi"
 install_file "$DIST/ghostty/redemoinho"          "$HOME/.config/ghostty/themes/redemoinho"
 install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
+install_file "$DIST/gtk-3.0/settings.ini"        "$HOME/.config/gtk-3.0/settings.ini"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
+install_file "$DIST/gtk-4.0/settings.ini"        "$HOME/.config/gtk-4.0/settings.ini"
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
 install_file "$DIST/dunst/dunstrc"               "$HOME/.config/dunst/dunstrc"
 

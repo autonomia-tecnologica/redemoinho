@@ -60,6 +60,18 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/ai-workspace` | a pessoa edita; a sessão não |
 | registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/ai-workspace` | a ferramenta escreve |
 
+## Tema e superfícies
+
+- Uma fonte, `brand/tokens.json`, e um gerador, `brand/make_theme.py`. Nenhuma superfície visual ganha
+  estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
+- Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
+  Rofi (`redemoinho.rasi`), GTK 3/4 (`gtk.css` + `settings.ini`), Ghostty (`themes/redemoinho`), Qt
+  (`QT_QPA_PLATFORMTHEME=gtk3`) e terminal (config do app).
+- App novo só entra se consumir uma dessas superfícies: GTK3/GTK4, Qt pelo plugin GTK3 ou terminal.
+  Electron/Chromium exige arquivo de tema próprio e motivo registrado; a exceção vira dívida.
+- `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
+  ficam em arquivo de máquina editado à mão.
+
 ## Eventos
 
 Não há barramento nem processo residente. O que existe: units do `systemd` declaradas em
@@ -122,6 +134,7 @@ chamada, declarado no README do stack; nada de socket, servidor ou API própria 
 |---|---|---|
 | este `ARCH.md` foi derivado do `README.md`, do `Makefile` e do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código no mesmo dia, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | `dotfiles/pkg/*.txt` sem mecanismo de atualização | `bill backup pacman-pkgs` / `aur-pkgs` morreu | script de snapshot próprio ou remover os arquivos |
+| menu único é script Python que monta a lista a cada clique (~165 ms antes do Rofi) | não há componente maduro com o bloco de ações e o visual atuais; a decisão de troca está aberta |  decide entre `nwg-menu`, Rofi combi e cache |
 
 ## Manutenção
 
@@ -168,3 +181,4 @@ responde, antes do próximo passo.
 - O modo preto e branco é um filtro monocromático por cima do desktop, não uma repintura dos apps · 2026-11-30 · redemoinho
 - O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
+- Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `gtk3` ou terminal · 2026-11-30 · redemoinho

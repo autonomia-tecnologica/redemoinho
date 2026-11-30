@@ -344,6 +344,41 @@ def ghostty_theme(tokens: dict) -> str:
 # GTK 3/4
 # --------------------------------------------------------------------------- #
 
+def gtk_settings(tokens: dict, version: int) -> str:
+    """settings.ini do GTK 3/4: fonte, ícones, cursor e o tema escuro.
+
+    O `gtk-font-name` e o `font-family` do CSS saem do mesmo token, então a
+    fonte de UI não fica presa no padrão do toolkit. Ficam de fora o
+    `gtk-modules` (resíduo do Breeze) e o `gtk-xft-dpi` (é da máquina).
+    """
+    font = tokens["platform"]["gtk"]["font"]
+    lines = [
+        header("#"),
+        "",
+        "[Settings]",
+        "gtk-application-prefer-dark-theme=true",
+        f"gtk-font-name={font['family']} {font['size']}",
+        "gtk-icon-theme-name=Papirus-Dark",
+        "gtk-cursor-theme-name=Adwaita",
+        "gtk-cursor-theme-size=24",
+        "gtk-decoration-layout=icon:minimize,maximize,close",
+        "gtk-enable-animations=true",
+        "gtk-sound-theme-name=freedesktop",
+        "gtk-theme-name=Adwaita",
+    ]
+    if version < 4:
+        lines += [
+            "gtk-button-images=true",
+            "gtk-menu-images=true",
+            "gtk-toolbar-style=3",
+            "gtk-primary-button-warps-slider=true",
+            "gtk-cursor-blink=true",
+            "gtk-cursor-blink-time=1000",
+        ]
+    lines.append("")
+    return "\n".join(lines)
+
+
 def gtk_css(tokens: dict, mode: str, version: int) -> str:
     """CSS do GTK 3/4 no tema Luna, com as cores nomeadas do libadwaita.
 
@@ -353,6 +388,7 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
     não importa Gtk: toda cor sai de brand/tokens.json.
     """
     gtk = tokens["platform"]["gtk"][mode]
+    font = tokens["platform"]["gtk"]["font"]
     theme = tokens["theme"][mode]
     kde = tokens["platform"]["kde"][mode]
     radius = tokens["radius"]
@@ -424,6 +460,11 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         f"@define-color borders {gtk['line']};",
         f"@define-color luna_line {gtk['line']};",
         f"@define-color luna_muted {gtk['muted']};",
+        "",
+        "/* Fonte de UI do token, para o app não cair no padrão do toolkit. */",
+        "* {",
+        f'    font-family: "{font["family"]}";',
+        "}",
         "",
         "window, .background {",
         "    background-color: @theme_bg_color;",
@@ -662,12 +703,15 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
         "notebook > header, notebook header {",
         "    background-color: @theme_bg_color;",
         "    border-color: @borders;",
+        "    padding: 4px;",
         "}",
         "",
         "notebook tab {",
         "    background-color: transparent;",
         "    color: @luna_muted;",
         "    padding: 6px 12px;",
+        "    margin: 0 2px;",
+        f"    border-radius: {control}px;",
         "}",
         "",
         "notebook tab:hover, notebook tab:checked {",
@@ -784,6 +828,22 @@ def gtk_css(tokens: dict, mode: str, version: int) -> str:
             "menu separator {",
             "    background-color: @borders;",
             "    min-height: 1px;",
+            "}",
+            "",
+            "/* Cabeçalho de coluna do treeview (abas do pavucontrol e afins). */",
+            "treeview header button {",
+            "    background-color: @theme_base_color;",
+            "    color: @theme_fg_color;",
+            "    border: 1px solid @borders;",
+            "    padding: 4px 6px;",
+            "}",
+            "",
+            "scale marks {",
+            "    color: @luna_muted;",
+            "}",
+            "",
+            "scale value {",
+            "    color: @theme_fg_color;",
             "}",
             "",
         ]
@@ -2508,8 +2568,10 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "ghostty/redemoinho": ghostty_theme(tokens),
         "gtk-3.0/gtk.css": gtk_css(tokens, "dark", 3),
         "gtk-3.0/gtk-light.css": gtk_css(tokens, "light", 3),
+        "gtk-3.0/settings.ini": gtk_settings(tokens, 3),
         "gtk-4.0/gtk.css": gtk_css(tokens, "dark", 4),
         "gtk-4.0/gtk-light.css": gtk_css(tokens, "light", 4),
+        "gtk-4.0/settings.ini": gtk_settings(tokens, 4),
         "kde/Redemoinho.colors": kde_colors(tokens, "dark"),
         "kde/RedemoinhoLight.colors": kde_colors(tokens, "light"),
         "firefox/userChrome.css": firefox_user_chrome(tokens),
