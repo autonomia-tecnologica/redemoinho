@@ -20,6 +20,7 @@ same process). A failure is reported as one line on stderr; user-facing text bel
 """
 import errno
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -193,30 +194,96 @@ def _move_missing(source, target):
     return True
 
 
+_DECISIONS_LINE = re.compile(r"^(\s*decisions\s*:\s*)(.*?)(\s+#.*)?$")
+
+
+def _decisions_line(line, legacy_root, target_root):
+    """The same `decisions:` line with the legacy folder replaced, or None when it must stay.
+
+    Only the `decisions:` key is considered, and only when its value is a plain (optionally quoted)
+    path inside the legacy folder: a path the person chose elsewhere is never touched. Textual on
+    purpose: the config keeps its comments and layout.
+    """
+    match = _DECISIONS_LINE.match(line)
+    if match is None:
+        return None
+    prefix, raw, comment = match.group(1), match.group(2), match.group(3) or ""
+    value = raw.strip()
+    if not value:
+        return None
+    quote = ""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        quote = value[0]
+        value = value[1:-1]
+    if not _same_or_inside(value, legacy_root):
+        return None
+    target = Path(_absolute(target_root)) / os.path.relpath(_absolute(value), _absolute(legacy_root))
+    return f"{prefix}{quote}{_tilde(target)}{quote}{comment}"
+
+
+def _tilde(path):
+    """The path with `~` when it is inside the home folder (the style of the default config)."""
+    text = str(path)
+    home_text = os.path.abspath(os.path.expanduser("~"))
+    if text == home_text:
+        return "~"
+    if text.startswith(home_text + os.sep):
+        return "~" + text[len(home_text):]
+    return text
+
+
+def _rewrite_decisions_line(path, legacy_root, target_root):
+    """Rewrite the legacy `decisions:` path in the config at `path`, if there is one. True when written."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    changed = False
+    lines = []
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        rewritten = _decisions_line(body, legacy_root, target_root)
+        if rewritten is None:
+            lines.append(line)
+        else:
+            lines.append(rewritten + line[len(body):])
+            changed = True
+    if not changed:
+        return False
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text("".join(lines), encoding="utf-8")
+    temporary.replace(path)
+    return True
+
+
 def migrate_layout():
     """Move the old layout into the new one; return the migrated names.
 
     Idempotent and non-destructive: an explicit AT_WS_CONFIG/WS_STATE/WS_CONFERENCE (and the install
     overrides) disable the matching migration, an entry already present at the destination is left
     where it is, and `app/` is never moved. `os.rename` is used; on a different device the entry is
-    copied and the old one stays.
+    copied and the old one stays. `decisions.md` (person data referenced by the config) follows the
+    config, and a `decisions:` line still pointing at the legacy folder is rewritten in place, including
+    when the config had already been migrated by an earlier run.
     """
     moved = []
     if _env_path("AT_WS_CONFIG") is None:
         source_config = legacy_config_dir()
         target_config = config_dir()
-        if source_config.is_dir() and not _same_path(source_config, target_config):
-            entries = ["config.yaml"]
-            if _env_path("WS_STATE") is None:
-                entries.append("state")
-            if _env_path("WS_CONFERENCE") is None:
-                entries.append("conference")
-            for name in entries:
-                source = source_config / name
-                if not (source.exists() or source.is_symlink()):
-                    continue
-                if _move_missing(source, target_config / name):
-                    moved.append(name)
+        if not _same_path(source_config, target_config):
+            if source_config.is_dir():
+                entries = ["config.yaml", "decisions.md"]
+                if _env_path("WS_STATE") is None:
+                    entries.append("state")
+                if _env_path("WS_CONFERENCE") is None:
+                    entries.append("conference")
+                for name in entries:
+                    source = source_config / name
+                    if not (source.exists() or source.is_symlink()):
+                        continue
+                    if _move_missing(source, target_config / name):
+                        moved.append(name)
+            _rewrite_decisions_line(target_config / "config.yaml", source_config, target_config)
     if _env_path("AT_WS_INSTALL_DIR") is None:
         source_install = legacy_install_dir()
         target_install = install_dir()

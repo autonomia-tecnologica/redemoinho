@@ -36,7 +36,7 @@ fica a mecânica que precisa de contexto.
 ## Arquivo de decisões da pessoa
 
 - Arquivo único e pessoal, fora de qualquer repo: `decisions` no `config.yaml` (padrão
-  `~/.config/ai-tmux-workspace/decisions.md`). Não é versionado e não vira regra do harness.
+  `~/.config/ai-workspace/decisions.md`). Não é versionado e não vira regra do harness.
 - Uma linha por decisão, nesta ordem: `- <regra> · <AAAA-MM-DD> · <escopo>`, em que o escopo é `geral`
   ou o nome do repo. Exemplo: `- Usar o padrão recomendado em nome de branch · 2026-11-23 · geral`.
 - Só entra decisão da pessoa que valha além do item; o que vale só para o item fica no `Decidido` dele.

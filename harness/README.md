@@ -2,7 +2,7 @@
 
 Este é o harness do projeto: os documentos de trabalho que valem para quem mantém este repositório.
 Ele não é o `HARNESS.md` do workspace — o arquivo instalado em
-`~/.local/share/ai-tmux-workspace/harness/HARNESS.md`, que vence em segurança, isolamento e no que ele
+`~/.local/share/ai-workspace/harness/HARNESS.md`, que vence em segurança, isolamento e no que ele
 já declara.
 
 **Não confunda com a `Harness/` da Pasta de Trabalho.** Aquela pasta é da pessoa: é a face da função
