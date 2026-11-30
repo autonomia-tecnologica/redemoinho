@@ -158,6 +158,26 @@ sinal.
 
 **Vazio** — título 17/500, apoio 15/400 `apoio`, centralizado, 48 de respiro no topo.
 
+## Tela principal mínima
+
+Vale para as superfícies principais — Herdr, desktop (Sway) e launcher Android. A tela mostra busca,
+estado e o essencial; o resto vive em plugin, menu, comando ou app drawer. Não há painel, widget nem
+grade de ícones fixa. Painel sob demanda abre quando é pedido e não é a tela principal. A regra dura é
+a R16; esta seção diz como ela vira desenho, sem valor novo: a fonte continua `tokens.json`.
+
+| premissa | decisão visual |
+|---|---|
+| **Segurança** | O estado é discreto: ponto de 8 px com texto `state`, sobre a superfície padrão, sem painel, número grande ou ruído decorativo. O que não é essencial não ocupa a tela. |
+| **Autonomia** | A pessoa escolhe o que fica à mão; o sistema sugere no máximo o essencial (busca e estado). Favorito, atalho e plugin entram por escolha dela, não por padrão. |
+| **Identidade** | Fundo navy escuro, texto moon, apoio steel e um acento azul/glow só para foco e ação; mono como voz e a família do sistema no texto, como em `tokens.json`. Sem gradiente, sombra, cor extra ou decoração. |
+| **Automação** | A mesma composição em todas as superfícies: busca, estado e o essencial, sempre na mesma ordem. Nada de carrossel, widget animado ou conteúdo que muda sozinho; o que aparece vem do token. |
+
+Na prática, a hierarquia é a de `tokens.json`: `display` no título, `body`/`base` no essencial, `state`
+no estado e `caption` no apoio; margem de 20 no celular e 24 no desktop; alvo de 48. A busca é o
+`Campo` (48, 52 no portal) com a lupa inline; o estado usa o `Estado` (ponto + palavra); o resto é uma
+linha de lista ou um botão fantasma, não um cartão a mais. O painel, quando aberto, pode mostrar o que
+a tela principal não mostra; ele não vira a tela principal.
+
 ## Ícones
 
 - Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
@@ -210,6 +230,36 @@ Fundo `#08161f`, texto `#e6f3fa`, cursor `#8fd0f0`, seleção `#1d5f8a`/`#f7fbfd
 | `#0b1b26` `#d96c6c` `#7fbf7f` `#e0b45c` `#6fb3d9` `#c39bd3` `#7fd1d9` `#c9dbe6` | `#3f5d72` `#f08a8a` `#9ad99a` `#f2cd7a` `#8fd0f0` `#d4b0e0` `#a6e6ec` `#f4fbfe` |
 
 Fonte JetBrains Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
+
+### Herdr
+
+Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` no
+`~/.config/herdr/config.toml`. O fragmento gerado usa `name = "catppuccin"` e preenche
+`[theme.custom]` com o escuro da marca (`panel_bg` `#102a3a`, `sidebar_bg` `#08161f`,
+`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`) e
+`[theme.custom.dark]`/`[theme.custom.light]` para `auto_switch`. O `install_herdr.py` troca só
+`[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
+
+### OpenCode
+
+Tema V2 drop-in em `~/.config/opencode/themes/redemoinho.json`. O `base` é o escuro da marca:
+fundo `#08161f`, superfícies elevadas `#102a3a`/`#143344`, texto `#e6f3fa`, apoio `#94aebf`,
+linha `#274b60`, acento/foco `#8fd0f0` e ok/aviso/ruim do escuro. O modo claro troca os grupos
+semânticos pelos tokens claros. Cada modo leva as oito famílias de hue
+(gray/red/orange/yellow/green/cyan/blue/purple, 100–900) derivadas de navy/moon/steel/blue/glow/
+teal e das cores de estado; no escuro o 100 é o mais claro e no claro o 100 é o mais escuro.
+`categorical` usa `accent`, cyan, green, orange, red, blue e purple. Instalado por
+`redemoinho-theme`; selecione `redemoinho` em Ctrl+P → Open settings → Theme.
+
+### Claude Code
+
+Tema custom em `~/.claude/themes/redemoinho.json`
+(`{"name":"Redemoinho","base":"dark","overrides":{...}}`): acento `#8fd0f0`, texto `#e6f3fa`,
+apoio `#94aebf`, borda de entrada `#36566b`, ok/aviso/ruim do escuro, fundos de diff misturados
+ao fundo e as oito cores de subagente tiradas da paleta. A status line
+`brand/desktop/claude-statusline.py` (instalada em `~/.local/bin/redemoinho-claude-statusline`)
+mostra modelo, repositório, branch e `ctx N%` em ANSI truecolor; campo ausente não quebra a
+linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
 
 ### GTK 3/4
 
@@ -274,8 +324,10 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
 - `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
-  Firefox, Rofi, Wofi, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se
-  `dist/` estiver velho.
+  Firefox, Rofi, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
+  HTML). `--check` falha se `dist/` estiver velho.
+- `desktop/claude-statusline.py` — status line do Claude Code (modelo, repositório, branch e
+  contexto) em Python stdlib e ANSI truecolor; o `redemoinho-theme` instala em `~/.local/bin/`.
 - `make_icons.py` — ícones a partir de `redemoinho.svg`.
 - `make_services.py` — valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
 - `make_ui_icons.py` — valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
@@ -295,7 +347,7 @@ python3 -m unittest discover -s brand/tests -p 'test_*.py'
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK e KDE
+redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE e Herdr
 redemoinho-theme --dry-run    # só mostra
 redemoinho-theme --firefox    # inclui o perfil do Firefox
 ```
@@ -303,7 +355,7 @@ redemoinho-theme --firefox    # inclui o perfil do Firefox
 Ou arquivo por arquivo (exemplos; o `dist/` tem o caminho de cada um):
 
 ```
-# Sway: incluir no topo do config
+# Sway: o include das cores já mora no redemoinho-sway.conf, que o config inclui
 include ~/.config/sway/redemoinho-colors.conf
 
 # Ghostty: copiar o tema e apontar no config
@@ -322,6 +374,18 @@ cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
 # Rofi / Wofi
 rofi -theme brand/dist/rofi/redemoinho.rasi -show drun
 wofi --style brand/dist/wofi/style.css --show drun
+
+# Herdr: mescla o bloco [theme] no config.toml e recarrega
+python3 brand/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml \
+    --target ~/.config/herdr/config.toml
+herdr server reload-config
+
+# OpenCode e Claude Code: temas drop-in e status line
+cp brand/dist/opencode/redemoinho.json ~/.config/opencode/themes/
+cp brand/dist/claude/redemoinho.json ~/.claude/themes/
+install -m 0755 brand/desktop/claude-statusline.py ~/.local/bin/redemoinho-claude-statusline
+# no Claude Code: /theme -> Redemoinho; a settings aponta statusLine.command para o script
+# no OpenCode: Theme -> redemoinho (ou theme.name em ~/.config/opencode/cli.json)
 
 # Papel de parede
 swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png

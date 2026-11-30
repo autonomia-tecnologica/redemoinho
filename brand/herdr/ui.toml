@@ -1,0 +1,42 @@
+# Perfil mínimo de tela principal do Redemoinho para o Herdr.
+#
+# Este arquivo é sugestão, não tema: a cor vem de brand/tokens.json e é aplicada
+# em [theme.custom] pelo fragmento gerado (brand/dist/herdr/redemoinho.toml).
+# Aqui mora só o layout da tela principal — sidebar à esquerda com spaces e
+# tarefas, linhas mínimas, sem aba extra e sem som.
+#
+# É opt-in: [ui] é da pessoa. Mescle as chaves que quiser no config.toml do
+# Herdr, mantendo o que já estiver lá. Nada aqui sobrescreve configuração
+# existente; o instalador do tema não toca em [ui].
+
+[ui]
+# Abre com a sidebar expandida: spaces e tarefas ficam à esquerda, visíveis.
+sidebar_start_collapsed = false
+
+# Colapsada vira um rail estreito, não some; o estado continua discreto e visível.
+sidebar_collapsed_mode = "compact"
+
+# Sem barra de rolagem decorativa dentro do painel.
+pane_scrollbars = false
+
+# Com uma aba só, a linha de abas não aparece; a segunda aba abre o espaço.
+hide_tab_bar_when_single_tab = true
+
+# Estado não depende só de cor: glifos distintos em vez de bolinhas coloridas.
+status_indicators = "symbols"
+
+# Linhas mínimas na sidebar: sem respiro extra entre agentes nem entre espaços.
+[ui.sidebar.agents]
+row_gap = 0
+
+# Cada linha de space usa campos que o Herdr já desenha. `$next` e `$tasks` vêm
+# do workspace (`workspace report-metadata`) e ficam vazios quando ninguém publica;
+# não são campos inventados pelo tema. Acrescente `["$task", "$desc"]` quando o
+# workspace publicar a tarefa em foco e a descrição (até lá, ficam vazios).
+[ui.sidebar.spaces]
+row_gap = 0
+rows = [["state_icon", "workspace"], ["branch", "git_status"], ["$next", "$tasks"]]
+
+# Silêncio: o toast do app basta; nada de som ao trocar de estado.
+[ui.sound]
+enabled = false

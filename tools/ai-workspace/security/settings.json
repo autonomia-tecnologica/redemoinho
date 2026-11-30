@@ -1,0 +1,66 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "type": "command"
+          }
+        ],
+        "matcher": "Read"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "type": "command"
+          }
+        ],
+        "matcher": "AskUserQuestion"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(sudo:*)",
+      "Bash(doas:*)",
+      "Bash(su:*)",
+      "Bash(pkexec:*)",
+      "Edit(./**/.env)",
+      "Edit(./**/*.pem)",
+      "Edit(./**/*.key)"
+    ]
+  }
+}

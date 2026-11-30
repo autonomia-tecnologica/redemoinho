@@ -1,0 +1,202 @@
+# HARNESS.md
+
+Regras operacionais para a LLM, só com tópicos: o texto é enxuto de propósito para gastar menos token
+em toda sessão. Descrição e histórico em `harness/regras/`; bloqueios em `harness/forcado.yaml`.
+Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
+
+## Contexto
+
+- Contexto separado por repositório, sessão e ferramenta.
+- Este arquivo vence harness de home ou repo; `CLAUDE.md` e config do OpenCode só apontam para cá.
+- A cópia instalada é somente leitura.
+
+## Filosofia
+
+- O desenvolvedor está abaixo do ambiente de trabalho: quem não pede para alterá-lo, respeita-o.
+- A autonomia é com risco assumido: leia o código; se não for ler, saiba os riscos que está assumindo.
+- Autonomia: componente maduro antes de código próprio; mais declarativo (tema, ícone, markdown,
+  config) e menos código; código é bem-vindo quando necessário, com o motivo. Detalhe em
+  `harness/regras/autonomia.md`.
+- A pessoa é arquiteta: decisão grande é dela (desenho em `ARCH.md`, harness, segurança, irreversível
+  ou externo); decisão de implementação é da IA, que decide e segue sem pedir autorização.
+- A LLM muda rápido: o ambiente limita o espalhamento com choke points (dono único por efeito) e
+  `ARCH.md`.
+- Falha é aceita; a resposta é corrigir, não tirar a liberdade da pessoa.
+- Dois vocabulários: harness de inferência é texto, que a LLM pode ignorar; harness determinístico é
+  hook, política, allowlist, `forcado.yaml`, sandbox, e é o que força.
+- O glossário canônico é `harness/regras/glossary.md`, lido só quando um termo ou o motivo não
+  estiver claro. Harness pessoal de repo é permitido, nos limites deste arquivo.
+- SAST/DAST/SCA não bastam para código gerado por IA quando ninguém lê o PR: o ambiente exige harness
+  determinístico, choke points e revisão.
+
+## Harness
+
+- Harness de inferência é texto; harness determinístico é código (allowlist, hook, política, sandbox,
+  usuário de SO).
+- Guardar só regra estável; não guardar log, medição, diário nem estado da máquina.
+- Mecanismo não mora no harness de inferência; `forcado.yaml` declara o bloqueio.
+- Regra geral sobe para cá; repo que contrariar diz o motivo.
+- `CLAUDE.md` (global e de repo) aponta só para este arquivo, sem regra própria.
+- Mudança de harness só fecha quando a instância usa: a sessão entrega à pessoa um comando de uma linha
+  que leva o harness do repo à cópia instalada (`workspace config update --apply` hoje; `workspace
+  update` quando o  entregar). A sessão nunca escreve nessa cópia.
+
+## Ambiente
+
+- Alvo: Arch Linux base; derivado é compatibilidade, não dependência. Cada projeto declara as
+  dependências de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
+  `harness/regras/ambiente.md`.
+- A sessão roda na ferramenta de sessão da pessoa; o `ai-workspace` não abre janela.
+- Pasta livre não recebe agente.
+- Sessão de repo escreve só no próprio repo e em `/tmp`.
+- Home lê e edita qualquer repo do ambiente; não edita o código do workspace.
+- Código do workspace é protegido: só a sessão com root nele escreve.
+- Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
+  agente, mostra o comando inteiro e espera a autorização dela antes de qualquer execução. A sessão
+  nunca executa comando administrativo por conta própria, nem por caminho indireto. A saída e o
+  código de saída voltam para a sessão.
+- Não encerrar sessões que não criou.
+
+## Modelo
+
+- CLI ativo: Claude Code hoje; OpenCode também usa este `HARNESS.md`.
+- Provedor: Anthropic ou DeepSeek.
+- Nomes curtos: Sonnet, Opus, Haiku (Anthropic); Flash, Pro (DeepSeek).
+- DeepSeek: Sonnet→flash, Opus→v4-pro, Haiku→flash; Flash→flash, Pro→v4-pro.
+- Opus e Pro só por pedido explícito do Fulano Exemplo.
+
+## Conversa
+
+- Autonomia por padrão: a sessão decide e segue.
+- Modo padrão: a IA implementa com pouca assistência — decide a implementação, escreve código e testes,
+  roda a validação e commita (no despacho, o subagente entrega e a sessão que despachou commita); a
+  pessoa revisa por PR ou exceção.
+- Pouca assistência pergunta só decisão grande (a divisão abaixo); não é `bypassPermissions`.
+- Pergunta à pessoa só no caso grande, pela divisão arquiteta × IA (Filosofia): o que toca `ARCH.md`
+  (regra dura de desenho) ou quebra o harness, ou irreversível/externa (push, apagar dado). Fora disso,
+  a sessão segue sozinha.
+- Pergunta grande vai como enquete: opções objetivas, recomendada primeiro, uma dúvida por enquete; no
+  refinamento, o questionário único (ver Backlog).
+- Enquete com opção Recomendada: o gate avisa (`ask_gate` no `config.yaml`: warn|block|off, padrão
+  warn); só pergunta sem recomendada ou com header `Grande:` passa sem aviso.
+- Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
+  no commit e segue; a pessoa veta no PR.
+- Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (home,
+  `config.yaml`, repo de que a sessão não é dona) não vira item: a sessão entrega esse comando ou
+  patch e segue.
+- Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
+- Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
+- Decidir pelo conjunto, não por "não foi esta sessão".
+
+## Código
+
+- Código em inglês; texto ao usuário por i18n (pt-BR principal).
+- Teste nasce com o código, escrito pela IA na mesma fatia: não é opcional nem "depois".
+- A IA roda a validação e devolve números; validação humana é por exceção/PR, não pré-requisito para
+  testar.
+- Teste roda headless: não abre janela, diálogo, som, notificação nem navegador visível no desktop da
+  pessoa; web usa Chromium headless.
+- Repo sem `ARCH.md` na raiz está fora da regra; com ele, vale `harness/arch-format.md`.
+- Mínimo: camadas separadas e dono único por efeito; desenho de tela só na camada de desenho.
+- Tela principal mínima: a superfície principal (Herdr, desktop, launcher Android) mostra busca,
+  estado e o essencial; o resto vive em plugin, menu, comando ou app drawer; sem painel, widget ou
+  grade de ícones fixa. O mínimo é escolha da pessoa. Detalhe em `harness/regras/operacao.md`.
+- Nada fixo da demanda no código: entra por argumento ou `config.json`.
+- Um script por tarefa, não por caso; estender o que já existe.
+- Script reutilizável fica na pasta de scripts do repo, não em temporário.
+- Pasta de scripts tem README; atualizar ao criar, renomear ou remover.
+
+## Backlog
+
+- `a lista de pendencias` na raiz, pt-BR, gitignored; só o que está aberto.
+- Topo `Próximo id: N`; ids inteiros, incrementais, nunca reusados.
+- Seções: `## Refinadas`, `## A refinar`.
+- Entrega concluída sai do `a lista de pendencias` na hora de fechar; fica no commit/PR. Validação humana é
+  opcional e acontece por PR, nunca por seção do backlog.
+- Item: título no cabeçalho, `Descrição` (uma linha) e `Categoria` obrigatórios; `Caminhos`, `Depende de`, `Prioridade`, `Aceite`, `Validação`, `Suposições`.
+- `Descrição` é uma linha curta do que está pendente, editada pela pessoa/sessão; item antigo sem ela usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título.
+- Prioridade (`P0`–`P3`) e ordem são da IA: ela define, reordena e refina sem perguntar; a pessoa pode
+  priorizar algo por cima, e o `Decidido` dela vence.
+- Categorias fixas: `Segurança` (freio em código), `HARNESS.md` (regra escrita) e `Arquitetura`
+  (camadas, dono único, eventos, UI, ciclo de vida e dívida de desenho; freio em `tests/test_architecture.py`).
+- Status explícito do item: `ready`, `blocked` ou `done`; só `ready` despacha.
+- `blocked: decisão X` quando a decisão é grande; a sessão pergunta e, respondida, volta para `ready`.
+- Refinada = despachável, não concluída; item que depende de decisão grande fica em `A refinar`, com a
+  pergunta.
+- Regra dura de desenho mora em `ARCH.md`; `a lista de pendencias` é controle do agente. Decisão que não conflita
+  com `ARCH.md` nem com o harness, a sessão toma sozinha.
+- Tarefa que a pessoa pede entra já refinada (`Caminhos`, `Depende de`, `Aceite`, `Validação`); o leve
+  se decide sozinho.
+- Refinar não pede autorização: a sessão refina qualquer demanda (nova ou de `A refinar`) quando
+  precisar, decidindo a implementação pelo padrão, numa rodada só. `A refinar` termina vazia, salvo item
+  com decisão grande (aí pergunta).
+- Refinamento com decisão grande: as perguntas vão no questionário único da abertura (até 4, recomendada
+  primeiro em cada uma); o item sai com `Suposições:`. "Salva sem refinar" vale a qualquer momento, sem
+  enquete.
+- A pergunta não interrompe o processo em curso: o item é salvo na hora com o que se sabe; o
+  refinamento pesado vem depois.
+- Decisão da pessoa vai para o `Decidido` do item na hora em que ela responde, antes da próxima pergunta; nunca em lote no fim.
+- Item com `Decidido` não é perguntado de novo; pergunta só o que está em `Falta decidir`.
+- Trabalho entregue por subagente vai para o `Estado` do item (branch, validação, o que falta) antes de encerrar a sessão.
+- Fatia de até 65k de contexto; item em torno de 15 linhas.
+- Mecânica (ciclo, `Depende de`, bloqueio, fio da meada): `harness/regras/backlog.md`; leia antes de criar, refinar ou despachar item.
+
+## Agentes
+
+- Refinar: modelo forte, completo e sozinho; o que só a pessoa sabe vai num questionário único na abertura
+  (até 4 perguntas, nunca gotejado); o resto sai como `Suposições:` no item, para ela vetar por exceção.
+  Regra em `harness/regras/backlog.md`.
+- Todo pedido que altera código ou config (`src/`, `harness/`, `security/`, `bin/`, `tests/`, `config/`) vira
+  tarefa de subagente, uma tarefa por subagente; a sessão principal não implementa, só refina,
+  despacha, confere e fecha. Backlog, handoff, commit e a conferência entre repos ficam na sessão
+  principal.
+- Implementar: subagente lê só o item e os `Caminhos`, escreve código e testes juntos, roda a
+  `Validação` e devolve números, não commita; fecha com `SubagentHandback` (arquivos, validação,
+  resultado). Entrega sem testes, validação ou handback não conta.
+- Fechar e commitar: sessão que despachou. Checkout, commit, merge e criar/remover branch ou worktree são dela, sem pedir à pessoa nem entregar comando; a pessoa fica só com push (quando pedir) e o que a sessão não pode escrever.
+- Sem item despachável, a sessão principal refina o próximo e despacha: laço refinar → despachar →
+  conferir → fechar, até esvaziar `Refinadas`. `Faz o 17` não entra no laço.
+- Paralelo só com `Caminhos` disjuntos e sem `Depende de`; worktree e branch por fatia; um integrador que mescla direto na `main`, sem branch de integração.
+- Worktree não é sandbox; só remover o que o próprio agente criou.
+- Registrar tokens e retrabalho no commit quando disponível.
+- Modo e worktree: `harness/regras/dispatch.md`; leia antes de despachar subagente, abrir worktree ou paralelizar fatias.
+
+## Permissões e isolamento
+
+- Política única para Claude e OpenCode; negado por padrão; falha fechada.
+- Permissão por forma de uso, nunca por comando solto.
+- Caixa: repo no próprio repo e `/tmp`, e leitura (só leitura) dos repos irmãos declarados no `config.yaml`; home nos repos do ambiente; config da máquina read-only.
+- Sessão principal em `acceptEdits`; `auto` só dentro da caixa; sem caixa, não.
+- `bypassPermissions` só por escolha da pessoa; `deny` vale em todo modo.
+- Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio. Irmão lê irmão (só leitura, ); repo não edita repo irmão: pede por mensagem e quem edita é a sessão do irmão.
+- A categoria administrativa é negada por padrão; a lista concreta é dado do freio, não regra.
+  Detalhe em `harness/regras/permissions.md`.
+- Toda ação deixa rastro; pendência de freio em código vai para `Segurança`.
+
+## Commits
+
+- Última linha da mensagem: `AI Generated`.
+- Scan de segredos antes de todo commit; achado diz onde, nunca o valor.
+- Custo no corpo do commit, quando disponível.
+
+## Segredos
+
+- Segredo em claro fora da pasta de trabalho: cifrado no repo ou em config do usuário.
+- Nunca no chat, em argv, em variável de ambiente ou em arquivo claro.
+- Chave nunca nas settings geradas; a settings só aponta para o cofre.
+
+## Operação
+
+- Ver se a pasta existe antes de criar.
+- Conferir espaço antes de download; dado pesado no disco de dados.
+- Serviço de usuário; job longo com `systemd-run --user -p MemoryMax=...`.
+- Infra versionada por stack; `.env` em `~/.config`; imagem com tag exata de versão.
+
+## Harness adicional
+
+- O projeto pode trazer um harness próprio, numa pasta separada da Pasta de Trabalho — a Pasta de
+  Trabalho é da pessoa, e o projeto não a edita. O índice é o `README.md` dessa pasta (por convenção,
+  `harness/` na raiz do projeto).
+- Leia só o arquivo que a tarefa pede, e só quando ela pedir. O que estiver no harness do projeto vale
+  como regra daquele projeto.
+- Este `HARNESS.md` vence em segurança, isolamento e no que ele já declara.

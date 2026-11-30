@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="stream.redemoinho.iconpack">
+    <application android:label="Redemoinho" android:icon="@drawable/apps"
+        android:hasCode="false">
+        <activity android:name="android.app.Activity" android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="org.adw.ActivityStarter.THEMES"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.novalauncher.THEME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="app.lawnchair.icons.THEMED_ICON"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

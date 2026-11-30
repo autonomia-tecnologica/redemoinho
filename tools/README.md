@@ -1,17 +1,20 @@
 # tools
 
-Scripts da instância, um assunto por pasta. Antes de escrever script novo, procure aqui um que já faça
+Ferramentas do repo, um assunto por pasta. Antes de escrever script novo, procure aqui um que já faça
 isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 
-- Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui (Fulano Exemplo, 29/11/2026).
+- Código versionado fica neste repo; script ou pasta solta de uso pessoal mora em `~/Scripts`, fora do
+  checkout. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em
+  `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui (Fulano Exemplo, 29/11/2026).
 - Pastas e nomes de arquivo em inglês, em todos os níveis (texto e comentário podem ser em português).
 - Código genérico: nada de caminho, título ou parâmetro da demanda fixo; entra por argumento ou `config.json`.
 - Pasta nova, renomeada ou removida atualiza esta tabela no mesmo passo.
 
 | pasta | o que é |
 |---|---|
-| `ai-shitposting/` | `ai_shitposting.py`: shitpost com IA a partir de um clipe — baixa a fonte, transcreve, monta a amostra de voz de cada personagem e fala textos novos com voz clonada (XTTS); fonte, trechos e roteiro em `config.json` |
+| `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
 | `bitwarden/` | normaliza o cofre Bitwarden (funde duplicatas, arruma nome, URL e CPF) e lista contas repetidas sem mostrar senha |
+| `cli/` | `redemoinho`: dispatcher central com allowlist explícita em `commands.json`; nomes desconhecidos não executam nada |
 | `dvd-rip/` | `rip_dvd.py` converte títulos de DVD para x265 MKV, tudo por disco em `config.json`; `identify_dvd.py` identifica as músicas de um DVD de coletânea pelo áudio |
 | `eink-badger/` | firmware MicroPython do crachá e-ink (Badger 2040) e a leitura do sensor BME280 |
 | `face-swap/` | `face_swap.py`: troca de rosto em vídeo com vários rostos (`faces` numera, `swap` troca por mapa `índice=nome`), fala por TTS (`speak`) e lipsync com Wav2Lip; fontes e modelos em `config.json` |
@@ -30,9 +33,12 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 | `photo-to-ascii/` | converte uma foto em arte ASCII para impressão (PDF/PNG) |
 | `photos-videos-backup/` | arquivar, normalizar e corrigir datas de fotos e vídeos nos backups |
 | `prompt-mining/` | `prompt_mining.py`: limpa o histórico do Claude Code (tira palavrão, mascara segredo) e destila um prompt de tom de voz e os pedidos recorrentes mais valiosos para a roda de prompts do workspace (`clean`, `tone`, `requests`, `export`) |
+| `reactive-wallpaper/` | papel de parede do Plasma (KPackage): campo de partículas em shader que reage ao mouse; pacote em `dev.Fulano Exemplo.reactive/` |
+| `room-calculator/` | `room_calculator.py`: app Tkinter que lê um CSV de paredes (`cômodo, x1, y1, x2, y2`, em metros), desenha a planta e calcula as áreas |
 | `roms-1g1r/` | aplica o set 1G1R nas ROMs: casa por CRC, troca o set antigo e repassa a mídia |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `dotfiles/secrets.enc.yaml` |
 | `subtitle-suffix/` | `rename_suffix.py` tira o sufixo `.pt-BR` das legendas (`Nome.pt-BR.srt` vira `Nome.srt`, igual ao vídeo); `--file` é o modo que o pós-processamento do Subtitles chama, sem argumento varre as pastas de `config.json`; nunca sobrescreve |
 | `text-review/` | `review.py`: corretor do fluxo de escrita no micro; aplica só o que está em `Biblioteca/Escrita/Regras de revisão.yaml` e mostra a gramática sem aplicar |
-| `workspace` | movido para o repo próprio `~/Codes/ai-tmux-workspace` (grupo IA do workspace); a config mora em `~/.config/ai-tmux-workspace/config.yaml` |
+| `waydroid/` | `waydroid-apk.sh`: instala e abre os APKs da suíte no Waydroid do desktop, sem root; `status`, `install`, `list`, `launch` e `test`, com os pacotes lidos do APK ou de `packages.json` |
+| `ai-workspace/` | controla o ambiente de trabalho (harness, config, hooks, backlog e worktrees); migrado do repo próprio com histórico; a config mora em `~/.config/ai-workspace/config.yaml` |
 | `youtube/` | `create_playlist.py`: cria playlist não listada no YouTube a partir de um JSON de faixas |

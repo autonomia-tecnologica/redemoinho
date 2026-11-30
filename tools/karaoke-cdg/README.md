@@ -7,7 +7,7 @@ casando artista + título normalizados. A coleção nunca é importada inteira.
 
 - `cross_rigmar.py` — gera o manifesto `ranking ∩ Rigmar` (e os itens por
   música do archive.org). É o mesmo matcher do produto
-  (`~/Codes/ultrastar-chart-generator/src/batch/locate.py`), então manifesto e
+  (`~/Repos/ultrastar-chart-generator/src/batch/locate.py`), então manifesto e
   conversor concordam nas chaves.
 - `extract_rigmar.py` — de um volume baixado (`.7z` do archive.org ou
   `partNN.rar`), extrai **só** os `.cdg`/áudio do manifesto.
@@ -17,7 +17,7 @@ casando artista + título normalizados. A coleção nunca é importada inteira.
   (`ModernRockPopKaraokeCollection1630`, `MutzNutzSunflyKaraokeWorldStarsMegaPack`,
   `KaraokeMP3CDG`), baixados do endpoint `archive.org/metadata/<id>`.
 
-Manifesto: `~/Codes/home/Biblioteca/Música/Biblioteca/rigmar-ranking.tsv`
+Manifesto: `~/Biblioteca/Música/Biblioteca/rigmar-ranking.tsv`
 (colunas `decade, rank, side, curated, artist, title, year, sources,
 rigmar_artist, rigmar_title, rigmar_variants, item_file`).
 
@@ -64,7 +64,7 @@ parcial (`extract_rigmar.py`).
     python3 -I extract_rigmar.py --out /home/fulano/Downloads/rigmar-cdg part12.rar part13.rar
 
     # 3. converter (produto), depois apagar o MP3 da saída
-    cd ~/Codes/ultrastar-chart-generator
+    cd ~/Repos/ultrastar-chart-generator
     .venv/bin/python -m src.batch.cdg_cli --cdg-dir /home/fulano/Downloads/rigmar-cdg \
         --output-dir /home/fulano/Músicas/Biblioteca --language por+eng+spa
 

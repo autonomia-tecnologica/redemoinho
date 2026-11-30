@@ -32,15 +32,15 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 `Dockerfile` (cópia de `hosts/vps/host/caddy/Dockerfile`, que continua na VPS): Caddy 2.11.9
 com `caddy-dns/cloudflare v0.2.4`. Tag: `infra/caddy:2.11.9-cf0.2.4` (fixa, sem `latest`).
 
-    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml build
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml build
 
 ## Operação
 
 Primeiro uso, subida e a ordem completa estão em `hosts/desktop/README.md` (seção da ).
 Resumo do dia a dia:
 
-    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml up -d      # sobe
-    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml logs -f    # logs
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d      # sobe
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml logs -f    # logs
     systemctl --user status caddy-sync.timer                           # gates a cada 2 min
 
 A rodada `caddy-sync.sh` valida com a imagem antes de trocar qualquer arquivo e só recarrega o
@@ -48,5 +48,5 @@ Caddy (`caddy reload`, sem reiniciar o container) quando algum arquivo mudou.
 
 ## Checagem sem subir nada
 
-    python3 -I ~/Codes/redemoinho/hosts/desktop/scripts/render.py --lint
-    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml config -q
+    python3 -I ~/Repos/redemoinho/hosts/desktop/scripts/render.py --lint
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml config -q

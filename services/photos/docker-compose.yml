@@ -59,8 +59,8 @@ services:
         bind:
           create_host_path: false
     env_file:
-      # Fora da instância: o `.env` carrega DB_PASSWORD em claro, e a varredura
-      # do AT lê a pasta crua (não respeita `.gitignore`). Mora em ~/.config.
+      # Fora da instância: o `.env` carrega DB_PASSWORD em claro, e a sincronização
+      # lê a pasta crua (não respeita `.gitignore`). Mora em ~/.config.
       - ${HOME}/.config/photos/.env
     environment:
       PHOTOS_CONFIG_FILE: /run/photos/config.json

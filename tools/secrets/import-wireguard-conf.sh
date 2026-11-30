@@ -7,7 +7,7 @@
 #
 # Uso: import-wireguard-conf.sh <arquivo.conf> <prefixo>   ex.: ~/Downloads/br-sao.conf surfshark
 set -euo pipefail
-SECRETS="${SECRETS:-$HOME/Codes/redemoinho/dotfiles/secrets.enc.yaml}"
+SECRETS="${SECRETS:-$HOME/Repos/redemoinho/dotfiles/secrets.enc.yaml}"
 SOPSCFG="$(dirname "$SECRETS")/.sops.yaml"
 [ $# -eq 2 ] || { echo "uso: $0 <arquivo.conf> <prefixo>" >&2; exit 2; }
 

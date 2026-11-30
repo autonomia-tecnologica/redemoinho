@@ -152,10 +152,10 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def new_entry(deezer_id, *, artist, title, album=None, isrc=None, deezer_bpm=None,
+def new_entry(deezer_id, *, artist, title, genre=None, album=None, isrc=None, deezer_bpm=None,
               rank=None, duration_s=None):
     return {
-        "artist": artist, "title": title, "album": album, "isrc": isrc,
+        "artist": artist, "title": title, "genre": genre, "album": album, "isrc": isrc,
         "deezer_bpm": deezer_bpm if deezer_bpm else None,
         "rank": rank, "duration_s": duration_s,
         "status": "candidate", "grade": None, "median": None, "in_range_share": None,
@@ -178,12 +178,27 @@ def add_candidates(catalog, tracks):
         if tid in catalog or key in keys:
             continue
         catalog[tid] = new_entry(tid, artist=t["artist"], title=t["title"],
-                                 album=t.get("album"), isrc=t.get("isrc"),
+                                 genre=t.get("genre"), album=t.get("album"), isrc=t.get("isrc"),
                                  deezer_bpm=t.get("deezer_bpm"), rank=t.get("rank"),
                                  duration_s=t.get("duration_s"))
         keys.add(key)
         added += 1
     return added
+
+
+def migrate_genre(catalog, genre):
+    """Entries without a genre get the migration genre (config `migration_genre`). Returns how many."""
+    changed = 0
+    for e in catalog.values():
+        if not e.get("genre"):
+            e["genre"] = genre
+            changed += 1
+    return changed
+
+
+def genre_filter(entries, genre):
+    """The entries of one genre, or all of them when genre is None."""
+    return [e for e in entries if genre is None or e.get("genre") == genre]
 
 
 def import_seed(catalog, seed_path):
@@ -262,6 +277,18 @@ def regrade(catalog, cfg):
     for e in catalog.values():
         if e.get("segments"):
             e.update(grade_from_cfg([s["grid"] for s in e["segments"]], cfg))
+
+
+def window_cfg(cfg, target_min=None, target_max=None):
+    """A copy of cfg with the request's target window (None keeps the config's)."""
+    out = dict(cfg)
+    if target_min is not None:
+        out["target_min"] = target_min
+    if target_max is not None:
+        out["target_max"] = target_max
+    if out["target_min"] > out["target_max"]:
+        raise SystemExit(f"janela alvo vazia: {out['target_min']} > {out['target_max']}")
+    return out
 
 
 def measure_pending(catalog, cfg, measure):
@@ -396,15 +423,15 @@ def spotdl_download(entry, cfg):
     return path
 
 
-def scan(catalog, cfg, *, download, measure, prune_bad=False, on_change=None):
+def scan(catalog, cfg, *, download, measure, prune_bad=False, on_change=None, genre=None):
     """Measure or download candidates in the Deezer window. Never redoes a graded track.
 
     `download(entry)` returns a path or None; `measure(path)` returns segments.
     `on_change()` runs after each track so an interrupted run keeps its progress.
-    Returns a dict of counters.
+    `genre` limits the run to the entries of that genre. Returns a dict of counters.
     """
     stats = {"measured": 0, "downloaded": 0, "failed": 0, "skipped": 0}
-    order = sorted(catalog.values(), key=lambda e: -(e.get("rank") or 0))
+    order = sorted(genre_filter(catalog.values(), genre), key=lambda e: -(e.get("rank") or 0))
     for e in order:
         if e.get("grade"):
             stats["skipped"] += 1
@@ -433,7 +460,7 @@ def scan(catalog, cfg, *, download, measure, prune_bad=False, on_change=None):
         if on_change:
             on_change()
     if prune_bad:
-        prune(catalog)
+        prune({k: e for k, e in catalog.items() if genre is None or e.get("genre") == genre})
         if on_change:
             on_change()
     return stats
@@ -488,9 +515,15 @@ def build_playlist(entries, *, grades, minutes, order, max_per_artist, max_jump,
 
 # --- commands ----------------------------------------------------------------------------
 
-def open_catalog(cfg, measure, *, save=True):
+def open_catalog(cfg, measure, *, save=True, grade_cfg=None):
+    """Load the catalog, import the seed, measure what is pending and save if anything changed.
+
+    `grade_cfg` (a copy of cfg with a request's target window) regrades the entries
+    in memory only, after the save: a request never changes the grades on disk.
+    """
     catalog = load_catalog(cfg["catalog"])
     changed = import_seed(catalog, cfg["seed"]) > 0
+    changed = migrate_genre(catalog, cfg["migration_genre"]) > 0 or changed
     before = {k: (v.get("audio_file"), v.get("grade")) for k, v in catalog.items()}
     attach_local(catalog, cfg["audio_dir"])
     measured = measure_pending(catalog, cfg, measure)
@@ -501,23 +534,48 @@ def open_catalog(cfg, measure, *, save=True):
         before_grades != {k: v.get("grade") for k, v in catalog.items()})
     if save and changed:
         save_catalog(cfg["catalog"], catalog)
+    if grade_cfg is not None:
+        regrade(catalog, grade_cfg)
     return catalog
 
 
+def search_plan(artists_by_genre, *, genre=None, names=None):
+    """(genre, artist) pairs to search. Without names: the artists of `genre` (or of every genre).
+
+    With names, each artist takes `genre` or, if none is given, the genre its name has in the config.
+    """
+    if names:
+        pairs = []
+        for name in names:
+            g = genre or next((g for g, ns in artists_by_genre.items()
+                               if any(norm(n) == norm(name) for n in ns)), None)
+            if g is None:
+                raise SystemExit(f"artista '{name}' não está em nenhum gênero do config; use --genre")
+            pairs.append((g, name))
+        return pairs
+    if genre is not None:
+        if genre not in artists_by_genre:
+            raise SystemExit(f"gênero '{genre}' não está no config.json (artists)")
+        return [(genre, n) for n in artists_by_genre[genre]]
+    return [(g, n) for g, ns in artists_by_genre.items() for n in ns]
+
+
 def cmd_search(args, cfg):
-    names = args.artist or cfg["artists"]
+    pairs = search_plan(cfg["artists"], genre=args.genre, names=args.artist)
     pace_cache = {}
     catalog = open_catalog(cfg, lambda p: measure_with(p, cfg, pace_cache))
     total = 0
-    for name in names:
+    for genre, name in pairs:
         try:
             tracks = artist_top_tracks(name, cfg)
         except RuntimeError as exc:
             print(f"{name}: {exc}", file=sys.stderr)
             continue
+        for t in tracks:
+            t["genre"] = genre
         added = add_candidates(catalog, tracks)
         total += added
-        print(f"{name}: {len(tracks)} faixas, {added} novas")
+        print(f"{name} ({genre}): {len(tracks)} faixas, {added} novas")
         save_catalog(cfg["catalog"], catalog)
     print(f"candidatas novas: {total}; no catálogo: {len(catalog)}")
     return 0
@@ -536,7 +594,8 @@ def cmd_scan(args, cfg):
     save = lambda: save_catalog(cfg["catalog"], catalog)  # noqa: E731
     stats = scan(catalog, cfg,
                  download=lambda e: spotdl_download(e, cfg),
-                 measure=measure, prune_bad=args.prune_bad, on_change=save)
+                 measure=measure, prune_bad=args.prune_bad, on_change=save,
+                 genre=args.genre)
     save()
     print(" ".join(f"{k}={v}" for k, v in stats.items()))
     return 0
@@ -544,10 +603,12 @@ def cmd_scan(args, cfg):
 
 def cmd_report(args, cfg):
     pace_cache = {}
-    catalog = open_catalog(cfg, lambda p: measure_with(p, cfg, pace_cache))
+    catalog = open_catalog(cfg, lambda p: measure_with(p, cfg, pace_cache),
+                           grade_cfg=window_cfg(cfg, args.target_min, args.target_max))
+    entries = genre_filter(catalog.values(), args.genre)
     counts = {g: 0 for g in GRADES}
     other = {}
-    for e in catalog.values():
+    for e in entries:
         if e.get("grade"):
             counts[e["grade"]] += 1
         else:
@@ -558,7 +619,7 @@ def cmd_report(args, cfg):
     print("sem medição: " + (", ".join(f"{k}={v}" for k, v in sorted(other.items())) or "nenhuma"))
     print()
     for g in GRADES:
-        rows = sorted((e for e in catalog.values() if e.get("grade") == g),
+        rows = sorted((e for e in entries if e.get("grade") == g),
                       key=lambda e: -(e.get("rank") or 0))
         for e in rows:
             print(f"{g:<6s} {e['artist']} - {e['title']}  mediana {e['median']}  "
@@ -579,9 +640,12 @@ def select_playlist(args, cfg, *, save):
     if bad:
         raise SystemExit(f"grade desconhecida: {', '.join(bad)}")
     pace_cache = {}
-    catalog = open_catalog(cfg, lambda path: measure_with(path, cfg, pace_cache), save=save)
+    catalog = open_catalog(cfg, lambda path: measure_with(path, cfg, pace_cache), save=save,
+                           grade_cfg=window_cfg(cfg, args.target_min, args.target_max))
     minutes = args.minutes if args.minutes is not None else p["minutes"]
-    entries = list(catalog.values())
+    entries = genre_filter(catalog.values(), args.genre)
+    if args.genre is not None and not entries:
+        print(f"gênero '{args.genre}' sem faixas no catálogo", file=sys.stderr)
     pool_medians = [e["median"] for e in entries
                     if e.get("grade") in grades and e.get("median") is not None]
     if not pool_medians:
@@ -668,9 +732,18 @@ def print_verify(stats):
               f"{sum(1 for m in maxs if m > 30.0)} de {len(stats)} transições")
 
 
+def _add_window_args(s):
+    s.add_argument("--genre", help="só as faixas desse gênero (padrão: todas)")
+    s.add_argument("--target-min", type=float,
+                   help="janela alvo, mínimo do BPM mediano (padrão: config); só na nota deste comando")
+    s.add_argument("--target-max", type=float,
+                   help="janela alvo, máximo do BPM mediano (padrão: config); só na nota deste comando")
+
+
 def _add_selection_args(s):
     s.add_argument("--minutes", type=float)
     s.add_argument("--grades", help="ex.: great,good (padrão: config)")
+    _add_window_args(s)
     s.add_argument("--order", choices=("rank", "bpm"))
     s.add_argument("--max-per-artist", type=int)
     s.add_argument("--max-jump", type=float)
@@ -685,15 +758,19 @@ def build_parser():
     sub = ap.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("search", help="top do Deezer por artista (candidatas)")
-    s.add_argument("--artist", action="append", help="artista (repetível); padrão: config")
+    s.add_argument("--artist", action="append",
+                   help="artista (repetível); padrão: os do gênero, ou de todos os gêneros do config")
+    s.add_argument("--genre", help="gênero gravado nas candidatas (padrão: o do config do artista)")
     s.set_defaults(func=cmd_search)
 
     s = sub.add_parser("scan", help="baixa e mede as candidatas na faixa de BPM do Deezer")
     s.add_argument("--prune-bad", action="store_true",
                    help="apaga o áudio das faixas ruins (a entrada fica)")
+    s.add_argument("--genre", help="só as faixas desse gênero (padrão: todas)")
     s.set_defaults(func=cmd_scan)
 
     s = sub.add_parser("report", help="conta as faixas por grade")
+    _add_window_args(s)
     s.set_defaults(func=cmd_report)
 
     s = sub.add_parser("playlist", help="monta a lista por popularidade dentro da janela")

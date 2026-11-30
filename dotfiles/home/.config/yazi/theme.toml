@@ -1,0 +1,80 @@
+# Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.
+# Tema do yazi 26.x; copie para ~/.config/yazi/theme.toml.
+
+[app]
+overall = { bg = "#08161f" }
+
+[mgr]
+cwd = { fg = "#8fd0f0" }
+find_keyword = { fg = "#fbbf24", bg = "#143344", bold = true }
+find_position = { fg = "#061b31", bg = "#fbbf24", bold = true }
+symlink_target = { fg = "#8fd0f0" }
+marker_copied = { fg = "#061b31", bg = "#4ade80" }
+marker_cut = { fg = "#061b31", bg = "#f87171" }
+marker_marked = { fg = "#061b31", bg = "#8fd0f0" }
+marker_selected = { fg = "#061b31", bg = "#1d5f8a" }
+count_copied = { fg = "#061b31", bg = "#4ade80" }
+count_cut = { fg = "#061b31", bg = "#f87171" }
+count_selected = { fg = "#061b31", bg = "#1d5f8a" }
+border_symbol = "│"
+border_style = { fg = "#274b60" }
+
+[tabs]
+active = { fg = "#061b31", bg = "#8fd0f0", bold = true }
+inactive = { fg = "#94aebf", bg = "#102a3a" }
+sep_inner = { open = "|", close = "|" }
+sep_outer = { open = "", close = "" }
+
+[mode]
+normal_main = { fg = "#061b31", bg = "#8fd0f0", bold = true }
+normal_alt = { fg = "#e6f3fa", bg = "#274b60" }
+select_main = { fg = "#061b31", bg = "#fbbf24", bold = true }
+select_alt = { fg = "#e6f3fa", bg = "#274b60" }
+unset_main = { fg = "#061b31", bg = "#f87171", bold = true }
+unset_alt = { fg = "#e6f3fa", bg = "#274b60" }
+
+[status]
+overall = { fg = "#e6f3fa", bg = "#08161f" }
+sep_left = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+perm_type = { fg = "#8fd0f0" }
+perm_read = { fg = "#4ade80" }
+perm_write = { fg = "#fbbf24" }
+perm_exec = { fg = "#f87171" }
+perm_sep = { fg = "#274b60" }
+progress_label = { fg = "#e6f3fa", bold = true }
+progress_normal = { fg = "#1d5f8a", bg = "#102a3a" }
+progress_error = { fg = "#f87171", bg = "#102a3a" }
+
+[pick]
+border = { fg = "#274b60" }
+active = { fg = "#061b31", bg = "#1d5f8a" }
+inactive = { fg = "#e6f3fa", bg = "#102a3a" }
+
+[input]
+border = { fg = "#8fd0f0" }
+title = { fg = "#e6f3fa" }
+value = { fg = "#e6f3fa" }
+selected = { fg = "#061b31", bg = "#1d5f8a" }
+
+[notify]
+title_info = { fg = "#8fd0f0" }
+title_warn = { fg = "#fbbf24" }
+title_error = { fg = "#f87171" }
+
+[filetype]
+rules = [
+    { url = "*/", fg = "#8fd0f0" },
+    { mime = "image/*", fg = "#4ade80" },
+    { mime = "video/*", fg = "#fbbf24" },
+    { mime = "audio/*", fg = "#fbbf24" },
+    { mime = "application/zip", fg = "#f87171" },
+    { mime = "application/gzip", fg = "#f87171" },
+    { mime = "application/x-tar", fg = "#f87171" },
+    { mime = "application/x-bzip2", fg = "#f87171" },
+    { mime = "application/x-7z-compressed", fg = "#f87171" },
+    { mime = "application/x-rar", fg = "#f87171" },
+    { mime = "application/pdf", fg = "#f87171" },
+    { mime = "text/*", fg = "#e6f3fa" },
+    { url = "*", fg = "#94aebf" },
+]

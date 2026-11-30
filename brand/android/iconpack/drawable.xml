@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<resources>
+    <item drawable="adguard"/>
+    <item drawable="alertas"/>
+    <item drawable="apps"/>
+    <item drawable="subtitles"/>
+    <item drawable="books"/>
+    <item drawable="photos"/>
+    <item drawable="streaming"/>
+    <item drawable="languagetool"/>
+    <item drawable="lauda"/>
+    <item drawable="metrics"/>
+    <item drawable="ntfy"/>
+    <item drawable="indexer"/>
+    <item drawable="movie-manager"/>
+    <item drawable="radicale"/>
+    <item drawable="series-manager"/>
+    <item drawable="syncthing"/>
+    <item drawable="torrent-client"/>
+    <item drawable="uptime_kuma"/>
+    <item drawable="vaultwarden"/>
+    <item drawable="visualizer"/>
+</resources>

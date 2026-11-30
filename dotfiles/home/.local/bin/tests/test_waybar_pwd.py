@@ -28,19 +28,19 @@ class TitlePathTests(unittest.TestCase):
 
     def test_home_prefix(self):
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "Codes" / "home"
+            target = Path(tmp) / "Repos" / "redemoinho"
             target.mkdir(parents=True)
             with mock.patch.dict(os.environ, {"HOME": tmp}):
-                self.assertEqual(mod.title_path("~/Codes/home", []), str(target))
+                self.assertEqual(mod.title_path("~/Repos/redemoinho", []), str(target))
 
     def test_left_truncated_title_matches_one_cwd(self):
         with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "Codes" / "home"
+            target = Path(tmp) / "Repos" / "redemoinho"
             target.mkdir(parents=True)
-            other = Path(tmp) / "Codes" / "at"
+            other = Path(tmp) / "Repos" / "atchi"
             other.mkdir(parents=True)
             self.assertEqual(
-                mod.title_path("…/Codes/home", [str(target), str(other)]),
+                mod.title_path("…/Repos/redemoinho", [str(target), str(other)]),
                 str(target),
             )
 
@@ -53,7 +53,7 @@ class TitlePathTests(unittest.TestCase):
             self.assertIsNone(mod.title_path("…/home", [str(one), str(two)]))
 
     def test_non_path_title_is_none(self):
-        self.assertIsNone(mod.title_path("cargo build", ["/home/x/Codes/home"]))
+        self.assertIsNone(mod.title_path("cargo build", ["/home/x/Repos/redemoinho"]))
 
 
 class MarkupTests(unittest.TestCase):
@@ -74,7 +74,7 @@ class OpenCodeDirectoryTests(unittest.TestCase):
     def test_exact_title(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            project = root / "Codes" / "home"
+            project = root / "Repos" / "redemoinho"
             project.mkdir(parents=True)
             db = self.make_db(root)
             conn = sqlite3.connect(db)
@@ -87,7 +87,7 @@ class OpenCodeDirectoryTests(unittest.TestCase):
     def test_truncated_title_matches_prefix(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            project = root / "Codes" / "home"
+            project = root / "Repos" / "redemoinho"
             project.mkdir(parents=True)
             db = self.make_db(root)
             conn = sqlite3.connect(db)

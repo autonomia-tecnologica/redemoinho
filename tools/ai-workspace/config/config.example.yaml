@@ -1,0 +1,43 @@
+# Config do workspace. Copie para ~/.config/ai-workspace/config.yaml (ou rode ./install.sh).
+# Só estrutura, sem dado pessoal. Caminhos aceitam ~. AT_WS_CONFIG troca o caminho do arquivo.
+# Sintaxe: o subconjunto de YAML de src/yaml_min.py (mapas, listas, escalares, comentários com #).
+# `workspace config update` compara este arquivo com o seu e mostra o que falta; `--apply` acrescenta
+# (nunca altera nem remove o que você tem, e não volta com o que você já removeu).
+
+# Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
+# que vale além do item: ver `harness/regras/backlog.md`.
+decisions: ~/.config/ai-workspace/decisions.md
+
+# O workspace gerencia as opções do agente (settings gerada e hooks).
+# `manage: false` deixa o agente como está: nenhuma settings é gerada, nenhum hook é registrado e o
+# `claude` sobe puro (sem --settings nem ENABLE_TOOL_SEARCH).
+manage: true
+
+# O workspace gerencia o HARNESS.md instalado em ~/.local/share/ai-workspace/harness.
+# Com `harness_managed: true`, o harness é copiado para lá. Com `manage: false`, o instalador também
+# aponta para ele em ~/.claude/CLAUDE.md: é o `claude` bruto com o HARNESS.md apontado. Com
+# `harness_managed: false`, nada do harness é copiado nem apontado. Sem a chave, o padrão é true.
+harness_managed: true
+
+# Gate das enquetes (AskUserQuestion, security/gate.py). Uma pergunta com opção "(Recomendada)" que não é
+# caso grande (header "Grande:" ou sem Recomendada) é avisada: o agente decide pela recomendada e registra
+# `Decidido (pela sessão, por padrão)`. Modos: `warn` (avisa; padrão), `block` (nega a enquete com a mesma
+# mensagem) e `off`. Cada aviso grava uma linha em $WS_STATE/ask_gate.jsonl.
+ask_gate: warn
+
+# Perfis. O valor pode ser a linha de comando (formato antigo, ex. `claude`) ou um mapa com `command`,
+# `harness` e `settings`. Com `manage: true`, o workspace gera a settings de cada perfil do harness do
+# Claude e sobe o comando com `--settings`: a base traz os hooks e o `deny` do harness; `settings`
+# traz só a parte do perfil (URL, modelos, flags, apiKeyHelper). Chave de acesso nunca entra aqui nem
+# na settings gerada: use um comando de cofre em `apiKeyHelper`.
+#
+# O catálogo tem dois perfis: `claude` (Claude Code) e `opencode` (OpenCode). O `opencode` sobe o
+# `opencode` sem nenhuma flag/settings/hook do Claude e sem `config` nem `model` próprios: o servidor
+# lê a config global do OpenCode e o modelo/provedor é escolhido dentro dele (`/model`,
+# `opencode auth login <provider>`). `config` continua opcional num perfil próprio, exportado como
+# `OPENCODE_CONFIG` (o OpenCode mescla com a config global).
+profiles:
+  claude: claude
+  opencode:
+    harness: opencode
+    command: opencode

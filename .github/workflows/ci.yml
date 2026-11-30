@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.suite.name }}
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - name: apps
+            dir: apps
+          - name: tools/ai-workspace
+            dir: tools/ai-workspace
+          - name: brand
+            dir: brand
+          - name: dotfiles
+            dir: dotfiles/home/.local/bin
+          - name: services
+            dir: services/vm-vpn
+          - name: tools/cli
+            dir: tools/cli
+          - name: tools/waydroid
+            dir: tools/waydroid
+    steps:
+      - name: Bootstrap Arch
+        run: pacman -Syu --needed --noconfirm git make
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: make deps
+      - name: Prepare runner
+        run: |
+          useradd --create-home --shell /bin/bash runner
+          chown -R runner:runner "$GITHUB_WORKSPACE"
+      - name: Unit tests
+        working-directory: ${{ matrix.suite.dir }}
+        run: su runner -s /bin/bash -c "python3 -m unittest discover -s tests -p 'test_*.py'"
+
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Bootstrap Arch
+        run: pacman -Syu --needed --noconfirm git
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Scan secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"

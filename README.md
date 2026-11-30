@@ -1,18 +1,40 @@
 # redemoinho
 
-O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas e dotfiles. Nasceu em
-29/11/2026 da junção de `Códigos/`, `Infra/` e `Config/` da Pasta de Trabalho (`~/Codes/home`), que
-saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos) moram na Biblioteca
-(`~/Codes/home/Biblioteca`), nunca aqui.
+O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas e dotfiles. O checkout
+mora em `~/Repos/redemoinho` e é a pasta primária do ambiente: não existe mais uma pasta de trabalho
+separada do checkout. A home é organizada por destino: `~/Repos/` guarda os repositórios, `~/Scripts/`
+os scripts e as pastas soltas, `~/Apps/` os APKs instaláveis e `~/Biblioteca/` os dados e a base de
+conhecimento, nunca aqui.
 
 | pasta | o que é |
 |---|---|
-| `apps/` | apps com tela: APKs (e o front que eles abrem). Um app por pasta. O APK sai em `~/Codes/home/Apps/`, que o Syncthing leva ao celular |
+| `apps/` | apps com tela: APKs (e o front que eles abrem). Um app por pasta. O APK sai em `~/Apps/`, que o Syncthing leva ao celular |
 | `services/` | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
 | `hosts/` | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS), `oracle` |
 | `tools/` | ferramentas e scripts avulsos, um assunto por pasta (tabela em `tools/README.md`) |
 | `dotfiles/` | o ambiente do desktop: `home/` espelha o `$HOME`, `bin/link-configs.sh` faz os links |
 | `brand/` | a marca da rede: o símbolo (`redemoinho.svg`), a regra dos ícones (`README.md`) e o gerador dos PNG, favicon, ícone adaptativo e prévia (`make_icons.py`) |
+
+## Documentos de base
+
+- **`a lista de pendencias`** — o backlog do repo: identidade, apps, serviços, hosts, dotfiles, ferramentas
+  e a infra da rede. A numeração de id é global e única; o próximo id está no topo do `a lista de pendencias`.
+- **`SECURITY.md`** — **segurança é a prioridade**: modelo de ameaça, invariantes, o que o
+  gerador recusa e como reportar uma falha sem abrir issue pública.
+- **`SEPARATION.md`** — plano de separação do repo; a identidade (`brand/`) sai primeiro.
+- **`brand/RULES.md`** — regras duras (vetor, logo oficial, escuro, mono, Sway+Arch Linux base, FOSS,
+  userland, determinismo).
+- **`brand/ICONS.md`** — a estrutura unificada de ícones: próprio, terceiro oficial, chapado e
+  interface, por plataforma.
+- **`brand/AGENTS.md`** — protocolo para uma LLM orquestrar a aplicação sem inventar valor.
+
+## Premissas
+
+As quatro premissas, em ordem: **1. Segurança**, **2. Autonomia**, **3. Identidade visual**,
+**4. Automação**. O contrato de cada uma (o que vale, onde mora e como se prova) está em
+[`tools/ai-workspace/docs/premises.md`](tools/ai-workspace/docs/premises.md); a filosofia do
+ambiente, que detalha as mesmas premissas, em
+[`tools/ai-workspace/docs/pt_BR/filosofia.md`](tools/ai-workspace/docs/pt_BR/filosofia.md).
 
 ## Regras
 
@@ -24,6 +46,35 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 - Pasta nova, renomeada ou removida atualiza a tabela do README dela no mesmo passo.
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
   `dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
+
+## Desenvolvimento
+
+Na raiz do repo, instale uma vez as dependências de sistema declaradas em
+[`deps/arch.txt`](deps/arch.txt) (pacotes do Arch Linux base):
+
+```sh
+make deps
+```
+
+O alvo instala com `pacman` só se já for root; fora disso, imprime o comando e não eleva
+privilégio. Depois, a mesma sequência que a CI roda:
+
+```sh
+make test      # todas as suítes (ou make test-<pasta>)
+make check     # make secrets + make test
+make secrets   # gitleaks no histórico, se o binário existir
+```
+
+`make -n test` mostra o que rodaria, sem executar.
+
+## Sessões em paralelo
+
+- Várias sessões podem trabalhar no repo ao mesmo tempo, desde que cada uma mexa em partes diferentes
+  (caminhos disjuntos). Se duas precisarem do mesmo arquivo, uma combina com a outra em vez de sobrescrever.
+- Separe o que é regra geral do que é implementação nativa. Regra geral — identidade visual (`brand/`),
+  arquitetura e documentação — muda pouco e vale para todos. Implementação nativa — apps (`apps/`),
+  ferramentas (`tools/`) e configurações (`dotfiles/`, `hosts/`, `services/`) — muda por app ou máquina e
+  não deve arrastar a regra junto.
 
 ## Serviços
 

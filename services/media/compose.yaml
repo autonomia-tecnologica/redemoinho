@@ -1,7 +1,7 @@
 # Stack de mídia (Torrent-client + Series-manager + Movie-manager + Indexer) — migrado do antigo
 # `~/Infraestrutura/hosts/desktop/compose.yaml` em 18/10/2026. O resto daquele
 # host profile (Caddy, Authelia, dnsmasq, ntfy) foi aposentado em 03/11/2026, e a
-# pasta ~/Infraestrutura foi removida; o Caddy nativo do AT (App/services/caddy/)
+# pasta ~/Infraestrutura foi removida; o Caddy do desktop (services/caddy/)
 # serve HTTPS nesta máquina.
 #
 #

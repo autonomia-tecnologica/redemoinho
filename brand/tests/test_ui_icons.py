@@ -15,7 +15,10 @@ sys.path.insert(0, str(HERE.parent))
 import make_ui_icons as mu  # noqa: E402
 
 
-EXPECTED = {"search", "external-link", "chevron-right"}
+EXPECTED = {
+    "search", "external-link", "chevron-right",
+    "power", "restart", "logout", "lock", "contrast", "reload",
+}
 ATTRS = (
     'xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" '
     'fill="none" stroke="currentColor" stroke-width="2" '
@@ -28,7 +31,7 @@ def svg(drawing: str = '<path d="M4 12h16"/>') -> str:
 
 
 class ValidationTests(unittest.TestCase):
-    def test_the_family_has_the_three_icons_the_portal_uses(self):
+    def test_the_family_has_the_expected_icons(self):
         paths = mu.icon_paths()
         self.assertEqual({path.stem for path in paths}, EXPECTED)
 
