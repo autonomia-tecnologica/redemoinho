@@ -15,9 +15,7 @@
     "custom/terminal",
     "custom/browser",
     "custom/files",
-    "image#vm",
-    "image#claude",
-    "image#opencode"
+    "image#claude"
   ],
   "modules-right": [
     "custom/disk",
@@ -62,26 +60,12 @@
     "tooltip": false,
     "on-click": "ghostty -e yazi"
   },
-  "image#vm": {
-    "cursor": false,
-    "path": "~/.config/waybar/vm-vpn.svg",
-    "size": 15,
-    "tooltip": false,
-    "on-click": "~/.local/bin/vm-vpn-icon"
-  },
   "image#claude": {
     "path": "~/.config/waybar/claude.svg",
     "size": 14,
     "cursor": false,
     "tooltip": false,
     "on-click": "~/.local/bin/ai-agent claude"
-  },
-  "image#opencode": {
-    "path": "~/.config/waybar/opencode.svg",
-    "size": 14,
-    "cursor": false,
-    "tooltip": false,
-    "on-click": "~/.local/bin/ai-agent opencode"
   },
   "custom/disk": {
     "cursor": false,
