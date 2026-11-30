@@ -24,6 +24,7 @@ import hashlib
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -554,6 +555,7 @@ def rofi_command(theme: Path) -> list[str]:
         "-show-icons",
         "-markup-rows",
         "-no-custom",
+        "-click-to-exit",
         "-format",
         "i",
         "-p",
@@ -564,22 +566,72 @@ def rofi_command(theme: Path) -> list[str]:
     return command
 
 
-def ask(items: list[MenuItem], theme: Path) -> str | None:
-    """Abre o Rofi e devolve a saída crua; None quando cancela/falha."""
+def menu_pidfile() -> Path:
+    """Pidfile do menu aberto: runtime do usuário, senão /tmp."""
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if runtime:
+        return Path(runtime) / "redemoinho" / "menu.pid"
+    return Path(f"/tmp/redemoinho-{os.getuid()}")
+
+
+def live_rofi(pidfile: Path) -> int | None:
+    """PID do pidfile quando o processo ainda é um rofi vivo."""
     try:
-        result = subprocess.run(
+        pid = int(pidfile.read_text(encoding="utf-8").strip())
+        comm = Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        return None
+    if pid <= 0:
+        return None
+    return pid if comm == "rofi" else None
+
+
+def drop_file(path: Path) -> None:
+    try:
+        path.unlink()
+    except OSError:
+        pass
+
+
+def toggle_other_menu(pidfile: Path) -> bool:
+    """Fecha o menu aberto por outro clique; True quando esta deve sair."""
+    pid = live_rofi(pidfile)
+    if pid is None:
+        drop_file(pidfile)
+        return False
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        pass
+    drop_file(pidfile)
+    return True
+
+
+def ask(items: list[MenuItem], theme: Path) -> str | None:
+    """Abre o Rofi, guarda o pid e devolve a saída crua; None quando cancela."""
+    pidfile = menu_pidfile()
+    try:
+        process = subprocess.Popen(
             rofi_command(theme),
-            input=rofi_payload(items).encode("utf-8"),
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            check=False,
         )
     except OSError as exc:
         print(f"redemoinho-menu: rofi: {exc}", file=sys.stderr)
         return None
-    if result.returncode != 0:
+    try:
+        try:
+            pidfile.parent.mkdir(parents=True, exist_ok=True)
+            pidfile.write_text(f"{process.pid}\n", encoding="utf-8")
+        except OSError:
+            pass
+        stdout, _ = process.communicate(rofi_payload(items).encode("utf-8"))
+    finally:
+        drop_file(pidfile)
+    if process.returncode != 0:
         return None
-    return result.stdout.decode("utf-8", "replace").strip()
+    return stdout.decode("utf-8", "replace").strip()
 
 
 def resolve_choice(choice: str | None, items: list[MenuItem]) -> MenuItem | None:
@@ -622,6 +674,8 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if "--warm-icons" in args:
         return warm_icons()
+    if toggle_other_menu(menu_pidfile()):
+        return 0
     theme = Path.home() / ".config/rofi/menu.rasi"
     items = build_items()
     if not items:

@@ -7,7 +7,9 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import os
+import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -24,6 +26,7 @@ except ImportError:  # pragma: no cover - depende da máquina
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE.parent / "redemoinho-menu"
+THEME = HERE.parents[4] / "dotfiles/home/.config/rofi/menu.rasi"
 
 loader = importlib.machinery.SourceFileLoader("redemoinho_menu", str(SCRIPT))
 spec = importlib.util.spec_from_loader("redemoinho_menu", loader)
@@ -54,6 +57,26 @@ def wait_for(path: Path, timeout: float = 3.0) -> str:
             return path.read_text(encoding="utf-8")
         time.sleep(0.02)
     raise AssertionError(f"marcador não apareceu: {path}")
+
+
+def wait_comm(pid: int, name: str, timeout: float = 3.0) -> None:
+    """Espera o /proc/<pid>/comm virar `name` (o exec do Popen é assíncrono)."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            comm = Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
+        except OSError:
+            comm = ""
+        if comm == name:
+            return
+        time.sleep(0.01)
+    raise AssertionError(f"comm de {pid} não virou {name}")
+
+
+def window_block(text: str) -> str:
+    """Corpo do bloco `window` do tema (sem os comentários do resto)."""
+    match = re.search(r"\bwindow\s*\{(.*?)\}", text, flags=re.S)
+    return match.group(1) if match else ""
 
 
 FAKE_ROFI = """
@@ -107,6 +130,7 @@ class Harness:
         self.data_dir = root / "data-dir"
         self.capture = root / "capture.txt"
         self.marker = root / "marker.txt"
+        self.runtime = root / "runtime"
 
         write_script(self.bin / "rofi", FAKE_ROFI)
         write_script(
@@ -162,6 +186,7 @@ class Harness:
             "XDG_DATA_HOME": str(self.data_home),
             "XDG_DATA_DIRS": str(self.data_dir),
             "XDG_CACHE_HOME": str(root / "cache"),
+            "XDG_RUNTIME_DIR": str(self.runtime),
             # Só os falsos: o gtk-launch real do sistema não pode vazar.
             "PATH": f"{self.bin}:{self.home / '.local/bin'}",
             "FAKE_ROFI_CAPTURE": str(self.capture),
@@ -447,6 +472,19 @@ class IconCacheTests(unittest.TestCase):
             self.assertEqual(alpha.getpixel((32, 32)), 255)
 
 
+class RofiConfigTests(unittest.TestCase):
+    def test_rofi_command_forces_click_to_exit(self) -> None:
+        command = mod.rofi_command(Path("/nao/existe.rasi"))
+        self.assertIn("-click-to-exit", command)
+        self.assertNotIn("-theme", command)
+
+    def test_theme_lifts_the_window_above_the_bar(self) -> None:
+        block = window_block(THEME.read_text(encoding="utf-8"))
+        match = re.search(r"y-offset\s*:\s*(-?\d+)px", block)
+        self.assertIsNotNone(match, block)
+        self.assertGreaterEqual(int(match.group(1)), 32)
+
+
 class DispatchTests(unittest.TestCase):
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
@@ -498,6 +536,53 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         time.sleep(0.1)
         self.assertFalse(harness.marker.exists())
+
+    def test_second_launch_closes_the_live_menu(self) -> None:
+        harness = Harness(self.root, gtk_launch=True)
+        live_dir = self.root / "live"
+        live_dir.mkdir()
+        live = live_dir / "rofi"
+        shutil.copy(shutil.which("sleep") or "/bin/sleep", live)
+        live.chmod(0o755)
+        process = subprocess.Popen([str(live), "30"])
+        self.addCleanup(process.wait, 3)
+        self.addCleanup(process.kill)
+        wait_comm(process.pid, "rofi")
+
+        pidfile = harness.runtime / "redemoinho" / "menu.pid"
+        pidfile.parent.mkdir(parents=True)
+        pidfile.write_text(f"{process.pid}\n", encoding="utf-8")
+        harness.capture.write_text("antigo", encoding="utf-8")
+
+        result = harness.run(choice="")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(process.wait(timeout=3), -signal.SIGTERM)
+        self.assertEqual(harness.capture.read_text(encoding="utf-8"), "antigo")
+        self.assertFalse(pidfile.exists())
+
+    def test_stale_pidfile_does_not_block_and_is_removed(self) -> None:
+        for case, content in (("invalido", "lixo\n"), ("morto", "99999999\n")):
+            with self.subTest(case=case):
+                base = self.root / case
+                base.mkdir()
+                harness = Harness(base, gtk_launch=True)
+                pidfile = harness.runtime / "redemoinho" / "menu.pid"
+                pidfile.parent.mkdir(parents=True)
+                pidfile.write_text(content, encoding="utf-8")
+
+                result = harness.run(choice="")
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(harness.capture.exists())
+                self.assertFalse(pidfile.exists())
+
+    def test_pidfile_is_removed_after_a_normal_menu(self) -> None:
+        harness = Harness(self.root, gtk_launch=True)
+        result = harness.run(choice="")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(harness.capture.exists())
+        self.assertFalse((harness.runtime / "redemoinho" / "menu.pid").exists())
 
 
 class ScriptTests(unittest.TestCase):
