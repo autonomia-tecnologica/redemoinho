@@ -47,7 +47,7 @@ services:
     environment:
       TZ: "America/Sao_Paulo"
       LISTEN: "127.0.0.1:45876"
-      # Chave pública do hub (gerada pelo hub; vem do --env-file, não do repo). Ver services/beszel/README.md.
+      # Chave pública do hub, derivada de id_ed25519 (só a privada existe; vem do --env-file, não do repo). Ver services/beszel/README.md.
       KEY: "${BESZEL_KEY}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
