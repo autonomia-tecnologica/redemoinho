@@ -234,6 +234,19 @@ PY
     fi
 fi
 
+# Ícones dos apps: aquece o cache das cópias 64×64 com cantos arredondados.
+# O menu abre normal sem o cache (mostra o ícone original); a falha só avisa.
+menu_bin="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/redemoinho-menu"
+if [[ -x "$menu_bin" ]]; then
+    if (( dry_run )); then
+        run "$menu_bin" --warm-icons
+    elif ! "$menu_bin" --warm-icons; then
+        echo "aviso: não consegui aquecer o cache dos ícones do menu" >&2
+    fi
+else
+    echo "aviso: não achei $menu_bin; cache dos ícones do menu não aquecido" >&2
+fi
+
 if (( reload && ! dry_run )); then
     if command -v swaymsg >/dev/null && [[ -n "${SWAYSOCK:-}" ]]; then
         swaymsg reload >/dev/null 2>&1 && echo "Sway: recarregado"

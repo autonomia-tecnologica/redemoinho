@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,11 @@ import time
 import unittest
 from pathlib import Path
 from unittest import mock
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover - depende da máquina
+    Image = None
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE.parent / "redemoinho-menu"
@@ -155,6 +161,7 @@ class Harness:
             "HOME": str(self.home),
             "XDG_DATA_HOME": str(self.data_home),
             "XDG_DATA_DIRS": str(self.data_dir),
+            "XDG_CACHE_HOME": str(root / "cache"),
             # Só os falsos: o gtk-launch real do sistema não pode vazar.
             "PATH": f"{self.bin}:{self.home / '.local/bin'}",
             "FAKE_ROFI_CAPTURE": str(self.capture),
@@ -189,7 +196,10 @@ class ItemListTests(unittest.TestCase):
         self.bin.mkdir()
 
     def build(self):
-        with mock.patch.dict(os.environ, {"PATH": str(self.bin)}):
+        with mock.patch.dict(
+            os.environ,
+            {"PATH": str(self.bin), "XDG_CACHE_HOME": str(self.root / "cache")},
+        ):
             return mod.build_items(
                 home=self.home,
                 data_home=self.data_home,
@@ -313,6 +323,121 @@ class ItemListTests(unittest.TestCase):
             ["gtk3-demo", "--name=a b", "--flag="],
         )
         self.assertEqual(mod.parse_exec('app "" %f'), ["app"])
+
+
+class IconCacheTests(unittest.TestCase):
+    """Chave, uso do cache e origem do ícone, sem depender do Papirus real."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.home = self.root / "home"
+        self.data_home = self.root / "data-home"
+        self.source = self.root / "origem.png"
+        self.source.write_bytes(b"png")
+        patcher = mock.patch.dict(
+            os.environ, {"XDG_CACHE_HOME": str(self.root / "cache")}
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        write_desktop(
+            self.data_home / "applications",
+            "firefox.desktop",
+            "Name=Firefox\nExec=firefox\nIcon=firefox\n",
+        )
+
+    def build(self):
+        with mock.patch.dict(os.environ, {"PATH": str(self.root / "bin")}), mock.patch.object(
+            mod, "build_icon_theme", return_value=object()
+        ), mock.patch.object(mod, "icon_source", return_value=self.source):
+            return mod.build_items(
+                home=self.home,
+                data_home=self.data_home,
+                data_dirs=[],
+            )
+
+    def firefox(self, items):
+        return next(item for item in items if item.kind == "app")
+
+    def test_key_changes_with_mtime_and_size(self) -> None:
+        first = mod.icon_cache_key("firefox", self.source)
+        self.assertEqual(first, mod.icon_cache_key("firefox", self.source))
+        self.assertNotEqual(first, mod.icon_cache_key("outro", self.source))
+
+        stat = self.source.stat()
+        os.utime(
+            self.source,
+            ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000),
+        )
+        after_mtime = mod.icon_cache_key("firefox", self.source)
+        self.assertNotEqual(first, after_mtime)
+        self.assertNotEqual(stat.st_mtime_ns, self.source.stat().st_mtime_ns)
+
+        with self.source.open("ab") as handle:
+            handle.write(b"x")
+        self.assertNotEqual(after_mtime, mod.icon_cache_key("firefox", self.source))
+
+    def test_uses_the_cached_copy_when_it_exists(self) -> None:
+        cache = mod.icon_cache_dir(self.home)
+        cache.mkdir(parents=True)
+        cached = cache / f"{mod.icon_cache_key('firefox', self.source)}.png"
+        cached.write_bytes(b"png")
+
+        self.assertEqual(self.firefox(self.build()).icon, str(cached))
+
+    def test_missing_cache_keeps_the_original_and_is_not_generated(self) -> None:
+        cache = mod.icon_cache_dir(self.home)
+        cache.mkdir(parents=True)
+        cached = cache / f"{mod.icon_cache_key('firefox', self.source)}.png"
+
+        self.assertEqual(self.firefox(self.build()).icon, "firefox")
+        self.assertFalse(cached.exists())
+
+    def test_unresolved_icon_keeps_the_original_name(self) -> None:
+        mod.icon_cache_dir(self.home).mkdir(parents=True)
+        with mock.patch.dict(os.environ, {"PATH": str(self.root / "bin")}), mock.patch.object(
+            mod, "build_icon_theme", return_value=object()
+        ), mock.patch.object(mod, "icon_source", return_value=None):
+            items = mod.build_items(
+                home=self.home,
+                data_home=self.data_home,
+                data_dirs=[],
+            )
+        self.assertEqual(self.firefox(items).icon, "firefox")
+
+    @unittest.skipUnless(Image is not None, "Pillow ausente")
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "rsvg-convert ausente")
+    def test_mask_rounds_the_corners_and_keeps_the_center(self) -> None:
+        source = self.root / "quadrado.png"
+        Image.new("RGBA", (64, 64), (255, 0, 0, 255)).save(source)
+        dest = self.root / "cache/sub/icone.png"
+
+        self.assertTrue(mod.render_rounded_icon(source, dest))
+        with Image.open(dest) as image:
+            self.assertEqual(image.size, (64, 64))
+            self.assertEqual(image.mode, "RGBA")
+            alpha = image.getchannel("A")
+            self.assertEqual(alpha.getpixel((0, 0)), 0)
+            self.assertEqual(alpha.getpixel((63, 63)), 0)
+            self.assertEqual(alpha.getpixel((32, 32)), 255)
+
+    @unittest.skipUnless(Image is not None, "Pillow ausente")
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "rsvg-convert ausente")
+    def test_svg_source_is_rasterized_before_the_mask(self) -> None:
+        source = self.root / "icone.svg"
+        source.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+            '<rect width="64" height="64" fill="#ff0000"/></svg>',
+            encoding="utf-8",
+        )
+        dest = self.root / "cache/icone-svg.png"
+
+        self.assertTrue(mod.render_rounded_icon(source, dest))
+        with Image.open(dest) as image:
+            alpha = image.getchannel("A")
+            self.assertEqual(alpha.getpixel((0, 0)), 0)
+            self.assertEqual(alpha.getpixel((32, 32)), 255)
 
 
 class DispatchTests(unittest.TestCase):

@@ -8,16 +8,25 @@ o layout não muda quando o launcher definitivo trocar.
 
 Uso:
     redemoinho-menu
+    redemoinho-menu --warm-icons   # gera o cache dos ícones arredondados
 
 Variáveis:
     XDG_DATA_HOME, XDG_DATA_DIRS   onde procurar os arquivos .desktop
+    XDG_CACHE_HOME                 base do cache dos ícones (padrão ~/.cache)
+
+Os ícones dos aplicativos ganham cantos arredondados por máscara. A cópia de
+64×64 fica em $XDG_CACHE_HOME/redemoinho/menu-icons; o menu só usa a cópia que
+já existe (quem gera é o --warm-icons, chamado pelo redemoinho-theme).
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -33,6 +42,11 @@ ICON_RELOAD = "\U000f0450"   # refresh (seta circular)
 PROMPT = "Aplicações"
 HEADER_ACTIONS = "Ações"
 HEADER_APPS = "Aplicações"
+
+# Ícones dos apps: cópia de 64 px com canto de 14 px (~22%), como no Kvaesitso.
+ICON_SIZE = 64
+ICON_RADIUS = 14
+DEFAULT_ICON_THEME = "Papirus-Dark"
 
 # Códigos de campo da chave Exec (Desktop Entry Specification).
 FIELD_CODES = frozenset("fFuUdDnNickvm")
@@ -201,6 +215,235 @@ def app_command(app: DesktopApp) -> tuple[str, ...]:
     return tuple(argv)
 
 
+_GTK = None
+_GTK_LOADED = False
+
+
+def load_gtk():
+    """Importa o Gtk só quando os ícones são usados (testes rodam sem display)."""
+    global _GTK, _GTK_LOADED
+    if _GTK_LOADED:
+        return _GTK
+    _GTK_LOADED = True
+    try:
+        import gi
+
+        try:
+            gi.require_version("Gtk", "3.0")
+        except ValueError:
+            gi.require_version("Gtk", "4.0")
+        from gi.repository import Gtk
+    except (ImportError, ValueError):
+        _GTK = None
+    else:
+        _GTK = Gtk
+    return _GTK
+
+
+def icon_theme_name(home: Path) -> str:
+    """Lê o icon-theme do menu.rasi; Papirus-Dark se o arquivo não ajudar."""
+    try:
+        text = (home / ".config/rofi/menu.rasi").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return DEFAULT_ICON_THEME
+    match = re.search(r'icon-theme\s*:\s*"([^"]+)"', text)
+    if match is None:
+        return DEFAULT_ICON_THEME
+    return match.group(1).strip() or DEFAULT_ICON_THEME
+
+
+def icon_cache_dir(home: Path) -> Path:
+    """Diretório descartável das cópias arredondadas."""
+    base = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
+    return base / "redemoinho" / "menu-icons"
+
+
+def build_icon_theme(name: str):
+    """Tema do Gtk com o mesmo icon-theme do Rofi."""
+    Gtk = load_gtk()
+    if Gtk is None:
+        return None
+    try:
+        theme = Gtk.IconTheme.new()
+        theme.set_custom_theme(name)
+    except Exception:
+        return None
+    return theme
+
+
+def icon_source(icon_string: str, theme) -> Path | None:
+    """Arquivo de origem do ícone no tema, ou None se não resolver."""
+    Gtk = load_gtk()
+    value = icon_string.strip()
+    if Gtk is None or theme is None or not value:
+        return None
+    try:
+        info = theme.lookup_icon(value, ICON_SIZE, Gtk.IconLookupFlags.FORCE_SVG)
+        filename = info.get_filename() if info is not None else None
+    except Exception:
+        return None
+    if not filename:
+        return None
+    source = Path(filename)
+    return source if source.is_file() else None
+
+
+def icon_cache_key(icon_string: str, source: Path) -> str:
+    """Chave curta que muda junto com o nome, o caminho, o mtime e o tamanho."""
+    stat = source.stat()
+    material = "\0".join(
+        (icon_string, str(source), str(stat.st_mtime_ns), str(stat.st_size))
+    )
+    return hashlib.sha1(material.encode("utf-8", "surrogateescape")).hexdigest()[:16]
+
+
+def menu_icon(icon_string: str, home: Path, theme=None) -> str:
+    """Cópia arredondada já pronta; sem ela (ou sem origem), o ícone original."""
+    if not icon_string or theme is None:
+        return icon_string
+    source = icon_source(icon_string, theme)
+    if source is None:
+        return icon_string
+    try:
+        key = icon_cache_key(icon_string, source)
+    except OSError:
+        return icon_string
+    cached = icon_cache_dir(home) / f"{key}.png"
+    return str(cached) if cached.is_file() else icon_string
+
+
+def render_rounded_icon(source: Path, dest: Path) -> bool:
+    """Rasteriza (se SVG) e grava a cópia 64×64 com a máscara de raio 14."""
+    if not source.is_file():
+        return False
+    try:
+        from PIL import Image, ImageChops, ImageDraw, ImageOps
+    except ImportError:
+        return False
+
+    raster = source
+    temp_png: Path | None = None
+    try:
+        if source.suffix.lower() == ".svg":
+            rsvg = shutil.which("rsvg-convert")
+            if rsvg is None:
+                return False
+            handle, name = tempfile.mkstemp(prefix="redemoinho-icon-", suffix=".png")
+            os.close(handle)
+            temp_png = Path(name)
+            result = subprocess.run(
+                [
+                    rsvg,
+                    "-w",
+                    str(ICON_SIZE),
+                    "-h",
+                    str(ICON_SIZE),
+                    str(source),
+                    "-o",
+                    str(temp_png),
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            if result.returncode != 0 or not temp_png.is_file():
+                return False
+            raster = temp_png
+
+        with Image.open(raster) as raw:
+            fitted = ImageOps.fit(
+                raw.convert("RGBA"), (ICON_SIZE, ICON_SIZE), method=Image.LANCZOS
+            )
+        mask = Image.new("L", (ICON_SIZE, ICON_SIZE), 0)
+        ImageDraw.Draw(mask).rounded_rectangle(
+            (0, 0, ICON_SIZE - 1, ICON_SIZE - 1),
+            radius=ICON_RADIUS,
+            fill=255,
+        )
+        fitted.putalpha(ImageChops.multiply(fitted.getchannel("A"), mask))
+
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        handle, name = tempfile.mkstemp(prefix=".icon-", suffix=".png", dir=dest.parent)
+        os.close(handle)
+        try:
+            fitted.save(name, format="PNG")
+            os.replace(name, dest)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+    except (OSError, ValueError):
+        return False
+    finally:
+        if temp_png is not None:
+            try:
+                temp_png.unlink()
+            except OSError:
+                pass
+    return True
+
+
+def missing_icon_tools() -> list[str]:
+    """Ferramentas que faltam para gerar as cópias arredondadas."""
+    missing: list[str] = []
+    if load_gtk() is None:
+        missing.append("python-gobject (Gtk)")
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        missing.append("Pillow")
+    if shutil.which("rsvg-convert") is None:
+        missing.append("rsvg-convert")
+    return missing
+
+
+def warm_icons() -> int:
+    """Gera as cópias de todos os apps; sem as ferramentas, avisa e sai 0."""
+    missing = missing_icon_tools()
+    if missing:
+        print(
+            "redemoinho-menu: aviso: ícones arredondados desativados: falta "
+            + ", ".join(missing),
+            file=sys.stderr,
+        )
+        return 0
+
+    home = Path.home()
+    theme_name = icon_theme_name(home)
+    theme = build_icon_theme(theme_name)
+    cache = icon_cache_dir(home)
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+    raw = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    data_dirs = [Path(part) for part in raw.split(":") if part]
+    generated = reused = unresolved = failed = 0
+    # load_apps, não build_items: os itens já viriam com a cópia do cache no
+    # lugar do nome do tema, e a chave precisa nascer do ícone de origem.
+    for app in load_apps(data_home, data_dirs):
+        if not app.icon or not app_command(app):
+            continue
+        source = icon_source(app.icon, theme)
+        if source is None:
+            unresolved += 1
+            continue
+        try:
+            dest = cache / f"{icon_cache_key(app.icon, source)}.png"
+        except OSError:
+            unresolved += 1
+            continue
+        if dest.is_file():
+            reused += 1
+        elif render_rounded_icon(source, dest):
+            generated += 1
+        else:
+            failed += 1
+    print(
+        f"redemoinho-menu: ícones: {generated} gerados, "
+        f"{reused} no cache, {unresolved} sem resolução"
+    )
+    if failed:
+        print(f"redemoinho-menu: aviso: {failed} ícone(s) não gerados", file=sys.stderr)
+    return 0
+
+
 def action_items(home: Path, data_home: Path | None = None) -> list[MenuItem]:
     """Bloco fixo do topo; o lock só entra se o swaylock existir.
 
@@ -255,12 +498,25 @@ def build_items(
     items = [separator(HEADER_ACTIONS)]
     items.extend(action_items(home, data_home))
     items.append(separator(f"─────────────  {HEADER_APPS}  ─────────────", alpha="40%"))
+    # Sem cache, nem toca no Gtk: o menu abre com o ícone original do tema.
+    theme = (
+        build_icon_theme(icon_theme_name(home))
+        if icon_cache_dir(home).is_dir()
+        else None
+    )
     for app in load_apps(data_home, data_dirs):
         command = app_command(app)
         if not command:
             continue
         name = escape(app.name.replace("\0", " ").replace("\n", " "))
-        items.append(MenuItem(name, "app", icon=app.icon, command=command))
+        items.append(
+            MenuItem(
+                name,
+                "app",
+                icon=menu_icon(app.icon, home, theme=theme),
+                command=command,
+            )
+        )
     return items
 
 
@@ -352,7 +608,10 @@ def launch(command: tuple[str, ...]) -> int:
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if "--warm-icons" in args:
+        return warm_icons()
     theme = Path.home() / ".config/rofi/menu.rasi"
     items = build_items()
     if not items:
