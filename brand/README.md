@@ -48,9 +48,11 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis claro/escuro, tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
+| `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_theme.py` | gera os temas de plataforma em `dist/` a partir de `tokens.json` |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
+| `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
 | `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
 | `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
@@ -61,19 +63,23 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` está atualizado: `python3 brand/make_theme.py --check`
 - Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
+- Gerar as prévias dos serviços: `python3 brand/make_services.py` (e `--out <pasta>`)
+- Conferir os 17 ícones de serviço contra a grade: `python3 brand/make_services.py --check`
 - Gerar o papel de parede de desktop: `python3 brand/make_wallpaper.py` (e `--out <pasta>`)
 - Conferir se o papel de parede está atualizado: `python3 brand/make_wallpaper.py --check`
 - Opacidade do traço (6–10%, padrão dos tokens): `--opacity 0.08`
 - Aplicar no Sway: `dotfiles/home/.local/bin/sway-wallpaper` (ou `swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png -m fill`)
 - Testes: `python3 -m unittest discover -s brand/tests -p 'test_*.py'`
 
-Os scripts usam só a biblioteca padrão do Python; o `make_theme.py` e o `make_wallpaper.py` precisam do
-`rsvg-convert` (pacote librsvg) para os PNG; o `make_wallpaper.py` também precisa do ImageMagick
-(`magick` ou `convert`) para compor o traço sobre o halo.
+Os scripts usam só a biblioteca padrão do Python; o `make_theme.py`, o `make_wallpaper.py`,
+o `make_icons.py` e o `make_services.py` precisam do `rsvg-convert` (pacote librsvg) para os PNG;
+o `make_wallpaper.py` também precisa do ImageMagick (`magick` ou `convert`) para compor o traço
+sobre o halo.
 
 Saída de `brand/dist/`:
 
 - `sway/redemoinho-colors.conf` e `sway/redemoinho-bar-colors.snippet`
+- `waybar/style.css`
 - `ghostty/redemoinho`
 - `gtk-3.0/{gtk,gtk-light}.css` e `gtk-4.0/{gtk,gtk-light}.css`
 - `kde/Redemoinho.colors` e `kde/RedemoinhoLight.colors`
@@ -89,9 +95,13 @@ Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico
 `favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px) e `preview-masks.png`
 (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
 
+Saída de `make_services.py` (em `brand/dist/services/`): `grid.png` (os 18 ícones — 17 serviços
+e o símbolo — em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
+em vizinho mais próximo), `masks-{immich,jellyfin,bazarr}.png` (círculo, squircle e quadrado
+arredondado, com as miniaturas de 16, 32 e 48) e `<nome>-512.png` de cada ícone.
+
 O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
-git; o que for adotado de vez entra no `dotfiles/` pelo  ou por um item próprio.
-
-## Dúvidas abertas
-
-- Steel e blue: a sessão decidiu que não entram no ícone (só navy e moon). Confirmar com o Fulano Exemplo antes do 174.
+git; o que for adotado de vez entra no `dotfiles/` pelo  ou por um item próprio, sempre a
+partir dos tokens. Hoje o `dotfiles/` já adotou `sway/redemoinho-colors.conf`, `waybar/style.css`,
+`rofi/redemoinho.rasi`, `ghostty/redemoinho` e `gtk-{3,4}.0/gtk.css`; o `tests/test_tokens.py`
+cobra que essas cópias sejam idênticas ao gerado.
