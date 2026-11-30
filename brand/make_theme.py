@@ -2,8 +2,8 @@
 """Gera os temas de plataforma da identidade Luna a partir de brand/tokens.json.
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
-esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, tema do Herdr,
-papel de parede (SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
+esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, temas do Herdr,
+OpenCode e Claude Code, papel de parede (SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
 (preto e branco) em brand/dist/mono/ desaturando os mesmos tokens pela luminância
 relativa (WCAG), sem papel de parede. Só usa a biblioteca padrão; o PNG precisa do
 rsvg-convert.
@@ -98,6 +98,17 @@ def mono_tokens(tokens: dict) -> dict:
 def rgba_css(value: str, opacity: float) -> str:
     red, green, blue = hex_rgb(value)
     return f"rgba({red}, {green}, {blue}, {opacity:g})"
+
+
+def mix_hex(first: str, second: str, weight: float) -> str:
+    """Mistura duas cores sRGB: `weight` é a fração da segunda (0 a 1)."""
+    if not 0 <= weight <= 1:
+        raise ValueError(f"peso de mistura fora de 0..1: {weight}")
+    channels = (
+        round(a + (b - a) * weight)
+        for a, b in zip(hex_rgb(first), hex_rgb(second))
+    )
+    return "#" + "".join(f"{max(0, min(255, channel)):02x}" for channel in channels)
 
 
 def android_color(value: str) -> str:
@@ -1080,6 +1091,319 @@ def herdr_theme(tokens: dict) -> str:
 
 
 # --------------------------------------------------------------------------- #
+# OpenCode (tema V2)
+# --------------------------------------------------------------------------- #
+
+OPENCODE_HUES = ("gray", "red", "orange", "yellow", "green", "cyan", "blue", "purple")
+OPENCODE_HUE_ALIASES = ("accent", "interactive", "neutral")
+
+# Passos da rampa: no escuro, 100 é o mais claro; no claro, 100 é o mais escuro.
+OPENCODE_RAMP = {
+    "dark": {100: 0.62, 200: 0.44, 300: 0.24, 400: 0.0,
+             500: 0.14, 600: 0.30, 700: 0.47, 800: 0.64, 900: 0.80},
+    "light": {100: 0.48, 200: 0.30, 300: 0.13, 400: 0.0,
+              500: 0.18, 600: 0.36, 700: 0.54, 800: 0.72, 900: 0.88},
+}
+
+
+def opencode_hue_anchors(tokens: dict, mode: str) -> dict[str, str]:
+    """Cor central (passo 400) de cada família, derivada dos tokens Luna."""
+    palette = tokens["palette"]
+    theme = tokens["theme"][mode]
+    ansi = tokens["terminal"]["ansi"]
+    orange = mix_hex(theme["warn"], theme["bad"], 0.42)
+    if mode == "dark":
+        return {
+            "gray": palette["steel-soft"],
+            "red": theme["bad"],
+            "orange": orange,
+            "yellow": ansi[11],
+            "green": theme["ok"],
+            "cyan": ansi[6],
+            "blue": palette["blue-bright"],
+            "purple": ansi[13],
+        }
+    return {
+        "gray": palette["steel"],
+        "red": theme["bad"],
+        "orange": orange,
+        "yellow": mix_hex(ansi[3], palette["navy-deep"], 0.28),
+        "green": theme["ok"],
+        "cyan": mix_hex(ansi[6], palette["navy-deep"], 0.42),
+        "blue": palette["blue-deep"],
+        "purple": mix_hex(ansi[5], palette["navy-deep"], 0.42),
+    }
+
+
+def opencode_hue_palette(tokens: dict, mode: str) -> dict[str, dict[str, str] | str]:
+    """As oito famílias de hue com os nove passos exigidos pelo tema V2."""
+    moon = tokens["palette"]["moon"]
+    navy = tokens["palette"]["navy-deep"]
+    ramp = OPENCODE_RAMP[mode]
+    palette: dict[str, dict[str, str]] = {}
+    for hue, core in opencode_hue_anchors(tokens, mode).items():
+        steps: dict[str, str] = {}
+        for step, weight in ramp.items():
+            if weight == 0:
+                steps[str(step)] = core
+            else:
+                target = moon if (mode == "dark") == (step < 500) else navy
+                steps[str(step)] = mix_hex(core, target, weight)
+        palette[hue] = steps
+    palette.update({
+        "accent": "$hue.cyan" if mode == "dark" else "$hue.blue",
+        "interactive": "$hue.cyan" if mode == "dark" else "$hue.blue",
+        "neutral": "$hue.gray",
+    })
+    return palette
+
+
+def opencode_tokens(tokens: dict, mode: str) -> dict:
+    """Grupos semânticos do tema V2 para um modo, com as cores Luna."""
+    palette = tokens["palette"]
+    theme = tokens["theme"][mode]
+    ansi = tokens["terminal"]["ansi"]
+    text = theme["text"]
+    bg = theme["bg"]
+    muted = theme["muted"]
+    line = theme["line"]
+    accent = theme["accent"]
+    ok = theme["ok"]
+    warn = theme["warn"]
+    bad = theme["bad"]
+    info = accent if mode == "light" else ansi[4]
+    link_alt = palette["blue-deep"] if mode == "light" else ansi[6]
+    keyword = mix_hex(ansi[13], palette["navy-deep"], 0.42) if mode == "light" else ansi[13]
+    faint = palette["steel"] if mode == "dark" else palette["steel-soft"]
+    subtle = palette["steel"] if mode == "light" else palette["steel-soft"]
+    function = theme["primary"] if mode == "light" else ansi[4]
+    variable = theme["bad"] if mode == "light" else ansi[1]
+    return {
+        "text": {
+            "base": text,
+            "muted": muted,
+            "faint": faint,
+            "action": {
+                "primary": {
+                    "base": accent,
+                    "$hovered": palette["blue-bright"] if mode == "light" else text,
+                    "$focused": accent,
+                    "$selected": theme["onAccent"],
+                    "$disabled": muted,
+                },
+                "secondary": {"base": muted, "$hovered": text},
+                "destructive": {"base": bad, "$disabled": muted},
+            },
+            "formfield": {
+                "base": text,
+                "$hovered": accent,
+                "$focused": accent,
+                "$pressed": accent,
+                "$disabled": muted,
+                "$selected": accent,
+            },
+            "feedback": {
+                "error": {"base": bad},
+                "warning": {"base": warn},
+                "success": {"base": ok},
+                "info": {"base": info},
+            },
+        },
+        "background": {
+            "base": bg,
+            "raised": {
+                "base": theme["surface"],
+                "high": theme["hover"],
+                "max": theme["active"],
+            },
+            "action": {
+                "primary": {
+                    "base": "transparent",
+                    "$hovered": theme["hover"],
+                    "$focused": accent,
+                    "$selected": "transparent",
+                },
+                "secondary": {"base": "transparent"},
+                "destructive": {"base": bad},
+            },
+            "formfield": {"base": bg},
+            "feedback": {
+                "error": {"base": bg},
+                "warning": {"base": bg},
+                "success": {"base": bg},
+                "info": {"base": bg},
+            },
+        },
+        "border": {"base": line},
+        "scrollbar": {"base": palette["steel-dark"] if mode == "dark" else palette["steel"]},
+        "diff": {
+            "text": {
+                "added": ok,
+                "removed": bad,
+                "context": muted,
+                "hunkHeader": subtle,
+            },
+            "background": {
+                "added": mix_hex(bg, ok, 0.16),
+                "removed": mix_hex(bg, bad, 0.16),
+                "context": theme["surface"],
+            },
+            "highlight": {
+                "added": mix_hex(ok, text, 0.30),
+                "removed": mix_hex(bad, text, 0.30),
+            },
+            "lineNumber": {
+                "text": muted,
+                "background": {
+                    "added": mix_hex(bg, ok, 0.07),
+                    "removed": mix_hex(bg, bad, 0.07),
+                },
+            },
+        },
+        "syntax": {
+            "comment": muted,
+            "keyword": keyword,
+            "function": function,
+            "variable": variable,
+            "string": ok,
+            "number": warn,
+            "type": accent,
+            "operator": link_alt,
+            "punctuation": text,
+        },
+        "markdown": {
+            "text": text,
+            "heading": accent,
+            "link": info,
+            "linkText": link_alt,
+            "code": ok,
+            "blockQuote": warn,
+            "emphasis": warn,
+            "strong": accent,
+            "horizontalRule": muted,
+            "listItem": info,
+            "listEnumeration": link_alt,
+            "image": info,
+            "imageText": link_alt,
+            "codeBlock": text,
+        },
+        "@dialog": {
+            "background": {
+                "base": "$background.raised.base",
+                "action": {
+                    "primary": {"$hovered": "$background.raised.high"},
+                    "secondary": {"$hovered": "$background.raised.high"},
+                },
+            },
+        },
+    }
+
+
+def opencode_theme(tokens: dict) -> str:
+    """Tema V2 completo em JSON, no formato de ~/.config/opencode/themes/.
+
+    O `base` já é o escuro da marca; o modo claro substitui os grupos
+    semânticos e traz a própria paleta de hues. Referências `$` seguem o
+    formato do OpenCode e são resolvidas na leitura.
+    """
+    categorical = ["accent", "cyan", "green", "orange", "red", "blue", "purple"]
+    theme = {
+        "$schema": "https://opencode.ai/theme.json",
+        "base": {"categorical": categorical, **opencode_tokens(tokens, "dark")},
+        "light": {
+            "hue": opencode_hue_palette(tokens, "light"),
+            "categorical": categorical,
+            **opencode_tokens(tokens, "light"),
+        },
+        "dark": {"hue": opencode_hue_palette(tokens, "dark")},
+    }
+    return json.dumps(theme, indent=2, ensure_ascii=False) + "\n"
+
+
+# --------------------------------------------------------------------------- #
+# Claude Code (tema custom + status line)
+# --------------------------------------------------------------------------- #
+
+def claude_theme(tokens: dict) -> str:
+    """Tema custom do Claude Code (`~/.claude/themes/redemoinho.json`).
+
+    O `base` é o preset escuro e os `overrides` cobrem texto, estado, entrada,
+    diff, medidor de uso e cores dos subagentes com os tokens Luna.
+    """
+    theme = tokens["theme"]["dark"]
+    palette = tokens["palette"]
+    ansi = tokens["terminal"]["ansi"]
+    bg = theme["bg"]
+    orange = mix_hex(theme["warn"], theme["bad"], 0.42)
+    pink = mix_hex(theme["bad"], palette["moon"], 0.35)
+    warning_shimmer = mix_hex(theme["warn"], palette["moon"], 0.35)
+    subagents = {
+        "red": theme["bad"],
+        "blue": ansi[4],
+        "green": theme["ok"],
+        "yellow": ansi[11],
+        "purple": ansi[13],
+        "orange": orange,
+        "pink": pink,
+        "cyan": ansi[6],
+    }
+    overrides = {
+        # Texto e acento
+        "claude": theme["accent"],
+        "text": theme["text"],
+        "inverseText": theme["onAccent"],
+        "inactive": theme["muted"],
+        "subtle": palette["steel-deep"],
+        "suggestion": palette["blue-bright"],
+        "permission": theme["accent"],
+        "remember": ansi[6],
+        # Estado
+        "success": theme["ok"],
+        "error": theme["bad"],
+        "warning": theme["warn"],
+        "merged": ansi[13],
+        # Entrada e modos
+        "promptBorder": palette["steel-dark"],
+        "planMode": theme["accent"],
+        "autoAccept": theme["ok"],
+        "bashBorder": theme["warn"],
+        "ide": ansi[6],
+        "fastMode": theme["warn"],
+        "effortUltra": ansi[13],
+        # Diff
+        "diffAdded": mix_hex(bg, theme["ok"], 0.22),
+        "diffRemoved": mix_hex(bg, theme["bad"], 0.22),
+        "diffAddedDimmed": mix_hex(bg, theme["ok"], 0.10),
+        "diffRemovedDimmed": mix_hex(bg, theme["bad"], 0.10),
+        "diffAddedWord": mix_hex(bg, theme["ok"], 0.38),
+        "diffRemovedWord": mix_hex(bg, theme["bad"], 0.38),
+        # Mensagens e seleção
+        "userMessageBackground": theme["surface"],
+        "userMessageBackgroundHover": theme["hover"],
+        "bashMessageBackgroundColor": mix_hex(bg, palette["teal"], 0.20),
+        "memoryBackgroundColor": mix_hex(bg, theme["primary"], 0.22),
+        "selectionBg": theme["primary"],
+        "composerSidebarBackground": mix_hex(bg, theme["surface"], 0.55),
+        # Medidor de uso e rótulos
+        "rate_limit_fill": theme["accent"],
+        "rate_limit_empty": theme["track"],
+        "briefLabelYou": ansi[4],
+        "briefLabelClaude": theme["accent"],
+        # Shimmer dos indicadores
+        "claudeShimmer": palette["moon"],
+        "warningShimmer": warning_shimmer,
+        "permissionShimmer": palette["moon"],
+        "promptBorderShimmer": theme["accent"],
+        "inactiveShimmer": palette["steel-soft"],
+        "fastModeShimmer": warning_shimmer,
+    }
+    for hue, color in subagents.items():
+        overrides[f"{hue}_FOR_SUBAGENTS_ONLY"] = color
+    data = {"name": "Redemoinho", "base": "dark", "overrides": overrides}
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+# --------------------------------------------------------------------------- #
 # Rofi / Wofi
 # --------------------------------------------------------------------------- #
 
@@ -1714,6 +2038,8 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "wofi/style.css": wofi_style(tokens),
         "yazi/theme.toml": yazi_theme(tokens),
         "herdr/redemoinho.toml": herdr_theme(tokens),
+        "opencode/redemoinho.json": opencode_theme(tokens),
+        "claude/redemoinho.json": claude_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
         "android/values/colors.xml": android_colors(tokens, "light"),
         "android/values-night/colors.xml": android_colors(tokens, "dark"),

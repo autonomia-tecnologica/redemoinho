@@ -4,7 +4,9 @@
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
 # copia (com backup do que não for symlink) e recarrega Sway/Waybar; no Herdr,
 # mescla só o bloco [theme] no config.toml. Firefox é opcional (--firefox)
-# porque mexe no user.js do perfil.
+# porque mexe no user.js do perfil. Também instala os temas drop-in do OpenCode
+# e do Claude Code e a status line do Claude; não edita cli.json nem
+# settings.json: a seleção fica com a pessoa.
 #
 # Se o modo atual for mono, restaura o modo colorido (redemoinho-mode color)
 # antes de copiar. Assim o redemoinho-theme nunca escreve no diretório mono.
@@ -61,6 +63,10 @@ install_file() {
     local src="$1" dst="$2" bak
     if [[ ! -f "$src" ]]; then
         echo "aviso: falta $src" >&2
+        if (( dry_run )); then
+            printf 'copia (pendente): %s -> %s\n' "$src" "$dst"
+            return 0
+        fi
         return 1
     fi
     if (( dry_run )); then
@@ -117,6 +123,19 @@ install_file "$DIST/ghostty/redemoinho"          "$HOME/.config/ghostty/themes/r
 install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
+
+# OpenCode e Claude Code: temas drop-in; o nome do arquivo é o slug do tema.
+install_file "$DIST/opencode/redemoinho.json"    "$HOME/.config/opencode/themes/redemoinho.json"
+install_file "$DIST/claude/redemoinho.json"      "$HOME/.claude/themes/redemoinho.json"
+
+# Status line do Claude: script Python standalone, executável fora de symlink.
+statusline_src="$BRAND/desktop/claude-statusline.py"
+statusline_dst="$HOME/.local/bin/redemoinho-claude-statusline"
+if install_file "$statusline_src" "$statusline_dst"; then
+    if (( ! dry_run )) && [[ ! -L "$statusline_dst" ]]; then
+        chmod 0755 "$statusline_dst"
+    fi
+fi
 
 # Herdr: mescla o fragmento [theme] no config.toml, preservando [keys] e [ui].
 HERDR_CONFIG="${HERDR_CONFIG_PATH:-$HOME/.config/herdr/config.toml}"
@@ -210,3 +229,5 @@ else
 fi
 
 echo "Pronto. Ghostty/GTK novos pegam o tema ao abrir; Rofi no próximo Super+D."
+echo "Claude Code: rode /theme e escolha Redemoinho (custom:redemoinho)."
+echo "OpenCode: Ctrl+P -> Open settings -> Theme -> redemoinho (ou theme.name = redemoinho em cli.json)."
