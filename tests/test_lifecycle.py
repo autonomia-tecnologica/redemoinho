@@ -116,7 +116,7 @@ class WorkspaceDispatchTests(unittest.TestCase):
             sock.bind(str(self.sockets / name))
             sock.close()
         self.addCleanup(shutil.rmtree, str(self.sockets.parent), True)
-        config = Path(self.home) / ".config" / "ai-tmux-workspace" / "config.yaml"
+        config = Path(self.home) / ".config" / "ai-workspace" / "config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text(
             "agent: claude\n"

@@ -1,4 +1,4 @@
-# Config do workspace. Copie para ~/.config/ai-tmux-workspace/config.yaml (ou rode ./install.sh).
+# Config do workspace. Copie para ~/.config/ai-workspace/config.yaml (ou rode ./install.sh).
 # Só estrutura, sem dado pessoal. Caminhos aceitam ~. AT_WS_CONFIG troca o caminho do arquivo.
 # Sintaxe: o subconjunto de YAML de src/yaml_min.py (mapas, listas, escalares, comentários com #).
 # `workspace config update` compara este arquivo com o seu e mostra o que falta; `--apply` acrescenta
@@ -9,7 +9,7 @@ extra_usage: false
 
 # Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
 # que vale além do item: ver `harness/regras/backlog.md`.
-decisions: ~/.config/ai-tmux-workspace/decisions.md
+decisions: ~/.config/ai-workspace/decisions.md
 icons: true
 
 # O workspace gerencia as opções do agente (settings gerada, modo de permissão e hooks).
@@ -17,7 +17,7 @@ icons: true
 # `claude` sobe puro (sem --settings, --permission-mode nem ENABLE_TOOL_SEARCH=false).
 manage: true
 
-# O workspace gerencia o HARNESS.md instalado em ~/.local/share/ai-tmux-workspace/harness.
+# O workspace gerencia o HARNESS.md instalado em ~/.local/share/ai-workspace/harness.
 # O instalador pergunta essa chave com `manage: true` ou `false`. Com `harness_managed: true`, o
 # harness é copiado para lá e o hook SessionStart injeta o HARNESS.md. Com `manage: false`, o
 # instalador também aponta para ele em ~/.claude/CLAUDE.md: é o `claude` bruto com o HARNESS.md
@@ -125,7 +125,7 @@ main: ~/Codes/main-repo
 # repos_extra:
 #   - ~/Work/repo-fora-da-pasta
 #
-# Worktrees ficam fora da pasta de repos: a raiz (`WS_WORKTREES` ou ~/.local/share/ai-tmux-workspace/worktrees)
+# Worktrees ficam fora da pasta de repos: a raiz (`WS_WORKTREES` ou ~/.local/share/ai-workspace/worktrees)
 # dentro de "repos_folder" é recusada com aviso, e a listagem da pasta ignora qualquer worktree achado nela.
 
 # Repos desligados da pasta de repositórios (nome da pasta). Desligado: não abre janela nem processo de

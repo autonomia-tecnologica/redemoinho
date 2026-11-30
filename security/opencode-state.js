@@ -25,6 +25,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+// Layout names, mirroring src/paths.py. The legacy install is read as a fallback only.
+const INSTALL_DIRNAME = [".local", "share", "ai-workspace"];
+const LEGACY_INSTALL_DIRNAME = [".local", "share", "ai-tmux-workspace"];
 
 /** Events that change the dot. Everything else (text deltas, usage, titles) is ignored unread. */
 const STATE_EVENTS = new Set([
@@ -54,7 +57,7 @@ export function stateDir(env) {
   // Same owner as src/paths.py: the control plane holds the state folder.
   const configDir = env.AT_WS_CONFIG
     ? path.dirname(path.resolve(env.AT_WS_CONFIG))
-    : path.join(env.HOME || os.homedir(), ".config", "ai-tmux-workspace");
+    : path.join(env.HOME || os.homedir(), ".config", "ai-workspace");
   return path.join(configDir, "state");
 }
 
@@ -91,7 +94,11 @@ export function hookPath(env) {
     return path.join(root, "app", "src", "hook.py");
   }
   if (path.basename(HERE) === "security") return path.resolve(HERE, "..", "src", "hook.py");
-  return path.join(os.homedir(), ".local", "share", "ai-tmux-workspace", "app", "src", "hook.py");
+  const home = env.HOME || os.homedir();
+  const installed = path.join(home, ...INSTALL_DIRNAME, "app", "src", "hook.py");
+  if (fs.existsSync(installed)) return installed;
+  const legacy = path.join(home, ...LEGACY_INSTALL_DIRNAME, "app", "src", "hook.py");
+  return fs.existsSync(legacy) ? legacy : installed;
 }
 
 /**
@@ -163,7 +170,7 @@ function watch(ctx) {
 }
 
 export default {
-  id: "ai-tmux-workspace.state",
+  id: "ai-workspace.state",
   setup(ctx) {
     return watch(ctx);
   },

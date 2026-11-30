@@ -1,7 +1,7 @@
 """Tests for the repos folder (config "repos_folder") and the per-repo switch ("repos_disabled").
 
 Every test points AT_WS_CONFIG and WS_STATE at a temporary folder, so the real
-~/.config/ai-tmux-workspace and ~/.cache/workspace are never read or written. The repos are real
+~/.config/ai-workspace and ~/.cache/workspace are never read or written. The repos are real
 (empty) git repositories created by the test, so no network is used.
 """
 import json

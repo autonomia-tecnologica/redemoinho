@@ -1,6 +1,6 @@
 """Git worktrees: create, list, prepare, merge and remove one worktree per branch.
 
-A worktree lives under `~/.local/share/ai-tmux-workspace/worktrees/<repo>/<branch>`; `WS_WORKTREES`
+A worktree lives under `~/.local/share/ai-workspace/worktrees/<repo>/<branch>`; `WS_WORKTREES`
 overrides that root (read at call time, like `WS_STATE` in lib.py), so tests isolate it.
 
 `.workspace.yaml` in the main checkout (optional) drives preparation: `base` (default branch for new

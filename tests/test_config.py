@@ -1,6 +1,6 @@
 """Tests for the YAML config: the stdlib subset parser, reading the new YAML, the old settings.json, the
 migration and the groups of a repo (group_mates). Every test points AT_WS_CONFIG (or HOME) at a
-temporary folder, so the real ~/.config/ai-tmux-workspace is never read or written."""
+temporary folder, so the real ~/.config/ai-workspace is never read or written."""
 import hashlib
 import json
 import os
@@ -152,7 +152,7 @@ class YamlConfigTest(ConfigTestCase):
         self.assertEqual(lib.group_mates(c), [])        # another group: no mates
 
     def test_group_mates_of_five_repos_in_one_group(self):
-        names = ["ai-tmux-workspace", "at", "site", "home", "ambiente-de-trabalho"]
+        names = ["ai-workspace", "at", "site", "home", "ambiente-de-trabalho"]
         lines = ["groups:", "  Autonomia:"] + [f"    - {self.dir / name}" for name in names]
         self.write("config.yaml", "\n".join(lines) + "\n")
         for name in names:
@@ -252,7 +252,7 @@ class LegacyAndMigrationTest(ConfigTestCase):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("AT_WS_CONFIG", None)
             with mock.patch.dict(os.environ, {"HOME": str(self.dir)}):
-                folder = self.dir / ".config" / "ai-tmux-workspace"
+                folder = self.dir / ".config" / "ai-workspace"
                 folder.mkdir(parents=True)
                 (folder / "settings.json").write_text(json.dumps(self.LEGACY), encoding="utf-8")
                 self.assertEqual(lib.config_path(), folder / "config.yaml")

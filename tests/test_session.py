@@ -243,7 +243,7 @@ class SessionTest(unittest.TestCase):
             "profiles": {
                 "claude": "claude",
                 "opencode-free": {"harness": "opencode", "command": "opencode",
-                                  "config": "~/.config/ai-tmux-workspace/opencode-free.json"},
+                                  "config": "~/.config/ai-workspace/opencode-free.json"},
             },
         }), encoding="utf-8")
 

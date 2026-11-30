@@ -36,7 +36,7 @@ class DriftTest(unittest.TestCase):
         self.state = self.root / "state"
         self.ws = self.root / "code"
         self.source = self.root / "ambiente-de-trabalho" / "harness"
-        self.installed = self.home / ".local" / "share" / "ai-tmux-workspace" / "harness"
+        self.installed = self.home / ".local" / "share" / "ai-workspace" / "harness"
         for path in (self.home, self.state, self.ws / "src", self.source, self.installed):
             path.mkdir(parents=True, exist_ok=True)
         (self.ws / "src" / "paths.py").write_text("# paths\n", encoding="utf-8")
@@ -157,7 +157,7 @@ class DriftTest(unittest.TestCase):
     # 12 () ---------------------------------------------------------------------------
     def test_install_dir_override_at_the_clone_resolves_the_harness_outside_app(self):
         """AT_WS_INSTALL_DIR=.../app (install.sh's clone) must not send drift into .../app/harness."""
-        layout = self.home / ".local" / "share" / "ai-tmux-workspace"
+        layout = self.home / ".local" / "share" / "ai-workspace"
         probe = ("import sys; sys.path.insert(0, sys.argv[1]); import drift; "
                  "print(drift.harness_dir())")
         for override, expected in ((layout / "app", layout / "harness"),

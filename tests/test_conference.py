@@ -1,7 +1,7 @@
 """Tests for conference mode: persistent workspace state, log, isolated workers and the screen.
 
 Every test points WS_CONFERENCE (the conference folder) and WS_STATE (the workspace state) at a
-temporary folder, so the real ~/.config/ai-tmux-workspace is never touched. Launching and running
+temporary folder, so the real ~/.config/ai-workspace is never touched. Launching and running
 the isolated agent is injected: no subprocess and no tmux needed.
 """
 import io

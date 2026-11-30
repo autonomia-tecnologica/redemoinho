@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# workspace — tmux for the repos of config.yaml (~/.config/ai-tmux-workspace/).
+# workspace — tmux for the repos of config.yaml (~/.config/ai-workspace/).
 #   workspace                 opens (or reattaches) the workspace; the agent (claude, deepseek...) comes from "agent" in config.yaml (Ctrl+b o)
 #   workspace install         links `workspace` into ~/.local/bin
 #   workspace update [--apply|--rollback]  mostra a atualização (versões, commits, o que muda); --apply fast-forward do clone + config/harness/hooks + reload; --rollback volta (src/updater.py)

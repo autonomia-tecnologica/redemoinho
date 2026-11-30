@@ -3,24 +3,31 @@
 
 The layout keeps the person's data and the code apart:
 
-    ~/.config/ai-tmux-workspace/            config.yaml, state/, conference/
-    ~/.local/share/ai-tmux-workspace/       app/, harness/, security/
+    ~/.config/ai-workspace/                 config.yaml, state/, conference/
+    ~/.local/share/ai-workspace/            app/, harness/, security/
 
 `config_dir()` is the control plane: this module only locates it; who may write it is not decided here.
 The environment keeps every historical override (`WS_STATE`, `WS_CONFERENCE`, `AT_WS_CONFIG`,
 `AT_HARNESS_DIR`, `AT_SECURITY_DIR`, `AT_WS_INSTALL_DIR`) ahead of the default.
 
+The old layout's folders are read for compatibility and migrated once, non-destructively,
+by `migrate_layout()`: a destination that already exists is never overwritten. The old clone in
+`app/` is never moved or removed.
+
 This is foundation and runs early: stdlib only, no import from `lib` or `session`, and
 every function reads the environment at call time (tests replace HOME/WS_STATE/AT_WS_CONFIG in the
 same process). A failure is reported as one line on stderr; user-facing text belongs to i18n.
 """
+import errno
 import os
 import shutil
 import sys
 from pathlib import Path
 
-CONFIG_DIRNAME = (".config", "ai-tmux-workspace")
-INSTALL_DIRNAME = (".local", "share", "ai-tmux-workspace")
+CONFIG_DIRNAME = (".config", "ai-workspace")
+INSTALL_DIRNAME = (".local", "share", "ai-workspace")
+LEGACY_CONFIG_DIRNAME = (".config", "ai-tmux-workspace")
+LEGACY_INSTALL_DIRNAME = (".local", "share", "ai-tmux-workspace")
 
 
 def _env_path(name):
@@ -36,11 +43,16 @@ def home():
 
 
 def config_dir():
-    """Control plane: the folder of AT_WS_CONFIG, or ~/.config/ai-tmux-workspace."""
+    """Control plane: the folder of AT_WS_CONFIG, or ~/.config/ai-workspace."""
     override = _env_path("AT_WS_CONFIG")
     if override is not None:
         return override.parent
     return home().joinpath(*CONFIG_DIRNAME)
+
+
+def legacy_config_dir():
+    """Control plane of the old layout."""
+    return home().joinpath(*LEGACY_CONFIG_DIRNAME)
 
 
 def config_path():
@@ -82,7 +94,7 @@ def conference_dir():
 def layout_root():
     """Root of the installed layout (`app/`, `harness/`, `security/`), the one rule for it.
 
-    AT_WS_INSTALL_DIR, or ~/.local/share/ai-tmux-workspace. `install.sh` points AT_WS_INSTALL_DIR at
+    AT_WS_INSTALL_DIR, or ~/.local/share/ai-workspace. `install.sh` points AT_WS_INSTALL_DIR at
     the clone (`.../app`), while the layout root is its parent: the harness and the mechanism are
     siblings of the clone, never inside it. `installer`, `drift` and the path helpers use this rule.
     """
@@ -90,6 +102,11 @@ def layout_root():
     if override is not None:
         return override.parent if override.name == "app" else override
     return home().joinpath(*INSTALL_DIRNAME)
+
+
+def legacy_install_dir():
+    """Installed layout root of the old layout."""
+    return home().joinpath(*LEGACY_INSTALL_DIRNAME)
 
 
 def install_dir():
@@ -148,6 +165,75 @@ def _same_or_inside(path, root):
         return False
 
 
+def _same_path(left, right):
+    try:
+        return _absolute(left) == _absolute(right)
+    except (OSError, ValueError):
+        return False
+
+
+def _move_missing(source, target):
+    """Move `source` to `target` only when `target` does not exist. Returns True when it migrated.
+
+    A cross-device rename (`EXDEV`) copies instead and leaves the old entry in place: the migration
+    never destroys the person's data. Any other OSError propagates so the caller can warn.
+    """
+    if target.exists() or target.is_symlink():
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.rename(source, target)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        if source.is_dir() and not source.is_symlink():
+            shutil.copytree(source, target, symlinks=True)
+        else:
+            shutil.copy2(source, target, follow_symlinks=False)
+    return True
+
+
+def migrate_layout():
+    """Move the old layout into the new one; return the migrated names.
+
+    Idempotent and non-destructive: an explicit AT_WS_CONFIG/WS_STATE/WS_CONFERENCE (and the install
+    overrides) disable the matching migration, an entry already present at the destination is left
+    where it is, and `app/` is never moved. `os.rename` is used; on a different device the entry is
+    copied and the old one stays.
+    """
+    moved = []
+    if _env_path("AT_WS_CONFIG") is None:
+        source_config = legacy_config_dir()
+        target_config = config_dir()
+        if source_config.is_dir() and not _same_path(source_config, target_config):
+            entries = ["config.yaml"]
+            if _env_path("WS_STATE") is None:
+                entries.append("state")
+            if _env_path("WS_CONFERENCE") is None:
+                entries.append("conference")
+            for name in entries:
+                source = source_config / name
+                if not (source.exists() or source.is_symlink()):
+                    continue
+                if _move_missing(source, target_config / name):
+                    moved.append(name)
+    if _env_path("AT_WS_INSTALL_DIR") is None:
+        source_install = legacy_install_dir()
+        target_install = install_dir()
+        if source_install.is_dir() and not _same_path(source_install, target_install):
+            entries = (("harness", "AT_HARNESS_DIR"), ("security", "AT_SECURITY_DIR"),
+                       ("worktrees", None), ("completions", None))
+            for name, override in entries:
+                if override is not None and _env_path(override) is not None:
+                    continue
+                source = source_install / name
+                if not (source.exists() or source.is_symlink()):
+                    continue
+                if _move_missing(source, target_install / name):
+                    moved.append(name)
+    return moved
+
+
 def migrate_state():
     """Move the old `~/.cache/workspace` children into `state_dir()`; return the moved names.
 
@@ -177,11 +263,13 @@ def migrate_state():
 
 
 def ensure_layout(migrate=True):
-    """Create the control plane, state and conference folders; migrate the old state by default.
+    """Create the control plane, state and conference folders; migrate the old layout and state.
 
-    The installed copy is not touched here: creating `app/`, `harness/` or `security/` is the
+    `migrate_layout()` always runs (it only moves missing entries). The `migrate` flag controls the
+    old `~/.cache/workspace` migration. The installed copy is not created here: that is the
     installer's job. Returns the names moved by `migrate_state()` (empty when nothing moved).
     """
+    migrate_layout()
     for directory in (config_dir(), state_dir(), conference_dir()):
         directory.mkdir(parents=True, exist_ok=True)
     return migrate_state() if migrate else []

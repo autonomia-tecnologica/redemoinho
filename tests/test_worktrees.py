@@ -1,7 +1,7 @@
 """Tests for src/worktrees.py: create/list/prepare/merge/remove on a temporary git repo.
 
 No network: every repo is created by the test. WS_WORKTREES points at a temporary root so the real
-~/.local/share/ai-tmux-workspace/worktrees is never touched.
+~/.local/share/ai-workspace/worktrees is never touched.
 """
 import os
 import subprocess
