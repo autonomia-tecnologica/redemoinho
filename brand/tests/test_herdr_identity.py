@@ -5,8 +5,10 @@ Rodar: python3 -m unittest brand.tests.test_herdr_identity
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,8 +27,76 @@ TOKENS = json.loads((BRAND / "tokens.json").read_text(encoding="utf-8"))
 FRAGMENT = mt.herdr_theme(TOKENS)
 SCRIPT = BRAND / "install_herdr.py"
 README = BRAND / "herdr" / "README.md"
+UI = BRAND / "herdr" / "ui.toml"
 MANIFEST = json.loads((BRAND / "manifest.json").read_text(encoding="utf-8"))
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
+
+# Chaves de [ui] conhecidas do Herdr 0.9.5 (`herdr --default-config`). A lista é
+# a prova determinística; onde o binário existe, o teste também roda
+# `herdr config check` para pegar uma remoção de chave.
+HERDR_UI_KEYS = frozenset({
+    "ui.sidebar_width",
+    "ui.sidebar_min_width",
+    "ui.sidebar_max_width",
+    "ui.sidebar_start_collapsed",
+    "ui.sidebar_collapsed_mode",
+    "ui.mobile_width_threshold",
+    "ui.mouse_capture",
+    "ui.copy_on_select",
+    "ui.host_cursor",
+    "ui.right_click_passthrough_modifier",
+    "ui.redraw_on_focus_gained",
+    "ui.mouse_scroll_lines",
+    "ui.confirm_close",
+    "ui.prompt_new_tab_name",
+    "ui.prompt_new_workspace_name",
+    "ui.pane_borders",
+    "ui.pane_outer_borders",
+    "ui.pane_scrollbars",
+    "ui.pane_gaps",
+    "ui.show_agent_labels_on_pane_borders",
+    "ui.hide_tab_bar_when_single_tab",
+    "ui.tab_bar_position",
+    "ui.tab_bar_right",
+    "ui.tab_bar_right_separator",
+    "ui.window_title",
+    "ui.agent_panel_sort",
+    "ui.status_indicators",
+    "ui.accent",
+    "ui.sidebar.agents.row_gap",
+    "ui.sidebar.agents.rows",
+    "ui.sidebar.spaces.row_gap",
+    "ui.sidebar.spaces.rows",
+    "ui.toast.delivery",
+    "ui.toast.delay_seconds",
+    "ui.toast.herdr.position",
+    "ui.toast.clipboard.enabled",
+    "ui.toast.clipboard.position",
+    "ui.sound.enabled",
+    "ui.sound.path",
+    "ui.sound.done_path",
+    "ui.sound.request_path",
+})
+
+# Mapas abertos por agente: o nome do agente é a folha.
+HERDR_UI_KEY_PREFIXES = (
+    "ui.sidebar.agents.rows_by_agent.",
+    "ui.sound.agents.",
+)
+
+
+def leaf_paths(node: dict, prefix: str = "ui"):
+    """Todo caminho escalar do TOML, como `ui.sidebar.agents.row_gap`."""
+    for key, value in node.items():
+        path = f"{prefix}.{key}"
+        if isinstance(value, dict):
+            yield from leaf_paths(value, path)
+        else:
+            yield path
+
+
+def known_ui_key(path: str) -> bool:
+    return path in HERDR_UI_KEYS or path.startswith(HERDR_UI_KEY_PREFIXES)
 
 CURRENT = """# config local do Herdr
 theme.accent = "#111111"
@@ -138,6 +208,65 @@ class FragmentIdentityTests(unittest.TestCase):
                 self.assertNotIn(marker, FRAGMENT)
         self.assertNotIn("[ui]", FRAGMENT)
         self.assertNotIn("[keys]", FRAGMENT)
+
+
+class MainScreenProfileTests(unittest.TestCase):
+    """`ui.toml`: perfil de tela mínimo, declarativo, sem cor e sem merge."""
+
+    def setUp(self):
+        self.text = UI.read_text(encoding="utf-8")
+        self.data = tomllib.loads(self.text)
+
+    def test_is_valid_toml_and_only_defines_ui(self):
+        self.assertEqual(set(self.data), {"ui"})
+
+    def test_only_uses_known_herdr_keys(self):
+        for path in sorted(leaf_paths(self.data["ui"])):
+            with self.subTest(key=path):
+                self.assertTrue(
+                    known_ui_key(path),
+                    f"{path} não é chave conhecida de [ui] no Herdr",
+                )
+
+    def test_profile_is_minimal_and_silent(self):
+        ui = self.data["ui"]
+        self.assertIs(ui["sidebar_start_collapsed"], True)
+        self.assertEqual(ui["sidebar_collapsed_mode"], "compact")
+        self.assertIs(ui["pane_scrollbars"], False)
+        self.assertIs(ui["hide_tab_bar_when_single_tab"], True)
+        self.assertEqual(ui["status_indicators"], "symbols")
+        self.assertIs(ui["sidebar"]["agents"]["row_gap"], 0)
+        self.assertIs(ui["sidebar"]["spaces"]["row_gap"], 0)
+        self.assertIs(ui["sound"]["enabled"], False)
+
+    def test_profile_has_no_color_or_theme(self):
+        self.assertIsNone(HEX.search(self.text))
+        self.assertNotIn("accent", self.data["ui"])
+
+    def test_profile_is_static_and_has_no_machine_path(self):
+        self.assertEqual(UI.read_text(encoding="utf-8"), self.text)
+        for marker in ("/home/", "~/", "{{", "TODO", "None"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.text)
+
+    @unittest.skipUnless(shutil.which("herdr"), "herdr não está instalado")
+    def test_herdr_config_check_accepts_theme_and_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            config = root / "herdr" / "config.toml"
+            config.parent.mkdir()
+            config.write_text(FRAGMENT + "\n" + self.text, encoding="utf-8")
+            env = dict(os.environ)
+            env["XDG_CONFIG_HOME"] = str(root)
+            env["HOME"] = str(root)
+            result = subprocess.run(
+                ["herdr", "config", "check"],
+                capture_output=True,
+                text=True,
+                check=False,
+                env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 class InstallDeterminismTests(unittest.TestCase):
@@ -257,6 +386,21 @@ class DocumentationTests(unittest.TestCase):
         for role in mt.HERDR_ROLES:
             with self.subTest(role=role):
                 self.assertIn(f"`{role}`", self.text)
+
+    def test_readme_documents_the_philosophy_and_the_profile(self):
+        for chunk in (
+            "## Filosofia → decisão visual",
+            "## Perfil de tela principal (opt-in)",
+            "ui.toml",
+            "Segurança",
+            "Autonomia",
+            "Identidade visual",
+            "Automação",
+            "herdr config check",
+            "não sobrescreve",
+        ):
+            with self.subTest(chunk=chunk):
+                self.assertIn(chunk, self.text)
 
     def test_readme_separates_herdr_from_redemoinho(self):
         for heading in (
