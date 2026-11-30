@@ -5,19 +5,10 @@ workspace generates, the tool-search flag for non-default profiles. It never run
 """
 import re
 import shlex
-from pathlib import Path
 
 from .base import Adapter
 
 SETTINGS_FLAG = re.compile(r"(?:^|\s)--settings(?:=|\s|$)")
-
-
-def settings_path_from_command(command):
-    """Path of an explicit `--settings` in a profile command, or None."""
-    match = re.search(r"--settings(?:=|\s+)(?:(['\"])(.*?)\1|(\S+))", command or "")
-    if not match:
-        return None
-    return Path(match.group(2) or match.group(3) or "").expanduser()
 
 
 class ClaudeAdapter(Adapter):
@@ -50,9 +41,3 @@ class ClaudeAdapter(Adapter):
             if settings:
                 command = f"{command} --settings {shlex.quote(settings)}"
         return command if profile == "claude" else f"env ENABLE_TOOL_SEARCH=false {command}"
-
-    def settings_path(self, profile=None):
-        if getattr(self, "_settings", ""):
-            return self._settings
-        profile = self.profile_name(profile)
-        return str(settings_path_from_command(self.command_line(profile)) or "")

@@ -59,7 +59,3 @@ class Adapter:
     def launch(self, profile=None):
         """Command line that starts the agent of `profile`; it is printed, never executed."""
         return self.command_line(profile)
-
-    def settings_path(self, profile=None):
-        """Generated harness file that carries the launch wiring, or ""."""
-        return ""

@@ -15,6 +15,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 import backlog          # noqa: E402
+import agents           # noqa: E402
 import config_cmd       # noqa: E402
 import drift            # noqa: E402
 import installer        # noqa: E402
@@ -70,7 +71,7 @@ def env_command(rest):
         f"WS_PROFILE={shlex.quote(name)}",
     ]
     try:
-        adapter = lib.profile_adapter(name)
+        adapter = agents.adapter_for(name)
         config = adapter.prepare(name) if lib.profile_harness(name) == lib.HARNESS_OPENCODE else ""
     except (lib.SettingsError, OSError) as error:
         print(error, file=sys.stderr)
@@ -85,8 +86,10 @@ def env_command(rest):
 def command_command(rest):
     """The launch line, printed and not executed."""
     profile = rest[0] if rest else ""
+    name = profile or lib.default_profile()
     try:
-        print(lib.launch_command(profile or None))
+        lib.validate_command(lib.profile_command(name), name)
+        print(agents.adapter_for(name).launch(name))
     except lib.SettingsError as error:
         print(error, file=sys.stderr)
         return 2
