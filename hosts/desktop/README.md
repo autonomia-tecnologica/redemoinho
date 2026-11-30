@@ -69,14 +69,14 @@ aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem 
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 
-    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
-    bash ~/Codes/redemoinho/hosts/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
+    bash ~/Repos/redemoinho/hosts/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
     mkdir -p ~/.local/state/caddy ~/.local/share/caddy ~/.config/caddy/site
-    systemctl --user link ~/Codes/redemoinho/hosts/desktop/systemd/caddy-sync.service \
-      ~/Codes/redemoinho/hosts/desktop/systemd/caddy-sync.timer
+    systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/caddy-sync.service \
+      ~/Repos/redemoinho/hosts/desktop/systemd/caddy-sync.timer
     systemctl --user enable --now caddy-sync.timer                         # 3. timer: gates a cada 2 min
     systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop.caddy)
-    docker compose -f ~/Codes/redemoinho/services/caddy/compose.yaml up -d          # 4. sobe o Caddy
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d          # 4. sobe o Caddy
 
 Sem a imagem (passo 1), a rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o
 `desktop.caddy` no `site/` (passo 3b), o Caddy não sobe.
@@ -112,7 +112,7 @@ APK faz no A17 (`apps/alertas/`), com as mesmas regras:
 
 Instalar (usuário, sem root):
 
-    systemctl --user link ~/Codes/redemoinho/hosts/desktop/systemd/alerts-daemon.service
+    systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/alerts-daemon.service
     systemctl --user enable --now alerts-daemon.service
 
 Ver: `systemctl --user status alerts-daemon.service` e `journalctl --user -u alerts-daemon.service`.
@@ -130,7 +130,7 @@ Par do Syncthing do NAS (`services/syncthing/README.md`, que tem a configuraçã
 - GUI em `127.0.0.1:8384` (padrão do Syncthing, só loopback).
 - Protocolo em `tcp://192.0.2.10:22000` (só tailnet), sem descoberta global nem relay. Nó NAS:
   `tcp://192.0.2.10:22000`, ID `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
-- Pasta `biblioteca`: `~/Codes/home/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
+- Pasta `biblioteca`: `~/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
   de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
 - Se a unit cair ao subir antes da tailnet (o `192.0.2.10` ainda não existe), `systemctl --user restart syncthing`.
 
@@ -199,12 +199,6 @@ LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.
 (`network_mode: service:gluetun`) e a porta 51413 não é mais publicada nem aberta no roteador. O Surfshark não
 tem port forwarding, então chegam menos peers; em troca nada de P2P entra pela rede de casa.
 
-## AT: desligado
-
-O webapp do AT saiu de uso em 27/11/2026: a unit `at-webapp-instance.service` foi desativada, o
-`at.` saiu do catálogo e o Caddy não monta mais o gate.
-
-
 ## Agente do Beszel ()
 
 `beszel/compose.yaml`: agente `henrygd/beszel-agent:0.21.2` (tag exata), o mesmo do NAS, só agente (o hub é o do
@@ -213,7 +207,7 @@ NAS, `services/beszel/`). Escuta em `192.0.2.10:45876` (`LISTEN`, só a tailnet)
 fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f /home/fulano/Apps/beszel/id_ed25519`
 e nunca é impressa. Subir:
 
-    docker compose -f ~/Codes/redemoinho/hosts/desktop/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d
+    docker compose -f ~/Repos/redemoinho/hosts/desktop/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d
 
 O hub alcança este agente pelo grant `tag:homenas` -> `tag:homedesktop:45876` (`hosts/vps/scripts/render.py`).
 Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o desktop como `down`.

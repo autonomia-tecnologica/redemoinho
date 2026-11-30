@@ -5,7 +5,7 @@ O Sway só expõe o pid do cliente; o Ghostty é um processo só para todas as
 janelas, então o caminho não sai de /proc/<pid>/cwd. A resolução tenta, nesta
 ordem:
 
-  1. título que já é um caminho (idle do zsh: ~/Codes/home);
+  1. título que já é um caminho (idle do zsh: ~/Repos/redemoinho);
   2. sessão do OpenCode aberta na janela (título "OC | <título>") -> diretório
      salvo no banco do OpenCode;
   3. o cwd do shell filho do cliente, casado com o título truncado;
@@ -123,7 +123,7 @@ def title_path(name: str, roots: list[str]) -> str | None:
     if expanded.startswith("/") and os.path.isdir(expanded):
         return os.path.normpath(expanded)
 
-    # Truncamento do prompt: "…/Codes/home", "../Codes/home", "..<Codes/home".
+    # Truncamento do prompt: "…/Repos/redemoinho", "../Repos/redemoinho".
     tail = re.sub(r"^(?:…|\.\.\.|\.\.<?|\.\.\.<)+", "", name).lstrip("/")
     if not tail:
         return None

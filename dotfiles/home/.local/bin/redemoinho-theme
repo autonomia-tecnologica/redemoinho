@@ -17,11 +17,11 @@
 #   redemoinho-theme --no-reload  # aplica sem recarregar Sway/Waybar
 #   redemoinho-theme --firefox    # inclui userChrome/userContent/user.js no perfil padrão
 #
-# Variáveis: REDEMOINHO_ROOT (padrão: ~/Codes/redemoinho) e HERDR_CONFIG_PATH
+# Variáveis: REDEMOINHO_ROOT (padrão: ~/Repos/redemoinho) e HERDR_CONFIG_PATH
 # (padrão: ~/.config/herdr/config.toml)
 set -euo pipefail
 
-ROOT="${REDEMOINHO_ROOT:-$HOME/Codes/redemoinho}"
+ROOT="${REDEMOINHO_ROOT:-$HOME/Repos/redemoinho}"
 BRAND="$ROOT/brand"
 DIST="$BRAND/dist"
 

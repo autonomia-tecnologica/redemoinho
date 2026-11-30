@@ -4,7 +4,7 @@
 #   party.sh "Artista - Título" [url-do-youtube|busca] [idioma]
 #
 # Pré-requisito: a letra em
-#   ~/Codes/ultrastar-chart-generator/input/<Artista - Título> - <idioma> lyrics.txt
+#   ~/Repos/ultrastar-chart-generator/input/<Artista - Título> - <idioma> lyrics.txt
 # A letra vem da pessoa; este script não a escreve nem a baixa.
 #
 # Variáveis: ADB_ALVO (IP:porta do Wireless debugging do S24; padrão: o já
@@ -15,7 +15,7 @@ NOME="${1:?uso: party.sh \"Artista - Título\" [url|busca] [idioma]}"
 FONTE="${2:-busca}"
 IDIOMA="${3:-en}"
 
-REPO="$HOME/Codes/ultrastar-chart-generator"
+REPO="$HOME/Repos/ultrastar-chart-generator"
 INPUT="$REPO/input"
 SONGS_APP="/sdcard/Android/data/com.ultrastar.UltraStarPlay/files/Songs"
 

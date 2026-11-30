@@ -3,7 +3,7 @@
 # Uso: sway-wallpaper
 set -eu
 
-primary="$HOME/Codes/redemoinho/brand/dist/wallpapers/redemoinho-3840x2160.png"
+primary="$HOME/Repos/redemoinho/brand/dist/wallpapers/redemoinho-3840x2160.png"
 fallback="$HOME/.local/share/wallpapers/redemoinho-3840x2160.png"
 
 if [ -f "$primary" ]; then

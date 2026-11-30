@@ -364,12 +364,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="não recarrega Sway/Waybar")
     parser.add_argument("--root", type=pathlib.Path,
                         default=None,
-                        help="raiz do repo (padrão: $REDEMOINHO_ROOT ou ~/Codes/redemoinho)")
+                        help="raiz do repo (padrão: $REDEMOINHO_ROOT ou ~/Repos/redemoinho)")
     args = parser.parse_args(argv)
 
     home = home_dir()
     root = args.root or pathlib.Path(
-        os.environ.get("REDEMOINHO_ROOT") or home / "Codes/redemoinho"
+        os.environ.get("REDEMOINHO_ROOT") or home / "Repos/redemoinho"
     )
     ctx = Context(root, home)
 

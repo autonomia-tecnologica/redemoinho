@@ -23,7 +23,7 @@ class AiAgentTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.home = self.root / "home"
-        (self.home / "Codes/home").mkdir(parents=True)
+        (self.home / "Repos/redemoinho").mkdir(parents=True)
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.log = self.root / "args"
@@ -56,6 +56,7 @@ class AiAgentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         args = self.ghostty_args()
         self.assertEqual(args[:3], ["-e", "zsh", "-ic"])
+        self.assertIn(f"cd {self.home / 'Repos/redemoinho'}", args[3])
         self.assertIn("&& herdr; exec zsh", args[3])
 
     def test_claude_e_opencode_continuam(self):

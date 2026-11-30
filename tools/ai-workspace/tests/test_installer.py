@@ -509,8 +509,8 @@ class InstallerTest(unittest.TestCase):
         original = {
             "manage": True,
             "agent": "antigo",
-            "main": "~/Codes/main-repo",
-            "groups": {"IA": ["~/Codes/a", {"path": "~/Codes/b", "siblings": ["~/Codes/a"]}]},
+            "main": "~/Repos/main-repo",
+            "groups": {"IA": ["~/Repos/a", {"path": "~/Repos/b", "siblings": ["~/Repos/a"]}]},
             "editor": {"prose": [{"name": "micro", "command": "micro", "fullscreen": True}]},
             "prompts": ["p1", "p2"],
             "options": [{"label": "X", "run": "true"}],
@@ -573,8 +573,8 @@ class InstallerTest(unittest.TestCase):
         original = {
             "manage": True,
             "agent": "deepseek",
-            "main": "~/Codes/main-repo",
-            "groups": {"IA": ["~/Codes/a", {"path": "~/Codes/b", "siblings": ["~/Codes/a"]}]},
+            "main": "~/Repos/main-repo",
+            "groups": {"IA": ["~/Repos/a", {"path": "~/Repos/b", "siblings": ["~/Repos/a"]}]},
             "editor": {"code": [{"name": "nvim", "command": "nvim", "fullscreen": False}]},
             "prompts": ["p1", "p2"],
             "profiles": {
@@ -1098,7 +1098,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         return installer.install_claude_hooks(self.settings)
 
     def test_hook_into_the_old_tree_is_removed(self):
-        old = str(self.home / "Codes" / "ai-tmux-workspace" / "src" / "hook.py")
+        old = str(self.home / "Repos" / "ai-tmux-workspace" / "src" / "hook.py")
         self.write({"hooks": {"PreToolUse": [
             {"hooks": [{"type": "command", "command": f"python3 {old}"}]}]}})
         result = self.install()
@@ -1121,7 +1121,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         self.assertEqual(data["hooks"]["PreToolUse"][0]["hooks"][0]["command"], self.gate_command)
 
     def test_status_line_into_the_old_tree_is_removed(self):
-        old = str(self.home / "Codes" / "ai-tmux-workspace" / "src" / "statusline.py")
+        old = str(self.home / "Repos" / "ai-tmux-workspace" / "src" / "statusline.py")
         self.write({"statusLine": {"type": "command", "command": f"python3 {old}", "padding": 0}})
         self.install()
         self.assertNotIn("statusLine", self.read())
@@ -1133,7 +1133,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         self.assertEqual(self.read()["statusLine"], status)
 
     def test_second_run_changes_nothing(self):
-        old = str(self.home / "Codes" / "ai-tmux-workspace" / "src" / "hook.py")
+        old = str(self.home / "Repos" / "ai-tmux-workspace" / "src" / "hook.py")
         self.write({
             "hooks": {
                 "PreToolUse": [{"hooks": [{"type": "command", "command": f"python3 {old}"}]}],

@@ -49,14 +49,14 @@ services:
     port: 8989
     exposure: admin
     login: authelia
-  - name: at
-    host: at
+  - name: pwa
+    host: pwa
     port: 8765
     exposure: admin
     login: authelia
     bypass_paths: [/sw.js, /icons/*]
     header_up:
-      X-AT-Gate: /run/secrets/at_gate
+      X-App-Gate: /run/secrets/app_gate
   - name: transmission
     port: 9091
     exposure: local
@@ -243,7 +243,7 @@ def test_desktop_validation_errors_come_through(tmp_path):
 def test_vps_caddy_has_only_apps(catalog):
     text = render.render_vps_caddy(catalog)
     assert "apps.example.test {" in text
-    for host in ("jellyfin", "arquivos", "sonarr", "at"):
+    for host in ("jellyfin", "arquivos", "sonarr", "pwa"):
         assert f"{host}.example.test" not in text
     assert "*." not in text  # o curinga é do desktop
 
@@ -257,7 +257,7 @@ def test_vps_caddy_apps_forwards_client_ip_no_bind(catalog):
 
 def test_vps_caddy_has_no_desktop_gate_or_secret(catalog):
     text = render.render_vps_caddy(catalog)
-    assert "at_gate" not in text and "admin-ips" not in text and "files-ips" not in text
+    assert "app_gate" not in text and "admin-ips" not in text and "files-ips" not in text
     assert "forward_auth" not in text
 
 

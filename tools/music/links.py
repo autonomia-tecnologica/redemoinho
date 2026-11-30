@@ -29,7 +29,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-BIBLIOTECA = Path("/home/user/Codes/home/Biblioteca/Música/Biblioteca/biblioteca.json")
+BIBLIOTECA = Path("/home/user/Biblioteca/Música/Biblioteca/biblioteca.json")
 ESTADO = Path("/home/fulano/Músicas/Dados/spotdl")
 SAIDA = ESTADO / "links.json"
 LOGS = [ESTADO / "baixada.log", ESTADO / "download-antecipado.log"]

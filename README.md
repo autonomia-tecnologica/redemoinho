@@ -1,13 +1,14 @@
 # redemoinho
 
-O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas e dotfiles. Nasceu em
-29/11/2026 da junção de `Códigos/`, `Infra/` e `Config/` da Pasta de Trabalho (`~/Codes/home`), que
-saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos) moram na Biblioteca
-(`~/Codes/home/Biblioteca`), nunca aqui.
+O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas e dotfiles. O checkout
+mora em `~/Repos/redemoinho` e é a pasta primária do ambiente: não existe mais uma pasta de trabalho
+separada do checkout. A home é organizada por destino: `~/Repos/` guarda os repositórios, `~/Scripts/`
+os scripts e as pastas soltas, `~/Apps/` os APKs instaláveis e `~/Biblioteca/` os dados e a base de
+conhecimento, nunca aqui.
 
 | pasta | o que é |
 |---|---|
-| `apps/` | apps com tela: APKs (e o front que eles abrem). Um app por pasta. O APK sai em `~/Codes/home/Apps/`, que o Syncthing leva ao celular |
+| `apps/` | apps com tela: APKs (e o front que eles abrem). Um app por pasta. O APK sai em `~/Apps/`, que o Syncthing leva ao celular |
 | `services/` | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
 | `hosts/` | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS), `oracle` |
 | `tools/` | ferramentas e scripts avulsos, um assunto por pasta (tabela em `tools/README.md`) |
@@ -17,8 +18,7 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 ## Documentos de base
 
 - **`a lista de pendencias`** — o backlog do repo: identidade, apps, serviços, hosts, dotfiles, ferramentas
-  e a infra da rede. A Pasta de Trabalho guarda só o que é de outro repo ou pessoal. A numeração
-  de id é global entre os dois arquivos; o próximo id está no topo do `a lista de pendencias`.
+  e a infra da rede. A numeração de id é global e única; o próximo id está no topo do `a lista de pendencias`.
 - **`SECURITY.md`** — **segurança é a prioridade**: modelo de ameaça, invariantes, o que o
   gerador recusa e como reportar uma falha sem abrir issue pública.
 - **`SEPARATION.md`** — plano de separação do repo; a identidade (`brand/`) sai primeiro.

@@ -10,5 +10,3 @@ próprio, `services/languagetool/compose.yaml`.
 - Clientes: `ltex-ls-plus` no nvim (`dotfiles/home/.config/nvim/init.lua`), VS Code (`dotfiles/env/manifest.yaml`,
   `languageToolLinter.external.url`) e `tools/text-review/review.py` (`config.json`). Sem a tailnet, só a lista
   pessoal roda, e o `review.py` avisa "LanguageTool indisponível".
-
-Não é o mesmo que o `spelling-checker` do AT (JVM própria, porta aleatória, ligado ao webapp).

@@ -43,8 +43,8 @@ DATA = Path("/home/fulano/Músicas/Dados/biblioteca")  # caches e backups (dados
 DB = Path("/home/fulano/Músicas/Dados/musicbrainz/musicbrainz-20261024-102842.sqlite")
 CACHE = DATA / "cover-fetch.json"
 REPORT = Path("/home/fulano/Músicas/Dados/biblioteca/catalogo/capas-busca.tsv")
-MIND = Path.home() / "Codes/home/Biblioteca/Música/Capas.md"  # listagem/índice (a mente)
-MIND_JSON = Path.home() / "Codes/home/Biblioteca/Música/Biblioteca/biblioteca.json"
+MIND = Path.home() / "Biblioteca/Música/Capas.md"  # listagem/índice (a mente)
+MIND_JSON = Path.home() / "Biblioteca/Música/Biblioteca/biblioteca.json"
 UA = "mml-covers/1.0 (local library; contact: local user)"
 CAAS = 1.1  # Cover Art Archive pede ~1 req/s
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -434,7 +434,7 @@ def main() -> int:
     ap.add_argument("--upgrade-lowres", action="store_true")
     args = ap.parse_args()
 
-    sys.path.insert(0, "/home/user/Codes/my-music-library/src")
+    sys.path.insert(0, "/home/user/Repos/my-music-library/src")
     from my_music_library.services.mblocal import MusicBrainzLocal
 
     rec_ids = load_recording_ids()

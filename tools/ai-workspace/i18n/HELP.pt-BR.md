@@ -1,4 +1,4 @@
-# AJUDA · ai-tmux-workspace
+# AJUDA · ai-workspace
 
 Navegar: ↑↓ / j k · PgUp PgDn · g início · G fim · mouse. Fechar: **Esc** ou q.
 Abrir de novo: `ctrl+b h`.

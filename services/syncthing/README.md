@@ -57,7 +57,7 @@ escolhe o que baixa no próprio `.stignore` (Syncthing-Fork: Pasta → Ignorar p
 do desktop e do NAS, instalada à mão:
 
     sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore /home/fulano/Apps/syncthing/Biblioteca/.stignore   # NAS
-    cp ~/Codes/redemoinho/services/syncthing/stignore ~/Codes/home/Biblioteca/.stignore                                             # desktop
+    cp ~/Repos/redemoinho/services/syncthing/stignore ~/Biblioteca/.stignore                                             # desktop
 
 Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que casa decide**. Para "só `.md`":
 `!**/*.md` e depois `*`; não use `!/**/` (vira `!/**/**` e inclui tudo).
@@ -123,10 +123,10 @@ convite novo; só o rótulo e os caminhos mudaram.
 
 | nó | caminho |
 |---|---|
-| desktop | `~/Codes/home/Apps` |
+| desktop | `~/Apps` |
 | NAS | `/data/Apps` → `/home/fulano/Apps/syncthing/Apps` (volume no `compose.yaml`) |
 | `a17` (celular) | onde o Fulano Exemplo aceitou o convite no Syncthing-Fork (o nome local lá não muda sozinho) |
 
 - *Send & receive* nos três. Sem versionamento (nem no NAS). Sem `.stignore`.
 - Criada pela API nos dois nós (cópia da config da `infra`; no NAS, sem lixeira e com o `a17`).
-- Fora do git (`.gitignore`) e fora do backup (`backup-syncthing.sh` copia só Biblioteca, Códigos, Config, Infra e a config): todo APK sai de novo do `build.py`.
+- Fora do git (`.gitignore`) e fora do backup (`backup-syncthing.sh` copia a Biblioteca e a config): todo APK sai de novo do `build.py`.

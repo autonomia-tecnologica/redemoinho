@@ -13,7 +13,7 @@
 #
 # Variáveis:
 #   WAYDROID          binário do Waydroid (padrão: waydroid)
-#   APK_DIR           pasta dos APKs (padrão: ~/Codes/home/Apps)
+#   APK_DIR           pasta dos APKs (padrão: ~/Apps)
 #   AAPT2             binário do aapt2 (padrão: aapt2)
 #   PACKAGES_FILE     mapa slug -> pacote (padrão: packages.json ao lado do script)
 #   WAYDROID_TIMEOUT  segundos esperando a sessão ficar RUNNING (padrão: 120)
@@ -21,7 +21,7 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)
 WAYDROID=${WAYDROID:-waydroid}
-APK_DIR=${APK_DIR:-$HOME/Codes/home/Apps}
+APK_DIR=${APK_DIR:-$HOME/Apps}
 AAPT2=${AAPT2:-aapt2}
 PACKAGES_FILE=${PACKAGES_FILE:-$SCRIPT_DIR/packages.json}
 WAYDROID_TIMEOUT=${WAYDROID_TIMEOUT:-120}
@@ -42,14 +42,14 @@ Comandos:
 
 Variáveis:
   WAYDROID          binário do Waydroid (padrão: waydroid)
-  APK_DIR           pasta dos APKs (padrão: ~/Codes/home/Apps)
+  APK_DIR           pasta dos APKs (padrão: ~/Apps)
   AAPT2             binário do aapt2 (padrão: aapt2)
   PACKAGES_FILE     mapa slug -> pacote (padrão: packages.json ao lado do script)
   WAYDROID_TIMEOUT  segundos esperando a sessão ficar RUNNING (padrão: 120)
 
 Exemplos:
   ./waydroid-apk.sh test
-  ./waydroid-apk.sh install --apk ~/Codes/home/Apps/lauda.apk
+  ./waydroid-apk.sh install --apk ~/Apps/lauda.apk
   ./waydroid-apk.sh launch lauda
 EOF
 }

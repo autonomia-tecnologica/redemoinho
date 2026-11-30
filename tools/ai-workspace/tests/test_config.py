@@ -37,7 +37,7 @@ class YamlMinTest(unittest.TestCase):
     def test_scalars_comments_and_flow(self):
         doc = (
             "# comment\n"
-            "main: ~/Codes/main   # trailing\n"
+            "main: ~/Repos/main   # trailing\n"
             "n: 3\nf: 1.5\nflag: true\nnothing: ~\n"
             "q: \"say \\\"hi\\\" # not a comment\"\n"
             "s: 'it''s'\n"
@@ -46,7 +46,7 @@ class YamlMinTest(unittest.TestCase):
             "empty: []\nmap: {}\n"
         )
         self.assertEqual(yaml_min.loads(doc), {
-            "main": "~/Codes/main", "n": 3, "f": 1.5, "flag": True, "nothing": None,
+            "main": "~/Repos/main", "n": 3, "f": 1.5, "flag": True, "nothing": None,
             "q": 'say "hi" # not a comment', "s": "it's", "hash": "~/repo#1",
             "sib": ["~/b", "~/c d", None], "empty": [], "map": {},
         })
@@ -70,9 +70,9 @@ class YamlMinTest(unittest.TestCase):
 
     def test_writer_quotes_only_what_needs_it_and_reads_back(self):
         weird = {"s": ["-x", "a: b", "#h", "x #y", " pad ", "ç ação", "", "~", "null", "yes",
-                       "tab\there", "back\\slash", "1.0", "it's", "~/Codes/ok"], "n": None}
+                       "tab\there", "back\\slash", "1.0", "it's", "~/Repos/ok"], "n": None}
         self.assertEqual(yaml_min.loads(yaml_min.dumps(weird)), weird)
-        self.assertIn("  - ~/Codes/ok", yaml_min.dumps(weird))   # plain path stays unquoted
+        self.assertIn("  - ~/Repos/ok", yaml_min.dumps(weird))   # plain path stays unquoted
 
     def test_empty_and_root_cases(self):
         self.assertIsNone(yaml_min.loads(""))
@@ -142,7 +142,7 @@ class LegacyAndMigrationTest(ConfigTestCase):
         "profiles": {"claude": "claude", "deepseek": "claude --settings ~/.claude/settings.deepseek.json"},
         "prompts": ["I want to clear the session.", "Use \"quotes\" and # hash"],
         "options": [{"label": "Git status", "run": "git status -sb"}],
-        "main": "~/Codes/main-repo",
+        "main": "~/Repos/main-repo",
         "plugins": {"claude": []},
     }
 

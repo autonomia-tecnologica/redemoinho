@@ -8,14 +8,14 @@ O Waydroid roda como o usuário comum; nada aqui pede privilégio no host.
 - Waydroid instalado (`/usr/bin/waydroid`) e com a imagem inicializada. A sessão pode estar
   parada: o script inicia com `waydroid session start` em background e espera ficar `RUNNING`.
 - Sessão gráfica ativa (Wayland/X11). Waydroid não sobe em TTY pura nem em sessão sem display.
-- Os APKs em `~/Codes/home/Apps/` (padrão), ou a pasta indicada em `APK_DIR`.
+- Os APKs em `~/Apps/` (padrão), ou a pasta indicada em `APK_DIR`.
 
 ## Uso
 
 ```sh
 tools/waydroid/waydroid-apk.sh status
 tools/waydroid/waydroid-apk.sh install --all
-tools/waydroid/waydroid-apk.sh install --apk ~/Codes/home/Apps/lauda.apk
+tools/waydroid/waydroid-apk.sh install --apk ~/Apps/lauda.apk
 tools/waydroid/waydroid-apk.sh list
 tools/waydroid/waydroid-apk.sh launch lauda
 tools/waydroid/waydroid-apk.sh test

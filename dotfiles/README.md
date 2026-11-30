@@ -3,18 +3,16 @@
 Owner of the OS environment for this machine (currently Manjaro; the target is Arch Linux base).
 Reproduces env state from one folder: `clone → decrypt → apply`.
 
-> **Onde esta pasta mora (29/11/2026):** em `~/Codes/redemoinho/dotfiles/`, no repo `redemoinho`
-> (versionado, remote no NAS). Até 29/11/2026 era `~/Codes/home/Config/`, e antes disso (2026-09-27)
-> morava dentro da instância do AT. Ela nasceu como `dotfiles/`; morou na raiz do `~/Infraestrutura`, virou repo próprio
-> (`Fulano Exemplo/dotfiles`), virou pasta comum dentro da sandbox `bill` (`infra/dotfiles/`,
-> 2026-09-18), e quando a sandbox foi aposentada, em 25/09, foi para `~/Infraestrutura/dotfiles/`.
-> Em 2026-09-27 veio para cá junto com a config do Ghostty, e **o nome `dotfiles` morreu**: o que
-> vivia dentro dele viveu dentro de `Config/` até voltar a se chamar `dotfiles/` (29/11/2026).
+> **Onde esta pasta mora (30/11/2026):** em `~/Repos/redemoinho/dotfiles/`, no repo `redemoinho`
+> (versionado, remote no NAS). Até 29/11/2026 era `Config/` da pasta de trabalho, e antes disso
+> (2026-09-27) morava dentro da instância antiga. Ela nasceu como `dotfiles/`; morou na raiz do
+> `~/Infraestrutura`, virou repo próprio (`Fulano Exemplo/dotfiles`), virou pasta comum dentro da
+> sandbox `bill` (`infra/dotfiles/`, 2026-09-18), e quando a sandbox foi aposentada, em 25/09, foi
+> para `~/Infraestrutura/dotfiles/`. Em 2026-09-27 veio para cá junto com a config do Ghostty, e
+> **o nome `dotfiles` morreu**: o que vivia dentro dele viveu dentro de `Config/` até voltar a se
+> chamar `dotfiles/` (29/11/2026).
 >
-> **O AT não conhece esta pasta.** As pastas internas são um conjunto fechado de seis em
-> `at/core/paths.py` (`app`/`data`/`prose`/`projects`/`shared`/`harness`) — não há `config`. O
-> motor não a resolve, não a cria no boot e não a migra: ela é material de quem usa, e o
-> versionamento é o do repo `redemoinho`.
+> O versionamento é o do repo `redemoinho`; o checkout é a pasta primária do ambiente.
 >
 > Os ponteiros do `$HOME` para cá são feitos por `bin/link-configs.sh`. Mover esta pasta sem
 > re-rodar o script deixa o shell **e** o terminal pendurados — foi o que a mudança de 2026-09-27
@@ -159,9 +157,9 @@ with the sandbox (2026-09-25), and `bin/backup-pkgs.sh` had been retired before 
 
 ```sh
 sudo pacman -S --needed age sops
-git clone https://github.com/Fulano Exemplo/produtividade.git ~/Codes/home
+git clone nas:/home/fulano/Apps/git/redemoinho.git ~/Repos/redemoinho
 # restore your age key to ~/.config/sops/age/keys.txt (chmod 600), then:
-cd ~/Codes/redemoinho/dotfiles
+cd ~/Repos/redemoinho/dotfiles
 bin/link-configs.sh          # points $HOME at this folder
 bin/apply-env.py             # writes the manifest's targets
 ```

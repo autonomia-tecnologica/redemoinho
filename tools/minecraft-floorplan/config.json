@@ -1,5 +1,5 @@
 {
-  "plan": "~/Codes/cad-generator/data/apartment/apartment.yaml",
+  "plan": "~/Repos/cad-generator/data/apartment/apartment.yaml",
   "world": "~/.local/share/PrismLauncher/instances/26.2/minecraft/saves/Hogulada",
   "pack_name": "apartamento",
   "pack_format": 107,
