@@ -27,7 +27,7 @@
   ],
   "image#launcher": {
     "path": "~/.config/waybar/redemoinho.png",
-    "size": 18,
+    "size": 22,
     "tooltip": false,
     "on-click": "rofi -show drun -config ~/.config/rofi/rofidmenu.rasi"
   },

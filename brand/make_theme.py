@@ -209,7 +209,7 @@ def waybar_style(tokens: dict) -> str:
         f"#mode {{ padding: 0 4px; background: {bar['critical']}; color: {urgent['text']}; }}",
         "",
         "/* Logo do Redemoinho no canto esquerdo; o clique abre a busca de apps. */",
-        "#image { padding: 1px 6px 1px 4px; }",
+        "#image { padding: 1px 8px 1px 6px; }",
         "",
         "#custom-terminal, #custom-browser, #custom-files { padding: 1px 5px; }",
         f"#custom-terminal {{ color: {bar['icon']}; }}",

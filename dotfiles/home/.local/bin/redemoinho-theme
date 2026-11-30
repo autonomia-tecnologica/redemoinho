@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE).
+#
+# Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
+# copia (com backup do que não for symlink) e recarrega Sway/Waybar. Firefox é
+# opcional (--firefox) porque mexe no user.js do perfil.
+#
+# Uso:
+#   redemoinho-theme              # aplica e recarrega
+#   redemoinho-theme --dry-run    # só mostra o que faria
+#   redemoinho-theme --no-reload  # aplica sem recarregar Sway/Waybar
+#   redemoinho-theme --firefox    # inclui userChrome/userContent/user.js no perfil padrão
+#
+# Variável: REDEMOINHO_ROOT (padrão: ~/Codes/redemoinho)
+set -euo pipefail
+
+ROOT="${REDEMOINHO_ROOT:-$HOME/Codes/redemoinho}"
+BRAND="$ROOT/brand"
+DIST="$BRAND/dist"
+
+dry_run=0
+reload=1
+firefox=0
+
+usage() {
+    sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+while (( $# )); do
+    case "$1" in
+        --dry-run)   dry_run=1 ;;
+        --no-reload) reload=0 ;;
+        --firefox)   firefox=1 ;;
+        -h|--help)   usage; exit 0 ;;
+        *) echo "redemoinho-theme: opção desconhecida: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+die() { echo "redemoinho-theme: $*" >&2; exit 1; }
+
+[[ -f "$BRAND/make_theme.py" ]] || die "não achei $BRAND/make_theme.py (REDEMOINHO_ROOT?)"
+command -v python3 >/dev/null || die "python3 não encontrado"
+
+run() {
+    if (( dry_run )); then
+        printf 'executa:'
+        printf ' %q' "$@"
+        printf '\n'
+    else
+        "$@"
+    fi
+}
+
+install_file() {
+    local src="$1" dst="$2" bak
+    if [[ ! -f "$src" ]]; then
+        echo "aviso: falta $src" >&2
+        return 1
+    fi
+    if (( dry_run )); then
+        printf 'copia: %s -> %s\n' "$src" "$dst"
+        return 0
+    fi
+    mkdir -p "$(dirname "$dst")"
+    if [[ -e "$dst" && ! -L "$dst" ]] && ! cmp -s "$src" "$dst"; then
+        bak="$dst.bak.$(date +%Y%m%d_%H%M%S)"
+        cp -p "$dst" "$bak"
+        echo "backup: $bak"
+    fi
+    cp -f "$src" "$dst"
+}
+
+echo "Redemoinho/Luna: gerando $DIST"
+if (( dry_run )); then
+    run python3 "$BRAND/make_theme.py"
+else
+    python3 "$BRAND/make_theme.py" >/dev/null
+fi
+if command -v rsvg-convert >/dev/null; then
+    if (( dry_run )); then
+        run python3 "$BRAND/make_icons.py"
+    else
+        python3 "$BRAND/make_icons.py" >/dev/null
+    fi
+else
+    echo "aviso: rsvg-convert ausente; logo da Waybar mantido" >&2
+fi
+
+echo "Adotando no ~/.config"
+install_file "$DIST/sway/redemoinho-colors.conf" "$HOME/.config/sway/redemoinho-colors.conf"
+install_file "$DIST/waybar/style.css"            "$HOME/.config/waybar/style.css"
+install_file "$DIST/waybar/redemoinho.png"       "$HOME/.config/waybar/redemoinho.png"
+install_file "$DIST/rofi/redemoinho.rasi"        "$HOME/.config/rofi/redemoinho.rasi"
+install_file "$DIST/ghostty/redemoinho"          "$HOME/.config/ghostty/themes/redemoinho"
+install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
+install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
+
+# KDE/Dolphin: instala o esquema e aponta o kdeglobals (Dolphin pega ao abrir).
+install_file "$DIST/kde/Redemoinho.colors" "$HOME/.local/share/color-schemes/Redemoinho.colors"
+if (( ! dry_run )); then
+    if command -v kwriteconfig6 >/dev/null; then
+        kwriteconfig6 --file kdeglobals --group General --key ColorScheme Redemoinho \
+            && echo "KDE: ColorScheme=Redemoinho" \
+            || echo "aviso: não consegui escrever o kdeglobals" >&2
+    elif command -v kwriteconfig5 >/dev/null; then
+        kwriteconfig5 --file kdeglobals --group General --key ColorScheme Redemoinho \
+            && echo "KDE: ColorScheme=Redemoinho" \
+            || echo "aviso: não consegui escrever o kdeglobals" >&2
+    else
+        echo "KDE: esquema instalado; aplique em Configurações do Sistema (kwriteconfig ausente)"
+    fi
+fi
+
+if (( firefox )); then
+    profile=""
+    ini="$HOME/.mozilla/firefox/profiles.ini"
+    if [[ -f "$ini" ]]; then
+        profile="$(python3 - "$ini" <<'PY'
+import configparser, sys
+c = configparser.RawConfigParser()
+c.read(sys.argv[1])
+name = None
+for section in c.sections():
+    if section.lower().startswith("install"):
+        name = c.get(section, "Default", fallback=None)
+        if name:
+            break
+if not name:
+    for section in c.sections():
+        if section.lower().startswith("profile") and c.get(section, "Default", fallback="").strip() == "1":
+            name = c.get(section, "Path", fallback=None)
+            break
+if not name:
+    for section in c.sections():
+        if section.lower().startswith("profile"):
+            name = c.get(section, "Path", fallback=None)
+            if name:
+                break
+print(name or "")
+PY
+)"
+    fi
+    if [[ -n "$profile" ]]; then
+        [[ "$profile" = /* ]] || profile="$HOME/.mozilla/firefox/$profile"
+        mkdir -p "$profile/chrome"
+        install_file "$DIST/firefox/userChrome.css"  "$profile/chrome/userChrome.css"
+        install_file "$DIST/firefox/userContent.css" "$profile/chrome/userContent.css"
+        install_file "$DIST/firefox/user.js"         "$profile/user.js"
+        echo "Firefox: $profile (reinicie o Firefox)"
+    else
+        echo "aviso: perfil do Firefox não encontrado; pulei" >&2
+    fi
+fi
+
+if (( reload && ! dry_run )); then
+    if command -v swaymsg >/dev/null && [[ -n "${SWAYSOCK:-}" ]]; then
+        swaymsg reload >/dev/null 2>&1 && echo "Sway: recarregado"
+    fi
+    if pgrep -x waybar >/dev/null; then
+        pkill -USR2 -x waybar >/dev/null 2>&1 && echo "Waybar: recarregada"
+    fi
+fi
+
+echo "Pronto. Ghostty/GTK novos pegam o tema ao abrir; Rofi no próximo Super+D."

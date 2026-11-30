@@ -281,7 +281,15 @@ python3 brand/make_theme.py --check
 python3 -m unittest discover -s brand/tests -p 'test_*.py'
 ```
 
-Aplicar (exemplos; o `dist/` tem o caminho de cada arquivo):
+Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
+
+```
+redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK e KDE
+redemoinho-theme --dry-run    # só mostra
+redemoinho-theme --firefox    # inclui o perfil do Firefox
+```
+
+Ou arquivo por arquivo (exemplos; o `dist/` tem o caminho de cada um):
 
 ```
 # Sway: incluir no topo do config
