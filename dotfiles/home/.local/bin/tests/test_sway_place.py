@@ -86,6 +86,12 @@ class IsThunderbirdTests(unittest.TestCase):
             with self.subTest(app_id=app_id):
                 self.assertTrue(mod.is_thunderbird({"app_id": app_id}))
 
+    def test_app_id_wayland_org_mozilla(self):
+        for app_id in ("org.mozilla.Thunderbird", "ORG.MOZILLA.THUNDERBIRD",
+                       "org.mozilla.thunderbird"):
+            with self.subTest(app_id=app_id):
+                self.assertTrue(mod.is_thunderbird({"app_id": app_id}))
+
     def test_class_thunderbird(self):
         for cls in ("Thunderbird", "thunderbird", "THUNDERBIRD"):
             with self.subTest(cls=cls):
@@ -244,6 +250,14 @@ class HandleWindowTests(unittest.TestCase):
 
     def test_thunderbird_normal_vai_para_direita(self):
         for app_id in ("thunderbird", "Thunderbird"):
+            with self.subTest(app_id=app_id):
+                with mock.patch.object(mod, "find_output", return_value="esquerda"), \
+                        mock.patch.object(mod, "move_to", return_value=True) as move_to:
+                    mod.handle_window(self.event(app_id=app_id), self.SIDES)
+                move_to.assert_called_once_with(10, "direita")
+
+    def test_thunderbird_wayland_vai_para_direita(self):
+        for app_id in ("org.mozilla.Thunderbird", "ORG.MOZILLA.THUNDERBIRD"):
             with self.subTest(app_id=app_id):
                 with mock.patch.object(mod, "find_output", return_value="esquerda"), \
                         mock.patch.object(mod, "move_to", return_value=True) as move_to:

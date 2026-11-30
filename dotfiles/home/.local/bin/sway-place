@@ -2,8 +2,9 @@
 """Posiciona janelas novas por LADO do desktop, não por nome de conector.
 
 Firefox (app_id "firefox" ou class "Firefox"/"firefox"), o Thunderbird
-(app_id/class "thunderbird") e o viewer do vm-vpn (app_id/class
-"remote-viewer" ou "virt-viewer") vão para o output mais à direita; todo o
+(app_id "thunderbird" ou "org.mozilla.Thunderbird"; class "thunderbird") e o
+viewer do vm-vpn (app_id/class "remote-viewer" ou "virt-viewer") vão para o
+output mais à direita; todo o
 resto vai para o mais à esquerda. Os lados são recalculados no start e a cada
 evento de output, então trocar cabos/nomes (DP-1, HDMI-A-1, ...) não muda o
 resultado.
@@ -15,8 +16,9 @@ Só reagimos a window::new: movimento manual do usuário nunca é desfeito.
 
 Regras de janela:
   - Firefox (inclusive diálogos dele, que herdam o app_id/class) -> direita.
-  - Thunderbird normal (app_id/class "thunderbird") -> direita. Diálogos e
-    flutuantes do Thunderbird não são forçados: seguem o pai/foco.
+  - Thunderbird normal (app_id "thunderbird"/"org.mozilla.Thunderbird", class
+    "thunderbird") -> direita. Diálogos e flutuantes do Thunderbird não são
+    forçados: seguem o pai/foco.
   - Viewer do vm-vpn (remote-viewer/virt-viewer, por app_id ou class) -> direita,
     mesmo com window_type declarado e mesmo flutuante (o lado não depende do foco).
   - window_type declarado diferente de normal (dialog, popup, tooltip, ...) -> não move.
@@ -40,8 +42,10 @@ import time
 SIDES_LEFT = "left"
 SIDES_RIGHT = "right"
 FIREFOX_CLASS = re.compile(r"[Ff]irefox")
-# StartupWMClass do Thunderbird (pacote Arch); comparação exata sem caixa.
-THUNDERBIRD_NAME = "thunderbird"
+# app_id/class aceitos do Thunderbird; comparação exata sem caixa. Em Wayland
+# o app_id é "org.mozilla.Thunderbird"; em X11 (e em janelas Wayland antigas) é
+# a StartupWMClass "thunderbird".
+THUNDERBIRD_NAMES = frozenset({"thunderbird", "org.mozilla.thunderbird"})
 # Nomes conhecidos do viewer SPICE do vm-vpn (pacote virt-viewer); comparação exata.
 VM_VIEWER_NAMES = frozenset({"remote-viewer", "virt-viewer"})
 MOVE_ATTEMPTS = 3
@@ -160,13 +164,17 @@ def is_vm_viewer(con):
 
 
 def is_thunderbird(con):
-    """True para o Thunderbird (StartupWMClass 'thunderbird'), por app_id ou class."""
+    """True para o Thunderbird, por app_id ou class.
+
+    Em Wayland o app_id é "org.mozilla.Thunderbird"; em X11 (e em janelas
+    Wayland antigas) é a StartupWMClass "thunderbird". Comparação exata sem caixa.
+    """
     app_id = (con.get("app_id") or "").strip().lower()
-    if app_id == THUNDERBIRD_NAME:
+    if app_id in THUNDERBIRD_NAMES:
         return True
     props = con.get("window_properties") or {}
     cls = (props.get("class") or con.get("class") or "").strip().lower()
-    return cls == THUNDERBIRD_NAME
+    return cls in THUNDERBIRD_NAMES
 
 
 def goes_right(con):
