@@ -2,8 +2,8 @@
 """Gera os temas de plataforma da identidade Luna a partir de brand/tokens.json.
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
-esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, papel de parede
-(SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
+esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, tema do Herdr,
+papel de parede (SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
 (preto e branco) em brand/dist/mono/ desaturando os mesmos tokens pela luminância
 relativa (WCAG), sem papel de parede. Só usa a biblioteca padrão; o PNG precisa do
 rsvg-convert.
@@ -989,6 +989,97 @@ def yazi_theme(tokens: dict) -> str:
 
 
 # --------------------------------------------------------------------------- #
+# Herdr
+# --------------------------------------------------------------------------- #
+
+HERDR_ROLES = (
+    "accent", "panel_bg", "sidebar_bg", "active_row_bg", "selection_bg",
+    "surface0", "surface1", "surface_dim", "overlay0", "overlay1", "text",
+    "subtext0", "green", "yellow", "red", "blue", "teal", "mauve", "peach",
+)
+
+
+def herdr_palette(tokens: dict, mode: str) -> dict[str, str]:
+    """Papéis do Herdr a partir dos tokens Luna (escuro por padrão)."""
+    theme = tokens["theme"][mode]
+    term = tokens["terminal"]
+    if mode == "light":
+        roles = {
+            "accent": theme["accent"],
+            "panel_bg": theme["surface"],
+            "sidebar_bg": theme["bg"],
+            "active_row_bg": theme["active"],
+            "selection_bg": theme["primary"],
+            "surface0": theme["surface"],
+            "surface1": theme["track"],
+            "surface_dim": theme["hover"],
+            "overlay0": theme["line"],
+            "overlay1": theme["muted"],
+            "text": theme["text"],
+            "subtext0": theme["muted"],
+            "green": theme["ok"],
+            "yellow": theme["warn"],
+            "red": theme["bad"],
+            "blue": theme["primary"],
+            "teal": tokens["palette"]["teal"],
+            "mauve": term["ansi"][5],
+            "peach": theme["warn"],
+        }
+    else:
+        roles = {
+            "accent": theme["accent"],
+            "panel_bg": theme["surface"],
+            "sidebar_bg": theme["bg"],
+            "active_row_bg": theme["active"],
+            "selection_bg": theme["primary"],
+            "surface0": theme["surface"],
+            "surface1": theme["track"],
+            "surface_dim": theme["hover"],
+            "overlay0": theme["line"],
+            "overlay1": theme["muted"],
+            "text": theme["text"],
+            "subtext0": theme["muted"],
+            "green": theme["ok"],
+            "yellow": theme["warn"],
+            "red": theme["bad"],
+            "blue": term["ansi"][4],
+            "teal": term["ansi"][6],
+            "mauve": term["ansi"][13],
+            "peach": term["ansi"][11],
+        }
+    return {role: roles[role].lower() for role in HERDR_ROLES}
+
+
+def herdr_theme(tokens: dict) -> str:
+    """Fragmento TOML mesclado em ~/.config/herdr/config.toml pelo install_herdr.py.
+
+    O `[theme.custom]` usa o tema escuro (superfície padrão da marca); o claro só
+    entra com `auto_switch = true`, por isso vem também em `[theme.custom.light]`.
+    Não mexe em `[ui]`: o merge preserva o resto do config.
+    """
+    dark = herdr_palette(tokens, "dark")
+    light = herdr_palette(tokens, "light")
+    lines = [
+        header("#"),
+        "# Aplicado por brand/install_herdr.py; recarregue com `herdr server reload-config`.",
+        "",
+        "[theme]",
+        'name = "catppuccin"',
+        "",
+    ]
+    for title, roles in (
+        ("theme.custom", dark),
+        ("theme.custom.dark", dark),
+        ("theme.custom.light", light),
+    ):
+        lines.append(f"[{title}]")
+        for role in HERDR_ROLES:
+            lines.append(f'{role} = "{roles[role]}"')
+        lines.append("")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
 # Rofi / Wofi
 # --------------------------------------------------------------------------- #
 
@@ -1622,6 +1713,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "rofi/redemoinho.rasi": rofi_theme(tokens),
         "wofi/style.css": wofi_style(tokens),
         "yazi/theme.toml": yazi_theme(tokens),
+        "herdr/redemoinho.toml": herdr_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
         "android/values/colors.xml": android_colors(tokens, "light"),
         "android/values-night/colors.xml": android_colors(tokens, "dark"),
