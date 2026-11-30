@@ -6,6 +6,7 @@ nor the real cache is read or written. The hook is exercised as a child process 
 stdin, the same way Claude Code invokes it."""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -331,6 +332,46 @@ class YamlSubsetTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in document["itens"]], ["F03", "F05", "F07"])
         self.assertEqual(document["itens"][1]["padrao"], ["**/.env", "**/*.pem"])
         self.assertEqual(document["itens"][2]["alvo"], "Write|Edit|NotebookEdit")
+
+
+class HarnessRulesTest(unittest.TestCase):
+    """The written harness must state the new default: the AI writes code and tests together."""
+
+    files = {
+        "HARNESS.md": ROOT / "harness" / "HARNESS.md",
+        "agentes.md": ROOT / "harness" / "regras" / "agentes.md",
+        "dispatch.md": ROOT / "harness" / "regras" / "dispatch.md",
+    }
+
+    def rule_text(self, name):
+        text = self.files[name].read_text(encoding="utf-8")
+        return re.sub(r"\s+", " ", text).casefold()
+
+    def test_tests_start_with_the_code(self):
+        text = self.rule_text("HARNESS.md")
+        self.assertIn("teste nasce com o código", text)
+        self.assertIn("não é opcional", text)
+        self.assertIn("roda a validação e devolve números", text)
+        self.assertIn("exceção/pr", text)
+
+    def test_little_assistance_is_the_default(self):
+        text = self.rule_text("HARNESS.md")
+        self.assertIn("pouca assistência", text)
+        self.assertIn("decide a implementação", text)
+        self.assertIn("pergunta só decisão grande", text)
+        self.assertIn("não é `bypasspermissions`", text)
+
+    def test_dispatch_requires_code_tests_and_validation(self):
+        text = self.rule_text("dispatch.md")
+        self.assertIn("código + testes + validação", text)
+        self.assertIn("não aceita entrega sem testes", text)
+        self.assertIn("sem teste", text)
+
+    def test_agents_reject_delivery_without_tests_or_validation(self):
+        text = self.rule_text("agentes.md")
+        self.assertIn("código e testes", text)
+        self.assertIn("não aceita entrega sem testes", text)
+        self.assertIn("sem teste", text)
 
 
 if __name__ == "__main__":
