@@ -67,6 +67,7 @@
 window, .background {
     background-color: @theme_bg_color;
     color: @theme_fg_color;
+    background-image: none;
 }
 
 headerbar {
@@ -75,6 +76,7 @@ headerbar {
     border-bottom: 1px solid @headerbar_border_color;
     box-shadow: none;
     min-height: 44px;
+    background-image: none;
 }
 
 headerbar button {
@@ -91,6 +93,7 @@ button {
     padding: 6px 14px;
     min-height: 36px;
     box-shadow: none;
+    background-image: none;
 }
 
 button:hover {
@@ -128,6 +131,7 @@ entry, spinbutton {
     padding: 6px 10px;
     min-height: 36px;
     box-shadow: none;
+    background-image: none;
 }
 
 entry:focus, entry:focus-within, spinbutton:focus, spinbutton:focus-within {
@@ -147,6 +151,7 @@ entry placeholder, entry > text > placeholder, textview placeholder {
 list, treeview, .view {
     background-color: @theme_base_color;
     color: @theme_fg_color;
+    background-image: none;
 }
 
 list row:hover, treeview:hover {
@@ -165,11 +170,29 @@ popover, popover.background, popover.menu {
     border: 1px solid @borders;
     border-radius: 16px;
     box-shadow: 0 1px 2px rgba(6, 27, 49, 0.32);
+    background-image: none;
 }
 
 popover > contents, popover.background > contents, popover.menu > contents {
     background-color: @popover_bg_color;
     color: @popover_fg_color;
+    background-image: none;
+}
+
+/* O libadwaita soma padding, borda e sombra no popover.menu e no
+ * contents; aqui fica uma borda só, raio menor e 2px internos. */
+popover.menu {
+    padding: 0;
+    border: 1px solid @borders;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(6, 27, 49, 0.32);
+}
+
+popover.menu > contents {
+    padding: 2px;
+    border: none;
+    border-radius: 10px;
+    box-shadow: none;
 }
 
 tooltip {
@@ -243,11 +266,13 @@ scale trough {
     border-radius: 999px;
     min-height: 6px;
     min-width: 6px;
+    background-image: none;
 }
 
 scale highlight {
     background-color: @accent_bg_color;
     border-radius: 999px;
+    background-image: none;
 }
 
 scale slider {
@@ -256,6 +281,7 @@ scale slider {
     border-radius: 999px;
     min-width: 14px;
     min-height: 14px;
+    background-image: none;
 }
 
 scrollbar {
@@ -296,12 +322,14 @@ combobox menu {
 
 notebook {
     background-color: @theme_bg_color;
+    background-image: none;
 }
 
 notebook > header, notebook header {
     background-color: @theme_bg_color;
     border-color: @borders;
     padding: 4px;
+    background-image: none;
 }
 
 notebook tab {
@@ -358,8 +386,10 @@ popover.menu modelbutton, modelbutton {
     background-color: transparent;
     color: @popover_fg_color;
     border-radius: 12px;
-    padding: 6px 8px;
+    padding: 3px 8px;
+    min-height: 0;
     box-shadow: none;
+    background-image: none;
 }
 
 modelbutton:hover {
@@ -367,6 +397,21 @@ modelbutton:hover {
 }
 
 modelbutton:active, modelbutton:selected, modelbutton:checked {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+}
+
+/* A regra do libadwaita (popover.menu modelbutton:hover) tem
+ * especificidade maior; sem estes seletores o hover não pinta. */
+popover.menu modelbutton:hover,
+popover.menu modelbutton:selected,
+popover.menu modelbutton:active {
+    background-color: @theme_hover_bg_color;
+    background-image: none;
+    color: @theme_fg_color;
+}
+
+popover.menu modelbutton:selected {
     background-color: @accent_bg_color;
     color: @accent_fg_color;
 }
@@ -379,9 +424,21 @@ modelbutton:hover accelerator, modelbutton:selected accelerator {
     color: @accent_fg_color;
 }
 
+popover.menu modelbutton:hover accelerator {
+    color: @accent_color;
+}
+
 popover.menu separator {
     background-color: @borders;
     min-height: 1px;
+    margin: 2px 0;
+}
+
+/* Conteúdo das abas do pavucontrol (GTK4): o stack e o viewport
+ * ficam no cinza do tema nativo; aqui usam o fundo da janela. */
+scrolledwindow, viewport, notebook > stack {
+    background-color: @theme_bg_color;
+    background-image: none;
 }
 
 /* Estados desligados: texto de apoio, sem o cinza do tema nativo. */

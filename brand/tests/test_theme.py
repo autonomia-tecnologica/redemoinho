@@ -28,6 +28,12 @@ TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
 TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html",
                  ".svg", ".toml", ".ini")
 
+
+def css_rule(text: str, selector: str) -> str:
+    """Corpo da regra cujo seletor ocupa a linha inteira (ou vazio)."""
+    match = re.search(rf"(?m)^{re.escape(selector)}\s*\{{([^}}]*)\}}", text)
+    return match.group(1) if match else ""
+
 EXPECTED = {
     "sway/redemoinho-colors.conf",
     "sway/redemoinho-bar-colors.snippet",
@@ -504,7 +510,101 @@ class GtkTests(BuildCase):
                 ):
                     self.assertIn(selector, text)
                 self.assertIn("popover.menu", text)  # apps GTK3 com libadwaita
+                self.assertIn("popover.menu > contents", text)
                 self.assertNotIn("modelbutton", text)
+                self.assertNotIn("notebook > stack", text)
+
+    def test_gtk4_hover_in_popover_menu_beats_libadwaita(self):
+        for rel in ("gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css", "mono/gtk-4.0/gtk.css"):
+            text = self.read(rel)
+            hover = re.search(
+                r"(?m)^popover\.menu modelbutton:hover,\n"
+                r"popover\.menu modelbutton:selected,\n"
+                r"popover\.menu modelbutton:active \{([^}]*)\}",
+                text,
+            )
+            selected = re.search(
+                r"(?m)^popover\.menu modelbutton:selected \{([^}]*)\}", text)
+            with self.subTest(rel=rel):
+                self.assertIsNotNone(hover)
+                self.assertIn("background-color: @theme_hover_bg_color;", hover.group(1))
+                self.assertIn("background-image: none;", hover.group(1))
+                self.assertIn("color: @theme_fg_color;", hover.group(1))
+                self.assertIsNotNone(selected)
+                self.assertIn("background-color: @accent_bg_color;", selected.group(1))
+                self.assertIn("color: @accent_fg_color;", selected.group(1))
+                self.assertIn("popover.menu modelbutton:hover accelerator", text)
+
+    def test_popover_menu_has_one_border_and_compact_padding(self):
+        shadow = mt.rgba_css(TOKENS["palette"]["navy-deep"], 0.32)
+        for rel in (
+            "gtk-3.0/gtk.css", "gtk-3.0/gtk-light.css",
+            "gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css",
+        ):
+            text = self.read(rel)
+            popover = css_rule(text, "popover.menu")
+            contents = css_rule(text, "popover.menu > contents")
+            with self.subTest(rel=rel):
+                self.assertIn("padding: 0;", popover)
+                self.assertIn("border: 1px solid @borders;", popover)
+                self.assertIn("border-radius: 10px;", popover)
+                self.assertIn(f"box-shadow: 0 4px 12px {shadow};", popover)
+                self.assertIn("padding: 2px;", contents)
+                self.assertIn("border: none;", contents)
+                self.assertIn("border-radius: 10px;", contents)
+                self.assertIn("box-shadow: none;", contents)
+
+    def test_menu_items_are_dense_without_touching_hover(self):
+        for rel in ("gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css", "mono/gtk-4.0/gtk.css"):
+            text = self.read(rel)
+            item = css_rule(text, "popover.menu modelbutton, modelbutton")
+            separator = css_rule(text, "popover.menu separator")
+            with self.subTest(rel=rel):
+                self.assertIn("padding: 3px 8px;", item)
+                self.assertIn("min-height: 0;", item)
+                self.assertIn("margin: 2px 0;", separator)
+        for rel in ("gtk-3.0/gtk.css", "gtk-3.0/gtk-light.css", "mono/gtk-3.0/gtk.css"):
+            text = self.read(rel)
+            item = css_rule(text, "menuitem")
+            with self.subTest(rel=rel):
+                self.assertIn("padding: 3px 8px;", item)
+                self.assertIn("min-height: 0;", item)
+
+    def test_gtk4_content_areas_use_the_window_background(self):
+        for rel in ("gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css", "mono/gtk-4.0/gtk.css"):
+            text = self.read(rel)
+            content = css_rule(text, "scrolledwindow, viewport, notebook > stack")
+            with self.subTest(rel=rel):
+                self.assertIn("background-color: @theme_bg_color;", content)
+                self.assertIn("background-image: none;", content)
+
+    def test_native_widgets_disable_background_images(self):
+        common = (
+            "window, .background",
+            "headerbar",
+            "button",
+            "entry, spinbutton",
+            "list, treeview, .view",
+            "popover, popover.background, popover.menu",
+            "popover > contents, popover.background > contents, popover.menu > contents",
+            "notebook",
+            "notebook > header, notebook header",
+            "scale trough",
+            "scale highlight",
+            "scale slider",
+        )
+        gtk3 = common + ("menu", "menuitem", "menuitem:hover")
+        gtk4 = common + ("popover.menu modelbutton, modelbutton",)
+        for rel in ("gtk-3.0/gtk.css", "gtk-3.0/gtk-light.css"):
+            text = self.read(rel)
+            for selector in gtk3:
+                with self.subTest(rel=rel, selector=selector):
+                    self.assertIn("background-image: none;", css_rule(text, selector))
+        for rel in ("gtk-4.0/gtk.css", "gtk-4.0/gtk-light.css", "mono/gtk-4.0/gtk.css"):
+            text = self.read(rel)
+            for selector in gtk4:
+                with self.subTest(rel=rel, selector=selector):
+                    self.assertIn("background-image: none;", css_rule(text, selector))
 
     def test_font_family_comes_from_the_token(self):
         family = TOKENS["platform"]["gtk"]["font"]["family"]

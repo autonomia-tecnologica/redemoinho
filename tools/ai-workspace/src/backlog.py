@@ -2,7 +2,11 @@
 import re
 from pathlib import Path
 
-ITEM = re.compile(r"^###\s+(\d+)\.\s*(.*?)\s*$")
+# Item: `### 1. Título` (old format) or `#### 1. Título` (inside an area).
+ITEM = re.compile(r"^#{3,4}\s+(\d+)\.\s*(.*?)\s*$")
+# Area: `### Nome` without an id, only inside a recognized section. Exactly three hashes, so an
+# item line (`### 1.` / `#### 1.`) never matches.
+AREA = re.compile(r"^###\s+(\S.*?)\s*$")
 # "a validar" is legacy: backlogs written before the section was dropped still carry it. Its items are
 # closed (not listed, their ids count as done), so the panel never shows them and no backlog turns "sem formato".
 SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"}
@@ -65,8 +69,9 @@ def parse(path):
 
 def document(path):
     """-> None if the file has no recognizable sections, else {"items": [...], "gone": [int],
-    "legacy": [int], "done": [int], "next_id": int|None}. Items: {"id", "title", "category": str
-    ("" if missing), "description": str (one line; `Pedido`/`Escopo`/`Contexto`/`Aceite` or the
+    "legacy": [int], "done": [int], "next_id": int|None}. Items: {"id", "title", "area": str
+    (the `### Área` the item sits under, "" when none), "category": str ("" if missing),
+    "description": str (one line; `Pedido`/`Escopo`/`Contexto`/`Aceite` or the
     title for an old item), "missing_category": bool, "missing_description": bool (no explicit
     `Descrição:` and no fallback source), "status": ready|refine|blocked, "status_reason": str
     ("" unless blocked), "deps": [int], "paths": [str], "priority": P0|P1|P2|P3, "accept": str,
@@ -80,12 +85,13 @@ def document(path):
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
-    items, section, cur, seen, next_id = [], None, None, False, None
+    items, section, area, cur, seen, next_id = [], None, "", None, False, None
     listed, legacy, done = set(), [], []
     for line in lines:
         if line.startswith("## "):
             section = SECTIONS.get(line[3:].strip().lower())
             seen = seen or section is not None
+            area = ""
             cur = None
             continue
         m = ITEM.match(line)
@@ -95,10 +101,13 @@ def document(path):
                 cur = None
                 continue
             cur = {"id": int(m.group(1)), "title": m.group(2), "status": section, "status_reason": "",
-                   "deps": [], "paths": [], "priority": DEFAULT_PRIORITY, "accept": "", "category": "",
-                   "description": "", "_explicit": "", "_fallback": {}}
+                   "deps": [], "paths": [], "priority": DEFAULT_PRIORITY, "accept": "",
+                   "category": "", "area": area, "description": "", "_explicit": "", "_fallback": {}}
             items.append(cur)
             listed.add(cur["id"])
+        elif section and AREA.match(line):
+            area = AREA.match(line).group(1)    # `### Área`: next items inherit it until reset
+            cur = None
         elif cur is not None:
             s = re.match(r"^-\s*Status:\s*(.*)$", line)
             if s:
@@ -184,11 +193,12 @@ def resolve(items, next_id):
 
 
 def groups(items):
-    """-> [(category, [items])] in order of first appearance in the file; items without a
-    category (invalid format) go last under the empty name."""
+    """-> [(name, [items])] in order of first appearance in the file, grouped by `area` when the
+    item sits under one, else by `category`; items with neither (invalid format) go last under
+    the empty name."""
     out = {}
     for i in items:
-        out.setdefault(i["category"], []).append(i)
+        out.setdefault(i.get("area") or i.get("category") or "", []).append(i)
     names = [c for c in out if c] + ([""] if "" in out else [])
     return [(c, out[c]) for c in names]
 
