@@ -2,7 +2,7 @@
 """Gera os temas de plataforma da identidade Luna a partir de brand/tokens.json.
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
-esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, temas do Herdr,
+esquema KDE, Firefox, Rofi, Wofi, tokens CSS, o artefato Android (colors.xml e Luna.java), temas do Herdr,
 OpenCode e Claude Code, papel de parede (SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
 (preto e branco) em brand/dist/mono/ desaturando os mesmos tokens pela luminância
 relativa (WCAG), sem papel de parede. Só usa a biblioteca padrão; o PNG precisa do
@@ -18,7 +18,7 @@ import argparse
 import pathlib
 import sys
 
-from theme.android import android_colors
+from theme.android import android_colors, luna_java
 from theme.claude import claude_theme
 from theme.core import (
     CANONICAL_NAMES,

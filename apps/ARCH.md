@@ -23,6 +23,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | efeito | como se pede |
 |---|---|
 | build de APK | `apps/<nome>/build.py`, rodado na pasta do app |
+| tema Android | `brand/make_theme.py` gera `brand/dist/android/` (`Luna.java` + `values/colors.xml`, só o escuro); os `build.py` copiam via `apps/android_theme.py` |
 | ícone de app | `apps/brand_icon.py`, lendo o SVG de `brand/` (nunca `dist/`) |
 | texto ao usuário | `apps/<nome>/android/res/values/strings.xml`; não nasce na lógica |
 | escrita de arquivo | `build.py` do app, só em `~/Apps/` (ou saída declarada) |
@@ -47,5 +48,6 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 | `apps/<nome>/config.json` | parâmetros do build e endpoint do app |
 | `apps/<nome>/android/` | manifest, Java e recursos; o deep link é `redemoinho://<slug>` |
 | `apps/brand_icon.py` | ícone a partir do SVG da marca |
+| `apps/android_theme.py` | copia o artefato Android gerado para o build |
 | `apps/tests/` | suíte da camada (intents e ícone) |
 | `README.md` | índice dos apps e o contrato dos intents |

@@ -33,6 +33,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import brand_foreground  # noqa: E402
+from android_theme import copy as copy_theme  # noqa: E402
 
 ANDROID = HERE / "android"
 PACKAGE = "stream.redemoinho.alerts"
@@ -204,6 +205,7 @@ def build(cfg: dict, nas_url: str | None) -> Path:
             shutil.copytree(ANDROID / "res", res, dirs_exist_ok=True)  # xml/ (o autenticador da conta)
         src = tmp / "src"
         shutil.copytree(ANDROID / "src", src)
+        copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados por brand/make_theme.py
         write_config_class(src, cfg, topic)
         gen = tmp / "gen"
         gen.mkdir()

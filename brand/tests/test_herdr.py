@@ -26,9 +26,6 @@ name = "catppuccin"
 
 [theme.custom]
 accent = "#8fd0f0"
-
-[theme.custom.dark]
-accent = "#8fd0f0"
 """
 
 CURRENT = """# config local do Herdr

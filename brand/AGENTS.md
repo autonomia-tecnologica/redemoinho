@@ -83,7 +83,7 @@ Nada acima pede root. O destino do `install-icons` é
 | Firefox | `brand/dist/firefox/{userChrome,userContent,user.js}` | copiar para o perfil (`--firefox`) | mexer em perfil errado |
 | Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |
-| Android (apps) | `brand/dist/android/values{,-night}/colors.xml`, `Theme.java` no app | consumir token; ícone adaptativo pela grade | cor nova no app |
+| Android (apps) | `brand/dist/android/values/colors.xml` e `brand/dist/android/Luna.java` (copiados pelo `build.py`) | consumir o artefato; ícone adaptativo pela grade | cor nova no app |
 | Launcher Android | `brand/android/`, `brand/ICONS.md` | : launcher FOSS + Lawnicons + pacote Redemoinho | criar pacote antes de escolher o launcher |
 | Web/portal | `brand/dist/web/tokens.css`, ícones em `brand/{services,ui}/` | copiar para o estático do portal | CSS com hex solto |
 

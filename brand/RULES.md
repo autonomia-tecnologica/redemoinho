@@ -49,12 +49,13 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R4. Escuro é a identidade
 
-- **Regra:** a superfície padrão é o navy escuro. O tema claro existe só como compatibilidade do
-  sistema; não é a identidade e não vira padrão de captura, documentação ou app novo.
-- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi e Wofi já geram o escuro como padrão;
-  `gtk-light.css` e `RedemoinhoLight.colors` são a variante de compatibilidade.
-- **Cobrança:** os testes de tema conferem o escuro como padrão; a variante clara não é anunciada
-  como identidade.
+- **Regra:** a superfície é o navy escuro. O Redemoinho não tem tema claro de identidade nem
+  variante clara nos apps e no portal (ARCH.md, ); o que existir de claro é compatibilidade
+  de terceiros, nunca padrão de captura, documentação ou app novo.
+- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal e os APKs Android usam o
+  escuro como única superfície.
+- **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador ou aos
+  apps falha o teste.
 
 ## R5. Linux mono, Android Google Sans
 
@@ -67,8 +68,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   Apps, os controles do Lauda e o portal no WebView usam `type.android` (`Google Sans` → `Roboto` →
   `sans-serif`); o serif editorial e o conteúdo do Lauda ficam nas fontes do editor. O Sway ainda
   usa `Noto Sans 10` ().
-- **Cobrança:** o teste de tokens cobra as duas famílias em `tokens.json`, a paridade de
-  `Theme.java`/`Ui.java`/`app.css` e a classe `android` do portal.
+- **Cobrança:** o teste de tokens cobra as duas famílias em `tokens.json`, a paridade do
+  artefato Android (`Luna.java`)/`Ui.java`/`app.css` e a classe `android` do portal.
 
 ## R6. Sway + Arch Linux base é o alvo
 

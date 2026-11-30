@@ -7,7 +7,7 @@ Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um g
 
 ## Regras gerais
 
-1. A superfície padrão é navy escuro; o tema claro é a variante.
+1. A superfície é navy escuro; o Redemoinho não tem variante clara de identidade.
 2. Um acento por tela: azul/glow para ação e foco; navy, steel e moon no resto.
 3. Sem gradiente na interface, sem sombra em cartão, sem borda acima de 1 px, sem cápsula onde
    retângulo arredondado resolve.
@@ -241,18 +241,17 @@ Fonte JetBrains Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
 Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` no
 `~/.config/herdr/config.toml`. O fragmento gerado usa `name = "catppuccin"` e preenche
 `[theme.custom]` com o escuro da marca (`panel_bg` `#102a3a`, `sidebar_bg` `#08161f`,
-`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`) e
-`[theme.custom.dark]`/`[theme.custom.light]` para `auto_switch`. O `install_herdr.py` troca só
+`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`), sem
+`light` e sem `auto_switch`. O `install_herdr.py` troca só
 `[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
 
 ### OpenCode
 
 Tema V2 drop-in em `~/.config/opencode/themes/redemoinho.json`. O `base` é o escuro da marca:
 fundo `#08161f`, superfícies elevadas `#102a3a`/`#143344`, texto `#e6f3fa`, apoio `#94aebf`,
-linha `#274b60`, acento/foco `#8fd0f0` e ok/aviso/ruim do escuro. O modo claro troca os grupos
-semânticos pelos tokens claros. Cada modo leva as oito famílias de hue
+linha `#274b60`, acento/foco `#8fd0f0` e ok/aviso/ruim do escuro. Cada modo leva as oito famílias de hue
 (gray/red/orange/yellow/green/cyan/blue/purple, 100–900) derivadas de navy/moon/steel/blue/glow/
-teal e das cores de estado; no escuro o 100 é o mais claro e no claro o 100 é o mais escuro.
+teal e das cores de estado; o 100 é o mais claro e o 900 o mais escuro.
 `categorical` usa `accent`, cyan, green, orange, red, blue e purple. Instalado por
 `redemoinho-theme`; selecione `redemoinho` em Ctrl+P → Open settings → Theme.
 
@@ -302,7 +301,10 @@ de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### Android
 
-- Barras do sistema: fundo `#08161f` no escuro e `#f3f8fb` no claro; ícones claros/escuros conforme.
+- Barras do sistema: fundo `#08161f`; ícones claros (tema escuro fixo).
+- Um artefato único para os dois APKs: `brand/dist/android/Luna.java` (paleta, tipografia, grade,
+  forma, `dp`, `typeface` e a página offline) e `values/colors.xml` (só o escuro); os `build.py`
+  copiam e nenhum app repete hex, tamanho, espaço ou raio.
 - Ícone adaptativo: fundo navy, traço moon, monocromático para o sistema.
 - Notificação: sino monocromático; a barra pinta.
 - Papel de parede: navy com a espiral em glow a 6–10% e um halo radial suave; sem texto.
@@ -311,7 +313,7 @@ de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### Web
 
-`color-scheme: light dark`, variáveis CSS com os papéis acima, raio 12/16, foco glow, largura
+`color-scheme: dark`, variáveis CSS com os papéis escuros, raio 12/16, foco glow, largura
 máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o mesmo `app.css`.
 
 ## Acessibilidade

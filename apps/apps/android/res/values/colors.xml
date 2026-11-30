@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Fonte: brand/tokens.json, platform.android.light.bg (o escuro está em values-night). -->
-    <color name="window_bg">#f3f8fb</color>
-</resources>

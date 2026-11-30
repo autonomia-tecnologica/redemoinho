@@ -22,6 +22,9 @@ Java puro (sem AndroidX), Android 10+ (`minSdk` 29), alvo 34. Build sem Gradle.
 
     python3 -I build.py
 
+Antes do build, o artefato Android sai de `python3 brand/make_theme.py` (o `build.py` chama o gerador
+se `brand/dist/android/` faltar; o `--check` do gerador confere se está atualizado).
+
 Lê `config.json` (URL do servidor, nome, id do pacote, cor e SVG do ícone, saída, SDK, pasta da chave);
 `--output` e `--server-url` sobrepõem. A saída padrão é `Apps/apps.apk`, que o Syncthing
 leva ao celular (pasta Apps, `services/syncthing/README.md`).
@@ -39,9 +42,9 @@ efêmera; se sumir, o próximo build cria outra e o APK é reinstalado no celula
 ## Arquivos
 
 - `android/AndroidManifest.xml`: pacote `apps.launcher` (o id final vem de `package_id`).
-- `android/res/values/styles.xml` e `values{,-night}/colors.xml`: tema `AppTheme` (filho de `Theme.DeviceDefault.DayNight`, sem barra de ações) e o fundo da janela nas cores de `brand/tokens.json` (`platform.android.light.bg` / `platform.android.dark.bg`), para abrir sem piscar.
-- `android/src/apps/launcher/MainActivity.java`: a WebView (JS e DOM storage ligados, sem acesso a arquivo) e o desvio de links externos; fundo da janela/WebView e barras do sistema na cor do tema claro/escuro (sem flash branco/cinza ao abrir).
-- `build.py`: gera `strings.xml`, o ícone adaptável (a espiral de `brand/redemoinho.svg`, `icon_svg`
+- `android/res/values/styles.xml`: tema `AppTheme` (filho de `Theme.DeviceDefault.NoActionBar`, sem barra de ações, tema escuro fixo) com o fundo da janela em `@color/luna_bg`; as cores vêm do artefato gerado, não há `colors.xml` local.
+- `android/src/apps/launcher/MainActivity.java`: a WebView (JS e DOM storage ligados, sem acesso a arquivo) e o desvio de links externos; fundo da janela/WebView, barras do sistema e página offline vêm de `Luna` (só o tema escuro, sem flash branco/cinza ao abrir).
+- `build.py`: copia `Luna.java` e `values/colors.xml` de `brand/dist/android/` (o dono é `brand/make_theme.py`; o build chama o gerador se o artefato faltar), gera `strings.xml`, o ícone adaptável (a espiral de `brand/redemoinho.svg`, `icon_svg`
   no `config.json`, sem o `rect` de fundo, rasterizada com `rsvg-convert` pelo módulo comum
   `apps/brand_icon.py`, sobre o navy `#10304b`) e `Config.java` (URL), compila,
   assina e confere. O alertas usa o mesmo módulo, com o sino de `brand/apps/alertas.svg`.

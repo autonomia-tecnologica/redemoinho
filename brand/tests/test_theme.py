@@ -26,7 +26,7 @@ import make_theme as mt  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
 TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html",
-                 ".svg", ".toml", ".ini")
+                 ".svg", ".toml", ".ini", ".java")
 
 
 def css_rule(text: str, selector: str) -> str:
@@ -63,6 +63,7 @@ EXPECTED = {
     "claude/redemoinho.json",
     "web/tokens.css",
     "android/values/colors.xml",
+    "android/Luna.java",
     "preview.html",
     "wallpapers/redemoinho-1080x2400.svg",
     "wallpapers/redemoinho-1080x2340.svg",
@@ -945,7 +946,7 @@ class DunstTests(BuildCase):
 class HerdrTests(BuildCase):
     def test_fragment_has_the_theme_tables_and_accent(self):
         text = self.read("herdr/redemoinho.toml")
-        for table in ("[theme]", "[theme.custom]", "[theme.custom.dark]"):
+        for table in ("[theme]", "[theme.custom]"):
             with self.subTest(table=table):
                 self.assertIn(f"{table}\n", text)
         self.assertIn('name = "catppuccin"', text)
@@ -960,9 +961,8 @@ class HerdrTests(BuildCase):
         dark = mt.herdr_palette(TOKENS)
         self.assertEqual(set(dark), set(mt.HERDR_ROLES))
         for role in mt.HERDR_ROLES:
-            with self.subTest(role=role, mode="dark"):
+            with self.subTest(role=role):
                 self.assertEqual(custom[role], dark[role])
-                self.assertEqual(custom["dark"][role], dark[role])
         self.assertEqual(dark["accent"], TOKENS["theme"]["dark"]["accent"])
         self.assertEqual(dark["blue"], TOKENS["terminal"]["ansi"][4])
         self.assertEqual(dark["teal"], TOKENS["terminal"]["ansi"][6])
@@ -1284,22 +1284,41 @@ class WebTests(BuildCase):
 
 
 class AndroidTests(BuildCase):
-    def test_single_dark_color_file_and_system_bars(self):
+    def test_colors_are_dark_only(self):
+        roles = (
+            "bg", "surface", "elevated", "text", "muted", "line", "track", "hover",
+            "active", "accent", "onAccent", "primary", "onPrimary", "ok", "warn",
+            "bad", "systemBar", "systemBarIcons",
+        )
         text = self.read("android/values/colors.xml")
         android = TOKENS["platform"]["android"]["dark"]
         self.assertIn("<resources>", text)
-        for role in (
-            "bg", "surface", "elevated", "text", "muted", "line", "accent",
-            "primary", "ok", "warn", "bad", "systemBar", "systemBarIcons",
-        ):
+        for role in roles:
             snake = mt.snake_case(role)
             self.assertIn(
                 f'<color name="luna_{snake}">{mt.android_color(android[role])}</color>',
                 text,
             )
-        # Só uma variante: a clara não é mais gerada.
         names = {path.relative_to(self.out).as_posix() for path in self.files}
         self.assertFalse({name for name in names if name.startswith("android/values-night/")})
+
+    def test_luna_java_has_one_dark_palette_and_the_shared_scale(self):
+        java = self.read("android/Luna.java")
+        self.assertIn("package stream.redemoinho.luna;", java)
+        self.assertIn("public final class Luna", java)
+        self.assertIn("public static final Palette PALETTE = new Palette(", java)
+        for forbidden in ("LIGHT", "isDark", "DayNight", "values-night"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, java)
+        for role in ("display", "title", "body", "label", "caption", "state", "metric", "button"):
+            with self.subTest(role=role):
+                self.assertIn(f"public static final int {role.upper()}_SIZE = "
+                              f"{TOKENS['type'][role]['size']};", java)
+                self.assertIn(f"public static final int {role.upper()}_WEIGHT = "
+                              f"{TOKENS['type'][role]['weight']};", java)
+        self.assertIn(f"public static final int BAR_HEIGHT = {TOKENS['bar']['height']};", java)
+        self.assertIn("public static String offlineStyle()", java)
+        self.assertIn("color-scheme:dark", java)
 
 
 class WallpaperTests(BuildCase):

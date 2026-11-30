@@ -32,3 +32,10 @@ mudar o slug é mudar a pasta.
 
 `apps/tests/test_intents.py` confere os três manifestos (o `MAIN`/`LAUNCHER`, o `exported` e o
 filtro com scheme e host certos) sem Android SDK.
+
+## Tema ()
+
+Os APKs de aplicações e Alertas consomem o mesmo artefato Android gerado por
+`python3 brand/make_theme.py`: `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O
+`build.py` de cada app copia para o diretório temporário (e chama o gerador se o artefato faltar);
+cor, tipografia, grade e raio não se repetem no código dos apps. O Lauda fica fora.

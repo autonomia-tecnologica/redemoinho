@@ -10,7 +10,7 @@ import shutil
 import sys
 import tempfile
 
-from .android import android_colors
+from .android import android_colors, luna_java
 from .claude import claude_theme
 from .core import (
     DEFAULT_OUT,
@@ -65,6 +65,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "claude/redemoinho.json": claude_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
         "android/values/colors.xml": android_colors(tokens),
+        "android/Luna.java": luna_java(tokens),
         "preview.html": preview_html(tokens),
     }
     for name in ACTION_ICONS:
