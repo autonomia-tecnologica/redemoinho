@@ -165,7 +165,7 @@ class WaybarDisksTest(unittest.TestCase):
 
     def test_glifo_no_span_da_propo_com_um_espaco_ate_o_valor(self):
         markup = mod.ICON_MARKUP
-        self.assertIn("font='Hack Nerd Font Propo 12'", markup)
+        self.assertIn("font='Hack Nerd Font Propo 19px'", markup)
         self.assertIn(mod.ICON, markup)
         critico = [
             disk(
