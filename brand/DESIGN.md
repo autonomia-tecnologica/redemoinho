@@ -337,7 +337,8 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 ## Arquivos e aplicação
 
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
-- `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
+- `make_theme.py` — CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
+  produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
   VLC, Firefox, Rofi, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
 - `install_vlc.py` — mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e

@@ -56,7 +56,9 @@ Nenhuma. A marca não chama serviço; os consumidores chamam o gerador ou leem o
 | `tokens.json` | fonte única legível por máquina: paleta, tipografia, grade, movimento |
 | `redemoinho.svg` | símbolo; fonte de tudo |
 | `apps/`, `services/`, `ui/` | SVG-fonte dos ícones de app, serviço e interface |
-| `make_theme.py`, `make_icons.py`, `make_services.py`, `make_ui_icons.py` | geradores e validadores |
+| `make_theme.py` | CLI fina do gerador: argumentos, chamada e `sys.exit` |
+| `theme/` | pacote do gerador: `core.py` (núcleo), `generate.py` (montagem e `--check`) e um módulo por plataforma |
+| `make_icons.py`, `make_services.py`, `make_ui_icons.py` | ícones, grade dos serviços e família de interface |
 | `make_wallpaper.py`, `make_icon_theme.py`, `make_android_iconpack.py` | papel de parede, ícones XDG e pacote Android |
 | `android/kvaesitso_backup.py` | patch do backup exportado do Kvaesitso (três chaves de `settings.json`) |
 | `android/kvaesitso/a17.kvaesitso` | config versionada da porta Android: snapshot do Kvaesitso do A17 (não é estado da máquina nem template) |
