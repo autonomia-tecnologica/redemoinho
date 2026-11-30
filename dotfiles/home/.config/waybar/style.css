@@ -18,6 +18,9 @@ window#waybar { background: #08161f; color: #e6f3fa; }
 #workspaces button.urgent { background: #f87171; color: #061b31; }
 #mode { padding: 0 6px; background: #f87171; color: #061b31; }
 
+/* Logo do Redemoinho no canto esquerdo; o clique abre a busca de apps. */
+#image { padding: 2px 8px 2px 4px; }
+
 #custom-terminal, #custom-browser, #custom-files { padding: 2px 7px; }
 #custom-terminal { color: #8fd0f0; }
 #custom-browser  { color: #8fd0f0; }
