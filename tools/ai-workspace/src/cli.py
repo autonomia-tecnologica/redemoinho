@@ -9,6 +9,7 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,14 +32,17 @@ from i18n import t      # noqa: E402
 
 PROGRAM = "workspace"
 BACKLOG_NAME = "a lista de pendencias"
+RESTART_LOG = "restart.log"
+# The visible command exits before the detached helper closes the caller's own workspace.
+RESTART_DELAY = 0.75
 
 LIVE_COMMANDS = ("install", "install-hooks", "update", "doctor", "config", "worktree",
-                 "backlog", "open", "tasks", "env", "command", "migrate")
+                 "backlog", "open", "restart", "tasks", "env", "command", "migrate")
 
 # Commands of the removed drawing/session layer: they are unknown now, not silently ignored.
 REMOVED_COMMANDS = frozenset({
     "dev", "side", "left", "send", "type", "options", "menu", "plugins-sync",
-    "stop", "kill", "restart", "reload", "fit", "mview", "view", "status", "repo", "privileged",
+    "stop", "kill", "reload", "fit", "mview", "view", "status", "repo", "privileged",
 })
 
 
@@ -262,6 +266,23 @@ def _publish_tasks(workspace_id, repo_path, target=None):
                        target=target)
 
 
+def _create_workspace(repo_path, title, profile, agent="", target=None):
+    """Create the Herdr workspace, start the main agent and publish its tokens; return its id.
+
+    One workspace per repo, one agent in the root pane: `open` and `restart` share this path, so
+    the launch line, the free agent name and the tokens never drift between them.
+    """
+    launch = _agent_launch(profile, agent)
+    env, agent_args = _launch_parts(launch)
+    name = herdr.agent_name(repo_path, target=target)  # before any effect: no space on a taken name
+    workspace = herdr.create_workspace(repo_path, title, focus=True, env=env, target=target)
+    root_pane = workspace["pane_id"]       # the main agent owns the center pane; no shell pane
+    herdr.start_agent(root_pane, agent or lib.profile_harness(profile), name, agent_args,
+                      target=target)
+    _publish_tasks(workspace["workspace_id"], repo_path, target)
+    return workspace["workspace_id"]
+
+
 def open_command(rest):
     """Open a repo in Herdr: focus the workspace already there, or create one with an agent.
 
@@ -295,19 +316,125 @@ def open_command(rest):
             print(t("cli.open.existing", label=title, workspace=existing))
             return 0
         profile = agent or lib.default_profile()
-        launch = _agent_launch(profile, agent)
-        env, agent_args = _launch_parts(launch)
-        name = herdr.agent_name(repo_path, target=target)  # before any effect: no space on a taken name
-        workspace = herdr.create_workspace(repo_path, title, focus=True, env=env, target=target)
-        root_pane = workspace["pane_id"]       # the main agent owns the center pane; no shell pane
-        herdr.start_agent(root_pane, agent or lib.profile_harness(profile), name, agent_args,
-                          target=target)
-        _publish_tasks(workspace["workspace_id"], repo_path, target)
+        workspace_id = _create_workspace(repo_path, title, profile, agent, target)
     except (worktrees.WorktreeError, lib.SettingsError, herdr.HerdrError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
-    print(t("cli.open.done", label=title, workspace=workspace["workspace_id"]))
+    print(t("cli.open.done", label=title, workspace=workspace_id))
     return 0
+
+
+def _parse_restart(rest):
+    """(repo, server, detach, help, target) from `restart [repo] [--server] [options]`."""
+    target, rest = herdr.Target.parse(rest)
+    repo = ""
+    server = detach = show_help = False
+    for arg in rest:
+        if arg in ("-h", "--help"):
+            show_help = True
+        elif arg == "--server":
+            server = True
+        elif arg == "--detach":
+            detach = True
+        elif arg.startswith("-"):
+            raise ValueError
+        elif repo:
+            raise ValueError
+        else:
+            repo = arg
+    if server and repo:
+        raise ValueError
+    return repo, server, detach, show_help, target
+
+
+def _restart_log_path():
+    """Predictable log of the detached helper; creating the state folder is part of writing it."""
+    directory = paths.state_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory / RESTART_LOG
+
+
+def _spawn_restart(repo, server, target):
+    """Start the detached helper and return the log path; the visible command returns at once."""
+    log_path = _restart_log_path()
+    argv = [sys.executable, str(Path(__file__).resolve()), "restart", "--detach"]
+    argv += target.prefix()
+    argv += ["--server"] if server else [repo]
+    with open(log_path, "ab") as log:
+        subprocess.Popen(argv, cwd=str(Path.cwd()), stdin=subprocess.DEVNULL,
+                         stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+                         env=dict(os.environ))
+    return log_path
+
+
+def _restart_now(repo, server, target):
+    """Detached helper: wait for the visible command to exit, then close and recreate.
+
+    Closing the caller's workspace ends the process that started the command, so nothing here may
+    run in the visible process; the short delay lets it print and exit first.
+    """
+    time.sleep(RESTART_DELAY)
+    if server:
+        if not herdr.server_running(target=target):
+            print(t("cli.restart.server_not_running"), file=sys.stderr)
+            return 1
+        herdr.stop_server(target=target)
+        herdr.start_server(_restart_log_path(), target=target)
+        return 0
+    repo_path = worktrees.resolve_repo(repo or os.getcwd())
+    workspace = herdr.find_workspace(repo_path, prefer=_herdr_workspace_id(), target=target)
+    if not workspace:
+        print(t("cli.restart.no_workspace", repo=repo_path), file=sys.stderr)
+        return 1
+    kind = herdr.agent_kind(workspace, target=target)
+    herdr.close_workspace(workspace, target=target)
+    title = os.path.basename(repo_path.rstrip(os.sep)) or repo_path
+    _create_workspace(repo_path, title, lib.default_profile(), agent=kind, target=target)
+    return 0
+
+
+def restart_command(rest):
+    """Restart the agent space of a repo, or the Herdr server with `--server`.
+
+    The visible command only validates and schedules: the close would kill the very process that
+    runs it when called from inside the agent, so a detached helper does the close and recreate.
+    """
+    try:
+        repo, server, detach, show_help, target = _parse_restart(rest)
+    except ValueError:
+        print(t("cli.restart.usage", program=PROGRAM), file=sys.stderr)
+        return 2
+    if show_help:
+        print(t("cli.restart.help", program=PROGRAM,
+                log=str(paths.state_dir() / RESTART_LOG)))
+        return 0
+    if detach:
+        try:
+            return _restart_now(repo, server, target)
+        except (worktrees.WorktreeError, lib.SettingsError, herdr.HerdrError, OSError) as error:
+            print(error, file=sys.stderr)
+            return 1
+    if not herdr.available():
+        print(t("cli.open.herdr_missing"), file=sys.stderr)
+        return 1
+    try:
+        if server:
+            if not herdr.server_running(target=target):
+                print(t("cli.restart.server_not_running"), file=sys.stderr)
+                return 1
+            log_path = _spawn_restart("", True, target)
+            print(t("cli.restart.scheduled_server", log=str(log_path)))
+            return 0
+        repo_path = worktrees.resolve_repo(repo or os.getcwd())
+        if not herdr.find_workspace(repo_path, prefer=_herdr_workspace_id(), target=target):
+            print(t("cli.restart.no_workspace", repo=repo_path), file=sys.stderr)
+            return 1
+        log_path = _spawn_restart(repo_path, False, target)
+        print(t("cli.restart.scheduled", repo=repo_path, log=str(log_path)))
+        return 0
+    except (worktrees.WorktreeError, lib.SettingsError, herdr.HerdrError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
 
 
 def _herdr_workspace_id():
@@ -420,6 +547,8 @@ def main(argv=None):
         return backlog_command(rest)
     if command == "open":
         return open_command(rest)
+    if command == "restart":
+        return restart_command(rest)
     if command == "tasks":
         return tasks_command(rest)
     if command == "env":

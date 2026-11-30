@@ -101,6 +101,6 @@ Clique na aba, ou foque a barra (`ctrl+b ↑`) e use ←→ + Enter.
 
 ## Comandos (shell)
 
-`workspace [perfil]` · `restart [perfil]` · `stop [perfil]` · `kill [perfil]` · `install` · `install-hooks` · `doctor`
+`workspace --help` · `workspace open <repo>` · `workspace restart [repo]` · `workspace restart --server` · `workspace tasks` · `workspace backlog list|check` · `workspace install` · `workspace install-hooks` · `workspace doctor`
 
-`restart` só é preciso depois de mudar hooks do Claude ou plugins; o resto o `ctrl+b r` resolve.
+`workspace restart` recria o espaço do repo (argumento ou cwd) com o perfil e as settings atuais; `workspace restart --server` para e sobe o servidor Herdr headless (reabra com `herdr`).
