@@ -100,7 +100,7 @@
     "format": "{}",
     "tooltip": true,
     "signal": 10,
-    "on-click": "~/.local/bin/waybar-disks eject"
+    "on-click": "~/.local/bin/waybar-disks menu"
   },
   "custom/memory": {
     "cursor": false,
