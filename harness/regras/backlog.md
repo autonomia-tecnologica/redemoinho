@@ -10,6 +10,17 @@ fica a mecânica que precisa de contexto.
 - `Suposições:` (item refinado): o que a sessão assumiu no refinamento e por quê, uma linha por
   suposição; `nenhuma` se não assumiu nada. A pessoa veta por exceção; o veto vira `Decidido` do item.
 
+## Prioridade
+
+- Campo `Prioridade: P0|P1|P2|P3`; item sem o campo, ou com valor inválido, vale `P2`.
+- `P0`: bloqueia o objetivo atual ou é risco de segurança/dado. `P1`: próximo passo do plano. `P2`:
+  melhoria ou dívida sem bloquear. `P3`: ideia, algum dia.
+- Prioridade e ordem são da IA: ela define, reordena quando o plano muda e não pergunta prioridade.
+- A pessoa pode priorizar algo por cima; o `Decidido` dela vence a prioridade e a ordem da IA.
+- A ordem é estável: `P0` antes de `P1`, `P2`, `P3`; dentro da mesma prioridade vale a ordem atual
+  (impacto e posição no arquivo).
+- Prioridade não vence dependência: item bloqueado continua bloqueado, mesmo em `P0`.
+
 ## Questionário único do refinamento
 
 - Entra só o que a pessoa sabe e a sessão não sabe (fato do domínio, não escolha de desenho). Escolha
