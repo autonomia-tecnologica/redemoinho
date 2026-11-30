@@ -33,14 +33,15 @@ import colors
 import yaml_min
 import paths
 import installer_tui
+import lib
 from i18n import t
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(os.environ.get("HOME") or Path.home())
 
 # Minimum versions checked by the dependency step. The launcher is POSIX/bash-3.2 safe, so the
-# macOS system bash is enough; the code uses str.removeprefix (Python 3.9). tmux belongs to the UI
-# still present in this phase, but the installer no longer requires it.
+# macOS system bash is enough; the code uses str.removeprefix (Python 3.9). The installer needs no
+# terminal multiplexer: the session tool is external.
 MIN_VERSIONS = {"python3": (3, 9), "bash": (3, 2)}
 HOMEBREW_BOOTSTRAP = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
 # Output pattern per probe; None means the tool has no version check here.
@@ -152,12 +153,12 @@ LEGACY_DEEPSEEK_HOST = "deepseek.com"
 
 # Package names per manager; only shown to the person, never executed by the assistant.
 PACKAGE_NAMES = {
-    "pacman": {"tmux": "tmux", "bash": "bash", "git": "git", "python3": "python", "gh": "github-cli", "nvim": "neovim", "micro": "micro"},
-    "apt-get": {"tmux": "tmux", "bash": "bash", "git": "git", "python3": "python3", "gh": "gh", "nvim": "neovim", "micro": "micro"},
-    "dnf": {"tmux": "tmux", "bash": "bash", "git": "git", "python3": "python3", "gh": "gh", "nvim": "neovim", "micro": "micro"},
-    "zypper": {"tmux": "tmux", "bash": "bash", "git": "git", "python3": "python3", "gh": "gh", "nvim": "neovim", "micro": "micro"},
+    "pacman": {"bash": "bash", "git": "git", "python3": "python", "gh": "github-cli", "nvim": "neovim", "micro": "micro"},
+    "apt-get": {"bash": "bash", "git": "git", "python3": "python3", "gh": "gh", "nvim": "neovim", "micro": "micro"},
+    "dnf": {"bash": "bash", "git": "git", "python3": "python3", "gh": "gh", "nvim": "neovim", "micro": "micro"},
+    "zypper": {"bash": "bash", "git": "git", "python3": "python3", "gh": "gh", "nvim": "neovim", "micro": "micro"},
     # The Homebrew Python formula is `python`, not `python3`.
-    "brew": {"tmux": "tmux", "bash": "bash", "git": "git", "python3": "python", "gh": "gh", "nvim": "neovim", "micro": "micro"},
+    "brew": {"bash": "bash", "git": "git", "python3": "python", "gh": "gh", "nvim": "neovim", "micro": "micro"},
 }
 CLAUDE_INSTALLER = "curl -fsSL https://claude.ai/install.sh | bash"
 
@@ -183,9 +184,7 @@ _workspace_completion() {
   local cur
   cur="${COMP_WORDS[COMP_CWORD]}"
   if [ "$COMP_CWORD" -eq 1 ]; then
-    COMPREPLY=( $(compgen -W "open install install-hooks restart reload fit stop" -- "$cur") )
-  elif [ "${COMP_WORDS[1]}" = "open" ]; then
-    COMPREPLY=( $(compgen -d -- "$cur") )
+    COMPREPLY=( $(compgen -W "install install-hooks update doctor config worktree backlog env command migrate" -- "$cur") )
   fi
 }
 complete -F _workspace_completion workspace
@@ -198,7 +197,8 @@ ZSH_BLOCK = """# >>> ai-workspace >>>
 
 def completion_text(template):
     """Fill the completion template with the translated command descriptions."""
-    names = ("open", "install", "install-hooks", "restart", "reload", "fit", "stop")
+    names = ("install", "install-hooks", "update", "doctor", "config", "worktree",
+             "backlog", "env", "command", "migrate")
     commands = "\n".join(
         f"    '{name}:{t('installer.completion.cmd.' + name.replace('-', '_'))}'" for name in names)
     return template.replace("__COMMANDS__", commands)
@@ -802,13 +802,13 @@ class Assistant:
         return 0
 
     def prepare_layout(self):
-        """Create the control plane, state and conference folders and migrate the old state.
+        """Create the control plane and state folders and migrate the old state.
 
         The folders are not manifest entries: `remove` only removes them when they end up empty, so
         migrated state (the person's data) is never deleted by the killswitch. The installed copy
         (`app/`, `harness/`, `security/`) is not touched here; `install_harness` owns it.
         """
-        planned = (paths.conference_dir(), paths.state_dir(), paths.config_dir())
+        planned = (paths.state_dir(), paths.config_dir())
         created = set()
         for directory in planned:
             probe = directory
@@ -1058,11 +1058,10 @@ class Assistant:
         self.ui.ok(t("installer.harness.shim_ok", path=display(path)))
 
     def install_hooks(self):
-        """Register the workspace hooks/statusLine in the person's Claude Code settings.
+        """Register the gate hooks in the person's Claude Code settings.
 
-        The registered command itself patches the file, so the whole file (and the backup it
-        creates) is recorded before the call: removal restores both verbatim, never editing
-        third-party hooks selectively.
+        The whole file (and the backup the install creates) is recorded before the call: removal
+        restores both verbatim, never editing third-party hooks selectively.
         """
         self.ui.section(t("installer.hooks.title"))
         if not self.manage:
@@ -1076,15 +1075,12 @@ class Assistant:
         self.ensure_dir(claude)
         self.manifest_for().record(settings)
         self.manifest_for().record(backup)
-        result = subprocess.run([BASH, str(ROOT / "bin" / "workspace"), "install-hooks"],
-                                capture_output=True, text=True)
-        output = (result.stdout or "").strip()
-        if result.returncode != 0:
-            detail = (result.stderr or output or "").strip()
-            self.ui.error(t("installer.hooks.failed", code=result.returncode, output=detail))
+        try:
+            result = install_claude_hooks(settings)
+        except (OSError, ValueError) as error:
+            self.ui.error(t("installer.hooks.failed", code=1, output=str(error)))
             raise Aborted()
-        if output:
-            self.ui.line(output)
+        self.ui.line(hooks_summary_text(result))
         self.ui.ok(t("installer.hooks.done", path=display(settings)))
 
     def finish(self):
@@ -1268,8 +1264,8 @@ def security_files(source=None):
 # The old layout's markers are still recognized and upgraded in place.
 SHIM_START = ">>> ai-workspace harness >>>"
 SHIM_END = "<<< ai-workspace harness <<<"
-LEGACY_SHIM_START = ">>> ai-tmux-workspace harness >>>"
-LEGACY_SHIM_END = "<<< ai-tmux-workspace harness <<<"
+LEGACY_SHIM_START = ">>> ai-tmux-workspace harness >>>"  # legacy marker, upgraded in place
+LEGACY_SHIM_END = "<<< ai-tmux-workspace harness <<<"  # legacy marker, upgraded in place
 
 
 class ShimError(ValueError):
@@ -1316,6 +1312,76 @@ def shim_import_line():
 
 def shim_broken_text(error):
     return t("installer.harness.shim_broken", path=display(shim_path()), error=str(error))
+
+
+# --- Claude Code gate hooks ---------------------------------------------------------------------
+# One owner: `workspace install-hooks`, the installer step and `workspace config update` all call
+# `install_claude_hooks`. Only the gate is registered (no state hook, no status line).
+
+def claude_settings_path():
+    return HOME / ".claude" / "settings.json"
+
+
+def install_claude_hooks(settings_path=None):
+    """Register the gate hooks in the person's Claude Code settings.
+
+    Returns {"changed": [events], "path": str, "backup": str|None}. The file is written atomically
+    and the previous content is kept as `settings.json.bak-workspace`. Raises ValueError for an
+    invalid JSON, and OSError when the file cannot be read or written."""
+    path = Path(settings_path) if settings_path is not None else claude_settings_path()
+    raw = path.read_text(encoding="utf-8") if path.exists() else ""
+    if raw.strip():
+        try:
+            config = json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise ValueError(t("workspace.hooks.invalid_json", error=error))
+    else:
+        config = {}
+    if not isinstance(config, dict):
+        raise ValueError(t("workspace.hooks.not_object"))
+    gate = lib.security_base_settings().get("hooks")
+    hooks = config.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        hooks = config["hooks"] = {}
+    changed = []
+    for event, groups in (gate.items() if isinstance(gate, dict) else ()):
+        if not isinstance(groups, list):
+            continue
+        target = hooks.setdefault(event, [])
+        if not isinstance(target, list):
+            target = hooks[event] = []
+        installed = {str(hook.get("command") or "")
+                     for group in target if isinstance(group, dict)
+                     for hook in (group.get("hooks") or []) if isinstance(hook, dict)}
+        for group in groups:
+            commands = [str(hook.get("command") or "") for hook in (group.get("hooks") or [])
+                        if isinstance(hook, dict)] if isinstance(group, dict) else []
+            if commands and any(command in installed for command in commands):
+                continue
+            target.append(copy.deepcopy(group))
+            changed.append(event)
+    backup = None
+    if changed:
+        if path.exists():
+            backup = path.with_name(path.name + ".bak-workspace")
+            shutil.copy(path, backup)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp-workspace")
+        tmp.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if path.exists():
+            shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+    return {"changed": changed, "path": str(path), "backup": str(backup) if backup else None}
+
+
+def hooks_summary_text(result):
+    changed = result.get("changed") or []
+    if not changed:
+        return t("cli.hooks.unchanged", path=result.get("path", ""))
+    rest = ""
+    if result.get("backup"):
+        rest += t("cli.hooks.backup", path=result["backup"])
+    return t("cli.hooks.registered", events=len(changed), path=result.get("path", ""), rest=rest)
 
 
 def apply_shim(on_write=None):

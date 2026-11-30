@@ -25,7 +25,6 @@ import config_cmd
 import drift
 import installer
 import lib
-import lifecycle
 import paths
 from i18n import t
 
@@ -33,11 +32,11 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKSPACE = ROOT / "bin" / "workspace"
 DEFAULT_REPO_URL = "https://github.com/org-exemplo/ai-workspace.git"
 # Accepted for one version so a clone made under the old name can still update.
-LEGACY_REPO_URL = "https://github.com/org-exemplo/ai-tmux-workspace.git"
+LEGACY_REPO_URL = "https://github.com/org-exemplo/ai-tmux-workspace.git"  # legacy alias
 RECORD_FILE = "update-previous.json"
 SNAPSHOT_DIR = "update-snapshot"
-# Files whose change means a running Claude Code session or OpenCode plugin must be restarted.
-HOOK_FILES = frozenset({"src/hook.py", "src/statusline.py", "security/gate.py", "security/opencode-state.js"})
+# Files whose change means the registered Claude Code gate hooks must be refreshed.
+HOOK_FILES = frozenset({"security/gate.py"})
 GIT_TIMEOUT = 300
 
 
@@ -323,12 +322,8 @@ def transaction(clone, original, move, record):
         if run_workspace("config", "update", "--apply") != 0:
             raise StepFailed("update.config.failed")
         print(t("update.config.ok"))
-        if lifecycle.live_profiles():
-            if run_workspace("reload") != 0:
-                raise StepFailed("update.reload.failed")
-            print(t("update.reload.ok"))
-        else:
-            print(t("update.reload.none"))
+        # No session server to reload: the external session tool reads the new files on its own.
+        print(t("update.reload.none"))
         if record is not None:
             try:
                 record()

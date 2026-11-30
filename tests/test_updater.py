@@ -173,7 +173,8 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(self.record().read_text(encoding="utf-8"), record)
 
     def test_a_hook_change_asks_for_restart(self):
-        self.remote_commit({"src/hook.py": "# hook novo\n"})
+        gate = (self.remote / "security" / "gate.py").read_text(encoding="utf-8")
+        self.remote_commit({"security/gate.py": gate + "\n# gate novo\n"})
         result = self.run_update(["--apply"])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(i18n.t("update.restart"), result.stdout)
@@ -305,12 +306,12 @@ class UpdaterHelpersTest(unittest.TestCase):
     def test_changed_files_are_grouped_by_what_they_change(self):
         groups = updater.group_changes([
             "config/config.example.yaml", "harness/HARNESS.md", "security/settings.json",
-            "src/hook.py", "security/opencode-state.js", "src/lib.py",
+            "security/gate.py", "src/lib.py",
         ])
         self.assertEqual(groups["config"], ["config/config.example.yaml"])
         self.assertEqual(groups["harness"], ["harness/HARNESS.md"])
         self.assertEqual(groups["settings"], ["security/settings.json"])
-        self.assertEqual(groups["hooks"], ["src/hook.py", "security/opencode-state.js"])
+        self.assertEqual(groups["hooks"], ["security/gate.py"])
         self.assertEqual(groups["code"], ["src/lib.py"])
 
 
