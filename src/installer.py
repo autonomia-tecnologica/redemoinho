@@ -16,8 +16,8 @@ Stdlib only. All end-user text comes from i18n/pt-BR.json (`installer.*` and `pr
 
 Path overrides (also used by the tests): HOME, AT_WS_CONFIG, WS_STATE,
 AT_HARNESS_SOURCE (disables the default harness search when set), AT_WS_INSTALL_STATE, SHELL,
-AT_WS_HARNESS_URL (harness clone URL, tests only), AT_WS_PLATFORM (tests only: pretend to be
-another OS for the macOS hints) and AT_WS_INSTALL_DIR / AT_WS_REPO_URL (install.sh).
+AT_WS_PLATFORM (tests only: pretend to be another OS for the macOS hints) and
+AT_WS_INSTALL_DIR / AT_WS_REPO_URL (install.sh).
 """
 import copy
 import hashlib
@@ -115,12 +115,9 @@ def find_bash():
 
 
 BASH = find_bash()
-# AT_WS_HARNESS_URL replaces the harness repo URL. Only for tests and offline checks: it is never set by
-# the install scripts, so a person installing gets the public repo.
-CLONE_URL = os.environ.get("AT_WS_HARNESS_URL") or "https://github.com/org-exemplo/ambiente-de-trabalho.git"
 SOURCE_FILE = "source.json"
-# Installed next to the harness text: the gate and the helpers it imports. The source tree
-# (ambiente-de-trabalho) is copied first; these come from this repository.
+# Installed next to the harness text: the gate and the helpers it imports. The harness text
+# (`harness/`, including `forcado.yaml`) is copied first; these come from this repository.
 POLICY_SOURCES = (
     ("security", "gate.py", "gate.py"),
     ("src", "paths.py", "paths.py"),
@@ -359,11 +356,7 @@ def harness_candidates():
     override = os.environ.get("AT_HARNESS_SOURCE")
     if override:
         return [Path(override).expanduser()]
-    return [
-        HOME / "Codes" / "ambiente-de-trabalho" / "harness",
-        HOME / "ambiente-de-trabalho" / "harness",
-        ROOT.parent / "ambiente-de-trabalho" / "harness",
-    ]
+    return [ROOT / "harness"]
 
 
 def harness_source():
@@ -373,11 +366,6 @@ def harness_source():
             if (path / "forcado.yaml").is_file():
                 return path
     return None
-
-
-def clone_target(candidate):
-    candidate = Path(candidate)
-    return candidate.parent if candidate.name == "harness" else candidate
 
 
 def display(path):
@@ -674,15 +662,6 @@ class Manifest:
         self._by_path[key] = entry
         self.save()
 
-    def record_clone(self, path, url):
-        key = str(Path(path))
-        if key in self._by_path:
-            return
-        entry = {"path": key, "kind": "clone", "url": url}
-        self.entries.append(entry)
-        self._by_path[key] = entry
-        self.save()
-
     def drop(self, path):
         key = str(Path(path))
         entry = self._by_path.pop(key, None)
@@ -710,6 +689,8 @@ class Manifest:
 
 def restore_clone(path, url):
     path = Path(path)
+    if not url:
+        raise Skip("clone_url")
     if path.is_symlink() or not path.exists():
         return
     if not path.is_dir():
@@ -756,7 +737,7 @@ def restore_entry(entry):
         if path.is_symlink() or path.exists():
             remove_path(path)
     elif kind == "clone":
-        restore_clone(path, entry.get("url") or CLONE_URL)
+        restore_clone(path, entry.get("url"))
     else:
         raise ValueError(f"unknown manifest kind: {kind}")
 
@@ -1049,27 +1030,8 @@ class Assistant:
         source = harness_source()
         if source is None:
             candidate = harness_candidates()[0]
-            self.ui.warn(t("installer.harness.missing", path=display(candidate)))
-            target = clone_target(candidate)
-            if target.exists() or target.is_symlink():
-                self.ui.error(t("installer.harness.clone_exists", path=display(target)))
-                raise Aborted()
-            command = shlex.join(["git", "clone", "--depth", "1", CLONE_URL, str(target)])
-            self.ui.line(t("installer.harness.clone", command=command))
-            self.ui.confirm("installer.harness.clone_confirm")
-            self.ensure_dir(target.parent)
-            self.manifest_for().record_clone(target, CLONE_URL)
-            result = subprocess.run(["git", "clone", "--depth", "1", CLONE_URL, str(target)],
-                                    check=False)
-            if result.returncode != 0:
-                remove_path(target)
-                self.manifest_for().drop(target)
-                self.ui.error(t("installer.harness.clone_failed", code=result.returncode))
-                raise Aborted()
-            source = harness_source()
-            if source is None:
-                self.ui.error(t("installer.harness.missing", path=display(candidate)))
-                raise Aborted()
+            self.ui.error(t("installer.harness.missing", path=display(candidate)))
+            raise Aborted()
         self.ui.line(t("installer.harness.source", path=display(source)))
         files = harness_files(source) + [f"security/{name}" for name in security_files(source)]
         self.ui.line(t("installer.harness.files", files=", ".join(files)))
@@ -1564,7 +1526,6 @@ def tui_plan():
         harness_path=display(layout_root() / "harness"),
         settings_path=display(HOME / ".claude" / "settings.json"),
         shim_path=display(shim_path()),
-        clone_url=CLONE_URL,
         harness_missing=harness_source() is None,
         legacy_config=display(legacy) if legacy_used else "",
     )

@@ -15,19 +15,32 @@ já declara.
 
 ## Índice
 
+- [`HARNESS.md`](HARNESS.md) — o texto de regra enxuto, canônico, que entra em toda sessão.
+- [`forcado.yaml`](forcado.yaml) — a lista declarativa do que deve virar bloqueio de hook ou `deny`.
+- [`ORIGEM.md`](ORIGEM.md) — a origem de cada regra, decisão por decisão.
 - [`arch-format.md`](arch-format.md) — o piso do `ARCH.md`: camadas, direção de dependência, dono
   único por efeito, dívidas e manutenção.
-- [`choke-point.md`](choke-point.md) — dono único por efeito: quem desenha, chama `tmux`, escreve
-  arquivo ou formata caminho, a dívida de desenho e o teste de allowlist que só encolhe.
+- [`choke-point.md`](choke-point.md) — dono único por efeito: quem produz cada efeito, a dívida de
+  desenho e o teste de allowlist que só encolhe.
 - [`regras/`](regras/) — detalhe do que o `HARNESS.md` resume em uma linha.
   - [`regras/glossary.md`](regras/glossary.md) — termos do ambiente e o motivo das regras; leia
     quando um termo ou o motivo não estiver claro.
+  - [`regras/ambiente.md`](regras/ambiente.md) — repositórios, pastas, home, caminho protegido e
+    comando administrativo.
+  - [`regras/conversa.md`](regras/conversa.md) — arquiteta × IA, um item por vez, enquete, decisão do
+    conjunto e comando para a pessoa.
   - [`regras/backlog.md`](regras/backlog.md) — ciclo, `Depende de`, bloqueio e fio da meada; leia
     antes de criar, refinar ou despachar item.
   - [`regras/agent-rules.md`](regras/agent-rules.md) — mapa das regras de agente que moram no
     `HARNESS.md` (Backlog, Agentes, Commits); leia só para localizar essas seções.
+  - [`regras/agentes.md`](regras/agentes.md) — papéis, comunicação entre sessões e custo.
   - [`regras/dispatch.md`](regras/dispatch.md) — modo de despacho, laço e worktree; leia antes de
     despachar subagente, abrir worktree ou paralelizar fatias.
+  - [`regras/isolamento.md`](regras/isolamento.md) — padrão fechado, caixa, formas de uso, auto mode,
+    sessões e rastro.
+  - [`regras/commits.md`](regras/commits.md) — mensagem, scan de segredos e custo.
+  - [`regras/segredos.md`](regras/segredos.md) — onde o segredo mora, canal seguro e chave de acesso.
+  - [`regras/operacao.md`](regras/operacao.md) — operação da máquina e infra versionada.
 
 ## Como usar
 
