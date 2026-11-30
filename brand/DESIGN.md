@@ -1,13 +1,14 @@
 # Luna — sistema de design da Redemoinho
 
 Sistema de design da rede Redemoinho. Escopo: portal, apps Android, Sway, terminal, Firefox, Dolphin
-e aplicações futuras. O Lauda fica fora: é um editor de texto e tem tipografia própria.
+e aplicações futuras. O Lauda fica fora: é um editor de texto, tem tipografia própria e é a única
+superfície com tema claro.
 
 Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um glow para foco.
 
 ## Regras gerais
 
-1. A superfície é navy escuro; o Redemoinho não tem variante clara de identidade.
+1. A superfície é navy escuro; fora o Lauda, o Redemoinho não tem variante clara de identidade.
 2. Um acento por tela: azul/glow para ação e foco; navy, steel e moon no resto.
 3. Sem gradiente na interface, sem sombra em cartão, sem borda acima de 1 px, sem cápsula onde
    retângulo arredondado resolve.

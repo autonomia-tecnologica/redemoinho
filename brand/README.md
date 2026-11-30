@@ -55,7 +55,8 @@ mesmo portal no WebView); o Lauda mantém as três fontes no conteúdo.
 
 Resumo: fundo navy `#061b31`/`#08161f`, superfície `#102a3a`, texto moon `#e6f3fa`, apoio steel
 `#94aebf`, ação blue `#1d5f8a`, foco glow `#8fd0f0`; display 24/600, título 17/500, corpo 15/400,
-rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora da suíte.
+rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora da suíte e é a única
+exceção de tema claro.
 
 ## Arquivos
 
