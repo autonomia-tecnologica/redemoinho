@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Abre o Tails numa VM do QEMU (sem disco, só o ISO), com a rede da VM presa a um túnel WireGuard
+# do Surfshark dentro do netns `tails` (feito por `tails-net`, que roda com root via pkexec).
+# Sem root. Uso: tails   (variáveis: TAILS_COUNTRY=br, TAILS_DNS, TAILS_CACHE, VAULT_FILE)
+#
+# Baixa o ISO oficial (latest.json do Tails), confere a assinatura OpenPGP contra a chave fixada
+# em tails-signing-key.asc e o sha256 do latest.json; cache em ~/.cache/tails/.
+# A chave WireGuard sai do cofre (sops) por pipe até o `tails-net`: nunca em argv, arquivo ou tela.
+set -euo pipefail
+umask 077
+
+readonly TAILS_SIGNING_FPR="A490D0F4D311A4153E2BB7CADBB802B258ACD84F"   # Tails developers <tails@tails.net>
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"                 # services/tails
+repo="$(cd "$here/../.." && pwd)"
+lib="$here/tails_lib.py"
+cache="${TAILS_CACHE:-$HOME/.cache/tails}"
+vault="${VAULT_FILE:-$repo/dotfiles/secrets.enc.yaml}"
+country="${TAILS_COUNTRY:-br}"
+dns="${TAILS_DNS:-162.252.172.57}"                # DNS do Surfshark; conferir com o .conf baixado
+net_helper="${TAILS_NET_HELPER:-/usr/local/bin/tails-net}"
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/tails"
+
+die() { echo "tails: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "falta '$1' (instale o pacote e rode de novo)"; }
+for c in curl gpg sops python3 pkexec remote-viewer sha256sum; do need "$c"; done
+[[ -x "$net_helper" ]] || die "$net_helper não instalado: veja services/tails/README.md"
+
+mkdir -p "$cache/gnupg"
+chmod 700 "$cache" "$cache/gnupg"
+gh="$cache/gnupg"
+gpg --homedir "$gh" --batch --quiet --import "$here/tails-signing-key.asc"
+
+# 1) Metadados do ISO estável e o alvo ISO (url, tamanho, sha256).
+curl -fsSL https://tails.net/install/v2/Tails/amd64/stable/latest.json -o "$cache/latest.json"
+mapfile -t iso_meta < <(python3 -I "$lib" latest-iso < "$cache/latest.json")
+[[ ${#iso_meta[@]} -eq 4 ]] || die "latest.json do Tails com formato inesperado"
+iso_url="${iso_meta[0]}"; iso_size="${iso_meta[1]}"; iso_sha="${iso_meta[2]}"; iso_ver="${iso_meta[3]}"
+iso="$cache/$(basename "$iso_url")"
+sig="$iso.sig"
+
+# 2) ISO: baixa se faltar ou não bater o sha256; a assinatura é a verificação que vale.
+iso_ok() {
+  [[ -f "$iso" ]] && [[ "$(sha256sum "$iso" | cut -d' ' -f1)" == "$iso_sha" ]] \
+    && [[ "$(stat -c %s "$iso")" == "$iso_size" ]]
+}
+verify_sig() {   # $1 = arquivo ISO
+  curl -fsSL "$iso_url.sig" -o "$sig"
+  local status
+  status="$(gpg --homedir "$gh" --batch --status-fd 1 --verify "$sig" "$1" 2>/dev/null)" || true
+  printf '%s\n' "$status" | python3 -I "$lib" check-status "$TAILS_SIGNING_FPR" \
+    || die "assinatura do ISO do Tails não confere com a chave fixada: nada usado"
+}
+if ! iso_ok; then
+  echo "tails: baixando Tails $iso_ver ($iso_size bytes)..." >&2
+  curl -fSL --progress-bar "$iso_url" -o "$iso.part"
+  [[ "$(sha256sum "$iso.part" | cut -d' ' -f1)" == "$iso_sha" ]] \
+    || { rm -f "$iso.part"; die "sha256 do ISO não bate com o latest.json: descartado"; }
+  verify_sig "$iso.part"
+  mv -f "$iso.part" "$iso"
+else
+  curl -fsSL "$iso_url.sig" -o "$sig"
+  verify_sig "$iso"
+fi
+echo "tails: ISO $iso_ver conferido (assinatura Tails)" >&2
+
+# 3) Servidor Surfshark do país (API pública) e chave/endereço do cofre.
+mapfile -t peer < <(curl -fsSL https://api.surfshark.com/v4/server/clusters/generic \
+                      | python3 -I "$lib" pick-server --country "$country")
+[[ ${#peer[@]} -eq 2 ]] || die "não achei servidor Surfshark em '$country'"
+endpoint="${peer[0]}"; peer_pub="${peer[1]}"
+
+key="$(sops decrypt --extract '["tails_wireguard_private_key"]' "$vault")"
+address="$(sops decrypt --extract '["surfshark_wireguard_addresses"]' "$vault")"
+[[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "tails_wireguard_private_key do cofre com formato inesperado"
+[[ "$address" =~ ^[0-9.]+/[0-9]{1,2}$ ]] || die "surfshark_wireguard_addresses do cofre com formato inesperado"
+
+# 4) Sobe o netns e a VM via tails-net (um prompt de senha do pkexec). A chave vai por stdin.
+mkdir -p "$runtime"
+chmod 700 "$runtime"
+sock="$runtime/spice.sock"
+rm -f "$sock"
+printf '%s\n' "$key" | pkexec "$net_helper" up \
+  "$iso" "$endpoint" "$peer_pub" "$address" "$dns" "$runtime" &
+helper_pid=$!
+unset key
+
+for _ in $(seq 1 90); do
+  [[ -S "$sock" ]] && break
+  kill -0 "$helper_pid" 2>/dev/null || die "tails-net falhou antes de abrir a VM (veja a mensagem acima)"
+  sleep 1
+done
+[[ -S "$sock" ]] || die "a VM não abriu o socket SPICE em 90 s"
+
+remote-viewer "spice+unix://$sock" || true
+echo "tails: viewer fechado; a VM segue até desligar (Tails: desligar) ou tails-net down" >&2
+wait "$helper_pid"
