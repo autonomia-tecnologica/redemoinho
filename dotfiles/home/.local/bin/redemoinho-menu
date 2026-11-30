@@ -201,26 +201,37 @@ def app_command(app: DesktopApp) -> tuple[str, ...]:
     return tuple(argv)
 
 
-def action_items(home: Path) -> list[MenuItem]:
-    """Bloco fixo do topo; o lock só entra se o swaylock existir."""
+def action_items(home: Path, data_home: Path | None = None) -> list[MenuItem]:
+    """Bloco fixo do topo; o lock só entra se o swaylock existir.
+
+    Cada ação usa o SVG instalado pelo redemoinho-theme na mesma coluna dos
+    apps. Sem a cópia, volta ao glifo da Nerd Font no texto.
+    """
+    if data_home is None:
+        data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+    actions_dir = data_home / "redemoinho" / "rofi" / "actions"
     mode = home / ".local/bin/redemoinho-mode"
-    rows: list[tuple[str, str, tuple[str, ...]]] = [
-        (ICON_POWER, "Desligar", ("systemctl", "poweroff")),
-        (ICON_RESTART, "Reiniciar", ("systemctl", "reboot")),
-        (ICON_LOGOUT, "Sair", ("swaymsg", "exit")),
+    rows: list[tuple[str, str, str, tuple[str, ...]]] = [
+        ("power", ICON_POWER, "Desligar", ("systemctl", "poweroff")),
+        ("restart", ICON_RESTART, "Reiniciar", ("systemctl", "reboot")),
+        ("logout", ICON_LOGOUT, "Sair", ("swaymsg", "exit")),
     ]
     if shutil.which("swaylock"):
-        rows.append((ICON_LOCK, "Bloquear", ("swaylock",)))
+        rows.append(("lock", ICON_LOCK, "Bloquear", ("swaylock",)))
     rows.extend(
         [
-            (ICON_THEME, "Modo P&B", (str(mode), "toggle")),
-            (ICON_RELOAD, "Recarregar Sway", ("swaymsg", "reload")),
+            ("contrast", ICON_THEME, "Modo P&B", (str(mode), "toggle")),
+            ("reload", ICON_RELOAD, "Recarregar Sway", ("swaymsg", "reload")),
         ]
     )
-    return [
-        MenuItem(f"{glyph}  {escape(label)}", "action", command=command)
-        for glyph, label, command in rows
-    ]
+    items: list[MenuItem] = []
+    for name, glyph, label, command in rows:
+        icon = actions_dir / f"{name}.svg"
+        if icon.is_file():
+            items.append(MenuItem(escape(label), "action", icon=str(icon), command=command))
+        else:
+            items.append(MenuItem(f"{glyph}  {escape(label)}", "action", command=command))
+    return items
 
 
 def separator(text: str, alpha: str = "55%") -> MenuItem:
@@ -242,7 +253,7 @@ def build_items(
         data_dirs = [Path(part) for part in raw.split(":") if part]
 
     items = [separator(HEADER_ACTIONS)]
-    items.extend(action_items(home))
+    items.extend(action_items(home, data_home))
     items.append(separator(f"─────────────  {HEADER_APPS}  ─────────────", alpha="40%"))
     for app in load_apps(data_home, data_dirs):
         command = app_command(app)

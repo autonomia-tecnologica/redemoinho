@@ -30,6 +30,10 @@ DEFAULT_OUT = HERE / "dist"
 
 HEADER = "Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão."
 
+# Ícones de interface que o menu do Sway instala na coluna dos apps. A fonte
+# continua em brand/ui/ (traço 2, currentColor); aqui só a cor é fixada.
+ACTION_ICONS = ("power", "restart", "logout", "lock", "contrast", "reload")
+
 
 # --------------------------------------------------------------------------- #
 # Utilidades
@@ -125,6 +129,19 @@ def kebab_case(name: str) -> str:
 
 def header(prefix: str, suffix: str = "") -> str:
     return f"{prefix} {HEADER}{suffix}"
+
+
+def action_icon(tokens: dict, name: str) -> str:
+    """SVG da ação com currentColor trocado pela cor de texto do Waybar.
+
+    O Rofi não pinta SVG, então a cópia instalada carrega a cor do token; o
+    arquivo em brand/ui/ continua em currentColor para o portal.
+    """
+    source = HERE / "ui" / f"{name}.svg"
+    text = source.read_text(encoding="utf-8")
+    color = tokens["platform"]["waybar"]["text"]
+    text = text.replace("currentColor", color)
+    return f"{header('<!--', ' -->')}\n{text}"
 
 
 def spiral_paths(source: pathlib.Path) -> list[str]:
@@ -2045,6 +2062,8 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "android/values-night/colors.xml": android_colors(tokens, "dark"),
         "preview.html": preview_html(tokens),
     }
+    for name in ACTION_ICONS:
+        files[f"rofi/actions/{name}.svg"] = action_icon(tokens, name)
     rsvg = shutil.which("rsvg-convert") is not None
     if not rsvg:
         print("aviso: rsvg-convert ausente; só o SVG dos papéis de parede foi gerado (PNG pendente).",

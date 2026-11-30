@@ -34,6 +34,8 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("make_icons.py", result.stdout)
         self.assertIn("waybar/style.css", result.stdout)
         self.assertIn("rofi/redemoinho.rasi", result.stdout)
+        self.assertIn("rofi/actions/power.svg", result.stdout)
+        self.assertIn("rofi/actions/reload.svg", result.stdout)
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
         self.assertIn("kde/Redemoinho.colors", result.stdout)
         self.assertIn("yazi/theme.toml", result.stdout)
