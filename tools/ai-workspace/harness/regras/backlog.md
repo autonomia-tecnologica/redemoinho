@@ -78,7 +78,7 @@ fica a mecânica que precisa de contexto.
 
 ## Só a pessoa edita
 
-- Home, `config.yaml` e repo que a sessão não é dona não viram item de backlog.
+- Repo que a sessão não é dona e o cofre de segredos não viram item de backlog.
 - A sessão entrega um comando ou patch pronto para colar, numa linha quando der, e segue o que não
   depende dele.
 

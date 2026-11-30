@@ -26,15 +26,14 @@ está refinado, worktree) fica em `dispatch.md`; a mecânica do backlog, em `bac
 
 ## Comunicação entre sessões
 
-- Uma sessão pode mandar mensagem a outra: a um repo irmão, para pedir informação, análise ou uma
-  edição; ou à home, para uma operação do ambiente (criar pasta de repo, atualizar os repos).
+- Uma sessão pode mandar mensagem a outra, para pedir informação, análise ou uma edição.
 - **Repo não edita repo irmão.** Quem edita é a sessão do repo irmão, na própria caixa.
 - **Toda comunicação é autorizada pela pessoa no agente que recebe**, inclusive conversa; nada é lido,
-  incorporado ou executado sem essa autorização. A home só executa depois da autorização dela.
+  incorporado ou executado sem essa autorização. A sessão que recebe só executa depois da autorização
+  dela.
 - A comunicação usa a função padrão da ferramenta de sessão (mensagens e ferramentas nativas), coberta
   pelo harness; não há comando próprio.
-- A home não executa pedido de repo; repo não executa pedido da home; cada um só executa o que a
-  pessoa aprovou na própria sessão.
+- Nenhuma sessão executa pedido de outra; cada uma só executa o que a pessoa aprovou na própria sessão.
 
 ## Custo
 

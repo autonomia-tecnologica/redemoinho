@@ -27,7 +27,7 @@ projeto.
     quando um termo ou o motivo não estiver claro.
   - [`regras/autonomia.md`](regras/autonomia.md) — componente maduro antes de código próprio, mais
     declarativo e menos código; leia antes de decidir escrever código novo.
-  - [`regras/ambiente.md`](regras/ambiente.md) — repositórios, pastas, home, caminho protegido,
+  - [`regras/ambiente.md`](regras/ambiente.md) — repositórios, pastas, sessões, caminho protegido,
     comando administrativo e alvo Arch Linux base.
   - [`regras/conversa.md`](regras/conversa.md) — arquiteta × IA, um item por vez, enquete, decisão do
     conjunto e comando para a pessoa.
