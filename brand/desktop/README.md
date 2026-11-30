@@ -1,11 +1,13 @@
-# desktop: a primeira fatia é Sway + Arch Linux
+# desktop: a primeira fatia é Sway + Arch Linux base
 
 A estrutura unificada de ícones (desktop, Android, web) está em `../ICONS.md`. Esta pasta é a
-fatia de desktop da identidade. O alvo é **Sway sobre Arch Linux** — Arch puro,
-EndeavourOS ou Manjaro, sem diferença de identidade. GNOME, KDE/Plasma e X11 não são suporte; o
-que existir deles é compatibilidade. Ela não substitui `brand/DESIGN.md` nem `brand/tokens.json`;
-ela diz como o desktop consome os dois. O **launcher Android** é outro assunto, em
-`../android/launchers.md`; o menu de apps do Sway está em `app-menu.md`.
+fatia de desktop da identidade. O alvo é **Sway sobre Arch Linux base**. Manjaro, EndeavourOS e
+qualquer outro derivado são compatibilidade, não dependência: nada aqui exige pacote, caminho ou
+comportamento que só exista neles. GNOME, KDE/Plasma e X11 não são suporte; o que existir deles é
+compatibilidade. As dependências de sistema do desktop estão declaradas em
+`dotfiles/pkg/arch-base.txt` (pacotes Arch, sem derivado). Ela não substitui `brand/DESIGN.md` nem
+`brand/tokens.json`; ela diz como o desktop consome os dois. O **launcher Android** é outro assunto,
+em `../android/launchers.md`; o menu de apps do Sway está em `app-menu.md`.
 
 ## O que tem aqui
 

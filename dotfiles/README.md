@@ -1,7 +1,7 @@
 # dotfiles
 
-Owner of the OS environment for this machine (Arch/Manjaro). Reproduces env state from one
-folder: `clone → decrypt → apply`.
+Owner of the OS environment for this machine (currently Manjaro; the target is Arch Linux base).
+Reproduces env state from one folder: `clone → decrypt → apply`.
 
 > **Onde esta pasta mora (29/11/2026):** em `~/Codes/redemoinho/dotfiles/`, no repo `redemoinho`
 > (versionado, remote no NAS). Até 29/11/2026 era `~/Codes/home/Config/`, e antes disso (2026-09-27)
@@ -36,7 +36,8 @@ folder: `clone → decrypt → apply`.
 | `secrets.enc.yaml` | secret values, encrypted with [sops] + [age]. Stays in the folder and **is committed** — see *Secrets* |
 | `bin/apply-env.py` | the engine: resolves the manifest and writes/merges targets, idempotently |
 | `bin/link-configs.sh` | (re)link every `$HOME` pointer to this folder (idempotent) |
-| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages (official repos / AUR) |
+| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages on this machine (official repos / AUR); machine data, not the desktop target |
+| `pkg/arch-base.txt` | curated Arch packages of the Redemoinho desktop; the target, with no derivative package |
 | `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
@@ -124,13 +125,29 @@ Changing a target or value is a two-step edit:
 If an `environmentd` target is ever added again, its values only reach graphical apps on the next
 login (logout/login).
 
-## Package lists
+## Listas de pacotes
 
-Snapshot of explicitly-installed packages (this machine), so a rebuild can reinstall the exact
-set. Restore on a fresh install:
+`pkg/pkglist.txt` e `pkg/pkglist-aur.txt` são **snapshots desta máquina**: o conjunto de pacotes
+instalados explicitamente (repositórios oficiais e AUR) no dia em que a lista foi congelada. Eles
+servem para reconstruir esta instalação, não para descrever o desktop Redemoinho; por isso o
+snapshot carrega pacotes de derivado, KDE, jogos e hardware desta máquina.
+
+O alvo do desktop é `pkg/arch-base.txt`: uma lista curada de **pacotes Arch** necessários ao Sway,
+Waybar, Ghostty, Rofi, GTK, Firefox, fontes, `librsvg`, `imagemagick` e o apoio do tema e da barra.
+Ela não tem `manjaro-*`, `endeavouros-*` nem qualquer pacote de derivado; Manjaro e EndeavourOS são
+compatibilidade, não dependência. Numa instalação Arch Linux base:
 
 ```sh
-sudo pacman -S --needed - < pkg/pkglist.txt      # official repos
+sudo pacman -S --needed - < pkg/arch-base.txt
+```
+
+O AUR (`pkglist-aur.txt`) e o snapshot completo da máquina ficam fora do alvo: o desktop novo não
+depende deles. Depois dos pacotes, os passos são os de *Bootstrap* e *Tema do desktop* abaixo.
+
+Para reconstruir esta máquina a partir do snapshot:
+
+```sh
+sudo pacman -S --needed - < pkg/pkglist.txt      # repositórios oficiais
 yay -S --needed - < pkg/pkglist-aur.txt          # AUR
 ```
 
