@@ -21,7 +21,7 @@ file DEFINES and what it NEEDS, and a library that publishes `GLIBC_2.44` is not
 asking anybody for it. Only the `*UND*` lines are a requirement; reading the
 others is how a build machine's own glibc gets mistaken for the artifact's floor.
 
-    python3 -m release.floor build/at-cli/PKG-00.toc --floor 2.35
+    python3 -m release.floor build/atchi/PKG-00.toc --floor 2.35
 """
 
 from __future__ import annotations

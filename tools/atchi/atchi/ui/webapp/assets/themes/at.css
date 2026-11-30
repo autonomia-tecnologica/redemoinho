@@ -1,0 +1,163 @@
+/* at — a from-scratch reading of the Atchi brand, for base.css.
+
+   Independent token vocabulary, independent spacing/radius/motion scale,
+   independent shadow model — nothing here was copied from the theme it
+   replaced (the earlier `at`, now retired; this file wore `at2` while both
+   lived side by side, until it proved itself and took the name).
+   Where a number repeats (a breakpoint, a JS-read property name) it is because
+   base.css's own comment says so, not because this file remembered the old one.
+
+   The house is clarinho: an ice-white/warm-grey canvas, cards a shade lighter
+   than their floor, and the violet kept for a detail (brand tile, a title,
+   the mark of what is open, a focus ring). The panel is an overlay on the
+   same quiet surface as the page.
+
+   Shadow is neutral and barely there; a hairline border carries most surfaces.
+   The loudest the type gets is a semibold (600), never the 700/800 faces. */
+
+:root {
+  /* the system bars' own text and icons are drawn for this side */
+  color-scheme: light;
+  /* The official brand logo (Identity 2026, Principal): dark ink on this light surface. */
+  --brand-logo: url("/icons/AT_LogoPrincipal_2.svg");
+  /* ===== type ============================================================ */
+  --font-sans: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+
+  /* ===== radius scale: the same as at-dark =================================
+     Both house themes declare 8/14/20, so a corner does not change with the
+     theme (a test holds the two together). */
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+
+  /* ===== surfaces (canvas → card → raised) ================================
+     ICE, NOT WHITE: the floor is a warm, barely-there grey — not
+     the flat `#fff` a screenshot turns into a glare — and a card is ONE step
+     lighter than the floor it sits on, which is what lets it read as raised
+     with almost no shadow at all. */
+  --surface-canvas: #f6f1ff;
+  --surface-card: #ffffff;
+  --surface-raised: #f1ebfc;
+  --surface-sunken: #ebe3f8;
+  /* THE TEXT ROLES: every text colour is one of three, and
+     each is built so its ratio holds on EVERY surface of this side (canvas,
+     card, sunken): 15.6 / 9.2 / 6.1 at the worst. No text uses a step lighter
+     than 600; a border colour never paints text. */
+  --neutral-50: #faf8ff;
+  --neutral-100: #f1ebfc;
+  --neutral-200: #e6def5;
+  --neutral-300: #d9cdf0;
+  --neutral-400: #b9aed0;
+  --neutral-500: #8a7fa3;
+  --neutral-600: #5f6672;
+  --neutral-700: #3d3650;
+  --neutral-800: #2a2636;
+  --neutral-900: #1a1a1a;
+  --neutral-950: #111010;
+  --text-primary: var(--neutral-900);
+  --text-secondary: var(--neutral-700);
+  --text-tertiary: var(--neutral-600);
+  --border-subtle: #efeaf8;
+  --border-default: #d9cdf0;
+  --border-control: #6f7685;
+  --row-hover: #f3eefc;
+
+  /* ===== the brand, as a ramp (H 262°, --accent at step 600) ==============
+     THE HUE DOES NOT MOVE — it is still the violet the brand brief asked
+     for — only where it is ALLOWED to show does: a tile, a title, the bar on
+     the open row, a focus ring. Never a surface a person reads a page on. */
+  --accent-50:  #f6f1ff;
+  --accent-100: #ece4fe;
+  --accent-200: #dccffd;
+  --accent-300: #c9b0fa;
+  --accent-500: #9a63f2;
+  --accent-600: #7b39ec; /* the brand colour, exactly */
+  --accent-700: #5f25c0;
+  --accent-800: #4c1d95;
+  --accent: var(--accent-600);
+  --accent-hover: var(--accent-700);
+  --accent-active: var(--accent-800);
+  --accent-ink: #ffffff;
+  --accent-ring: rgb(123 57 236 / 35%);
+  /* THE GRAPHIC ACCENT: the brand colour where a bar or a ring is drawn, never
+     text (on a `-soft` wash it is 4.6:1, under the 4.5 a word needs on a tint). */
+  --accent-graphic: var(--accent-600);
+
+  /* ===== semantics: the loud colours the brief allows, used loud nowhere
+     but a badge, a ring, a status dot ======================================= */
+  --success: #16a34a;
+  --success-soft: #ecfdf3;
+  --warning: #d97706;
+  --warning-soft: #fffaeb;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --info: #2563eb;
+  --info-soft: #eff4ff;
+  /* THE TEXT OF A STATE IS NOT ITS FILL (F1): the fills above are for a bar, a
+     dot, a ring (3:1); a word written on a `-soft` ground takes these (>= 4.6). */
+  --success-text: #15803d;
+  --warning-text: #b45309;
+  --danger-text: #b91c1c;
+  --danger-ink: #fff;
+  --danger-hover: color-mix(in srgb, var(--danger) 85%, #000);
+  --info-text: #1d4ed8;
+
+  /* ===== elevation: almost nothing, and neutral ==============
+     The old ramp went up to 20% opacity, tinted with the brand's own violet —
+     a shadow that argued for attention. This one is neutral charcoal, never
+     above 12%, and most of what used to be a blur is a hairline border now
+     (`base.css` draws those). A shadow here is the LAST bit a surface needs
+     to read as raised, not the thing that announces it is.
+     ONE TRIPLET, NOT SEVEN COPIES OF IT: every shadow, the panel's
+     own hairline (`--nav-border`) and its hover wash (`--nav-item-hover`) are
+     all the SAME neutral ink, only the opacity moves — so retinting what this
+     theme casts as a shadow or a wash is ONE number, here, not a find-and-
+     replace across every rule that happens to agree with it today. */
+  --shadow-rgb: 26 16 46;
+  --shadow-e1: 0 2px 8px rgb(var(--shadow-rgb) / 8%);
+  --shadow-e2: 0 12px 32px rgb(var(--shadow-rgb) / 16%);
+
+  /* ===== scrollbars =========================================================
+     THE SAME GREY AS THE STRONG BORDER, NAMED, NOT RETYPED: a scrollbar thumb
+     is a border this system draws with the mouse, not a colour of its own —
+     so it reads the one token, and the two can never drift apart by accident. */
+  --scrollbar-thumb: var(--border-default);
+  --scrollbar-thumb-hover: #bfb0e0;
+
+  /* ===== the chrome: an overlay panel, THE SAME QUIET SURFACE AS THE PAGE
+     ============================================================
+     It used to be a solid dark violet WALL, the one surface that carried the
+     whole brand on its own. It is a panel now (base.css, §nav: fixed, off the
+     canvas unless opened), and what it wears is the house's own paper, not a
+     second weather system — the violet still marks what is open (the row's
+     own wash and edge), it just no longer owns the whole surface to do it. */
+  --nav-bg: #faf8ff;
+  --nav-border: rgb(var(--shadow-rgb) / 8%);
+  /* A SOFT LIFT, NOT A WALL'S OWN EDGE: the old value pushed the
+     shadow sideways (`4px 0 24px`), which read as a wall's own cast — right
+     for a strip that lived permanently beside the page. A panel that now
+     slides OVER the page on every side wants a shadow with no direction, the
+     same neutral, barely-there lift every other raised surface in this theme
+     carries. */
+  --nav-edge: 0 16px 48px rgb(var(--shadow-rgb) / 12%);
+  --nav-ink-1: var(--text-primary);
+  --nav-ink-2: var(--text-secondary);
+  --nav-ink-3: var(--text-tertiary);
+  --nav-item-hover: rgb(var(--shadow-rgb) / 4%);
+  --nav-item-on-bg: var(--accent-50);
+  /* WHITE-ON-VIOLET BECOMES VIOLET-ON-PAPER: the open row's ink
+     used to be white, because the wash under it was a strong violet fill on a
+     dark wall. The wash is `--accent-50` now — barely a tint — so the ink
+     that reads on it is the brand's own darker step, the same the page
+     already uses for a link. */
+  --nav-item-on-ink: var(--accent-700);
+  --nav-item-on-edge: var(--accent-graphic);
+  --accent-ink-on-nav: var(--accent-500);
+  --locale-raw: inline;
+  --locale-name: none;
+  --locale-flag: none;
+
+  /* ===== table/measure: the three names TableView.vue reads by hand ======= */
+  --measure: 70ch;
+}

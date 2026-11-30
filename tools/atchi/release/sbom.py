@@ -1,4 +1,4 @@
-"""release.sbom — the composition of AT, published as one CycloneDX artifact.
+"""release.sbom — the composition of Atchi, published as one CycloneDX artifact.
 
 **'s whole reason.** `release.build` already reads where every number of
 this release comes from — `builder.json` (the pinned interpreter), the two
@@ -23,17 +23,17 @@ import json
 import re
 from pathlib import Path
 
-from at import __version__ as AT_VERSION
+from atchi import __version__ as AT_VERSION
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
 REQUIREMENTS = ROOT / "requirements.txt"
 REQUIREMENTS_DEV = ROOT / "requirements-dev.txt"
-PACKAGE_LOCK = ROOT / "at" / "ui" / "webapp" / "package-lock.json"
+PACKAGE_LOCK = ROOT / "atchi" / "ui" / "webapp" / "package-lock.json"
 
 # Where it lands, beside the binaries `release.build` already copies to `dist/`.
-FILENAME = "at.cdx.json"
+FILENAME = "atchi.cdx.json"
 
 # `name==version`, on the requirements file's own pinning line — the one line
 # per package that is never a continuation (`_HASH_RE`'s lines start with
@@ -85,7 +85,7 @@ def _interpreter(said: dict) -> dict:
 def _frontend() -> dict | None:
     """The WebApp's one runtime dependency — read from the LOCK and not the
     range `package.json` declares: `^3.5.43` is a promise, and the lock is
-    what actually got resolved and built into `at/ui/webapp/dist`.
+    what actually got resolved and built into `atchi/ui/webapp/dist`.
     """
     if not PACKAGE_LOCK.is_file():
         return None
@@ -119,7 +119,7 @@ def build(said: dict) -> dict:
         "specVersion": "1.5",
         "version": 1,
         "metadata": {
-            "component": {"type": "application", "name": "at", "version": AT_VERSION},
+            "component": {"type": "application", "name": "atchi", "version": AT_VERSION},
         },
         "components": components,
     }

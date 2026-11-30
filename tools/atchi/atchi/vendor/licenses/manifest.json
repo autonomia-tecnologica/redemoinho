@@ -1,0 +1,94 @@
+{
+  "note": "What the two artifacts carry from outside, and under which terms. This is the ONE place that declares it (§3, External dependency): the repository's own rule is that a third party only travels inside an artifact if its licence permits, and that whatever the licence demands travels WITH it. The artifact is a single file with no folder beside it, so the texts live inside it and come out through `atchi license`. The SBOM () generates its licence lines from here and is never written by hand.",
+  "license_texts": "Each value of `text` is a repository-relative path to a file that exists. `license` is the SPDX identifier, and each text carries a marker that proves the identifier — verified by atchi/tests/test_licenses.py. The three typefaces keep their files where the WebApp's own vendor manifest pins them (atchi/ui/webapp/vendor/), and the gitleaks' is a copy of the member inside the vendor's own tarball, held equal to it by the same test. (The Caddy and the Authelia left the artifact in ; their declarations left with them.)",
+  "components": {
+    "cffi": {
+      "name": "cffi",
+      "version": "2.1.1",
+      "license": "MIT-0",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/cffi/LICENSE",
+      "note": "It is MIT No Attribution, and not MIT: the text names that licence and omits the attribution clause."
+    },
+    "iconoir": {
+      "name": "Iconoir",
+      "version": "7.12.1",
+      "license": "MIT",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/ui/webapp/vendor/licenses/iconoir-LICENSE",
+      "note": "The at theme's nav and bucket icons are individual strokes lifted from the set (icons/regular/*.svg) and served as plain SVG from atchi/ui/webapp/assets/icons/at2-*.svg, the same door the theme's own bucket drawings already use — not a byte-for-byte vendor copy, so it carries no entry in the WebApp's own pinned manifest."
+    },
+    "font-nunito-sans": {
+      "name": "Nunito Sans",
+      "version": "5.3.0",
+      "license": "OFL-1.1",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/ui/webapp/vendor/licenses/nunito-sans-LICENSE"
+    },
+    "libsodium": {
+      "name": "libsodium",
+      "version": null,
+      "license": "ISC",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/libsodium/LICENSE",
+      "note": "The version is the one PyNaCl 1.6.2 bundles and compiles into nacl/_sodium.abi3.so — Atchi does not pin it and cannot read it back from the extension, so the declaration says so instead of inventing a number. The text comes from the same wheel."
+    },
+    "marked": {
+      "name": "Marked",
+      "version": "18.0.14",
+      "license": "MIT",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/ui/webapp/vendor/licenses/marked-LICENSE",
+      "note": "The markdown renderer the WebApp HOSTS through /vendor/marked, pinned in atchi/ui/webapp/vendor/manifest.json where the sha256 travels (lib/markdown.ts is its door). Its text is the vendor's own LICENSE, the file the tarball carries beside the build — and it is the one that also spells the Markdown licence the parser descends from."
+    },
+    "pyinstaller": {
+      "name": "PyInstaller",
+      "version": "6.22.3",
+      "license": "GPL-2.0-or-later WITH Bootloader-exception",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/pyinstaller/COPYING.txt",
+      "note": "It is the bootloader that travels inside the frozen artifact, and the exception is what permits the distribution. The file carries the SPDX identifier itself."
+    },
+    "pynacl": {
+      "name": "PyNaCl",
+      "version": "1.6.2",
+      "license": "Apache-2.0",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/pynacl/LICENSE"
+    },
+    "python": {
+      "name": "Python",
+      "version": "3.14",
+      "license": "PSF-2.0",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/python/LICENSE.txt",
+      "note": "The frozen artifact carries the interpreter itself, and the PSF licence is the one it is distributed under. The patch level is not declared because it changes with every rebuild of the pinned base and the licence does not."
+    },
+    "vue": {
+      "name": "Vue",
+      "version": "3.5.43",
+      "license": "MIT",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/vue/LICENSE",
+      "note": "What travels is the DERIVATION — the bundle at atchi/ui/webapp/dist/ —, and not the package tree it was built from."
+    }
+  }
+}

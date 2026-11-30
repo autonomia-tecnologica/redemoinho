@@ -87,14 +87,14 @@ desktop.ini
 /.bill
 
 # --- Vendored payloads (pinned by manifest.json, pulled by `python3 -m release.fetch`)
-/at/vendor/caddy/*
-!/at/vendor/caddy/manifest.json
-/at/vendor/gitleaks/*
-!/at/vendor/gitleaks/manifest.json
-/at/vendor/authelia/*
-!/at/vendor/authelia/manifest.json
-/at/vendor/spelling-checker/*
-!/at/vendor/spelling-checker/manifest.json
+/atchi/vendor/caddy/*
+!/atchi/vendor/caddy/manifest.json
+/atchi/vendor/gitleaks/*
+!/atchi/vendor/gitleaks/manifest.json
+/atchi/vendor/authelia/*
+!/atchi/vendor/authelia/manifest.json
+/atchi/vendor/spelling-checker/*
+!/atchi/vendor/spelling-checker/manifest.json
 /a lista de pendencias
 **/.claude/scheduled_tasks.lock
 **/.claude/scheduled_tasks.json

@@ -45,16 +45,16 @@ ROOT = HERE.parent
 DECLARED = floor.DECLARED
 
 # Every spec this release publishes. One release, two artifacts (§3).
-SPECS = ("at-cli.spec",)
+SPECS = ("atchi.spec",)
 
 # The WebApp's build output — the DERIVATION, which the spec needs and the
 # repository does not carry.
-WEBAPP = Path("at") / "ui" / "webapp" / "dist"
+WEBAPP = Path("atchi") / "ui" / "webapp" / "dist"
 
 # What never travels into the builder: the version control, the development
 # environment, the generated trees, and the harness.
 ALWAYS = frozenset({
-    ".git", ".venv", "node_modules", "__pycache__", ".claude", "at.egg-info",
+    ".git", ".venv", "node_modules", "__pycache__", ".claude", "atchi.egg-info",
     "build",
 })
 
@@ -139,14 +139,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if not (ROOT / WEBAPP).is_dir():
         print(f"{WEBAPP} is not there: the WebApp has to be built first "
-              f"(`npm run build` in at/ui/webapp), and the spec collects it.")
+              f"(`npm run build` in atchi/ui/webapp), and the spec collects it.")
         return 1
 
     scratch = Path(tempfile.mkdtemp(prefix="at-release-"))
     print(f"Builder: {said['pinned']} ({said['version']}), floor glibc {said['floor']}")
     print(f"Scratch: {scratch}")
-    shutil.copytree(ROOT, scratch / "at", ignore=_skip, symlinks=True)
-    where = scratch / "at"
+    shutil.copytree(ROOT, scratch / "atchi", ignore=_skip, symlinks=True)
+    where = scratch / "atchi"
 
     argv = [
         "podman", "run", "--rm",

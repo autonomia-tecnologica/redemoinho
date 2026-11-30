@@ -1,0 +1,30 @@
+{
+  "pt_BR": {
+    "welcome.filename": "Bem-vindo.md",
+    "welcome.body": "# Bem-vindo\n\nEsta é a pasta de prosa do Atchi: tudo o que não é dado estruturado mora aqui.\n\nAbra a WebApp (`atchi webapp run`) e a dobra **Biblioteca** mostra esta pasta.\n",
+    "not_supported": "Arquivo não suportado pelo Atchi. Abra com outra aplicação.",
+    "over_limit": "Grande demais para abrir aqui. Baixe o arquivo.",
+    "not_served": "Este arquivo não é um dos que o Atchi serve.",
+    "not_writable": "Este arquivo não é escrito por aqui.",
+    "empty_write": "Uma escrita vazia foi recusada: nada seria salvo.",
+    "too_large": "Grande demais para editar aqui.",
+    "changed_on_disk": "O arquivo mudou no disco desde que você o abriu.",
+    "read_only": "Modo somente leitura: nada foi escrito.",
+    "invalid_name": "Nome inválido.",
+    "exists": "Já existe um arquivo ou pasta com este nome."
+  },
+  "en_US": {
+    "welcome.filename": "Welcome.md",
+    "welcome.body": "# Welcome\n\nThis is Atchi's prose folder: everything that is not structured data lives here.\n\nOpen the WebApp (`atchi webapp run`) and the **Library** fold shows this folder.\n",
+    "not_supported": "File not supported by Atchi. Open it with another application.",
+    "over_limit": "Too large to open here. Download the file.",
+    "not_served": "This file is not one Atchi serves.",
+    "not_writable": "This file is not written from here.",
+    "empty_write": "An empty write was refused: nothing would be saved.",
+    "too_large": "Too large to edit here.",
+    "changed_on_disk": "The file changed on disk since you opened it.",
+    "read_only": "Read-only mode: nothing was written.",
+    "invalid_name": "Invalid name.",
+    "exists": "A file or folder with this name already exists."
+  }
+}
