@@ -1,8 +1,9 @@
 # Automação headless do monorepo Redemoinho.
 #
 # A mesma sequência roda na CI (.github/workflows/ci.yml): cada suíte roda de
-# dentro da sua pasta, com `unittest discover -s tests`. O make não eleva
-# privilégio: nada de elevação, serviço residente ou segredo.
+# dentro da sua pasta, com `pytest` quando a suíte importa pytest e
+# `unittest discover -s tests` no resto. O make não eleva privilégio: nada de
+# elevação, serviço residente ou segredo.
 
 PYTHON ?= python3
 PATTERN ?= test_*.py
@@ -15,21 +16,36 @@ DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | t
 
 # Pasta de cada suíte. O alvo é `test-<pasta>` e a pasta de testes é `tests`.
 SUITES := \
+	root \
 	apps \
 	tools/ai-workspace \
 	brand \
 	dotfiles \
 	services \
+	services/backup \
+	hosts/vps/scripts \
+	hosts/desktop/scripts \
 	tools/cli \
+	tools/music/bpm \
+	tools/atchi/atchi \
 	tools/waydroid
 
+SUITE_root := .
 SUITE_apps := apps
 SUITE_tools/ai-workspace := tools/ai-workspace
 SUITE_brand := brand
 SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_services := services/vm-vpn
+SUITE_services/backup := services/backup
+SUITE_hosts/vps/scripts := hosts/vps/scripts
+SUITE_hosts/desktop/scripts := hosts/desktop/scripts
 SUITE_tools/cli := tools/cli
+SUITE_tools/music/bpm := tools/music/bpm
+SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid := tools/waydroid
+
+# A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
+IMPORT_PATH_tools/atchi/atchi := tools/atchi
 
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
@@ -37,9 +53,15 @@ TEST_TARGETS := $(addprefix test-,$(SUITES))
 .PHONY: help test check deps secrets $(TEST_TARGETS)
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
-# uma suíte opcional não falhar por ausência.
+# uma suíte opcional não falhar por ausência. O runner é `pytest` quando algum
+# arquivo de `tests` importa pytest; `unittest discover` no resto.
 define run_suite
-set -eu; dir='$(ROOT)$(1)'; if [ ! -d "$$dir/tests" ]; then echo "skip $$dir (suíte ausente)"; else echo "== $$dir"; ( cd "$$dir" && $(PYTHON) -m unittest discover -s tests -p '$(PATTERN)' ); fi
+set -eu; dir='$(ROOT)$(1)'; extra='$(IMPORT_PATH_$(1))'; \
+if [ -n "$$extra" ]; then export PYTHONPATH='$(ROOT)'"$$extra$${PYTHONPATH:+:$$PYTHONPATH}"; fi; \
+if [ ! -d "$$dir/tests" ]; then echo "skip $$dir (suíte ausente)"; \
+elif grep -rqE '^[[:space:]]*(from[[:space:]]+pytest|import[[:space:]]+pytest)' --include='*.py' "$$dir/tests"; then \
+	echo "== $$dir (pytest)"; ( cd "$$dir" && $(PYTHON) -m pytest -q tests ); \
+else echo "== $$dir"; ( cd "$$dir" && $(PYTHON) -m unittest discover -s tests -p '$(PATTERN)' ); fi
 endef
 
 help:
