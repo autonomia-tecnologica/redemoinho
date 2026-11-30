@@ -31,6 +31,7 @@ CSS_TEXT = CSS.read_text(encoding="utf-8")
 APP_JS = ROOT / "hosts/vps/host/apps/static/app.js"
 INDEX = ROOT / "hosts/vps/host/apps/static/index.html"
 MANIFEST = ROOT / "hosts/vps/host/apps/static/manifest.webmanifest"
+VISUALIZER = ROOT / "services/visualizer/app/index.html"
 
 # Cor de tema (ARGB opaco) e valores de desenho soltos que o artefato já entrega.
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
@@ -74,6 +75,12 @@ class TokensTests(unittest.TestCase):
             self.assertIn(role, TOKENS["type"], role)
         self.assertTrue(TOKENS["type"]["label"]["uppercase"])
         self.assertEqual(TOKENS["type"]["label"]["tracking"], 0.08)
+
+    def test_theme_and_platforms_have_no_light_roles(self):
+        self.assertEqual(set(TOKENS["theme"]), {"dark"})
+        for platform in ("gtk", "kde", "android"):
+            with self.subTest(platform=platform):
+                self.assertNotIn("light", TOKENS["platform"][platform])
 
     def test_dark_text_contrast_is_at_least_4_5(self):
         theme = TOKENS["theme"]["dark"]
@@ -322,10 +329,17 @@ class PortalCssTests(unittest.TestCase):
         self.assertNotIn("prefers-color-scheme", CSS_TEXT)
         self.assertIn("color-scheme: dark", css_block(r":root"))
         self.assertIn("color-scheme", CSS_TEXT)
-        self.assertNotIn(TOKENS["theme"]["light"]["bg"].lower(), CSS_TEXT.lower())
+        self.assertNotIn("color-scheme: light", CSS_TEXT.lower())
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn('name="color-scheme" content="dark"', html)
         self.assertNotIn("prefers-color-scheme", html)
+
+    def test_visualizer_is_dark_only(self):
+        html = VISUALIZER.read_text(encoding="utf-8")
+        self.assertIn("color-scheme: dark", html)
+        self.assertNotIn("prefers-color-scheme: light", html)
+        self.assertNotIn("color-scheme: light", html)
+        self.assertNotIn('data-theme="dark"', html)
 
     def test_font_sizes_match_the_portal_scale(self):
         types = TOKENS["type"]
