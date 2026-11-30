@@ -1,136 +1,85 @@
 /*******************************************************
- * ROFI configs i3 Apps menu for EndeavourOS
- * Maintainer: joekamprad [joekamprad //a_t// endeavouros.com]
+ * Rofi: busca de aplicações da Redemoinho ().
+ *
+ * Lista única, compacta e em fonte mono, no visual de terminal da
+ * Waybar. O tema base vem de ~/.config/rofi/redemoinho.rasi
+ * (gerado por brand/make_theme.py a partir de brand/tokens.json).
  *******************************************************/
 configuration {
-    font:                "Noto Sans Regular 10";
+    font:                "JetBrains Mono 10";
     show-icons:          true;
     icon-theme:          "Papirus-Dark";
-    display-drun:        "Apps";
+    display-drun:        "Aplicações";
     drun-display-format: "{name}";
     scroll-method:       0;
     disable-history:     false;
     sidebar-mode:        false;
 }
 
-@import "~/.config/rofi/config.rasi"
-/* Insert theme modifications after this */
+@theme "~/.config/rofi/redemoinho.rasi"
 
 window {
-    background-color: @bg;
-    border:           0;
-    padding:          30;
+    width:        480px;
+    padding:      8px;
+    border:       1px;
+    border-color: @line;
+    border-radius: @radius;
 }
-listview {
-    lines:   10;
-    columns: 3;
-}
+
 mainbox {
-    border:  0;
-    padding: 0;
+    spacing: 6px;
 }
-message {
-    border:       2px 0px 0px;
-    border-color: @line;
-    padding:      1px;
+
+inputbar {
+    children:         [ prompt, entry ];
+    spacing:          8px;
+    padding:          8px 10px;
+    border:           1px;
+    border-color:     @line;
+    border-radius:    6px;
+    background-color: @bg;
 }
-textbox {
-    text-color: @fg;
+
+prompt {
+    text-color: @muted;
 }
+
+entry {
+    text-color:        @fg;
+    placeholder-color: @muted;
+    cursor:            text;
+}
+
 listview {
-    fixed-height: 0;
-    border:       8px 0px 0px;
-    border-color: @line;
-    spacing:      8px;
+    lines:        10;
+    columns:      1;
+    fixed-height: true;
+    spacing:      2px;
     scrollbar:    false;
-    padding:      2px 0px 0px;
+    padding:      2px 0 0 0;
 }
+
 element {
-    border:  0;
-    padding: 1px;
+    padding:       6px 8px;
+    spacing:       10px;
+    border-radius: 6px;
 }
-element-text {
-    background-color: inherit;
-    text-color:       inherit;
+
+element-icon {
+    size: 24px;
 }
+
 element.normal.normal {
     background-color: @bg;
     text-color:       @fg;
 }
-element.normal.urgent {
-    background-color: @bg;
-    text-color:       @urgent;
-}
-element.normal.active {
-    background-color: @sel-bg;
-    text-color:       @sel-fg;
-}
+
 element.selected.normal {
     background-color: @sel-bg;
     text-color:       @sel-fg;
 }
-element.selected.urgent {
-    background-color: @sel-bg;
-    text-color:       @urgent;
-}
-element.selected.active {
-    background-color: @sel-bg;
-    text-color:       @sel-fg;
-}
-element.alternate.normal {
-    background-color: @bg;
-    text-color:       @fg;
-}
-element.alternate.urgent {
+
+element.urgent.normal {
     background-color: @bg;
     text-color:       @urgent;
-}
-element.alternate.active {
-    background-color: @sel-bg;
-    text-color:       @sel-fg;
-}
-scrollbar {
-    width:        4px;
-    border:       0;
-    handle-color: @fg;
-    handle-width: 8px;
-    padding:      0;
-}
-mode-switcher {
-    border:       2px 0px 0px;
-    border-color: @line;
-}
-button {
-    spacing:    0;
-    text-color: @fg;
-}
-button.selected {
-    background-color: @sel-bg;
-    text-color:       @sel-fg;
-}
-inputbar {
-    spacing:    0;
-    text-color: @fg;
-    padding:    1px;
-}
-case-indicator {
-    spacing:    0;
-    text-color: @muted;
-}
-entry {
-    spacing:    0;
-    text-color: @fg;
-}
-prompt {
-    spacing:    0;
-    text-color: @muted;
-}
-inputbar {
-    children:   [ prompt,textbox-prompt-colon,entry,case-indicator ];
-}
-textbox-prompt-colon {
-    expand:     false;
-    str:        ":";
-    margin:     0px 0.3em 0em 0em;
-    text-color: @muted;
 }
