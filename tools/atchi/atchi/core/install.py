@@ -32,8 +32,7 @@ That settles the NAME and not the DIRECTORY: a link can still land where another
 command of its own name already answers, and there the install does not refuse
 and does not choose — it writes the link and SAYS which directory wins in the
 order of `PATH`, because installing is an explicit request on the person's own
-machine and whoever decides is whoever will live with it (§3, Permissão de
-acesso).
+machine, e quem decide é quem vai viver com o resultado.
 
 **The completion is generated from the word tree**, which is the one declaration
 the help reads too (§5), so a word that is offered is a word that completes and

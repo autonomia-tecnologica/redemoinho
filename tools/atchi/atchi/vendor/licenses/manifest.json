@@ -1,6 +1,6 @@
 {
   "note": "O que o artefato único carrega de fora, e sob quais termos. Este é o lugar ÚNICO que declara isso (§3, Dependência externa): a regra do repositório é que um terceiro só viaja dentro do artefato se a licença permitir, e que o que a licença exigir viaja junto. O artefato é um arquivo só, sem pasta ao lado, então os textos moram dentro dele e saem por `atchi license`. O SBOM gera as linhas de licença daqui e nunca é escrito à mão.",
-  "license_texts": "Cada valor de `text` é um caminho relativo ao repositório que existe. `license` é o identificador SPDX, e cada texto carrega a marca que prova o identificador — conferido por atchi/tests/test_licenses.py. O do gitleaks é cópia do membro dentro do tarball do fornecedor, mantida igual pelo mesmo teste.",
+  "license_texts": "Cada valor de `text` é um caminho relativo ao repositório que existe. `license` é o identificador SPDX, e cada texto carrega a marca que prova o identificador — conferido por atchi/tests/test_licenses.py.",
   "components": {
     "pyinstaller": {
       "name": "PyInstaller",

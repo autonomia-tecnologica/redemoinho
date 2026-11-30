@@ -15,7 +15,7 @@
     "install.about": "Põe o comando no PATH, e o completion do shell",
     "uninstall.about": "Tira o comando do PATH, e o completion",
     "assist.about": "Mostra o que o Jev proporia para uma frase — ação, tabela, confiança e nível —, sem rodar nada.",
-    "ask.about": "Lê uma frase e propõe a ação. Toda edição pergunta antes de gravar: repita com --yes para confirmar.",
+    "ask.about": "Lê uma frase e propõe a ação. Toda escrita pergunta antes de gravar: repita com --yes para confirmar.",
     "ask.repeat_yes": "Nada foi gravado. Repita o pedido com --yes para confirmar: atchi ask --yes \"<frase>\".",
     "ask.pedir.about": "O mesmo pedido, escrito em português",
     "help.about": "Mostra esta ajuda.",
