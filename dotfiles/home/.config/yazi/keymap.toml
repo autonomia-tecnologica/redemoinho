@@ -1,0 +1,9 @@
+# Atalhos do yazi (26.x): teclado primeiro, sem mouse; nenhuma cor é fixada
+# aqui. O keymap padrão do yazi (hjkl, setas, gg/G, /, Enter, etc.) continua
+# intacto: o `prepend` só acrescenta entradas na frente dele. `M` estava livre
+# no padrão do 26.9.1.
+
+[[mgr.prepend_keymap]]
+on  = "M"
+run = "plugin mount"
+desc = "Discos: montar, desmontar, ejetar e entrar"
