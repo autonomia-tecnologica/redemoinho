@@ -177,10 +177,9 @@ class TheGate(unittest.TestCase):
         self.assertFalse(self.held({}, (2, 35)))
 
     def test_what_the_release_promises_to_carry_is_checked(self):
-        # O defeito que isto tranca, medido: um builder sem Tk produziu um
-        # `deploy` treze megabytes mais leve, SEM o runtime do próprio Wizard
-        # — e nada disse. Uma promessa que ninguém confere é uma promessa que se
-        # perde em silêncio.
+        # O defeito que isto tranca: um builder sem a biblioteca que o artefato
+        # promete produz um bundle mais leve, sem ela — e nada diz. Uma promessa
+        # que ninguém confere é uma promessa que se perde em silêncio.
         carried = [Path("/x/libtk8.6.so"), Path("/x/libpython3.14.so.1.0")]
         self.assertEqual(floor.missing(carried, ["libtcl", "libtk"]), ["libtcl"])
         self.assertEqual(floor.missing(carried, ["libtcl"]), ["libtcl"])
@@ -193,15 +192,14 @@ class TheGate(unittest.TestCase):
                                 wanted={"atchi": ["libtcl"]})
         self.assertFalse(held)
 
-    def test_each_artifact_promises_its_own_payload(self):
-        # Os dois specs não prometem a mesma coisa: `deploy` nomeia `tkinter`
-        # (`hiddenimports`) pelo Wizard que carrega sem chamar, e `atchi` não
-        # carrega Tk nenhum. Uma promessa só, para os dois, acusaria o errado.
+    def test_the_payload_belongs_to_the_artifact_that_declares_it(self):
+        # A promessa é do artefato que a declara: o `atchi` não carrega a
+        # biblioteca que outro artefato prometeu.
         self.bundle("atchi", [("pc.so", str(self.elf), "EXTENSION")])
         with mock.patch.object(floor, "measure",
                                lambda paths: {self.elf: (2, 35)}):
             held = floor.report(self.root, (2, 35), out=io.StringIO(),
-                                wanted={"deploy": ["libtcl"]})
+                                wanted={"outro": ["libtcl"]})
         self.assertTrue(held)
 
     def test_a_notice_the_release_promised_and_lost_fails_the_gate(self):

@@ -18,7 +18,7 @@ def assist_preview(text: str, *, language: str | None = None) -> tuple[int, str]
     door owns is the SENTENCE, so the `cli` and any surface that comes after it
     read the same one.
     """
-    found = assist.preview(text, language=language or i18n.active_code())
+    found = assist.preview(text, language=language or i18n.CODE)
     if found is None:
         return REFUSED, tr("assist.preview.none")
     return OK, tr(

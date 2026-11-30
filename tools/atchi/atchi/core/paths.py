@@ -6,13 +6,13 @@ is the binary's folder, and that folder is the Working Folder.
 **The name on disk is the face; the machine reads the internal name.** `app`,
 `data`, `files`, `projects`, `shared` and `harness` are the product's words — the
 engine branches on them and on nothing a person says. What a person reads is the
-localized name, and it is a DECLARATION of the table below, never an `if` in the
+declared name, and it is a DECLARATION of the table below, never an `if` in the
 code that acts: the same rule that makes a table's id `task` while the name on
 screen comes from `i18n`.
 
-A folder that refused a rename keeps the name it had, so the resolution accepts
-every name the product has ever given it — the active language's first, then the
-other language's, then the retired faces, and the internal name itself last.
+A folder that kept an old name is still the same folder, so the resolution
+accepts every name the product has ever given it — the current face first, then
+the retired faces, and the internal name itself last.
 Without that, declining a rename would break Atchi instead of leaving the cost with
 whoever declined.
 
@@ -36,36 +36,31 @@ ROOT_ENV = "ATCHI_ROOT"
 # written by the product.
 ROOT_ENV_ALIAS = "AT_ROOT"
 
-# Every internal name, and the folder it is spelled with in each language. One
-# home: a name that is added here gains its resolution and its birth at once,
-# and no surface has to learn it.
-NAMES: dict[str, dict[str, str]] = {
-    "app": {"pt_BR": "App", "en_US": "App"},
-    "data": {"pt_BR": "Tabelas", "en_US": "Tables"},
-    # O nome novo não se move com o idioma: `Arquivos/` é o nome da pasta em
-    # qualquer língua, e `Files/` é um nome antigo que a resolução ainda lê.
-    "files": {"pt_BR": "Arquivos", "en_US": "Arquivos"},
-    "shared": {"pt_BR": "Compartilhado", "en_US": "Shared"},
-    # The one whose name is the same word in both languages, like `App/`: a
-    # person looking for what an agent loads looks for `harness` in either, and
-    # pt_BR took the word whole. It is declared here rather than spelled in the
-    # code, which is what keeps the engine branching on the internal name.
-    "harness": {"pt_BR": "Harness", "en_US": "Harness"},
+# Every internal name, and the folder it is spelled with. One home: a name that
+# is added here gains its resolution and its birth at once, and no surface has
+# to learn it.
+NAMES: dict[str, str] = {
+    "app": "App",
+    "data": "Tabelas",
+    "files": "Arquivos",
+    "shared": "Compartilhado",
+    # The word for what an agent loads; it is declared here rather than spelled
+    # in the code, which is what keeps the engine branching on the internal name.
+    "harness": "Harness",
 }
 
-# The faces a folder has carried BEFORE the one it carries today, by language,
-# and in the order they were declared. One home, like `NAMES`: the resolution
-# reads this table so a folder that still carries a retired spelling is still
-# found.
+# As faces que uma pasta carregou ANTES da de hoje, na ordem em que foram
+# declaradas. Uma casa só, como `NAMES`: a resolução lê esta tabela para ainda
+# achar uma pasta que carrega uma grafia aposentada — inclusive as antigas em
+# inglês, de quando o produto tinha dois idiomas.
 #
-# The resolution accepting it is the promise the module's docstring makes: a
-# person who declined a rename — or a folder that has not migrated yet — cannot
-# see their material disappear because the name on disk is no longer the one the
-# product writes today. Declining a rename costs a name that disagrees with the
-# screen, never the files.
-FORMER: dict[str, dict[str, str]] = {
-    "files": {"pt_BR": "Biblioteca", "en_US": "Library"},
-    "shared": {"pt_BR": "Compartilhada"},
+# Aceitá-las é a promessa do docstring: quem recusou um rename — ou a pasta que
+# ainda não migrou — não vê o material sumir porque o nome em disco não é mais o
+# que o produto escreve hoje.
+FORMER: dict[str, tuple[str, ...]] = {
+    "data": ("Tables",),
+    "files": ("Biblioteca", "Library"),
+    "shared": ("Compartilhada", "Shared"),
 }
 
 # O nome interno que a pasta de arquivos carregou antes de `files`. A resolução
@@ -75,10 +70,7 @@ LEGACY: dict[str, tuple[str, ...]] = {
     "files": ("Files", "prose"),
 }
 
-# The instance folder, and it is NOT localized — deliberately. The language
-# itself is recorded inside it (`i18n/active`), so a name that moved with the
-# language would be a folder the resolution could not find before it knew the
-# language. `App/` is the same word in both, which is what makes that possible.
+# A pasta da instância, e ela não se move: `App/` é o nome em qualquer versão.
 INSTANCE = "App"
 
 # What the instance folder was called before, newest first. `instance_dir` reads
@@ -157,19 +149,13 @@ def working_folder() -> Path:
 def candidates(internal: str) -> tuple[str, ...]:
     """Every name the folder may carry, in the order the resolution tries.
 
-    The active language's face first, then the other language's, then the faces
-    this folder has carried before (`FORMER`), and the internal name last. A
-    folder that declined the rename of a former face — or that has not migrated
-    yet — is still the folder it names, and that is why every face is tried.
+    A face atual primeiro, depois as faces aposentadas (`FORMER`) e os nomes
+    legados (`LEGACY`), e o nome interno por último. Uma pasta que recusou um
+    rename — ou que ainda não migrou — continua sendo a pasta que o nome diz, e
+    é por isso que toda face é tentada.
     """
-    names = NAMES[internal]
-    active = active_language()
-    ordered = [names[active]] if active in names else []
-    ordered += [
-        name for code, name in sorted(names.items())
-        if code != active and name not in ordered
-    ]
-    for name in FORMER.get(internal, {}).values():
+    ordered = [NAMES[internal]]
+    for name in FORMER.get(internal, ()):
         if name not in ordered:
             ordered.append(name)
     for name in LEGACY.get(internal, ()):
@@ -191,22 +177,21 @@ def folders(internal: str) -> list[Path]:
 def folder(internal: str) -> Path:
     """The folder the internal name points at, as this folder spells it.
 
-    The first name that EXISTS wins, so a folder that declined a rename answers under the name it
-    kept. When none exists the active language's name is returned — that is
-    where a folder about to be born is written.
+    The first name that EXISTS wins, so a folder that kept an old name answers
+    under the name it kept. When none exists the current face is returned — that
+    is where a folder about to be born is written.
     """
     root = working_folder()
     for name in candidates(internal):
         if (root / name).is_dir():
             return root / name
-    return root / NAMES[internal][active_language()]
+    return root / NAMES[internal]
 
 
 def instance_dir() -> Path:
     """The folder the instance's own state lives in — `App/`.
 
-    Resolved by what is ON DISK and never by the active language, because the
-    language lives inside it. A folder carrying a legacy name is the SAME
+    Resolved by what is ON DISK. A folder carrying a legacy name is the SAME
     instance, and finding it is what keeps a folder with `.bill/` on disk from
     reading as a new one.
     """
@@ -252,16 +237,12 @@ def jev_key_file() -> Path:
 
 
 
-def i18n_dir() -> Path:
-    return app_dir() / "i18n"
-
-
 def services_dir() -> Path:
     """`App/services/` — where EVERY service's state lives (§7), both paths.
 
     Inside `App/` and not a folder of its own at the root: it is what Atchi
-    wrote to run, like the language it chose, and §7
-    puts every service's persistent state under it — `App/services/<serviço>`,
+    wrote to run, and §7 puts every service's persistent state under it —
+    `App/services/<serviço>`,
     so a service that does not fit its state here is a service that does not
     enter. The name does not move with the language for the same reason `App/`
     does not: what a person opens is `App/`, and the services inside it are the
@@ -283,12 +264,6 @@ def service_dir(name: str) -> Path:
     screen, exactly like every other internal name here.
     """
     return services_dir() / name
-
-
-def active_language_file() -> Path:
-    """`App/i18n/active` — the only translation artifact the folder keeps
-    (§4): the catalogs themselves are packed into the binary."""
-    return i18n_dir() / "active"
 
 
 def data_dir() -> Path:
@@ -321,9 +296,4 @@ def harness_dir() -> Path:
     return folder("harness")
 
 
-def active_language() -> str:
-    """The active code — resolved by `i18n`, imported here to keep `paths` the
-    only layer that knows a folder has a name at all."""
-    from atchi import i18n
 
-    return i18n.active_code()

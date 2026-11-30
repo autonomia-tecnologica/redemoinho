@@ -5,9 +5,8 @@ what a sentence becomes — the action, the table, the values, the residue — a
 the refusal when the sentence is outside the catalogue. The DOOR: `ask`, with
 `pedir` answering to it, running the proposal through the ENGINE and answering
 with the words the engine would have used, never with a second sentence this
-layer invented for the same thing. And the SWITCH: turning the interpreter off
-takes the word out of the tree and the function out of the core API, and takes
-nothing else.
+layer invented for the same thing. E a escrita: toda escrita confirma antes de
+gravar, e só o `--yes` aplica.
 
 The sentences are read against tables the test DECLARES (`declared.ITEM` and
 `declared.PROJETO`), never against a table the product ships: the product has no
@@ -30,7 +29,7 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n, nlu
-from atchi.core import boot, settings, tables
+from atchi.core import boot, tables
 from atchi.data import schema, store
 from atchi.tests import declared
 from atchi.ui import ask as door
@@ -66,7 +65,7 @@ class MatcherCase(unittest.TestCase):
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
             os.environ,
-            {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR", "TZ": ZONE},
+            {"ATCHI_ROOT": str(self.root), "TZ": ZONE},
         )
         self.env.start()
         time.tzset()
@@ -84,17 +83,17 @@ class MatcherCase(unittest.TestCase):
         store.reset()
         self.scratch.cleanup()
 
-    def propose(self, sentence: str, language: str = "pt_BR"):
-        """What the sentence proposes, read at the ruler's own clock."""
-        with mock.patch.dict(os.environ, {"AT_LANG": language}), declared.wording():
+    def propose(self, sentence: str):
+        """O que a frase propõe, no relógio do teste."""
+        with declared.wording():
             i18n.reset()
-            return nlu.propose(sentence, language=language, now=NOW)
+            return nlu.propose(sentence, now=NOW)
 
-    def ask(self, sentence: str, language: str = "pt_BR", **kw):
-        """The door, with the test's own wording in the catalogue."""
-        with mock.patch.dict(os.environ, {"AT_LANG": language}), declared.wording():
+    def ask(self, sentence: str, **kw):
+        """A porta, com o texto das tabelas do teste no catálogo."""
+        with declared.wording():
             i18n.reset()
-            return door.ask(sentence, language=language, now=NOW, **kw)
+            return door.ask(sentence, now=NOW, **kw)
 
     def run_words(self, *words: str) -> tuple[int, str]:
         output = io.StringIO()
@@ -118,13 +117,6 @@ class TheProposal(MatcherCase):
         # side of the door leaves a row behind.
         self.propose("cria item comprar pão sexta")
         self.assertEqual(store.load("item"), [])
-
-    def test_the_same_sentence_reads_the_same_in_both_languages(self):
-        pt = self.propose("cria item comprar pão sexta")
-        en = self.propose("create item buy bread for friday", "en_US")
-        self.assertEqual((pt.action, pt.table), (en.action, en.table))
-        self.assertEqual(pt.values["when"], FRIDAY)
-        self.assertEqual(en.values["when"], FRIDAY)
 
     def test_the_connecting_words_do_not_become_the_title(self):
         # `um` and `pra` carry nothing: if the particle block did not exist they
@@ -160,10 +152,6 @@ class TheProposal(MatcherCase):
         self.assertEqual(
             self.propose("cria item nome comprar pão").values, {"name": "comprar pão"}
         )
-
-    def test_the_fields_read_the_same_in_english(self):
-        proposal = self.propose("create item buy bread value 3", "en_US")
-        self.assertEqual(proposal.values, {"name": "buy bread", "value": 3})
 
     def test_the_reference_takes_the_row_the_name_points_at(self):
         tables.create("projeto", {"name": "TR4"})
@@ -205,47 +193,35 @@ class TheDeclaredLabels(MatcherCase):
 
 
 class TheVerbs(MatcherCase):
-    """Each of the six actions is read from its own verb, in both languages."""
+    """Cada uma das seis ações é lida do próprio verbo."""
 
     def test_create_is_read_from_its_verb(self):
         self.assertEqual(self.propose("cria item comprar pão").action, "create")
-        self.assertEqual(self.propose("create item buy bread", "en_US").action, "create")
 
     def test_list_is_read_from_its_verb_and_needs_no_row(self):
-        for sentence, language in (("lista item", "pt_BR"), ("list item", "en_US")):
-            with self.subTest(sentence=sentence):
-                proposal = self.propose(sentence, language)
-                self.assertEqual((proposal.action, proposal.table), ("list", "item"))
-                self.assertIsNone(getattr(proposal, "row", None))
+        proposal = self.propose("lista item")
+        self.assertEqual((proposal.action, proposal.table), ("list", "item"))
+        self.assertIsNone(getattr(proposal, "row", None))
 
     def test_view_names_the_row_by_its_number(self):
-        for sentence, language in (("ver ", "pt_BR"), ("view ", "en_US")):
-            with self.subTest(sentence=sentence):
-                proposal = self.propose(sentence, language)
-                self.assertEqual((proposal.action, proposal.row), ("view", 1))
+        proposal = self.propose("ver ")
+        self.assertEqual((proposal.action, proposal.row), ("view", 1))
 
     def test_edit_names_the_row_and_the_value_it_sets(self):
-        for sentence, language in (("edita  valor 5", "pt_BR"),
-                                   ("edit  value 5", "en_US")):
-            with self.subTest(sentence=sentence):
-                proposal = self.propose(sentence, language)
-                self.assertEqual(proposal.action, "edit")
-                self.assertEqual(proposal.row, 1)
-                self.assertEqual(proposal.values, {"value": 5})
+        proposal = self.propose("edita  valor 5")
+        self.assertEqual(proposal.action, "edit")
+        self.assertEqual(proposal.row, 1)
+        self.assertEqual(proposal.values, {"value": 5})
 
     def test_cancel_names_the_row_and_its_reason(self):
         proposal = self.propose("cancela  motivo sumiu")
         self.assertEqual((proposal.action, proposal.row), ("cancel", 1))
         self.assertEqual(proposal.values, {"reason": "sumiu"})
-        english = self.propose("cancel  because gone", "en_US")
-        self.assertEqual(english.values, {"reason": "gone"})
 
     def test_delete_names_the_row(self):
-        for sentence, language in (("apaga ", "pt_BR"), ("delete ", "en_US")):
-            with self.subTest(sentence=sentence):
-                proposal = self.propose(sentence, language)
-                self.assertEqual((proposal.action, proposal.row), ("delete", 1))
-                self.assertEqual(proposal.values, {})
+        proposal = self.propose("apaga ")
+        self.assertEqual((proposal.action, proposal.row), ("delete", 1))
+        self.assertEqual(proposal.values, {})
 
     def test_the_verb_names_the_row_by_its_title_when_no_number_is_said(self):
         # One row carries the title, so the title names it and no number is needed.
@@ -363,13 +339,6 @@ class TheRefusal(MatcherCase):
         self.assertIn("item", str(refused.exception))
         self.assertIn("projeto", str(refused.exception))
 
-    def test_the_refusal_speaks_the_active_language(self):
-        with self.assertRaises(nlu.Refused) as refused:
-            self.propose("banana", "en_US")
-        self.assertEqual(refused.exception.key, "nlu.error.no_action")
-        self.assertIn("banana", str(refused.exception))
-        self.assertNotIn("Não entendi", str(refused.exception))
-
     @unittest.expectedFailure
     def test_a_value_word_that_is_an_action_word_is_still_the_value(self):
         # KNOWN PRODUCT DEFECT, not fixed here (the suite must stay green): after
@@ -381,7 +350,7 @@ class TheRefusal(MatcherCase):
         self.assertEqual(proposal.action, "edit")
         self.assertEqual(proposal.values, {"name": "Novo"})
 
-    def test_every_new_key_is_in_the_catalogue_of_both_languages(self):
+    def test_every_new_key_is_in_the_catalogue(self):
         # A key with no text is a raw key on the screen, which is exactly what a
         # refusal must never be.
         for key in (
@@ -390,14 +359,13 @@ class TheRefusal(MatcherCase):
             "nlu.error.two_actions",
             "nlu.error.two_tables",
             "nlu.ask.no_row",
-            "nlu.error.interpreter_off",
             "nlu.ask.which_field",
             "nlu.ask.what",
+            "nlu.ask.write_confirm",
             "nlu.proposal",
         ):
-            for language in i18n.SUPPORTED:
-                with self.subTest(key=key, language=language):
-                    self.assertNotEqual(i18n.text(key, language), key)
+            with self.subTest(key=key):
+                self.assertNotEqual(i18n.tr(key), key)
 
 
 class TheQuestion(MatcherCase):
@@ -455,24 +423,24 @@ class TheDoor(MatcherCase):
     """`atchi ask` and `atchi pedir`: the proposal, then the engine's own answer."""
 
     def test_the_door_runs_the_proposal_and_answers_with_the_engine_words(self):
-        result = self.ask("cria item comprar pão sexta")
+        result = self.ask("cria item comprar pão sexta", confirmed=True)
         self.assertEqual(result.kind, "answer")
         self.assertEqual(result.code, 0)
         self.assertIn("branch", result.text)
         self.assertEqual(store.load("item")[0]["when"], FRIDAY)
 
     def test_the_proposal_comes_before_the_answer(self):
-        result = self.ask("cria item comprar pão")
+        result = self.ask("cria item comprar pão", confirmed=True)
         self.assertIsNotNone(result.proposal)
         self.assertIn("comprar pão", result.proposal)
 
     def test_the_residue_becomes_the_title_the_engine_stores(self):
-        self.ask("cria item comprar pão integral")
+        self.ask("cria item comprar pão integral", confirmed=True)
         self.assertEqual(store.load("item")[0]["name"], "comprar pão integral")
 
     def test_ask_is_the_same_door_as_pedir(self):
-        _, by_ask = self.run_words("ask", "cria item comprar pão")
-        _, by_pedir = self.run_words("pedir", "cria item comprar leite")
+        _, by_ask = self.run_words("ask", "--yes", "cria item comprar pão")
+        _, by_pedir = self.run_words("pedir", "--yes", "cria item comprar leite")
         self.assertIn("branch criado", by_ask)
         self.assertIn("branch criado", by_pedir)
 
@@ -489,41 +457,42 @@ class TheDoor(MatcherCase):
         self.assertEqual(store.load("item"), [])
 
     def test_an_edit_shows_what_changes_and_waits_for_the_yes(self):
-        self.ask("cria item comprar pão")
+        self.ask("cria item comprar pão", confirmed=True)
         result = self.ask("edita  valor 5")
         self.assertEqual(result.kind, "question")
         self.assertIn("valor", result.text)
         self.assertEqual(store.load("item")[0].get("value"), None)
 
     def test_a_confirmed_edit_writes_the_value(self):
-        self.ask("cria item comprar pão")
+        self.ask("cria item comprar pão", confirmed=True)
         self.ask("edita  valor 5", confirmed=True)
         self.assertEqual(store.load("item")[0]["value"], 5)
 
     def test_a_list_sentence_reaches_the_listing(self):
-        self.ask("cria item comprar pão")
-        self.ask("cria item comprar leite")
+        self.ask("cria item comprar pão", confirmed=True)
+        self.ask("cria item comprar leite", confirmed=True)
         result = self.ask("lista item")
         self.assertEqual(result.kind, "answer")
         self.assertIn("comprar pão", result.text)
         self.assertIn("comprar leite", result.text)
 
     def test_the_row_is_named_the_way_a_person_names_one(self):
-        self.ask("cria item comprar pão")
+        self.ask("cria item comprar pão", confirmed=True)
         self.assertIn("branch", self.ask("ver ").text)
 
-    def test_several_rows_by_title_ask_which_and_the_answer_picks_one(self):
-        self.ask("cria item comprar pão")
-        self.ask("cria item comprar pão")
+    def test_a_bare_number_does_not_answer_a_previous_question(self):
+        # Uma invocação é uma frase: a pergunta lista os números para a pessoa
+        # escolher DENTRO do próximo pedido, e um `2` sozinho não tem memória.
+        self.ask("cria item comprar pão", confirmed=True)
+        self.ask("cria item comprar pão", confirmed=True)
         asked = self.ask("apaga item comprar pão")
         self.assertEqual(asked.kind, "question")
         self.assertIn("1.", asked.text)
         self.assertIn("2.", asked.text)
         self.assertEqual(len(store.load("item")), 2)
         picked = self.ask("2")
-        self.assertEqual(picked.kind, "answer")
-        # The number answers the question about THAT row: row 2 is the one gone.
-        self.assertEqual([row["id"] for row in store.load("item")], [1])
+        self.assertEqual(picked.kind, "refused")
+        self.assertEqual(len(store.load("item")), 2)
 
     def test_a_project_with_no_name_is_refused_and_writes_no_row(self):
         result = self.ask("cria projeto")
@@ -531,7 +500,7 @@ class TheDoor(MatcherCase):
         self.assertEqual(store.load("projeto"), [])
 
     def test_an_edit_through_the_word_waits_for_yes(self):
-        self.ask("cria item comprar pão")
+        self.ask("cria item comprar pão", confirmed=True)
         with declared.wording():
             code, text = self.run_words("ask", "edita  valor 5")
         self.assertEqual(code, 1)
@@ -539,29 +508,29 @@ class TheDoor(MatcherCase):
         self.assertIsNone(store.load("item")[0].get("value"))
 
     def test_yes_applies_the_edit_through_the_word(self):
-        self.ask("cria item comprar pão")
+        self.ask("cria item comprar pão", confirmed=True)
         with declared.wording():
             code, text = self.run_words("ask", "--yes", "edita  valor 5")
         self.assertEqual(code, 0)
         self.assertEqual(store.load("item")[0]["value"], 5)
 
     def test_cancel_closes_the_row_with_history(self):
-        self.ask("cria item comprar pão")
-        result = self.ask("cancela  motivo sumiu")
+        self.ask("cria item comprar pão", confirmed=True)
+        result = self.ask("cancela  motivo sumiu", confirmed=True)
         self.assertEqual(result.kind, "answer")
         row = store.load("item")[0]
         self.assertEqual(row["status"], "cancelled")
         self.assertIn("sumiu", row.get("desc", ""))
 
     def test_delete_takes_the_row_out(self):
-        self.ask("cria item comprar pão")
-        self.ask("apaga ")
+        self.ask("cria item comprar pão", confirmed=True)
+        self.ask("apaga ", confirmed=True)
         self.assertEqual(store.load("item"), [])
 
     def test_a_row_that_another_row_names_is_not_deleted(self):
-        self.ask("cria projeto TR4")
-        self.ask("cria item comprar pão projeto TR4")
-        result = self.ask("apaga projeto 1")
+        self.ask("cria projeto TR4", confirmed=True)
+        self.ask("cria item comprar pão projeto TR4", confirmed=True)
+        result = self.ask("apaga projeto 1", confirmed=True)
         self.assertEqual(result.code, 1)
         self.assertIn("branch", result.text)
         self.assertEqual(len(store.load("projeto")), 1)
@@ -574,18 +543,11 @@ class TheDoor(MatcherCase):
         self.assertEqual(store.load("item"), [])
 
 
-class TheSwitch(MatcherCase):
-    """Turning the interpreter off: the word leaves the tree, and nothing else."""
-
-    def turn(self, on: bool) -> None:
-        settings.save({**settings.load(), nlu.SWITCH: on})
+class TheWordIsAlwaysThere(MatcherCase):
+    """O interpretador não tem interruptor: a palavra está sempre na árvore."""
 
     def offered(self) -> set[str]:
-        """Every word the help offers, read off the help itself.
-
-        A line carries the word, what it is, and — after the `·` — the other
-        spellings that reach the same door, which are words too.
-        """
+        """Every word the help offers, read off the help itself."""
         found: set[str] = set()
         for line in tree.as_text().splitlines():
             if not line.startswith("  ") or not line.strip():
@@ -595,29 +557,10 @@ class TheSwitch(MatcherCase):
             found |= set(tail.replace(",", " ").split())
         return found
 
-    def test_the_switch_is_born_on(self):
-        self.assertTrue(nlu.enabled())
+    def test_the_word_is_offered_by_the_help_and_the_tree(self):
         self.assertIn("ask", {node.name for node in tree.roots()})
         self.assertIn("ask", self.offered())
         self.assertIn("pedir", self.offered())
-
-    def test_turning_it_off_takes_the_word_out_of_the_tree(self):
-        self.turn(False)
-        self.assertNotIn("ask", {node.name for node in tree.roots()})
-        self.assertNotIn("ask", self.offered())
-        self.assertNotIn("pedir", tree.as_text())
-
-    def test_turning_it_off_refuses_the_proposal(self):
-        self.turn(False)
-        with self.assertRaises(nlu.Refused) as refused:
-            self.propose("cria item comprar pão")
-        self.assertEqual(refused.exception.key, "nlu.error.interpreter_off")
-
-    def test_turning_it_back_on_gives_the_word_back(self):
-        self.turn(False)
-        self.turn(True)
-        self.assertTrue(nlu.enabled())
-        self.assertIn("ask", self.offered())
 
 
 class TheTitleOfDeleteIsUnchanged(MatcherCase):

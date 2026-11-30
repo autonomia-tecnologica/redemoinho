@@ -1,10 +1,8 @@
 """The table's payload — the shape a table travels in, for every surface that says it as data.
 
-It lives here, and not in the WebApp, because two doors read the SAME shape: the
-page draws it and `atchi --json` prints it. A second spelling would be a second
-format; and a module the `cli` imported from a page would make the terminal
-depend on the server. Nothing in here knows a surface: it reads the schema, the
-store and the engine, and answers dicts.
+It lives aqui porque o `atchi --json` o imprime, e a forma tem uma casa só: uma
+segunda grafia seria um segundo formato. Nada aqui conhece uma superfície: ele lê
+o schema, o store e o motor, e responde dicionários.
 """
 
 from __future__ import annotations
@@ -27,12 +25,12 @@ def label_key(table: str, name: str) -> str | None:
 
 
 def locked_values(table: str, name: str) -> list[str]:
-    """The values of a closed list that no picker may offer — today, the status
-    a `lifecycle.cancel` writes.
+    """Os valores de uma lista fechada que ninguém pode oferecer — hoje, o status
+    que um `lifecycle.cancel` escreve.
 
-    The engine owns the rule (a terminal value is reached by the act of closing,
-    never by choosing it), and the page only omits what it is told to omit. A
-    field that is not the terminal status of the table's lifecycle answers `[]`.
+    O motor é dono da regra (um valor terminal é alcançado pelo ato de fechar,
+    nunca por escolha), e quem imprime só omite o que ela manda omitir. Um campo
+    que não é o status terminal do lifecycle da tabela responde `[]`.
     """
     closed = tables.lifecycle(table).get("status")
     if closed is None:
@@ -41,10 +39,10 @@ def locked_values(table: str, name: str) -> list[str]:
 
 
 def field_payload(table: str, name: str, field: dict) -> dict:
-    """One field of the schema, as the page reads it.
+    """Um campo do schema, como o `--json` o publica.
 
-    `labels` carries EVERY language, not the active one: the page switches
-    language without asking again, and the words stay the server's (§3).
+    `labels` carrega a língua do produto — há uma só — e o texto continua sendo
+    do núcleo, nunca de quem imprime.
     """
     key = label_key(table, name)
     refs = field.get("ref") or []
@@ -53,8 +51,8 @@ def field_payload(table: str, name: str, field: dict) -> dict:
     return {
         "name": name,
         "labels": i18n.labels(key) if key else None,
-        # The closed vocabulary, each value already written out in every
-        # language: the picker draws the word, and the write sends the VALUE.
+        # O vocabulário fechado, cada valor já escrito na língua do produto: quem
+        # desenha mostra a palavra, e a escrita manda o VALOR.
         "enum": {
             value: (i18n.labels(choices[value]) if isinstance(choices.get(value), str) else None)
             for value in choices
@@ -65,9 +63,9 @@ def field_payload(table: str, name: str, field: dict) -> dict:
         "searchable": bool(field.get("searchable")),
         "narrow": bool(field.get("narrow")),
         "editable": bool(field.get("editable")),
-        # THE ENGINE'S OWN PEN: `append`/`tracks`/`touch` are written by the
-        # engine and are not a value a surface edits. The page reads the flag
-        # instead of knowing the key names.
+        # A CANETA DO MOTOR: `append`/`tracks`/`touch` são escritos pelo motor e
+        # não são valor que uma superfície edita. Quem imprime lê a marca, sem
+        # conhecer os nomes das chaves.
         "managed": bool(field.get("append") or field.get("tracks") or field.get("touch")),
         # THE CLOSED LIST'S TERMINAL VALUES, which a picker omits (see
         # `locked_values`).
@@ -84,8 +82,8 @@ def field_payload(table: str, name: str, field: dict) -> dict:
 
 
 def references(table: str, name: str, row: dict) -> list[dict]:
-    """The references the VALUE carries, so a cell can draw a link to the thing
-    it names instead of to the word — the page never parses an id."""
+    """As referências que o VALOR carrega, para quem imprime nomear a coisa que
+    ele aponta em vez da palavra — ninguém desmonta um id."""
     field = schema.field(table, name)
     targets = field.get("ref") or []
     value = row.get(name)
@@ -109,7 +107,7 @@ def references(table: str, name: str, row: dict) -> list[dict]:
 
 
 def schema_payload(table: str) -> list[dict]:
-    """The table's declared fields, as the page reads them."""
+    """Os campos declarados da tabela, como o `--json` os publica."""
     return [
         field_payload(table, name, field)
         for name, field in declared_fields(table).items()
@@ -165,7 +163,7 @@ def table_payload(table: str, show_all: bool, rows: list[dict] | None = None) ->
         "filter": None,
         "fields": schema_payload(table),
         # WHICH COLUMNS A LISTING CARRIES IS THE TABLE'S, not whoever wrote the
-        # page (§4, "campos padrão na exibição"): the rest steps aside into the
+        # página (§4, "campos padrão na exibição"): o resto fica de lado no
         # pill, where the person can bring it back.
         "columns": schema.columns(table),
         "records": [record(table, row) for row in chosen],

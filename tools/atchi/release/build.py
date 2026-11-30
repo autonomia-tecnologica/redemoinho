@@ -13,9 +13,9 @@ Nothing in the code differs between the two. The BUILD differs, so the build is
 what has to be pinned and reproducible.
 
 **What it does, and nothing else.** Copies the tree to a scratch directory,
-runs the pinned builder over it — the two specs, with the development
-requirements installed from their hashes — and hands the result to the gate
-(`release.floor`) before anything comes back. What lands in `dist/` is a release
+runs the pinned builder over it — o spec único, com as dependências de
+desenvolvimento instaladas pelos hashes — e entrega o resultado ao portão
+(`release.floor`) antes de qualquer coisa voltar. What lands in `dist/` is a release
 that held the floor it declared, or nothing at all.
 
 **The scratch copy is the point of the copy.** Building inside the person's
@@ -46,8 +46,7 @@ SPECS = ("atchi.spec",)
 # What never travels into the builder: the version control, the development
 # environment, the generated trees, and the harness.
 ALWAYS = frozenset({
-    ".git", ".venv", "node_modules", "__pycache__", ".claude", "atchi.egg-info",
-    "build",
+    ".git", ".venv", "__pycache__", ".claude", "atchi.egg-info", "build",
 })
 
 # And what only the root carries — this checkout is also a Working Folder, and
@@ -85,19 +84,18 @@ def _skip(where: str, names: list[str]) -> set[str]:
 
 
 def script(said: dict) -> str:
-    """What the builder runs: the two artifacts, and then the gate.
+    """What the builder runs: o artefato único, e então o portão.
 
-    **The packages are the declaration's, and they are not decoration.** A slim
-    base carries `_tkinter` and NOT the Tk libraries, and PyInstaller collects
-    the libraries from the machine — so a builder missing them produces an
-    artifact that quietly stopped carrying its own Wizard's runtime, thirteen
-    megabytes lighter, with nothing said. What the machine has to install is
-    therefore said where the machine is pinned, and the gate checks the result
-    against what the release PROMISES to carry (`payload`).
+    **The packages are the declaration's, and they are not decoration.** O
+    PyInstaller precisa do `binutils` para inspecionar os binários que
+    carrega; o que a máquina tem de instalar mora onde a máquina é pinada, e o
+    portão confere o resultado contra o que o release PROMETE carregar
+    (`payload`).
 
-    The rest is the pinned development environment, installed from the hashes
-    the repository already carries (`--require-hashes`), so the builder's own
-    pip cannot choose a version nobody pinned.
+    O resto é o ambiente de desenvolvimento pinado, instalado pelos hashes que
+    o repositório já carrega (`--require-hashes`), para o pip do builder não
+    escolher uma versão que ninguém pinou. O produto não tem dependência de
+    runtime, então `requirements.txt` vazio não entra na instalação.
     """
     packages = " ".join(said["packages"])
     return "\n".join([
@@ -105,7 +103,6 @@ def script(said: dict) -> str:
         "apt-get update -qq",
         f"apt-get install -y -qq {packages}",
         "python3 -m venv /venv",
-        "/venv/bin/pip install -q --require-hashes -r requirements.txt",
         "/venv/bin/pip install -q --require-hashes -r requirements-dev.txt",
         "/venv/bin/pip install -q -e . --no-deps",
         *[f"/venv/bin/pyinstaller --noconfirm {spec}" for spec in SPECS],

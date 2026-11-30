@@ -178,7 +178,7 @@ class Closing(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -429,12 +429,10 @@ class TheDoor(Closing):
         self.assertEqual(row["reason"], "acabou")
         self.assertIn("acabou", row["note"])
 
-    def test_a_refusal_reads_in_the_language_of_the_reader(self):
-        with mock.patch.dict(os.environ, {"AT_LANG": "en_US"}):
-            i18n.reset()
-            code, text = self.words("link", "cancel", "1")
+    def test_a_refusal_reads_in_the_language(self):
+        code, text = self.words("link", "cancel", "1")
         self.assertEqual(code, 1)
-        self.assertIn("no lifecycle", text)
+        self.assertIn("não declara lifecycle", text)
 
 
 if __name__ == "__main__":

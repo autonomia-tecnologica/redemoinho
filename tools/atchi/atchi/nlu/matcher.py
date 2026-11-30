@@ -115,7 +115,7 @@ def match(
     das listas fechadas, o verbo que carrega o valor, a linha nomeada, a
     leitura de cada trecho que sobrou e o resíduo.
     """
-    language = language or i18n.active_code()
+    language = language or i18n.CODE
     now = now if now is not None else datetime.now()
 
     words = text.split()

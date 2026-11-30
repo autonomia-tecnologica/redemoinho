@@ -13,20 +13,5 @@
     "key.nothing": "Nenhuma chave lida: nada foi gravado.",
     "key.prompt": "Chave do Jev: ",
     "error.arguments": "Use `jev status`, `jev key` ou `jev key --clear`."
-  },
-  "en_US": {
-    "about": "Reads Jev's credential — source and fingerprint, never the key.",
-    "status.about": "Says where Jev's credential comes from: environment, file or none.",
-    "key.about": "Stores Jev's key in App/jev.key (0600), read from stdin; --clear removes the file.",
-    "status.line": "Jev credential: {source}{fingerprint}.",
-    "status.env": "from the environment (ATCHI_JEV_API_KEY)",
-    "status.file": "from the file App/jev.key",
-    "status.none": "none",
-    "status.fingerprint": " (fingerprint {fingerprint})",
-    "key.stored": "Jev's key stored in App/jev.key (0600).",
-    "key.cleared": "App/jev.key removed.",
-    "key.nothing": "No key read: nothing was stored.",
-    "key.prompt": "Jev key: ",
-    "error.arguments": "Use `jev status`, `jev key` or `jev key --clear`."
   }
 }

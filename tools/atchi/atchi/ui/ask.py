@@ -84,11 +84,10 @@ class Result:
     proposal: str | None
     text: str
     code: int = OK
-    # Whether the assist could still answer THIS sentence if a Main Key
-    # arrived with it: `True` for any `refused` with the switch on and no key
-    # already tried — o Jev lê TODA frase (a leitura primária), então QUALQUER
-    # recusa sem chave pode virar resposta com uma. A surface reads this to
-    # offer the retry.
+    # Se o assist poderia responder a ESTA frase com uma credencial: `True`
+    # para qualquer recusa com o interruptor ligado — o Jev lê TODA frase (a
+    # leitura primária), então qualquer recusa sem chave pode virar resposta com
+    # uma. A superfície lê isto para oferecer a nova tentativa.
     assist: bool = False
     # The REWRITTEN sentence a "Confirmar" would resubmit — the one Jev's own
     # `CONFIRM` tier asks the person to repeat (TASK-183) — or `None` for every
@@ -213,20 +212,30 @@ def ask(
             tr("nlu.ask.what", text=tables.label(proposed.table, primary)),
             REFUSED,
         )
-    # Todo `edit` de registro existente confirma antes de gravar, em toda
-    # porta (03/11/2026). O "Confirmar" reenvia a frase com `confirmed` (o mesmo
-    # caminho do assist); a linha que não existe segue o caminho de sempre, que a
-    # recusa pelo motor.
-    if proposed.action == "edit" and not confirmed and proposed.row is not None:
-        existing = store.find(proposed.table, proposed.row)
-        if existing is not None:
+    # TODA escrita confirma antes de gravar, em toda porta (03/11/2026; o
+    # `--yes` da cli, 30/11/2026). O "Confirmar" reenvia a frase com
+    # `confirmed`; a linha que não existe segue o caminho de sempre, que a recusa
+    # pelo motor. Uma `edit` de registro existente mostra o diff campo a campo;
+    # as outras escritas mostram a proposta que vão executar.
+    if proposed.action in tables.WRITES and not confirmed:
+        if proposed.action == "edit" and proposed.row is not None:
+            existing = store.find(proposed.table, proposed.row)
+            if existing is not None:
+                return Result(
+                    "question", written,
+                    tr(
+                        "nlu.ask.edit_confirm",
+                        id=tables.format_id(proposed.table, proposed.row),
+                        changes=_edit_changes(proposed, existing),
+                    ),
+                    REFUSED, confirm=text,
+                )
+            # A linha que não existe segue para o motor, que a recusa com as
+            # palavras dele: não há o que confirmar.
+        else:
             return Result(
                 "question", written,
-                tr(
-                    "nlu.ask.edit_confirm",
-                    id=tables.format_id(proposed.table, proposed.row),
-                    changes=_edit_changes(proposed, existing),
-                ),
+                tr("nlu.ask.write_confirm", text=written),
                 REFUSED, confirm=text,
             )
     try:

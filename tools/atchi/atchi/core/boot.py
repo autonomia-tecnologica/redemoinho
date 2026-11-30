@@ -14,7 +14,7 @@ mantém, e a versão do formato sobe sem levar nada junto.
 from __future__ import annotations
 
 from atchi.core import paths, settings
-from atchi.i18n import active_code, tr, write_active
+from atchi.i18n import tr
 
 # O que toda Pasta de Trabalho carrega. `Tabelas/` não está aqui de propósito:
 # ela nasce com a primeira declaração ou linha, nunca com o boot.
@@ -41,16 +41,14 @@ def ensure_working_folder() -> bool:
 def create_working_folder() -> None:
     """Lay down what a Working Folder is born with (§4).
 
-    `App/` and `Arquivos/`, the settings with the current shape, and the chosen
-    language. No `Tabelas/` and no schema: a new folder is born with ZERO tables.
+    `App/` e `Arquivos/`, e os ajustes com a forma atual. Nenhuma `Tabelas/` e
+    nenhum schema: uma pasta nova nasce com ZERO tabelas. O idioma não é mais
+    gravado: há uma língua só, e o catálogo viaja dentro do binário.
     """
     for internal in BORN:
         paths.folder(internal).mkdir(parents=True, exist_ok=True)
 
     settings.save({**settings.load(), "schema": settings.SCHEMA})
-
-    # The catalogs are packed into the binary; the folder keeps only the choice.
-    write_active(active_code())
 
     _write_welcome()
 

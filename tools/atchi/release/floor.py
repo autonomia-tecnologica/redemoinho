@@ -38,7 +38,8 @@ NUMBER = re.compile(r"GLIBC_(\d+)\.(\d+)")
 
 # What an artifact carries that can ask for a library: the bootloader, the
 # interpreter and the extension modules. The rest of the bundle is data —
-# Python source, the PYZ archive, the WebApp's assets — and none of it links.
+# Python source, o arquivo PYZ, os blocos de texto e o vocabulário — e nada
+# disso liga.
 OPAQUE = ("BINARY", "EXTENSION", "EXECUTABLE")
 
 # Where PyInstaller writes the manifest of what it bundled, per spec.
@@ -135,8 +136,8 @@ def pieces(manifest: Path) -> list[Path]:
 def carried(manifest: Path) -> list[Path]:
     """Every file the bundle is MADE OF, and not only the ones that link.
 
-    The floor is measured on what can link (`pieces`): a Python source, a block
-    of JSON and a WebApp asset ask the machine for nothing. The release's
+    The floor is measured on what can link (`pieces`): a Python source and a
+    block of JSON ask the machine for nothing. The release's
     PROMISE is about something else — what the artifact carries —, and a third
     party's licence text is data that asks for nothing and is still something the
     release said it would carry. Checking the promise against the ELF alone left
@@ -184,10 +185,9 @@ def missing(carried: list[Path], wanted: list[str]) -> list[str]:
     """What the release PROMISES to carry and the bundle does not.
 
     A payload the builder cannot supply is a payload PyInstaller leaves out in
-    SILENCE — the same silence the spec denounces for a WebApp `dist/` that was
-    never built. Measured: a builder with no Tk produced a bundle lighter, and
-    nothing said so.
-    What the release carries is a promise, so it is declared and it is checked.
+    SILENCE — o mesmo silêncio que o spec denuncia para um `dist/` que nunca foi
+    construído. O que o release carrega é uma promessa, então ela é declarada e
+    conferida.
     """
     names = [where.name for where in carried]
     return [

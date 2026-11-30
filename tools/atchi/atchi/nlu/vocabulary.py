@@ -2,8 +2,8 @@
 
 It is **data**, and it is packed inside the product beside the `i18n` blocks,
 because translating vocabulary and translating text are the same job (§5). One
-file per subject under `atchi/i18n/vocabulary/`, both languages side by side,
-exactly as the blocks are written.
+file per subject under `atchi/i18n/vocabulary/`, na língua do produto, como os
+blocos de texto.
 
 Where the line between data and code runs is 's own decision, and this
 module is one half of it: the slang and jargon map is data (here), the mechanical
@@ -46,13 +46,12 @@ def files() -> list:
 
 
 @lru_cache(maxsize=None)
-def of(language: str) -> dict[str, str]:
-    """Every pair of a language: the expression, and the canonical it names.
+def of(language: str | None = None) -> dict[str, str]:
+    """Todo par da língua do produto: a expressão e o canônico que ela nomeia.
 
-    A language the product does not speak reads in the source language, which is
-    where `i18n` already falls back to for every other text.
+    O `language` fica na assinatura, mas não escolhe nada: há uma língua só.
     """
-    code = language if language in i18n.SUPPORTED else i18n.SOURCE
+    code = i18n.CODE
     pairs: dict[str, str] = {}
     for block in files():
         section = _section(block, code)
@@ -64,7 +63,7 @@ def of(language: str) -> dict[str, str]:
     return pairs
 
 
-def particles(language: str) -> tuple[str, ...]:
+def particles(language: str | None = None) -> tuple[str, ...]:
     """The expressions that name no canonical: the words that only connect.
 
     A particle is written under a key of its own — `particles`, and not
@@ -77,7 +76,7 @@ def particles(language: str) -> tuple[str, ...]:
     What a particle is FOR is the matcher's: `uma` and `pra` are spent by the
     segmentation and leave nothing behind, because a title is not made of them.
     """
-    code = language if language in i18n.SUPPORTED else i18n.SOURCE
+    code = i18n.CODE
     found: list[str] = []
     for block in files():
         listed = _section(block, code).get("particles")
@@ -86,7 +85,7 @@ def particles(language: str) -> tuple[str, ...]:
     return tuple(found)
 
 
-def openers(language: str) -> dict[str, str]:
+def openers(language: str | None = None) -> dict[str, str]:
     """As palavras de CORTESIA que abrem (ou fecham) um pedido.
 
     `quero criar uma tarefa comprar leite` e `por favor, lista as tarefas` são o
@@ -100,7 +99,7 @@ def openers(language: str) -> dict[str, str]:
     return _expressions(language, "openers")
 
 
-def reasons(language: str) -> dict[str, str]:
+def reasons(language: str | None = None) -> dict[str, str]:
     """As palavras que ANUNCIAM o motivo de um encerramento.
 
     `cancela a tarefa 3 porque desisti` diz o motivo, e o `porque` não é o
@@ -116,7 +115,7 @@ def reasons(language: str) -> dict[str, str]:
 @lru_cache(maxsize=None)
 def _expressions(language: str, key: str) -> dict[str, str]:
     """One extra block of a language, keyed the way a person writes it."""
-    code = language if language in i18n.SUPPORTED else i18n.SOURCE
+    code = i18n.CODE
     found: dict[str, str] = {}
     for block in files():
         listed = _section(block, code).get(key)
@@ -125,27 +124,19 @@ def _expressions(language: str, key: str) -> dict[str, str]:
     return found
 
 
-def locality(language: str) -> str:
+def locality(language: str | None = None) -> str:
     """Where a language's words belong — the region part of the pair (§5).
 
     It travels with the data because a word is not language-wide by nature: a
     regionalism belongs to a locality, and the day a plugin carries one is the
     day this tag earns its keep.
     """
-    code = language if language in i18n.SUPPORTED else i18n.SOURCE
+    code = i18n.CODE
     for block in files():
         found = _section(block, code).get("locality")
         if isinstance(found, str) and found:
             return found
     return ""
-
-
-def languages() -> tuple[str, ...]:
-    """Every language the packed data carries a section for."""
-    found: set[str] = set()
-    for block in files():
-        found |= set(_read(block))
-    return tuple(sorted(found))
 
 
 def _section(block, language: str) -> dict:

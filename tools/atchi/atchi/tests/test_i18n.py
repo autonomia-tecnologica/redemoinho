@@ -1,38 +1,35 @@
-"""The catalogs and the lookup.
+"""O catálogo e a leitura dele.
 
-These tests answer no question about the Working Folder: they pin the catalogs
-themselves, which is the part that must never drift.
+Estes testes não perguntam nada sobre a Pasta de Trabalho: eles fixam o catálogo
+em si, que é a parte que não pode divergir. Há uma língua só, `pt_BR`, e não há
+resolução de idioma: o catálogo viaja dentro do produto.
 """
 
 from __future__ import annotations
 
-import os
+import json
 import unittest
-from unittest import mock
 
 from atchi import i18n
 
 
-class CatalogsInStep(unittest.TestCase):
-    def test_both_languages_carry_the_same_keys(self):
-        self.assertEqual(i18n.keys_out_of_step(), {})
+class TheCatalogue(unittest.TestCase):
+    def test_there_is_one_language(self):
+        self.assertEqual(i18n.CODE, "pt_BR")
 
-    def test_writing_in_one_language_only_is_caught(self):
-        # The gate above is only worth having if it can fail.
-        incomplete = {"pt_BR": {"only.here": "a"}, "en_US": {}}
-        present = {language: set(data) for language, data in incomplete.items()}
-        every = set().union(*present.values())
-        self.assertEqual(sorted(every - present["en_US"]), ["only.here"])
+    def test_every_block_carries_the_language(self):
+        for block in i18n._block_files():
+            with self.subTest(block=block.name):
+                data = json.loads(block.read_text(encoding="utf-8"))
+                self.assertIn("pt_BR", data)
+                self.assertEqual(set(data), {"pt_BR"})
 
 
 class Translation(unittest.TestCase):
     def setUp(self):
-        self.env = mock.patch.dict(os.environ, {"AT_LANG": "pt_BR"})
-        self.env.start()
         i18n.reset()
 
     def tearDown(self):
-        self.env.stop()
         i18n.reset()
 
     def test_a_missing_key_answers_with_the_key(self):
@@ -43,12 +40,13 @@ class Translation(unittest.TestCase):
         text = i18n.tr("install.done", word="atchi", link="/tmp/l", target="/tmp/t")
         self.assertIn("/tmp/l", text)
 
-    def test_the_environment_decides_the_language(self):
-        self.assertEqual(i18n.active_code(), "pt_BR")
-        self.assertEqual(i18n.active_origin(), "env")
-
     def test_a_block_namespaces_the_keys_of_its_file(self):
         # `blocks/install.json` holds `done`, read as `install.done`.
+        self.assertNotEqual(i18n.tr("install.done"), "install.done")
+
+    def test_reset_reloads_the_catalogue(self):
+        self.assertNotEqual(i18n.tr("install.done"), "install.done")
+        i18n.reset()
         self.assertNotEqual(i18n.tr("install.done"), "install.done")
 
 

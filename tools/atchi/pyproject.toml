@@ -14,14 +14,9 @@ requires-python = ">=3.14.7"
 # `atchi/vendor/licenses/manifest.json`.
 license = "MIT"
 license-files = ["LICENSE.md"]
-# The product's runtime dependencies, and each is here for a reason libsodium
-# cannot answer. `PyNaCl` is the binding of `libsodium`, which the hashed
-# field's derivation needs (§4, ). `cryptography` carries NIST P-256,
-# which the browser's own push (Web Push: VAPID's ES256 and the `aes128gcm`
-# content encoding) is specified on and libsodium deliberately lacks. Each
-# version is named here and in `requirements.txt`, with the hashing; a test
-# fails when the two drift.
-dependencies = ["PyNaCl==1.6.2", "cryptography==50.0.2"]
+# O produto não tem dependência de runtime: é a biblioteca padrão e mais nada.
+# `requirements.txt` fica vazio pelo mesmo motivo, e um teste prende os dois.
+dependencies = []
 
 # One entry point (§3, ): `atchi` is the folder and the app.
 [project.scripts]
@@ -35,14 +30,12 @@ version = { attr = "atchi.__version__" }
 include = ["atchi*"]
 exclude = ["atchi.tests*"]
 
-# Three payloads are data, not code, and all of them are invisible to an import
-# graph: without them the built artifact ships no `blocks/*.json` (every surface
-# answers in raw keys), no `defaults/*.json` (the first run seeds no system
-# table) and no `vocabulary/*.json` (the interpreter names nothing a person
-# says). They are what the single binary carries (§3).
+# Dois payloads são dado, não código, e os dois são invisíveis a um grafo de
+# import: sem eles o artefato sai sem `blocks/*.json` (toda superfície responde
+# em chaves cruas) e sem `vocabulary/*.json` (o intérprete não nomeia nada do
+# que uma pessoa diz). É o que o binário único carrega (§3).
 [tool.setuptools.package-data]
 "atchi.i18n" = ["blocks/*.json", "vocabulary/*.json"]
-"atchi.data" = ["defaults/*.json"]
 
 # Development tools, pinned like the rest. Not runtime dependencies: the product
 # itself is stdlib plus the two above. `atchi/tests/test_lint.py` runs both and

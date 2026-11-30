@@ -29,7 +29,7 @@ class FirstRun(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -81,20 +81,11 @@ class FirstRun(unittest.TestCase):
         self.assertFalse((self.root / "Harness").exists())
         self.assertFalse((self.root / "Cofre").exists())
 
-    def test_the_chosen_language_is_recorded_in_the_folder(self):
+    def test_the_folder_records_no_language(self):
+        # Há uma língua só, e ela viaja dentro do produto: a pasta não guarda
+        # escolha nenhuma, e `App/i18n/` não nasce.
         boot.create_working_folder()
-        recorded = (self.root / "App" / "i18n" / "active").read_text(encoding="utf-8")
-        self.assertEqual(recorded.strip(), "pt_BR")
-
-    def test_the_folder_decides_once_the_environment_is_silent(self):
-        boot.create_working_folder()
-        without_override = {
-            name: value for name, value in os.environ.items() if name != i18n.LANG_ENV
-        }
-        with mock.patch.dict(os.environ, without_override, clear=True):
-            i18n.reset()
-            self.assertEqual(i18n.active_code(), "pt_BR")
-            self.assertEqual(i18n.active_origin(), "folder")
+        self.assertFalse((self.root / "App" / "i18n").exists())
 
     def test_the_folder_is_born_with_a_welcome_note_in_the_active_language(self):
         boot.create_working_folder()

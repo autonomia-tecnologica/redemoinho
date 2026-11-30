@@ -88,7 +88,7 @@ PROJETO = {
     },
 }
 
-# O que cada rótulo diz, nos dois idiomas. Só existe para estes testes.
+# O que cada rótulo diz, na língua do produto. Só existe para estes testes.
 WORDS = {
     "pt_BR": {
         "table.item.name.one": "item",
@@ -109,25 +109,6 @@ WORDS = {
         "table.projeto.name.many": "projetos",
         "table.projeto.field.name": "nome",
     },
-    "en_US": {
-        "table.item.name.one": "item",
-        "table.item.name.many": "items",
-        "table.item.field.name": "name",
-        "table.item.field.status": "status",
-        "table.item.field.status.open": "open",
-        "table.item.field.status.cancelled": "cancelled",
-        "table.item.field.type": "type",
-        "table.item.field.type.person": "person",
-        "table.item.field.type.agent": "agent",
-        "table.item.field.type.engine": "engine",
-        "table.item.field.when": "when",
-        "table.item.field.value": "value",
-        "table.item.field.projeto": "projeto",
-        "table.item.field.desc": "description",
-        "table.projeto.name.one": "project",
-        "table.projeto.name.many": "projects",
-        "table.projeto.field.name": "name",
-    },
 }
 
 
@@ -147,8 +128,8 @@ def wording() -> Iterator[None]:
     """Soma os rótulos destas tabelas ao catálogo enquanto o bloco roda."""
     real = i18n._catalog
 
-    def merged(language: str) -> dict[str, str]:
-        return {**real(language), **WORDS.get(language, {})}
+    def merged() -> dict[str, str]:
+        return {**real(), **WORDS.get(i18n.CODE, {})}
 
     merged.cache_clear = real.cache_clear  # `i18n.reset()` ainda precisa dele
     from unittest import mock

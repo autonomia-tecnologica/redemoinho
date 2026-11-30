@@ -55,8 +55,7 @@ class Scratch(unittest.TestCase):
         self.environ = mock.patch.dict(os.environ, {
             "ATCHI_ROOT": str(self.root),
             "HOME": str(self.home),
-            "AT_LANG": "pt_BR",
-            "PATH": str(self.bin),
+                        "PATH": str(self.bin),
         })
         self.environ.start()
         i18n.reset()

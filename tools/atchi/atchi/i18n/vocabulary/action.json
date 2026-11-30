@@ -66,39 +66,5 @@
       "coloque": "edit",
       "quais": "list"
     }
-  },
-  "en_US": {
-    "locality": "US",
-    "expressions": {
-      "create": "create",
-      "add": "create",
-      "make": "create",
-      "new": "create",
-      "write": "create",
-      "list": "list",
-      "view": "view",
-      "show": "list",
-      "see": "view",
-      "open": "view",
-      "edit": "edit",
-      "change": "edit",
-      "update": "edit",
-      "set": "edit",
-      "fix": "edit",
-      "record": "create",
-      "save": "create",
-      "put": "create",
-      "stick": "create",
-      "mark": "edit",
-      "cancel": "cancel",
-      "close": "cancel",
-      "end": "cancel",
-      "stop": "cancel",
-      "erase": "delete",
-      "remove": "delete",
-      "drop": "delete",
-      "clear": "delete",
-      "delete": "delete"
-    }
   }
 }

@@ -22,7 +22,7 @@ class Resolution(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name)
         self.env = mock.patch.dict(
-            os.environ, {"ATCHI_ROOT": str(self.root), "AT_LANG": "pt_BR"}
+            os.environ, {"ATCHI_ROOT": str(self.root)}
         )
         self.env.start()
         i18n.reset()
@@ -64,7 +64,7 @@ class Resolution(unittest.TestCase):
     def test_the_shared_candidates_put_the_retired_face_before_the_internal_name(self):
         self.assertEqual(
             paths.candidates("shared"),
-            ("Compartilhado", "Shared", "Compartilhada", "shared"),
+            ("Compartilhado", "Compartilhada", "Shared", "shared"),
         )
 
 
