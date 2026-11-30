@@ -4,164 +4,40 @@
 # `workspace config update` compara este arquivo com o seu e mostra o que falta; `--apply` acrescenta
 # (nunca altera nem remove o que você tem, e não volta com o que você já removeu).
 
-notifications: true
-extra_usage: false
-
 # Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
 # que vale além do item: ver `harness/regras/backlog.md`.
 decisions: ~/.config/ai-workspace/decisions.md
-icons: true
 
-# O workspace gerencia as opções do agente (settings gerada, modo de permissão e hooks).
+# O workspace gerencia as opções do agente (settings gerada e hooks).
 # `manage: false` deixa o agente como está: nenhuma settings é gerada, nenhum hook é registrado e o
-# `claude` sobe puro (sem --settings, --permission-mode nem ENABLE_TOOL_SEARCH=false).
+# `claude` sobe puro (sem --settings nem ENABLE_TOOL_SEARCH).
 manage: true
 
 # O workspace gerencia o HARNESS.md instalado em ~/.local/share/ai-workspace/harness.
-# O instalador pergunta essa chave com `manage: true` ou `false`. Com `harness_managed: true`, o
-# harness é copiado para lá e o hook SessionStart injeta o HARNESS.md. Com `manage: false`, o
-# instalador também aponta para ele em ~/.claude/CLAUDE.md: é o `claude` bruto com o HARNESS.md
-# apontado, sem settings nem hooks. Com `harness_managed: false`, nada do harness é copiado nem
-# apontado (o hook registrado com `manage: true` não encontra o HARNESS.md instalado). Sem a chave, o padrão é true.
+# Com `harness_managed: true`, o harness é copiado para lá. Com `manage: false`, o instalador também
+# aponta para ele em ~/.claude/CLAUDE.md: é o `claude` bruto com o HARNESS.md apontado. Com
+# `harness_managed: false`, nada do harness é copiado nem apontado. Sem a chave, o padrão é true.
 harness_managed: true
 
 # Gate das enquetes (AskUserQuestion, security/gate.py). Uma pergunta com opção "(Recomendada)" que não é
 # caso grande (header "Grande:" ou sem Recomendada) é avisada: o agente decide pela recomendada e registra
 # `Decidido (pela sessão, por padrão)`. Modos: `warn` (avisa; padrão), `block` (nega a enquete com a mesma
-# mensagem) e `off`. Cada aviso grava uma linha em $WS_STATE/ask_gate.jsonl (sessão, repo, header, pergunta).
+# mensagem) e `off`. Cada aviso grava uma linha em $WS_STATE/ask_gate.jsonl.
 ask_gate: warn
 
-# Perfil padrão das novas sessões (usado quando uma sessão é aberta sem escolha, ex.: prompt de
-# tarefa). Mudar este valor não reinicia o workspace; só vale para as sessões abertas depois.
-agent: claude
-
-# Editores do menu ao abrir um arquivo pelo painel. O tipo vem da extensão: prosa (md, markdown,
-# mdx, rst, txt) e código (todo o resto). Só entram os comandos que existem no PATH.
-# HTML/HTM/XHTML não usam esta lista: abrem no navegador padrão do sistema.
-# `fullscreen: true` abre o popup em 100%x100%; sem a chave, 92%x92%.
-# Sem esta chave: prosa usa micro e nvim; código usa nvim e micro.
-editor:
-  prose:
-    - name: micro
-      command: micro
-      fullscreen: true
-    - name: nvim
-      command: nvim
-      fullscreen: false
-  code:
-    - name: nvim
-      command: nvim
-      fullscreen: false
-    - name: micro
-      command: micro
-      fullscreen: false
-
-# Visualizadores (): HTML, imagem, vídeo e áudio abrem com o programa daqui, numa janela
-# própria e sem o programa completo. O comando é uma linha (dividida como shell, sem shell); os
-# marcadores {file} (caminho), {url} (file://, para o navegador) e {name} (nome) são trocados pelo
-# arquivo. Sem marcador, o arquivo vai no fim. Tipo sem linha aqui, ou programa que não está no
-# PATH: cai no programa padrão do sistema (xdg-open, open…) e, se ele também não abrir, no editor.
-# Exemplos (escolha o que você tem instalado; o workspace não traz nenhum):
-viewer:
-  html: chromium --app={url} --window-size=1000,760      # modo app: sem abas, barra nem menus
-  image: imv {file}                                       # ou feh, ou swayimg
-  video: mpv --force-window=yes --geometry=640x360 --title={name} {file}   # janela pequena; controles do mpv
-  audio: mpv --no-video {file}                            # sem janela: controles pelo teclado do terminal
-
-# Perfis. Esta lista é a lista de perfis aprovados mostrada no menu `+` da tira de sessões. O valor
-# pode ser a linha de comando (formato antigo, ex. `claude`) ou um mapa com
-# `command` e `settings`. Com `manage: true`, o workspace gera a settings de cada perfil do harness
-# do Claude e sobe o comando com `--settings`: a base traz os hooks e o `deny` do harness; `settings`
-# traz só a parte do perfil (URL, modelos, flags, apiKeyHelper). Com `manage: false`, nada disso é
-# gerado e o comando do perfil roda como está. Chave de acesso nunca entra aqui nem na settings
-# gerada: use um comando de cofre em `apiKeyHelper` (o Claude Code executa na hora de subir).
+# Perfis. O valor pode ser a linha de comando (formato antigo, ex. `claude`) ou um mapa com `command`,
+# `harness` e `settings`. Com `manage: true`, o workspace gera a settings de cada perfil do harness do
+# Claude e sobe o comando com `--settings`: a base traz os hooks e o `deny` do harness; `settings`
+# traz só a parte do perfil (URL, modelos, flags, apiKeyHelper). Chave de acesso nunca entra aqui nem
+# na settings gerada: use um comando de cofre em `apiKeyHelper`.
 #
 # O catálogo tem dois perfis: `claude` (Claude Code) e `opencode` (OpenCode). O `opencode` sobe o
-# `opencode` sem nenhuma flag/settings/hook do Claude e sem `config` nem `model` próprios: o
-# servidor lê a config global do OpenCode e o modelo/provedor é escolhido dentro dele (`/model`,
+# `opencode` sem nenhuma flag/settings/hook do Claude e sem `config` nem `model` próprios: o servidor
+# lê a config global do OpenCode e o modelo/provedor é escolhido dentro dele (`/model`,
 # `opencode auth login <provider>`). `config` continua opcional num perfil próprio, exportado como
-# `OPENCODE_CONFIG` (o OpenCode mescla com a config global). A abertura tenta `--continue` para
-# pegar a última sessão do repo e cai para sessão nova se não houver.
-# A credencial dos perfis OpenCode fica no próprio OpenCode, nunca neste arquivo. Nenhum perfil do
-# catálogo aponta o Claude para um endpoint externo.
-# A conferência usa o perfil da janela: cada perfil escolhe seu adaptador de agente (Claude ou
-# OpenCode) e recebe o comando, o stream e a resposta pela mesma interface. Nenhuma flag/settings do
-# Claude entra num perfil OpenCode (e vice-versa); a decisão de permissão é sempre a política central.
-# Conferência, «Perguntar ao Claude», painel SESSÕES e métricas do status bar degradam com aviso
-# nesse harness.
+# `OPENCODE_CONFIG` (o OpenCode mescla com a config global).
 profiles:
   claude: claude
   opencode:
     harness: opencode
     command: opencode
-
-prompts:
-  - "Quero limpar a sessão. Decisões em aberto e trabalhos realizados estão persistidos? E o backlog está atualizado? Grave no a lista de pendencias o que ficou aberto (decisão em `Falta decidir`, entrega em `Estado`) para eu não decidir de novo na próxima sessão."
-  - "Você me enviou muito texto. Tem alguma dúvida? Se sim, me pergunte com enquetes individuais, com a pergunta direto na enquete."
-  - "Implemente o máximo de tarefas já refinadas que podem ser paralelizadas. Use worktrees (um por subagente, branch própria) para aumentar o paralelismo. Ao final da sessão, condense tudo numa única branch e limpe os worktrees e as branches extras que você criou."
-  - "Quero refinar TODAS as tarefas pendentes no backlog, exceto as bloqueadas (Status: blocked). Me pergunte cada coisa em uma enquete separada, e toda enquete precisa ter as opções \"Remover\" e \"Bloquear\" (para eu descartar ou bloquear o item até uma decisão). Envie por lotes, mas não me espere para enviar cada lote."
-
-options:
-  - label: Ask Claude
-    children:
-      - label: Sonnet
-        ask: sonnet
-  - label: Git status
-    run: git status -sb
-
-# Repo principal: fica fora dos grupos, sempre no topo da lista.
-main: ~/Codes/main-repo
-
-# Pasta de repositórios (opcional, descomentar para usar): todo repo git que estiver direto nesta pasta
-# entra no painel, sem listar um por um. Com ela declarada, ela é a única fonte de repos: "groups"
-# classificam os repos da pasta e os que não estiverem em nenhum grupo aparecem no grupo implícito "Sem
-# categoria". Repos de fora da pasta entram por "repos_extra" (abaixo); o "main" continua à parte.
-# repos_folder: ~/Codes
-
-# Repos de fora da pasta (opcional): lista de caminhos de repos git que não estão em "repos_folder".
-# Entram no painel como os da pasta: janela e agente próprios, e "groups" os classificam (sem grupo, vão
-# para "Sem categoria"; sem pasta, "groups" continuam como antes). Um caminho que já está na pasta, que não
-# é repo git (ou é um worktree) ou que não existe é ignorado. Só repo: "free_folders" (abaixo) é outra coisa.
-# repos_extra:
-#   - ~/Work/repo-fora-da-pasta
-#
-# Worktrees ficam fora da pasta de repos: a raiz (`WS_WORKTREES` ou ~/.local/share/ai-workspace/worktrees)
-# dentro de "repos_folder" é recusada com aviso, e a listagem da pasta ignora qualquer worktree achado nela.
-
-# Repos desligados da pasta de repositórios (nome da pasta). Desligado: não abre janela nem processo de
-# agente, e mensagem para ele falha com aviso. Liga/desliga pela tecla T no painel de repos (F filtra
-# ligados/desligados) ou por `workspace repo on|off <nome>`. Sem a chave, todos ficam ligados.
-# repos_disabled:
-#   - some-repo
-
-# Pastas livres (opcional): abas de navegação na janela da home (o repo principal). Não são repos:
-# não abrem janela nem sessão de agente (para um repo com agente, use "repos_extra" ou a pasta de repos).
-# Enter abre/fecha a pasta e abre o arquivo pelo visualizador
-# (`viewer`); tipo que o visualizador não cobre fica como está. Cada entrada é um caminho ou um mapa
-# com "path" e "label" (o nome mostrado). Caminhos aceitam ~. Sem esta chave, a home não tem a aba
-# PASTAS. A primeira versão só navega e abre; nada é movido, renomeado ou apagado.
-# free_folders:
-#   - ~/Documents
-#   - path: ~/Pictures
-#     label: Pictures
-#   - ~/Movies
-# (no Linux em pt-BR os nomes costumam ser ~/Documentos, ~/Imagens e ~/Vídeos; use os que existem
-# na sua máquina, senão a aba aparece como "não encontrada".)
-
-# Categorias (grupos) de repos. Cada entrada é um caminho.
-# Repos do mesmo grupo se leem (só leitura; escrever no colega segue negado, o pedido vai por mensagem).
-# Grupo é a única relação que dá leitura entre repos.
-# O código do próprio workspace não entra aqui: `workspace dev` abre a janela dele, com papel "self".
-groups:
-  Example:
-    - ~/Codes/some-repo
-    - ~/Codes/other-repo
-
-# Relações nomeadas: agrupamento por relacionamento, independente de "groups". Não abre janelas.
-relations:
-  Pair:
-    - ~/Codes/some-repo
-    - ~/Codes/other-repo
-
-plugins:
-  claude: []

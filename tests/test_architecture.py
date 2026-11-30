@@ -1,27 +1,13 @@
-"""Guard: terminal drawing has a single owner (`src/viewer.py`).
+"""Guard: `src/` draws nothing and runs no terminal multiplexer.
 
-A panel returns `collect(viewer) -> (header, body)` and never paints. The effects reserved for the
-owner are the full-screen clear (`\\x1b[2J`), cursor home (`\\x1b[H`), alt-screen (`?1049h`), a
-module-level raw-terminal import (`termios`/`tty`) and a SIGWINCH handler that draws.
+With the drawing layer gone there is no allowed exception: a module-level raw-terminal import, a
+full-screen clear, cursor home, alt-screen or a SIGWINCH redraw is an error. The same is true for
+running `tmux` from `subprocess`/`os`; the session tool is external.
 
-`sys.stdout.write` is deliberately not guarded: `policy.py` (hook JSON) and `session_risk.py` (the
-confirmation prompt) write to stdout without painting a screen. For the same reason, a function-local
-raw import is a one-shot key read (`session_risk._read_key`), not a module
-owning the terminal for its lifetime, so only module-level imports are guarded.
-
-`ALLOWED` is today's debt. It may only shrink: every entry carries its reason, and the exact set is
-pinned by `EXPECTED_ALLOWED`, so adding a new exception needs an explicit edit to this test (and
-removing one means editing both down).
-
-The same file also guards the architecture document: `ARCH.md` must exist at the root, keep every
-minimum section of `harness/arch-format.md`, and name every top-level `src/*.py` in one of its
-layers. `src/agents/` enters by layer, not by this test.
-
-The layer rule is read from the `## Camadas` table of `ARCH.md`: a module-level import may only go to
-the same layer or a lower one (fundação, sessão, estado, desenho, entrada, bottom to top). Function-local
-imports are the declared way to break a cycle and are not checked here. The tmux command has one owner
-(`src/tmux.py`): no other module runs it through `subprocess` or `os`. `IMPORT_ALLOWED` and
-`TMUX_ALLOWED` are today's debt and only shrink; a stale entry fails the test.
+The architecture document keeps its minimum sections and names every top-level `src/*.py`. The layer
+rule is read from the `## Camadas` table of `ARCH.md`: a module-level import may only go to the same
+layer or a lower one. Function-local imports are the declared way to break a cycle and are not
+checked here. The import and tmux allowlists are empty and must stay empty.
 """
 import ast
 import re
@@ -48,21 +34,9 @@ ARCH_SECTIONS = (
     "## Manutenção",
 )
 
-# Modules allowed to emit a guarded terminal effect, each with the reason it is still an exception.
-ALLOWED = {
-    "viewer.py": "owner: the only module that may paint rows, use alt-screen and redraw on SIGWINCH",
-    "panel_tabs.py": "debt: paints the tab strip (full clear + cbreak) in its own loop",
-    "session_placeholder.py": ("debt, legitimate: draws alone (clear + SIGWINCH) so it survives a "
-                               "reload without lib/tmux"),
-    "mic.py": "debt: owns the dictation full-screen loop (clear + alt-screen) outside viewer",
-}
-
-EXPECTED_ALLOWED = frozenset({
-    "viewer.py",
-    "panel_tabs.py",
-    "session_placeholder.py",
-    "mic.py",
-})
+# No module may emit a guarded terminal effect: the drawing layer was removed.
+ALLOWED = {}
+EXPECTED_ALLOWED = frozenset()
 
 # Escape literals as they appear in the source text (`\\x1b` is the two characters backslash-x1b).
 CLEAR_SCREEN = re.compile(r"\\x1b\[2J")
@@ -142,8 +116,7 @@ class ArchitectureTest(unittest.TestCase):
         bad = offenders()
         self.assertEqual(
             bad, {},
-            "terminal drawing belongs to viewer.py; migrate the module to collect(viewer) "
-            "instead of adding it to ALLOWED: " + repr(bad),
+            "no src module may draw: the drawing layer was removed: " + repr(bad),
         )
 
     def test_allowlist_is_exactly_the_known_debt(self):
@@ -153,21 +126,6 @@ class ArchitectureTest(unittest.TestCase):
         for name, reason in ALLOWED.items():
             with self.subTest(module=name):
                 self.assertTrue(reason.strip(), f"{name} needs a reason")
-
-    def test_session_placeholder_exception_is_documented(self):
-        path = SRC / "session_placeholder.py"
-        doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) or ""
-        self.assertIn("reload", doc)
-        self.assertIn("lib/tmux", doc)
-        self.assertIn("tests/test_architecture.py", doc)
-
-    def test_viewer_docstring_has_the_effect_owner_table(self):
-        doc = ast.get_docstring(ast.parse((SRC / "viewer.py").read_text(encoding="utf-8"))) or ""
-        for effect in ("drawing rows", "full-screen clear", "alt-screen", "SIGWINCH redraw",
-                       "cursor / mouse", "raw input"):
-            with self.subTest(effect=effect):
-                self.assertIn(effect, doc)
-        self.assertIn("collect(viewer)", doc)
 
     def test_full_screen_clear_is_an_effect(self):
         self.assertTrue(effects(r'print("\x1b[2J")'))
@@ -218,24 +176,13 @@ class ArchDocumentTest(unittest.TestCase):
         )
 
 
-# Module-level imports that go up a layer today, each with the debt that keeps it (ARCH.md,
-# "Dívidas conhecidas"). Only shrinks: a fixed debt must leave this dict in the same commit.
-IMPORT_ALLOWED = {
-    ("agents/claude.py", "conference.py"):
-        "debt: estado imports desenho at module level for the conference constants",
-    ("agents/opencode.py", "conference.py"):
-        "debt: estado imports desenho at module level for the conference constants",
-}
-EXPECTED_IMPORT_ALLOWED = frozenset({
-    ("agents/claude.py", "conference.py"),
-    ("agents/opencode.py", "conference.py"),
-})
+# No module-level import may go up a layer; the old debts were removed with the layers.
+IMPORT_ALLOWED = {}
+EXPECTED_IMPORT_ALLOWED = frozenset()
 
-# Modules allowed to run the tmux command: the owner only (ARCH.md, "Dono único por efeito").
-TMUX_ALLOWED = {
-    "tmux.py": "owner: the only module that runs the tmux command",
-}
-EXPECTED_TMUX_ALLOWED = frozenset({"tmux.py"})
+# No module may run the tmux command: the session tool is external.
+TMUX_ALLOWED = {}
+EXPECTED_TMUX_ALLOWED = frozenset()
 
 SUBPROCESS_CALLS = frozenset({"run", "Popen", "call", "check_call", "check_output",
                               "getoutput", "getstatusoutput"})
@@ -411,28 +358,21 @@ class LayerRuleTest(unittest.TestCase):
     def test_import_allowlist_is_exactly_the_known_debt(self):
         self.assertEqual(set(IMPORT_ALLOWED), EXPECTED_IMPORT_ALLOWED)
 
-    def test_import_allowlist_entries_still_violate(self):
-        # A fixed debt must leave IMPORT_ALLOWED (the allowlist only shrinks).
-        for module, target in sorted(IMPORT_ALLOWED):
-            with self.subTest(module=module, target=target):
-                text = (SRC / module).read_text(encoding="utf-8")
-                self.assertIn(target, upward_imports(text, module, self.ranks, self.known))
-
     def test_upward_import_is_reproved(self):
         # Planted: foundation (`i18n.py`) importing a higher layer must fail.
         found = upward_imports("import lib\n", "i18n.py", self.ranks, self.known)
         self.assertEqual(found, ["lib.py"])
 
     def test_upward_from_import_is_reproved(self):
-        found = upward_imports("from viewer import draw\n", "lib.py", self.ranks, self.known)
-        self.assertEqual(found, ["viewer.py"])
+        found = upward_imports("from config_cmd import main\n", "lib.py", self.ranks, self.known)
+        self.assertEqual(found, ["config_cmd.py"])
 
     def test_downward_and_same_layer_imports_pass(self):
-        self.assertEqual(upward_imports("import lib\n", "viewer.py", self.ranks, self.known), [])
-        self.assertEqual(upward_imports("import viewer\n", "panel_tabs.py", self.ranks, self.known), [])
+        self.assertEqual(upward_imports("import lib\n", "config_cmd.py", self.ranks, self.known), [])
+        self.assertEqual(upward_imports("import config_cmd\n", "cli.py", self.ranks, self.known), [])
 
     def test_function_local_import_is_not_module_level(self):
-        text = "def load():\n    import viewer\n"
+        text = "def load():\n    import config_cmd\n"
         self.assertEqual(upward_imports(text, "lib.py", self.ranks, self.known), [])
 
 
@@ -440,7 +380,7 @@ class TmuxOwnerTest(unittest.TestCase):
     def setUp(self):
         self.known = known_src_modules()
 
-    def test_only_the_tmux_owner_runs_the_tmux_command(self):
+    def test_no_module_runs_the_tmux_command(self):
         bad = {}
         for module in sorted(self.known):
             if module in TMUX_ALLOWED:
@@ -450,17 +390,12 @@ class TmuxOwnerTest(unittest.TestCase):
                 bad[module] = lines
         self.assertEqual(
             bad, {},
-            "only src/tmux.py runs `tmux` (ARCH.md, Dono único por efeito); call tmux.run or a "
-            "tmux.py function instead: " + repr(bad),
+            "the session tool is external: no src module runs `tmux` (ARCH.md, Dono único): "
+            + repr(bad),
         )
 
-    def test_tmux_allowlist_is_exactly_the_owner(self):
+    def test_tmux_allowlist_is_empty(self):
         self.assertEqual(set(TMUX_ALLOWED), EXPECTED_TMUX_ALLOWED)
-
-    def test_tmux_allowlist_entries_still_run_tmux(self):
-        for module in sorted(TMUX_ALLOWED):
-            with self.subTest(module=module):
-                self.assertTrue(tmux_calls((SRC / module).read_text(encoding="utf-8")))
 
     def test_subprocess_running_tmux_is_an_effect(self):
         self.assertEqual(tmux_calls('subprocess.run(["tmux", "ls"], capture_output=True)\n'), [1])

@@ -154,8 +154,8 @@ class InstallerTest(unittest.TestCase):
         claude = self.home / ".claude" / "settings.json"
         self.assertTrue(claude.is_file(), "the Claude Code hooks must be registered")
         text = claude.read_text(encoding="utf-8")
-        self.assertIn("hook.py", text)
-        self.assertIn("statusLine", text)
+        self.assertIn("gate.py", text)
+        self.assertNotIn("statusLine", text)
 
     # 1 ---------------------------------------------------------------------------------------
     def test_install_then_remove_restores_the_temporary_home(self):
@@ -183,7 +183,6 @@ class InstallerTest(unittest.TestCase):
         state = self.home / ".config" / "ai-workspace" / "state"
         self.assertEqual((state / "tabs" / "a.json").read_text(encoding="utf-8"), "old\n")
         self.assertFalse((legacy / "a.json").exists())
-        self.assertTrue((self.home / ".config" / "ai-workspace" / "conference").is_dir())
         self.assertTrue((self.home / ".local" / "share" / "ai-workspace" / "harness").is_dir())
 
     def test_aborts_without_confirmation(self):
@@ -284,7 +283,7 @@ class InstallerTest(unittest.TestCase):
         before = snapshot(self.home)
         installed = self.install()
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        self.assertIn("hook.py", (claude / "settings.json").read_text(encoding="utf-8"))
+        self.assertIn("gate.py", (claude / "settings.json").read_text(encoding="utf-8"))
         # install-hooks overwrote the old backup with the settings it found.
         self.assertEqual((claude / "settings.json.bak-workspace").read_text(encoding="utf-8"), original)
         removed = self.remove()
@@ -417,15 +416,6 @@ class InstallerTest(unittest.TestCase):
         self.assertFalse((self.state / "settings").exists(),
                          "ensure-settings must not write anything with manage: false")
 
-        repo = self.root / "repo"
-        repo.mkdir()
-        self.assertEqual(self.run_lib("opening-command", str(repo)).returncode, 0)
-        resumed = self.run_lib("opening-command", str(repo))
-        self.assertEqual(resumed.returncode, 0, resumed.stderr)
-        self.assertIn("--continue", resumed.stdout)
-        for flag in ("--settings", "--permission-mode", "ENABLE_TOOL_SEARCH"):
-            self.assertNotIn(flag, resumed.stdout)
-
         removed = self.remove()
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertEqual(snapshot(self.home), before)
@@ -479,7 +469,7 @@ class InstallerTest(unittest.TestCase):
         for flag in ("--settings", "--permission-mode", "ENABLE_TOOL_SEARCH"):
             self.assertNotIn(flag, launched.stdout)
         generated = json.loads((self.state / "settings" / "opencode-opencode.json").read_text())
-        self.assertTrue(generated.get("plugins"), "the generated config carries the state plugin")
+        self.assertNotIn("plugins", generated, "the state plugin was removed")
         self.assertTrue(any(str(path).endswith("HARNESS.md")
                             for path in generated.get("instructions", [])),
                         "the installed HARNESS.md is the config's instructions")

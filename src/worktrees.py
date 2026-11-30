@@ -42,13 +42,77 @@ def root():
     return paths.install_dir() / "worktrees"
 
 
+def _config():
+    """Config mapping, or {} when it is absent or unreadable (worktrees never fail on a bad config)."""
+    path = lib.config_path()
+    if not path.is_file():
+        path = lib.legacy_path()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    try:
+        import json
+        data = json.loads(text) if path.suffix == ".json" else (yaml_min.loads(text) or {})
+    except (ValueError, OSError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _entry_path(entry):
+    if isinstance(entry, str) and entry.strip():
+        return entry
+    if isinstance(entry, dict) and isinstance(entry.get("path"), str) and entry["path"].strip():
+        return entry["path"]
+    return ""
+
+
+def repos_folder():
+    """The optional `repos_folder` of the config, expanded; "" when not declared."""
+    value = _config().get("repos_folder")
+    return _expand(value) if isinstance(value, str) and value.strip() else ""
+
+
+def configured_repos():
+    """(path, name) pairs the config names: main, groups, extras and the direct repos of the folder."""
+    cfg = _config()
+    found = []
+    main = cfg.get("main")
+    if isinstance(main, str) and main.strip():
+        found.append(_expand(main))
+    for section in ("groups", "relations"):
+        groups = cfg.get(section)
+        if isinstance(groups, dict):
+            for entries in groups.values():
+                if isinstance(entries, list):
+                    found.extend(_expand(p) for p in map(_entry_path, entries) if p)
+    extras = cfg.get("repos_extra")
+    if isinstance(extras, list):
+        found.extend(_expand(p) for p in map(_entry_path, extras) if p)
+    folder = repos_folder()
+    if folder and os.path.isdir(folder):
+        try:
+            for entry in sorted(os.listdir(folder)):
+                path = os.path.join(folder, entry)
+                if os.path.isdir(os.path.join(path, ".git")):
+                    found.append(path)
+        except OSError:
+            pass
+    seen, out = set(), []
+    for path in found:
+        if path not in seen:
+            seen.add(path)
+            out.append(path)
+    return [(path, os.path.basename(path.rstrip(os.sep))) for path in out]
+
+
 def _check_root_outside_folder():
     """Refuses a worktree root inside the repos folder: the folder lists its direct git repos, so the
     worktrees there would read as repos. Only creation checks it; listing and pruning read the root as is."""
-    folder = lib.repos_folder()
+    folder = repos_folder()
     if not folder:
         return
-    base, folder = os.path.realpath(root()), os.path.realpath(folder)
+    base = os.path.realpath(root())
     if base == folder or base.startswith(folder + os.sep):
         raise WorktreeError(t("worktree.root_in_folder", root=base, folder=folder))
 
@@ -62,13 +126,9 @@ def resolve_repo(value):
     path = _expand(value)
     if os.path.isdir(path):
         return path
-    for _, repos in lib.read_repos():
-        for name, repo in repos:
-            if value in (name, os.path.basename(repo)):
-                return repo
-    main = lib.read_main()
-    if main and value in (main[0], os.path.basename(main[1])):
-        return main[1]
+    for repo, name in configured_repos():
+        if value in (name, os.path.basename(repo)):
+            return repo
     raise WorktreeError(t("worktree.not_a_repo", repo=value))
 
 
