@@ -168,7 +168,7 @@ Os testes cobrem o catálogo, o `desktop.caddy`, o lint, os grupos e IPs dos gat
 atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify injetados, sem rede).
 O backup da VPS tem os seus testes em `services/backup/tests/` ().
 
-O lint ignora `hosts/vps` (VPS) e `hosts/oracle` (stack antiga). Os demais compose e `.service` são lidos.
+O lint ignora `hosts/vps` (VPS). Os demais compose e `.service` são lidos.
 
 ## Bind só em loopback (serviço não é exposto por si só)
 
