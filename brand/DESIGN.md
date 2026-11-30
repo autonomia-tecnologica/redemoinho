@@ -220,6 +220,27 @@ Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` 
 `[theme.custom.dark]`/`[theme.custom.light]` para `auto_switch`. O `install_herdr.py` troca só
 `[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
 
+### OpenCode
+
+Tema V2 drop-in em `~/.config/opencode/themes/redemoinho.json`. O `base` é o escuro da marca:
+fundo `#08161f`, superfícies elevadas `#102a3a`/`#143344`, texto `#e6f3fa`, apoio `#94aebf`,
+linha `#274b60`, acento/foco `#8fd0f0` e ok/aviso/ruim do escuro. O modo claro troca os grupos
+semânticos pelos tokens claros. Cada modo leva as oito famílias de hue
+(gray/red/orange/yellow/green/cyan/blue/purple, 100–900) derivadas de navy/moon/steel/blue/glow/
+teal e das cores de estado; no escuro o 100 é o mais claro e no claro o 100 é o mais escuro.
+`categorical` usa `accent`, cyan, green, orange, red, blue e purple. Instalado por
+`redemoinho-theme`; selecione `redemoinho` em Ctrl+P → Open settings → Theme.
+
+### Claude Code
+
+Tema custom em `~/.claude/themes/redemoinho.json`
+(`{"name":"Redemoinho","base":"dark","overrides":{...}}`): acento `#8fd0f0`, texto `#e6f3fa`,
+apoio `#94aebf`, borda de entrada `#36566b`, ok/aviso/ruim do escuro, fundos de diff misturados
+ao fundo e as oito cores de subagente tiradas da paleta. A status line
+`brand/desktop/claude-statusline.py` (instalada em `~/.local/bin/redemoinho-claude-statusline`)
+mostra modelo, repositório, branch e `ctx N%` em ANSI truecolor; campo ausente não quebra a
+linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
+
 ### GTK 3/4
 
 `theme_bg` `#08161f`, `theme_base` `#102a3a`, `theme_fg` `#e6f3fa`, `theme_selected_bg`
@@ -283,8 +304,10 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
 - `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
-  Firefox, Rofi, Wofi, Herdr, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se
-  `dist/` estiver velho.
+  Firefox, Rofi, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
+  HTML). `--check` falha se `dist/` estiver velho.
+- `desktop/claude-statusline.py` — status line do Claude Code (modelo, repositório, branch e
+  contexto) em Python stdlib e ANSI truecolor; o `redemoinho-theme` instala em `~/.local/bin/`.
 - `make_icons.py` — ícones a partir de `redemoinho.svg`.
 - `make_services.py` — valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
 - `make_ui_icons.py` — valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
@@ -336,6 +359,13 @@ wofi --style brand/dist/wofi/style.css --show drun
 python3 brand/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml \
     --target ~/.config/herdr/config.toml
 herdr server reload-config
+
+# OpenCode e Claude Code: temas drop-in e status line
+cp brand/dist/opencode/redemoinho.json ~/.config/opencode/themes/
+cp brand/dist/claude/redemoinho.json ~/.claude/themes/
+install -m 0755 brand/desktop/claude-statusline.py ~/.local/bin/redemoinho-claude-statusline
+# no Claude Code: /theme -> Redemoinho; a settings aponta statusLine.command para o script
+# no OpenCode: Theme -> redemoinho (ou theme.name em ~/.config/opencode/cli.json)
 
 # Papel de parede
 swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png
