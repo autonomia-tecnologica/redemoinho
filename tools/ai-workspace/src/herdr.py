@@ -219,6 +219,61 @@ def focus_workspace(workspace_id, target=None):
     return str(workspace_id)
 
 
+def close_workspace(workspace_id, target=None):
+    """Close a Herdr workspace and return its id; the panes and agents inside it end with it."""
+    if not workspace_id:
+        raise HerdrError(t("herdr.bad_response", command="workspace close"))
+    _call(["workspace", "close", str(workspace_id)], target=target)
+    return str(workspace_id)
+
+
+def agent_kind(workspace_id, target=None):
+    """Herdr agent kind of the first pane in the workspace; "" when no pane has an agent."""
+    for pane in _panes(target=target):
+        if pane.get("workspace_id") != str(workspace_id):
+            continue
+        kind = pane.get("agent")
+        if isinstance(kind, str) and kind:
+            return kind
+    return ""
+
+
+def server_running(target=None):
+    """True when the Herdr server answers `status server` as running."""
+    result = _call(["status", "server", "--json"], target=target)
+    return result.get("running") is True
+
+
+def stop_server(target=None):
+    """Stop the running Herdr server; the client attaches again with `herdr`."""
+    _call(["server", "stop"], target=target)
+
+
+def start_server(log_path, target=None):
+    """Start a headless Herdr server detached from this process and return its pid.
+
+    The server outlives the caller (new session, stdin closed); its output goes to `log_path`.
+    The client attaches again with `herdr` once the server answers.
+    """
+    binary = _binary()
+    if not binary:
+        raise HerdrError(t("herdr.missing"))
+    prefix = target.prefix() if target is not None else []
+    try:
+        log = open(log_path, "ab")
+    except OSError as error:
+        raise HerdrError(t("herdr.failed", command="server", error=error))
+    try:
+        process = subprocess.Popen([binary, *prefix, "server"], stdin=subprocess.DEVNULL,
+                                   stdout=log, stderr=subprocess.STDOUT,
+                                   start_new_session=True, env=dict(os.environ))
+    except OSError as error:
+        raise HerdrError(t("herdr.failed", command="server", error=error))
+    finally:
+        log.close()
+    return process.pid
+
+
 def _live_agent_names(target=None):
     result = _result(_call(["agent", "list"], target=target), "agent list")
     agents = result.get("agents")

@@ -131,11 +131,13 @@ geração de settings ainda mora em `lib` e será levada para o adaptador no  (v
 O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é uma só e mínima:
 
 - `src/herdr.py` é o único módulo de `src/` que chama o Herdr; ele embrulha só o que um comando do
-  workspace usa hoje: `workspace create|list|focus`, `pane list`, `agent list|start`,
-  `workspace report-metadata` e `worktree create|list|remove`. O prefixo global `--machine <label>`,
-  `--session <name>` e `--remote <ssh-target>` é repassado como veio, antes do subcomando, em toda
-  chamada de `open` e `worktree new|list|remove`; o adaptador não inventa host nem valor e não inicia,
-  instala ou para servidor remoto.
+  workspace usa hoje: `workspace create|list|close|focus`, `pane list`, `agent list|start`,
+  `workspace report-metadata`, `worktree create|list|remove` e, para `restart`, `status server`,
+  `server stop` e `server start`. O prefixo global `--machine <label>`, `--session <name>` e
+  `--remote <ssh-target>` é repassado como veio, antes do subcomando, em toda chamada de `open`,
+  `restart` e `worktree new|list|remove`; o adaptador não inventa host nem valor. Ele nunca mantém
+  servidor próprio: quando `restart --server` sobe o servidor, o processo é o `herdr` headless do alvo,
+  destacado do comando.
 - `workspace open` mantém um espaço por repo. Na criação, o agente principal sobe no terminal central do
   espaço (o pane raiz devolvido por `workspace create`), sem `pane split` e sem terminal de shell; os
   subagentes ficam à direita por escolha posterior da pessoa. Quando `workspace list` + `pane list`
@@ -143,6 +145,15 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   chamador) e só republica os tokens, sem criar espaço, dividir terminal ou subir agente. O nome do
   agente vem do basename do repo, sanitizado para `[a-z][a-z0-9_-]{0,31}`, com sufixo `-2`, `-3`…
   quando a base já está entre os agentes vivos de `agent list`; o nome do perfil não é usado cru.
+- `workspace restart [repo]` é o mesmo dono de `open`: lê o harness do agente atual com
+  `herdr.agent_kind`, fecha o espaço do repo (`workspace close`) e recria pelo caminho compartilhado
+  `_create_workspace` com o mesmo harness do agente atual (o perfil configurado para ele) e as settings
+  geradas no momento; sem agente no espaço, usa o perfil padrão. O comando visível só valida e agenda;
+  um helper destacado (`cli.py restart --detach`) espera o processo visível sair e então fecha e recria,
+  porque fechar o espaço de dentro do próprio agente mataria o comando antes da recriação.
+  `workspace restart --server` pede `server stop` e sobe o `herdr server` headless destacado,
+  registrando em `$WS_STATE/restart.log`; o cliente reanexa com `herdr`. O workspace não mantém esse
+  processo: ele é do Herdr e sai com `server stop`.
 - A sidebar é do Herdr; o workspace só publica o que o Herdr não infere. `workspace open` e
   `workspace tasks` mandam `workspace report-metadata` com `--source redemoinho.tasks` e quatro tokens
   curtos e estáveis: `tasks` (itens abertos), `next` (id do próximo item, vazio quando não há), `task`

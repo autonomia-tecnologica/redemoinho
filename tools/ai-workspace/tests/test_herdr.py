@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -110,6 +111,16 @@ elif args[:2] == ["agent", "list"]:
 elif args[:2] == ["workspace", "focus"]:
     emit({"result": {"type": "workspace_focused",
                      "workspace_id": args[2] if len(args) > 2 else ""}})
+elif args[:2] == ["workspace", "close"]:
+    emit({"result": {"type": "workspace_closed",
+                     "workspace_id": args[2] if len(args) > 2 else ""}})
+elif args[:2] == ["status", "server"]:
+    running = state.get("server_running", True)
+    emit({"status": "running" if running else "stopped", "running": running})
+elif args[:2] == ["server", "stop"]:
+    emit({"result": {"type": "server_stopped"}})
+elif args[:1] == ["server"]:
+    emit({"result": {"type": "server_started"}})
 elif args[:2] == ["workspace", "create"]:
     emit({"result": {"workspace": {"workspace_id": "w1"},
                      "tab": {"tab_id": "t1"},
@@ -158,10 +169,13 @@ def workspace_entry(workspace_id, cwd):
     return {"workspace_id": workspace_id, "label": Path(cwd).name}
 
 
-def pane_entry(workspace_id, cwd, pane_id=None):
+def pane_entry(workspace_id, cwd, pane_id=None, agent=None):
     """A `pane list` entry with `cwd`, `foreground_cwd` and the owning workspace."""
-    return {"workspace_id": workspace_id, "pane_id": pane_id or f"{workspace_id}:p1",
-            "cwd": str(cwd), "foreground_cwd": str(cwd)}
+    entry = {"workspace_id": workspace_id, "pane_id": pane_id or f"{workspace_id}:p1",
+             "cwd": str(cwd), "foreground_cwd": str(cwd)}
+    if agent is not None:
+        entry["agent"] = agent
+    return entry
 
 
 class HerdrTest(unittest.TestCase):
@@ -217,11 +231,13 @@ class HerdrTest(unittest.TestCase):
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()
                 if line.strip()]
 
-    def write_state(self, workspaces=(), panes=(), agents=()):
+    def write_state(self, workspaces=(), panes=(), agents=(), server_running=None):
         """Herdr state the fake answers `workspace list`, `pane list` and `agent list` with."""
         path = self.root / "herdr-state.json"
-        path.write_text(json.dumps({"workspaces": list(workspaces), "panes": list(panes),
-                                    "agents": list(agents)}), encoding="utf-8")
+        state = {"workspaces": list(workspaces), "panes": list(panes), "agents": list(agents)}
+        if server_running is not None:
+            state["server_running"] = server_running
+        path.write_text(json.dumps(state), encoding="utf-8")
         self.env["FAKE_HERDR_STATE"] = str(path)
         os.environ["FAKE_HERDR_STATE"] = str(path)
         return path
@@ -325,6 +341,21 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(herdr.focus_workspace("w6"), "w6")
         self.assertEqual(self.entries()[-1], ["workspace", "focus", "w6"])
 
+    def test_agent_kind_returns_the_first_agent_pane_of_the_workspace(self):
+        self.write_state(
+            workspaces=[workspace_entry("w4", self.repo), workspace_entry("w5", self.repo)],
+            panes=[pane_entry("w4", self.repo, "w4:p1"),
+                   pane_entry("w4", self.repo, "w4:p2", agent="opencode"),
+                   pane_entry("w5", self.repo, "w5:p1", agent="claude")])
+        self.assertEqual(herdr.agent_kind("w4"), "opencode")
+        self.assertEqual(herdr.agent_kind("w9"), "")
+        self.assertEqual(self.entries()[-1], ["pane", "list"])
+
+    def test_agent_kind_is_empty_when_the_workspace_has_no_agent(self):
+        self.write_state(workspaces=[workspace_entry("w4", self.repo)],
+                         panes=[pane_entry("w4", self.repo)])
+        self.assertEqual(herdr.agent_kind("w4"), "")
+
     def test_agent_name_is_sanitized_and_free_among_live_agents(self):
         spaced = self.root / "My Repo!"
         spaced.mkdir()
@@ -358,6 +389,7 @@ class HerdrTest(unittest.TestCase):
         target = herdr.Target(machine="nas")
         herdr.find_workspace(self.repo, target=target)
         herdr.focus_workspace("w1", target=target)
+        herdr.agent_kind("w1", target=target)
         herdr.agent_name(self.repo, target=target)
         herdr.report_tasks("w1", [], None, target=target)
         herdr.start_agent("w1:p1", "claude", "repo", target=target)
@@ -504,6 +536,66 @@ class HerdrTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         create = next(entry for entry in self.entries() if entry[:2] == ["workspace", "create"])
         self.assertEqual(create[:4], ["workspace", "create", "--cwd", str(checkout)])
+
+    # restart ---------------------------------------------------------------------------------
+    def wait_for_entry(self, expected, timeout=3):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if expected in self.entries():
+                return True
+            time.sleep(0.02)
+        return expected in self.entries()
+
+    def test_restart_detached_closes_and_recreates_the_agent_space(self):
+        self.write_state(workspaces=[workspace_entry("w4", self.repo)],
+                         panes=[pane_entry("w4", self.repo)])
+        result = self.run_cli("restart", "--detach", str(self.repo), "--session", "work")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = self.entries()
+        close = entries.index(["--session", "work", "workspace", "close", "w4"])
+        create = next(index for index, entry in enumerate(entries)
+                      if entry[2:4] == ["workspace", "create"])
+        agent = next(index for index, entry in enumerate(entries)
+                     if entry[2:4] == ["agent", "start"])
+        report = next(index for index, entry in enumerate(entries)
+                      if entry[2:4] == ["workspace", "report-metadata"])
+        self.assertLess(close, create, "close before recreating the space")
+        self.assertLess(create, agent, "the new space exists before the agent starts")
+        self.assertLess(agent, report, "the tokens are published after the agent")
+        for entry in entries:
+            with self.subTest(entry=entry):
+                self.assertEqual(entry[:2], ["--session", "work"])
+
+    def test_restart_detached_server_stops_and_starts_with_the_target(self):
+        prefix = ["--machine", "nas", "--session", "work", "--remote", "desktop@nas"]
+        result = self.run_cli("restart", "--detach", "--server", *prefix)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = self.entries()
+        self.assertIn(prefix + ["status", "server", "--json"], entries)
+        self.assertIn(prefix + ["server", "stop"], entries)
+        self.assertTrue(self.wait_for_entry(prefix + ["server"]),
+                        "the headless server starts after the stop")
+        for entry in entries:
+            with self.subTest(entry=entry):
+                self.assertEqual(entry[:len(prefix)], prefix)
+
+    def test_restart_server_refuses_a_stopped_server_without_effect(self):
+        self.write_state(server_running=False)
+        result = self.run_cli("restart", "--server", "--session", "work")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("nada a reiniciar", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        commands = [entry[2:] for entry in self.entries()]
+        self.assertEqual(commands, [["status", "server", "--json"]])
+
+    def test_restart_visible_without_a_workspace_does_nothing(self):
+        result = self.run_cli("restart", str(self.repo), "--session", "work")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("nenhum workspace", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        commands = [entry[2:] for entry in self.entries()]
+        self.assertNotIn(["workspace", "close", "w4"], commands)
+        self.assertFalse([command for command in commands if command[:2] == ["workspace", "create"]])
 
     # global target options -------------------------------------------------------------------
     def test_open_forwards_the_global_options_to_every_herdr_call(self):

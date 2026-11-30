@@ -14,23 +14,23 @@ ferramenta externa da pessoa.
 
 ## O que é
 
-- **Headless.** Não abre janela, não desenha interface, não gerencia processo residente, servidor nem
-  socket. Cada comando roda, faz o seu trabalho e termina.
+- **Headless.** Não abre janela, não desenha interface, não mantém processo residente, servidor nem
+  socket próprio. Cada comando roda, faz o seu trabalho e termina.
 - **Prepara, não executa.** `workspace env [perfil]` imprime as variáveis e `workspace command [perfil]`
   imprime a linha do agente; o processo sobe pela ferramenta de sessão da pessoa.
 - **Dois harnesses.** `claude` (Claude Code) e `opencode` (OpenCode) passam por adaptadores; toda
   diferença entre eles mora em `src/agents/`.
 - **Herdr é a integração externa (alvo, /185/191/192).** O Herdr é a ferramenta de sessão; o
   workspace entrega o ambiente e a linha de comando, e o adaptador `src/herdr.py` fala com ele só no
-  que um comando do workspace usa hoje: `open` e `worktree new|list|remove`. Observação, espera e
-  `notification show` não ganham wrapper: quando um plugin ou ação do Herdr precisa disso, ele chama
-  `herdr` direto. O aviso de `done`/`blocked` é nativo do Herdr (toast/som); o workspace não faz polling,
-  não mantém daemon nem guarda estado de sessão. Nada executa o agente, envia prompt, roda comando no
-  terminal ou fecha o terminal. O workspace não expõe API de controle, socket nem servidor próprio. Sem
-  o Herdr instalado, `install`, `config`, `update`, `env`, `command`, `backlog` e `worktree merge`
-  continuam funcionando; `open` e `worktree new|list|remove` falham curto, como o `open`. Mínimo de
-  código: wrapper só com consumidor;
-  `tests/test_herdr.py` reprova função pública do adaptador sem chamador em `src/` ou `herdr-plugin/`.
+  que um comando do workspace usa hoje: `open`, `restart` e `worktree new|list|remove`. Observação,
+  espera e `notification show` não ganham wrapper: quando um plugin ou ação do Herdr precisa disso, ele
+  chama `herdr` direto. O aviso de `done`/`blocked` é nativo do Herdr (toast/som); o workspace não faz
+  polling, não mantém daemon nem guarda estado de sessão. Nada executa o agente, envia prompt, roda
+  comando no terminal ou fecha o terminal. O workspace não expõe API de controle, socket nem servidor
+  próprio. Sem o Herdr instalado, `install`, `config`, `update`, `env`, `command`, `backlog` e `worktree
+  merge` continuam funcionando; `open`, `restart` e `worktree new|list|remove` falham curto, como o
+  `open`. Mínimo de código: wrapper só com consumidor; `tests/test_herdr.py` reprova função pública do
+  adaptador sem chamador em `src/` ou `herdr-plugin/`.
 - **Núcleo pequeno.** Config, perfis, settings, instalação, atualização, `worktree merge` e leitura do
   `a lista de pendencias`.
 
@@ -90,6 +90,7 @@ workspace update [--apply|--rollback]  mostra a atualização; --apply aplica; -
 workspace doctor [--warn]          confere o harness instalado
 workspace config [update [--apply]]  mostra a config; update compara e acrescenta
 workspace open <repo> [--agent claude|opencode] [--label nome] [--machine LABEL] [--session NOME] [--remote ALVO]  abre workspace e agente no Herdr
+workspace restart [repo] [--server] [--machine LABEL] [--session NOME] [--remote ALVO]  reinicia o agente do espaço ou o servidor Herdr
 workspace tasks [--json|--next]    lista o backlog do repositório atual, agrupado por categoria
 workspace worktree new|list|remove <repo> ... [--machine LABEL] [--session NOME] [--remote ALVO]  cria, lista e remove pelo Herdr
 workspace worktree merge <repo> <branch>       merge git no checkout principal
@@ -119,12 +120,26 @@ O nome do agente vem do nome da pasta do repo (minúsculo, com `-` no lugar do q
 com sufixo `-2`, `-3`… quando já existe agente vivo com essa base; o nome do perfil (`claude`/`opencode`)
 não é usado cru. `--agent` e `--label` continuam valendo na criação.
 
-`open` e `worktree new|list|remove` aceitam o prefixo global do Herdr sem inventar host:
+`workspace restart [repo]` reinicia só o agente do espaço Herdr do repo (argumento ou cwd): fecha o
+espaço e o recria com o mesmo harness do agente atual (o perfil configurado para ele) e as settings
+geradas no momento; sem agente no espaço, usa o perfil padrão. O agente volta no terminal central e os
+tokens das tarefas são republicados. As abas e painéis extras do espaço fechado se perdem; o desenho
+continua um espaço e um agente por repo. `workspace restart --server` para o servidor Herdr inteiro e
+sobe um servidor headless; reabra o cliente com `herdr` quando ele voltar. Sem o workspace do repo ou
+sem o servidor rodando, o comando falha em uma linha, sem traceback e sem efeito.
+
+O comando visível só valida e agenda: rodar `restart` de dentro do próprio agente fecharia o espaço (e
+mataria o comando) antes de recriá-lo. Um helper destacado recebe o pedido, espera o comando visível
+sair e então fecha e recria o espaço, ou para e sobe o servidor. O log do helper fica em
+`~/.config/ai-workspace/state/restart.log` (ou em `$WS_STATE/restart.log`), sem segredo.
+
+`open`, `restart` e `worktree new|list|remove` aceitam o prefixo global do Herdr sem inventar host:
 `--machine <label>` (máquina já salva no Herdr), `--session <nome>` e `--remote <alvo-ssh>`. O valor
 vai como você digitou e na ordem `--machine`, `--session`, `--remote`, antes do subcomando do Herdr.
 Sem as opções, o argv do Herdr continua igual. `env`, `command`, `backlog` e `tasks` não aceitam essas
 opções. Uma falha de conexão ou um erro do Herdr volta em uma linha, sem repetição automática; o
-workspace não instala, inicia nem para servidor remoto e não abre evento ao vivo.
+workspace não abre evento ao vivo. `restart --server` é a exceção: pede ao Herdr para parar e subir o
+servidor do alvo informado, sem servidor próprio; o cliente continua sendo aberto por você.
 
 ## Worktrees
 

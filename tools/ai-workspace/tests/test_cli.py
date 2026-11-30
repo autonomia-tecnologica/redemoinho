@@ -1,11 +1,14 @@
 """The headless CLI: live commands, removed commands and the no-argument help."""
+import io
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
@@ -26,17 +29,17 @@ class CliTest(unittest.TestCase):
                                    "AT_HARNESS_DIR", "AT_SECURITY_DIR")}
         self.env.update(HOME=str(self.home), NO_COLOR="1")
 
-    def run_cli(self, *args, cwd=None):
-        return subprocess.run([sys.executable, str(CLI), *args], env=self.env, cwd=cwd,
+    def run_cli(self, *args, cwd=None, env=None):
+        return subprocess.run([sys.executable, str(CLI), *args], env=env or self.env, cwd=cwd,
                               capture_output=True, text=True, check=False, timeout=60)
 
     def test_help_lists_only_live_commands(self):
         result = self.run_cli("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
         for command in ("install", "install-hooks", "update", "doctor", "config", "worktree",
-                        "backlog", "open", "tasks", "env", "command", "migrate"):
+                        "backlog", "open", "restart", "tasks", "env", "command", "migrate"):
             self.assertIn(command, result.stdout)
-        for removed in ("dev", "restart", "reload", "stop", "kilL"):
+        for removed in ("dev", "reload", "stop", "kilL"):
             self.assertNotIn(f"workspace {removed}", result.stdout.lower())
 
     def test_no_arguments_prints_help_without_side_effects(self):
@@ -55,12 +58,100 @@ class CliTest(unittest.TestCase):
     def test_removed_commands_exit_two_with_unknown_message(self):
         for command in ("dev", "side", "left", "send", "type", "options", "menu",
                         "session-new", "session-run", "tab-show", "plugins-sync", "stop",
-                        "kill", "restart", "reload", "fit", "mview", "view", "status",
+                        "kill", "reload", "fit", "mview", "view", "status",
                         "repo", "privileged"):
             with self.subTest(command=command):
                 result = self.run_cli(command, "x")
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("comando desconhecido", result.stderr)
+
+    def test_restart_help_documents_both_modes(self):
+        result = self.run_cli("restart", "--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--server", result.stdout)
+        self.assertIn("fecha o espaço", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_restart_without_herdr_exits_one_without_effect(self):
+        env = dict(self.env)
+        env.pop("HERDR_BIN_PATH", None)
+        env["PATH"] = str(self.home / "empty-bin")
+        repo = self.home / "repo"
+        repo.mkdir()
+        for args in ([str(repo)], ["--server"]):
+            with self.subTest(args=args):
+                result = self.run_cli("restart", *args, env=env)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("herdr.dev", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        log = self.home / ".config" / "ai-workspace" / "state" / "restart.log"
+        self.assertFalse(log.exists(), "no helper and no log without Herdr")
+
+    def test_restart_without_workspace_exits_one_without_scheduling(self):
+        repo = self.home / "repo"
+        repo.mkdir()
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli.herdr, "available", return_value=True), \
+                mock.patch.object(cli.herdr, "find_workspace", return_value=""), \
+                mock.patch.object(cli, "_herdr_workspace_id", return_value=""), \
+                mock.patch.object(cli.subprocess, "Popen") as popen, \
+                redirect_stdout(out), redirect_stderr(err):
+            code = cli.restart_command([str(repo)])
+        self.assertEqual(code, 1)
+        self.assertIn("nenhum workspace", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+        popen.assert_not_called()
+
+    def test_restart_dispatches_the_detached_helper_and_returns_at_once(self):
+        repo = self.home / "repo"
+        repo.mkdir()
+        out = io.StringIO()
+        with mock.patch.object(cli.herdr, "available", return_value=True), \
+                mock.patch.object(cli.herdr, "find_workspace", return_value="w4"), \
+                mock.patch.object(cli, "_herdr_workspace_id", return_value=""), \
+                mock.patch.object(cli, "_restart_log_path",
+                                  return_value=self.home / "restart.log"), \
+                mock.patch.object(cli.subprocess, "Popen") as popen, \
+                redirect_stdout(out):
+            code = cli.restart_command([str(repo), "--session", "work"])
+        self.assertEqual(code, 0, out.getvalue())
+        argv = popen.call_args.args[0]
+        self.assertEqual(argv, [sys.executable, str(CLI), "restart", "--detach",
+                                "--session", "work", str(repo)])
+        kwargs = popen.call_args.kwargs
+        self.assertTrue(kwargs["start_new_session"])
+        self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
+        self.assertIn("reinício agendado", out.getvalue())
+
+    def test_restart_now_keeps_the_current_agent_harness(self):
+        repo = self.home / "repo"
+        repo.mkdir()
+        target = cli.herdr.Target(session="work")
+        calls = []
+
+        def record(name, value=None):
+            calls.append(name)
+            return value
+
+        with mock.patch.object(cli.worktrees, "resolve_repo", return_value=str(repo)), \
+                mock.patch.object(cli, "_herdr_workspace_id", return_value=""), \
+                mock.patch.object(cli.herdr, "find_workspace", return_value="w4"), \
+                mock.patch.object(cli.herdr, "agent_kind",
+                                  side_effect=lambda *a, **k: record("kind", "opencode")) as kind, \
+                mock.patch.object(cli.herdr, "close_workspace",
+                                  side_effect=lambda *a, **k: record("close")) as close, \
+                mock.patch.object(cli.lib, "default_profile", return_value="claude"), \
+                mock.patch.object(cli, "_create_workspace",
+                                  side_effect=lambda *a, **k: record("create")) as create, \
+                mock.patch.object(cli.time, "sleep"):
+            code = cli._restart_now(str(repo), False, target)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, ["kind", "close", "create"],
+                         "the current harness is read before the close and reused on recreate")
+        kind.assert_called_once_with("w4", target=target)
+        close.assert_called_once_with("w4", target=target)
+        create.assert_called_once_with(str(repo), "repo", "claude", agent="opencode",
+                                       target=target)
 
     def test_env_prints_exports_and_never_runs_an_agent(self):
         result = self.run_cli("env", "claude")
