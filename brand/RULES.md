@@ -49,13 +49,12 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R4. Escuro é a identidade
 
-- **Regra:** a superfície é o navy escuro. O Redemoinho não tem tema claro de identidade nem
-  variante clara nos apps e no portal (ARCH.md, ); o que existir de claro é compatibilidade
-  de terceiros, nunca padrão de captura, documentação ou app novo.
-- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal e os APKs Android usam o
-  escuro como única superfície.
-- **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador ou aos
-  apps falha o teste.
+- **Regra:** a superfície é o navy escuro. Desktop, portal, apps e visualizador não têm tema claro
+  (ARCH.md, 207). O Lauda é a única exceção: é um editor de texto e mantém o tema claro próprio.
+- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal, os APKs Android e o
+  visualizador usam o escuro como única superfície; o Lauda segue com Sistema/Claro/Escuro.
+- **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
+  portal ou aos apps falha o teste. O tema do Lauda não é tocado.
 
 ## R5. Linux mono, Android Google Sans
 

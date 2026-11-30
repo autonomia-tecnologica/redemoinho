@@ -204,7 +204,7 @@ responde, antes do próximo passo.
 - Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `gtk3` ou terminal · 2026-11-30 · redemoinho
 - Backlog segregado por área (Segurança, Serviços, Tema Linux, Tema Android, Identidade, Arquitetura) dentro de `Refinadas`/`A refinar`; `Categoria` continua sendo o freio · 2026-11-30 · redemoinho
 - O `README.md` e o `ARCH.md` da raiz são divididos em pedaços menores por parte do repo: a raiz vira índice/contrato enxuto e o detalhe de cada camada mora na doc da própria pasta · 2026-11-30 · redemoinho
-- Redemoinho só suporta tema escuro: o gerador não emite variante clara (`gtk-light.css`, `RedemoinhoLight.colors`, modo `light`) e nenhuma superfície aplica tema claro · 2026-11-30 · redemoinho
+- Redemoinho só suporta tema escuro no desktop, portal, apps e visualizador: o gerador não emite variante clara (`gtk-light.css`, `RedemoinhoLight.colors`, modo `light`) e essas superfícies não aplicam claro; o Lauda é a única exceção e mantém tema claro próprio · 2026-11-30 · redemoinho
 - Ação destrutiva/erro na UI usa o accent (azul claro) para chamar atenção, não vermelho; vermelho não faz parte do design system · 2026-11-30 · redemoinho
 - Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só — não item a item por widget · 2026-11-30 · redemoinho
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho

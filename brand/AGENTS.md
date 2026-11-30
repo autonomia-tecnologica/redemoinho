@@ -25,6 +25,11 @@ A LLM **não** edita `brand/dist/`, não escreve hex "quase igual", não inventa
 redesenha logo de terceiro e não usa `sudo`. Ela edita a fonte (token, manifesto, SVG, config) e
 roda o gerador.
 
+## Tema
+
+- Só escuro no desktop, portal, apps e visualizador (ARCH.md, 207). O Lauda é a única exceção: é um
+  editor de texto e o tema claro dele não se toca.
+
 ## Fluxo
 
 1. **Classifique o alvo**
