@@ -152,12 +152,16 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | `dotfiles/pkg/*.txt` sem mecanismo de atualização | `bill backup pacman-pkgs` / `aur-pkgs` morreu | script de snapshot próprio ou remover os arquivos () |
 | menu único é script Python que monta a lista a cada clique (~165 ms antes do Rofi) | não há componente maduro com o bloco de ações e o visual atuais; a decisão de troca está aberta |  decide entre `nwg-menu`, Rofi combi e cache |
+| 21 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`, ) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 
 ## Manutenção
 
 - Mudou camada, dono, evento ou dívida, o `ARCH.md` da raiz muda no mesmo commit do código; mudou o
   detalhe de uma camada, muda o `ARCH.md` daquela pasta.
 - A migração que fecha uma dívida tira a linha daqui e a do freio no mesmo commit.
+- Arquivo-fonte (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) acima de 600 linhas reprova a suíte
+  (`tests/test_architecture.py`, ); a saída é módulo novo com uma responsabilidade, não
+  exceção.
 - Pedido novo do arquiteto que conflite com seção existente: a sessão aponta o conflito e espera a
   decisão; não reescreve a seção por conta própria.
 - A raiz fica enxuta: detalhe que só vale para uma camada desce para `<camada>/ARCH.md`; o contrato
