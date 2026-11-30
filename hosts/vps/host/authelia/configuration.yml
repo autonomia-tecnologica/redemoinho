@@ -2,7 +2,9 @@
 # Arquivos sensíveis e o domínio entram por template (X_AUTHELIA_CONFIG_FILTERS=template
 # no compose): o caminho do arquivo montado vai na função de leitura do template, e o
 # domínio sai da variável VPN_DOMAIN. Nenhum valor real neste arquivo (ver ../README.md).
-theme: auto
+# Tema escuro da paleta Luna (). A cor própria do portal fica no logo/favicon ():
+# o Caddy da VPS não tem replace-response para injetar CSS, então não há CSS próprio aqui.
+theme: dark
 
 server:
   address: "tcp://127.0.0.1:9091/"

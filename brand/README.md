@@ -5,6 +5,7 @@ regra: quem desenha um ícone novo segue o que está aqui.
 
 ## Regra (Fulano Exemplo)
 
+- A identidade do Redemoinho é separada da do organizacao-anterior: nada do site ou da marca do AT entra aqui.
 - Todo ícone nasce vetorial (SVG), quadrado, com o desenho dentro da zona segura do ícone adaptativo do Android.
 - PNG e mipmap saem sempre do SVG, pelo `make_icons.py`; nunca desenhados à parte.
 
@@ -25,13 +26,66 @@ imagem nem script (o script recusa).
 
 Os ícones de serviço () usam a mesma grade, o mesmo traço e as mesmas duas cores.
 
+## Interface (Luna)
+
+A interface da suíte usa uma fonte, uma paleta e uma grade só: o portal `apps.` (WebView) e o app de
+alertas. O Lauda fica fora. A fonte é a do sistema — `system-ui` no WebView, `sans-serif` no Android —,
+sem arquivo embarcado: a semelhança com o app de apps vem do peso e do tamanho, não da família.
+
+`tokens.json` é a fonte única. `apps/alertas/.../Theme.java` e
+`hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra a paridade:
+mudou cor, escala ou grade, muda o JSON primeiro e roda os testes.
+
+### Paleta
+
+| uso | claro | escuro |
+|---|---|---|
+| fundo | `#f3f8fb` | `#08161f` |
+| superfície (cartão) | `#ffffff` | `#102a3a` |
+| texto | `#0f2230` | `#e6f3fa` |
+| texto de apoio | `#546874` | `#94aebf` |
+| linha | `#cfdde6` | `#274b60` |
+| trilho da barra | `#dbe6ee` | `#1c3b4d` |
+| realce / ativo | `#e9f1f6` / `#dcebf4` | `#143344` / `#1b4156` |
+| acento (texto e foco) | `#1d5f8a` | `#8fd0f0` |
+| botão primário / texto | `#1d5f8a` / `#e6f3fa` | `#1d5f8a` / `#e6f3fa` |
+| ok / aviso / ruim | `#15803d` / `#b45309` / `#b91c1c` | `#4ade80` / `#fbbf24` / `#f87171` |
+
+O apoio claro é `#546874` e não o `#5b6f7d` da sugestão: sobre o item ativo `#dcebf4` o primeiro dá
+4,8:1 e o segundo ficaria em 4,3:1. Texto e apoio ficam em 4,5:1 ou mais em todas as superfícies, e o
+teste cobra isso. O ícone continua só navy e moon; na lista sem ícone próprio, o fallback usa tints Luna
+(navy, steel, blue, teal) com a inicial em moon.
+
+### Escala
+
+| papel | tamanho/peso | onde |
+|---|---|---|
+| base | 16 / 400, entrelinha 1,4 | corpo do portal |
+| display | 24 / 600 | título da tela de máquinas |
+| section | 14 / 600, caixa alta, tracking 0,08 em | título de seção do portal |
+| title | 17 / 500 | nome da máquina, nome do app |
+| body | 15 / 400 | apoio e textos corridos |
+| label | 12 / 600, caixa alta, tracking 0,08 em | rótulo de métrica |
+| caption | 13 / 400 | apoio e "visto há" |
+| state | 13 / 500 | estado da máquina |
+| metric | 22 / 500 | número da métrica |
+| button | 15 / 500 | texto de botão |
+
+### Grade
+
+Espaços 4/8/12/16/20/24/32 dp; raios 12 (botão e campo) e 16 (cartão); barra de 6 dp. No alertas, o
+cartão tem borda de 1 dp em `line`; o botão primário é preenchido em `blue` com texto `moon`, o secundário
+contornado, altura mínima 48 dp, raio 12, ripple arredondado e sem elevação.
+
 ## Arquivos
 
 | arquivo | o que é |
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
+| `tokens.json` | paleta Luna, escala, grade e raios da interface; fonte única do portal e do alertas |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `tests/test_make_icons.py` | testes do script (formato, tamanhos, zona segura, recusa de SVG ruim) |
+| `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
 
 ## Como rodar
 

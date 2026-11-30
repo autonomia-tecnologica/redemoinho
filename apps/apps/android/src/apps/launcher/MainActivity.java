@@ -21,8 +21,13 @@ public class MainActivity extends Activity {
             "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\">"
             + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             + "<meta name=\"color-scheme\" content=\"light dark\">"
-            + "<p style=\"font:16px system-ui;padding:24px\">"
-            + "Sem conexão com a VPN. Ligue o Tailscale e volte ao app.</p>";
+            + "<style>"
+            + ":root{color-scheme:light dark;--bg:#f3f8fb;--text:#0f2230}"
+            + "@media (prefers-color-scheme:dark){:root{--bg:#08161f;--text:#e6f3fa}}"
+            + "html,body{margin:0;background:var(--bg);color:var(--text)}"
+            + "p{font:16px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.4;padding:24px}"
+            + "</style>"
+            + "<p>Sem conexão com a VPN. Ligue o Tailscale e volte ao app.</p>";
 
     private WebView web;
     private String host;

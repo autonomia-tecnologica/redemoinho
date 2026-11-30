@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.widget.TextView;
 import android.view.Gravity;
 import android.widget.Toast;
@@ -25,9 +26,15 @@ public class LoginActivity extends Activity {
         if (resp != null) {
             Oauth.pendingResponse = resp;
         }
+        Theme.Palette pal = Theme.of(this);
         TextView t = new TextView(this);
         t.setText("Abrindo o Firefox para entrar na conta Redemoinho...");
-        t.setTextSize(16);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, Theme.BODY_SIZE);
+        t.setTextColor(pal.text);
+        t.setTypeface(Theme.typeface(Theme.BODY_WEIGHT));
+        t.setBackgroundColor(pal.bg);
+        t.setPadding(Theme.dp(this, Theme.SPACE_24), Theme.dp(this, Theme.SPACE_24),
+                Theme.dp(this, Theme.SPACE_24), Theme.dp(this, Theme.SPACE_24));
         t.setGravity(Gravity.CENTER);
         Bars.fit(t);
         setContentView(t);
