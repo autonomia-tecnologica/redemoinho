@@ -22,12 +22,27 @@ themed icon, CSS mask).
 |---|---|---|---|
 | Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; Rofi/Fuzzel não pintam SVG | `make_icon_theme.py`; o menu do Sway é `desktop/app-menu.md` |
 | GTK 3/4 | `scalable/apps` | `-symbolic` + `currentColor` | `symbolic/apps/<id>-symbolic.svg` |
-| Android | ícone adaptativo 108 (fundo, frente, monochrome) | camada `monochrome` que o **launcher Android** pinta | `make_icons.py` para os nossos; Lawnicons + pacote Redemoinho () |
+| Android | ícone adaptativo 108 (fundo, frente, monochrome) | camada `monochrome` que o **Kvaesitso** pinta | `make_icons.py` para os apps; `make_android_iconpack.py` gera o pacote (Lawnicons para terceiros) |
 | Web/PWA/portal | SVG estático | `mask-image` + `background: currentColor` | `brand/ui/` e CSS |
 | Papel de parede | SVG da marca, glow/opacidade | não se aplica | `make_wallpaper.py` |
 
 Onde não há mecanismo (Rofi/Fuzzel mostram o SVG colorido; um launcher Android sem tema mostra o
 colorido), fica o colorido. Não se cria um "chapado" que o menu ou o launcher não aplica.
+
+## Pacote Android (Kvaesitso)
+
+O launcher da tela inicial é o **Kvaesitso** (). O pacote fica em
+`brand/android/iconpack/` e é gerado por `brand/make_android_iconpack.py` no formato ADW:
+
+- `appfilter.xml` mapeia o `ComponentInfo` dos três apps da suíte para o drawable;
+- `drawable.xml` e `iconpack.xml` listam todos os ícones para a escolha manual;
+- cada ícone é adaptativo: fundo navy, frente colorida e `<monochrome>` branca;
+- o modo temático do Kvaesitso pinta a `monochrome` com a cor do sistema.
+
+A fonte é a mesma: `brand/apps/`, `brand/services/` e `brand/redemoinho.svg`; o Lauda tem a
+transcrição vetorial do próprio ícone em `brand/android/iconpack/sources/lauda.svg`. A frente
+preserva o desenho; o detalhe navy que era vazado na placa não vira tinta no monocromático (é
+negativo, não cor). O Lawnicons continua como pacote de terceiro para o que ele cobre.
 
 ## A grade
 
@@ -53,11 +68,13 @@ colorido), fica o colorido. Não se cria um "chapado" que o menu ou o launcher n
 ## Comandos
 
 ```sh
-make -C brand generate        # temas + ícones + papel de parede
-make -C brand check           # confere e roda os testes
-make -C brand install-icons   # instala em ~/.local/share/icons (userland)
+make -C brand generate              # temas + ícones + pacote Android + papel de parede
+make -C brand check                 # confere e roda os testes
+make -C brand install-icons         # instala em ~/.local/share/icons (userland)
 python3 brand/make_icon_theme.py --no-symbolic
 python3 brand/make_icon_theme.py --only firefox
+python3 brand/make_android_iconpack.py --check
+python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 ```
 
 ## O que não passa
@@ -70,7 +87,8 @@ python3 brand/make_icon_theme.py --only firefox
 
 ## Onde isto está no backlog
 
-- **191** — escolher o **launcher Android** e montar o pacote (Lawnicons + o que faltar).
+- **191** — **Kvaesitso** escolhido; pacote em `brand/android/iconpack/` e APK separado
+  (`make_android_iconpack.py`), com validação no aparelho pendente.
 - **192** — migrar os 17 ícones de serviço de terceiros para o logo oficial.
 - **193** — emulador Windows/macOS (futuro).
 - **194** — fuzzing/checksums do parser e dos logos.

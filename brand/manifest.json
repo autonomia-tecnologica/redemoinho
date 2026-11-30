@@ -8,7 +8,7 @@
     "distros": ["arch", "endeavouros", "manjaro"],
     "out_of_scope": ["gnome", "kde", "x11", "windows", "macos"],
     "ports": ["android", "web"],
-    "android_launcher": "tbd (; não é o menu do Sway)"
+    "android_launcher": "kvaesitso (; porta Android, não o Sway + Arch do desktop)"
   },
   "security": {
     "policy": "SECURITY.md",
@@ -35,6 +35,7 @@
     { "path": "brand/desktop/symbolic", "role": "símbolos chapados desenhados por nós para apps sem -symbolic oficial" },
     { "path": "brand/desktop/upstream", "role": "logos oficiais versionados quando o pacote não instala o SVG" },
     { "path": "brand/android", "role": "porta Android: contrato do launcher () e pacote de ícones" },
+    { "path": "brand/android/iconpack", "role": "pacote ADW do Kvaesitso (appfilter, drawable, iconpack e drawables)" },
     { "path": "brand/herdr", "role": "consumidor Herdr: tema, tokens de sidebar e contrato de instalação" },
     { "path": "brand/make_icons.py", "role": "PNG, favicon, ícone adaptativo e prévia a partir do símbolo" },
     { "path": "brand/make_services.py", "role": "valida a grade dos ícones de serviço e gera a prévia" },
@@ -43,6 +44,7 @@
     { "path": "brand/install_herdr.py", "role": "mescla o tema do Herdr no config.toml, com backup e --check" },
     { "path": "brand/make_wallpaper.py", "role": "gera o papel de parede do desktop" },
     { "path": "brand/make_icon_theme.py", "role": "gera o tema de ícones XDG a partir de logos oficiais" },
+    { "path": "brand/make_android_iconpack.py", "role": "gera o pacote ADW do Kvaesitso e o APK separado" },
     { "path": "brand/Makefile", "role": "sequência determinística (generate, check, test, install-icons)" },
     { "path": "brand/tests", "role": "testes da identidade" }
   ],
@@ -62,9 +64,9 @@
     { "id": "secrets", "why": "dotfiles/secrets.enc.yaml (sops/age) fica no repo de dotfiles, nunca na identidade" },
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
     { "id": "service-icons-legacy", "why": "os 17 ícones de brand/services/ ainda são desenho nosso, inclusive para apps de terceiro ()" },
-    { "id": "launcher", "why": "o launcher da tela inicial do Android ainda não foi escolhido (); o menu do Sway é outro assunto" },
+    { "id": "launcher", "why": "Kvaesitso escolhido (); falta instalar o pacote e validar a tela mínima no aparelho" },
     { "id": "mono", "why": "tokens.json ainda usa família proporcional na UI; a regra nova é monoespaçada" },
-    { "id": "android", "why": "o Android reusa a grade com outra caixa segura; ainda não é esta fatia" }
+    { "id": "android", "why": "os serviços da casa ainda não têm mapa de ComponentInfo no pacote; depende do " }
   ],
   "future": [
     { "id": "emulators", "why": "desktop Redemoinho emulável em Windows/macOS (); não é suporte nativo" }
@@ -75,6 +77,8 @@
     "test": "make -C brand test",
     "install_icons": "make -C brand install-icons",
     "icon_theme": "python3 brand/make_icon_theme.py",
-    "icon_theme_check": "python3 brand/make_icon_theme.py --check"
+    "icon_theme_check": "python3 brand/make_icon_theme.py --check",
+    "android_iconpack": "python3 brand/make_android_iconpack.py",
+    "android_iconpack_check": "python3 brand/make_android_iconpack.py --check"
   }
 }
