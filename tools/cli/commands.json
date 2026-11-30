@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "commands": {
+    "ai-workspace": {
+      "description": "Ambiente de trabalho: config, harness, hooks, backlog e worktrees",
+      "path": "tools/ai-workspace/bin/ai-workspace"
+    },
+    "atchi": {
+      "description": "Camada de produtividade para controle de LLMs",
+      "path": "tools/atchi/.venv/bin/atchi",
+      "fallback": ["python3", "-m", "atchi"],
+      "cwd": "tools/atchi"
+    }
+  }
+}
