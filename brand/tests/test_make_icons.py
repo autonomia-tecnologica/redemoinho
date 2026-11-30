@@ -8,6 +8,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -107,13 +108,34 @@ class BuildTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_expected_files(self):
-        names = {p.name for p in self.files}
+        names = {p.relative_to(self.out).as_posix() for p in self.files}
         expected = {f"redemoinho-{s}.png" for s in mi.SIZES} | {
             "favicon-32.png", "favicon.ico", "preview-masks.png",
             "adaptive-background.png", "adaptive-foreground.png", "adaptive-monochrome.png",
             "adaptive-background.svg", "adaptive-foreground.svg", "adaptive-monochrome.svg",
+            "waybar/redemoinho.png",
         }
         self.assertEqual(names, expected)
+
+    def test_waybar_logo_is_64_rgba_transparent(self):
+        data = (self.out / "waybar/redemoinho.png").read_bytes()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", data[16:24])
+        self.assertEqual((width, height), (mi.WAYBAR_PX, mi.WAYBAR_PX))
+        self.assertEqual(data[24], 8, "profundidade de 8 bits")
+        self.assertEqual(data[25], 6, "color type 6 = RGBA")
+
+        # Descomprime o IDAT e lê o canto superior esquerdo (primeiro pixel da
+        # primeira linha): qualquer filtro PNG vale, pois à esquerda e acima só há zero.
+        idat = b""
+        pos = 8
+        while pos < len(data):
+            length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+            if kind == b"IDAT":
+                idat += data[pos + 8:pos + 8 + length]
+            pos += 12 + length
+        raw = zlib.decompress(idat)
+        self.assertEqual(raw[4], 0, "canto superior esquerdo precisa ser transparente")
 
     def test_adaptive_layers_are_432(self):
         for name in ("adaptive-background", "adaptive-foreground", "adaptive-monochrome"):

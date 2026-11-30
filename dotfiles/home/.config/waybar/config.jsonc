@@ -1,10 +1,13 @@
 // Barra do sway: visual do i3 do EndeavourOS, na Waybar para centralizar os atalhos (30/11/2026).
 // Os números reaproveitam os scripts de ~/.config/i3blocks/scripts.
 // Ícones: todos do conjunto Material Design da Hack Nerd Font Propo, num tamanho só (13pt).
+// O canto esquerdo é o logo do Redemoinho e abre a busca de apps (mesmo alvo do Super+D).
+// O PNG é o monocromático de brand/redemoinho.svg (traço moon, fundo transparente).
 {
   "position": "bottom",
   "spacing": 0,
   "modules-left": [
+    "image#launcher",
     "sway/workspaces",
     "sway/mode"
   ],
@@ -22,16 +25,14 @@
     "clock",
     "custom/power"
   ],
+  "image#launcher": {
+    "path": "~/.config/waybar/redemoinho.png",
+    "size": 20,
+    "tooltip": false,
+    "on-click": "rofi -show drun -config ~/.config/rofi/rofidmenu.rasi"
+  },
   "sway/workspaces": {
-    "format": "{icon}",
-    "format-icons": {
-      "1:󰆍": "<span font='Hack Nerd Font Propo 13'>󰆍</span>",
-      "2:󰈹": "<span font='Hack Nerd Font Propo 13'>󰈹</span>",
-      "3:󰉋": "<span font='Hack Nerd Font Propo 13'>󰉋</span>",
-      "4:󰗒": "<span font='Hack Nerd Font Propo 13'>󰗒</span>",
-      "5:󰭹": "<span font='Hack Nerd Font Propo 13'>󰭹</span>",
-      "default": "{name}"
-    },
+    "format": "{name}",
     "disable-scroll": true
   },
   "custom/terminal": {

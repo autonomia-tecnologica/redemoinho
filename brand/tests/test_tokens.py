@@ -199,6 +199,7 @@ DIST = ROOT / "brand/dist"
 ADOPTED = {
     "sway/redemoinho-colors.conf": "dotfiles/home/.config/sway/redemoinho-colors.conf",
     "waybar/style.css": "dotfiles/home/.config/waybar/style.css",
+    "waybar/redemoinho.png": "dotfiles/home/.config/waybar/redemoinho.png",
     "rofi/redemoinho.rasi": "dotfiles/home/.config/rofi/redemoinho.rasi",
     "ghostty/redemoinho": "dotfiles/home/.config/ghostty/themes/redemoinho",
     "gtk-3.0/gtk.css": "dotfiles/home/.config/gtk-3.0/gtk.css",

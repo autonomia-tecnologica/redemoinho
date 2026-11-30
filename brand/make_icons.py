@@ -23,6 +23,7 @@ DEFAULT_OUT = HERE / "dist"
 SIZES = (16, 32, 48, 180, 192, 512)  # PNG pedidos pela grade; 180 é o apple-touch
 ICO_SIZES = (16, 32, 48)
 ADAPTIVE_PX = 432  # 108 dp no xxxhdpi: camadas do ícone adaptativo
+WAYBAR_PX = 64  # logo da Waybar: traço em fundo transparente
 SAFE_RADIUS = 33  # zona segura: círculo de 66/108 no centro (54, 54)
 PREVIEW_MASKS = ("círculo", "squircle", "quadrado arredondado")
 
@@ -170,6 +171,7 @@ def build(out: pathlib.Path, source: pathlib.Path) -> list[pathlib.Path]:
 
     def save(name: str, data: bytes | str) -> pathlib.Path:
         path = out / name
+        path.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(data, str):
             path.write_text(data, encoding="utf-8")
         else:
@@ -192,6 +194,9 @@ def build(out: pathlib.Path, source: pathlib.Path) -> list[pathlib.Path]:
     for name in ("adaptive-background", "adaptive-foreground", "adaptive-monochrome"):
         svg = (out / f"{name}.svg").read_text(encoding="utf-8")
         save(f"{name}.png", rasterize(svg, ADAPTIVE_PX))
+
+    # Logo da Waybar: o traço em 64 px, sem o fundo (a barra já tem a cor dela)
+    save("waybar/redemoinho.png", rasterize(fg_text, WAYBAR_PX))
 
     save("preview-masks.png", rasterize(preview_svg(text, pngs), 1200))
     return written

@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Posiciona janelas novas por LADO do desktop, não por nome de conector.
+
+Firefox (app_id "firefox" ou class "Firefox"/"firefox") vai para o output mais à
+direita; todo o resto vai para o mais à esquerda. Os lados são recalculados no
+start e a cada evento de output, então trocar cabos/nomes (DP-1, HDMI-A-1, ...)
+não muda o resultado.
+
+Por que um daemon: no Sway 1.12, `assign ... output` e `for_window ... move
+container to output` são aceitos pelo parser mas não movem a janela no mapa (ela
+ainda não está ancorada num output). Mover logo depois do window::new funciona.
+Só reagimos a window::new: movimento manual do usuário nunca é desfeito.
+
+Regras de janela:
+  - Firefox (inclusive diálogos dele, que herdam o app_id/class) -> direita.
+  - window_type declarado diferente de normal (dialog, popup, tooltip, ...) -> não move.
+  - floating user_on/auto_on (janelas flutuantes do usuário/automáticas) -> não move.
+  - o resto -> esquerda.
+
+Uso: ~/.local/bin/sway-place   (roda em foreground; use setsid/nohup no exec)
+Requer apenas Python 3 (stdlib) e swaymsg.
+"""
+
+import fcntl
+import glob
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+SIDES_LEFT = "left"
+SIDES_RIGHT = "right"
+FIREFOX_CLASS = re.compile(r"[Ff]irefox")
+MOVE_ATTEMPTS = 3
+MOVE_RETRY_DELAY = 0.15
+STOP = False
+
+
+def log(message):
+    """Log curto no stderr; nunca derruba o daemon."""
+    try:
+        print(f"sway-place: {message}", file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
+def discover_socket():
+    """SWAYSOCK do ambiente, ou o único sway-ipc.*.sock do runtime dir."""
+    sock = os.environ.get("SWAYSOCK")
+    if sock:
+        return sock
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    socks = sorted(glob.glob(os.path.join(runtime, "sway-ipc.*.sock")))
+    if len(socks) == 1:
+        os.environ["SWAYSOCK"] = socks[0]
+        return socks[0]
+    return None
+
+
+def swaymsg(args, timeout=5):
+    """Roda swaymsg e devolve o stdout; None em qualquer falha."""
+    try:
+        proc = subprocess.run(
+            ["swaymsg", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        log(f"swaymsg falhou ({' '.join(args)}): {exc}")
+        return None
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+        log(
+            "swaymsg rc=%d (%s): %s"
+            % (proc.returncode, " ".join(args), detail[-1] if detail else "sem saída")
+        )
+        return None
+    return proc.stdout
+
+
+def get_json(args):
+    out = swaymsg(["-t", *args])
+    if out is None:
+        return None
+    try:
+        return json.loads(out)
+    except json.JSONDecodeError as exc:
+        log(f"JSON inválido de get_{args[0]}: {exc}")
+        return None
+
+
+def resolve_sides():
+    """(nome do output esquerdo, nome do direito); None se não houver dois."""
+    outputs = get_json(["get_outputs"])
+    if not outputs:
+        return None
+    active = [o for o in outputs if o.get("active") and o.get("rect")]
+    if len(active) < 2:
+        return None
+    left = min(active, key=lambda o: (o["rect"]["x"], o["rect"]["y"]))
+    right = max(active, key=lambda o: (o["rect"]["x"], o["rect"]["y"]))
+    if left["name"] == right["name"]:
+        return None
+    return left["name"], right["name"]
+
+
+def walk(node, output=None):
+    """Gera (container, nome do output) para toda janela da árvore."""
+    if node.get("type") == "output":
+        output = node.get("name")
+    elif node.get("type") == "con" and node.get("pid"):
+        yield node, output
+    for child in node.get("nodes") or ():
+        yield from walk(child, output)
+    for child in node.get("floating_nodes") or ():
+        yield from walk(child, output)
+
+
+def find_output(con_id):
+    tree = get_json(["get_tree"])
+    if not tree:
+        return None
+    for con, output in walk(tree):
+        if con.get("id") == con_id:
+            return output
+    return None
+
+
+def is_firefox(con):
+    app_id = (con.get("app_id") or "").strip()
+    if app_id.lower() == "firefox":
+        return True
+    props = con.get("window_properties") or {}
+    cls = (props.get("class") or con.get("class") or "").strip()
+    return bool(FIREFOX_CLASS.fullmatch(cls))
+
+
+def should_place(con):
+    """False para janelas transientes/flutuantes que devem ficar junto do pai."""
+    if is_firefox(con):
+        return True
+    window_type = con.get("window_type")
+    if window_type not in (None, "", "normal"):
+        return False
+    if con.get("floating") in ("user_on", "auto_on"):
+        return False
+    return True
+
+
+def move_to(con_id, target):
+    """Move e confirma no get_tree, repetindo se a âncora ainda não existia."""
+    for attempt in range(MOVE_ATTEMPTS):
+        current = find_output(con_id)
+        if current == target:
+            return True
+        if attempt:
+            time.sleep(MOVE_RETRY_DELAY)
+        swaymsg([f"[con_id={con_id}] move container to output {target}"])
+    current = find_output(con_id)
+    if current == target:
+        return True
+    log(f"con {con_id}: não chegou em {target} (agora em {current!r})")
+    return False
+
+
+def handle_window(event, sides):
+    change = event.get("change")
+    if change != "new":
+        return
+    con = event.get("container") or {}
+    con_id = con.get("id")
+    if not con_id:
+        return
+    if not should_place(con):
+        return
+    if sides is None:
+        return
+    target = sides[1] if is_firefox(con) else sides[0]
+    if find_output(con_id) == target:
+        return
+    label = con.get("app_id") or (con.get("window_properties") or {}).get("class") or "?"
+    if move_to(con_id, target):
+        log(f"con {con_id} ({label}) -> {target}")
+    else:
+        log(f"con {con_id} ({label}): falhou mover para {target}")
+
+
+def handle_output(event, sides):
+    """Recalcula os lados; devolve o novo cache (ou o antigo se veio vazio)."""
+    new_sides = resolve_sides()
+    if new_sides is None:
+        log("menos de dois outputs ativos: sem movimento automático")
+        return sides
+    if new_sides != sides:
+        log(f"lados: esquerda={new_sides[0]} direita={new_sides[1]}")
+    return new_sides
+
+
+def stop(signum, frame):
+    global STOP
+    STOP = True
+
+
+def take_lock():
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    path = os.path.join(runtime, "sway-place.lock")
+    try:
+        handle = open(path, "w")
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        handle.write(str(os.getpid()))
+        handle.flush()
+        return handle
+    except (OSError, ValueError):
+        log("já existe outro sway-place rodando; saindo")
+        return None
+
+
+def main():
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+
+    if discover_socket() is None:
+        log("SWAYSOCK não definido e nenhum sway-ipc.*.sock encontrado; saindo")
+        return 1
+
+    lock = take_lock()
+    if lock is None:
+        return 0
+
+    sides = resolve_sides()
+    if sides is None:
+        log("menos de dois outputs ativos no start: sem movimento automático")
+    else:
+        log(f"lados: esquerda={sides[0]} direita={sides[1]}")
+
+    try:
+        proc = subprocess.Popen(
+            ["swaymsg", "-t", "subscribe", "-m", '["window","output"]'],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+    except OSError as exc:
+        log(f"não consegui assinar eventos: {exc}")
+        return 1
+
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            if STOP:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                log(f"evento ilegível: {line[:120]}")
+                continue
+            if "container" in event:
+                handle_window(event, sides)
+            elif "output" in event:
+                sides = handle_output(event, sides)
+    except Exception as exc:  # nunca morrer por um evento estranho
+        log(f"erro inesperado: {exc}")
+        return 1
+    finally:
+        try:
+            proc.terminate()
+            proc.wait(timeout=2)
+        except Exception:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
