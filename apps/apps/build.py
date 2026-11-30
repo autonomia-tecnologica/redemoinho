@@ -24,9 +24,10 @@ import time
 import zipfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
+from brand_icon import brand_foreground  # noqa: E402
+
 ANDROID = HERE / "android"
 MIN_SDK = 29
 TARGET_SDK = 34
@@ -34,25 +35,6 @@ TARGET_SDK = 34
 
 def run(*cmd: str | Path) -> None:
     subprocess.run([str(c) for c in cmd], check=True)
-
-
-def draw_grid(size: int, span: float, fg, bg=None, radius: float = 0.0) -> Image.Image:
-    """Grade 2x2 de quadrados arredondados (o mesmo desenho do PWA), em supersample."""
-    s = size * 4
-    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    if bg is not None:
-        d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * radius), fill=bg)
-    g = s * span
-    x0 = (s - g) / 2
-    gap = g * 0.14
-    c = (g - gap) / 2
-    for i in range(2):
-        for j in range(2):
-            x = x0 + i * (c + gap)
-            y = x0 + j * (c + gap)
-            d.rounded_rectangle([x, y, x + c, y + c], radius=int(c * 0.28), fill=fg)
-    return im.resize((size, size), Image.LANCZOS)
 
 
 def write_resources(res: Path, cfg: dict) -> None:
@@ -64,9 +46,9 @@ def write_resources(res: Path, cfg: dict) -> None:
         f'    <color name="ic_bg">{color}</color>\n</resources>\n',
         encoding="utf-8",
     )
-    # Ícone adaptável: fundo na cor, primeiro plano branco dentro da zona segura (66 de 108 dp).
+    # Ícone adaptável: fundo navy da marca, espiral branca dentro da zona segura (66 de 108 dp).
     (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
-    draw_grid(432, 0.40, (255, 255, 255)).save(res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True)
+    brand_foreground(432).save(res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True)
     (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
     (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'

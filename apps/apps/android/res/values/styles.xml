@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A plataforma não tem Theme.DeviceDefault.DayNight.NoActionBar: o DayNight com sem barra
+         é esta derivação. O tema acompanha o claro/escuro do sistema, como a casca do app. -->
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/window_bg</item>
+    </style>
+</resources>
