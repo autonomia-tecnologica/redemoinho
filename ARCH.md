@@ -68,6 +68,10 @@ prepara arquivos é `tools/ai-workspace` (configuração, caminhos, backlog, reg
 externa é dona de id de sessão, retomada e fim. `dotfiles/` entrega o ambiente que a sessão usa; o
 `ARCH.md` e o `a lista de pendencias` entregam o desenho e o trabalho aberto.
 
+Acima de 200k de contexto, a sessão principal ou o subagente para e entrega ao arquiteto para limpar
+a sessão; por isso o mínimo fica na sessão principal e o resto vai para subagente. "Ignore limites de
+contexto" manda ir ao máximo definido (no estilo `/goal`).
+
 ## Adaptadores de agente
 
 `tools/ai-workspace` é o adaptador: toda diferença entre agentes (Claude, OpenCode) passa por ele, não
@@ -146,6 +150,7 @@ Decisão nova entra aqui na hora em que a pessoa responde, antes do próximo pas
 - Nunca encher o `/tmp`: venv, download, render, build e qualquer saída pesada vão para o disco de dados, com a pasta dita no despacho; o scratchpad só leva arquivo pequeno, e quem cria apaga ao terminar · 2026-11-29 · geral
 - Tom objetivo e técnico em documentação, comentários e texto de UI: sem metáfora, slogan ou texto de marketing · 2026-11-30 · geral
 - Interface só em pt-BR, sem i18n multi-idioma: o texto ao usuário mora no `strings.xml` do app ou no README, nunca na lógica · 2026-11-30 · redemoinho
+- Acima de 200k de contexto (sessão principal ou subagente) parar e entregar ao arquiteto para limpar a sessão; o mínimo fica na sessão principal. "Ignore limites de contexto" manda ir ao máximo definido · 2026-11-30 · geral
 - No Redemoinho só entra pacote de repositório oficial; nada do AUR, nem como dependência nem como alternativa sugerida · 2026-11-30 · redemoinho
 - A home não tem pasta primária; o layout é `~/Repos` (só repositórios, inclusive o checkout `~/Repos/redemoinho`), `~/Scripts` (scripts e pastas soltas), `~/Apps` e `~/Biblioteca` na raiz; `~/Codes` e `~/Codes/home` não existem; o backlog pessoal foi absorvido no `a lista de pendencias` do Redemoinho · 2026-11-30 · geral
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness) · 2026-11-30 · redemoinho

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -202,6 +203,22 @@ class ModeTests(ModeTestBase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(dst.is_symlink())
         self.assertEqual(dst.read_bytes(), (DIST / SWAY_REL).read_bytes())
+
+    def test_mono_gtk_keeps_the_libadwaita_colors(self):
+        """O P&B cobre o gtk.css novo (cores nomeadas + popover.menu) e fica cinza."""
+        for rel in ("mono/gtk-3.0/gtk.css", "mono/gtk-4.0/gtk.css"):
+            path = DIST / rel
+            self.assertTrue(path.is_file(), f"rode make_theme.py: {path}")
+            text = path.read_text(encoding="utf-8")
+            for name in ("window_bg_color", "popover_bg_color",
+                         "dialog_bg_color", "accent_bg_color"):
+                self.assertIn(f"@define-color {name} ", text)
+            self.assertIn("popover.menu", text)
+            if "gtk-4.0" in rel:
+                self.assertIn("modelbutton", text)
+            for color in re.findall(r"#[0-9a-f]{6}", text):
+                red, green, blue = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+                self.assertEqual((red, green, blue), (red, red, red), color)
 
     def test_firefox_profile_files_are_backed_up_and_restored(self):
         profile = self.home / ".mozilla/firefox/abc.default"
