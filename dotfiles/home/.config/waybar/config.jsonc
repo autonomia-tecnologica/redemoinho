@@ -26,31 +26,41 @@
     "custom/power"
   ],
   "image#launcher": {
+    "cursor": false,
     "path": "~/.config/waybar/redemoinho.png",
-    "size": 22,
+    "size": 29,
     "tooltip": false,
     "on-click": "rofi -show drun -config ~/.config/rofi/rofidmenu.rasi"
   },
   "sway/workspaces": {
+    "cursor": false,
     "format": "{name}",
-    "disable-scroll": true
+    "disable-scroll": true,
+    "ignore-workspaces": ["^desktop$"]
+  },
+  "sway/mode": {
+    "cursor": false
   },
   "custom/terminal": {
+    "cursor": false,
     "format": "<span font='Hack Nerd Font Propo 12'>󰆍</span>",
     "tooltip": false,
     "on-click": "ghostty"
   },
   "custom/browser": {
+    "cursor": false,
     "format": "<span font='Hack Nerd Font Propo 12'>󰈹</span>",
     "tooltip": false,
     "on-click": "firefox"
   },
   "custom/files": {
+    "cursor": false,
     "format": "<span font='Hack Nerd Font Propo 12'>󰉋</span>",
     "tooltip": false,
     "on-click": "dolphin"
   },
   "custom/disk": {
+    "cursor": false,
     "exec": "~/.local/bin/waybar-disks",
     "interval": 30,
     "return-type": "json",
@@ -59,24 +69,28 @@
     "tooltip": true
   },
   "custom/memory": {
+    "cursor": false,
     "exec": "~/.config/i3blocks/scripts/memory",
     "interval": 2,
     "format": "<span font='Hack Nerd Font Propo 12'>󰍛</span> {}",
     "tooltip": false
   },
   "custom/cpu": {
+    "cursor": false,
     "exec": "~/.config/i3blocks/scripts/cpu_usage",
     "interval": 2,
     "format": "<span font='Hack Nerd Font Propo 12'>󰓅</span> {}",
     "tooltip": false
   },
   "custom/temp": {
-    "exec": "~/.config/i3blocks/scripts/temperature 2>/dev/null",
+    "cursor": false,
+    "exec": "~/.config/i3blocks/scripts/temperature 2>/dev/null | sed 's/^[^ ]* //'",
     "interval": 30,
     "format": "<span font='Hack Nerd Font Propo 12'>󰔏</span>{}",
     "tooltip": false
   },
   "pulseaudio": {
+    "cursor": false,
     "format": "{icon} {volume}%",
     "format-muted": "<span font='Hack Nerd Font Propo 12'>󰝟</span> mudo",
     "format-icons": {
@@ -92,12 +106,14 @@
     "tooltip": false
   },
   "clock": {
+    "cursor": false,
     "format": "{:L%d/%m/%Y %H:%M}",
     "locale": "pt_BR.UTF-8",
     "tooltip": true,
     "tooltip-format": "{:L%A, %d de %B de %Y}"
   },
   "custom/power": {
+    "cursor": false,
     "format": "<span font='Hack Nerd Font Propo 12'>󰐥</span>",
     "tooltip": false,
     "on-click": "~/.config/i3blocks/scripts/powermenu"
