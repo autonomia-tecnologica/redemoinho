@@ -203,7 +203,8 @@ def _launch_parts(command):
 
 
 def _parse_open(rest):
-    """(repo, agent, label) from `open <repo> [--agent claude|opencode] [--label TEXT]`."""
+    """(repo, agent, label, target) from `open <repo> [options]`."""
+    target, rest = herdr.Target.parse(rest)
     repo, agent, label = "", "", ""
     index = 0
     while index < len(rest):
@@ -230,7 +231,7 @@ def _parse_open(rest):
         else:
             raise ValueError
         index += 1
-    return repo, agent, label
+    return repo, agent, label, target
 
 
 def _agent_launch(profile, agent):
@@ -247,7 +248,7 @@ def _agent_launch(profile, agent):
     return adapter.launch(launch_profile or None)
 
 
-def _publish_tasks(workspace_id, repo_path):
+def _publish_tasks(workspace_id, repo_path, target=None):
     """Publish the backlog tokens of `repo_path`; a missing backlog stays silent."""
     try:
         items = tasks.items(repo_path)
@@ -257,7 +258,8 @@ def _publish_tasks(workspace_id, repo_path):
     nxt = ordered[0] if ordered else None
     herdr.report_tasks(workspace_id, items, nxt["id"] if nxt else None,
                        task_title=nxt.get("title", "") if nxt else "",
-                       task_desc=nxt.get("description", "") if nxt else "")
+                       task_desc=nxt.get("description", "") if nxt else "",
+                       target=target)
 
 
 def open_command(rest):
@@ -267,7 +269,7 @@ def open_command(rest):
     publishes the tokens, without creating a space, splitting a pane or starting an agent.
     """
     try:
-        repo, agent, label = _parse_open(rest)
+        repo, agent, label, target = _parse_open(rest)
     except ValueError:
         print(t("cli.open.usage", program=PROGRAM), file=sys.stderr)
         return 2
@@ -283,11 +285,11 @@ def open_command(rest):
     try:
         repo_path = worktrees.resolve_repo(repo)
         title = label or os.path.basename(repo_path.rstrip(os.sep)) or repo_path
-        existing = herdr.find_workspace(repo_path, prefer=_herdr_workspace_id())
+        existing = herdr.find_workspace(repo_path, prefer=_herdr_workspace_id(), target=target)
         if existing:
-            herdr.focus_workspace(existing)
+            herdr.focus_workspace(existing, target=target)
             try:
-                _publish_tasks(existing, repo_path)
+                _publish_tasks(existing, repo_path, target)
             except herdr.HerdrError:
                 pass                       # the focus is the important effect; the token is best effort
             print(t("cli.open.existing", label=title, workspace=existing))
@@ -295,11 +297,12 @@ def open_command(rest):
         profile = agent or lib.default_profile()
         launch = _agent_launch(profile, agent)
         env, agent_args = _launch_parts(launch)
-        name = herdr.agent_name(repo_path)      # before any effect: a taken name must not leave a space
-        workspace = herdr.create_workspace(repo_path, title, focus=True, env=env)
+        name = herdr.agent_name(repo_path, target=target)  # before any effect: no space on a taken name
+        workspace = herdr.create_workspace(repo_path, title, focus=True, env=env, target=target)
         root_pane = workspace["pane_id"]       # the main agent owns the center pane; no shell pane
-        herdr.start_agent(root_pane, agent or lib.profile_harness(profile), name, agent_args)
-        _publish_tasks(workspace["workspace_id"], repo_path)
+        herdr.start_agent(root_pane, agent or lib.profile_harness(profile), name, agent_args,
+                          target=target)
+        _publish_tasks(workspace["workspace_id"], repo_path, target)
     except (worktrees.WorktreeError, lib.SettingsError, herdr.HerdrError, OSError) as error:
         print(error, file=sys.stderr)
         return 1

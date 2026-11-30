@@ -132,7 +132,10 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
 
 - `src/herdr.py` é o único módulo de `src/` que chama o Herdr; ele embrulha só o que um comando do
   workspace usa hoje: `workspace create|list|focus`, `pane list`, `agent list|start`,
-  `workspace report-metadata` e `worktree create|list|remove`.
+  `workspace report-metadata` e `worktree create|list|remove`. O prefixo global `--machine <label>`,
+  `--session <name>` e `--remote <ssh-target>` é repassado como veio, antes do subcomando, em toda
+  chamada de `open` e `worktree new|list|remove`; o adaptador não inventa host nem valor e não inicia,
+  instala ou para servidor remoto.
 - `workspace open` mantém um espaço por repo. Na criação, o agente principal sobe no terminal central do
   espaço (o pane raiz devolvido por `workspace create`), sem `pane split` e sem terminal de shell; os
   subagentes ficam à direita por escolha posterior da pessoa. Quando `workspace list` + `pane list`
@@ -177,7 +180,9 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
 - Sem plugin linkado, o workspace não muda: `src/` e `bin/` não dependem de `herdr-plugin/`.
 - Continuam proibidos em qualquer caminho: `agent prompt`, `pane run`, `pane send-text`, `pane send-keys`,
   `pane close` e qualquer comando que execute o agente, feche ou mate a sessão. `--machine`, sessão
-  nomeada e evento ao vivo ficam para o .
+  nomeada (`--session`) e `--remote` são opções explícitas de `open` e `worktree new|list|remove`,
+  repassadas sem host inventado; `env`, `command`, `backlog` e `tasks` não as aceitam. Evento ao vivo
+  (`events.subscribe`) fica fora: o workspace não mantém processo residente nem estado vivo.
 - `--trust-repository` nunca é passado por padrão. Uma chamada de worktree num repositório não confiável
   falha com a mensagem do Herdr; confiar no repositório é decisão explícita da pessoa.
 - O workspace não expõe API de controle, não abre socket e não sobe servidor. O  (API própria)

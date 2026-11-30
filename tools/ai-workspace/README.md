@@ -89,9 +89,9 @@ workspace install-hooks            registra o gate nos hooks do Claude Code
 workspace update [--apply|--rollback]  mostra a atualização; --apply aplica; --rollback volta
 workspace doctor [--warn]          confere o harness instalado
 workspace config [update [--apply]]  mostra a config; update compara e acrescenta
-workspace open <repo> [--agent claude|opencode] [--label nome]  abre workspace e agente no Herdr
+workspace open <repo> [--agent claude|opencode] [--label nome] [--machine LABEL] [--session NOME] [--remote ALVO]  abre workspace e agente no Herdr
 workspace tasks [--json|--next]    lista o backlog do repositório atual, agrupado por categoria
-workspace worktree new|list|remove <repo> ...  cria, lista e remove pelo Herdr
+workspace worktree new|list|remove <repo> ... [--machine LABEL] [--session NOME] [--remote ALVO]  cria, lista e remove pelo Herdr
 workspace worktree merge <repo> <branch>       merge git no checkout principal
 workspace backlog list|check|parallel  lista/valida as tarefas do a lista de pendencias
 workspace env [perfil]             exports para a ferramenta de sessão externa
@@ -119,6 +119,13 @@ O nome do agente vem do nome da pasta do repo (minúsculo, com `-` no lugar do q
 com sufixo `-2`, `-3`… quando já existe agente vivo com essa base; o nome do perfil (`claude`/`opencode`)
 não é usado cru. `--agent` e `--label` continuam valendo na criação.
 
+`open` e `worktree new|list|remove` aceitam o prefixo global do Herdr sem inventar host:
+`--machine <label>` (máquina já salva no Herdr), `--session <nome>` e `--remote <alvo-ssh>`. O valor
+vai como você digitou e na ordem `--machine`, `--session`, `--remote`, antes do subcomando do Herdr.
+Sem as opções, o argv do Herdr continua igual. `env`, `command`, `backlog` e `tasks` não aceitam essas
+opções. Uma falha de conexão ou um erro do Herdr volta em uma linha, sem repetição automática; o
+workspace não instala, inicia nem para servidor remoto e não abre evento ao vivo.
+
 ## Worktrees
 
 `workspace worktree new|list|remove` é um wrapper mínimo de `herdr worktree create|list|remove`. O Herdr
@@ -131,7 +138,8 @@ o Herdr devolveu.
 - `remove <repo> <branch> [--force]` localiza o workspace do worktree e chama `herdr worktree remove
   --workspace <id>`. Sem `--force`, um worktree sujo falha; `--force` só é passado quando você pede. A
   branch não é apagada; se quiser, remova com git depois.
-- `merge <repo> <branch>` continua git (`git merge --no-ff`): o Herdr não mergeia.
+- `merge <repo> <branch>` continua git (`git merge --no-ff`): o Herdr não mergeia, e as opções de
+  máquina/sessão/remote não têm efeito nele.
 - `--trust-repository` nunca é passado. Um repositório não confiável falha com a mensagem do Herdr;
   confie nele pelo Herdr só depois de verificar o repositório.
 - O antigo preparo de `.workspace.yaml` (`include`, `shared` e `setup`) não é aplicado: o Herdr não o
