@@ -285,3 +285,76 @@ def test_playlist_fits_the_final_length_with_overlaps():
                                      max_per_artist=3, max_jump=6)
     assert len(picked) == 2 and used == pytest.approx(600.0)
 
+
+
+# --- gênero, migração e janela do pedido (sem rede) ----------------------------------------
+
+def test_config_artists_is_a_genre_dictionary():
+    assert set(CFG["artists"]) == {"black-metal"}
+    assert "Enslaved" in CFG["artists"]["black-metal"]
+    assert CFG["migration_genre"] == "black-metal"
+
+
+def test_migrate_genre_fills_only_entries_without_genre():
+    cat = {"1": bc.new_entry("1", artist="A", title="T"),
+           "2": bc.new_entry("2", artist="B", title="U", genre="doom")}
+    assert bc.migrate_genre(cat, "black-metal") == 1
+    assert cat["1"]["genre"] == "black-metal" and cat["2"]["genre"] == "doom"
+    assert bc.migrate_genre(cat, "black-metal") == 0  # idempotent
+
+
+def test_add_candidates_keeps_the_genre_of_the_search():
+    cat = {}
+    bc.add_candidates(cat, [{"id": 5, "artist": "Nile", "title": "Sarcophagus", "rank": 1,
+                             "genre": "death"}])
+    assert cat["5"]["genre"] == "death"
+
+
+def test_genre_filter_and_empty_genre():
+    cat = [bc.new_entry("1", artist="A", title="T", genre="black-metal"),
+           bc.new_entry("2", artist="B", title="U", genre="doom")]
+    assert [e["artist"] for e in bc.genre_filter(cat, "doom")] == ["B"]
+    assert bc.genre_filter(cat, "jazz") == []
+    assert len(bc.genre_filter(cat, None)) == 2
+
+
+def test_search_plan_by_genre_and_by_artist():
+    by_genre = {"black-metal": ["Enslaved", "Taake"], "doom": ["Candlemass"]}
+    assert bc.search_plan(by_genre, genre="doom") == [("doom", "Candlemass")]
+    assert bc.search_plan(by_genre, names=["Taake"]) == [("black-metal", "Taake")]
+    assert len(bc.search_plan(by_genre)) == 3
+    with pytest.raises(SystemExit):
+        bc.search_plan(by_genre, names=["Sem Gênero"])
+    with pytest.raises(SystemExit):
+        bc.search_plan(by_genre, genre="jazz")
+
+
+def test_scan_only_touches_the_requested_genre():
+    cat = make_catalog()
+    cat["1"]["genre"] = "doom"
+    cat["2"]["genre"] = "black-metal"
+    cat["3"]["genre"] = "black-metal"
+    downloaded = []
+    bc.scan(cat, CFG, download=lambda e: downloaded.append(e["title"]) or None,
+            measure=lambda p: [], genre="black-metal")
+    assert downloaded == ["Failing", "Fresh"] and cat["1"]["status"] == "candidate"
+
+
+def test_window_cfg_overrides_only_the_given_bounds():
+    w = bc.window_cfg(CFG, 170, 180)
+    assert (w["target_min"], w["target_max"]) == (170, 180)
+    assert (CFG["target_min"], CFG["target_max"]) == (155, 170)  # config untouched
+    assert bc.window_cfg(CFG)["target_min"] == 155
+    with pytest.raises(SystemExit):
+        bc.window_cfg(CFG, 180, 170)
+
+
+def test_window_changes_the_grade_without_measuring():
+    segs = [{"start": 30.0 * i, "grid": 175.0} for i in range(10)]  # steady at 175
+    e = bc.new_entry("1", artist="A", title="T", duration_s=300)
+    e["segments"] = segs
+    cat = {"1": e}
+    bc.regrade(cat, CFG)
+    assert e["grade"] == "bad"  # 175 is outside the config window 155..170
+    bc.regrade(cat, bc.window_cfg(CFG, 170, 180))
+    assert e["grade"] == "great"
