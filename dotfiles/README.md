@@ -37,7 +37,7 @@ folder: `clone → decrypt → apply`.
 | `bin/apply-env.py` | the engine: resolves the manifest and writes/merges targets, idempotently |
 | `bin/link-configs.sh` | (re)link every `$HOME` pointer to this folder (idempotent) |
 | `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages (official repos / AUR) |
-| `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma) |
+| `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `i3blocks/` e `rofi/` (o desktop, no visual do i3 do EndeavourOS, GPL-3) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do

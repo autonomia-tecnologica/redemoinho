@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Módulo custom da Waybar: um item por disco físico.
+
+Lê a saída JSON do lsblk, agrega as partições montadas de cada disco (btrfs com
+vários mountpoints conta uma vez só) e devolve o JSON que a Waybar entende.
+Discos internos acima de 90% ficam vermelhos; removíveis nunca ficam.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import math
+import os
+import subprocess
+import sys
+
+ICON = "\U000f02ca"  # 󰋊 (Material Design harddisk)
+LSBLK = [
+    "lsblk",
+    "-J",
+    "-b",
+    "-o",
+    "NAME,KNAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS,TRAN,RM,HOTPLUG,MODEL,PKNAME",
+]
+CRITICAL = 90
+
+EMPTY = {"text": "", "tooltip": "", "class": ""}
+
+
+def human_size(size: float) -> str:
+    """Tamanho curto em pt-BR: 7,5G, 931G, 1,5T."""
+    try:
+        value = float(size)
+    except (TypeError, ValueError):
+        return "0B"
+    if value <= 0:
+        return "0B"
+
+    units = ["B", "K", "M", "G", "T", "P"]
+    index = 0
+    while value >= 1024 and index < len(units) - 1:
+        value /= 1024
+        index += 1
+
+    if value < 10 and index > 0:
+        text = f"{value:.1f}"
+    else:
+        text = f"{value:.0f}"
+    return f"{text.replace('.', ',')}{units[index]}"
+
+
+def get_devices() -> list[dict]:
+    result = subprocess.run(
+        LSBLK,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    return json.loads(result.stdout).get("blockdevices", [])
+
+
+def _partitions(disk: dict) -> list[dict]:
+    """Nós montáveis do disco: o próprio disco e suas partições, sem repetir."""
+    nodes = []
+    if disk.get("fstype") and _mountpoints(disk):
+        nodes.append(disk)
+    for child in disk.get("children") or []:
+        if child.get("type") == "part" or child.get("type") == "crypt":
+            nodes.append(child)
+            nodes.extend(
+                grandchild
+                for grandchild in child.get("children") or []
+                if grandchild.get("type") == "part"
+            )
+
+    seen = set()
+    unique = []
+    for node in nodes:
+        key = node.get("kname") or node.get("name")
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(node)
+    return unique
+
+
+def _mountpoints(node: dict) -> list[str]:
+    mounts = node.get("mountpoints")
+    if mounts is None:
+        mount = node.get("mountpoint")
+        mounts = [mount] if mount else []
+    return [m for m in mounts if m]
+
+
+def _is_removable(disk: dict) -> bool:
+    tran = (disk.get("tran") or "").lower()
+    return tran == "usb" or bool(disk.get("hotplug")) or bool(disk.get("rm"))
+
+
+def _usage(node: dict, statvfs_fn) -> dict | None:
+    """Uso da primeira montagem que responder; uma partição conta uma vez."""
+    for mount in _mountpoints(node):
+        try:
+            st = statvfs_fn(mount)
+        except OSError:
+            continue
+
+        frsize = st.f_frsize or 4096
+        total = st.f_blocks * frsize
+        free = st.f_bfree * frsize
+        avail = st.f_bavail * frsize
+        used = max(total - free, 0)
+        denom = used + avail
+        pct = math.ceil(used * 100 / denom) if denom > 0 else None
+        return {
+            "mount": mount,
+            "total": total,
+            "free": free,
+            "avail": avail,
+            "used": used,
+            "pct": pct,
+        }
+    return None
+
+
+def collect(disks: list[dict], statvfs_fn=None) -> list[dict]:
+    statvfs_fn = statvfs_fn or os.statvfs
+    entries = []
+
+    for disk in disks:
+        if disk.get("type") != "disk":
+            continue
+
+        mounts: list[str] = []
+        totals = {"total": 0, "used": 0, "avail": 0}
+        for part in _partitions(disk):
+            usage = _usage(part, statvfs_fn)
+            if not usage:
+                continue
+            totals["total"] += usage["total"]
+            totals["used"] += usage["used"]
+            totals["avail"] += usage["avail"]
+            mounts.extend(_mountpoints(part))
+
+        mounted = bool(mounts) and totals["total"] > 0
+        pct = None
+        if mounted:
+            denom = totals["used"] + totals["avail"]
+            pct = math.ceil(totals["used"] * 100 / denom) if denom > 0 else None
+
+        entries.append(
+            {
+                "device": disk.get("kname") or disk.get("name") or "?",
+                "model": (disk.get("model") or "").strip(),
+                "size": int(disk.get("size") or 0),
+                "removable": _is_removable(disk),
+                "mounted": mounted,
+                "total": totals["total"] if mounted else int(disk.get("size") or 0),
+                "used": totals["used"] if mounted else None,
+                "avail": totals["avail"] if mounted else None,
+                "pct": pct,
+                "mounts": sorted(set(mounts)),
+            }
+        )
+
+    # Internos primeiro, depois por device; removíveis no fim.
+    entries.sort(key=lambda e: (e["removable"], e["device"]))
+
+    names = [_short_name_for(e) for e in entries]
+    duplicated = {name.lower() for name in names if names.count(name) > 1}
+    for entry, name in zip(entries, names):
+        entry["name"] = name
+        if name.lower() in duplicated:
+            entry["name"] = f"{name} {human_size(entry['size'])}"
+
+    for entry in entries:
+        entry["critical"] = _is_critical(entry)
+    return entries
+
+
+def _short_name_for(entry: dict) -> str:
+    # O modelo completo fica no tooltip; o texto usa a primeira palavra.
+    model = entry.get("model") or ""
+    if model:
+        first = model.split()[0]
+        return first[:1].upper() + first[1:].lower()
+    return entry["device"]
+
+
+def _is_critical(entry: dict) -> bool:
+    if entry["removable"] or entry["pct"] is None:
+        return False
+    if entry["used"] is None or entry["avail"] is None:
+        return False
+    denom = entry["used"] + entry["avail"]
+    free_pct = entry["avail"] * 100 / denom if denom > 0 else 100
+    return entry["pct"] >= CRITICAL or free_pct < 10
+
+
+def _text(entries: list[dict]) -> str:
+    chunks = []
+    for entry in entries:
+        name = html.escape(entry["name"], quote=False)
+        if entry["mounted"] and entry["pct"] is not None:
+            chunk = f"{ICON} {name} {entry['pct']}%"
+        else:
+            chunk = f"{ICON} {name} {human_size(entry['total'])}"
+        if entry["critical"]:
+            chunk = f'<span foreground="#e53935">{chunk}</span>'
+        chunks.append(chunk)
+    return "   ".join(chunks)
+
+
+def _tooltip(entries: list[dict]) -> str:
+    def esc(value) -> str:
+        return html.escape(str(value), quote=False)
+
+    blocks = []
+    for entry in entries:
+        kind = "removível" if entry["removable"] else "interno"
+        lines = [
+            esc(entry["model"] or entry["name"]),
+            f"Dispositivo: {esc(entry['device'])} ({kind})",
+        ]
+        if entry["mounted"] and entry["used"] is not None:
+            lines.append(
+                f"Uso: {human_size(entry['used'])} / {human_size(entry['total'])} "
+                f"({entry['pct']}%)"
+            )
+            lines.append(f"Livre: {human_size(entry['avail'])}")
+            lines.append("Montagens: " + ", ".join(esc(m) for m in entry["mounts"]))
+        else:
+            lines.append("Sem filesystem montado")
+            lines.append(f"Tamanho: {human_size(entry['total'])}")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
+def render(disks: list[dict], statvfs_fn=None) -> dict:
+    entries = collect(disks, statvfs_fn)
+    if not entries:
+        return dict(EMPTY)
+    return {
+        "text": _text(entries),
+        "tooltip": _tooltip(entries),
+        "class": "critical" if any(e["critical"] for e in entries) else "",
+    }
+
+
+def main() -> int:
+    try:
+        output = render(get_devices())
+    except Exception:
+        output = dict(EMPTY)
+    sys.stdout.write(json.dumps(output, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

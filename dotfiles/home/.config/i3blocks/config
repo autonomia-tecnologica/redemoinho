@@ -1,0 +1,68 @@
+# Barra do sway no padrão do i3 do EndeavourOS (endeavouros-i3wm-setup, GPL-3), 30/11/2026.
+# Scripts em scripts/, copiados de lá; os lançadores usam swaymsg em vez de i3-msg.
+separator=false
+markup=pango
+
+[terminal]
+full_text= 
+color=#807dfe
+command=swaymsg -q exec ghostty
+
+[browser]
+full_text= 
+color=#ff7f81
+command=swaymsg -q exec firefox
+
+[files]
+full_text= 
+color=#7f3fbf
+command=swaymsg -q exec dolphin
+
+[simple-2]
+full_text=: :
+color=#717171
+
+[disk]
+label= 
+instance=/
+command=~/.config/i3blocks/scripts/disk
+interval=30
+
+[memory]
+label= 
+command=~/.config/i3blocks/scripts/memory
+interval=2
+
+[cpu_usage]
+label= 
+command=~/.config/i3blocks/scripts/cpu_usage
+interval=2
+
+[CPU-temperature]
+label=
+command=~/.config/i3blocks/scripts/temperature
+interval=30
+
+[simple-2]
+full_text=: :
+color=#717171
+
+[pavucontrol]
+full_text=♪
+command=swaymsg -q exec pavucontrol
+
+[volume]
+command=~/.config/i3blocks/scripts/volume
+interval=2
+
+[time]
+command=date '+%a %d %b %H:%M:%S'
+interval=1
+
+[shutdown_menu]
+full_text= 
+command=~/.config/i3blocks/scripts/powermenu
+
+[simple-2]
+full_text=: :
+color=#717171

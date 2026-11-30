@@ -1,0 +1,19 @@
+#!/bin/sh
+# Aplica o papel de parede Redemoinho no Sway (todos os outputs).
+# Uso: sway-wallpaper
+set -eu
+
+primary="$HOME/Codes/redemoinho/brand/dist/wallpapers/redemoinho-3840x2160.png"
+fallback="$HOME/.local/share/wallpapers/redemoinho-3840x2160.png"
+
+if [ -f "$primary" ]; then
+    image="$primary"
+elif [ -f "$fallback" ]; then
+    image="$fallback"
+else
+    pkill -x swaybg 2>/dev/null || true
+    exec swaybg -c '#061b31'
+fi
+
+pkill -x swaybg 2>/dev/null || true
+exec swaybg -i "$image" -m fill

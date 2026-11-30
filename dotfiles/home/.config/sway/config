@@ -1,15 +1,27 @@
 # Sway do desktop: o mínimo para começar (30/11/2026). Atalhos no padrão do i3; Super = $mod.
-# Cores do Redemoinho, modo preto e branco e menu rápido ficam para depois (backlog).
+# Visual: o i3 padrão do EndeavourOS (endeavouros-i3wm-setup), portado. Cores do Redemoinho,
+# modo preto e branco e menu rápido ficam para depois.
 
 set $mod Mod4
 set $term ghostty
 set $files dolphin
-set $menu wofi --show drun
+set $menu rofi -show drun -config ~/.config/rofi/rofidmenu.rasi
 
 # Monitores: os dois em 1920x1080, DP-2 à esquerda (como no Plasma).
 output DP-2 resolution 1920x1080 position 0 0
 output DP-1 resolution 1920x1080 position 1920 0
-output * bg #1e1e1e solid_color
+exec --no-startup-id ~/.local/bin/sway-wallpaper
+
+# Posicionamento por LADO, não por id/nome de conector: o Firefox nasce sempre no
+# monitor da direita; todo o resto nasce no da esquerda. "left"/"right" são relativos
+# à posição do output onde a janela apareceria, então trocar cabos ou nomes (DP-1,
+# HDMI-A-1, ...) não muda o lado. app_id vale para Wayland; class, para XWayland.
+# app_id/class nulo não casa com o critério; o lookahead negativo exclui o Firefox
+# da regra da esquerda (inclusive Firefox em XWayland).
+assign [app_id="^firefox$"] output right
+assign [class="^[Ff]irefox$"] output right
+assign [app_id="^(?!firefox$).*"] output left
+assign [class="^(?![Ff]irefox$).*"] output left
 
 input type:keyboard {
     xkb_layout br
@@ -21,7 +33,7 @@ bindsym $mod+e exec $files
 bindsym $mod+d exec $menu
 bindsym $mod+Shift+q kill
 bindsym $mod+Shift+c reload
-bindsym $mod+Shift+e exec swaynag -t warning -m 'Sair do Sway?' -B 'Sair' 'swaymsg exit'
+bindsym $mod+Shift+e exec ~/.config/i3blocks/scripts/powermenu
 
 # Super+Tab passa entre as janelas (pasta, Firefox, terminal); Shift volta.
 bindsym $mod+Tab focus next
@@ -52,16 +64,21 @@ bindsym $mod+Shift+space floating toggle
 floating_modifier $mod normal
 
 # Áreas de trabalho
-bindsym $mod+1 workspace number 1
-bindsym $mod+2 workspace number 2
-bindsym $mod+3 workspace number 3
-bindsym $mod+4 workspace number 4
-bindsym $mod+5 workspace number 5
-bindsym $mod+Shift+1 move container to workspace number 1
-bindsym $mod+Shift+2 move container to workspace number 2
-bindsym $mod+Shift+3 move container to workspace number 3
-bindsym $mod+Shift+4 move container to workspace number 4
-bindsym $mod+Shift+5 move container to workspace number 5
+set $ws1 "1:󰆍"
+set $ws2 "2:󰈹"
+set $ws3 "3:󰉋"
+set $ws4 "4:󰗒"
+set $ws5 "5:󰭹"
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace $ws4
+bindsym $mod+5 workspace $ws5
+bindsym $mod+Shift+1 move container to workspace $ws1
+bindsym $mod+Shift+2 move container to workspace $ws2
+bindsym $mod+Shift+3 move container to workspace $ws3
+bindsym $mod+Shift+4 move container to workspace $ws4
+bindsym $mod+Shift+5 move container to workspace $ws5
 
 # Redimensionar: Super+r, setas, Esc sai
 mode "resize" {
@@ -79,14 +96,39 @@ bindsym XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
 bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
 bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
 
-default_border pixel 2
-gaps inner 4
+font pango:Noto Sans Regular 10
+default_border pixel 1
+default_floating_border pixel 1
+gaps inner 6
+gaps outer 3
+
+# Cores do i3 do EndeavourOS
+set $darkblue    #08052b
+set $lightblue   #5294e2
+set $urgentred   #e53935
+set $white       #ffffff
+set $black       #000000
+set $purple      #e345ff
+set $darkgrey    #383c4a
+set $grey        #b0b5bd
+set $mediumgrey  #8b8b8b
+set $yellowbrown #e1b700
+# class                 border     bground    text    indicator    child_border
+client.focused          $lightblue $darkblue  $white  $mediumgrey  $mediumgrey
+client.unfocused        $darkblue  $darkblue  $grey   $darkgrey    $darkgrey
+client.focused_inactive $darkblue  $darkblue  $grey   $black       $black
+client.urgent           $urgentred $urgentred $white  $yellowbrown $yellowbrown
 
 bar {
-    position top
-    status_command while date +'%a %d/%m %H:%M'; do sleep 30; done
+    swaybar_command waybar
 }
 
 # Agente de senha (pkexec do vm-vpn) e portal de tela
 exec /usr/lib/polkit-kde-authentication-agent-1
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
+
+# Persistência da sessão entre TTYs e reinícios: `restore` relê uma vez a sessão
+# salva no start; `daemon` salva a cada mudança de janela/workspace (com debounce).
+# Use exec (e não exec_always) para não restaurar/duplicar janelas a cada reload.
+exec --no-startup-id ~/.local/bin/sway-session restore
+exec --no-startup-id ~/.local/bin/sway-session daemon

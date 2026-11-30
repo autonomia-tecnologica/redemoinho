@@ -1,0 +1,943 @@
+#!/usr/bin/env python3
+"""sway-session — salva e restaura a sessão de janelas do Sway.
+
+Somente stdlib. O estado fica em $XDG_STATE_HOME/sway-session/session.json
+(padrão ~/.local/state/sway-session/session.json).
+
+Subcomandos:
+  save                 grava o estado atual (workspaces, janelas, lado e cmdline)
+  restore [--dry-run]  recria workspaces e relança as janelas salvas
+  daemon               escuta eventos do Sway e salva com debounce
+  status               mostra o estado do arquivo e do daemon
+
+Limitações conhecidas:
+  * O Firefox é relançado uma única vez e restaura as próprias abas; janelas
+    dele em workspaces diferentes viram uma janela só.
+  * O Ghostty é relançado uma vez por janela salva, mas scrollback e cwd não
+    voltam (o processo novo começa do zero).
+  * O estado interno dos apps (abas, buffers, posição de reprodução) não é
+    capturado: só o comando, o workspace e o lado.
+  * Janelas flutuantes voltam tileadas; o retângulo é salvo para diagnóstico,
+    mas a política de assign (Firefox à direita, resto à esquerda) prevalece.
+  * Por isso, uma janela que não é Firefox e foi salva no lado direito por uma
+    configuração antiga volta para a esquerda.
+"""
+
+from __future__ import annotations
+
+import argparse
+import errno
+import fcntl
+import glob
+import json
+import os
+import select
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+APP = "sway-session"
+STATE_VERSION = 1
+
+RESTORE_TIMEOUT = 8.0
+RESTORE_POLL = 0.15
+DAEMON_START_DELAY = 8.0
+DEBOUNCE = 3.0
+
+# Nunca relançar estes: são infraestrutura da sessão, não janelas de trabalho.
+HELPER_BASENAMES = {
+    "sway",
+    "sddm",
+    "swaybg",
+    "waybar",
+    "sway-session",
+    "swayidle",
+    "swaylock",
+}
+SHELL_BASENAMES = {
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "dash",
+    "ash",
+    "ksh",
+    "mksh",
+    "tcsh",
+    "csh",
+    "nu",
+    "elvish",
+    "xonsh",
+    "yash",
+}
+
+
+# ---------------------------------------------------------------------------
+# Caminhos e IPC
+
+
+def state_dir() -> Path:
+    base = os.environ.get("XDG_STATE_HOME")
+    root = Path(base) if base else Path.home() / ".local" / "state"
+    return root / APP
+
+
+def session_file() -> Path:
+    return state_dir() / "session.json"
+
+
+def lock_file() -> Path:
+    return state_dir() / "daemon.lock"
+
+
+def restore_lock_file() -> Path:
+    return state_dir() / "restore.lock"
+
+
+def ensure_state_dir() -> Path:
+    directory = state_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(directory, 0o700)
+    except OSError:
+        pass
+    return directory
+
+
+def find_swaysock() -> str | None:
+    sock = os.environ.get("SWAYSOCK")
+    if sock and os.path.exists(sock):
+        return sock
+
+    uid = os.getuid()
+    roots = []
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if runtime:
+        roots.append(runtime)
+    roots.append(f"/run/user/{uid}")
+
+    candidates: list[str] = []
+    for root in dict.fromkeys(roots):
+        candidates.extend(glob.glob(os.path.join(root, f"sway-ipc.{uid}.*.sock")))
+    candidates = [c for c in candidates if os.path.exists(c)]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda p: os.stat(p).st_mtime)
+
+
+def sway_env() -> dict[str, str]:
+    env = os.environ.copy()
+    sock = find_swaysock()
+    if sock:
+        env["SWAYSOCK"] = sock
+    return env
+
+
+def run_swaymsg(args: list[str]) -> subprocess.CompletedProcess:
+    if not find_swaysock():
+        raise RuntimeError("SWAYSOCK não encontrado (o Sway está rodando?)")
+    return subprocess.run(
+        ["swaymsg", *args],
+        env=sway_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def get_tree() -> dict:
+    proc = run_swaymsg(["-t", "get_tree", "-r"])
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        raise RuntimeError(f"swaymsg -t get_tree falhou: {detail}")
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"get_tree devolveu JSON inválido: {exc}") from exc
+
+
+def get_workspaces() -> list[dict]:
+    proc = run_swaymsg(["-t", "get_workspaces", "-r"])
+    if proc.returncode != 0:
+        return []
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+
+
+# ---------------------------------------------------------------------------
+# Leitura da árvore
+
+
+def walk(node: dict, workspace: str | None = None, output: str | None = None):
+    """Percorre a árvore carregando o workspace/output de cada nó."""
+    node_type = node.get("type")
+
+    if node_type == "output":
+        output = node.get("name")
+        if output == "__i3":
+            return
+    elif node_type == "workspace":
+        workspace = node.get("name")
+        if workspace and workspace.startswith("__i3"):
+            return
+
+    yield node, workspace, output
+
+    for child in node.get("nodes") or []:
+        yield from walk(child, workspace, output)
+    for child in node.get("floating_nodes") or []:
+        yield from walk(child, workspace, output)
+
+
+def is_toplevel(node: dict) -> bool:
+    if node.get("type") not in ("con", "floating_con"):
+        return False
+    try:
+        pid = int(node.get("pid") or 0)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    return node.get("window_type") in (None, "normal")
+
+
+def active_output_rects(tree: dict) -> list[dict]:
+    rects = []
+    for node, _workspace, _output in walk(tree):
+        if node.get("type") != "output":
+            continue
+        name = node.get("name")
+        if name in (None, "__i3") or not node.get("active", True):
+            continue
+        rect = node.get("rect") or {}
+        if int(rect.get("width") or 0) <= 0:
+            continue
+        rects.append(
+            {
+                "name": name,
+                "x": int(rect.get("x") or 0),
+                "width": int(rect.get("width") or 0),
+            }
+        )
+    rects.sort(key=lambda item: item["x"])
+    return rects
+
+
+def side_for_rect(rect: dict, outputs: list[dict]) -> str:
+    """Lado relativo à posição x dos outputs ativos (nunca ao nome do conector)."""
+    if len(outputs) <= 1:
+        return "only"
+
+    left = min(o["x"] for o in outputs)
+    right = max(o["x"] + o["width"] for o in outputs)
+    center = float(rect.get("x") or 0) + float(rect.get("width") or 0) / 2.0
+    midpoint = (left + right) / 2.0
+    return "left" if center < midpoint else "right"
+
+
+def focused_workspace_name() -> str | None:
+    for workspace in get_workspaces():
+        if workspace.get("focused"):
+            return workspace.get("name")
+    return None
+
+
+def read_cmdline(pid: int) -> list[str]:
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return []
+    if not raw:
+        return []
+    return [
+        part.decode("utf-8", "replace")
+        for part in raw.split(b"\0")
+        if part
+    ]
+
+
+def read_cwd(pid: int) -> str | None:
+    try:
+        raw = os.readlink(os.fsencode(f"/proc/{pid}/cwd"))
+    except OSError:
+        return None
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", "replace")
+    return raw
+
+
+def process_alive(pid: int) -> bool:
+    return Path(f"/proc/{pid}").exists()
+
+
+def window_record(node: dict, workspace: str, outputs: list[dict]) -> dict | None:
+    try:
+        pid = int(node.get("pid") or 0)
+    except (TypeError, ValueError):
+        return None
+    if pid <= 0 or not process_alive(pid):
+        return None
+
+    cmdline = read_cmdline(pid)
+    if not cmdline:
+        return None
+
+    window_props = node.get("window_properties") or {}
+    klass = window_props.get("class") or node.get("class") or None
+    app_id = node.get("app_id") or None
+    rect = node.get("rect") or {}
+    floating = node.get("type") == "floating_con" or node.get("floating") in (
+        "user_on",
+        "auto_on",
+    )
+
+    record = {
+        "app_id": app_id,
+        "class": klass,
+        "title": node.get("name") or "",
+        "pid": pid,
+        "cmdline": cmdline,
+        "cwd": read_cwd(pid),
+        "workspace": workspace,
+        "side": side_for_rect(rect, outputs),
+        "floating": bool(floating),
+    }
+    if floating:
+        record["rect"] = {
+            "x": int(rect.get("x") or 0),
+            "y": int(rect.get("y") or 0),
+            "width": int(rect.get("width") or 0),
+            "height": int(rect.get("height") or 0),
+        }
+    return record
+
+
+# ---------------------------------------------------------------------------
+# Persistência
+
+
+def atomic_write_json(path: Path, payload: dict) -> None:
+    directory = path.parent
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".session.", dir=directory)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+    try:
+        dir_fd = os.open(directory, os.O_RDONLY)
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    except OSError:
+        pass
+
+
+def save(quiet: bool = False, protect_empty: bool = False) -> int:
+    tree = get_tree()
+    outputs = active_output_rects(tree)
+
+    windows: list[dict] = []
+    for node, workspace, _output in walk(tree):
+        if workspace is None or not is_toplevel(node):
+            continue
+        record = window_record(node, workspace, outputs)
+        if record is not None:
+            windows.append(record)
+
+    if protect_empty and not windows:
+        # Na inicialização/logout o Sway pode ainda estar desmontando as janelas.
+        # Não troque um snapshot bom por um vazio; o save com debounce (eventos)
+        # continua podendo gravar uma sessão realmente vazia.
+        try:
+            previous = load_session()
+        except RuntimeError:
+            previous = None
+        if previous and previous.get("windows"):
+            if not quiet:
+                print(f"{APP}: sessão atual vazia; mantendo snapshot anterior")
+            return 0
+
+    payload = {
+        "version": STATE_VERSION,
+        "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "focused_workspace": focused_workspace_name(),
+        "windows": windows,
+    }
+
+    path = session_file()
+    ensure_state_dir()
+    atomic_write_json(path, payload)
+
+    if not quiet:
+        print(f"{APP}: {len(windows)} janela(s) salva(s) em {path}")
+    return 0
+
+
+def load_session() -> dict | None:
+    path = session_file()
+    if not path.exists():
+        return None
+    try:
+        with path.open(encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"não consegui ler {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise RuntimeError(f"{path} não contém um objeto JSON válido")
+    return data
+
+
+def acquire_restore_guard(timeout: float | None):
+    """Lock exclusivo que impede o daemon de salvar no meio de um restore.
+
+    timeout=None espera para sempre; timeout=0 tenta uma vez. Devolve o arquivo
+    travado (feche para liberar) ou None se o lock estiver ocupado.
+    """
+    ensure_state_dir()
+    deadline = None if timeout is None else time.monotonic() + timeout
+    while True:
+        handle = open(restore_lock_file(), "a+", encoding="utf-8")
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle
+        except OSError as exc:
+            handle.close()
+            if exc.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            if deadline is not None and time.monotonic() >= deadline:
+                return None
+            time.sleep(0.2)
+
+
+# ---------------------------------------------------------------------------
+# Restore
+
+
+def is_firefox(entry: dict) -> bool:
+    return (
+        (entry.get("app_id") or "").lower() == "firefox"
+        or (entry.get("class") or "").lower() == "firefox"
+    )
+
+
+def is_ghostty(entry: dict) -> bool:
+    return (entry.get("app_id") or "") == "com.mitchellh.ghostty"
+
+
+def executable_exists(command: str) -> bool:
+    if os.path.sep in command:
+        return os.path.isfile(command) and os.access(command, os.X_OK)
+    return shutil.which(command) is not None
+
+
+def skip_reason(entry: dict) -> str | None:
+    argv = entry.get("cmdline") or []
+    if not argv:
+        return "sem cmdline"
+    base = os.path.basename(argv[0])
+    if base in HELPER_BASENAMES:
+        return f"helper da sessão: {base}"
+    if base in SHELL_BASENAMES:
+        return f"shell solto: {base}"
+    if any("contentproc" in arg for arg in argv):
+        return "processo interno do Firefox (contentproc)"
+    if is_firefox(entry):
+        if shutil.which("firefox") is None:
+            return "firefox não encontrado no PATH"
+        return None
+    if is_ghostty(entry):
+        if shutil.which("ghostty") is None:
+            return "ghostty não encontrado no PATH"
+        return None
+    if not executable_exists(argv[0]):
+        return f"executável ausente ({argv[0]})"
+    return None
+
+
+def snapshot_window_ids() -> set[int]:
+    ids: set[int] = set()
+    try:
+        tree = get_tree()
+    except RuntimeError:
+        return ids
+    for node, _workspace, _output in walk(tree):
+        if node.get("type") in ("con", "floating_con"):
+            try:
+                if int(node.get("pid") or 0) > 0:
+                    ids.add(int(node.get("id") or 0))
+            except (TypeError, ValueError):
+                continue
+    return ids
+
+
+def window_matches(node: dict, entry: dict) -> bool:
+    if not is_toplevel(node):
+        return False
+    node_type = node.get("window_type")
+    if node_type not in (None, "normal"):
+        return False
+    app_id = node.get("app_id") or ""
+    klass = ((node.get("window_properties") or {}).get("class") or "")
+    want_app = entry.get("app_id") or ""
+    want_class = entry.get("class") or ""
+    if want_app:
+        return app_id == want_app
+    if want_class:
+        return klass.lower() == want_class.lower()
+    return False
+
+
+def wait_for_window(entry: dict, before_ids: set[int], timeout: float) -> dict | None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            tree = get_tree()
+        except RuntimeError:
+            time.sleep(RESTORE_POLL)
+            continue
+        for node, _workspace, _output in walk(tree):
+            try:
+                node_id = int(node.get("id") or 0)
+            except (TypeError, ValueError):
+                continue
+            if node_id in before_ids:
+                continue
+            if window_matches(node, entry):
+                return node
+        time.sleep(RESTORE_POLL)
+    return None
+
+
+def print_action(text: str, dry_run: bool) -> None:
+    prefix = "[dry-run] " if dry_run else f"{APP}: "
+    print(f"{prefix}{text}")
+
+
+def launch(entry: dict, argv: list[str], dry_run: bool) -> bool:
+    command = shlex.join(argv)
+    if dry_run:
+        print_action(f"exec -- {command}", True)
+        return True
+
+    before = snapshot_window_ids()
+    print_action(f"exec -- {command}", False)
+    proc = run_swaymsg(["exec", "--", command])
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        print(f"{APP}: aviso: exec falhou: {detail}", file=sys.stderr)
+        return False
+
+    node = wait_for_window(entry, before, RESTORE_TIMEOUT)
+    if node is None:
+        print(
+            f"{APP}: aviso: janela de {command!r} não mapeou em "
+            f"{RESTORE_TIMEOUT:.0f}s",
+            file=sys.stderr,
+        )
+        return False
+    print_action(
+        f"  mapeou: {node.get('name') or '(sem título)'} "
+        f"[{node.get('app_id') or entry.get('class') or '?'}]",
+        False,
+    )
+    return True
+
+
+def restore(dry_run: bool = False) -> int:
+    data = load_session()
+    if data is None:
+        print(f"{APP}: nenhuma sessão salva; nada a restaurar")
+        return 0
+
+    entries = data.get("windows") or []
+    focused_ws = data.get("focused_workspace")
+
+    if dry_run:
+        return _restore_entries(entries, focused_ws, True)
+
+    # O lock impede o daemon de gravar um snapshot parcial enquanto as janelas
+    # deste restore ainda estão mapeando.
+    guard = acquire_restore_guard(None)
+    if guard is None:
+        raise RuntimeError("não consegui obter o lock de restore")
+    try:
+        return _restore_entries(entries, focused_ws, False)
+    finally:
+        guard.close()
+
+
+def _restore_entries(entries: list[dict], focused_ws: str | None, dry_run: bool) -> int:
+    groups: dict[str, list[dict]] = {}
+    for entry in entries:
+        workspace = entry.get("workspace") or ""
+        groups.setdefault(workspace, []).append(entry)
+
+    firefox_launched = False
+
+    for workspace, items in groups.items():
+        if workspace:
+            print_action(f"workspace {workspace}", dry_run)
+            if not dry_run:
+                proc = run_swaymsg(["workspace", workspace])
+                if proc.returncode != 0:
+                    detail = (proc.stderr or proc.stdout).strip()
+                    print(
+                        f"{APP}: aviso: workspace {workspace!r} falhou: {detail}",
+                        file=sys.stderr,
+                    )
+
+        side = items[0].get("side") or "only"
+        if side in ("left", "right"):
+            print_action(f"move workspace to output {side}", dry_run)
+            if not dry_run:
+                proc = run_swaymsg(["move", "workspace", "to", "output", side])
+                if proc.returncode != 0:
+                    detail = (proc.stderr or proc.stdout).strip()
+                    print(
+                        f"{APP}: aviso: mover workspace para {side} falhou: {detail}",
+                        file=sys.stderr,
+                    )
+
+        for entry in items:
+            reason = skip_reason(entry)
+            if reason is not None:
+                print_action(f"pular {entry.get('title') or 'janela'} ({reason})", dry_run)
+                continue
+
+            if is_firefox(entry):
+                if firefox_launched:
+                    print_action(
+                        "pular Firefox extra (o Firefox restaura as próprias abas)",
+                        dry_run,
+                    )
+                    continue
+                firefox_launched = True
+                launch(entry, ["firefox"], dry_run)
+                continue
+
+            if is_ghostty(entry):
+                # Ghostty: uma instância por janela salva; scrollback/cwd não voltam.
+                launch(entry, ["ghostty"], dry_run)
+                continue
+
+            launch(entry, list(entry.get("cmdline") or []), dry_run)
+
+    if focused_ws:
+        print_action(f"workspace {focused_ws} (foco final)", dry_run)
+        if not dry_run:
+            run_swaymsg(["workspace", focused_ws])
+
+    if dry_run:
+        print(f"{APP}: dry-run concluído; nada foi executado")
+    else:
+        print(f"{APP}: restore concluído")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Daemon
+
+
+def daemon_lock():
+    ensure_state_dir()
+    handle = open(lock_file(), "a+", encoding="utf-8")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        handle.close()
+        if exc.errno in (errno.EACCES, errno.EAGAIN):
+            return None
+        raise
+    handle.seek(0)
+    handle.truncate()
+    handle.write(f"{os.getpid()}\n")
+    handle.flush()
+    return handle
+
+
+def daemon_running() -> int | None:
+    """Retorna o PID do daemon se o lock estiver tomado, senão None."""
+    path = lock_file()
+    if not path.exists():
+        return None
+    try:
+        handle = open(path, "r+", encoding="utf-8")
+    except OSError:
+        return None
+    try:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN):
+                return None
+            handle.seek(0)
+            text = handle.read().strip()
+            try:
+                return int(text)
+            except ValueError:
+                return -1
+        else:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            return None
+    finally:
+        handle.close()
+
+
+def guarded_save(timeout: float | None, protect_empty: bool = False) -> bool:
+    """Salva segurando o lock de restore; False se um restore estiver ativo."""
+    guard = acquire_restore_guard(timeout)
+    if guard is None:
+        return False
+    try:
+        save(quiet=True, protect_empty=protect_empty)
+        return True
+    finally:
+        guard.close()
+
+
+def daemon_lock_with_retry(timeout: float = 5.0):
+    """Espera um daemon antigo (de um Sway que morreu) soltar o lock."""
+    deadline = time.monotonic() + timeout
+    while True:
+        lock = daemon_lock()
+        if lock is not None:
+            return lock
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(0.5)
+
+
+def daemon() -> int:
+    lock = daemon_lock_with_retry()
+    if lock is None:
+        print(f"{APP}: daemon já está em execução")
+        return 0
+
+    stop = False
+
+    def handle_signal(_signum, _frame):
+        nonlocal stop
+        stop = True
+
+    signal.signal(signal.SIGTERM, handle_signal)
+    signal.signal(signal.SIGINT, handle_signal)
+
+    try:
+        # O restore lê o arquivo antigo no início; só depois disso o daemon
+        # pode começar a sobrescrevê-lo com o estado novo.
+        deadline = time.monotonic() + DAEMON_START_DELAY
+        while not stop and time.monotonic() < deadline:
+            time.sleep(0.2)
+        if stop:
+            try:
+                guarded_save(0, protect_empty=True)
+            except Exception as exc:  # noqa: BLE001
+                print(f"{APP}: aviso: save final falhou: {exc}", file=sys.stderr)
+            return 0
+
+        # Espera o restore terminar (ele segura o lock) antes do primeiro
+        # snapshot, para não gravar um estado pela metade. Em fatias de 1s para
+        # continuar respondendo a SIGTERM.
+        saved = False
+        deadline = time.monotonic() + 120.0
+        while not stop and time.monotonic() < deadline:
+            try:
+                if guarded_save(1.0, protect_empty=True):
+                    saved = True
+                    break
+            except Exception as exc:  # noqa: BLE001 - daemon não pode morrer por isso
+                print(f"{APP}: aviso: save inicial falhou: {exc}", file=sys.stderr)
+                break
+        if not saved and not stop:
+            print(
+                f"{APP}: aviso: restore ainda em andamento; primeiro save adiado",
+                file=sys.stderr,
+            )
+
+        while not stop:
+            proc = subprocess.Popen(
+                ["swaymsg", "-t", "subscribe", "-m", '["window","workspace"]'],
+                env=sway_env(),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            assert proc.stdout is not None
+            fd = proc.stdout.fileno()
+
+            pending = False
+            last_event = time.monotonic()
+
+            while not stop:
+                readable, _, _ = select.select([fd], [], [], 0.5)
+                if readable:
+                    chunk = os.read(fd, 65536)
+                    if not chunk:
+                        break
+                    pending = True
+                    last_event = time.monotonic()
+
+                if pending and time.monotonic() - last_event >= DEBOUNCE:
+                    try:
+                        if guarded_save(0):
+                            pending = False
+                        # Se o restore está ativo, mantém pendente e tenta de novo.
+                    except Exception as exc:  # noqa: BLE001
+                        print(
+                            f"{APP}: aviso: save falhou: {exc}",
+                            file=sys.stderr,
+                        )
+                        pending = False
+
+                if proc.poll() is not None:
+                    break
+
+            if pending and not stop:
+                try:
+                    guarded_save(0, protect_empty=True)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"{APP}: aviso: save falhou: {exc}", file=sys.stderr)
+
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=2)
+            proc.stdout.close()
+            if proc.stderr is not None:
+                proc.stderr.close()
+
+            if not stop:
+                # O subscribe caiu. Se o Sway ainda responde, tenta religar;
+                # se não, o Sway saiu e este daemon precisa morrer para não
+                # segurar o lock no próximo login.
+                alive = False
+                for _attempt in range(3):
+                    try:
+                        get_tree()
+                        alive = True
+                        break
+                    except RuntimeError:
+                        time.sleep(0.5)
+                if not alive:
+                    break
+                try:
+                    guarded_save(0, protect_empty=True)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"{APP}: aviso: save pós-reconexão falhou: {exc}", file=sys.stderr)
+                time.sleep(1.0)
+
+        try:
+            guarded_save(0, protect_empty=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"{APP}: aviso: save final falhou: {exc}", file=sys.stderr)
+        return 0
+    finally:
+        lock.close()
+
+
+# ---------------------------------------------------------------------------
+# Status
+
+
+def status() -> int:
+    path = session_file()
+    print(f"{APP}: arquivo de sessão: {path}")
+
+    if path.exists():
+        try:
+            data = load_session() or {}
+            windows = data.get("windows") or []
+            per_workspace: dict[str, int] = {}
+            for entry in windows:
+                workspace = entry.get("workspace") or "?"
+                per_workspace[workspace] = per_workspace.get(workspace, 0) + 1
+            print(f"  salvo em: {data.get('saved_at') or '?'}")
+            print(f"  janelas: {len(windows)}")
+            print(f"  workspace focado no save: {data.get('focused_workspace') or '?'}")
+            for workspace, count in per_workspace.items():
+                print(f"    {workspace}: {count}")
+        except RuntimeError as exc:
+            print(f"  erro ao ler: {exc}")
+    else:
+        print("  nenhuma sessão salva ainda")
+
+    pid = daemon_running()
+    if pid is None:
+        print(f"{APP}: daemon: parado")
+    else:
+        suffix = f" (pid {pid})" if pid > 0 else ""
+        print(f"{APP}: daemon: rodando{suffix}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# CLI
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=APP,
+        description="Salva e restaura janelas do Sway por workspace e por lado.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    subparsers.add_parser("save", help="salva o estado atual da sessão")
+
+    restore_parser = subparsers.add_parser(
+        "restore", help="restaura workspaces e relança as janelas salvas"
+    )
+    restore_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="só imprime as ações; não chama swaymsg nem abre janelas",
+    )
+
+    subparsers.add_parser("daemon", help="salva continuamente ao receber eventos")
+    subparsers.add_parser("status", help="mostra o estado do arquivo e do daemon")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "save":
+            return save()
+        if args.command == "restore":
+            return restore(dry_run=args.dry_run)
+        if args.command == "daemon":
+            return daemon()
+        if args.command == "status":
+            return status()
+    except RuntimeError as exc:
+        print(f"{APP}: erro: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
