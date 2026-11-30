@@ -1,0 +1,301 @@
+# Luna — sistema de design da Redemoinho
+
+Sistema de design da rede Redemoinho. Escopo: portal, apps Android, Sway, terminal, Firefox, Dolphin
+e aplicações futuras. O Lauda fica fora: é um editor de texto e tem tipografia própria.
+
+Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um glow para foco.
+
+## Regras gerais
+
+1. A superfície padrão é navy escuro; o tema claro é a variante.
+2. Um acento por tela: azul/glow para ação e foco; navy, steel e moon no resto.
+3. Sem gradiente na interface, sem sombra em cartão, sem borda acima de 1 px, sem cápsula onde
+   retângulo arredondado resolve.
+4. Hierarquia por peso e espaço: display 24, corpo 15, apoio 13.
+5. A espiral é a marca: só navy/moon, sem rotação, deformação ou cor extra.
+6. Texto ≥ 4,5:1; foco visível; alvo ≥ 48 dp; estado nunca só por cor.
+
+## Marca
+
+- Símbolo: dois braços de espiral de Arquimedes, um girado 180° do outro, enganchados sem se tocar.
+  Fonte: `redemoinho.svg`. Regra de grade, zona segura e traço: `README.md` desta pasta.
+- Cores do ícone: só `navy` e `moon`. O ícone não usa acento.
+- Área de respiro: pelo menos 1/4 do lado do símbolo em volta, sem texto encostado.
+- Usos: ícone de app, conta Android, favicon, marca d'água de papel de parede, cabeçalho de login.
+- Proibido: girar, deformar, contornar com outra cor, pôr em gradiente, usar a espiral como botão.
+
+## Cor
+
+### Rampas
+
+| rampa | 950 | 900 | 800 | 700 | 600 | 500 | 400 | 300 | 200 | 100 | 50 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| navy | `#04121f` | `#061b31` | `#0b2438` | `#10304b` | `#16405f` | `#1d5277` | — | — | — | — | — |
+| steel | — | — | — | — | `#36566b` | `#45677e` | `#5b7c93` | `#7f9cae` | `#a9c0cd` | `#cbdbe5` | `#e6eff5` |
+| moon | — | — | — | — | — | — | — | `#cfe6f2` | `#e6f3fa` | `#eef7fc` | `#f7fbfd` |
+| blue | — | — | — | `#164b6e` | `#1d5f8a` | `#2a7fb0` | `#4a9ac8` | — | — | — | — |
+| glow | — | — | — | — | — | — | `#5fb6e0` | `#8fd0f0` | `#b9e4f7` | — | — |
+| teal | — | — | — | `#124f54` | `#18646a` | `#2a7f86` | — | — | — | — | — |
+
+`navy` é a cor da marca; `moon` é o texto; `steel` é apoio; `blue` é ação; `glow` é foco e brilho;
+`teal` é a segunda família fria, só para variedade de ícone/fallback, nunca como acento de tela.
+
+### Papéis semânticos
+
+| papel | claro | escuro |
+|---|---|---|
+| fundo | `#f3f8fb` | `#08161f` |
+| superfície (cartão, barra, menu) | `#ffffff` | `#102a3a` |
+| superfície elevada | `#eef7fc` | `#143344` |
+| texto | `#0f2230` | `#e6f3fa` |
+| texto de apoio | `#546874` | `#94aebf` |
+| linha | `#cfdde6` | `#274b60` |
+| trilho | `#dbe6ee` | `#1c3b4d` |
+| realce | `#e9f1f6` | `#143344` |
+| ativo | `#dcebf4` | `#1b4156` |
+| acento (texto/foco) | `#1d5f8a` | `#8fd0f0` |
+| ação (botão) | `#1d5f8a` | `#1d5f8a` |
+| texto da ação | `#e6f3fa` | `#e6f3fa` |
+| ok | `#15803d` | `#4ade80` |
+| aviso | `#b45309` | `#fbbf24` |
+| ruim | `#b91c1c` | `#f87171` |
+
+O apoio claro é `#546874`, não `#5b6f7d`: sobre o ativo `#dcebf4` o primeiro dá 4,8:1 e o segundo
+ficaria em 4,3:1.
+
+### Proporção
+
+Numa tela, ~60% navy/superfície, ~30% lua/aço (texto e linhas), ~10% azul/glow. Verde, âmbar e
+vermelho só aparecem quando são dado (estado, barra, alerta) — nunca como decoração.
+
+### Contraste medido
+
+| combinação | razão |
+|---|---|
+| texto no fundo claro | 15,2:1 |
+| apoio no fundo claro | 4,9:1 |
+| acento no fundo claro | 6,4:1 |
+| texto no fundo escuro | 16,2:1 |
+| apoio no fundo escuro | 7,9:1 |
+| acento no fundo escuro | 10,9:1 |
+| moon no navy da marca | 12,0:1 |
+| glow no navy da marca | 8,1:1 |
+
+## Tipografia
+
+A suíte não embarca fonte: usa a do sistema, como o `system-ui` do portal. No Android é `sans-serif`
+(Roboto/SamsungOne); no desktop, Noto Sans; no código, JetBrains Mono/Noto Sans Mono.
+
+```
+UI:    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif
+Mono:  ui-monospace, "JetBrains Mono", "Noto Sans Mono", "SFMono-Regular", Menlo, Consolas, monospace
+```
+
+| papel | tamanho/peso | entrelinha | uso |
+|---|---|---|---|
+| caption | 13 / 400 | 1,4 | apoio, "visto há", rodapé |
+| label | 12 / 600, caixa alta, tracking 0,08 em | 1,2 | rótulo de métrica, seção |
+| body | 15 / 400 | 1,5 | texto corrido, botão secundário |
+| base | 16 / 400 | 1,4 | corpo do portal e da WebView |
+| title | 17 / 500 | 1,3 | nome do app, nome da máquina |
+| state | 13 / 500 | 1,2 | estado com ponto colorido |
+| button | 15 / 500 | 1 | ação |
+| heading | 20 / 600 | 1,25 | título de diálogo, login |
+| metric | 22 / 500 | 1,1 | número de métrica (tabular) |
+| display | 24 / 600 | 1,2 | título da tela |
+| hero | 34 / 600 | 1,1 | capa/splash, uso raro |
+
+Regras:
+
+- Nada de 700 no texto de interface. O peso máximo é 600.
+- Título de seção é caixa alta com tracking; nunca frase longa em caixa alta.
+- Números de métrica usam `tnum`/`font-feature-settings: "tnum"` para não dançar.
+- Aumento de fonte do sistema: layout em sp/rem, sem altura fixa que corte texto.
+
+## Espaço e forma
+
+- Base 4. Escala: `2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64`.
+- Margem de tela: 20 em celular, 24 no desktop; WebView/portal: 16–20, largura máxima 560.
+- Raio: 6 barra, 8 item pequeno, 12 controle (botão, campo, linha de lista), 16 cartão, 24 folha,
+  999 só para ponto/avatar.
+- Borda: 1 px. Cartão usa borda, não sombra.
+- Sombra: só flutuante (menu, popover, toast): `0 1px 2px rgba(4,18,31,.24)`, no escuro some.
+- Foco: anel de 2 px no acento + halo de 4 px em glow a 35%, offset 2. Nunca `outline: none` sem
+  substituto.
+- Alvo de toque: 48 × 48 mínimo; em lista, a linha inteira é o alvo.
+
+## Movimento
+
+- 120 ms para micro (hover, ripple), 180 ms para padrão, 240 ms para folha/diálogo.
+- Curva `cubic-bezier(.2,.8,.2,1)`; nada de bounce.
+- `prefers-reduced-motion`: corta para 0–80 ms e remove deslocamento.
+- A barra de métrica anima no máximo uma vez ao abrir; não fica pulsando.
+
+## Componentes
+
+**Botão primário** — fundo `ação`, texto `moon`, raio 12, altura 48, padding 16, 15/500; hover
+`blue-bright`; pressionado `blue` 700; desabilitado 45%. Um por tela.
+
+**Botão secundário** — fundo `superfície`, borda 1 px `linha`, texto `acento`; hover `realce`.
+
+**Botão fantasma** — sem fundo, texto `acento`; só em barras e diálogos.
+
+**Cartão** — `superfície`, raio 16, borda 1 px `linha`, padding 16, sem sombra. Título 17/500,
+apoio 13/400.
+
+**Linha de lista** — altura 60, raio 12, padding 8/12, ícone 40 (raio 10), nome 17/500, apoio 13/400,
+gap 12; hover `realce`, ativo `ativo`.
+
+**Campo** — altura 48 (52 no portal), raio 12, borda 1 px `linha`, fundo `superfície`, 16/400;
+placeholder `apoio`; foco borda `acento` + anel.
+
+**Barra de métrica** — trilho 6 px `trilho`, preenchimento 6 px na cor do estado, raio 3.
+
+**Estado** — ponto de 8 px + texto 13/500 na cor do estado. Sempre texto junto: cor não é o único
+sinal.
+
+**Diálogo/folha** — `superfície` elevada, raio 24, padding 24, scrim navy a 60%, título 20/600.
+
+**Vazio** — título 17/500, apoio 15/400 `apoio`, centralizado, 48 de respiro no topo.
+
+## Ícones
+
+- Interface: 24 px, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento.
+- Marca/serviço: viewBox 108, traço 7, só navy/moon, zona segura de raio 33.
+- Não usar emoji na interface. Não usar ícone colorido como decoração.
+- Ícone de ação sempre com rótulo acessível (`contentDescription`/`aria-label`).
+
+## Plataformas
+
+### Sway / i3
+
+| token | valor |
+|---|---|
+| fundo | `#061b31` |
+| barra | `#08161f` |
+| texto da barra | `#e6f3fa` |
+| apoio da barra | `#94aebf` |
+| separador | `#274b60` |
+| workspace focado | fundo `#1d5f8a`, texto `#f7fbfd` |
+| workspace ativo | fundo `#143344`, texto `#e6f3fa` |
+| workspace inativo | fundo `#08161f`, texto `#94aebf` |
+| urgente | fundo `#b91c1c`, texto `#ffffff` |
+| borda focada | `#8fd0f0` |
+| borda focada inativa | `#2a7fb0` |
+| borda sem foco | `#274b60` |
+
+Fonte Noto Sans 10, borda 1, gaps 6/3. O `include` do arquivo gerado fica no topo do config.
+
+### Ghostty
+
+Fundo `#08161f`, texto `#e6f3fa`, cursor `#8fd0f0`, seleção `#1d5f8a`/`#f7fbfd`. ANSI:
+
+| 0–7 | 8–15 |
+|---|---|
+| `#0b1b26` `#d96c6c` `#7fbf7f` `#e0b45c` `#6fb3d9` `#c39bd3` `#7fd1d9` `#c9dbe6` | `#3f5d72` `#f08a8a` `#9ad99a` `#f2cd7a` `#8fd0f0` `#d4b0e0` `#a6e6ec` `#f4fbfe` |
+
+Fonte JetBrains Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
+
+### GTK 3/4
+
+`theme_bg` `#08161f`, `theme_base` `#102a3a`, `theme_fg` `#e6f3fa`, `theme_selected_bg`
+`#1d5f8a`, `theme_selected_fg` `#f7fbfd`, `borders` `#274b60`, `accent` `#8fd0f0`, `success`
+`#4ade80`, `warning` `#fbbf24`, `error` `#f87171`. Raio 12 em botão/campo, 16 em cartão.
+
+### KDE / Dolphin
+
+Esquema de cores `Redemoinho`: janela `#08161f`/`#102a3a`, visão `#06141d`/`#0e2431`, seleção
+`#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. Dolphin pega o esquema do KDE;
+não é GTK.
+
+### Firefox
+
+Tema escuro (`browser.theme.toolbar-theme=0`, `browser.theme.content-theme=0`) + `userChrome.css`
+para barra, abas, barra lateral e menus, e `userContent.css` para `about:blank`/páginas internas.
+`toolkit.legacyUserProfileCustomizations.stylesheets=true`. Fundo `#08161f`, texto `#e6f3fa`,
+destaque `#1d5f8a`, foco `#8fd0f0`, linha `#274b60`.
+
+### Rofi / Wofi
+
+Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 12, padding 12; texto `#e6f3fa`,
+apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte Noto Sans 10.
+
+### Android
+
+- Barras do sistema: fundo `#08161f` no escuro e `#f3f8fb` no claro; ícones claros/escuros conforme.
+- Ícone adaptativo: fundo navy, traço moon, monocromático para o sistema.
+- Notificação: sino monocromático; a barra pinta.
+- Papel de parede: navy com a espiral em glow a 6–10% e um halo radial suave; sem texto.
+- Tema de launcher (One UI etc.): usar o papel de parede + ícones do sistema; não há como forçar
+  cores de launcher de terceiros sem um launcher próprio.
+
+### Web
+
+`color-scheme: light dark`, variáveis CSS com os papéis acima, raio 12/16, foco glow, largura
+máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o mesmo `app.css`.
+
+## Acessibilidade
+
+- Texto ≥ 4,5:1; texto grande ≥ 3:1; componentes ≥ 3:1.
+- Foco sempre visível, inclusive em teclado.
+- Estado nunca só por cor: ponto + palavra.
+- Alvo ≥ 48 dp; área de toque da linha inteira.
+- Suporta fonte do sistema em 200% sem cortar; nada de altura fixa em texto.
+- Movimento respeita `prefers-reduced-motion`.
+- Contraste do apoio claro foi ajustado para 4,8:1 sobre o ativo; não voltar para `#5b6f7d`.
+
+## Regras de uso
+
+- Uma cor de ação por tela.
+- Cartão com borda de 1 px; sem sombra.
+- Caixa alta só em rótulo curto.
+- Espiral só em navy/moon.
+- Fundo navy; não usar `#000` nem `#fff` como superfície grande.
+- Estados verde/âmbar/vermelho sóbrios.
+- O mesmo token no app e no desktop; sem hex "quase igual" por config.
+
+## Arquivos e aplicação
+
+- `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
+- `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Ghostty, GTK, KDE, Firefox, Rofi,
+  Wofi, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se `dist/` estiver velho.
+- `make_icons.py` — ícones a partir de `redemoinho.svg`.
+- `tests/` — paridade tokens ↔ código, contraste e geração.
+
+Gerar e conferir:
+
+```
+python3 brand/make_theme.py
+python3 brand/make_theme.py --check
+python3 -m unittest discover -s brand/tests -p 'test_*.py'
+```
+
+Aplicar (exemplos; o `dist/` tem o caminho de cada arquivo):
+
+```
+# Sway: incluir no topo do config
+include ~/.config/sway/redemoinho-colors.conf
+
+# Ghostty: copiar o tema e apontar no config
+cp brand/dist/ghostty/redemoinho ~/.config/ghostty/themes/
+# no config: theme = redemoinho
+
+# GTK
+cp brand/dist/gtk-3.0/gtk.css ~/.config/gtk-3.0/gtk.css
+cp brand/dist/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css
+
+# KDE/Dolphin
+cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
+
+# Firefox: copiar userChrome.css/userContent.css para <perfil>/chrome/ e user.js para o perfil
+
+# Rofi / Wofi
+rofi -theme brand/dist/rofi/redemoinho.rasi -show drun
+wofi --style brand/dist/wofi/style.css --show drun
+
+# Papel de parede
+swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png
+```
+
+O `dist/` é regenerável e fica fora do git. O que for adotado de vez entra no `dotfiles/` pelo item
+170 (Sway) ou por um item próprio, sempre a partir dos tokens.
