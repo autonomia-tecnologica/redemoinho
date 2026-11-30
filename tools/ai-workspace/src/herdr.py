@@ -156,7 +156,12 @@ def start_agent(pane_id, kind, name, args=None, timeout=None):
 
 
 def report_tasks(workspace_id, tasks, next_id):
-    """Publish the task count and the next item id as workspace tokens on the Herdr sidebar."""
+    """Publish the backlog summary as the workspace tokens `tasks` and `next`.
+
+    These two are the only sidebar tokens the workspace owns. Herdr already renders `workspace`,
+    `branch`, `git_status`, `agent`, `terminal_title` and `state_icon`; the person chooses where
+    `$tasks` and `$next` appear in `[ui.sidebar.spaces].rows` of their own Herdr config.
+    """
     count = len(tasks) if isinstance(tasks, (list, tuple)) else int(tasks)
     next_value = "" if next_id is None else str(next_id)
     args = ["workspace", "report-metadata", str(workspace_id), "--source", SOURCE,
