@@ -1,0 +1,61 @@
+# ARCH.md — services
+
+Ficha da camada `services/`. O contrato do repo (camadas, direção de dependência, decisões do
+arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe dos stacks.
+
+## Responsabilidade
+
+- Um stack por pasta (`compose.yaml`, units, scripts, README), rodando na máquina declarada em
+  `hosts/`.
+- Ser a borda e o serviço da casa: mídia, fotos, notas, backup, alertas e o Caddy que os expõe;
+  o login (Authelia) e o Headscale são da VPS, declarados em `hosts/vps/`.
+- Imagem sempre com tag exata; sem imagem oficial, `Dockerfile` no stack com versão fixa.
+- Deploy no NAS pelo clone `/srv/redemoinho`, atualizado pelo hook do remote `nas`.
+
+## Proibido
+
+- Expor porta fora da rede sem o que o [`SECURITY.md`](../SECURITY.md) exige.
+- Escrever em `dotfiles/` (pode ler segredos e `pkg/`); não conhecer nem importar `hosts/`.
+- Usar `latest` ou só o major como tag; digest só além da tag.
+- Login local quando o Authelia atende o app (o motivo vai no `note` do `services.yaml`).
+- Conta humana dentro do app: entre Caddy e app, credencial interna aleatória, gerada no servidor e
+  injetada pelo Caddy.
+
+## Donos de efeito
+
+| efeito | como se pede |
+|---|---|
+| chamada a serviço externo | o README do stack é o único ponto de chamada; nada de socket, servidor ou API própria fora dele |
+| escrita de arquivo | scripts do stack, só no próprio domínio (`/mnt/...` do serviço) |
+| configuração do stack | `services/<stack>/compose.yaml` e o README; o segredo fica fora do repo |
+| segredo do stack | `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o cofre é `dotfiles/secrets.enc.yaml` |
+| texto ao usuário | `services/<stack>/README.md` |
+| i18n | não se aplica: pt-BR único; o texto mora no README |
+
+## Config e estado
+
+| arquivo | dono do formato | escritores |
+|---|---|---|
+| `services/<stack>/compose.yaml` | o stack | a pessoa |
+| `services/<stack>/.env` (fora do repo, em `~/.config/<stack>/`) | o stack | a pessoa |
+| `hosts/<máquina>/services.yaml` | o `render.py` do host | a pessoa (o stack só é referenciado) |
+
+## Integração externa
+
+A fronteira é o Caddy: a VPS é a única pública (Headscale, Authelia, Caddy) e os serviços da casa
+atendem pelo Caddy do NAS na tailnet. Cada stack declara o endpoint e o dono no README; o tráfego de
+serviço vai ponto a ponto entre o aparelho e o nó dono do host, sem passar pela VPS. Sem
+`tailscale serve`/`funnel`.
+
+## Caminhos-chave
+
+| caminho | o que é |
+|---|---|
+| `services/<stack>/compose.yaml` | stack e tag exata da imagem |
+| `services/<stack>/README.md` | contrato, endpoint e como operar |
+| `services/<stack>/systemd/`, `bin/` | units e scripts do stack |
+| `services/caddy/` | borda: compose, Dockerfile e o Caddy da casa |
+| `services/backup/` | backup diário do NAS, com subida ao B2 |
+| `services/ntfy/`, `services/uptime-kuma/`, `services/beszel/` | alertas e monitoramento |
+| `services/vm-vpn/` | VMs de teste (guest Arch+Sway) |
+| `services/<stack>/tests/` | suíte do stack, quando existe |

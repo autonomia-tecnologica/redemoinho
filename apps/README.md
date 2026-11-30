@@ -3,6 +3,8 @@
 Apps com tela, um por pasta. Android: Java puro, sem AndroidX e sem Gradle (`build.py` compila, assina e
 confere); o APK sai em `~/Apps/`, que o Syncthing leva ao celular.
 
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+
 | pasta | APK | o que é |
 |---|---|---|
 | `apps/` | `apps.apk` | página de aplicações da casa: WebView do front de `hosts/vps/host/apps/` |

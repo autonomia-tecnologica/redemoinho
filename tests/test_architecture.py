@@ -2,7 +2,9 @@
 
 Reprova o que o `arch-format.md` exige: as seções mínimas do `ARCH.md` na ordem,
 toda pasta de código citada na seção Camadas e nenhum import de módulo entre
-camadas na direção proibida. Só `unittest` e stdlib: sem dependência nova.
+camadas na direção proibida. Também cobra a ficha `ARCH.md` de cada camada, para
+o detalhe que saiu da raiz não sumir (). Só `unittest` e stdlib: sem
+dependência nova.
 
 Leitura e escrita de arquivo continuam permitidas; o freio olha o import de
 módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
@@ -38,6 +40,17 @@ REQUIRED_SECTIONS = (
 
 # Pastas de código de topo que precisam aparecer na seção Camadas.
 CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "hosts", "services", "tools")
+
+# Fichas de camada: a raiz aponta e o detalhe mora na pasta ().
+LAYER_DOCS = ("apps", "brand", "dotfiles", "hosts", "services", "tools")
+
+# Núcleo que toda ficha de camada declara, além das seções próprias.
+LAYER_DOC_SECTIONS = (
+    "## Responsabilidade",
+    "## Proibido",
+    "## Donos de efeito",
+    "## Caminhos-chave",
+)
 
 # Import de módulo proibido por camada, na direção declarada no `ARCH.md`.
 FORBIDDEN_IMPORTS = {
@@ -156,6 +169,19 @@ class ArchitectureDocument(unittest.TestCase):
             [],
             "pasta de código fora da seção Camadas: " + ", ".join(missing),
         )
+
+
+class LayerDocs(unittest.TestCase):
+    """Cada camada de código tem a ficha própria com o detalhe que saiu da raiz."""
+
+    def test_layer_docs_exist_with_core_sections(self):
+        for layer in LAYER_DOCS:
+            path = ROOT / layer / "ARCH.md"
+            with self.subTest(layer=layer):
+                self.assertTrue(path.is_file(), f"{layer}/ARCH.md ausente")
+                text = path.read_text(encoding="utf-8")
+                for title in LAYER_DOC_SECTIONS:
+                    self.assertIn(title, text, f"{layer}/ARCH.md sem `{title}`")
 
 
 class LayerImports(unittest.TestCase):

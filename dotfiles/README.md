@@ -3,6 +3,8 @@
 Owner of the OS environment for this machine (currently Manjaro; the target is Arch Linux base).
 Reproduces env state from one folder: `clone → decrypt → apply`.
 
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+
 > **Onde esta pasta mora (30/11/2026):** em `~/Repos/redemoinho/dotfiles/`, no repo `redemoinho`
 > (versionado, remote no NAS). Até 29/11/2026 era `Config/` da pasta de trabalho, e antes disso
 > (2026-09-27) morava dentro da instância antiga. Ela nasceu como `dotfiles/`; morou na raiz do

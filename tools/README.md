@@ -3,6 +3,8 @@
 Ferramentas do repo, um assunto por pasta. Antes de escrever script novo, procure aqui um que já faça
 isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+
 - Código versionado fica neste repo; script ou pasta solta de uso pessoal mora em `~/Scripts`, fora do
   checkout. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em
   `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui (Fulano Exemplo, 29/11/2026).
