@@ -91,6 +91,14 @@ for _ in $(seq 1 90); do
 done
 [[ -S "$sock" ]] || die "a VM não abriu o socket SPICE em 90 s"
 
-remote-viewer "spice+unix://$sock" || true
+# O socket nasce antes de a VM aceitar conexão: o viewer que sai em menos de 5 s tentou cedo demais.
+# Tenta de novo enquanto a VM estiver de pé; viewer que durou mais que isso foi fechado por você.
+for _ in $(seq 1 30); do
+  started=$SECONDS
+  remote-viewer "spice+unix://$sock" || true
+  (( SECONDS - started >= 5 )) && break
+  kill -0 "$helper_pid" 2>/dev/null || break
+  sleep 2
+done
 echo "tails: viewer fechado; a VM segue até desligar (Tails: desligar) ou tails-net down" >&2
 wait "$helper_pid"
