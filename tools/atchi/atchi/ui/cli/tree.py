@@ -20,7 +20,7 @@ product ().
 
 from __future__ import annotations
 
-from atchi import __version__, nlu
+from atchi import __version__
 from atchi.core import tables
 from atchi.data import schema
 from atchi.i18n import tr
@@ -79,8 +79,9 @@ WORDS: tuple[Node, ...] = (
     # propose for a phrase, never applied. No child of its own — a child
     # named `ask` would be the very word `ASK` below already is, and the
     # help's `·` line would show two doors under one spelling. Its own switch
-    # (`assist.SWITCH`) is a setting, not a condition on this word — unlike
-    # `ASK`, which the INTERPRETER's switch does take out of the tree.
+    # (`assist.SWITCH`) é um ajuste da pasta, e não uma condição sobre esta
+    # palavra: a palavra existe mesmo com o assist desligado, e responde que
+    # ele está desligado.
     Node("assist", "cli.assist.about"),
     SETTING,
     JEV,
@@ -101,9 +102,9 @@ WORDS: tuple[Node, ...] = (
     Node("version", "cli.version.about"),
 )
 
-# The interpreter's word, and the other spelling that answers to it: `ask` is
-# the machine's, `pedir` is the one the derived document writes, and they are
-# one door.
+# A palavra do interpretador, e a outra grafia que responde a ela: `ask` é a da
+# máquina, `pedir` é a que o documento derivado escreve, e as duas são uma porta
+# só.
 ASK = Node("ask", "cli.ask.about", (Node("pedir", "cli.ask.pedir.about"),))
 
 # Command and subcommand words exist only in their canonical English spelling,
@@ -112,21 +113,16 @@ ASK = Node("ask", "cli.ask.about", (Node("pedir", "cli.ask.pedir.about"),))
 
 
 def words() -> tuple[Node, ...]:
-    """The words that are not a table.
+    """As palavras que não são tabela.
 
-    The interpreter's is here while its switch is on, and gone the moment it is
-    off: help and dispatch both read this one list, so the word leaves both at
-    once — which is what the item means by turning it off taking the word out of
-    the tree, and taking nothing else.
+    O interpretador é parte do núcleo e não tem interruptor: a palavra está
+    sempre na árvore, e a ajuda e o despacho leem esta lista só.
     """
-    return ((ASK,) if nlu.enabled() else ()) + WORDS
+    return (ASK,) + WORDS
 
 
 def ask_words() -> tuple[str, ...]:
-    """Every word that reaches the interpreter — and nothing at all when it is
-    off, so a spelling can never dispatch without the help offering it."""
-    if not nlu.enabled():
-        return ()
+    """Toda palavra que chega ao interpretador."""
     return (ASK.name, *(child.name for child in ASK.children))
 
 

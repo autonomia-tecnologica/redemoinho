@@ -46,15 +46,17 @@ KINDS = {
 }
 
 
-def of(language: str):
-    """The grammar of a language, as the module that holds it.
+def of(language: str | None = None):
+    """A gramática — uma só, em português.
 
-    A language the product does not speak reads in the source language, which is
-    where `i18n` already falls back to: a translation that lags must not leave a
-    sentence unreadable.
+    O argumento `language` continua na assinatura porque o resto da camada o
+    carrega, mas não escolhe mais nada: o produto fala `pt_BR`, e ler uma frase
+    em outra língua não muda a gramática. O import é local porque `pt_BR` importa
+    as peças deste módulo — no topo, seria um ciclo.
     """
-    code = language if language in i18n.SUPPORTED else i18n.SOURCE
-    return importlib.import_module(f"{__name__}.{code}")
+    from atchi.nlu.grammar import pt_BR
+
+    return pt_BR
 
 
 def read(language: str, kind: str):
