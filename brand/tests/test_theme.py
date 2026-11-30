@@ -314,7 +314,7 @@ class GhosttyTests(BuildCase):
                 self.assertIn(f"{key} = {value}", text)
         self.assertIn("font-family = Hack Nerd Font Mono", text)
         self.assertIn("font-family = Noto Sans Mono", text)
-        self.assertIn("font-size = 13", text)
+        self.assertIn(f"font-size = {term['font']['size']}", text)
         self.assertIn("window-padding-x = 12", text)
         self.assertIn("window-padding-y = 10", text)
         self.assertIn("window-theme = dark", text)
