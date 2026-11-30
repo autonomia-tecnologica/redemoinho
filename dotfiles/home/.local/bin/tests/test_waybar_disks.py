@@ -129,18 +129,22 @@ REAL_USAGE = {
 }
 
 
-def render(devices, usage=REAL_USAGE):
-    return mod.render(devices, fake_statvfs(usage))
+def render(devices, usage=REAL_USAGE, mode="all"):
+    return mod.render(devices, fake_statvfs(usage), mode=mode)
 
 
 class WaybarDisksTest(unittest.TestCase):
-    def test_dois_internos_e_pendrive_sem_montagem(self):
+    def test_dois_internos_sem_nome_e_pendrive_com_nome(self):
         out = render(real_devices())
 
         self.assertEqual(out["text"].count(mod.ICON), 3)
-        self.assertIn("Kingston 71%", out["text"])
-        self.assertIn("Samsung 15%", out["text"])
-        self.assertIn("Cruzer 7,5G", out["text"])
+        # Interno mostra só ícone + uso; o modelo fica no tooltip.
+        self.assertIn(f"{mod.ICON} 71%", out["text"])
+        self.assertIn(f"{mod.ICON} 15%", out["text"])
+        self.assertNotIn("Kingston", out["text"])
+        self.assertNotIn("Samsung", out["text"])
+        # Removível conserva o nome curto.
+        self.assertIn(f"{mod.ICON} Cruzer 7,5G", out["text"])
         self.assertEqual(out["class"], "")
         self.assertNotIn("#f87171", out["text"])
 
@@ -149,6 +153,43 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertIn("Cruzer Blade", out["tooltip"])
         self.assertIn("sda (removível)", out["tooltip"])
         self.assertIn("Sem filesystem montado", out["tooltip"])
+
+    def test_modo_internal_so_internos_sem_nome(self):
+        out = render(real_devices(), mode="internal")
+
+        self.assertEqual(out["text"].count(mod.ICON), 2)
+        self.assertNotIn("Cruzer", out["text"])
+        self.assertNotIn("KINGSTON", out["text"])
+        self.assertNotIn("Kingston", out["text"])
+        self.assertIn(f"{mod.ICON} 71%", out["text"])
+        self.assertIn(f"{mod.ICON} 15%", out["text"])
+        # O tooltip mantém o modelo e a montagem de cada interno.
+        self.assertIn("KINGSTON SNV3S1000G", out["tooltip"])
+        self.assertIn(
+            "Montagens: /, /boot/efi, /home, /mnt/Data, /tmp, /var/cache, /var/log",
+            out["tooltip"],
+        )
+        self.assertNotIn("sda", out["tooltip"])
+
+    def test_modo_removable_so_removiveis_com_nome(self):
+        out = render(real_devices(), mode="removable")
+
+        self.assertEqual(out["text"].count(mod.ICON), 1)
+        self.assertIn("Cruzer 7,5G", out["text"])
+        self.assertNotIn("Kingston", out["text"])
+        self.assertNotIn("Samsung", out["text"])
+        self.assertIn("sda (removível)", out["tooltip"])
+        self.assertIn("Clique para remover com segurança", out["tooltip"])
+        self.assertNotIn("nvme0n1", out["tooltip"])
+
+    def test_modos_vazios_devolvem_texto_vazio(self):
+        only_internal = real_devices(with_usb=False)
+        only_removable = [entry for entry in real_devices() if entry["kname"] == "sda"]
+        empty = {"text": "", "tooltip": "", "class": ""}
+
+        self.assertEqual(render(only_internal, mode="removable"), empty)
+        self.assertEqual(render(only_removable, mode="internal"), empty)
+        self.assertNotEqual(render(only_removable, mode="removable")["text"], "")
 
     def test_btrfs_com_varios_mountpoints_conta_uma_vez(self):
         out = render(real_devices())
@@ -196,7 +237,8 @@ class WaybarDisksTest(unittest.TestCase):
         ]
         out = render(devices, {"/crit": (100 * GB, 95 * GB, 5 * GB)})
 
-        self.assertIn("Kingston 95%", out["text"])
+        self.assertIn(f"{mod.ICON} 95%", out["text"])
+        self.assertNotIn("Kingston", out["text"])
         self.assertIn('<span foreground="#f87171">', out["text"])
         self.assertTrue(out["text"].endswith("</span>"))
         self.assertEqual(out["class"], "critical")
@@ -224,8 +266,10 @@ class WaybarDisksTest(unittest.TestCase):
         names = [entry["name"] for entry in mod.collect(devices, fake_statvfs({}))]
 
         self.assertEqual(names, ["Kingston 932G", "Kingston 466G"])
-        self.assertIn("Kingston 932G", out["text"])
-        self.assertIn("Kingston 466G", out["text"])
+        # Interno não mostra nome; o desambiguado continua no tooltip.
+        self.assertIn(f"{mod.ICON} 932G", out["text"])
+        self.assertIn(f"{mod.ICON} 466G", out["text"])
+        self.assertIn("Tamanho: 932G", out["tooltip"])
 
     def test_human_size_pt_br(self):
         self.assertEqual(mod.human_size(SIZE_USB), "7,5G")
@@ -253,7 +297,92 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertEqual(
             math.ceil(71406284800 * 100 / (71406284800 + 427586326528)), 15
         )
-        self.assertIn("Samsung 15%", out["text"])
+        self.assertIn(f"{mod.ICON} 15%", out["text"])
+
+
+class Recorder:
+    """Runner falso: guarda os argv e falha nos comandos que contêm `fail`."""
+
+    def __init__(self, fail=()):
+        self.calls = []
+        self.fail = tuple(fail)
+
+    def __call__(self, argv):
+        self.calls.append(list(argv))
+        joined = " ".join(argv)
+        return not any(marker in joined for marker in self.fail)
+
+
+class WaybarDisksEjectTest(unittest.TestCase):
+    def usb_devices(self, mounted=True):
+        mounts = ["/media/usb"] if mounted else []
+        return [
+            disk(
+                "nvme0n1",
+                SIZE_1TB,
+                "KINGSTON SNV3S1000G",
+                children=[partition("nvme0n1p2", SIZE_1TB, mounts=["/home"])],
+            ),
+            disk(
+                "sda",
+                SIZE_USB,
+                "Cruzer Blade",
+                tran="usb",
+                hotplug=True,
+                children=[
+                    partition("sda1", SIZE_USB, fstype="vfat", mounts=mounts),
+                    partition("sda2", 1024, fstype="iso9660"),
+                ],
+            ),
+        ]
+
+    def test_eject_desmonta_cada_particao_e_desliga_o_disco(self):
+        runner = Recorder()
+        with mock.patch.object(mod, "get_devices", return_value=self.usb_devices()):
+            self.assertEqual(mod.main(["eject"], run=runner), 0)
+
+        self.assertEqual(
+            runner.calls,
+            [
+                ["udisksctl", "unmount", "-b", "/dev/sda1"],
+                ["udisksctl", "power-off", "-b", "/dev/sda"],
+                ["pkill", "-RTMIN+10", "-x", "waybar"],
+            ],
+        )
+        self.assertNotIn(
+            "/dev/nvme0n1",
+            " ".join(" ".join(call) for call in runner.calls),
+        )
+
+    def test_eject_sem_removivel_nao_faz_nada(self):
+        runner = Recorder()
+        devices = self.usb_devices()[:1]
+        with mock.patch.object(mod, "get_devices", return_value=devices):
+            self.assertEqual(mod.main(["eject"], run=runner), 0)
+
+        self.assertEqual(runner.calls, [])
+
+    def test_eject_nao_desliga_quando_uma_desmontagem_falha(self):
+        runner = Recorder(fail=("/dev/sda1",))
+        with mock.patch.object(mod, "get_devices", return_value=self.usb_devices()):
+            self.assertEqual(mod.main(["eject"], run=runner), 0)
+
+        self.assertEqual(runner.calls, [["udisksctl", "unmount", "-b", "/dev/sda1"]])
+        flat = " ".join(" ".join(call) for call in runner.calls)
+        self.assertNotIn("power-off", flat)
+        self.assertNotIn("pkill", flat)
+
+    def test_eject_com_udisks_ausente_nao_quebra(self):
+        runner = Recorder(fail=("udisksctl",))
+        with mock.patch.object(mod, "get_devices", return_value=self.usb_devices()):
+            self.assertEqual(mod.main(["eject"], run=runner), 0)
+        self.assertNotIn("power-off", " ".join(" ".join(call) for call in runner.calls))
+
+    def test_run_command_com_binario_ausente_devolve_false(self):
+        with mock.patch.object(mod.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertFalse(
+                mod.run_command(["udisksctl", "unmount", "-b", "/dev/sda1"])
+            )
 
 
 if __name__ == "__main__":
