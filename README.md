@@ -16,6 +16,9 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
 
 ## Documentos de base
 
+- **`a lista de pendencias`** — o backlog do repo: identidade, apps, serviços, hosts, dotfiles, ferramentas
+  e a infra da rede. A Pasta de Trabalho guarda só o que é de outro repo ou pessoal. A numeração
+  de id é global entre os dois arquivos; o próximo é o 195.
 - **`SECURITY.md`** — **segurança é a prioridade**: modelo de ameaça, invariantes, o que o
   gerador recusa e como reportar uma falha sem abrir issue pública.
 - **`SEPARATION.md`** — plano de separação do repo; a identidade (`brand/`) sai primeiro.
