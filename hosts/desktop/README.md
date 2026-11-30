@@ -176,6 +176,8 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Containers que falam com serviços do host pelo gateway da bridge (`docker0`/`br-*`) **são bloqueados** na
   `input` (diferente do NAS, que libera `br-*`). Hoje o desktop não tem container de serviço: o `caddy` e o `visualizer` saíram em 29/11/2026 ().
 - Nomes por `iifname`, não `iif`: `tailscale0` pode não existir no boot quando o arquivo carrega.
+- `waydroid0`: DHCP/DNS do dnsmasq do Waydroid (UDP 53/67, TCP 53) liberados na `input`, porque o `accept` da tabela `inet lxc` é outra chain no mesmo hook e não salva do `policy drop`.
+- Waydroid: `waydroid.cfg` com `binder = anbox-binder` (idem `vnd` e `hw`), `auto_adb = True` e `persist.waydroid.suspend = false` em `[properties]`; depois `waydroid upgrade --offline`.
 - Aplicar: `pkexec` com `nft -c -f` antes; `nft -f /etc/nftables.conf`; `systemctl enable nftables`. A unit é
   `oneshot` sem `RemainAfterExit`, então `systemctl is-active` mostra `inactive (dead)` mesmo com as regras
   carregadas: conferir com `nft list table inet desktop`.
