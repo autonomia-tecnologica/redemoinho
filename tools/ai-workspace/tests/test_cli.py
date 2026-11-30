@@ -88,7 +88,7 @@ class CliTest(unittest.TestCase):
             self.skipTest("standalone checkout without the monorepo backlog")
         result = self.run_cli("tasks", cwd=repo)
         self.assertEqual(result.returncode, 0, result.stderr)
-        first = re.search(r"^###\s+(\d+)\.", backlog.read_text(encoding="utf-8"), re.M)
+        first = re.search(r"^#{3,4}\s+(\d+)\.", backlog.read_text(encoding="utf-8"), re.M)
         if first:
             self.assertIn(first.group(1), result.stdout)
 

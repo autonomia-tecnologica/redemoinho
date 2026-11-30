@@ -93,6 +93,24 @@ class TasksTest(unittest.TestCase):
         self.assertIn("HARNESS.md\n#199", text)
         self.assertIn("depende da 197", text)
 
+    def test_render_text_labels_items_by_area_when_present(self):
+        repo = self.root / "area"
+        repo.mkdir()
+        (repo / "a lista de pendencias").write_text("""Próximo id: 10
+
+## Refinadas
+
+### Tema Linux
+
+#### 1. Na área
+- Descrição: item agrupado pela área
+- Categoria: Arquitetura
+""", encoding="utf-8")
+        text = tasks.render_text(tasks.items(repo))
+        self.assertIn("Tema Linux\n#1", text)
+        self.assertNotIn("Arquitetura", text)
+        self.assertIn("item agrupado pela área", text)
+
     def test_render_text_wraps_the_long_description_without_cutting_it(self):
         text = tasks.render_text(tasks.items(self.repo), width=60)
         self.assertIn("FIM", text)

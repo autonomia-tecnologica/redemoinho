@@ -128,6 +128,19 @@ chamada, declarado no README do stack; nada de socket, servidor ou API própria 
 - Chave de config e rótulo de formato ficam como string e são nomeados aqui quando fogem da regra.
 - Nome antigo só como constante `LEGACY_*`, para leitura e migração.
 
+## Backlog
+
+- Um arquivo, `a lista de pendencias`, com id global e `Próximo id` no topo; entrega concluída sai do arquivo.
+- `## Refinadas` e `## A refinar` são o estado; dentro deles, a área é um `###` e o item é `####`.
+- Áreas fixas, nesta ordem de atenção: Segurança, Serviços, Tema Linux, Tema Android, Identidade,
+  Arquitetura. `## Outros` fica fora do despacho.
+- `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`),
+  independente da área; não usar `Categoria` como área.
+- Item novo entra em uma área só. Se cruzar áreas, vale o dono do efeito (`Dono único por efeito`) e
+  a dependência vai em `Depende de`; não se cria área nova por app, stack ou máquina.
+- Dentro da área, a ordem é `P0`–`P3` e id; a ordem das áreas é a de atenção. O parser do
+  `tools/ai-workspace` lê a área da seção e agrupa por ela, com fallback para `Categoria`.
+
 ## Dívidas conhecidas
 
 | dívida | motivo | direção da correção |
@@ -182,3 +195,4 @@ responde, antes do próximo passo.
 - O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
 - Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `gtk3` ou terminal · 2026-11-30 · redemoinho
+- Backlog segregado por área (Segurança, Serviços, Tema Linux, Tema Android, Identidade, Arquitetura) dentro de `Refinadas`/`A refinar`; `Categoria` continua sendo o freio · 2026-11-30 · redemoinho

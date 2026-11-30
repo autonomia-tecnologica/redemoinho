@@ -161,6 +161,105 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual(items[1]["accept"], "revisar depois")
         self.assertEqual(items[2]["accept"], "conferir isso")
 
+    # --- areas --------------------------------------------------------------------------------
+    def test_area_with_four_hash_items_is_parsed(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### Tema Linux
+
+#### 1. Item na area
+- Descrição: uma linha
+- Categoria: Arquitetura
+""")
+        self.assertEqual([i["id"] for i in items], [1])
+        self.assertEqual(items[0]["title"], "Item na area")
+        self.assertEqual(items[0]["area"], "Tema Linux")
+        self.assertEqual(items[0]["category"], "Arquitetura")
+
+    def test_old_three_hash_item_has_no_area(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### 1. Formato antigo
+- Categoria: Arquitetura
+""")
+        self.assertEqual(items[0]["area"], "")
+        self.assertEqual(items[0]["category"], "Arquitetura")
+
+    def test_area_switch_changes_following_items_and_groups_keep_file_order(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### Tema Linux
+
+#### 1. A
+- Categoria: Arquitetura
+
+#### 2. B
+- Categoria: Arquitetura
+
+### Serviços
+
+#### 3. C
+- Categoria: Arquitetura
+
+## A refinar
+
+### Tema Linux
+
+#### 4. D
+- Categoria: Arquitetura
+""")
+        by = self.by_id(items)
+        self.assertEqual(by[1]["area"], "Tema Linux")
+        self.assertEqual(by[2]["area"], "Tema Linux")
+        self.assertEqual(by[3]["area"], "Serviços")
+        grouped = backlog.groups(items)
+        self.assertEqual([name for name, _ in grouped], ["Tema Linux", "Serviços"])
+        self.assertEqual([i["id"] for i in grouped[0][1]], [1, 2, 4])
+        self.assertEqual([i["id"] for i in grouped[1][1]], [3])
+
+    def test_area_resets_on_new_section(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### Tema Linux
+
+#### 1. A
+
+## A refinar
+
+#### 2. B
+""")
+        self.assertEqual(items[1]["area"], "")
+
+    def test_groups_fall_back_to_category_without_area(self):
+        items = self.parse("""Próximo id: 100
+
+## Refinadas
+
+### Tema Linux
+
+#### 1. A
+- Categoria: X
+
+## A refinar
+
+#### 2. B
+- Categoria: X
+
+#### 3. C
+""")
+        grouped = backlog.groups(items)
+        self.assertEqual([name for name, _ in grouped], ["Tema Linux", "X", ""])
+        self.assertEqual([i["id"] for i in grouped[1][1]], [2])
+        self.assertEqual([i["id"] for i in grouped[2][1]], [3])
+
     # --- impact -------------------------------------------------------------------------------
     def test_unblocks_direct_and_transitive(self):
         items = self.by_id(self.parse("""Próximo id: 100
