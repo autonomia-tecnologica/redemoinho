@@ -1,0 +1,1283 @@
+#!/usr/bin/env python3
+"""Gera os temas de plataforma da identidade Luna a partir de brand/tokens.json.
+
+Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
+esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, papéis de parede
+(SVG + PNG) e a prévia HTML. Só usa a biblioteca padrão; o PNG precisa do rsvg-convert.
+
+Uso:
+    python3 brand/make_theme.py [--out DIR]
+    python3 brand/make_theme.py --check
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+DEFAULT_TOKENS = HERE / "tokens.json"
+DEFAULT_SOURCE = HERE / "redemoinho.svg"
+DEFAULT_OUT = HERE / "dist"
+
+HEADER = "Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão."
+
+
+# --------------------------------------------------------------------------- #
+# Utilidades
+# --------------------------------------------------------------------------- #
+
+def load_tokens(path: pathlib.Path = DEFAULT_TOKENS) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def hex_rgb(value: str) -> tuple[int, int, int]:
+    raw = value.lstrip("#")
+    if len(raw) != 6:
+        raise ValueError(f"cor hexadecimal inválida: {value}")
+    return int(raw[0:2], 16), int(raw[2:4], 16), int(raw[4:6], 16)
+
+
+def rgb_decimal(value: str) -> str:
+    """Formato do esquema de cores do KDE: '8,22,31'."""
+    return ",".join(str(channel) for channel in hex_rgb(value))
+
+
+def rgba_css(value: str, opacity: float) -> str:
+    red, green, blue = hex_rgb(value)
+    return f"rgba({red}, {green}, {blue}, {opacity:g})"
+
+
+def android_color(value: str) -> str:
+    return "#ff" + value.lstrip("#").lower()
+
+
+def snake_case(name: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+
+def kebab_case(name: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower()
+
+
+def header(prefix: str, suffix: str = "") -> str:
+    return f"{prefix} {HEADER}{suffix}"
+
+
+def spiral_paths(source: pathlib.Path) -> list[str]:
+    """Os dois `d` da espiral em redemoinho.svg (a marca é a fonte)."""
+    text = source.read_text(encoding="utf-8")
+    paths = re.findall(r'<path\b[^>]*\bd="([^"]+)"', text)
+    if len(paths) != 2:
+        raise ValueError(f"{source} deve ter os dois braços da espiral (achei {len(paths)})")
+    return paths
+
+
+def write_files(out: pathlib.Path, files: dict[str, str | bytes]) -> list[pathlib.Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[pathlib.Path] = []
+    for rel, data in files.items():
+        path = out / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(data, bytes):
+            path.write_bytes(data)
+        else:
+            if not data.endswith("\n"):
+                data += "\n"
+            path.write_text(data, encoding="utf-8")
+        written.append(path)
+    return written
+
+
+# --------------------------------------------------------------------------- #
+# Sway
+# --------------------------------------------------------------------------- #
+
+def sway_colors(tokens: dict) -> str:
+    sway = tokens["platform"]["sway"]
+    bar = sway["bar"]
+    client = sway["client"]
+    lines = [
+        header("#"),
+        "",
+        "# Cores, fonte e grade do Redemoinho. Inclua no topo do config do Sway:",
+        "#   include ~/.config/sway/redemoinho-colors.conf",
+        "",
+    ]
+    variables = [
+        ("bg", sway["background"]),
+        ("bar-bg", bar["background"]),
+        ("bar-text", bar["text"]),
+        ("bar-muted", bar["muted"]),
+        ("separator", bar["separator"]),
+        ("workspace-focused-bg", bar["focused"]["background"]),
+        ("workspace-focused-text", bar["focused"]["text"]),
+        ("workspace-active-bg", bar["active"]["background"]),
+        ("workspace-active-text", bar["active"]["text"]),
+        ("workspace-inactive-bg", bar["inactive"]["background"]),
+        ("workspace-inactive-text", bar["inactive"]["text"]),
+        ("urgent-bg", bar["urgent"]["background"]),
+        ("urgent-text", bar["urgent"]["text"]),
+        ("border-focused", client["focused"]["border"]),
+        ("border-focused-inactive", client["focusedInactive"]["border"]),
+        ("border-unfocused", client["unfocused"]["border"]),
+        ("font", sway["font"]),
+        ("border", sway["border"]),
+        ("gaps-inner", sway["gaps"]["inner"]),
+        ("gaps-outer", sway["gaps"]["outer"]),
+    ]
+    for name, value in variables:
+        lines.append(f"set $luna-{name} {value}")
+    lines.append("")
+    lines.append("# client.<estado> <borda> <fundo> <texto> <indicador> <borda do filho>")
+    for name, key in (
+        ("focused", "focused"),
+        ("focused_inactive", "focusedInactive"),
+        ("unfocused", "unfocused"),
+        ("urgent", "urgent"),
+    ):
+        state = client[key]
+        lines.append(
+            f"client.{name} {state['border']} {state['background']} "
+            f"{state['text']} {state['indicator']} {state['indicator']}"
+        )
+    lines.append("")
+    lines.append("# Barra (swaybar): cole o bloco de redemoinho-bar-colors.snippet dentro de `bar { }`.")
+    return "\n".join(lines)
+
+
+def sway_bar_snippet(tokens: dict) -> str:
+    bar = tokens["platform"]["sway"]["bar"]
+    focused = bar["focused"]
+    active = bar["active"]
+    inactive = bar["inactive"]
+    urgent = bar["urgent"]
+    binding = bar["binding"]
+    lines = [
+        header("#"),
+        "",
+        "colors {",
+        f"    background {bar['background']}",
+        f"    statusline {bar['text']}",
+        f"    separator {bar['separator']}",
+        f"    focused_background {focused['background']}",
+        f"    focused_statusline {focused['text']}",
+        f"    focused_separator {bar['separator']}",
+        f"    focused_workspace {focused['background']} {focused['background']} {focused['text']}",
+        f"    active_workspace {active['background']} {active['background']} {active['text']}",
+        f"    inactive_workspace {inactive['background']} {inactive['background']} {inactive['text']}",
+        f"    urgent_workspace {urgent['background']} {urgent['background']} {urgent['text']}",
+        f"    binding_mode {binding['background']} {binding['background']} {binding['text']}",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Ghostty
+# --------------------------------------------------------------------------- #
+
+def ghostty_theme(tokens: dict) -> str:
+    term = tokens["terminal"]
+    lines = [
+        header("#"),
+        "",
+        f"background = {term['bg']}",
+        f"foreground = {term['fg']}",
+        f"cursor-color = {term['cursor']}",
+        f"cursor-text = {term['cursorText']}",
+        f"selection-background = {term['selection']}",
+        f"selection-foreground = {term['selectionText']}",
+        "",
+        "# Fonte: JetBrains Mono, com Noto Sans Mono como fallback.",
+        "font-family = JetBrains Mono",
+        "font-family = Noto Sans Mono",
+        "font-size = 11",
+        "window-padding-x = 12",
+        "window-padding-y = 10",
+        "window-theme = dark",
+        "",
+        "# ANSI 0-15 (mesma ordem do DESIGN.md)",
+    ]
+    for index, color in enumerate(term["ansi"]):
+        lines.append(f"palette = {index}={color}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# GTK 3/4
+# --------------------------------------------------------------------------- #
+
+def gtk_css(tokens: dict, mode: str, version: int) -> str:
+    gtk = tokens["platform"]["gtk"][mode]
+    radius = tokens["radius"]
+    selected = gtk["selected"]
+    focus_halo = rgba_css(tokens["theme"][mode]["glow"], 0.35)
+    lines = [
+        header(f"/* {mode}; GTK {version} —"),
+        " * Copie para ~/.config/gtk-%d.0/%s." % (version, "gtk.css" if mode == "dark" else "gtk-light.css"),
+        " */",
+        "",
+        f"@define-color theme_bg_color {gtk['window']};",
+        f"@define-color theme_base_color {gtk['base']};",
+        f"@define-color theme_fg_color {gtk['fg']};",
+        f"@define-color theme_text_color {gtk['fg']};",
+        f"@define-color theme_unfocused_bg_color {gtk['window']};",
+        f"@define-color theme_unfocused_fg_color {gtk['muted']};",
+        f"@define-color theme_selected_bg_color {selected['background']};",
+        f"@define-color theme_selected_fg_color {selected['text']};",
+        f"@define-color theme_hover_bg_color {gtk['hover']};",
+        f"@define-color borders {gtk['line']};",
+        f"@define-color accent_color {gtk['accent']};",
+        f"@define-color success_color {gtk['success']};",
+        f"@define-color warning_color {gtk['warning']};",
+        f"@define-color error_color {gtk['error']};",
+        f"@define-color luna_line {gtk['line']};",
+        f"@define-color luna_muted {gtk['muted']};",
+        "",
+        "window, .background {",
+        "    background-color: @theme_bg_color;",
+        "    color: @theme_fg_color;",
+        "}",
+        "",
+        "headerbar {",
+        "    background-color: @theme_base_color;",
+        "    color: @theme_fg_color;",
+        "    border-bottom: 1px solid @borders;",
+        "    box-shadow: none;",
+        "    min-height: 44px;",
+        "}",
+        "",
+        "headerbar button {",
+        "    background-color: transparent;",
+        "    border: 1px solid transparent;",
+        "    box-shadow: none;",
+        "}",
+        "",
+        "button {",
+        "    background-color: @theme_base_color;",
+        "    color: @theme_fg_color;",
+        "    border: 1px solid @borders;",
+        "    border-radius: %dpx;" % radius["control"],
+        "    padding: 6px 14px;",
+        "    min-height: 36px;",
+        "    box-shadow: none;",
+        "}",
+        "",
+        "button:hover {",
+        "    background-color: @theme_hover_bg_color;",
+        "}",
+        "",
+        "button:active, button:checked {",
+        "    background-color: @theme_selected_bg_color;",
+        "    color: @theme_selected_fg_color;",
+        "}",
+        "",
+        "button:focus-visible, entry:focus-visible {",
+        "    outline: 2px solid @accent_color;",
+        "    outline-offset: 2px;",
+        f"    box-shadow: 0 0 0 4px {focus_halo};",
+        "}",
+        "",
+        "entry, spinbutton {",
+        "    background-color: @theme_base_color;",
+        "    color: @theme_fg_color;",
+        "    border: 1px solid @borders;",
+        "    border-radius: %dpx;" % radius["control"],
+        "    padding: 6px 10px;",
+        "    min-height: 36px;",
+        "    box-shadow: none;",
+        "}",
+        "",
+        "entry:focus, spinbutton:focus {",
+        "    border-color: @accent_color;",
+        f"    box-shadow: 0 0 0 4px {focus_halo};",
+        "}",
+        "",
+        "list, treeview, .view {",
+        "    background-color: @theme_base_color;",
+        "    color: @theme_fg_color;",
+        "}",
+        "",
+        "list row:hover, treeview:hover {",
+        "    background-color: @theme_hover_bg_color;",
+        "}",
+        "",
+        "list row:selected, treeview:selected, .view:selected {",
+        "    background-color: @theme_selected_bg_color;",
+        "    color: @theme_selected_fg_color;",
+        "    border-radius: %dpx;" % radius["control"],
+        "}",
+        "",
+        "popover, popover.background, menu {",
+        "    background-color: @theme_base_color;",
+        "    color: @theme_fg_color;",
+        "    border: 1px solid @borders;",
+        "    border-radius: %dpx;" % radius["card"],
+        "    box-shadow: 0 1px 2px rgba(4, 18, 31, .24);",
+        "}",
+        "",
+        "tooltip {",
+        "    background-color: %s;" % tokens["platform"]["kde"][mode]["tooltip"]["background"],
+        "    color: %s;" % tokens["platform"]["kde"][mode]["tooltip"]["foreground"],
+        "    border: 1px solid @borders;",
+        "    border-radius: %dpx;" % radius["control"],
+        "}",
+        "",
+        ".card, frame {",
+        "    background-color: @theme_base_color;",
+        "    border: 1px solid @borders;",
+        "    border-radius: %dpx;" % radius["card"],
+        "    box-shadow: none;",
+        "}",
+        "",
+        "separator {",
+        "    background-color: @borders;",
+        "    min-width: 1px;",
+        "    min-height: 1px;",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# KDE / Dolphin
+# --------------------------------------------------------------------------- #
+
+def kde_section(title: str, *, background: str, alternate: str, foreground: str,
+                muted: str, accent: str, link: str, ok: str, warn: str, bad: str,
+                focus: str, hover: str, inactive: dict | None = None) -> list[str]:
+    lines = [
+        f"[{title}]",
+        f"BackgroundNormal={rgb_decimal(background)}",
+        f"BackgroundAlternate={rgb_decimal(alternate)}",
+        f"ForegroundNormal={rgb_decimal(foreground)}",
+        f"ForegroundInactive={rgb_decimal(muted)}",
+        f"ForegroundActive={rgb_decimal(accent)}",
+        f"ForegroundLink={rgb_decimal(link)}",
+        f"ForegroundVisited={rgb_decimal(link)}",
+        f"ForegroundNegative={rgb_decimal(bad)}",
+        f"ForegroundNeutral={rgb_decimal(warn)}",
+        f"ForegroundPositive={rgb_decimal(ok)}",
+        f"DecorationFocus={rgb_decimal(focus)}",
+        f"DecorationHover={rgb_decimal(hover)}",
+    ]
+    if inactive:
+        lines.extend([
+            f"InactiveBackgroundNormal={rgb_decimal(inactive['background'])}",
+            f"InactiveBackgroundAlternate={rgb_decimal(inactive['background'])}",
+            f"InactiveForegroundNormal={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundInactive={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundActive={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundLink={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundVisited={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundNegative={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundNeutral={rgb_decimal(inactive['foreground'])}",
+            f"InactiveForegroundPositive={rgb_decimal(inactive['foreground'])}",
+        ])
+    return lines
+
+
+def kde_colors(tokens: dict, mode: str) -> str:
+    k = tokens["platform"]["kde"][mode]
+    name = "RedemoinhoLight" if mode == "light" else "Redemoinho"
+    label = "Redemoinho (claro)" if mode == "light" else "Redemoinho"
+    lines = [
+        header("#"),
+        "",
+        "[General]",
+        f"ColorScheme={name}",
+        f"Name={label}",
+        "shadeSortColumn=true",
+        "",
+    ]
+    common = dict(
+        foreground=k["foreground"], muted=k["muted"], accent=k["focus"], link=k["link"],
+        ok=k["ok"], warn=k["warn"], bad=k["bad"], focus=k["focus"], hover=k["hover"],
+    )
+    lines += kde_section(
+        "Colors:Window", background=k["window"]["background"], alternate=k["window"]["alternate"],
+        **common,
+    )
+    lines.append("")
+    lines += kde_section(
+        "Colors:View", background=k["view"]["background"], alternate=k["view"]["alternate"],
+        **common,
+    )
+    lines.append("")
+    lines += kde_section(
+        "Colors:Button", background=k["button"]["background"], alternate=k["button"]["alternate"],
+        **common,
+    )
+    lines.append("")
+    selection = k["selection"]
+    lines += kde_section(
+        "Colors:Selection", background=selection["background"], alternate=selection["background"],
+        foreground=selection["foreground"], muted=selection["foreground"], accent=selection["foreground"],
+        link=selection["foreground"], ok=selection["foreground"], warn=selection["foreground"],
+        bad=selection["foreground"], focus=selection["foreground"], hover=selection["foreground"],
+        inactive={
+            "background": selection["inactiveBackground"],
+            "foreground": selection["inactiveForeground"],
+        },
+    )
+    lines.append("")
+    lines += kde_section(
+        "Colors:Tooltip", background=k["tooltip"]["background"], alternate=k["tooltip"]["background"],
+        foreground=k["tooltip"]["foreground"], muted=k["tooltip"]["foreground"],
+        accent=k["tooltip"]["foreground"], link=k["tooltip"]["foreground"],
+        ok=k["tooltip"]["foreground"], warn=k["tooltip"]["foreground"], bad=k["tooltip"]["foreground"],
+        focus=k["tooltip"]["foreground"], hover=k["tooltip"]["foreground"],
+    )
+    lines.append("")
+    lines += kde_section(
+        "Colors:Complementary", background=k["complementary"]["background"],
+        alternate=k["complementary"]["background"], foreground=k["complementary"]["foreground"],
+        muted=k["complementary"]["foreground"], accent=k["complementary"]["foreground"],
+        link=k["complementary"]["foreground"], ok=k["complementary"]["foreground"],
+        warn=k["complementary"]["foreground"], bad=k["complementary"]["foreground"],
+        focus=k["complementary"]["foreground"], hover=k["complementary"]["foreground"],
+    )
+    lines.append("")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Firefox
+# --------------------------------------------------------------------------- #
+
+def firefox_user_chrome(tokens: dict) -> str:
+    f = tokens["platform"]["firefox"]
+    halo = rgba_css(f["focus"], 0.35)
+    lines = [
+        header("/*"),
+        " * Copie para <perfil>/chrome/userChrome.css; o user.js liga o resto.",
+        " */",
+        "",
+        ":root {",
+        f"    --luna-bg: {f['background']};",
+        f"    --luna-toolbar: {f['toolbar']};",
+        f"    --luna-toolbar-hover: {f['toolbarHover']};",
+        f"    --luna-text: {f['text']};",
+        f"    --luna-muted: {f['muted']};",
+        f"    --luna-line: {f['line']};",
+        f"    --luna-accent: {f['accent']};",
+        f"    --luna-on-accent: {f['onAccent']};",
+        f"    --luna-focus: {f['focus']};",
+        f"    --luna-popup: {f['popup']};",
+        f"    --luna-popup-text: {f['popupText']};",
+        "}",
+        "",
+        "#main-window, #navigator-toolbox, #TabsToolbar {",
+        "    background-color: var(--luna-toolbar) !important;",
+        "    color: var(--luna-text) !important;",
+        "}",
+        "",
+        "#nav-bar {",
+        "    background-color: var(--luna-toolbar) !important;",
+        "    border-top: 1px solid var(--luna-line) !important;",
+        "    box-shadow: none !important;",
+        "}",
+        "",
+        ".tabbrowser-tab {",
+        "    color: var(--luna-muted) !important;",
+        "    border-radius: 8px 8px 0 0 !important;",
+        "}",
+        "",
+        ".tabbrowser-tab:hover {",
+        "    background-color: var(--luna-toolbar-hover) !important;",
+        "    color: var(--luna-text) !important;",
+        "}",
+        "",
+        ".tabbrowser-tab[selected] {",
+        "    background-color: var(--luna-accent) !important;",
+        "    color: var(--luna-on-accent) !important;",
+        "}",
+        "",
+        ".tab-close-button, .tab-icon-image {",
+        "    opacity: .9 !important;",
+        "}",
+        "",
+        "#sidebar-box, #sidebar-header, #sidebar {",
+        "    background-color: var(--luna-bg) !important;",
+        "    color: var(--luna-text) !important;",
+        "    border-color: var(--luna-line) !important;",
+        "}",
+        "",
+        "menupopup, panel, toolbarbutton menupopup {",
+        "    --panel-background: var(--luna-popup) !important;",
+        "    --panel-color: var(--luna-popup-text) !important;",
+        "    --panel-border-color: var(--luna-line) !important;",
+        "    background-color: var(--luna-popup) !important;",
+        "    color: var(--luna-popup-text) !important;",
+        "}",
+        "",
+        "menuitem, menu {",
+        "    color: var(--luna-popup-text) !important;",
+        "}",
+        "",
+        "menuitem:hover, menu:hover, menuitem[_moz-menuactive='true'] {",
+        "    background-color: var(--luna-accent) !important;",
+        "    color: var(--luna-on-accent) !important;",
+        "}",
+        "",
+        "#urlbar, #searchbar {",
+        "    background-color: var(--luna-bg) !important;",
+        "    color: var(--luna-text) !important;",
+        "    border: 1px solid var(--luna-line) !important;",
+        "    border-radius: 12px !important;",
+        "    box-shadow: none !important;",
+        "}",
+        "",
+        "#urlbar[focused='true'], #searchbar:focus-within {",
+        "    border-color: var(--luna-focus) !important;",
+        f"    box-shadow: 0 0 0 3px {halo} !important;",
+        "}",
+        "",
+        "#urlbar-input, #searchbar input {",
+        "    color: var(--luna-text) !important;",
+        "}",
+        "",
+        "#urlbar-input::placeholder, #searchbar input::placeholder {",
+        "    color: var(--luna-muted) !important;",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def firefox_user_content(tokens: dict) -> str:
+    f = tokens["platform"]["firefox"]
+    lines = [
+        header("/*"),
+        " * Copie para <perfil>/chrome/userContent.css (about:blank e páginas internas).",
+        " */",
+        "",
+        "@-moz-document url-prefix('about:') {",
+        "    :root {",
+        f"        --luna-bg: {f['contentBackground']};",
+        f"        --luna-text: {f['contentText']};",
+        f"        --luna-muted: {f['muted']};",
+        f"        --luna-line: {f['line']};",
+        f"        --luna-link: {f['contentLink']};",
+        f"        --luna-accent: {f['accent']};",
+        "    }",
+        "",
+        "    body, .main-content, #errorPageContainer {",
+        "        background-color: var(--luna-bg) !important;",
+        "        color: var(--luna-text) !important;",
+        "    }",
+        "",
+        "    a, a:visited {",
+        "        color: var(--luna-link) !important;",
+        "    }",
+        "",
+        "    hr, .table-title {",
+        "        border-color: var(--luna-line) !important;",
+        "    }",
+        "",
+        "    button, input, select {",
+        "        background-color: var(--luna-bg) !important;",
+        "        color: var(--luna-text) !important;",
+        "        border: 1px solid var(--luna-line) !important;",
+        "        border-radius: 12px !important;",
+        "    }",
+        "}",
+        "",
+        "@-moz-document url('about:blank'), url('about:newtab'), url('about:home') {",
+        "    html, body {",
+        f"        background-color: {f['contentBackground']} !important;",
+        f"        color: {f['contentText']} !important;",
+        "    }",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def firefox_user_js(tokens: dict) -> str:
+    lines = [
+        header("//"),
+        "",
+        "user_pref(\"toolkit.legacyUserProfileCustomizations.stylesheets\", true);",
+        "user_pref(\"browser.theme.toolbar-theme\", 0);",
+        "user_pref(\"browser.theme.content-theme\", 0);",
+        "user_pref(\"layout.css.prefers-color-scheme.content-override\", 0);",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Rofi / Wofi
+# --------------------------------------------------------------------------- #
+
+def rofi_theme(tokens: dict) -> str:
+    launcher = tokens["platform"]["launcher"]
+    selected = launcher["selected"]
+    lines = [
+        header("/*"),
+        " * Copie para ~/.config/rofi/redemoinho.rasi e use com -theme.",
+        " */",
+        "",
+        "* {",
+        f"    bg: {launcher['background']};",
+        f"    fg: {launcher['text']};",
+        f"    muted: {launcher['muted']};",
+        f"    line: {launcher['line']};",
+        f"    sel-bg: {selected['background']};",
+        f"    sel-fg: {selected['text']};",
+        f"    urgent: {launcher['urgent']};",
+        f"    font: \"{launcher['font']}\";",
+        f"    radius: {launcher['radius']}px;",
+        f"    pad: {launcher['padding']}px;",
+        "}",
+        "",
+        "window {",
+        f"    transparency: \"{launcher['opacity']}%\";",
+        "    background-color: @bg;",
+        "    border: 1px;",
+        "    border-color: @line;",
+        "    border-radius: @radius;",
+        "    padding: @pad;",
+        "    width: 640px;",
+        "}",
+        "",
+        "mainbox {",
+        "    spacing: 8px;",
+        "}",
+        "",
+        "inputbar {",
+        "    children: [ prompt, entry ];",
+        "    spacing: 8px;",
+        "    padding: 8px;",
+        "    background-color: @bg;",
+        "}",
+        "",
+        "prompt {",
+        "    text-color: @muted;",
+        "}",
+        "",
+        "entry {",
+        "    text-color: @fg;",
+        "    placeholder-color: @muted;",
+        "    cursor: text;",
+        "}",
+        "",
+        "listview {",
+        "    lines: 10;",
+        "    spacing: 4px;",
+        "    padding: 4px 0 0 0;",
+        "}",
+        "",
+        "element {",
+        "    padding: 8px 12px;",
+        "    border-radius: 8px;",
+        "    text-color: @fg;",
+        "}",
+        "",
+        "element selected {",
+        "    background-color: @sel-bg;",
+        "    text-color: @sel-fg;",
+        "}",
+        "",
+        "element urgent {",
+        "    text-color: @urgent;",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def wofi_style(tokens: dict) -> str:
+    launcher = tokens["platform"]["launcher"]
+    selected = launcher["selected"]
+    opacity = launcher["opacity"] / 100
+    lines = [
+        header("/*"),
+        " * Copie para ~/.config/wofi/style.css.",
+        " */",
+        "",
+        "window {",
+        f"    background-color: {rgba_css(launcher['background'], opacity)};",
+        f"    border: 1px solid {launcher['line']};",
+        f"    border-radius: {launcher['radius']}px;",
+        f"    padding: {launcher['padding']}px;",
+        f"    color: {launcher['text']};",
+        f"    font-family: \"Noto Sans\";",
+        "    font-size: 10pt;",
+        "}",
+        "",
+        "#input {",
+        f"    background-color: {launcher['background']};",
+        f"    color: {launcher['text']};",
+        f"    border: 1px solid {launcher['line']};",
+        f"    border-radius: {launcher['radius']}px;",
+        "    padding: 8px 10px;",
+        "    margin-bottom: 8px;",
+        "}",
+        "",
+        "#input:focus {",
+        f"    border-color: {selected['background']};",
+        "}",
+        "",
+        "#input::placeholder {",
+        f"    color: {launcher['muted']};",
+        "}",
+        "",
+        "#entry {",
+        "    padding: 8px 12px;",
+        "    border-radius: 8px;",
+        f"    color: {launcher['text']};",
+        "}",
+        "",
+        "#entry:hover {",
+        f"    background-color: {launcher['selected']['background']};",
+        f"    color: {launcher['selected']['text']};",
+        "}",
+        "",
+        "#entry:selected, #text:selected {",
+        f"    background-color: {selected['background']};",
+        f"    color: {selected['text']};",
+        "}",
+        "",
+        "#entry.urgent {",
+        f"    color: {launcher['urgent']};",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# CSS web
+# --------------------------------------------------------------------------- #
+
+def web_tokens(tokens: dict) -> str:
+    light = tokens["theme"]["light"]
+    dark = tokens["theme"]["dark"]
+    typo = tokens["type"]
+    motion = tokens["motion"]
+    radius = tokens["radius"]
+
+    def theme_block(theme: dict, indent: str = "    ") -> list[str]:
+        keys = (
+            "bg", "surface", "text", "muted", "line", "track", "hover", "active",
+            "accent", "onAccent", "primary", "onPrimary", "glow", "ok", "warn", "bad",
+        )
+        return [f"{indent}--luna-{kebab_case(key)}: {theme[key]};" for key in keys]
+
+    lines = [
+        header("/*"),
+        " * Tokens Luna em CSS. `:root` é o claro; o escuro entra por prefers-color-scheme.",
+        " */",
+        "",
+        ":root {",
+        "    color-scheme: light dark;",
+        *theme_block(light),
+        f"    --luna-font-ui: {typo['family']};",
+        f"    --luna-font-mono: {typo['mono']};",
+        f"    --luna-text-base: {typo['base']['size']}px;",
+        f"    --luna-line-base: {typo['base']['lineHeight']};",
+        f"    --luna-text-display: {typo['display']['size']}px;",
+        f"    --luna-weight-display: {typo['display']['weight']};",
+        f"    --luna-text-section: {typo['section']['size']}px;",
+        f"    --luna-weight-section: {typo['section']['weight']};",
+        f"    --luna-text-title: {typo['title']['size']}px;",
+        f"    --luna-weight-title: {typo['title']['weight']};",
+        f"    --luna-text-body: {typo['body']['size']}px;",
+        f"    --luna-weight-body: {typo['body']['weight']};",
+        f"    --luna-text-label: {typo['label']['size']}px;",
+        f"    --luna-weight-label: {typo['label']['weight']};",
+        f"    --luna-tracking-label: {typo['label']['tracking']}em;",
+        f"    --luna-text-caption: {typo['caption']['size']}px;",
+        f"    --luna-weight-caption: {typo['caption']['weight']};",
+        f"    --luna-text-state: {typo['state']['size']}px;",
+        f"    --luna-weight-state: {typo['state']['weight']};",
+        f"    --luna-text-metric: {typo['metric']['size']}px;",
+        f"    --luna-weight-metric: {typo['metric']['weight']};",
+        f"    --luna-text-button: {typo['button']['size']}px;",
+        f"    --luna-weight-button: {typo['button']['weight']};",
+        f"    --luna-text-heading: {typo['heading']['size']}px;",
+        f"    --luna-weight-heading: {typo['heading']['weight']};",
+        f"    --luna-text-hero: {typo['hero']['size']}px;",
+        f"    --luna-weight-hero: {typo['hero']['weight']};",
+    ]
+    for role in (
+        "base", "display", "section", "title", "body", "label", "caption",
+        "state", "metric", "button", "heading", "hero",
+    ):
+        lines.append(f"    --luna-line-{role}: {typo[role]['lineHeight']};")
+    for space in tokens["space"]:
+        lines.append(f"    --luna-space-{space}: {space}px;")
+    lines += [
+        f"    --luna-radius-control: {radius['control']}px;",
+        f"    --luna-radius-card: {radius['card']}px;",
+        f"    --luna-bar-height: {tokens['bar']['height']}px;",
+        f"    --luna-action-hover: {tokens['palette']['blue-bright']};",
+        f"    --luna-focus-halo: {rgba_css(light['glow'], 0.35)};",
+        f"    --luna-motion-fast: {motion['fast']}ms;",
+        f"    --luna-motion-base: {motion['base']}ms;",
+        f"    --luna-motion-slow: {motion['slow']}ms;",
+        f"    --luna-ease: {motion['easing']};",
+        "    --luna-max-width: 560px;",
+        "}",
+        "",
+        "@media (prefers-color-scheme: dark) {",
+        "    :root {",
+        *theme_block(dark, "        "),
+        f"        --luna-focus-halo: {rgba_css(dark['glow'], 0.35)};",
+        "    }",
+        "}",
+        "",
+        "body {",
+        "    margin: 0;",
+        "    background-color: var(--luna-bg);",
+        "    color: var(--luna-text);",
+        "    font-family: var(--luna-font-ui);",
+        "    font-size: var(--luna-text-base);",
+        "    line-height: var(--luna-line-base);",
+        "}",
+        "",
+        "code, pre, kbd, samp {",
+        "    font-family: var(--luna-font-mono);",
+        "}",
+        "",
+        "a {",
+        "    color: var(--luna-accent);",
+        "}",
+        "",
+        ":focus-visible {",
+        "    outline: 2px solid var(--luna-accent);",
+        "    outline-offset: 2px;",
+        "    box-shadow: 0 0 0 4px var(--luna-focus-halo);",
+        "}",
+        "",
+        "@media (prefers-reduced-motion: reduce) {",
+        "    :root {",
+        "        --luna-motion-fast: 0ms;",
+        "        --luna-motion-base: 80ms;",
+        "        --luna-motion-slow: 80ms;",
+        "    }",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Android
+# --------------------------------------------------------------------------- #
+
+def android_colors(tokens: dict, mode: str) -> str:
+    android = tokens["platform"]["android"][mode]
+    roles = (
+        "bg", "surface", "elevated", "text", "muted", "line", "track", "hover",
+        "active", "accent", "onAccent", "primary", "onPrimary", "ok", "warn",
+        "bad", "systemBar", "systemBarIcons",
+    )
+    lines = [
+        header("<!--", " -->"),
+        "<resources>",
+    ]
+    for role in roles:
+        lines.append(
+            f'    <color name="luna_{snake_case(role)}">{android_color(android[role])}</color>'
+        )
+    lines += [
+        "</resources>",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Papéis de parede
+# --------------------------------------------------------------------------- #
+
+def wallpaper_svg(tokens: dict, width: int, height: int, paths: list[str]) -> str:
+    wall = tokens["wallpaper"]
+    halo = wall["halo"]
+    center_x = width / 2
+    center_y = height / 2
+    halo_radius = min(width, height) * halo["radius"]
+    scale = min(width, height) * wall["spiralScale"] / 108
+    lines = [
+        header("<!--", " -->"),
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}">',
+        "  <defs>",
+        '    <radialGradient id="luna-halo" cx="50%" cy="50%" r="50%">',
+        f'      <stop offset="0%" stop-color="{halo["color"]}" stop-opacity="{halo["opacity"]}"/>',
+        f'      <stop offset="55%" stop-color="{halo["color"]}" stop-opacity="{halo["opacity"] * 0.4:g}"/>',
+        f'      <stop offset="100%" stop-color="{wall["background"]}" stop-opacity="0"/>',
+        "    </radialGradient>",
+        "  </defs>",
+        f'  <rect width="{width}" height="{height}" fill="{wall["background"]}"/>',
+        f'  <circle cx="{center_x:g}" cy="{center_y:g}" r="{halo_radius:g}" fill="url(#luna-halo)"/>',
+        f'  <g transform="translate({center_x:g} {center_y:g}) scale({scale:.4f}) '
+        'translate(-54 -54)" fill="none" '
+        f'stroke="{wall["stroke"]}" stroke-width="7" stroke-linecap="round" '
+        f'stroke-linejoin="round" opacity="{wall["strokeOpacity"]}">',
+    ]
+    for path in paths:
+        lines.append(f'    <path d="{path}"/>')
+    lines += [
+        "  </g>",
+        "</svg>",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def rasterize(svg_text: str, width: int, height: int) -> bytes:
+    if shutil.which("rsvg-convert") is None:
+        raise RuntimeError("rsvg-convert não encontrado (pacote librsvg)")
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp, "wallpaper.svg")
+        source.write_text(svg_text, encoding="utf-8")
+        proc = subprocess.run(
+            ["rsvg-convert", "-w", str(width), "-h", str(height), str(source)],
+            capture_output=True,
+            check=False,
+        )
+    if proc.returncode != 0:
+        raise RuntimeError(f"rsvg-convert falhou: {proc.stderr.decode(errors='replace')}")
+    return proc.stdout
+
+
+# --------------------------------------------------------------------------- #
+# Prévia HTML
+# --------------------------------------------------------------------------- #
+
+def preview_html(tokens: dict) -> str:
+    light = tokens["theme"]["light"]
+    dark = tokens["theme"]["dark"]
+    typo = tokens["type"]
+    motion = tokens["motion"]
+    radius = tokens["radius"]
+    roles = (
+        ("bg", "fundo"), ("surface", "superfície"), ("text", "texto"),
+        ("muted", "apoio"), ("line", "linha"), ("track", "trilho"),
+        ("hover", "realce"), ("active", "ativo"), ("accent", "acento"),
+        ("primary", "ação"), ("ok", "ok"), ("warn", "aviso"), ("bad", "ruim"),
+    )
+
+    def swatches(theme: dict) -> str:
+        return "".join(
+            f'<figure class="swatch"><span style="background:{theme[key]}"></span>'
+            f'<figcaption>{label}<code>{theme[key]}</code></figcaption></figure>'
+            for key, label in roles
+        )
+
+    def ramp_rows() -> str:
+        parts = []
+        for name, steps in tokens["ramps"].items():
+            chips = "".join(
+                f'<span class="chip" style="background:{color}" title="{name} {step}">'
+                f'<b>{step}</b><code>{color}</code></span>'
+                for step, color in steps.items()
+            )
+            parts.append(f'<div class="ramp"><h3>{name}</h3><div class="chips">{chips}</div></div>')
+        return "".join(parts)
+
+    def type_rows() -> str:
+        parts = []
+        for role in (
+            "hero", "display", "metric", "heading", "title", "base", "body",
+            "caption", "state", "label", "button", "section",
+        ):
+            if role not in typo:
+                continue
+            spec = typo[role]
+            size = spec.get("size")
+            weight = spec.get("weight", 400)
+            line = spec.get("lineHeight", 1.3)
+            extra = ""
+            if spec.get("uppercase"):
+                extra += " text-transform:uppercase;letter-spacing:%sem;" % spec.get("tracking", 0)
+            parts.append(
+                f'<div class="type-row"><span class="type-name">{role}</span>'
+                f'<span class="type-sample" style="font-size:{size}px;font-weight:{weight};'
+                f'line-height:{line};{extra}">Texto de exemplo 0123456789</span>'
+                f'<code>{size}/{weight}</code></div>'
+            )
+        return "".join(parts)
+
+    platforms = "".join(
+        f'<span class="platform">{name}</span>'
+        for name in ("Sway", "Ghostty", "GTK 3/4", "KDE/Dolphin", "Firefox", "Rofi", "Wofi", "Android", "Web")
+    )
+
+    html = f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna — prévia do sistema de design</title>
+<style>
+{header("/*", " */")}
+:root {{
+    color-scheme: light dark;
+    --bg: {light['bg']}; --surface: {light['surface']}; --text: {light['text']};
+    --muted: {light['muted']}; --line: {light['line']}; --track: {light['track']};
+    --hover: {light['hover']}; --active: {light['active']}; --accent: {light['accent']};
+    --on-accent: {light['onAccent']}; --primary: {light['primary']}; --ok: {light['ok']};
+    --warn: {light['warn']}; --bad: {light['bad']}; --glow: {light['glow']};
+    --radius-control: {radius['control']}px; --radius-card: {radius['card']}px;
+    --font-ui: {typo['family']}; --font-mono: {typo['mono']};
+    --fast: {motion['fast']}ms; --base: {motion['base']}ms; --slow: {motion['slow']}ms;
+    --ease: {motion['easing']};
+}}
+@media (prefers-color-scheme: dark) {{
+    :root {{
+        --bg: {dark['bg']}; --surface: {dark['surface']}; --text: {dark['text']};
+        --muted: {dark['muted']}; --line: {dark['line']}; --track: {dark['track']};
+        --hover: {dark['hover']}; --active: {dark['active']}; --accent: {dark['accent']};
+        --on-accent: {dark['onAccent']}; --primary: {dark['primary']}; --ok: {dark['ok']};
+        --warn: {dark['warn']}; --bad: {dark['bad']}; --glow: {dark['glow']};
+    }}
+}}
+* {{ box-sizing: border-box; }}
+body {{
+    margin: 0; padding: 32px 20px 64px;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-ui); font-size: {typo['base']['size']}px;
+    line-height: {typo['base']['lineHeight']};
+}}
+main {{ max-width: 1080px; margin: 0 auto; }}
+header {{ max-width: 620px; margin-bottom: 40px; }}
+.label {{
+    margin: 0 0 8px; color: var(--accent); font-size: {typo['label']['size']}px;
+    font-weight: {typo['label']['weight']}; text-transform: uppercase;
+    letter-spacing: {typo['label']['tracking']}em;
+}}
+h1 {{ margin: 0 0 12px; font-size: {typo['hero']['size']}px; font-weight: {typo['hero']['weight']};
+     line-height: {typo['hero']['lineHeight']}; }}
+h2 {{ margin: 40px 0 16px; font-size: {typo['section']['size']}px; font-weight: {typo['section']['weight']};
+     text-transform: uppercase; letter-spacing: {typo['section']['tracking']}em; color: var(--muted); }}
+h3 {{ margin: 0 0 8px; font-size: {typo['title']['size']}px; font-weight: {typo['title']['weight']}; }}
+code {{ font-family: var(--font-mono); font-size: .82em; color: var(--muted); }}
+.panels {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }}
+.panel {{
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-card); padding: 16px;
+}}
+.panel h3 {{ margin-bottom: 12px; }}
+.swatches {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }}
+.swatch {{ margin: 0; }}
+.swatch span {{ display: block; height: 44px; border: 1px solid var(--line); border-radius: 8px; }}
+.swatch figcaption {{ display: flex; flex-direction: column; gap: 1px; padding-top: 6px; font-size: 12px; }}
+.swatch code {{ font-size: 11px; }}
+.ramp {{ margin-bottom: 16px; }}
+.chips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+.chip {{
+    display: flex; flex-direction: column; justify-content: space-between;
+    width: 92px; height: 56px; padding: 6px; border-radius: 8px;
+    border: 1px solid var(--line); font-size: 11px; color: #f7fbfd;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}}
+.chip b {{ font-weight: 600; }}
+.type-row {{
+    display: grid; grid-template-columns: 92px 1fr auto; align-items: baseline; gap: 12px;
+    padding: 8px 0; border-bottom: 1px solid var(--line);
+}}
+.type-row:last-child {{ border-bottom: 0; }}
+.type-name {{ color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }}
+.components {{ display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }}
+.btn {{
+    min-height: 48px; padding: 0 16px; border-radius: var(--radius-control);
+    font: inherit; font-size: {typo['button']['size']}px; font-weight: {typo['button']['weight']};
+    border: 1px solid transparent; cursor: pointer;
+    transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}}
+.btn-primary {{ background: var(--primary); color: var(--on-primary); }}
+.btn-primary:hover {{ background: {tokens['palette']['blue-bright']}; }}
+.btn-secondary {{ background: var(--surface); color: var(--accent); border-color: var(--line); }}
+.btn-secondary:hover {{ background: var(--hover); }}
+.btn-ghost {{ background: transparent; color: var(--accent); }}
+.card {{
+    max-width: 320px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-card); padding: 16px;
+}}
+.card p {{ margin: 4px 0 0; color: var(--muted); font-size: {typo['caption']['size']}px; }}
+.bar {{ height: {tokens['bar']['height']}px; background: var(--track); border-radius: 3px; overflow: hidden; }}
+.bar span {{ display: block; height: 100%; width: 64%; background: var(--ok); }}
+.state {{ display: inline-flex; align-items: center; gap: 8px; font-size: {typo['state']['size']}px; font-weight: {typo['state']['weight']}; }}
+.dot {{ width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }}
+.state.warn .dot {{ background: var(--warn); }}
+.state.bad .dot {{ background: var(--bad); }}
+.platforms {{ display: flex; flex-wrap: wrap; gap: 8px; }}
+.platform {{
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 13px;
+}}
+.wallpapers {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }}
+.wallpapers img {{ display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--radius-card); }}
+footer {{ margin-top: 48px; color: var(--muted); font-size: {typo['caption']['size']}px; }}
+</style>
+</head>
+<body>
+<main>
+<header>
+    <p class="label">Sistema de design</p>
+    <h1>Luna</h1>
+</header>
+
+<section>
+    <h2>Paleta</h2>
+    <div class="panels">
+        <div class="panel"><h3>Claro</h3><div class="swatches">{swatches(light)}</div></div>
+        <div class="panel"><h3>Escuro</h3><div class="swatches">{swatches(dark)}</div></div>
+    </div>
+</section>
+
+<section>
+    <h2>Rampas</h2>
+    {ramp_rows()}
+</section>
+
+<section>
+    <h2>Tipografia</h2>
+    <div class="panel">{type_rows()}</div>
+</section>
+
+<section>
+    <h2>Componentes</h2>
+    <div class="panel">
+        <div class="components">
+            <button class="btn btn-primary">Ação primária</button>
+            <button class="btn btn-secondary">Ação secundária</button>
+            <button class="btn btn-ghost">Fantasma</button>
+            <div class="card">
+                <h3>Cartão</h3>
+                <p>Superfície com borda de 1 px, raio 16 e sem sombra.</p>
+            </div>
+        </div>
+        <div style="margin-top:20px;display:grid;gap:12px;max-width:420px">
+            <div class="bar"><span></span></div>
+            <div class="state"><span class="dot"></span>Operacional</div>
+            <div class="state warn"><span class="dot"></span>Atenção</div>
+            <div class="state bad"><span class="dot"></span>Fora do ar</div>
+        </div>
+    </div>
+</section>
+
+<section>
+    <h2>Plataformas</h2>
+    <div class="platforms">{platforms}</div>
+</section>
+
+<section>
+    <h2>Papéis de parede</h2>
+    <div class="wallpapers">
+        <img src="wallpapers/redemoinho-1080x2400.png" alt="Papel de parede 1080 por 2400, fundo navy com a espiral em glow">
+    </div>
+</section>
+
+<footer>Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.</footer>
+</main>
+</body>
+</html>
+"""
+    return html
+
+
+# --------------------------------------------------------------------------- #
+# Montagem, --check e CLI
+# --------------------------------------------------------------------------- #
+
+def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
+    paths = spiral_paths(source)
+    files: dict[str, str | bytes] = {
+        "sway/redemoinho-colors.conf": sway_colors(tokens),
+        "sway/redemoinho-bar-colors.snippet": sway_bar_snippet(tokens),
+        "ghostty/redemoinho": ghostty_theme(tokens),
+        "gtk-3.0/gtk.css": gtk_css(tokens, "dark", 3),
+        "gtk-3.0/gtk-light.css": gtk_css(tokens, "light", 3),
+        "gtk-4.0/gtk.css": gtk_css(tokens, "dark", 4),
+        "gtk-4.0/gtk-light.css": gtk_css(tokens, "light", 4),
+        "kde/Redemoinho.colors": kde_colors(tokens, "dark"),
+        "kde/RedemoinhoLight.colors": kde_colors(tokens, "light"),
+        "firefox/userChrome.css": firefox_user_chrome(tokens),
+        "firefox/userContent.css": firefox_user_content(tokens),
+        "firefox/user.js": firefox_user_js(tokens),
+        "rofi/redemoinho.rasi": rofi_theme(tokens),
+        "wofi/style.css": wofi_style(tokens),
+        "web/tokens.css": web_tokens(tokens),
+        "android/values/colors.xml": android_colors(tokens, "light"),
+        "android/values-night/colors.xml": android_colors(tokens, "dark"),
+        "preview.html": preview_html(tokens),
+    }
+    rsvg = shutil.which("rsvg-convert") is not None
+    if not rsvg:
+        print("aviso: rsvg-convert ausente; só o SVG dos papéis de parede foi gerado (PNG pendente).",
+              file=sys.stderr)
+    for variant in tokens["wallpaper"]["variants"]:
+        name = variant["name"]
+        width = variant["width"]
+        height = variant["height"]
+        svg = wallpaper_svg(tokens, width, height, paths)
+        files[f"wallpapers/{name}.svg"] = svg
+        if rsvg:
+            files[f"wallpapers/{name}.png"] = rasterize(svg, width, height)
+    return files
+
+
+def build(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_TOKENS,
+          source: pathlib.Path = DEFAULT_SOURCE) -> list[pathlib.Path]:
+    tokens = load_tokens(tokens_path)
+    files = render(tokens, source)
+    return write_files(out, files)
+
+
+def check(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_TOKENS,
+          source: pathlib.Path = DEFAULT_SOURCE) -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        tmpdir = pathlib.Path(tmp)
+        files = build(tmpdir, tokens_path, source)
+        problems: list[str] = []
+        for path in files:
+            rel = path.relative_to(tmpdir)
+            target = out / rel
+            if not target.exists():
+                problems.append(f"falta: {rel}")
+            elif target.read_bytes() != path.read_bytes():
+                problems.append(f"difere: {rel}")
+    if problems:
+        print(f"dist desatualizado em {out}:", file=sys.stderr)
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        print("rode: python3 brand/make_theme.py", file=sys.stderr)
+        return 1
+    print(f"{len(files)} arquivos conferem em {out}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,
+                        help="pasta de saída (padrão: brand/dist)")
+    parser.add_argument("--check", action="store_true",
+                        help="gera num diretório temporário e compara com a saída")
+    parser.add_argument("--tokens", type=pathlib.Path, default=DEFAULT_TOKENS)
+    parser.add_argument("--source", type=pathlib.Path, default=DEFAULT_SOURCE)
+    args = parser.parse_args(argv)
+    if args.check:
+        return check(args.out, args.tokens, args.source)
+    files = build(args.out, args.tokens, args.source)
+    for path in files:
+        print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

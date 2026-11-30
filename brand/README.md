@@ -26,76 +26,71 @@ imagem nem script (o script recusa).
 
 Os ícones de serviço () usam a mesma grade, o mesmo traço e as mesmas duas cores.
 
-## Interface (Luna)
+## Identidade (Luna)
 
-A interface da suíte usa uma fonte, uma paleta e uma grade só: o portal `apps.` (WebView) e o app de
-alertas. O Lauda fica fora. A fonte é a do sistema — `system-ui` no WebView, `sans-serif` no Android —,
-sem arquivo embarcado: a semelhança com o app de apps vem do peso e do tamanho, não da família.
+A identidade visual completa — princípios, rampas, papéis claro/escuro, tipografia, grade,
+componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
+Android, Web) — está em `DESIGN.md`.
 
-`tokens.json` é a fonte única. `apps/alertas/.../Theme.java` e
+`tokens.json` é a fonte única legível por máquina. `apps/alertas/.../Theme.java` e
 `hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra a paridade:
 mudou cor, escala ou grade, muda o JSON primeiro e roda os testes.
 
-### Paleta
-
-| uso | claro | escuro |
-|---|---|---|
-| fundo | `#f3f8fb` | `#08161f` |
-| superfície (cartão) | `#ffffff` | `#102a3a` |
-| texto | `#0f2230` | `#e6f3fa` |
-| texto de apoio | `#546874` | `#94aebf` |
-| linha | `#cfdde6` | `#274b60` |
-| trilho da barra | `#dbe6ee` | `#1c3b4d` |
-| realce / ativo | `#e9f1f6` / `#dcebf4` | `#143344` / `#1b4156` |
-| acento (texto e foco) | `#1d5f8a` | `#8fd0f0` |
-| botão primário / texto | `#1d5f8a` / `#e6f3fa` | `#1d5f8a` / `#e6f3fa` |
-| ok / aviso / ruim | `#15803d` / `#b45309` / `#b91c1c` | `#4ade80` / `#fbbf24` / `#f87171` |
-
-O apoio claro é `#546874` e não o `#5b6f7d` da sugestão: sobre o item ativo `#dcebf4` o primeiro dá
-4,8:1 e o segundo ficaria em 4,3:1. Texto e apoio ficam em 4,5:1 ou mais em todas as superfícies, e o
-teste cobra isso. O ícone continua só navy e moon; na lista sem ícone próprio, o fallback usa tints Luna
-(navy, steel, blue, teal) com a inicial em moon.
-
-### Escala
-
-| papel | tamanho/peso | onde |
-|---|---|---|
-| base | 16 / 400, entrelinha 1,4 | corpo do portal |
-| display | 24 / 600 | título da tela de máquinas |
-| section | 14 / 600, caixa alta, tracking 0,08 em | título de seção do portal |
-| title | 17 / 500 | nome da máquina, nome do app |
-| body | 15 / 400 | apoio e textos corridos |
-| label | 12 / 600, caixa alta, tracking 0,08 em | rótulo de métrica |
-| caption | 13 / 400 | apoio e "visto há" |
-| state | 13 / 500 | estado da máquina |
-| metric | 22 / 500 | número da métrica |
-| button | 15 / 500 | texto de botão |
-
-### Grade
-
-Espaços 4/8/12/16/20/24/32 dp; raios 12 (botão e campo) e 16 (cartão); barra de 6 dp. No alertas, o
-cartão tem borda de 1 dp em `line`; o botão primário é preenchido em `blue` com texto `moon`, o secundário
-contornado, altura mínima 48 dp, raio 12, ripple arredondado e sem elevação.
+Resumo: fundo navy `#061b31`/`#08161f`, superfície `#102a3a`, texto moon `#e6f3fa`, apoio steel
+`#94aebf`, ação blue `#1d5f8a`, foco glow `#8fd0f0`; display 24/600, título 17/500, corpo 15/400,
+rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora da suíte.
 
 ## Arquivos
 
 | arquivo | o que é |
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
-| `tokens.json` | paleta Luna, escala, grade e raios da interface; fonte única do portal e do alertas |
+| `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
+| `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis claro/escuro, tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
-| `tests/test_make_icons.py` | testes do script (formato, tamanhos, zona segura, recusa de SVG ruim) |
+| `make_theme.py` | gera os temas de plataforma em `dist/` a partir de `tokens.json` |
+| `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
+| `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
+| `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
+| `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
 
 ## Como rodar
 
-- Gerar tudo (saída padrão `brand/dist/`, fora do git): `python3 brand/make_icons.py`
-- Outra pasta: `python3 brand/make_icons.py --out <pasta>`
+- Gerar os temas (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
+- Outra pasta: `python3 brand/make_theme.py --out <pasta>`
+- Conferir se `brand/dist/` está atualizado: `python3 brand/make_theme.py --check`
+- Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
+- Gerar o papel de parede de desktop: `python3 brand/make_wallpaper.py` (e `--out <pasta>`)
+- Conferir se o papel de parede está atualizado: `python3 brand/make_wallpaper.py --check`
+- Opacidade do traço (6–10%, padrão dos tokens): `--opacity 0.08`
+- Aplicar no Sway: `dotfiles/home/.local/bin/sway-wallpaper` (ou `swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png -m fill`)
 - Testes: `python3 -m unittest discover -s brand/tests -p 'test_*.py'`
 
-O script só precisa do `rsvg-convert` (pacote librsvg, já no desktop). Saída: `redemoinho-{16,32,48,180,192,512}.png`,
-`favicon.ico` (16, 32, 48) e `favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px) com o SVG
-de cada camada, e `preview-masks.png` (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
+Os scripts usam só a biblioteca padrão do Python; o `make_theme.py` e o `make_wallpaper.py` precisam do
+`rsvg-convert` (pacote librsvg) para os PNG; o `make_wallpaper.py` também precisa do ImageMagick
+(`magick` ou `convert`) para compor o traço sobre o halo.
+
+Saída de `brand/dist/`:
+
+- `sway/redemoinho-colors.conf` e `sway/redemoinho-bar-colors.snippet`
+- `ghostty/redemoinho`
+- `gtk-3.0/{gtk,gtk-light}.css` e `gtk-4.0/{gtk,gtk-light}.css`
+- `kde/Redemoinho.colors` e `kde/RedemoinhoLight.colors`
+- `firefox/{userChrome.css,userContent.css,user.js}`
+- `rofi/redemoinho.rasi` e `wofi/style.css`
+- `web/tokens.css`
+- `android/values/colors.xml` e `android/values-night/colors.xml`
+- `wallpapers/redemoinho-1080x2400.{svg,png}`
+- `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `make_wallpaper.py`)
+- `preview.html`
+
+Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
+`favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px) e `preview-masks.png`
+(círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
+
+O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
+git; o que for adotado de vez entra no `dotfiles/` pelo  ou por um item próprio.
 
 ## Dúvidas abertas
 
