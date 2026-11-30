@@ -11,23 +11,24 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
-| Marca | `brand/` (`tokens.json`, `make_*.py`, SVG-fonte de `apps/`, `services/` e `ui/`, `tests/`) | gerar tema, ícones, favicon e prévias a partir de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` (fora do git) | pintar tela de app; falar com serviço externo; ler estado da máquina |
+| Marca | `brand/` (`tokens.json`, `make_*.py`, SVG-fonte de `apps/`, `services/` e `ui/`, `tests/`) | gerar tema, ícones, favicon e prévias a partir de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` (fora do git) | pintar tela de app; falar com serviço externo; ler estado da máquina fora dos caminhos de instalação (`HOME`, `XDG_DATA_DIRS`, `ANDROID_SDK_ROOT`) |
 | Apps | `apps/` (`<nome>/`, `tests/`, `brand_icon.py`) | um APK por pasta; build headless; ícone do app derivado da marca | instalar no aparelho; guardar dado do usuário; abrir serviço externo |
 | Ambiente | `dotfiles/` (`home/` espelha o `$HOME`, `env/manifest.yaml`, `bin/`, `pkg/`, `secrets.enc.yaml`) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro; abrir janela |
 | Hosts | `hosts/<máquina>/` | declarar a máquina: cloud-init, units, scripts, `services.yaml` | embutir segredo; comandar serviço de outra máquina |
 | Serviços | `services/<stack>/` (`compose.yaml`, units, scripts, README) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/<assunto>/` | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar código de `apps/` ou `brand/` |
 | Dependências | `deps/arch.txt` | pacotes de repositório oficial do Arch para `make test` e CI | pacote de AUR ou de derivado |
-| Automação | `Makefile`, `.github/workflows/` | rodar as suítes e a CI headless; consumir `deps/arch.txt` | elevar privilégio; guardar segredo |
+| Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless; consumir `deps/arch.txt` | elevar privilégio; guardar segredo |
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `SEPARATION.md`, `ARCH.md` | contrato do repo, backlog, segurança, separação e desenho | virar histórico ou diário |
 
 ## Direção de dependência
 
 - `brand/` é a montante: consome `tokens.json` e os SVG-fonte (`redemoinho.svg`, `apps/`, `services/`,
   `ui/`) e escreve `brand/dist/`.
-- `dotfiles/` e `apps/` consomem `brand/dist/`, mas hoje também leem a fonte: `apps/brand_icon.py` lê
-  `brand/redemoinho.svg` e `brand/apps/alertas.svg`; `redemoinho-theme` executa
-  `brand/make_theme.py` e `make_icons.py`. O desenho-alvo (só o artefato gerado) está na dívida.
+- A fonte de `brand/` (tokens e SVG) é contrato de build e `brand/dist/` é o artefato de runtime:
+  `apps/brand_icon.py` lê o SVG no build do APK e `redemoinho-theme` chama os geradores; `dotfiles/`
+  aplica o que saiu de `brand/dist/`. Chamar o dono (executar o gerador ou ler o SVG) não é importar a
+  camada; nenhum consumidor escreve em `brand/`.
 - `hosts/` referencia `services/` por caminho e mantém cópia dos ícones de `brand/services/` e
   `brand/ui/` (o `app.py` serve a cópia); não importa código de outra camada.
 - `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `hosts/`.
@@ -51,6 +52,11 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | ícone de app | `apps/brand_icon.py`, lendo os SVG de `brand/` (não `dist/`) | chamado pelo `build.py` |
 | id do backlog | `a lista de pendencias` (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário | recurso do app (`android/res/values/strings.xml`) ou o README | não nasce no meio da lógica |
+| chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack em `services/<stack>/` (único ponto de chamada) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
+| escrita de arquivo | cada script no seu domínio: `redemoinho-theme`/`redemoinho-mode` (`$HOME`), `apply-env.py` (ambiente), `brand/make_*.py` (`brand/dist/`), `apps/<nome>/build.py` (APK), `hosts/<máquina>/scripts/` (máquina) | escreve só no próprio domínio; o resto pede ao dono |
+| formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
+| persistência | `dotfiles/secrets.enc.yaml` (sops), `App/`/`Arquivos/` do `tools/atchi/`, `~/.config/ai-workspace/state/`, `brand/tokens.json` | o dono do arquivo grava; nenhum outro escreve |
+| i18n | não se aplica: pt-BR único; o texto mora em `strings.xml`/README | não há catálogo de locale nem `t()`; texto novo em pt-BR no recurso do app/README |
 | configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/ai-workspace` | a pessoa edita; a sessão não |
 | registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/ai-workspace` | a ferramenta escreve |
 
@@ -105,6 +111,8 @@ chamada, declarado no README do stack; nada de socket, servidor ou API própria 
 - Código em inglês: pastas, arquivos, identificadores. Texto para gente, comentário e README em pt-BR.
 - Sem i18n multi-idioma: a interface é só pt-BR e o texto mora em `strings.xml` do app ou no README,
   nunca no meio da lógica.
+- Não há mecanismo de i18n (catálogo, `t()`, troca de locale): esta é a exceção declarada ao
+  `arch-format`; o freio `tests/test_architecture.py` cobra a seção, não um catálogo.
 - Chave de config e rótulo de formato ficam como string e são nomeados aqui quando fogem da regra.
 - Nome antigo só como constante `LEGACY_*`, para leitura e migração.
 
@@ -114,12 +122,6 @@ chamada, declarado no README do stack; nada de socket, servidor ou API própria 
 |---|---|---|
 | falta o freio `tests/test_architecture.py` na raiz | o `HARNESS.md` cita esse freio para a categoria Arquitetura, mas a raiz não tem `tests/`; este `ARCH.md` nasceu sem gate | criar o teste que reprova seção mínima faltando ou módulo não citado |
 | este `ARCH.md` foi derivado do `README.md`, do `Makefile` e do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código no mesmo dia, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
-| `a lista de pendencias` é versionado | o `HARNESS.md` diz que o backlog é gitignored, e o arquivo está no git | decidir: tirar do git ou corrigir a regra |
-| decisão de escopo `geral` só vale neste repo | as decisões moram aqui, e sessão de outro repo não lê este `ARCH.md` | repetir a decisão no `ARCH.md` do outro repo ou aceitar o alcance local |
-| `apps/` e `dotfiles/` consomem a fonte de `brand/`, não só `brand/dist/` | `apps/brand_icon.py` lê os SVG de `brand/` e `redemoinho-theme` executa `brand/make_theme.py`/`make_icons.py`; a direção declara só o artefato gerado | mover o consumo para `brand/dist/` ou aceitar a fonte como contrato e corrigir a direção |
-| `brand/` lê estado da máquina | `make_icon_theme.py` lê `HOME`/`XDG_DATA_DIRS` e `make_android_iconpack.py` lê `ANDROID_SDK_ROOT`, apesar do "proibido ler estado da máquina" | declarar a exceção na camada ou receber os caminhos por argumento |
-| quadro de donos sem os cinco efeitos mínimos | falta chamada a serviço externo, escrita de arquivo, formatação de caminho, persistência e i18n; o `arch-format` exige os cinco | mapear o dono real de cada efeito e preencher a tabela; até lá vale o dono da pasta |
-| texto ao usuário sem i18n | o `README.md` diz "sem i18n" e o `arch-format` exige i18n; o portal tem pt-BR no `index.html`/`app.js`, e a decisão de pt-BR único cobre a língua, não o mecanismo | adotar i18n de uma locale nos apps/portal ou declarar a exceção e relaxar o formato |
 | `dotfiles/pkg/*.txt` sem mecanismo de atualização | `bill backup pacman-pkgs` / `aur-pkgs` morreu | script de snapshot próprio ou remover os arquivos |
 
 ## Manutenção
@@ -144,7 +146,10 @@ chamada, declarado no README do stack; nada de socket, servidor ou API própria 
 ## Decisões do arquiteto
 
 Uma linha por decisão: `- <regra> · <AAAA-MM-DD> · <escopo>`; escopo `geral` ou o nome do repo.
-Decisão nova entra aqui na hora em que a pessoa responde, antes do próximo passo.
+`geral` é ambiente: a cópia canônica é o `HARNESS.md` instalado e este arquivo guarda a leitura; o que
+está só aqui vale para o Redemoinho até ser promovido ao harness pela pessoa (a sessão entrega o
+comando/patch, nunca escreve na cópia instalada). Decisão nova entra aqui na hora em que a pessoa
+responde, antes do próximo passo.
 
 - A sessão pode ler o log do Caddy do NAS (só leitura; root só para isso enquanto o log não fica legível pelo `nas`) · 2026-11-29 · geral
 - Nunca encher o `/tmp`: venv, download, render, build e qualquer saída pesada vão para o disco de dados, com a pasta dita no despacho; o scratchpad só leva arquivo pequeno, e quem cria apaga ao terminar · 2026-11-29 · geral
@@ -155,3 +160,10 @@ Decisão nova entra aqui na hora em que a pessoa responde, antes do próximo pas
 - A home não tem pasta primária; o layout é `~/Repos` (só repositórios, inclusive o checkout `~/Repos/redemoinho`), `~/Scripts` (scripts e pastas soltas), `~/Apps` e `~/Biblioteca` na raiz; `~/Codes` e `~/Codes/home` não existem; o backlog pessoal foi absorvido no `a lista de pendencias` do Redemoinho · 2026-11-30 · geral
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness) · 2026-11-30 · redemoinho
 - Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em worktree não disputem o mesmo arquivo · 2026-11-30 · redemoinho
+- A licença é MIT para o código e CC BY 4.0 para o conteúdo · 2026-11-30 · redemoinho
+- O Sway usa 5 workspaces por monitor; terminal/pasta à esquerda, Firefox/VM à direita; app sem regra cai na workspace 1 do monitor focado · 2026-11-30 · redemoinho
+- O Moonlight troca para o VT do gamescope manualmente (Ctrl+Alt+F2) · 2026-11-30 · redemoinho
+- Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
+- Coisas visuais são testadas no guest Arch+Sway do vm-vpn, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
+- O modo preto e branco é um filtro monocromático por cima do desktop, não uma repintura dos apps · 2026-11-30 · redemoinho
+- O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
