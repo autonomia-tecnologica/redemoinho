@@ -62,6 +62,10 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 ## Conversa
 
 - Autonomia por padrão: a sessão decide e segue.
+- Modo padrão: a IA implementa com pouca assistência — decide a implementação, escreve código e testes,
+  roda a validação e commita (no despacho, o subagente entrega e a sessão que despachou commita); a
+  pessoa revisa por PR ou exceção.
+- Pouca assistência pergunta só decisão grande (a divisão abaixo); não é `bypassPermissions`.
 - Pergunta à pessoa só no caso grande, pela divisão arquiteta × IA (Filosofia): o que toca `ARCH.md`
   (regra dura de desenho) ou quebra o harness, ou irreversível/externa (push, apagar dado). Fora disso,
   a sessão segue sozinha.
@@ -81,6 +85,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 ## Código
 
 - Código em inglês; texto ao usuário por i18n (pt-BR principal).
+- Teste nasce com o código, escrito pela IA na mesma fatia: não é opcional nem "depois".
+- A IA roda a validação e devolve números; validação humana é por exceção/PR, não pré-requisito para
+  testar.
 - Repo sem `ARCH.md` na raiz está fora da regra; com ele, vale `harness/arch-format.md`.
 - Mínimo: camadas separadas e dono único por efeito; desenho de tela só na camada de desenho.
 - Nada fixo da demanda no código: entra por argumento ou `config.json`.
@@ -131,8 +138,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
   tarefa de subagente, uma tarefa por subagente; a sessão principal não implementa, só refina,
   despacha, confere e fecha. Backlog, handoff, commit e a conferência entre repos ficam na sessão
   principal.
-- Implementar: subagente lê só o item e os `Caminhos`, roda a `Validação`, não commita; fecha com
-  `SubagentHandback` — arquivos alterados, validação rodada e resultado; entrega sem handback não conta.
+- Implementar: subagente lê só o item e os `Caminhos`, escreve código e testes juntos, roda a
+  `Validação` e devolve números, não commita; fecha com `SubagentHandback` (arquivos, validação,
+  resultado). Entrega sem testes, validação ou handback não conta.
 - Fechar e commitar: sessão que despachou. Checkout, commit, merge e criar/remover branch ou worktree são dela, sem pedir à pessoa nem entregar comando; a pessoa fica só com push (quando pedir) e o que a sessão não pode escrever.
 - Sem item despachável, a sessão principal refina o próximo e despacha: laço refinar → despachar →
   conferir → fechar, até esvaziar `Refinadas`. `Faz o 17` não entra no laço.
