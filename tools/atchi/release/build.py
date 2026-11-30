@@ -22,10 +22,6 @@ that held the floor it declared, or nothing at all.
 checkout would leave root-owned `build/` and `dist/` in it; and a builder that
 writes into the tree it is reading is a builder nobody can run twice.
 
-It refuses before it starts when the WebApp's `dist/` is not there: the spec
-collects it, a source that is present but EMPTY is collected as nothing in
-silence, and a binary that answers `500` on the front page is a worse answer
-than a build that did not happen.
 """
 
 from __future__ import annotations
@@ -44,12 +40,8 @@ ROOT = HERE.parent
 # two places is a floor that disagrees with itself.
 DECLARED = floor.DECLARED
 
-# Every spec this release publishes. One release, two artifacts (§3).
+# Every spec this release publishes. One release, one artifact (§3).
 SPECS = ("atchi.spec",)
-
-# The WebApp's build output — the DERIVATION, which the spec needs and the
-# repository does not carry.
-WEBAPP = Path("atchi") / "ui" / "webapp" / "dist"
 
 # What never travels into the builder: the version control, the development
 # environment, the generated trees, and the harness.
@@ -59,11 +51,10 @@ ALWAYS = frozenset({
 })
 
 # And what only the root carries — this checkout is also a Working Folder, and
-# the person's folder is not the product. `dist/` is here and not in `ALWAYS`
-# because the WebApp's own `dist/` DOES travel: excluding it would leave the
-# binary without a front page. The folders keep BOTH spellings: a checkout may
-# still carry the retired one (`Arquivos/`, `Files/`) beside the current one.
-AT_THE_ROOT = frozenset({
+# the person's folder is not the product. The folders keep BOTH spellings: a
+# checkout may still carry the retired one (`Arquivos/`, `Files/`) beside the
+# current one.
+ROOT_ONLY = frozenset({
     "dist", "Tabelas", "App", "Biblioteca", "Arquivos", "Projetos",
     "Compartilhado", "Compartilhada", "Harness", "INSTANCE.md", "Library", "Files",
 })
@@ -89,7 +80,7 @@ def _skip(where: str, names: list[str]) -> set[str]:
     here = Path(where)
     gone = {name for name in names if name in ALWAYS}
     if here == ROOT:
-        gone |= {name for name in names if name in AT_THE_ROOT}
+        gone |= {name for name in names if name in ROOT_ONLY}
     return gone
 
 
@@ -137,12 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     if shutil.which("podman") is None:
         print("podman is not on this machine, and the release is built in a container.")
         return 1
-    if not (ROOT / WEBAPP).is_dir():
-        print(f"{WEBAPP} is not there: the WebApp has to be built first "
-              f"(`npm run build` in atchi/ui/webapp), and the spec collects it.")
-        return 1
-
-    scratch = Path(tempfile.mkdtemp(prefix="at-release-"))
+    scratch = Path(tempfile.mkdtemp(prefix="atchi-release-"))
     print(f"Builder: {said['pinned']} ({said['version']}), floor glibc {said['floor']}")
     print(f"Scratch: {scratch}")
     shutil.copytree(ROOT, scratch / "atchi", ignore=_skip, symlinks=True)
@@ -165,9 +151,9 @@ def main(argv: list[str] | None = None) -> int:
     for built in published:
         shutil.copy2(built, ROOT / "dist" / built.name)
     # : the SBOM, beside the binaries. Every number it carries is read
-    # from the checkout at ROOT — `builder.json`, the two requirements files,
-    # the frontend's lock — and none of it depends
-    # on the container that just ran, so it is written from the HOST.
+    # from the checkout at ROOT — `builder.json` and the two requirements
+    # files — and none of it depends on the container that just ran, so it is
+    # written from the HOST.
     manifest = sbom.write(said, ROOT / "dist")
     print("Published: " + ", ".join(built.name for built in published)
           + f", {manifest.name}")

@@ -3,13 +3,12 @@
 O Atchi é **MIT**: qualquer um usa, modifica e redistribui, inclusive fechado, e o
 que se pede em troca é este aviso viajar junto.
 
-Os dois artefatos carregam componentes de terceiros, cada um sob a licença do
-seu dono. O lugar **único** que declara cada um — o nome, a versão, o
-identificador da licença e o caminho do texto — é
-`atchi/vendor/licenses/manifest.json`, e quem diz o que **cada** artefato carrega,
-e não o que os dois carregam juntos, é a palavra `license` dele: `atchi license`
-e `at-deploy license`. O artefato é um arquivo só e não tem pasta ao lado para o
-aviso morar, então os textos viajam dentro e saem por essa palavra;
+O artefato carrega componentes de terceiros, cada um sob a licença do seu dono.
+O lugar **único** que declara cada um — o nome, a versão, o identificador da
+licença e o caminho do texto — é `atchi/vendor/licenses/manifest.json`, e quem
+diz o que o artefato carrega é a palavra `license` dele: `atchi license`. O
+artefato é um arquivo só e não tem pasta ao lado para o aviso morar, então os
+textos viajam dentro e saem por essa palavra;
 `--include-texts` traz o texto inteiro de cada um.
 
 A regra que decide o que pode viajar dentro de um artefato está no §3 —
@@ -18,9 +17,8 @@ A regra que decide o que pode viajar dentro de um artefato está no §3 —
 
 ## As artes também são MIT
 
-O logotipo, o símbolo e os ícones da identidade visual 2026 — a pasta
-`atchi/ui/webapp/assets/icons/` e o manifesto do PWA — viajam sob a mesma licença
-MIT do código: qualquer um copia, modifica e redistribui, com o aviso acima
+O logotipo, o símbolo e os ícones da identidade visual 2026 viajam sob a mesma
+licença MIT do código: qualquer um copia, modifica e redistribui, com o aviso acima
 junto. O que continua reservado é o **nome** e a identidade visual tomada como
 um todo; o que isso alcança está em `TRADEMARK.md`.
 

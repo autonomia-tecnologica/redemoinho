@@ -11,7 +11,6 @@ age. A LLM propõe; quem decide é o núcleo, de forma determinística.
 - Atores e permissões `objeto:ação`: quem pode o quê.
 - Cofre: segredos e arquivos selados (libsodium).
 - `audit`: uma linha por ação feita pelo Atchi, e só isso.
-- WebApp: administração.
 
 O mapa do código está em [ARCH.md](ARCH.md).
 

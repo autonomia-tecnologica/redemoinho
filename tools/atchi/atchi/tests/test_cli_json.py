@@ -18,9 +18,6 @@ from atchi.prose import payload
 from atchi.tests import declared
 from atchi.ui import cli
 from atchi.ui.cli import main
-from atchi.ui.webapp import app as webapp
-from atchi.ui.webapp import launch as webapp_launch
-from atchi.ui.webapp import local
 
 
 class JsonOut(unittest.TestCase):
@@ -70,7 +67,7 @@ class JsonOut(unittest.TestCase):
 
     # ------------------------------------------- the declared table, in JSON ---
 
-    def test_a_listing_of_a_declared_table_is_the_webapps_table_payload(self):
+    def test_a_listing_of_a_declared_table_is_the_payload_shape(self):
         self.say("item", "create", "--set", "name=comprar pão", "--json")
         with declared.wording():
             code, body = self.say("item", "list", "--json")
@@ -137,49 +134,12 @@ class JsonOut(unittest.TestCase):
 
     # ------------------------------------------------------------- no word ---
 
-    def test_the_flag_alone_opens_the_panel_and_prints_no_json(self):
+    def test_the_flag_alone_prints_the_help_and_no_json(self):
         out = io.StringIO()
-        with mock.patch.object(local, "run", return_value=0) as opened, redirect_stdout(out):
+        with redirect_stdout(out):
             code = main(["--json"])
         self.assertEqual(code, 0)
-        opened.assert_called_once_with()
-        self.assertEqual(out.getvalue(), "")
-
-    # -------------------------------------------------------------- webapp ---
-
-    def test_webapp_says_it_started_at_once_and_nothing_at_the_end(self):
-        real = io.StringIO()
-        seen: list[str] = []
-
-        class Server:
-            server_address = ("127.0.0.1", 12399)
-
-            def serve_forever(self):
-                # Still serving: the object must already be out.
-                seen.append(real.getvalue())
-                raise KeyboardInterrupt
-
-            def server_close(self):
-                pass
-
-        with mock.patch.object(webapp_launch, "make_server", return_value=Server()), \
-             mock.patch.object(webapp_launch, "start_watch"), redirect_stdout(real):
-            code = main(["webapp", "--port", "12399", "--json"])
-        self.assertEqual(code, 0)
-        self.assertEqual(len(seen[0].strip().splitlines()), 1)
-        started = json.loads(seen[0])
-        self.assertTrue(started["ok"])
-        self.assertEqual(started["code"], 0)
-        self.assertIn(":12399", started["url"])
-        self.assertTrue(started["message"])
-        self.assertEqual(real.getvalue(), seen[0])
-        self.assertEqual(webapp.on_serving, [])
-
-    def test_webapp_that_fails_says_so_in_one_object(self):
-        code, body = self.say("webapp", "--port", "abc", "--json")
-        self.assertEqual(code, 2)
-        self.assertFalse(body["ok"])
-        self.assertNotIn("url", body)
+        self.assertIn("atchi", out.getvalue())
 
     # ------------------------------------------------------ the other words ---
 

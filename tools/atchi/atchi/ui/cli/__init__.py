@@ -25,7 +25,6 @@ from atchi.ui.cli.common import reject_extra as _reject_extra
 from atchi.ui.cli.file_words import _installed, _license, _search
 from atchi.ui.cli.object_words import _ask, _setting, _table
 from atchi.ui.cli.person_words import _admin, _assist, _lang
-from atchi.ui.cli.webapp_word import _webapp
 from atchi.ui.words import HELP_WORDS
 
 
@@ -51,22 +50,11 @@ def _dispatch(words: list[str]) -> int:
         return _installed(words[0], words[1:])
 
     if not words:
-        # The Control Panel is a screen for whoever does not type commands
-        # (§5) — and it is this one now (TASK-169, /3): the wordless
-        # command opens the browser on the app itself, on a port nobody
-        # types and behind a token nobody but that browser ever saw.
-        # Managing Atchi stays in the `cli`, where a person and a machine reach
-        # the same door — `help` still prints the tree this used to.
-        #
-        # **And it runs BEFORE `ensure_working_folder`, on purpose** (TASK-169,
-        # /3): that gate asks in the TERMINAL, and the wordless command
-        # is exactly the one with none to ask in. A folder that does not exist
-        # yet is not refused here — the browser asks instead, the same
-        # question, on the one screen this mode has (`webapp.entry_payload`'s
-        # `folder`, `/api/folder`).
-        from atchi.ui.webapp import local
-
-        return local.run()
+        # Without a word there is no command to run: the help is the answer,
+        # and the same tree `help` prints. It runs before the Working Folder is
+        # confirmed because reading the tree writes nothing.
+        print(tree.as_text())
+        return OK
 
     if not boot.ensure_working_folder():
         return REFUSED
@@ -105,9 +93,6 @@ def _dispatch(words: list[str]) -> int:
 
     if word == "license":
         return _license(rest)
-
-    if word == "webapp":
-        return _webapp(rest)
 
     if word == "search":
         return _search(rest)

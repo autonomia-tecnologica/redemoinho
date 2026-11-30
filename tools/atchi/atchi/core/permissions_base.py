@@ -85,7 +85,6 @@ EXTRA: dict[str, tuple[str, ...]] = {
     "assist": ("ask",),
     # A seção lê a lista dos `.enc`; o que entra em `Cofre/` sela sozinho.
     "strongbox": ("read",),
-    "webapp": ("run",),
     "cli": ("admin", "lang", "search"),
     "help": ("show",),
 }
@@ -97,7 +96,6 @@ EXTRA: dict[str, tuple[str, ...]] = {
 # table. `admin` and `lang` are verbs with no object of their own, so they
 # share one, `cli`.
 WORD_PERMISSIONS: dict[str, tuple[str, ...]] = {
-    "webapp": ("webapp:run",),
     "search": ("cli:search",),
     "admin": ("cli:admin",),
     "lang": ("cli:lang",),

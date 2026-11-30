@@ -2,7 +2,7 @@
 
 It lives here, and not in the WebApp, because two doors read the SAME shape: the
 page draws it and `atchi --json` prints it. A second spelling would be a second
-format; and a module the `cli` imported from `ui/webapp` would make the terminal
+format; and a module the `cli` imported from a page would make the terminal
 depend on the server. Nothing in here knows a surface: it reads the schema, the
 store and the engine, and answers dicts.
 """

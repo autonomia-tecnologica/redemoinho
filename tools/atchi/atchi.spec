@@ -5,28 +5,21 @@ Build it from the repository root, with the PyInstaller version the README pins:
 
     .venv/bin/pyinstaller --clean --noconfirm atchi.spec
 
-**The one artifact** carries the folder and the app: the tables, the prose, the
-interpreter and the WebApp — the Control Panel is the WebApp, with no Wizard
-beside it (TASK-169, /3).
+**The one artifact** carries the folder and the app: the tables, the files, the
+interpreter and the command line.
 
 The product carries payloads that no import graph can see, so the list below is
 written by hand rather than collected: this file is the one place that says what
-travels inside the binary. Written by hand also because `atchi/ui/webapp/` holds
-`node_modules/` and `src/`, which are the DERIVATION and must not travel —
-`collect_data_files` would drag 636 directories in.
+travels inside the binary.
 
 A source that is missing at build time stops the build; a source that is present
-but EMPTY is collected as nothing, in silence — which is how a `dist/` that was
-never `npm run build` yields a binary that answers 500 on the front page.
+but EMPTY is collected as nothing, in silence.
 
 `--onefile` is a distribution choice, not a correctness one: `sys.executable` is
 the launched binary under `--onedir` too, so `paths.working_folder()` resolves the
 Working Folder to the binary's own folder either way (§3). One file is what
 §3 promises, and its price is that the whole payload is re-extracted on every
-launch — Tcl/Tk is not part of it (TASK-169, /3): the Tkinter window
-`atchi` opened with no word is gone, replaced by the browser panel
-(`atchi.ui.webapp.local`), so this binary carries no `tkinter` import for
-PyInstaller to collect.
+launch.
 """
 
 import sys
@@ -39,20 +32,13 @@ ENTRY = "atchi/__main__.py"
 #
 # Written by hand because a spec runs before the package is importable: the
 # runtime's half of the same pair is declared in `atchi/core/paths.py`, and
-# `atchi/tests/test_lifecycle.py` holds the two to each other — §7c's WebApp
-# container runs this very file by this very name, so a build that named another
-# one would be a container that never starts.
+# `atchi/tests/test_lifecycle.py` holds the two to each other.
 NAME = "atchi.exe" if sys.platform == "win32" else "atchi"
 
 # (source, destination). The destination is where the code looks at runtime, and
 # repeating the source's last segment is required, not redundant: a directory
-# source lands its CONTENTS in the dest folder, so `("…/vendor", "…/webapp")`
-# would scatter the fonts into `webapp/` and lose the `vendor/` the route looks
-# up. `atchi/ui/webapp/app.py` finds its payload by walking up from its own
-# `__file__`, which the frozen loader sets to `<sys._MEIPASS>/atchi/ui/webapp/…`
-# — the very place these datas land. The two `iterdir()` reads in `atchi/i18n`
-# and `atchi/data/schema` anchor on their package directories, which is the same
-# arithmetic one directory up.
+# source lands its CONTENTS in the dest folder. The two `iterdir()` reads in
+# `atchi/i18n` and `atchi/data/schema` anchor on their package directories.
 DATAS = [
     ("atchi/i18n/blocks", "atchi/i18n/blocks"),
     ("atchi/i18n/vocabulary", "atchi/i18n/vocabulary"),
@@ -66,9 +52,6 @@ DATAS = [
     # the same `parents[2]` a checkout gives (`atchi/core/licenses.py`).
     ("LICENSE.md", "."),
     ("atchi/vendor/licenses", "atchi/vendor/licenses"),
-    ("atchi/ui/webapp/assets", "atchi/ui/webapp/assets"),
-    ("atchi/ui/webapp/dist", "atchi/ui/webapp/dist"),
-    ("atchi/ui/webapp/vendor", "atchi/ui/webapp/vendor"),
 ]
 
 a = Analysis(

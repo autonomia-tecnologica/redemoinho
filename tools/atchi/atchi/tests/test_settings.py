@@ -45,7 +45,6 @@ from atchi.core import (
 from atchi.data import schema, store
 from atchi.i18n import tr
 from atchi.ui.cli import main, tree
-from atchi.ui.webapp import app as webapp
 
 
 class SettingsCase(unittest.TestCase):
@@ -170,7 +169,6 @@ class TheWords(SettingsCase):
         code, text = self.words("setting", "edit", "basic_auth", "true")
         self.assertEqual(code, 0)
         self.assertIs(settings.get("basic_auth"), True)
-        self.assertTrue(webapp.basic_allowed())
         self.assertIn(tr("setting.edited", setting="basic_auth", value="true"), text)
 
 

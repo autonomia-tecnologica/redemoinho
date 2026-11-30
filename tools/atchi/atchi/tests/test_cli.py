@@ -1,12 +1,7 @@
 """Dispatch: which word reaches what, and what an unknown one costs.
 
-`atchi` with no word opens the Control Panel (§5, TASK-169 /3) — the
-browser, on the app itself. The module under test here is dispatch, not the
-local mode's own server/browser/idle-death machinery (`test_webapp_local.py`
-is that), so every test that reaches the wordless path replaces
-`local.run` the same way `TheWebappWords` already replaces `webapp.run` — no
-path here pops a real window, and the suite that runs on a build machine
-stays awake.
+`atchi` with no word prints the help. The module under test here is dispatch,
+and no path in it starts a server or opens a window.
 """
 
 from __future__ import annotations
@@ -21,9 +16,7 @@ from unittest import mock
 
 from atchi import __version__, i18n
 from atchi.core import boot, paths
-from atchi.ui.cli import OK, USAGE, _lang, _webapp, main, tree
-from atchi.ui.webapp import app as webapp
-from atchi.ui.webapp import local
+from atchi.ui.cli import OK, USAGE, _lang, main, tree
 
 
 class Dispatch(unittest.TestCase):
@@ -65,12 +58,12 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn(__version__, text)
 
-    def test_no_word_at_all_opens_the_local_app(self):
-        with mock.patch.object(local, "run", return_value=OK) as started:
-            code, text = self.run_words()
+    def test_no_word_at_all_prints_the_help(self):
+        code, text = self.run_words()
         self.assertEqual(code, OK)
-        started.assert_called_once_with()
-        self.assertEqual(text, "")
+        self.assertEqual(text, self.run_words("help")[1])
+        for node in tree.roots():
+            self.assertIn(node.name, text)
 
 
     def test_an_unknown_word_is_a_usage_error(self):
@@ -238,47 +231,6 @@ class TheSubcommandWords(unittest.TestCase):
 
 
 
-
-
-
-
-
-class TheWebappWords(unittest.TestCase):
-    """`atchi webapp` — the flags it takes, and what a word it does not take costs.
-
-    Starting a server is `run`'s business and is not what is under test here, so
-    `run` is replaced: what this reads is which words reach it. The refusals
-    themselves — the loop, the wildcard, the payload for another platform — are
-    the Caddy's, and they left with it ().
-    """
-
-    def setUp(self):
-        self.env = mock.patch.dict(os.environ, {"AT_LANG": "pt_BR"})
-        self.env.start()
-        i18n.reset()
-
-    def tearDown(self):
-        self.env.stop()
-        i18n.reset()
-
-    def run_webapp(self, *words: str) -> tuple[int, mock.Mock]:
-        output = io.StringIO()
-        with mock.patch.object(webapp, "run", return_value=OK) as started:
-            with redirect_stdout(output):
-                code = _webapp(list(words))
-        return code, started
-
-    def test_no_flag_leaves_the_port_to_the_folder(self):
-        # `run(None)` resolves `webapp_port`, and the default when there is none.
-        code, started = self.run_webapp()
-        self.assertEqual(code, OK)
-        started.assert_called_once_with(None)
-
-    def test_the_port_reaches_the_server(self):
-        # `run` is what a person types as well.
-        code, started = self.run_webapp("run", "--port", "12399")
-        self.assertEqual(code, OK)
-        started.assert_called_once_with(12399)
 
 
 

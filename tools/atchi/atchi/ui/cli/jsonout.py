@@ -14,10 +14,7 @@ plus what the word knows as structure:
   `atchi.prose.payload`'s, the page's own, and not a second one;
 - `version` carries `version`; `secret scan` carries `findings`.
 
-A `list` narrowed by a filter carries the rows the filter kept. `webapp` does not
-wait for the end: `{"ok", "code", "message", "url"}` leaves the moment the server
-announces its address, and the run says nothing more unless it fails. Without any
-word the command opens the Control Panel, as it does without the flag.
+A `list` narrowed by a filter carries the rows the filter kept.
 
 The text is captured from stdout while the word runs, so a prompt typed through
 `input` lands in `message` too; the no-echo readers write to the terminal and do
@@ -29,7 +26,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import sys
 from collections.abc import Callable
 
 from atchi.prose import payload
@@ -52,51 +48,25 @@ def attach(key: str, value: object) -> None:
 
 def run(words: list[str], dispatch: Callable[[list[str]], int]) -> int:
     """Run `dispatch(words)` and print its outcome as one JSON object."""
-    global _extra, _real, _announced
+    global _extra
     if not words:
-        # The wordless command opens the Control Panel, which has nothing to say
-        # as data: it behaves as the `cli` without `--json`.
+        # No word, no data: the help is printed the same way as without the flag.
         return dispatch(words)
-    serves = words[0] == "webapp"
     _extra = {}
-    _announced = False
-    _real = sys.stdout
     out = io.StringIO()
-    if serves:
-        # The server runs until it is stopped, so its object cannot wait for the
-        # end: it leaves the moment the address is announced (`_started`).
-        from atchi.ui.webapp import app
-
-        app.on_serving.append(_started)
     try:
         with contextlib.redirect_stdout(out):
             code = dispatch(words)
         extra = _extra
     finally:
         _extra = None
-        if serves:
-            app.on_serving.remove(_started)
-        started, _real = _announced, None
     message = out.getvalue().rstrip("\n")
-    if serves and started and code == 0:
-        # Served and stopped by the person: the start was already said.
-        return code
     return _say(code, message, _structured(words, code, extra))
 
 
-_announced = False
-
-
-def _started(url: str, line: str) -> None:
-    """The webapp is up: say so NOW, on the real standard output, and keep serving."""
-    global _announced
-    _announced = True
-    _say(0, line, {"url": url}, to=_real)
-
-
-def _say(code: int, message: str, extra: dict, to=None) -> int:
+def _say(code: int, message: str, extra: dict) -> int:
     body = {"ok": code == 0, "code": code, "message": message, **extra}
-    print(json.dumps(body, ensure_ascii=False), file=to, flush=True)
+    print(json.dumps(body, ensure_ascii=False), flush=True)
     return code
 
 

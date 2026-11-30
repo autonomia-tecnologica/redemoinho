@@ -1,10 +1,9 @@
 """release.sbom — the composition of Atchi, published as one CycloneDX artifact.
 
 **'s whole reason.** `release.build` already reads where every number of
-this release comes from — `builder.json` (the pinned interpreter), the two
-`requirements*.txt` (runtime and build/dev dependencies, hash and all), and the
-frontend's lock (`package-lock.json`, the RESOLVED version a
-declared range like `^3.5.43` never was) — but publishes none of it. A scanner
+this release comes from — `builder.json` (the pinned interpreter) and the two
+`requirements*.txt` (runtime and build/dev dependencies, hash and all) — but
+publishes none of it. A scanner
 that wants to audit what shipped has nowhere to read it from. This file is
 that publication: one line per component, and every version and hash read
 from the SAME place `release.build` already trusts it from — never typed here.
@@ -18,19 +17,17 @@ a number this file typed instead of read.
 
 from __future__ import annotations
 
-import base64
 import json
 import re
 from pathlib import Path
 
-from atchi import __version__ as AT_VERSION
+from atchi import __version__ as VERSION
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
 REQUIREMENTS = ROOT / "requirements.txt"
 REQUIREMENTS_DEV = ROOT / "requirements-dev.txt"
-PACKAGE_LOCK = ROOT / "atchi" / "ui" / "webapp" / "package-lock.json"
 
 # Where it lands, beside the binaries `release.build` already copies to `dist/`.
 FILENAME = "atchi.cdx.json"
@@ -82,44 +79,17 @@ def _interpreter(said: dict) -> dict:
     }
 
 
-def _frontend() -> dict | None:
-    """The WebApp's one runtime dependency — read from the LOCK and not the
-    range `package.json` declares: `^3.5.43` is a promise, and the lock is
-    what actually got resolved and built into `atchi/ui/webapp/dist`.
-    """
-    if not PACKAGE_LOCK.is_file():
-        return None
-    lock = json.loads(PACKAGE_LOCK.read_text(encoding="utf-8"))
-    entry = lock.get("packages", {}).get("node_modules/vue")
-    if not isinstance(entry, dict):
-        return None
-    algorithm, _, encoded = str(entry.get("integrity", "")).partition("-")
-    alg = {"sha512": "SHA-512", "sha384": "SHA-384", "sha256": "SHA-256"}.get(algorithm)
-    hashes = ([{"alg": alg, "content": base64.b64decode(encoded).hex()}]
-              if alg and encoded else [])
-    return {
-        "type": "library",
-        "name": "vue",
-        "version": entry.get("version", ""),
-        "hashes": hashes,
-        "scope": "required",
-    }
-
-
 def build(said: dict) -> dict:
     """The whole CycloneDX document — one line per component, read and not typed."""
     components = [_interpreter(said)]
     components += _packages(REQUIREMENTS, "required")
     components += _packages(REQUIREMENTS_DEV, "excluded")
-    frontend = _frontend()
-    if frontend is not None:
-        components.append(frontend)
     return {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",
         "version": 1,
         "metadata": {
-            "component": {"type": "application", "name": "atchi", "version": AT_VERSION},
+            "component": {"type": "application", "name": "atchi", "version": VERSION},
         },
         "components": components,
     }
