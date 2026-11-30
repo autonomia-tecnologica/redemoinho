@@ -88,6 +88,8 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Teste nasce com o código, escrito pela IA na mesma fatia: não é opcional nem "depois".
 - A IA roda a validação e devolve números; validação humana é por exceção/PR, não pré-requisito para
   testar.
+- Teste roda headless: não abre janela, diálogo, som, notificação nem navegador visível no desktop da
+  pessoa; web usa Chromium headless.
 - Repo sem `ARCH.md` na raiz está fora da regra; com ele, vale `harness/arch-format.md`.
 - Mínimo: camadas separadas e dono único por efeito; desenho de tela só na camada de desenho.
 - Nada fixo da demanda no código: entra por argumento ou `config.json`.

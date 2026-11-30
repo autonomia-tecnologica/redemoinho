@@ -21,6 +21,8 @@ está refinado, worktree) fica em `dispatch.md`; a mecânica do backlog, em `bac
 - A IA escreve os testes junto com o código, na mesma fatia, e roda a validação; a pessoa valida por
   exceção ou PR.
 - Entrega sem testes ou sem validação não é aceita; exceção só com `sem teste` e o motivo no item.
+- Teste é headless: sem janela, diálogo, som, notificação ou navegador visível; web usa Chromium
+  headless. O desktop da pessoa não é ambiente de teste.
 
 ## Comunicação entre sessões
 
