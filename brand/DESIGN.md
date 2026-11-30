@@ -221,9 +221,10 @@ Fonte Noto Sans 10, borda 1, gaps 4/2. O `include` do arquivo gerado fica no top
 A barra é a Waybar (a swaybar não centraliza). Ela usa os mesmos tokens da tabela acima e o
 `dist/waybar/style.css`: fundo `#08161f`, texto `#e6f3fa`, apoio `#94aebf`, workspace focado
 `#1d5f8a`/`#f7fbfd`, hover `#143344`, urgente `#b91c1c`/`#ffffff`, crítico `#f87171` e os três
-lançadores em `#8fd0f0`. Fonte Noto Sans Mono/Hack Nerd Font Propo 12, barra de 24 px, ícones de
-12 e paddings de 1–4 px: densidade compacta, cara de terminal, posição embaixo. O desktop é
-compacto de propósito; os apps mantêm a escala de 15/16.
+lançadores em `#8fd0f0`. Texto em Noto Sans Mono/Hack Nerd Font Mono 12 px e ícones em Hack Nerd
+Font Propo 19 px; barra inferior de 29 px, barra superior de 24 px e paddings de 1–4 px: densidade
+compacta, cara de terminal, posição embaixo. O desktop é compacto de propósito; os apps mantêm a
+escala de 15/16.
 
 ### Ghostty
 

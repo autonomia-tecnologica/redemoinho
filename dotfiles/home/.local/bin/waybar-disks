@@ -25,7 +25,7 @@ import sys
 ICON = "\U000f02ca"  # 󰋊 (Material Design harddisk)
 # Mesmo span dos módulos inline do config.jsonc: a Propo mantém o desenho cheio
 # no tamanho do glifo; a Mono comprime o ícone na célula monoespaçada.
-ICON_MARKUP = f"<span font='Hack Nerd Font Propo 12'>{ICON}</span>"
+ICON_MARKUP = f"<span font='Hack Nerd Font Propo 19px'>{ICON}</span>"
 LSBLK = [
     "lsblk",
     "-J",
