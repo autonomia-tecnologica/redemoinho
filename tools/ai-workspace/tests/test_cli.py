@@ -28,9 +28,9 @@ class CliTest(unittest.TestCase):
         result = self.run_cli("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
         for command in ("install", "install-hooks", "update", "doctor", "config", "worktree",
-                        "backlog", "env", "command", "migrate"):
+                        "backlog", "open", "tasks", "env", "command", "migrate"):
             self.assertIn(command, result.stdout)
-        for removed in ("open", "restart", "reload", "stop", "kilL"):
+        for removed in ("dev", "restart", "reload", "stop", "kilL"):
             self.assertNotIn(f"workspace {removed}", result.stdout.lower())
 
     def test_no_arguments_prints_help_without_side_effects(self):
@@ -47,7 +47,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("workspace", result.stdout)
 
     def test_removed_commands_exit_two_with_unknown_message(self):
-        for command in ("open", "dev", "side", "left", "send", "type", "options", "menu",
+        for command in ("dev", "side", "left", "send", "type", "options", "menu",
                         "session-new", "session-run", "tab-show", "plugins-sync", "stop",
                         "kill", "restart", "reload", "fit", "mview", "view", "status",
                         "repo", "privileged"):
