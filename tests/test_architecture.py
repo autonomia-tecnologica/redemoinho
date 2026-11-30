@@ -6,6 +6,13 @@ camadas na direção proibida. Também cobra a ficha `ARCH.md` de cada camada, p
 o detalhe que saiu da raiz não sumir (). Só `unittest` e stdlib: sem
 dependência nova.
 
+Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
+(`.py`, `.sh`, `.bash`, `.js`, `.mjs`) com mais de 600 linhas reprova, e a saída
+é quebrar em módulos, não acrescentar exceção. Os 21 arquivos que já passavam do
+limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
+cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
+600) reprova para sair no mesmo commit.
+
 Leitura e escrita de arquivo continuam permitidas; o freio olha o import de
 módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
 `dotfiles/secrets.enc.yaml`) é acesso por caminho, então não precisa de
@@ -63,6 +70,36 @@ FORBIDDEN_IMPORTS = {
 
 # Pasta gerada, ambiente local ou cache: não é código-fonte da camada.
 IGNORED_PARTS = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_modules"}
+
+# Freio de tamanho (): limite por arquivo-fonte, acima disso quebra em módulo.
+SIZE_LIMIT = 600
+SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
+
+# Teto congelado dos 21 arquivos que já passavam do limite antes do freio ().
+# Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
+SIZE_EXCEPTIONS = {
+    "tools/music/download-spotdl.py": 1671,
+    "tools/ai-workspace/src/installer.py": 1598,
+    "brand/tests/test_theme.py": 1442,
+    "services/visualizer/app/legacy/render.js": 1266,
+    "services/visualizer/app/render.js": 1256,
+    "tools/ai-workspace/tests/test_installer.py": 1154,
+    "tools/fractals/fractals.py": 1090,
+    "tools/industrial-visualizer/pace.py": 1019,
+    "services/vm-vpn/tests/test_vm_vpn_lib.py": 916,
+    "tools/mitdocs-catalog/generate_kb.py": 858,
+    "tools/music/bpm/bpm_catalog.py": 799,
+    "tools/ai-workspace/security/gate.py": 760,
+    "services/visualizer/app/app.js": 754,
+    "tools/music/library/collection.py": 733,
+    "tools/ai-workspace/tests/test_herdr.py": 722,
+    "tools/industrial-visualizer/visualizer.py": 714,
+    "services/vm-vpn/vm_vpn_lib.py": 706,
+    "brand/make_icon_theme.py": 696,
+    "hosts/desktop/scripts/tests/test_render.py": 655,
+    "brand/make_android_iconpack.py": 648,
+    "tools/dvd-rip/identify_dvd.py": 603,
+}
 
 
 def section_titles(text: str) -> list[str]:
@@ -150,6 +187,66 @@ def import_problems(base: Path) -> list[str]:
     return problems
 
 
+def source_files(base: Path) -> list[Path]:
+    """Arquivos-fonte do repo, sem pasta gerada, cache, ambiente ou pasta oculta."""
+    files: list[Path] = []
+    for path in sorted(base.rglob("*")):
+        if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
+            continue
+        relative = path.relative_to(base)
+        if any(
+            part in IGNORED_PARTS or part.startswith(".")
+            for part in relative.parts
+        ):
+            continue
+        files.append(path)
+    return files
+
+
+def line_count(path: Path) -> int:
+    """Linhas como o `wc -l`: conta quebras de linha no conteúdo bruto."""
+    return path.read_bytes().count(b"\n")
+
+
+def size_problems(
+    base: Path,
+    exceptions: dict[str, int] | None = None,
+) -> list[str]:
+    """Arquivo-fonte acima do limite, exceção estourada ou obsoleta."""
+    if exceptions is None:
+        exceptions = SIZE_EXCEPTIONS
+    problems: list[str] = []
+    present: set[str] = set()
+    for path in source_files(base):
+        relative = path.relative_to(base).as_posix()
+        present.add(relative)
+        lines = line_count(path)
+        if relative in exceptions:
+            ceiling = exceptions[relative]
+            if lines > ceiling:
+                problems.append(
+                    f"{relative}: {lines} linhas estoura a exceção de {ceiling}; "
+                    "quebre em módulos, a exceção só encolhe"
+                )
+            elif lines <= SIZE_LIMIT:
+                problems.append(
+                    f"{relative}: {lines} linhas já cabe em {SIZE_LIMIT}; "
+                    "remova a exceção obsoleta"
+                )
+        elif lines > SIZE_LIMIT:
+            problems.append(
+                f"{relative}: {lines} linhas passa de {SIZE_LIMIT}; "
+                "quebre em módulos de uma responsabilidade"
+            )
+    for relative in sorted(exceptions):
+        if relative not in present:
+            problems.append(
+                f"{relative}: exceção de tamanho sem arquivo; "
+                "remova a entrada obsoleta"
+            )
+    return problems
+
+
 class ArchitectureDocument(unittest.TestCase):
     """O `ARCH.md` existe, tem as seções mínimas e cobre as pastas de código."""
 
@@ -192,6 +289,14 @@ class LayerImports(unittest.TestCase):
         self.assertEqual(problems, [], "\n".join(problems))
 
 
+class FileSize(unittest.TestCase):
+    """Nenhum arquivo-fonte passa do limite sem exceção congelada ()."""
+
+    def test_no_source_file_over_limit(self):
+        problems = size_problems(ROOT)
+        self.assertEqual(problems, [], "\n".join(problems))
+
+
 class BrakeSelfTests(unittest.TestCase):
     """O freio reprova o defeito de propósito: vermelho antes de verde."""
 
@@ -221,6 +326,37 @@ class BrakeSelfTests(unittest.TestCase):
             (base / "apps").mkdir()
             (base / "apps" / "ok.py").write_text("import brand\n", encoding="utf-8")
             self.assertEqual(import_problems(base), [])
+
+    def test_new_large_file_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "big.py").write_text("x = 1\n" * (SIZE_LIMIT + 1), encoding="utf-8")
+            problems = size_problems(base, {})
+            self.assertTrue(problems)
+            self.assertIn("big.py", problems[0])
+
+    def test_grown_exception_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "big.py").write_text("x = 1\n" * (SIZE_LIMIT + 2), encoding="utf-8")
+            problems = size_problems(base, {"big.py": SIZE_LIMIT + 1})
+            self.assertTrue(problems)
+            self.assertIn("big.py", problems[0])
+
+    def test_obsolete_exception_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            problems = size_problems(base, {"gone.py": SIZE_LIMIT + 1})
+            self.assertTrue(any("gone.py" in problem for problem in problems))
+            (base / "small.py").write_text("x = 1\n" * SIZE_LIMIT, encoding="utf-8")
+            problems = size_problems(base, {"small.py": SIZE_LIMIT + 1})
+            self.assertTrue(any("small.py" in problem for problem in problems))
+
+    def test_exception_within_ceiling_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "big.py").write_text("x = 1\n" * (SIZE_LIMIT + 1), encoding="utf-8")
+            self.assertEqual(size_problems(base, {"big.py": SIZE_LIMIT + 1}), [])
 
 
 if __name__ == "__main__":
