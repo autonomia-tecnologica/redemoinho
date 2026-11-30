@@ -42,6 +42,21 @@ NOW = datetime(2026, 9, 22, 10, 0)
 ZONE = "BRT3"
 FRIDAY = "2026-09-25"
 
+# Uma tabela de rótulos literais: o id é `tarefa`, mas a pessoa a chama de
+# `afazer`, e o campo `name` se chama `título` na declaração. O matcher tem de
+# ler as duas palavras — o id e o rótulo — porque é assim que a pessoa fala.
+LABELED = {
+    "id": "tarefa",
+    "name": "afazer",
+    "store": "data/afazeres.jsonl",
+    "primary": "name",
+    "columns": ["name"],
+    "fields": {
+        "id": {"label": "id"},
+        "name": {"label": "título", "required": True},
+    },
+}
+
 
 class MatcherCase(unittest.TestCase):
     """A Working Folder of the instance's own, with the test's own tables in it."""
@@ -161,6 +176,32 @@ class TheProposal(MatcherCase):
             self.propose("cria item comprar pão projeto 1").values,
             {"name": "comprar pão", "projeto": 1},
         )
+
+
+class TheDeclaredLabels(MatcherCase):
+    """O vocabulário da pessoa é o rótulo que a declaração deu à tabela e ao campo."""
+
+    def setUp(self):
+        super().setUp()
+        declared.install(LABELED)
+
+    def test_the_table_is_named_by_its_label(self):
+        proposal = self.propose("cria afazer comprar pão")
+        self.assertEqual((proposal.action, proposal.table), ("create", "tarefa"))
+        self.assertEqual(proposal.values, {"name": "comprar pão"})
+
+    def test_the_table_is_still_named_by_its_id(self):
+        proposal = self.propose("cria tarefa comprar pão")
+        self.assertEqual((proposal.action, proposal.table), ("create", "tarefa"))
+        self.assertEqual(proposal.values, {"name": "comprar pão"})
+
+    def test_a_field_is_named_by_its_label(self):
+        proposal = self.propose("cria tarefa título comprar pão")
+        self.assertEqual(proposal.values, {"name": "comprar pão"})
+
+    def test_a_list_by_the_label_reaches_the_declared_table(self):
+        proposal = self.propose("lista afazer")
+        self.assertEqual((proposal.action, proposal.table), ("list", "tarefa"))
 
 
 class TheVerbs(MatcherCase):

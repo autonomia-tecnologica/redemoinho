@@ -23,7 +23,7 @@ from atchi.ui.cli import jsonout, tree
 from atchi.ui.cli.common import Ask
 from atchi.ui.cli.common import reject_extra as _reject_extra
 from atchi.ui.cli.file_words import _file, _installed, _license, _search
-from atchi.ui.cli.object_words import _ask, _jev, _setting, _table
+from atchi.ui.cli.object_words import _ask, _jev, _schema, _setting, _table
 from atchi.ui.cli.person_words import _assist, _lang
 from atchi.ui.words import HELP_WORDS
 
@@ -108,6 +108,9 @@ def _dispatch(words: list[str]) -> int:
 
     if word == tree.JEV.name:
         return _jev(rest)
+
+    if word == tree.SCHEMA.name:
+        return _schema(rest)
 
     # The interpreter's word is read off the tree, so a switch that turns it off
     # takes it out of the dispatch and out of the help in the same breath.
