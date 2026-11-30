@@ -4,6 +4,8 @@ Os ícones da rede Redemoinho: o símbolo (espiral), os ícones dos serviços ()
 interface da web/Android (). Esta pasta é a regra: quem desenha um ícone novo segue o que está
 aqui.
 
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+
 ## Regra (Fulano Exemplo)
 
 - A identidade do Redemoinho é separada da do organizacao-anterior: nada do site ou da marca dela entra aqui.
