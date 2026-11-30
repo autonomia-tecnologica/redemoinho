@@ -1,0 +1,14 @@
+id = "redemoinho.tasks"
+name = "Tarefas"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Lista as tarefas abertas do a lista de pendencias do repositório da janela."
+platforms = ["linux", "macos"]
+
+[[panes]]
+id = "tasks"
+title = "Tarefas"
+placement = "popup"
+width = "80%"
+height = "70%"
+command = ["python3", "tasks.py"]
