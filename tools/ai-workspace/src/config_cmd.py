@@ -4,8 +4,8 @@
 
 `workspace config update` compares four things with what this checkout ships and shows each drift:
   1. config.yaml with config/config.example.yaml. Only what is missing is added, by exact text: a key,
-     or an item of a list (prompts, options). Nothing the person has is changed or removed. The keys in
-     PERSONAL_KEYS (profiles, groups, paths...) are never offered. Each change is identified by its
+     or an item of a list. Nothing the person has is changed or removed. The `profiles` block is
+     personal and is never offered. Each change is identified by its
      kind, path and value; the identities already applied are kept in state/config-offered.json next
      to config.yaml, so a pattern the person removed does not come back.
   2. the installed harness (~/.local/share/ai-workspace/harness): drift.check() reports it and
@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKSPACE = ROOT / "bin" / "workspace"
 EXAMPLE = ROOT / "config" / "config.example.yaml"
 STATE_FILE = "config-offered.json"
-PERSONAL_KEYS = ("profiles", "groups", "main", "relations", "parent_folder", "plugins")
+PERSONAL_KEYS = ("profiles",)
 _INLINE_EMPTY = re.compile(r"(:)\s*(\[\]|\{\})(\s+#.*)?$")
 
 

@@ -11,7 +11,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import agents  # noqa: E402
-import lib  # noqa: E402
 import yaml_min  # noqa: E402
 
 
@@ -78,11 +77,6 @@ class AdapterTest(unittest.TestCase):
         self.assertIn("opencode --standalone", line)
         for flag in ("--settings", "--permission-mode", "--continue", "ENABLE_TOOL_SEARCH"):
             self.assertNotIn(flag, line)
-
-    def test_lib_launch_command_refuses_a_literal_key(self):
-        self.configure({"profiles": {"claude": "claude --key sk-ant-abcdefghijk"}})
-        with self.assertRaises(lib.SettingsError):
-            lib.launch_command("claude")
 
 
 if __name__ == "__main__":

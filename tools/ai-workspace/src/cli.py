@@ -17,6 +17,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 import backlog          # noqa: E402
+import agents           # noqa: E402
 import config_cmd       # noqa: E402
 import drift            # noqa: E402
 import herdr            # noqa: E402
@@ -74,7 +75,7 @@ def env_command(rest):
         f"WS_PROFILE={shlex.quote(name)}",
     ]
     try:
-        adapter = lib.profile_adapter(name)
+        adapter = agents.adapter_for(name)
         config = adapter.prepare(name) if lib.profile_harness(name) == lib.HARNESS_OPENCODE else ""
     except (lib.SettingsError, OSError) as error:
         print(error, file=sys.stderr)
@@ -89,8 +90,10 @@ def env_command(rest):
 def command_command(rest):
     """The launch line, printed and not executed."""
     profile = rest[0] if rest else ""
+    name = profile or lib.default_profile()
     try:
-        print(lib.launch_command(profile or None))
+        lib.validate_command(lib.profile_command(name), name)
+        print(agents.adapter_for(name).launch(name))
     except lib.SettingsError as error:
         print(error, file=sys.stderr)
         return 2
@@ -207,6 +210,20 @@ def _parse_open(rest):
     return repo, agent, label
 
 
+def _agent_launch(profile, agent):
+    """Launch line for Herdr: the profile adapter, or the adapter of the requested harness.
+
+    `agent` (claude/opencode) wins over the profile when they differ; then the first configured
+    profile of that harness is used, or the bare harness command when there is none."""
+    harness = agent or lib.profile_harness(profile)
+    launch_profile = profile
+    if agent and lib.profile_harness(profile) != agent:
+        launch_profile = next((name for name in lib.profile_names()
+                               if lib.profile_harness(name) == harness), "")
+    adapter = agents.adapter(harness, launch_profile or None)
+    return adapter.launch(launch_profile or None)
+
+
 def open_command(rest):
     """Open a repo in Herdr: workspace, right pane and an agent from the profile."""
     try:
@@ -226,9 +243,7 @@ def open_command(rest):
     try:
         repo_path = worktrees.resolve_repo(repo)
         profile = agent or lib.default_profile()
-        launch = lib.launch_command(profile)
-        if agent and lib.profile_harness(profile) != agent:
-            launch = agent                    # the profile is not configured for the chosen harness
+        launch = _agent_launch(profile, agent)
         env, agent_args = _launch_parts(launch)
         title = label or os.path.basename(repo_path.rstrip(os.sep)) or repo_path
         workspace = herdr.create_workspace(repo_path, title, focus=True)

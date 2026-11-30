@@ -22,6 +22,41 @@ SETUP_TIMEOUT = 300   # seconds a `.workspace.yaml` setup command may run
 GIT_TIMEOUT = 120     # seconds a worktree operation (add, merge) may run
 
 
+def git_full(repo, *args, timeout=15, input=None):
+    """(rc, stdout, stderr) of `git -C repo *args`; exceptions become rc 1 with the message in stderr."""
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", LC_ALL="C.UTF-8")
+    try:
+        result = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
+                                timeout=timeout, env=env, input=input)
+        return result.returncode, result.stdout, result.stderr
+    except Exception as error:
+        return 1, str(error), str(error)
+
+
+def git(repo, *args, timeout=15, input=None):
+    return git_full(repo, *args, timeout=timeout, input=input)[:2]
+
+
+def git_status(repo, untracked=True):
+    """`git status` as {path: xy}, or None when it is not a repo."""
+    rc, out = git(repo, "status", "--porcelain", "-z", "-uall" if untracked else "-uno")
+    if rc != 0:
+        return None
+    result = {}
+    fields = out.split("\0")
+    index = 0
+    while index < len(fields):
+        field = fields[index]
+        index += 1
+        if len(field) < 4:
+            continue
+        xy = field[:2]
+        result[field[3:]] = xy
+        if xy[0] in "RC":
+            index += 1
+    return result
+
+
 class WorktreeError(RuntimeError):
     """A worktree operation cannot proceed; the message is already user-facing (i18n)."""
 
@@ -133,7 +168,7 @@ def resolve_repo(value):
 
 
 def _require_repo(repo):
-    if lib.git(repo, "rev-parse", "--is-inside-work-tree")[0] != 0:
+    if git(repo, "rev-parse", "--is-inside-work-tree")[0] != 0:
         raise WorktreeError(t("worktree.not_a_repo", repo=repo))
     return repo
 
@@ -169,7 +204,7 @@ def path_for(repo, branch):
 def default_base(repo):
     """`origin/main` when it exists, otherwise `main`, otherwise `master`."""
     for ref in ("origin/main", "main", "master"):
-        if lib.git(repo, "rev-parse", "--verify", "--quiet", ref)[0] == 0:
+        if git(repo, "rev-parse", "--verify", "--quiet", ref)[0] == 0:
             return ref
     raise WorktreeError(t("worktree.no_base", repo=repo))
 
@@ -205,7 +240,7 @@ def create(repo, branch, base=None):
         raise WorktreeError(t("worktree.exists", path=str(dest)))
     base = base or default_base(repo)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    rc, _, err = lib.git_full(repo, "worktree", "add", "-b", branch, str(dest), base,
+    rc, _, err = git_full(repo, "worktree", "add", "-b", branch, str(dest), base,
                               timeout=GIT_TIMEOUT)
     if rc != 0:
         raise WorktreeError(t("worktree.create_failed", branch=branch, error=(err or "").strip()),
@@ -231,7 +266,7 @@ def prepare(repo, worktree, config=None):
         source = _inside(repo, rel)
         if source is None or not source.is_file():
             continue
-        if lib.git(repo, "check-ignore", "-q", rel)[0] != 0:
+        if git(repo, "check-ignore", "-q", rel)[0] != 0:
             continue                      # only gitignored files are copied, never a tracked checkout
         target = worktree / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -279,7 +314,7 @@ def new(repo, branch, base=None):
 def list_worktrees(repo):
     """[{"path": ..., "branch": ..., "head": ...}] as `git worktree list --porcelain` reports."""
     repo = _require_repo(resolve_repo(repo))
-    rc, out, err = lib.git_full(repo, "worktree", "list", "--porcelain")
+    rc, out, err = git_full(repo, "worktree", "list", "--porcelain")
     if rc != 0:
         raise WorktreeError(t("worktree.list_failed", error=(err or "").strip()), stderr=err)
     entries, current = [], {}
@@ -306,7 +341,7 @@ def list_worktrees(repo):
 
 
 def _branch_merged(repo, branch):
-    return lib.git(repo, "merge-base", "--is-ancestor", branch, "HEAD")[0] == 0
+    return git(repo, "merge-base", "--is-ancestor", branch, "HEAD")[0] == 0
 
 
 def remove(repo, branch):
@@ -320,18 +355,18 @@ def remove(repo, branch):
     dest = path_for(repo, branch)
     if not dest.is_dir():
         raise WorktreeError(t("worktree.not_found", path=str(dest)))
-    status = lib.git_status(str(dest))
+    status = git_status(str(dest))
     if status is None:
         raise WorktreeError(t("worktree.not_found", path=str(dest)))
     if status:
         raise WorktreeError(t("worktree.dirty", path=str(dest)))
-    rc, _, err = lib.git_full(repo, "worktree", "remove", str(dest))
+    rc, _, err = git_full(repo, "worktree", "remove", str(dest))
     if rc != 0:
         raise WorktreeError(t("worktree.remove_failed", error=(err or "").strip()), stderr=err)
     merged = _branch_merged(repo, branch)
     branch_removed = False
     if merged:
-        rc, _, err = lib.git_full(repo, "branch", "-d", branch)
+        rc, _, err = git_full(repo, "branch", "-d", branch)
         branch_removed = rc == 0
     return {"path": str(dest), "merged": merged, "branch_removed": branch_removed}
 
@@ -340,7 +375,7 @@ def merge(repo, branch):
     """Merges `branch` into the main checkout with `--no-ff`; a conflict raises MergeConflict with
     git's stderr and leaves the repo as is (no abort, no cleanup). Returns git's stdout."""
     repo = _require_repo(resolve_repo(repo))
-    rc, out, err = lib.git_full(repo, "merge", "--no-ff", branch, timeout=GIT_TIMEOUT)
+    rc, out, err = git_full(repo, "merge", "--no-ff", branch, timeout=GIT_TIMEOUT)
     if rc != 0:
         detail = (err or out or "").strip()
         raise MergeConflict(t("worktree.merge_conflict", branch=branch, error=detail), stderr=detail)

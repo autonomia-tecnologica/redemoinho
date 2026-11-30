@@ -1,18 +1,18 @@
 """Config, profiles and generated settings of the workspace.
 
 This is the nucleus left after the drawing, session and plugin layers moved away: it reads and
-writes `config.yaml` (with a backup), resolves profile names to harness/command/settings, builds the
-Claude settings from the installed harness (or the committed base) and refreshes the optional shim.
+writes `config.yaml` (with a backup), resolves profile names to harness/settings, builds the Claude
+settings from the installed harness (or the committed base) and refreshes the optional shim.
 
-Stdlib only apart from the local readers. Nothing here opens a window, starts an agent or stores
-session state: the external session tool owns tabs, resume and mode.
+Stdlib only apart from the local readers. Nothing here runs git, opens a window, starts an agent or
+stores session state: worktrees own their git calls, the adapters own the launch line, and the
+external session tool owns tabs, resume and mode.
 """
 import copy
 import importlib.util
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -22,15 +22,10 @@ import paths
 import yaml_min
 
 BASE = Path(__file__).resolve().parent.parent   # repo root
-HOME = Path.home()
 
 HARNESSES = ("claude", "opencode")
 HARNESS_CLAUDE = "claude"
 HARNESS_OPENCODE = "opencode"
-
-
-def expand_path(p):
-    return os.path.realpath(os.path.expanduser(p))
 
 
 class ConfigError(ValueError):
@@ -194,20 +189,6 @@ def profile_settings(name=None):
     return settings
 
 
-def profile_adapter(name=None):
-    """Adapter of a profile (`src/agents`), chosen by the profile's harness.
-
-    Imported lazily to keep `lib` free of an import cycle with the adapters."""
-    import agents
-
-    return agents.adapter_for(name or agent_name())
-
-
-def adapter_for(profile=None):
-    """Alias of `profile_adapter`, matching the `src/agents` entry point name."""
-    return profile_adapter(profile)
-
-
 # --- workspace-generated settings -------------------------------------------------------------
 # The workspace launches Claude Code with one generated settings file per profile: the gate hooks and
 # deny rules from forcado.yaml (or the committed security/settings.json until the harness is
@@ -343,6 +324,13 @@ def validate_settings(settings, profile=""):
     _check_secrets(settings, f"settings[{profile}]" if profile else "settings")
 
 
+def validate_command(command, profile=""):
+    """Refuse a profile command that carries a literal access key instead of a vault helper."""
+    if _KEY_LITERAL.search(command):
+        path = f"profiles[{profile}].command" if profile else "command"
+        raise SettingsError(t("settings.err.secret_value", path=path))
+
+
 def _safe_profile_name(name):
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", str(name or "claude"))
     return "claude" if safe in ("", ".", "..") else safe
@@ -423,95 +411,16 @@ def shim_refresh():
         print(error, file=sys.stderr)
 
 
-HOMEBREW_BIN_DIRS = ("/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin")
-AGENT_BIN_DIRS = ("~/.opencode/bin", "~/.local/bin", "~/bin", "~/.bun/bin") + HOMEBREW_BIN_DIRS
-
-
-def _is_darwin():
-    return sys.platform == "darwin"
-
-
-def agent_path(path=None):
-    """PATH (the current one by default) plus the existing AGENT_BIN_DIRS missing from it."""
-    entries = (os.environ.get("PATH", "") if path is None else path).split(os.pathsep)
-    seen = {os.path.normpath(entry) for entry in entries if entry}
-    darwin = _is_darwin()
-    for folder in AGENT_BIN_DIRS:
-        if folder in HOMEBREW_BIN_DIRS and not darwin:
-            continue
-        full = os.path.expanduser(folder)
-        key = os.path.normpath(full)
-        if key in seen or not os.path.isdir(full):
-            continue
-        entries.append(full)
-        seen.add(key)
-    return os.pathsep.join(entries)
-
-
-# --- git (worktrees) ----------------------------------------------------------------------------
-
-def git_full(repo, *args, timeout=15, input=None):
-    """(rc, stdout, stderr) of `git -C repo *args`; exceptions become rc 1 with the message in stderr."""
-    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", LC_ALL="C.UTF-8")
-    try:
-        r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
-                           timeout=timeout, env=env, input=input)
-        return r.returncode, r.stdout, r.stderr
-    except Exception as e:
-        return 1, str(e), str(e)
-
-
-def git(repo, *args, timeout=15, input=None):
-    rc, out, _ = git_full(repo, *args, timeout=timeout, input=input)
-    return rc, out
-
-
-def git_status(repo, untracked=True):
-    """`git status` as {path: xy}, or None when it is not a repo."""
-    rc, out = git(repo, "status", "--porcelain", "-z", "-uall" if untracked else "-uno")
-    if rc != 0:
-        return None
-    res = {}
-    fields = out.split("\0")
-    i = 0
-    while i < len(fields):
-        field = fields[i]
-        i += 1
-        if len(field) < 4:
-            continue
-        xy = field[:2]
-        res[field[3:]] = xy
-        if xy[0] in "RC":
-            i += 1
-    return res
-
-
-# --- command line (called by the CLI and by tests) ----------------------------------------------
-
-def launch_command(profile=None):
-    """Command line that starts a profile's agent, without running it."""
-    name = profile or agent_name()
-    command = profile_command(name)
-    if _KEY_LITERAL.search(command):
-        raise SettingsError(t("settings.err.secret_value", path=f"profiles[{name}].command"))
-    return profile_adapter(name).launch(name)
-
+# --- command line (settings and profiles only; the launch line belongs to the adapters) --------
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
-        print("usage: lib.py profile-cmd|profile-list|profile-names|default-profile|agent-harness|"
-              "ensure-settings|prepare-profile|shim-refresh [profile]", file=sys.stderr)
+        print("usage: lib.py profile-list|profile-names|default-profile|agent-harness|"
+              "ensure-settings|shim-refresh [profile]", file=sys.stderr)
         return 2
     command = argv[0]
     profile = argv[1] if len(argv) > 1 else ""
-    if command == "profile-cmd":
-        try:
-            print(launch_command(profile or None))
-        except SettingsError as error:
-            print(error, file=sys.stderr)
-            return 2
-        return 0
     if command == "profile-list":
         print("\n".join(profile_names()))
         return 0
@@ -527,16 +436,6 @@ def main(argv=None):
     if command == "ensure-settings":
         try:
             path = ensure_profile_settings(profile or agent_name())
-        except SettingsError as error:
-            print(error, file=sys.stderr)
-            return 2
-        if path:
-            print(path)
-        return 0
-    if command == "prepare-profile":
-        name = profile or agent_name()
-        try:
-            path = profile_adapter(name).prepare(name)
         except SettingsError as error:
             print(error, file=sys.stderr)
             return 2
