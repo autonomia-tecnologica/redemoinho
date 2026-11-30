@@ -277,6 +277,15 @@ Esquema de cores `Redemoinho`: janela `#08161f`/`#102a3a`, visão `#06141d`/`#0e
 `#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. Dolphin pega o esquema do KDE;
 não é GTK.
 
+### VLC
+
+O VLC 3 é Qt via plugin GTK3 e herda o GTK, como Ark, Okular e Kdenlive; não ganha skin `.vlt`. O
+fragmento `brand/dist/vlc/redemoinho.conf` só cobre o que não herda: desliga a paleta escura própria
+(`qt-dark-palette=0`) e pinta o slider de volume com a família azul/glow (`qt-slider-colours`:
+`#1d5f8a`, `#2a7fb0`, `#5fb6e0`, `#8fd0f0` em RGB decimal), sem vermelho. O `brand/install_vlc.py`
+mescla só essas chaves dentro de `[qt]` do `~/.config/vlc/vlcrc`, preserva comentários e as outras
+seções, faz backup e é idempotente.
+
 ### Firefox
 
 Tema escuro (`browser.theme.toolbar-theme=0`, `browser.theme.content-theme=0`) + `userChrome.css`
@@ -328,8 +337,10 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
 - `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
-  Firefox, Rofi, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
+  VLC, Firefox, Rofi, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
+- `install_vlc.py` — mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
+  `--dry-run`/`--check`; o `redemoinho-theme` chama.
 - `desktop/claude-statusline.py` — status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho-theme` instala em `~/.local/bin/`.
 - `make_icons.py` — ícones a partir de `redemoinho.svg`.
@@ -351,7 +362,7 @@ python3 -m unittest discover -s brand/tests -p 'test_*.py'
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE e Herdr
+redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE, VLC e Herdr
 redemoinho-theme --dry-run    # só mostra
 redemoinho-theme --firefox    # inclui o perfil do Firefox
 ```
@@ -372,6 +383,10 @@ cp brand/dist/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css
 
 # KDE/Dolphin
 cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
+
+# VLC: mescla só as chaves [qt] no vlcrc (backup e idempotente)
+python3 brand/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
+    --target ~/.config/vlc/vlcrc
 
 # Firefox: copiar userChrome.css/userContent.css para <perfil>/chrome/ e user.js para o perfil
 

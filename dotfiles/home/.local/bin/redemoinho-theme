@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, yazi, dunst, Herdr).
+# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, VLC, yazi, dunst, Herdr).
 #
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
 # copia (com backup do que não for symlink) e recarrega Sway/Waybar; no Herdr,
@@ -171,6 +171,18 @@ if (( ! dry_run )); then
     else
         echo "KDE: esquema instalado; aplique em Configurações do Sistema (kwriteconfig ausente)"
     fi
+fi
+
+# VLC: Qt via GTK3 herda a paleta do sistema; mescla só a paleta escura
+# desligada e o slider azul/glow dentro de [qt] do vlcrc.
+VLC_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/vlc/vlcrc"
+if [[ -f "$DIST/vlc/redemoinho.conf" ]]; then
+    vlc_args=(--fragment "$DIST/vlc/redemoinho.conf" --target "$VLC_CONFIG")
+    (( dry_run )) && vlc_args+=(--dry-run)
+    echo "VLC: mescla $DIST/vlc/redemoinho.conf em $VLC_CONFIG"
+    python3 "$BRAND/install_vlc.py" "${vlc_args[@]}"
+else
+    echo "aviso: falta $DIST/vlc/redemoinho.conf; VLC mantido" >&2
 fi
 
 if (( firefox )); then

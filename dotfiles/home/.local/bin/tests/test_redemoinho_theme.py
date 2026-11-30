@@ -43,6 +43,8 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("kde/Redemoinho.colors", result.stdout)
         self.assertIn("yazi/theme.toml", result.stdout)
         self.assertIn("dunst/dunstrc", result.stdout)
+        self.assertIn("vlc/redemoinho.conf", result.stdout)
+        self.assertIn(".config/vlc/vlcrc", result.stdout)
         self.assertIn("opencode/redemoinho.json", result.stdout)
         self.assertIn("claude/redemoinho.json", result.stdout)
         self.assertIn("claude-statusline.py", result.stdout)
