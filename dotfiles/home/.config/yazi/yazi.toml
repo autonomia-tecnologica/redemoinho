@@ -1,0 +1,26 @@
+# Config do yazi (26.x) do Redemoinho: teclado primeiro, sem mouse.
+# O tema mora em ~/.config/yazi/theme.toml, gerado por brand/make_theme.py;
+# nenhuma cor é fixada aqui. O keymap fica no padrão do yazi (hjkl, setas,
+# gg/G, /, Enter, etc.), que já é todo de teclado.
+
+[mgr]
+# Arquivos ocultos aparecem desde a abertura; a coluna é o tamanho e a ordem
+# é por nome, com pastas antes dos arquivos. O yazi mostra um linemode por vez:
+# a data fica no atalho ", m" (mtime), sem mexer nesta config.
+show_hidden = true
+linemode = "size"
+sort_by = "alphabetical"
+sort_dir_first = true
+show_symlink = true
+
+# Sem mouse: clique, roda e arrasto não disparam nada. Toda navegação é pelo
+# teclado, inclusive dentro dos menus do yazi.
+mouse_events = []
+
+[preview]
+# Preview grande o bastante para a janela do Ghostty, sem decodificar imagem
+# maior do que cabe na tela.
+max_width = 1200
+max_height = 1000
+image_quality = 90
+image_filter = "lanczos3"
