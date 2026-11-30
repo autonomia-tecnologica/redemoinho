@@ -69,7 +69,6 @@
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
     { "id": "service-icons-legacy", "why": "os 17 ícones de brand/services/ ainda são desenho nosso, inclusive para apps de terceiro ()" },
     { "id": "launcher", "why": "Kvaesitso escolhido (); falta instalar o pacote e validar a tela mínima no aparelho" },
-    { "id": "mono", "why": "tokens.json ainda usa família proporcional na UI; a regra nova é monoespaçada" },
     { "id": "android", "why": "os serviços da casa ainda não têm mapa de ComponentInfo no pacote; depende do " }
   ],
   "future": [

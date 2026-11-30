@@ -14,8 +14,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
 THEME_JAVA = ROOT / "apps/alertas/android/src/stream/redemoinho/alerts/Theme.java"
+UI_JAVA = ROOT / "apps/lauda/android/src/stream/redemoinho/lauda/ui/Ui.java"
+MENU_JAVA = ROOT / "apps/lauda/android/src/stream/redemoinho/lauda/ui/MenuPopup.java"
+APPS_MAIN = ROOT / "apps/apps/android/src/apps/launcher/MainActivity.java"
 CSS = ROOT / "hosts/vps/host/apps/static/app.css"
 CSS_TEXT = CSS.read_text(encoding="utf-8")
+APP_JS = ROOT / "hosts/vps/host/apps/static/app.js"
 INDEX = ROOT / "hosts/vps/host/apps/static/index.html"
 MANIFEST = ROOT / "hosts/vps/host/apps/static/manifest.webmanifest"
 
@@ -89,6 +93,15 @@ class TokensTests(unittest.TestCase):
                 block = css_block(rf"\.hue-{i}")
                 self.assertIn(f"background: {tint}", block)
 
+    def test_type_linux_mono_and_android_google_sans(self):
+        typo = TOKENS["type"]
+        self.assertEqual(typo["linux"]["kind"], "monospaced")
+        self.assertEqual(typo["linux"]["family"], typo["family"])
+        self.assertEqual(typo["linux"]["family"], typo["mono"])
+        self.assertEqual(typo["android"]["kind"], "sans-serif")
+        self.assertEqual(typo["android"]["family"], "Google Sans")
+        self.assertEqual(typo["android"]["fallback"], ["Roboto", "sans-serif"])
+
 
 class ThemeJavaTests(unittest.TestCase):
     def setUp(self):
@@ -125,6 +138,40 @@ class ThemeJavaTests(unittest.TestCase):
         self.assertIn(f"int RADIUS_CONTROL = {TOKENS['radius']['control']};", self.java)
         self.assertIn(f"int RADIUS_CARD = {TOKENS['radius']['card']};", self.java)
         self.assertIn(f"int BAR_HEIGHT = {TOKENS['bar']['height']};", self.java)
+
+    def test_font_family_is_google_sans_and_falls_back_to_sans(self):
+        self.assertIn('static final String FAMILY = "Google Sans";', self.java)
+        self.assertIn("Typeface.create(FAMILY, weight)", self.java)
+        self.assertIn("Typeface.create(Typeface.SANS_SERIF, weight)", self.java)
+
+
+class PlatformFontTests(unittest.TestCase):
+    """: Linux mono, Android Google Sans nas três portas."""
+
+    def test_lauda_ui_sans_is_google_sans_and_serif_stays_serif(self):
+        ui = UI_JAVA.read_text(encoding="utf-8")
+        self.assertIn('static final String FAMILY = "Google Sans";', ui)
+        self.assertIn(
+            "t.setTypeface(serif ? Typeface.SERIF "
+            ": Typeface.create(FAMILY, Typeface.NORMAL));",
+            ui,
+        )
+        menu = MENU_JAVA.read_text(encoding="utf-8")
+        self.assertIn("e.setTypeface(Typeface.create(Ui.FAMILY, Typeface.NORMAL));", menu)
+
+    def test_apps_offline_page_uses_google_sans(self):
+        text = APPS_MAIN.read_text(encoding="utf-8")
+        self.assertIn("'Google Sans',Roboto,sans-serif", text)
+        self.assertNotIn("system-ui", text)
+
+    def test_portal_js_adds_the_android_class_only_on_android(self):
+        text = APP_JS.read_text(encoding="utf-8")
+        self.assertIn('document.documentElement.classList.add("android");', text)
+        android = text.index("var IS_ANDROID =")
+        add = text.index('classList.add("android")')
+        guard = text.index("if (IS_ANDROID)")
+        self.assertLess(android, guard)
+        self.assertLess(guard, add)
 
 
 class PortalCssTests(unittest.TestCase):
@@ -180,6 +227,19 @@ class PortalCssTests(unittest.TestCase):
             with self.subTest(selector=selector):
                 self.assertIn(f"border-radius: {radius}px", css_block(selector))
         self.assertIn(f"color: var(--moon)", css_block(r"\.icon"))
+
+    def test_body_is_linux_mono_and_android_switches_to_google_sans(self):
+        body = css_block(r"\nbody")
+        self.assertIn(
+            f'font-family: {TOKENS["type"]["linux"]["family"]};',
+            body,
+        )
+        android = css_block(re.escape("html.android body"))
+        self.assertIn(
+            f'font-family: "{TOKENS["type"]["android"]["family"]}", '
+            f'{", ".join(TOKENS["type"]["android"]["fallback"])};',
+            android,
+        )
 
     def test_manifest_and_theme_color_follow_tokens(self):
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

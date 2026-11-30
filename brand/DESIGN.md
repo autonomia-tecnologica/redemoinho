@@ -83,12 +83,16 @@ vermelho só aparecem quando são dado (estado, barra, alerta) — nunca como de
 
 ## Tipografia
 
-A suíte não embarca fonte: usa a do sistema, como o `system-ui` do portal. No Android é `sans-serif`
-(Roboto/SamsungOne); no desktop, Noto Sans; no código, JetBrains Mono/Noto Sans Mono.
+A suíte não embarca Google Sans: a família não é FOSS. Linux/desktop (portal, terminal, GTK, Sway)
+é monoespaçado; Android é Google Sans, e sem ela cai no sans do aparelho (Roboto/SamsungOne). No
+Lauda, a UI sans e os controles (rótulos, botões, campos) usam Google Sans; o serif editorial dos
+itens de menu/intro e o conteúdo do editor seguem Source Serif 4/Inter/JetBrains Mono (as três OFL
+embarcadas). Os tokens `type.linux` e `type.android` são a fonte da verdade.
 
 ```
-UI:    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif
-Mono:  ui-monospace, "JetBrains Mono", "Noto Sans Mono", "SFMono-Regular", Menlo, Consolas, monospace
+Linux:   "Hack Nerd Font Mono", "Noto Sans Mono", monospace
+Android: "Google Sans", Roboto, sans-serif
+Lauda:   Source Serif 4 / Inter / JetBrains Mono (conteúdo do editor, OFL embarcadas)
 ```
 
 | papel | tamanho/peso | entrelinha | uso |
@@ -169,7 +173,7 @@ a R16; esta seção diz como ela vira desenho, sem valor novo: a fonte continua 
 |---|---|
 | **Segurança** | O estado é discreto: ponto de 8 px com texto `state`, sobre a superfície padrão, sem painel, número grande ou ruído decorativo. O que não é essencial não ocupa a tela. |
 | **Autonomia** | A pessoa escolhe o que fica à mão; o sistema sugere no máximo o essencial (busca e estado). Favorito, atalho e plugin entram por escolha dela, não por padrão. |
-| **Identidade** | Fundo navy escuro, texto moon, apoio steel e um acento azul/glow só para foco e ação; mono como voz e a família do sistema no texto, como em `tokens.json`. Sem gradiente, sombra, cor extra ou decoração. |
+| **Identidade** | Fundo navy escuro, texto moon, apoio steel e um acento azul/glow só para foco e ação; mono no Linux e Google Sans no Android, como em `tokens.json`. Sem gradiente, sombra, cor extra ou decoração. |
 | **Automação** | A mesma composição em todas as superfícies: busca, estado e o essencial, sempre na mesma ordem. Nada de carrossel, widget animado ou conteúdo que muda sozinho; o que aparece vem do token. |
 
 Na prática, a hierarquia é a de `tokens.json`: `display` no título, `body`/`base` no essencial, `state`

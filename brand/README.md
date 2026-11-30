@@ -48,7 +48,9 @@ Android, Web, Herdr, OpenCode, Claude Code) — está em `DESIGN.md`.
 
 `tokens.json` é a fonte única legível por máquina. `apps/alertas/.../Theme.java` e
 `hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra a paridade:
-mudou cor, escala ou grade, muda o JSON primeiro e roda os testes.
+mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A fonte é mono em
+`type.linux` (portal no desktop, terminal, GTK) e Google Sans em `type.android` (UI dos APKs e o
+mesmo portal no WebView); o Lauda mantém as três fontes no conteúdo.
 
 Resumo: fundo navy `#061b31`/`#08161f`, superfície `#102a3a`, texto moon `#e6f3fa`, apoio steel
 `#94aebf`, ação blue `#1d5f8a`, foco glow `#8fd0f0`; display 24/600, título 17/500, corpo 15/400,

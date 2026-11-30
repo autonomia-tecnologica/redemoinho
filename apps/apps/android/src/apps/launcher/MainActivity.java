@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
             + ":root{color-scheme:light dark;--bg:#f3f8fb;--text:#0f2230}"
             + "@media (prefers-color-scheme:dark){:root{--bg:#08161f;--text:#e6f3fa}}"
             + "html,body{margin:0;background:var(--bg);color:var(--text)}"
-            + "p{font:16px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.4;padding:24px}"
+            + "p{font:16px 'Google Sans',Roboto,sans-serif;line-height:1.4;padding:24px}"
             + "</style>"
             + "<p>Sem conexão com a VPN. Ligue o Tailscale e volte ao app.</p>";
 

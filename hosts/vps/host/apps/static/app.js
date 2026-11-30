@@ -10,6 +10,9 @@
   // Deep link dos APKs da suíte (redemoinho://<slug>): só faz sentido no Android; no desktop
   // o item não aparece (o app instalado é quem trata o link).
   var IS_ANDROID = /Android/i.test(navigator.userAgent);
+  if (IS_ANDROID) {
+    document.documentElement.classList.add("android");
+  }
   var MSG = {
     loading: "Carregando…",
     emptyTitle: "Nada liberado para você ainda",
