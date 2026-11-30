@@ -2,9 +2,9 @@
   <title>Photos</title>
   <rect width="108" height="108" fill="#10304b"/>
   <g fill="#e6f3fa">
-    <path transform="translate(54 54) rotate(0)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
-    <path transform="translate(54 54) rotate(90)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
-    <path transform="translate(54 54) rotate(180)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
-    <path transform="translate(54 54) rotate(270)" d="M0 0 C 8 -11, 20 -15, 30 -11 C 34 -2, 30 8, 22 11 C 14 13, 6 9, 0 0 Z"/>
+    <path d="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
+    <path transform="rotate(90 54 54)" d="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
+    <path transform="rotate(180 54 54)" d="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
+    <path transform="rotate(270 54 54)" d="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
   </g>
 </svg>
