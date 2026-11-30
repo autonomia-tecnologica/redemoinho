@@ -17,7 +17,7 @@ imagem nem script (o script recusa).
 |---|---|
 | zona segura | círculo de 66/108 (diâmetro) no centro (54, 54), raio 33. O traço inteiro, com a espessura, fica dentro dele |
 | espessura do traço | 7 (em 108): em 16 px dá ~1 px, legível |
-| raios | símbolo: dois braços enrolados, cada quarto de volta divide o raio pela razão áurea (27; 16,69; 10,31; 6,37; 3,94). Escolhido pelo Fulano Exemplo (30/11/2026) entre um braço só, duas espirais abertas e este. Em ícone de serviço, não usar raio menor que 4 |
+| desenho | símbolo: dois braços em espiral de Arquimedes (raio cai em ritmo constante de 27 a 7 em 7/8 de volta), um girado 180° do outro, enganchados no centro sem se tocar (folga mínima 3,8 entre os traços). Escolhido pelo Fulano Exemplo (30/11/2026) depois de comparar espiral única, espirais abertas, braços encostados, inclinação e ponta entortada: fica o reto. Gerado por amostragem (polilinha), não à mão. Em ícone de serviço, folga mínima de 3 entre traços e raio de curva de pelo menos 4 |
 | fundo | quadrado cheio, sem cantos arredondados (o Android e o iOS arredondam). Cor `#10304b` (navy) |
 | traço | `#e6f3fa` (moon), `stroke-linecap` e `stroke-linejoin` redondos |
 | cores por ícone | só navy e moon. Steel, blue e glow não entram no ícone: ficam na interface (ver Dúvidas) |
