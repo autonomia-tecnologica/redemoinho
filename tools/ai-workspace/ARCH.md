@@ -25,8 +25,8 @@ histórico; push só quando o mantenedor pedir.
 |---|---|---|---|
 | Fundação | `src/paths.py`, `src/yaml_min.py`, `src/i18n.py`, `src/colors.py`, `src/backlog.py`, `i18n/` | dono único dos caminhos da config, do estado e da cópia instalada; leitor/escritor do subconjunto YAML; texto ao usuário; sequências ANSI para saída de texto; parser do `a lista de pendencias` | importar camada acima; abrir processo; chamar serviço externo; escrever conteúdo de estado (só `paths.py` cria a estrutura e migra o layout legado) |
 | Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; chamar o Herdr; importar camada acima; desenhar interface |
-| Serviços | `src/worktrees.py`, `src/drift.py` | obra de worktree; doctor do harness instalado | escrever a config; chamar o Herdr; importar camada acima |
-| Integração externa | `src/herdr.py` (novo, ) | única fronteira com o Herdr: traduz um pedido de alto nível no comando que o Herdr publica | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; ser chamado por camada abaixo |
+| Serviços | `src/worktrees.py`, `src/drift.py`, `src/tasks.py` | obra de worktree; doctor do harness instalado; resumo/render das tarefas do `a lista de pendencias` | escrever a config; chamar o Herdr; importar camada acima |
+| Integração externa | `src/herdr.py` | única fronteira com o Herdr: traduz um pedido de alto nível no comando que o Herdr publica | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; ser chamado por camada abaixo |
 | Instalação e atualização | `src/installer.py`, `src/installer_tui.py`, `src/config_cmd.py`, `src/updater.py` | instalação/remoção com manifesto e backup; `workspace config update`; atualização e rollback | executar comando administrativo; executar o agente; chamar o Herdr; desenhar interface (a tela cheia de `installer_tui.py` é dívida até o ) |
 | Entrada | `bin/workspace`, `src/cli.py` | launcher e despacho dos comandos | implementar efeito que tem dono; abrir o agente por conta própria; chamar o Herdr fora de `src/herdr.py` |
 | Regra | `harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `forcado.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
@@ -68,8 +68,9 @@ Todo efeito tem um dono; o resto pede a ele. A pergunta é "quem pode produzir e
 | leitura e escrita do `config.yaml` | `src/lib.py` | `lib.read_config()`; a escrita passa só por `lib.write_config_text` (com backup) |
 | settings geradas do perfil | `src/lib.py` (`ensure_profile_settings`) + `src/agents/*` (`prepare`) | o adaptador pede ao núcleo; o núcleo grava o arquivo do formato |
 | linha do agente | `src/agents/` | `agents.adapter_for(perfil).launch()`; a linha é impressa, nunca executada pelo workspace |
-| chamada ao Herdr | `src/herdr.py` (alvo, ) | o comando pede ao adaptador; nada de `subprocess` com o Herdr fora dele |
+| chamada ao Herdr | `src/herdr.py` | o comando pede ao adaptador; nada de `subprocess` com o Herdr fora dele |
 | obra de worktree | `src/worktrees.py` | funções do módulo; nenhum outro lugar cria ou remove worktree |
+| lista e resumo das tarefas | `src/tasks.py` | funções do módulo; o parser continua em `src/backlog.py` |
 | manifesto e backup da instalação | `src/installer.py` | o instalador e o `remove.sh` pedem a ele |
 | registro do que a config já ofereceu | `src/config_cmd.py` | `load_offered`/`save_offered` em `$WS_STATE/config-offered.json` |
 | registro e cópia da atualização | `src/updater.py` | `read_record`/`write_record` e `snapshot_path` |
@@ -90,7 +91,7 @@ lê o dono do estado no momento em que roda, e o estado não viaja em sinal.
 | config editada | a pessoa ou `workspace config update --apply` | arquivo `config.yaml` | o próximo comando que a lê | `src/lib.py` |
 | harness instalado mudou | instalador ou `config update` | árvore `~/.local/share/ai-workspace/harness` | `workspace doctor` (`src/drift.py`) | `src/drift.py` |
 | settings de perfil geradas | `prepare` do adaptador | `$WS_STATE/settings/` | a ferramenta externa que sobe o agente | `src/lib.py` + `src/agents/` |
-| evento do Herdr (alvo, ) | Herdr | chamada ao adaptador | `src/herdr.py` | `src/herdr.py` |
+| evento do Herdr | Herdr | chamada ao adaptador | `src/herdr.py` | `src/herdr.py` |
 
 Sem evento, sem cópia: quem precisa do estado relê o arquivo do dono.
 
@@ -124,11 +125,11 @@ geração de settings ainda mora em `lib` e será levada para o adaptador no  (v
 
 O Herdr é a ferramenta externa de sessão. A fronteira é uma só:
 
-- `src/herdr.py` (novo, ) é o único módulo que chama o Herdr; ele traduz "abrir repo" e "subir
+- `src/herdr.py` é o único módulo que chama o Herdr; ele traduz "abrir repo" e "subir
   agente" no comando que o próprio Herdr publica.
 - O workspace não expõe API de controle, não abre socket e não sobe servidor. O  (API própria)
   está substituído pelo  (consumir a API do Herdr).
-- A API concreta do Herdr é assunto do ; este documento fixa só a fronteira e a proibição de um
+- A API concreta do Herdr mora em `src/herdr.py`; este documento fixa a fronteira e a proibição de um
   segundo ponto de chamada.
 - Sem o Herdr instalado, o núcleo continua utilizável: `env`, `command`, `install`, `config`, `update`,
   `worktree` e `backlog` não dependem dele.
@@ -176,7 +177,6 @@ em `config/config.example.yaml`; o repo guarda só a estrutura.
 | `src/cli.py` mantém `REMOVED_COMMANDS` para os nomes da interface antiga | a transição precisa de erro explícito, não de silêncio | remover a lista quando os nomes antigos não precisarem mais de mensagem dedicada |
 | `config/config.example.yaml` ainda carrega `groups`, `main` e outras chaves da interface antiga | o encolhimento da config é do  | : deixar só `manage`, `harness_managed`, `ask_gate`, `decisions` e `profiles` |
 | `i18n/pt-BR.json` ainda tem chaves da interface removida | a limpeza do i18n é do  e não bloqueia o núcleo | : apagar chave sem uso; `tests` de i18n passam a cobrir só o que existe |
-| a integração com o Herdr ainda não existe (/185) | itens bloqueados por decisão do mantenedor; o alvo é declarado, não implementado | : criar `src/herdr.py` como único adaptador; sem Herdr, o restante continua funcionando |
 | a cópia instalada do harness ainda depende de `workspace config update --apply` | o  (update unificado) não fechou | usar o comando de uma linha já entregue; migrar para `workspace update` quando o  fechar |
 
 ## Manutenção
