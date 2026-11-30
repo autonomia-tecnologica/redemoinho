@@ -17,6 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         suite:
+          - name: root
+            dir: .
           - name: apps
             dir: apps
           - name: tools/ai-workspace
@@ -27,8 +29,19 @@ jobs:
             dir: dotfiles/home/.local/bin
           - name: services
             dir: services/vm-vpn
+          - name: services/backup
+            dir: services/backup
+          - name: hosts/vps/scripts
+            dir: hosts/vps/scripts
+          - name: hosts/desktop/scripts
+            dir: hosts/desktop/scripts
           - name: tools/cli
             dir: tools/cli
+          - name: tools/music/bpm
+            dir: tools/music/bpm
+          - name: tools/atchi/atchi
+            dir: tools/atchi/atchi
+            pythonpath: ..
           - name: tools/waydroid
             dir: tools/waydroid
     steps:
@@ -43,7 +56,17 @@ jobs:
           chown -R runner:runner "$GITHUB_WORKSPACE"
       - name: Unit tests
         working-directory: ${{ matrix.suite.dir }}
-        run: su runner -s /bin/bash -c "python3 -m unittest discover -s tests -p 'test_*.py'"
+        run: |
+          if grep -rqE '^[[:space:]]*(from[[:space:]]+pytest|import[[:space:]]+pytest)' --include='*.py' tests; then
+            runner="python3 -m pytest -q tests"
+          else
+            runner="python3 -m unittest discover -s tests -p 'test_*.py'"
+          fi
+          extra="${{ matrix.suite.pythonpath || '' }}"
+          if [ -n "$extra" ]; then
+            runner="PYTHONPATH=$extra $runner"
+          fi
+          su runner -s /bin/bash -c "$runner"
 
   secrets:
     name: gitleaks

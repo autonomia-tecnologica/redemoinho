@@ -23,7 +23,7 @@ A fila **não** é espelhada: o PPD e o estado moram em `/etc/cups` (`printers.c
 
 O NAS roda o clone `/srv/redemoinho` (atualizado pelo `git push nas`), então o script roda de lá:
 
-    ssh nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'
+    ssh -t nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'
 
 O `install.sh` é idempotente e faz, nesta ordem:
 
@@ -101,7 +101,7 @@ Cliente Linux (desktop, notebook), com CUPS instalado:
     nc -zv <ip-nas-lan> 631              # a porta responde na LAN
     nc -z -w2 192.0.2.10 631               # tem que FALHAR (tailnet fechada)
     ssh nas 'ss -ltnp | grep 631'          # só 127.0.0.1 e <ip-nas-lan>
-    ssh nas 'sudo tail -n 50 /var/log/cups/error_log'
+    ssh -t nas 'sudo tail -n 50 /var/log/cups/error_log'
     ssh nas 'journalctl -u cups -n 30'
     ssh nas 'lpinfo -m | grep -i brlaser'  # o modelo que o install.sh escolheu
 
@@ -112,10 +112,10 @@ religue e `cupsenable <modelo-impressora>`.
 ## Desfazer
 
     ssh nas 'lpadmin -x <modelo-impressora>'
-    ssh nas 'sudo systemctl disable --now cups'
-    ssh nas 'sudo install -m 0644 /etc/cups/cupsd.conf.debian-orig /etc/cups/cupsd.conf'
-    ssh nas 'sudo rm -f /usr/share/cups/drv/<arquivo-driver>.drv'
-    ssh nas 'sudo gpasswd -d nas lpadmin'
+    ssh -t nas 'sudo systemctl disable --now cups'
+    ssh -t nas 'sudo install -m 0644 /etc/cups/cupsd.conf.debian-orig /etc/cups/cupsd.conf'
+    ssh -t nas 'sudo rm -f /usr/share/cups/drv/<arquivo-driver>.drv'
+    ssh -t nas 'sudo gpasswd -d nas lpadmin'
     # e, se quiser tirar os pacotes: sudo apt-get purge cups printer-driver-brlaser
 
 No desktop: `lpadmin -x <modelo-impressora>`. No nftables, apague a linha da impressora e reinstale

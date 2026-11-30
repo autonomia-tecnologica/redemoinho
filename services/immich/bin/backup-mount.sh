@@ -3,7 +3,7 @@
 #
 # O HD segue cifrado e a senha é digitada à mão a cada boot (Fulano Exemplo, 27/11/2026): sem ela nada que
 # dependa do HD roda. Um comando só, do desktop:   ssh -t nas sudo backup-mount
-# Desmontar (para o Immich, desmonta e fecha o LUKS):  ssh nas sudo backup-mount --lock
+# Desmontar (para o Immich, desmonta e fecha o LUKS):  ssh -t nas sudo backup-mount --lock
 #
 # Instalado no NAS como /usr/local/sbin/backup-mount (link para /srv/redemoinho/services/immich/bin/).
 # Idempotente: o que já estiver aberto ou montado fica como está.

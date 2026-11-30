@@ -1,7 +1,7 @@
 # Uptime Kuma no NAS (painel "está de pé")
 
-, fatia da central de monitoramento (). Desde 29/11/2026. Stack: `compose.yaml`; `bin/push.sh`
-(heartbeat a um monitor Push); `bin/vigia.sh` (containers unhealthy e HD de backup, por push); `systemd/` (timer
+, fatia da central de monitoramento (), com SMART do . Desde 29/11/2026. Stack: `compose.yaml`; `bin/push.sh`
+(heartbeat a um monitor Push); `bin/vigia.sh` (containers unhealthy, HD de backup e SMART dos discos, por push); `systemd/` (timer
 do vigia). Imagem `louislam/uptime-kuma:2.5.12` (estável 2.x mais nova em 29/11/2026; a 3.0 ainda é beta).
 
 - Acesso: `https://status.example.org`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do NAS;
@@ -33,7 +33,9 @@ Authelia (admin pela tailnet).
 ## Tokens (no NAS, fora do repo; nunca impressos)
 
 Diretório `~nas/.config/uptime-kuma/` (0700). Um arquivo por monitor Push, `push-<nome>.token` (0600), com o token da
-URL de push que o Kuma mostra. O `bin/push.sh` lê `push-<nome>.token`.
+URL de push que o Kuma mostra. O `bin/push.sh` lê `push-<nome>.token`. O SMART usa um monitor por disco físico
+(`smart-<disco>`, com os nomes do `lsblk -dn -o NAME,TYPE`: `sda`, `nvme0n1`...), logo um `push-smart-<disco>.token`
+para cada disco.
 
 Usuário do ntfy para a notificação (feito em 29/11/2026): só escrita em `alerts`, token em `~nas/.config/uptime-kuma/ntfy.token`
 (0600). Mesmo passo do `alerts-heartbeat` (`services/ntfy/README.md`):
@@ -62,22 +64,39 @@ Estado em 29/11/2026, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). N
 | 4 | `ntfy` | HTTP | `http://127.0.0.1:8093/v1/health` | 60 s | o ntfy não responde |
 | 5 | `vps` | HTTP + aviso de validade | `https://vpn.example.org/health` | 300 s | Headscale/VPS fora, ou certificado com menos de 14 dias |
 | 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.example.org/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias |
+| — | `smart-<disco>` (um por disco físico, ex. `smart-sda`) | Push (`push-smart-<disco>.token`) | `bin/vigia.sh` | 10 min | SMART do disco não PASSED, ou `sudo -n smartctl -H` falhou |
 
 Certificados: o aviso é do próprio monitor HTTPS do Kuma (`tlsExpiryNotifyDays` = [14]). Decidido (sessão, 29/11/2026):
 sem monitor de nó da tailnet no Kuma e sem mexer na ACL agora. O NAS não alcança o desktop (`192.0.2.10`) pela ACL
 atual (`tag:homenas` só fala com `tag:proxy:22`); o "nó fora" do desktop vem do Beszel (). A VPS fica pelo `/health`.
 
-## Vigia do NAS (containers e HD)
+## Vigia do NAS (containers, HD e SMART)
 
-`bin/vigia.sh` roda a cada 5 min (`uptime-kuma-vigia.timer`, usuário `nas`), empurra `containers` e `hd`. Só instalar
-depois que os monitores Push existirem e os tokens estiverem no lugar (antes disso o push falha e a unit marca erro):
+`bin/vigia.sh` roda a cada 5 min (`uptime-kuma-vigia.timer`, usuário `nas`) e empurra:
+
+- `containers`: algum container do NAS está unhealthy;
+- `hd`: `/mnt/Backup/Media` está montado;
+- `smart-<disco>`: um item por disco físico (`lsblk -dn -o NAME,TYPE`), com `sudo -n /usr/sbin/smartctl -H
+  /dev/<disco>`. PASSED sobe; FAILED ou erro de sudo/smartctl desce com o motivo, sem parar os outros itens. A
+  regra estreita de `hosts/nas/etc/sudoers.d/nas` () libera só o `smartctl -H`; sem `smartmontools` no NAS o
+  item cai com “sem saída”/erro.
+
+Só instalar depois que os monitores Push existirem e os tokens estiverem no lugar (antes disso o push falha e a unit
+marca erro). Para o SMART, criar no painel um monitor Push `smart-<disco>` para cada disco e gravar o token em
+`~/.config/uptime-kuma/push-smart-<disco>.token` (0600):
 
     systemctl --user link /srv/redemoinho/services/uptime-kuma/systemd/uptime-kuma-vigia.service
     systemctl --user link /srv/redemoinho/services/uptime-kuma/systemd/uptime-kuma-vigia.timer
     systemctl --user daemon-reload
     systemctl --user enable --now uptime-kuma-vigia.timer
 
-Testar à mão (sem o timer): `bash /srv/redemoinho/services/uptime-kuma/bin/vigia.sh; echo $?` (0).
+Testar à mão (sem o timer):
+
+    bash /srv/redemoinho/services/uptime-kuma/bin/vigia.sh; echo $?        # 0
+    sudo -n /usr/sbin/smartctl -H /dev/sda | tail -n 2                     # PASSED, sem pedir senha
+    bash /srv/redemoinho/services/uptime-kuma/bin/push.sh smart-sda up "teste"   # 0, depois de criar o monitor
+
+O teste do script roda sem root/NAS/rede: `bash services/uptime-kuma/tests/test_vigia_smart.sh`.
 
 ## Backup
 
@@ -105,7 +124,7 @@ administrador (linha de `nas-backup.service` em `hosts/nas/README.md`, com `daem
   Conta `admin` criada no primeiro acesso; senha em `~nas/.config/uptime-kuma/admin.pass` (0600, nunca impressa), só
   para mudar configuração.
 - Tokens no NAS (0600, em `~nas/.config/uptime-kuma/`): `ntfy.token`, `push-nas-backup.token`, `push-containers.token`,
-  `push-hd.token`.
+  `push-hd.token` e um `push-smart-<disco>.token` por disco físico.
 - Aceite (29/11/2026):
   - loopback `http://127.0.0.1:3001/` = 302 (redirect de setup/entry page), `/dashboard` = 200;
   - `https://status.example.org/` pela tailnet, sem sessão = 302 para `auth.example.org` (Authelia);
