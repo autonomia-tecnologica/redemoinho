@@ -272,10 +272,20 @@ def build_icon_theme(name: str):
 
 
 def icon_source(icon_string: str, theme) -> Path | None:
-    """Arquivo de origem do ícone no tema, ou None se não resolver."""
-    Gtk = load_gtk()
+    """Arquivo de origem do ícone no tema, ou None se não resolver.
+
+    Caminho absoluto vem do próprio .desktop (Waydroid, SDR++, Blender…): o
+    Gtk.IconTheme não resolve esses paths, mas o Rofi sim; então devolvemos o
+    arquivo direto, sem passar pelo tema.
+    """
     value = icon_string.strip()
-    if Gtk is None or theme is None or not value:
+    if not value:
+        return None
+    path = Path(value)
+    if path.is_absolute():
+        return path if path.is_file() else None
+    Gtk = load_gtk()
+    if Gtk is None or theme is None:
         return None
     try:
         info = theme.lookup_icon(value, ICON_SIZE, Gtk.IconLookupFlags.FORCE_SVG)
