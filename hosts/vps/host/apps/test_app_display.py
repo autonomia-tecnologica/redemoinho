@@ -40,4 +40,5 @@ def test_front_uses_the_service_icon_and_falls_back_to_the_letter():
     assert 'img.src = "/icons/" + iconName + ".svg";' in SCRIPT
     assert "img.width = 40;" in SCRIPT and "img.height = 40;" in SCRIPT
     assert 'img.loading = "lazy";' in SCRIPT
-    assert 'img.addEventListener("error", function () { img.remove(); });' in SCRIPT
+    assert "icon.textContent = \"\";" in SCRIPT
+    assert "img.remove();" in SCRIPT and "icon.textContent = letter;" in SCRIPT

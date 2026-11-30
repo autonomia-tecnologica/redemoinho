@@ -89,17 +89,24 @@
       link.setAttribute("data-search", [label, name, desc].filter(function (p, k, all) {
         return p && all.indexOf(p) === k;
       }).join(" "));
-      var icon = el("span", "icon " + hue(name), label.charAt(0).toUpperCase());
+      var letter = label.charAt(0).toUpperCase();
+      var icon = el("span", "icon " + hue(name), letter);
       icon.setAttribute("aria-hidden", "true");
       var iconName = text(a.icon);
       if (iconName) {
+        // O span é grid: sem limpar o texto, a letra vira um segundo item e
+        // aparece ao lado do ícone. Se a imagem falhar, a letra volta.
+        icon.textContent = "";
         var img = document.createElement("img");
         img.alt = "";
         img.width = 40;
         img.height = 40;
         img.src = "/icons/" + iconName + ".svg";
         img.loading = "lazy";
-        img.addEventListener("error", function () { img.remove(); });
+        img.addEventListener("error", function () {
+          img.remove();
+          icon.textContent = letter;
+        });
         icon.appendChild(img);
       }
       var body = el("span", "text");
