@@ -1,39 +1,26 @@
 # Despacho e worktrees
 
-Detalhe do que o `HARNESS.md` resume. A regra de rotina está lá; aqui fica o modo de execução.
+Como a sessão principal executa as fatias `ready`. **Paralelo é o padrão.** Papéis em `agentes.md`;
+mecânica do backlog em `backlog.md`.
 
-## Modo
+## Fluxo
 
-- "Faz o 17": uma fatia, fecha e para; é o padrão e o mais barato.
-- "Toca tudo": o modo paralelo do `HARNESS.md`; gasta mais token e compra tempo.
-- Revisão profunda só quando a pessoa pedir, nunca por fatia.
+1. Refinar: `A refinar` vira `ready` numa rodada só; para só no item com decisão grande (pergunta).
+2. Despachar: para cada item `ready` sem `Depende de`, a sessão cria uma worktree (branch por fatia,
+   nome do item) e manda um subagente `implementador-<id>`.
+3. Conferir: entrega = código + testes + `Validação` rodada, com números.
+4. Fechar: mescla a branch da fatia na `main` (fast-forward; rebase se a `main` andou), roda a
+   `Validação` a cada merge, tira o item do `a lista de pendencias` e commita.
+5. Limpar: remove as worktrees e branches que criou. Não mexe em worktree de outra sessão.
 
-## Laço
+## Regras
 
-- Gatilho: sem item despachável (`Refinadas` vazia ou tudo bloqueado).
-- Volta: refinar o próximo de `A refinar` → despachar → conferir os ids de `Depende de` no arquivo →
-  fechar (commit da sessão).
-- Para quando `Refinadas` esvaziar, ou quando o próximo depende de decisão grande (aí pergunta).
-- `Faz o 17` não entra no laço.
-- Paralelo dentro do laço só com `Caminhos` disjuntos e sem `Depende de`.
-
-## Subagente
-
-- Descrição da chamada: `implementador-<id>` (ex.: `implementador-61`), para distinguir os workers.
-- Entrega é código + testes + validação rodada, com números; o integrador não aceita entrega sem testes
-  nem validação.
-- Exceção: item que declara `sem teste` e o motivo.
-- A `Validação` roda headless; nada abre no desktop da pessoa.
-- Ambiguidade leve: escolhe o padrão recomendado, segue e registra no handback
-  `Decidido (pela sessão, por padrão): <decisão>, <motivo curto>`.
-- Devolve pergunta (para, não implementa) só se a decisão toca `ARCH.md` (regra dura de desenho), quebra o
-  harness, ou é irreversível ou externa (push, apagar dado, ação em repo alheio).
-- Pergunta devolvida: a sessão faz a enquete; o item fica como estava, sem `Decidido`.
-- Não resolve conflito.
-
-## Worktree
-
-- Worktree novo não traz `.env` nem dependências: o repo tem um passo de preparação.
-- Ordem da mescla: uma branch de fatia por vez, a mais fundamental primeiro; a `Validação` roda a cada merge.
-- Integrador (a sessão que despachou): integra direto na `main`, sem branch de integração intermediária. Merge fast-forward; se a `main` andou, rebaseia a fatia antes.
-- Ao fechar: remove os worktrees e as branches que a sessão criou, descartadas ou mescladas; não sobra branch nem worktree dela, só a `main`. Não toca em worktree ou branch de outra sessão.
+- **Paralelo é o padrão.** Todos os `ready` sem `Depende de` despacham de uma vez, cada um na sua
+  worktree. Não há fila item a item. `Caminhos` que se cruzam podem ir em paralelo: worktrees isolam e
+  a mescla resolve o conflito. Sequencial só o que tem `Depende de`.
+- Worktree não é sandbox; só remover o que o próprio agente criou.
+- O subagente não commita e não fecha: devolve `SubagentHandback` (arquivos, validação, resultado).
+- Ambiguidade leve: decide o padrão e registra `Decidido (pela sessão, por padrão)`.
+- Devolve pergunta só se toca `ARCH.md`, quebra o harness, ou é irreversível/externa (push, apagar dado).
+- `Faz o N`: uma fatia, fecha e para; não entra no fluxo paralelo.
+- `Validação` roda headless; nada abre no desktop da pessoa.

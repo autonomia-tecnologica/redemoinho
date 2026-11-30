@@ -156,7 +156,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Fechar e commitar: sessão que despachou. Checkout, commit, merge e criar/remover branch ou worktree são dela, sem pedir à pessoa nem entregar comando; a pessoa fica só com push (quando pedir) e o que a sessão não pode escrever.
 - Sem item despachável, a sessão principal refina o próximo e despacha: laço refinar → despachar →
   conferir → fechar, até esvaziar `Refinadas`. `Faz o 17` não entra no laço.
-- Paralelo só com `Caminhos` disjuntos e sem `Depende de`; worktree e branch por fatia; um integrador que mescla direto na `main`, sem branch de integração.
+- Paralelo é o padrão: tudo que está `ready` sem `Depende de` despacha de uma vez, cada fatia na sua
+  worktree (branch por fatia); worktrees isolam e a mescla resolve conflito; um integrador mescla
+  direto na `main`, sem branch de integração.
 - Worktree não é sandbox; só remover o que o próprio agente criou.
 - Registrar tokens e retrabalho no commit quando disponível.
 - Modo e worktree: `harness/regras/dispatch.md`; leia antes de despachar subagente, abrir worktree ou paralelizar fatias.
