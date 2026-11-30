@@ -77,6 +77,41 @@ class IsVmViewerTests(unittest.TestCase):
                 self.assertFalse(mod.is_vm_viewer({"app_id": nome}))
 
 
+class IsThunderbirdTests(unittest.TestCase):
+    def test_app_id_thunderbird(self):
+        self.assertTrue(mod.is_thunderbird({"app_id": "thunderbird"}))
+
+    def test_app_id_com_maiusculas(self):
+        for app_id in ("Thunderbird", "THUNDERBIRD"):
+            with self.subTest(app_id=app_id):
+                self.assertTrue(mod.is_thunderbird({"app_id": app_id}))
+
+    def test_class_thunderbird(self):
+        for cls in ("Thunderbird", "thunderbird", "THUNDERBIRD"):
+            with self.subTest(cls=cls):
+                self.assertTrue(mod.is_thunderbird({"window_properties": {"class": cls}}))
+
+    def test_class_no_topo_do_container(self):
+        self.assertTrue(mod.is_thunderbird({"class": "Thunderbird"}))
+
+    def test_nomes_parecidos_nao_sao_thunderbird(self):
+        for nome in ("thunderbird-helper", "thunderbird-bin", "thunder", "firefox", "ghostty"):
+            with self.subTest(nome=nome):
+                self.assertFalse(mod.is_thunderbird({"app_id": nome}))
+                self.assertFalse(
+                    mod.is_thunderbird({"window_properties": {"class": nome}})
+                )
+
+
+class GoesRightTests(unittest.TestCase):
+    def test_thunderbird_vai_para_direita(self):
+        self.assertTrue(mod.goes_right(window(app_id="thunderbird")))
+        self.assertTrue(mod.goes_right(window(window_properties={"class": "Thunderbird"})))
+
+    def test_app_comum_nao_vai_para_direita(self):
+        self.assertFalse(mod.goes_right(window()))
+
+
 class ShouldPlaceTests(unittest.TestCase):
     def test_janela_normal(self):
         self.assertTrue(mod.should_place(window()))
@@ -91,6 +126,15 @@ class ShouldPlaceTests(unittest.TestCase):
 
     def test_firefox_sempre_move(self):
         self.assertTrue(mod.should_place(window(app_id="firefox", window_type="dialog")))
+
+    def test_thunderbird_normal_move(self):
+        self.assertTrue(mod.should_place(window(app_id="thunderbird")))
+
+    def test_thunderbird_dialog_nao_move(self):
+        for extra in ({"window_type": "dialog"}, {"window_type": "popup"},
+                      {"floating": "user_on"}, {"floating": "auto_on"}):
+            with self.subTest(extra=extra):
+                self.assertFalse(mod.should_place(window(app_id="thunderbird", **extra)))
 
     def test_viewer_sempre_move(self):
         for extra in (
@@ -197,6 +241,32 @@ class HandleWindowTests(unittest.TestCase):
                 mock.patch.object(mod, "move_to", return_value=True) as move_to:
             mod.handle_window(self.event(app_id="ghostty"), self.SIDES)
         move_to.assert_called_once_with(10, "esquerda")
+
+    def test_thunderbird_normal_vai_para_direita(self):
+        for app_id in ("thunderbird", "Thunderbird"):
+            with self.subTest(app_id=app_id):
+                with mock.patch.object(mod, "find_output", return_value="esquerda"), \
+                        mock.patch.object(mod, "move_to", return_value=True) as move_to:
+                    mod.handle_window(self.event(app_id=app_id), self.SIDES)
+                move_to.assert_called_once_with(10, "direita")
+
+    def test_thunderbird_pela_classe_vai_para_direita(self):
+        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
+                mock.patch.object(mod, "move_to", return_value=True) as move_to:
+            mod.handle_window(
+                self.event(app_id="", window_properties={"class": "Thunderbird"}),
+                self.SIDES,
+            )
+        move_to.assert_called_once_with(10, "direita")
+
+    def test_dialog_thunderbird_nao_move(self):
+        with mock.patch.object(mod, "find_output") as find_output, \
+                mock.patch.object(mod, "move_to") as move_to:
+            mod.handle_window(
+                self.event(app_id="thunderbird", window_type="dialog"), self.SIDES
+            )
+        move_to.assert_not_called()
+        find_output.assert_not_called()
 
     def test_dialog_nao_move(self):
         with mock.patch.object(mod, "find_output") as find_output, \

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Posiciona janelas novas por LADO do desktop, não por nome de conector.
 
-Firefox (app_id "firefox" ou class "Firefox"/"firefox") e o viewer do vm-vpn
-(app_id/class "remote-viewer" ou "virt-viewer") vão para o output mais à
-direita; todo o resto vai para o mais à esquerda. Os lados são recalculados no
-start e a cada evento de output, então trocar cabos/nomes (DP-1, HDMI-A-1, ...)
-não muda o resultado.
+Firefox (app_id "firefox" ou class "Firefox"/"firefox"), o Thunderbird
+(app_id/class "thunderbird") e o viewer do vm-vpn (app_id/class
+"remote-viewer" ou "virt-viewer") vão para o output mais à direita; todo o
+resto vai para o mais à esquerda. Os lados são recalculados no start e a cada
+evento de output, então trocar cabos/nomes (DP-1, HDMI-A-1, ...) não muda o
+resultado.
 
 Por que um daemon: no Sway 1.12, `assign ... output` e `for_window ... move
 container to output` são aceitos pelo parser mas não movem a janela no mapa (ela
@@ -14,6 +15,8 @@ Só reagimos a window::new: movimento manual do usuário nunca é desfeito.
 
 Regras de janela:
   - Firefox (inclusive diálogos dele, que herdam o app_id/class) -> direita.
+  - Thunderbird normal (app_id/class "thunderbird") -> direita. Diálogos e
+    flutuantes do Thunderbird não são forçados: seguem o pai/foco.
   - Viewer do vm-vpn (remote-viewer/virt-viewer, por app_id ou class) -> direita,
     mesmo com window_type declarado e mesmo flutuante (o lado não depende do foco).
   - window_type declarado diferente de normal (dialog, popup, tooltip, ...) -> não move.
@@ -37,6 +40,8 @@ import time
 SIDES_LEFT = "left"
 SIDES_RIGHT = "right"
 FIREFOX_CLASS = re.compile(r"[Ff]irefox")
+# StartupWMClass do Thunderbird (pacote Arch); comparação exata sem caixa.
+THUNDERBIRD_NAME = "thunderbird"
 # Nomes conhecidos do viewer SPICE do vm-vpn (pacote virt-viewer); comparação exata.
 VM_VIEWER_NAMES = frozenset({"remote-viewer", "virt-viewer"})
 MOVE_ATTEMPTS = 3
@@ -154,14 +159,28 @@ def is_vm_viewer(con):
     return cls in VM_VIEWER_NAMES
 
 
+def is_thunderbird(con):
+    """True para o Thunderbird (StartupWMClass 'thunderbird'), por app_id ou class."""
+    app_id = (con.get("app_id") or "").strip().lower()
+    if app_id == THUNDERBIRD_NAME:
+        return True
+    props = con.get("window_properties") or {}
+    cls = (props.get("class") or con.get("class") or "").strip().lower()
+    return cls == THUNDERBIRD_NAME
+
+
 def goes_right(con):
-    """Firefox e o viewer do vm-vpn moram à direita; o resto, à esquerda."""
-    return is_firefox(con) or is_vm_viewer(con)
+    """Firefox, Thunderbird e o viewer do vm-vpn moram à direita; o resto, à esquerda."""
+    return is_firefox(con) or is_thunderbird(con) or is_vm_viewer(con)
 
 
 def should_place(con):
-    """False para janelas transientes/flutuantes que devem ficar junto do pai."""
-    if goes_right(con):
+    """False para janelas transientes/flutuantes que devem ficar junto do pai.
+
+    Firefox e o viewer do vm-vpn são movidos mesmo assim; o Thunderbird não, para
+    que seus diálogos e flutuantes sigam o pai/foco.
+    """
+    if is_firefox(con) or is_vm_viewer(con):
         return True
     window_type = con.get("window_type")
     if window_type not in (None, "", "normal"):
