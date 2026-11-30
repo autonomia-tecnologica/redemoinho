@@ -108,8 +108,9 @@ bar {
     swaybar_command waybar
 }
 
-# Agente de senha (pkexec do vm-vpn) e portal de tela
-exec /usr/lib/polkit-kde-authentication-agent-1
+# Agente de senha (pkexec do vm-vpn) e portal de tela.
+# O agente do GNOME substitui o do KDE, que sai junto com o Plasma.
+exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway
 
 # Persistência da sessão entre TTYs e reinícios: `restore` relê uma vez a sessão
