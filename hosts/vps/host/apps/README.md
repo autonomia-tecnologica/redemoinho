@@ -15,6 +15,10 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo app
   (`brand/apps/alertas.svg`). O `/api/apps` deriva o ícone do host do link
   (`https://jellyfin...` -> `jellyfin`, `redemoinho://alertas` -> `alertas`), com fallback para o
   `name` do catálogo. Sem SVG, o front mostra a letra.
+- `static/icons/ui/` é a cópia byte a byte de `brand/ui/*.svg` (), feita por
+  `python3 brand/make_ui_icons.py`; o `--check` confere. São os ícones de interface: a lupa entra
+  inline no campo de busca e o `app.js` põe `external-link` (`https://`) ou `chevron-right`
+  (`redemoinho://`) no fim de cada linha, decorativos (`aria-hidden`) e pintados pelo `currentColor`.
 
 ## Apps da suíte Android ()
 
@@ -28,8 +32,10 @@ si mesmo. O gate segue o do portal: sem login próprio, só os grupos do `apps.j
 
 ```sh
 python3 app.py --port 8700 --data DIR   # DIR com apps.json e node-map.json
+python3 brand/make_ui_icons.py           # atualiza static/icons/ui/ a partir de brand/ui/
 pytest hosts/vps/host/apps
 ```
 
 Os testes cobrem o filtro por grupo, o `/api/apps`, o front (sem HTML cru) e os ícones — inclusive a
-paridade byte a byte de `static/icons/alertas.svg` com `brand/apps/alertas.svg`.
+paridade byte a byte de `static/icons/alertas.svg` com `brand/apps/alertas.svg` e de
+`static/icons/ui/*.svg` com `brand/ui/*.svg`, além da lupa inline e do ícone de destino na linha.

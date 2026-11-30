@@ -46,11 +46,15 @@ STATIC_FILES = {
     "/icon-maskable-512.png": ("icon-maskable-512.png", "image/png", "public, max-age=86400"),
     "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png", "public, max-age=86400"),
 }
-# Ícones dos serviços (brand/services/*.svg copiados para static/icons/): mapa fixo, sem caminho
-# vindo da requisição, então `..` não alcança nada.
+# Ícones dos serviços (brand/services/*.svg) e da interface (brand/ui/*.svg), copiados para
+# static/icons/: mapa fixo, sem caminho vindo da requisição, então `..` não alcança nada.
+ICONS_DIR = STATIC_DIR / "icons"
 STATIC_FILES.update({
-    f"/icons/{path.name}": (f"icons/{path.name}", "image/svg+xml", "public, max-age=86400")
-    for path in sorted((STATIC_DIR / "icons").glob("*.svg"))
+    f"/icons/{path.relative_to(ICONS_DIR).as_posix()}": (
+        f"icons/{path.relative_to(ICONS_DIR).as_posix()}", "image/svg+xml",
+        "public, max-age=86400",
+    )
+    for path in sorted(ICONS_DIR.rglob("*.svg"))
 })
 
 # CSP: só arquivos da própria origem, nada inline nem externo.

@@ -160,7 +160,15 @@ sinal.
 
 ## Ícones
 
-- Interface: 24 px, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento.
+- Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
+  cor fixa, texto, filtro, imagem nem script. Fonte em `brand/ui/`, nome em inglês; o
+  `make_ui_icons.py` valida a grade e copia para `hosts/vps/host/apps/static/icons/ui/`.
+- Família de interface desta fatia: `search`, `external-link` e `chevron-right`. `refresh`, `close` e
+  `arrow-left` entram quando o front precisar. O portal usa a lupa inline no campo de busca e o ícone
+  de destino no fim da linha (`external-link` para `https://`, `chevron-right` para `redemoinho://`),
+  pintado pelo `currentColor` na cor de apoio.
+- Ícone decorativo (junto de texto ou dentro de um alvo maior) leva `aria-hidden`; o alvo continua sendo
+  a linha ou o campo inteiro.
 - Marca/serviço: viewBox 108, traço 7, só navy/moon, zona segura de raio 33.
 - Não usar emoji na interface. Não usar ícone colorido como decoração.
 - Ícone de ação sempre com rótulo acessível (`contentDescription`/`aria-label`).
@@ -270,6 +278,8 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
   `dist/` estiver velho.
 - `make_icons.py` — ícones a partir de `redemoinho.svg`.
 - `make_services.py` — valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
+- `make_ui_icons.py` — valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
+  portal; `--check` compara byte a byte.
 - `tests/` — paridade tokens ↔ código, contraste e geração; também cobra que as cópias adotadas no
   `dotfiles/` sejam idênticas ao `dist/`.
 
@@ -278,6 +288,7 @@ Gerar e conferir:
 ```
 python3 brand/make_theme.py
 python3 brand/make_theme.py --check
+python3 brand/make_ui_icons.py --check
 python3 -m unittest discover -s brand/tests -p 'test_*.py'
 ```
 

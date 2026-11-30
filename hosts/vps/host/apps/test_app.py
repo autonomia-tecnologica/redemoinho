@@ -36,6 +36,8 @@ SERVICES = (
 )
 # Ícone da suíte Android (): o Alertas tem o sino da marca; o Lauda cai na letra.
 SUITE_ICONS = ("alertas",)
+# Interface (): a mesma família em brand/ui/ e no fim das linhas do portal.
+UI_ICONS = ("search", "external-link", "chevron-right")
 
 
 def names(client_ip: str) -> set[str]:
@@ -242,6 +244,19 @@ def test_alertas_icon_is_a_byte_for_byte_copy_of_the_brand_svg():
     assert static.read_bytes() == brand.read_bytes()
 
 
+def test_ui_icons_are_the_brand_svgs_in_static_files():
+    expected = {f"/icons/ui/{name}.svg" for name in UI_ICONS}
+    assert expected <= set(app.STATIC_FILES)
+    brand = Path(__file__).resolve().parents[4] / "brand" / "ui"
+    for name in UI_ICONS:
+        path = f"/icons/ui/{name}.svg"
+        filename, ctype, cache = app.STATIC_FILES[path]
+        assert filename == f"icons/ui/{name}.svg"
+        assert ctype == "image/svg+xml"
+        assert cache == "public, max-age=86400"
+        assert (app.STATIC_DIR / filename).read_bytes() == (brand / f"{name}.svg").read_bytes()
+
+
 def test_icon_is_served_and_unknown_or_traversal_is_404(tmp_path):
     server, url = _serve(tmp_path)
     try:
@@ -259,6 +274,19 @@ def test_icon_is_served_and_unknown_or_traversal_is_404(tmp_path):
         server.server_close()
 
 
+def test_ui_icon_is_served(tmp_path):
+    server, url = _serve(tmp_path)
+    try:
+        status, headers, body = _get_bytes(url + "icons/ui/external-link.svg")
+        assert status == 200
+        assert headers["Content-Type"] == "image/svg+xml"
+        assert headers["Cache-Control"] == "public, max-age=86400"
+        assert b'stroke="currentColor"' in body
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_service_worker_csp_and_never_caches_the_api(tmp_path):
     server, url = _serve(tmp_path)
     try:
@@ -268,6 +296,22 @@ def test_service_worker_csp_and_never_caches_the_api(tmp_path):
         assert "/api/" not in shell  # a lista é por pessoa: fora do cache do worker
         cached = set(re.findall(r'"(/[^"]*)"', shell))
         assert cached <= set(app.STATIC_FILES) and "/" in cached
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_service_worker_caches_the_row_icons_for_offline(tmp_path):
+    """Sem o SVG no SHELL, offline o mask-image falha e o currentColor pinta um quadrado cheio."""
+    server, url = _serve(tmp_path)
+    try:
+        _, _, sw = _get(url + "sw.js")
+        assert 'const VERSION = "2026-11-30.2";' in sw
+        shell = re.search(r"const SHELL = \[(.*?)\];", sw, re.S).group(1)
+        cached = set(re.findall(r'"(/[^"]*)"', shell))
+        for path in ("/icons/ui/external-link.svg", "/icons/ui/chevron-right.svg"):
+            assert path in cached, path
+            assert path in app.STATIC_FILES, path
     finally:
         server.shutdown()
         server.server_close()

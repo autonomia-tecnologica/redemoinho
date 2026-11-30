@@ -6,6 +6,8 @@ from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent / "static"
 SCRIPT = (STATIC / "app.js").read_text(encoding="utf-8")
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+CSS = (STATIC / "app.css").read_text(encoding="utf-8")
 
 
 def test_front_reads_the_api_and_keeps_last_list():
@@ -45,3 +47,31 @@ def test_front_uses_the_service_icon_and_falls_back_to_the_letter():
     assert 'img.loading = "lazy";' in SCRIPT
     assert "icon.textContent = \"\";" in SCRIPT
     assert "img.remove();" in SCRIPT and "icon.textContent = letter;" in SCRIPT
+
+
+def test_search_field_has_the_inline_decorative_magnifier():
+    assert '<div class="search-field">' in HTML
+    assert '<svg class="search-icon"' in HTML
+    assert 'aria-hidden="true"' in HTML and 'focusable="false"' in HTML
+    assert 'viewBox="0 0 24 24"' in HTML
+    assert '<circle cx="11" cy="11" r="7"></circle>' in HTML
+    assert '<path d="m16.5 16.5 4.5 4.5"></path>' in HTML
+    # a busca continua no mesmo input, com rótulo e sem depender do desenho
+    assert '<input id="busca" class="search" type="search"' in HTML
+    assert '<label class="sr-only" for="busca">Buscar aplicações</label>' in HTML
+
+
+def test_row_icon_is_chosen_by_href_and_is_decorative():
+    assert r'el("span", /^https:\/\//.test(href) ? "go go-external" : "go go-app")' in SCRIPT
+    assert 'icon.setAttribute("aria-hidden", "true");' in SCRIPT
+    assert "link.appendChild(rowIcon(a.href));" in SCRIPT
+
+
+def test_css_paints_the_ui_icons_with_the_support_color():
+    assert 'mask-image: url("/icons/ui/external-link.svg");' in CSS
+    assert 'mask-image: url("/icons/ui/chevron-right.svg");' in CSS
+    assert "-webkit-mask-image: url(\"/icons/ui/external-link.svg\");" in CSS
+    assert "background-color: currentColor" in CSS
+    assert ".search-field { position: relative; }" in CSS
+    assert "padding: 0 16px 0 44px;" in CSS
+    assert ".search-icon {" in CSS and "pointer-events: none" in CSS
