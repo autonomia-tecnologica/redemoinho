@@ -92,7 +92,7 @@ lê o dono do estado no momento em que roda, e o estado não viaja em sinal.
 | config editada | a pessoa ou `workspace config update --apply` | arquivo `config.yaml` | o próximo comando que a lê | `src/lib.py` |
 | harness instalado mudou | instalador ou `config update` | árvore `~/.local/share/ai-workspace/harness` | `workspace doctor` (`src/drift.py`) | `src/drift.py` |
 | settings de perfil geradas | `prepare` do adaptador | `$WS_STATE/settings/` | a ferramenta externa que sobe o agente | `src/lib.py` + `src/agents/` |
-| evento do Herdr | Herdr | chamada ao adaptador | `src/herdr.py` | `src/herdr.py` |
+| agente ficou `done` ou `blocked` | Herdr | toast/som da UI do Herdr (`[ui.toast]`, `[ui.sound]`) | a pessoa | Herdr |
 | resumo do backlog na sidebar | `workspace open` ou `workspace tasks` | `workspace report-metadata` (`--source redemoinho.tasks`) | Herdr (linha do espaço) | `src/herdr.py` |
 
 Sem evento, sem cópia: quem precisa do estado relê o arquivo do dono.
@@ -109,7 +109,8 @@ das abas, da retomada e do fim da sessão.
    o agente lê (settings do Claude, config do OpenCode, apontamento do `HARNESS.md`). O formato é do
    núcleo; o adaptador só declara o que o harness precisa.
 4. A ferramenta externa sobe a linha e passa a ser dona do id, da retomada e do encerramento. O workspace
-   não guarda id de sessão, não restaura aba e não mata processo que não criou.
+   não guarda id de sessão, não restaura aba e não mata processo que não criou. O aviso de `done` e
+   `blocked` também é do Herdr (toast/som), não do workspace.
 5. Sem `herdr` no `PATH`, `workspace env`, `command`, `install`, `config` e `update` continuam
    funcionando; só o comando que depende do Herdr falha com mensagem curta e o comando de instalação.
 
@@ -137,13 +138,18 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   são duplicados. Sem consumidor, não há `pane report-metadata`: o workspace não publica token de
   agente. Onde os tokens aparecem é escolha da pessoa, em `[ui.sidebar.spaces].rows` do
   `~/.config/herdr/config.toml`; o workspace não escreve nem gera essa config.
+- Notificação de `done` e `blocked` é do Herdr. Ele classifica o agente em `idle`, `working`, `blocked`
+  e `done` e dispara toast/som (`[ui.toast]`, `[ui.sound]`) quando o agente muda de estado em espaço de
+  segundo plano. O workspace não faz `agent wait` em polling, não mantém daemon, cron ou estado de
+  sessão e não chama `notification show`; ligar o aviso é escolha da pessoa na config do Herdr.
 - `src/worktrees.py` é o dono do comando de worktree: resolve o repo, valida a branch e delega
   `new`/`list`/`remove` ao adaptador. `merge` continua git (`git merge --no-ff`) porque o Herdr não
   mergeia. O módulo não roda `git worktree`; o checkout e o workspace pertencem ao Herdr. O antigo
   preparo de `.workspace.yaml` (`include`, `shared`, `setup`) saiu: o Herdr não o cobre e o repositório
   é dono do próprio setup (ver README).
 - Operação sem chamador não ganha função: `agent list|get|read|wait`, `pane read|wait-output` e
-  `notification show` não têm wrapper enquanto nenhum comando ou plugin desta fatia as pedir.
+  `notification show` não têm wrapper enquanto nenhum comando ou plugin desta fatia as pedir. O aviso
+  de estado é nativo do Herdr; um aviso manual pontual chama `herdr` direto.
 - Mínimo de código: wrapper só com consumidor. `tests/test_herdr.py` lê `src/herdr.py`, lista as
   funções públicas e reprova cada uma sem chamador em `src/*.py` ou `herdr-plugin/*.py` (fora do
   próprio adaptador e de `tests/`). A allowlist é vazia: exceção exige edição explícita e motivo. O

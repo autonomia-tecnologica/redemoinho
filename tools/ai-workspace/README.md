@@ -23,11 +23,13 @@ ferramenta externa da pessoa.
 - **Herdr é a integração externa (alvo, /185/191/192).** O Herdr é a ferramenta de sessão; o
   workspace entrega o ambiente e a linha de comando, e o adaptador `src/herdr.py` fala com ele só no
   que um comando do workspace usa hoje: `open` e `worktree new|list|remove`. Observação, espera e
-  notificação não ganham wrapper: quando um plugin ou ação do Herdr precisa disso, ele chama `herdr`
-  direto. Nada executa o agente, envia prompt, roda comando no terminal ou fecha o terminal. O workspace
-  não expõe API de controle, socket nem servidor próprio. Sem o Herdr instalado, `install`, `config`,
-  `update`, `env`, `command`, `backlog` e `worktree merge` continuam funcionando; `open` e
-  `worktree new|list|remove` falham curto, como o `open`. Mínimo de código: wrapper só com consumidor;
+  `notification show` não ganham wrapper: quando um plugin ou ação do Herdr precisa disso, ele chama
+  `herdr` direto. O aviso de `done`/`blocked` é nativo do Herdr (toast/som); o workspace não faz polling,
+  não mantém daemon nem guarda estado de sessão. Nada executa o agente, envia prompt, roda comando no
+  terminal ou fecha o terminal. O workspace não expõe API de controle, socket nem servidor próprio. Sem
+  o Herdr instalado, `install`, `config`, `update`, `env`, `command`, `backlog` e `worktree merge`
+  continuam funcionando; `open` e `worktree new|list|remove` falham curto, como o `open`. Mínimo de
+  código: wrapper só com consumidor;
   `tests/test_herdr.py` reprova função pública do adaptador sem chamador em `src/` ou `herdr-plugin/`.
 - **Núcleo pequeno.** Config, perfis, settings, instalação, atualização, `worktree merge` e leitura do
   `a lista de pendencias`.
@@ -152,6 +154,42 @@ rows = [["state_icon", "workspace", "tab"], ["agent"], ["terminal_title_stripped
 
 A config é sua: o tema do Redemoinho (`brand/`) não escreve `[ui]`. Sem o Herdr, `workspace tasks`
 continua listando o backlog; publicar o token é best effort e nunca quebra o comando.
+
+## Notificação de done e blocked
+
+O Herdr classifica o agente em `idle`, `working`, `blocked` e `done`. O aviso de `done` (terminou) e
+`blocked` (pede aprovação) é do Herdr: quando o agente muda de estado num espaço em segundo plano, o
+próprio Herdr mostra o toast e toca o som conforme a sua config. O workspace não observa o agente, não
+faz polling, não mantém daemon, cron ou estado de sessão e não chama `notification show` sozinho.
+
+Para ligar o toast e ajustar o som, mescle no seu `~/.config/herdr/config.toml`:
+
+```toml
+[ui.toast]
+delivery = "system"   # off (padrão) | herdr | terminal | system
+delay_seconds = 1
+
+[ui.sound]
+enabled = true
+# path = "sounds/notification.mp3"        # som para todos os avisos
+# done_path = "sounds/done.mp3"           # só término
+# request_path = "sounds/request.mp3"     # só pedido de aprovação
+```
+
+O toast vem desligado (`delivery = "off"`) e o som vem ligado; ajuste os dois como preferir.
+
+- `delivery` escolhe onde o popup aparece: `herdr` (toast interno), `terminal` (notificação do
+  terminal externo) ou `system` (serviço do sistema); `off` desliga.
+- `done_path` cobre `done` e `request_path` cobre o pedido de aprovação (`blocked`); `path` vale para
+  todos. Caminhos de mp3 relativos são resolvidos a partir da pasta da config.
+- Vale para espaço em segundo plano; o agente em foco você já está vendo.
+- Para um aviso manual e pontual, com título e corpo curtos, chame o Herdr direto:
+  `herdr notification show "<título>" --body "<corpo>" --sound done|request`. O workspace não embrulha
+  esse comando.
+- Depois de editar, `herdr config check` valida a config; um mp3 em falta é avisado e o Herdr usa o som
+  padrão.
+
+Sem o Herdr, nada disto existe e nada quebra: os demais comandos seguem sem notificação.
 
 ## Ciclo do agente
 
