@@ -15,7 +15,7 @@
     "custom/terminal",
     "custom/browser",
     "custom/files",
-    "custom/vm",
+    "image#vm",
     "image#claude",
     "image#opencode"
   ],
@@ -62,9 +62,10 @@
     "tooltip": false,
     "on-click": "ghostty -e yazi"
   },
-  "custom/vm": {
+  "image#vm": {
     "cursor": false,
-    "format": "<span font='Hack Nerd Font Propo 12'>󰖥</span>",
+    "path": "~/.config/waybar/vm-vpn.svg",
+    "size": 15,
     "tooltip": false,
     "on-click": "~/.local/bin/vm-vpn-icon"
   },
