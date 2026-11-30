@@ -93,3 +93,15 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 ## Pendências
 
 - O catálogo (`services.yaml`) e a policy da VPS chegam ao NAS e à VPS só pelo push e pelo deploy da VPS ().
+
+## Agentes do desktop e da VPS ()
+
+- desktop: `hosts/desktop/beszel/compose.yaml`, agente em `192.0.2.10:45876`. Cadastrado no hub como sistema
+  `desktop` (`host` 192.0.2.10, porta 45876, `users` = `fulano@example.org`), com os mesmos alertas do `nas`
+  (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
+- VPS: pendente (ver abaixo). Grants da policy (`hosts/vps/scripts/render.py`): só `tag:homenas` alcança
+  `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Amigos e os demais nós não alcançam essa porta.
+- Pendente no deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) o agente da VPS em
+  `192.0.2.10:45876` ainda não está no `hosts/vps/host/compose.yaml`; faltam o grupo docker do host e o
+  caminho da chave no segredo da VPS; (2) o sistema `vps` ainda não foi cadastrado no hub (não cadastrar antes do
+  agente subir, senão o alerta de status dispara); (3) a policy só passa a valer na VPS depois do deploy.

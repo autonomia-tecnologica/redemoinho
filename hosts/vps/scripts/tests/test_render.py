@@ -275,11 +275,18 @@ def test_policy_homedesktop_grant_opens_ssh_to_proxy_only_not_http(catalog):
 
 def test_policy_homenas_grants(catalog):
     data = json.loads(render.render_policy(catalog))
-    to_proxy = [g for g in data["grants"] if g["src"] == ["tag:homenas"]]
+    to_proxy = [g for g in data["grants"] if g["src"] == ["tag:homenas"] and g["ip"] != ["tcp:45876"]]
     assert to_proxy == [{"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": ["tcp:443", "tcp:9091", "tcp:22"]}]
     desktop_to_nas = [g for g in data["grants"] if g["src"] == ["tag:homedesktop"] and g["dst"] == ["tag:homenas"]]
     assert desktop_to_nas == [{"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": ["tcp:443", "tcp:22", "tcp:22000"]}]
     assert "tag:homenas" not in [d for g in data["grants"] if g["src"] == ["tag:homenas"] for d in g["dst"] if d != "tag:proxy"]
+
+
+def test_policy_beszel_agents_only_from_homenas(catalog):
+    """: só o hub do NAS alcança os agentes do Beszel (45876) do desktop e da VPS."""
+    data = json.loads(render.render_policy(catalog))
+    beszel = [g for g in data["grants"] if g["ip"] == ["tcp:45876"]]
+    assert beszel == [{"src": ["tag:homenas"], "dst": ["tag:homedesktop", "tag:proxy"], "ip": ["tcp:45876"]}]
 
 
 def test_policy_homenas_ssh_only_to_proxy(catalog):
@@ -287,13 +294,15 @@ def test_policy_homenas_ssh_only_to_proxy(catalog):
     data = json.loads(render.render_policy(catalog))
     ssh = [g for g in data["grants"] if any(p == "tcp:22" for p in g["ip"]) and g["src"] == ["tag:homenas"]]
     assert ssh == [{"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": ["tcp:443", "tcp:9091", "tcp:22"]}]
-    assert not [g for g in data["grants"] if g["src"] == ["tag:homenas"] and g["dst"] != ["tag:proxy"]]
+    # Exceção: o agente do Beszel (45876) é o único grant do NAS para o desktop (test acima).
+    assert not [g for g in data["grants"] if g["src"] == ["tag:homenas"] and g["dst"] != ["tag:proxy"]
+                and g["ip"] != ["tcp:45876"]]
 
 
 def test_policy_grants_keep_admin_and_count(catalog):
     data = json.loads(render.render_policy(catalog))
     assert data["grants"][0] == {"src": ["group:admins"], "dst": ["*"], "ip": ["*"]}
-    assert len(data["grants"]) == 7
+    assert len(data["grants"]) == 8
 
 
 def test_policy_tests_cover_plan_cases(catalog):
@@ -307,14 +316,17 @@ def test_policy_tests_cover_plan_cases(catalog):
     # amigos: nem SSH, nem o Authelia, nem as portas cruas dos serviços do desktop.
     assert {"tag:proxy:22", "tag:proxy:80", "tag:proxy:9091", "tag:homedesktop:8091",
             "tag:homedesktop:8096", "tag:homedesktop:8989"} <= set(tests["joao@"]["deny"])
+    # Agentes do Beszel: amigos não alcançam 45876 do desktop nem da VPS.
+    assert {"tag:homedesktop:45876", "tag:proxy:45876"} <= set(tests["joao@"]["deny"])
     assert {"tag:homedesktop:22", "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80"} <= set(tests["joao@"]["deny"])
     assert tests["tag:proxy"]["accept"] == []
     assert {"tag:homedesktop:22", "tag:homedesktop:443"} <= set(tests["tag:proxy"]["deny"])
     assert tests["tag:homedesktop"]["accept"] == [
         "tag:proxy:443", "tag:proxy:9091", "tag:proxy:22", "tag:homenas:443", "tag:homenas:22"]
-    assert tests["tag:homedesktop"]["deny"] == ["tag:proxy:80", "tag:homenas:80"]
+    assert tests["tag:homedesktop"]["deny"] == ["tag:proxy:80", "tag:homenas:80", "tag:proxy:45876"]
     # NAS: 443, Authelia e SSH (backup, ) para o proxy; não alcança o desktop.
-    assert tests["tag:homenas"]["accept"] == ["tag:proxy:443", "tag:proxy:9091", "tag:proxy:22"]
+    assert tests["tag:homenas"]["accept"] == ["tag:proxy:443", "tag:proxy:9091", "tag:proxy:22",
+                                              "tag:homedesktop:45876", "tag:proxy:45876"]
     assert {"tag:homedesktop:22", "tag:homedesktop:443"} <= set(tests["tag:homenas"]["deny"])
     assert "tag:proxy:22" not in tests["tag:homenas"]["deny"]
 
