@@ -30,7 +30,7 @@ import worktrees        # noqa: E402
 from i18n import t      # noqa: E402
 
 PROGRAM = "workspace"
-BACKLOG = ROOT / "a lista de pendencias"
+BACKLOG_NAME = "a lista de pendencias"
 
 LIVE_COMMANDS = ("install", "install-hooks", "update", "doctor", "config", "worktree",
                  "backlog", "open", "tasks", "env", "command", "migrate")
@@ -100,10 +100,27 @@ def command_command(rest):
     return 0
 
 
+def backlog_path(root=None):
+    """Backlog file of the CLI: the local one in dev, the monorepo root one in a clean clone.
+
+    `tools/ai-workspace/a lista de pendencias` is gitignored, so a fresh clone only has the monorepo root
+    file. The local file wins when it exists; the fallback is used only when `root` really is the
+    monorepo's `tools/ai-workspace`, so a standalone install never picks up an unrelated parent."""
+    root = (ROOT if root is None else Path(root)).resolve()
+    local = root / BACKLOG_NAME
+    if local.is_file():
+        return local
+    monorepo = root.parent.parent
+    if root == monorepo / "tools" / "ai-workspace" and (monorepo / BACKLOG_NAME).is_file():
+        return monorepo / BACKLOG_NAME
+    return local
+
+
 def _backlog_items():
-    doc = backlog.document(BACKLOG)
+    path = backlog_path()
+    doc = backlog.document(path)
     if doc is None:
-        print(t("cli.backlog.missing", path=str(BACKLOG)), file=sys.stderr)
+        print(t("cli.backlog.missing", path=str(path)), file=sys.stderr)
         return None
     return doc["items"]
 
