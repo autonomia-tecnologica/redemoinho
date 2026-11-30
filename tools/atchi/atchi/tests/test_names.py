@@ -3,22 +3,20 @@
  renames the product, and it decides two things no other test would
 notice:
 
-1. **the file each artifact IS** — `atchi` on Linux and macOS, `atchi.exe` on Windows,
-   and the deploy wears the same pair. The rule lives in `atchi/core/paths.py`, the
-   two specs spell it themselves (a spec runs before the package is importable)
-   and §7c's WebApp container RUNS the app's file, by that name, through the
-   folder it mounts. A build that named another file would be a container that
-   never starts, and the failure would land at the far end of a switch, as a
-   `No such file`. So the three are held to each other here.
+1. **o arquivo que o artefato É** — `atchi` no Linux e no macOS, `atchi.exe` no
+   Windows. A regra mora em `atchi/core/paths.py`, e o spec a escreve por si
+   (um spec roda antes de o pacote ser importável). Um build que nomeasse outro
+   arquivo seria um comando que nunca acha o binário. Os dois são presos um ao
+   outro aqui.
 2. **the retired spelling answers nowhere** — not an alias, not a second
    spelling, not preserved anywhere. The ONE reader that stays is
    `paths.instance_dir()`, which keeps finding `.bill/` on somebody's disk so an
    unmigrated instance can be recognised at all, and the gate says exactly that:
    the old spelling may appear preceded by a dot and by nothing else.
 
-The scan is the code that ships and the files that build it — the two packages,
-the two specs and the metadata. The documents have their own gate (`test_docs`),
-and so do the sentences a person reads (`test_i18n`).
+O scan é o código que viaja e os arquivos que o constroem — o pacote, o spec e os
+metadados. Os documentos têm o próprio freio (`test_docs`), e as frases que uma
+pessoa lê também (`test_i18n`).
 """
 
 from __future__ import annotations
@@ -35,16 +33,14 @@ ROOT = Path(__file__).resolve().parents[2]
 # without finding itself.
 RETIRED = "B" + "ILL"
 
-# What the gate reads: the two packages as they ship (their suites are not the
-# product), the two specs and the metadata that names the package, the entry
-# points and the payloads.
+# O que o freio lê: o pacote como viaja (a suíte não é o produto), o spec e os
+# metadados que nomeiam o pacote, os pontos de entrada e os payloads.
 PACKAGES = ("atchi",)
 EXTRA = ("atchi.spec", "pyproject.toml")
 
-# The three that are not the product: the suites (their own gate reads them), the
-# vendored dependencies and the two DERIVED folders — `dist/` is what the build
-# writes out of `src/`, and neither is checked into the repository.
-SKIP = {"tests", "__pycache__", "node_modules", "dist"}
+# O que não é o produto: as suítes (o freio delas lê elas mesmas) e as pastas
+# DERIVADAS — `dist/` é o que o build escreve, e nada disso entra no repositório.
+SKIP = {"tests", "__pycache__", "dist"}
 
 
 def sources() -> list[Path]:

@@ -1,10 +1,6 @@
-"""The surfaces — different ways of reaching the same `core` (§5).
+"""A superfície: a `cli` é a única, e ela chega ao mesmo `core` (§5).
 
-`cli` exists today. The rule is one-way: everything the page
-offers is reachable from the CLI.
-
-`ask` is not a surface: it is the interpreter's DOOR, and the surfaces that reach
-the interpreter read it — the `cli` prints what it answers, the WebApp's box puts
-it in the conversation. It lives here because it is made of surfaces' concerns,
-and not because it is one.
+`ask` não é uma superfície: é a PORTA do interpretador, e a `cli` a lê — imprime
+o que ela responde e executa o que ela propõe. Ele mora aqui porque é feito das
+preocupações de uma superfície, não porque seja uma.
 """

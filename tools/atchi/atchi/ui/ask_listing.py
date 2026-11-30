@@ -193,9 +193,8 @@ def card(table: str, row: dict) -> dict:
 
 
 def _table_rows(table: str, rows: list[dict]) -> tuple[list[str], list[list[str]]]:
-    """The header and the cells, the id then the columns the table declares —
-    the shape both `rendered` (the `cli`'s ASCII) and a surface that draws an
-    actual table (the WebApp's chat, TASK-?) read, each in its own words."""
+    """O cabeçalho e as células, o id e depois as colunas que a tabela declara —
+    a forma que `rendered` (o ASCII da `cli`) lê, nas palavras dele."""
     header = [tr("table.field.id")] + [tables.label(table, name) for name in tables.columns(table)]
     cells = [
         [tables.format_id(table, row["id"])]

@@ -2,9 +2,9 @@
 external call (§5's interpreter vocabulary, ; TASK-180, /3).
 
 **This is a SERVICE and not an SDK.** TypeSafe ships a Python SDK, and this
-module uses none of it: §3 (Dependência externa) keeps Atchi to the one runtime
-dependency it already pins (`PyNaCl`), and the HTTP contract behind the SDK is
-one `POST` with a JSON body, through `urllib` alone. Nothing is vendored, every
+module uses none of it: o Atchi não tem dependência de runtime, e o contrato
+HTTP atrás do SDK é um `POST` com corpo JSON, por `urllib` e mais nada. Nada é
+vendorizado, e toda
 call leaves the process over the network. It is a plain HTTPS API Atchi calls FROM
 the process that is already running, the way a weather API or a payment gateway
 would be — "serviço interno" in the sense that matters here is that its

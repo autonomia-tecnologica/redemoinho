@@ -14,11 +14,8 @@ is the gate over that promise, and it is the only place the declaration
 2. **the artifact carries what it declares, and the specs collect it.** The
    declared texts have to fall under a directory the artifact's build actually
    gathers, or the word answers nothing on the machine of whoever downloaded it;
-3. **the texts that are copies are held equal to their source** — the gitleaks'
-   copy, which also travels inside its vendor's own tarball —,
-   so no copy can drift apart from what it copies;
-4. **the word answers.** The product's own MIT, every component of THIS artifact,
-   and the vendors' texts only when they are asked for.
+3. **a palavra responde.** O MIT do próprio produto, todo componente DESTE
+   artefato, e os textos dos fornecedores só quando são pedidos.
 """
 
 from __future__ import annotations
@@ -38,7 +35,7 @@ from atchi.ui.cli import main as cli_main
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The files whose DATAS say what each build gathers, and the two artifacts.
+# O arquivo cujo DATAS diz o que o build junta, e o artefato.
 SPECS = {
     paths.ARTIFACT: ROOT / "atchi.spec",
 }

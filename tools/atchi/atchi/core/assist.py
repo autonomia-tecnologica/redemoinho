@@ -43,8 +43,8 @@ guessed action and table at the front of the sentence (`jev.spoken`), so what
 runs next is `atchi.nlu.matcher.match` on an ORDINARY sentence: the date, the
 number, the row, the residue — every one of them is read exactly as it always
 was, because nothing about THAT reading is this module's to repeat. A WRITE
-asks instead of applying, through the very `Question` shape `cli` and WebApp
-already print — the rewritten sentence is what the person is asked to repeat,
+asks instead of applying, through the very `Question` shape o `cli` já imprime —
+a frase reescrita é o que a pessoa é convidada a repetir,
 so saying yes is saying that sentence again and walking the ordinary road; an
 `edit` carries the field-by-field diff beside it (`_changes`).
 

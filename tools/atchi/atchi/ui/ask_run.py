@@ -16,10 +16,10 @@ def execute(
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
     """Run the proposal through the table engine, and answer with its words.
 
-    The row a person named is spelled the way `run` already reads one: `list` and
-    `view` take it among the arguments, and the rest as the leftover. The VIA is
-    the interpreter's and not the surface's: the box in the WebApp and the word
-    in the terminal reach the same answering layer, and §4 named the road `nlu`.
+    A linha que a pessoa nomeou é escrita como `run` já lê uma: `list` e `view` a
+    tomam entre os argumentos, e o resto é a sobra. A VIA é do interpretador e
+    não da superfície: a frase no terminal chega à mesma camada que responde, e
+    o §4 chamou a estrada de `nlu`.
     """
     args = [] if proposal.row is None else [str(proposal.row)]
     return run(

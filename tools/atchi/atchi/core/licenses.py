@@ -1,27 +1,22 @@
-"""What the artifacts carry from outside, and under which terms (§3, ).
+"""O que o artefato carrega de fora, e sob quais termos (§3, ).
 
-The rule this module answers is one of §3's: a third party only travels inside an
-artifact if its licence permits, and **whatever the licence demands travels with
-it**. The Atchi is delivered as ONE file — no folder beside it to lay a notice in —
-so the notices travel inside it, and come out through the `license` word the two
-artifacts offer. That is the whole reason this module exists: without it the
-artifact carries Python, PyInstaller's bootloader, PyNaCl, libsodium, cffi, the
-typefaces, gitleaks and Vue without their terms, which is exactly what the
-licences forbid.
+A regra que este módulo responde é uma do §3: um terceiro só viaja dentro de um
+artefato se a licença permitir, e **o que a licença exigir viaja junto**. O
+Atchi é entregue como UM arquivo — sem pasta ao lado para pôr um aviso — então
+os avisos viajam dentro dele e saem pela palavra `license`. É a razão de este
+módulo existir: sem ele o artefato carrega Python e o bootloader do PyInstaller
+sem os termos deles, que é exatamente o que as licenças proíbem.
 
-**The declaration is ONE, and it is data.** `atchi/vendor/licenses/manifest.json`
-says, per component, the name, the version, the SPDX identifier, which artifact
-carries it and WHERE its text is. Nothing here invents a fact and nothing is
-written in two places: the SBOM () generates its licence lines from this
-same file, and the suite holds every claim in it to what the tree actually has
-(`atchi/tests/test_licenses.py`). The texts themselves are each vendor's own file,
-never a paraphrase — the same choice the gitleaks tarball already made, and the
-reason `atchi/vendor/licenses/gitleaks/LICENSE` is held byte-equal to the member
-inside `atchi/vendor/gitleaks/`.
+**A declaração é UMA, e é dado.** `atchi/vendor/licenses/manifest.json` diz, por
+componente, o nome, a versão, o identificador SPDX, qual artefato o carrega e
+ONDE está o texto dele. Nada aqui inventa um fato e nada é escrito em dois
+lugares: o SBOM gera as linhas de licença deste mesmo arquivo, e a suíte prende
+cada afirmação ao que a árvore realmente tem (`atchi/tests/test_licenses.py`).
+Os textos são o arquivo de cada fornecedor, nunca uma paráfrase.
 
-**The artifact says what it carries.** The `atchi` carries the app: the
-WebApp's typefaces, the Vue bundle and gitleaks. `declared` filters by the
-artifact that is ASKING, so the binary claims no component it does not hold.
+**O artefato diz o que carrega.** O `atchi` carrega o app: o interpretador
+Python e o bootloader do PyInstaller. `declared` filtra pelo artefato que está
+PERGUNTANDO, então o binário não reivindica um componente que não tem.
 
 **Nothing here reads the folder, and that is on purpose.** Reading a licence is
 about the FILE and not about the folder, the same way `version` and `help` are:
@@ -46,7 +41,7 @@ from atchi.i18n import tr
 # for its payload — the frozen loader sets `__file__` to
 # `<sys._MEIPASS>/atchi/core/licenses.py`, so `parents[1]` is `atchi/` in both worlds
 # and `parents[2]` is the tree's root, which the build also collects as the
-# bundle's root (`("LICENSE.md", ".")` in both specs).
+# bundle's root (`("LICENSE.md", ".")` no spec).
 ROOT = Path(__file__).resolve().parents[2]
 PAYLOAD = Path(__file__).resolve().parents[1] / "vendor" / "licenses"
 
@@ -61,10 +56,10 @@ PRODUCT = ROOT / "LICENSE.md"
 class Component:
     """One third party the artifact carries, as the declaration states it.
 
-    `version` is `None` for the component whose version is not Atchi's to name —
-    libsodium travels compiled inside PyNaCl's extension, and the honest answer
-    is the declaration's note and not a number invented here. `text` is
-    repository-relative, and `note` is the declaration's own remark.
+    `version` é `None` para o componente cuja versão não cabe ao Atchi nomear:
+    o que o interpretador publica de si vem da própria base, e a resposta
+    honesta é a nota da declaração, não um número inventado aqui. `text` é
+    relativo ao repositório, e `note` é a observação da própria declaração.
     """
 
     key: str
@@ -76,7 +71,7 @@ class Component:
     note: str = ""
 
     def spelled(self) -> str:
-        """The component as one line: `gitleaks 8.30.1 — MIT`."""
+        """The component as one line: `Python 3.14 — PSF-2.0`."""
         named = f"{self.name} {self.version}" if self.version else self.name
         return f"{named} — {self.license}"
 
