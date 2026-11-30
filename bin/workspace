@@ -14,7 +14,8 @@
 #   workspace privileged <cmd...>  system step: full command on a separate screen, exit code returned
 #   workspace repo list | on <nome> | off <nome>  repos of the "repos_folder" and their switch (config.yaml)
 #   workspace dev [profile]   window on the workspace's own code (role self): the only session that edits it; not in config
-#   workspace stop [profile]   kill the profile's tmux server
+#   workspace stop [profile]   kill the profile's tmux server (saves the tabs first)
+#   workspace kill [profile]   kill the whole workspace: every live server (or the profile's) with its agents and panels, no tab saving
 # Internal (called from inside tmux): open <repo> · side <tree|diff|github> · left <repos|sessions|folders>
 #   session-menu|session-new|session-run|session-exit  (profile sessions) · tab-new|tab-show|tab-step|tab-exit  (temporary terminal tabs) · plugins-sync <profile>
 set -u
@@ -707,15 +708,24 @@ profile_up() { env -u TMUX tmux -L "ws-$1" has-session -t "$1" 2>/dev/null; }
 
 # Saves the live session tabs of a profile's server (id, profile, order, active one), then kills the
 # server. Used by restart and stop: opening the server again brings the saved tabs back.
-server_down() { # $1=profile
+server_down() { # $1=profile $2=nosave (kill: skip the tab save)
   local profile="$1" old_tmux="${TMUX-}"
-  if profile_up "$profile"; then
+  if [ "${2:-}" != nosave ] && profile_up "$profile"; then
     export TMUX="$(env -u TMUX tmux -L "ws-$profile" display -p '#{socket_path},#{pid},0')"
     export WS_PROFILE="$profile"
     state_sync_profile "$profile"
   fi
   env -u TMUX tmux -L "ws-$profile" kill-server 2>/dev/null
   if [ -n "$old_tmux" ]; then export TMUX="$old_tmux"; else unset TMUX; fi
+}
+
+# Kills a profile's server for good: no tab saving (that is `stop`), and the panel loops left behind
+# go first: run from inside tmux, the server kill would take this command down before the sweep. Agents and terminals die with their panes.
+kill_one() { # $1=profile
+  local profile="$1"
+  pkill -TERM -f "while :; do .*$SRC/panel_" 2>/dev/null
+  pkill -TERM -f "$SRC/panel_[a-z]*\\.py" 2>/dev/null
+  server_down "$profile" nosave
 }
 
 # Kills the server and starts it again. New hooks/config only take effect this way: detach is not
@@ -1148,6 +1158,7 @@ case "${1:-}" in
   doctor) shift; doctor "$@" ;;
   config) shift; "$PYTHON" "$SRC/config_cmd.py" "$@" ;;
   stop) shift; lifecycle_each server_down "${1:-}" ;;
+  kill) shift; lifecycle_each kill_one "${1:-}" ;;
   restart) shift; lifecycle_each restart_one "${1:-}" ;;
   reload) shift; lifecycle_each reload "${1:-}" ;;
   repo) shift; "$PYTHON" "$SRC/lib.py" repo "$@" ;;

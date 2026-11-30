@@ -200,8 +200,8 @@ class DictationGateTest(unittest.TestCase):
 
     def test_linux_model_paths_are_unchanged(self):
         self.assertEqual(mic.default_ggml_model("linux"),
-                         "/mnt/Data/LLM/at-whisper/ggml/ggml-small.bin")
-        self.assertEqual(stt.default_models("linux"), "/mnt/Data/LLM/at-whisper/models")
+                         "/mnt/Data/Models/at-whisper/ggml/ggml-small.bin")
+        self.assertEqual(stt.default_models("linux"), "/mnt/Data/Models/at-whisper/models")
 
     def test_other_platform_model_paths_leave_the_linux_install(self):
         for name in ("darwin", "win32"):
