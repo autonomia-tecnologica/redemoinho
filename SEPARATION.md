@@ -21,7 +21,7 @@ Pertence ao repo de identidade:
 - os geradores de tema e de ícone (`brand/make_*.py`);
 - o protocolo para uma LLM aplicar a identidade (`brand/AGENTS.md`);
 - a fatia de desktop Sway + Arch (`brand/desktop/`), incluindo o tema de ícones XDG;
-- a porta Android (`brand/android/`): contrato do launcher () e pacote de ícones;
+- a porta Android (`brand/android/`): contrato do launcher (Kvaesitso) e pacote de ícones;
 - os testes da identidade (`brand/tests/`).
 
 Não pertence:
@@ -96,7 +96,7 @@ Não criar todos de uma vez. A ordem importa porque a identidade é a base.
 | **Caminhos absolutos** | `apps/*/config.json` aponta para `/home/user` e para `brand/...` | no repo de identidade, caminho relativo à raiz do pacote; no app, um `path` de checkout ou cópia versionada |
 | **Segredos** | `dotfiles/secrets.enc.yaml` (sops/age) | nunca vão para a identidade; o repo de dotfiles continua dono |
 | **Logos de terceiros** | o tema usa SVG oficial instalado pelo pacote; a licença e a marca são do app | registrar origem e licença no manifesto; não redesenhar nem relicenciar; `NOTICE` |
-| **Launcher Android** | o launcher da tela inicial ainda não foi escolhido; não é o Rofi/Fuzzel do Sway | pacote de ícones (Lawnicons + pacote Redemoinho) e camada `monochrome`; escolha no  |
+| **Launcher Android** | o launcher da tela inicial é o **Kvaesitso** (decisão de 30/11/2026, `brand/android/launchers.md`); não é o Rofi/Fuzzel do Sway | pacote de ícones (Lawnicons + pacote Redemoinho) e camada `monochrome`; gerado por `brand/make_android_iconpack.py` |
 | **Monospace** | `tokens.json` ainda usa família proporcional na UI; a regra nova é mono | decisão de token na sessão de temas; a identidade documenta a regra, a sessão do Sway aplica |
 | **Root** | a identidade não pode depender de `sudo`, `/etc` ou `/usr` como destino | `brand/tests/test_userland.py` cobra; o que pedir root fica em `hosts/`/`services/` |
 | **Fonte da verdade duplicada** | apps e portal repetem `Theme.java`/`app.css` | gerar/copiar por versão e cobrar paridade no consumidor, não no repo de identidade |
@@ -169,7 +169,7 @@ O que esta rodada acrescenta:
   manifesto (`brand/desktop/icons.json`): logo oficial do app, em SVG, dentro da grade 108, sobre
   a placa navy; apps próprios entram como estão; **não** é o launcher Android;
 - **contrato do menu do Sway** (`brand/desktop/app-menu.md`): Rofi/Fuzzel/Wofi leem o tema XDG;
-  o **launcher Android** é outra fatia (`brand/android/`, );
+  o **launcher Android** segue `brand/android/launchers.md` (Kvaesitso);
 - **regra mono/dark/FOSS** explícita, para a sessão de temas aplicar sem inventar.
 
 Próximo passo depois desta fatia (não nesta rodada, para não colidir com a sessão do Sway):
@@ -177,8 +177,9 @@ Próximo passo depois desta fatia (não nesta rodada, para não colidir com a se
 1. aplicar o tema no menu do Sway (Rofi já é o atual; Fuzzel é o candidato Wayland) e no Waybar;
 2. decidir o token de fonte monoespaçada e regenerar Sway/Waybar/GTK;
 3. auditar o que é "identidade escura" e o que é "compatibilidade clara";
-4. só então o **launcher Android** (): escolher o launcher FOSS, usar Lawnicons e o pacote
-   Redemoinho para o que faltar, com camada `monochrome`.
+4. o **launcher Android** (Kvaesitso, `brand/android/launchers.md`): usar Lawnicons e o pacote
+   Redemoinho para o que faltar, com camada `monochrome`; o pacote já é gerado pelo
+   `brand/make_android_iconpack.py`.
 
 ## Como uma LLM aplica a identidade
 
@@ -198,14 +199,14 @@ resultado. Se um passo só existe como "a LLM decide", ele ainda não está pron
 O `brand/AGENTS.md` tem o passo a passo, a tabela de ganchos por plataforma e a lista do que não
 fazer. O `brand/manifest.json` diz o que a LLM pode mover e o que é consumidor.
 
-## Launcher Android: a decisão que falta
+## Launcher Android: Kvaesitso (decidido)
 
 O "launcher" do pedido é o da **tela inicial do Android**. Não é o Rofi/Fuzzel/Wofi do Sway; esse
 é só o menu de apps do desktop (`brand/desktop/app-menu.md`) e já funciona com o tema XDG. A
 confusão de nomes no `tokens.json` (`platform.launcher`) é histórica: aquele bloco é o Rofi/Wofi,
 não o launcher Android.
 
-O launcher Android ainda não foi escolhido. O contrato:
+O launcher é o **Kvaesitso** (decisão do Fulano Exemplo, 30/11/2026; `brand/android/launchers.md`). O contrato:
 
 - launcher FOSS, sem root; instalação normal no aparelho.
 - pacote de ícones padrão: `appfilter.xml` (mapa `ComponentInfo{pacote/classe}` → drawable),
@@ -214,8 +215,8 @@ O launcher Android ainda não foi escolhido. O contrato:
   launchers) para o que ele cobre; o pacote Redemoinho cobre o que faltar e os apps nossos.
 - papel de parede 1080×2400 e tema escuro; sem widget fechado.
 
-Candidatos e o que cada um consome estão em `brand/android/launchers.md`. A escolha vira o item
-191; o pacote Android só nasce depois dela.
+Candidatos e o que cada um consome estão em `brand/android/launchers.md`. O pacote Android é
+gerado por `brand/make_android_iconpack.py`; o  fechou.
 
 ## Regras que não se negociam
 
@@ -245,7 +246,7 @@ link no fim, sem conflito de conteúdo.
 - **189** — esta rodada: contrato, regras, protocolo, manifesto, tema de ícones XDG, chapado e
   `SECURITY.md`.
 - **190** — separar o repo de identidade (F1/F2), bloqueado por licença e testes de consumidor.
-- **191** — escolher e suportar o launcher **Android** (Lawnchair/Kvaesitso/Neo; base Lawnicons).
+- **191** — launcher Android: **Kvaesitso** decidido (`brand/android/launchers.md`) e pacote gerado; fechado.
 - **192** — migrar os ícones de serviço de terceiros para os logos oficiais.
 - **193** — emulador do desktop Redemoinho em Windows/macOS (futuro, não é suporte nativo).
 - **194** — fuzzing do SVG, checksums e CI de segurança.
