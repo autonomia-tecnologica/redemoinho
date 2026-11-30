@@ -25,8 +25,8 @@ histórico; push só quando o mantenedor pedir.
 |---|---|---|---|
 | Fundação | `src/paths.py`, `src/yaml_min.py`, `src/i18n.py`, `src/colors.py`, `src/backlog.py`, `i18n/` | dono único dos caminhos da config, do estado e da cópia instalada; leitor/escritor do subconjunto YAML; texto ao usuário; sequências ANSI para saída de texto; parser do `a lista de pendencias` | importar camada acima; abrir processo; chamar serviço externo; escrever conteúdo de estado (só `paths.py` cria a estrutura e migra o layout legado) |
 | Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; chamar o Herdr; importar camada acima; desenhar interface |
-| Serviços | `src/worktrees.py`, `src/drift.py`, `src/tasks.py` | obra de worktree; doctor do harness instalado; resumo/render das tarefas do `a lista de pendencias` | escrever a config; chamar o Herdr; importar camada acima |
-| Integração externa | `src/herdr.py` | única fronteira de `src/` com o Herdr, mínima: só o que um comando do workspace usa (abrir workspace, dividir terminal, subir agente, publicar tokens) | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; executar o agente ou enviar entrada a ele; embrulhar operação sem chamador; ser chamado por camada abaixo |
+| Serviços | `src/drift.py`, `src/tasks.py` | doctor do harness instalado; resumo/render das tarefas do `a lista de pendencias` | escrever a config; chamar o Herdr; importar camada acima |
+| Integração externa | `src/herdr.py`, `src/worktrees.py` | única fronteira de `src/` com o Herdr, mínima: só o que um comando do workspace usa (abrir workspace, dividir terminal, subir agente, publicar tokens, worktree create/list/remove); `worktrees.py` é o comando de worktree (resolve repo, valida branch, delega ao adaptador e faz o merge git) | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; executar o agente ou enviar entrada a ele; embrulhar operação sem chamador; ser chamado por camada abaixo; reimplementar `git worktree` fora do Herdr |
 | Instalação e atualização | `src/installer.py`, `src/installer_tui.py`, `src/config_cmd.py`, `src/updater.py` | instalação/remoção com manifesto e backup; `workspace config update`; atualização e rollback | executar comando administrativo; executar o agente; chamar o Herdr; desenhar interface (a tela cheia de `installer_tui.py` é dívida até o ) |
 | Entrada | `bin/workspace`, `src/cli.py` | launcher e despacho dos comandos | implementar efeito que tem dono; abrir o agente por conta própria; chamar o Herdr fora de `src/herdr.py` |
 | Regra | `harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `forcado.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
@@ -70,7 +70,7 @@ Todo efeito tem um dono; o resto pede a ele. A pergunta é "quem pode produzir e
 | linha do agente | `src/agents/` | `agents.adapter_for(perfil).launch()`; a linha é impressa, nunca executada pelo workspace |
 | chamada ao Herdr a partir de `src/` | `src/herdr.py` | o comando pede ao adaptador; nada de `subprocess` com o Herdr fora dele |
 | ação/observação do Herdr fora do workspace | o plugin/ação do Herdr | chama `herdr` direto, sem wrapper Python; o adaptador não embrulha operação sem chamador |
-| obra de worktree | `src/worktrees.py` | funções do módulo; nenhum outro lugar cria ou remove worktree |
+| obra de worktree | `src/worktrees.py` | funções do módulo; `new`/`list`/`remove` pedem ao adaptador do Herdr, `merge` é git; nenhum outro lugar cria ou remove worktree |
 | lista e resumo das tarefas | `src/tasks.py` | funções do módulo; o parser continua em `src/backlog.py` |
 | manifesto e backup da instalação | `src/installer.py` | o instalador e o `remove.sh` pedem a ele |
 | registro do que a config já ofereceu | `src/config_cmd.py` | `load_offered`/`save_offered` em `$WS_STATE/config-offered.json` |
@@ -127,7 +127,13 @@ geração de settings ainda mora em `lib` e será levada para o adaptador no  (v
 O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é uma só e mínima:
 
 - `src/herdr.py` é o único módulo de `src/` que chama o Herdr; ele embrulha só o que um comando do
-  workspace usa hoje: `workspace create`, `pane split`, `agent start` e `workspace report-metadata`.
+  workspace usa hoje: `workspace create`, `pane split`, `agent start`, `workspace report-metadata` e
+  `worktree create|list|remove`.
+- `src/worktrees.py` é o dono do comando de worktree: resolve o repo, valida a branch e delega
+  `new`/`list`/`remove` ao adaptador. `merge` continua git (`git merge --no-ff`) porque o Herdr não
+  mergeia. O módulo não roda `git worktree`; o checkout e o workspace pertencem ao Herdr. O antigo
+  preparo de `.workspace.yaml` (`include`, `shared`, `setup`) saiu: o Herdr não o cobre e o repositório
+  é dono do próprio setup (ver README).
 - Operação sem chamador não ganha função: `agent list|get|read|wait`, `pane read|wait-output` e
   `notification show` não têm wrapper enquanto nenhum comando ou plugin desta fatia as pedir.
 - Quando a operação é natural de um plugin ou ação do Herdr, o próprio plugin chama `herdr` direto, sem
@@ -135,12 +141,15 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
 - Continuam proibidos em qualquer caminho: `agent prompt`, `pane run`, `pane send-text`, `pane send-keys`,
   `pane close` e qualquer comando que execute o agente, feche ou mate a sessão. `--machine`, sessão
   nomeada e evento ao vivo ficam para o .
+- `--trust-repository` nunca é passado por padrão. Uma chamada de worktree num repositório não confiável
+  falha com a mensagem do Herdr; confiar no repositório é decisão explícita da pessoa.
 - O workspace não expõe API de controle, não abre socket e não sobe servidor. O  (API própria)
   está substituído pelo  (consumir a API do Herdr).
 - A API concreta do Herdr mora em `src/herdr.py`; este documento fixa a fronteira e a proibição de um
   segundo ponto de chamada em `src/`.
 - Sem o Herdr instalado, o núcleo continua utilizável: `env`, `command`, `install`, `config`, `update`,
-  `worktree` e `backlog` não dependem dele; a função da fronteira falha com `herdr.missing`.
+  `backlog` e `worktree merge` não dependem dele; `open` e `worktree new|list|remove` falham curto com
+  `herdr.missing`.
 
 ## Config e estado
 

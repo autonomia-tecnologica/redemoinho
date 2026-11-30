@@ -1,8 +1,8 @@
 """Headless `workspace` CLI.
 
 The command is a dispatcher only: config, worktrees, installer, updater and backlog keep their own
-owners. Nothing here opens a window, starts an agent or migrates state without being asked; `open`
-delegates the agent launch to Herdr.
+owners. Nothing here opens a window, starts an agent or migrates state without being asked; `open` and
+`worktree new|list|remove` delegate the Herdr call to their owner modules.
 """
 import json
 import os
