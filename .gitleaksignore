@@ -1,0 +1,4 @@
+# Fixture de teste, não segredo real: at/tests/test_hooks.py linha 133 no commit
+# 5c80cff usa uma chave AWS falsa só para provar que o gate `make secrets` detecta
+# segredos. Mantido apenas para o histórico; o working tree não é ignorado.
+5c80cff002b5a028862145d84b827140bb9d4a2e:at/tests/test_hooks.py:aws-access-token:133
