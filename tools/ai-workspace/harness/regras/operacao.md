@@ -17,6 +17,21 @@ Detalhe do que o `HARNESS.md` resume na seção **Operação**.
   espera a autorização explícita da pessoa; nunca executa por conta própria. O detalhe da categoria
   fica em `permissions.md`.
 
+## Tela principal
+
+Detalhe do que o `HARNESS.md` resume na seção **Código**.
+
+- **A superfície principal mostra o mínimo.** Herdr, desktop e launcher Android mostram busca, estado
+  e o essencial.
+- **O resto vive fora da tela principal:** plugin, menu, comando ou app drawer. Sem painel, widget nem
+  grade de ícones fixa na tela principal.
+- **O mínimo é escolha da pessoa.** Ela decide o que fica à mão; o que não é escolha dela não ocupa a
+  tela principal.
+- **A regra é da tela principal, não do painel sob demanda.** Painel, popup e plugin abrem quando
+  pedidos e podem mostrar o que a tela principal não mostra.
+- **Estado no Herdr é discreto:** a superfície pode mostrar estado, desde que não vire painel nem
+  dispute espaço com a busca e o essencial.
+
 ## Infra
 
 - **Definição de infra** (por exemplo um compose) fica em pasta própria por stack, versionada. Nada de

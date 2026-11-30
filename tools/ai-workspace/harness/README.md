@@ -25,8 +25,10 @@ já declara.
 - [`regras/`](regras/) — detalhe do que o `HARNESS.md` resume em uma linha.
   - [`regras/glossary.md`](regras/glossary.md) — termos do ambiente e o motivo das regras; leia
     quando um termo ou o motivo não estiver claro.
-  - [`regras/ambiente.md`](regras/ambiente.md) — repositórios, pastas, home, caminho protegido e
-    comando administrativo.
+  - [`regras/autonomia.md`](regras/autonomia.md) — componente maduro antes de código próprio, mais
+    declarativo e menos código; leia antes de decidir escrever código novo.
+  - [`regras/ambiente.md`](regras/ambiente.md) — repositórios, pastas, home, caminho protegido,
+    comando administrativo e alvo Arch Linux base.
   - [`regras/conversa.md`](regras/conversa.md) — arquiteta × IA, um item por vez, enquete, decisão do
     conjunto e comando para a pessoa.
   - [`regras/backlog.md`](regras/backlog.md) — ciclo, `Depende de`, bloqueio e fio da meada; leia
@@ -42,7 +44,8 @@ já declara.
     pessoa, pedido fora do painel do agente e freio por categoria.
   - [`regras/commits.md`](regras/commits.md) — mensagem, scan de segredos e custo.
   - [`regras/segredos.md`](regras/segredos.md) — onde o segredo mora, canal seguro e chave de acesso.
-  - [`regras/operacao.md`](regras/operacao.md) — operação da máquina e infra versionada.
+  - [`regras/operacao.md`](regras/operacao.md) — operação da máquina, infra versionada e tela
+    principal mínima.
 
 ## Como usar
 

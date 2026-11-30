@@ -66,16 +66,20 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Cobrança:** enquanto a lacuna existir, `brand/manifest.json` a lista em `blockers`; quando
   fechar, o teste de tokens cobra a família mono.
 
-## R6. Sway + Arch Linux é o alvo
+## R6. Sway + Arch Linux base é o alvo
 
-- **Regra:** o desktop suportado é **Sway sobre Arch Linux** — Arch puro, EndeavourOS ou Manjaro,
-  sem diferença de identidade. GNOME, KDE/Plasma, X11 e outros gerenciadores não são alvo de
-  suporte; o que existir deles é compatibilidade, não identidade. Android e web são portas que
-  herdam os tokens; não inventam valor próprio nem viram a fonte. O **launcher Android** (item
-  191) é uma porta Android; o menu do Sway (Rofi/Fuzzel) não é esse launcher.
-- **Hoje:** o desktop tem Sway, Waybar, Ghostty, GTK, Firefox, Rofi e o tema de ícones XDG; o
-  esquema KDE/Dolphin continua gerado como compatibilidade. Android e web consomem `tokens.json`.
-- **Cobrança:** `brand/desktop/` é a primeira fatia e fala de Sway/Arch; o teste de tokens cobra
+- **Regra:** o desktop suportado é **Sway sobre Arch Linux base**. Manjaro, EndeavourOS e qualquer
+  derivado são compatibilidade, não dependência: nada no projeto pode exigir pacote, caminho ou
+  comportamento que só exista neles. GNOME, KDE/Plasma, X11 e outros gerenciadores também não são
+  alvo de suporte; o que existir deles é compatibilidade, não identidade. As dependências de sistema
+  do desktop e de cada fatia (pacotes Arch) ficam descritas em arquivo legível do próprio projeto,
+  nunca presas a um derivado. Android e web são portas que herdam os tokens; não inventam valor
+  próprio nem viram a fonte. O **launcher Android** () é uma porta Android; o menu do Sway
+  (Rofi/Fuzzel) não é esse launcher.
+- **Hoje:** o desktop usa Sway, Waybar, Ghostty, GTK, Firefox, Rofi e o tema de ícones XDG; o gerador
+  de PNG usa `librsvg`; o esquema KDE/Dolphin continua gerado como compatibilidade. Android e web
+  consomem `tokens.json`.
+- **Cobrança:** `brand/desktop/` é a primeira fatia e fala de Sway/Arch base; o teste de tokens cobra
   paridade das cópias Android/web, não o contrário. Suporte a outro desktop só entra por decisão
   explícita (ou pelo emulador futuro, ).
 
@@ -150,6 +154,16 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Regra:** ícone é SVG da família; emoji não substitui ícone.
 - **Hoje:** cumprido.
 - **Cobrança:** revisão do front e dos temas.
+
+## R16. Tela principal mínima
+
+- **Regra:** a superfície principal — Herdr, desktop e launcher Android — mostra busca, estado e o
+  essencial. O resto vive em plugin, menu, comando ou app drawer; não há painel, widget nem grade de
+  ícones fixa na tela principal. O mínimo é escolha da pessoa.
+- **Hoje:** a regra vale para o Herdr, o desktop e o launcher Android (); o estado aparece
+  discreto, não como painel.
+- **Cobrança:** revisão da tela principal na fatia que a desenha; painel, widget ou grade fixa saem
+  para plugin, menu, comando ou app drawer.
 
 ## O que está aberto
 

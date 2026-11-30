@@ -14,6 +14,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 
 - O desenvolvedor está abaixo do ambiente de trabalho: quem não pede para alterá-lo, respeita-o.
 - A autonomia é com risco assumido: leia o código; se não for ler, saiba os riscos que está assumindo.
+- Autonomia: componente maduro antes de código próprio; mais declarativo (tema, ícone, markdown,
+  config) e menos código; código é bem-vindo quando necessário, com o motivo. Detalhe em
+  `harness/regras/autonomia.md`.
 - A pessoa é arquiteta: decisão grande é dela (desenho em `ARCH.md`, harness, segurança, irreversível
   ou externo); decisão de implementação é da IA, que decide e segue sem pedir autorização.
 - A LLM muda rápido: o ambiente limita o espalhamento com choke points (dono único por efeito) e
@@ -40,6 +43,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 
 ## Ambiente
 
+- Alvo: Arch Linux base; derivado é compatibilidade, não dependência. Cada projeto declara as
+  dependências de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
+  `harness/regras/ambiente.md`.
 - A sessão roda na ferramenta de sessão da pessoa; o `ai-workspace` não abre janela.
 - Pasta livre não recebe agente.
 - Sessão de repo escreve só no próprio repo e em `/tmp`.
@@ -92,6 +98,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
   pessoa; web usa Chromium headless.
 - Repo sem `ARCH.md` na raiz está fora da regra; com ele, vale `harness/arch-format.md`.
 - Mínimo: camadas separadas e dono único por efeito; desenho de tela só na camada de desenho.
+- Tela principal mínima: a superfície principal (Herdr, desktop, launcher Android) mostra busca,
+  estado e o essencial; o resto vive em plugin, menu, comando ou app drawer; sem painel, widget ou
+  grade de ícones fixa. O mínimo é escolha da pessoa. Detalhe em `harness/regras/operacao.md`.
 - Nada fixo da demanda no código: entra por argumento ou `config.json`.
 - Um script por tarefa, não por caso; estender o que já existe.
 - Script reutilizável fica na pasta de scripts do repo, não em temporário.
