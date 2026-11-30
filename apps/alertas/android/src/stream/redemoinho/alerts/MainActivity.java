@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -15,7 +16,6 @@ import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -29,6 +29,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import stream.redemoinho.luna.Luna;
 
 /**
  * Tela de estado: uma linha por máquina (NAS, desktop, VPS) com o que o hub do Beszel mede, e o estado da
@@ -47,7 +48,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    private Theme.Palette pal;
+    private Luna.Palette pal;
     private float dp;
     private TextView conta;
     private TextView aviso;
@@ -74,7 +75,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         Notifier.channels(this);
         dp = getResources().getDisplayMetrics().density;
-        pal = Theme.of(this);
+        pal = Luna.PALETTE;
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(pal.bg);
@@ -82,25 +83,25 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(Theme.SPACE_16);
-        root.setPadding(pad, dp(Theme.SPACE_12), pad, dp(Theme.SPACE_16));
+        int pad = dp(Luna.SPACE_16);
+        root.setPadding(pad, dp(Luna.SPACE_12), pad, dp(Luna.SPACE_16));
         scroll.addView(root);
 
-        TextView titulo = texto("Máquinas", Theme.DISPLAY_SIZE, Theme.DISPLAY_WEIGHT, pal.text);
+        TextView titulo = texto("Máquinas", Luna.DISPLAY_SIZE, Luna.DISPLAY_WEIGHT, pal.text);
         root.addView(titulo);
 
-        conta = texto("", Theme.CAPTION_SIZE, Theme.CAPTION_WEIGHT, pal.muted);
+        conta = texto("", Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted);
         conta.setLineSpacing(0, 1.25f);
-        conta.setPadding(0, dp(Theme.SPACE_8), 0, 0);
+        conta.setPadding(0, dp(Luna.SPACE_8), 0, 0);
         root.addView(conta);
 
-        aviso = texto("", Theme.BODY_SIZE, Theme.BODY_WEIGHT, pal.bad);
-        aviso.setPadding(0, dp(Theme.SPACE_16), 0, 0);
+        aviso = texto("", Luna.BODY_SIZE, Luna.BODY_WEIGHT, pal.bad);
+        aviso.setPadding(0, dp(Luna.SPACE_16), 0, 0);
         aviso.setVisibility(View.GONE);
         root.addView(aviso);
 
-        atualizado = texto("", Theme.CAPTION_SIZE, Theme.CAPTION_WEIGHT, pal.muted);
-        atualizado.setPadding(0, dp(Theme.SPACE_16), 0, dp(Theme.SPACE_12));
+        atualizado = texto("", Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted);
+        atualizado.setPadding(0, dp(Luna.SPACE_16), 0, dp(Luna.SPACE_12));
         root.addView(atualizado);
 
         cartoes = new LinearLayout(this);
@@ -111,7 +112,7 @@ public class MainActivity extends Activity {
         atualizar.setOnClickListener(v -> buscar());
         LinearLayout.LayoutParams lpBotao = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lpBotao.topMargin = dp(Theme.SPACE_12);
+        lpBotao.topMargin = dp(Luna.SPACE_12);
         root.addView(atualizar, lpBotao);
 
         Button entrar = botao("Entrar na conta Redemoinho", false);
@@ -119,20 +120,6 @@ public class MainActivity extends Activity {
         root.addView(entrar, lpBotao);
 
         setContentView(scroll);
-
-        if (Build.VERSION.SDK_INT >= 30) {
-            // Depois do setContentView: antes dele o DecorView (e o controlador) ainda é nulo.
-            // Ícones da barra do sistema: escuros no tema claro, claros no escuro.
-            WindowInsetsController ic = getWindow().getInsetsController();
-            if (ic != null) {
-                ic.setSystemBarsAppearance(
-                        Theme.isDark(this) ? 0
-                                : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                  | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
-        }
 
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -241,20 +228,20 @@ public class MainActivity extends Activity {
     private View cartao(Machines.Machine m, long agora) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable fundo = redondo(pal.surface, Theme.RADIUS_CARD);
-        fundo.setStroke(dp(1), pal.line);
+        GradientDrawable fundo = redondo(pal.surface, Luna.RADIUS_CARD);
+        fundo.setStroke(dp(Luna.BORDER), pal.line);
         c.setBackground(fundo);
-        int pad = dp(Theme.SPACE_16);
+        int pad = dp(Luna.SPACE_16);
         c.setPadding(pad, pad, pad, pad);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(Theme.SPACE_12);
+        lp.bottomMargin = dp(Luna.SPACE_12);
         c.setLayoutParams(lp);
 
         LinearLayout topo = new LinearLayout(this);
         topo.setOrientation(LinearLayout.HORIZONTAL);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        TextView nome = texto(m.name, Theme.TITLE_SIZE, Theme.TITLE_WEIGHT, pal.text);
+        TextView nome = texto(m.name, Luna.TITLE_SIZE, Luna.TITLE_WEIGHT, pal.text);
         nome.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         topo.addView(nome);
 
@@ -270,20 +257,20 @@ public class MainActivity extends Activity {
             estado = "fora";
             cor = pal.bad;
         }
-        topo.addView(texto("● " + estado, Theme.STATE_SIZE, Theme.STATE_WEIGHT, cor));
+        topo.addView(texto("● " + estado, Luna.STATE_SIZE, Luna.STATE_WEIGHT, cor));
         c.addView(topo);
 
         TextView visto = texto("visto " + Machines.ago(agora, m.updatedMs),
-                Theme.CAPTION_SIZE, Theme.CAPTION_WEIGHT, pal.muted);
-        visto.setPadding(0, dp(Theme.SPACE_4), 0, 0);
+                Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted);
+        visto.setPadding(0, dp(Luna.SPACE_4), 0, 0);
         c.addView(visto);
 
         if (!m.up()) {
             TextView nota = texto(m.paused()
                     ? "Agente pausado no hub: sem números agora."
                     : "Sem resposta do agente. Os números de antes não valem.",
-                    Theme.BODY_SIZE, Theme.BODY_WEIGHT, pal.muted);
-            nota.setPadding(0, dp(Theme.SPACE_16), 0, 0);
+                    Luna.BODY_SIZE, Luna.BODY_WEIGHT, pal.muted);
+            nota.setPadding(0, dp(Luna.SPACE_16), 0, 0);
             c.addView(nota);
             return c;
         }
@@ -292,7 +279,7 @@ public class MainActivity extends Activity {
         linha.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams lpMetrica = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lpMetrica.topMargin = dp(Theme.SPACE_16);
+        lpMetrica.topMargin = dp(Luna.SPACE_16);
         linha.addView(metrica("CPU", m.cpu, Machines.CPU_WARN, Machines.CPU_BAD), lpMetrica);
         linha.addView(metrica("RAM", m.ram, Machines.RAM_WARN, Machines.RAM_BAD), lpMetrica);
         linha.addView(metrica("Disco", m.disk, Machines.DISK_WARN, Machines.DISK_BAD), lpMetrica);
@@ -301,17 +288,17 @@ public class MainActivity extends Activity {
         LinearLayout temp = new LinearLayout(this);
         temp.setOrientation(LinearLayout.HORIZONTAL);
         temp.setGravity(Gravity.CENTER_VERTICAL);
-        temp.setPadding(0, dp(Theme.SPACE_16), 0, 0);
+        temp.setPadding(0, dp(Luna.SPACE_16), 0, 0);
         temp.addView(rotulo("Temperatura máxima"));
         if (m.temp == null) {
-            TextView sem = texto("sem sensor", Theme.CAPTION_SIZE, Theme.CAPTION_WEIGHT, pal.muted);
-            sem.setPadding(dp(Theme.SPACE_8), 0, 0, 0);
+            TextView sem = texto("sem sensor", Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted);
+            sem.setPadding(dp(Luna.SPACE_8), 0, 0, 0);
             temp.addView(sem);
         } else {
             int nivel = Machines.level(m.temp, Machines.TEMP_WARN, Machines.TEMP_BAD);
             TextView valor = texto(String.format(PT, "%.0f °C", m.temp),
-                    Theme.METRIC_SIZE, Theme.METRIC_WEIGHT, cor(nivel));
-            valor.setPadding(dp(Theme.SPACE_8), 0, 0, 0);
+                    Luna.METRIC_SIZE, Luna.METRIC_WEIGHT, cor(nivel));
+            valor.setPadding(dp(Luna.SPACE_8), 0, 0, 0);
             temp.addView(valor);
         }
         c.addView(temp);
@@ -322,20 +309,20 @@ public class MainActivity extends Activity {
     private View metrica(String rotulo, Double pct, double alerta, double ruim) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, 0, dp(Theme.SPACE_12), 0);
+        col.setPadding(0, 0, dp(Luna.SPACE_12), 0);
         col.addView(rotulo(rotulo));
         if (pct == null) {
-            col.addView(texto("—", Theme.METRIC_SIZE, Theme.METRIC_WEIGHT, pal.muted));
+            col.addView(texto("—", Luna.METRIC_SIZE, Luna.METRIC_WEIGHT, pal.muted));
             return col;
         }
         int nivel = Machines.level(pct, alerta, ruim);
         col.addView(texto(String.format(PT, "%.0f%%", pct),
-                Theme.METRIC_SIZE, Theme.METRIC_WEIGHT, cor(nivel)));
+                Luna.METRIC_SIZE, Luna.METRIC_WEIGHT, cor(nivel)));
         BarView barra = new BarView(this, pal.track);
         barra.set(pct, cor(nivel));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(Theme.BAR_HEIGHT));
-        lp.topMargin = dp(Theme.SPACE_8);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(Luna.BAR_HEIGHT));
+        lp.topMargin = dp(Luna.SPACE_8);
         col.addView(barra, lp);
         return col;
     }
@@ -351,14 +338,14 @@ public class MainActivity extends Activity {
     private Button botao(String texto, boolean primario) {
         Button b = new Button(this);
         b.setText(texto);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, Theme.BUTTON_SIZE);
-        b.setTypeface(Theme.typeface(Theme.BUTTON_WEIGHT));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, Luna.BUTTON_SIZE);
+        b.setTypeface(Luna.typeface(Luna.BUTTON_WEIGHT));
         b.setAllCaps(false);
         b.setTextColor(primario ? pal.onPrimary : pal.accent);
         b.setGravity(Gravity.CENTER);
-        b.setMinHeight(dp(48));
-        b.setMinimumHeight(dp(48));
-        b.setPadding(dp(Theme.SPACE_16), dp(Theme.SPACE_12), dp(Theme.SPACE_16), dp(Theme.SPACE_12));
+        b.setMinHeight(dp(Luna.TOUCH_MIN));
+        b.setMinimumHeight(dp(Luna.TOUCH_MIN));
+        b.setPadding(dp(Luna.SPACE_16), dp(Luna.SPACE_12), dp(Luna.SPACE_16), dp(Luna.SPACE_12));
         b.setElevation(0);
         b.setStateListAnimator(null);
         b.setBackground(fundoBotao(primario));
@@ -369,16 +356,16 @@ public class MainActivity extends Activity {
     private Drawable fundoBotao(boolean primario) {
         GradientDrawable forma = new GradientDrawable();
         forma.setShape(GradientDrawable.RECTANGLE);
-        forma.setCornerRadius(dp(Theme.RADIUS_CONTROL));
+        forma.setCornerRadius(dp(Luna.RADIUS_CONTROL));
         forma.setColor(primario ? pal.primary : pal.surface);
-        forma.setStroke(dp(1), primario ? pal.primary : pal.line);
+        forma.setStroke(dp(Luna.BORDER), primario ? pal.primary : pal.line);
 
         GradientDrawable mascara = new GradientDrawable();
         mascara.setShape(GradientDrawable.RECTANGLE);
-        mascara.setCornerRadius(dp(Theme.RADIUS_CONTROL));
-        mascara.setColor(0xFFFFFFFF);
+        mascara.setCornerRadius(dp(Luna.RADIUS_CONTROL));
+        mascara.setColor(Color.WHITE);
 
-        int alfa = primario ? 0x33 : 0x40;
+        int alfa = primario ? Luna.RIPPLE_PRIMARY : Luna.RIPPLE_SECONDARY;
         int cor = primario ? pal.onPrimary : pal.glow;
         return new RippleDrawable(ColorStateList.valueOf(comAlfa(cor, alfa)), forma, mascara);
     }
@@ -392,16 +379,16 @@ public class MainActivity extends Activity {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(cor);
-        t.setTypeface(Theme.typeface(peso));
+        t.setTypeface(Luna.typeface(peso));
         t.setIncludeFontPadding(false);
         return t;
     }
 
     /** Rótulo de métrica: 12/600, caixa alta e tracking de 0,08 em (mesma regra do portal). */
     private TextView rotulo(String s) {
-        TextView t = texto(s, Theme.LABEL_SIZE, Theme.LABEL_WEIGHT, pal.muted);
+        TextView t = texto(s, Luna.LABEL_SIZE, Luna.LABEL_WEIGHT, pal.muted);
         t.setAllCaps(true);
-        t.setLetterSpacing(Theme.LABEL_TRACKING);
+        t.setLetterSpacing(Luna.LABEL_TRACKING);
         return t;
     }
 

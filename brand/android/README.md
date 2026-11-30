@@ -94,8 +94,9 @@ A chave é userland, fica em `$HOME` e nunca entra no repositório. O APK sai em
 | `redemoinho-1080x2340` | 1080×2340 | A17 (SM-A175F, 1080×2340) |
 
 Cada uma sai em `brand/dist/wallpapers/<nome>.{svg,png}` (campo navy-deep, halo em glow e a
-espiral centralizada). O mesmo `make_theme.py` gera `brand/dist/android/values/colors.xml` para os
-apps da suíte. Use o tema escuro do Android; o claro é só compatibilidade.
+espiral centralizada). O mesmo `make_theme.py` gera o artefato Android em
+`brand/dist/android/` (`Luna.java` e `values/colors.xml`, só o escuro), que os `build.py` do app de
+aplicações e do Alertas copiam; cor, escala, grade e raio não se repetem no app.
 
 O papel de parede do A17 é aplicado **à mão**, pelo picker nativo da Samsung, porque o crop do
 Fossify Gallery grava 4680×2340 e corta a espiral:

@@ -12,13 +12,11 @@ tela principal é uma sugestão separada, em `ui.toml` (opt-in), e não entra no
 
 ## O que o Herdr consome
 
-O fragmento gerado tem quatro tabelas:
+O fragmento gerado tem duas tabelas:
 
 - `[theme]` com `name = "catppuccin"` — é o nome do preset base que o Herdr espera; a identidade
   está nos papéis de `[theme.custom]`, não no nome;
-- `[theme.custom]` — o escuro da marca, superfície padrão (R4);
-- `[theme.custom.dark]` — o mesmo escuro, para o Herdr escolher quando o modo do sistema é escuro;
-- `[theme.custom.light]` — o claro de compatibilidade, usado só com `auto_switch`.
+- `[theme.custom]` — o escuro da marca, única superfície (R4), sem `light` e sem `auto_switch`.
 
 Os 19 papéis de `HERDR_ROLES` cobrem superfície, sidebar, texto, estado e sintaxe. O fragmento não
 tem `[ui]`: tipografia e layout não entram por ele. O perfil de tela principal é um arquivo à
@@ -26,32 +24,32 @@ parte, `ui.toml`, e o instalador preserva o `[ui]` que já existe.
 
 ### Sidebar e superfície
 
-| papel do Herdr | fonte no `tokens.json` | escuro | claro |
-|---|---|---|---|
-| `panel_bg` | `theme.<modo>.surface` | `#102a3a` | `#ffffff` |
-| `sidebar_bg` | `theme.<modo>.bg` | `#08161f` | `#f3f8fb` |
-| `active_row_bg` | `theme.<modo>.active` | `#1b4156` | `#dcebf4` |
-| `selection_bg` | `theme.<modo>.primary` | `#1d5f8a` | `#1d5f8a` |
-| `surface0` | `theme.<modo>.surface` | `#102a3a` | `#ffffff` |
-| `surface1` | `theme.<modo>.track` | `#1c3b4d` | `#dbe6ee` |
-| `surface_dim` | `theme.<modo>.hover` | `#143344` | `#e9f1f6` |
-| `overlay0` | `theme.<modo>.line` | `#274b60` | `#cfdde6` |
-| `overlay1` | `theme.<modo>.muted` | `#94aebf` | `#546874` |
-| `text` | `theme.<modo>.text` | `#e6f3fa` | `#0f2230` |
-| `subtext0` | `theme.<modo>.muted` | `#94aebf` | `#546874` |
+| papel do Herdr | fonte no `tokens.json` | escuro |
+|---|---|---|
+| `panel_bg` | `theme.dark.surface` | `#102a3a` |
+| `sidebar_bg` | `theme.dark.bg` | `#08161f` |
+| `active_row_bg` | `theme.dark.active` | `#1b4156` |
+| `selection_bg` | `theme.dark.primary` | `#1d5f8a` |
+| `surface0` | `theme.dark.surface` | `#102a3a` |
+| `surface1` | `theme.dark.track` | `#1c3b4d` |
+| `surface_dim` | `theme.dark.hover` | `#143344` |
+| `overlay0` | `theme.dark.line` | `#274b60` |
+| `overlay1` | `theme.dark.muted` | `#94aebf` |
+| `text` | `theme.dark.text` | `#e6f3fa` |
+| `subtext0` | `theme.dark.muted` | `#94aebf` |
 
 ### Acento, estado e sintaxe
 
-| papel do Herdr | fonte no `tokens.json` | escuro | claro |
-|---|---|---|---|
-| `accent` | `theme.<modo>.accent` | `#8fd0f0` | `#1d5f8a` |
-| `green` | `theme.<modo>.ok` | `#4ade80` | `#15803d` |
-| `yellow` | `theme.<modo>.warn` | `#fbbf24` | `#b45309` |
-| `red` | `theme.<modo>.bad` | `#f87171` | `#b91c1c` |
-| `blue` | escuro: `terminal.ansi[4]`; claro: `theme.primary` | `#6fb3d9` | `#1d5f8a` |
-| `teal` | escuro: `terminal.ansi[6]`; claro: `palette.teal` | `#7fd1d9` | `#18646a` |
-| `mauve` | escuro: `terminal.ansi[13]`; claro: `terminal.ansi[5]` | `#d4b0e0` | `#c39bd3` |
-| `peach` | escuro: `terminal.ansi[11]`; claro: `theme.warn` | `#f2cd7a` | `#b45309` |
+| papel do Herdr | fonte no `tokens.json` | escuro |
+|---|---|---|
+| `accent` | `theme.dark.accent` | `#8fd0f0` |
+| `green` | `theme.dark.ok` | `#4ade80` |
+| `yellow` | `theme.dark.warn` | `#fbbf24` |
+| `red` | `theme.dark.bad` | `#f87171` |
+| `blue` | `terminal.ansi[4]` | `#6fb3d9` |
+| `teal` | `terminal.ansi[6]` | `#7fd1d9` |
+| `mauve` | `terminal.ansi[13]` | `#d4b0e0` |
+| `peach` | `terminal.ansi[11]` | `#f2cd7a` |
 
 Os valores acima são os atuais de `tokens.json`; se a fonte mudar, o gerador muda o fragmento e a
 tabela é atualizada junto. Não se escolhe hex aqui.

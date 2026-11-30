@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
+import stream.redemoinho.luna.Luna;
 
 /**
  * Volta do Firefox (stream.redemoinho.alerts:/oauth2redirect?code=...&state=...). Confere o state, troca
@@ -17,15 +18,15 @@ public class CallbackActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        Theme.Palette pal = Theme.of(this);
+        Luna.Palette pal = Luna.PALETTE;
         TextView t = new TextView(this);
         t.setText("Entrando na conta Redemoinho...");
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, Theme.BODY_SIZE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, Luna.BODY_SIZE);
         t.setTextColor(pal.text);
-        t.setTypeface(Theme.typeface(Theme.BODY_WEIGHT));
+        t.setTypeface(Luna.typeface(Luna.BODY_WEIGHT));
         t.setBackgroundColor(pal.bg);
-        t.setPadding(Theme.dp(this, Theme.SPACE_24), Theme.dp(this, Theme.SPACE_24),
-                Theme.dp(this, Theme.SPACE_24), Theme.dp(this, Theme.SPACE_24));
+        t.setPadding(Luna.dp(this, Luna.SPACE_24), Luna.dp(this, Luna.SPACE_24),
+                Luna.dp(this, Luna.SPACE_24), Luna.dp(this, Luna.SPACE_24));
         t.setGravity(Gravity.CENTER);
         Bars.fit(t);
         setContentView(t);

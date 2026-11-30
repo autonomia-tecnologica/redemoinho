@@ -42,13 +42,14 @@ do sistema até o .
 
 ## Identidade (Luna)
 
-A identidade visual completa — princípios, rampas, papéis claro/escuro, tipografia, grade,
+A identidade visual completa — princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
 Android, Web, Herdr, OpenCode, Claude Code) — está em `DESIGN.md`.
 
-`tokens.json` é a fonte única legível por máquina. `apps/alertas/.../Theme.java` e
-`hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra a paridade:
-mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A fonte é mono em
+`tokens.json` é a fonte única legível por máquina. O artefato Android gerado
+(`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
+APKs) e `hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra
+a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A fonte é mono em
 `type.linux` (portal no desktop, terminal, GTK) e Google Sans em `type.android` (UI dos APKs e o
 mesmo portal no WebView); o Lauda mantém as três fontes no conteúdo.
 
@@ -69,7 +70,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `RULES.md` | regras duras da identidade: o que é obrigatório, o que está cumprido e o que falta |
 | `manifest.json` | manifesto de extração: o que é identidade, o que é consumidor e o que bloqueia |
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
-| `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis claro/escuro, tipografia, grade, movimento, terminal, plataformas e papel de parede |
+| `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis (escuro é a identidade), tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
@@ -98,7 +99,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora
 | `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
 | `tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
 | `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
-| `tests/test_tokens.py` | paridade de `tokens.json` com `Theme.java` e `app.css`, contraste e cores do HTML/manifest |
+| `tests/test_tokens.py` | paridade de `tokens.json` com o artefato Android (`Luna.java`/`colors.xml`) e `app.css`, contraste e cores do HTML/manifest |
 | `tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
 | `tests/test_theme_architecture.py` | freio da quebra: entrada fina, um módulo por plataforma, gerador não importa gerador e não escreve arquivo |
 | `tests/test_herdr.py` | testes do merge do Herdr: preserva `[keys]`/`[ui]`, troca `[theme*]`, idempotência e `--check` |
@@ -145,8 +146,8 @@ Saída de `brand/dist/`:
 - `sway/redemoinho-colors.conf` e `sway/redemoinho-bar-colors.snippet`
 - `waybar/style.css`
 - `ghostty/redemoinho`
-- `gtk-3.0/{gtk,gtk-light}.css` e `gtk-4.0/{gtk,gtk-light}.css`
-- `kde/Redemoinho.colors` e `kde/RedemoinhoLight.colors`
+- `gtk-3.0/gtk.css` e `gtk-4.0/gtk.css`
+- `kde/Redemoinho.colors`
 - `firefox/{userChrome.css,userContent.css,user.js}`
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
@@ -154,7 +155,7 @@ Saída de `brand/dist/`:
 - `opencode/redemoinho.json` (tema V2 para `~/.config/opencode/themes/`)
 - `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
 - `web/tokens.css`
-- `android/values/colors.xml` e `android/values-night/colors.xml`
+- `android/values/colors.xml` e `android/Luna.java` (o artefato escuro dos dois APKs)
 - `wallpapers/redemoinho-1080x2400.{svg,png}` (genérica) e `redemoinho-1080x2340.{svg,png}` (A17)
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `make_wallpaper.py`)
 - `preview.html`

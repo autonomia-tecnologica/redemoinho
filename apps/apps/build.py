@@ -27,6 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import brand_foreground  # noqa: E402
+from android_theme import copy as copy_theme  # noqa: E402
 
 ANDROID = HERE / "android"
 MIN_SDK = 29
@@ -114,6 +115,7 @@ def build(cfg: dict) -> Path:
         write_resources(res, cfg)
         src = tmp / "src"
         shutil.copytree(ANDROID / "src", src)
+        copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados por brand/make_theme.py
         write_config_class(src, cfg)
 
         flat = tmp / "res.zip"

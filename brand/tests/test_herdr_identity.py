@@ -163,50 +163,45 @@ class FragmentIdentityTests(unittest.TestCase):
             with self.subTest(color=color):
                 self.assertIn(color, allowed, f"{color} não existe em tokens.json")
 
-    def test_every_role_is_present_in_dark(self):
+    def test_every_role_is_present_in_the_single_dark_palette(self):
         custom = self.data["theme"]["custom"]
-        self.assertEqual(set(custom["dark"]), set(mt.HERDR_ROLES))
-        self.assertEqual(set(custom) - {"dark"}, set(mt.HERDR_ROLES))
+        self.assertEqual(set(custom), set(mt.HERDR_ROLES))
+        self.assertNotIn("dark", custom)
         self.assertNotIn("light", custom)
 
     def test_dark_is_the_default(self):
         theme = self.data["theme"]
         self.assertEqual(theme["name"], "catppuccin")
-        default = {role: theme["custom"][role] for role in mt.HERDR_ROLES}
-        self.assertEqual(default, theme["custom"]["dark"])
-        dark = TOKENS["theme"]["dark"]
-        self.assertEqual(theme["custom"]["accent"], dark["accent"])
+        self.assertEqual(theme["custom"], mt.herdr_palette(TOKENS))
+        self.assertEqual(theme["custom"]["accent"], TOKENS["theme"]["dark"]["accent"])
         self.assertNotIn("light", theme["custom"])
 
     def test_sidebar_roles_come_from_the_theme_tokens(self):
-        for mode in ("dark",):
-            roles = self.data["theme"]["custom"][mode]
-            theme = TOKENS["theme"][mode]
-            expected = {
-                "panel_bg": theme["surface"],
-                "sidebar_bg": theme["bg"],
-                "active_row_bg": theme["active"],
-                "selection_bg": theme["primary"],
-                "surface0": theme["surface"],
-                "surface1": theme["track"],
-                "surface_dim": theme["hover"],
-                "overlay0": theme["line"],
-                "overlay1": theme["muted"],
-                "text": theme["text"],
-                "subtext0": theme["muted"],
-            }
-            for role, color in expected.items():
-                with self.subTest(mode=mode, role=role):
-                    self.assertEqual(roles[role], color)
+        roles = self.data["theme"]["custom"]
+        theme = TOKENS["theme"]["dark"]
+        expected = {
+            "panel_bg": theme["surface"],
+            "sidebar_bg": theme["bg"],
+            "active_row_bg": theme["active"],
+            "selection_bg": theme["primary"],
+            "surface0": theme["surface"],
+            "surface1": theme["track"],
+            "surface_dim": theme["hover"],
+            "overlay0": theme["line"],
+            "overlay1": theme["muted"],
+            "text": theme["text"],
+            "subtext0": theme["muted"],
+        }
+        for role, color in expected.items():
+            with self.subTest(role=role):
+                self.assertEqual(roles[role], color)
 
     def test_state_roles_come_from_the_theme_tokens(self):
-        for mode in ("dark",):
-            roles = self.data["theme"]["custom"][mode]
-            theme = TOKENS["theme"][mode]
-            with self.subTest(mode=mode):
-                self.assertEqual(roles["green"], theme["ok"])
-                self.assertEqual(roles["yellow"], theme["warn"])
-                self.assertEqual(roles["red"], theme["bad"])
+        roles = self.data["theme"]["custom"]
+        theme = TOKENS["theme"]["dark"]
+        self.assertEqual(roles["green"], theme["ok"])
+        self.assertEqual(roles["yellow"], theme["warn"])
+        self.assertEqual(roles["red"], theme["bad"])
 
     def test_generation_is_repeatable_and_has_no_machine_path(self):
         self.assertEqual(mt.herdr_theme(TOKENS), FRAGMENT)
@@ -413,11 +408,15 @@ class DocumentationTests(unittest.TestCase):
             "--dry-run",
             "--check",
             "herdr server reload-config",
-            "auto_switch",
             "idempotente",
         ):
             with self.subTest(chunk=chunk):
                 self.assertIn(chunk, self.text)
+
+    def test_readme_does_not_promise_a_light_theme(self):
+        for forbidden in ("[theme.custom.light]", "[theme.custom.dark]", "modo claro", "tema claro"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, self.text)
 
     def test_readme_documents_spaces_tasks_and_the_center_right_convention(self):
         for chunk in (

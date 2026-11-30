@@ -8,14 +8,14 @@ Firebase.
 
 Tela principal (): uma linha por máquina (NAS, desktop, VPS) com no ar ou fora, CPU, RAM, disco e
 temperatura máxima, e "visto há X". Lê o hub do Beszel (`metrics.`) com o mesmo Bearer, direto, sem serviço
-em segundo plano: atualiza ao abrir e a cada 30 s com a tela aberta. Tema claro e escuro do sistema. Conta e
+em segundo plano: atualiza ao abrir e a cada 30 s com a tela aberta. Tema escuro fixo. Conta e
 heartbeat continuam na tela, em letra pequena.
 
 Texto que o Fulano Exemplo vê fala o nome da coisa: "NAS", "VPS", "conta Redemoinho". Nunca "central" (não é termo dele).
 
 ## Interface ()
 
-A tela segue a paleta Luna e a escala do portal (`brand/tokens.json`, fonte única): título 24/600, nome da
+A tela segue a paleta Luna e a escala do portal (`brand/tokens.json`, fonte única) pelo artefato Android gerado: `Luna.java` e `values/colors.xml` (só o escuro) em `brand/dist/android/`, copiados no build. Título 24/600, nome da
 máquina 17/500, estado 13/500, apoio 13/400, rótulo de métrica 12/600 em caixa alta com tracking de 0,08 em,
 número 22/500 e barra de 6 dp. Cartão de raio 16 com borda de 1 dp em `line`; grade 4/8/12/16/20/24/32 e
 raio 12 nos controles. A fonte da UI é Google Sans, do sistema (sem TTF embarcado): sem ela, o Android cai
@@ -23,8 +23,8 @@ no sans do aparelho (Roboto/SamsungOne). O que aproxima do app de apps é o peso
 de tudo em negrito).
 
 Os botões são próprios, nada do `Button` cinza padrão: primário preenchido em `blue` com texto `moon`,
-secundário contornado, altura mínima de 48 dp, raio 12, ripple arredondado e sem elevação. Tema claro e
-escuro do sistema; texto e apoio ficam em 4,5:1 ou mais (`brand/tests/test_tokens.py`). O Lauda fica fora.
+secundário contornado, altura mínima de 48 dp, raio 12, ripple arredondado e sem elevação. Tema escuro
+fixo; texto e apoio ficam em 4,5:1 ou mais (`brand/tests/test_tokens.py`). O Lauda fica fora.
 
 Molde: `apps/apps/` (Java puro, sem AndroidX, sem Gradle, assinatura e ícone do mesmo jeito). O
 código mora aqui (`apps/`, regra do `README.md` da raiz).
@@ -79,7 +79,7 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
   - `Machines.java`: modelo e parse do hub do Beszel (`items`, `info`: cpu, mp, dp, dt, status, updated), faixas de
     cor e "visto há X". Puro, sem Android (testado na JVM).
   - `Json.java`: leitor JSON mínimo e puro, para o `Machines` e o teste na JVM (o `org.json` do Android não roda na JVM).
-  - `Theme.java`: paleta Luna, escala tipográfica e grade (fonte: `brand/tokens.json`), tema claro e escuro.
+  - `Theme.java`: saiu no ; paleta, escala, grade, raio e fonte vêm de `brand/dist/android/Luna.java` (copiado pelo build), o mesmo artefato do app de aplicações.
   - `BarView.java`: barra de porcentagem de 6 dp com cantos arredondados.
   - `Oauth.java`: PKCE, PAR, troca do código, refresh (com a conta e o cache do token). Constantes do OAuth em `Config`.
   - `Authenticator.java` e `AuthService.java`: o autenticador da conta (addAccount, getAuthToken; sem senha local).
@@ -101,7 +101,7 @@ Antes (WebView de login com cookie `vpn_session`) saiu com esta fatia.
 - `config.json`: URLs do NAS, do hub (`metrics_url`), ordem das máquinas (`machine_order`), tópicos, cor de fundo e
   SVGs dos ícones (`icon_svg` para o app, o sino; `account_svg` para a conta, a espiral), saída, SDK e o cliente
   OAuth (`oauth`, com as duas audiences). Sem segredo.
-- `build.py`: gera recursos (ícone adaptável do app a partir de `icon_svg` pelo módulo comum `apps/brand_icon.py`;
+- `build.py`: copia `Luna.java` e `values/colors.xml` de `brand/dist/android/` (o dono é `brand/make_theme.py`; o build chama o gerador se o artefato faltar), gera recursos (ícone adaptável do app a partir de `icon_svg` pelo módulo comum `apps/brand_icon.py`;
   `ic_account` da conta a partir de `account_svg`, sobre o navy; o sino de notificação `ic_stat_bell` continua
   desenhado aqui), `Config.java`, compila, converte em dex, assina e confere.
 
@@ -112,6 +112,9 @@ em `hosts/vps/scripts/tests/test_host_drift.py`.
 ## Gerar
 
     python3 -I apps/alertas/build.py
+
+Antes do build, o artefato Android sai de `python3 brand/make_theme.py` (o `build.py` chama o gerador
+se `brand/dist/android/` faltar; o `--check` do gerador confere se está atualizado).
 
 Sai em `Apps/alertas.apk` (o Syncthing leva ao celular). Precisa do Android SDK em `sdk_dir` (build-tools e
 platform do `config.json`), `javac`, Pillow e `rsvg-convert`. Confere a assinatura no fim (`apksigner verify`).
@@ -155,7 +158,7 @@ O APK não leva segredo de login: o cliente do Authelia é público (sem senha),
 -  (30/11/2026): hub no loopback do NAS com `Remote-Email: fulano@example.org` dá 200 com as três
   máquinas (mesmo com um `Authorization: Bearer` estranho no cabeçalho); `metrics.` sem sessão dá 302. Bearer no
   forward-auth não provado daqui (sem token do app): só no A17 (passo 0). `MachinesTest`: 37 de 37. `pytest` de
-  `hosts/vps/scripts/tests`: 139 passando. Captura no Waydroid com fixture (tema claro, escuro e uma máquina fora).
+  `hosts/vps/scripts/tests`: 139 passando. Captura no Waydroid com fixture (tema escuro e uma máquina fora).
 
 - Authelia (`authelia/authelia:4.39.28`, config real com segredos falsos): `validate-config` sem erros. VPS:
   `deploy.sh --com-testes` ok (authelia e headscale reiniciados, `vpn health` 200).

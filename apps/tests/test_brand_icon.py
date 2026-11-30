@@ -13,7 +13,6 @@ import pathlib
 import shutil
 import sys
 import unittest
-import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
 APPS = HERE.parent
@@ -131,31 +130,6 @@ class IconConfigTests(unittest.TestCase):
     def test_alertas_account_stays_the_symbol(self):
         # A conta Redemoinho é a identidade (espiral); o app é o alerta (sino).
         self.assertEqual(self._config("alertas")["account_svg"], "brand/redemoinho.svg")
-
-
-class AndroidThemeColorsTests(unittest.TestCase):
-    """O fundo da janela (AppTheme) é cópia do tokens.json, como o Theme.java e o app.css."""
-
-    RES = APPS / "apps" / "android" / "res"
-
-    @staticmethod
-    def _window_bg(path: pathlib.Path) -> str:
-        root = ET.parse(path).getroot()
-        el = root.find("color[@name='window_bg']")
-        if el is None or el.text is None:
-            raise AssertionError(f"{path}: falta <color name=\"window_bg\">")
-        return el.text.strip().lower()
-
-    def test_window_bg_matches_tokens(self):
-        tokens = json.loads((BRAND / "tokens.json").read_text(encoding="utf-8"))
-        android = tokens["platform"]["android"]
-        for qualifier, key in (("values", "light"), ("values-night", "dark")):
-            with self.subTest(qualifier=qualifier):
-                self.assertEqual(
-                    self._window_bg(self.RES / qualifier / "colors.xml"),
-                    android[key]["bg"].lower(),
-                    f"window_bg de {qualifier} difere de platform.android.{key}.bg",
-                )
 
 
 if __name__ == "__main__":

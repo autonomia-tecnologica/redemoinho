@@ -55,13 +55,9 @@ def herdr_theme(tokens: dict) -> str:
         "[theme]",
         'name = "catppuccin"',
         "",
+        "[theme.custom]",
     ]
-    for title, roles in (
-        ("theme.custom", dark),
-        ("theme.custom.dark", dark),
-    ):
-        lines.append(f"[{title}]")
-        for role in HERDR_ROLES:
-            lines.append(f'{role} = "{roles[role]}"')
-        lines.append("")
+    for role in HERDR_ROLES:
+        lines.append(f'{role} = "{dark[role]}"')
+    lines.append("")
     return "\n".join(lines)
