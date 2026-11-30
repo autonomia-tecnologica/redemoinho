@@ -34,6 +34,8 @@ SERVICES = (
     "ntfy", "radicale", "syncthing", "series-manager", "movie-manager", "indexer", "subtitles",
     "visualizer", "torrent-client", "languagetool",
 )
+# Ícone da suíte Android (): o Alertas tem o sino da marca; o Lauda cai na letra.
+SUITE_ICONS = ("alertas",)
 
 
 def names(client_ip: str) -> set[str]:
@@ -137,6 +139,21 @@ def test_api_icon_falls_back_to_the_catalog_name_when_host_differs():
     assert app.api_item({"name": "uptime-kuma", "href": "https://status.example.org"})["icon"] == "uptime-kuma"
 
 
+def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
+    """: redemoinho://<slug>; o host do link é o próprio slug."""
+    alertas = app.api_item({
+        "name": "alertas", "href": "redemoinho://alertas", "groups": ["admins"],
+        "label": "Alertas", "description": "Alertas da casa",
+    })
+    assert alertas == {
+        "name": "alertas", "label": "Alertas", "description": "Alertas da casa",
+        "href": "redemoinho://alertas", "icon": "alertas",
+    }
+    lauda = app.api_item({"name": "lauda", "href": "redemoinho://lauda", "groups": ["admins"]})
+    assert lauda["href"] == "redemoinho://lauda" and lauda["label"] == "lauda"
+    assert lauda["icon"] is None  # sem SVG próprio: o front cai na letra
+
+
 def test_api_unavailable_without_data(tmp_path):
     server, url = _serve(tmp_path)
     try:
@@ -208,8 +225,8 @@ def test_static_files_are_served_without_data(tmp_path):
 
 
 def test_service_icons_are_the_brand_svgs_in_static_files():
-    expected = {f"/icons/{name}.svg" for name in SERVICES}
-    assert len(expected) == 17
+    expected = {f"/icons/{name}.svg" for name in SERVICES + SUITE_ICONS}
+    assert len(expected) == 18
     assert expected <= set(app.STATIC_FILES)
     for path in expected:
         filename, ctype, cache = app.STATIC_FILES[path]
@@ -217,6 +234,12 @@ def test_service_icons_are_the_brand_svgs_in_static_files():
         assert ctype == "image/svg+xml"
         assert cache == "public, max-age=86400"
         assert "<svg" in (app.STATIC_DIR / filename).read_text(encoding="utf-8")
+
+
+def test_alertas_icon_is_a_byte_for_byte_copy_of_the_brand_svg():
+    brand = Path(__file__).resolve().parents[4] / "brand" / "apps" / "alertas.svg"
+    static = app.STATIC_DIR / "icons" / "alertas.svg"
+    assert static.read_bytes() == brand.read_bytes()
 
 
 def test_icon_is_served_and_unknown_or_traversal_is_404(tmp_path):

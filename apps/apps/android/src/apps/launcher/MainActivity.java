@@ -1,6 +1,7 @@
 package apps.launcher;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
@@ -14,6 +15,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 /**
  * Casca do front da página de aplicações: abre {@code Config.SERVER_URL} numa WebView. A tela,
@@ -74,8 +76,14 @@ public class MainActivity extends Activity {
                 }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) {
-                    // sem app para abrir: fica onde está
+                } catch (ActivityNotFoundException e) {
+                    // Sem app para abrir. Deep link da suíte (redemoinho://<slug> sem o APK
+                    // instalado) avisa curto em vez de engolir; link externo (https sem
+                    // navegador) segue silencioso, como antes.
+                    if ("redemoinho".equals(uri.getScheme())) {
+                        Toast.makeText(MainActivity.this, "App não instalado neste aparelho.",
+                                Toast.LENGTH_SHORT).show();
+                    }
                 }
                 return true;
             }

@@ -9,6 +9,13 @@ Links para fora do servidor (Streaming, Photos...) abrem no navegador. Sem rede,
 do front serve a tela e o `localStorage` a última lista; sem nada disso (primeira vez, offline), o
 app mostra um aviso e tenta de novo ao voltar.
 
+O app responde a `redemoinho://apps` (): a activity é a mesma, com um segundo
+`<intent-filter>` `VIEW` + `DEFAULT` + `BROWSABLE` e `<data android:scheme="redemoinho"
+android:host="apps"/>`, além do `MAIN`/`LAUNCHER`. Link externo que não tem app para abrir
+(`ActivityNotFoundException`, ex.: `https` sem navegador) segue silencioso; um
+`redemoinho://<slug>` sem o APK do outro app instalado mostra um `Toast` curto ("App não
+instalado neste aparelho.") e fica na página.
+
 Java puro (sem AndroidX), Android 10+ (`minSdk` 29), alvo 34. Build sem Gradle.
 
 ## Gerar

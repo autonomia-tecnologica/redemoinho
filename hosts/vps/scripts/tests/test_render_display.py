@@ -115,6 +115,8 @@ def test_real_labels_match_the_agreed_names():
         "adguard": ("AdGuard", "DNS Seguro"),
         "uptime-kuma": ("Status", "Está de pé"),
         "metrics": ("Métricas", "CPU, RAM, disco e containers"),
+        "alertas": ("Alertas", "Alertas da casa"),
+        "lauda": ("Lauda", "Editor de texto"),
     }
 
 

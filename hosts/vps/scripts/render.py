@@ -98,6 +98,25 @@ def _load_vps(path: Path) -> dict:
         if not isinstance(port, int) or not 1 <= port <= 65535:
             raise CatalogError(f"app {app.get('name')}: `port` precisa ser inteiro de 1 a 65535")
     data["apps"] = apps
+    suite_apps = data.get("suite_apps")
+    if suite_apps is None:
+        suite_apps = []
+    if not isinstance(suite_apps, list):
+        raise CatalogError("vps.yaml: `suite_apps` precisa ser uma lista")
+    seen: set[str] = set()
+    for app in suite_apps:
+        if not isinstance(app, dict):
+            raise CatalogError("cada item de `suite_apps` precisa ser um mapa")
+        desktop._check_name("suite_app `name`", app.get("name"), seen)
+        groups = app.get("groups", ["admins"])
+        if not isinstance(groups, list) or not groups or any(g not in GROUPS for g in groups):
+            raise CatalogError(
+                f"suite_app {app['name']}: `groups` inválidos {groups!r}; use um subconjunto de {GROUPS}"
+            )
+        desktop._check_text(f"suite_app {app['name']}", app, "label")
+        desktop._check_text(f"suite_app {app['name']}", app, "description")
+        app["groups"] = groups
+    data["suite_apps"] = suite_apps
     return data
 
 
@@ -163,6 +182,7 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path) -> dict:
 
     cat["vps_tailnet_ip"] = str(vps["vps_tailnet_ip"])
     cat["apps"] = vps["apps"]
+    cat["suite_apps"] = vps["suite_apps"]
     cat["people"] = people["people"]
     cat["tags"] = people["tags"]
     cat["node_tags"] = people["node_tags"]
@@ -354,7 +374,12 @@ def _display(svc: dict) -> dict:
 
 
 def render_apps(catalog: dict, generated_on: str) -> str:
-    """apps.json: lido pelo app da VPS. Admin vê tudo; amigos, só exposure amigos."""
+    """apps.json: lido pelo app da VPS. Admin vê tudo; amigos, só exposure amigos.
+
+    Os apps de `suite_apps` (APKs Android, ) entram com o deep link
+    `redemoinho://<name>`; o front só os aceita no Android e o /api/apps deriva o ícone do host
+    do link (`redemoinho://alertas` -> `alertas`).
+    """
     apps = []
     for svc in sorted(routed(catalog), key=lambda s: s["name"]):
         groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "amigos"]
@@ -363,6 +388,13 @@ def render_apps(catalog: dict, generated_on: str) -> str:
             "href": f"https://{_fqdn(catalog, svc['host'])}",
             "groups": groups,
             **_display(svc),
+        })
+    for suite_app in catalog.get("suite_apps") or []:
+        apps.append({
+            "name": suite_app["name"],
+            "href": f"redemoinho://{suite_app['name']}",
+            "groups": list(suite_app.get("groups") or ["admins"]),
+            **_display(suite_app),
         })
     people = {p["name"]: list(p.get("groups") or []) for p in catalog["people"]}
     # Tags entram no mesmo mapa: node-map.json põe a tag como "user" do nó tagueado.
