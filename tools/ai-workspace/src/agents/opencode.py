@@ -8,9 +8,30 @@ import json
 import os
 import re
 import shlex
+import sys
 from pathlib import Path
 
 from .base import Adapter
+
+HOMEBREW_BIN_DIRS = ("/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin")
+AGENT_BIN_DIRS = ("~/.opencode/bin", "~/.local/bin", "~/bin", "~/.bun/bin") + HOMEBREW_BIN_DIRS
+
+
+def agent_path(path=None):
+    """PATH (the current one by default) plus the existing AGENT_BIN_DIRS missing from it."""
+    entries = (os.environ.get("PATH", "") if path is None else path).split(os.pathsep)
+    seen = {os.path.normpath(entry) for entry in entries if entry}
+    darwin = sys.platform == "darwin"
+    for folder in AGENT_BIN_DIRS:
+        if folder in HOMEBREW_BIN_DIRS and not darwin:
+            continue
+        full = os.path.expanduser(folder)
+        key = os.path.normpath(full)
+        if key in seen or not os.path.isdir(full):
+            continue
+        entries.append(full)
+        seen.add(key)
+    return os.pathsep.join(entries)
 
 
 def _safe(profile):
@@ -95,13 +116,10 @@ class OpenCodeAdapter(Adapter):
         profile = self.profile_name(profile)
         command = self.command_line(profile)
         current = os.environ.get("PATH", "")
-        path = lib.agent_path(current)
+        path = agent_path(current)
         exports = [f"PATH={shlex.quote(path)}"] if path != current else []
         config = self.prepare(profile)
         if config:
             exports.append(f"OPENCODE_CONFIG={shlex.quote(config)}")
         command = _standalone(command)
         return f"env {' '.join(exports)} {command}" if exports else command
-
-    def settings_path(self, profile=None):
-        return str(generated_config_path(self.profile_name(profile)))

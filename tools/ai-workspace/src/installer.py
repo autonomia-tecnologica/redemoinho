@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Interactive installer for ai-workspace, and its killswitch.
+"""Plain-text installer for ai-workspace, and its killswitch.
 
 `install.sh` checks python3 and calls this assistant; `remove.sh` calls it with `--remove`.
-On a terminal that can take it, the assistant is a full-screen wizard (`installer_tui`, curses):
-it collects every answer on its screens and installs once, at the summary. Otherwise (no TTY,
-TERM=dumb, no curses, or `--text`) it is the step-by-step text mode, where every step asks for
-explicit confirmation. Both run the same `Assistant`. Every path it touches is recorded in a
-manifest with a backup, and system commands are only shown: the installer never runs an
-administrative command or installs packages. The person runs what is shown with the elevation they
-use.
+The assistant is a step-by-step text mode: every step asks for explicit confirmation before
+anything is written. Every path it touches is recorded in a manifest with a backup, and system
+commands are only shown: the installer never runs an administrative command or installs packages.
+The person runs what is shown with the elevation they use.
 
 Stdlib only. All end-user text comes from i18n/pt-BR.json (`installer.*` keys).
 
@@ -19,7 +16,6 @@ AT_WS_INSTALL_DIR / AT_WS_REPO_URL (install.sh).
 """
 import copy
 import hashlib
-import io
 import json
 import os
 import re
@@ -32,7 +28,6 @@ from pathlib import Path
 import colors
 import yaml_min
 import paths
-import installer_tui
 import lib
 from i18n import t
 
@@ -513,42 +508,6 @@ class UI:
             return token
         self.error(t("installer.default.invalid", option=token, count=len(names)))
         raise Aborted()
-
-
-YES_NO_ANSWERS = {"installer.manage.question": "manage",
-                  "installer.harness_managed.question": "harness_managed"}
-
-
-class CollectedUI(UI):
-    """The UI of the full-screen wizard (`installer_tui`): every answer was collected on its screens,
-    so nothing prompts here. Output goes to `progress` (`add_section` starts a step, `add_line`)."""
-
-    def __init__(self, answers, progress):
-        super().__init__(stdin=io.StringIO(), stdout=io.StringIO(), stderr=io.StringIO())
-        self.color = False
-        self.answers = answers
-        self.progress = progress
-
-    def line(self, text=""):
-        self.progress.add_line(text)
-
-    def section(self, text):
-        self.progress.add_section(text)
-
-    def error(self, text):
-        self.progress.add_line(t("installer.status.error") + text)
-
-    def confirm(self, key, **kw):
-        """Nothing to ask: the person accepted this on the wizard's summary."""
-
-    def yes_no(self, key, **kw):
-        return bool(self.answers[YES_NO_ANSWERS[key]])
-
-    def providers(self, key):
-        return list(self.answers["providers"])
-
-    def default_profile(self, key, names):
-        return self.answers["default"] or names[0]
 
 
 # --- manifest and backup -----------------------------------------------------------------------
@@ -1322,12 +1281,93 @@ def claude_settings_path():
     return HOME / ".claude" / "settings.json"
 
 
+# The old layout registered hooks and a statusLine from `src/hook.py` and `src/statusline.py`. Those
+# files are gone; a settings entry that still points there makes Claude Code fail on every event.
+LEGACY_TREE = "ai-tmux-workspace"
+
+
+def _command_paths(command):
+    """Absolute paths a hook command refers to, with variables and `~` expanded."""
+    try:
+        tokens = shlex.split(str(command or ""))
+    except ValueError:
+        tokens = str(command or "").split()
+    paths = []
+    for token in tokens:
+        if token.startswith("-") or "://" in token:
+            continue
+        expanded = os.path.expandvars(os.path.expanduser(token))
+        if "$" in expanded or not os.path.isabs(expanded):
+            continue
+        paths.append(expanded)
+    return paths
+
+
+def _stale_command(command):
+    """True when the command points into the old tree or at a script that no longer exists."""
+    text = str(command or "")
+    if LEGACY_TREE in text:
+        return True
+    paths = _command_paths(text)
+    return bool(paths) and not Path(paths[0]).exists()
+
+
+def _stale_hook(hook):
+    return (isinstance(hook, dict) and isinstance(hook.get("command"), str)
+            and _stale_command(hook["command"]))
+
+
+def _prune_stale_hooks(hooks):
+    """Drop hooks (and groups left empty) whose command points at a missing script, in place.
+
+    Returns the event names that changed. Hooks the person added and that still work are kept."""
+    changed = set()
+    for event in list(hooks):
+        groups = hooks[event]
+        if not isinstance(groups, list):
+            continue
+        kept_groups = []
+        for group in groups:
+            if not isinstance(group, dict):
+                kept_groups.append(group)
+                continue
+            entries = group.get("hooks")
+            if not isinstance(entries, list):
+                kept_groups.append(group)
+                continue
+            kept = [hook for hook in entries if not _stale_hook(hook)]
+            if len(kept) == len(entries):
+                kept_groups.append(group)
+                continue
+            changed.add(event)
+            if kept:
+                replacement = copy.deepcopy(group)
+                replacement["hooks"] = kept
+                kept_groups.append(replacement)
+        if event in changed:
+            if kept_groups:
+                hooks[event] = kept_groups
+            else:
+                del hooks[event]
+    return changed
+
+
+def _stale_status_line(config):
+    """True when `statusLine` points at a script that no longer exists (and must be removed)."""
+    status = config.get("statusLine")
+    return (isinstance(status, dict) and isinstance(status.get("command"), str)
+            and _stale_command(status["command"]))
+
+
 def install_claude_hooks(settings_path=None):
     """Register the gate hooks in the person's Claude Code settings.
 
-    Returns {"changed": [events], "path": str, "backup": str|None}. The file is written atomically
-    and the previous content is kept as `settings.json.bak-workspace`. Raises ValueError for an
-    invalid JSON, and OSError when the file cannot be read or written."""
+    Before adding, stale entries are removed: hooks whose command points into the old
+    `ai-tmux-workspace` tree or at a script that no longer exists, and a `statusLine` in the same
+    situation. Valid third-party hooks and statusLine are preserved. Returns
+    {"changed": [events], "path": str, "backup": str|None}. The file is written atomically and the
+    previous content is kept as `settings.json.bak-workspace`. Raises ValueError for an invalid JSON,
+    and OSError when the file cannot be read or written."""
     path = Path(settings_path) if settings_path is not None else claude_settings_path()
     raw = path.read_text(encoding="utf-8") if path.exists() else ""
     if raw.strip():
@@ -1339,11 +1379,14 @@ def install_claude_hooks(settings_path=None):
         config = {}
     if not isinstance(config, dict):
         raise ValueError(t("workspace.hooks.not_object"))
-    gate = lib.security_base_settings().get("hooks")
-    hooks = config.setdefault("hooks", {})
+    hooks = config.get("hooks")
+    changed = _prune_stale_hooks(hooks) if isinstance(hooks, dict) else set()
     if not isinstance(hooks, dict):
         hooks = config["hooks"] = {}
-    changed = []
+    if _stale_status_line(config):
+        del config["statusLine"]
+        changed.add("statusLine")
+    gate = lib.security_base_settings().get("hooks")
     for event, groups in (gate.items() if isinstance(gate, dict) else ()):
         if not isinstance(groups, list):
             continue
@@ -1359,7 +1402,7 @@ def install_claude_hooks(settings_path=None):
             if commands and any(command in installed for command in commands):
                 continue
             target.append(copy.deepcopy(group))
-            changed.append(event)
+            changed.add(event)
     backup = None
     if changed:
         if path.exists():
@@ -1371,7 +1414,7 @@ def install_claude_hooks(settings_path=None):
         if path.exists():
             shutil.copymode(path, tmp)
         os.replace(tmp, path)
-    return {"changed": changed, "path": str(path), "backup": str(backup) if backup else None}
+    return {"changed": sorted(changed), "path": str(path), "backup": str(backup) if backup else None}
 
 
 def hooks_summary_text(result):
@@ -1532,60 +1575,6 @@ def _render_and_record(source, target, security):
     return warning
 
 
-def tui_plan():
-    """What the wizard shows before anything is written: the dependency lines (never run) and the paths."""
-    found, unmet = Assistant(UI()).dependency_status()
-    manager = package_manager()
-    lines = []
-    if found:
-        lines.append(t("installer.deps.found", names=", ".join(found)))
-    if unmet:
-        lines.append(t("installer.deps.missing_required", names=", ".join(label for _n, label in unmet)))
-        if platform_name() == "darwin" and manager is None:
-            lines.append(t("installer.deps.command", name="Homebrew", command=HOMEBREW_BOOTSTRAP))
-            lines.append(t("installer.deps.command", name="bash python",
-                           command="brew install bash python"))
-        for name, _label in unmet:
-            command = install_command(name, manager)
-            lines.append(t("installer.deps.command", name=name, command=command) if command
-                         else t("installer.deps.unknown_manager", name=name))
-        lines.append(t("installer.deps.no_privilege"))
-    optional_missing = [name for name in OPTIONAL if not shutil.which(name)]
-    if optional_missing:
-        lines.append(t("installer.deps.optional", names=", ".join(optional_missing)))
-        for name in optional_missing:
-            command = install_command(name, manager)
-            if command:
-                lines.append(t("installer.deps.optional_command", name=name, command=command))
-    config = config_path()
-    legacy = legacy_config_path()
-    legacy_used = not (config.exists() or config.is_symlink()) and (legacy.exists() or legacy.is_symlink())
-    return installer_tui.Plan(
-        providers=list(PROVIDERS),
-        dependency_lines=lines,
-        cli_link=display(HOME / CLI_DIR / "workspace"),
-        config_path=display(config),
-        harness_path=display(layout_root() / "harness"),
-        settings_path=display(HOME / ".claude" / "settings.json"),
-        shim_path=display(shim_path()),
-        harness_missing=harness_source() is None,
-        legacy_config=display(legacy) if legacy_used else "",
-    )
-
-
-def perform_tui(answers, progress):
-    """The wizard's install: the same Assistant as the text mode, answered by the wizard's answers."""
-    return Assistant(CollectedUI(answers, progress)).install()
-
-
-def run_tui():
-    """The full-screen wizard, or None when this terminal cannot run it (the caller then uses the text
-    mode). As root the text mode is used too, so its refusal is the one the person sees."""
-    if is_root() or not installer_tui.can_run(sys.stdin, sys.stdout):
-        return None
-    return installer_tui.run(tui_plan(), perform_tui)
-
-
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     ui = UI()
@@ -1599,10 +1588,6 @@ def main(argv=None):
     if unknown:
         ui.error(t("installer.error", error=t("installer.unknown_arg", arg=unknown[0])))
         return 2
-    if "--text" not in argv:
-        code = run_tui()
-        if code is not None:
-            return code
     return assistant.install()
 
 

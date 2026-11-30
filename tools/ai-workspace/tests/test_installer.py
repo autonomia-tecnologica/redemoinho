@@ -6,7 +6,6 @@ The install+remove test snapshots the temporary HOME before and after and compar
 the item's validation: the killswitch leaves the previous state exactly as it was.
 """
 import hashlib
-import io
 import json
 import os
 import re
@@ -16,7 +15,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,7 +22,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 import i18n  # noqa: E402  (path set above)
-import installer_tui  # noqa: E402
+import installer  # noqa: E402
 import yaml_min  # noqa: E402
 
 BASH = shutil.which("bash") or "/bin/bash"
@@ -116,6 +114,11 @@ class InstallerTest(unittest.TestCase):
 
     def run_lib(self, *args, **overrides):
         return subprocess.run([sys.executable, str(ROOT / "src" / "lib.py"), *args],
+                              env=self.env(**overrides), capture_output=True, text=True,
+                              check=False, timeout=60)
+
+    def run_cli(self, *args, **overrides):
+        return subprocess.run([sys.executable, str(ROOT / "src" / "cli.py"), *args],
                               env=self.env(**overrides), capture_output=True, text=True,
                               check=False, timeout=60)
 
@@ -404,7 +407,7 @@ class InstallerTest(unittest.TestCase):
                          "manage: false must not generate settings")
         self.assertIn(i18n.t("installer.hooks.skipped"), installed.stdout)
 
-        launched = self.run_lib("profile-cmd", "claude")
+        launched = self.run_cli("command", "claude")
         self.assertEqual(launched.returncode, 0, launched.stderr)
         self.assertEqual(launched.stdout.strip(), "claude")
         for flag in ("--settings", "--permission-mode", "ENABLE_TOOL_SEARCH"):
@@ -462,7 +465,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(cfg["agent"], "opencode")
         repo = self.root / "repo"
         repo.mkdir()
-        launched = self.run_lib("profile-cmd", "opencode", str(repo))
+        launched = self.run_cli("command", "opencode", str(repo))
         self.assertEqual(launched.returncode, 0, launched.stderr)
         self.assertIn(f"OPENCODE_CONFIG={self.state / 'settings' / 'opencode-opencode.json'}",
                       launched.stdout)
@@ -494,6 +497,10 @@ class InstallerTest(unittest.TestCase):
         cfg, _path = self.config()
         self.assertEqual(cfg["agent"], "opencode")
         self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
+
+    # 23 () ----------------------------------------------------------------------------
+    def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
+        path = self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
 
     # 23 () ----------------------------------------------------------------------------
     def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
@@ -773,6 +780,21 @@ exec {shlex.quote(sys.executable)} "$@"
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(Path(result.stdout.strip()), fake / "bash")
 
+    def test_install_is_plain_text_even_on_a_capable_terminal(self):
+        # --text is accepted for compatibility, and a capable TERM no longer opens a full-screen UI.
+        for args in (["--text"], []):
+            with self.subTest(args=args):
+                result = subprocess.run([sys.executable, str(INSTALLER), *args], input="n\n",
+                                        env=self.env(TERM="xterm-256color"),
+                                        capture_output=True, text=True, check=False, timeout=60)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(i18n.t("installer.install.confirm"), result.stdout)
+                self.assertNotIn("\x1b[?1049h", result.stdout)
+        self.assertFalse((ROOT / "src" / "installer_tui.py").exists())
+
+    def test_installer_does_not_require_a_terminal_multiplexer(self):
+        self.assertNotIn("tmux", installer.REQUIRED)
+
 
 # : the curl install (clone to app/), `workspace update`, `workspace --help` and remove.sh taking the
 # clone away. The "public repo" is a local git repo built from this tree; nothing here touches the network.
@@ -1041,527 +1063,91 @@ class ShimRefreshTest(unittest.TestCase):
         self.assertFalse(self.claude.exists())
 
 
-# --- full-screen wizard () -----------------------------------------------------------
+# --- Claude Code hooks cleanup () ------------------------------------------------------
 
-PROVIDER_NAMES = ["claude", "opencode"]
+class ClaudeHooksCleanupTest(unittest.TestCase):
+    """`install_claude_hooks` removes stale hooks/statusLine before registering the gate.
 
-
-def make_plan(**overrides):
-    values = dict(providers=list(PROVIDER_NAMES), dependency_lines=["encontradas: tmux"],
-                  cli_link="~/.local/bin/workspace", config_path="~/.config/ai-workspace/config.yaml",
-                  harness_path="~/.local/share/ai-workspace/harness",
-                  settings_path="~/.claude/settings.json", shim_path="~/.claude/CLAUDE.md",
-                  harness_missing=False)
-    values.update(overrides)
-    return installer_tui.Plan(**values)
-
-
-def drive(keys, plan=None):
-    """Feeds key names to a Wizard the way the drawing loop does; returns (wizard, action)."""
-    wizard = installer_tui.Wizard(plan or make_plan())
-    action = None
-    for key in keys:
-        action = wizard.handle_key(key)
-        if action is not None:
-            break
-    return wizard, action
-
-
-class CursesError(Exception):
-    pass
-
-
-FAKE_CURSES = types.SimpleNamespace(error=CursesError, A_BOLD=1, A_REVERSE=2, A_DIM=4,
-                                    KEY_UP=259, KEY_DOWN=258, KEY_LEFT=260, KEY_RIGHT=261,
-                                    KEY_BACKSPACE=263, KEY_ENTER=343, KEY_PPAGE=339, KEY_NPAGE=338,
-                                    ACS_HLINE="-", ACS_VLINE="|", ACS_ULCORNER="+", ACS_URCORNER="+",
-                                    ACS_LLCORNER="+", ACS_LRCORNER="+")
-
-
-class FakeWindow:
-    """Records what the drawing layer writes: text cells by (y, x) and the border; writes outside the
-    terminal raise like curses does."""
-
-    def __init__(self, height, width):
-        self.height, self.width = height, width
-        self.cells, self.refreshed = {}, 0
-
-    def erase(self):
-        self.cells = {}
-
-    def getmaxyx(self):
-        return (self.height, self.width)
-
-    def _check(self, y, x):
-        if not (0 <= y < self.height and 0 <= x < self.width):
-            raise CursesError("outside the terminal")
-
-    def addnstr(self, y, x, text, n, attr=0):
-        self._check(y, x)
-        for index, char in enumerate(text[:n]):
-            self.cells[(y, x + index)] = (char, attr)
-
-    def addch(self, y, x, char, attr=0):
-        self._check(y, x)
-        self.cells[(y, x)] = (char, attr)
-
-    def hline(self, y, x, char, n, attr=0):
-        for index in range(n):
-            self.addch(y, x + index, char, attr)
-
-    def vline(self, y, x, char, n, attr=0):
-        for index in range(n):
-            self.addch(y + index, x, char, attr)
-
-    def text_row(self, y):
-        return "".join(self.cells.get((y, x), (" ", 0))[0] for x in range(self.width))
-
-    def refresh(self):
-        self.refreshed += 1
-
-
-class TuiWizardTest(unittest.TestCase):
-    """Screen logic only: no terminal, no install. The keys are the names the drawing layer sends."""
-
-    def test_the_harness_question_is_asked_whatever_manage_says(self):
-        for keys in (["enter", "enter", "enter"], ["enter", "enter", "down", "enter"]):
-            with self.subTest(keys=keys):
-                wizard, _ = drive(keys)
-                self.assertEqual(wizard.screen, installer_tui.HARNESS)
-                self.assertIn(installer_tui.HARNESS, wizard.screens())
-
-    def test_manage_yes_still_asks_the_harness_and_marks_providers(self):
-        wizard, action = drive(["enter", "enter", "enter", "enter", "space", "down", "space", "enter",
-                                "enter"])
-        self.assertIsNone(action)
-        self.assertEqual(wizard.screen, installer_tui.SUMMARY)
-        self.assertEqual(wizard.answers, {"manage": True, "harness_managed": True,
-                                          "providers": ["claude", "opencode"],
-                                          "default": "claude"})
-
-    def test_manage_no_asks_the_harness_and_skips_default_without_providers(self):
-        wizard, _ = drive(["enter", "enter", "down", "enter", "down", "enter", "enter"])
-        self.assertEqual(wizard.screen, installer_tui.SUMMARY)
-        self.assertEqual(wizard.answers, {"manage": False, "harness_managed": False,
-                                          "providers": [], "default": None})
-        self.assertNotIn(installer_tui.DEFAULT, wizard.screens())
-
-    def test_harness_yes_with_manage_no_keeps_the_harness(self):
-        wizard, _ = drive(["enter", "enter", "down", "enter", "enter", "space", "enter"])
-        self.assertIs(wizard.answers["manage"], False)
-        self.assertIs(wizard.answers["harness_managed"], True)
-        self.assertEqual(wizard.answers["providers"], ["claude"])
-        self.assertEqual(wizard.answers["default"], "claude")
-
-    def test_the_harness_answer_is_kept_when_manage_is_yes(self):
-        wizard, _ = drive(["enter", "enter", "enter", "down", "enter"])
-        self.assertIs(wizard.answers["manage"], True)
-        self.assertIs(wizard.answers["harness_managed"], False)
-        wizard.goto(installer_tui.MANAGE)
-        wizard.handle_key("enter")
-        self.assertIs(wizard.answers["harness_managed"], False, "manage must not overwrite the answer")
-
-    def test_default_is_always_one_of_the_marked_providers(self):
-        wizard, _ = drive(["enter", "enter", "enter", "enter", "space", "down", "space", "enter"])
-        self.assertEqual(wizard.answers["providers"], ["claude", "opencode"])
-        wizard.handle_key("down")
-        wizard.handle_key("space")
-        self.assertEqual(wizard.answers["default"], "opencode")
-        wizard.handle_key("b")
-        self.assertEqual(wizard.screen, installer_tui.PROVIDERS)
-        wizard.handle_key("up")
-        wizard.handle_key("space")
-        self.assertEqual(wizard.answers["providers"], ["opencode"])
-        self.assertEqual(wizard.answers["default"], "opencode")
-
-    def test_back_returns_to_the_previous_screen_and_welcome_has_none(self):
-        wizard = installer_tui.Wizard(make_plan())
-        wizard.handle_key("b")
-        self.assertEqual(wizard.screen, installer_tui.WELCOME)
-        wizard.handle_key("enter")
-        wizard.handle_key("enter")
-        self.assertEqual(wizard.screen, installer_tui.MANAGE)
-        self.assertEqual(wizard.focus, installer_tui.LIST)
-        wizard.handle_key("left")      # arrows move between the buttons, they do not go back
-        self.assertEqual((wizard.screen, wizard.focus), (installer_tui.MANAGE, installer_tui.BUTTONS))
-        wizard.handle_key("enter")     # the focused button is Voltar
-        self.assertEqual(wizard.screen, installer_tui.DEPS)
-
-    def test_q_cancels_before_any_install_and_changes_no_answer(self):
-        wizard, action = drive(["enter", "enter", "down", "q"])
-        self.assertEqual(action, installer_tui.QUIT)
-        self.assertEqual(wizard.answers, {"manage": True, "harness_managed": True,
-                                          "providers": [], "default": None})
-
-    def test_only_the_summary_starts_the_install_and_the_final_screen_closes(self):
-        wizard, action = drive(["enter", "enter", "enter", "enter", "enter"])
-        self.assertEqual(wizard.screen, installer_tui.SUMMARY)
-        self.assertIsNone(action)
-        self.assertEqual(wizard.handle_key("enter"), installer_tui.INSTALL)
-        wizard.goto(installer_tui.PROGRESS)
-        self.assertIsNone(wizard.handle_key("q"), "keys are ignored while the install runs")
-        wizard.goto(installer_tui.DONE)
-        self.assertEqual(wizard.handle_key("enter"), installer_tui.CLOSE)
-
-    def test_old_config_skips_every_question(self):
-        plan = make_plan(legacy_config="~/.config/ai-workspace/config.yaml")
-        self.assertEqual(installer_tui.Wizard(plan).screens(),
-                         [installer_tui.WELCOME, installer_tui.DEPS, installer_tui.SUMMARY,
-                          installer_tui.PROGRESS, installer_tui.DONE])
-
-    def test_summary_says_what_will_change_for_each_answer(self):
-        def summary(keys):
-            wizard, _ = drive(keys)
-            return "\n".join(installer_tui.summary_lines(wizard))
-
-        managed = summary(["enter", "enter", "enter", "enter", "space", "enter", "enter"])
-        self.assertIn(i18n.t("installer.tui.summary.hooks", path="~/.claude/settings.json"), managed)
-        self.assertNotIn(i18n.t("installer.tui.summary.shim", path="~/.claude/CLAUDE.md"), managed)
-        unmanaged = summary(["enter", "enter", "down", "enter", "enter", "space", "enter", "enter"])
-        self.assertIn(i18n.t("installer.tui.summary.shim", path="~/.claude/CLAUDE.md"), unmanaged)
-        self.assertIn(i18n.t("installer.tui.summary.nothing_hooks"), unmanaged)
-        none = summary(["enter", "enter", "down", "enter", "down", "enter", "enter"])
-        self.assertIn(i18n.t("installer.tui.summary.nothing_harness"), none)
-        self.assertIn(i18n.t("installer.tui.summary.nothing_hooks"), none)
-
-    def test_summary_announces_the_missing_harness_source(self):
-        wizard = installer_tui.Wizard(make_plan(harness_missing=True))
-        self.assertTrue(any(i18n.t("installer.harness.missing", path="~/.local/share/ai-workspace/harness")
-                            in line for line in installer_tui.summary_lines(wizard)))
-        wizard = installer_tui.Wizard(make_plan(harness_missing=False))
-        self.assertFalse(any(i18n.t("installer.harness.missing", path="~/.local/share/ai-workspace/harness")
-                             in line for line in installer_tui.summary_lines(wizard)))
-
-    def test_view_marks_the_radio_and_the_checkbox_rows(self):
-        wizard, _ = drive(["enter", "enter"])
-        options = installer_tui.view(wizard, installer_tui.Progress())["options"]
-        self.assertEqual([label for label, _mark, _focus in options], [i18n.t("installer.tui.yes"),
-                                                                     i18n.t("installer.tui.no")])
-        self.assertEqual(options[0][1], "(*)")
-        self.assertTrue(options[0][2], "the cursor starts on the marked answer")
-        wizard, _ = drive(["enter", "enter", "enter", "enter", "space"])
-        marks = [mark for _label, mark, _focus in installer_tui.view(wizard, installer_tui.Progress())["options"]]
-        self.assertEqual(marks[0], "[x]")
-        self.assertEqual(marks[1], "[ ]")
-
-    def test_layout_is_a_box_centred_in_the_terminal_at_several_sizes(self):
-        wizard, _ = drive(["enter", "enter", "enter", "enter", "space", "enter", "enter"])
-        view_data = installer_tui.view(wizard, installer_tui.Progress())
-        for width, height in ((60, 18), (80, 24), (100, 40), (120, 30), (200, 60)):
-            with self.subTest(size=(width, height)):
-                geo = installer_tui.layout(view_data, width, height)
-                self.assertLessEqual(geo["width"], installer_tui.BOX_MAX_WIDTH)
-                self.assertLessEqual(geo["height"], height)
-                left_margin, right_margin = geo["left"], width - (geo["left"] + geo["width"])
-                top_margin, bottom_margin = geo["top"], height - (geo["top"] + geo["height"])
-                self.assertLessEqual(abs(left_margin - right_margin), 1)
-                self.assertLessEqual(abs(top_margin - bottom_margin), 1)
-                for y, x, text, _style in geo["cells"]:
-                    self.assertTrue(geo["top"] < y < geo["top"] + geo["height"] - 1)
-                    self.assertTrue(geo["left"] < x and x + len(text) <= geo["left"] + geo["width"] - 1)
-        geo = installer_tui.layout(view_data, 60, 18)
-        self.assertTrue(any(i18n.t("installer.tui.btn.install") in text for _y, _x, text, _s in geo["cells"]))
-
-    def test_the_focused_option_and_button_are_the_reversed_ones(self):
-        wizard, _ = drive(["enter", "enter"])                       # MANAGE, the list has the focus
-        geo = installer_tui.layout(installer_tui.view(wizard, installer_tui.Progress()), 80, 24)
-        self.assertIn("focus", {style for _y, _x, _t, style in geo["cells"]})
-        wizard.handle_key("tab")                                    # the buttons get the focus
-        geo = installer_tui.layout(installer_tui.view(wizard, installer_tui.Progress()), 80, 24)
-        reversed_text = [text for _y, _x, text, style in geo["cells"] if style == "focus"]
-        self.assertEqual(reversed_text, [f"< {i18n.t('installer.tui.btn.next')} >"])
-
-    def test_text_scrolls_inside_the_box_and_clamps(self):
-        progress = installer_tui.Progress()
-        wizard = installer_tui.Wizard(make_plan())
-        wizard.goto(installer_tui.DONE)                              # keys are read on the final screen
-        progress.add_section("passo")
-        for index in range(30):
-            progress.add_line(f"linha {index}")
-        geo = installer_tui.layout(installer_tui.view(wizard, progress), 60, 18)
-        texts = [text for _y, _x, text, _s in geo["cells"]]
-        self.assertIn("   linha 29", texts)                       # tail screens keep the end
-        self.assertNotIn("   linha 0", texts)
-        wizard.scroll = geo["scroll"]
-        wizard.handle_key("pgup", page=3)                          # reads back up
-        geo = installer_tui.layout(installer_tui.view(wizard, progress), 60, 18, wizard.scroll)
-        texts = [text for _y, _x, text, _s in geo["cells"]]
-        self.assertNotIn("   linha 29", texts)
-        self.assertEqual(geo["scroll"], wizard.scroll)
-        geo = installer_tui.layout(installer_tui.view(wizard, progress), 60, 18, 10_000)
-        self.assertEqual(geo["scroll"], max(0, 31 - geo["room"]), "clamped to the last text line")
-
-    def test_option_keys_move_mark_and_the_buttons_act(self):
-        wizard, _ = drive(["enter", "enter"])                        # MANAGE, cursor on Sim
-        wizard.handle_key("j")
-        self.assertEqual(wizard.cursor, 1)
-        wizard.handle_key("down")
-        self.assertEqual(wizard.cursor, 1, "the cursor stops at the last option")
-        wizard.handle_key("k")
-        self.assertEqual(wizard.cursor, 0)
-        wizard.handle_key("tab")
-        self.assertEqual(wizard.focus, installer_tui.BUTTONS)
-        self.assertEqual(wizard.handle_key("enter"), None)           # Próximo: moves on
-        self.assertEqual(wizard.screen, installer_tui.HARNESS)
-
-    def test_provider_checklist_space_marks_and_enter_only_moves_on(self):
-        wizard, _ = drive(["enter", "enter", "enter", "enter"])      # PROVIDERS
-        self.assertEqual(wizard.screen, installer_tui.PROVIDERS)
-        wizard.handle_key("space")
-        wizard.handle_key("down")
-        wizard.handle_key("space")
-        self.assertEqual(wizard.answers["providers"], ["claude", "opencode"])
-        self.assertEqual(wizard.screen, installer_tui.PROVIDERS)
-        wizard.handle_key("enter")
-        self.assertEqual(wizard.screen, installer_tui.DEFAULT)
-        self.assertEqual(wizard.answers["providers"], ["claude", "opencode"])
-
-    def test_small_terminal_shows_the_warning_and_never_raises(self):
-        wizard, _ = drive(["enter", "enter", "enter", "enter", "space", "enter", "enter"])
-        window = FakeWindow(17, 59)
-        self.assertIsNone(installer_tui.draw(FAKE_CURSES, window, installer_tui.view(wizard, installer_tui.Progress())))
-        self.assertIn("Mínimo 60x18", window.text_row(0))
-        tiny = FakeWindow(1, 4)
-        installer_tui.draw(FAKE_CURSES, tiny, installer_tui.view(wizard, installer_tui.Progress()))
-
-    def test_run_falls_back_to_text_when_the_terminal_is_too_small(self):
-        original_curses, original_size = installer_tui._curses, installer_tui._terminal_size
-        installer_tui._curses = lambda: FAKE_CURSES
-        installer_tui._terminal_size = lambda: (59, 17)
-        try:
-            with mock.patch("sys.stdout", new=io.StringIO()) as printed:
-                self.assertIsNone(installer_tui.run(make_plan(), lambda answers, progress: 0))
-            self.assertIn("Mínimo 60x18", printed.getvalue())
-        finally:
-            installer_tui._curses, installer_tui._terminal_size = original_curses, original_size
-
-    def test_final_screen_titles_follow_the_install_result(self):
-        wizard = installer_tui.Wizard(make_plan())
-        wizard.goto(installer_tui.DONE)
-        progress = installer_tui.Progress()
-        progress.finish(0)
-        ok = installer_tui.view(wizard, progress)
-        self.assertEqual(ok["title"], i18n.t("installer.tui.title.done_ok"))
-        self.assertEqual(ok["buttons"], [i18n.t("installer.tui.btn.finish")])
-        progress.finish(1)
-        failed = installer_tui.view(wizard, progress)
-        self.assertEqual(failed["title"], i18n.t("installer.tui.title.done_failed"))
-        self.assertEqual(failed["hint"], i18n.t("installer.tui.hint.failed"))
-
-    def test_every_screen_renders_without_a_key_error(self):
-        plan = make_plan(dependency_lines=["faltando (obrigatórias): tmux"])
-        for keys in ([], ["enter"], ["enter", "enter"], ["enter", "enter", "down", "enter"],
-                     ["enter", "enter", "enter", "enter", "space", "enter"],
-                     ["enter", "enter", "enter", "enter", "space", "enter", "enter"],
-                     ["enter", "enter", "enter", "enter", "space", "enter", "enter", "enter"]):
-            wizard, _ = drive(keys, plan)
-            with self.subTest(screen=wizard.screen):
-                self.assertTrue(installer_tui.view(wizard, installer_tui.Progress())["title"])
-        wizard = installer_tui.Wizard(plan)
-        for screen in (installer_tui.PROGRESS, installer_tui.DONE):
-            wizard.goto(screen)
-            with self.subTest(screen=screen):
-                self.assertTrue(installer_tui.view(wizard, installer_tui.Progress())["hint"])
-
-    def test_progress_tail_keeps_the_latest_lines(self):
-        progress = installer_tui.Progress()
-        progress.add_section("passo")
-        for index in range(30):
-            progress.add_line(f"linha {index}")
-        wizard = installer_tui.Wizard(make_plan())
-        wizard.goto(installer_tui.PROGRESS)
-        geo = installer_tui.layout(installer_tui.view(wizard, progress), 60, 10)
-        self.assertIn("   linha 29", [text for _y, _x, text, _s in geo["cells"]])
-
-    def test_progress_redraws_on_every_change_and_keeps_multiline_text(self):
-        progress = installer_tui.Progress()
-        calls = []
-        progress.listener = lambda: calls.append(1)
-        progress.add_section("A")
-        progress.add_line("um\ndois")
-        progress.finish(0)
-        self.assertEqual(len(calls), 3)
-        self.assertEqual(progress.rows(), ["A", "   um", "   dois"])
-        self.assertEqual(progress.code, 0)
-
-    def test_key_names_come_from_curses_codes_and_printable_keys(self):
-        names = {code: installer_tui.key_name(FAKE_CURSES, code)
-                 for code in (259, 258, 260, 261, 339, 338, 9, 263, 343, 10, 27, 32, 127, 66, 9999)}
-        self.assertEqual(names, {259: "up", 258: "down", 260: "left", 261: "right", 339: "pgup",
-                                 338: "pgdn", 9: "tab", 263: "backspace", 343: "enter", 10: "enter",
-                                 27: None, 32: "space", 127: "backspace", 66: "b", 9999: None})
-
-    def test_esc_alone_never_cancels_the_wizard(self):
-        wizard, action = drive(["enter", "enter", "esc"])
-        self.assertIsNone(action)
-        self.assertEqual(wizard.screen, installer_tui.MANAGE)
-
-    def test_draw_centres_the_box_and_redraws_at_a_new_size(self):
-        wizard, _ = drive(["enter", "enter", "enter", "enter", "space", "enter", "enter"])
-        view_data = installer_tui.view(wizard, installer_tui.Progress())
-        for height, width in ((24, 80), (40, 120)):
-            window = FakeWindow(height, width)
-            geo = installer_tui.draw(FAKE_CURSES, window, view_data)
-            self.assertEqual(window.refreshed, 1)
-            self.assertEqual(window.cells[(geo["top"], geo["left"])][0], "+")
-            self.assertEqual(geo["left"], (width - geo["width"]) // 2)
-            self.assertEqual(geo["top"], (height - geo["height"]) // 2)
-        tiny = FakeWindow(1, 4)
-        installer_tui.draw(FAKE_CURSES, tiny, view_data)
-
-    def test_run_refuses_without_curses_so_the_text_mode_takes_over(self):
-        original = installer_tui._curses
-        installer_tui._curses = lambda: None
-        try:
-            self.assertIsNone(installer_tui.run(make_plan(), lambda answers, progress: 0))
-            self.assertFalse(installer_tui.can_run(io.StringIO(), io.StringIO(), {"TERM": "xterm"}))
-        finally:
-            installer_tui._curses = original
-
-    def test_can_run_needs_a_terminal_both_ways_and_a_real_term(self):
-        class Tty(io.StringIO):
-            def isatty(self):
-                return True
-
-        original = installer_tui._curses
-        installer_tui._curses = lambda: FAKE_CURSES
-        try:
-            self.assertTrue(installer_tui.can_run(Tty(), Tty(), {"TERM": "xterm-256color"}))
-            self.assertFalse(installer_tui.can_run(io.StringIO(), Tty(), {"TERM": "xterm"}))
-            self.assertFalse(installer_tui.can_run(Tty(), io.StringIO(), {"TERM": "xterm"}))
-            self.assertFalse(installer_tui.can_run(Tty(), Tty(), {"TERM": "dumb"}))
-            self.assertFalse(installer_tui.can_run(Tty(), Tty(), {}))
-        finally:
-            installer_tui._curses = original
-
-    def test_every_literal_tui_key_exists_in_pt_br(self):
-        source = (ROOT / "src" / "installer_tui.py").read_text(encoding="utf-8")
-        strings = json.loads((ROOT / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
-        # Literal keys, plus the ones built at run time (title per screen, help per question) and the
-        # branches of a conditional expression, which the literal scan reads only in part.
-        keys = set(re.findall(r'\bt\(\s*"(installer\.tui[^"]*)"', source))
-        keys.update(f"installer.tui.title.{name}" for name in
-                    ("welcome", "deps", "manage", "harness", "providers", "default", "summary",
-                     "progress", "done_ok", "done_failed"))
-        keys.update(f"installer.tui.{name}.help" for name in ("manage", "harness", "providers", "default"))
-        keys.update(f"installer.tui.hint.{name}" for name in ("radio", "providers", "failed", "done"))
-        keys = {key for key in keys if not key.endswith(".")}
-        self.assertTrue(keys)
-        self.assertEqual(sorted(key for key in keys if key not in strings), [])
-
-
-class TuiInstallTest(unittest.TestCase):
-    """The wizard's answers drive the same Assistant as the text mode: config and manifest are checked."""
+    The old layout pointed at `ai-tmux-workspace/src/hook.py` and `src/statusline.py`; those files
+    are gone, so a leftover entry would fail on every Claude Code event. Valid third-party entries
+    are the person's and stay untouched."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.root = Path(self._tmp.name).resolve()
-        self.home, self.state = self.root / "home", self.root / "state"
-        self.bin, self.source = self.root / "bin", self.root / "source"
-        for directory in (self.home, self.state, self.bin, self.source / "regras"):
-            directory.mkdir(parents=True)
-        (self.source / "HARNESS.md").write_text("# HARNESS\n", encoding="utf-8")
-        (self.source / "CLAUDE.md").write_text("# Harness\n", encoding="utf-8")
-        (self.source / "forcado.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
-        (self.source / "regras" / "agents.md").write_text("# Agents\n", encoding="utf-8")
-        for name in ("tmux", "git", "claude"):
-            executable(self.bin / name)
-        (self.bin / "python3").symlink_to(sys.executable)
-        (self.home / ".zshrc").write_text("# my zshrc\n", encoding="utf-8")
+        self.home = Path(self._tmp.name).resolve()
+        self.settings = self.home / ".claude" / "settings.json"
+        self.valid = self.home / "hooks" / "valid.py"
+        self.valid.parent.mkdir(parents=True)
+        self.valid.write_text("# valid hook\n", encoding="utf-8")
+        self.gate_command = f'"${{WS_PYTHON:-python3}}" "{self.valid}"'
+        self.gate = {"hooks": {"PreToolUse": [
+            {"hooks": [{"type": "command", "command": self.gate_command}]}]}}
+        patcher = mock.patch.object(installer.lib, "security_base_settings", return_value=self.gate)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
-    def env(self):
-        env = {key: value for key, value in os.environ.items()
-               if key not in ("AT_WS_CONFIG", "AT_WS_INSTALL_STATE", "AT_HARNESS_SOURCE",
-                              "AT_WS_PLATFORM", "WS_STATE", "SUDO_USER", "SUDO_UID",
-                              "PKEXEC_UID", "DOAS_USER", "TERM")}
-        env.update(HOME=str(self.home), WS_STATE=str(self.state), AT_HARNESS_SOURCE=str(self.source),
-                   SHELL="/usr/bin/zsh", NO_COLOR="1", TERM="dumb",
-                   PATH=str(self.bin) + os.pathsep + os.environ.get("PATH", ""))
-        return env
+    def write(self, data):
+        self.settings.parent.mkdir(parents=True, exist_ok=True)
+        self.settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
-    def run_wizard(self, keys):
-        """Walks the wizard with `keys`, then runs the wizard's install in a child process (HOME is the
-        temporary one; the module reads it at import)."""
-        wizard, action = drive(keys, make_plan(providers=PROVIDER_NAMES))
-        self.assertEqual(action, installer_tui.INSTALL, "the keys must reach the summary and install")
-        script = (
-            "import json, sys\n"
-            f"sys.path.insert(0, {str(ROOT / 'src')!r})\n"
-            "import installer, installer_tui\n"
-            "answers = json.loads(sys.argv[1])\n"
-            "progress = installer_tui.Progress()\n"
-            "code = installer.perform_tui(answers, progress)\n"
-            "print(json.dumps({'code': code, 'steps': [title for title, _lines in progress.steps]}))\n"
-        )
-        result = subprocess.run([sys.executable, "-c", script, json.dumps(wizard.answers)],
-                                env=self.env(), capture_output=True, text=True, check=False, timeout=120)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        return json.loads(result.stdout.strip().splitlines()[-1]), result
+    def read(self):
+        return json.loads(self.settings.read_text(encoding="utf-8"))
 
-    def config(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        return yaml_min.loads(path.read_text(encoding="utf-8")), path
+    def install(self):
+        return installer.install_claude_hooks(self.settings)
 
-    def manifest(self):
-        return json.loads((self.state / "installer" / "manifest.json").read_text(encoding="utf-8"))
+    def test_hook_into_the_old_tree_is_removed(self):
+        old = str(self.home / "Codes" / "ai-tmux-workspace" / "src" / "hook.py")
+        self.write({"hooks": {"PreToolUse": [
+            {"hooks": [{"type": "command", "command": f"python3 {old}"}]}]}})
+        result = self.install()
+        self.assertIn("PreToolUse", result["changed"])
+        data = self.read()
+        self.assertNotIn(old, json.dumps(data))
+        self.assertEqual(data["hooks"]["PreToolUse"][0]["hooks"][0]["command"], self.gate_command)
 
-    def test_manage_yes_and_harness_yes_write_config_harness_hooks_and_manifest(self):
-        outcome, _ = self.run_wizard(["enter", "enter", "enter", "enter", "space", "enter", "enter", "enter"])
-        self.assertEqual(outcome["code"], 0)
-        self.assertIn(i18n.t("installer.title"), outcome["steps"])
-        cfg, _path = self.config()
-        self.assertIs(cfg["manage"], True)
-        self.assertIs(cfg["harness_managed"], True)
-        self.assertEqual(cfg["profiles"], {"claude": "claude"})
-        self.assertEqual(cfg["agent"], "claude")
-        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
-        self.assertTrue((harness / "HARNESS.md").is_file())
-        self.assertTrue((self.home / ".claude" / "settings.json").is_file())
-        self.assertTrue(any(entry["path"].endswith("config.yaml") for entry in self.manifest()["entries"]))
+    def test_hook_into_a_missing_script_is_removed_but_a_valid_hook_is_kept(self):
+        missing = self.home / "gone" / "hook.py"
+        valid_group = {"hooks": [{"type": "command", "command": f"python3 {self.valid}"}]}
+        self.write({"hooks": {
+            "PreToolUse": [{"hooks": [{"type": "command", "command": f"python3 {missing}"}]}],
+            "PostToolUse": [valid_group],
+        }})
+        self.install()
+        data = self.read()
+        self.assertNotIn(str(missing), json.dumps(data))
+        self.assertEqual(data["hooks"]["PostToolUse"], [valid_group])
+        self.assertEqual(data["hooks"]["PreToolUse"][0]["hooks"][0]["command"], self.gate_command)
 
-    def test_manage_yes_and_harness_no_writes_the_answer_and_no_harness_copy(self):
-        outcome, _ = self.run_wizard(["enter", "enter", "enter", "down", "enter", "enter", "enter"])
-        self.assertEqual(outcome["code"], 0)
-        cfg, _path = self.config()
-        self.assertIs(cfg["manage"], True)
-        self.assertIs(cfg["harness_managed"], False)
-        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "harness").exists())
-        self.assertTrue((self.home / ".claude" / "settings.json").is_file(), "manage still registers hooks")
+    def test_status_line_into_the_old_tree_is_removed(self):
+        old = str(self.home / "Codes" / "ai-tmux-workspace" / "src" / "statusline.py")
+        self.write({"statusLine": {"type": "command", "command": f"python3 {old}", "padding": 0}})
+        self.install()
+        self.assertNotIn("statusLine", self.read())
 
-    def test_manage_no_and_harness_no_install_no_harness_and_no_hooks(self):
-        outcome, _ = self.run_wizard(["enter", "enter", "down", "enter", "down", "enter", "enter", "enter"])
-        self.assertEqual(outcome["code"], 0)
-        cfg, _path = self.config()
-        self.assertIs(cfg["manage"], False)
-        self.assertIs(cfg["harness_managed"], False)
-        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "harness").exists())
-        self.assertFalse((self.home / ".claude").exists())
-        self.assertTrue(self.manifest()["entries"], "the manifest records what was touched")
+    def test_valid_status_line_is_preserved(self):
+        status = {"type": "command", "command": f"python3 {self.valid}", "padding": 0}
+        self.write({"statusLine": status})
+        self.install()
+        self.assertEqual(self.read()["statusLine"], status)
 
-    def test_manage_no_and_harness_yes_imports_the_harness_without_hooks(self):
-        outcome, _ = self.run_wizard(["enter", "enter", "down", "enter", "enter", "space", "enter",
-                                      "enter", "enter"])
-        self.assertEqual(outcome["code"], 0)
-        cfg, _path = self.config()
-        self.assertIs(cfg["manage"], False)
-        self.assertIs(cfg["harness_managed"], True)
-        shim = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8")
-        self.assertEqual(shim.count(">>> ai-workspace harness >>>"), 1)
-        self.assertFalse((self.home / ".claude" / "settings.json").exists())
-        self.assertFalse((self.state / "settings").exists())
-
-    def test_the_text_mode_runs_with_text_flag_and_when_stdin_is_not_a_terminal(self):
-        for args, extra in ((["--text"], {"TERM": "xterm-256color"}), ([], {"TERM": "dumb"}),
-                            ([], {"TERM": "xterm-256color"})):
-            with self.subTest(args=args, extra=extra):
-                env = self.env()
-                env.update(extra)
-                result = subprocess.run([sys.executable, str(INSTALLER), *args], input="n\n",
-                                        env=env, capture_output=True, text=True, check=False, timeout=60)
-                self.assertEqual(result.returncode, 1)
-                self.assertIn(i18n.t("installer.install.confirm"), result.stdout)
-                self.assertNotIn("\x1b[?1049h", result.stdout)
+    def test_second_run_changes_nothing(self):
+        old = str(self.home / "Codes" / "ai-tmux-workspace" / "src" / "hook.py")
+        self.write({
+            "hooks": {
+                "PreToolUse": [{"hooks": [{"type": "command", "command": f"python3 {old}"}]}],
+                "PostToolUse": [{"hooks": [{"type": "command", "command": f"python3 {self.valid}"}]}],
+            },
+            "statusLine": {"type": "command", "command": f"python3 {old}"},
+        })
+        first = self.install()
+        self.assertTrue(first["changed"])
+        after_first = self.settings.read_bytes()
+        second = self.install()
+        self.assertEqual(second["changed"], [])
+        self.assertIsNone(second["backup"])
+        self.assertEqual(self.settings.read_bytes(), after_first)
 
 
 if __name__ == "__main__":
