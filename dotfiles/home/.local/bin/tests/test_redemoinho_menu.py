@@ -269,6 +269,44 @@ class ItemListTests(unittest.TestCase):
         apps = [item.text for item in self.build() if item.kind == "app"]
         self.assertEqual(apps, [])
 
+    def test_actions_use_installed_icons_instead_of_the_glyph(self) -> None:
+        actions = self.data_home / "redemoinho/rofi/actions"
+        actions.mkdir(parents=True)
+        names = ("power", "restart", "logout", "contrast", "reload")
+        for name in names:
+            (actions / f"{name}.svg").write_text("<svg/>", encoding="utf-8")
+
+        items = self.build()
+        rows = {item.text: item for item in items if item.kind == "action"}
+        expected = {
+            "Desligar": "power",
+            "Reiniciar": "restart",
+            "Sair": "logout",
+            "Modo P&amp;B": "contrast",
+            "Recarregar Sway": "reload",
+        }
+        self.assertEqual(list(rows), list(expected))
+        for label, name in expected.items():
+            with self.subTest(label=label):
+                self.assertEqual(rows[label].icon, str(actions / f"{name}.svg"))
+                self.assertNotIn(mod.ICON_POWER, rows[label].text)
+                self.assertIn(f"icon\x1f{actions / f'{name}.svg'}", mod.encode_row(rows[label]))
+
+    def test_actions_fall_back_to_the_glyph_without_the_copy(self) -> None:
+        items = self.build()
+        rows = {item.text: item for item in items if item.kind == "action"}
+        self.assertEqual(
+            list(rows),
+            [
+                f"{mod.ICON_POWER}  Desligar",
+                f"{mod.ICON_RESTART}  Reiniciar",
+                f"{mod.ICON_LOGOUT}  Sair",
+                f"{mod.ICON_THEME}  Modo P&amp;B",
+                f"{mod.ICON_RELOAD}  Recarregar Sway",
+            ],
+        )
+        self.assertFalse(any(item.icon for item in rows.values()))
+
     def test_field_codes_and_quotes_never_reach_a_shell(self) -> None:
         self.assertEqual(
             mod.parse_exec('gtk3-demo --name="a b" %U --flag=%i %c'),
