@@ -22,10 +22,12 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
 /* Logo do Redemoinho no canto esquerdo; o clique abre a busca de apps. */
 #image { padding: 1px 8px 1px 6px; }
 
-#custom-terminal, #custom-browser, #custom-files { padding: 1px 5px; }
+#custom-terminal, #custom-browser, #custom-files, #custom-claude, #custom-opencode { padding: 1px 5px; }
 #custom-terminal { color: #8fd0f0; }
 #custom-browser  { color: #8fd0f0; }
 #custom-files    { color: #8fd0f0; }
+#custom-claude   { color: #8fd0f0; }
+#custom-opencode { color: #8fd0f0; }
 
 #custom-disk, #custom-memory, #custom-cpu, #custom-temp, #pulseaudio, #clock { padding: 1px 4px; }
 /* O vermelho é aplicado por disco no span do módulo; colorir #custom-disk.critical
