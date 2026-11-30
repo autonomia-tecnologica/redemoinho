@@ -1,49 +1,54 @@
-"""The global search — one question asked of the files and of the tables (B-21).
+"""A busca global — uma pergunta aos arquivos e às tabelas (B-21).
 
-It scans Atchi THE MOMENT it is asked, with no index to keep fresh and none to go
-stale: the Working Folder is small enough to walk, and a result that is the
-folder's own state is worth more than a fast one that might be last minute's.
+Ela varre a Pasta de Trabalho no momento em que é perguntada, sem índice para
+ficar velho: dois lugares respondem, e cada um diz o que lê.
 
-Two places are searched, and each says what it reads:
+- `Arquivos/` — o NOME de cada arquivo, e o CONTEÚDO dos que são TEXTO (a mesma
+  pergunta da leitura, `atchi.files.listing.is_text`). Acima de
+  `search_max_bytes` — um ajuste da pasta — o arquivo é encontrado só pelo nome:
+  ler um gigabyte para achar uma palavra é o que uma busca ao vivo não faz.
+- as tabelas — os campos que declaram `searchable: true`, e só eles.
 
-- `Arquivos/` — the NAME of every file, and the CONTENT of the ones that are
-  TEXT (the same question the editor asks, `prose.listing.is_text`). A file above
-  `MAX_CONTENT_BYTES` is found by its name only: reading a gigabyte to find a word
-  is the very thing a live search must not do.
-- the tables — the fields that declare `searchable: true`, and only those.
+Um acerto é um dict, a mesma forma para toda superfície:
 
-A hit is a dict, the same shape for every surface (the `cli` prints it, the
-page's overlay will draw it):
+    {"kind": "file" | "row", "where": <caminho ou tabela>, "id": <caminho ou id>,
+     "field": <"name" | "content" | o nome do campo>, "line": <int ou None>,
+     "snippet": <o texto em volta do acerto>}
 
-    {"kind": "file" | "row", "where": <path or table>, "id": <path or row id>,
-     "field": <"name" | "content" | the field's name>, "line": <int or None>,
-     "snippet": <the text around the match>}
-
-The match is a substring, case-insensitive. Nothing here writes.
+O casamento é substring, sem caixa. Nada aqui escreve.
 """
 
 from __future__ import annotations
 
-from atchi.core import tables
+from atchi.core import settings, tables
 from atchi.data import schema, store
-from atchi.prose import listing
+from atchi.files import listing
+from atchi.files import root as fileroot
 
-# The ceiling, in bytes, for the CONTENT of one file: above it the file is
-# searched by name only (B-21, decided by the person).
-MAX_CONTENT_BYTES = 1024 * 1024
+# O teto padrão do conteúdo de um arquivo; a pasta pode mudar o valor em
+# `settings.json` (`search_max_bytes`). Acima dele o arquivo é buscado pelo nome.
+DEFAULT_MAX_CONTENT_BYTES = 1024 * 1024
 
-# What a hit may be, and the two field names a FILE hit carries.
+# O que um acerto pode ser, e os dois nomes de campo de um acerto de ARQUIVO.
 FILE = "file"
 ROW = "row"
 NAME = "name"
 CONTENT = "content"
 
-# The characters kept on each side of a match in a snippet.
+# Os caracteres mantidos de cada lado de um acerto no trecho.
 CONTEXT = 40
 
 
+def max_content_bytes() -> int:
+    """O teto do conteúdo, vindo dos ajustes da pasta."""
+    value = settings.get("search_max_bytes", DEFAULT_MAX_CONTENT_BYTES)
+    if isinstance(value, int) and value > 0:
+        return value
+    return DEFAULT_MAX_CONTENT_BYTES
+
+
 def snippet(text: str, at: int, length: int) -> str:
-    """`text` around the match at `at`, flattened to one line and trimmed."""
+    """`text` em volta do acerto em `at`, numa linha e aparado."""
     start = max(0, at - CONTEXT)
     end = min(len(text), at + length + CONTEXT)
     piece = " ".join(text[start:end].split())
@@ -56,11 +61,22 @@ def _hit(kind: str, where: str, ident: object, field: str, text: str,
             "line": line, "snippet": snippet(text, at, length)}
 
 
+def _files() -> list[tuple[str, object]]:
+    """Os arquivos regulares de `Arquivos/`, sem symlink e sem pasta."""
+    found: list[tuple[str, object]] = []
+    for rel in listing.walk():
+        where = fileroot.inside(rel, follow_last=False)
+        if where.is_symlink() or not where.is_file():
+            continue
+        found.append((rel, where))
+    return found
+
+
 def files(term: str, limit: int | None = None) -> list[dict]:
-    """The files of `Arquivos/` whose name or text holds `term`."""
+    """Os arquivos cujo nome ou texto contêm `term`."""
     needle = term.casefold()
     found: list[dict] = []
-    for rel in listing.listed():
+    for rel, _ in _files():
         if limit is not None and len(found) >= limit:
             break
         at = rel.casefold().find(needle)
@@ -74,17 +90,17 @@ def files(term: str, limit: int | None = None) -> list[dict]:
 
 
 def _lines(rel: str, needle: str) -> list[tuple[int, str, int]]:
-    """(line number, line, column) of each line of a TEXT file that holds `needle`."""
-    where = listing.inside(rel)
-    if where is None:
+    """(linha, texto, coluna) de cada linha de um arquivo TEXTO que contém `needle`."""
+    where = fileroot.inside(rel, follow_last=False)
+    if where.is_symlink() or not where.is_file():
         return []
     try:
-        if where.stat().st_size > MAX_CONTENT_BYTES:
+        if where.stat().st_size > max_content_bytes():
             return []
         data = where.read_bytes()
     except OSError:
         return []
-    if not listing.is_text(data) or listing.kind(rel, data) == "image":
+    if not listing.is_text(data):
         return []
     out: list[tuple[int, str, int]] = []
     for number, text in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
@@ -95,7 +111,7 @@ def _lines(rel: str, needle: str) -> list[tuple[int, str, int]]:
 
 
 def searchable(table: str) -> list[str]:
-    """The fields of `table` that answer a search, in declaration order."""
+    """Os campos de `table` que respondem a uma busca, na ordem declarada."""
     fields = (schema.of(table) or {}).get("fields")
     if not isinstance(fields, dict):
         return []
@@ -106,7 +122,7 @@ def searchable(table: str) -> list[str]:
 
 
 def rows(term: str, limit: int | None = None) -> list[dict]:
-    """The rows, of every table, whose `searchable` fields hold `term`."""
+    """As linhas, de toda tabela, cujos campos `searchable` contêm `term`."""
     needle = term.casefold()
     found: list[dict] = []
     for declared in schema.declared():
@@ -132,9 +148,9 @@ def rows(term: str, limit: int | None = None) -> list[dict]:
 
 
 def search(term: str, limit: int | None = None) -> list[dict]:
-    """Everything that holds `term`: the files first, then the rows.
+    """Tudo que contém `term`: os arquivos primeiro, depois as linhas.
 
-    An empty term finds nothing — it would match every byte there is.
+    Um termo vazio não acha nada — casaria com todo byte que existe.
     """
     term = term.strip()
     if not term:

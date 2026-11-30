@@ -6,7 +6,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from atchi.core import files, paths
+from atchi.core import io, paths
 
 # The words a completion offers, as pairs of (word, the words under it). Plain
 # tuples and not the tree's own `Node`: the trees belong to the surfaces, and
@@ -73,7 +73,7 @@ def record() -> dict:
     default; rewriting it costs nothing anybody wrote.
     """
     try:
-        data = files.read_json(record_path(), {})
+        data = io.read_json(record_path(), {})
     except json.JSONDecodeError:
         return {}
     return data if isinstance(data, dict) else {}
@@ -146,7 +146,7 @@ def forget(word: str) -> None:
     data = record()
     if word not in data:
         return
-    files.guard(record_path())
+    io.guard(record_path())
     del data[word]
     if data:
         _save(data)
@@ -155,7 +155,7 @@ def forget(word: str) -> None:
 
 
 def _save(data: dict) -> None:
-    files.atomic_write_text(
+    io.atomic_write_text(
         record_path(),
         json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
     )

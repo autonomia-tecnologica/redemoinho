@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from atchi.core import files
+from atchi.core import io
 from atchi.core.install_base import COMPLETIONS, ZSH, Words, _is, mark
 from atchi.i18n import tr
 
@@ -53,7 +53,7 @@ def _write_completion(word: str, words: Words, shell: str | None) -> Path | None
     if path is None:
         print(tr("install.completion.unknown", shell=name))
         return None
-    files.atomic_write_text(path, completion_text(word, words, name))
+    io.atomic_write_text(path, completion_text(word, words, name))
     print(tr("install.completion.written", shell=name, path=path))
     if name == ZSH:
         # zsh reads a file off its `fpath`, and the person's own directory is

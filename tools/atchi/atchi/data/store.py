@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from atchi.core import files, paths
+from atchi.core import io, paths
 from atchi.data import schema
 
 COUNTERS = "counters.json"
@@ -60,7 +60,7 @@ def save(table: str, rows: list[dict]) -> None:
     if where is None:
         raise NoStore(table)
     body = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
-    files.atomic_write_text(where, body)
+    io.atomic_write_text(where, body)
 
 
 def find(table: str, number: int) -> dict | None:
@@ -85,7 +85,7 @@ def highest(table: str) -> int:
 
 def counters() -> dict[str, int]:
     try:
-        raw = files.read_json(counter_file(), default={})
+        raw = io.read_json(counter_file(), default={})
     except (OSError, json.JSONDecodeError):
         return {}
     if not isinstance(raw, dict):
@@ -133,7 +133,7 @@ def spend(table: str, number: int) -> None:
         return
     remembered[table] = number
     body = json.dumps(remembered, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    files.atomic_write_text(counter_file(), body)
+    io.atomic_write_text(counter_file(), body)
 
 
 def reset() -> None:

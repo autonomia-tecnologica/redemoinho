@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from atchi.data import schema
 
-# The declared types whose content is prose a person reads: the only text the
+# The declared types whose content is text a person reads: the only text the
 # polish touches. A machine word (an id, a key, a name another table points at)
 # is the person's exactly as typed.
 PROSE = ("markdown",)

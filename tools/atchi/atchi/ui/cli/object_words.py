@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from atchi.core import boot, credentials, files, tables
+from atchi.core import boot, credentials, io, tables
 from atchi.i18n import tr
 from atchi.ui import ask as door
 from atchi.ui.ask import OK, REFUSED, USAGE
@@ -62,7 +62,7 @@ def _jev(rest: list[str]) -> int:
         try:
             if credentials.clear():
                 print(tr("jev.key.cleared"))
-        except files.ReadOnly as error:
+        except io.ReadOnly as error:
             print(tr("cli.error.read_only", where=error.where))
             return REFUSED
         return _jev_status()
@@ -75,7 +75,7 @@ def _jev(rest: list[str]) -> int:
     except credentials.Invalid:
         print(tr("jev.key.nothing"))
         return REFUSED
-    except files.ReadOnly as error:
+    except io.ReadOnly as error:
         print(tr("cli.error.read_only", where=error.where))
         return REFUSED
     print(tr("jev.key.stored"))
@@ -152,7 +152,7 @@ def _table(table: str, rest: list[str]) -> int:
     except tables.TableError as error:
         print(error)
         return REFUSED
-    except files.ReadOnly as error:
+    except io.ReadOnly as error:
         print(tr("cli.error.read_only", where=error.where))
         return REFUSED
     print(answer)

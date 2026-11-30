@@ -22,7 +22,7 @@ from atchi.ui.ask import OK, REFUSED, USAGE  # noqa: F401 — re-exported to the
 from atchi.ui.cli import jsonout, tree
 from atchi.ui.cli.common import Ask
 from atchi.ui.cli.common import reject_extra as _reject_extra
-from atchi.ui.cli.file_words import _installed, _license, _search
+from atchi.ui.cli.file_words import _file, _installed, _license, _search
 from atchi.ui.cli.object_words import _ask, _jev, _setting, _table
 from atchi.ui.cli.person_words import _assist, _lang
 from atchi.ui.words import HELP_WORDS
@@ -90,6 +90,9 @@ def _dispatch(words: list[str]) -> int:
 
     if word == "license":
         return _license(rest)
+
+    if word in tree.FILE_ACTIONS:
+        return _file(word, rest)
 
     if word == "search":
         return _search(rest)

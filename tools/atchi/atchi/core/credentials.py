@@ -11,7 +11,7 @@ chave mudou, e nada que permita usá-la.
 
 `store` e `clear` são escritas, e a primeira escrita é o que cria a pasta: eles
 chamam `boot`, e não criam `App/` por conta própria. O arquivo nasce `0600` na
-gravação atômica (`files.atomic_write_text`), sem uma janela em que o valor
+gravação atômica (`io.atomic_write_text`), sem uma janela em que o valor
 esteja legível.
 """
 
@@ -21,7 +21,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from atchi.core import boot, files, paths
+from atchi.core import boot, io, paths
 
 # A variável do ambiente, e a precedência que ela tem sobre o arquivo.
 ENV = "ATCHI_JEV_API_KEY"
@@ -95,7 +95,7 @@ def store(value: str) -> None:
     if "\n" in key or "\r" in key:
         raise Invalid("not a single line")
     boot.ensure_working_folder()
-    files.atomic_write_text(key_file(), key + "\n", mode=0o600)
+    io.atomic_write_text(key_file(), key + "\n", mode=0o600)
 
 
 def clear() -> bool:
@@ -107,6 +107,6 @@ def clear() -> bool:
     where = key_file()
     if not where.exists():
         return False
-    files.guard(where)
+    io.guard(where)
     where.unlink()
     return True

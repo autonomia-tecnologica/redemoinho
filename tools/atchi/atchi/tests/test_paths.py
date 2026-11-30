@@ -34,22 +34,22 @@ class Resolution(unittest.TestCase):
 
     def test_a_folder_under_the_retired_name_is_still_found(self):
         # A pessoa não perde os arquivos: a resolução aceita a grafia que a
-        # pasta ainda carrega, e `prose_dir()` a devolve.
+        # pasta ainda carrega, e `files_dir()` a devolve.
         old = self.root / "Biblioteca"
         old.mkdir()
         (old / "nota.md").write_text("olá\n", encoding="utf-8")
-        self.assertEqual(paths.folder("prose"), old)
-        self.assertEqual(paths.prose_dir(), old)
+        self.assertEqual(paths.folder("files"), old)
+        self.assertEqual(paths.files_dir(), old)
         self.assertEqual(
-            (paths.prose_dir() / "nota.md").read_text(encoding="utf-8"), "olá\n"
+            (paths.files_dir() / "nota.md").read_text(encoding="utf-8"), "olá\n"
         )
 
     def test_the_candidates_try_every_face_then_the_internal_name(self):
         # A língua ativa, a outra língua, as faces aposentadas na ordem em que
         # foram declaradas, e o nome interno por último.
         self.assertEqual(
-            paths.candidates("prose"),
-            ("Arquivos", "Files", "Biblioteca", "Library", "prose"),
+            paths.candidates("files"),
+            ("Arquivos", "Biblioteca", "Library", "Files", "prose", "files"),
         )
 
     def test_a_shared_folder_under_the_retired_name_is_still_found(self):

@@ -21,7 +21,8 @@ from pathlib import Path
 from unittest import mock
 
 from atchi import i18n
-from atchi.core import assist, boot, files, jev, paths
+from atchi.core import assist, boot, jev, paths
+from atchi.core import io as core_io
 from atchi.data import schema, store
 from atchi.tests import declared
 
@@ -81,7 +82,7 @@ class TheStore(CacheCase):
         self.credential()
         assist.decide("joga os itens", language="pt_BR", now=NOW,
                       transport=self.transport("list", "item"))
-        entry = files.read_json(assist.cache_file(), default={})[
+        entry = core_io.read_json(assist.cache_file(), default={})[
             assist._key("joga os itens", "pt_BR")]
         self.assertEqual((entry["action"], entry["table"]), ("list", "item"))
         self.assertTrue(assist.cache_file().is_relative_to(paths.service_dir("jev")))
@@ -92,7 +93,7 @@ class TheStore(CacheCase):
                       transport=self.transport("list", "item"))
         assist.decide("bota o item", language="pt_BR", now=NOW,
                       transport=self.transport("create", "item"))
-        self.assertEqual(len(files.read_json(assist.cache_file(), default={})), 2)
+        self.assertEqual(len(core_io.read_json(assist.cache_file(), default={})), 2)
 
 
 class TheKey(CacheCase):
@@ -158,12 +159,12 @@ class TheStaleEntry(CacheCase):
             "table": "item", "table_confidence": 0.99,
             "intent": jev.NONE,
         }
-        files.atomic_write_text(
+        core_io.atomic_write_text(
             assist.cache_file(),
             json.dumps({old_key: entry}, ensure_ascii=False) + "\n",
         )
         self.assertIsNone(assist._cached(assist._key("joga os itens", "pt_BR")))
-        self.assertIn(old_key, files.read_json(assist.cache_file(), default={}))
+        self.assertIn(old_key, core_io.read_json(assist.cache_file(), default={}))
 
     def test_a_table_the_folder_no_longer_declares_is_a_miss(self):
         self.credential()

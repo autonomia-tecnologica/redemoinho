@@ -48,7 +48,7 @@ import os
 import sys
 from pathlib import Path
 
-from atchi.core import files, paths, settings
+from atchi.core import io, paths, settings
 from atchi.core.install_base import (  # noqa: F401  (the facade re-exports the lot)
     ALREADY,
     BASH,
@@ -143,17 +143,17 @@ def act(
     shim = _shim_text(word, artifact_at) if windows else None
     already = _same(link, artifact_at, shim)
 
-    files.guard(link)
+    io.guard(link)
     try:
         into.mkdir(parents=True, exist_ok=True)
         if windows:
             # No copy here either: the shim is a few lines that forward to the
             # artifact, written fresh every run — never the binary itself.
             assert shim is not None  # built above for exactly this branch
-            files.atomic_write_text(link, shim)
+            io.atomic_write_text(link, shim)
         else:
             # Written BESIDE the link and renamed onto it, the way every text this
-            # product rewrites is (`files.atomic_write_text`): a crash in the middle
+            # product rewrites is (`io.atomic_write_text`): a crash in the middle
             # leaves the link that was already there, never a link pointing nowhere
             # — which on a `PATH` is a command that stopped working.
             temporary = link.with_name(link.name + ".tmp")
@@ -267,7 +267,7 @@ def undo(
     refused to touch your file" are different answers.
     """
     windows = (platform or sys.platform) == WIN32
-    files.guard(where(word, bin_flag))
+    io.guard(where(word, bin_flag))
 
     candidates = [Path(path) for path in _written(word)]
     link = where(word, bin_flag) / (word + CMD_EXTENSION if windows else word)
@@ -286,7 +286,7 @@ def undo(
             print(tr("install.uninstall.kept", path=path))
             held += 1
             continue
-        files.guard(path)
+        io.guard(path)
         path.unlink()
         print(tr("install.uninstall.removed", path=path))
         removed += 1

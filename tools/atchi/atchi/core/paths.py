@@ -4,7 +4,7 @@ The rule comes from §3 (Código e delivery): the folder the binary was opened i
 is the binary's folder, and that folder is the Working Folder.
 
 **The name on disk is the face; the machine reads the internal name.** `app`,
-`data`, `prose`, `projects`, `shared` and `harness` are the product's words — the
+`data`, `files`, `projects`, `shared` and `harness` are the product's words — the
 engine branches on them and on nothing a person says. What a person reads is the
 localized name, and it is a DECLARATION of the table below, never an `if` in the
 code that acts: the same rule that makes a table's id `task` while the name on
@@ -42,7 +42,9 @@ ROOT_ENV_ALIAS = "AT_ROOT"
 NAMES: dict[str, dict[str, str]] = {
     "app": {"pt_BR": "App", "en_US": "App"},
     "data": {"pt_BR": "Tabelas", "en_US": "Tables"},
-    "prose": {"pt_BR": "Arquivos", "en_US": "Files"},
+    # O nome novo não se move com o idioma: `Arquivos/` é o nome da pasta em
+    # qualquer língua, e `Files/` é um nome antigo que a resolução ainda lê.
+    "files": {"pt_BR": "Arquivos", "en_US": "Arquivos"},
     "shared": {"pt_BR": "Compartilhado", "en_US": "Shared"},
     # The one whose name is the same word in both languages, like `App/`: a
     # person looking for what an agent loads looks for `harness` in either, and
@@ -62,8 +64,15 @@ NAMES: dict[str, dict[str, str]] = {
 # product writes today. Declining a rename costs a name that disagrees with the
 # screen, never the files.
 FORMER: dict[str, dict[str, str]] = {
-    "prose": {"pt_BR": "Biblioteca", "en_US": "Library"},
+    "files": {"pt_BR": "Biblioteca", "en_US": "Library"},
     "shared": {"pt_BR": "Compartilhada"},
+}
+
+# O nome interno que a pasta de arquivos carregou antes de `files`. A resolução
+# o aceita na LEITURA, e nunca o escreve: uma pasta que ainda o carrega continua
+# sendo a mesma pasta, com o material da pessoa dentro.
+LEGACY: dict[str, tuple[str, ...]] = {
+    "files": ("Files", "prose"),
 }
 
 # The instance folder, and it is NOT localized — deliberately. The language
@@ -156,8 +165,14 @@ def candidates(internal: str) -> tuple[str, ...]:
     names = NAMES[internal]
     active = active_language()
     ordered = [names[active]] if active in names else []
-    ordered += [name for code, name in sorted(names.items()) if code != active]
+    ordered += [
+        name for code, name in sorted(names.items())
+        if code != active and name not in ordered
+    ]
     for name in FORMER.get(internal, {}).values():
+        if name not in ordered:
+            ordered.append(name)
+    for name in LEGACY.get(internal, ()):
         if name not in ordered:
             ordered.append(name)
     if internal not in ordered:
@@ -281,14 +296,9 @@ def data_dir() -> Path:
     return folder("data")
 
 
-def prose_dir() -> Path:
+def files_dir() -> Path:
     """`Arquivos/` — every file that is not structured data (§4)."""
-    return folder("prose")
-
-
-def prose_dirs() -> list[Path]:
-    """Every root of the library, in the map's order (one when there is no map)."""
-    return folders("prose")
+    return folder("files")
 
 
 def shared_dir() -> Path:
