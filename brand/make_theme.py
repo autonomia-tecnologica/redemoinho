@@ -2,8 +2,11 @@
 """Gera os temas de plataforma da identidade Luna a partir de brand/tokens.json.
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
-esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, papéis de parede
-(SVG + PNG) e a prévia HTML. Só usa a biblioteca padrão; o PNG precisa do rsvg-convert.
+esquema KDE, Firefox, Rofi, Wofi, tokens CSS, colors.xml do Android, papel de parede
+(SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
+(preto e branco) em brand/dist/mono/ desaturando os mesmos tokens pela luminância
+relativa (WCAG), sem papel de parede. Só usa a biblioteca padrão; o PNG precisa do
+rsvg-convert.
 
 Uso:
     python3 brand/make_theme.py [--out DIR]
@@ -46,6 +49,50 @@ def hex_rgb(value: str) -> tuple[int, int, int]:
 def rgb_decimal(value: str) -> str:
     """Formato do esquema de cores do KDE: '8,22,31'."""
     return ",".join(str(channel) for channel in hex_rgb(value))
+
+
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def relative_luminance(value: str) -> float:
+    """Luminância relativa WCAG 2.x de #rrggbb (0 a 1)."""
+    def linear(channel: int) -> float:
+        c = channel / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = hex_rgb(value)
+    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+
+
+def _srgb_from_linear(value: float) -> float:
+    if value <= 0.0031308:
+        return value * 12.92
+    return 1.055 * value ** (1 / 2.4) - 0.055
+
+
+def mono_hex(value: str) -> str:
+    """Cinza com a mesma luminância relativa da cor de entrada.
+
+    A variante P&B não é uma segunda paleta: cada tom vira o cinza de mesmo
+    brilho (WCAG), então o contraste de qualquer par fica preservado.
+    """
+    channel = round(_srgb_from_linear(relative_luminance(value)) * 255)
+    channel = max(0, min(255, channel))
+    return f"#{channel:02x}{channel:02x}{channel:02x}"
+
+
+def mono_tokens(tokens: dict) -> dict:
+    """Cópia dos tokens com toda cor hexadecimal convertida para cinza."""
+    def convert(value):
+        if isinstance(value, dict):
+            return {key: convert(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [convert(item) for item in value]
+        if isinstance(value, str) and HEX_COLOR.match(value):
+            return mono_hex(value)
+        return value
+
+    return convert(tokens)
 
 
 def rgba_css(value: str, opacity: float) -> str:
@@ -510,10 +557,12 @@ def kde_colors(tokens: dict, mode: str) -> str:
 
 def firefox_user_chrome(tokens: dict) -> str:
     f = tokens["platform"]["firefox"]
+    light = tokens["theme"]["light"]
     halo = rgba_css(f["focus"], 0.35)
     lines = [
         header("/*"),
         " * Copie para <perfil>/chrome/userChrome.css; o user.js liga o resto.",
+        " * Cobre barra de abas, #nav-bar, #urlbar, menus/painéis, sidebar e a nova aba.",
         " */",
         "",
         ":root {",
@@ -530,20 +579,48 @@ def firefox_user_chrome(tokens: dict) -> str:
         f"    --luna-popup-text: {f['popupText']};",
         "}",
         "",
-        "#main-window, #navigator-toolbox, #TabsToolbar {",
+        "/* O user.js fixa o escuro hoje; o claro fica pronto para quando o Firefox",
+        "   seguir o sistema. */",
+        "@media (prefers-color-scheme: light) {",
+        "    :root {",
+        f"        --luna-bg: {light['bg']};",
+        f"        --luna-toolbar: {light['surface']};",
+        f"        --luna-toolbar-hover: {light['hover']};",
+        f"        --luna-text: {light['text']};",
+        f"        --luna-muted: {light['muted']};",
+        f"        --luna-line: {light['line']};",
+        f"        --luna-accent: {light['accent']};",
+        f"        --luna-on-accent: {light['onAccent']};",
+        f"        --luna-focus: {light['accent']};",
+        f"        --luna-popup: {light['surface']};",
+        f"        --luna-popup-text: {light['text']};",
+        "    }",
+        "}",
+        "",
+        "/* Janela, barra de abas e barra de ferramentas. */",
+        "#main-window, #navigator-toolbox, #TabsToolbar, #titlebar {",
         "    background-color: var(--luna-toolbar) !important;",
         "    color: var(--luna-text) !important;",
         "}",
         "",
-        "#nav-bar {",
+        "#TabsToolbar {",
+        "    border-bottom: 1px solid var(--luna-line) !important;",
+        "}",
+        "",
+        "#tabbrowser-tabs, #tabbrowser-arrowscrollbox {",
+        "    --tab-loading-fill: var(--luna-accent) !important;",
         "    background-color: var(--luna-toolbar) !important;",
-        "    border-top: 1px solid var(--luna-line) !important;",
-        "    box-shadow: none !important;",
         "}",
         "",
         ".tabbrowser-tab {",
         "    color: var(--luna-muted) !important;",
         "    border-radius: 8px 8px 0 0 !important;",
+        "}",
+        "",
+        ".tabbrowser-tab .tab-background {",
+        "    background: transparent !important;",
+        "    border: none !important;",
+        "    box-shadow: none !important;",
         "}",
         "",
         ".tabbrowser-tab:hover {",
@@ -556,33 +633,38 @@ def firefox_user_chrome(tokens: dict) -> str:
         "    color: var(--luna-on-accent) !important;",
         "}",
         "",
+        ".tabbrowser-tab[selected] .tab-label, .tabbrowser-tab[selected] .tab-icon-image {",
+        "    color: var(--luna-on-accent) !important;",
+        "    fill: var(--luna-on-accent) !important;",
+        "}",
+        "",
         ".tab-close-button, .tab-icon-image {",
         "    opacity: .9 !important;",
         "}",
         "",
-        "#sidebar-box, #sidebar-header, #sidebar {",
-        "    background-color: var(--luna-bg) !important;",
+        "#nav-bar {",
+        "    background-color: var(--luna-toolbar) !important;",
+        "    border-top: 1px solid var(--luna-line) !important;",
+        "    box-shadow: none !important;",
+        "}",
+        "",
+        "#nav-bar .toolbarbutton-1, #nav-bar toolbaritem {",
         "    color: var(--luna-text) !important;",
-        "    border-color: var(--luna-line) !important;",
         "}",
         "",
-        "menupopup, panel, toolbarbutton menupopup {",
-        "    --panel-background: var(--luna-popup) !important;",
-        "    --panel-color: var(--luna-popup-text) !important;",
-        "    --panel-border-color: var(--luna-line) !important;",
-        "    background-color: var(--luna-popup) !important;",
-        "    color: var(--luna-popup-text) !important;",
+        "#nav-bar .toolbarbutton-1:hover, #nav-bar .toolbarbutton-1[open] {",
+        "    background-color: var(--luna-toolbar-hover) !important;",
+        "    color: var(--luna-text) !important;",
+        "    border-radius: 8px !important;",
         "}",
         "",
-        "menuitem, menu {",
-        "    color: var(--luna-popup-text) !important;",
+        "#PersonalToolbar {",
+        "    background-color: var(--luna-toolbar) !important;",
+        "    color: var(--luna-text) !important;",
+        "    border-bottom: 1px solid var(--luna-line) !important;",
         "}",
         "",
-        "menuitem:hover, menu:hover, menuitem[_moz-menuactive='true'] {",
-        "    background-color: var(--luna-accent) !important;",
-        "    color: var(--luna-on-accent) !important;",
-        "}",
-        "",
+        "/* Barra de endereço: o fundo real fica em #urlbar-background no Firefox atual. */",
         "#urlbar, #searchbar {",
         "    background-color: var(--luna-bg) !important;",
         "    color: var(--luna-text) !important;",
@@ -591,7 +673,14 @@ def firefox_user_chrome(tokens: dict) -> str:
         "    box-shadow: none !important;",
         "}",
         "",
-        "#urlbar[focused='true'], #searchbar:focus-within {",
+        "#urlbar-background {",
+        "    background-color: var(--luna-bg) !important;",
+        "    border: 1px solid var(--luna-line) !important;",
+        "    border-radius: 12px !important;",
+        "    box-shadow: none !important;",
+        "}",
+        "",
+        "#urlbar[focused='true'] > #urlbar-background, #searchbar:focus-within {",
         "    border-color: var(--luna-focus) !important;",
         f"    box-shadow: 0 0 0 3px {halo} !important;",
         "}",
@@ -604,45 +693,143 @@ def firefox_user_chrome(tokens: dict) -> str:
         "    color: var(--luna-muted) !important;",
         "}",
         "",
+        "/* Resultados da barra de endereço. */",
+        "#urlbar-results, .urlbarView {",
+        "    background-color: var(--luna-popup) !important;",
+        "    color: var(--luna-popup-text) !important;",
+        "    border: 1px solid var(--luna-line) !important;",
+        "}",
+        "",
+        ".urlbarView-row[selected], .urlbarView-row:hover {",
+        "    background-color: var(--luna-accent) !important;",
+        "    color: var(--luna-on-accent) !important;",
+        "}",
+        "",
+        ".urlbarView-url {",
+        "    color: var(--luna-muted) !important;",
+        "}",
+        "",
+        ".urlbarView-row[selected] .urlbarView-url {",
+        "    color: var(--luna-on-accent) !important;",
+        "}",
+        "",
+        "/* Sidebar. */",
+        "#sidebar-box, #sidebar-header, #sidebar, #sidebar-splitter {",
+        "    background-color: var(--luna-bg) !important;",
+        "    color: var(--luna-text) !important;",
+        "    border-color: var(--luna-line) !important;",
+        "}",
+        "",
+        "#sidebar-header {",
+        "    border-bottom: 1px solid var(--luna-line) !important;",
+        "}",
+        "",
+        "/* Menus, painéis, menus de contexto e o menu de aplicativo. */",
+        "menupopup, panel, toolbarbutton menupopup, #appMenu-popup,",
+        "#contentAreaContextMenu, #tabContextMenu {",
+        "    --panel-background: var(--luna-popup) !important;",
+        "    --panel-color: var(--luna-popup-text) !important;",
+        "    --panel-border-color: var(--luna-line) !important;",
+        "    background-color: var(--luna-popup) !important;",
+        "    color: var(--luna-popup-text) !important;",
+        "}",
+        "",
+        ".panel-arrowcontent, .panel-subview-body, .panel-header {",
+        "    background-color: var(--luna-popup) !important;",
+        "    color: var(--luna-popup-text) !important;",
+        "    border-color: var(--luna-line) !important;",
+        "}",
+        "",
+        "menuitem, menu {",
+        "    color: var(--luna-popup-text) !important;",
+        "}",
+        "",
+        "menuitem:hover, menu:hover, menuitem[_moz-menuactive='true'],",
+        ".subviewbutton:hover, .subviewbutton[open] {",
+        "    background-color: var(--luna-accent) !important;",
+        "    color: var(--luna-on-accent) !important;",
+        "}",
+        "",
+        "menuseparator {",
+        "    border-color: var(--luna-line) !important;",
+        "}",
+        "",
     ]
     return "\n".join(lines)
 
 
 def firefox_user_content(tokens: dict) -> str:
     f = tokens["platform"]["firefox"]
+    light = tokens["theme"]["light"]
     lines = [
         header("/*"),
-        " * Copie para <perfil>/chrome/userContent.css (about:blank e páginas internas).",
+        " * Copie para <perfil>/chrome/userContent.css (about:blank, nova aba e páginas internas).",
         " */",
         "",
         "@-moz-document url-prefix('about:') {",
         "    :root {",
-        f"        --luna-bg: {f['contentBackground']};",
-        f"        --luna-text: {f['contentText']};",
-        f"        --luna-muted: {f['muted']};",
-        f"        --luna-line: {f['line']};",
-        f"        --luna-link: {f['contentLink']};",
-        f"        --luna-accent: {f['accent']};",
+        f"        --luna-content-bg: {f['contentBackground']};",
+        f"        --luna-content-text: {f['contentText']};",
+        f"        --luna-content-muted: {f['muted']};",
+        f"        --luna-content-line: {f['line']};",
+        f"        --luna-content-link: {f['contentLink']};",
+        f"        --luna-content-accent: {f['accent']};",
         "    }",
         "",
-        "    body, .main-content, #errorPageContainer {",
-        "        background-color: var(--luna-bg) !important;",
-        "        color: var(--luna-text) !important;",
+        "    html, body, .main-content, #errorPageContainer, #viewer {",
+        "        background-color: var(--luna-content-bg) !important;",
+        "        color: var(--luna-content-text) !important;",
         "    }",
         "",
         "    a, a:visited {",
-        "        color: var(--luna-link) !important;",
+        "        color: var(--luna-content-link) !important;",
         "    }",
         "",
-        "    hr, .table-title {",
-        "        border-color: var(--luna-line) !important;",
+        "    hr, .table-title, table, td, th {",
+        "        border-color: var(--luna-content-line) !important;",
         "    }",
         "",
-        "    button, input, select {",
-        "        background-color: var(--luna-bg) !important;",
-        "        color: var(--luna-text) !important;",
-        "        border: 1px solid var(--luna-line) !important;",
+        "    button, input, select, textarea {",
+        "        background-color: var(--luna-content-bg) !important;",
+        "        color: var(--luna-content-text) !important;",
+        "        border: 1px solid var(--luna-content-line) !important;",
         "        border-radius: 12px !important;",
+        "    }",
+        "",
+        "    button:focus-visible, input:focus-visible, select:focus-visible,",
+        "    textarea:focus-visible, a:focus-visible {",
+        "        border-color: var(--luna-content-accent) !important;",
+        "        outline: 2px solid var(--luna-content-accent) !important;",
+        "        outline-offset: 2px !important;",
+        "    }",
+        "",
+        "    /* Nova aba e about:home. */",
+        "    #newtab-search-text, .search-wrapper input, #search-handoff-button {",
+        "        background-color: var(--luna-content-bg) !important;",
+        "        color: var(--luna-content-text) !important;",
+        "        border: 1px solid var(--luna-content-line) !important;",
+        "    }",
+        "",
+        "    .top-site-outer .tile, .card, .info, .addon, .addon-card,",
+        "    #categories, .category {",
+        "        background-color: var(--luna-content-bg) !important;",
+        "        color: var(--luna-content-text) !important;",
+        "        border-color: var(--luna-content-line) !important;",
+        "    }",
+        "",
+        "    .top-site-outer .title, .section-title, .addon-name {",
+        "        color: var(--luna-content-text) !important;",
+        "    }",
+        "",
+        "    @media (prefers-color-scheme: light) {",
+        "        :root {",
+        f"            --luna-content-bg: {light['bg']};",
+        f"            --luna-content-text: {light['text']};",
+        f"            --luna-content-muted: {light['muted']};",
+        f"            --luna-content-line: {light['line']};",
+        f"            --luna-content-link: {light['accent']};",
+        f"            --luna-content-accent: {light['accent']};",
+        "        }",
         "    }",
         "}",
         "",
@@ -661,10 +848,141 @@ def firefox_user_js(tokens: dict) -> str:
     lines = [
         header("//"),
         "",
+        "// Liga o userChrome/userContent e mantém chrome e conteúdo no tema escuro.",
         "user_pref(\"toolkit.legacyUserProfileCustomizations.stylesheets\", true);",
         "user_pref(\"browser.theme.toolbar-theme\", 0);",
         "user_pref(\"browser.theme.content-theme\", 0);",
         "user_pref(\"layout.css.prefers-color-scheme.content-override\", 0);",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# Yazi
+# --------------------------------------------------------------------------- #
+
+def toml_style(*, fg: str | None = None, bg: str | None = None,
+               bold: bool | None = None, underline: bool | None = None) -> str:
+    """Tabela inline do tema do yazi: { fg = "#...", bg = "#...", bold = true }."""
+    parts: list[str] = []
+    if fg is not None:
+        parts.append(f'fg = "{fg}"')
+    if bg is not None:
+        parts.append(f'bg = "{bg}"')
+    if bold is not None:
+        parts.append(f"bold = {'true' if bold else 'false'}")
+    if underline is not None:
+        parts.append(f"underline = {'true' if underline else 'false'}")
+    return "{ " + ", ".join(parts) + " }"
+
+
+def toml_rule(color: str, *, url: str | None = None, mime: str | None = None) -> str:
+    selector = f'url = "{url}"' if url is not None else f'mime = "{mime}"'
+    return f'    {{ {selector}, fg = "{color}" }},'
+
+
+def yazi_theme(tokens: dict) -> str:
+    """Tema do yazi 26.x no esquema `theme.toml`.
+
+    Em yazi 26.x o antigo `[manager]` virou `[mgr]` e a lista de escolha é
+    `[pick]`; o arquivo segue esses nomes para o yazi aceitar o tema.
+    """
+    dark = tokens["theme"]["dark"]
+    term = tokens["terminal"]
+    bg = term["bg"]
+    text = term["fg"]
+    surface = dark["surface"]
+    muted = dark["muted"]
+    line = dark["line"]
+    accent = dark["accent"]
+    on_accent = dark["onAccent"]
+    primary = dark["primary"]
+    hover = dark["hover"]
+    ok = dark["ok"]
+    warn = dark["warn"]
+    bad = dark["bad"]
+    lines = [
+        header("#"),
+        "# Tema do yazi 26.x; copie para ~/.config/yazi/theme.toml.",
+        "",
+        "[app]",
+        f"overall = {toml_style(bg=bg)}",
+        "",
+        "[mgr]",
+        f"cwd = {toml_style(fg=accent)}",
+        f"find_keyword = {toml_style(fg=warn, bg=hover, bold=True)}",
+        f"find_position = {toml_style(fg=on_accent, bg=warn, bold=True)}",
+        f"symlink_target = {toml_style(fg=accent)}",
+        f"marker_copied = {toml_style(fg=on_accent, bg=ok)}",
+        f"marker_cut = {toml_style(fg=on_accent, bg=bad)}",
+        f"marker_marked = {toml_style(fg=on_accent, bg=accent)}",
+        f"marker_selected = {toml_style(fg=on_accent, bg=primary)}",
+        f"count_copied = {toml_style(fg=on_accent, bg=ok)}",
+        f"count_cut = {toml_style(fg=on_accent, bg=bad)}",
+        f"count_selected = {toml_style(fg=on_accent, bg=primary)}",
+        'border_symbol = "│"',
+        f"border_style = {toml_style(fg=line)}",
+        "",
+        "[tabs]",
+        f"active = {toml_style(fg=on_accent, bg=accent, bold=True)}",
+        f"inactive = {toml_style(fg=muted, bg=surface)}",
+        'sep_inner = { open = "|", close = "|" }',
+        'sep_outer = { open = "", close = "" }',
+        "",
+        "[mode]",
+        f"normal_main = {toml_style(fg=on_accent, bg=accent, bold=True)}",
+        f"normal_alt = {toml_style(fg=text, bg=line)}",
+        f"select_main = {toml_style(fg=on_accent, bg=warn, bold=True)}",
+        f"select_alt = {toml_style(fg=text, bg=line)}",
+        f"unset_main = {toml_style(fg=on_accent, bg=bad, bold=True)}",
+        f"unset_alt = {toml_style(fg=text, bg=line)}",
+        "",
+        "[status]",
+        f"overall = {toml_style(fg=text, bg=bg)}",
+        'sep_left = { open = "", close = "" }',
+        'sep_right = { open = "", close = "" }',
+        f"perm_type = {toml_style(fg=accent)}",
+        f"perm_read = {toml_style(fg=ok)}",
+        f"perm_write = {toml_style(fg=warn)}",
+        f"perm_exec = {toml_style(fg=bad)}",
+        f"perm_sep = {toml_style(fg=line)}",
+        f"progress_label = {toml_style(fg=text, bold=True)}",
+        f"progress_normal = {toml_style(fg=primary, bg=surface)}",
+        f"progress_error = {toml_style(fg=bad, bg=surface)}",
+        "",
+        "[pick]",
+        f"border = {toml_style(fg=line)}",
+        f"active = {toml_style(fg=on_accent, bg=primary)}",
+        f"inactive = {toml_style(fg=text, bg=surface)}",
+        "",
+        "[input]",
+        f"border = {toml_style(fg=accent)}",
+        f"title = {toml_style(fg=text)}",
+        f"value = {toml_style(fg=text)}",
+        f"selected = {toml_style(fg=on_accent, bg=primary)}",
+        "",
+        "[notify]",
+        f"title_info = {toml_style(fg=accent)}",
+        f"title_warn = {toml_style(fg=warn)}",
+        f"title_error = {toml_style(fg=bad)}",
+        "",
+        "[filetype]",
+        "rules = [",
+        toml_rule(accent, url="*/"),
+        toml_rule(ok, mime="image/*"),
+        toml_rule(warn, mime="video/*"),
+        toml_rule(warn, mime="audio/*"),
+        toml_rule(bad, mime="application/zip"),
+        toml_rule(bad, mime="application/gzip"),
+        toml_rule(bad, mime="application/x-tar"),
+        toml_rule(bad, mime="application/x-bzip2"),
+        toml_rule(bad, mime="application/x-7z-compressed"),
+        toml_rule(bad, mime="application/x-rar"),
+        toml_rule(bad, mime="application/pdf"),
+        toml_rule(text, mime="text/*"),
+        toml_rule(muted, url="*"),
+        "]",
         "",
     ]
     return "\n".join(lines)
@@ -1303,6 +1621,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "firefox/user.js": firefox_user_js(tokens),
         "rofi/redemoinho.rasi": rofi_theme(tokens),
         "wofi/style.css": wofi_style(tokens),
+        "yazi/theme.toml": yazi_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
         "android/values/colors.xml": android_colors(tokens, "light"),
         "android/values-night/colors.xml": android_colors(tokens, "dark"),
@@ -1323,11 +1642,36 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
     return files
 
 
+def render_mono(tokens: dict) -> dict[str, str | bytes]:
+    """Variante preto e branco: mesmos caminhos, cores desaturadas pela luminância.
+
+    O papel de parede fica fora da variante nesta fatia.
+    """
+    mono = mono_tokens(tokens)
+    return {
+        "sway/redemoinho-colors.conf": sway_colors(mono),
+        "waybar/style.css": waybar_style(mono),
+        "rofi/redemoinho.rasi": rofi_theme(mono),
+        "ghostty/redemoinho": ghostty_theme(mono),
+        "gtk-3.0/gtk.css": gtk_css(mono, "dark", 3),
+        "gtk-3.0/gtk-light.css": gtk_css(mono, "light", 3),
+        "gtk-4.0/gtk.css": gtk_css(mono, "dark", 4),
+        "gtk-4.0/gtk-light.css": gtk_css(mono, "light", 4),
+        "kde/Redemoinho.colors": kde_colors(mono, "dark"),
+        "kde/RedemoinhoLight.colors": kde_colors(mono, "light"),
+        "firefox/userChrome.css": firefox_user_chrome(mono),
+        "firefox/userContent.css": firefox_user_content(mono),
+        "firefox/user.js": firefox_user_js(mono),
+        "yazi/theme.toml": yazi_theme(mono),
+    }
+
+
 def build(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_TOKENS,
           source: pathlib.Path = DEFAULT_SOURCE) -> list[pathlib.Path]:
     tokens = load_tokens(tokens_path)
-    files = render(tokens, source)
-    return write_files(out, files)
+    written = write_files(out, render(tokens, source))
+    written += write_files(out / "mono", render_mono(tokens))
+    return written
 
 
 def check(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_TOKENS,

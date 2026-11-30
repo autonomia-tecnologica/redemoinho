@@ -13,6 +13,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import tomllib
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -22,7 +23,7 @@ sys.path.insert(0, str(HERE.parent))
 import make_theme as mt  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
-TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html", ".svg")
+TEXT_SUFFIXES = (".conf", ".snippet", ".css", ".colors", ".js", ".rasi", ".xml", ".html", ".svg", ".toml")
 
 EXPECTED = {
     "sway/redemoinho-colors.conf",
@@ -40,12 +41,71 @@ EXPECTED = {
     "firefox/user.js",
     "rofi/redemoinho.rasi",
     "wofi/style.css",
+    "yazi/theme.toml",
     "web/tokens.css",
     "android/values/colors.xml",
     "android/values-night/colors.xml",
     "preview.html",
     "wallpapers/redemoinho-1080x2400.svg",
 }
+
+EXPECTED_MONO = {
+    "mono/sway/redemoinho-colors.conf",
+    "mono/waybar/style.css",
+    "mono/rofi/redemoinho.rasi",
+    "mono/ghostty/redemoinho",
+    "mono/gtk-3.0/gtk.css",
+    "mono/gtk-3.0/gtk-light.css",
+    "mono/gtk-4.0/gtk.css",
+    "mono/gtk-4.0/gtk-light.css",
+    "mono/kde/Redemoinho.colors",
+    "mono/kde/RedemoinhoLight.colors",
+    "mono/firefox/userChrome.css",
+    "mono/firefox/userContent.css",
+    "mono/firefox/user.js",
+    "mono/yazi/theme.toml",
+}
+
+# Mesmos pares cobrados em brand/tests/test_tokens.py.
+CONTRAST_PAIRS = (
+    ("text", "bg"),
+    ("text", "surface"),
+    ("muted", "bg"),
+    ("muted", "surface"),
+    ("muted", "hover"),
+    ("muted", "active"),
+    ("accent", "bg"),
+    ("accent", "surface"),
+    ("onPrimary", "primary"),
+    ("ok", "surface"),
+    ("warn", "surface"),
+    ("bad", "surface"),
+    ("ok", "bg"),
+    ("warn", "bg"),
+    ("bad", "bg"),
+)
+
+
+def contrast(a: str, b: str) -> float:
+    high, low = sorted((mt.relative_luminance(a), mt.relative_luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def hex_colors(value) -> set[str]:
+    found: set[str] = set()
+
+    def walk(item):
+        if isinstance(item, dict):
+            for child in item.values():
+                walk(child)
+        elif isinstance(item, list):
+            for child in item:
+                walk(child)
+        elif isinstance(item, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", item):
+            found.add(item)
+
+    walk(value)
+    return found
 
 
 def text_of(path: pathlib.Path) -> str:
@@ -122,13 +182,17 @@ class BuildCase(unittest.TestCase):
 class BuildTests(BuildCase):
     def test_expected_files_exist(self):
         names = {path.relative_to(self.out).as_posix() for path in self.files}
-        expected = set(EXPECTED)
+        expected = set(EXPECTED) | set(EXPECTED_MONO)
         if shutil.which("rsvg-convert") is not None:
             expected |= {"wallpapers/redemoinho-1080x2400.png"}
         self.assertEqual(names, expected)
         for rel in expected:
             with self.subTest(rel=rel):
                 self.assertTrue((self.out / rel).exists())
+
+    def test_mono_has_no_wallpaper(self):
+        names = {path.relative_to(self.out).as_posix() for path in self.files}
+        self.assertFalse({name for name in names if name.startswith("mono/wallpapers/")})
 
     def test_text_files_have_no_placeholders(self):
         for path in self.files:
@@ -184,6 +248,52 @@ class GhosttyTests(BuildCase):
         self.assertIn("window-padding-x = 12", text)
         self.assertIn("window-padding-y = 10", text)
         self.assertIn("window-theme = dark", text)
+
+
+class MonoThemeTests(BuildCase):
+    def test_mono_files_are_grayscale(self):
+        for path in self.files:
+            rel = path.relative_to(self.out).as_posix()
+            if not rel.startswith("mono/") or path.suffix not in TEXT_SUFFIXES:
+                continue
+            for color in hex_colors(text_of(path)):
+                red, green, blue = mt.hex_rgb(color)
+                with self.subTest(rel=rel, color=color):
+                    self.assertEqual((red, green, blue), (red, red, red))
+
+    def test_mono_preserves_wcag_luminance(self):
+        for color in sorted(hex_colors(TOKENS)):
+            gray = mt.mono_hex(color)
+            with self.subTest(color=color, gray=gray):
+                self.assertRegex(gray, r"^#[0-9a-f]{6}$")
+                # O cinza de 8 bits não representa toda luminância exata; o
+                # desvio máximo é o passo de quantização (abaixo de 0,005).
+                self.assertAlmostEqual(
+                    mt.relative_luminance(color),
+                    mt.relative_luminance(gray),
+                    delta=0.005,
+                )
+
+    def test_mono_theme_keeps_contrast_above_4_5(self):
+        mono = mt.mono_tokens(TOKENS)["theme"]
+        for mode in ("light", "dark"):
+            for fg, bg in CONTRAST_PAIRS:
+                with self.subTest(mode=mode, pair=f"{fg}/{bg}"):
+                    self.assertGreaterEqual(
+                        contrast(mono[mode][fg], mono[mode][bg]),
+                        4.5,
+                        f"{mode}: {fg} em {bg}",
+                    )
+
+    def test_mono_ghostty_and_sway_stay_in_step_with_tokens(self):
+        mono = mt.mono_tokens(TOKENS)
+        ghostty = self.read("mono/ghostty/redemoinho")
+        colors = re.findall(r"^palette = \d+=(#[0-9a-f]{6})$", ghostty, re.M)
+        self.assertEqual(colors, mono["terminal"]["ansi"])
+        sway = self.read("mono/sway/redemoinho-colors.conf")
+        self.assertIn(f"set $luna-bg {mono['platform']['sway']['background']}", sway)
+        self.assertIn(f"set $luna-workspace-focused-bg "
+                      f"{mono['platform']['sway']['bar']['focused']['background']}", sway)
 
 
 class SwayTests(BuildCase):
@@ -328,13 +438,45 @@ class FirefoxTests(BuildCase):
         self.assertIn(f"--luna-accent: {firefox['accent']};", chrome)
         self.assertIn(f"--luna-focus: {firefox['focus']};", chrome)
         for selector in ("#nav-bar", ".tabbrowser-tab[selected]", "#sidebar-box",
-                         "menupopup", "#urlbar"):
+                         "menupopup", "#urlbar", "#TabsToolbar", "#urlbar-background",
+                         "#PersonalToolbar", "#sidebar-splitter", "#appMenu-popup",
+                         ".urlbarView-row[selected]", ".panel-arrowcontent"):
             with self.subTest(selector=selector):
                 self.assertIn(selector, chrome)
         content = self.read("firefox/userContent.css")
         self.assertIn("@-moz-document", content)
         self.assertIn(firefox["contentBackground"], content)
         self.assertIn(firefox["contentText"], content)
+        for selector in ("#errorPageContainer", "#newtab-search-text",
+                         ".top-site-outer .tile", "about:newtab", "about:home"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, content)
+        self.assertIn("@media (prefers-color-scheme: light)", chrome)
+        self.assertIn("@media (prefers-color-scheme: light)", content)
+
+
+class YaziTests(BuildCase):
+    def test_theme_toml_is_valid_in_color_and_mono(self):
+        for rel, mono in (("yazi/theme.toml", False), ("mono/yazi/theme.toml", True)):
+            data = tomllib.loads(self.read(rel))
+            with self.subTest(rel=rel):
+                for section in ("app", "mgr", "mode", "status", "pick", "input",
+                                "notify", "filetype"):
+                    self.assertIn(section, data)
+                self.assertEqual(data["app"]["overall"]["bg"], TOKENS["terminal"]["bg"]
+                                 if not mono else mt.mono_hex(TOKENS["terminal"]["bg"]))
+                self.assertGreaterEqual(len(data["filetype"]["rules"]), 5)
+                self.assertEqual(data["filetype"]["rules"][0]["url"], "*/")
+                self.assertEqual(data["filetype"]["rules"][-1]["url"], "*")
+
+    def test_theme_toml_uses_the_token_palette(self):
+        data = tomllib.loads(self.read("yazi/theme.toml"))
+        dark = TOKENS["theme"]["dark"]
+        self.assertEqual(data["mgr"]["cwd"]["fg"], dark["accent"])
+        self.assertEqual(data["mode"]["normal_main"]["bg"], dark["accent"])
+        self.assertEqual(data["status"]["perm_read"]["fg"], dark["ok"])
+        self.assertEqual(data["status"]["perm_write"]["fg"], dark["warn"])
+        self.assertEqual(data["status"]["perm_exec"]["fg"], dark["bad"])
 
 
 class LauncherTests(BuildCase):
@@ -479,6 +621,27 @@ class CheckTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
                 self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
             self.assertIn("falta: android/values/colors.xml", errors.getvalue())
+
+    def test_check_covers_the_mono_variant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "dist"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(mt.main(["--out", str(out)]), 0)
+
+            target = out / "mono/ghostty/redemoinho"
+            original = target.read_text(encoding="utf-8")
+            target.write_text(original + "# alterado\n", encoding="utf-8")
+            errors = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
+            self.assertIn("difere: mono/ghostty/redemoinho", errors.getvalue())
+
+            target.write_text(original, encoding="utf-8")
+            (out / "mono/yazi/theme.toml").unlink()
+            errors = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
+            self.assertIn("falta: mono/yazi/theme.toml", errors.getvalue())
 
 
 if __name__ == "__main__":

@@ -199,11 +199,16 @@ DIST = ROOT / "brand/dist"
 ADOPTED = {
     "sway/redemoinho-colors.conf": "dotfiles/home/.config/sway/redemoinho-colors.conf",
     "waybar/style.css": "dotfiles/home/.config/waybar/style.css",
-    "waybar/redemoinho.png": "dotfiles/home/.config/waybar/redemoinho.png",
     "rofi/redemoinho.rasi": "dotfiles/home/.config/rofi/redemoinho.rasi",
     "ghostty/redemoinho": "dotfiles/home/.config/ghostty/themes/redemoinho",
     "gtk-3.0/gtk.css": "dotfiles/home/.config/gtk-3.0/gtk.css",
     "gtk-4.0/gtk.css": "dotfiles/home/.config/gtk-4.0/gtk.css",
+}
+
+# O PNG da Waybar é do make_icons.py, não do make_theme.py; a paridade só é
+# cobrada quando os dois geradores rodaram.
+ADOPTED_ICONS = {
+    "waybar/redemoinho.png": "dotfiles/home/.config/waybar/redemoinho.png",
 }
 
 
@@ -224,6 +229,23 @@ class AdoptedThemeTests(unittest.TestCase):
                     source.read_bytes(),
                     f"{adopted} divergiu de brand/dist/{generated}; "
                     "rode `python3 brand/make_theme.py` e copie de novo",
+                )
+
+    def test_adopted_icon_matches_generated(self):
+        for generated, adopted in ADOPTED_ICONS.items():
+            source = DIST / generated
+            if not source.exists():
+                self.skipTest(
+                    f"{generated} é do make_icons.py; rode `python3 brand/make_icons.py`"
+                )
+            with self.subTest(generated=generated):
+                target = ROOT / adopted
+                self.assertTrue(target.exists(), f"adote no dotfiles: {target}")
+                self.assertEqual(
+                    target.read_bytes(),
+                    source.read_bytes(),
+                    f"{adopted} divergiu de brand/dist/{generated}; "
+                    "rode `python3 brand/make_icons.py` e copie de novo",
                 )
 
 
