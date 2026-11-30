@@ -23,6 +23,9 @@ import subprocess
 import sys
 
 ICON = "\U000f02ca"  # 󰋊 (Material Design harddisk)
+# Mesmo span dos módulos inline do config.jsonc: a Propo mantém o desenho cheio
+# no tamanho do glifo; a Mono comprime o ícone na célula monoespaçada.
+ICON_MARKUP = f"<span font='Hack Nerd Font Propo 12'>{ICON}</span>"
 LSBLK = [
     "lsblk",
     "-J",
@@ -210,13 +213,15 @@ def _text(entries: list[dict]) -> str:
     chunks = []
     for entry in entries:
         # Interno não repete o modelo: o nome completo só aparece no tooltip.
+        # O glifo vem no span da fonte de ícone e leva exatamente um espaço
+        # antes do primeiro valor (e um entre nome e valor no removível).
         label = ""
         if entry["removable"]:
             label = f" {html.escape(entry['name'], quote=False)}"
         if entry["mounted"] and entry["pct"] is not None:
-            chunk = f"{ICON}{label} {entry['pct']}%"
+            chunk = f"{ICON_MARKUP}{label} {entry['pct']}%"
         else:
-            chunk = f"{ICON}{label} {human_size(entry['total'])}"
+            chunk = f"{ICON_MARKUP}{label} {human_size(entry['total'])}"
         if entry["critical"]:
             chunk = f'<span foreground="#f87171">{chunk}</span>'
         chunks.append(chunk)

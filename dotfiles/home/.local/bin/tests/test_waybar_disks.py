@@ -139,12 +139,12 @@ class WaybarDisksTest(unittest.TestCase):
 
         self.assertEqual(out["text"].count(mod.ICON), 3)
         # Interno mostra só ícone + uso; o modelo fica no tooltip.
-        self.assertIn(f"{mod.ICON} 71%", out["text"])
-        self.assertIn(f"{mod.ICON} 15%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 71%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 15%", out["text"])
         self.assertNotIn("Kingston", out["text"])
         self.assertNotIn("Samsung", out["text"])
         # Removível conserva o nome curto.
-        self.assertIn(f"{mod.ICON} Cruzer 7,5G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} Cruzer 7,5G", out["text"])
         self.assertEqual(out["class"], "")
         self.assertNotIn("#f87171", out["text"])
 
@@ -154,6 +154,40 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertIn("sda (removível)", out["tooltip"])
         self.assertIn("Sem filesystem montado", out["tooltip"])
 
+    @staticmethod
+    def _chunks(text: str):
+        """Cada disco do texto, sem o span vermelho do disco crítico."""
+        wrapper = '<span foreground="#f87171">'
+        for chunk in text.split("   "):
+            if chunk.startswith(wrapper) and chunk.endswith("</span>"):
+                chunk = chunk[len(wrapper):-len("</span>")]
+            yield chunk
+
+    def test_glifo_no_span_da_propo_com_um_espaco_ate_o_valor(self):
+        markup = mod.ICON_MARKUP
+        self.assertIn("font='Hack Nerd Font Propo 12'", markup)
+        self.assertIn(mod.ICON, markup)
+        critico = [
+            disk(
+                "nvme2n1",
+                SIZE_1TB,
+                "KINGSTON SNV3S1000G",
+                children=[partition("nvme2n1p2", SIZE_1TB, mounts=["/crit"])],
+            )
+        ]
+        for out in (
+            render(real_devices()),
+            render(real_devices(with_usb=False)),
+            render(critico, {"/crit": (100 * GB, 95 * GB, 5 * GB)}),
+        ):
+            for chunk in self._chunks(out["text"]):
+                with self.subTest(chunk=chunk):
+                    self.assertTrue(chunk.startswith(markup))
+                    rest = chunk[len(markup):]
+                    # Exatamente um espaço entre o ícone e o primeiro valor.
+                    self.assertRegex(rest, r"^ \S")
+                    self.assertNotIn("  ", rest)
+
     def test_modo_internal_so_internos_sem_nome(self):
         out = render(real_devices(), mode="internal")
 
@@ -161,8 +195,8 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertNotIn("Cruzer", out["text"])
         self.assertNotIn("KINGSTON", out["text"])
         self.assertNotIn("Kingston", out["text"])
-        self.assertIn(f"{mod.ICON} 71%", out["text"])
-        self.assertIn(f"{mod.ICON} 15%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 71%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 15%", out["text"])
         # O tooltip mantém o modelo e a montagem de cada interno.
         self.assertIn("KINGSTON SNV3S1000G", out["tooltip"])
         self.assertIn(
@@ -237,7 +271,7 @@ class WaybarDisksTest(unittest.TestCase):
         ]
         out = render(devices, {"/crit": (100 * GB, 95 * GB, 5 * GB)})
 
-        self.assertIn(f"{mod.ICON} 95%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 95%", out["text"])
         self.assertNotIn("Kingston", out["text"])
         self.assertIn('<span foreground="#f87171">', out["text"])
         self.assertTrue(out["text"].endswith("</span>"))
@@ -267,8 +301,8 @@ class WaybarDisksTest(unittest.TestCase):
 
         self.assertEqual(names, ["Kingston 932G", "Kingston 466G"])
         # Interno não mostra nome; o desambiguado continua no tooltip.
-        self.assertIn(f"{mod.ICON} 932G", out["text"])
-        self.assertIn(f"{mod.ICON} 466G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 932G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 466G", out["text"])
         self.assertIn("Tamanho: 932G", out["tooltip"])
 
     def test_human_size_pt_br(self):
@@ -280,7 +314,7 @@ class WaybarDisksTest(unittest.TestCase):
     def test_disco_sem_modelo_usa_o_device(self):
         out = render([disk("sdb", SIZE_USB, None, tran="usb", hotplug=True)])
 
-        self.assertIn("sdb 7,5G", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} sdb 7,5G", out["text"])
 
     def test_lsblk_falhando_devolve_json_vazio(self):
         buffer = io.StringIO()
@@ -297,7 +331,7 @@ class WaybarDisksTest(unittest.TestCase):
         self.assertEqual(
             math.ceil(71406284800 * 100 / (71406284800 + 427586326528)), 15
         )
-        self.assertIn(f"{mod.ICON} 15%", out["text"])
+        self.assertIn(f"{mod.ICON_MARKUP} 15%", out["text"])
 
 
 class Recorder:

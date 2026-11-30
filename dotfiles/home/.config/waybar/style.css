@@ -46,6 +46,11 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
    barra, na cor de ícone do token. */
 #custom-terminal, #custom-browser, #custom-email, #custom-files { color: #8fd0f0; }
 
+/* Módulos só de ícone (incluindo o botão de desligar) usam a fonte
+   de ícone (platform.waybar.iconFamily) no tamanho iconSize; o texto
+   de status segue em fontFamily/fontSize. */
+#custom-terminal, #custom-browser, #custom-email, #custom-files, #custom-power { font-family: "Hack Nerd Font Propo"; font-size: 16px; }
+
 #clock { font-feature-settings: "tnum"; font-weight: bold; }
 
 /* Barra superior: caminho da janela focada (waybar-pwd). */

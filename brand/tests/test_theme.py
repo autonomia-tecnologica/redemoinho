@@ -449,6 +449,21 @@ class WaybarTests(BuildCase):
         self.assertIn("#custom-pwd.empty", text)
         self.assertIn(f"#custom-power {{ padding: {padding}; }}", text)
 
+    def test_icon_only_modules_use_the_icon_font_tokens(self):
+        text = self.read("waybar/style.css")
+        bar = TOKENS["platform"]["waybar"]
+        self.assertIn(
+            f"#custom-terminal, #custom-browser, #custom-email, #custom-files, "
+            f"#custom-power {{ font-family: {bar['iconFamily']}; "
+            f"font-size: {bar['iconSize']}px; }}",
+            text,
+        )
+        # Propo mantém o desenho cheio; Mono é a fonte do texto de status.
+        self.assertIn("Propo", bar["iconFamily"])
+        self.assertIn("Mono", bar["fontFamily"])
+        self.assertNotEqual(bar["iconSize"], bar["fontSize"])
+        self.assertIn(f"font-size: {bar['fontSize']}px;", text)
+
     def test_every_module_shares_one_horizontal_padding(self):
         text = self.read("waybar/style.css")
         padding = f"0 {TOKENS['platform']['waybar']['padding']}px"
@@ -467,10 +482,15 @@ class WaybarTests(BuildCase):
 
     def test_single_mono_font_reaches_the_bar(self):
         text = self.read("waybar/style.css")
-        self.assertEqual(TOKENS["platform"]["waybar"]["fontFamily"],
-                         '"Hack Nerd Font Mono"')
-        self.assertEqual(text.count("font-family:"), 1)
-        self.assertIn('font-family: "Hack Nerd Font Mono";', text)
+        bar = TOKENS["platform"]["waybar"]
+        self.assertEqual(bar["fontFamily"], '"Hack Nerd Font Mono"')
+        families = re.findall(r"font-family:\s*([^;]+);", text)
+        # O texto é Mono em toda a barra; a única outra família é a de ícone,
+        # declarada uma vez na regra só-ícone (Hack Nerd Font Propo).
+        self.assertIn(f"* {{\n    font-family: {bar['fontFamily']};", text)
+        self.assertEqual(families.count(bar["fontFamily"]), 1)
+        self.assertEqual(families.count(bar["iconFamily"]), 1)
+        self.assertEqual(set(families), {bar["fontFamily"], bar["iconFamily"]})
 
 
 class KdeTests(BuildCase):
