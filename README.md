@@ -28,6 +28,14 @@ saíram de lá e do Syncthing. Os dados (inclusive os de saída destes códigos)
   interface, por plataforma.
 - **`brand/AGENTS.md`** — protocolo para uma LLM orquestrar a aplicação sem inventar valor.
 
+## Premissas
+
+As quatro premissas, em ordem: **1. Segurança**, **2. Autonomia**, **3. Identidade visual**,
+**4. Automação**. O contrato de cada uma (o que vale, onde mora e como se prova) está em
+[`tools/ai-workspace/docs/premises.md`](tools/ai-workspace/docs/premises.md); a filosofia do
+ambiente, que detalha as mesmas premissas, em
+[`tools/ai-workspace/docs/pt_BR/filosofia.md`](tools/ai-workspace/docs/pt_BR/filosofia.md).
+
 ## Regras
 
 - Código em inglês (pastas, arquivos, identificadores, em todos os níveis). Texto para gente, comentário e
