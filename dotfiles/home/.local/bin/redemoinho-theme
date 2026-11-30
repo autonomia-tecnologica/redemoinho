@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, yazi).
+# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, yazi, Herdr).
 #
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
-# copia (com backup do que não for symlink) e recarrega Sway/Waybar. Firefox é
-# opcional (--firefox) porque mexe no user.js do perfil.
+# copia (com backup do que não for symlink) e recarrega Sway/Waybar; no Herdr,
+# mescla só o bloco [theme] no config.toml. Firefox é opcional (--firefox)
+# porque mexe no user.js do perfil.
 #
 # Se o modo atual for mono, restaura o modo colorido (redemoinho-mode color)
 # antes de copiar. Assim o redemoinho-theme nunca escreve no diretório mono.
@@ -14,7 +15,8 @@
 #   redemoinho-theme --no-reload  # aplica sem recarregar Sway/Waybar
 #   redemoinho-theme --firefox    # inclui userChrome/userContent/user.js no perfil padrão
 #
-# Variável: REDEMOINHO_ROOT (padrão: ~/Codes/redemoinho)
+# Variáveis: REDEMOINHO_ROOT (padrão: ~/Codes/redemoinho) e HERDR_CONFIG_PATH
+# (padrão: ~/.config/herdr/config.toml)
 set -euo pipefail
 
 ROOT="${REDEMOINHO_ROOT:-$HOME/Codes/redemoinho}"
@@ -116,6 +118,16 @@ install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
 
+# Herdr: mescla o fragmento [theme] no config.toml, preservando [keys] e [ui].
+HERDR_CONFIG="${HERDR_CONFIG_PATH:-$HOME/.config/herdr/config.toml}"
+if [[ -f "$DIST/herdr/redemoinho.toml" ]]; then
+    herdr_args=(--fragment "$DIST/herdr/redemoinho.toml" --target "$HERDR_CONFIG")
+    (( dry_run )) && herdr_args+=(--dry-run)
+    python3 "$BRAND/install_herdr.py" "${herdr_args[@]}"
+else
+    echo "aviso: falta $DIST/herdr/redemoinho.toml; Herdr mantido" >&2
+fi
+
 # KDE/Dolphin: instala o esquema e aponta o kdeglobals (Dolphin pega ao abrir).
 install_file "$DIST/kde/Redemoinho.colors" "$HOME/.local/share/color-schemes/Redemoinho.colors"
 if (( ! dry_run )); then
@@ -180,6 +192,21 @@ if (( reload && ! dry_run )); then
     if pgrep -x waybar >/dev/null; then
         pkill -USR2 -x waybar >/dev/null 2>&1 && echo "Waybar: recarregada"
     fi
+fi
+
+# Herdr: o config já foi mesclado; recarrega se houver servidor.
+if command -v herdr >/dev/null; then
+    if (( dry_run )); then
+        echo "executa: herdr server reload-config"
+    elif (( reload )); then
+        if output="$(herdr server reload-config 2>&1)"; then
+            echo "Herdr: ${output:-config recarregado}"
+        else
+            echo "aviso: Herdr sem servidor ativo; rode 'herdr server reload-config' quando abrir" >&2
+        fi
+    fi
+else
+    echo "Herdr: config pronto; abra o Herdr para aplicar"
 fi
 
 echo "Pronto. Ghostty/GTK novos pegam o tema ao abrir; Rofi no próximo Super+D."

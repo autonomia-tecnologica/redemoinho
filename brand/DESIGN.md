@@ -211,6 +211,15 @@ Fundo `#08161f`, texto `#e6f3fa`, cursor `#8fd0f0`, seleção `#1d5f8a`/`#f7fbfd
 
 Fonte JetBrains Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
 
+### Herdr
+
+Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` no
+`~/.config/herdr/config.toml`. O fragmento gerado usa `name = "catppuccin"` e preenche
+`[theme.custom]` com o escuro da marca (`panel_bg` `#102a3a`, `sidebar_bg` `#08161f`,
+`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`) e
+`[theme.custom.dark]`/`[theme.custom.light]` para `auto_switch`. O `install_herdr.py` troca só
+`[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
+
 ### GTK 3/4
 
 `theme_bg` `#08161f`, `theme_base` `#102a3a`, `theme_fg` `#e6f3fa`, `theme_selected_bg`
@@ -274,7 +283,7 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
 - `make_theme.py` — gera os temas de plataforma em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
-  Firefox, Rofi, Wofi, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se
+  Firefox, Rofi, Wofi, Herdr, CSS, Android, papéis de parede e a prévia HTML). `--check` falha se
   `dist/` estiver velho.
 - `make_icons.py` — ícones a partir de `redemoinho.svg`.
 - `make_services.py` — valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
@@ -295,7 +304,7 @@ python3 -m unittest discover -s brand/tests -p 'test_*.py'
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK e KDE
+redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE e Herdr
 redemoinho-theme --dry-run    # só mostra
 redemoinho-theme --firefox    # inclui o perfil do Firefox
 ```
@@ -322,6 +331,11 @@ cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
 # Rofi / Wofi
 rofi -theme brand/dist/rofi/redemoinho.rasi -show drun
 wofi --style brand/dist/wofi/style.css --show drun
+
+# Herdr: mescla o bloco [theme] no config.toml e recarrega
+python3 brand/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml \
+    --target ~/.config/herdr/config.toml
+herdr server reload-config
 
 # Papel de parede
 swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png
