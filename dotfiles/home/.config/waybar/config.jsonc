@@ -100,7 +100,12 @@
     "format": "{}",
     "tooltip": true,
     "signal": 10,
-    "on-click": "~/.local/bin/waybar-disks menu"
+    "menu": "on-click",
+    "menu-file": "~/.config/waybar/disk-menu.xml",
+    "menu-actions": {
+      "yazi": "~/.local/bin/waybar-disks open",
+      "eject": "~/.local/bin/waybar-disks eject"
+    }
   },
   "custom/memory": {
     "cursor": false,
