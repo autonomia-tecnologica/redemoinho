@@ -35,7 +35,6 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `photo-to-ascii/` | converte uma foto em arte ASCII para impressão (PDF/PNG) |
 | `photos-videos-backup/` | arquivar, normalizar e corrigir datas de fotos e vídeos nos backups |
 | `prompt-mining/` | `prompt_mining.py`: limpa o histórico do Claude Code (tira palavrão, mascara segredo) e destila um prompt de tom de voz e os pedidos recorrentes mais valiosos para a roda de prompts do workspace (`clean`, `tone`, `requests`, `export`) |
-| `reactive-wallpaper/` | papel de parede do Plasma (KPackage): campo de partículas em shader que reage ao mouse; pacote em `dev.Fulano Exemplo.reactive/` |
 | `room-calculator/` | `room_calculator.py`: app Tkinter que lê um CSV de paredes (`cômodo, x1, y1, x2, y2`, em metros), desenha a planta e calcula as áreas |
 | `roms-1g1r/` | aplica o set 1G1R nas ROMs: casa por CRC, troca o set antigo e repassa a mídia |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `dotfiles/secrets.enc.yaml` |
