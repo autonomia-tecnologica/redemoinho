@@ -58,11 +58,3 @@ interval=2
 [time]
 command=date '+%a %d %b %H:%M:%S'
 interval=1
-
-[shutdown_menu]
-full_text= 
-command=~/.config/i3blocks/scripts/powermenu
-
-[simple-2]
-full_text=: :
-color=#94aebf
