@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "at"
+description = "Camada de produtividade para controle de LLMs"
+dynamic = ["version"]
+requires-python = ">=3.14.7"
+# The product's own licence, and the file it is written in — the same one the
+# build collects into the artifact and `at-cli license` prints (§3, ).
+# The metadata says what the root says; the third parties' terms are NOT here,
+# because they are not the product's, and their one home is
+# `at/vendor/licenses/manifest.json`.
+license = "MIT"
+license-files = ["LICENSE.md"]
+# The product's runtime dependencies, and each is here for a reason libsodium
+# cannot answer. `PyNaCl` is the binding of `libsodium`, which the hashed
+# field's derivation needs (§4, ). `cryptography` carries NIST P-256,
+# which the browser's own push (Web Push: VAPID's ES256 and the `aes128gcm`
+# content encoding) is specified on and libsodium deliberately lacks. Each
+# version is named here and in `requirements.txt`, with the hashing; a test
+# fails when the two drift.
+dependencies = ["PyNaCl==1.6.2", "cryptography==50.0.2"]
+
+# One entry point (§3, ): `at-cli` is the folder and the app.
+[project.scripts]
+at-cli = "at.ui.cli:main"
+
+# The version has one home: `at.__version__`, and the artifact wears it.
+[tool.setuptools.dynamic]
+version = { attr = "at.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["at*"]
+exclude = ["at.tests*"]
+
+# Three payloads are data, not code, and all of them are invisible to an import
+# graph: without them the built artifact ships no `blocks/*.json` (every surface
+# answers in raw keys), no `defaults/*.json` (the first run seeds no system
+# table) and no `vocabulary/*.json` (the interpreter names nothing a person
+# says). The WebApp's `assets/`, `dist/` and `vendor/` are collected by
+# `at-cli.spec` instead, because they must stay out of a wheel: `dist/` is derived,
+# and the three together are what the single binary carries (§3).
+[tool.setuptools.package-data]
+"at.i18n" = ["blocks/*.json", "vocabulary/*.json"]
+"at.data" = ["defaults/*.json"]
+
+# Development tools, pinned like the rest. Not runtime dependencies: the product
+# itself is stdlib plus the two above. `at/tests/test_lint.py` runs both and
+# skips (with the reason) when one is not installed in the `.venv`.
+#   .venv/bin/pip install -e '.[dev]'
+[project.optional-dependencies]
+dev = ["ruff==0.17.1", "mypy==2.4.0"]
+
+# The gate (B-5): `ruff check` and `mypy` clean over the product, and the suite
+# fails if either comes back dirty (at/tests/test_lint.py).
+[tool.ruff]
+line-length = 120
+extend-exclude = ["build", "dist", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+
+# mypy covers the PRODUCT (`at`); the suites are excluded, for their
+# fakes and seams are not typed on purpose. Strict flags are not on: the gate is
+# "clean", not "annotated everywhere".
+[tool.mypy]
+python_version = "3.14"
+files = ["at"]
+exclude = ["/tests/", "^build/", "^dist/"]

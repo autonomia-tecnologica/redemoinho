@@ -1,0 +1,48 @@
+{
+  "pt_BR": {
+    "locality": "BR",
+    "expressions": {
+      "id": "id",
+      "identificação": "id",
+      "status": "status",
+      "situação": "status",
+      "estado": "status",
+      "descrição": "desc",
+      "detalhes": "desc",
+      "nome": "name",
+      "tipo": "type",
+      "serviço": "service",
+      "valor": "value",
+      "credencial": "credential",
+      "permissões": "permissions",
+      "o que": "what",
+      "tabela": "table",
+      "quando": "when",
+      "via": "via",
+      "motivo": "reason",
+      "razão": "reason"
+    }
+  },
+  "en_US": {
+    "locality": "US",
+    "expressions": {
+      "id": "id",
+      "status": "status",
+      "state": "status",
+      "description": "desc",
+      "details": "desc",
+      "name": "name",
+      "type": "type",
+      "service": "service",
+      "value": "value",
+      "credential": "credential",
+      "permissions": "permissions",
+      "what": "what",
+      "table": "table",
+      "when": "when",
+      "via": "via",
+      "reason": "reason",
+      "why": "reason"
+    }
+  }
+}
