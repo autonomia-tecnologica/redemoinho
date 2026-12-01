@@ -37,7 +37,8 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `secrets.enc.yaml` | valores de segredo, cifrados com [sops] + [age]. Fica na pasta e **é commitado**, ver *Segredos* |
 | `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
 | `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta (idempotente) |
-| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR); dado da máquina, não o alvo do desktop |
+| `bin/pkg-snapshot.sh` | regenera `pkg/pkglist.txt` e `pkg/pkglist-aur.txt` a partir do banco local do pacman |
+| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado da máquina, não o alvo do desktop |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (fonte, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 
@@ -151,9 +152,21 @@ sudo pacman -S --needed - < pkg/pkglist.txt      # repositórios oficiais
 yay -S --needed - < pkg/pkglist-aur.txt          # AUR
 ```
 
-**Atualizar estas listas não tem mecanismo agora.** `bill backup pacman-pkgs` / `aur-pkgs` morreu
-com a sandbox (2026-09-25), e o `bin/backup-pkgs.sh` já tinha sido aposentado antes disso
-(2026-09-16). Os snapshots estão congelados na data que carregam.
+Os snapshots são regerados pelo `bin/pkg-snapshot.sh`, que lê o banco local do pacman
+(`pacman -Qqen` para os repositórios oficiais e `pacman -Qqem` para o AUR), ordena em `LC_ALL=C`
+e remove repetição. Numa máquina sem mudança os arquivos saem idênticos, e o script não pede
+elevação: só lê o banco e regrava `pkg/`.
+
+```sh
+bin/pkg-snapshot.sh            # regrava os dois snapshots
+bin/pkg-snapshot.sh --dry-run  # mostra o que mudaria, sem escrever
+bin/pkg-snapshot.sh --check    # sai 1 se algum snapshot estiver velho
+```
+
+O `pkg/arch-base.txt` fica de fora: é alvo declarado do desktop Arch, não snapshot da máquina, e o
+script nunca o toca. O teste da camada (`home/.local/bin/tests/test_pkg_snapshot.py`) usa um
+`pacman` falso no `PATH` e não consulta o banco real. Os snapshots anteriores a este mecanismo
+seguem congelados na data que carregam até a próxima execução do script.
 
 ## Bootstrap (máquina nova)
 

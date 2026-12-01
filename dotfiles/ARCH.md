@@ -25,6 +25,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | ponteiro do `$HOME` | `bin/link-configs.sh`; adiciona o arquivo em `home/` e roda o script |
 | variável de ambiente e segredo | `env/manifest.yaml` + `bin/apply-env.py`; declara o alvo e roda o engine |
 | escrita de arquivo | scripts no domínio do `$HOME` (`redemoinho-theme`, `apply-env.py`) |
+| snapshot de pacotes | `bin/pkg-snapshot.sh`; lê o banco do pacman e regrava `pkg/pkglist*.txt` |
 | persistência | `secrets.enc.yaml` (sops + age); nenhum outro arquivo escreve nele |
 | texto ao usuário | `README.md` e o README do script |
 | i18n | não se aplica: pt-BR único; o texto mora no README |
@@ -35,7 +36,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 |---|---|---|
 | `env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
-| `pkg/*.txt` | snapshot manual | a pessoa |
+| `pkg/pkglist*.txt` | `bin/pkg-snapshot.sh` | `bin/pkg-snapshot.sh` |
+| `pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
 | `home/.config/**` | o app que lê o arquivo | `redemoinho-theme` quando o arquivo é gerado |
 
 ## Integração externa
@@ -50,6 +52,7 @@ sessão de IA usa; a chave age mora fora do repo, em `~/.config/sops/age/keys.tx
 | `home/` | material que espelha o `$HOME`; o destino é o caminho |
 | `bin/link-configs.sh` | liga cada arquivo de `home/` ao `$HOME` |
 | `bin/apply-env.py` | engine de variáveis e segredos |
+| `bin/pkg-snapshot.sh` | snapshot dos pacotes instalados (`pkg/pkglist*.txt`) |
 | `env/manifest.yaml` | fonte declarativa de variáveis |
 | `secrets.enc.yaml` | cofre cifrado (sops + age) |
 | `pkg/arch-base.txt` | alvo de pacotes Arch do desktop |
