@@ -33,6 +33,8 @@ jobs:
             dir: services/backup
           - name: services/uptime-kuma
             dir: services/uptime-kuma
+          - name: services/immich
+            dir: services/immich
           - name: hosts/vps/scripts
             dir: hosts/vps/scripts
           - name: hosts/desktop/scripts

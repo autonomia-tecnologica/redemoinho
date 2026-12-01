@@ -39,11 +39,13 @@ services:
     port: 8096
     exposure: amigos
     login: app
+    note: exceção testada (login do próprio app).
   - name: filebrowser
     host: arquivos
     port: 8091
     exposure: amigos
     login: none
+    note: exceção testada (serviço sem dado sensível de conta).
   - name: sonarr
     host: sonarr
     port: 8989
@@ -410,6 +412,7 @@ def test_extra_records_point_each_host_to_its_node_ip(tmp_path):
     port: 8100
     exposure: amigos
     login: none
+    note: exceção testada.
     node: nas
 """
     people = PEOPLE.replace('  desktop: "tag:homedesktop"\n', '  desktop: "tag:homedesktop"\n  nas: "tag:homenas"\n')
@@ -524,6 +527,7 @@ def test_node_without_tag_is_rejected(tmp_path):
     port: 8100
     exposure: amigos
     login: none
+    note: exceção testada.
     node: nas
 """
     with pytest.raises(render.CatalogError, match="não tem tag em `node_tags`"):

@@ -9,7 +9,8 @@ Acesso: `https://immich.<dominio>` pelo **Caddy do NAS** (`services/caddy` + `de
 só no IP da tailnet (`192.0.2.10`). O Caddy fala com `127.0.0.1:2283` direto; a VPS não está no caminho
 (o tráfego de serviço é ponto a ponto). Só do **IP de admin** (`admin-ips.caddy`). O nome `immich` cai no curinga `*` (NAS, `192.0.2.10`). Login pelo **OIDC do Authelia da VPS**
 (client `immich`), não por `forward_auth`: o app de celular do Immich não passa por forward_auth. O 2FA vem
-da policy do client (`admins_2fa`: `two_factor` e `group:admins`). O `tailscale serve` que publicava a porta
+da policy do client (`admins_2fa`: `two_factor` e `group:admins`). A **senha local fica desligada**
+(`passwordLogin.enabled: false` no `immich.json`): o login é só SSO pelo Authelia. O `tailscale serve` que publicava a porta
 saiu ( e 6.ª rodada): não existe mais `serve --tcp` nesta cadeia.
 
 ## Peças
@@ -21,13 +22,41 @@ saiu ( e 6.ª rodada): não existe mais `serve --tcp` nesta cadeia.
 | `render-config.sh` | Roda no desktop (tem a chave da VPS) e o resultado vai ao NAS por `ssh nas 'cat > ~/.config/immich/immich.json'`. Gera `~/.config/immich/immich.json` (0600, pasta 0700) com o segredo do client OIDC lido da VPS por ssh em pipe. Idempotente. |
 | `~/.config/immich/.env` (no NAS, 0600) | Variáveis do compose (banco, caminhos). Fora do repo (Biblioteca/Tecnologia/README.md). |
 | `~/.config/immich/immich.json` | Config OAuth com o segredo em claro. Fora do repo, nunca versionado. |
-| `../desktop/services.yaml` | Host `immich`, `exposure: admin`, `login: oidc`, porta 2283, `node: nas` (rota no Caddy do NAS). |
-| `../vps/host/authelia/configuration.yml` | Client `immich` (digest), redirect URIs e policy `admins_2fa`. |
+| `../../hosts/desktop/services.yaml` | Host `immich`, `exposure: admin`, `login: oidc` (exceção ao padrão `authelia`, com o motivo no `note`), porta 2283, `node: nas` (rota no Caddy do NAS). |
+| `../../hosts/vps/host/authelia/configuration.yml` | Client `immich` (digest), redirect URIs e policy `admins_2fa`. |
 
 Valores da config OAuth gerada (`render-config.sh`): `enabled`, `issuerUrl` `https://auth.<dominio>`,
 `clientId` `immich`, `clientSecret`, `scope` `openid profile email`, `buttonText` `Entrar com Authelia`,
 `autoRegister` `false`, `autoLaunch` `false`, `mobileOverrideEnabled` `true`, `mobileRedirectUri`
-`https://immich.<dominio>/api/oauth/mobile-redirect`, `tokenEndpointAuthMethod` `client_secret_post`.
+`https://immich.<dominio>/api/oauth/mobile-redirect`, `tokenEndpointAuthMethod` `client_secret_post`,
+e `passwordLogin.enabled` `false` (só SSO).
+
+## Login só SSO (senha local desligada)
+
+O `immich.json` gerado desliga a senha local: o `/auth/login` de e-mail e senha fica fechado e o único
+jeito de entrar é `Entrar com Authelia`. A conta é ligada ao usuário do Authelia pelo **e-mail** (ver o
+aviso abaixo), então o e-mail da conta do Immich precisa bater com o do `Fulano Exemplo` no Authelia.
+
+Ordem segura (só desligue a senha depois de confirmar que o OIDC funciona):
+
+1. Antes de aplicar o JSON novo, entre no Immich com a senha local atual e confirme que o e-mail da conta
+   é o mesmo do `Fulano Exemplo` no Authelia (Administração → Usuários). Se o JSON antigo já tem o `oauth`
+   ligado, saia e entre por `Entrar com Authelia` para conferir o vínculo e o 2FA.
+2. Só depois copie o `immich.json` novo (com `passwordLogin.enabled: false`) ao NAS e reinicie o
+   `immich-server`. Se o login OIDC falhar, a senha ainda está lá para a recuperação abaixo.
+
+Recuperação de emergência (se o OIDC parar de funcionar e ninguém entrar):
+
+1. No NAS, edite `~/.config/immich/immich.json` e troque `"passwordLogin": {"enabled": false}` por
+   `"passwordLogin": {"enabled": true}` (o resto do arquivo não muda).
+2. Reinicie o `immich-server` (`docker compose --env-file ~/.config/immich/.env -f
+   services/immich/docker-compose.yml restart immich-server`, ou `sudo backup-mount` se o HD estiver
+   solto).
+3. Entre com a senha local, corrija o OIDC e gere o JSON de novo com `render-config.sh` (ele volta a
+   desligar a senha).
+
+`immich-admin enable-password-login` **não resolve**: o `IMMICH_CONFIG_FILE` manda mais que o ajuste
+que o comando grava, então o JSON é o que vale.
 
 ## Fotos do celular
 
@@ -91,6 +120,9 @@ usuário no Authelia:
 
 - `render-config.sh`: `bash -n`, `--dry-run`, geração com ssh falso (0600, pasta 0700, idempotente,
   segredo fora de argv).
+- `services/immich/tests/test_render_config.py` (pytest, sem rede): ssh falso e HOME temporário; confere
+  `oauth.enabled`, `passwordLogin.enabled` `false`, `storageTemplate.enabled`, modo 0600 (pasta 0700) e
+  a segunda rodada sem reescrever.
 - `docker compose config` do compose com cópia que aponta o `env_file` para um arquivo vazio de teste
   (o hook de segredos não deixa criar `.env` no scratchpad): ok, `IMMICH_CONFIG_FILE`, mount ro e
   `127.0.0.1:2283` conferidos.

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Gera a config OAuth do Immich (login pelo Authelia da VPS) em ~/.config/immich/immich.json.
+# Gera a config OAuth do Immich (login SÓ pelo Authelia da VPS) em ~/.config/immich/immich.json.
 #
 # O arquivo tem o segredo do cliente OIDC `immich` em claro, então:
 #   - mora FORA do repo (~/Biblioteca/Tecnologia/README.md), modo 0600, pasta 0700;
 #   - o segredo vem da VPS por ssh (`sudo cat` do arquivo que o `bootstrap.sh gen` criou)
 #     e entra por pipe: nunca em argv, nunca em variável de ambiente, nunca no chat;
 #   - o compose monta o arquivo ro e aponta IMMICH_CONFIG_FILE para ele.
+#
+# Login: o `oauth` fica ligado e a senha local (`passwordLogin`) desligada, para o Immich
+# aceitar só o OIDC do Authelia. A recuperação de emergência (editar o JSON com
+# passwordLogin.enabled true e reiniciar o immich-server) está no README.
 #
 # Idempotente: regera; só reescreve o arquivo se o conteúdo mudou.
 # Pré-requisito: `bootstrap.sh gen` já rodou na VPS (depois do deploy.sh).
@@ -18,7 +22,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"            # .../services/immich
-catalog="$here/../desktop/services.yaml"
+catalog="$here/../../hosts/desktop/services.yaml"
 VPS="${VPS:-192.0.2.10}"
 ADMIN_USER="${ADMIN_USER:-admin}"
 PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/agent_ed25519.pub}"
@@ -44,7 +48,7 @@ fi
 [[ -n "$DOMAIN" ]] || die "domínio vazio (VPN_DOMAIN ou desktop/services.yaml)"
 
 if (( dry_run )); then
-  echo "dry-run: gravaria $DEST (0600) com issuerUrl https://auth.$DOMAIN e o segredo lido de $ADMIN_USER@$VPS:$SECRET_PATH (valor não exibido)."
+  echo "dry-run: gravaria $DEST (0600) com issuerUrl https://auth.$DOMAIN, senha local desligada e o segredo lido de $ADMIN_USER@$VPS:$SECRET_PATH (valor não exibido)."
   exit 0
 fi
 
@@ -72,6 +76,10 @@ cfg = {"oauth": {
     "mobileOverrideEnabled": True,
     "mobileRedirectUri": "https://immich.%s/api/oauth/mobile-redirect" % domain,
     "tokenEndpointAuthMethod": "client_secret_post",
+}, "passwordLogin": {
+    # Só SSO: o Immich não aceita senha local (o `/auth/login` do e-mail/senha fica fechado).
+    # Recuperação de emergência no README (editar o JSON e reiniciar o immich-server).
+    "enabled": False,
 }, "storageTemplate": {
     # Fotos do celular: library/<rótulo do usuário>/<data-hora>.<ext>, dentro de Fotos/Celular no HD.
     "enabled": True,

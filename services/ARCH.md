@@ -17,7 +17,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 - Expor porta fora da rede sem o que o [`SECURITY.md`](../SECURITY.md) exige.
 - Escrever em `dotfiles/` (pode ler segredos e `pkg/`); não conhecer nem importar `hosts/`.
 - Usar `latest` ou só o major como tag; digest só além da tag.
-- Login local quando o Authelia atende o app (o motivo vai no `note` do `services.yaml`).
+- Login fora do Authelia sem motivo: o Authelia é o padrão de tudo que tem rota (`forward_auth`);
+  a exceção (`oidc`, `app`, `none`) é explícita no `services.yaml` e diz o motivo no `note`.
 - Conta humana dentro do app: entre Caddy e app, credencial interna aleatória, gerada no servidor e
   injetada pelo Caddy.
 

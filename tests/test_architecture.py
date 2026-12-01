@@ -96,7 +96,7 @@ SIZE_EXCEPTIONS = {
     "tools/industrial-visualizer/visualizer.py": 714,
     "services/vm-vpn/vm_vpn_lib.py": 706,
     "brand/make_icon_theme.py": 696,
-    "hosts/desktop/scripts/tests/test_render.py": 655,
+    "hosts/desktop/scripts/tests/test_render.py": 623,
     "tools/dvd-rip/identify_dvd.py": 603,
 }
 
