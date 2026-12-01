@@ -44,6 +44,20 @@ clipboard-read = allow
 # nativa, a tecla passa para o Claude Code, que copia a seleção interna dele.
 keybind = performable:ctrl+shift+c=copy_to_clipboard:mixed
 
+# Tab overview: o mosaico de todas as abas da janela. O Ghostty 1.4 tem a ação
+# `toggle_tab_overview`, mas não traz atalho para ela, então sem esta linha o
+# recurso só existe pela paleta de comandos (Ctrl+Shift+P).
+#
+# Tecla escolhida: Ctrl+Shift+Space. Motivo:
+#   - nenhum keybind default do Ghostty usa essa combinação;
+#   - as teclas vizinhas já são de outra coisa aqui e no upstream: Ctrl+Tab e
+#     Ctrl+Shift+Tab andam de aba, Ctrl+Shift+O/E abrem split, Ctrl+Shift+P
+#     abre a paleta;
+#   - o Sway só registra atalhos com Super (Mod4) e Alt (Mod1), e nenhum com
+#     Ctrl, então a combinação chega inteira na janela;
+#   - não há ibus nem fcitx no desktop, que poderiam comer o Ctrl+Space.
+keybind = ctrl+shift+space=toggle_tab_overview
+
 # Sem margem em volta do terminal (o tmux já desenha o próprio layout). O que sobra
 # da divisão da janela em células é pintado com a cor de fundo, sem faixa de respiro.
 window-padding-x = 0
