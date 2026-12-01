@@ -4,31 +4,37 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-      android:fillColor="#ffffff"
-      android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
-    <group
-      android:rotation="90"
-      android:pivotX="54"
-      android:pivotY="54">
+  <group
+    android:scaleX="0.6667"
+    android:scaleY="0.6667"
+    android:pivotX="54"
+    android:pivotY="54">
       <path
         android:fillColor="#ffffff"
         android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
-    </group>
-    <group
-      android:rotation="180"
-      android:pivotX="54"
-      android:pivotY="54">
-      <path
-        android:fillColor="#ffffff"
-        android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
-    </group>
-    <group
-      android:rotation="270"
-      android:pivotX="54"
-      android:pivotY="54">
-      <path
-        android:fillColor="#ffffff"
-        android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
-    </group>
+      <group
+        android:rotation="90"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+          android:fillColor="#ffffff"
+          android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
+      </group>
+      <group
+        android:rotation="180"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+          android:fillColor="#ffffff"
+          android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
+      </group>
+      <group
+        android:rotation="270"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+          android:fillColor="#ffffff"
+          android:pathData="M54 50 C56 44 57.5 40.5 62.5 36.5 A9.5 9.5 0 1 0 45.5 36.5 C50.5 40.5 52 44 54 50 Z"/>
+      </group>
+  </group>
 </vector>

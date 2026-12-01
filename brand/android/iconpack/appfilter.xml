@@ -4,4 +4,5 @@
     <item component="ComponentInfo{stream.redemoinho.alerts/stream.redemoinho.alerts.MainActivity}" drawable="alertas"/>
     <item component="ComponentInfo{stream.redemoinho.apps/apps.launcher.MainActivity}" drawable="apps"/>
     <item component="ComponentInfo{stream.redemoinho.lauda/stream.redemoinho.lauda.ui.MainActivity}" drawable="lauda"/>
+    <item component="ComponentInfo{stream.redemoinho.visualizer/stream.redemoinho.visualizer.MainActivity}" drawable="visualizer"/>
 </resources>

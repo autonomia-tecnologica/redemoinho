@@ -32,7 +32,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
-from brand_icon import brand_foreground  # noqa: E402
+from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
 
 ANDROID = HERE / "android"
@@ -86,13 +86,15 @@ def write_resources(res: Path, cfg: dict) -> None:
         f'    <color name="ic_bg">{cfg["icon_color"]}</color>\n</resources>\n',
         encoding="utf-8",
     )
-    # Ícone adaptável: fundo navy da marca, o sino de `icon_svg` dentro da zona segura (66 de 108 dp).
+    # Ícone adaptável: fundo navy da marca, o sino de `icon_svg` no tamanho óptico da tela de apps
+    # (72 de 108) e dentro da zona segura (raio 33, que é máximo, não alvo).
     (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
-    brand_foreground(432, cfg["icon_svg"]).save(
+    brand_foreground(432, cfg["icon_svg"], scale=OPTICAL_SCALE).save(
         res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True
     )
-    # Ícone da conta Redemoinho: a espiral de `account_svg`, sobre o navy. A conta é a identidade
-    # Redemoinho; o app é o alerta (o `authenticator.xml` aponta para `ic_account`).
+    # Ícone da conta Redemoinho: a espiral de `account_svg`, sobre o navy, no tile inteiro (sem o
+    # fator óptico: a conta não é ícone adaptativo). A conta é a identidade Redemoinho; o app é o
+    # alerta (o `authenticator.xml` aponta para `ic_account`).
     account = brand_foreground(432, cfg["account_svg"])
     background = Image.new("RGBA", account.size, cfg["icon_color"])
     Image.alpha_composite(background, account).save(

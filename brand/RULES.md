@@ -115,14 +115,21 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   protocolo.
 - **Cobrança:** `make check` e o teste da pasta; saída de gerador não entra no git.
 
-## R10. Grade 108 e zona segura
+## R10. Grade 108, zona segura e tamanho óptico
 
 - **Regra:** ícone próprio usa viewBox 108, traço 7, zona segura de raio 33 no centro (54, 54) e
-  fundo navy quadrado. App de terceiro usa a mesma tela 108 e a mesma placa, com o logo dentro de
-  uma caixa de 72 no desktop (a caixa do adaptativo Android é outra, menor).
-- **Hoje:** `make_services.py` mede a zona segura dos ícones próprios; `make_icon_theme.py`
-  centraliza o logo de terceiro na caixa de 72.
-- **Cobrança:** os testes de ícone medem o alfa rasterizado; o tema XDG confere viewBox e placa.
+  fundo navy quadrado. A zona segura é limite máximo, não o tamanho alvo. No ícone adaptativo (APK
+  e pacote Kvaesitso), o glifo é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma
+  fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. A exceção é o Lauda, cuja
+  haste desce até a borda de propósito. App de terceiro usa a mesma tela 108 e a mesma placa, com o
+  logo dentro de uma caixa de 72 no desktop (a caixa do adaptativo Android é outra, menor).
+- **Hoje:** `make_services.py` mede a zona segura dos ícones próprios; os `build.py` dos APKs e o
+  `make_android_iconpack.py` aplicam `OPTICAL_SCALE` (72/108) ao launcher e às camadas
+  `foreground`/`monochrome`, exceto o Lauda; `make_icon_theme.py` centraliza o logo de terceiro na
+  caixa de 72.
+- **Cobrança:** os testes de ícone medem o alfa rasterizado e a bbox com e sem o fator; o teste do
+  pacote confere o grupo de transformação nas camadas e o Lauda fora; o tema XDG confere viewBox e
+  placa.
 
 ## R11. Fonte única, artefato descartável
 
@@ -175,7 +182,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 2. **Monospace** na UI: token e regeneração (sessão de temas).
 3. **Launcher Android** específico (); o menu do Sway (Rofi/Fuzzel) é outro assunto.
 4. **Ícones de serviço** de terceiros: migrar para o logo oficial ().
-5. **Android**: reusar a grade com a caixa segura menor; ainda não é esta fatia.
+5. **Android**: o adaptativo já usa o tamanho óptico da tela de apps (); falta a revisão
+   no aparelho.
 6. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
    (193), não suporte nativo.
 7. **Fuzzing/checksums/CI** do parser de SVG e dos logos versionados ().

@@ -4,10 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-      android:strokeColor="#ffffff"
-      android:strokeWidth="7"
-      android:strokeLineCap="round"
-      android:strokeLineJoin="round"
-      android:pathData="M36 56 V72 M54 38 V72 M72 48 V72"/>
+  <group
+    android:scaleX="0.6667"
+    android:scaleY="0.6667"
+    android:pivotX="54"
+    android:pivotY="54">
+      <path
+        android:strokeColor="#ffffff"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36 56 V72 M54 38 V72 M72 48 V72"/>
+  </group>
 </vector>

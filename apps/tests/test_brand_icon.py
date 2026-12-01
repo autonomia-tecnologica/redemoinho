@@ -22,12 +22,16 @@ sys.path.insert(0, str(APPS))
 sys.path.insert(0, str(BRAND))
 
 import brand_icon  # noqa: E402
+import iconpack_vector  # noqa: E402
 import make_services  # noqa: E402
 
 NAVY = (0x10, 0x30, 0x4B)
 MOON = (0xE6, 0xF3, 0xFA)
 SIZE = 72  # pequeno: o ícone real sai em 432
+BBOX_SIZE = 432  # mede a bbox com precisão de 1/108
 SAFE_RADIUS = 33  # brand/README.md: zona segura de 66/108 (diâmetro)
+VISIBLE = iconpack_vector.VISIBLE  # janela visível do adaptativo: 72 de 108
+VISIBLE_FRACTION = VISIBLE / iconpack_vector.VIEWPORT
 
 BRAND_SVGS = {
     "símbolo": BRAND / "redemoinho.svg",
@@ -107,6 +111,103 @@ class BrandForegroundTests(unittest.TestCase):
                     fora, [],
                     f"{nome}: desenho fora da zona segura (raio {SAFE_RADIUS}/108): {fora[:5]}",
                 )
+
+
+def alpha_bbox(image, threshold: int = 16) -> tuple[int, int, int, int]:
+    """Caixa do alfa visível (ignora a franja de antisserrilhado abaixo de `threshold`)."""
+    px = image.load()
+    xs: list[int] = []
+    ys: list[int] = []
+    for y in range(image.height):
+        for x in range(image.width):
+            if px[x, y][3] > threshold:
+                xs.append(x)
+                ys.append(y)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+@unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert ausente")
+class OpticalSizeTests(unittest.TestCase):
+    """O glifo ocupa no adaptativo a mesma fração da janela visível que ocupa no portal ()."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.images = {
+            nome: {
+                "sem": brand_icon.brand_foreground(BBOX_SIZE, path),
+                "com": brand_icon.brand_foreground(
+                    BBOX_SIZE, path, scale=brand_icon.OPTICAL_SCALE
+                ),
+            }
+            for nome, path in BRAND_SVGS.items()
+        }
+
+    @staticmethod
+    def _width(image) -> int:
+        left, _, right, _ = alpha_bbox(image)
+        return right - left + 1
+
+    def test_factor_is_the_same_as_the_android_iconpack(self):
+        # A tela de apps e o pacote Kvaesitso não podem divergir no tamanho óptico.
+        self.assertEqual(brand_icon.OPTICAL_SCALE, iconpack_vector.OPTICAL_SCALE)
+        self.assertAlmostEqual(brand_icon.OPTICAL_SCALE, 72 / 108)
+
+    def test_default_scale_is_the_unscaled_drawing(self):
+        for nome, path in BRAND_SVGS.items():
+            with self.subTest(svg=nome):
+                self.assertEqual(
+                    alpha_bbox(brand_icon.brand_foreground(BBOX_SIZE, path)),
+                    alpha_bbox(brand_icon.brand_foreground(BBOX_SIZE, path, scale=1.0)),
+                )
+
+    def test_glyph_keeps_the_same_visible_proportion(self):
+        # A janela visível é 72 de 108: a bbox encolhe por 72/108, mas a fração vista é a do tile.
+        for nome, par in self.images.items():
+            with self.subTest(svg=nome):
+                sem = self._width(par["sem"]) / BBOX_SIZE
+                com = self._width(par["com"]) / (BBOX_SIZE * VISIBLE_FRACTION)
+                self.assertAlmostEqual(
+                    com, sem, delta=0.01,
+                    msg=f"{nome}: {com:.4f} da janela visível contra {sem:.4f} do tile",
+                )
+
+    def test_bell_is_about_49_percent_of_the_tile(self):
+        # O sino ocupa ~49% da largura no portal; no adaptativo, ~49% da janela visível.
+        for chave in ("sem", "com"):
+            with self.subTest(medida=chave):
+                largura = self._width(self.images["sino"][chave])
+                fracao = largura / (BBOX_SIZE if chave == "sem" else BBOX_SIZE * VISIBLE_FRACTION)
+                self.assertAlmostEqual(fracao, 0.49, delta=0.01)
+
+    def test_scaled_drawing_uses_the_center_pivot_and_safe_zone(self):
+        limite = SAFE_RADIUS * BBOX_SIZE / 108 + 0.5  # folga de meio pixel para o antisserrilhado
+
+        def center(box):
+            left, top, right, bottom = box
+            return (left + right) / 2, (top + bottom) / 2
+
+        for nome, par in self.images.items():
+            with self.subTest(svg=nome):
+                image = par["com"]
+                # A escala é em torno de (54, 54): o centro da bbox obedece 54 + s·(c − 54).
+                sem_x, sem_y = center(alpha_bbox(par["sem"]))
+                com_x, com_y = center(alpha_bbox(image))
+                meio = BBOX_SIZE / 2
+                self.assertAlmostEqual(
+                    com_x, meio + brand_icon.OPTICAL_SCALE * (sem_x - meio), delta=1.5
+                )
+                self.assertAlmostEqual(
+                    com_y, meio + brand_icon.OPTICAL_SCALE * (sem_y - meio), delta=1.5
+                )
+                px = image.load()
+                fora = []
+                for y in range(BBOX_SIZE):
+                    for x in range(BBOX_SIZE):
+                        if px[x, y][3] > 0:
+                            d = math.hypot(x + 0.5 - meio, y + 0.5 - meio)
+                            if d > limite:
+                                fora.append((x, y, round(d, 2)))
+                self.assertEqual(fora, [], f"{nome}: fora da zona segura: {fora[:5]}")
 
 
 class IconConfigTests(unittest.TestCase):

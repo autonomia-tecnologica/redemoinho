@@ -75,7 +75,7 @@ IGNORED_PARTS = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_
 SIZE_LIMIT = 600
 SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 
-# Teto congelado dos 21 arquivos que já passavam do limite antes do freio ().
+# Teto congelado dos 20 arquivos que já passavam do limite antes do freio ().
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
     "tools/music/download-spotdl.py": 1671,
@@ -97,7 +97,6 @@ SIZE_EXCEPTIONS = {
     "services/vm-vpn/vm_vpn_lib.py": 706,
     "brand/make_icon_theme.py": 696,
     "hosts/desktop/scripts/tests/test_render.py": 655,
-    "brand/make_android_iconpack.py": 648,
     "tools/dvd-rip/identify_dvd.py": 603,
 }
 

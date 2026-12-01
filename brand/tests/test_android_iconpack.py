@@ -21,15 +21,17 @@ BRAND = ROOT / "brand"
 sys.path.insert(0, str(BRAND))
 
 import make_android_iconpack as ai  # noqa: E402
+import iconpack_vector as iconpack  # noqa: E402
 import make_icon_theme as mi  # noqa: E402
 import make_theme  # noqa: E402
 
-ANDROID = f"{{{ai.ANDROID_NS}}}"
+ANDROID = f"{{{iconpack.ANDROID_NS}}}"
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 SUITE = {
     "ComponentInfo{stream.redemoinho.alerts/stream.redemoinho.alerts.MainActivity}",
     "ComponentInfo{stream.redemoinho.apps/apps.launcher.MainActivity}",
     "ComponentInfo{stream.redemoinho.lauda/stream.redemoinho.lauda.ui.MainActivity}",
+    "ComponentInfo{stream.redemoinho.visualizer/stream.redemoinho.visualizer.MainActivity}",
 }
 
 
@@ -103,7 +105,7 @@ class PackageTests(unittest.TestCase):
 
 
 class PackageContentTests(unittest.TestCase):
-    def test_appfilter_maps_the_three_suite_apps(self):
+    def test_appfilter_maps_the_suite_apps(self):
         root = xml(ai.PACKAGE / "appfilter.xml")
         components = {item.get("component") for item in root.findall("item")}
         self.assertEqual(components, SUITE)
@@ -111,6 +113,52 @@ class PackageContentTests(unittest.TestCase):
             name = item.get("drawable")
             self.assertIn(name, drawable_names())
             self.assertTrue((ai.PACKAGE / "drawables" / f"{name}.xml").is_file())
+
+    def test_suite_carries_the_visualizer(self):
+        entry = next(item for item in ai.SUITE if item["drawable"] == "visualizer")
+        self.assertEqual(entry["label"], "Visualizador")
+        self.assertEqual(entry["path"], "services/visualizer.svg")
+        self.assertEqual(
+            entry["component"],
+            "ComponentInfo{stream.redemoinho.visualizer/"
+            "stream.redemoinho.visualizer.MainActivity}",
+        )
+        self.assertIn("visualizer", drawable_names())
+
+    def test_adaptive_layers_apply_the_optical_scale(self):
+        # A janela visível é 72 de 108: as duas camadas de desenho encolhem em torno de (54, 54).
+        for name in drawable_names():
+            if name == "lauda":
+                continue
+            for layer in ("foreground", "monochrome"):
+                with self.subTest(name=name, layer=layer):
+                    vector = xml(ai.PACKAGE / "drawables" / f"{name}_{layer}.xml")
+                    groups = [
+                        group for group in vector.iter("group")
+                        if group.get(f"{ANDROID}scaleX") is not None
+                    ]
+                    self.assertEqual(len(groups), 1)
+                    group = groups[0]
+                    self.assertAlmostEqual(
+                        float(group.get(f"{ANDROID}scaleX")), iconpack.OPTICAL_SCALE, delta=1e-3
+                    )
+                    self.assertEqual(
+                        group.get(f"{ANDROID}scaleX"), group.get(f"{ANDROID}scaleY")
+                    )
+                    self.assertEqual(group.get(f"{ANDROID}pivotX"), "54")
+                    self.assertEqual(group.get(f"{ANDROID}pivotY"), "54")
+
+    def test_lauda_stays_out_of_the_optical_scale(self):
+        # A haste do Lauda desce até a borda de propósito: sem grupo de escala.
+        for layer in ("foreground", "monochrome"):
+            with self.subTest(layer=layer):
+                vector = xml(ai.PACKAGE / "drawables" / f"lauda_{layer}.xml")
+                scaled = [
+                    group for group in vector.iter("group")
+                    if group.get(f"{ANDROID}scaleX") is not None
+                ]
+                self.assertEqual(scaled, [])
+                self.assertTrue(list(vector.iter("path")))
 
     def test_drawable_and_iconpack_agree(self):
         names = drawable_names()
