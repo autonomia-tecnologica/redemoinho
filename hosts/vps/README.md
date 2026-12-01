@@ -1,7 +1,7 @@
 # vps: a VPS (Headscale, Authelia, Caddy, apps e o Redis da sessão)
 
 A VPS `203.0.113.10`, nó `192.0.2.10` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
-os serviços da casa ficam no Caddy do nó dono do host (NAS; o do desktop está desligado). Esta pasta
+os serviços da casa ficam no Caddy do nó dono do host (NAS; o do desktop atende só `opencode.`, ). Esta pasta
 é dona do estado-alvo da VPS: stack, policy, pessoas, deploy, firewall e units. Nada é aplicado
 sozinho: cada modo é um comando seu.
 

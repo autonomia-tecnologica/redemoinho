@@ -236,3 +236,15 @@ services:
     login: none
     note: LanguageTool no NAS (services/languagetool, desde 29/11/2026; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
 
+  - name: opencode
+    node: desktop
+    host: opencode
+    label: OpenCode
+    description: Sessões de IA
+    port: 49374
+    exposure: admin
+    login: authelia
+    header_up:
+      Authorization: "{env.OPENCODE_AUTHZ}"
+    note: Servidor web do OpenCode no desktop, em 127.0.0.1:49374 (). Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.
+

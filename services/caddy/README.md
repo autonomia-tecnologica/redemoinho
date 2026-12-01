@@ -5,9 +5,12 @@ no IP da tailnet do próprio nó, porque usa `network_mode: host` e o Caddyfile 
 desktop `192.0.2.10` (`desktop.caddy`), NAS `192.0.2.10` (`desktop-nas.caddy`). Quem decide o nó de cada
 host é o `node` do `hosts/desktop/services.yaml`.
 
-- desktop: Caddy **desligado** desde 29/11/2026 (). Não atende mais host nenhum; o `visualizer.` foi para o NAS.
+- desktop: atende `opencode.` (servidor web do OpenCode, ), com o Basic do próprio servidor
+  injetado de `internal-auth.env`. O `visualizer.` foi para o NAS (); ficou desligado de 29/11/2026
+  até o .
 - NAS atende `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.`, `visualizer.` e os demais do NAS (desde 27/11/2026; `visualizer.` desde 29/11/2026).
-- `*.example.org` aponta para o NAS (`192.0.2.10`). O registro `visualizer` A `192.0.2.10` (desktop) sai da Cloudflare (ação do Fulano Exemplo).
+- `*.example.org` aponta para o NAS (`192.0.2.10`). Exceção: `opencode` A `192.0.2.10` (desktop, item
+  264), sem proxy. O registro `visualizer` A `192.0.2.10` (desktop) sai da Cloudflare (ação do Fulano Exemplo).
 - `vpn.`, `auth.` e `apps.` são da VPS.
 
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:
@@ -18,6 +21,9 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
   Não editar à mão.
 - `~/.config/caddy/.env` (0600): `CLOUDFLARE_API_TOKEN`, o token DNS-01 do curinga. Gravado por
   `hosts/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
+- `~/.config/caddy/internal-auth.env` (0600, opcional): senhas internas que o Caddy injeta no serviço. No
+  desktop, `OPENCODE_AUTHZ` (Basic do servidor do OpenCode, ), gravado por
+  `hosts/desktop/bin/opencode-auth.sh`. No NAS, as do Syncthing e do ntfy.
 - `~/.local/share/caddy` → `/data` (certificados).
 - `~/.local/state/caddy` → `/var/log/caddy` (`access.log`, rotação pelo próprio Caddy). Leitura sem root:
   o compose roda o processo como `user: "0:1000"` (uid 0, grupo 1000) e o `output file` do `render.py`

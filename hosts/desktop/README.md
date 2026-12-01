@@ -1,16 +1,16 @@
 # desktop: serviços, Caddy, backup e alertas
 
-O desktop é o nó `tag:homedesktop` (`192.0.2.10`) da tailnet. Desde 29/11/2026 () o Caddy do
-desktop está **desligado** e nenhum host do catálogo tem `node: desktop`: o `visualizer.` foi para o NAS.
-Se o desktop voltar a servir rota, é só ligar o `caddy.service` e o `caddy-sync.timer` de novo
-(`systemctl --user link` + `enable --now`). O NAS (`nas`, `tag:homenas`, `192.0.2.10`, LAN `<ip-nas-lan>`) atende
+O desktop é o nó `tag:homedesktop` (`192.0.2.10`) da tailnet. Desde o  o Caddy do desktop volta a
+servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); ficou desligado de
+29/11/2026 () até lá, quando o `visualizer.` foi para o NAS. Para ligar, `systemctl --user link` +
+`enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `192.0.2.10`, LAN `<ip-nas-lan>`) atende
 `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` (Radicale), `syncthing.` (Syncthing, ) `immich.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
 `caddy-sync --node nas`) desde 27/11/2026, e `visualizer.` desde 29/11/2026. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`192.0.2.10`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
-DNS (à mão, na Cloudflare, sem proxy): `*` A `192.0.2.10` (NAS); `apps` A `192.0.2.10`; `vpn` e `auth` com
-o IP público da VPS (`203.0.113.10`).
+DNS (à mão, na Cloudflare, sem proxy): `*` A `192.0.2.10` (NAS); `opencode` A `192.0.2.10` (desktop);
+`apps` A `192.0.2.10`; `vpn` e `auth` com o IP público da VPS (`203.0.113.10`).
 
 Esta pasta é dona do que roda nesta máquina:
 
@@ -19,6 +19,8 @@ Esta pasta é dona do que roda nesta máquina:
   serviços desse nó), e faz o lint de portas.
 - `scripts/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
 - `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
+- `bin/opencode-auth.sh`: grava `~/.config/caddy/internal-auth.env` (0600) com o `OPENCODE_AUTHZ` (Basic do
+  servidor web do OpenCode), lido do `service.json` do OpenCode ().
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
 - `bin/iommu-groups.sh`: lista os grupos IOMMU (`/sys/kernel/iommu_groups`) e os dispositivos de cada um, sem root,
@@ -71,13 +73,15 @@ O teste da regra (texto, sem root) está em `services/vm-vpn/tests/test_polkit_r
 
 ## Caddy do desktop (, 67 e 68)
 
-**Desligado desde 29/11/2026 ().** Os passos abaixo valem para religar; o `visualizer` agora roda no NAS.
+**Ligado de novo desde o **, servindo só `opencode.`. Ficou desligado de 29/11/2026 () até
+lá; o `visualizer` roda no NAS.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
 
 | arquivo | conteúdo | quem grava |
 |---|---|---|
 | `.env` (0600) | `CLOUDFLARE_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
+| `internal-auth.env` (0600) | `OPENCODE_AUTHZ=Basic ...` (Basic do servidor do OpenCode) | `bin/opencode-auth.sh` |
 | `site/desktop.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
 
@@ -114,6 +118,23 @@ Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de tr
       caddy validate --config /etc/caddy/desktop.caddy --adapter caddyfile
 
 O `desktop.caddy` é gerado com `python3 -I hosts/desktop/scripts/render.py "$(mktemp -d)"`.
+
+## OpenCode remoto ()
+
+O servidor web do OpenCode (`opencode serve`, que escuta só `127.0.0.1:49374`) é publicado em
+`opencode.example.org` pelo Caddy do desktop: login pelo Authelia (forward_auth `two_factor`, regra
+curinga da VPS), gate de IP admin (`admin-ips.caddy`) e o Basic do próprio servidor injetado pelo Caddy.
+
+Fluxo:
+
+    bash ~/Repos/redemoinho/hosts/desktop/bin/opencode-auth.sh              # 1. grava OPENCODE_AUTHZ em ~/.config/caddy/internal-auth.env (0600)
+    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d   # 2. recria o container para ler o env_file
+    opencode pair --url https://opencode.example.org                    # 3. pareia o cliente
+
+O script lê a senha de `~/.local/state/opencode/service.json` (0600, campo `password`) e monta
+`Basic base64("opencode:" + senha)`; nunca imprime o valor. A senha vive só nesse `service.json` do OpenCode
+(não duplicar no cofre). Se ela mudar, rode o script de novo e recrie o container; trocar a senha derruba as
+sessões web.
 
 ## Backup da VPS: saiu do desktop ()
 
