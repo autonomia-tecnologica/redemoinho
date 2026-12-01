@@ -4,13 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+  <group
+    android:scaleX="0.6667"
+    android:scaleY="0.6667"
+    android:pivotX="54"
+    android:pivotY="54">
+      <path
+        android:strokeColor="#ffffff"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54 27 Q56 27 57.5 29.5 L78 67.5 Q80 70.5 76 70.5 L32 70.5 Q28 70.5 30 67.5 L50.5 29.5 Q52 27 54 27 Z"/>
     <path
-      android:strokeColor="#ffffff"
-      android:strokeWidth="7"
-      android:strokeLineCap="round"
-      android:strokeLineJoin="round"
-      android:pathData="M54 27 Q56 27 57.5 29.5 L78 67.5 Q80 70.5 76 70.5 L32 70.5 Q28 70.5 30 67.5 L50.5 29.5 Q52 27 54 27 Z"/>
-  <path
-    android:fillColor="#ffffff"
-    android:pathData="M54 48.81 C51.46 48.81 43.26 63.69 44.51 66.19 S62.27 68.67 63.51 66.19 S56.56 48.81 54 48.81 Z"/>
+      android:fillColor="#ffffff"
+      android:pathData="M54 48.81 C51.46 48.81 43.26 63.69 44.51 66.19 S62.27 68.67 63.51 66.19 S56.56 48.81 54 48.81 Z"/>
+  </group>
 </vector>

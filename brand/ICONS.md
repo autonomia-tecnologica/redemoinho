@@ -47,9 +47,12 @@ negativo, não cor). O Lawnicons continua como pacote de terceiro para o que ele
 ## A grade
 
 - Tela 108 × 108; placa navy `#10304b`, quadrada, sem canto arredondado (o sistema arredonda).
-- Ícone nosso: traço 7, zona segura de raio 33 no centro (54, 54); só navy/moon.
-- Terceiro colorido: logo dentro de 72 × 72, centralizado, sem recoloração. No Android a caixa é
-  menor (zona segura); a mesma fonte gera o adaptativo.
+- Ícone nosso: traço 7, zona segura de raio 33 no centro (54, 54) — máximo, não alvo; só
+  navy/moon. No adaptativo o glifo usa o fator `72/108` em torno de (54, 54) para ocupar a mesma
+  fração visível da tela de apps; o portal e a notificação continuam com o SVG inteiro.
+- Terceiro colorido: logo dentro de 72 × 72, centralizado, sem recoloração; no adaptativo o logo
+  recebe o mesmo fator `72/108` (a janela visível é 72 de 108). Exceção: o Lauda, cuja haste desce
+  até a borda de propósito.
 - Interface: viewBox 24, traço 2, `currentColor`, `fill="none"`, pontas/juntas redondas.
 - PNG/ICO/mipmap saem sempre do SVG; nunca são fonte.
 

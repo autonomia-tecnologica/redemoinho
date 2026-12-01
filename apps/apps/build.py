@@ -26,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
-from brand_icon import brand_foreground  # noqa: E402
+from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
 
 ANDROID = HERE / "android"
@@ -47,9 +47,10 @@ def write_resources(res: Path, cfg: dict) -> None:
         f'    <color name="ic_bg">{color}</color>\n</resources>\n',
         encoding="utf-8",
     )
-    # Ícone adaptável: fundo navy da marca, o desenho de `icon_svg` dentro da zona segura (66 de 108 dp).
+    # Ícone adaptável: fundo navy da marca, o desenho de `icon_svg` no tamanho óptico da tela de
+    # apps (72 de 108) e dentro da zona segura (raio 33, que é máximo, não alvo).
     (res / "mipmap-xxxhdpi").mkdir(parents=True, exist_ok=True)
-    brand_foreground(432, cfg["icon_svg"]).save(
+    brand_foreground(432, cfg["icon_svg"], scale=OPTICAL_SCALE).save(
         res / "mipmap-xxxhdpi" / "ic_launcher_fg.png", optimize=True
     )
     (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
