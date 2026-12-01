@@ -124,8 +124,9 @@ que leva o harness do repo à cópia instalada. Contrato em [`tools/ARCH.md`](to
 
 ## Integração externa
 
-A fronteira é o `hosts/`: NAS (remote git `nas:`, Syncthing, mídia), VPS (VPS) e os stacks de
-`services/` (Caddy como borda, AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
+A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público por deploy key depois do
+273, com o bare `nas:` até a migração), VPS (VPS) e os stacks de `services/` (Caddy como borda,
+AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](hosts/ARCH.md) e [`services/`](services/ARCH.md).
