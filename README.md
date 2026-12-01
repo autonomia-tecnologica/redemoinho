@@ -30,6 +30,8 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   a prioridade.
 - [`SEPARATION.md`](SEPARATION.md): plano de separação do repo; a identidade (`brand/`) sai primeiro.
 - [`ARCH.md`](ARCH.md): contrato de desenho do repo.
+- [`dotfiles/pkg/apps-recomendados.md`](dotfiles/pkg/apps-recomendados.md): lista pública dos apps
+  que compõem o desktop e o celular, por categoria e estado.
 - [`brand/RULES.md`](brand/RULES.md), [`brand/ICONS.md`](brand/ICONS.md) e
   [`brand/DESIGN.md`](brand/DESIGN.md): regras duras, estrutura dos ícones e sistema de design.
 

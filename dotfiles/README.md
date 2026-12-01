@@ -40,7 +40,8 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `bin/pkg-snapshot.sh` | regenera `pkg/pkglist.txt` e `pkg/pkglist-aur.txt` a partir do banco local do pacman |
 | `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado da máquina, não o alvo do desktop |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
-| `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (fonte, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| [`pkg/apps-recomendados.md`](pkg/apps-recomendados.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
+| `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (fonte, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
@@ -167,6 +168,15 @@ O `pkg/arch-base.txt` fica de fora: é alvo declarado do desktop Arch, não snap
 script nunca o toca. O teste da camada (`home/.local/bin/tests/test_pkg_snapshot.py`) usa um
 `pacman` falso no `PATH` e não consulta o banco real. Os snapshots anteriores a este mecanismo
 seguem congelados na data que carregam até a próxima execução do script.
+
+## Apps recomendados
+
+[`pkg/apps-recomendados.md`](pkg/apps-recomendados.md) é a lista pública dos apps que compõem o
+desktop e o celular, por categoria e estado. Ela não é inventário e não substitui `pkg/arch-base.txt`: o `arch-base.txt` diz
+o que instalar; a lista diz o que é app do ambiente e por quê.
+
+A config do micro (`home/.config/micro/`) e o gerenciador de rede apontam para ela. O gerenciador é
+o NetworkManager, que já atende o desktop e o guest do vm-vpn; o applet da bandeja é o .
 
 ## Bootstrap (máquina nova)
 

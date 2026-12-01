@@ -25,7 +25,10 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `SEPARATION.md`, `ARCH.md` | contrato do repo, backlog, segurança, separação e desenho | virar histórico ou diário |
 
 Cada camada de código tem a ficha própria citada na tabela; `deps/` é um conjunto de arquivos por
-ecossistema e a automação e os documentos vivem na raiz.
+ecossistema e a automação e os documentos vivem na raiz. A lista pública de apps recomendados do
+desktop e do celular mora em [`dotfiles/pkg/apps-recomendados.md`](dotfiles/pkg/apps-recomendados.md);
+ela declara o conjunto do ambiente e não substitui o alvo de pacotes
+[`dotfiles/pkg/arch-base.txt`](dotfiles/pkg/arch-base.txt).
 
 ## Direção de dependência
 
