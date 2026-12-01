@@ -1,4 +1,4 @@
-# ARCH.md — workshop
+# ARCH.md: workshop
 
 Ficha da camada `workshop/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe do kit.

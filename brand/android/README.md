@@ -1,11 +1,11 @@
 # android: a porta, e o launcher de verdade
 
 Android é uma **porta** da identidade, não o desktop de referência. O desktop suportado é Sway +
-Arch Linux; aqui ficam os apps da suíte e o **launcher da tela inicial** — que é o "launcher" do
+Arch Linux; aqui ficam os apps da suíte e o **launcher da tela inicial**, que é o "launcher" do
 pedido, e não o Rofi/Fuzzel do Sway (esse é só o menu de apps, em `../desktop/app-menu.md`).
 
-A configuração do Redemoinho é centralizada no repositório — desktop (`dotfiles/`), NAS
-(`hosts/nas/`), VPS (`hosts/vps/`) e serviços (`services/`) — e o celular é uma porta dessa
+A configuração do Redemoinho é centralizada no repositório (desktop (`dotfiles/`), NAS
+(`hosts/nas/`), VPS (`hosts/vps/`) e serviços (`services/`)), e o celular é uma porta dessa
 mesma config. O que é específico do A17 mora em `android/kvaesitso/a17.kvaesitso`, com a receita,
 a privacidade e a regra de regravar em `kvaesitso/README.md`.
 
@@ -31,12 +31,12 @@ adiciona outros widgets.
 
 `brand/android/iconpack/` é o pacote ADW gerado por `brand/make_android_iconpack.py`:
 
-- `appfilter.xml` — mapa `ComponentInfo{pacote/classe}` → drawable dos três apps da suíte;
-- `drawable.xml` — índice dos ícones para a escolha manual (suíte e serviços da casa);
-- `iconpack.xml` — metadados e a lista `icon_pack` que os launchers antigos leem;
-- `drawables/<id>.xml` — ícone adaptativo com fundo, frente e `<monochrome>`;
-- `drawables/<id>_foreground.xml` e `<id>_monochrome.xml` — vetores da frente e da silhueta;
-- `AndroidManifest.xml` — o pacote como APK separado, com os filtros de tema e o modo temático.
+- `appfilter.xml`: mapa `ComponentInfo{pacote/classe}` → drawable dos três apps da suíte;
+- `drawable.xml`: índice dos ícones para a escolha manual (suíte e serviços da casa);
+- `iconpack.xml`: metadados e a lista `icon_pack` que os launchers antigos leem;
+- `drawables/<id>.xml`: ícone adaptativo com fundo, frente e `<monochrome>`;
+- `drawables/<id>_foreground.xml` e `<id>_monochrome.xml`: vetores da frente e da silhueta;
+- `AndroidManifest.xml`: o pacote como APK separado, com os filtros de tema e o modo temático.
 
 Cada ícone é adaptativo: fundo navy `#10304b` (token `palette.navy`), frente colorida e camada
 `monochrome` branca. O Kvaesitso pinta a camada monocromática com a cor do sistema quando os

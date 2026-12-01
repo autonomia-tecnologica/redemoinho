@@ -72,7 +72,7 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 ## Conversa
 
 - Autonomia por padrão: a sessão decide e segue.
-- Modo padrão: a IA implementa com pouca assistência — decide a implementação, escreve código e testes,
+- Modo padrão: a IA implementa com pouca assistência, decide a implementação, escreve código e testes,
   roda a validação e commita (no despacho, o subagente entrega e a sessão que despachou commita); a
   pessoa revisa por PR ou exceção.
 - Pouca assistência pergunta só decisão grande (a divisão abaixo); não é `bypassPermissions`.
@@ -199,8 +199,8 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 
 ## Harness adicional
 
-- O projeto pode trazer um harness próprio, numa pasta separada da Pasta de Trabalho — a Pasta de
-  Trabalho é da pessoa, e o projeto não a edita. O índice é o `README.md` dessa pasta (por convenção,
+- O projeto pode trazer um harness próprio, numa pasta separada da Pasta de Trabalho (a Pasta de
+  Trabalho é da pessoa, e o projeto não a edita). O índice é o `README.md` dessa pasta (por convenção,
   `harness/` na raiz do projeto).
 - Leia só o arquivo que a tarefa pede, e só quando ela pedir. O que estiver no harness do projeto vale
   como regra daquele projeto.

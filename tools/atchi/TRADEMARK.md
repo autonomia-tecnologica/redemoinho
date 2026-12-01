@@ -6,7 +6,7 @@ rodar este código; antes de publicar a sua versão, troque o nome pelo seu.
 
 O logotipo, o símbolo e os ícones são **MIT**, como o código (`LICENSE.md`):
 copie, modifique e redistribua à vontade, com o aviso de licença. O que fica
-reservado é o nome e a identidade visual tomada como um todo — a paleta, o
+reservado é o nome e a identidade visual tomada como um todo: a paleta, o
 layout e a composição juntos como marca.
 
 Para usar o nome, ou a identidade como um todo, peça permissão em

@@ -14,9 +14,9 @@ tela principal é uma sugestão separada, em `ui.toml` (opt-in), e não entra no
 
 O fragmento gerado tem duas tabelas:
 
-- `[theme]` com `name = "catppuccin"` — é o nome do preset base que o Herdr espera; a identidade
+- `[theme]` com `name = "catppuccin"`: é o nome do preset base que o Herdr espera; a identidade
   está nos papéis de `[theme.custom]`, não no nome;
-- `[theme.custom]` — o escuro da marca, única superfície (R4), sem `light` e sem `auto_switch`.
+- `[theme.custom]`: o escuro da marca, única superfície (R4), sem `light` e sem `auto_switch`.
 
 Os 19 papéis de `HERDR_ROLES` cobrem superfície, sidebar, texto, estado e sintaxe. O fragmento não
 tem `[ui]`: tipografia e layout não entram por ele. O perfil de tela principal é um arquivo à

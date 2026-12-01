@@ -55,7 +55,7 @@ entra neste documento.
 - Componente maduro antes de código próprio. O que a pessoa quer desenvolver é o produto; o resto
   é integração. Por padrão, procurar componente bom, mantido e FOSS, e não gerenciar código.
 - Mais declarativo, menos código: tema, ícone, markdown, config e plugin antes de um módulo novo.
-  Código é bem-vindo quando necessário — e sempre será; o que não se admite é código sem dono e
+  Código é bem-vindo quando necessário, e sempre será; o que não se admite é código sem dono e
   sem motivo.
 - A autonomia é da pessoa: ela escolhe o que fica na tela, o que vira componente e o que sai. A
   sessão não troca componente maduro por código próprio sem motivo dito.

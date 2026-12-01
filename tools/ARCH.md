@@ -1,4 +1,4 @@
-# ARCH.md — tools
+# ARCH.md: tools
 
 Ficha da camada `tools/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe das ferramentas.

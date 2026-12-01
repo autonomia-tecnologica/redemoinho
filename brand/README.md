@@ -43,9 +43,9 @@ do sistema até o .
 
 ## Identidade (Luna)
 
-A identidade visual completa — princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
+A identidade visual completa (princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-nwg-menu, Android, Web, Herdr, OpenCode, Claude Code) — está em `DESIGN.md`.
+nwg-menu, Android, Web, Herdr, OpenCode, Claude Code)) está em `DESIGN.md`.
 
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
@@ -174,8 +174,8 @@ Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico
 `waybar/redemoinho.png` (96 px, só o traço em fundo transparente para a Waybar) e
 `preview-masks.png` (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
 
-Saída de `make_services.py` (em `brand/dist/services/`): `grid.png` (os 18 ícones — 17 serviços
-e o símbolo — em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
+Saída de `make_services.py` (em `brand/dist/services/`): `grid.png` (os 18 ícones (17 serviços
+e o símbolo) em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
 em vizinho mais próximo), `masks-{immich,jellyfin,bazarr}.png` (círculo, squircle e quadrado
 arredondado, com as miniaturas de 16, 32 e 48) e `<nome>-512.png` de cada ícone.
 

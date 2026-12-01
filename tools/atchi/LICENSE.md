@@ -1,11 +1,11 @@
-# Atchi — a licença
+# Atchi: a licença
 
 O Atchi é **MIT**: qualquer um usa, modifica e redistribui, inclusive fechado, e o
 que se pede em troca é este aviso viajar junto.
 
 O artefato carrega componentes de terceiros, cada um sob a licença do seu dono.
-O lugar **único** que declara cada um — o nome, a versão, o identificador da
-licença e o caminho do texto — é `atchi/vendor/licenses/manifest.json`, e quem
+O lugar **único** que declara cada um (o nome, a versão, o identificador da
+licença e o caminho do texto) é `atchi/vendor/licenses/manifest.json`, e quem
 diz o que o artefato carrega é a palavra `license` dele: `atchi license`. O
 artefato é um arquivo só e não tem pasta ao lado para o aviso morar, então os
 textos viajam dentro e saem por essa palavra;

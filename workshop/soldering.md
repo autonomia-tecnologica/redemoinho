@@ -3,7 +3,7 @@
 Kit para soldar eletrônica de bancada: through-hole e SMD de componente grande (headers, fios,
 Pico, Badger). Não cobre BGA nem retrabalho com ar quente.
 
-Nível: hobbista sério — o item mais barato que não frustra, não o mais barato e não o de bancada
+Nível: hobbista sério, o item mais barato que não frustra, não o mais barato e não o de bancada
 profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na `~/Biblioteca`.
 
 ## Estação
@@ -32,7 +32,7 @@ controla temperatura de verdade.
 | chanfrada/curva 1,6 mm | uso geral e SMD grande |
 | cônica 0,8 mm | ponto fino, correção; ruim para massa térmica |
 
-Duas pontas cobrem quase tudo: uma chanfrada média e uma fina. **Evite** kit só com cônica fina — é a
+Duas pontas cobrem quase tudo: uma chanfrada média e uma fina. **Evite** kit só com cônica fina, é a
 causa mais comum de junta fria em conector.
 
 ## Estanho
@@ -118,7 +118,7 @@ resultado no uso de bancada.
 |---|---|---|---|
 | estação | Pinecil V2 ou TS101, com fonte PD de 65 W | estação T12 (KSGER, Quicko) | Hakko FX-888D |
 | multímetro | ANENG AN8008 | UNI-T UT136B+ | Fluke 117 |
-| estanho | liga rotulada 0,6–0,8 mm com fluxo | Sn63Pb37 no-clean | — |
+| estanho | liga rotulada 0,6–0,8 mm com fluxo | Sn63Pb37 no-clean | nenhum |
 | corte e pinça | aço inox antiestático | Hakko CHP-170 + pinça ESD | Ideal-Tek |
 | exaustão | ventilador para a janela | exaustor com filtro de carvão | bancada com duto |
 

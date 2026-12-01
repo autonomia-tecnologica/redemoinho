@@ -64,7 +64,7 @@ Estado em 29/11/2026, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). N
 | 4 | `ntfy` | HTTP | `http://127.0.0.1:8093/v1/health` | 60 s | o ntfy não responde |
 | 5 | `vps` | HTTP + aviso de validade | `https://vpn.example.org/health` | 300 s | Headscale/VPS fora, ou certificado com menos de 14 dias |
 | 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.example.org/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias |
-| — | `smart-<disco>` (um por disco físico, ex. `smart-sda`) | Push (`push-smart-<disco>.token`) | `bin/vigia.sh` | 10 min | SMART do disco não PASSED, ou `sudo -n smartctl -H` falhou |
+| nenhum | `smart-<disco>` (um por disco físico, ex. `smart-sda`) | Push (`push-smart-<disco>.token`) | `bin/vigia.sh` | 10 min | SMART do disco não PASSED, ou `sudo -n smartctl -H` falhou |
 
 Certificados: o aviso é do próprio monitor HTTPS do Kuma (`tlsExpiryNotifyDays` = [14]). Decidido (sessão, 29/11/2026):
 sem monitor de nó da tailnet no Kuma e sem mexer na ACL agora. O NAS não alcança o desktop (`192.0.2.10`) pela ACL
@@ -137,3 +137,4 @@ administrador (linha de `nas-backup.service` em `hosts/nas/README.md`, com `daem
 - Em aberto: o refresh do token do A17 na VPS (depois das 20:20 UTC) e a contagem das consultas do A17 ao ntfy no log do
   Caddy do NAS (agora legível pelo `nas`); não é do Kuma e fica na .
 - Decidido: nós da tailnet fora do Kuma (ver Monitores); login do Kuma desligado, conta de admin guardada no NAS.
+   

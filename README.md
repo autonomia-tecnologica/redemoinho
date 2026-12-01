@@ -8,7 +8,7 @@ instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), 
 
 ## Camadas
 
-O detalhe de cada camada — responsabilidade, proibições, donos de efeito e caminhos-chave — mora no
+O detalhe de cada camada (responsabilidade, proibições, donos de efeito e caminhos-chave) mora no
 `ARCH.md` da própria pasta. O contrato do repo (direção de dependência, eventos, decisões do
 arquiteto) fica no [`ARCH.md`](ARCH.md).
 
@@ -24,14 +24,14 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Documentos de base
 
-- [`a lista de pendencias`](a lista de pendencias) — o único backlog do ambiente: identidade, apps, serviços, hosts,
+- [`a lista de pendencias`](a lista de pendencias): o único backlog do ambiente: identidade, apps, serviços, hosts,
   dotfiles, ferramentas e infra. Id global; o próximo está no topo.
-- [`SECURITY.md`](SECURITY.md) — modelo de ameaça, invariantes e o que o gerador recusa; segurança é
+- [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
-- [`SEPARATION.md`](SEPARATION.md) — plano de separação do repo; a identidade (`brand/`) sai primeiro.
-- [`ARCH.md`](ARCH.md) — contrato de desenho do repo.
+- [`SEPARATION.md`](SEPARATION.md): plano de separação do repo; a identidade (`brand/`) sai primeiro.
+- [`ARCH.md`](ARCH.md): contrato de desenho do repo.
 - [`brand/RULES.md`](brand/RULES.md), [`brand/ICONS.md`](brand/ICONS.md) e
-  [`brand/DESIGN.md`](brand/DESIGN.md) — regras duras, estrutura dos ícones e sistema de design.
+  [`brand/DESIGN.md`](brand/DESIGN.md): regras duras, estrutura dos ícones e sistema de design.
 
 ## Segurança
 

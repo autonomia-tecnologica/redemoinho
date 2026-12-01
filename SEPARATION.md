@@ -5,8 +5,8 @@ sem parar a casa. A regra que vale para a extração é uma só: **a identidade 
 de app nem de máquina; são eles que dependem da identidade.** Enquanto essa direção estiver certa, a
 separação é mecânica.
 
-O repo não é dividido nesta rodada. O que dá para fazer agora — contrato, regras, protocolo de
-aplicação por LLM, manifesto de extração e a primeira fatia do desktop Linux (tema de ícones XDG) —
+O repo não é dividido nesta rodada. O que dá para fazer agora (contrato, regras, protocolo de
+aplicação por LLM, manifesto de extração e a primeira fatia do desktop Linux (tema de ícones XDG))
 está feito. A separação em si vira o  do `a lista de pendencias`.
 
 ## O que é a identidade
@@ -58,9 +58,9 @@ O `brand/Makefile` junta a sequência determinística (`make check`, `make gener
 | `dotfiles/` | ambiente do desktop (Sway, Ghostty, GTK, KDE, Firefox, Rofi) | repo de dotfiles | identidade |
 | `apps/` | APKs da suíte (apps, alertas, lauda) | repo de apps (suíte junta; um repo por app só se doer) | identidade |
 | `hosts/vps/host/apps/` | portal web e PWA | infra ou repo de apps do portal | identidade (ícones e CSS) |
-| `hosts/` | VPS, NAS, desktop: compose, units, Caddy, firewall | repo de infra (`redemoinho`) | — |
-| `services/` | stacks da casa (NAS) | repo de infra | — |
-| `tools/` | scripts avulsos | repo de ferramentas (ou infra) | — |
+| `hosts/` | VPS, NAS, desktop: compose, units, Caddy, firewall | repo de infra (`redemoinho`) | nenhum |
+| `services/` | stacks da casa (NAS) | repo de infra | nenhum |
+| `tools/` | scripts avulsos | repo de ferramentas (ou infra) | nenhum |
 
 Dependência desejada:
 
@@ -77,15 +77,15 @@ tools                    --  independente
 
 Não criar todos de uma vez. A ordem importa porque a identidade é a base.
 
-1. **`redemoinho-identity`** — primeiro. Recebe `brand/` inteiro (menos `dist/`), os novos
+1. **`redemoinho-identity`**: primeiro. Recebe `brand/` inteiro (menos `dist/`), os novos
    documentos e o tema de ícones. É o repo pequeno, estável e reaproveitável.
-2. **`redemoinho`** — fica com `services/` + `hosts/` (infra). Não muda de nome agora; o remote,
+2. **`redemoinho`**: fica com `services/` + `hosts/` (infra). Não muda de nome agora; o remote,
    o hook do NAS e o backup continuam valendo.
-3. **`redemoinho-dotfiles`** — depois da identidade. Consome os artefatos gerados por versão;
+3. **`redemoinho-dotfiles`**: depois da identidade. Consome os artefatos gerados por versão;
    guarda `secrets.enc.yaml` e o que é da máquina.
-4. **`redemoinho-apps`** — a suíte `apps/` junta. Um repo por app só quando um app tiver vida
+4. **`redemoinho-apps`**: a suíte `apps/` junta. Um repo por app só quando um app tiver vida
    própria (o Lauda é o candidato natural, já que está fora da suíte visual).
-5. **`redemoinho-tools`** — opcional; se `tools/` continuar crescendo, sai. Se não, fica na infra.
+5. **`redemoinho-tools`**: opcional; se `tools/` continuar crescendo, sai. Se não, fica na infra.
 
 ## O que bloqueia a separação
 
@@ -103,7 +103,7 @@ Não criar todos de uma vez. A ordem importa porque a identidade é a base.
 
 ## Fases
 
-### F0 — agora (esta rodada)
+### F0: agora (esta rodada)
 
 - contrato de separação (este arquivo);
 - regras duras (`brand/RULES.md`);
@@ -116,7 +116,7 @@ Não criar todos de uma vez. A ordem importa porque a identidade é a base.
 - teste que recusa `sudo`/`pkexec`/`doas` no que é da identidade (`brand/tests/test_userland.py`);
 - nada de split de git, nada de deploy, nada de tocar no que a sessão do Sway está mexendo.
 
-### F1 — deixar `brand/` autossuficiente
+### F1: deixar `brand/` autossuficiente
 
 - tirar do `brand/tests/` o que lê consumidor;
 - trocar caminho de consumidor por caminho relativo à raiz da identidade;
@@ -125,7 +125,7 @@ Não criar todos de uma vez. A ordem importa porque a identidade é a base.
 - CI mínima: `python3 -m unittest discover -s brand/tests` e `--check` de cada gerador;
 - publicar uma versão (`v0.1.0`) com os artefatos de `dist/` em anexo, não no git.
 
-### F2 — extrair o repo
+### F2: extrair o repo
 
 Recomendação: `git subtree split -P brand` para criar `redemoinho-identity` com o histórico do
 `brand/`, e **não** submodule. O consumidor fixa uma versão e recebe os arquivos por cópia
@@ -135,12 +135,12 @@ atrito sem ganho.
 Na transição, o `redemoinho` pode manter `brand/` como cópia somente-leitura ou um `vendor/identity`
 fixado por commit; no fim, `brand/` sai do repo de infra.
 
-### F3 — separar o resto
+### F3: separar o resto
 
 `dotfiles/` (com os segredos), `apps/` e, se valer, `tools/`. O `redemoinho` vira infra-only.
 Atualizar remote, hook `post-receive`, backup do NAS e `test-espelho.sh` a cada repo que sair.
 
-### F4 — fechar o monorepo
+### F4: fechar o monorepo
 
 Só depois que os quatro repos tiverem remote próprio e backup: aposentar os caminhos antigos e
 atualizar o `README.md` da pasta de trabalho.
@@ -243,10 +243,10 @@ link no fim, sem conflito de conteúdo.
 
 ## Mapa do backlog
 
-- **189** — esta rodada: contrato, regras, protocolo, manifesto, tema de ícones XDG, chapado e
+- **189**: esta rodada: contrato, regras, protocolo, manifesto, tema de ícones XDG, chapado e
   `SECURITY.md`.
-- **190** — separar o repo de identidade (F1/F2), bloqueado por licença e testes de consumidor.
-- **191** — launcher Android: **Kvaesitso** decidido (`brand/android/launchers.md`) e pacote gerado; fechado.
-- **192** — migrar os ícones de serviço de terceiros para os logos oficiais.
-- **193** — emulador do desktop Redemoinho em Windows/macOS (futuro, não é suporte nativo).
-- **194** — fuzzing do SVG, checksums e CI de segurança.
+- **190**: separar o repo de identidade (F1/F2), bloqueado por licença e testes de consumidor.
+- **191**: launcher Android: **Kvaesitso** decidido (`brand/android/launchers.md`) e pacote gerado; fechado.
+- **192**: migrar os ícones de serviço de terceiros para os logos oficiais.
+- **193**: emulador do desktop Redemoinho em Windows/macOS (futuro, não é suporte nativo).
+- **194**: fuzzing do SVG, checksums e CI de segurança.

@@ -143,7 +143,7 @@ sessões web.
 Depois de reiniciar a máquina, a unit `systemd/opencode.service` sobe o servidor sozinha, sem abrir uma sessão:
 ligar uma vez com `systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/opencode.service` +
 `systemctl --user enable opencode.service`. A senha continua no `service.json` do OpenCode e o
-`internal-auth.env` do Caddy não muda — a não ser que a senha mude, aí rode o `bin/opencode-auth.sh` de novo.
+`internal-auth.env` do Caddy não muda, a não ser que a senha mude, aí rode o `bin/opencode-auth.sh` de novo.
 
 ## Backup da VPS: saiu do desktop ()
 

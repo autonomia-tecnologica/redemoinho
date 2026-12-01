@@ -5,7 +5,7 @@ conflitar com segurança, a segurança ganha. Este arquivo diz o que o projeto p
 recusa e como reportar um problema.
 
 O escopo principal é a **identidade** (marca, design system, ícones, temas, geradores e
-instalador). Os consumidores — apps, portal, dotfiles — herdam as invariantes. A infraestrutura da
+instalador). Os consumidores (apps, portal, dotfiles) herdam as invariantes. A infraestrutura da
 casa (`hosts/`, `services/`) tem modelo de ameaça próprio e fica fora deste arquivo; ela nunca é
 importada pela identidade.
 
@@ -27,56 +27,56 @@ fonte revisada em `tokens.json`, `redemoinho.svg` e no manifesto.
 
 ## Invariantes
 
-**S1 — Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo.
+**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo.
 
-**S2 — Userland, sem escalada.** Identidade e desktop instalam e rodam em `$HOME`. Nada de
+**S2: Userland, sem escalada.** Identidade e desktop instalam e rodam em `$HOME`. Nada de
 `sudo`, `pkexec`, `doas`, unit de sistema, escrita em `/etc` ou `/usr`. Root é assunto da infra,
 que não importa a identidade. Ler `/usr/share` para achar o SVG oficial é permitido; escrever não.
 
-**S3 — Segredo nunca entra.** A identidade não guarda `.env`, chave, token, keystore, senha nem
+**S3: Segredo nunca entra.** A identidade não guarda `.env`, chave, token, keystore, senha nem
 dado da casa. Segredo de máquina mora no repo de dotfiles (`sops`/`age`), fora da identidade.
 Relato de vulnerabilidade não leva segredo; redija antes de colar.
 
-**S4 — Asset não executa código.** SVG é geometria, cor e texto vetorial. O validador recusa:
+**S4: Asset não executa código.** SVG é geometria, cor e texto vetorial. O validador recusa:
 `<script>`, `<foreignObject>`, `<iframe>`, `<canvas>`, `<video>`, `<image>`, `<a>`, `<handler>`,
 `<listener>`, `<animate>`, `<animateTransform>`, `<set>`, atributo `on*`, `<!DOCTYPE`, `<!ENTITY`,
 `<?xml-stylesheet>`, `data:image`, `data:` em `url()`, `href` externo (`http:`, `https:`, `//`,
 `file:`, `ftp:`), `url(http…)`, `@import` e `expression(`.
 
-**S5 — Build sem rede.** Gerar tema, ícone ou instalador não baixa nada. Não há `curl`, `wget`,
+**S5: Build sem rede.** Gerar tema, ícone ou instalador não baixa nada. Não há `curl`, `wget`,
 `urllib`, `requests`, `socket` nem "atualiza sozinho". Logo de terceiro vem do pacote instalado ou
 de um arquivo versionado, com origem e licença no manifesto. Atualizar é um ato explícito e
 revisado, não um efeito colateral.
 
-**S6 — Determinismo.** Mesma fonte + mesmo comando = mesmo byte. Sem data, hostname, caminho
+**S6: Determinismo.** Mesma fonte + mesmo comando = mesmo byte. Sem data, hostname, caminho
 absoluto de usuário, número aleatório ou ordem instável. `--check` falha se `dist/` estiver velho.
 
-**S7 — Procedência.** Logo de terceiro é o oficial, vetorial, sem recoloração nem redesenho. Cada
+**S7: Procedência.** Logo de terceiro é o oficial, vetorial, sem recoloração nem redesenho. Cada
 entrada declara `license`, `upstream` e, quando versionada, o `sha256` (obrigatório em `upstream`;
 o gerador recusa hash ausente ou diferente). Marca continua do dono; o repo não a relicencia.
 
-**S8 — Falha fechado.** SVG inválido, app sem ícone oficial ou campo faltando no manifesto não
+**S8: Falha fechado.** SVG inválido, app sem ícone oficial ou campo faltando no manifesto não
 "passa do jeito que dá": é recusado, pulado com aviso ou erro. `--strict` transforma opcional
 ausente em erro.
 
-**S9 — Sem injeção de shell.** Scripts usam lista de argumentos, `--` e aspas; nada de `eval`,
+**S9: Sem injeção de shell.** Scripts usam lista de argumentos, `--` e aspas; nada de `eval`,
 `shell=True` ou concatenar entrada em comando. O instalador recusa destino fora de `$HOME`,
 inclusive via symlink.
 
-**S10 — Consumidor não vira superfície.** Tema de serviço usa configuração nativa ou cópia
+**S10: Consumidor não vira superfície.** Tema de serviço usa configuração nativa ou cópia
 estática; não injeta CSS/JS arbitrário, não mexe em credencial, não abre rota nova. O Authelia, o
 Caddy e o firewall continuam donos do acesso.
 
-**S11 — Dependência é FOSS e fixa.** Ferramenta de build (`rsvg-convert`, ImageMagick) é local e
+**S11: Dependência é FOSS e fixa.** Ferramenta de build (`rsvg-convert`, ImageMagick) é local e
 não recebe dado sensível. Nada de fonte, app ou asset fechado. Versão e commit ficam registrados.
 
-**S12 — Revisão contínua.** `brand/tests/test_security.py` roda no `make check`; a política é
+**S12: Revisão contínua.** `brand/tests/test_security.py` roda no `make check`; a política é
 revisada quando muda o modelo de ameaça, o gerador ou o instalador.
 
 ## SVG: a fronteira
 
 O gerador não executa SVG: ele lê texto, valida e reescreve geometria. Mesmo assim, o SVG gerado
-vai ser renderizado por um navegador, um launcher ou um app — por isso a validação é rígida e
+vai ser renderizado por um navegador, um launcher ou um app, por isso a validação é rígida e
 falha fechado. O que passa:
 
 - `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `g`, `defs`, `use` interno,
@@ -85,7 +85,7 @@ falha fechado. O que passa:
 
 O que não passa: qualquer coisa que possa buscar rede, executar script, abrir link, embutir raster
 ou expandir entidade. O parser é conservador de propósito; se um logo oficial usar um recurso
-recusado, o caminho é abrir exceção revisada e testada — não afrouxar a regra para todos.
+recusado, o caminho é abrir exceção revisada e testada, não afrouxar a regra para todos.
 
 A variante chapada (`symbolic`) não abre exceção: usa `currentColor` no lugar de hex, não leva
 placa e passa pelo mesmo validador. Derivar silhueta de logo cheio (`"symbolic": "derive"`) é

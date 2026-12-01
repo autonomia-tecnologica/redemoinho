@@ -228,7 +228,7 @@ em `config/config.example.yaml`; o repo guarda só a estrutura.
 
 ## Idioma e contratos
 
-- Código em inglês — identificadores, comentários e docstrings; `tests/test_code_language.py` é o freio.
+- Código em inglês: identificadores, comentários e docstrings; `tests/test_code_language.py` é o freio.
 - Texto ao usuário por i18n, em `i18n/pt-BR.json`; pt-BR é o locale principal. Outro locale entra como
   arquivo novo em `i18n/`, sem texto no código.
 - Este `ARCH.md` é escrito em pt-BR, como o `a lista de pendencias`.

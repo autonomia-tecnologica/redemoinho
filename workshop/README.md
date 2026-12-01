@@ -1,7 +1,7 @@
 # workshop
 
 Kit recomendado por atividade: o que comprar, a especificação que importa e o que evitar. Não é
-inventário — o que já existe, onde foi comprado, preço pago e garantia ficam na `~/Biblioteca`.
+inventário, o que já existe, onde foi comprado, preço pago e garantia ficam na `~/Biblioteca`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave):
 [`ARCH.md`](ARCH.md).
@@ -13,7 +13,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 
 ## Como ler
 
-- **Nível:** hobbista sério — o item mais barato que não frustra, não o mais barato e não o de bancada
+- **Nível:** hobbista sério, o item mais barato que não frustra, não o mais barato e não o de bancada
   profissional. Regra completa em [`ARCH.md`](ARCH.md).
 - **Spec** é o contrato; o modelo citado é exemplo. Se o modelo sumir da loja, a spec continua valendo.
 - **Piso e teto:** abaixo do piso frustra, acima do teto não muda o resultado.

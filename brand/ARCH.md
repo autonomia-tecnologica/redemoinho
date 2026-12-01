@@ -1,4 +1,4 @@
-# ARCH.md — brand
+# ARCH.md: brand
 
 Ficha da camada `brand/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe da marca.

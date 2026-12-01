@@ -6,13 +6,13 @@ ele não está pronto: pare e proponha o script antes de "aplicar no olho".
 
 ## Leia antes de mexer
 
-1. `brand/RULES.md` — as regras duras e o que está aberto.
-2. `brand/DESIGN.md` — o sistema: cor, tipo, espaço, componentes, plataformas.
-3. `brand/tokens.json` — a fonte única de cor, tipo, grade, movimento e plataforma.
-4. `brand/ICONS.md` — as classes de ícone e o que cada plataforma pinta.
-5. `brand/manifest.json` — o que é identidade, o que é consumidor e o que bloqueia a extração.
-6. `brand/desktop/README.md` — a primeira fatia (Sway + Arch) e o menu de apps do Sway.
-7. `brand/android/launchers.md` — o launcher Android, que é outra fatia ().
+1. `brand/RULES.md`: as regras duras e o que está aberto.
+2. `brand/DESIGN.md`: o sistema: cor, tipo, espaço, componentes, plataformas.
+3. `brand/tokens.json`: a fonte única de cor, tipo, grade, movimento e plataforma.
+4. `brand/ICONS.md`: as classes de ícone e o que cada plataforma pinta.
+5. `brand/manifest.json`: o que é identidade, o que é consumidor e o que bloqueia a extração.
+6. `brand/desktop/README.md`: a primeira fatia (Sway + Arch) e o menu de apps do Sway.
+7. `brand/android/launchers.md`: o launcher Android, que é outra fatia ().
 
 ## Regra de ouro
 
@@ -46,7 +46,7 @@ roda o gerador.
    1. gerador da identidade (`make_theme.py`, `make_icon_theme.py`);
    2. configuração nativa do app;
    3. CSS injetado (quando o app aceita);
-   4. fork — **nunca** nesta fase.
+   4. fork, **nunca** nesta fase.
 4. **Edite a fonte, não a saída**: `tokens.json`, `brand/desktop/icons.json`, o SVG em
    `brand/`. Arquivo em `brand/dist/` é descartável.
 5. **Rode o comando determinístico** (tabela abaixo) e leia a saída.

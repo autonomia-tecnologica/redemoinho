@@ -5,7 +5,7 @@ settings geradas, o harness instalado e a linha de comando dos agentes. Quem abr
 ferramenta externa da pessoa.
 
 > **Sem garantia (no warranty).** Este software é fornecido "como está", sem garantia de qualquer tipo,
-> expressa ou implícita — incluindo comercialização, adequação a um propósito específico e não violação.
+> expressa ou implícita, incluindo comercialização, adequação a um propósito específico e não violação.
 > Os autores não respondem por qualquer dano, perda de dados ou prejuízo decorrente do uso ou da
 > impossibilidade de usar este software. A licença completa está em [`LICENSE`](LICENSE).
 >
@@ -51,7 +51,7 @@ suportados.
 Quem desenvolve roda `./install.sh` do próprio clone (modo dev): é o mesmo instalador, sem baixar nada.
 
 Desfazer: `bash ~/.local/share/ai-workspace/app/remove.sh`. Ele restaura o que o instalador mudou, apaga o
-clone e o link, e só remove a pasta se for um clone git deste repo — nunca um checkout de dev ou symlink.
+clone e o link, e só remove a pasta se for um clone git deste repo, nunca um checkout de dev ou symlink.
 
 Atualizar: `workspace update` mostra a versão instalada e a remota e o que muda; `workspace update
 --apply` aplica e roda `config update --apply`. `workspace update --rollback` volta a revisão anterior.
@@ -115,7 +115,7 @@ próprio espaço, no terminal central: `open` não abre terminal de shell nem di
 subagentes você coloca depois, à direita). Se já existe workspace com um terminal no repo resolvido, o
 comando foca esse workspace (preferindo o workspace de onde você chamou quando o cwd bate, para `open .`
 não pular para outro espaço do mesmo repo) e republica o resumo do backlog, sem criar espaço, dividir
-terminal ou subir agente. Um repo diferente — inclusive um checkout de worktree — abre o espaço próprio.
+terminal ou subir agente. Um repo diferente (inclusive um checkout de worktree) abre o espaço próprio.
 O nome do agente vem do nome da pasta do repo (minúsculo, com `-` no lugar do que não for `[a-z0-9_-]`),
 com sufixo `-2`, `-3`… quando já existe agente vivo com essa base; o nome do perfil (`claude`/`opencode`)
 não é usado cru. `--agent` e `--label` continuam valendo na criação.
@@ -195,7 +195,7 @@ rows = [
 `rows` é a lista de linhas da sidebar; cada linha é uma lista de campos. Ajuste a ordem e junte os
 tokens numa linha só se preferir (por exemplo `["$task", "$desc"]`).
 
-Em `[ui.sidebar.agents]` as linhas usam só os campos do Herdr — o workspace não publica pane
+Em `[ui.sidebar.agents]` as linhas usam só os campos do Herdr, o workspace não publica pane
 metadata. O formato abaixo é o padrão do Herdr; ajuste à vontade:
 
 ```toml

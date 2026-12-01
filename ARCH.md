@@ -1,7 +1,7 @@
 # ARCH.md
 
 Contrato de desenho do Redemoinho: camadas, direção das dependências, dono de cada efeito e as
-decisões do arquiteto. O detalhe de cada camada — responsabilidade, proibido, donos e caminhos —
+decisões do arquiteto. O detalhe de cada camada (responsabilidade, proibido, donos e caminhos)
 mora no `ARCH.md` da própria pasta; este arquivo é o denominador comum. Onde código e documentação
 discordarem, vale este arquivo.
 
@@ -13,15 +13,15 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
-| Marca | `brand/` — [`brand/ARCH.md`](brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
-| Apps | `apps/` — [`apps/ARCH.md`](apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`); build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
-| Ambiente | `dotfiles/` — [`dotfiles/ARCH.md`](dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
-| Hosts | `hosts/` — [`hosts/ARCH.md`](hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
-| Serviços | `services/` — [`services/ARCH.md`](services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
-| Ferramentas | `tools/` — [`tools/ARCH.md`](tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
+| Marca | `brand/`: [`brand/ARCH.md`](brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
+| Apps | `apps/`: [`apps/ARCH.md`](apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`); build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
+| Ambiente | `dotfiles/`: [`dotfiles/ARCH.md`](dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
+| Hosts | `hosts/`: [`hosts/ARCH.md`](hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
+| Serviços | `services/`: [`services/ARCH.md`](services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
+| Ferramentas | `tools/`: [`tools/ARCH.md`](tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Dependências | `deps/arch.txt` | pacotes de repositório oficial do Arch para `make test` e CI | pacote de AUR ou de derivado |
 | Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
-| Oficina | `workshop/` — [`workshop/ARCH.md`](workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
+| Oficina | `workshop/`: [`workshop/ARCH.md`](workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `SEPARATION.md`, `ARCH.md` | contrato do repo, backlog, segurança, separação e desenho | virar histórico ou diário |
 
 Cada camada de código tem a ficha própria citada na tabela; `deps/` é um arquivo só e a automação e
@@ -76,7 +76,7 @@ Nomenclatura canônica de gente, equipamento e servidor, usada por `hosts/`, `se
 | servidor | `nas` | servidor local |
 
 - O grupo antigo `amigos` vira `guest` (visitante); não há papel de gente além de `admin` e `guest`.
-- Ser `guest` em outra rede — e federar acesso entre Redemoinhos — é responsabilidade do `gateway`,
+- Ser `guest` em outra rede (e federar acesso entre Redemoinhos) é responsabilidade do `gateway`,
   não do `nas`.
 
 ## Tema e superfícies
@@ -152,8 +152,8 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 ## Idioma e contratos
 
 - Código em inglês: pastas, arquivos, identificadores. Texto para gente, comentário e README em pt-BR.
-- i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado — `strings.xml` no
-  app Android, catálogo (JSON ou gettext) nas demais superfícies — mas só pt-BR é gerado agora.
+- i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado (`strings.xml` no
+  app Android, catálogo (JSON ou gettext) nas demais superfícies), mas só pt-BR é gerado agora.
   Tradução entra depois, gerada por IA, sem tocar a lógica; até lá, nenhuma superfície lê outro
   locale que não pt-BR.
 - O i18n cobre só exibição para a pessoa: rótulos de app e site, interface do SO, mensagens e erros.
@@ -239,11 +239,11 @@ responde, antes do próximo passo.
 - O `README.md` e o `ARCH.md` da raiz são divididos em pedaços menores por parte do repo: a raiz vira índice/contrato enxuto e o detalhe de cada camada mora na doc da própria pasta · 2026-11-30 · redemoinho
 - Redemoinho só suporta tema escuro no desktop, portal, apps e visualizador: o gerador não emite variante clara (`gtk-light.css`, `RedemoinhoLight.colors`, modo `light`) e essas superfícies não aplicam claro; o Lauda é a única exceção e mantém tema claro próprio · 2026-11-30 · redemoinho
 - Ação destrutiva/erro na UI usa o accent (azul claro) para chamar atenção, não vermelho; vermelho não faz parte do design system · 2026-11-30 · redemoinho
-- Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só — não item a item por widget · 2026-11-30 · redemoinho
+- Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só, não item a item por widget · 2026-11-30 · redemoinho
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho
 - A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS é o VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
 - A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho
-- As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora — nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
+- As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora, nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
 - O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK · 2026-11-30 · redemoinho
 - O Authelia é o login padrão do catálogo: serviço sem `login` usa `forward_auth`; exceção (`oidc`/`app`/`none`) é explícita e leva o motivo no `note`; app interno atrás do Caddy usa credencial interna gerada · 2026-12-01 · redemoinho
 - O `painel` é o app único da suíte Android: substitui `apps` e `alertas`; `lauda` e `visualizer` seguem APKs próprios · 2026-12-01 · redemoinho

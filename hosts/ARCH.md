@@ -1,4 +1,4 @@
-# ARCH.md — hosts
+# ARCH.md: hosts
 
 Ficha da camada `hosts/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe das máquinas.

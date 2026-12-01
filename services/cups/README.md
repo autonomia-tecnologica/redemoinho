@@ -38,7 +38,7 @@ O `install.sh` é idempotente e faz, nesta ordem:
 A fila:
 
 - URI: `usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>` (a impressora não tem rede);
-- modelo: `drv:///<arquivo-driver>.drv/brl1232.ppd` — brlaser no modelo **<modelo-driver>**, o mesmo PPD
+- modelo: `drv:///<arquivo-driver>.drv/brl1232.ppd`, brlaser no modelo **<modelo-driver>**, o mesmo PPD
   que funcionava no desktop; A4, 600 dpi, simplex;
 - compartilhada (`printer-is-shared=true`) para o Windows aceitar a fila por nome;
 - descrição `<marca-impressora> <modelo-impressora> (USB no NAS)`, localização `NAS`.
@@ -47,12 +47,12 @@ O `printer-driver-brlaser` do Debian 13 é o 6.2.7 e não tem a família <famili
 6.2.8. Por isso o `.drv` local: é o preâmbulo do 6.2.7 (mesmo filtro `rastertobrlaser`) com o bloco do
 modelo copiado do 6.2.8. Quando o pacote trouxer o modelo, o `install.sh` apaga o `.drv` local e passa a
 usar o do pacote (o `grep` no script faz essa escolha). O PPD herda `Duplex=T` do <modelo-driver>: a <modelo-impressora>
-é simplex e a opção não tem efeito — só não a use.
+é simplex e a opção não tem efeito, só não a use.
 
 ## Cliente: Windows
 
 A fila atende as duas redes: na **rede 100** o PC vai direto; na **68** (Wi-Fi do Deco) vai por **IP, via
-NAT** — o NAS vê a origem `<ip-wan-roteador-wifi>` (a WAN do Deco), que está no `Allow <rede-lan>`.
+NAT**: o NAS vê a origem `<ip-wan-roteador-wifi>` (a WAN do Deco), que está no `Allow <rede-lan>`.
 Testar; a rede de convidados do Deco, se isolar os clientes, não funciona. Prova rápida no PowerShell:
 
     Test-NetConnection <ip-nas-lan> -Port 631
@@ -73,18 +73,18 @@ sobre HTTP, servida pelo CUPS do NAS.
 Cliente Linux (desktop, notebook), com CUPS instalado:
 
     lpadmin -p <modelo-impressora> -E -v ipp://<ip-nas-lan>:631/printers/<modelo-impressora> -m everywhere \
-      -D "<marca-impressora> <modelo-impressora> (NAS)" -L "NAS" && lpadmin -d <modelo-impressora>
+      -D "<marca-impressora> <modelo-impressora> (NAS)" -L "NAS" & -d <modelo-impressora>
 
 ## Segurança
 
 - `cupsd` ouve **só** `127.0.0.1:631`, `<ip-nas-lan>:631` e o socket `/run/cups/cups.sock`. Sem
   `0.0.0.0`, sem IPv6 e sem `Allow 192.0.2.10/10`: a 631 não responde pela tailnet nem pelo IPv6 global.
-  O `Listen` é o IP literal, nunca o nome — se o DNS do nome falhar, o `cupsd` poderia amarrar no
+  O `Listen` é o IP literal, nunca o nome, se o DNS do nome falhar, o `cupsd` poderia amarrar no
   curinga da tailnet.
 - O IP é fixo no `cupsd.conf`, mas vem por DHCP: a reserva do `<ip-nas-lan>` na <roteador-principal> (rede 100) está
   feita. Se ele mudar, o `cupsd` não abre a porta e a fila quebra.
 - `WebInterface No`: não existe painel. `/admin` responde **426** e as páginas (`/printers`, `/jobs`)
-  devolvem “Interface web está desabilitada” — o CUPS 2.4 não usa 404, mas nada é administrável por
+  devolvem “Interface web está desabilitada”, o CUPS 2.4 não usa 404, mas nada é administrável por
   HTTP; o `/` só entrega o index estático. O caminho é `lpadmin`/`lpstat` por SSH, como `nas`.
 - `Browsing No` + `BrowseLocalProtocols none`: nada de mDNS/DNS-SD. O Avahi não está instalado e o UDP
   5353 não é liberado; não há anúncio para descobrir. Quem imprime precisa saber o endereço.

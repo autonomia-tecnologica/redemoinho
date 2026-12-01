@@ -5,15 +5,15 @@ casando artista + título normalizados. A coleção nunca é importada inteira.
 
 ## Arquivos
 
-- `cross_rigmar.py` — gera o manifesto `ranking ∩ Rigmar` (e os itens por
+- `cross_rigmar.py`: gera o manifesto `ranking ∩ Rigmar` (e os itens por
   música do archive.org). É o mesmo matcher do produto
   (`~/Repos/ultrastar-chart-generator/src/batch/locate.py`), então manifesto e
   conversor concordam nas chaves.
-- `extract_rigmar.py` — de um volume baixado (`.7z` do archive.org ou
+- `extract_rigmar.py`: de um volume baixado (`.7z` do archive.org ou
   `partNN.rar`), extrai **só** os `.cdg`/áudio do manifesto.
-- `Biblioteca/Música/Karaokê/rigmar_raw.csv` — `Raw CSV.csv` do item
+- `Biblioteca/Música/Karaokê/rigmar_raw.csv`: `Raw CSV.csv` do item
   `rigmar-karaoke-collection-2021` (90.474 pares artista/título, cp1252).
-- `Biblioteca/Música/Karaokê/ia/{modern,sunfly,mp3cdg}.json` — metadados dos itens por música
+- `Biblioteca/Música/Karaokê/ia/{modern,sunfly,mp3cdg}.json`: metadados dos itens por música
   (`ModernRockPopKaraokeCollection1630`, `MutzNutzSunflyKaraokeWorldStarsMegaPack`,
   `KaraokeMP3CDG`), baixados do endpoint `archive.org/metadata/<id>`.
 
@@ -26,7 +26,7 @@ rigmar_artist, rigmar_title, rigmar_variants, item_file`).
 - Ranking completo (8 décadas): **46.744 músicas**, 23.377 curadas.
 - No **inventário real do RAR** (`Biblioteca/Música/Karaokê/rar-contents-list.txt`, 87.855 CDGs):
   **7.637 músicas do ranking** (5.437 curadas). O CSV de song book lista 242
-  músicas do ranking que **não têm arquivo** no pacote — por isso ele não é a
+  músicas do ranking que **não têm arquivo** no pacote, por isso ele não é a
   fonte de verdade. Itens por música: HM 487, Sunfly 419, MP3+CDG 7; só 41
   músicas existem neles e não no Rigmar. Manifesto final: **7.678 músicas**
   (5.468 curadas), 7.345 chaves únicas no Rigmar.
@@ -69,7 +69,7 @@ parcial (`extract_rigmar.py`).
         --output-dir /home/fulano/Músicas/Biblioteca --language por+eng+spa
 
 O destino é a biblioteca que já existe (`/home/fulano/Músicas/Biblioteca`), que
-guarda **chart + capa, sem áudio** — por isso o MP3 do karaokê é descartado
+guarda **chart + capa, sem áudio**, por isso o MP3 do karaokê é descartado
 depois da conversão. O CDG é a fonte de letra e tempo; a melodia precisa do
 áudio original (o MP3 de karaokê é instrumental e cai no guarda
 `no melody found`).
@@ -81,7 +81,7 @@ depois da conversão. O CDG é a fonte de letra e tempo; a melodia precisa do
 - Instalar os idiomas do Tesseract: `pkexec pacman -S --noconfirm
   tesseract-data-eng tesseract-data-por tesseract-data-spa`.
 - Custo da conversão: o pipeline de produção levou **231 s por música**
-  (demucs + pitch). 7.637 músicas ≈ 490 h de CPU — decidir um estágio enxuto
+  (demucs + pitch). 7.637 músicas ≈ 490 h de CPU, decidir um estágio enxuto
   (CDG → letra/tempo/capa, sem demucs) ou paralelizar antes de rodar em massa.
 - 41 músicas do manifesto só existem nos itens por música (HM/Sunfly/MP3+CDG)
   e podem ser baixadas individualmente, ~1,6 MB por CDG, sem o Rigmar.
