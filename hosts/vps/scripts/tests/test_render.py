@@ -144,7 +144,7 @@ def test_real_routed_hosts_are_desktop_services():
         "visualizer": "visualizer", "transmission": "transmission", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status", "metrics": "metrics",
-        "opencode": "opencode",
+        "opencode": "opencode", "netmap": "map",
     }
 
 

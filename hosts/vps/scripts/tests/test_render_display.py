@@ -117,6 +117,7 @@ def test_real_labels_match_the_agreed_names():
         "uptime-kuma": ("Status", "Está de pé"),
         "metrics": ("Métricas", "CPU, RAM, disco e containers"),
         "opencode": ("OpenCode", "Sessões de IA"),
+        "netmap": ("Mapa", "Nós, serviços e portas"),
         "alertas": ("Alertas", "Alertas da casa"),
         "lauda": ("Lauda", "Editor de texto"),
     }

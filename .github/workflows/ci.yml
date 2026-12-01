@@ -31,6 +31,8 @@ jobs:
             dir: services/vm-vpn
           - name: services/backup
             dir: services/backup
+          - name: services/netmap
+            dir: services/netmap
           - name: services/tizenlite-watchdog
             dir: services/tizenlite-watchdog
           - name: services/uptime-kuma
