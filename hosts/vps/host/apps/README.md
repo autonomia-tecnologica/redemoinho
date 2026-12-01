@@ -25,7 +25,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo app
 `suite_apps` em `../../vps.yaml` lista os APKs da suíte: `name` é o slug da pasta em `apps/`
 (`alertas`, `lauda`), `label`/`description` são opcionais e `groups` tem padrão `[admins]`.
 O render gera `href: redemoinho://<name>` no `apps.json`; o `app.js` só aceita esses links no
-Android (`/Android/i` no user agent) — no desktop os itens nativos somem. O app `apps` não lista a
+Android (`/Android/i` no user agent), no desktop os itens nativos somem. O app `apps` não lista a
 si mesmo. O gate segue o do portal: sem login próprio, só os grupos do `apps.json` (hoje `admins`).
 
 ## Rodar e testar
@@ -36,6 +36,6 @@ python3 brand/make_ui_icons.py           # atualiza static/icons/ui/ a partir de
 pytest hosts/vps/host/apps
 ```
 
-Os testes cobrem o filtro por grupo, o `/api/apps`, o front (sem HTML cru) e os ícones — inclusive a
+Os testes cobrem o filtro por grupo, o `/api/apps`, o front (sem HTML cru) e os ícones, inclusive a
 paridade byte a byte de `static/icons/alertas.svg` com `brand/apps/alertas.svg` e de
 `static/icons/ui/*.svg` com `brand/ui/*.svg`, além da lupa inline e do ícone de destino na linha.

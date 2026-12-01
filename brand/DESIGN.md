@@ -1,4 +1,4 @@
-# Luna — sistema de design da Redemoinho
+# Luna: sistema de design da Redemoinho
 
 Sistema de design da rede Redemoinho. Escopo: portal, apps Android, Sway, terminal, Firefox, Dolphin
 e aplicações futuras. O Lauda fica fora: é um editor de texto, tem tipografia própria e é a única
@@ -31,12 +31,12 @@ Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um g
 
 | rampa | 950 | 900 | 800 | 700 | 600 | 500 | 400 | 300 | 200 | 100 | 50 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| navy | `#04121f` | `#061b31` | `#0b2438` | `#10304b` | `#16405f` | `#1d5277` | — | — | — | — | — |
-| steel | — | — | — | — | `#36566b` | `#45677e` | `#5b7c93` | `#7f9cae` | `#a9c0cd` | `#cbdbe5` | `#e6eff5` |
-| moon | — | — | — | — | — | — | — | `#cfe6f2` | `#e6f3fa` | `#eef7fc` | `#f7fbfd` |
-| blue | — | — | — | `#164b6e` | `#1d5f8a` | `#2a7fb0` | `#4a9ac8` | — | — | — | — |
-| glow | — | — | — | — | — | — | `#5fb6e0` | `#8fd0f0` | `#b9e4f7` | — | — |
-| teal | — | — | — | `#124f54` | `#18646a` | `#2a7f86` | — | — | — | — | — |
+| navy | `#04121f` | `#061b31` | `#0b2438` | `#10304b` | `#16405f` | `#1d5277` | nenhum | nenhum | nenhum | nenhum | nenhum |
+| steel | nenhum | nenhum | nenhum | nenhum | `#36566b` | `#45677e` | `#5b7c93` | `#7f9cae` | `#a9c0cd` | `#cbdbe5` | `#e6eff5` |
+| moon | nenhum | nenhum | nenhum | nenhum | nenhum | nenhum | nenhum | `#cfe6f2` | `#e6f3fa` | `#eef7fc` | `#f7fbfd` |
+| blue | nenhum | nenhum | nenhum | `#164b6e` | `#1d5f8a` | `#2a7fb0` | `#4a9ac8` | nenhum | nenhum | nenhum | nenhum |
+| glow | nenhum | nenhum | nenhum | nenhum | nenhum | nenhum | `#5fb6e0` | `#8fd0f0` | `#b9e4f7` | nenhum | nenhum |
+| teal | nenhum | nenhum | nenhum | `#124f54` | `#18646a` | `#2a7f86` | nenhum | nenhum | nenhum | nenhum | nenhum |
 
 `navy` é a cor da marca; `moon` é o texto; `steel` é apoio; `blue` é ação; `glow` é foco e brilho;
 `teal` é a segunda família fria, só para variedade de ícone/fallback, nunca como acento de tela.
@@ -64,7 +64,7 @@ Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um g
 ### Proporção
 
 Numa tela, ~60% navy/superfície, ~30% lua/aço (texto e linhas), ~10% azul/glow. Verde, âmbar e
-vermelho só aparecem quando são dado (estado, barra, alerta) — nunca como decoração.
+vermelho só aparecem quando são dado (estado, barra, alerta), nunca como decoração.
 
 ### Contraste medido
 
@@ -132,34 +132,34 @@ Regras:
 
 ## Componentes
 
-**Botão primário** — fundo `ação`, texto `moon`, raio 12, altura 48, padding 16, 15/500; hover
+**Botão primário**: fundo `ação`, texto `moon`, raio 12, altura 48, padding 16, 15/500; hover
 `blue-bright`; pressionado `blue` 700; desabilitado 45%. Um por tela.
 
-**Botão secundário** — fundo `superfície`, borda 1 px `linha`, texto `acento`; hover `realce`.
+**Botão secundário**: fundo `superfície`, borda 1 px `linha`, texto `acento`; hover `realce`.
 
-**Botão fantasma** — sem fundo, texto `acento`; só em barras e diálogos.
+**Botão fantasma**: sem fundo, texto `acento`; só em barras e diálogos.
 
-**Cartão** — `superfície`, raio 16, borda 1 px `linha`, padding 16, sem sombra. Título 17/500,
+**Cartão**: `superfície`, raio 16, borda 1 px `linha`, padding 16, sem sombra. Título 17/500,
 apoio 13/400.
 
-**Linha de lista** — altura 60, raio 12, padding 8/12, ícone 40 (raio 10), nome 17/500, apoio 13/400,
+**Linha de lista**: altura 60, raio 12, padding 8/12, ícone 40 (raio 10), nome 17/500, apoio 13/400,
 gap 12; hover `realce`, ativo `ativo`.
 
-**Campo** — altura 48 (52 no portal), raio 12, borda 1 px `linha`, fundo `superfície`, 16/400;
+**Campo**: altura 48 (52 no portal), raio 12, borda 1 px `linha`, fundo `superfície`, 16/400;
 placeholder `apoio`; foco borda `acento` + anel.
 
-**Barra de métrica** — trilho 6 px `trilho`, preenchimento 6 px na cor do estado, raio 3.
+**Barra de métrica**: trilho 6 px `trilho`, preenchimento 6 px na cor do estado, raio 3.
 
-**Estado** — ponto de 8 px + texto 13/500 na cor do estado. Sempre texto junto: cor não é o único
+**Estado**: ponto de 8 px + texto 13/500 na cor do estado. Sempre texto junto: cor não é o único
 sinal.
 
-**Diálogo/folha** — `superfície` elevada, raio 24, padding 24, scrim navy a 60%, título 20/600.
+**Diálogo/folha**: `superfície` elevada, raio 24, padding 24, scrim navy a 60%, título 20/600.
 
-**Vazio** — título 17/500, apoio 15/400 `apoio`, centralizado, 48 de respiro no topo.
+**Vazio**: título 17/500, apoio 15/400 `apoio`, centralizado, 48 de respiro no topo.
 
 ## Tela principal mínima
 
-Vale para as superfícies principais — Herdr, desktop (Sway) e launcher Android. A tela mostra busca,
+Vale para as superfícies principais (Herdr, desktop (Sway) e launcher Android). A tela mostra busca,
 estado e o essencial; o resto vive em plugin, menu, comando ou app drawer. Não há painel, widget nem
 grade de ícones fixa. Painel sob demanda abre quando é pedido e não é a tela principal. A regra dura é
 a R16; esta seção diz como ela vira desenho, sem valor novo: a fonte continua `tokens.json`.
@@ -271,7 +271,7 @@ Raio 12 em botão/campo, 16 em cartão.
 
 Esquema de cores `Redemoinho`: janela `#08161f`/`#102a3a`, visão `#06141d`/`#0e2431`, seleção
 `#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. O negativo/erro
-(`ForegroundNegative`) é o acento `#8fd0f0`, sem vermelho — o vinho do diálogo de recuperação do
+(`ForegroundNegative`) é o acento `#8fd0f0`, sem vermelho, o vinho do diálogo de recuperação do
 Kdenlive sai. Dolphin pega o esquema do KDE; não é GTK.
 
 ### VLC
@@ -342,20 +342,20 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 
 ## Arquivos e aplicação
 
-- `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
-- `make_theme.py` — CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
+- `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
+- `make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
   VLC, Firefox, Rofi, nwg-menu, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
-- `install_vlc.py` — mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
+- `install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho-theme` chama.
-- `desktop/claude-statusline.py` — status line do Claude Code (modelo, repositório, branch e
+- `desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho-theme` instala em `~/.local/bin/`.
-- `make_icons.py` — ícones a partir de `redemoinho.svg`.
-- `make_services.py` — valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
-- `make_ui_icons.py` — valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
+- `make_icons.py`: ícones a partir de `redemoinho.svg`.
+- `make_services.py`: valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
+- `make_ui_icons.py`: valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
   portal; `--check` compara byte a byte.
-- `tests/` — paridade tokens ↔ código, contraste e geração; também cobra que as cópias adotadas no
+- `tests/`: paridade tokens ↔ código, contraste e geração; também cobra que as cópias adotadas no
   `dotfiles/` sejam idênticas ao `dist/`.
 
 Gerar e conferir:

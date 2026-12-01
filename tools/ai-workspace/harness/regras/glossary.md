@@ -29,56 +29,56 @@ não estiver claro; não leia a pasta.
 
 ## Termos
 
-- **Ambiente de trabalho** — o conjunto que a pessoa usa: repositórios, pastas livres, o workspace, o
+- **Ambiente de trabalho**: o conjunto que a pessoa usa: repositórios, pastas livres, o workspace, o
   `HARNESS.md` e as features de segurança.
-- **Workspace** — a instância do `ai-workspace` que organiza o ambiente: repositórios, sessões e o
+- **Workspace**: a instância do `ai-workspace` que organiza o ambiente: repositórios, sessões e o
   código instalado.
-- **Repositório** — pasta de código versionada, aberta numa janela e numa sessão.
-- **Grupo** — os repos listados na mesma entrada de `groups` no `config.yaml`; repos do mesmo grupo se
+- **Repositório**: pasta de código versionada, aberta numa janela e numa sessão.
+- **Grupo**: os repos listados na mesma entrada de `groups` no `config.yaml`; repos do mesmo grupo se
   leem (só leitura), e grupo é a única relação entre repos. A relação é declarada, nunca inferida.
   **Repositório irmão** é o mesmo vínculo visto de um repo: o outro membro do grupo. Irmão não é
   permissão de escrita; cada sessão edita o próprio repo e pede a edição ao irmão.
-- **Pasta livre** — pasta que não é repositório; entra na navegação, mas não vira repo.
-- **Pasta de Trabalho** — a pasta principal da pessoa.
-- **Sessão** — instância de agente com papel e raiz, relativa a um repositório.
-- **Caixa** — área em que a sessão pode agir, imposta pelo SO. Hoje não há caixa: a política de
+- **Pasta livre**: pasta que não é repositório; entra na navegação, mas não vira repo.
+- **Pasta de Trabalho**: a pasta principal da pessoa.
+- **Sessão**: instância de agente com papel e raiz, relativa a um repositório.
+- **Caixa**: área em que a sessão pode agir, imposta pelo SO. Hoje não há caixa: a política de
   capacidades foi removida e o agente roda com a conta da pessoa.
-- **Comando administrativo** — o que muda a máquina fora da caixa da sessão: sistema, pacotes,
+- **Comando administrativo**: o que muda a máquina fora da caixa da sessão: sistema, pacotes,
   serviços, usuários, montagens, kernel, rede e afins. A decisão é da pessoa; a sessão pede fora do
   painel do agente, mostra o comando inteiro e espera a autorização antes de qualquer execução, e
   nunca executa por conta própria nem por caminho indireto. Detalhe em `permissions.md`.
-- **Harness (de inferência)** — a camada de texto que orienta o agente; não é garantia. A LLM pode
+- **Harness (de inferência)**: a camada de texto que orienta o agente; não é garantia. A LLM pode
   ignorar, intencional ou não.
-- **Harness determinístico** — o freio em código: hook, allowlist, `forcado.yaml`, sandbox
+- **Harness determinístico**: o freio em código: hook, allowlist, `forcado.yaml`, sandbox
   (e usuário de SO quando houver). Faz a regra valer; o adversário é a própria LLM.
-- **Freio** — o harness determinístico; o mecanismo em código que faz a regra valer.
-- **Choke point** — o dono único por efeito: o único ponto que desenha, chama `tmux`, escreve arquivo
+- **Freio**: o harness determinístico; o mecanismo em código que faz a regra valer.
+- **Choke point**: o dono único por efeito: o único ponto que desenha, chama `tmux`, escreve arquivo
   ou formata caminho; o resto pede a ele. Limita o espalhamento da mudança. Detalhe em
   `choke-point.md`.
-- **Harness adicional** — o harness próprio do repo (por convenção, `harness/`), inclusive o harness
+- **Harness adicional**: o harness próprio do repo (por convenção, `harness/`), inclusive o harness
   pessoal de repo. É permitido; vale como regra daquele repo, lido só sob demanda, sem se sobrepor ao
   `HARNESS.md` em segurança, isolamento e no que ele já declara.
-- **Allowlist** — a lista de exceções fixada por teste (`EXPECTED_ALLOWED` em
+- **Allowlist**: a lista de exceções fixada por teste (`EXPECTED_ALLOWED` em
   `tests/test_architecture.py`); só encolhe.
-- **Rastro** — o registro do que foi feito.
-- **Conferência** — conversa entre o repo da janela e os repos do grupo, cada um respondendo pelo próprio
+- **Rastro**: o registro do que foi feito.
+- **Conferência**: conversa entre o repo da janela e os repos do grupo, cada um respondendo pelo próprio
   repo.
-- **Fatia** — uma entrega de backlog.
-- **Refinada** — item com escopo, caminhos, aceite e validação fechados.
-- **Fio da meada** — o que já foi decidido e o que falta, guardados no item.
-- **Dono único** — quem pode produzir um efeito no código; o resto pede a ele.
-- **Backlog** — o arquivo de tarefas abertas de cada repo.
-- **Entry point** — arquivo que existe por causa de uma ferramenta (`CLAUDE.md`, configuração do
+- **Fatia**: uma entrega de backlog.
+- **Refinada**: item com escopo, caminhos, aceite e validação fechados.
+- **Fio da meada**: o que já foi decidido e o que falta, guardados no item.
+- **Dono único**: quem pode produzir um efeito no código; o resto pede a ele.
+- **Backlog**: o arquivo de tarefas abertas de cada repo.
+- **Entry point**: arquivo que existe por causa de uma ferramenta (`CLAUDE.md`, configuração do
   OpenCode) e só aponta para o `HARNESS.md`; não carrega regra.
-- **Política** — a política central de capacidades: um motor, dois adaptadores (Claude e OpenCode);
+- **Política**: a política central de capacidades: um motor, dois adaptadores (Claude e OpenCode);
   negado por padrão; permissão por forma de uso; a mesma decisão nos dois.
-- **Forma de uso** — a capacidade (ler repo, editar repo, ler/escrever git, rodar teste, rodar build,
+- **Forma de uso**: a capacidade (ler repo, editar repo, ler/escrever git, rodar teste, rodar build,
   rede, instalar, administrar, configuração, `/tmp`), nunca o comando solto. Cada forma tem a própria
   allowlist; `git` ou `python` soltos não são permissão.
-- **Adversário** — a própria LLM, intencional ou não. É contra ela que o freio determinístico vale; o
+- **Adversário**: a própria LLM, intencional ou não. É contra ela que o freio determinístico vale; o
   harness é texto e não a contém.
-- **Contexto** — o que a sessão sabe e carrega: regras, arquivos lidos, histórico. Separar contextos
+- **Contexto**: o que a sessão sabe e carrega: regras, arquivos lidos, histórico. Separar contextos
   por repo e por sessão evita confusão, custo e perda de segurança.
-- **Participante** — cada repo/sessão que responde numa conferência.
-- **Ganho de integração** — quando ler o código instalado ou usar um recurso do ambiente compensa
+- **Participante**: cada repo/sessão que responde numa conferência.
+- **Ganho de integração**: quando ler o código instalado ou usar um recurso do ambiente compensa
   para a tarefa; não é leitura padrão.

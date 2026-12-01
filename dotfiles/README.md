@@ -17,13 +17,13 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 > O versionamento é o do repo `redemoinho`; o checkout é a pasta primária do ambiente.
 >
 > Os ponteiros do `$HOME` para cá são feitos por `bin/link-configs.sh`. Mover esta pasta sem
-> re-rodar o script deixa o shell **e** o terminal pendurados — foi o que a mudança de 2026-09-27
+> re-rodar o script deixa o shell **e** o terminal pendurados, foi o que a mudança de 2026-09-27
 > exigiu, como a de 25/09 antes dela.
 >
 > **O layout mudou em 2026-09-29:** a pasta passou a espelhar o `$HOME` em `home/`, sem nome de
 > usuário no caminho (`home/.zshrc` é `~/.zshrc`; `home/user/.zshrc` amarraria o repo ao nome do
 > usuário e quebraria num clone novo). O que antes era `ghostty/`, `applications/` e
-> `bin/ghostty-atividade` virou o caminho de destino inteiro — `home/.config/ghostty/…`,
+> `bin/ghostty-atividade` virou o caminho de destino inteiro: `home/.config/ghostty/…`,
 > `home/.local/share/applications/…`, `home/.local/bin/…`. Com isso o destino de um arquivo
 > passou a ser o caminho dele, e a tabela de links, que era declarada no script **e** repetida
 > aqui, morreu.
@@ -33,12 +33,12 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | path | role |
 |---|---|
 | `env/manifest.yaml` | declarative source of truth: which vars go to which target. Plain values inline, secrets referenced as `@<key>` |
-| `secrets.enc.yaml` | secret values, encrypted with [sops] + [age]. Stays in the folder and **is committed** — see *Secrets* |
+| `secrets.enc.yaml` | secret values, encrypted with [sops] + [age]. Stays in the folder and **is committed**, see *Secrets* |
 | `bin/apply-env.py` | the engine: resolves the manifest and writes/merges targets, idempotently |
 | `bin/link-configs.sh` | (re)link every `$HOME` pointer to this folder (idempotent) |
 | `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages on this machine (official repos / AUR); machine data, not the desktop target |
 | `pkg/arch-base.txt` | curated Arch packages of the Redemoinho desktop; the target, with no derivative package |
-| `home/` | **o material** — espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
@@ -47,7 +47,7 @@ usuário moram em `home/.local/bin/`.
 Targets implemented so far: `settings_json` (merge `vars` into a JSON file and drop keys in
 `remove`, preserving everything else), `environmentd` (own a `~/.config/environment.d/*.conf`
 file), `env_file` (own a consumer `KEY=VALUE` `.env`, dotenv-safe), `flags_file` (own a
-literal-lines CLI flags file — e.g. `~/.config/code-flags.conf`, which pins VSCode to X11 so
+literal-lines CLI flags file, e.g. `~/.config/code-flags.conf`, which pins VSCode to X11 so
 `GTK_IM_MODULE=cedilla` applies and `'`+`c` composes `ç`).
 
 The `claude-settings` target only **removes** `env` and `model` from `~/.claude/settings.json`:
@@ -61,8 +61,8 @@ handlers.
 
 ## Secrets
 
-`secrets.enc.yaml` is the sops + age vault. It stays in this folder — `bin/apply-env.py` resolves
-it as `REPO_ROOT/secrets.enc.yaml`, so taking it away breaks the engine — and it **is committed**,
+`secrets.enc.yaml` is the sops + age vault. It stays in this folder (`bin/apply-env.py` resolves
+it as `REPO_ROOT/secrets.enc.yaml`, so taking it away breaks the engine) and it **is committed**,
 like every other encrypted thing here. The rule is *encrypted is not sensitive*: what never goes up
 is a secret **in the clear**.
 
@@ -76,7 +76,7 @@ adding a value is an open problem.
 ## Links
 
 `bin/link-configs.sh` links **every file under `home/`** to the matching path in `$HOME`. The tree
-*is* the reference: there is no table to keep in sync, and no ignore list either — everything under
+*is* the reference: there is no table to keep in sync, and no ignore list either, everything under
 `home/` is material, and nothing outside it is ever linked.
 
 Files are linked one by one, never a directory as a whole. That is what keeps `~/.config/ghostty/` a
@@ -86,10 +86,10 @@ must not land inside the repository.
 It is idempotent, and `--force` backs up and replaces anything that diverges. Two cases need no
 `--force`, both of them consequences of a move: a symlink pointing into the repo is re-pointed even
 when it is dangling (which is exactly what moving a file leaves behind), and an ancestor that is a
-symlink into the repo is replaced by a real directory — without that, linking into it would write
+symlink into the repo is replaced by a real directory, without that, linking into it would write
 the symlink inside the repository itself.
 
-Reinstalling oh-my-zsh overwrites `~/.zshrc` — restore the link by re-running the script. Moving a
+Reinstalling oh-my-zsh overwrites `~/.zshrc`, restore the link by re-running the script. Moving a
 file inside `home/`, or moving `dotfiles/` itself, needs the same re-run: the pointers follow the
 path, not the file.
 
@@ -119,7 +119,7 @@ redemoinho-theme --firefox    # inclui userChrome/userContent/user.js
 Changing a target or value is a two-step edit:
 
 1. Edit `env/manifest.yaml`. For a secret, there is **no supported interface right now** (see
-   *Secrets*) — never edit or handle secret values by hand.
+   *Secrets*), never edit or handle secret values by hand.
 2. Re-run `bin/apply-env.py` (or `--target <name>` for one target).
 
 If an `environmentd` target is ever added again, its values only reach graphical apps on the next

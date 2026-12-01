@@ -47,7 +47,7 @@ negativo, não cor). O Lawnicons continua como pacote de terceiro para o que ele
 ## A grade
 
 - Tela 108 × 108; placa navy `#10304b`, quadrada, sem canto arredondado (o sistema arredonda).
-- Ícone nosso: traço 7, zona segura de raio 33 no centro (54, 54) — máximo, não alvo; só
+- Ícone nosso: traço 7, zona segura de raio 33 no centro (54, 54), máximo, não alvo; só
   navy/moon. No adaptativo o glifo usa o fator `72/108` em torno de (54, 54) para ocupar a mesma
   fração visível da tela de apps; o portal e a notificação continuam com o SVG inteiro.
 - Terceiro colorido: logo dentro de 72 × 72, centralizado, sem recoloração; no adaptativo o logo
@@ -90,9 +90,9 @@ python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 
 ## Onde isto está no backlog
 
-- **191** — **Kvaesitso** escolhido; pacote em `brand/android/iconpack/` e APK separado
+- **191**: **Kvaesitso** escolhido; pacote em `brand/android/iconpack/` e APK separado
   (`make_android_iconpack.py`), com validação no aparelho pendente.
-- **192** — migrar os 17 ícones de serviço de terceiros para o logo oficial.
-- **193** — emulador Windows/macOS (futuro).
-- **194** — fuzzing/checksums do parser e dos logos.
+- **192**: migrar os 17 ícones de serviço de terceiros para o logo oficial.
+- **193**: emulador Windows/macOS (futuro).
+- **194**: fuzzing/checksums do parser e dos logos.
 - O menu do Sway (Rofi/Fuzzel) não é o launcher Android; ele já consome o tema XDG.

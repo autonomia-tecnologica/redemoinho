@@ -54,7 +54,7 @@ Onde a plataforma deixa mudar só a cor, o tema entrega também `symbolic/apps/<
 com `currentColor`:
 
 - **GTK/desktop:** ícone `-symbolic`; o tema pinta conforme o `color` do widget;
-- **Android:** camada `monochrome` do ícone adaptativo (a mesma ideia, no pacote do launcher —
+- **Android:** camada `monochrome` do ícone adaptativo (a mesma ideia, no pacote do launcher,
   ver `../android/README.md`);
 - **Web/PWA:** `mask-image` + `background: currentColor` (a família de interface já usa isso).
 

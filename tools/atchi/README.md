@@ -5,10 +5,10 @@
 O Atchi fica entre uma pessoa e uma pasta de trabalho. Quem pede algo digita uma
 frase; o Atchi lê a frase, mostra a proposta e só age depois de confirmar. A
 leitura determinística é do próprio Atchi; o Jev é o único serviço externo, e é
-opcional — sem chave, sem rede ou com o assist desligado, tudo continua
+opcional, sem chave, sem rede ou com o assist desligado, tudo continua
 funcionando.
 
-- `atchi`: a única superfície — a CLI.
+- `atchi`: a única superfície, a CLI.
 - `Arquivos/`: os arquivos da pessoa (`list`, `find`, `read`, `write`, `move`,
   `copy`, `delete`, `mkdir`).
 - `Tabelas/`: tabelas JSON com schema opcional (`list`, `view`, `create`,

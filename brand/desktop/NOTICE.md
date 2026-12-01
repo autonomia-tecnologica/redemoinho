@@ -1,7 +1,7 @@
 # Aviso de marcas e licenças
 
 Este repositório é FOSS. O que é original da Redemoinho (o símbolo, o sistema de design, os
-ícones próprios, os geradores e os textos) fica sob a licença que o repo adotar — ainda em aberto,
+ícones próprios, os geradores e os textos) fica sob a licença que o repo adotar, ainda em aberto,
 bloqueio do .
 
 Os logos de terceiros **não são relicenciados por este repo**. Cada um continua sob a licença e a

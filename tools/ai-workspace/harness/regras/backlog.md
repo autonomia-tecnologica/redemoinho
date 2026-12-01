@@ -84,7 +84,7 @@ fica a mecânica que precisa de contexto.
 
 ## Depende de
 
-- Lista de ids separados por vírgula e espaço, ou `—`.
+- Lista de ids separados por vírgula e espaço, ou `nenhum`.
 - Bloqueado: algum id listado ainda existe no arquivo. Id ausente conta como cumprido.
 - Id maior ou igual ao `Próximo id` é provável erro de digitação.
 - Ciclo, inclusive autodependência, é erro de formato: os itens do ciclo ficam bloqueados até alguém

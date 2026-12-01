@@ -51,7 +51,7 @@ edita o ZIP à mão. Quando outro aparelho entrar, ganha o próprio snapshot.
 | Lawnchair | FOSS | sim | sim, com Lawnicons | não escolhido |
 | Neo Launcher | FOSS (confirmar licença) | sim | verificar | não escolhido |
 | Shade Launcher | FOSS (confirmar licença) | verificar | verificar | não escolhido |
-| Nova / Niagara / Smart | fechado | — | — | fora da regra FOSS |
+| Nova / Niagara / Smart | fechado | nenhum | nenhum | fora da regra FOSS |
 
 O **Lawnicons** é um pacote de ícones Apache-2.0, monocromático e de marca, compatível com vários
 launchers; ele cobre a maior parte dos apps de terceiro. O pacote Redemoinho entra só para o que
@@ -94,7 +94,7 @@ Samsung grava retrato 1080×2340. A paleta de cores do sistema (navy/azul) é es
 Como parte da config central, o que é versionado é o snapshot
 `brand/android/kvaesitso/a17.kvaesitso` (e o patch que o gerou); o APK, a keystore, o `brand/dist/`
 e a config de outros aparelhos não entram. Depois de mudar o layout, exporte de novo, rode o patch e
-substitua o snapshot — receita em `kvaesitso/README.md`.
+substitua o snapshot, receita em `kvaesitso/README.md`.
 
 ## O que testar no aparelho
 

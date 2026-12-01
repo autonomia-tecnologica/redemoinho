@@ -6,13 +6,13 @@ depois de revisar. Roda 100% offline, sem GPU.
 
 ## Como funciona
 
-1. **`indexer.py`** — varre as fotos, detecta rostos (insightface `buffalo_l`),
+1. **`indexer.py`**: varre as fotos, detecta rostos (insightface `buffalo_l`),
    guarda embedding + bbox + thumbnail. É o passo pesado, roda em paralelo e
    é retomável (fotos já indexadas são puladas).
-2. **`cluster.py`** — agrupa os rostos parecidos em "pessoas" (clusters).
+2. **`cluster.py`**: agrupa os rostos parecidos em "pessoas" (clusters).
    É rápido e pode ser re-executado com outro limiar SEM redetectar nada.
    Nomes/marcações de execuções anteriores são preservados.
-3. **`gui.py`** — interface pra:
+3. **`gui.py`**: interface pra:
    - Aba **Rostos**: navegar os clusters (aparecem como "Desconhecido #N"),
      dar nome, e marcar quem é **Eu** e quem é **Esposa**.
    - Aba **Triagem**: classificação automática. Fotos com Eu e/ou Esposa ficam
@@ -52,7 +52,7 @@ python3 gui.py
 (menor = mais estrito, mais clusters; maior = junta mais, arrisca misturar
 pessoas). Comece em 0.5. Se virar gente misturada na mesma pessoa, baixe;
 se a mesma pessoa virar vários clusters, suba. Re-executar `cluster.py` é
-barato — não precisa refazer a indexação.
+barato, não precisa refazer a indexação.
 
 ## Notas
 
@@ -67,7 +67,7 @@ A inferência prende a CPU, e esta máquina congela se os 8 núcleos enchem. O
 
 - usa no máximo `núcleos - 2` workers (dá pra forçar com `--workers N`, mas o
   teto é `núcleos - 1`: **nunca** prende o último núcleo);
-- fixa a execução a esses núcleos com `sched_setaffinity` — os outros ficam
+- fixa a execução a esses núcleos com `sched_setaffinity`, os outros ficam
   livres pro sistema mesmo no pico;
 - 1 thread de onnxruntime por worker, OpenCV em 1 thread, e
   `OMP/OPENBLAS/MKL/NUMEXPR_NUM_THREADS=1` (sem isso, cada worker abre uma

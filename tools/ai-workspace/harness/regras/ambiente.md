@@ -35,7 +35,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 
 - `~/Biblioteca` é o dado e o conhecimento da pessoa, sincronizado (Syncthing) e versionado à parte
   do repo. Não é pasta de projeto e não recebe agente.
-- Arquivo geral que não tem relação direta com o projeto — nota, imagem, dado — vai para lá, na
+- Arquivo geral que não tem relação direta com o projeto (nota, imagem, dado) vai para lá, na
   pasta do assunto (o `README.md` da pasta diz o assunto). Em dúvida, a sessão pergunta.
 - A regra vale só para o que a pessoa pediu para salvar; a sessão não move nem organiza a Biblioteca
   por conta própria.

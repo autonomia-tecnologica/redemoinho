@@ -1,4 +1,4 @@
-# Biblioteca de música — o norte é o JSON
+# Biblioteca de música: o norte é o JSON
 
 O `biblioteca.json` (na pasta acima, `Biblioteca/`) é a lista completa do que
 existe: todo karaokê do UltraStar, com capa, letra e o lugar de cada música no
@@ -69,22 +69,22 @@ canônica é `<pasta>.jpg` e o `#COVER` do chart aponta para ela. A rodada de
 iTunes), 60 recortadas da capa antiga (não existe capa de álbum para elas) e o
 resto mantido. As antigas ficam em `Dados/biblioteca/old-covers/<pasta>/`.
 
-## Sincronização — espelho puro
+## Sincronização: espelho puro
 
 `sync_sdcard.py` **não altera conteúdo**: compara md5 e copia o arquivo da
 biblioteca byte a byte para o destino. Se o `.txt` ou a capa do destino tem
-outro nome — inclusive com outra caixa, porque FAT e armazenamento do Android
-são case-insensitive — mantém o nome que já está lá para não duplicar. Qualquer
+outro nome (inclusive com outra caixa, porque FAT e armazenamento do Android
+são case-insensitive) mantém o nome que já está lá para não duplicar. Qualquer
 mudança de conteúdo (tag, `#COVER`, correção de letra) é feita **na fonte**,
 antes do sync. O relatório de "áudio ausente" é só leitura: ele aponta charts
 cujo `#AUDIO` não existe naquela pasta do destino.
 
-- `python3 sync_sdcard.py` — mostra o plano (charts/capas a copiar, áudio que o
+- `python3 sync_sdcard.py`: mostra o plano (charts/capas a copiar, áudio que o
   chart cita e não existe no destino, pastas fora da fonte);
-- `--apply` — copia e confere md5 no destino;
-- `--no-sdcard` / `--no-s24` — restringe o destino (o S24 precisa de adb);
-- `--clean-covers` — apaga capas antigas não citadas pelo chart (opcional);
-- `--pull-extras` — puxa para `Dados/biblioteca/sync-extras/` as pastas que só
+- `--apply`: copia e confere md5 no destino;
+- `--no-sdcard` / `--no-s24`: restringe o destino (o S24 precisa de adb);
+- `--clean-covers`: apaga capas antigas não citadas pelo chart (opcional);
+- `--pull-extras`: puxa para `Dados/biblioteca/sync-extras/` as pastas que só
   existem no destino.
 
 O destino guarda também os áudios do karaokê, então ele não é um espelho de

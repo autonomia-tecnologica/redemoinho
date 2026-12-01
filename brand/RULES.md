@@ -34,8 +34,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R3a. Chapado só onde a plataforma pinta
 
-- **Regra:** onde a plataforma permite mudar só a cor — ícone `-symbolic` do GTK, camada
-  `monochrome` do ícone adaptativo Android, `mask-image` com `currentColor` na web — usar o
+- **Regra:** onde a plataforma permite mudar só a cor (ícone `-symbolic` do GTK, camada
+  `monochrome` do ícone adaptativo Android, `mask-image` com `currentColor` na web) usar o
   mecanismo nativo. O ícone colorido oficial continua sendo o principal. App de terceiro usa o
   `-symbolic` oficial quando existe; o desenho nosso (`symbolic_path`) cobre o que falta; derivar
   silhueta do logo cheio é opt-in (`"derive"`) e nunca o padrão. Onde o menu do Sway não pinta SVG
@@ -60,7 +60,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** no Linux (terminal, barra, menu de apps, launcher, rótulos e interface) a tipografia é
   monoespaçada. No Android a UI é Google Sans; sem a família, cai no sans do aparelho (Roboto,
-  SamsungOne) — nada é embarcado, porque Google Sans não é FOSS. No Lauda, a UI sans e os controles
+  SamsungOne), nada é embarcado, porque Google Sans não é FOSS. No Lauda, a UI sans e os controles
   (rótulos, botões, campos) usam Google Sans; o serif editorial dos itens de menu/intro e o conteúdo
   do editor seguem Source Serif 4, Inter e JetBrains Mono (as três OFL embarcadas).
 - **Hoje:** Ghostty, Waybar, Rofi e o portal no desktop usam a pilha mono de `type.linux`; Alertas,
@@ -168,7 +168,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R16. Tela principal mínima
 
-- **Regra:** a superfície principal — Herdr, desktop e launcher Android — mostra busca, estado e o
+- **Regra:** a superfície principal (Herdr, desktop e launcher Android) mostra busca, estado e o
   essencial. O resto vive em plugin, menu, comando ou app drawer; não há painel, widget nem grade de
   ícones fixa na tela principal. O mínimo é escolha da pessoa.
 - **Hoje:** a regra vale para o Herdr, o desktop e o launcher Android (); o estado aparece

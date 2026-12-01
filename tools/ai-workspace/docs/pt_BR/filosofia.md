@@ -6,10 +6,10 @@
 
 A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa está no tópico indicado.
 
-1. **Segurança** — o padrão é o fechado; menos seguro é escolha informada, com o preço dito antes. Detalhe no tópico 4.
-2. **Autonomia** — componente maduro antes de código próprio; declarativo antes de módulo; código bem-vindo quando necessário, com motivo. Detalhe no tópico 5.
-3. **Identidade visual** — `brand/` é a fonte única; a tela principal é mínima; escuro é o padrão e monoespaçado é a voz. Detalhe no tópico 6.
-4. **Automação** — o mesmo comando, rodado por pessoa ou CI, dá o mesmo resultado; Arch Linux base é o alvo e as dependências de sistema são declaradas. Detalhe no tópico 7.
+1. **Segurança**: o padrão é o fechado; menos seguro é escolha informada, com o preço dito antes. Detalhe no tópico 4.
+2. **Autonomia**: componente maduro antes de código próprio; declarativo antes de módulo; código bem-vindo quando necessário, com motivo. Detalhe no tópico 5.
+3. **Identidade visual**: `brand/` é a fonte única; a tela principal é mínima; escuro é o padrão e monoespaçado é a voz. Detalhe no tópico 6.
+4. **Automação**: o mesmo comando, rodado por pessoa ou CI, dá o mesmo resultado; Arch Linux base é o alvo e as dependências de sistema são declaradas. Detalhe no tópico 7.
 
 ## 1. O que é o ambiente
 
@@ -43,7 +43,7 @@ A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa 
 
 **Regra.** O padrão é o fechado; menos seguro é escolha informada, com o preço dito antes, e quem escolhe é a pessoa.
 
-**Motivo.** Segurança é o viés principal do ambiente: sem ela, autonomia e automação viram risco. O checkout e o ai-workspace se propõem a ser o controlador da segurança do ambiente de trabalho — com ou sem IA, por tipo de arquivo, por comando do sistema operacional ou com o harness como ponte.
+**Motivo.** Segurança é o viés principal do ambiente: sem ela, autonomia e automação viram risco. O checkout e o ai-workspace se propõem a ser o controlador da segurança do ambiente de trabalho, com ou sem IA, por tipo de arquivo, por comando do sistema operacional ou com o harness como ponte.
 
 - Segurança é premissa, não opcional.
 - Menor privilégio para pessoa, programa e agente; rastro de toda ação; segredo nunca em claro.
@@ -52,7 +52,7 @@ A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa 
 - **Negado por padrão.** O ambiente declara os repositórios e as pastas de dados livres; o resto é fechado. Não existe permissão implícita.
 - **Uma regra, os dois harnesses.** Claude e OpenCode usam a mesma política central e a mesma decisão. Só entra configuração que dê para centralizar; o que não centraliza não entra.
 - **Regra explícita e autoral.** As regras de segurança ficam sempre explícitas no ambiente porque o autor é pessoa de segurança. Regras de outras disciplinas (design system, frontend, o que o autor não domina) só entram quando alguém as contribui e o autor as julga boas; o autor põe o que sente que pode contribuir.
-- **Forma de uso, não comando.** A permissão é por capacidade — ler repo, editar repo, ler/escrever git, rodar teste, rede, instalar, administrar, `/tmp`, configuração — e os comandos ficam dentro dela. `git` e `python` soltos não são permissão.
+- **Forma de uso, não comando.** A permissão é por capacidade (ler repo, editar repo, ler/escrever git, rodar teste, rede, instalar, administrar, `/tmp`, configuração) e os comandos ficam dentro dela. `git` e `python` soltos não são permissão.
 - **Cada sessão na sua caixa.** A LLM roda com usuário próprio, separado da pessoa, quando a plataforma permitir; onde não permitir (Windows, ambiente corporativo), a caixa é a política do harness, declarada como atrito. A allowlist vale por pasta: a sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive `config.yaml`); o resto do sistema é leitura. Auto mode é permitido, mas dentro da caixa.
 - **Conversa sim, execução não.** Sessões podem conversar; pedido de execução vindo de outra sessão não roda sem aprovação clara da pessoa.
 - **Rastro e degraus.** Toda ação deixa rastro; a modelagem de ameaças é contínua e pode ter ponta solta. Tarefa de segurança é implementada em ordem gradual, fechada aos poucos, para que o risco da própria mudança de segurança fique contido: cada degrau é reversível, testado e mantém a autonomia do agente.
@@ -80,7 +80,7 @@ A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa 
 
 ## 7. Automação
 
-**Regra.** O mesmo comando, rodado por pessoa ou CI, dá o mesmo resultado — execução determinística. O alvo é Arch Linux base, com as dependências de sistema declaradas.
+**Regra.** O mesmo comando, rodado por pessoa ou CI, dá o mesmo resultado, execução determinística. O alvo é Arch Linux base, com as dependências de sistema declaradas.
 
 **Motivo.** O que roda todo dia precisa ser reprodutível: a pessoa confia no resultado sem reler cada passo, e a LLM escolhe o passo e interpreta o erro em vez de inventar valor.
 
@@ -109,7 +109,7 @@ A ordem é a da pessoa; em conflito, vale a de cima. O detalhe de cada premissa 
 
 ## 11. A pessoa é arquiteta
 
-- A pessoa é arquiteta: as grandes decisões são dela — desenho, harness, segurança, superfície, o que é irreversível ou externo.
+- A pessoa é arquiteta: as grandes decisões são dela, desenho, harness, segurança, superfície, o que é irreversível ou externo.
 - Decisão de implementação é da IA: ela refina qualquer demanda e decide sem pedir autorização; registra o que assumiu e a pessoa veta por exceção.
 - Na decisão grande, a máquina propõe, mostra o custo e espera.
 - Agente não aprova a si mesmo; sem ninguém para responder, nada grande se assume.

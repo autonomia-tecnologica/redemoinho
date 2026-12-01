@@ -3,7 +3,7 @@
 Kit para montar e prototipar em 3,3 V e 5 V: Pico, Badger, sensor I2C/SPI, header e fio volante.
 Não cobre RF, potência, SMD fino nem placa própria.
 
-Nível: hobbista sério — o item mais barato que não frustra, não o mais barato e não o de bancada
+Nível: hobbista sério, o item mais barato que não frustra, não o mais barato e não o de bancada
 profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na `~/Biblioteca`.
 
 ## Protoboard
@@ -14,7 +14,7 @@ profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na 
 | barras | duas de alimentação, uma de cada lado | 3,3 V e 5 V sem jumper atravessando |
 | passo | 2,54 mm | header e jumper dupont encaixam |
 
-Quantidade: **2** — uma montada, uma livre para o projeto seguinte.
+Quantidade: **2**, uma montada, uma livre para o projeto seguinte.
 
 **Evite:** 400 pontos (não cabe módulo + sensor), 170 pontos (brinquedo), base adesiva que solta.
 
@@ -123,7 +123,7 @@ primeiro é da bancada, o segundo só existe quando o projeto pede.
 | header | 1 tira macho | 5 macho + 5 fêmea | right-angle + crimp JST |
 | fonte | USB do PC | carregador 5 V 2 A + AMS1117 | fonte de bancada com limite |
 | medição | multímetro | multímetro + medidor USB | + analisador lógico 8 canais |
-| osciloscópio | — | — | DSO 2 canais (não agora) |
+| osciloscópio | nenhum | nenhum | DSO 2 canais (não agora) |
 
 ## Ordem de compra (se começar do zero)
 

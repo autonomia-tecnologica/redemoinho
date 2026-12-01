@@ -64,7 +64,7 @@ dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `192.0.2.10`) ou NAS
 | `torrent-client` | Torrent-client `9091` (NAS: Caddy do NAS, `hosts/desktop/`, nó `nas`) | admin | Authelia + 2FA |
 | `apps` | app de aplicações, um launcher (VPS, `127.0.0.1:8700`) | tailnet | sem login próprio: mostra só os apps liberados para o user do IP de origem |
 | `vpn` | Headscale, só `/ts2021 /key /machine/* /register/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204`; o resto é 404 | público | OIDC do Headscale |
-| `auth` | portal do Authelia | público | — |
+| `auth` | portal do Authelia | público | nenhum |
 
 Upstream dos serviços: `127.0.0.1:<porta>` do próprio desktop (o Caddy é do desktop). O
 `forward_auth` das rotas `login: authelia` vai para `192.0.2.10:9091` (Authelia da VPS, na tailnet;
@@ -115,7 +115,7 @@ config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta
 `127.0.0.1:6379`:
 
 - `redis` no `compose.yaml`: `network_mode: host`, mas o `redis/redis.conf` prende o socket em
-  `127.0.0.1` — nem a internet (nftables) nem a tailnet (sem grant para 6379) alcançam. `mem_limit:
+  `127.0.0.1`, nem a internet (nftables) nem a tailnet (sem grant para 6379) alcançam. `mem_limit:
   128m`, `no-new-privileges`, sem root (a imagem roda o `redis-server` como usuário `redis`).
 - Dado em `$VPN_ROOT/redis` (`/data`), com AOF (`appendonly yes`, `appendfsync everysec`, sem RDB):
   a sessão sobrevive ao restart do container e ao reboot. `maxmemory 64mb` com `noeviction`: o Redis
@@ -170,7 +170,7 @@ em claro não pode ir em argv (Biblioteca/Tecnologia/README.md): a  gera o diges
 
 O Caddy da VPS monta um `resolv.conf` público próprio (`host/caddy/resolv.conf`, sobre
 `/etc/resolv.conf` do contêiner). O `resolv.conf` do host não serve: o `systemd-resolved` da VPS manda
-tudo para a tailnet, e o DNS da tailnet não responde SOA (NOTIMP) — que é justamente o que o DNS-01
+tudo para a tailnet, e o DNS da tailnet não responde SOA (NOTIMP), que é justamente o que o DNS-01
 consulta para achar a zona de `apps.<dominio>`.
 
 Authelia: `users.yml` fica em `$VPN_ROOT/authelia/users.yml` (fora do repo). Grupos usados:
@@ -305,7 +305,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `python3 -I hosts/desktop/scripts/render.py --lint`: ok.
 - `bash -n` em `bootstrap.sh`, `config-restart.sh` e `deploy.sh`: ok (`shellcheck` não está instalado).
 - `docker compose -f compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
-  healthcheck com `$$(...)` (o Compose entrega `$(...)` ao shell do container — conferido num `compose run`
+  healthcheck com `$$(...)` (o Compose entrega `$(...)` ao shell do container, conferido num `compose run`
   descartável).
 - `authelia validate-config` (imagem `4.39.28` local, `X_AUTHELIA_CONFIG_FILTERS=template`, segredos de
   teste): `Configuration parsed and loaded successfully without errors.`

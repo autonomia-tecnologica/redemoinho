@@ -1,8 +1,8 @@
 # kvaesitso: snapshot do A17
 
 `a17.kvaesitso` é o backup exportado do **Kvaesitso já aplicado** no Galaxy A17 do Fulano Exemplo, em
-30/11/2026. Ele é a **config versionada da porta Android** no Redemoinho — ao lado do desktop
-(`dotfiles/`), do NAS (`hosts/nas/`), da VPS (`hosts/vps/`) e dos serviços (`services/`) — e um
+30/11/2026. Ele é a **config versionada da porta Android** no Redemoinho (ao lado do desktop
+(`dotfiles/`), do NAS (`hosts/nas/`), da VPS (`hosts/vps/`) e dos serviços (`services/`)), e um
 **snapshot do aparelho**, não um template: serve para restaurar o mesmo launcher, com o mesmo
 layout, no mesmo aparelho. Outro aparelho ou outra versão do Kvaesitso pode importar com perdas;
 não conte com isso. Quando outro aparelho entrar, ganha o próprio snapshot.
