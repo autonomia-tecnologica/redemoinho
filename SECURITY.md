@@ -54,7 +54,9 @@ absoluto de usuário, número aleatório ou ordem instável. `--check` falha se 
 
 **S7: Procedência.** Logo de terceiro é o oficial, vetorial, sem recoloração nem redesenho. Cada
 entrada declara `license`, `upstream` e, quando versionada, o `sha256` (obrigatório em `upstream`;
-o gerador recusa hash ausente ou diferente). Marca continua do dono; o repo não a relicencia.
+o gerador recusa hash ausente ou diferente). A pasta `desktop/upstream/` tem `SHA256SUMS`, e o
+`--check` recusa arquivo fora da lista, soma diferente e caminho que sai da pasta. Marca continua
+do dono; o repo não a relicencia.
 
 **S8: Falha fechado.** SVG inválido, app sem ícone oficial ou campo faltando no manifesto não
 "passa do jeito que dá": é recusado, pulado com aviso ou erro. `--strict` transforma opcional
@@ -71,8 +73,9 @@ Caddy e o firewall continuam donos do acesso.
 **S11: Dependência é FOSS e fixa.** Ferramenta de build (`rsvg-convert`, ImageMagick) é local e
 não recebe dado sensível. Nada de fonte, app ou asset fechado. Versão e commit ficam registrados.
 
-**S12: Revisão contínua.** `brand/tests/test_security.py` roda no `make check`; a política é
-revisada quando muda o modelo de ameaça, o gerador ou o instalador.
+**S12: Revisão contínua.** `brand/tests/test_security.py` roda no `make check`, e o fuzzer do SVG
+(`brand/tests/fuzz/fuzz_svg.py`) roda junto; o CI roda `make -C brand check` e `gitleaks`. A
+política é revisada quando muda o modelo de ameaça, o gerador ou o instalador.
 
 ## SVG: a fronteira
 
@@ -91,6 +94,24 @@ recusado, o caminho é abrir exceção revisada e testada, não afrouxar a regra
 A variante chapada (`symbolic`) não abre exceção: usa `currentColor` no lugar de hex, não leva
 placa e passa pelo mesmo validador. Derivar silhueta de logo cheio (`"symbolic": "derive"`) é
 opt-in e continua sem rede, sem script e sem referência externa.
+
+## Fuzzing e checksums
+
+O validador tem fuzzer determinístico: `brand/tests/fuzz/fuzz_svg.py` lê o corpus pequeno em
+`brand/tests/fuzz/corpus/`, injeta token hostil e muta o resto com semente fixa. O contrato é
+falha fechado: token hostil aceito, veredito instável, corpus vazio ou exceção que não seja
+`ValueError` derrubam a rodada. O `make -C brand check` roda 120 iterações; rodada maior é manual:
+
+```sh
+python3 brand/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
+make -C brand fuzz FUZZ_ITERATIONS=5000
+```
+
+Logo versionado em `brand/desktop/upstream/` tem soma no `SHA256SUMS` da própria pasta. O
+`make_icon_theme.py --check` confere a soma de todo arquivo (menos `README.md` e o próprio
+`SHA256SUMS`) e recusa arquivo sem linha, linha sem arquivo, soma diferente, caminho absoluto,
+`..` e symlink. O CI gera e confere (`make -C brand generate` e `make -C brand check`) e roda
+`gitleaks` no histórico.
 
 ## Instalador
 
@@ -352,13 +373,17 @@ mesmo canal privado. Se o tema for o vetor da identidade, ele continua dentro do
 ```sh
 make -C brand check          # gera/conferem e roda os testes, inclusive segurança
 make -C brand test           # só os testes
+make -C brand fuzz           # fuzzer do SVG (FUZZ_ITERATIONS, padrão 1000)
+python3 brand/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
 python3 brand/make_icon_theme.py --check
 gitleaks dir --redact .      # aviso de segredo, nunca o valor
 ```
 
-`brand/tests/test_security.py` cobre: política presente, SVG hostil recusado, ausência de rede nos
-scripts da identidade, ausência de segredo de alto sinal, instalador preso a `$HOME` e manifesto
-sem caminho absoluto.
+`brand/tests/test_security.py` cobre: política presente e com todas as invariantes, SVG hostil
+recusado, ausência de rede nos scripts da identidade, ausência de segredo de alto sinal,
+instalador preso a `$HOME`, manifesto sem caminho absoluto e `SHA256SUMS` do upstream (soma certa,
+arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusados). O
+`brand/tests/test_fuzz.py` roda o fuzzer com semente fixa e falha se um token hostil passar.
 
 ## Lacunas conhecidas
 
@@ -366,13 +391,14 @@ sem caminho absoluto.
    exótico pode ser recusado sem ser malicioso. Isso é preferível a aceitar demais.
 2. O gerador confia no SVG que o pacote instalou; a fronteira de confiança é o gerenciador de
    pacotes do Arch. Ele valida estrutura, não a origem do pacote.
-3. Não há assinatura nem checksum automático do SVG do sistema; hash só entra quando o logo é
-   versionado em `desktop/upstream/`.
+3. O SVG instalado pelo sistema não tem checksum (a fronteira é o gerenciador de pacotes); o logo
+   versionado em `desktop/upstream/` tem `SHA256SUMS` conferido no `--check`.
 4. Licença do repo e dos assets ainda está em aberto (bloqueio do ); a política de
    segurança não depende dela, mas a publicação depende.
 5. O **launcher Android** () ainda não tem adaptador; quando tiver, herda S2–S10. O menu
    do Sway (Rofi/Fuzzel) é outro assunto e não é o launcher Android.
-6. Não há fuzzing contínuo do parser de SVG; é candidato quando o repo de identidade existir.
+6. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
+   renderizador de cada app.
 7. O modelo do ambiente () é o primeiro inventário da casa, da VPS e do `mobile`. As
    lacunas de saída aberta, WAF, log imutável, disco cifrado do `desktop` e failover aparecem como
    risco residual nas tabelas e ainda não têm mitigação fechada.

@@ -10,15 +10,17 @@
 #   make -C brand install-icons
 
 PYTHON ?= python3
+FUZZ_ITERATIONS ?= 1000
 BRAND := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-.PHONY: help generate check test install-icons android-iconpack clean
+.PHONY: help generate check test fuzz install-icons android-iconpack clean
 
 help:
 	@echo "alvos:"
 	@echo "  generate         gera os temas, os ícones e o papel de parede em brand/dist"
 	@echo "  check            confere se brand/dist está atualizado (sem escrever)"
 	@echo "  test             roda os testes da identidade"
+	@echo "  fuzz             roda o fuzzer do SVG (FUZZ_ITERATIONS, padrão 1000)"
 	@echo "  install-icons    gera e instala o tema de ícones em ~/.local/share/icons"
 	@echo "  android-iconpack gera o pacote ADW do Kvaesitso em brand/android/iconpack"
 	@echo "  clean            apaga brand/dist (tudo é regenerável)"
@@ -45,6 +47,9 @@ check:
 
 test:
 	$(PYTHON) -m unittest discover -s $(BRAND)tests -p 'test_*.py'
+
+fuzz:
+	$(PYTHON) $(BRAND)tests/fuzz/fuzz_svg.py --iterations $(FUZZ_ITERATIONS)
 
 install-icons:
 	$(PYTHON) $(BRAND)make_icon_theme.py

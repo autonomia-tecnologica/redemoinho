@@ -58,7 +58,14 @@ jobs:
         run: |
           useradd --create-home --shell /bin/bash runner
           chown -R runner:runner "$GITHUB_WORKSPACE"
+      - name: Brand generate
+        if: matrix.suite.name == 'brand'
+        run: su runner -s /bin/bash -c "make -C brand generate"
+      - name: Brand check
+        if: matrix.suite.name == 'brand'
+        run: su runner -s /bin/bash -c "make -C brand check"
       - name: Unit tests
+        if: matrix.suite.name != 'brand'
         working-directory: ${{ matrix.suite.dir }}
         run: |
           if grep -rqE '^[[:space:]]*(from[[:space:]]+pytest|import[[:space:]]+pytest)' --include='*.py' tests; then

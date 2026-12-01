@@ -4,10 +4,12 @@ Rodar: python3 -m unittest discover -s brand/tests -p 'test_*.py'
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -16,6 +18,7 @@ BRAND = ROOT / "brand"
 sys.path.insert(0, str(BRAND))
 
 import make_icon_theme as mi  # noqa: E402
+import upstream_checks as uc  # noqa: E402
 
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -87,6 +90,26 @@ class PolicyTests(unittest.TestCase):
         self.assertIn("sudo", text)
         self.assertIn("Build sem rede", text)
         self.assertIn("root", text)
+
+    def test_policy_keeps_every_invariant(self):
+        text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        for number in range(1, 13):
+            with self.subTest(invariant=number):
+                self.assertIn(f"**S{number}:", text)
+
+    def test_policy_covers_fuzzing_checksums_and_ci(self):
+        text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertIn("Fuzzing e checksums", text)
+        self.assertIn("SHA256SUMS", text)
+        self.assertIn("brand/tests/fuzz/fuzz_svg.py", text)
+        self.assertIn("make -C brand check", text)
+        self.assertIn("gitleaks", text)
+
+    def test_ci_runs_the_brand_check_and_gitleaks(self):
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("make -C brand check", workflow)
+        self.assertIn("gitleaks", workflow)
+        self.assertIn("matrix.suite.name == 'brand'", workflow)
 
     def test_manifest_points_to_the_policy(self):
         manifest = json.loads((BRAND / "manifest.json").read_text(encoding="utf-8"))
@@ -201,6 +224,90 @@ class SupplyChainTests(unittest.TestCase):
         self.assertIn('case "$DEST_REAL" in', text)
         self.assertIn('"$HOME_REAL"/*', text)
         self.assertNotIn("sudo", text.replace("nada de sudo", ""))
+
+
+class UpstreamChecksumTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self._tmp.name)
+        (self.root / "README.md").write_text("doc", encoding="utf-8")
+        self.logo = self.root / "logo.svg"
+        self.logo.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>\n',
+            encoding="utf-8",
+        )
+        self.write_sums(f"{self.digest(self.logo)}  logo.svg\n")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    @staticmethod
+    def digest(path: pathlib.Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def write_sums(self, text: str) -> None:
+        (self.root / uc.SUMS_NAME).write_text(text, encoding="utf-8")
+
+    def test_real_upstream_passes(self):
+        self.assertGreaterEqual(uc.verify_upstream(), 0)
+
+    def test_matching_checksum_passes(self):
+        self.assertEqual(uc.verify_upstream(self.root), 1)
+
+    def test_comment_and_blank_lines_are_ignored(self):
+        self.write_sums(f"# cabeçalho\n\n{self.digest(self.logo)}  logo.svg\n")
+        self.assertEqual(uc.verify_upstream(self.root), 1)
+
+    def test_rejects_tampered_file(self):
+        self.logo.write_text("<svg>trocado</svg>\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_missing_sums(self):
+        (self.root / uc.SUMS_NAME).unlink()
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_unlisted_file(self):
+        (self.root / "extra.svg").write_text("<svg/>\n", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_listed_missing_file(self):
+        self.write_sums(f"{'0' * 64}  missing.svg\n")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_bad_line(self):
+        self.write_sums("nao-e-sha256\n")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_absolute_path(self):
+        self.write_sums(f"{'0' * 64}  /etc/passwd\n")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_path_traversal(self):
+        self.write_sums(f"{'0' * 64}  ../fora.svg\n")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_duplicate_entry(self):
+        digest = self.digest(self.logo)
+        self.write_sums(f"{digest}  logo.svg\n{digest}  logo.svg\n")
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_rejects_symlink(self):
+        (self.root / "link.svg").symlink_to(self.logo)
+        with self.assertRaises(ValueError):
+            uc.verify_upstream(self.root)
+
+    def test_manifest_hook_is_wired_in_the_generator(self):
+        self.assertEqual(uc.verify_manifest({"apps": []}), {"apps": []})
+        text = (BRAND / "make_icon_theme.py").read_text(encoding="utf-8")
+        self.assertIn("verify_manifest(load_manifest(manifest_path))", text)
 
 
 if __name__ == "__main__":
