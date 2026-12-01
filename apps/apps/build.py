@@ -2,7 +2,8 @@
 """Gera o APK do app de aplicações (Android), sem Gradle: aapt2, javac, d8, zipalign, apksigner.
 
 Tudo o que é da demanda (URL do servidor, nome, id do pacote, cor e SVG do ícone, saída, SDK)
-vem de config.json ao lado deste arquivo; os argumentos sobrepõem.
+vem de config.json ao lado deste arquivo; os argumentos sobrepõem. Saída relativa (como
+`dist/apps.apk`) conta a partir da raiz do repo, nunca do diretório de onde o build roda.
 
 A chave de assinatura fica fora da pasta (keystore_dir, 0700), criada na primeira vez.
 Guarde-a: um APK assinado com outra chave não instala por cima do anterior.
@@ -25,6 +26,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
@@ -36,6 +38,12 @@ TARGET_SDK = 34
 
 def run(*cmd: str | Path) -> None:
     subprocess.run([str(c) for c in cmd], check=True)
+
+
+def resolve_output(value: str) -> Path:
+    """Caminho de saída: relativo conta da raiz do repo, não do cwd."""
+    path = Path(value).expanduser()
+    return path if path.is_absolute() else ROOT / path
 
 
 def write_resources(res: Path, cfg: dict) -> None:
@@ -105,7 +113,7 @@ def build(cfg: dict) -> Path:
     for needed in (tools / "aapt2", tools / "d8", tools / "zipalign", tools / "apksigner", android_jar):
         if not needed.exists():
             sys.exit(f"falta {needed} (confira sdk_dir, build_tools e platform no config.json)")
-    output = Path(cfg["output"]).expanduser()
+    output = resolve_output(cfg["output"])
     version_code = int(time.time() // 60)  # minutos desde 1970: sempre cresce, cabe em int32
 
     with tempfile.TemporaryDirectory(prefix="apps-launcher-") as tmp_name:

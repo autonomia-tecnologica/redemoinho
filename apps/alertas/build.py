@@ -2,7 +2,8 @@
 """Gera o APK de alertas (Android), sem Gradle e sem AndroidX: aapt2, javac, d8, zipalign, apksigner.
 
 Tudo o que é da demanda (URLs da central, tópicos, cor e SVGs dos ícones, saída, SDK) vem de config.json ao
-lado deste arquivo; os argumentos sobrepõem. Não há segredo no repo: a chave de assinatura e o tópico
+lado deste arquivo; os argumentos sobrepõem. Saída relativa (como `dist/alertas.apk`) conta a partir da
+raiz do repo, nunca do diretório de onde o build roda. Não há segredo no repo: a chave de assinatura e o tópico
 do ntfy.sh ficam em ~/.config/alerts-app/ (0700 o diretório, 0600 os arquivos), criados no primeiro
 build se faltarem. Guarde-os: sem a chave, o APK novo não instala por cima do antigo.
 
@@ -31,6 +32,7 @@ from urllib.parse import urlparse
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
@@ -46,6 +48,12 @@ def run(*cmd: str | Path, capture: bool = False) -> str:
     res = subprocess.run([str(c) for c in cmd], check=True, text=True,
                          stdout=subprocess.PIPE if capture else None)
     return res.stdout if capture else ""
+
+
+def resolve_output(value: str) -> Path:
+    """Caminho de saída: relativo conta da raiz do repo, não do cwd."""
+    path = Path(value).expanduser()
+    return path if path.is_absolute() else ROOT / path
 
 
 def draw_bell(size: int, span: float, fg, bg=None, radius: float = 0.0) -> Image.Image:
@@ -196,7 +204,7 @@ def build(cfg: dict, nas_url: str | None) -> Path:
             sys.exit(f"falta {needed} (confira sdk_dir, build_tools e platform no config.json)")
     keystore_dir = Path(cfg["keystore_dir"]).expanduser()
     topic = ensure_topic(Path(cfg["topic_file"]).expanduser())
-    output = Path(cfg["output"]).expanduser()
+    output = resolve_output(cfg["output"])
     version_code = int(time.time() // 60)  # minutos desde 1970: sempre cresce, cabe em int32
 
     with tempfile.TemporaryDirectory(prefix="alerts-app-") as tmp_name:

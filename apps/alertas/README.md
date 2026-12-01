@@ -116,7 +116,7 @@ em `hosts/vps/scripts/tests/test_host_drift.py`.
 Antes do build, o artefato Android sai de `python3 brand/make_theme.py` (o `build.py` chama o gerador
 se `brand/dist/android/` faltar; o `--check` do gerador confere se está atualizado).
 
-Sai em `Apps/alertas.apk` (o Syncthing leva ao celular). Precisa do Android SDK em `sdk_dir` (build-tools e
+Sai em `dist/alertas.apk` (relativo à raiz do repo, não ao cwd; o Syncthing leva ao celular). Precisa do Android SDK em `sdk_dir` (build-tools e
 platform do `config.json`), `javac`, Pillow e `rsvg-convert`. Confere a assinatura no fim (`apksigner verify`).
 
 O ícone do app é o sino de `brand/apps/alertas.svg` (`icon_svg` no `config.json`), na mesma grade dos
@@ -185,7 +185,7 @@ Feito aqui: o build e os checks de cima. O resto é no celular e no NAS. Fazer n
    "Redemoinho" e tocar "Entrar na conta Redemoinho" de novo. Sem isso, a tela de máquinas diz que o NAS recusou a
    sessão (o token antigo não tem a audience nova).
 
-1. Instalar: o Syncthing leva `Apps/alertas.apk` ao A17 (pasta Apps). Abrir o arquivo e instalar (liberar
+1. Instalar: o Syncthing leva `dist/alertas.apk` ao A17 (pasta Dist). Abrir o arquivo e instalar (liberar
    "instalar apps desconhecidos" para o gerenciador de arquivos, se pedir). Se o APK antigo (WebView) já estiver
    instalado, a atualização é por cima (mesma chave).
 2. Abrir "Alertas". Aceitar as notificações quando pedir.

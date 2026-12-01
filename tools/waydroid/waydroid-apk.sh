@@ -13,7 +13,7 @@
 #
 # Variáveis:
 #   WAYDROID          binário do Waydroid (padrão: waydroid)
-#   APK_DIR           pasta dos APKs (padrão: ~/Apps)
+#   APK_DIR           pasta dos APKs (padrão: dist/ na raiz do repo)
 #   AAPT2             binário do aapt2 (padrão: aapt2)
 #   PACKAGES_FILE     mapa slug -> pacote (padrão: packages.json ao lado do script)
 #   WAYDROID_TIMEOUT  segundos esperando a sessão ficar RUNNING (padrão: 120)
@@ -21,7 +21,7 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)
 WAYDROID=${WAYDROID:-waydroid}
-APK_DIR=${APK_DIR:-$HOME/Apps}
+APK_DIR=${APK_DIR:-$SCRIPT_DIR/../../dist}
 AAPT2=${AAPT2:-aapt2}
 PACKAGES_FILE=${PACKAGES_FILE:-$SCRIPT_DIR/packages.json}
 WAYDROID_TIMEOUT=${WAYDROID_TIMEOUT:-120}
@@ -34,22 +34,22 @@ Uso: waydroid-apk.sh <comando> [argumentos]
 
 Comandos:
   status                         Mostra o estado da sessão do Waydroid.
-  install --all                  Instala os três APKs da suíte (apps, alertas, lauda).
+  install --all                  Instala os quatro APKs da suíte (apps, alertas, lauda, visualizer).
   install --apk CAMINHO...       Instala os APKs indicados.
   list                           Lista os apps instalados no Waydroid.
-  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (apps, alertas, lauda).
-  test                           Instala e abre os três APKs da suíte.
+  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (apps, alertas, lauda, visualizer).
+  test                           Instala e abre os quatro APKs da suíte.
 
 Variáveis:
   WAYDROID          binário do Waydroid (padrão: waydroid)
-  APK_DIR           pasta dos APKs (padrão: ~/Apps)
+  APK_DIR           pasta dos APKs (padrão: dist/ na raiz do repo)
   AAPT2             binário do aapt2 (padrão: aapt2)
   PACKAGES_FILE     mapa slug -> pacote (padrão: packages.json ao lado do script)
   WAYDROID_TIMEOUT  segundos esperando a sessão ficar RUNNING (padrão: 120)
 
 Exemplos:
   ./waydroid-apk.sh test
-  ./waydroid-apk.sh install --apk ~/Apps/lauda.apk
+  ./waydroid-apk.sh install --apk dist/lauda.apk
   ./waydroid-apk.sh launch lauda
 EOF
 }
