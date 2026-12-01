@@ -8,7 +8,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 - Gerar tema, ícones, favicon, papel de parede e prévias a partir de `tokens.json` e dos SVG-fonte.
 - Ser a montante de todas as superfícies visuais: o que é cor, ícone ou geometria nasce aqui e o
   consumidor só lê o artefato.
-- Guardar a fonte vetorial (`redemoinho.svg`, `apps/`, `services/`, `ui/`) e validá-la pelos
+- Guardar a fonte vetorial (`redemoinho.svg`, `apps/`, `services/own/`, `services/upstream/`,
+  `ui/`) e validá-la pelos
   `make_*.py`; a saída vai para `brand/dist/`, fora do git.
 - Guardar a config versionada da **porta Android**: o snapshot do launcher em
   `android/kvaesitso/a17.kvaesitso`, ao lado do desktop (`dotfiles/`), do NAS (`hosts/nas/`) e da
@@ -55,7 +56,7 @@ Nenhuma. A marca não chama serviço; os consumidores chamam o gerador ou leem o
 |---|---|
 | `tokens.json` | fonte única legível por máquina: paleta, tipografia, grade, movimento |
 | `redemoinho.svg` | símbolo; fonte de tudo |
-| `apps/`, `services/`, `ui/` | SVG-fonte dos ícones de app, serviço e interface |
+| `apps/`, `services/`, `ui/` | SVG-fonte dos ícones de app, serviço próprio/pendente (`services/own/`), logo oficial (`services/upstream/`) e interface |
 | `make_theme.py` | CLI fina do gerador: argumentos, chamada e `sys.exit` |
 | `theme/` | pacote do gerador: `core.py` (núcleo), `generate.py` (montagem e `--check`) e um módulo por plataforma |
 | `make_icons.py`, `make_services.py`, `make_ui_icons.py` | ícones, grade dos serviços e família de interface |

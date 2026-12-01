@@ -6,10 +6,11 @@ O pacote é o formato ADW que o Kvaesitso lê: `appfilter.xml` (ComponentInfo �
 drawables. Cada ícone vira um adaptativo com fundo navy, frente colorida e camada
 `monochrome`, que é o que o modo temático do launcher pinta.
 
-A fonte continua sendo `brand/apps/`, `brand/services/`, `brand/redemoinho.svg` e o SVG
-transcrito da Lauda em `brand/android/iconpack/sources/`. Nada de raster como fonte, nada de
-redesenhar logo de terceiro e nada de root: o APK é um pacote separado, sem Shizuku e sem
-escrita em `/system`.
+A fonte continua sendo `brand/apps/`, `brand/services/own/`, `brand/redemoinho.svg` e o SVG
+transcrito da Lauda em `brand/android/iconpack/sources/`. O logo oficial de terceiro
+(`brand/services/upstream/`) fica fora do conversor: ele usa gradiente/`use`, que o VectorDrawable
+não cobre sem recolorear. Nada de raster como fonte, nada de redesenhar logo de terceiro e nada de
+root: o APK é um pacote separado, sem Shizuku e sem escrita em `/system`.
 
 Uso:
     python3 brand/make_android_iconpack.py
@@ -86,7 +87,7 @@ SUITE = (
             "ComponentInfo{stream.redemoinho.visualizer/"
             "stream.redemoinho.visualizer.MainActivity}"
         ),
-        "path": "services/visualizer.svg",
+        "path": "services/own/visualizer.svg",
     },
 )
 
@@ -118,10 +119,10 @@ def services() -> list[dict]:
         {
             "drawable": drawable_name(path.stem),
             "label": path.stem.replace("-", " ").title(),
-            "path": f"services/{path.name}",
+            "path": f"services/own/{path.name}",
         }
-        for path in sorted((HERE / "services").glob("*.svg"))
-        if f"services/{path.name}" not in covered
+        for path in sorted((HERE / "services" / "own").glob("*.svg"))
+        if f"services/own/{path.name}" not in covered
     ]
 
 

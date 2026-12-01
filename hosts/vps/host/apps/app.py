@@ -46,7 +46,7 @@ STATIC_FILES = {
     "/icon-maskable-512.png": ("icon-maskable-512.png", "image/png", "public, max-age=86400"),
     "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png", "public, max-age=86400"),
 }
-# Ícones dos serviços (brand/services/*.svg) e da interface (brand/ui/*.svg), copiados para
+# Ícones dos serviços (brand/services/own/ e upstream/) e da interface (brand/ui/*.svg), copiados para
 # static/icons/: mapa fixo, sem caminho vindo da requisição, então `..` não alcança nada.
 ICONS_DIR = STATIC_DIR / "icons"
 STATIC_FILES.update({

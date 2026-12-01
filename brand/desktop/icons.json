@@ -23,10 +23,10 @@
       "id": "visualizer",
       "label": "Visualizador",
       "kind": "own",
-      "path": "services/visualizer.svg",
+      "path": "services/own/visualizer.svg",
       "required": true,
       "license": "repo",
-      "upstream": "brand/services/visualizer.svg"
+      "upstream": "brand/services/own/visualizer.svg"
     },
     {
       "id": "firefox",

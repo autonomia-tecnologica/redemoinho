@@ -9,8 +9,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
   host.
 - Ser a fronteira operacional: o que roda em cada nó e como se aplica. Nada é aplicado sozinho;
   cada modo é um comando da pessoa.
-- Referenciar `services/` por caminho e manter cópia dos ícones de `brand/services/` e `brand/ui/`
-  que o portal serve.
+- Referenciar `services/` por caminho e manter cópia dos ícones de `brand/services/own/`,
+  `brand/services/upstream/` e `brand/ui/` que o portal serve.
 
 ## Proibido
 

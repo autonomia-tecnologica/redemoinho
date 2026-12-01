@@ -43,15 +43,16 @@ Cada ícone é adaptativo: fundo navy `#10304b` (token `palette.navy`), frente c
 ícones temáticos estão ligados. A frente preserva o desenho oficial; o detalhe navy que era
 vazado na placa some no monocromático (não existe cor de placa para abrir o vazado).
 
-Fontes: `brand/redemoinho.svg` (Apps), `brand/apps/alertas.svg` (Alertas), os 17 SVGs de
-`brand/services/` e `brand/android/iconpack/sources/lauda.svg` (transcrição vetorial do ícone do
-Lauda, sem desenho novo). O **Lawnicons** continua como pacote de apoio para o que ele cobre;
-o pacote Redemoinho cobre a suíte e os serviços da casa. Não há fork do Lawnicons.
+Fontes: `brand/redemoinho.svg` (Apps), `brand/apps/alertas.svg` (Alertas), `brand/services/own/`
+(Visualizador e os placeholders pendentes) e `brand/android/iconpack/sources/lauda.svg`
+(transcrição vetorial do ícone do Lauda, sem desenho novo). Os logos oficiais de terceiro de
+`brand/services/upstream/` ficam fora do pacote: o conversor de VectorDrawable cobre a grade
+navy/moon, não o gradiente/`use` do logo. O **Lawnicons** continua como pacote de apoio para o que
+ele cobre; o pacote Redemoinho cobre a suíte e os serviços próprios. Não há fork do Lawnicons.
 
 Os serviços entram como ícones para escolha manual. O mapa automático por `ComponentInfo` de cada
-serviço de terceiro depende do  (logo oficial e package Android do app); adivinhar o
-`ComponentInfo` seria inventar dado. As marcas e licenças dos apps de terceiro continuam no
-`../desktop/NOTICE.md`; o pacote Android reusa os mesmos desenhos de serviço do estado atual.
+serviço de terceiro fica para outra fatia (adivinhar o `ComponentInfo` seria inventar dado). As
+marcas e licenças dos apps de terceiro continuam no `../desktop/NOTICE.md`.
 
 ## Comandos
 

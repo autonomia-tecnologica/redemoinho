@@ -28,7 +28,7 @@ imagem nem script (o script recusa).
 | cores por ícone | só navy e moon. Steel, blue e glow não entram no ícone: ficam na interface (ver Dúvidas) |
 | monocromático | só o traço, com fundo transparente; o sistema pinta pelo alfa |
 
-Os ícones de serviço () e os de app (`apps/`, ) usam a mesma grade, o mesmo traço e as mesmas duas cores.
+Os ícones de serviço próprios () e os de app (`apps/`, ) usam a mesma grade, o mesmo traço e as mesmas duas cores. O logo de serviço de terceiro () mantém a cor oficial e usa a placa navy.
 
 ## Ícones de interface
 
@@ -65,7 +65,9 @@ exceção de tema claro.
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
 | `apps/alertas.svg` | ícone do app Alertas (o sino), na mesma grade dos ícones de serviço |
-| `services/*.svg` | os 17 ícones de serviço (próprios e legado desenhado de terceiros), validados por `make_services.py` |
+| `services/own/*.svg` | os ícones de serviço nossos e os placeholders pendentes (grade navy/moon), validados por `make_services.py` |
+| `services/upstream/*.svg` | os logos oficiais de terceiro, verbatim, com sha256/licença/origem em `manifest.json` |
+| `services/README.md` | classificação, procedência e receita para adicionar ou trocar um logo |
 | `ui/*.svg` | ícones de interface (viewBox 24, traço 2, `currentColor`): `search`, `external-link`, `chevron-right` |
 | `AGENTS.md` | protocolo para uma LLM orquestrar a identidade: decide o passo e lê o resultado |
 | `ICONS.md` | estrutura unificada de ícones: quatro classes e o contrato por plataforma |
@@ -74,7 +76,9 @@ exceção de tema claro.
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis (escuro é a identidade), tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
-| `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
+| `make_services.py` | classifica os 17, valida a grade própria, compõe o logo oficial na placa, gera a grade de prévia, as máscaras e os PNG, e sincroniza o portal |
+| `svg_raster.py` | único ponto do raster: SVG para PNG e leitura/escrita de PNG |
+| `service_preview.py` | folha da grade e das máscaras com as miniaturas de 16, 32 e 48 px |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `make_theme.py` | CLI fina: gera os temas de plataforma em `dist/` a partir de `tokens.json` |
 | `theme/` | pacote do gerador: `core.py` (tokens, cor/contraste e escrita), `generate.py` (montagem e `--check`) e um módulo por plataforma que só devolve texto/bytes |
@@ -98,7 +102,7 @@ exceção de tema claro.
 | `android/launchers.md` | a escolha do launcher Android (Kvaesitso, ) e o que ele lê do pacote ADW |
 | `android/iconpack/` | pacote ADW gerado: `appfilter.xml`, `drawable.xml`, `iconpack.xml`, `AndroidManifest.xml` e os drawables adaptativos |
 | `tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
-| `tests/test_make_services.py` | testes da grade dos serviços: os 17 passam, tamanho das prévias e recusa de SVG fora da zona segura ou com cor errada |
+| `tests/test_make_services.py` | testes dos serviços: 17 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
 | `tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
 | `tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `tests/test_tokens.py` | paridade de `tokens.json` com o artefato Android (`Luna.java`/`colors.xml`) e `app.css`, contraste e cores do HTML/manifest |
@@ -129,7 +133,7 @@ exceção de tema claro.
 - Conferir o pacote Android sem escrever: `python3 brand/make_android_iconpack.py --check`
 - Gerar os ícones: `python3 brand/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/make_services.py` (e `--out <pasta>`)
-- Conferir os 17 ícones de serviço contra a grade: `python3 brand/make_services.py --check`
+- Conferir os 17 ícones de serviço, a grade e a cópia do portal: `python3 brand/make_services.py --check`
 - Copiar os ícones de interface para o portal: `python3 brand/make_ui_icons.py` (e `--out <pasta>`)
 - Conferir a cópia dos ícones de interface byte a byte: `python3 brand/make_ui_icons.py --check`
 - Gerar o papel de parede de desktop: `python3 brand/make_wallpaper.py` (e `--out <pasta>`)
@@ -172,8 +176,9 @@ Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico
 
 Saída de `make_services.py` (em `brand/dist/services/`): `grid.png` (os 18 ícones (17 serviços
 e o símbolo) em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
-em vizinho mais próximo), `masks-{photos,streaming,subtitles}.png` (círculo, squircle e quadrado
-arredondado, com as miniaturas de 16, 32 e 48) e `<nome>-512.png` de cada ícone.
+em vizinho mais próximo), `masks-<nome>.png` de cada serviço (círculo, squircle e quadrado
+arredondado, com as miniaturas de 16, 32 e 48), `svg/<nome>.svg` composto e `<nome>-512.png` de
+cada ícone. A mesma composição é gravada em `hosts/vps/host/apps/static/icons/`.
 
 Saída de `make_ui_icons.py`: cópia byte a byte de `brand/ui/*.svg` em
 `hosts/vps/host/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).

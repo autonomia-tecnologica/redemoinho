@@ -18,16 +18,19 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** app que não é nosso usa o logo oficial vetorial do próprio app, como ele publica.
   Não redesenhar, não traçar por cima, não recolorir, não trocar a forma.
-- **Hoje:** os 17 ícones de `brand/services/` são desenhos nossos, inclusive para apps de
-  terceiro (Streaming, Photos, Movie-manager etc.). Isso é legado aceito; a migração é o .
+- **Hoje:** os 17 serviços estão classificados (): 14 usam o logo oficial em
+  `brand/services/upstream/` (origem e licença no `manifest.json`), o Visualizador é próprio e
+  Subtitles e LanguageTool seguem `pendente`, com placeholder nosso, por não publicarem logo vetorial.
 - **Cobrança:** `brand/desktop/icons.json` exige `upstream` e `license` em toda entrada de
-  terceiro; `make_icon_theme.py` só aceita SVG e preserva as cores do arquivo de origem.
+  terceiro; `manifest.json` (`services.items`) faz o mesmo para os serviços e cobra o `sha256`;
+  `make_icon_theme.py` e `make_services.py` só aceitam SVG e preservam as cores do arquivo de origem.
 
 ## R3. Cores: marca no nosso, original no de terceiro
 
 - **Regra:** o que é nosso usa a paleta da marca (navy, moon, steel, blue, glow, teal). O logo de
   terceiro mantém as cores oficiais; a unificação é a placa navy e a grade, não a recoloração.
-- **Hoje:** cumprido nos ícones próprios (só navy/moon) e no tema de ícones XDG (placa
+- **Hoje:** cumprido nos ícones próprios (só navy/moon), nos logos oficiais de
+  `brand/services/upstream/` (cor original na placa navy) e no tema de ícones XDG (placa
   `#10304b`, logo intacto).
 - **Cobrança:** `make_services.py` recusa cor fora de navy/moon nos ícones próprios;
   `make_icon_theme.py` não altera `fill`/`stroke` do SVG de origem.
@@ -91,7 +94,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Regra:** dependência, app, fonte e artefato são FOSS. Cada logo de terceiro declara licença e
   origem; a marca continua do dono. Nada de app fechado, fonte paga ou asset sem procedência.
 - **Hoje:** o código do `redemoinho` ainda não tem `LICENSE`; é o bloqueio número um do .
-  O tema de ícones registra `license`/`upstream` por app e tem `brand/desktop/NOTICE.md`.
+  O tema de ícones registra `license`/`upstream` por app, os serviços registram
+  licença/origem/sha256 no `manifest.json` e há `brand/desktop/NOTICE.md`.
 - **Cobrança:** manifesto do tema exige os campos; `NOTICE` lista as marcas; o repo de identidade
   só publica depois de `LICENSE` e `LICENSE-CONTENT`.
 
@@ -122,10 +126,10 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. A exceção é o Lauda, cuja
   haste desce até a borda de propósito. App de terceiro usa a mesma tela 108 e a mesma placa, com o
   logo dentro de uma caixa de 72 no desktop (a caixa do adaptativo Android é outra, menor).
-- **Hoje:** `make_services.py` mede a zona segura dos ícones próprios; os `build.py` dos APKs e o
-  `make_android_iconpack.py` aplicam `OPTICAL_SCALE` (72/108) ao launcher e às camadas
-  `foreground`/`monochrome`, exceto o Lauda; `make_icon_theme.py` centraliza o logo de terceiro na
-  caixa de 72.
+- **Hoje:** `make_services.py` mede a zona segura dos ícones próprios e a caixa de 72 do logo
+  oficial de serviço; os `build.py` dos APKs e o `make_android_iconpack.py` aplicam
+  `OPTICAL_SCALE` (72/108) ao launcher e às camadas `foreground`/`monochrome`, exceto o Lauda;
+  `make_icon_theme.py` centraliza o logo de terceiro na caixa de 72.
 - **Cobrança:** os testes de ícone medem o alfa rasterizado e a bbox com e sem o fator; o teste do
   pacote confere o grupo de transformação nas camadas e o Lauda fora; o tema XDG confere viewBox e
   placa.
@@ -180,7 +184,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 1. **Licença** do código e do conteúdo (bloqueia o ).
 2. **Monospace** na UI: token e regeneração (sessão de temas).
 3. **Launcher Android** específico (); o menu do Sway (Rofi/Fuzzel) é outro assunto.
-4. **Ícones de serviço** de terceiros: migrar para o logo oficial ().
+4. **Ícones de serviço pendentes**: Subtitles e LanguageTool não publicam logo oficial vetorial; seguem
+   com placeholder nosso até existir SVG com licença clara.
 5. **Android**: o adaptativo já usa o tamanho óptico da tela de apps (); falta a revisão
    no aparelho.
 6. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
