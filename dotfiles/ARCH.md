@@ -38,6 +38,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | `secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `pkg/pkglist*.txt` | `bin/pkg-snapshot.sh` | `bin/pkg-snapshot.sh` |
 | `pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
+| `pkg/apps-recomendados.md` | declaração do ambiente | a pessoa e a sessão |
 | `home/.config/**` | o app que lê o arquivo | `redemoinho-theme` quando o arquivo é gerado |
 
 ## Integração externa
@@ -56,6 +57,7 @@ sessão de IA usa; a chave age mora fora do repo, em `~/.config/sops/age/keys.tx
 | `env/manifest.yaml` | fonte declarativa de variáveis |
 | `secrets.enc.yaml` | cofre cifrado (sops + age) |
 | `pkg/arch-base.txt` | alvo de pacotes Arch do desktop |
+| `pkg/apps-recomendados.md` | lista pública dos apps recomendados, por categoria e estado |
 | `home/.local/bin/redemoinho-theme` | tema aplicado |
 | `home/.local/bin/tests/` | suíte da camada |
 | `README.md` | contrato do ambiente e o passo a passo |
