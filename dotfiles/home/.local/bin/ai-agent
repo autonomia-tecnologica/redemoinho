@@ -23,5 +23,13 @@ fi
 
 # `exec zsh` no fim mantém a janela viva (no diretório certo) depois que o
 # agente sai; `-i` carrega o .zshrc, que põe claude/opencode no PATH.
-command="cd $(printf '%q' "$workspace") && $agent; exec zsh"
+#
+# `herdr` abre no espaço `redemoinho` mesmo quando a sessão restaurada estava em
+# outro espaço: o `herdr-workspace` roda ao lado da TUI, espera o servidor subir
+# e foca (ou cria) o espaço do projeto.
+if [[ $agent == herdr ]]; then
+    command="cd $(printf '%q' "$workspace") && (herdr-workspace redemoinho &) ; herdr; exec zsh"
+else
+    command="cd $(printf '%q' "$workspace") && $agent; exec zsh"
+fi
 exec ghostty -e zsh -ic "$command"
