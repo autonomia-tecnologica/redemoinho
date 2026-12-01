@@ -154,6 +154,16 @@ def font_families(family: str) -> list[str]:
     return names
 
 
+def mono_family(tokens: dict) -> str:
+    """Primeiro nome concreto da pilha mono (`type.mono`), sem aspas nem genérico."""
+    return font_families(tokens["type"]["mono"])[0]
+
+
+def mono_font(tokens: dict, size: int | str) -> str:
+    """Fonte mono em formato Pango: família do token e tamanho do chamador."""
+    return f"{mono_family(tokens)} {size}"
+
+
 def header(prefix: str, suffix: str = "") -> str:
     return f"{prefix} {HEADER}{suffix}"
 

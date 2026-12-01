@@ -63,10 +63,9 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   SamsungOne), nada é embarcado, porque Google Sans não é FOSS. No Lauda, a UI sans e os controles
   (rótulos, botões, campos) usam Google Sans; o serif editorial dos itens de menu/intro e o conteúdo
   do editor seguem Source Serif 4, Inter e JetBrains Mono (as três OFL embarcadas).
-- **Hoje:** Ghostty, Waybar, Rofi e o portal no desktop usam a pilha mono de `type.linux`; Alertas,
-  Apps, os controles do Lauda e o portal no WebView usam `type.android` (`Google Sans` → `Roboto` →
-  `sans-serif`); o serif editorial e o conteúdo do Lauda ficam nas fontes do editor. O Sway ainda
-  usa `Noto Sans 10` ().
+- **Hoje:** Sway, Waybar, Rofi, Wofi, Dunst e o portal no desktop usam a pilha mono de `type.linux`;
+  Alertas, Apps, os controles do Lauda e o portal no WebView usam `type.android` (`Google Sans` →
+  `Roboto` → `sans-serif`); o serif editorial e o conteúdo do Lauda ficam nas fontes do editor.
 - **Cobrança:** o teste de tokens cobra as duas famílias em `tokens.json`, a paridade do
   artefato Android (`Luna.java`)/`Ui.java`/`app.css` e a classe `android` do portal.
 

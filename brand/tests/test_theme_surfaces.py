@@ -55,7 +55,7 @@ class SwayTests(BuildCase):
         text = self.read("sway/redemoinho-colors.conf")
         sway = TOKENS["platform"]["sway"]
         self.assertIn(f"set $luna-bg {sway['background']}", text)
-        self.assertIn(f"set $luna-font {sway['font']}", text)
+        self.assertIn(f"set $luna-font {mt.mono_font(TOKENS, sway['fontSize'])}", text)
         self.assertIn(f"set $luna-gaps-inner {sway['gaps']['inner']}", text)
         for state in ("focused", "focused_inactive", "unfocused", "urgent"):
             with self.subTest(state=state):
@@ -356,6 +356,9 @@ class DunstTests(BuildCase):
         self.assertEqual(cfg.get("global", "offset"), "(12, 12)")
         self.assertEqual(cfg.get("global", "corner_radius"), "8")
         self.assertEqual(cfg.get("global", "max_icon_size"), "22")
+        self.assertEqual(cfg.get("global", "font"),
+                         mt.mono_font(TOKENS, TOKENS["platform"]["dunst"]["fontSize"]))
+        self.assertIn("Hack Nerd Font Mono", cfg.get("global", "font"))
         self.assertEqual(cfg.get("experimental", "pause_on_mouse_over"), "true")
 
     def test_three_urgencies_expire_in_five_seconds(self):

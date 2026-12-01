@@ -229,15 +229,14 @@ Fundo `#08161f`, texto `#e6f3fa`, cursor `#8fd0f0`, seleção `#1d5f8a`/`#f7fbfd
 |---|---|
 | `#0b1b26` `#d96c6c` `#7fbf7f` `#e0b45c` `#6fb3d9` `#c39bd3` `#7fd1d9` `#c9dbe6` | `#3f5d72` `#f08a8a` `#9ad99a` `#f2cd7a` `#8fd0f0` `#d4b0e0` `#a6e6ec` `#f4fbfe` |
 
-Fonte JetBrains Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
+Fonte Hack Nerd Font Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
 
 ### Herdr
 
 Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` no
 `~/.config/herdr/config.toml`. O fragmento gerado usa `name = "catppuccin"` e preenche
 `[theme.custom]` com o escuro da marca (`panel_bg` `#102a3a`, `sidebar_bg` `#08161f`,
-`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`), sem
-`light` e sem `auto_switch`. O `install_herdr.py` troca só
+`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`). O `install_herdr.py` troca só
 `[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
 
 ### OpenCode
@@ -293,15 +292,15 @@ destaque `#1d5f8a`, foco `#8fd0f0`, linha `#274b60`.
 ### Rofi / Wofi
 
 Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 8, padding 8; texto `#e6f3fa`,
-apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte JetBrains Mono 10, janela
+apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte Hack Nerd Font Mono 10, janela
 de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### nwg-menu
 
 O menu de aplicativos do Sway é o nwg-menu (decisão do arquiteto, 30/11/2026). O tema é o
 `nwg-menu/menu-start.css` gerado dos mesmos tokens: fundo `#08161f` a 96%, borda `#274b60`, raio 8,
-texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte JetBrains
-Mono 10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu
+texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte Hack Nerd
+Font Mono 10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu
 0.1.9 lê. O Rofi continua no repo para `drun` avulso.
 
 ### Android

@@ -4,7 +4,7 @@ Gerador puro: devolve texto/bytes e não escreve arquivo.
 """
 from __future__ import annotations
 
-from .core import header
+from .core import header, mono_font
 
 def dunst_theme(tokens: dict) -> str:
     """Config do dunst 1.13 para os toasts do desktop (substitui o mako).
@@ -15,6 +15,7 @@ def dunst_theme(tokens: dict) -> str:
     inclusive 0 (nunca expirar), então o toast sempre some em 5 s.
     """
     bar = tokens["platform"]["waybar"]
+    font = mono_font(tokens, tokens["platform"]["dunst"]["fontSize"])
     lines = [
         header("#"),
         "# Copie para ~/.config/dunst/dunstrc.",
@@ -47,7 +48,7 @@ def dunst_theme(tokens: dict) -> str:
         "separator_color = frame",
         "sort = yes",
         "idle_threshold = 0",
-        "font = Noto Sans Mono 10",
+        f"font = {font}",
         "markup = full",
         'format = "<b>%s</b>\\n%b"',
         "alignment = left",
