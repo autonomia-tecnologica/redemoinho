@@ -193,6 +193,73 @@ Os containers e os projetos Compose em execução (27/11/2026):
 | `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `/home/fulano/Apps/syncthing/config`, fora do repo) | Biblioteca () e Códigos, Config, Infra (), desde 28/11/2026 (Harness saiu em 29/11/2026); dist (APKs da suíte + iconpack, ), desde 01/12/2026 (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `services/backup/README.md`. |
 
+## Hardlink do Movie-manager/Series-manager ()
+
+O *arr só importa por hardlink quando a raiz de download e a raiz de mídia estão no mesmo
+filesystem. O procedimento abaixo confere o filesystem e o import real, sem inventar caminho:
+`<download_root>` é o caminho de host montado no Movie-manager/Series-manager como pasta de download (o
+`/downloads` do container) e `<media_root>` é o caminho de host da raiz de mídia (`/movies` ou
+`/tv`). Os dois saem de `docker inspect` (abaixo). Nada aqui cria unit, root novo ou pasta fixa.
+
+```sh
+ssh nas "docker inspect movie-manager series-manager torrent-client --format '{{.Name}}{{range .Mounts}} {{.Source}}->{{.Destination}}{{end}}'"
+```
+
+### Prova de filesystem (o comando que o Fulano Exemplo aplica)
+
+Da raiz do repo no desktop, com os dois caminhos reais no lugar dos placeholders:
+
+```sh
+ssh nas 'bash -s -- <download_root> <media_root>' < hosts/nas/bin/hardlink-check.sh
+```
+
+O `hardlink-check.sh` não é instalado no NAS nem entra no `test-espelho.sh`: vai por `bash -s`, sem
+root e sem arquivo novo no servidor.
+
+O script cria `.hardlink-probe.<pid>` na raiz de download, faz o hardlink na raiz de mídia, imprime
+`stat -c '%d %i %h %n'` dos dois e apaga os dois arquivos. A conferência é esta:
+
+- `device` igual nas duas raízes; se sair `DIFERENTE: raízes em filesystems distintos`, o hardlink
+  não é possível entre elas e o import vai copiar.
+- as duas linhas do `stat` com o mesmo inode (`%i`) e `nlink` (`%h`) 2.
+- saída final `OK: hardlink no mesmo filesystem`; qualquer outra coisa é falha do item.
+
+A raiz de mídia precisa aceitar escrita pelo usuário `nas` (ou pelo grupo `media`, se o script rodar
+com esse grupo). O probe é um arquivo oculto, removido no fim mesmo com erro.
+
+### Import real e log
+
+1. No Movie-manager/Series-manager, Settings > Media Management > **Use Hardlinks instead of Copy** ligado, e Log
+   Level `Debug` em Settings > General.
+2. Faça um import de teste (Manual Import de um arquivo pequeno) e, antes de o *arr apagar a origem,
+   compare o arquivo importado com o original:
+
+```sh
+f='<media_root>/<pasta>/<arquivo>'; stat -c '%i %h %n' "$f"; find <download_root> -xdev -inum "$(stat -c '%i' "$f")" -print
+```
+
+O aceite é `nlink` 2 no importado e o `find` devolvendo o original na raiz de download. `nlink` 1 ou
+`find` vazio significa cópia (ou origem já apagada), não hardlink. O `stat` é a prova; o log só ajuda
+a ver o caminho escolhido:
+
+```sh
+ssh nas "docker logs movie-manager 2>&1 | grep -iE 'hardlink|copying|cross-device'"
+ssh nas "docker logs series-manager 2>&1 | grep -iE 'hardlink|copying|cross-device'"
+```
+
+`Hardlinking` confirma o modo; `Copying`, `cross-device link` ou nada de import apontam cópia. O log
+`Debug` do *arr é curto e some na rotação, então o `stat` vale mais que ele.
+
+Estado em 01/12/2026 (`~/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
+no HDD do `/home/fulano`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
+confirmar isso, o aceite do  não está atendido e a saída (mover a raiz de download para o
+mesmo filesystem da mídia, ou aceitar a cópia) é decisão do Fulano Exemplo; nenhuma alteração é feita por
+este procedimento.
+
+Validação sem NAS: `bash hosts/nas/tests/test_hardlink.sh` (cria dois nomes em `$HOME/.cache`,
+confere `stat -c '%i %h'` e o texto desta seção) e `make test-hosts/nas`. No NAS, depois do probe:
+`bash hosts/nas/test-espelho.sh`.
+
 ## Impressora (CUPS, )
 
 - Fila `<modelo-impressora>`: <marca-impressora> <modelo-impressora> no USB do NAS (`usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>`),
