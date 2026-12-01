@@ -145,7 +145,8 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `~/.config/ai-workspace/state/` | `tools/ai-workspace` | a ferramenta |
 | `a lista de pendencias` | `tools/ai-workspace`, ids globais | a sessão principal |
 | `ARCH.md` | a pessoa (arquiteta) | a sessão propõe; a pessoa decide |
-| `dotfiles/pkg/*.txt` | snapshot manual | a pessoa |
+| `dotfiles/pkg/pkglist*.txt` | `dotfiles/bin/pkg-snapshot.sh` | `dotfiles/bin/pkg-snapshot.sh` |
+| `dotfiles/pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
 | `apps/<nome>/config.json` | `build.py` do app | a pessoa |
 | `brand/android/kvaesitso/a17.kvaesitso` | Kvaesitso (ZIP exportado) | a pessoa (exporta) e `kvaesitso_backup.py` (patch) |
 
@@ -182,7 +183,6 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 | dívida | motivo | direção da correção |
 |---|---|---|
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
-| `dotfiles/pkg/*.txt` sem mecanismo de atualização | `bill backup pacman-pkgs` / `aur-pkgs` morreu | script de snapshot próprio ou remover os arquivos () |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`, ) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 
 ## Manutenção
