@@ -121,6 +121,20 @@ def test_real_labels_match_the_agreed_names():
     }
 
 
+def test_real_opencode_entry_is_admin_only():
+    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    by_name = _apps(cat)
+    assert by_name["opencode"] == {
+        "name": "opencode",
+        "href": "https://opencode.example.org",
+        "groups": ["admins"],
+        "label": "OpenCode",
+        "description": "Sessões de IA",
+    }
+    # O grupo continua vindo do exposure, não do nome: jellyfin é `amigos` e não fica só em admins.
+    assert by_name["jellyfin"]["groups"] == ["admins", "amigos"]
+
+
 def test_blank_label_is_rejected(tmp_path):
     with pytest.raises(render.CatalogError, match="label"):
         _load(tmp_path, desktop=DESKTOP.replace("label: Jellyfin", 'label: "  "'))
