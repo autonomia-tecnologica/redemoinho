@@ -15,6 +15,12 @@
 # ~/.config/nwg-panel/menu-start.css (diretório que o nwg-menu 0.1.9 lê).
 set -euo pipefail
 
+# Máquina sem o pacote (antes do arch-base) não fica sem menu: cai no drun do
+# Rofi. O nwg-menu é o alvo e está declarado no arch-base.
+if ! command -v nwg-menu >/dev/null 2>&1; then
+    exec rofi -show drun
+fi
+
 exec nwg-menu \
     -wm sway \
     -term ghostty \
