@@ -82,6 +82,20 @@ O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no 
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
 | `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min;  e 145) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
+## Usuário `tizen` (watchdog da TV, )
+
+Unit de **usuário** (não entra em `/etc/systemd/system`, por isso não está em `deploy.yaml`):
+o `install.sh` do stack é a fonte e o instalador. Roda como `tizen`, sem root, e reaplica
+`tv-root-apply --only ota,privacy` a cada boot da TV.
+
+| No NAS | Fonte no repo | Como instalar | Espelho |
+|---|---|---|---|
+| `/etc/systemd/user/tv-root-watchdog.service` | `services/tizenlite-watchdog/systemd/tv-root-watchdog.service` | `sudo /srv/redemoinho/services/tizenlite-watchdog/install.sh` (também instala `/usr/local/lib/tizenlite-watchdog/`, `/usr/local/bin/{tv-root,tv-root-watchdog,samsung-tv-root,tv-root-apply}`, o usuário `tizen` e `/etc/default/tv-root`) | não (instalado pelo `install.sh`; versões e sha256 no README do stack) |
+| `sdb` (Samsung, Tizen Studio) | nenhuma | copiar para `/usr/local/bin/sdb` (download da Samsung; não é do repo) | não |
+
+Detalhe, passos que só o Fulano Exemplo faz (sdb, Host PC IP, porta 26101, DHCP) e validação:
+`services/tizenlite-watchdog/README.md`.
+
 ## Remote git do redemoinho (, 01/12/2026)
 
 `/srv/redemoinho` é um clone do repo público `git@github.com:org-exemplo/redemoinho.git`
