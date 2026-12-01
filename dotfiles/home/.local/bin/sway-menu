@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Abre (ou fecha) o menu de aplicativos do Sway, no nwg-menu.
+#
+# O nwg-menu já é instância única: a segunda chamada manda SIGTERM para a
+# instância viva e sai. Por isso o mesmo comando abre pelo Super e pelo logo da
+# Waybar e fecha quando chamado de novo.
+#
+# Flags: Sway como compositor, Ghostty como terminal, yazi como gerenciador de
+# arquivos e os quatro botões de energia do desktop. O menu sobe 31 px para
+# deixar a barra (29 px) visível e clicável embaixo; sem `-k`, clicar no logo
+# fecha pelo single-instance do próprio nwg-menu (a segunda chamada manda
+# SIGTERM na primeira) e Esc também fecha.
+#
+# O tema é gerado por brand/make_theme.py e instalado pelo redemoinho-theme em
+# ~/.config/nwg-panel/menu-start.css (diretório que o nwg-menu 0.1.9 lê).
+set -euo pipefail
+
+exec nwg-menu \
+    -wm sway \
+    -term ghostty \
+    -fm "ghostty -e yazi" \
+    -cmd-lock "swaylock -f -c 000000" \
+    -cmd-logout "swaymsg exit" \
+    -cmd-restart "systemctl reboot" \
+    -cmd-shutdown "systemctl poweroff" \
+    -mb 31

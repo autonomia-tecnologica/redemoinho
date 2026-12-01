@@ -30,6 +30,7 @@ ADOPTED = (
     ("sway/redemoinho-colors.conf", ".config/sway/redemoinho-colors.conf"),
     ("waybar/style.css", ".config/waybar/style.css"),
     ("rofi/redemoinho.rasi", ".config/rofi/redemoinho.rasi"),
+    ("nwg-menu/menu-start.css", ".config/nwg-panel/menu-start.css"),
     ("ghostty/redemoinho", ".config/ghostty/themes/redemoinho"),
     ("gtk-3.0/gtk.css", ".config/gtk-3.0/gtk.css"),
     ("gtk-4.0/gtk.css", ".config/gtk-4.0/gtk.css"),

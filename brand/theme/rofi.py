@@ -1,24 +1,8 @@
-"""Rofi: tema do launcher e os ícones de ação instalados pelo menu."""
+"""Rofi: tema do launcher (drun avulso); o menu do Sway é o nwg-menu."""
 from __future__ import annotations
 
-from .core import BRAND_ROOT, header
+from .core import header
 
-# Ícones de interface que o menu do Sway instala na coluna dos apps. A fonte
-# continua em brand/ui/ (traço 2, currentColor); aqui só a cor é fixada.
-ACTION_ICONS = ("power", "restart", "logout", "lock", "contrast", "reload")
-
-
-def action_icon(tokens: dict, name: str) -> str:
-    """SVG da ação com currentColor trocado pela cor de texto do Waybar.
-
-    O Rofi não pinta SVG, então a cópia instalada carrega a cor do token; o
-    arquivo em brand/ui/ continua em currentColor para o portal.
-    """
-    source = BRAND_ROOT / "ui" / f"{name}.svg"
-    text = source.read_text(encoding="utf-8")
-    color = tokens["platform"]["waybar"]["text"]
-    text = text.replace("currentColor", color)
-    return f"{header('<!--', ' -->')}\n{text}"
 
 def rofi_theme(tokens: dict) -> str:
     launcher = tokens["platform"]["launcher"]

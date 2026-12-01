@@ -28,9 +28,10 @@ from .ghostty import ghostty_theme
 from .gtk import gtk_css, gtk_settings
 from .herdr import herdr_theme
 from .kde import kde_colors
+from .nwg_menu import nwg_menu_style
 from .opencode import opencode_theme
 from .preview import preview_html
-from .rofi import ACTION_ICONS, action_icon, rofi_theme
+from .rofi import rofi_theme
 from .sway import sway_bar_snippet, sway_colors
 from .vlc import vlc_config
 from .wallpaper import wallpaper_svg
@@ -57,6 +58,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "firefox/userContent.css": firefox_user_content(tokens),
         "firefox/user.js": firefox_user_js(tokens),
         "rofi/redemoinho.rasi": rofi_theme(tokens),
+        "nwg-menu/menu-start.css": nwg_menu_style(tokens),
         "wofi/style.css": wofi_style(tokens),
         "yazi/theme.toml": yazi_theme(tokens),
         "dunst/dunstrc": dunst_theme(tokens),
@@ -68,8 +70,6 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "android/Luna.java": luna_java(tokens),
         "preview.html": preview_html(tokens),
     }
-    for name in ACTION_ICONS:
-        files[f"rofi/actions/{name}.svg"] = action_icon(tokens, name)
     rsvg = shutil.which("rsvg-convert") is not None
     if not rsvg:
         print("aviso: rsvg-convert ausente; só o SVG dos papéis de parede foi gerado (PNG pendente).",
@@ -95,6 +95,7 @@ def render_mono(tokens: dict) -> dict[str, str | bytes]:
         "sway/redemoinho-colors.conf": sway_colors(mono),
         "waybar/style.css": waybar_style(mono),
         "rofi/redemoinho.rasi": rofi_theme(mono),
+        "nwg-menu/menu-start.css": nwg_menu_style(mono),
         "ghostty/redemoinho": ghostty_theme(mono),
         "gtk-3.0/gtk.css": gtk_css(mono, 3),
         "gtk-4.0/gtk.css": gtk_css(mono, 4),

@@ -43,7 +43,7 @@
     "path": "~/.config/waybar/redemoinho.png",
     "size": 29,
     "tooltip": false,
-    "on-click": "~/.local/bin/redemoinho-menu"
+    "on-click": "~/.local/bin/sway-menu"
   },
   "sway/workspaces": {
     "cursor": false,
@@ -164,6 +164,6 @@
     "cursor": false,
     "format": "󰐥",
     "tooltip": false,
-    "on-click": "~/.local/bin/redemoinho-menu"
+    "on-click": "~/.local/bin/sway-menu"
   }
 }

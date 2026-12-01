@@ -49,12 +49,7 @@ EXPECTED = {
     "firefox/userContent.css",
     "firefox/user.js",
     "rofi/redemoinho.rasi",
-    "rofi/actions/power.svg",
-    "rofi/actions/restart.svg",
-    "rofi/actions/logout.svg",
-    "rofi/actions/lock.svg",
-    "rofi/actions/contrast.svg",
-    "rofi/actions/reload.svg",
+    "nwg-menu/menu-start.css",
     "wofi/style.css",
     "yazi/theme.toml",
     "dunst/dunstrc",
@@ -73,6 +68,7 @@ EXPECTED_MONO = {
     "mono/sway/redemoinho-colors.conf",
     "mono/waybar/style.css",
     "mono/rofi/redemoinho.rasi",
+    "mono/nwg-menu/menu-start.css",
     "mono/ghostty/redemoinho",
     "mono/gtk-3.0/gtk.css",
     "mono/gtk-4.0/gtk.css",
@@ -974,24 +970,6 @@ class LauncherTests(BuildCase):
         self.assertIn("#entry:selected", text)
         self.assertIn(f"background-color: {launcher['selected']['background']};", text)
         self.assertIn(f"color: {launcher['selected']['text']};", text)
-
-
-class ActionIconTests(BuildCase):
-    def test_action_icons_use_the_waybar_text_color(self):
-        color = TOKENS["platform"]["waybar"]["text"]
-        for name in mt.ACTION_ICONS:
-            rel = f"rofi/actions/{name}.svg"
-            text = self.read(rel)
-            with self.subTest(rel=rel):
-                self.assertIn(f'stroke="{color}"', text)
-                self.assertNotIn("currentColor", text)
-                self.assertTrue(text.startswith("<!--"))
-                self.assertIn(mt.HEADER, text)
-                self.assertIn("<svg ", text)
-
-    def test_mono_has_no_action_icons(self):
-        names = {path.relative_to(self.out).as_posix() for path in self.files}
-        self.assertFalse({name for name in names if name.startswith("mono/rofi/actions/")})
 
 
 class WebTests(BuildCase):

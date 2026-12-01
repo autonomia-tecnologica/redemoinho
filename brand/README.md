@@ -44,7 +44,7 @@ do sistema até o .
 
 A identidade visual completa — princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-Android, Web, Herdr, OpenCode, Claude Code) — está em `DESIGN.md`.
+nwg-menu, Android, Web, Herdr, OpenCode, Claude Code) — está em `DESIGN.md`.
 
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
@@ -85,7 +85,7 @@ exceção de tema claro.
 | `desktop/README.md` | a fatia Linux desktop (Sway sobre Arch base): o que consome do tema e o contrato do tema XDG |
 | `desktop/icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
 | `desktop/install.sh` | instala o tema em `~/.local/share/icons/Redemoinho` como usuário; `--dry-run`, `--no-generate` e `--uninstall` |
-| `desktop/app-menu.md` | menu de apps do Sway (Rofi/Fuzzel/Wofi); não é o launcher Android |
+| `desktop/app-menu.md` | menu de apps do Sway (nwg-menu; Rofi/Fuzzel/Wofi como alternativa); não é o launcher Android |
 | `desktop/NOTICE.md` | marcas e licenças dos logos de terceiros |
 | `desktop/symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `desktop/upstream/` | logos oficiais versionados quando o pacote não instala o SVG |

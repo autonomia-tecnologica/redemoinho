@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, Ghostty, GTK, KDE, VLC, yazi, dunst, Herdr).
+# Aplica o tema Redemoinho/Luna no desktop (Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE, VLC, yazi, dunst, Herdr).
 #
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
 # copia (com backup do que não for symlink) e recarrega Sway/Waybar; no Herdr,
@@ -120,6 +120,8 @@ install_file "$DIST/waybar/style.css"            "$HOME/.config/waybar/style.css
 install_file "$DIST/waybar/redemoinho.png"       "$HOME/.config/waybar/redemoinho.png"
 install_file "$BRAND/desktop/vm-vpn.svg"         "$HOME/.config/waybar/vm-vpn.svg"
 install_file "$DIST/rofi/redemoinho.rasi"        "$HOME/.config/rofi/redemoinho.rasi"
+# O nwg-menu 0.1.9 lê o CSS de ~/.config/nwg-panel (não de ~/.config/nwg-menu).
+install_file "$DIST/nwg-menu/menu-start.css"     "$HOME/.config/nwg-panel/menu-start.css"
 install_file "$DIST/ghostty/redemoinho"          "$HOME/.config/ghostty/themes/redemoinho"
 install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-3.0/settings.ini"        "$HOME/.config/gtk-3.0/settings.ini"
@@ -141,12 +143,6 @@ elif command -v systemctl >/dev/null \
         echo "aviso: não consegui reiniciar o xdg-desktop-portal-gtk" >&2
     fi
 fi
-
-# Ícones das ações do menu: mesma coluna e tamanho dos apps (menu.rasi).
-actions_dir="${XDG_DATA_HOME:-$HOME/.local/share}/redemoinho/rofi/actions"
-for action in power restart logout lock contrast reload; do
-    install_file "$DIST/rofi/actions/$action.svg" "$actions_dir/$action.svg"
-done
 
 # OpenCode e Claude Code: temas drop-in; o nome do arquivo é o slug do tema.
 install_file "$DIST/opencode/redemoinho.json"    "$HOME/.config/opencode/themes/redemoinho.json"
@@ -274,19 +270,6 @@ PY
     fi
 fi
 
-# Ícones dos apps: aquece o cache das cópias 64×64 com cantos arredondados.
-# O menu abre normal sem o cache (mostra o ícone original); a falha só avisa.
-menu_bin="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/redemoinho-menu"
-if [[ -x "$menu_bin" ]]; then
-    if (( dry_run )); then
-        run "$menu_bin" --warm-icons
-    elif ! "$menu_bin" --warm-icons; then
-        echo "aviso: não consegui aquecer o cache dos ícones do menu" >&2
-    fi
-else
-    echo "aviso: não achei $menu_bin; cache dos ícones do menu não aquecido" >&2
-fi
-
 if (( reload && ! dry_run )); then
     if command -v swaymsg >/dev/null && [[ -n "${SWAYSOCK:-}" ]]; then
         swaymsg reload >/dev/null 2>&1 && echo "Sway: recarregado"
@@ -319,6 +302,6 @@ else
     echo "Herdr: config pronto; abra o Herdr para aplicar"
 fi
 
-echo "Pronto. Ghostty/GTK novos pegam o tema ao abrir; Rofi no próximo Super+D."
+echo "Pronto. Ghostty/GTK novos pegam o tema ao abrir; o menu (nwg-menu) no próximo Super."
 echo "Claude Code: rode /theme e escolha Redemoinho (custom:redemoinho)."
 echo "OpenCode: Ctrl+P -> Open settings -> Theme -> redemoinho (ou theme.name = redemoinho em cli.json)."

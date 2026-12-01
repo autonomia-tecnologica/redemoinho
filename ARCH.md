@@ -64,12 +64,17 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 - Uma fonte, `brand/tokens.json`, e um gerador, `brand/make_theme.py`. Nenhuma superfície visual
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
-  Rofi (`redemoinho.rasi`), GTK 3/4 (`gtk.css` + `settings.ini`), Ghostty (`themes/redemoinho`), Qt
-  (`QT_QPA_PLATFORMTHEME=gtk3`) e terminal.
+  Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
+  Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=gtk3`) e terminal.
 - App novo só entra se consumir uma dessas superfícies: GTK3/GTK4, Qt pelo plugin GTK3 ou terminal.
   Electron/Chromium exige arquivo de tema próprio e motivo registrado; a exceção vira dívida.
 - `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
   ficam em arquivo de máquina editado à mão.
+- O menu de aplicativos do Sway é o **nwg-menu** (decisão do arquiteto, 30/11/2026): componente em
+  Go, standalone no Sway, com busca, categorias, fixados e os botões de energia, em vez do script
+  Python que montava a lista a cada clique. O tema é o `nwg-menu/menu-start.css` gerado dos tokens e
+  instalado pelo `redemoinho-theme` em `~/.config/nwg-panel/menu-start.css` (diretório que o 0.1.9
+  lê). O Rofi continua no repo só para `drun` avulso (`redemoinho.rasi`).
 
 ## Eventos
 
@@ -151,7 +156,6 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 |---|---|---|
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | `dotfiles/pkg/*.txt` sem mecanismo de atualização | `bill backup pacman-pkgs` / `aur-pkgs` morreu | script de snapshot próprio ou remover os arquivos () |
-| menu único é script Python que monta a lista a cada clique (~165 ms antes do Rofi) | não há componente maduro com o bloco de ações e o visual atuais; a decisão de troca está aberta |  decide entre `nwg-menu`, Rofi combi e cache |
 | 21 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`, ) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 
 ## Manutenção

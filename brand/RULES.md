@@ -51,7 +51,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** a superfície é o navy escuro. Desktop, portal, apps e visualizador não têm tema claro
   (ARCH.md, 207). O Lauda é a única exceção: é um editor de texto e mantém o tema claro próprio.
-- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal, os APKs Android e o
+- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, nwg-menu, Wofi, o portal, os APKs Android e o
   visualizador usam o escuro como única superfície; o Lauda segue com Sistema/Claro/Escuro.
 - **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
   portal ou aos apps falha o teste. O tema do Lauda não é tocado.
