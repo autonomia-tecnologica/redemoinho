@@ -5,15 +5,29 @@
 # instância viva e sai. Por isso o mesmo comando abre pelo Super e pelo logo da
 # Waybar e fecha quando chamado de novo.
 #
+# O nwg-menu sem `-k` não fecha com clique fora; com `-k` ele cobre a Waybar
+# com um catcher de tela cheia e o logo deixa de alternar. A saída é o catcher
+# próprio (sway-menu-catcher): um overlay transparente na camada top que cobre
+# a tela menos a altura da barra. Ele mapeia antes do menu, então o menu fica
+# acima dele e continua clicável; o clique no resto da tela derruba o overlay
+# e o menu. A barra não é coberta e o logo continua alternando.
+#
+# O overlay usa PyGObject (python-gobject) e gtk-layer-shell, que já vem com o
+# nwg-menu. Sem ele (máquina antes do arch-base), o menu abre sem o clique fora,
+# como antes.
+#
 # Flags: Sway como compositor, Ghostty como terminal, yazi como gerenciador de
 # arquivos e os quatro botões de energia do desktop. O menu sobe 31 px para
-# deixar a barra (29 px) visível e clicável embaixo; sem `-k`, clicar no logo
-# fecha pelo single-instance do próprio nwg-menu (a segunda chamada manda
-# SIGTERM na primeira) e Esc também fecha.
+# deixar a barra (29 px) visível e clicável embaixo.
 #
 # O tema é gerado por brand/make_theme.py e instalado pelo redemoinho-theme em
 # ~/.config/nwg-panel/menu-start.css (diretório que o nwg-menu 0.1.9 lê).
 set -euo pipefail
+
+# Altura da barra (Waybar, o `height` em ~/.config/waybar/config.jsonc) e a
+# folga de 2 px que o menu deixa acima dela.
+bar_height=29
+menu_margin_bottom=31
 
 # Máquina sem o pacote (antes do arch-base) não fica sem menu: cai no drun do
 # Rofi. O nwg-menu é o alvo e está declarado no arch-base.
@@ -21,12 +35,80 @@ if ! command -v nwg-menu >/dev/null 2>&1; then
     exec rofi -show drun
 fi
 
-exec nwg-menu \
-    -wm sway \
-    -term ghostty \
-    -fm "ghostty -e yazi" \
-    -cmd-lock "swaylock -f -c 000000" \
-    -cmd-logout "swaymsg exit" \
-    -cmd-restart "systemctl reboot" \
-    -cmd-shutdown "systemctl poweroff" \
-    -mb 31
+menu_args=(
+    -wm sway
+    -term ghostty
+    -fm "ghostty -e yazi"
+    -cmd-lock "swaylock -f -c 000000"
+    -cmd-logout "swaymsg exit"
+    -cmd-restart "systemctl reboot"
+    -cmd-shutdown "systemctl poweroff"
+    -mb "$menu_margin_bottom"
+)
+
+# Já aberto: o próprio nwg-menu derruba a instância viva e sai. Não vale subir
+# um catcher para uma chamada que só fecha. O lock fica para trás no exit do
+# nwg-menu, então o PID precisa estar vivo para contar como instância.
+lock_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+lock_file="$lock_dir/nwg-menu.lock"
+if [ -r "$lock_file" ]; then
+    running_pid="$(<"$lock_file")"
+    if [[ "$running_pid" =~ ^[0-9]+$ ]] && kill -0 "$running_pid" 2>/dev/null; then
+        exec nwg-menu "${menu_args[@]}"
+    fi
+fi
+
+ready_dir="${XDG_RUNTIME_DIR:-$HOME/.cache}"
+[ -d "$ready_dir" ] || ready_dir="$HOME/.cache"
+mkdir -p "$ready_dir"
+ready_file="$ready_dir/sway-menu-ready.$$"
+rm -f "$ready_file"
+catcher="${SWAY_MENU_CATCHER:-$HOME/.local/bin/sway-menu-catcher}"
+catcher_pid=
+menu_pid=
+
+cleanup() {
+    rm -f "$ready_file"
+    local pid
+    for pid in "$catcher_pid" "$menu_pid"; do
+        [ -n "$pid" ] || continue
+        kill "$pid" 2>/dev/null || true
+    done
+    for pid in "$catcher_pid" "$menu_pid"; do
+        [ -n "$pid" ] || continue
+        wait "$pid" 2>/dev/null || true
+    done
+}
+trap cleanup EXIT
+
+# O overlay tem de mapear antes do menu: na mesma camada, quem mapeia depois
+# fica em cima. Sem o aviso de pronto, o menu poderia nascer embaixo do catcher
+# e ficar sem clique. Catcher que morre ou demora demais é descartado, e o menu
+# abre sem ele, em vez de travar a abertura.
+if [ -x "$catcher" ]; then
+    "$catcher" --bar-height "$bar_height" --ready-file "$ready_file" &
+    catcher_pid=$!
+    for ((attempt = 0; attempt < 40; attempt++)); do
+        [ -e "$ready_file" ] && break
+        kill -0 "$catcher_pid" 2>/dev/null || break
+        sleep 0.05
+    done
+    if [ ! -e "$ready_file" ] || ! kill -0 "$catcher_pid" 2>/dev/null; then
+        kill "$catcher_pid" 2>/dev/null || true
+        wait "$catcher_pid" 2>/dev/null || true
+        catcher_pid=
+    fi
+fi
+
+nwg-menu "${menu_args[@]}" &
+menu_pid=$!
+
+# O primeiro que sair encerra o par: o clique no overlay fecha o menu, e o menu
+# fechado (Esc, app escolhido ou logo) encerra o overlay. O trap cuida do que
+# sobrou.
+if [ -n "$catcher_pid" ]; then
+    wait -n "$catcher_pid" "$menu_pid" 2>/dev/null || true
+else
+    wait "$menu_pid" 2>/dev/null || true
+fi
+exit 0
