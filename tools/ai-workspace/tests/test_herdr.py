@@ -356,6 +356,14 @@ class HerdrTest(unittest.TestCase):
                          panes=[pane_entry("w4", self.repo)])
         self.assertEqual(herdr.agent_kind("w4"), "")
 
+    def test_idle_pane_returns_the_first_pane_without_an_agent(self):
+        self.write_state(workspaces=[workspace_entry("w4", self.repo)],
+                         panes=[pane_entry("w4", self.repo, "w4:p1"),
+                                pane_entry("w4", self.repo, "w4:p2", agent="claude"),
+                                pane_entry("w4", self.repo, "w4:p3")])
+        self.assertEqual(herdr.idle_pane("w4"), "w4:p1")
+        self.assertEqual(herdr.idle_pane("w9"), "")
+
     def test_agent_name_is_sanitized_and_free_among_live_agents(self):
         spaced = self.root / "My Repo!"
         spaced.mkdir()
@@ -469,6 +477,36 @@ class HerdrTest(unittest.TestCase):
         report = next(entry for entry in entries if entry[:2] == ["workspace", "report-metadata"])
         self.assertEqual(report[2], "w1")
         self.assertIn("já estava aberto", result.stdout)
+
+    def test_open_ensure_agent_starts_the_agent_and_publishes_tokens_when_missing(self):
+        self.write_state(workspaces=[workspace_entry("w1", self.repo)],
+                         panes=[pane_entry("w1", self.repo)])
+        result = self.run_cli("open", str(self.repo), "--ensure-agent")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = self.entries()
+        self.assertIn(["workspace", "focus", "w1"], entries)
+        self.assertFalse([entry for entry in entries if entry[:2] == ["workspace", "create"]])
+        self.assertFalse([entry for entry in entries if entry[:2] == ["pane", "split"]])
+        agent = next(entry for entry in entries if entry[:2] == ["agent", "start"])
+        self.assertEqual(agent[:6], ["agent", "start", "repo", "--kind", "claude", "--pane"])
+        self.assertEqual(agent[6], "w1:p1")
+        report = next(entry for entry in entries
+                      if entry[:2] == ["workspace", "report-metadata"])
+        self.assertEqual(report[5:], ["--token", "tasks=2", "--token", "next=197",
+                                      "--token", "task=Primeira tarefa",
+                                      "--token", "desc=fazer a primeira coisa"])
+
+    def test_open_ensure_agent_skips_when_an_agent_is_already_live(self):
+        self.write_state(workspaces=[workspace_entry("w1", self.repo)],
+                         panes=[pane_entry("w1", self.repo, agent="claude")])
+        result = self.run_cli("open", str(self.repo), "--ensure-agent")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entries = self.entries()
+        self.assertFalse([entry for entry in entries if entry[:2] == ["agent", "start"]],
+                         "no duplicate agent when one is already live")
+        report = next(entry for entry in entries
+                      if entry[:2] == ["workspace", "report-metadata"])
+        self.assertEqual(report[2], "w1")
 
     def test_open_prefers_the_callers_workspace_when_the_cwd_matches(self):
         self.write_state(
