@@ -264,13 +264,15 @@ linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
 
 `theme_bg` `#08161f`, `theme_base` `#102a3a`, `theme_fg` `#e6f3fa`, `theme_selected_bg`
 `#1d5f8a`, `theme_selected_fg` `#f7fbfd`, `borders` `#274b60`, `accent` `#8fd0f0`, `success`
-`#4ade80`, `warning` `#fbbf24`, `error` `#f87171`. Raio 12 em botão/campo, 16 em cartão.
+`#4ade80`, `warning` `#fbbf24`, `error` `#8fd0f0` (o acento; erro/destrutivo não usa vermelho).
+Raio 12 em botão/campo, 16 em cartão.
 
 ### KDE / Dolphin
 
 Esquema de cores `Redemoinho`: janela `#08161f`/`#102a3a`, visão `#06141d`/`#0e2431`, seleção
-`#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. Dolphin pega o esquema do KDE;
-não é GTK.
+`#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. O negativo/erro
+(`ForegroundNegative`) é o acento `#8fd0f0`, sem vermelho — o vinho do diálogo de recuperação do
+Kdenlive sai. Dolphin pega o esquema do KDE; não é GTK.
 
 ### VLC
 

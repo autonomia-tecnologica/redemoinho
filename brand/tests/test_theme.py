@@ -512,6 +512,39 @@ class KdeTests(BuildCase):
                 with self.subTest(rel=rel, value=value):
                     self.assertRegex(value, r"^\d{1,3},\d{1,3},\d{1,3}$")
 
+    def test_negative_is_the_accent_and_never_red(self):
+        text = self.read("kde/Redemoinho.colors")
+        kde = TOKENS["platform"]["kde"]["dark"]
+        # Architect decision: destructive/error uses the accent (or a tone of
+        # it), never red; red stays only in the terminal ANSI 1/9.
+        red, _green, blue = mt.hex_rgb(kde["bad"])
+        self.assertLess(red, blue)
+        self.assertNotEqual(kde["bad"], TOKENS["theme"]["dark"]["bad"])
+
+        # Window/View/Button come from the new token; no KDE error role is red
+        # (blue stays above red across the whole error palette).
+        for section in ("Window", "View", "Button"):
+            with self.subTest(section=section):
+                self.assertIn(
+                    f"ForegroundNegative={mt.rgb_decimal(kde['bad'])}",
+                    ini_section(text, f"Colors:{section}"),
+                )
+        for role in ("ForegroundNegative", "InactiveForegroundNegative"):
+            values = re.findall(rf"(?m)^{role}=(\d+),(\d+),(\d+)$", text)
+            self.assertTrue(values, role)
+            for red, _green, blue in values:
+                with self.subTest(role=role, value=(red, blue)):
+                    self.assertLess(int(red), int(blue))
+
+    def test_other_platforms_and_the_terminal_keep_their_red(self):
+        #  is KDE-only: theme (Claude/OpenCode/yazi/herdr/web), Android
+        # and launcher keep their red; the terminal ANSI 1/9 does not change.
+        self.assertEqual(TOKENS["theme"]["dark"]["bad"], "#f87171")
+        self.assertEqual(TOKENS["platform"]["android"]["dark"]["bad"], "#f87171")
+        self.assertEqual(TOKENS["platform"]["launcher"]["urgent"], "#f87171")
+        self.assertEqual(TOKENS["terminal"]["ansi"][1], "#d96c6c")
+        self.assertEqual(TOKENS["terminal"]["ansi"][9], "#f08a8a")
+
 
 class FirefoxTests(BuildCase):
     def test_user_js_prefs(self):
