@@ -1,14 +1,17 @@
 # apps
 
-Apps com tela, um por pasta. Android: Java puro, sem AndroidX e sem Gradle (`build.py` compila, assina e
-confere); os APKs saem em `dist/` na raiz do repo (gitignored), que o Syncthing leva ao celular.
+Apps com tela, um por pasta, com a plataforma em subpasta (`android/`, `linux/`). Android: Java puro,
+sem AndroidX e sem Gradle (`build.py` compila, assina e confere); os APKs saem em `dist/` na raiz do
+repo (gitignored), que o Syncthing leva ao celular. Linux: pacote Python com entry point próprio,
+serviço de usuário e superfície na Waybar mais o `tools/cli`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
-| pasta | APK | o que é |
+| pasta | artefato | o que é |
 |---|---|---|
 | `apps/` | `apps.apk` | página de aplicações da casa: WebView do front de `hosts/vps/host/apps/` |
 | `alertas/` | `alertas.apk` | alertas da casa (ntfy do NAS), com fallback no ntfy.sh |
+| `crossing/` | `crossing` (Linux) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto |
 | `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
 | `visualizer/` | `visualizer.apk` | Visualizador musical: lista/download nativos e palco no motor atual numa WebView; biblioteca do NAS por playlist |
 

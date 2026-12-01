@@ -49,7 +49,7 @@ REQUIRED_SECTIONS = (
 CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "hosts", "services", "tools")
 
 # Fichas de camada: a raiz aponta e o detalhe mora na pasta ().
-LAYER_DOCS = ("apps", "brand", "dotfiles", "hosts", "services", "tools")
+LAYER_DOCS = ("apps", "brand", "dotfiles", "hosts", "services", "tools", "workshop")
 
 # Núcleo que toda ficha de camada declara, além das seções próprias.
 LAYER_DOC_SECTIONS = (
