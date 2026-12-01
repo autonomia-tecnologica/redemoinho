@@ -1,7 +1,7 @@
 # dotfiles
 
-Owner of the OS environment for this machine (currently Manjaro; the target is Arch Linux base).
-Reproduces env state from one folder: `clone → decrypt → apply`.
+Dono do ambiente de sistema desta máquina (hoje Manjaro; o alvo é Arch Linux base).
+Reproduz o estado do ambiente a partir de uma pasta: `clone → decrypt → apply`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
@@ -29,72 +29,70 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 > passou a ser o caminho dele, e a tabela de links, que era declarada no script **e** repetida
 > aqui, morreu.
 
-## What lives here
+## O que mora aqui
 
-| path | role |
+| caminho | papel |
 |---|---|
-| `env/manifest.yaml` | declarative source of truth: which vars go to which target. Plain values inline, secrets referenced as `@<key>` |
-| `secrets.enc.yaml` | secret values, encrypted with [sops] + [age]. Stays in the folder and **is committed**, see *Secrets* |
-| `bin/apply-env.py` | the engine: resolves the manifest and writes/merges targets, idempotently |
-| `bin/link-configs.sh` | (re)link every `$HOME` pointer to this folder (idempotent) |
-| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots of explicitly-installed packages on this machine (official repos / AUR); machine data, not the desktop target |
-| `pkg/arch-base.txt` | curated Arch packages of the Redemoinho desktop; the target, with no derivative package |
-| `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (font, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `env/manifest.yaml` | fonte da verdade declarativa: qual variável vai para qual alvo. Valores simples inline, segredos referenciados como `@<key>` |
+| `secrets.enc.yaml` | valores de segredo, cifrados com [sops] + [age]. Fica na pasta e **é commitado**, ver *Segredos* |
+| `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
+| `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta (idempotente) |
+| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR); dado da máquina, não o alvo do desktop |
+| `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
+| `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (fonte, `maximize`, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado e `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`); `home/.local/bin/redemoinho-theme` (aplica o tema todo de uma vez); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
 usuário moram em `home/.local/bin/`.
 
-Targets implemented so far: `settings_json` (merge `vars` into a JSON file and drop keys in
-`remove`, preserving everything else), `environmentd` (own a `~/.config/environment.d/*.conf`
-file), `env_file` (own a consumer `KEY=VALUE` `.env`, dotenv-safe), `flags_file` (own a
-literal-lines CLI flags file, e.g. `~/.config/code-flags.conf`, which pins VSCode to X11 so
-`GTK_IM_MODULE=cedilla` applies and `'`+`c` composes `ç`).
+Alvos implementados até agora: `settings_json` (mescla `vars` num arquivo JSON e remove as chaves de
+`remove`, preservando o resto), `environmentd` (dono de um arquivo `~/.config/environment.d/*.conf`),
+`env_file` (dono de um `.env` consumidor `KEY=VALUE`, dotenv-safe) e `flags_file` (dono de um
+arquivo de flags de CLI em linhas literais, por exemplo `~/.config/code-flags.conf`, que fixa o VSCode
+no X11 para que `GTK_IM_MODULE=cedilla` valha e `'`+`c` componha `ç`).
 
-The `claude-settings` target only **removes** `env` and `model` from `~/.claude/settings.json`:
-plain `claude` must use the Claude subscription (OAuth), with no provider variable in the shell or
-in the standard JSON. DeepSeek and OpenRouter are selected per invocation by the alias with its own
-JSON (`ccds` → `settings.deepseek.json`, `ccor` → `settings.openrouter.json`). `environmentd` and
-`env_file` are currently unused: `env_file` lost its only target (`~/bill/scripts/.env`) on
-2026-09-27, and the `claude.conf` under `environment.d` was removed on 2026-11-04 so no
-`ANTHROPIC_*` leaks into the graphical session. Future targets (shell/zsh) plug in as new
-handlers.
+O alvo `claude-settings` só **remove** `env` e `model` de `~/.claude/settings.json`:
+o `claude` puro precisa usar a assinatura Claude (OAuth), sem variável de provedor no shell nem no
+JSON padrão. DeepSeek e OpenRouter são escolhidos por chamada pelo alias com o próprio
+JSON (`ccds` → `settings.deepseek.json`, `ccor` → `settings.openrouter.json`). `environmentd` e
+`env_file` estão sem uso hoje: o `env_file` perdeu seu único alvo (`~/bill/scripts/.env`) em
+2026-09-27, e o `claude.conf` sob `environment.d` foi removido em 2026-11-04 para que nenhum
+`ANTHROPIC_*` vaze para a sessão gráfica. Alvos futuros (shell/zsh) entram como handlers novos.
 
-## Secrets
+## Segredos
 
-`secrets.enc.yaml` is the sops + age vault. It stays in this folder (`bin/apply-env.py` resolves
-it as `REPO_ROOT/secrets.enc.yaml`, so taking it away breaks the engine) and it **is committed**,
-like every other encrypted thing here. The rule is *encrypted is not sensitive*: what never goes up
-is a secret **in the clear**.
+O `secrets.enc.yaml` é o cofre sops + age. Ele fica nesta pasta (o `bin/apply-env.py` o resolve como
+`REPO_ROOT/secrets.enc.yaml`, então tirá-lo daqui quebra o engine) e **é commitado**, como todo
+outro cifrado daqui. A regra é *cifrado não é sensível*: o que nunca sobe é segredo **em claro**.
 
-The age private key lives at `~/.config/sops/age/keys.txt`, outside every repository. It is the one
-thing that never travels, and nothing here touches it.
+A chave privada do age mora em `~/.config/sops/age/keys.txt`, fora de todo repositório. É a única
+coisa que nunca viaja, e nada aqui a toca.
 
-One gap, still open: **there is no supported way to *write* to the vault.** The interface this
-README used to name, `os/manage_secrets.py`, lived in the retired `bill` sandbox. Rotating or
-adding a value is an open problem.
+Uma lacuna, ainda aberta: **não há jeito suportado de *escrever* no cofre.** A interface que este
+README nomeava, `os/manage_secrets.py`, morava na sandbox `bill` aposentada. Girar ou adicionar um
+valor é problema aberto.
 
 ## Links
 
-`bin/link-configs.sh` links **every file under `home/`** to the matching path in `$HOME`. The tree
-*is* the reference: there is no table to keep in sync, and no ignore list either, everything under
-`home/` is material, and nothing outside it is ever linked.
+O `bin/link-configs.sh` aponta **todo arquivo sob `home/`** para o caminho correspondente no `$HOME`.
+A árvore *é* a referência: não há tabela para manter em sincronia, nem lista de ignorados; tudo sob
+`home/` é material, e nada fora dele é linkado.
 
-Files are linked one by one, never a directory as a whole. That is what keeps `~/.config/ghostty/` a
-real directory instead of a symlink into the repo, because Ghostty writes `crash/` there and that
-must not land inside the repository.
+Os arquivos são linkados um a um, nunca um diretório inteiro. É isso que mantém `~/.config/ghostty/`
+um diretório real em vez de um symlink para o repo, porque o Ghostty escreve `crash/` ali e isso não
+pode cair dentro do repositório.
 
-It is idempotent, and `--force` backs up and replaces anything that diverges. Two cases need no
-`--force`, both of them consequences of a move: a symlink pointing into the repo is re-pointed even
-when it is dangling (which is exactly what moving a file leaves behind), and an ancestor that is a
-symlink into the repo is replaced by a real directory, without that, linking into it would write
-the symlink inside the repository itself.
+É idempotente, e `--force` faz backup e substitui o que divergir. Dois casos dispensam `--force`,
+ambos consequência de uma mudança de lugar: um symlink apontando para o repo é re-apontado mesmo
+quando está pendurado (que é exatamente o que sobra ao mover um arquivo), e um ancestral que é
+symlink para o repo é substituído por um diretório real; sem isso, linkar dentro dele escreveria o
+symlink dentro do próprio repositório.
 
-Reinstalling oh-my-zsh overwrites `~/.zshrc`, restore the link by re-running the script. Moving a
-file inside `home/`, or moving `dotfiles/` itself, needs the same re-run: the pointers follow the
-path, not the file.
+Reinstalar o oh-my-zsh sobrescreve `~/.zshrc`; restaure o link rodando o script de novo. Mover um
+arquivo dentro de `home/`, ou mover o próprio `dotfiles/`, exige a mesma re-execução: os ponteiros
+seguem o caminho, não o arquivo.
 
-## Usage
+## Uso
 
 ```sh
 bin/apply-env.py --show      # resolve + print vars, secrets masked
@@ -117,14 +115,14 @@ redemoinho-theme --no-reload  # aplica sem recarregar
 redemoinho-theme --firefox    # inclui userChrome/userContent/user.js
 ```
 
-Changing a target or value is a two-step edit:
+Mudar um alvo ou valor é uma edição em dois passos:
 
-1. Edit `env/manifest.yaml`. For a secret, there is **no supported interface right now** (see
-   *Secrets*), never edit or handle secret values by hand.
-2. Re-run `bin/apply-env.py` (or `--target <name>` for one target).
+1. Edite `env/manifest.yaml`. Para segredo, **não há interface suportada agora** (ver
+   *Segredos*); nunca edite nem manipule valor de segredo à mão.
+2. Rode `bin/apply-env.py` de novo (ou `--target <name>` para um alvo).
 
-If an `environmentd` target is ever added again, its values only reach graphical apps on the next
-login (logout/login).
+Se um alvo `environmentd` for adicionado de novo, os valores dele só alcançam apps gráficos no
+próximo login (logout/login).
 
 ## Listas de pacotes
 
@@ -153,11 +151,11 @@ sudo pacman -S --needed - < pkg/pkglist.txt      # repositórios oficiais
 yay -S --needed - < pkg/pkglist-aur.txt          # AUR
 ```
 
-**Refreshing these lists has no mechanism right now.** `bill backup pacman-pkgs` / `aur-pkgs` died
-with the sandbox (2026-09-25), and `bin/backup-pkgs.sh` had been retired before that
-(2026-09-16). The snapshots are frozen at whatever date they carry.
+**Atualizar estas listas não tem mecanismo agora.** `bill backup pacman-pkgs` / `aur-pkgs` morreu
+com a sandbox (2026-09-25), e o `bin/backup-pkgs.sh` já tinha sido aposentado antes disso
+(2026-09-16). Os snapshots estão congelados na data que carregam.
 
-## Bootstrap (new machine)
+## Bootstrap (máquina nova)
 
 ```sh
 sudo pacman -S --needed age sops
