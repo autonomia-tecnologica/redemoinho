@@ -9,6 +9,9 @@ Uso:
     python3 hosts/nas/deploy.py --check [--json]
     python3 hosts/nas/deploy.py --apply [--json]
     python3 hosts/nas/deploy.py --rollback REV [--json]
+
+O `core` puxa do repo público com deploy key (); a migração única do bare antigo para o
+histórico público é `hosts/nas/bin/migrate-public-remote.sh`, rodada antes do primeiro apply.
 """
 
 from __future__ import annotations

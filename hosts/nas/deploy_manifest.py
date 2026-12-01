@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import posixpath
+import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 import yaml
 
 MANIFEST = "deploy.yaml"
+GIT_URL = re.compile(
+    r"^(?:https?|ssh)://[^\s]+$|^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+:[^\s]+$"
+)
 
 
 class ManifestError(ValueError):
@@ -24,6 +28,7 @@ class RepoSpec:
     branch: str
     owner: str
     group: str
+    ssh_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -135,6 +140,31 @@ def _remote_path(value: str, where: str) -> str:
     return posixpath.normpath(value)
 
 
+def _remote(value: object, where: str) -> str | None:
+    """Remote local (caminho absoluto no NAS) ou URL git (pull pela rede)."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise _fail(where, "`remote` precisa caminho absoluto, URL git ou null")
+    if value.startswith("/"):
+        return _remote_path(value, where)
+    if not GIT_URL.match(value):
+        raise _fail(where, "`remote` precisa caminho absoluto, URL git ou null")
+    return value
+
+
+def _ssh_key(value: object, where: str) -> str | None:
+    if value is None:
+        return None
+    if (
+        not isinstance(value, str)
+        or not value.startswith("/")
+        or ".." in PurePosixPath(value).parts
+    ):
+        raise _fail(where, "`ssh_key` precisa caminho absoluto no NAS")
+    return posixpath.normpath(value)
+
+
 def _mode(mapping: dict, where: str, *, required: bool) -> str | None:
     value = mapping.get("mode")
     if value is None:
@@ -179,9 +209,10 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
         local = Path(_text(item, "local", where))
         if not local.is_absolute():
             local = root / local
-        remote = item.get("remote")
-        if remote is not None and (not isinstance(remote, str) or not remote.startswith("/")):
-            raise _fail(where, "`remote` precisa ser caminho absoluto ou null")
+        remote = _remote(item.get("remote"), where)
+        ssh_key = _ssh_key(item.get("ssh_key"), where)
+        if ssh_key is not None and (remote is None or remote.startswith("/")):
+            raise _fail(where, "`ssh_key` so acompanha `remote` com URL git")
         repos.append(
             RepoSpec(
                 name=name,
@@ -191,6 +222,7 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
                 branch=_text(item, "branch", where, "main"),
                 owner=_text(item, "owner", where, "nas"),
                 group=_text(item, "group", where, "nas"),
+                ssh_key=ssh_key,
             )
         )
     names = [r.name for r in repos]

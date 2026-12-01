@@ -160,7 +160,7 @@ with the sandbox (2026-09-25), and `bin/backup-pkgs.sh` had been retired before 
 
 ```sh
 sudo pacman -S --needed age sops
-git clone nas:/home/fulano/Apps/git/redemoinho.git ~/Repos/redemoinho
+git clone https://github.com/org-exemplo/redemoinho.git ~/Repos/redemoinho
 # restore your age key to ~/.config/sops/age/keys.txt (chmod 600), then:
 cd ~/Repos/redemoinho/dotfiles
 bin/link-configs.sh          # points $HOME at this folder

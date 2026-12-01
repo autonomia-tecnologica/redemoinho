@@ -30,8 +30,9 @@ docker logs --tail 50 vaultwarden-vaultwarden-1
    admin e crie a conta pelo cofre web. Sem SMTP, não há confirmação por e-mail.
 2. Ative o TOTP no cofre web (Configurações, Verificação em duas etapas).
 3. Feche o cadastro: em `compose.yaml`, `SIGNUPS_ALLOWED: "false"`; depois `docker compose ... up -d` (recria o container)
-   e confira que `https://vault.example.org` não aceita novo cadastro. Esta mudança sobe ao repo (commit e `git push nas`
-   antes do `up -d`: o NAS roda o clone `/srv/redemoinho`; ver `hosts/nas/README.md`).
+   e confira que `https://vault.example.org` não aceita novo cadastro. Esta mudança sobe ao repo (commit e push no
+   repo público, com `python3 hosts/nas/deploy.py --apply` antes do `up -d`: o NAS roda o clone `/srv/redemoinho`; ver
+   `hosts/nas/README.md`).
 
 ## Restaurar
 

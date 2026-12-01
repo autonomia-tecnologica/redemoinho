@@ -21,7 +21,7 @@ A fila **não** é espelhada: o PPD e o estado moram em `/etc/cups` (`printers.c
 
 ## Instalação
 
-O NAS roda o clone `/srv/redemoinho` (atualizado pelo `git push nas`), então o script roda de lá:
+O NAS roda o clone `/srv/redemoinho` (atualizado por `python3 hosts/nas/deploy.py --apply` depois do push no repo público), então o script roda de lá:
 
     ssh -t nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'
 

@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
+import shlex
 from typing import Callable, Sequence
 
 from deploy_manifest import RepoSpec
 from deploy_runners import Result
 
 Run = Callable[..., Result]
+
+
+def ssh_command(repo: RepoSpec) -> str | None:
+    """Comando SSH fixado no clone quando o remote e URL git com deploy key."""
+    if not repo.ssh_key:
+        return None
+    return f"ssh -i {shlex.quote(repo.ssh_key)} -o IdentitiesOnly=yes"
+
+
+def is_local_remote(repo: RepoSpec) -> bool:
+    return bool(repo.remote and repo.remote.startswith("/"))
 
 
 class RepoManager:
@@ -32,9 +44,51 @@ class RepoManager:
             exists, _old, dirty = self.state(repo)
             if exists and dirty:
                 problems.append(f"{repo.path}: clone sujo")
-            if not exists and not self._run(["test", "-d", repo.remote]).ok:
-                problems.append(f"{repo.path}: remote inacessivel ({repo.remote})")
+            if is_local_remote(repo):
+                if not exists and not self._run(["test", "-d", repo.remote]).ok:
+                    problems.append(f"{repo.path}: remote inacessivel ({repo.remote})")
+            elif repo.ssh_key and not self._run(["test", "-f", repo.ssh_key]).ok:
+                problems.append(f"{repo.path}: deploy key ausente ({repo.ssh_key})")
+            elif exists:
+                origin = self._run(
+                    ["git", "-C", repo.path, "remote", "get-url", "origin"]
+                )
+                if not origin.ok or origin.text.strip() != repo.remote:
+                    problems.append(
+                        f"{repo.path}: origin difere; rode "
+                        "hosts/nas/bin/migrate-public-remote.sh antes do apply"
+                    )
         return problems
+
+    def _pin_ssh(self, repo: RepoSpec) -> bool:
+        """Mantem `core.sshCommand` apontando para a deploy key do manifesto."""
+        command = ssh_command(repo)
+        if command is None:
+            return True
+        current = self._run(
+            ["git", "-C", repo.path, "config", "--get", "core.sshCommand"]
+        )
+        if current.ok and current.text.strip() == command:
+            return True
+        return self._run(
+            ["git", "-C", repo.path, "config", "core.sshCommand", command]
+        ).ok
+
+    def _remote_reachable(self, repo: RepoSpec) -> bool:
+        """Confere a URL git antes de mexer no clone, para nao trocar o origin a toa."""
+        if is_local_remote(repo):
+            return True
+        argv = ["git"]
+        command = ssh_command(repo)
+        if command is not None:
+            argv += ["-c", f"core.sshCommand={command}"]
+        argv += [
+            "ls-remote",
+            "--exit-code",
+            str(repo.remote),
+            f"refs/heads/{repo.branch}",
+        ]
+        return self._run(argv).ok
 
     def ensure(
         self, repo: RepoSpec
@@ -42,6 +96,9 @@ class RepoManager:
         exists, old, dirty = self.state(repo)
         if repo.remote is None:
             return False, old, old, None
+        if not self._remote_reachable(repo):
+            return False, old, old, None
+        command = ssh_command(repo)
         if not exists:
             made = self._run(
                 [
@@ -59,9 +116,11 @@ class RepoManager:
             )
             if not made.ok:
                 return False, None, None, None
-            cloned = self._run(
-                ["git", "clone", "--branch", repo.branch, repo.remote, repo.path]
-            )
+            clone = ["git", "clone", "--branch", repo.branch]
+            if command is not None:
+                clone += ["-c", f"core.sshCommand={command}"]
+            clone += [repo.remote, repo.path]
+            cloned = self._run(clone)
             if not cloned.ok:
                 return False, None, None, None
             head = self._run(["git", "-C", repo.path, "rev-parse", "--verify", "HEAD"])
@@ -80,6 +139,8 @@ class RepoManager:
             )
             if not changed.ok:
                 return False, old, old, None
+        if not self._pin_ssh(repo):
+            return False, old, old, None
         pulled = self._run(
             ["git", "-C", repo.path, "pull", "--ff-only", "origin", repo.branch]
         )

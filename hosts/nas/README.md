@@ -40,6 +40,10 @@ por isso `remote: null` no manifesto; o `--apply` aborta antes de qualquer escri
 remote não existir (preflight de todos os repos). Decisão do Fulano Exemplo: nome do bare antes de clonar
 em produção. O clone da instância (`redemoinho-instancia.git`) já existe e está no manifesto.
 
+O `core` (`/srv/redemoinho`) já declara o repo público e a deploy key no manifesto (); enquanto
+a aplicação no NAS não for feita, o bare antigo ainda é o que atualiza produção. A ordem e o ponto de
+volta estão em [Remote git do redemoinho](#remote-git-do-redemoinho-branch).
+
 A tabela abaixo continua como **referência histórica** do que foi instalado à mão. O que está no
 manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não está (ex.: `daemon.json`,
 `sudoers`, `nftables.conf`, `sshd`, CUPS e fstab) segue manual e é o que a tabela registra.
@@ -78,23 +82,98 @@ O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no 
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
 | `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min;  e 145) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
-## Remote git do redemoinho (, 29/11/2026)
+## Remote git do redemoinho (, 01/12/2026)
+
+`/srv/redemoinho` é um clone do repo público `git@github.com:org-exemplo/redemoinho.git`
+(branch `main`), por SSH com deploy key só de leitura. O deploy do dia a dia é `python3
+hosts/nas/deploy.py --apply` no desktop: ele exige o `origin` já migrado, mantém o `core.sshCommand`
+na chave e faz `pull --ff-only`, sem bare e sem hook `post-receive` no caminho. O bare antigo
+`/home/fulano/Apps/git/redemoinho.git` não alimenta mais produção depois da migração e pode ser
+arquivado; até lá, ele segue como está para permitir a volta.
 
 | No NAS | Fonte | Como instalar |
 |---|---|---|
-| `/home/fulano/Apps/git/redemoinho.git` (bare, dono `nas`, `0750`) | nenhuma | `git init --bare -b main` |
-| `.../redemoinho.git/hooks/post-receive` | `hosts/nas/git/post-receive` | `install -m 0755` (avança `/srv/redemoinho` com `pull --ff-only`) |
-| `/srv/redemoinho` (clone, dono `nas`) | o próprio repo | `sudo install -d -o nas -g nas /srv/redemoinho`; `git clone /home/fulano/Apps/git/redemoinho.git /srv/redemoinho` |
+| `/srv/redemoinho` (clone, dono `nas`) | repo público | `python3 hosts/nas/deploy.py --apply`; `origin` = URL pública e `core.sshCommand` = `ssh -i /home/exemplo/.ssh/redemoinho_deploy -o IdentitiesOnly=yes` |
+| `~nas/.ssh/redemoinho_deploy` (privada, `0600`) e `.pub` | nenhuma (gerada no NAS) | do desktop: `ssh nas 'bash -s' < hosts/nas/bin/setup-deploy-key.sh` (roda como `nas`, sem sudo) |
+| `~nas/.ssh/known_hosts`, linha do `github.com` | nenhuma | `ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts`; conferir a fingerprint publicada pelo GitHub antes |
 
-Backup: `services/backup/bin/backup-git.sh` (HD e B2).
+Autenticação:
+
+- A deploy key é ed25519, gerada no NAS pelo `setup-deploy-key.sh`; a privada fica só em
+  `~nas/.ssh/redemoinho_deploy` (`0600`) e a pública vai para GitHub > Settings > Deploy keys, **sem**
+  "Allow write access" (só leitura).
+- O repo guarda só o caminho da chave (`ssh_key` em `deploy.yaml`), nunca a chave. O `deploy.py`
+  mantém `core.sshCommand` no clone; um `git pull` manual em `/srv/redemoinho` usa a mesma chave sem
+  variável de ambiente.
+- O `known_hosts` do usuário `nas` precisa ter a chave do `github.com` antes do primeiro `pull`: o
+  `deploy.py` roda por `ssh` sem terminal, e host desconhecido falha em vez de perguntar.
+
+### Preparação e aplicação
+
+Esta fatia é preparatória: muda `hosts/nas/deploy.yaml`, o `deploy.py`, os scripts de chave e migração,
+o `test-espelho.sh` e esta documentação. Nada no NAS é tocado por ela; o deploy antigo continua igual
+até a aplicação. A ordem abaixo assume que o `main` público já passou pelo 256 e contém este commit.
+
+A aplicação no NAS depende do : o `main` público precisa estar atualizado com o histórico
+sanitizado. O checkout local é o histórico pré-rewrite (com `dotfiles/secrets.enc.yaml` e dados reais)
+e não é empurrado para o repo público; quem publica o snapshot sanitizado é o 256. Daqui em diante, o
+checkout local serve para rodar o `deploy.py` e mandar os scripts por stdin, não para push no público.
+
+No NAS, em quatro passos (o primeiro gera a chave, o segundo imprime a pública para o GitHub, o
+terceiro semeia o `known_hosts` e o quarto testa a leitura):
+
+```sh
+ssh nas 'bash -s' < hosts/nas/bin/setup-deploy-key.sh
+ssh nas cat ~/.ssh/redemoinho_deploy.pub
+ssh nas 'ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts'
+ssh nas 'GIT_SSH_COMMAND="ssh -i /home/exemplo/.ssh/redemoinho_deploy -o IdentitiesOnly=yes" git ls-remote git@github.com:org-exemplo/redemoinho.git main'
+```
+
+No desktop, migrar o clone e aplicar:
+
+```sh
+ssh nas 'bash -s' < hosts/nas/bin/migrate-public-remote.sh
+python3 hosts/nas/deploy.py --apply
+ssh nas git -C /srv/redemoinho remote -v
+bash hosts/nas/test-espelho.sh
+```
+
+O `migrate-public-remote.sh` roda uma vez: exige o clone limpo e no `main`, confere a deploy key,
+busca o `main` público e faz `reset --hard` para ele (o histórico público foi reescrito, então não há
+fast-forward do clone antigo). Depois disso o `deploy.py --apply` é idempotente e só faz `pull
+--ff-only`, como no dia a dia; enquanto o `origin` ainda for o bare, o `--apply` aborta no preflight e
+manda rodar a migração. Depois da migração, não empurre mais para `nas`: o bare antigo tem outro
+histórico e reverteria o clone. A atualização do repo público é do 256; o checkout local, que é o
+histórico pré-rewrite, não empurra para ele. Se a migração parar antes do `reset`, o clone segue no
+commit antigo e produção não cai; para voltar ao caminho antigo enquanto o bare existir:
+
+```sh
+ssh nas 'git -C /srv/redemoinho remote set-url origin /home/fulano/Apps/git/redemoinho.git && git -C /srv/redemoinho config --unset core.sshCommand'
+```
+
+Só depois de `remote -v` e `test-espelho.sh` limpos, o bare antigo pode ser arquivado (decisão do
+Fulano Exemplo; ele contém dado pessoal e o backup em B2 segue a política do `services/backup`):
+
+```sh
+ssh nas 'mv /home/fulano/Apps/git/redemoinho.git /home/fulano/Apps/git/redemoinho.git.arquivado-20261201'
+```
+
+Depois do arquivamento, o remote `nas` do checkout do desktop não serve mais para push; a atualização
+do repo público é do 256 e o deploy continua por `deploy.py --apply`. O checkout local, que é o
+histórico pré-rewrite, não empurra para o público.
+
+Backup do bare: `services/backup/bin/backup-git.sh` (HD e B2); arquivar o bare é decisão do Fulano Exemplo e
+inclui decidir o que fazer com a cópia no B2.
 
 ## Stacks Docker Compose
 
-Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um clone do
-repo, dono `nas`, que o hook `post-receive` do remote (`/home/fulano/Apps/git/redemoinho.git`) avança a cada `git push nas`
-(29/11/2026; antes era `/srv/home`, link para as pastas do Syncthing). Mudou compose ou arquivo montado: depois do push,
-falta só o `docker compose up -d` do stack. Subir ou atualizar: ver o README do stack. Os stacks de mídia (`calibre`,
-`immich`, `jellyfin` e `media`) vêm do clone do repo `redemoinho-media`. Os containers e os projetos Compose em execução (27/11/2026):
+Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um
+clone do repo público, dono `nas`, que o `deploy.py --apply` avança (; antes era um bare local
+com hook `post-receive`, , e antes disso `/srv/home`, link para as pastas do Syncthing). Mudou
+compose ou arquivo montado: depois que o 256 atualizar o `main` público, rode `python3
+hosts/nas/deploy.py --apply` no desktop; ele faz o `pull --ff-only` e sobe só o stack que mudou. Os
+stacks de mídia (`calibre`, `immich`, `jellyfin` e `media`) vêm do clone do repo `redemoinho-media`.
+Os containers e os projetos Compose em execução (27/11/2026):
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
@@ -182,16 +261,19 @@ O caminho principal agora é `python3 hosts/nas/deploy.py --check`, que cobre re
 drop-ins, symlinks e stacks. O `test-espelho.sh` continua como conferência histórica dos pares
 instalados fora do manifesto.
 
-`bash hosts/nas/test-espelho.sh` (da raiz do repo). Compara 56 pares (NAS × repo) por `ssh nas` + `sudo cat` +
-`cmp`. Só imprime caminhos e veredito. Sai com 1 se algo difere.
+`bash hosts/nas/test-espelho.sh` (da raiz do repo). Compara os pares (NAS × repo) por `ssh nas` +
+`sudo cat` + `cmp` e confere o clone: commit, limpeza, `origin` no repo público e `core.sshCommand` da
+deploy key. Só imprime caminhos e veredito. Sai com 1 se algo difere.
 
 Desde o , o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `nas` e,
 como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present”. Para rodar, libere `sudo cat` só na hora
 (fora da allowlist permanente) ou adapte o teste para uma sessão com `ssh -t`. A automação do NAS não depende dele.
 
 Desde 29/11/2026 () o que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
-o clone do NAS está no mesmo commit que o HEAD local e sem mudança local. Os pares são só o que está instalado fora do
-clone (`/etc`, `/usr/local`, units do usuário `nas`, `.stignore` da Biblioteca).
+o clone do NAS está no mesmo commit que o HEAD local e sem mudança local; desde o  confere também que ele
+puxa do repo público e que o `core.sshCommand` aponta para a deploy key. Os pares são só o que está instalado fora do
+clone (`/etc`, `/usr/local`, units do usuário `nas`, `.stignore` da Biblioteca); o hook `post-receive` saiu da lista
+junto com o bare antigo.
 
 - Unit que roda script do espelho chama `/usr/bin/bash <script>`, nunca o script direto: o Syncthing grava tudo
   0644 (`ignorePerms`), e exec direto falha com `203/EXEC`.
