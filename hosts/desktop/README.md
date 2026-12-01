@@ -92,12 +92,14 @@ Visualizer (NAS) e Books (NAS) não têm gate de IP: a porta é a tailnet e a AC
 tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao usuário. Sem nó no grupo,
 o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
 
-Login: rotas `login: authelia` usam o `forward_auth` do Authelia da VPS (`192.0.2.10:9091`). Photos
-(`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth`: o app de celular não atravessa
-`forward_auth`. Streaming faz login no próprio app; o Visualizer não tem login. Books (`books.`,
-`login: authelia`, `exposure: amigos`) tem regra `one_factor` no Authelia para `group:admins` e `group:amigos`
-(um login só, sem `--enable-auth` no Books). Radicale
-(`radicale.`, `login: authelia`) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
+Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia da
+VPS (`192.0.2.10:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
+Photos (`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth` (o app de celular não
+atravessa `forward_auth`); Streaming e Vaultwarden fazem login no próprio app (`login: app`); Visualizer e
+LanguageTool não têm login (`login: none`, este atrás do gate de IP admin). Books (`books.`,
+`exposure: amigos`, sem `login` no catálogo) tem regra `one_factor` no Authelia para `group:admins` e
+`group:amigos` (um login só, sem `--enable-auth` no Books). Radicale
+(`radicale.`, sem `login` no catálogo) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
 aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):

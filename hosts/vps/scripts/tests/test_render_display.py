@@ -34,6 +34,7 @@ services:
     port: 8096
     exposure: amigos
     login: app
+    note: exceção testada (login do próprio app).
     label: Streaming
     description: Filmes e séries
   - name: series-manager

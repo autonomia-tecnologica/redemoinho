@@ -11,55 +11,12 @@ from pathlib import Path
 
 import pytest
 
-SCRIPTS = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SCRIPTS))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 
 import render  # noqa: E402
-
-DESKTOP_PC = SCRIPTS.parent
-INFRA = DESKTOP_PC.parent
-REAL_CATALOG = DESKTOP_PC / "services.yaml"
-
-MINIMAL = """
-domain: example.test
-desktop_tailnet_ip: 192.0.2.10
-desktop_pc: desktop
-authelia:
-  upstream: 192.0.2.10:9091
-services:
-  - name: streaming
-    host: streaming
-    port: 8096
-    exposure: amigos
-    login: app
-  - name: filebrowser
-    host: arquivos
-    port: 8091
-    exposure: amigos
-    login: none
-  - name: series-manager
-    host: series-manager
-    port: 8989
-    exposure: admin
-    login: authelia
-  - name: pwa
-    host: pwa
-    port: 8765
-    exposure: admin
-    login: authelia
-    bypass_paths: [/sw.js, /icons/*]
-    header_up:
-      X-App-Gate: /run/secrets/app_gate
-  - name: torrent-client
-    port: 9091
-    exposure: local
-"""
-
-
-def write_catalog(tmp_path: Path, text: str = MINIMAL) -> Path:
-    path = tmp_path / "services.yaml"
-    path.write_text(textwrap.dedent(text), encoding="utf-8")
-    return path
+from catalog_fixtures import MINIMAL, REAL_CATALOG, SCRIPTS, TWO_NODES, write_catalog  # noqa: E402
 
 
 @pytest.fixture
@@ -154,6 +111,7 @@ def test_real_catalog_photos_is_oidc_behind_admin_gate():
     assert photos["login"] == "oidc"
     assert photos["gate"] == "admin"
     assert photos["port"] == 2283
+    assert photos.get("note", "").strip()
 
 
 def test_real_catalog_vaultwarden_is_app_login_behind_admin_gate():
@@ -232,7 +190,7 @@ def test_rejects_basic_challenge_without_authelia(tmp_path, login):
     """`basic_challenge` só faz sentido com login authelia (é o Authelia que responde o 401 com o desafio)."""
     text = MINIMAL.replace(
         "    port: 8989\n    exposure: admin\n    login: authelia",
-        f"    port: 8989\n    exposure: admin\n    login: {login}\n    basic_challenge: true",
+        f"    port: 8989\n    exposure: admin\n    login: {login}\n    note: exceção testada\n    basic_challenge: true",
         1,
     )
     with pytest.raises(render.CatalogError, match="basic_challenge"):
@@ -258,7 +216,7 @@ def test_accepts_basic_challenge_with_authelia(tmp_path):
 
 
 def test_rejects_bypass_paths_on_admin_without_authelia(tmp_path):
-    text = MINIMAL.replace("login: authelia\n    bypass", "login: none\n    bypass")
+    text = MINIMAL.replace("login: authelia\n    bypass", "login: none\n    note: exceção testada\n    bypass")
     with pytest.raises(render.CatalogError, match="bypass_paths"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -266,7 +224,7 @@ def test_rejects_bypass_paths_on_admin_without_authelia(tmp_path):
 def test_accepts_admin_with_login_none_behind_ip_gate(tmp_path):
     """languagetool (29/11/2026): exposure admin sem login; o gate de IP admin é o que decide."""
     text = MINIMAL.replace("  - name: series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: authelia",
-                           "  - name: series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: none", 1)
+                           "  - name: series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: none\n    note: exceção testada", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
     series-manager = next(s for s in data["services"] if s["name"] == "series-manager")
     assert series-manager["gate"] == "admin"
@@ -314,14 +272,14 @@ def test_rejects_authelia_upstream_without_ip(tmp_path):
 
 def test_oidc_admin_cannot_drop_admin_gate(tmp_path):
     text = MINIMAL.replace("series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: authelia",
-                           "series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: oidc\n    gate: null", 1)
+                           "series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: oidc\n    note: exceção testada\n    gate: null", 1)
     with pytest.raises(render.CatalogError, match="exige o gate admin"):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
 def test_oidc_rejects_bypass_paths(tmp_path):
     text = MINIMAL.replace("login: authelia\n    bypass_paths: [/sw.js, /icons/*]",
-                           "login: oidc\n    bypass_paths: [/sw.js]", 1)
+                           "login: oidc\n    note: exceção testada\n    bypass_paths: [/sw.js]", 1)
     with pytest.raises(render.CatalogError, match="bypass_paths"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -472,17 +430,6 @@ def test_main_real_catalog_renders(tmp_path):
 
 
 # ---------------------------------------------------------------- nós (--node)
-
-TWO_NODES = MINIMAL.replace(
-    "desktop_pc: desktop\n",
-    "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.10\n  nas: 192.0.2.10\n",
-) + """  - name: testnas
-    host: testnas
-    port: 8100
-    exposure: amigos
-    login: none
-    node: nas
-"""
 
 
 def test_nodes_default_to_desktop_pc_when_absent(tmp_path):

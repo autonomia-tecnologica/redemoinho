@@ -35,6 +35,9 @@ LINT_EXCLUDED = {"vps"}
 
 EXPOSURES = ("admin", "amigos", "local")
 LOGINS = ("authelia", "oidc", "app", "none")
+# Login padrão de tudo que tem rota: o Authelia, por forward_auth. Quem foge do padrão escreve
+# `login` e explica o motivo no `note` (a exceção é tratada a parte).
+DEFAULT_LOGIN = "authelia"
 GATES = {"admin": "admin-ips.caddy"}
 AUTHELIA_COPY_HEADERS = "Remote-User Remote-Groups Remote-Name Remote-Email"
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
@@ -140,15 +143,26 @@ def load_catalog(path: Path) -> dict:
         if exposure not in EXPOSURES:
             raise CatalogError(f"{name}: `exposure` precisa ser {'|'.join(EXPOSURES)}")
         if exposure == "local":
+            # Local não tem rota nem grant: não há login a aplicar (nem default).
+            if "login" in svc:
+                raise CatalogError(f"{name}: `login` não se aplica a exposure local")
             continue
 
-        login = svc.get("login")
+        # `login` ausente é authelia (o padrão). A exceção é explícita e diz o motivo no `note`.
+        login = svc.get("login", DEFAULT_LOGIN)
         if login not in LOGINS:
             raise CatalogError(f"{name}: `login` precisa ser {'|'.join(LOGINS)}")
         if exposure == "admin" and login not in ("authelia", "oidc", "app", "none"):
             raise CatalogError(f"{name}: exposure admin exige login authelia, oidc, app ou none")
         if exposure == "amigos" and login not in ("app", "none", "authelia"):
             raise CatalogError(f"{name}: exposure amigos exige login app, none ou authelia")
+        svc["login"] = login
+        if login != DEFAULT_LOGIN and not (
+            isinstance(svc.get("note"), str) and svc["note"].strip()
+        ):
+            raise CatalogError(
+                f"{name}: `login: {login}` é exceção ao padrão {DEFAULT_LOGIN} e exige `note` com o motivo"
+            )
 
         _check_name(f"{name}: `host`", svc.get("host"), hosts)
         _check_text(name, svc, "label")

@@ -88,6 +88,21 @@ def test_authelia_two_factor_rule_excludes_oidc_services():
     assert not any(f"{h}." in rule for h in oidc)
 
 
+def test_catalog_default_login_is_authelia_and_exceptions_have_note():
+    """: rota sem `login` vira authelia (o default) e a exceção diz o motivo no `note`.
+
+    O conjunto two_factor não muda: as exceções (`oidc`, `app`, `none`) não entram na regra
+    do curinga, e os serviços sem `login` continuam authelia como antes.
+    """
+    for svc in CATALOG["services"]:
+        if svc["exposure"] == "local":
+            assert "login" not in svc, svc["name"]
+            continue
+        assert svc["login"] in ("authelia", "oidc", "app", "none"), svc["name"]
+        if svc["login"] != "authelia":
+            assert svc.get("note", "").strip(), svc["name"]
+
+
 def _oidc_client(client_id: str) -> dict:
     import yaml
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")

@@ -19,8 +19,10 @@
 #                amigos: rota no Caddy do desktop, sem gate de IP: quem chega é decidido
 #                        pela ACL da tailnet (grupo amigos ou admins; ver hosts/vps)
 #                local:  sem rota, sem grant (loopback ou P2P)
-#   login      authelia | oidc | app | none  (obrigatório se não for local)
-#                authelia: forward_auth do Authelia da VPS (na tailnet, ver `authelia`)
+#   login      authelia | oidc | app | none  (ausente = authelia; só para quem tem rota)
+#                Padrão do catálogo: authelia, o forward_auth do Authelia da VPS (na tailnet,
+#                ver `authelia`). O serviço não repete `login: authelia`; a exceção é explícita,
+#                tratada a parte, e diz o motivo no `note`.
 #                oidc:     o próprio app faz login OIDC no Authelia da VPS (client
 #                          em host/authelia/configuration.yml); sem forward_auth.
 #                          Só com exposure admin: o gate é o de IP (admin-ips.caddy).
@@ -28,6 +30,7 @@
 #                          (admin-ips.caddy), como no oidc (ex.: vaultwarden).
 #                none:     sem login. Com exposure amigos, sem gate de IP (só a ACL da tailnet); com
 #                          exposure admin, o gate de IP (admin-ips.caddy) é o que decide (ex.: languagetool).
+#                exposure local não tem `login` (não há rota).
 #   gate       (opcional) admin: gate de IP (admin-ips.caddy). Padrão: admin para
 #                exposure admin; nenhum para amigos.
 #   bypass_paths (opcional) caminhos servidos direto ao backend, sem forward_auth
@@ -75,7 +78,6 @@ services:
     description: Biblioteca de livros
     port: 8080
     exposure: amigos
-    login: authelia
     note: Books no NAS (services/books, container próprio, desde 27/11/2026). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:amigos); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.
 
   - name: photos
@@ -105,7 +107,6 @@ services:
     description: DNS Seguro
     port: 3000
     exposure: admin
-    login: authelia
     note: AdGuard Home no NAS (services/adguard, container com network_mode host, desde 29/11/2026; ). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
 
   - name: uptime-kuma
@@ -115,7 +116,6 @@ services:
     description: Está de pé
     port: 3001
     exposure: admin
-    login: authelia
     note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host, desde 29/11/2026; ). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Login pelo Authelia (forward_auth, admins), gate de IP admin; sem login próprio no Kuma se o 2.x deixar (ver services/uptime-kuma/README.md).
 
   - name: metrics
@@ -125,7 +125,6 @@ services:
     description: CPU, RAM, disco e containers
     port: 8090
     exposure: admin
-    login: authelia
     note: Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026; ). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
@@ -135,7 +134,6 @@ services:
     description: Notificações push
     port: 8093
     exposure: admin
-    login: authelia
     header_up:
       Authorization: "{env.NTFY_AUTHZ}"
     note: ntfy no NAS (services/ntfy, container próprio, desde 29/11/2026; ). Serviço de push da casa. Login pelo Authelia (forward_auth, two_factor como o Syncthing; prioridade máxima na rede doméstica). Nenhuma conta humana no ntfy; o Caddy injeta Authorization Bearer de NTFY_AUTHZ (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; token do usuário interno `caddy`, leitura e escrita em alerts*). Gate de IP admin. Publica só em 127.0.0.1:8093 do NAS.
@@ -147,7 +145,6 @@ services:
     description: Agenda, contatos e tarefas
     port: 5232
     exposure: admin
-    login: authelia
     basic_challenge: true
     note: Radicale no NAS (services/radicale, container próprio, desde 27/11/2026); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.
 
@@ -158,7 +155,6 @@ services:
     description: Sincronização de pastas
     port: 8384
     exposure: admin
-    login: authelia
     header_up:
       Host: "{http.reverse_proxy.upstream.hostport}"
       Authorization: "{env.SYNCTHING_GUI_AUTH}"
@@ -177,7 +173,6 @@ services:
     description: Gerência de séries
     port: 8989
     exposure: admin
-    login: authelia
 
   - name: movie-manager
     node: nas
@@ -186,7 +181,6 @@ services:
     description: Gerência de filmes
     port: 7878
     exposure: admin
-    login: authelia
 
   - name: indexer
     node: nas
@@ -195,7 +189,6 @@ services:
     description: Indexadores
     port: 9696
     exposure: admin
-    login: authelia
 
   - name: subtitles
     node: nas
@@ -204,7 +197,6 @@ services:
     description: Legendas
     port: 6767
     exposure: admin
-    login: authelia
 
   - name: visualizer
     node: nas
@@ -223,7 +215,6 @@ services:
     description: Downloads
     port: 9091
     exposure: admin
-    login: authelia
     note: Interface web pelo Caddy do NAS (admin, Authelia), pedido do Fulano Exemplo em 27/11/2026. RPC em loopback (services/media), pela rede do vpn-client; consumido pelos *arr localmente. Sem porta de peers publicada, o tráfego P2P sai só pela VPN (Surfshark, sem port forwarding).
 
   - name: languagetool
@@ -243,7 +234,6 @@ services:
     description: Sessões de IA
     port: 49374
     exposure: admin
-    login: authelia
     header_up:
       Authorization: "{env.OPENCODE_AUTHZ}"
     note: Servidor web do OpenCode no desktop, em 127.0.0.1:49374 (). Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.
