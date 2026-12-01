@@ -8,7 +8,7 @@ dependência nova.
 
 Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
 (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) com mais de 600 linhas reprova, e a saída
-é quebrar em módulos, não acrescentar exceção. Os 9 arquivos que já passavam do
+é quebrar em módulos, não acrescentar exceção. Os 7 arquivos que já passavam do
 limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
 cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
 600) reprova para sair no mesmo commit.
@@ -76,15 +76,13 @@ IGNORED_PARTS = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_
 SIZE_LIMIT = 600
 SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 
-# Teto congelado dos 9 arquivos que já passavam do limite antes do freio ().
+# Teto congelado dos 7 arquivos que já passavam do limite antes do freio ().
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
     "tools/ai-workspace/src/installer.py": 1598,
-    "brand/tests/test_theme.py": 1187,
     "tools/ai-workspace/tests/test_installer.py": 1154,
     "services/vm-vpn/tests/test_vm_vpn_lib.py": 916,
     "tools/ai-workspace/security/gate.py": 760,
-    "tools/ai-workspace/tests/test_herdr.py": 722,
     "services/vm-vpn/vm_vpn_lib.py": 706,
     "brand/make_icon_theme.py": 696,
     "hosts/desktop/scripts/tests/test_render.py": 623,
