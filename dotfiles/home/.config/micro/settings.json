@@ -1,4 +1,6 @@
 {
+    "autosave": 5,
+    "backup": true,
     "colorscheme": "escrita",
     "escrita.printer": "<modelo-impressora>",
     "ruler": false,
