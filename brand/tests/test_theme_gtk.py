@@ -1,13 +1,13 @@
 """Testes do GTK 3/4 no tema Luna: CSS e settings.ini gerados.
 
-Os helpers de build vêm de `test_theme` para não duplicar a fixture.
+Os helpers de build vêm de `theme_support` para não duplicar a fixture.
 """
 from __future__ import annotations
 
 import re
 import unittest
 
-from test_theme import TOKENS, BuildCase, css_rule, mt
+from theme_support import TOKENS, BuildCase, css_rule, mt
 
 
 class GtkTests(BuildCase):

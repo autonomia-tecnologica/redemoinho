@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import unittest
 
-from test_theme import TOKENS, BuildCase, css_rule
+from theme_support import TOKENS, BuildCase, css_rule
 import make_theme as mt
 
 
