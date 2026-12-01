@@ -73,7 +73,7 @@ sobre HTTP, servida pelo CUPS do NAS.
 Cliente Linux (desktop, notebook), com CUPS instalado:
 
     lpadmin -p <modelo-impressora> -E -v ipp://<ip-nas-lan>:631/printers/<modelo-impressora> -m everywhere \
-      -D "<marca-impressora> <modelo-impressora> (NAS)" -L "NAS" & -d <modelo-impressora>
+      -D "<marca-impressora> <modelo-impressora> (NAS)" -L "NAS" && lpadmin -d <modelo-impressora>
 
 ## Segurança
 
