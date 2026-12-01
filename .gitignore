@@ -21,3 +21,6 @@ brand/dist/
 
 # Instância privada: repo próprio dentro do checkout, não commitado
 instance/
+
+# Roadmap local: coisa futura, fora do backlog e do git
+ROADMAP.md
