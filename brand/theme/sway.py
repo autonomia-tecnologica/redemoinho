@@ -4,7 +4,7 @@ Gerador puro: devolve texto/bytes e não escreve arquivo.
 """
 from __future__ import annotations
 
-from .core import header
+from .core import header, mono_font
 
 def sway_colors(tokens: dict) -> str:
     sway = tokens["platform"]["sway"]
@@ -34,7 +34,7 @@ def sway_colors(tokens: dict) -> str:
         ("border-focused", client["focused"]["border"]),
         ("border-focused-inactive", client["focusedInactive"]["border"]),
         ("border-unfocused", client["unfocused"]["border"]),
-        ("font", sway["font"]),
+        ("font", mono_font(tokens, sway["fontSize"])),
         ("border", sway["border"]),
         ("gaps-inner", sway["gaps"]["inner"]),
         ("gaps-outer", sway["gaps"]["outer"]),

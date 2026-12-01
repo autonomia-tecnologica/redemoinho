@@ -183,6 +183,13 @@ class BuildTests(BuildCase):
         web = self.read("web/tokens.css")
         self.assertIn(f"--luna-font-ui: {stack};", web)
         self.assertIn(f"--luna-font-mono: {stack};", web)
+        # Rofi, Wofi, Sway, Waybar e Dunst apontam para o mesmo mono canônico.
+        for rel in ("rofi/redemoinho.rasi", "wofi/style.css", "sway/redemoinho-colors.conf",
+                    "waybar/style.css", "dunst/dunstrc"):
+            with self.subTest(rel=rel):
+                text = self.read(rel)
+                self.assertIn("Hack Nerd Font Mono", text)
+                self.assertNotIn("JetBrains", text)
 
 
 class CheckTests(unittest.TestCase):

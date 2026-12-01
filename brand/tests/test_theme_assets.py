@@ -19,7 +19,8 @@ class LauncherTests(BuildCase):
         self.assertIn(f"sel-bg: {launcher['selected']['background']};", text)
         self.assertIn(f"sel-fg: {launcher['selected']['text']};", text)
         self.assertIn(f'transparency: "{launcher["opacity"]}%";', text)
-        self.assertIn(f'font: "{launcher["font"]}";', text)
+        font = mt.mono_font(TOKENS, launcher["fontSize"])
+        self.assertIn(f'font: "{font}";', text)
         self.assertIn("border-radius: @radius;", text)
 
     def test_wofi_selection_and_window(self):
@@ -27,6 +28,8 @@ class LauncherTests(BuildCase):
         launcher = TOKENS["platform"]["launcher"]
         self.assertIn(mt.rgba_css(launcher["background"], launcher["opacity"] / 100), text)
         self.assertIn(f"border: 1px solid {launcher['line']};", text)
+        self.assertIn(f'font-family: "{mt.mono_family(TOKENS)}";', text)
+        self.assertIn(f"font-size: {launcher['fontSize']}pt;", text)
         self.assertIn("#entry:selected", text)
         self.assertIn(f"background-color: {launcher['selected']['background']};", text)
         self.assertIn(f"color: {launcher['selected']['text']};", text)
