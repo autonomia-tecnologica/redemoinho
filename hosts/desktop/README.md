@@ -24,7 +24,9 @@ Esta pasta é dona do que roda nesta máquina:
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
 - `bin/iommu-groups.sh`: lista os grupos IOMMU (`/sys/kernel/iommu_groups`) e os dispositivos de cada um, sem root,
-  para o diagnóstico do passthrough da VL805 ().
+  e avisa (saída 1) quando a VL805 não está sozinha no grupo; diagnóstico do passthrough ().
+- `etc/default/grub`: fonte versionada do `/etc/default/grub`, com `amd_iommu=on iommu=pt` e a VL805
+  (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
 - `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
   em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026, ).
@@ -72,6 +74,33 @@ ainda pedir, confira que o arquivo está em `/etc/polkit-1/rules.d/` (não em `/
     sudo rm /etc/polkit-1/rules.d/49-vm-vpn.rules && sudo systemctl reload polkit
 
 O teste da regra (texto, sem root) está em `services/vm-vpn/tests/test_polkit_rule.py`.
+
+## IOMMU e passthrough da VL805 ()
+
+A VL805 é a controladora USB 3.0 PCIe de 4 portas: `06:00.0`, ID PCI `1106:3483` (`lspci -nn`). O
+`etc/default/grub` desta pasta é a fonte versionada do `/etc/default/grub` da máquina: kernel AMD
+(`amd_iommu=on`, `iommu=pt`) e a VL805 no `vfio-pci`, sem `intel_iommu` nem o
+`vfio-pci.ids=8086:a2af` (resíduo Intel). Aplicar (a sessão não reinicia nem mexe no GRUB real):
+
+    sudo cp -a /etc/default/grub /etc/default/grub.bak.91 && sudo install -m 0644 ~/Repos/redemoinho/hosts/desktop/etc/default/grub /etc/default/grub && sudo grub-mkconfig -o /boot/grub/grub.cfg
+
+**Não aplicar antes de resolver o isolamento.** Com `vfio-pci.ids=1106:3483`, o `vfio-pci` prende a
+VL805 no boot e o host perde as 4 portas USB dela; se o grupo IOMMU não for só dela, a VM também não
+abre o grupo. O comando fica registrado para quando a topologia permitir.
+
+Diagnóstico de 01/12/2026, com `iommu=pt` já ativo: 25 grupos IOMMU. A VL805 (`06:00.0`) está no
+**grupo 15 com 10 dispositivos**, não sozinha: `02:00.0`, `02:00.1`, `02:00.2`, `03:00.0`, `03:04.0`,
+`03:08.0`, `03:09.0`, `05:00.0`, `06:00.0` e `07:00.0`. O `bin/iommu-groups.sh` lista os grupos e sai
+1 quando a VL805 não está sozinha. O que pode resolver: ACS no BIOS (se a placa expuser), outro slot,
+ou `pcie_acs_override` (risco de segurança; decisão do arquiteto). Nada disso entrou nesta fatia.
+
+Validar depois do boot: `dmesg | grep -i iommu`, `lspci -nnk -s 06:00.0` (driver `vfio-pci`), `ls
+/sys/kernel/iommu_groups/*/devices`, `hosts/desktop/bin/iommu-groups.sh` e, na VM, `lsusb` com um
+pendrive na VL805.
+
+**Anotar em `~/Biblioteca/Tecnologia/Desktop.md`** (pasta de leitura para a sessão): a VL805 é
+`1106:3483`, ocupa `06:00.0` e, em 01/12/2026, ficou no grupo IOMMU 15 com 10 dispositivos; o
+passthrough não está pronto sem isolamento.
 
 ## Caddy do desktop (, 67 e 68)
 
