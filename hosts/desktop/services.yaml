@@ -158,7 +158,7 @@ services:
     header_up:
       Host: "{http.reverse_proxy.upstream.hostport}"
       Authorization: "{env.SYNCTHING_GUI_AUTH}"
-    note: Syncthing no NAS (services/syncthing, container próprio, desde 28/11/2026); primeira pasta, a Biblioteca. GUI só em 127.0.0.1:8384 do NAS; o Caddy reescreve Host para o upstream (o Syncthing confere o Host). Login pelo Authelia (two_factor, admins, como as *arr); gate de IP admin. Senha interna — o Syncthing tem usuário e senha aleatória e o Caddy manda o header Authorization (Basic) de SYNCTHING_GUI_AUTH (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; ver services/syncthing/README.md).
+    note: Syncthing no NAS (services/syncthing, container próprio, desde 28/11/2026); primeira pasta, a Biblioteca. GUI só em 127.0.0.1:8384 do NAS; o Caddy reescreve Host para o upstream (o Syncthing confere o Host). Login pelo Authelia (two_factor, admins, como as *arr); gate de IP admin. Senha interna; o Syncthing tem usuário e senha aleatória e o Caddy manda o header Authorization (Basic) de SYNCTHING_GUI_AUTH (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; ver services/syncthing/README.md).
 
   - name: syncthing-sync
     node: nas
@@ -237,4 +237,13 @@ services:
     header_up:
       Authorization: "{env.OPENCODE_AUTHZ}"
     note: Servidor web do OpenCode no desktop, em 127.0.0.1:49374 (). Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.
+
+  - name: netmap
+    node: nas
+    host: map
+    label: Mapa
+    description: Nós, serviços e portas
+    port: 8094
+    exposure: admin
+    note: Mapa textual da rede (services/netmap, ). Container caddy:2.11.9-alpine servindo services/netmap/app em 127.0.0.1:8094 do NAS; a página é gerada por build.py a partir deste catálogo, de people.yaml e de vps.yaml. Login pelo Authelia (forward_auth, admins) + gate de IP admin. Sem estado em tempo real; o isométrico (v2) fica para depois do .
 

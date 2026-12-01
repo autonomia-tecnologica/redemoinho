@@ -5,7 +5,7 @@ servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remo
 29/11/2026 () até lá, quando o `visualizer.` foi para o NAS. Para ligar, `systemctl --user link` +
 `enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `192.0.2.10`, LAN `<ip-nas-lan>`) atende
 `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing, ) `photos.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`) desde 27/11/2026, e `visualizer.` desde 29/11/2026. O nó de cada host é o `node` do `services.yaml`.
+`caddy-sync --node nas`) desde 27/11/2026, e `visualizer.` desde 29/11/2026; `map.` desde 01/12/2026 (). O nó de cada host é o `node` do `services.yaml`.
 A VPS (`192.0.2.10`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 

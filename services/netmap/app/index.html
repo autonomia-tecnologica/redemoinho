@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa da rede · example.org</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #08161f; --surface: #102a3a; --surface-soft: #0d2331;
+  --text: #e6f3fa; --muted: #94aebf; --line: #274b60;
+  --accent: #8fd0f0; --navy: #10304b; --ok: #4ade80;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Hack Nerd Font Mono", "Noto Sans Mono", monospace;
+  font-size: 16px; line-height: 1.45;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 56px; }
+header { border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+h1 { margin: 0 0 8px; font-size: 28px; font-weight: 600; letter-spacing: 0.02em; }
+.lede { margin: 0; max-width: 70ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 18px 0 0; padding: 0; list-style: none; }
+.facts li { color: var(--muted); font-size: 14px; }
+.facts strong, .facts code { color: var(--text); font-weight: 500; }
+nav { margin: 20px 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+nav a {
+  color: var(--text); text-decoration: none; font-size: 14px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px;
+}
+nav a:hover { border-color: var(--accent); }
+nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.node { margin-top: 36px; }
+.node h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.meta { margin: 4px 0 14px; color: var(--muted); font-size: 14px; }
+.meta code { color: var(--text); }
+.role {
+  display: inline-block; background: var(--navy); color: var(--accent);
+  border-radius: 6px; padding: 0 8px; margin-right: 8px; font-size: 12px;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.table-scroll { overflow-x: auto; }
+table { width: 100%; min-width: 680px; border-collapse: collapse; }
+th {
+  text-align: left; padding: 8px; border-bottom: 1px solid var(--line);
+  color: var(--muted); font-size: 12px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.07em;
+}
+td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.service strong { display: block; font-weight: 600; }
+.slug { color: var(--muted); font-size: 13px; }
+a.address, .address { color: var(--accent); text-decoration: none; word-break: break-all; }
+a.address:hover { text-decoration: underline; }
+.port { color: var(--text); }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.badge {
+  display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 8px; color: var(--muted); font-size: 12px; white-space: nowrap;
+}
+.badge.admin { border-color: var(--accent); color: var(--accent); }
+.badge.local { border-color: var(--line); }
+.desc { margin: 0; }
+details { margin-top: 6px; }
+summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+details p { margin: 6px 0 0; color: var(--muted); font-size: 14px; max-width: 80ch; }
+footer {
+  margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 13px;
+}
+footer code { color: var(--text); }
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+  <h1>Mapa da rede</h1>
+  <p class="lede">Nós, serviços e portas de <strong>example.org</strong>, lidos dos YAMLs do
+  repositório. Visão textual de v1, sem estado em tempo real.</p>
+  <ul class="facts">
+    <li>domínio <strong>example.org</strong></li>
+    <li>Authelia (forward_auth) <code>192.0.2.10:9091</code></li>
+    <li>3 nós</li>
+    <li>22 serviços</li>
+  </ul>
+  <nav aria-label="Nós">
+<a href="#node-desktop">desktop</a>
+<a href="#node-nas">nas</a>
+<a href="#node-gateway">gateway</a>
+  </nav>
+</header>
+
+<section class="node" id="node-desktop">
+  <h2>desktop</h2>
+  <p class="meta"><span class="role">Desktop</span> · <code>192.0.2.10</code> · tag:homedesktop · grupos: admins</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Serviço</th><th>Endereço</th><th>Porta</th><th>Acesso</th><th>O que é</th></tr>
+      </thead>
+      <tbody>
+<tr><td class="service"><strong>OpenCode</strong><span class="slug">opencode</span></td><td><a class="address" href="https://opencode.example.org/">opencode.example.org</a></td><td><span class="port">49374</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Sessões de IA</p><details><summary>nota</summary><p>Servidor web do OpenCode no desktop, em 127.0.0.1:49374 (). Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.</p></details></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="node" id="node-nas">
+  <h2>nas</h2>
+  <p class="meta"><span class="role">NAS</span> · <code>192.0.2.10</code> · tag:homenas · grupos: admins</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Serviço</th><th>Endereço</th><th>Porta</th><th>Acesso</th><th>O que é</th></tr>
+      </thead>
+      <tbody>
+<tr><td class="service"><strong>AdGuard</strong><span class="slug">adguard</span></td><td><a class="address" href="https://adguard.example.org/">adguard.example.org</a></td><td><span class="port">3000</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">DNS Seguro</p><details><summary>nota</summary><p>AdGuard Home no NAS (services/adguard, container com network_mode host, desde 29/11/2026; ). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.&lt;dominio&gt; com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.</p></details></td></tr>
+<tr><td class="service"><strong>Subtitles</strong><span class="slug">subtitles</span></td><td><a class="address" href="https://subtitles.example.org/">subtitles.example.org</a></td><td><span class="port">6767</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Legendas</p></td></tr>
+<tr><td class="service"><strong>Books</strong><span class="slug">books</span></td><td><a class="address" href="https://books.example.org/">books.example.org</a></td><td><span class="port">8080</span></td><td><div class="badges"><span class="badge guest">guest</span><span class="badge">Authelia</span></div></td><td><p class="desc">Biblioteca de livros</p><details><summary>nota</summary><p>Books no NAS (redemoinho-media/services/books, container próprio, desde 27/11/2026). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:guest); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.</p></details></td></tr>
+<tr><td class="service"><strong>Photos</strong><span class="slug">photos</span></td><td><a class="address" href="https://photos.example.org/">photos.example.org</a></td><td><span class="port">2283</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">OIDC</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Fotos e vídeos</p><details><summary>nota</summary><p>redemoinho-media/services/photos, no NAS desde 27/11/2026 (dados no HD de backup em /mnt/Backup, sobe com `sudo backup-mount`). Publica só em 127.0.0.1:2283. Sem forward_auth (o app de celular do Photos não passa por ele); login OIDC do próprio Photos no Authelia (client `photos`), gate de IP admin-ips.caddy.</p></details></td></tr>
+<tr><td class="service"><strong>Streaming</strong><span class="slug">streaming</span></td><td><a class="address" href="https://streaming.example.org/">streaming.example.org</a></td><td><span class="port">8096</span></td><td><div class="badges"><span class="badge guest">guest</span><span class="badge">login no app</span></div></td><td><p class="desc">Filmes e séries</p><details><summary>nota</summary><p>Streaming no NAS (redemoinho-media/services/streaming, desde 27/11/2026); 8096 também na LAN (a TV não está na tailnet); login do próprio app.</p></details></td></tr>
+<tr><td class="service"><strong>LanguageTool</strong><span class="slug">languagetool</span></td><td><a class="address" href="https://languagetool.example.org/">languagetool.example.org</a></td><td><span class="port">8081</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">sem login</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Corretor de textos</p><details><summary>nota</summary><p>LanguageTool no NAS (services/languagetool, desde 29/11/2026; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.&lt;dominio&gt;. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).</p></details></td></tr>
+<tr><td class="service"><strong>Métricas</strong><span class="slug">metrics</span></td><td><a class="address" href="https://metrics.example.org/">metrics.example.org</a></td><td><span class="port">8090</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">CPU, RAM, disco e containers</p><details><summary>nota</summary><p>Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026; ). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. O superusuário fica no NAS, fora do repo.</p></details></td></tr>
+<tr><td class="service"><strong>Mapa</strong><span class="slug">netmap</span></td><td><a class="address" href="https://map.example.org/">map.example.org</a></td><td><span class="port">8094</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Nós, serviços e portas</p><details><summary>nota</summary><p>Mapa textual da rede (services/netmap, ). Container caddy:2.11.9-alpine servindo services/netmap/app em 127.0.0.1:8094 do NAS; a página é gerada por build.py a partir deste catálogo, de people.yaml e de vps.yaml. Login pelo Authelia (forward_auth, admins) + gate de IP admin. Sem estado em tempo real; o isométrico (v2) fica para depois do .</p></details></td></tr>
+<tr><td class="service"><strong>ntfy</strong><span class="slug">ntfy</span></td><td><a class="address" href="https://ntfy.example.org/">ntfy.example.org</a></td><td><span class="port">8093</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Notificações push</p><details><summary>nota</summary><p>ntfy no NAS (services/ntfy, container próprio, desde 29/11/2026; ). Serviço de push da casa. Login pelo Authelia (forward_auth, two_factor como o Syncthing; prioridade máxima na rede doméstica). Nenhuma conta humana no ntfy; o Caddy injeta Authorization Bearer de NTFY_AUTHZ (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; token do usuário interno `caddy`, leitura e escrita em alerts*). Gate de IP admin. Publica só em 127.0.0.1:8093 do NAS.</p></details></td></tr>
+<tr><td class="service"><strong>Indexer</strong><span class="slug">indexer</span></td><td><a class="address" href="https://indexer.example.org/">indexer.example.org</a></td><td><span class="port">9696</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Indexadores</p></td></tr>
+<tr><td class="service"><strong>Movie-manager</strong><span class="slug">movie-manager</span></td><td><a class="address" href="https://movie-manager.example.org/">movie-manager.example.org</a></td><td><span class="port">7878</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Gerência de filmes</p></td></tr>
+<tr><td class="service"><strong>Radicale</strong><span class="slug">radicale</span></td><td><a class="address" href="https://radicale.example.org/">radicale.example.org</a></td><td><span class="port">5232</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Agenda, contatos e tarefas</p><details><summary>nota</summary><p>Radicale no NAS (services/radicale, container próprio, desde 27/11/2026); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.</p></details></td></tr>
+<tr><td class="service"><strong>Series-manager</strong><span class="slug">series-manager</span></td><td><a class="address" href="https://series-manager.example.org/">series-manager.example.org</a></td><td><span class="port">8989</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Gerência de séries</p></td></tr>
+<tr><td class="service"><strong>Syncthing</strong><span class="slug">syncthing</span></td><td><a class="address" href="https://syncthing.example.org/">syncthing.example.org</a></td><td><span class="port">8384</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Sincronização de pastas</p><details><summary>nota</summary><p>Syncthing no NAS (services/syncthing, container próprio, desde 28/11/2026); primeira pasta, a Biblioteca. GUI só em 127.0.0.1:8384 do NAS; o Caddy reescreve Host para o upstream (o Syncthing confere o Host). Login pelo Authelia (two_factor, admins, como as *arr); gate de IP admin. Senha interna; o Syncthing tem usuário e senha aleatória e o Caddy manda o header Authorization (Basic) de SYNCTHING_GUI_AUTH (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; ver services/syncthing/README.md).</p></details></td></tr>
+<tr><td class="service"><strong>syncthing-sync</strong><span class="slug">syncthing-sync</span></td><td><span class="address">loopback do nó</span></td><td><span class="port">22000</span></td><td><span class="badge">local, sem rota</span></td><td><details><summary>nota</summary><p>protocolo do Syncthing (services/syncthing), publicado em 192.0.2.10:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.</p></details></td></tr>
+<tr><td class="service"><strong>Torrent-client</strong><span class="slug">torrent-client</span></td><td><a class="address" href="https://torrent-client.example.org/">torrent-client.example.org</a></td><td><span class="port">9091</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Downloads</p><details><summary>nota</summary><p>Interface web pelo Caddy do NAS (admin, Authelia), pedido do Fulano Exemplo em 27/11/2026. RPC em loopback (redemoinho-media/services/media), pela rede do vpn-client; consumido pelos *arr localmente. Sem porta de peers publicada, o tráfego P2P sai só pela VPN (Surfshark, sem port forwarding).</p></details></td></tr>
+<tr><td class="service"><strong>Status</strong><span class="slug">uptime-kuma</span></td><td><a class="address" href="https://status.example.org/">status.example.org</a></td><td><span class="port">3001</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">Authelia</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Está de pé</p><details><summary>nota</summary><p>Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host, desde 29/11/2026; ). Painel de &quot;está de pé&quot; e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Login pelo Authelia (forward_auth, admins), gate de IP admin; sem login próprio no Kuma se o 2.x deixar (ver services/uptime-kuma/README.md).</p></details></td></tr>
+<tr><td class="service"><strong>Vaultwarden</strong><span class="slug">vaultwarden</span></td><td><a class="address" href="https://vault.example.org/">vault.example.org</a></td><td><span class="port">8222</span></td><td><div class="badges"><span class="badge admin">admin</span><span class="badge">login no app</span><span class="badge">gate de IP admin</span></div></td><td><p class="desc">Cofre de senhas</p><details><summary>nota</summary><p>Vaultwarden no NAS (services/vaultwarden, container próprio, desde 28/11/2026). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Painel /admin desligado (sem ADMIN_TOKEN).</p></details></td></tr>
+<tr><td class="service"><strong>Visualizador</strong><span class="slug">visualizer</span></td><td><a class="address" href="https://visualizer.example.org/">visualizer.example.org</a></td><td><span class="port">8092</span></td><td><div class="badges"><span class="badge guest">guest</span><span class="badge">sem login</span></div></td><td><p class="desc">Visuais para a esteira</p><details><summary>nota</summary><p>PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo guest ou admins), como no Arquivos. Biblioteca em /home/fulano/Playlists do NAS (fora do Syncthing).</p></details></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="node" id="node-gateway">
+  <h2>gateway</h2>
+  <p class="meta"><span class="role">Gateway</span> · <code>192.0.2.10</code></p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Serviço</th><th>Endereço</th><th>Porta</th><th>Acesso</th><th>O que é</th></tr>
+      </thead>
+      <tbody>
+<tr><td class="service"><strong>apps</strong><span class="slug">apps</span></td><td><a class="address" href="https://apps.example.org/">apps.example.org</a></td><td><span class="port">8700</span></td><td><span class="badge">app da VPS</span></td><td><p class="desc">App da VPS</p></td></tr>
+<tr><td class="service"><strong>Painel</strong><span class="slug">painel</span></td><td><span class="address">painel.example.org:8710</span></td><td><span class="port">8710</span></td><td><span class="badge">TLS direto na tailnet</span></td><td><p class="desc">API do painel</p><details><summary>nota</summary><p>TLS direto na tailnet, com bind em 192.0.2.10.</p></details></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  Gerado de <code>hosts/desktop/services.yaml</code>, <code>hosts/vps/people.yaml</code> e
+  <code>hosts/vps/vps.yaml</code> por <code>services/netmap/build.py</code>. v1 textual: sem
+  checagem ao vivo e sem JavaScript.
+</footer>
+</main>
+</body>
+</html>

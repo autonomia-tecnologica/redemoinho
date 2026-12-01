@@ -36,7 +36,7 @@ def test_real_catalog_has_full_hosts():
         "visualizer": "visualizer", "torrent-client": "torrent-client", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status",
-        "metrics": "metrics", "opencode": "opencode",
+        "metrics": "metrics", "opencode": "opencode", "netmap": "map",
     }
 
 
@@ -509,7 +509,7 @@ def test_real_catalog_nodes_hold_the_agreed_services():
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
-    assert by_node["nas"] == {"streaming", "series-manager", "movie-manager", "indexer", "subtitles", "torrent-client", "books", "radicale", "photos", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "visualizer", "ntfy", "adguard", "uptime-kuma", "metrics"}
+    assert by_node["nas"] == {"streaming", "series-manager", "movie-manager", "indexer", "subtitles", "torrent-client", "books", "radicale", "photos", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "visualizer", "ntfy", "adguard", "uptime-kuma", "metrics", "netmap"}
     assert by_node["desktop"] == {"opencode"}
 
 

@@ -247,6 +247,11 @@ stacks:
     # Nome historico do projeto no NAS (`docker compose ls`); preserva o container atual.
     project: infra-languagetool
 
+  - name: netmap
+    repo: core
+    file: services/netmap/compose.yaml
+    project: netmap
+
   - name: ntfy
     repo: core
     file: services/ntfy/compose.yaml
