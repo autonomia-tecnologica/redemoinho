@@ -1,4 +1,4 @@
-"""Testes dos deep links `redemoinho://<slug>` dos três APKs (sem Android SDK).
+"""Testes dos deep links `redemoinho://<slug>` dos quatro APKs (sem Android SDK).
 
 Contrato do : a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, continua
 `exported` e ganha um segundo intent-filter `VIEW` + `DEFAULT` + `BROWSABLE` com
@@ -19,7 +19,7 @@ APPS = HERE.parent
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 SCHEME = "redemoinho"
-SLUGS = ("apps", "alertas", "lauda")
+SLUGS = ("apps", "alertas", "lauda", "visualizer")
 MANIFESTS = {slug: APPS / slug / "android" / "AndroidManifest.xml" for slug in SLUGS}
 
 ACTION_MAIN = "android.intent.action.MAIN"
