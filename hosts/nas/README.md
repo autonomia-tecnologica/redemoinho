@@ -11,6 +11,39 @@ instalado nem alterado no NAS.
 Os arquivos marcados como **espelho** estão em `hosts/nas/` ou no repo, e o `test-espelho.sh` compara cada um com o
 NAS. Segredo não é espelhado: aparece só como caminho.
 
+## Deploy (fonte única: `deploy.yaml` + `deploy.py`)
+
+O deploy do NAS é declarativo: `hosts/nas/deploy.yaml` diz os repos (caminho no NAS e remote), as
+units, os drop-ins, os symlinks e os stacks Compose; `hosts/nas/deploy.py` aplica. Roda no desktop e
+fala com o NAS por `ssh nas` (como o `test-espelho.sh`).
+
+```sh
+python3 hosts/nas/deploy.py --check        # só lê; sai 1 se houver drift (padrão)
+python3 hosts/nas/deploy.py --apply        # clona/puxa, instala o que difere, reload/restart e up -d
+python3 hosts/nas/deploy.py --check --json # saída para automação
+python3 hosts/nas/deploy.py --rollback REV # checkout do rev em cada repo e reaplica
+```
+
+- `--check`: clone de cada repo (existe, limpo, commit, branch e origin), arquivos byte a byte com
+  modo/dono, symlinks e `docker compose ps`. Não escreve no NAS.
+- `--apply`: clona o que falta e faz `pull --ff-only` no que existe; instala só o diferente; roda
+  `daemon-reload` e reinicia só a unit mudada (as units disparadas por timer não são reiniciadas);
+  `docker compose up -d` só no stack que mudou ou caiu. Termina com o check.
+- `--rollback REV`: checkout do rev em cada repo e reaplica. O mesmo REV precisa existir nos três
+  repos; se faltar em algum, aborta sem escrever. Rollback por repo é decisão pendente.
+- Sudo: `--apply` autentica uma vez (`ssh -t nas sudo -v`) e usa `sudo -n` no resto; `--check` não
+  eleva. Nenhum segredo entra no manifesto, em argv ou na saída.
+- Suíte: `make test-hosts/nas` (unittest, com runner falso; sem ssh, root ou Docker).
+
+Estado em 01/12/2026: o bare de `redemoinho-media` ainda não existe e o repo local não tem remote,
+por isso `remote: null` no manifesto; o `--apply` aborta antes de qualquer escrita enquanto esse
+remote não existir (preflight de todos os repos). Decisão do Fulano Exemplo: nome do bare antes de clonar
+em produção. O clone da instância (`redemoinho-instancia.git`) já existe e está no manifesto.
+
+A tabela abaixo continua como **referência histórica** do que foi instalado à mão. O que está no
+manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não está (ex.: `daemon.json`,
+`sudoers`, `nftables.conf`, `sshd`, CUPS e fstab) segue manual e é o que a tabela registra.
+
 ## Sistema
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
@@ -71,7 +104,7 @@ falta só o `docker compose up -d` do stack. Subir ou atualizar: ver o README do
 | `infra-desktop` (stack `services/media`) | `redemoinho-media/services/media/compose.yaml`, `media-env.sh`, `subtitles-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
 | `streaming` | `redemoinho-media/services/streaming/compose.yaml` | nenhum | nenhuma |
 | `visualizer` | `instance/services/visualizer/compose.yaml`, `Caddyfile`, `api/`, `README.md` | nenhum | PWA do Visualizador (, desde 29/11/2026; saiu do desktop) e API REST (). Containers `visualizer` (Caddy, `127.0.0.1:8092`) e `visualizer-api` (Python + yt-dlp/ffmpeg, sem porta no host; Caddy fala `api:8093`). Biblioteca em `/home/fulano/Playlists` (fora do Syncthing), copiada do desktop por `instance/services/visualizer/scripts/sync-library.sh`; `:ro` no Caddy e `rw` na API. Sobe/atualiza no checkout da instância: `docker compose -f services/visualizer/compose.yaml up -d --build`. |
-| `languagetool` | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8), desde 29/11/2026 (). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). |
+| `languagetool` (projeto Compose `infra-languagetool`) | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8), desde 29/11/2026 (). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
 | `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas, desde 28/11/2026 (). Imagem `vaultwarden/server:1.37.5`. Dados em `/home/fulano/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
 | `adguard` | `services/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `/home/fulano/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa, desde 29/11/2026 (). Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `services/adguard/README.md`. |
@@ -143,7 +176,11 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
 `/etc/modprobe.d/intel-microcode-blacklist.conf` (do pacote `intel-microcode`), `/etc/modules-load.d/modules.conf`
 (link), `/etc/sysctl.d/README.sysctl`. `/usr/local/bin` vazio. Crontabs de usuário: nenhum.
 
-## Teste de espelho
+## Teste de espelho (legado)
+
+O caminho principal agora é `python3 hosts/nas/deploy.py --check`, que cobre repos, units,
+drop-ins, symlinks e stacks. O `test-espelho.sh` continua como conferência histórica dos pares
+instalados fora do manifesto.
 
 `bash hosts/nas/test-espelho.sh` (da raiz do repo). Compara 56 pares (NAS × repo) por `ssh nas` + `sudo cat` +
 `cmp`. Só imprime caminhos e veredito. Sai com 1 se algo difere.

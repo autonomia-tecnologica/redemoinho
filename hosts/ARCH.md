@@ -24,7 +24,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 
 | efeito | como se pede |
 |---|---|
-| escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina |
+| escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina; no NAS, `hosts/nas/deploy.py` guiado por `hosts/nas/deploy.yaml` |
 | catálogo de serviços | `hosts/<máquina>/services.yaml`; o `render.py` do host lê e gera |
 | Caddy da casa | `hosts/desktop/scripts/render.py` e `gates.py`, aplicados por `bin/caddy-sync.sh` |
 | alvo da VPS | `hosts/vps/scripts/render.py` e `deploy.sh` |
@@ -36,6 +36,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | arquivo | dono do formato | escritores |
 |---|---|---|
 | `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
+| `hosts/nas/deploy.yaml` | `hosts/nas/deploy.py` | a pessoa (caminhos, units e stacks) |
 | `hosts/desktop/services.yaml` | `hosts/desktop/` | a pessoa (o render da VPS só lê) |
 | `hosts/vps/{vps,people}.yaml` | `hosts/vps/` | a pessoa |
 | `hosts/nas/etc/` | `test-espelho.sh` confere | a pessoa instala com `install`/`visudo` |
@@ -44,7 +45,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 
 | máquina | papel | ponto de contato |
 |---|---|---|
-| `nas/` | NAS: remote git `nas:`, Syncthing, mídia, clone `/srv/redemoinho` | hook `post-receive`; `test-espelho.sh` |
+| `nas/` | NAS: remote git `nas:`, Syncthing, mídia, clones em `/srv/redemoinho*` | hook `post-receive`; `deploy.py`; `test-espelho.sh` |
 | `vps/` | VPS pública (`vpn.`, `auth.`, `apps.`): Headscale, Authelia, Caddy | `scripts/deploy.sh` por SSH |
 | `desktop/` | desktop: catálogo, Caddy da casa (desligado desde 29/11/2026), backup e alertas | `scripts/caddy-sync.sh` |
 | `oracle/` | aposentada em 30/11/2026 (`infra-01`); a pasta sai do repo | sem contato ativo |
@@ -59,5 +60,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | `hosts/desktop/scripts/render.py` | gera o Caddy por nó |
 | `hosts/vps/scripts/render.py` | policy, grants, `apps.json` e `internal.caddy` |
 | `hosts/vps/scripts/deploy.sh` | deploy da VPS |
-| `hosts/nas/test-espelho.sh` | confere os arquivos instalados e o commit do clone |
+| `hosts/nas/deploy.yaml` | manifesto do deploy do NAS (repos, units, drop-ins, symlinks, stacks) |
+| `hosts/nas/deploy.py` | aplica o manifesto com `--check`, `--apply` e `--rollback` |
+| `hosts/nas/test-espelho.sh` | confere os arquivos instalados e o commit do clone (legado) |
 | `hosts/<máquina>/tests/` | suíte do host, quando existe |

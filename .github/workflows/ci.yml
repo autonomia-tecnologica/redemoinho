@@ -37,6 +37,8 @@ jobs:
             dir: hosts/vps/scripts
           - name: hosts/desktop/scripts
             dir: hosts/desktop/scripts
+          - name: hosts/nas
+            dir: hosts/nas
           - name: tools/cli
             dir: tools/cli
           - name: tools/atchi/atchi
