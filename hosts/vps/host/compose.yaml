@@ -1,4 +1,4 @@
-# Stack da VPS (VPS): Caddy, Authelia, Headscale e o app de aplicações.
+# Stack da VPS (VPS): Caddy, Authelia, Headscale, o app de aplicações e o Redis da sessão.
 # Todos em rede do host. O Caddy da VPS atende só vpn., auth. e apps.; os serviços do
 # desktop são atendidos pelo Caddy do desktop (fora desta stack). O Headscale escuta só
 # em 127.0.0.1. O Authelia escuta em 0.0.0.0:9091: o loopback é o do auth. (Caddy da VPS) e
@@ -13,9 +13,11 @@
 #     authelia/  authelia_* e headscale_oidc_client_secret_digest -> /secrets
 #     headscale/ headscale_oidc_client_secret                       -> /secrets
 #     beszel/    agent.env (BESZEL_KEY, gravado pelo deploy.sh)   -> env_file do beszel-agent
+#     redis/     requirepass.conf (derivado da senha pelo gen)    -> include do redis.conf
 #   /var/log/infra/caddy/       access.log do Caddy (JSON), lido pelo fail2ban
 #   $VPN_ROOT/authelia/         users.yml, db.sqlite3, notificações   -> /data
 #   $VPN_ROOT/headscale/        banco, chaves, extra-records.json     -> /var/lib/headscale
+#   $VPN_ROOT/redis/            AOF das sessões do Authelia (descartável) -> /data do redis
 #   $VPN_ROOT/apps/             apps.json (render.py) e node-map.json (bin/node-map.sh)
 #
 # Domínio: VPN_DOMAIN (padrão example.org). Ver ./README.md.
@@ -53,6 +55,11 @@ services:
       - ./authelia/assets:/config/assets:ro
       - ${SECRETS_ROOT:-/etc/infra/secrets}/authelia:/secrets:ro
       - ${VPN_ROOT:-/srv/vpn}/authelia:/data
+    depends_on:
+      # A sessão vive no Redis (session.redis em ./authelia/configuration.yml); sem ele o portal
+      # sobe mas o login não persiste. `service_healthy` espera o PONG antes de criar o Authelia.
+      redis:
+        condition: service_healthy
 
   headscale:
     image: headscale/headscale:0.29.7
@@ -102,3 +109,29 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 128m
     security_opt: [no-new-privileges:true]
+
+  # Redis da sessão do Authelia (): a sessão sobrevive ao reinício do Authelia e da VPS.
+  # Rede do host, mas o redis.conf prende o socket em 127.0.0.1 (a internet e a tailnet não alcançam;
+  # o Authelia fala por loopback). Sem root: a própria imagem roda o redis-server como usuário `redis`.
+  # AOF (appendfsync everysec) em $VPN_ROOT/redis; a senha vem do snippet `requirepass` que o
+  # redis.conf inclui, montado :ro. Nenhum valor de senha neste arquivo.
+  redis:
+    image: redis:8.12.0-alpine
+    container_name: redis
+    restart: unless-stopped
+    network_mode: host
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/redis/requirepass.conf:/run/secrets/redis_requirepass.conf:ro
+      - ${VPN_ROOT:-/srv/vpn}/redis:/data
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
+    # A senha não vai em argv: o `REDISCLI_AUTH` vem do snippet por substituição de comando.
+    # `$$` é o escape do Compose para o `$` do shell do healthcheck.
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/redis_requirepass.conf) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

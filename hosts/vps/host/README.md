@@ -1,6 +1,7 @@
 # host (VPS)
 
-Stack que roda na VPS `203.0.113.10`: Caddy, Authelia, Headscale e o app de aplicações.
+Stack que roda na VPS `203.0.113.10`: Caddy, Authelia, Headscale, o app de aplicações e o Redis da
+sessão do Authelia.
  da rede pessoal ( do BACKLOG). Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `streaming`,
 `series-manager`, `movie-manager`, `indexer`, `subtitles` e `torrent-client` pelo Caddy do NAS (desde 27/11/2026), e `books`,
@@ -11,10 +12,11 @@ atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do 
 
 | Caminho | O que é |
 |---|---|
-| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps` e o agente do Beszel `henrygd/beszel-agent:0.21.2` (, `192.0.2.10:45876`). Rede do host. |
+| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (, `192.0.2.10:45876`) e o Redis da sessão `redis:8.12.0-alpine` (, `127.0.0.1:6379`). Rede do host. |
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/cloudflare@v0.2.4`. |
 | `caddy/Caddyfile` | `vpn.`, `auth.` e `import internal.caddy` (que traz só `apps.`). Sem curinga: o `*.<dominio>` é do desktop. |
-| `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `192.0.2.10:9091` (forward_auth do desktop). |
+| `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local (). Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `192.0.2.10:9091` (forward_auth do desktop). |
+| `redis/redis.conf` | Redis da sessão (): só `127.0.0.1:6379`, AOF com `appendfsync everysec` em `$VPN_ROOT/redis`, `noeviction`, `maxmemory 64mb`. A senha vem do `include /run/secrets/redis_requirepass.conf` (sem valor no repo). |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC, DERP embutido, `base_domain` `ts.<dominio>`. |
 | `headscale/policy.hujson` | Policy completa. **Gerada** por `scripts/render.py`; não editar à mão. |
 | `apps/` | App Python (stdlib) de aplicações, `Dockerfile` e testes. O dado é só `/api/apps` (lista filtrada pelo IP, em JSON); o front em `static/` (HTML, JS, CSS, `sw.js`, manifest, ícones) é estático, igual para todos, e é o mesmo do app Android (`apps/apps`, WebView). PWA instalável. |
@@ -105,6 +107,28 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 O bloco `tests` roda no `policy set` e no boot. Os usuários `Fulano Exemplo` e `carla` precisam existir no
 Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
+## Sessão (Redis, )
+
+O Authelia guardava a sessão em memória: qualquer `docker restart authelia` (o `up` faz um quando a
+config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta para
+`127.0.0.1:6379`:
+
+- `redis` no `compose.yaml`: `network_mode: host`, mas o `redis/redis.conf` prende o socket em
+  `127.0.0.1` — nem a internet (nftables) nem a tailnet (sem grant para 6379) alcançam. `mem_limit:
+  128m`, `no-new-privileges`, sem root (a imagem roda o `redis-server` como usuário `redis`).
+- Dado em `$VPN_ROOT/redis` (`/data`), com AOF (`appendonly yes`, `appendfsync everysec`, sem RDB):
+  a sessão sobrevive ao restart do container e ao reboot. `maxmemory 64mb` com `noeviction`: o Redis
+  recusa a escrita em vez de despejar um login.
+- Senha: o `gen` cria `authelia/authelia_redis_password` (lido pelo template do Authelia) e deriva
+  `redis/requirepass.conf` para o `include`. Nenhum valor no repo, em argv ou na saída.
+- `up` do `bootstrap.sh`: recria o Redis antes do Authelia (`--force-recreate`, que aplica
+  `redis.conf` e senha sem depender de o Compose notar o bind mount); o AOF preserva as sessões. O
+  `config-restart.sh` reinicia o Authelia quando `authelia_redis_password` muda (o Redis lê a senha
+  nova no force-recreate seguinte).
+- **Backup**: `$VPN_ROOT/redis` não entra no tar da VPS. Sessão é descartável: numa restauração o
+  `gen` regera a senha (os dois arquivos) e todo mundo loga de novo.
+- Teste: `hosts/vps/scripts/tests/test_redis_session.py`.
+
 ## Agente do Beszel ()
 
 - `beszel-agent` no `compose.yaml`: `network_mode: host`, `LISTEN: 192.0.2.10:45876` (o IP da tailnet da VPS,
@@ -127,7 +151,10 @@ gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arqui
   aponta para o IP da tailnet).
 - `authelia/`: `authelia_session_secret`, `authelia_storage_key`,
   `authelia_reset_jwt_secret`, `authelia_oidc_hmac_secret`, `authelia_oidc_jwk.pem` (RSA gerada na
-  VPS, PKCS#1 ou PKCS#8), `headscale_oidc_client_secret_digest` (pbkdf2 do valor abaixo).
+  VPS, PKCS#1 ou PKCS#8), `headscale_oidc_client_secret_digest` (pbkdf2 do valor abaixo) e
+  `authelia_redis_password` (senha do Redis da sessão; gerada na VPS pelo `gen`).
+- `redis/`: `requirepass.conf` (`requirepass <senha>`, derivado de `authelia/authelia_redis_password`
+  pelo `gen`; 0444 para o `redis-server`, que roda sem root). É o `include` do `redis.conf`.
 - `headscale/`: `headscale_oidc_client_secret` (valor em claro, gerado na VPS pelo `gen`, só se faltar;
   o Headscale o lê).
 - `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`), gravado pelo `deploy.sh` a partir de
@@ -269,3 +296,18 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `docker compose -f compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
   Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
 - `deploy.sh --dry-run`: lista `BESZEL_KEY [presente]` e o passo `beszel (agent.env)`; nada enviado à VPS.
+
+##  (sessão do Authelia no Redis; só o repo, nada implantado)
+
+- `pytest hosts/vps/scripts/tests`: 174 passando (148 antes; +25 em `test_redis_session.py` e +1
+  caso em `test_config_restart.py`).
+- `python3 -I hosts/desktop/scripts/render.py --lint`: ok.
+- `bash -n` em `bootstrap.sh`, `config-restart.sh` e `deploy.sh`: ok (`shellcheck` não está instalado).
+- `docker compose -f compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
+  healthcheck com `$$(...)` (o Compose entrega `$(...)` ao shell do container — conferido num `compose run`
+  descartável).
+- `authelia validate-config` (imagem `4.39.28` local, `X_AUTHELIA_CONFIG_FILTERS=template`, segredos de
+  teste): `Configuration parsed and loaded successfully without errors.`
+- Derivação da senha conferida num diretório falso: `requirepass` do snippet == raw sem a quebra de linha,
+  e um uid não-root lê o arquivo 0444. `deploy.sh --dry-run` lista `authelia_redis_password` e
+  `redis/requirepass.conf`. Sem deploy na VPS.

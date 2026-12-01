@@ -51,7 +51,7 @@ def env_tree(tmp_path: Path) -> dict:
     _write(vpn / "caddy" / "internal.caddy", "vpn.x { }\n")
     for name in ("authelia_session_secret", "authelia_storage_key", "authelia_reset_jwt_secret",
                  "authelia_oidc_hmac_secret", "authelia_oidc_jwk.pem",
-                 "headscale_oidc_client_secret_digest"):
+                 "headscale_oidc_client_secret_digest", "authelia_redis_password"):
         _write(secrets / "authelia" / name, f"{SECRET_MARKER} {name}\n")
     _write(secrets / "headscale" / "headscale_oidc_client_secret", f"{SECRET_MARKER} hs\n")
 
@@ -214,6 +214,7 @@ def test_change_in_headscale_files_restarts_only_headscale(env_tree, target):
         "secrets/authelia/authelia_session_secret",
         "secrets/authelia/authelia_oidc_hmac_secret",
         "secrets/authelia/headscale_oidc_client_secret_digest",
+        "secrets/authelia/authelia_redis_password",
     ],
 )
 def test_change_in_authelia_files_restarts_only_authelia(env_tree, target):
@@ -314,7 +315,7 @@ def test_manifest_depends_on_content_not_on_root_path(tmp_path):
         _write(vpn / "authelia" / "users.yml", "same\n")
         for name in ("authelia_session_secret", "authelia_storage_key", "authelia_reset_jwt_secret",
                      "authelia_oidc_hmac_secret", "authelia_oidc_jwk.pem",
-                     "headscale_oidc_client_secret_digest"):
+                     "headscale_oidc_client_secret_digest", "authelia_redis_password"):
             _write(secrets / "authelia" / name, "same\n")
         tree = {"infra": infra, "vpn": vpn, "secrets": secrets, "state": root / "state",
                 "docker": tmp_path / "bin" / "docker", "curl": tmp_path / "bin" / "curl",

@@ -45,7 +45,8 @@ cr_files() {
         "$SECRETS/authelia/authelia_oidc_hmac_secret" \
         "$SECRETS/authelia/authelia_oidc_jwk.pem" \
         "$SECRETS/authelia/headscale_oidc_client_secret_digest" \
-        "$SECRETS/authelia/photos_oidc_client_secret_digest"
+        "$SECRETS/authelia/photos_oidc_client_secret_digest" \
+        "$SECRETS/authelia/authelia_redis_password"
       ;;
     headscale)
       printf '%s\n' \

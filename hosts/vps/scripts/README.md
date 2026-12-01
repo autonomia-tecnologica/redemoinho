@@ -40,6 +40,10 @@ e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só bibliotec
   - `test_config_restart.py`: reinício por mudança de config (`../cloud-init/config-restart.sh`), sem VPS:
     diretórios temporários, `docker` e `curl` falsos. Confere hash por conteúdo, reinício só do que mudou,
     primeira vez, registro só depois de saudável, caddy nunca reiniciado e segredo fora da saída.
+  - `test_redis_session.py`: sessão do Authelia no Redis (): serviço `redis` no compose (tag
+    exata, rede do host, limites, healthcheck sem senha em argv), `redis/redis.conf` (só loopback,
+    AOF, `noeviction`), `session.redis` do Authelia, `gen`/`prepare`/`up` do `bootstrap.sh`,
+    `GENERATED` do `deploy.sh`, `cr_files authelia` e varredura de `requirepass` com valor no repo.
   - `test_firewall.py`: ruleset (sem `?*`, sem meter `ct count`, `ssh.nft` dentro da chain), ordem do
     reversor e da confirmação no `bootstrap.sh`/`deploy.sh`, e o ruleset carregado de verdade num
     netns de usuário (ver "Firewall").
@@ -93,9 +97,9 @@ Ordem de uso:
    sshd só por chave, root sem senha, fail2ban, unattended-upgrades, timer, e por último o nftables);
    abre um ssh NOVO de fora e só então roda `bootstrap.sh confirm-firewall`; grava os segredos por pipe
    (o valor vai pelo stdin do `ssh`, nunca por argv); roda `bootstrap.sh gen` (gera o que
-   falta, inclusive o segredo do OIDC do Headscale, e o digest), `up` (Authelia, Caddy, Headscale e apps,
-   nessa ordem; depois reinicia Authelia e Headscale só se a config deles mudou, ver "Reinício por mudança
-   de config") e `status`.
+   falta, inclusive o segredo do OIDC do Headscale, o digest e a senha do Redis da sessão), `up`
+   (Redis da sessão, Authelia, Caddy, Headscale e apps, nessa ordem; depois reinicia Authelia e
+   Headscale só se a config deles mudou, ver "Reinício por mudança de config") e `status`.
    - Firewall (ver "Firewall" abaixo): se o ssh novo falhar, o deploy para antes de confirmar e antes de
      gravar qualquer segredo, e o reversor da VPS desfaz o firewall sozinho em 120 s.
    - A primeira execução envia a policy **sem** `tests`. Eles citam `Fulano Exemplo@`, `carla@` e as tags
@@ -118,7 +122,8 @@ o conteúdo de um bind mount muda. Por isso o `bootstrap.sh up` chama `restart_c
 (`../cloud-init/config-restart.sh`) depois do compose:
 
 - Authelia: `host/authelia/configuration.yml`, `users.yml` (em `/srv/vpn/authelia/`) e os segredos e digest
-  em `/etc/infra/secrets/authelia/` que ele lê.
+  em `/etc/infra/secrets/authelia/` que ele lê, inclusive `authelia_redis_password` (senha do Redis da
+  sessão, : mudou, o Authelia reinicia e passa a usar a senha nova).
 - Headscale: `host/headscale/config.yaml`, `policy.hujson` e `headscale_oidc_client_secret`.
 - Caddy (`Caddyfile`, `internal.caddy`): nunca reinicia; se mudou, `caddy reload` dentro do container (sem queda).
 
@@ -133,6 +138,10 @@ com o sha256 (ou `ausente`), e o total. Não guarda conteúdo. Na subida:
 
 A saída mostra o serviço, o motivo (`mudou: <nomes dos arquivos>` ou `sem-registro`) e o resultado.
 Nunca imprime conteúdo de arquivo. Os hashes são feitos por `sha256sum` sobre o arquivo.
+
+O Redis da sessão () fica fora do `restart_changed`: o `up` recria o container dele antes do
+Authelia (`--force-recreate`), o que aplica `redis.conf` e a senha derivada pelo `gen`; o AOF em
+`$VPN_ROOT/redis` preserva as sessões, então recriar não desloga ninguém.
 
 ## Firewall (nftables, )
 
