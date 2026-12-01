@@ -207,9 +207,9 @@ def _launch_parts(command):
 
 
 def _parse_open(rest):
-    """(repo, agent, label, target) from `open <repo> [options]`."""
+    """(repo, agent, label, ensure, target) from `open <repo> [options]`."""
     target, rest = herdr.Target.parse(rest)
-    repo, agent, label = "", "", ""
+    repo, agent, label, ensure = "", "", "", False
     index = 0
     while index < len(rest):
         arg = rest[index]
@@ -228,6 +228,8 @@ def _parse_open(rest):
             agent = arg.split("=", 1)[1]
         elif arg.startswith("--label="):
             label = arg.split("=", 1)[1]
+        elif arg == "--ensure-agent":
+            ensure = True
         elif arg.startswith("-"):
             raise ValueError
         elif not repo:
@@ -235,7 +237,7 @@ def _parse_open(rest):
         else:
             raise ValueError
         index += 1
-    return repo, agent, label, target
+    return repo, agent, label, ensure, target
 
 
 def _agent_launch(profile, agent):
@@ -283,14 +285,37 @@ def _create_workspace(repo_path, title, profile, agent="", target=None):
     return workspace["workspace_id"]
 
 
+def _ensure_agent(workspace_id, repo_path, agent, target=None):
+    """Start the repo agent in an existing workspace when no agent is live; return its pane id.
+
+    Idempotent: under `agent_kind == ""` every pane is idle, so the first idle pane is the root the
+    workspace owns. The launch line and the free name come from the same adapters as
+    `_create_workspace`, so `open --ensure-agent` and a fresh `open` never drift.
+    """
+    if herdr.agent_kind(workspace_id, target=target):
+        return ""
+    pane = herdr.idle_pane(workspace_id, target=target)
+    if not pane:
+        return ""
+    profile = agent or lib.default_profile()
+    launch = _agent_launch(profile, agent)
+    agent_args = _launch_parts(launch)[1]
+    name = herdr.agent_name(repo_path, target=target)
+    herdr.start_agent(pane, agent or lib.profile_harness(profile), name, agent_args,
+                      target=target)
+    return pane
+
+
 def open_command(rest):
     """Open a repo in Herdr: focus the workspace already there, or create one with an agent.
 
     One workspace per repo. A second `open` on the same repo focuses the existing workspace and
-    publishes the tokens, without creating a space, splitting a pane or starting an agent.
+    publishes the tokens, without creating a space, splitting a pane or starting an agent. With
+    `--ensure-agent` the existing workspace also gets its agent started when none is live, so the
+    Waybar click always lands on a running agent without duplicating a pane or an agent.
     """
     try:
-        repo, agent, label, target = _parse_open(rest)
+        repo, agent, label, ensure, target = _parse_open(rest)
     except ValueError:
         print(t("cli.open.usage", program=PROGRAM), file=sys.stderr)
         return 2
@@ -309,6 +334,8 @@ def open_command(rest):
         existing = herdr.find_workspace(repo_path, prefer=_herdr_workspace_id(), target=target)
         if existing:
             herdr.focus_workspace(existing, target=target)
+            if ensure:
+                _ensure_agent(existing, repo_path, agent, target)
             try:
                 _publish_tasks(existing, repo_path, target)
             except herdr.HerdrError:

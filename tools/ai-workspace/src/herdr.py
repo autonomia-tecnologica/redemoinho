@@ -238,6 +238,23 @@ def agent_kind(workspace_id, target=None):
     return ""
 
 
+def idle_pane(workspace_id, target=None):
+    """First pane of `workspace_id` without an agent; "" when the workspace has none idle.
+
+    `open --ensure-agent` runs the repo agent here. When `agent_kind` is "" every pane is idle, so
+    the first one is the root pane Herdr created for the workspace.
+    """
+    for pane in _panes(target=target):
+        if pane.get("workspace_id") != str(workspace_id):
+            continue
+        if pane.get("agent"):
+            continue
+        pane_id = pane.get("pane_id")
+        if isinstance(pane_id, str) and pane_id:
+            return pane_id
+    return ""
+
+
 def server_running(target=None):
     """True when the Herdr server answers `status server` as running."""
     result = _call(["status", "server", "--json"], target=target)

@@ -26,7 +26,8 @@ fi
 #
 # `herdr` abre no espaço `redemoinho` mesmo quando a sessão restaurada estava em
 # outro espaço: o `herdr-workspace` roda ao lado da TUI, espera o servidor subir
-# e foca (ou cria) o espaço do projeto.
+# e foca (ou cria) o espaço do projeto, publicando as tarefas do backlog e
+# subindo o agente do repo (via `workspace open --ensure-agent`).
 if [[ $agent == herdr ]]; then
     command="cd $(printf '%q' "$workspace") && (herdr-workspace redemoinho &) ; herdr; exec zsh"
 else
