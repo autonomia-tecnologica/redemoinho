@@ -12,7 +12,15 @@ Regra:
    `"sha256": "<64 hex>"`; o gerador recusa `upstream` sem hash ou com hash diferente;
 5. não recolora, não redesenhe, não converta PNG para SVG.
 
-O hash se calcula com `sha256sum desktop/upstream/<id>.svg`.
+O hash se calcula com `sha256sum desktop/upstream/<id>.svg` e entra também no `SHA256SUMS`
+desta pasta: o `make_icon_theme.py --check` confere a soma de todo arquivo versionado e falha
+se faltar linha, se a soma não bater ou se aparecer arquivo fora da lista. Regerar depois de
+adicionar ou trocar um logo:
+
+```sh
+cd brand/desktop/upstream
+sha256sum -- *.svg > SHA256SUMS
+```
 
 Se a licença não permitir redistribuir o logo, não versione o arquivo: mantenha a entrada
 `"kind": "system"` e deixe o app opcional. O tema gerado localmente pode usar o SVG instalado pelo

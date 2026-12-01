@@ -1,0 +1,2 @@
+# Logos versionados em brand/desktop/upstream/. Formato do sha256sum: uma linha por arquivo.
+# README.md e este arquivo não entram na soma. Regerar: cd brand/desktop/upstream && sha256sum -- *.svg > SHA256SUMS

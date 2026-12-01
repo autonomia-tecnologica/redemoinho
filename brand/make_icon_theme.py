@@ -30,6 +30,7 @@ import shutil
 import sys
 import tempfile
 import xml.sax.saxutils as sax
+from upstream_checks import verify_manifest
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_MANIFEST = HERE / "desktop" / "icons.json"
@@ -60,7 +61,6 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 LENGTH = re.compile(r"^\s*([0-9]*\.?[0-9]+)\s*(px|pt|pc|mm|cm|in)?\s*$")
 UNITS = {"px": 1.0, "pt": 4 / 3, "pc": 16.0, "mm": 96 / 25.4, "cm": 96 / 2.54, "in": 96.0}
-
 
 # --------------------------------------------------------------------------- #
 # Manifesto
@@ -638,7 +638,7 @@ def commit(theme_tmp: pathlib.Path, out: pathlib.Path, theme_id: str) -> pathlib
 def run(manifest_path: pathlib.Path, out: pathlib.Path, check: bool, strict: bool,
         icon_dirs: list[pathlib.Path], only: set[str] | None,
         symbolic: bool = True) -> int:
-    manifest = load_manifest(manifest_path)
+    manifest = verify_manifest(load_manifest(manifest_path))
     theme = manifest["theme"]
     theme_tmp, report = build_theme(
         manifest, out, icon_dirs, strict=strict, only=only, symbolic=symbolic
