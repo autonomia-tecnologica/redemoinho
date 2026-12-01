@@ -1,0 +1,19 @@
+# Sobe o servidor do OpenCode (web e pair) no login, se ele não estiver de pé ().
+# Instalar (usuário, sem root):
+#   systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/opencode.service
+#   systemctl --user enable opencode.service
+[Unit]
+Description=Servidor do OpenCode (web e pair)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Só sobe se o servidor não estiver de pé: `opencode service status` sai 0 quando ele responde.
+ExecCondition=/bin/sh -c '! %h/.opencode/bin/opencode service status >/dev/null 2>&1'
+ExecStart=%h/.opencode/bin/opencode service start
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target
