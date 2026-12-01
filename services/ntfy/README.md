@@ -73,6 +73,10 @@ do NAS, de 5 em 5 min (`ntfy-heartbeat.timer`, unit `ntfy-heartbeat.service`, us
 `/usr/bin/bash <script>`, regra do NAS). Quem vigia é o APK (`apps/alertas/`): sem heartbeat há mais de 15 min,
 "Central sem sinal" no A17.
 
+O aviso de máquina que sai por fora (ntfy.sh) é do `watch-nas` da VPS (`hosts/vps/host/bin/watch-nas.sh`):
+ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`) com o mesmo limiar de 15 min (), para
+não existir um segundo aviso mais cedo quando a energia cai.
+
 Usuário e token (no NAS; o token nunca é impresso; a saída é a permissão e o arquivo):
 
 ```sh

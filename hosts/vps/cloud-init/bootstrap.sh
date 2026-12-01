@@ -144,7 +144,7 @@ EOF
   systemctl daemon-reload
   systemctl enable --now infra-sync.timer
 
-  # Vigia do NAS (): usuário sem privilégio, sudo só com as duas linhas de sudoers.d/watch-nas,
+  # Vigia do NAS ( e 276): usuário sem privilégio, sudo só com as duas linhas de sudoers.d/watch-nas,
   # tópico do ntfy.sh em $SECRETS/alerts/public-topic (root 0600, copiado à mão; entra na unit por
   # LoadCredential). Sem o tópico, o timer não liga (a unit falharia a cada rodada).
   id watch-nas >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin watch-nas
