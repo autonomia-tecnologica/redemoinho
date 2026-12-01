@@ -14,13 +14,14 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Marca | `brand/` — [`brand/ARCH.md`](brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
-| Apps | `apps/` — [`apps/ARCH.md`](apps/ARCH.md) | um APK por pasta, build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
+| Apps | `apps/` — [`apps/ARCH.md`](apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`); build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
 | Ambiente | `dotfiles/` — [`dotfiles/ARCH.md`](dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
 | Hosts | `hosts/` — [`hosts/ARCH.md`](hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
 | Serviços | `services/` — [`services/ARCH.md`](services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/` — [`tools/ARCH.md`](tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Dependências | `deps/arch.txt` | pacotes de repositório oficial do Arch para `make test` e CI | pacote de AUR ou de derivado |
 | Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
+| Oficina | `workshop/` — [`workshop/ARCH.md`](workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `SEPARATION.md`, `ARCH.md` | contrato do repo, backlog, segurança, separação e desenho | virar histórico ou diário |
 
 Cada camada de código tem a ficha própria citada na tabela; `deps/` é um arquivo só e a automação e
@@ -51,13 +52,32 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`brand/ARCH.md`](brand/ARCH.md)) | edita o SVG; roda o validador |
 | tema aplicado e alternância color/mono | `dotfiles/home/.local/bin/redemoinho-theme` e `redemoinho-mode` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | roda o script |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
-| build de APK e ícone de app | `apps/<nome>/build.py`; `apps/brand_icon.py` ([`apps/ARCH.md`](apps/ARCH.md)) | roda na pasta do app |
+| build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/brand_icon.py` ([`apps/ARCH.md`](apps/ARCH.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`tools/ARCH.md`](tools/ARCH.md), [`services/ARCH.md`](services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
 | escrita de arquivo e persistência | a camada dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`hosts/<máquina>/scripts/`) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
 | formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
 | id do backlog | `a lista de pendencias` (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o README | não nasce no meio da lógica |
 | configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/ai-workspace` ([`tools/ARCH.md`](tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
+
+## Papéis
+
+Nomenclatura canônica de gente, equipamento e servidor, usada por `hosts/`, `services/` e
+`SECURITY.md`. O detalhe de cada papel mora na ficha da camada que o aplica.
+
+| dimensão | papéis | definição |
+|---|---|---|
+| gente (acesso) | `admin` | dono do Redemoinho: controle total do ambiente e das decisões |
+| gente (acesso) | `guest` (visitante) | pessoa na rede com acesso restrito ao ambiente; uma credencial única (usuário + senha) |
+| equipamento | `desktop` | estação principal (o `desktop` hoje) |
+| equipamento | `mobile` | celular (o A17 hoje) |
+| equipamento | `nas` | servidor local da casa (discos, mídia, backup) |
+| servidor | `gateway` | VPS pública (o VPS hoje): borda, Headscale, Authelia; dona de permitir ser `guest` numa rede alheia |
+| servidor | `nas` | servidor local |
+
+- O grupo antigo `amigos` vira `guest` (visitante); não há papel de gente além de `admin` e `guest`.
+- Ser `guest` em outra rede — e federar acesso entre Redemoinhos — é responsabilidade do `gateway`,
+  não do `nas`.
 
 ## Tema e superfícies
 
@@ -132,10 +152,13 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 ## Idioma e contratos
 
 - Código em inglês: pastas, arquivos, identificadores. Texto para gente, comentário e README em pt-BR.
-- Sem i18n multi-idioma: a interface é só pt-BR e o texto mora em `strings.xml` do app ou no README,
-  nunca no meio da lógica.
-- Não há mecanismo de i18n (catálogo, `t()`, troca de locale): esta é a exceção declarada ao
-  `arch-format`; o freio `tests/test_architecture.py` cobra a seção, não um catálogo.
+- i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado — `strings.xml` no
+  app Android, catálogo (JSON ou gettext) nas demais superfícies — mas só pt-BR é gerado agora.
+  Tradução entra depois, gerada por IA, sem tocar a lógica; até lá, nenhuma superfície lê outro
+  locale que não pt-BR.
+- O i18n cobre só exibição para a pessoa: rótulos de app e site, interface do SO, mensagens e erros.
+  Código e chave ficam em inglês; os IDs de papel e de equipamento (`admin`, `guest`, `desktop`,
+  `mobile`, `nas`, `gateway`) são identificadores em inglês e não traduzem.
 - Chave de config e rótulo de formato ficam como string e são nomeados aqui quando fogem da regra.
 - Nome antigo só como constante `LEGACY_*`, para leitura e migração.
 
@@ -223,3 +246,19 @@ responde, antes do próximo passo.
 - As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora — nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
 - O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK · 2026-11-30 · redemoinho
 - O Authelia é o login padrão do catálogo: serviço sem `login` usa `forward_auth`; exceção (`oidc`/`app`/`none`) é explícita e leva o motivo no `note`; app interno atrás do Caddy usa credencial interna gerada · 2026-12-01 · redemoinho
+- O `painel` é o app único da suíte Android: substitui `apps` e `alertas`; `lauda` e `visualizer` seguem APKs próprios · 2026-12-01 · redemoinho
+- O painel só fala com a API do painel, na VPS atrás da tailnet; a API agrega Beszel, portal e ntfy e persiste o histórico de alertas · 2026-12-01 · redemoinho
+- Enrollment de aparelho é aprovado por outro aparelho (o desktop primário), não pela sessão do portal; o celular monta o CSR PKCS#10 e o desktop, com a chave CA local cifrada por passphrase, emite o certificado X.509; a API só verifica · 2026-12-01 · redemoinho
+- O threat model do ambiente em MITRE ATT&CK (Enterprise + Mobile) precede o desenho de API nova · 2026-12-01 · redemoinho
+- `apps/` é multicamada: um aplicativo por pasta e a plataforma vira subpasta (`android/`, `linux/`); `apps/` deixa de significar "um APK por pasta" · 2026-12-01 · redemoinho
+- O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `workshop/`; inventário, compra, preço pago e garantia continuam na `~/Biblioteca` · 2026-12-01 · redemoinho
+- O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (dotfiles + `secrets.enc.yaml`, hosts/services reais, ferramentas pessoais) sai para o submodule privado `redemoinho-instancia` no NAS; a suíte de mídia sai para `redemoinho-media` e o que for de jogo para `redemoinho-games` · 2026-12-01 · redemoinho
+- O histórico público é reescrito com `git filter-repo`: remove as pastas pessoais do histórico público e substitui dado pessoal (domínio, e-mails, IPs da casa, nomes) em mensagens e arquivos, mantendo a jornada (bill, MANIFESTO, AT) e o autor `Fulano Exemplo` como mantenedor · 2026-12-01 · redemoinho
+- Nomes: `Redemoinho` é o projeto aberto e `<marca>` é a empresa e o serviço comercial (implantação); a marca e a informação da empresa ficam na `~/Biblioteca`, não no repo · 2026-12-01 · geral
+- Papéis de gente no acesso: `admin` (dono) e `guest` (visitante, credencial única usuário+senha, acesso restrito); o grupo antigo `amigos` vira `guest` · 2026-12-01 · redemoinho
+- Papéis de equipamento: `desktop`, `mobile` e `nas`; servidores: `gateway` (VPS) e `nas` (local); ser `guest` em outra rede é responsabilidade do `gateway` · 2026-12-01 · redemoinho
+- Perspectivas de uso: `Usuário` (usa sem entender; a pessoa atendida), `Arquiteto` (usa com LLM ou muda na mão; dono das decisões) e `Consultor` (implanta com LLM) · 2026-12-01 · redemoinho
+- A suíte de mídia se chama `redemoinho-media`, não `redemoinho-arr`: é coisa de mídia, sem atrelar à suíte \*arr; o que for de jogo (Moonlight/Steam/gamescope, ROMs, ferramentas de jogo) sai para `redemoinho-games` · 2026-12-01 · redemoinho
+- i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado (`strings.xml` no app, catálogo nas demais superfícies), mas só pt-BR é gerado agora; as traduções entram depois, geradas por IA, sem tocar a lógica · 2026-12-01 · redemoinho
+- IDs de papel e de equipamento são identificadores em inglês e não traduzem: `admin`, `guest`, `desktop`, `mobile`, `nas`, `gateway` · 2026-12-01 · redemoinho
+- Log de script tem formato padrão único (timestamp ISO-8601 UTC + nível + script + mensagem; erro e aviso no stderr, resto no stdout; sem cor fora de TTY); scripts usam um helper compartilhado em vez de `echo` solto · 2026-12-01 · redemoinho
