@@ -1,8 +1,9 @@
 """CSS comum do GTK 3/4: cores nomeadas do libadwaita e widgets nativos.
 
 As duas versões compartilham as cores nomeadas e os widgets nativos; só o
-menu (e as medidas que o GTK4 corrige) muda. `gtk` monta base + regras da
-versão + estados desligados.
+menu, as medidas que o GTK4 corrige e o nó da janela (no GTK3 um GtkDialog
+usa `dialog`; no GTK4 toda janela é `window`) mudam. `gtk` monta base +
+regras da versão + estados desligados.
 """
 from __future__ import annotations
 
@@ -31,6 +32,9 @@ def css_base(tokens: dict, version: int) -> list[str]:
     # O slider da escala do GTK4 tem margem -9px e borda 1px de cada lado; com
     # 14px o GTK4 reporta mínimo -2. 18px (como o nativo) mantém a conta >= 0.
     scale_min = 18 if version == 4 else 14
+    # No GTK3 um GtkDialog (o seletor de arquivos do portal) desenha a headerbar
+    # no nó `dialog`; no GTK4 toda janela é `window`.
+    headerbar_roots = ("window", "dialog") if version == 3 else ("window",)
     lines = [
         header(f"/* GTK {version} —"),
         " * Copie para ~/.config/gtk-%d.0/gtk.css." % version,
@@ -107,25 +111,30 @@ def css_base(tokens: dict, version: int) -> list[str]:
         # `window` na frente vence a regra de mesma especificidade do libadwaita,
         # que é carregada depois do gtk.css do usuário; sem isso a headerbar fica
         # com a altura e o padding do Adwaita em vez da geometria do token.
-        "window headerbar {",
-        "    background-color: @headerbar_bg_color;",
-        "    color: @headerbar_fg_color;",
-        "    border-bottom: 1px solid @headerbar_border_color;",
-        "    box-shadow: none;",
-        f"    min-height: {geom['headerbarHeight']}px;",
-        "    background-image: none;",
-        "}",
-        "",
-        "window headerbar > windowhandle > box {",
-        "    padding: 0 6px;",
-        "}",
-        "",
-        "window headerbar button {",
-        "    background-color: transparent;",
-        "    border: 1px solid transparent;",
-        "    box-shadow: none;",
-        "}",
-        "",
+    ]
+    for root in headerbar_roots:
+        lines.extend([
+            f"{root} headerbar {{",
+            "    background-color: @headerbar_bg_color;",
+            "    color: @headerbar_fg_color;",
+            "    border-bottom: 1px solid @headerbar_border_color;",
+            "    box-shadow: none;",
+            f"    min-height: {geom['headerbarHeight']}px;",
+            "    background-image: none;",
+            "}",
+            "",
+            f"{root} headerbar > windowhandle > box {{",
+            "    padding: 0 6px;",
+            "}",
+            "",
+            f"{root} headerbar button {{",
+            "    background-color: transparent;",
+            "    border: 1px solid transparent;",
+            "    box-shadow: none;",
+            "}",
+            "",
+        ])
+    lines.extend([
         "button {",
         "    background-color: @theme_base_color;",
         "    color: @theme_fg_color;",
@@ -431,7 +440,7 @@ def css_base(tokens: dict, version: int) -> list[str]:
         "    min-height: 1px;",
         "}",
         "",
-    ]
+    ])
 
     return lines
 
