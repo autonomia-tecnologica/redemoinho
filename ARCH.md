@@ -33,8 +33,8 @@ ecossistema e a automação e os documentos vivem na raiz.
   consumidor escreve em `brand/`; chamar o dono (rodar o gerador ou ler o SVG) não é importar a
   camada.
 - `dotfiles/` aplica o que saiu de `brand/dist/`; `apps/brand_icon.py` lê o SVG de `brand/` no build.
-- `hosts/` referencia `services/` por caminho e mantém cópia dos ícones de `brand/services/` e
-  `brand/ui/`; não importa código de outra camada.
+- `hosts/` referencia `services/` por caminho e mantém cópia dos ícones de `brand/services/own/`,
+  `brand/services/upstream/` e `brand/ui/`; não importa código de outra camada.
 - `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `hosts/`.
 - `tools/` não importa `apps/`, `brand/`, `dotfiles/` nem `services/`; é folha. Exceção de caminho:
   `tools/secrets` lê e escreve `dotfiles/secrets.enc.yaml`.

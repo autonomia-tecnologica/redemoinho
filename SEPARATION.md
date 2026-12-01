@@ -17,7 +17,8 @@ Pertence ao repo de identidade:
 - o sistema de design (`brand/DESIGN.md`, `brand/tokens.json`);
 - a regra dos ícones e das cores (`brand/README.md`, `brand/RULES.md`);
 - a estrutura unificada de ícones (`brand/ICONS.md`), por classe e plataforma;
-- os ícones próprios (`brand/apps/`, `brand/services/`, `brand/ui/`);
+- os ícones próprios (`brand/apps/`, `brand/services/own/`, `brand/ui/`) e os logos oficiais de
+  serviço (`brand/services/upstream/`, com licença e origem no manifesto);
 - os geradores de tema e de ícone (`brand/make_*.py`);
 - o protocolo para uma LLM aplicar a identidade (`brand/AGENTS.md`);
 - a fatia de desktop Sway + Arch (`brand/desktop/`), incluindo o tema de ícones XDG;

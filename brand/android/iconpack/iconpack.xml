@@ -5,25 +5,11 @@
     <string name="iconpack_description">Suíte Redemoinho e serviços da casa.</string>
     <string name="iconpack_author">Redemoinho</string>
     <string-array name="icon_pack" translatable="false">
-        <item>adguard</item>
         <item>alertas</item>
         <item>apps</item>
         <item>bazarr</item>
-        <item>calibre</item>
-        <item>immich</item>
-        <item>jellyfin</item>
         <item>languagetool</item>
         <item>lauda</item>
-        <item>metrics</item>
-        <item>ntfy</item>
-        <item>prowlarr</item>
-        <item>radarr</item>
-        <item>radicale</item>
-        <item>sonarr</item>
-        <item>syncthing</item>
-        <item>transmission</item>
-        <item>uptime_kuma</item>
-        <item>vaultwarden</item>
         <item>visualizer</item>
     </string-array>
 </resources>

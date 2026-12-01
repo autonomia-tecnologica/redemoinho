@@ -8,8 +8,8 @@ entregamos o ícone colorido e não inventamos tinta.**
 
 | classe | desenho | cor | tamanho | fonte |
 |---|---|---|---|---|
-| **próprio** | símbolo/glifo nosso (espiral, sino, visualizador) | navy/moon | 108, traço 7 | `brand/redemoinho.svg`, `brand/apps/`, `brand/services/` |
-| **terceiro colorido** | logo oficial do app, vetorial | cor original | tela 108, placa navy, logo em caixa 72 | SVG oficial instalado (`hicolor`) ou `desktop/upstream/` |
+| **próprio** | símbolo/glifo nosso (espiral, sino, visualizador) | navy/moon | 108, traço 7 | `brand/redemoinho.svg`, `brand/apps/`, `brand/services/own/` |
+| **terceiro colorido** | logo oficial do app, vetorial | cor original | tela 108, placa navy, logo em caixa 72 | SVG oficial instalado (`hicolor`), `desktop/upstream/` ou `services/upstream/` |
 | **chapado/tintável** | silhueta ou `-symbolic` | `currentColor` | 16/24/108, sem placa | `symbolic/` nosso, `-symbolic` oficial ou derive opt-in |
 | **interface** | lupa, seta, link externo | `currentColor` | viewBox 24, traço 2, sem fill | `brand/ui/` |
 
@@ -39,10 +39,12 @@ O launcher da tela inicial é o **Kvaesitso** (). O pacote fica em
 - cada ícone é adaptativo: fundo navy, frente colorida e `<monochrome>` branca;
 - o modo temático do Kvaesitso pinta a `monochrome` com a cor do sistema.
 
-A fonte é a mesma: `brand/apps/`, `brand/services/` e `brand/redemoinho.svg`; o Lauda tem a
+A fonte é a mesma: `brand/apps/`, `brand/services/own/` e `brand/redemoinho.svg`; o Lauda tem a
 transcrição vetorial do próprio ícone em `brand/android/iconpack/sources/lauda.svg`. A frente
 preserva o desenho; o detalhe navy que era vazado na placa não vira tinta no monocromático (é
-negativo, não cor). O Lawnicons continua como pacote de terceiro para o que ele cobre.
+negativo, não cor). O pacote cobre a suíte, o Visualizador e os dois placeholders pendentes; o
+logo oficial de terceiro com gradiente/`use` não entra no conversor de VectorDrawable ().
+O Lawnicons continua como pacote de terceiro para o que ele cobre.
 
 ## A grade
 
@@ -64,6 +66,8 @@ negativo, não cor). O Lawnicons continua como pacote de terceiro para o que ele
 - `desktop/upstream/` guarda logo oficial versionado quando o pacote não instala o SVG; a entrada
   `upstream` exige `sha256` e o gerador recusa hash diferente.
 - `desktop/symbolic/` guarda o símbolo chapado desenhado por nós para app sem `-symbolic` oficial.
+- `manifest.json` (`services.items`) classifica os 17 serviços da casa: `own`, `upstream` (com
+  `license`, `origin` e `sha256`) ou `pending` (sem logo oficial vetorial, com placeholder nosso).
 - `desktop/NOTICE.md` resume marcas e licenças; a marca continua do dono.
 - Nada de Papirus/Breeze como fonte: são restyle de terceiro. O oficial é o `hicolor` do pacote ou
   o arquivo versionado com origem.
@@ -92,7 +96,8 @@ python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 
 - **191**: **Kvaesitso** escolhido; pacote em `brand/android/iconpack/` e APK separado
   (`make_android_iconpack.py`), com validação no aparelho pendente.
-- **192**: migrar os 17 ícones de serviço de terceiros para o logo oficial.
+- **192**: os 17 serviços classificados; terceiro com logo oficial em `services/upstream/`
+  (origem/licença/sha256 no `manifest.json`), próprio em `services/own/` e pendente com placeholder.
 - **193**: emulador Windows/macOS (futuro).
 - **194**: fuzzing/checksums do parser e dos logos.
 - O menu do Sway (Rofi/Fuzzel) não é o launcher Android; ele já consome o tema XDG.

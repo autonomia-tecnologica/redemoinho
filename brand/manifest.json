@@ -20,6 +20,30 @@
     "brand/tokens.json",
     "brand/redemoinho.svg"
   ],
+  "services": {
+    "canvas": 108,
+    "plate": "#10304b",
+    "box": 72,
+    "items": [
+      { "id": "adguard", "label": "AdGuard Home", "kind": "upstream", "license": "GPL-3.0-only", "trademark": "AdGuard Software Ltd.", "origin": "https://github.com/AdguardTeam/AdGuardHome/blob/master/client_v2/public/assets/favicon.svg", "sha256": "5a8119378d2a5783080afd44db2420198d925a15d161c8879305de8c5cc15f8d" },
+      { "id": "bazarr", "label": "Bazarr", "kind": "pending", "license": "GPL-3.0-only", "trademark": "Bazarr contributors", "origin": "https://github.com/morpheus65535/bazarr", "reason": "o repositório só publica o logo em PNG; raster não é fonte" },
+      { "id": "calibre", "label": "Calibre", "kind": "upstream", "license": "GPL-3.0-only", "trademark": "Kovid Goyal", "origin": "https://github.com/kovidgoyal/calibre/blob/master/imgsrc/calibre.svg", "sha256": "b876a5790062dcf51a8955ef3af985076bb02996a6fae226ef3a66143f9bef8b" },
+      { "id": "immich", "label": "Immich", "kind": "upstream", "license": "AGPL-3.0-only", "trademark": "Immich contributors", "origin": "https://github.com/immich-app/immich/blob/main/design/immich-logo.svg", "sha256": "dfa5ef704d07854914306c0c224173bda2710f8fc0dffeb7d78690f58f9811a6" },
+      { "id": "jellyfin", "label": "Jellyfin", "kind": "upstream", "license": "CC-BY-SA-4.0", "trademark": "Jellyfin contributors", "origin": "https://github.com/jellyfin/jellyfin-ux/blob/master/branding/SVG/icon-transparent.svg", "sha256": "817c25b47442b192250448fe48cd5f265fe9183bc75aa12030bbe335495255d1" },
+      { "id": "languagetool", "label": "LanguageTool", "kind": "pending", "license": "LGPL-2.1-or-later", "trademark": "LanguageTooler GmbH", "origin": "https://github.com/languagetool-org/languagetool", "reason": "o repositório não publica o logo em SVG" },
+      { "id": "metrics", "label": "Métricas", "kind": "upstream", "license": "MIT", "trademark": "Beszel contributors", "origin": "https://github.com/henrygd/beszel/blob/main/internal/site/public/static/icon.svg", "sha256": "a090f702f29ac4dd84567af1c119cc6833f8ad960594493f7565f6458906b4d3" },
+      { "id": "ntfy", "label": "ntfy", "kind": "upstream", "license": "Apache-2.0", "trademark": "Philipp Heckel", "origin": "https://github.com/binwiederhier/ntfy/blob/main/web/src/img/ntfy.svg", "sha256": "d7abf07b5a642261185699f4c2a69d9c64ff77492e2a18927783e9039a3ff65e" },
+      { "id": "prowlarr", "label": "Prowlarr", "kind": "upstream", "license": "GPL-3.0-only", "trademark": "Prowlarr contributors", "origin": "https://github.com/Prowlarr/Prowlarr/blob/develop/Logo/Prowlarr.svg", "sha256": "a8ed9073263696dcaec3c6dc477c82dae4fc83dd13914899def26388758784f0" },
+      { "id": "radarr", "label": "Radarr", "kind": "upstream", "license": "GPL-3.0-only", "trademark": "Radarr contributors", "origin": "https://github.com/Radarr/Radarr/blob/develop/Logo/Radarr.svg", "sha256": "ad9c1d2e34ed7d03e7dd288a12e49f6a2f5f5d1d49176bf3fbfd2f4a9c7dc0c1" },
+      { "id": "radicale", "label": "Radicale", "kind": "upstream", "license": "GPL-3.0-only", "trademark": "Radicale contributors", "origin": "https://github.com/Kozea/Radicale/blob/master/radicale/web/internal_data/css/logo.svg", "sha256": "ea4a940185e03462c56f53e6cf732d660caf9a1179cdd19f1dd6dc186817e88a" },
+      { "id": "sonarr", "label": "Sonarr", "kind": "upstream", "license": "GPL-3.0-only", "trademark": "Sonarr contributors", "origin": "https://github.com/Sonarr/Sonarr/blob/develop/Logo/Sonarr.svg", "sha256": "e75b18bbf2f662788214437e47bacf6393676231ceddae32e6d02cffabc50c75" },
+      { "id": "syncthing", "label": "Syncthing", "kind": "upstream", "license": "MPL-2.0", "trademark": "Syncthing Foundation", "origin": "https://github.com/syncthing/syncthing/blob/main/assets/logo-only.svg", "sha256": "32a59ba5e16eea315c533d38358107984049d54c8130122cd0a63480fffa80dd" },
+      { "id": "transmission", "label": "Transmission", "kind": "upstream", "license": "GPL-2.0-only OR GPL-3.0-only", "trademark": "Transmission Project", "origin": "https://github.com/transmission/transmission/blob/main/icons/hicolor_apps_scalable_transmission.svg", "sha256": "3e4d67e348c5f99498bcdfdd7608ec3e4a6d42a57a7418ca25c4b6348a21093a" },
+      { "id": "uptime-kuma", "label": "Uptime Kuma", "kind": "upstream", "license": "MIT", "trademark": "Louis Lam", "origin": "https://github.com/louislam/uptime-kuma/blob/master/public/icon.svg", "sha256": "1f7b4df28ef01c74e334382dab159d96b2ff145ac835b5d2febbbc4166857831" },
+      { "id": "vaultwarden", "label": "Vaultwarden", "kind": "upstream", "license": "AGPL-3.0-only", "trademark": "Vaultwarden contributors", "origin": "https://github.com/dani-garcia/vaultwarden/blob/main/resources/vaultwarden-icon.svg", "sha256": "c58fe91554bda6e1be51bd0cf56ac84ab63f798d5173e41e71e1aa1de515c7ef" },
+      { "id": "visualizer", "label": "Visualizador", "kind": "own", "license": "repo", "origin": "brand/services/own/visualizer.svg" }
+    ]
+  },
   "includes": [
     { "path": "brand/README.md", "role": "regra da marca e índice" },
     { "path": "brand/DESIGN.md", "role": "sistema de design (Luna)" },
@@ -30,7 +54,10 @@
     { "path": "brand/tokens.json", "role": "fonte única de cor, tipo, grade, movimento e plataforma" },
     { "path": "brand/redemoinho.svg", "role": "símbolo da marca, fonte de tudo" },
     { "path": "brand/apps", "role": "ícones dos apps próprios" },
-    { "path": "brand/services", "role": "ícones de serviço (próprios e legado desenhado de terceiros)" },
+    { "path": "brand/services", "role": "ícones de serviço: fonte dividida em own/ (nosso, navy/moon) e upstream/ (logo oficial)" },
+    { "path": "brand/services/README.md", "role": "classificação, procedência e receita para adicionar um logo oficial" },
+    { "path": "brand/services/own", "role": "ícones de serviço próprios e placeholders pendentes (grade navy/moon)" },
+    { "path": "brand/services/upstream", "role": "logos oficiais de terceiros, verbatim, com sha256, origem e licença no manifesto" },
     { "path": "brand/ui", "role": "ícones de interface (viewBox 24, currentColor)" },
     { "path": "brand/desktop", "role": "fatia Linux desktop: manifesto de ícones, contrato de launcher e instalação userland" },
     { "path": "brand/desktop/symbolic", "role": "símbolos chapados desenhados por nós para apps sem -symbolic oficial" },
@@ -42,7 +69,9 @@
     { "path": "brand/android/kvaesitso/README.md", "role": "privacidade, restauração e regra de regravar o snapshot" },
     { "path": "brand/herdr", "role": "consumidor Herdr: tema, tokens de sidebar e contrato de instalação" },
     { "path": "brand/make_icons.py", "role": "PNG, favicon, ícone adaptativo e prévia a partir do símbolo" },
-    { "path": "brand/make_services.py", "role": "valida a grade dos ícones de serviço e gera a prévia" },
+    { "path": "brand/make_services.py", "role": "valida e compõe os ícones de serviço e sincroniza o portal" },
+    { "path": "brand/svg_raster.py", "role": "raster SVG para PNG e leitura/escrita de PNG (único ponto do rsvg)" },
+    { "path": "brand/service_preview.py", "role": "folha da grade e das máscaras dos ícones de serviço" },
     { "path": "brand/make_ui_icons.py", "role": "valida e copia a família de interface" },
     { "path": "brand/make_theme.py", "role": "gera os temas de plataforma a partir de tokens.json" },
     { "path": "brand/install_herdr.py", "role": "mescla o tema do Herdr no config.toml, com backup e --check" },
@@ -67,9 +96,9 @@
     { "id": "absolute-paths", "why": "apps/*/config.json aponta para /home/user e para brand/..." },
     { "id": "secrets", "why": "dotfiles/secrets.enc.yaml (sops/age) fica no repo de dotfiles, nunca na identidade" },
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
-    { "id": "service-icons-legacy", "why": "os 17 ícones de brand/services/ ainda são desenho nosso, inclusive para apps de terceiro ()" },
-    { "id": "launcher", "why": "Kvaesitso escolhido (); falta instalar o pacote e validar a tela mínima no aparelho" },
-    { "id": "android", "why": "os serviços da casa ainda não têm mapa de ComponentInfo no pacote; depende do " }
+    { "id": "service-icons-pending", "why": "Bazarr e LanguageTool ainda não têm logo oficial vetorial; seguem com placeholder próprio (brand/services/own/)" },
+    { "id": "launcher", "why": "Kvaesitso escolhido (); o pacote cobre a suíte e os serviços próprios; falta instalar e validar a tela mínima no aparelho" },
+    { "id": "android", "why": "os logos oficiais de terceiro ficam fora do pacote Android: o conversor de VectorDrawable cobre a grade navy/moon, não gradiente/use do logo" }
   ],
   "future": [
     { "id": "emulators", "why": "desktop Redemoinho emulável em Windows/macOS (); não é suporte nativo" }

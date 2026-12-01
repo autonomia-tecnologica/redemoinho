@@ -38,5 +38,36 @@ manifesto.
 As marcas citadas pertencem aos seus donos. O uso aqui é nominativo (identificar o app cujo logo
 oficial está sendo exibido), não endosso.
 
+## Logos dos serviços
+
+A fonte é `brand/services/` (`own/` é nosso; `upstream/` guarda o logo oficial verbatim) e a lista
+completa com o sha256 é `services.items` em `brand/manifest.json`. O logo oficial não é recolocado
+nem redesenhado: a composição só acrescenta a placa navy e centraliza o desenho na caixa de 72.
+Cada arquivo continua sob a licença e a marca do dono; a licença abaixo é a do arquivo de origem.
+
+| serviço | tipo | licença | origem |
+|---|---|---|---|
+| AdGuard Home | oficial | GPL-3.0-only | `AdguardTeam/AdGuardHome`, `client_v2/public/assets/favicon.svg` |
+| Bazarr | pendente | GPL-3.0-only | `morpheus65535/bazarr` (só logo PNG; raster não é fonte) |
+| Calibre | oficial | GPL-3.0-only | `kovidgoyal/calibre`, `imgsrc/calibre.svg` |
+| Immich | oficial | AGPL-3.0-only | `immich-app/immich`, `design/immich-logo.svg` |
+| Jellyfin | oficial | CC-BY-SA-4.0 | `jellyfin/jellyfin-ux`, `branding/SVG/icon-transparent.svg` |
+| LanguageTool | pendente | LGPL-2.1-or-later | `languagetool-org/languagetool` (sem logo SVG) |
+| Métricas (Beszel) | oficial | MIT | `henrygd/beszel`, `internal/site/public/static/icon.svg` |
+| ntfy | oficial | Apache-2.0 | `binwiederhier/ntfy`, `web/src/img/ntfy.svg` |
+| Prowlarr | oficial | GPL-3.0-only | `Prowlarr/Prowlarr`, `Logo/Prowlarr.svg` |
+| Radarr | oficial | GPL-3.0-only | `Radarr/Radarr`, `Logo/Radarr.svg` |
+| Radicale | oficial | GPL-3.0-only | `Kozea/Radicale`, `radicale/web/internal_data/css/logo.svg` |
+| Sonarr | oficial | GPL-3.0-only | `Sonarr/Sonarr`, `Logo/Sonarr.svg` |
+| Syncthing | oficial | MPL-2.0 | `syncthing/syncthing`, `assets/logo-only.svg` |
+| Transmission | oficial | GPL-2.0-only ou GPL-3.0-only | `transmission/transmission`, `icons/hicolor_apps_scalable_transmission.svg` |
+| Uptime Kuma | oficial | MIT | `louislam/uptime-kuma`, `public/icon.svg` |
+| Vaultwarden | oficial | AGPL-3.0-only | `dani-garcia/vaultwarden`, `resources/vaultwarden-icon.svg` |
+| Visualizador | próprio | repo | `brand/services/own/visualizer.svg` |
+
+O Jellyfin é CC-BY-SA-4.0: a placa navy composta a partir do `icon-transparent.svg` é obra derivada
+e a cópia servida pelo portal carrega a mesma licença. Bazarr e LanguageTool ficam `pendente`: sem
+logo oficial vetorial não entram em `upstream/` e seguem com o placeholder próprio.
+
 Este arquivo não é aconselhamento jurídico. Antes de publicar um release com os ícones de
 terceiros, confira a licença de cada um e mantenha o aviso.

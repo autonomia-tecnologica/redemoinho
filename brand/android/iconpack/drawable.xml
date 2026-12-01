@@ -1,24 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
 <resources>
-    <item drawable="adguard"/>
     <item drawable="alertas"/>
     <item drawable="apps"/>
     <item drawable="bazarr"/>
-    <item drawable="calibre"/>
-    <item drawable="immich"/>
-    <item drawable="jellyfin"/>
     <item drawable="languagetool"/>
     <item drawable="lauda"/>
-    <item drawable="metrics"/>
-    <item drawable="ntfy"/>
-    <item drawable="prowlarr"/>
-    <item drawable="radarr"/>
-    <item drawable="radicale"/>
-    <item drawable="sonarr"/>
-    <item drawable="syncthing"/>
-    <item drawable="transmission"/>
-    <item drawable="uptime_kuma"/>
-    <item drawable="vaultwarden"/>
     <item drawable="visualizer"/>
 </resources>

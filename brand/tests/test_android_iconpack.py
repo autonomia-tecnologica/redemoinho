@@ -117,7 +117,7 @@ class PackageContentTests(unittest.TestCase):
     def test_suite_carries_the_visualizer(self):
         entry = next(item for item in ai.SUITE if item["drawable"] == "visualizer")
         self.assertEqual(entry["label"], "Visualizador")
-        self.assertEqual(entry["path"], "services/visualizer.svg")
+        self.assertEqual(entry["path"], "services/own/visualizer.svg")
         self.assertEqual(
             entry["component"],
             "ComponentInfo{stream.redemoinho.visualizer/"
@@ -170,7 +170,7 @@ class PackageContentTests(unittest.TestCase):
 
     def test_every_service_is_covered(self):
         names = set(drawable_names())
-        for path in sorted((BRAND / "services").glob("*.svg")):
+        for path in sorted((BRAND / "services" / "own").glob("*.svg")):
             self.assertIn(ai.drawable_name(path.stem), names)
 
     def test_every_drawable_is_adaptive_with_monochrome(self):

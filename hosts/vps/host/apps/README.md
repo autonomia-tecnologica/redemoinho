@@ -11,7 +11,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo app
 - `/api/apps` é a única fonte de dado: devolve a lista já filtrada por grupo, em JSON. O front
   em `static/` (`index.html`, `app.js`, `app.css`, `sw.js`, manifest e ícones) é o mesmo para
   todos e monta a página a partir desse JSON.
-- `static/icons/` guarda os SVGs da marca (`brand/services/*.svg`) e o sino do Alertas
+- `static/icons/` guarda os SVGs da marca (`brand/services/own/` e `brand/services/upstream/`) e o sino do Alertas
   (`brand/apps/alertas.svg`). O `/api/apps` deriva o ícone do host do link
   (`https://jellyfin...` -> `jellyfin`, `redemoinho://alertas` -> `alertas`), com fallback para o
   `name` do catálogo. Sem SVG, o front mostra a letra.

@@ -97,9 +97,10 @@ Nada acima pede root. O destino do `install-icons` é
 - **Próprio:** SVG na grade 108, traço 7, zona segura de raio 33, só navy/moon.
   `make_services.py --check` é a régua.
 - **Terceiro:** SVG oficial (vetor), cores originais, centralizado na placa navy de 108; o
-  manifesto `brand/desktop/icons.json` exige `upstream` e `license`; versionado em `upstream/`
-  exige também `sha256`. O gerador não recolore nem redesenha. Se só existir PNG, o app fica de
-  fora; não rasterize para "resolver".
+  manifesto `brand/desktop/icons.json` exige `upstream` e `license`; nos serviços, o
+  `brand/manifest.json` (`services.items`) classifica `own`/`upstream`/`pending` e o arquivo em
+  `services/upstream/` exige `license`, `origin` e `sha256`. O gerador não recolore nem redesenha.
+  Se só existir PNG, o item fica `pending` com placeholder nosso; não rasterize para "resolver".
 - **Interface:** viewBox 24, traço 2, `currentColor`, `fill="none"`; `make_ui_icons.py --check`.
 - **Chapado/tintável:** onde a plataforma pinta (`-symbolic` do GTK, `monochrome` do Android,
   `mask` na web), usar o mecanismo nativo. O `make_icon_theme.py` gera
