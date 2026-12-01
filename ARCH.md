@@ -129,6 +129,7 @@ A fronteira é o `hosts/`: NAS (remote git `nas:`, Syncthing, mídia), VPS (VPS)
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](hosts/ARCH.md) e [`services/`](services/ARCH.md).
+O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** (); host, serviço ou API nova cita o modelo antes de existir.
 
 ## Config e estado
 
