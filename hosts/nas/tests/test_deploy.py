@@ -8,7 +8,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -171,7 +171,7 @@ def make_env(root: Path) -> Env:
                 local.blobs[(REV, stack.file)] = (repo.local / stack.file).read_bytes()
     fake = FakeNas()
     for repo in manifest.repos:
-        if repo.remote:
+        if repo.remote and repo.remote.startswith("/"):
             fake.dirs.add(repo.remote)
         fake.clone_heads[repo.path] = HEAD[repo.name]
         fake.clone_revs[repo.path] = {HEAD[repo.name], REV}
@@ -223,6 +223,13 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.ssh, "nas")
         self.assertEqual([repo.name for repo in manifest.repos], ["core", "media", "instance"])
         self.assertEqual(manifest.repo("core").path, "/srv/redemoinho")
+        self.assertEqual(
+            manifest.repo("core").remote,
+            "git@github.com:org-exemplo/redemoinho.git",
+        )
+        self.assertEqual(
+            manifest.repo("core").ssh_key, "/home/nas/.ssh/redemoinho_deploy"
+        )
         self.assertEqual(
             manifest.repo("media").remote, "/home/fulano/Apps/git/redemoinho-media.git"
         )
@@ -278,6 +285,39 @@ class ManifestTests(unittest.TestCase):
             path.write_text(textwrap.dedent(text), encoding="utf-8")
             with self.assertRaises(ManifestError):
                 load_manifest(path, base=Path(tmp))
+
+    def test_manifest_accepts_git_url_with_deploy_key(self) -> None:
+        text = MANIFEST.replace(
+            "    remote: /bare/core.git\n",
+            "    remote: git@github.com:org-exemplo/redemoinho.git\n"
+            "    ssh_key: /home/nas/.ssh/redemoinho_deploy\n",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deploy.yaml"
+            path.write_text(textwrap.dedent(text), encoding="utf-8")
+            repo = load_manifest(path, base=Path(tmp)).repo("core")
+        self.assertEqual(repo.remote, "git@github.com:org-exemplo/redemoinho.git")
+        self.assertEqual(repo.ssh_key, "/home/nas/.ssh/redemoinho_deploy")
+
+    def test_manifest_rejects_ssh_key_outside_git_url(self) -> None:
+        cases = (
+            MANIFEST.replace(
+                "    remote: /bare/core.git\n",
+                "    remote: /bare/core.git\n"
+                "    ssh_key: /home/nas/.ssh/redemoinho_deploy\n",
+            ),
+            MANIFEST.replace(
+                "    remote: /bare/core.git\n",
+                "    remote: git@github.com:org-exemplo/redemoinho.git\n"
+                "    ssh_key: redemoinho_deploy\n",
+            ),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deploy.yaml"
+            for text in cases:
+                path.write_text(textwrap.dedent(text), encoding="utf-8")
+                with self.assertRaises(ManifestError):
+                    load_manifest(path, base=Path(tmp))
 
     def test_code_has_no_hardcoded_nas_path_or_eval(self) -> None:
         for name in (
@@ -401,6 +441,72 @@ class ApplyTests(unittest.TestCase):
         manifest = load_manifest(path, base=self.env.root)
         deployer = Deploy(manifest, remote=self.env.fake, local=self.env.local)
         report = deployer.apply()
+        self.assertFalse(report.ok())
+        self.assertEqual(self.env.fake.writes, [])
+
+    def _url_manifest(self, *, key: str = "/home/nas/.ssh/redemoinho_deploy"):
+        core = replace(
+            self.env.manifest.repo("core"),
+            remote="git@github.com:org-exemplo/redemoinho.git",
+            ssh_key=key,
+        )
+        repos = tuple(
+            core if repo.name == "core" else repo for repo in self.env.manifest.repos
+        )
+        return replace(self.env.manifest, repos=repos)
+
+    def test_apply_clones_url_remote_and_pins_deploy_key(self) -> None:
+        key = "/home/nas/.ssh/redemoinho_deploy"
+        self.env.fake.put_file(key, b"", "0600", "nas", "nas")
+        self.env.fake.git_remotes.add(
+            "git@github.com:org-exemplo/redemoinho.git"
+        )
+        report = Deploy(
+            self._url_manifest(), remote=self.env.fake, local=self.env.local
+        ).apply()
+        self.assertTrue(report.ok(), report.items)
+        repo = self.env.fake.repos["/srv/core"]
+        self.assertEqual(
+            repo["origin"], "git@github.com:org-exemplo/redemoinho.git"
+        )
+        self.assertEqual(
+            repo["config"]["core.sshCommand"],
+            f"ssh -i {key} -o IdentitiesOnly=yes",
+        )
+
+    def test_apply_aborts_before_write_when_deploy_key_is_missing(self) -> None:
+        manifest = self._url_manifest()
+        report = Deploy(manifest, remote=self.env.fake, local=self.env.local).apply()
+        self.assertFalse(report.ok())
+        self.assertEqual(self.env.fake.writes, [])
+
+    def test_apply_url_remote_without_migration_aborts_before_any_write(self) -> None:
+        seed_healthy(self.env)
+        self.env.fake.put_file(
+            "/home/nas/.ssh/redemoinho_deploy", b"", "0600", "nas", "nas"
+        )
+        report = Deploy(
+            self._url_manifest(), remote=self.env.fake, local=self.env.local
+        ).apply()
+        self.assertFalse(report.ok())
+        self.assertEqual(self.env.fake.repos["/srv/core"]["origin"], "/bare/core.git")
+        self.assertFalse(
+            any("set-url" in argv for argv in self.env.fake.writes)
+        )
+        self.assertTrue(
+            any(
+                "migrate-public-remote" in (item.detail or "")
+                for item in report.items
+            )
+        )
+
+    def test_apply_unreachable_url_without_clone_does_not_create_dir(self) -> None:
+        self.env.fake.put_file(
+            "/home/nas/.ssh/redemoinho_deploy", b"", "0600", "nas", "nas"
+        )
+        report = Deploy(
+            self._url_manifest(), remote=self.env.fake, local=self.env.local
+        ).apply()
         self.assertFalse(report.ok())
         self.assertEqual(self.env.fake.writes, [])
 

@@ -45,7 +45,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 
 | máquina | papel | ponto de contato |
 |---|---|---|
-| `nas/` | NAS: remote git `nas:`, Syncthing, mídia, clones em `/srv/redemoinho*` | hook `post-receive`; `deploy.py`; `test-espelho.sh` |
+| `nas/` | NAS: repo público como remote git, Syncthing, mídia, clones em `/srv/redemoinho*` | deploy key `redemoinho_deploy`; `deploy.py`; `test-espelho.sh` |
 | `vps/` | VPS pública (`vpn.`, `auth.`, `apps.`): Headscale, Authelia, Caddy | `scripts/deploy.sh` por SSH |
 | `desktop/` | desktop: catálogo, Caddy da casa (desligado desde 29/11/2026), backup e alertas | `scripts/caddy-sync.sh` |
 | `oracle/` | aposentada em 30/11/2026 (`infra-01`); a pasta sai do repo | sem contato ativo |

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Teste de espelho: compara, byte a byte, cada arquivo instalado no NAS com a sua fonte no repo, e confere
-# que o clone que o NAS roda (/srv/redemoinho) está no mesmo commit que este e sem mudança local.
+# que o clone que o NAS roda (/srv/redemoinho) está no mesmo commit que este, sem mudança local, com o
+# origin no repo público e o `core.sshCommand` da deploy key.
 # Lê o NAS por `ssh nas` (só leitura: `sudo cat`). Não grava nada no NAS e não imprime conteúdo:
 # só o caminho e o veredito. Segredo (.env, rclone.conf, photos.json) não está na lista, de propósito.
 #
@@ -10,7 +11,7 @@
 #
 # Os pares são: caminho no NAS | caminho no repo (relativo à raiz). Quem instala o arquivo no NAS, e
 # como, está em hosts/nas/README.md. O resto (units e composes apontam para /srv/redemoinho) é o clone
-# do repo, que o hook post-receive do remote atualiza a cada push.
+# do repo público, que o `deploy.py --apply` avança a cada deploy.
 set -u
 
 # O sudo do NAS é estreito: autentica uma vez e o timestamp global vale para os `sudo cat` sem tty.
@@ -20,6 +21,22 @@ if ! ssh -t nas sudo -v; then
 fi
 
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+# Remote e chave esperados vêm do manifesto: o teste não repete a URL nem o comando SSH.
+manifest="$(python3 - "$REPO/hosts/nas" <<'PY'
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from deploy_manifest import load_manifest
+from deploy_repos import ssh_command
+
+repo = load_manifest(Path(sys.argv[1]) / "deploy.yaml").repo("core")
+print(repo.remote or "", ssh_command(repo) or "", sep="\t")
+PY
+)"
+IFS=$'\t' read -r expected_remote expected_ssh <<<"$manifest"
+
 PAIRS=(
   # instalados no sistema (cópia, como o README diz)
   "/etc/docker/daemon.json|hosts/nas/etc/docker/daemon.json"
@@ -38,8 +55,6 @@ PAIRS=(
   # Os stacks de mídia (media/photos) saíram para o repo `redemoinho-media` e não são espelhados aqui.
   "/etc/cups/cupsd.conf|services/cups/etc/cups/cupsd.conf"
   "/usr/share/cups/drv/<arquivo-driver>.drv|services/cups/etc/cups/drv/<arquivo-driver>.drv"
-  # hook do remote git (atualiza /srv/redemoinho a cada push)
-  "/home/fulano/Apps/git/redemoinho.git/hooks/post-receive|hosts/nas/git/post-receive"
   # usuário nas (systemd --user)
   "/home/nas/.config/systemd/user/caddy-sync.service|hosts/desktop/systemd/caddy-sync.service"
   "/home/nas/.config/systemd/user/caddy-sync.timer|hosts/desktop/systemd/caddy-sync.timer"
@@ -68,16 +83,35 @@ for par in "${PAIRS[@]}"; do
   fi
 done
 
-# o clone do NAS: mesmo commit que o HEAD local e sem mudança local
+# o clone do NAS: mesmo commit que o HEAD local, sem mudança local, origin no repo público e
+# `core.sshCommand` apontando para a deploy key declarada no manifesto.
 local_head="$(git -C "$REPO" rev-parse HEAD)"
-nas_state="$(ssh -o BatchMode=yes nas 'git -C /srv/redemoinho rev-parse HEAD && git -C /srv/redemoinho status --porcelain | wc -l')"
-nas_head="$(sed -n 1p <<<"$nas_state")"; nas_dirty="$(sed -n 2p <<<"$nas_state")"
+nas_state="$(ssh -o BatchMode=yes nas '
+  git -C /srv/redemoinho rev-parse HEAD || exit 1
+  git -C /srv/redemoinho status --porcelain | wc -l
+  git -C /srv/redemoinho remote get-url origin 2>/dev/null || true
+  git -C /srv/redemoinho config --get core.sshCommand 2>/dev/null || true
+')"
+nas_head="$(sed -n 1p <<<"$nas_state")"
+nas_dirty="$(sed -n 2p <<<"$nas_state")"
+nas_origin="$(sed -n 3p <<<"$nas_state")"
+nas_ssh="$(sed -n 4p <<<"$nas_state")"
 if [[ -z "$nas_head" ]]; then
   echo "ERRO    /srv/redemoinho  (ssh/git falhou)"; erro=$((erro+1))
-elif [[ "$nas_head" != "$local_head" || "$nas_dirty" != "0" ]]; then
-  echo "DIFERE  /srv/redemoinho  (NAS ${nas_head:0:12}, local ${local_head:0:12}, $nas_dirty mudança(s) local(is) no NAS)"; diff=$((diff+1))
 else
-  echo "IGUAL   /srv/redemoinho  (${local_head:0:12})"; ok=$((ok+1))
+  why=()
+  [[ "$nas_head" == "$local_head" ]] || why+=("NAS ${nas_head:0:12}, local ${local_head:0:12}")
+  [[ "$nas_dirty" == "0" ]] || why+=("$nas_dirty mudança(s) local(is) no NAS")
+  [[ "$nas_origin" == "$expected_remote" ]] || why+=("origin ${nas_origin:-ausente}")
+  [[ -z "$expected_ssh" || "$nas_ssh" == "$expected_ssh" ]] || why+=("core.sshCommand difere")
+  if [[ ${#why[@]} -eq 0 ]]; then
+    echo "IGUAL   /srv/redemoinho  (${local_head:0:12})"; ok=$((ok+1))
+  else
+    joined=""
+    for reason in "${why[@]}"; do joined+="${joined:+; }$reason"; done
+    printf 'DIFERE  /srv/redemoinho  (%s)\n' "$joined"
+    diff=$((diff+1))
+  fi
 fi
 
 echo "---"

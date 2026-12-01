@@ -44,17 +44,23 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Git, remote e deploy
 
-- Remote principal: `nas`, repo bare em `nas:/home/fulano/Apps/git/redemoinho.git`, por ssh na tailnet.
+- O repo público `git@github.com:org-exemplo/redemoinho.git` recebe o `main` sanitizado
+  pelo ; ninguém empurra o histórico local (pré-rewrite, com `dotfiles/secrets.enc.yaml` e
+  dados reais) para ele. A instância pessoal segue no repo próprio no NAS (`redemoinho-instancia.git`).
+- Depois da migração do , o NAS puxa do repo público por deploy key só de leitura
+  (`/home/nas/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`: deploy é
+  `python3 hosts/nas/deploy.py --apply` no desktop, que faz o `pull --ff-only` e instala só o que
+  difere. A sequência de aplicação e o ponto de volta estão em
+  [`hosts/nas/README.md`](hosts/nas/README.md).
+- Enquanto a migração não é aplicada no NAS, o push ainda vai para o bare `nas:.../redemoinho.git` e
+  o hook antigo atualiza `/srv/redemoinho`; depois dela, o bare antigo (com dado pessoal) pode ser
+  arquivado.
 - A CI roda em GitHub Actions, com o workflow versionado em `.github/workflows/ci.yml`: a mesma
   sequência do `make test`, numa matriz por suíte, mais o `gitleaks`.
-- O hook `post-receive` do remote atualiza o clone que o NAS roda, `/srv/redemoinho` (as units e os
-  composes do NAS apontam para lá). Deploy no NAS: `git push nas`, e depois o `docker compose ... up
-  -d` do stack. Nunca editar `/srv/redemoinho` à mão: o hook só avança (`--ff-only`) e para se houver
-  mudança local.
 - Backup: o NAS copia `/home/fulano/Apps/git` para o HD (`services/backup/bin/backup-git.sh`), que sobe
   ao B2.
-- Conferir o NAS: `bash hosts/nas/test-espelho.sh` (arquivos instalados em `/etc` e o commit do
-  clone).
+- Conferir o NAS: `bash hosts/nas/test-espelho.sh` (arquivos instalados em `/etc`, commit, `origin` e
+  deploy key do clone).
 
 ## Desenvolvimento
 

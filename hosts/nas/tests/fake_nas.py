@@ -52,6 +52,7 @@ class FakeNas:
         self.clone_revs: dict[str, set[str]] = {}
         self.repo_targets: dict[str, str] = {}
         self.changed: dict[str, set[str]] = {}
+        self.git_remotes: set[str] = set()
         self.commands: list[tuple[list[str], bool]] = []
         self.writes: list[list[str]] = []
 
@@ -71,12 +72,14 @@ class FakeNas:
         dirty: str = "",
         revs: set[str] | None = None,
         files: dict[str, bytes] | None = None,
+        ssh_command: str | None = None,
     ) -> None:
         self.repos[path] = {
             "head": head,
             "origin": origin,
             "branch": branch,
             "dirty": dirty,
+            "config": ({"core.sshCommand": ssh_command} if ssh_command else {}),
         }
         self.changed.setdefault(path, set())
         self.repo_targets.setdefault(path, head)
@@ -189,6 +192,12 @@ class FakeNas:
     def _git(self, argv, stdin) -> Result:
         if argv[1] == "clone":
             return self._git_clone(argv)
+        if argv[1] == "-c":
+            sub = argv[3:]
+            if sub[:2] == ["ls-remote", "--exit-code"]:
+                remote = sub[2]
+                return _rc(remote in self.git_remotes, b"0" * 40 + b"\trefs/heads/main\n")
+            raise AssertionError(f"git -c nao simulado: {sub}")
         path, sub = argv[2], argv[3:]
         repo = self.repos.get(path)
         if repo is None:
@@ -205,6 +214,19 @@ class FakeNas:
             repo["origin"] = sub[3]
             self._write(argv)
             return _rc(True)
+        if sub[:1] == ["config"]:
+            config = repo.setdefault("config", {})
+            if len(sub) == 3 and sub[1] == "--get":
+                value = config.get(sub[2])
+                return _rc(
+                    value is not None,
+                    ((value or "") + ("\n" if value else "")).encode(),
+                )
+            if len(sub) == 3:
+                config[sub[1]] = sub[2]
+                self._write(argv)
+                return _rc(True)
+            raise AssertionError(f"git config nao simulado: {sub}")
         if sub[0] == "pull":
             target = self.repo_targets.get(path, repo["head"])
             if target != repo["head"]:
@@ -227,8 +249,14 @@ class FakeNas:
         raise AssertionError(f"git nao simulado: {sub}")
 
     def _git_clone(self, argv: list[str]) -> Result:
-        # git clone --branch BRANCH REMOTE PATH
-        branch, remote, path = argv[3], argv[4], argv[5]
+        # git clone --branch BRANCH [-c KEY=VALUE] REMOTE PATH
+        args = argv[2:]
+        branch = args[args.index("--branch") + 1]
+        config: dict[str, str] = {}
+        if "-c" in args:
+            key, value = args[args.index("-c") + 1].split("=", 1)
+            config[key] = value
+        remote, path = args[-2], args[-1]
         if path in self.repos:
             return _rc(False, b"", b"git: destino existe")
         head = self.clone_heads.get(path)
@@ -240,6 +268,7 @@ class FakeNas:
             "branch": branch,
             "dirty": "",
             "revs": set(self.clone_revs.get(path, {head})),
+            "config": config,
         }
         self.repo_targets.setdefault(path, head)
         for name, data in self.clone_files.get(path, {}).items():

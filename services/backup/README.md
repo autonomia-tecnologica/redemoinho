@@ -16,7 +16,7 @@ timer diário, 03:30):
    à pasta do Syncthing, com a lixeira `.stversions` (30 dias) junto. Caminho: Syncthing NAS → HD → B2.
    Códigos, Config e Infra saíram do Syncthing em 29/11/2026 (viraram o repo `redemoinho`); a última cópia fica no HD.
 2b. **Repos git no HD** (): `bin/backup-git.sh` roda `git fsck` em cada repo bare de `/home/fulano/Apps/git`
-   (o remote `nas` do `redemoinho`) e copia a pasta para `/mnt/Backup/Git/` (`rsync -a --delete`). Repo corrompido para
+   (mídia, instância e, até arquivar, o antigo `redemoinho`) e copia a pasta para `/mnt/Backup/Git/` (`rsync -a --delete`). Repo corrompido para
    a unit antes de sobrescrever a cópia boa. Os outros repos de `~/Repos/` têm o backup no remote deles.
 2a. **VPS no HD** (): `bin/backup-vps.sh` puxa a VPS (ver a seção "Backup da VPS") e grava
    `/mnt/Backup/VPS/vps-AAAAMMDDTHHMMSSZ.tar.gz.age` (0600, pasta 0700, root). Guarda os 14 mais novos no HD.

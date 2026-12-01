@@ -67,8 +67,8 @@ Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que ca
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml pull
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
 
-`/srv/redemoinho` é o clone do repo que o NAS roda: depois de editar `compose.yaml`, commit e `git push nas`, e
-confira com `test-espelho.sh`.
+`/srv/redemoinho` é o clone do repo que o NAS roda: depois de editar `compose.yaml`, commit, push no
+repo público e `python3 hosts/nas/deploy.py --apply` no desktop; confira com `test-espelho.sh`.
 
 ## Configuração aplicada (pela API REST, fora do repo)
 

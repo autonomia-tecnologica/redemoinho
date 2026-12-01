@@ -11,7 +11,7 @@ import yaml
 
 from deploy_manifest import FileSpec, Manifest, RepoSpec, StackSpec, SymlinkSpec
 from deploy_report import ACTION, DRIFT, ERROR, OK, Item, Report
-from deploy_repos import RepoManager
+from deploy_repos import RepoManager, ssh_command
 from deploy_runners import LocalRunner, Result
 
 
@@ -126,6 +126,16 @@ class Deploy:
             if not origin.ok or origin.text.strip() != repo.remote:
                 status = DRIFT
                 detail = f"{detail}; origin difere"
+                items.append(Item("clones", repo.path, status, detail))
+                return items
+            command = ssh_command(repo)
+            if command is not None:
+                pinned = self._run(
+                    ["git", "-C", repo.path, "config", "--get", "core.sshCommand"]
+                )
+                if not pinned.ok or pinned.text.strip() != command:
+                    status = DRIFT
+                    detail = f"{detail}; core.sshCommand difere"
         items.append(Item("clones", repo.path, status, detail))
         return items
 

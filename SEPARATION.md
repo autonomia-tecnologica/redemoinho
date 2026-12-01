@@ -138,7 +138,7 @@ fixado por commit; no fim, `brand/` sai do repo de infra.
 ### F3: separar o resto
 
 `dotfiles/` (com os segredos), `apps/` e, se valer, `tools/`. O `redemoinho` vira infra-only.
-Atualizar remote, hook `post-receive`, backup do NAS e `test-espelho.sh` a cada repo que sair.
+Atualizar remote, deploy key do NAS, backup e `test-espelho.sh` a cada repo que sair.
 
 ### F4: fechar o monorepo
 

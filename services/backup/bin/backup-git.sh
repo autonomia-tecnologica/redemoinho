@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Copia os repos git bare do NAS (/home/fulano/Apps/git, o remote "nas" do redemoinho) para o HD de backup:
+# Copia os repos git bare do NAS (/home/fulano/Apps/git; mídia e instância, e o antigo do redemoinho
+# até ele ser arquivado) para o HD de backup:
 #   /mnt/Backup/Git/<repo>.git/
 # Caminho: NAS -> HD (aqui) -> B2 (bin/backup-b2.sh, que sobe o HD inteiro). Roda pela unit nas-backup.service,
 # depois do backup-syncthing.sh e antes do backup-b2.sh.
