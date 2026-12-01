@@ -20,7 +20,7 @@ class FakeLocal:
         self.revs: dict[str, set[str]] = {}
         self.blobs: dict[tuple[str, str], bytes] = {}
 
-    def run(self, argv, *, stdin=None, root=False, tty=False) -> Result:
+    def run(self, argv, *, stdin=None, root=False, tty=False, interactive=False) -> Result:
         argv = [str(a) for a in argv]
         if argv[:2] != ["git", "-C"]:
             raise AssertionError(f"local nao simulado: {argv}")
@@ -97,7 +97,7 @@ class FakeNas:
 
     # -- comandos ----------------------------------------------------------
 
-    def run(self, argv, *, stdin=None, root=False, tty=False) -> Result:
+    def run(self, argv, *, stdin=None, root=False, tty=False, interactive=False) -> Result:
         argv = [str(a) for a in argv]
         self.commands.append((argv, root))
         handler = {

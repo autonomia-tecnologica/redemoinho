@@ -13,6 +13,12 @@
 # do repo, que o hook post-receive do remote atualiza a cada push.
 set -u
 
+# O sudo do NAS é estreito: autentica uma vez e o timestamp global vale para os `sudo cat` sem tty.
+if ! ssh -t nas sudo -v; then
+  echo "ERRO    sudo  (autentique com: ssh -t nas sudo -v)" >&2
+  exit 1
+fi
+
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 PAIRS=(
   # instalados no sistema (cópia, como o README diz)

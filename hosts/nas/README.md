@@ -31,8 +31,8 @@ python3 hosts/nas/deploy.py --rollback REV # checkout do rev em cada repo e reap
   `docker compose up -d` só no stack que mudou ou caiu. Termina com o check.
 - `--rollback REV`: checkout do rev em cada repo e reaplica. O mesmo REV precisa existir nos três
   repos; se faltar em algum, aborta sem escrever. Rollback por repo é decisão pendente.
-- Sudo: `--apply` autentica uma vez (`ssh -t nas sudo -v`) e usa `sudo -n` no resto; `--check` não
-  eleva. Nenhum segredo entra no manifesto, em argv ou na saída.
+- Sudo: `--check` e `--apply` autenticam uma vez (`ssh -t nas sudo -v`) e usam `sudo -n` no resto;
+  o `sudoers` tem `timestamp_type=global`. Nenhum segredo entra no manifesto, em argv ou na saída.
 - Suíte: `make test-hosts/nas` (unittest, com runner falso; sem ssh, root ou Docker).
 
 Estado em 01/12/2026: o bare de `redemoinho-media` ainda não existe e o repo local não tem remote,
@@ -49,7 +49,7 @@ manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não est�
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
 | `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `hosts/nas/etc/docker/daemon.json` | `sudo install -m 0644 hosts/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
-| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel; ) | `hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. A automação continua com `sudo -n`; o resto (`backup-mount`, `test-espelho.sh`, instalação à mão) pede senha, por ssh, use `ssh -t nas` para o sudo interativo | sim |
+| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel; ) | `hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-espelho.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo ...`) | sim |
 | `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`; ) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
 | `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker; ) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
 | `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS; ) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila; ) | sim |
