@@ -8,7 +8,7 @@ dependência nova.
 
 Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
 (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) com mais de 600 linhas reprova, e a saída
-é quebrar em módulos, não acrescentar exceção. Os 21 arquivos que já passavam do
+é quebrar em módulos, não acrescentar exceção. Os 20 arquivos que já passavam do
 limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
 cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
 600) reprova para sair no mesmo commit.
