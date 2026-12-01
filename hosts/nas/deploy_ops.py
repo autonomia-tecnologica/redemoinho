@@ -26,8 +26,18 @@ class Deploy:
 
     # -- utilidades ---------------------------------------------------------
 
-    def _run(self, argv: Sequence[str], *, root=False, stdin=None, tty=False) -> Result:
-        return self.remote.run(argv, root=root, stdin=stdin, tty=tty)
+    def _run(
+        self,
+        argv: Sequence[str],
+        *,
+        root=False,
+        stdin=None,
+        tty=False,
+        interactive=False,
+    ) -> Result:
+        return self.remote.run(
+            argv, root=root, stdin=stdin, tty=tty, interactive=interactive
+        )
 
     def _local(self, argv: Sequence[str]) -> Result:
         return self.local.run(argv)
@@ -234,6 +244,9 @@ class Deploy:
         source_rev: str | None = None,
     ) -> Report:
         report = Report("check", [])
+        if not self._ensure_sudo():
+            report.add("root", "sudo", ERROR, "sem sudo no NAS; rode num terminal")
+            return report
         heads = expected_heads or {
             repo.name: self._local_head(repo) for repo in self.manifest.repos
         }
@@ -260,7 +273,7 @@ class Deploy:
     def _ensure_sudo(self) -> bool:
         if self._run(["true"], root=True).ok:
             return True
-        if not self._run(["true"], root=True, tty=True).ok:
+        if not self._run(["true"], root=True, tty=True, interactive=True).ok:
             return False
         # Confere que o `sudo -v` liberou o `sudo -n` da próxima sessão (timestamp global).
         return self._run(["true"], root=True).ok

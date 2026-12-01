@@ -8,8 +8,13 @@
 #   sudo install -m 0440 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas
 #   sudo visudo -c
 #
+# 0) O deploy (`hosts/nas/deploy.py`) e o teste de espelho autenticam uma vez com `sudo -v` e
+#    reaproveitam o timestamp em sessões sem tty (`sudo -n`). Sem o timestamp global, o padrão
+#    é por terminal e a automação falha com "no tty present".
+Defaults:nas timestamp_type=global
+
 # 1) Regra geral: qualquer comando, mas com a senha do nas (o que não está na allowlist abaixo
-#    pede senha; o batch/teste de espelho sem tty falha com "no tty present").
+#    pede senha; depois do `sudo -v`, o timestamp global vale para o `sudo -n` sem tty).
 nas ALL=(ALL) ALL
 
 # 2) Sem senha: SMART dos discos pelo vigia do Uptime Kuma (). Roda como nas pela unit

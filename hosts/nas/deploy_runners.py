@@ -37,6 +37,7 @@ class LocalRunner:
         stdin: bytes | None = None,
         root: bool = False,
         tty: bool = False,
+        interactive: bool = False,
     ) -> Result:
         if root or tty:  # o runner local nunca eleva privilegio
             return Result(126, b"", b"local runner nao eleva privilegio")
@@ -60,6 +61,7 @@ class SshRunner:
         stdin: bytes | None = None,
         root: bool = False,
         tty: bool = False,
+        interactive: bool = False,
     ) -> Result:
         remote = [str(a) for a in argv]
         if root:
@@ -69,5 +71,9 @@ class SshRunner:
         if tty:
             command.append("-t")
         command += [self.host, shlex.join(remote)]
+        if interactive or tty:
+            # `sudo -v` precisa do terminal: o prompt e a senha passam direto, sem captura.
+            proc = subprocess.run(command, check=False)
+            return Result(proc.returncode)
         proc = subprocess.run(command, input=stdin, capture_output=True, check=False)
         return Result(proc.returncode, proc.stdout, proc.stderr)
