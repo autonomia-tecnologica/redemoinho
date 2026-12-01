@@ -154,6 +154,20 @@ def test_real_guests_are_streaming_books_visualizer_only():
     assert guests == {"streaming", "books", "visualizer"}
 
 
+def test_real_catalog_metrics_admin_ui_bypass_keeps_the_admin_gate():
+    """: a leitura da VPS carrega o bypass de `/_/` do Beszel com o gate de IP admin.
+
+    O Caddy que aplica é o do NAS (hosts/desktop/scripts/render.py, testado lá); aqui só se
+    confere que o catálogo lido pela VPS não descarta o caminho nem o gate.
+    """
+    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    metrics = next(s for s in render.routed(cat) if s["name"] == "metrics")
+    assert metrics["bypass_paths"] == ["/_/*"]
+    assert metrics["gate"] == "admin"
+    assert metrics["exposure"] == "admin"
+    assert metrics["node"] == "nas"
+
+
 # ---------------------------------------------------------------- validação das entradas
 
 

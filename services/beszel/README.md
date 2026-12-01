@@ -4,7 +4,8 @@
 `henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova em 29/11/2026).
 
 - Acesso: `https://metrics.example.org`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
-  NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302.
+  NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
+  administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração", ).
 - Hub em `127.0.0.1:8090` do NAS; agente em `127.0.0.1:45876` (`LISTEN`). Uid `952:944`, dados em
   `/home/fulano/Apps/beszel`.
 - Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
@@ -22,7 +23,8 @@
 ## Superusuário (no NAS, fora do repo; nunca impresso)
 
 Diretório `~nas/.config/beszel/` (0700) com `superuser.pass` (0600), senha gerada por `openssl rand`. Serve para a
-tela de administração do hub (`/_/` no loopback) e para a API de administração. Criar o arquivo antes do `up`:
+tela de administração do hub (`/_/`, no loopback ou pelo host com o bypass do ) e para a API de
+administração. Criar o arquivo antes do `up`:
 
     umask 077
     install -d -m 0700 ~/.config/beszel
@@ -32,6 +34,38 @@ Criar o superusuário no hub (depois do `up` do hub, com a senha lida de arquivo
 e-mail do superusuário é `fulano@example.org` (é só identificador; autentica no hub com a senha do arquivo):
 
     docker exec beszel /beszel superuser upsert fulano@example.org "$(cat ~/.config/beszel/superuser.pass)"
+
+## Tela de administração (`/_/`, )
+
+A tela do hub (`https://metrics.example.org/_/`) usa a sessão de superusuário. Atrás do
+`forward_auth`, o `Remote-Email` do Authelia virava login de usuário e derrubava a sessão do
+superusuário: `/_/` respondia 200 no loopback do NAS e quebrava pelo host.
+
+O catálogo (`hosts/desktop/services.yaml`, entrada `metrics`) tem `bypass_paths: ["/_/*"]`: o Caddy
+do NAS serve `/_/*` direto no hub, sem `forward_auth` e sem o `Remote-Email`, e mantém o gate de IP
+admin (`admin-ips.caddy`) no mesmo handle. A rota normal (`/`) continua com o Authelia e o gate.
+`/_/` não fica aberto: fora do IP admin, o gate responde 404. Na tela, o login é o do superusuário
+(`fulano@example.org` com a senha de `~/.config/beszel/superuser.pass`).
+
+Aplicar no NAS (o repo chega pelo Syncthing; o timer do `caddy-sync` regera o `desktop-nas.caddy` a
+cada 2 min, este comando faz a rodada na hora):
+
+    bash /srv/redemoinho/hosts/desktop/bin/caddy-sync.sh --node nas
+
+Checar (o `curl` com IP admin e sem sessão do Authelia tem de dar 200 no `/_/`; sem IP admin, 404;
+a rota `/` continua em 302 do Authelia):
+
+    curl -sI https://metrics.example.org/_/ | head -1                    # HTTP/2 200
+    curl -sI https://metrics.example.org/ | grep -i '^location'          # 302 do Authelia
+    curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/api/health  # 200 (no NAS)
+
+Log do Caddy no NAS (`tail -f /home/nas/.local/state/caddy/access.log`): a linha do `GET /_/` sai
+com `"status":200` e sem `Location`; a de `GET /` sai `302` com `Location` do Authelia.
+
+Se o `/_/` abrir mas a tela travar nas chamadas `/api/...`, o bypass de `/_/*` não basta: essas
+chamadas seguem pelo `forward_auth` e o `Remote-Email` continua entrando. Nesse caso a alternativa
+do item é a porta separada só na tailnet (o hub continua em `127.0.0.1:8090`; a tela sai numa porta
+própria com bind no IP da tailnet do NAS, fora do Caddy), e o registro aqui passa a ser "só API".
 
 ## Usuário e token do ntfy (alerta de limite)
 
