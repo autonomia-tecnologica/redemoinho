@@ -10,7 +10,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `apps/` | `apps.apk` | página de aplicações da casa: WebView do front de `hosts/vps/host/apps/` |
 | `alertas/` | `alertas.apk` | alertas da casa (ntfy do NAS), com fallback no ntfy.sh |
 | `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
-| `visualizer/` | `visualizer.apk` | Visualizador musical: motor de desenho em WebView e biblioteca baixada do NAS por playlist |
+| `visualizer/` | `visualizer.apk` | Visualizador musical: lista/download nativos e palco no motor atual numa WebView; biblioteca do NAS por playlist |
 
 ## Intents ()
 
