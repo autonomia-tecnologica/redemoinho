@@ -31,6 +31,8 @@ jobs:
             dir: services/vm-vpn
           - name: services/backup
             dir: services/backup
+          - name: services/tizenlite-watchdog
+            dir: services/tizenlite-watchdog
           - name: services/uptime-kuma
             dir: services/uptime-kuma
           - name: hosts/vps/scripts
@@ -86,16 +88,11 @@ jobs:
       image: archlinux:base
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - name: Bootstrap Arch
-        run: pacman -Syu --needed --noconfirm git
+        run: pacman -Syu --needed --noconfirm git gitleaks
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Scan secrets
-        uses: gitleaks/gitleaks-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: "false"
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+        run: gitleaks detect --source . --redact --no-banner
