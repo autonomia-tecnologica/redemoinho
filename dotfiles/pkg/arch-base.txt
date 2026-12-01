@@ -18,6 +18,7 @@ pipewire
 pipewire-pulse
 polkit-gnome
 python
+python-gobject
 rofi
 sway
 swaybg
