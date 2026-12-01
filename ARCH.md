@@ -65,9 +65,11 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
   Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
-  Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=gtk3`) e terminal.
-- App novo só entra se consumir uma dessas superfícies: GTK3/GTK4, Qt pelo plugin GTK3 ou terminal.
-  Electron/Chromium exige arquivo de tema próprio e motivo registrado; a exceção vira dívida.
+  Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
+  `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` do `kdeglobals`) e terminal.
+- App novo só entra se consumir uma dessas superfícies: GTK3/GTK4, Qt pelo qt6ct ou pelo esquema
+  KDE dos apps KF6, ou terminal. Electron/Chromium exige arquivo de tema próprio e motivo
+  registrado; a exceção vira dívida.
 - `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
   ficam em arquivo de máquina editado à mão.
 - O menu de aplicativos do Sway é o **nwg-menu** (decisão do arquiteto, 30/11/2026): componente em
@@ -209,7 +211,7 @@ responde, antes do próximo passo.
 - O modo preto e branco é um filtro monocromático por cima do desktop, não uma repintura dos apps · 2026-11-30 · redemoinho
 - O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
-- Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `gtk3` ou terminal · 2026-11-30 · redemoinho
+- Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `qt6ct` ou terminal · 2026-11-30 · redemoinho
 - Backlog segregado por área (Segurança, Serviços, Tema Linux, Tema Android, Identidade, Arquitetura) dentro de `Refinadas`/`A refinar`; `Categoria` continua sendo o freio · 2026-11-30 · redemoinho
 - O `README.md` e o `ARCH.md` da raiz são divididos em pedaços menores por parte do repo: a raiz vira índice/contrato enxuto e o detalhe de cada camada mora na doc da própria pasta · 2026-11-30 · redemoinho
 - Redemoinho só suporta tema escuro no desktop, portal, apps e visualizador: o gerador não emite variante clara (`gtk-light.css`, `RedemoinhoLight.colors`, modo `light`) e essas superfícies não aplicam claro; o Lauda é a única exceção e mantém tema claro próprio · 2026-11-30 · redemoinho
@@ -218,4 +220,5 @@ responde, antes do próximo passo.
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho
 - A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS é o VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
 - A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho
-- As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora — nada de `plasma-integration` nem de contar com KDE para herdar a paleta · 2026-11-30 · redemoinho
+- As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora — nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
+- O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK · 2026-11-30 · redemoinho

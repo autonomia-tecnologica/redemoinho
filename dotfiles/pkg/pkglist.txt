@@ -248,6 +248,7 @@ python-websockets
 qemu-desktop
 qt6-imageformats
 qt6-virtualkeyboard
+qt6ct
 radeontop
 rclone
 rdesktop

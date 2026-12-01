@@ -44,6 +44,8 @@ EXPECTED = {
     "gtk-4.0/gtk.css",
     "gtk-4.0/settings.ini",
     "kde/Redemoinho.colors",
+    "qt6ct/redemoinho.conf",
+    "qt6ct/qt6ct.conf",
     "vlc/redemoinho.conf",
     "firefox/userChrome.css",
     "firefox/userContent.css",
