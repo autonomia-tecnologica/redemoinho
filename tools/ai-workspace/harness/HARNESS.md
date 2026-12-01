@@ -50,6 +50,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Pasta livre não recebe agente.
 - A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
   `config.yaml`); o resto do sistema é leitura.
+- Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora na `~/Biblioteca`, na
+  pasta do assunto; em dúvida, pergunta. Biblioteca é dado da pessoa: só entra o que ela mandou
+  salvar.
 - Repo irmão é leitura; a edição no irmão é pedida por mensagem.
 - Código do workspace é protegido: só a sessão com root nele escreve.
 - Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
