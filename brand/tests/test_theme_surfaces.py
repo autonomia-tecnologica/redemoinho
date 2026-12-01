@@ -1,6 +1,6 @@
 """Superfícies de terminal e desktop geradas pelo `make_theme.py`.
 
-Cobre Ghostty, Mono, Sway, Waybar, KDE, Firefox, Yazi e Dunst. Os fixtures
+Cobre Ghostty, Sway, Waybar, KDE, Firefox, Yazi e Dunst. Os fixtures
 compartilhados estão em `theme_support.py`.
 
 Rodar: python3 -m unittest discover -s brand/tests -p 'test_*.py'
@@ -13,16 +13,11 @@ import tomllib
 import unittest
 
 from theme_support import (
-    CONTRAST_PAIRS,
-    TEXT_SUFFIXES,
     TOKENS,
     BuildCase,
-    contrast,
     css_rule,
-    hex_colors,
     ini_section,
     mt,
-    text_of,
 )
 
 
@@ -53,52 +48,6 @@ class GhosttyTests(BuildCase):
         self.assertIn("window-padding-x = 12", text)
         self.assertIn("window-padding-y = 10", text)
         self.assertIn("window-theme = dark", text)
-
-
-class MonoThemeTests(BuildCase):
-    def test_mono_files_are_grayscale(self):
-        for path in self.files:
-            rel = path.relative_to(self.out).as_posix()
-            if not rel.startswith("mono/") or path.suffix not in TEXT_SUFFIXES:
-                continue
-            for color in hex_colors(text_of(path)):
-                red, green, blue = mt.hex_rgb(color)
-                with self.subTest(rel=rel, color=color):
-                    self.assertEqual((red, green, blue), (red, red, red))
-
-    def test_mono_preserves_wcag_luminance(self):
-        for color in sorted(hex_colors(TOKENS)):
-            gray = mt.mono_hex(color)
-            with self.subTest(color=color, gray=gray):
-                self.assertRegex(gray, r"^#[0-9a-f]{6}$")
-                # O cinza de 8 bits não representa toda luminância exata; o
-                # desvio máximo é o passo de quantização (abaixo de 0,005).
-                self.assertAlmostEqual(
-                    mt.relative_luminance(color),
-                    mt.relative_luminance(gray),
-                    delta=0.005,
-                )
-
-    def test_mono_theme_keeps_contrast_above_4_5(self):
-        mono = mt.mono_tokens(TOKENS)["theme"]
-        for mode in ("dark",):
-            for fg, bg in CONTRAST_PAIRS:
-                with self.subTest(mode=mode, pair=f"{fg}/{bg}"):
-                    self.assertGreaterEqual(
-                        contrast(mono[mode][fg], mono[mode][bg]),
-                        4.5,
-                        f"{mode}: {fg} em {bg}",
-                    )
-
-    def test_mono_ghostty_and_sway_stay_in_step_with_tokens(self):
-        mono = mt.mono_tokens(TOKENS)
-        ghostty = self.read("mono/ghostty/redemoinho")
-        colors = re.findall(r"^palette = \d+=(#[0-9a-f]{6})$", ghostty, re.M)
-        self.assertEqual(colors, mono["terminal"]["ansi"])
-        sway = self.read("mono/sway/redemoinho-colors.conf")
-        self.assertIn(f"set $luna-bg {mono['platform']['sway']['background']}", sway)
-        self.assertIn(f"set $luna-workspace-focused-bg "
-                      f"{mono['platform']['sway']['bar']['focused']['background']}", sway)
 
 
 class SwayTests(BuildCase):
@@ -372,18 +321,15 @@ class FirefoxTests(BuildCase):
 
 
 class YaziTests(BuildCase):
-    def test_theme_toml_is_valid_in_color_and_mono(self):
-        for rel, mono in (("yazi/theme.toml", False), ("mono/yazi/theme.toml", True)):
-            data = tomllib.loads(self.read(rel))
-            with self.subTest(rel=rel):
-                for section in ("app", "mgr", "mode", "status", "pick", "input",
-                                "notify", "filetype"):
-                    self.assertIn(section, data)
-                self.assertEqual(data["app"]["overall"]["bg"], TOKENS["terminal"]["bg"]
-                                 if not mono else mt.mono_hex(TOKENS["terminal"]["bg"]))
-                self.assertGreaterEqual(len(data["filetype"]["rules"]), 5)
-                self.assertEqual(data["filetype"]["rules"][0]["url"], "*/")
-                self.assertEqual(data["filetype"]["rules"][-1]["url"], "*")
+    def test_theme_toml_is_valid(self):
+        data = tomllib.loads(self.read("yazi/theme.toml"))
+        for section in ("app", "mgr", "mode", "status", "pick", "input",
+                        "notify", "filetype"):
+            self.assertIn(section, data)
+        self.assertEqual(data["app"]["overall"]["bg"], TOKENS["terminal"]["bg"])
+        self.assertGreaterEqual(len(data["filetype"]["rules"]), 5)
+        self.assertEqual(data["filetype"]["rules"][0]["url"], "*/")
+        self.assertEqual(data["filetype"]["rules"][-1]["url"], "*")
 
     def test_theme_toml_uses_the_token_palette(self):
         data = tomllib.loads(self.read("yazi/theme.toml"))

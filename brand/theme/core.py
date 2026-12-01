@@ -1,9 +1,9 @@
-"""Núcleo do gerador de tema: tokens, cor, contraste, mono e escrita.
+"""Núcleo do gerador de tema: tokens, cor, contraste e escrita.
 
 Este módulo é a única dependência dos geradores de plataforma. Ele carrega e
-valida `brand/tokens.json`, converte cor e contraste (WCAG), produz a variante
-monocromática, resolve os nomes canônicos de token e escreve os arquivos em
-`brand/dist/`. Gerador de plataforma só devolve texto/bytes.
+valida `brand/tokens.json`, converte cor e contraste (WCAG), resolve os nomes
+canônicos de token e escreve os arquivos em `brand/dist/`. Gerador de
+plataforma só devolve texto/bytes.
 """
 from __future__ import annotations
 
@@ -101,37 +101,6 @@ def relative_luminance(value: str) -> float:
 
     red, green, blue = hex_rgb(value)
     return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
-
-
-def _srgb_from_linear(value: float) -> float:
-    if value <= 0.0031308:
-        return value * 12.92
-    return 1.055 * value ** (1 / 2.4) - 0.055
-
-
-def mono_hex(value: str) -> str:
-    """Cinza com a mesma luminância relativa da cor de entrada.
-
-    A variante P&B não é uma segunda paleta: cada tom vira o cinza de mesmo
-    brilho (WCAG), então o contraste de qualquer par fica preservado.
-    """
-    channel = round(_srgb_from_linear(relative_luminance(value)) * 255)
-    channel = max(0, min(255, channel))
-    return f"#{channel:02x}{channel:02x}{channel:02x}"
-
-
-def mono_tokens(tokens: dict) -> dict:
-    """Cópia dos tokens com toda cor hexadecimal convertida para cinza."""
-    def convert(value):
-        if isinstance(value, dict):
-            return {key: convert(item) for key, item in value.items()}
-        if isinstance(value, list):
-            return [convert(item) for item in value]
-        if isinstance(value, str) and HEX_COLOR.match(value):
-            return mono_hex(value)
-        return value
-
-    return convert(tokens)
 
 
 def rgba_css(value: str, opacity: float) -> str:

@@ -50,7 +50,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 |---|---|---|
 | cor e tema | `brand/tokens.json` + `brand/make_theme.py` ([`brand/ARCH.md`](brand/ARCH.md)) | muda o token; roda `redemoinho-theme` |
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`brand/ARCH.md`](brand/ARCH.md)) | edita o SVG; roda o validador |
-| tema aplicado e alternância color/mono | `dotfiles/home/.local/bin/redemoinho-theme` e `redemoinho-mode` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | roda o script |
+| tema aplicado | `dotfiles/home/.local/bin/redemoinho-theme` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | roda o script |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/brand_icon.py` ([`apps/ARCH.md`](apps/ARCH.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`tools/ARCH.md`](tools/ARCH.md), [`services/ARCH.md`](services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
@@ -232,7 +232,6 @@ responde, antes do próximo passo.
 - Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
 - Coisas visuais são testadas no guest Arch+Sway do vm-vpn, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
 - Toda VM do vm-vpn nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM · 2026-11-30 · redemoinho
-- O modo preto e branco é um filtro monocromático por cima do desktop, não uma repintura dos apps · 2026-11-30 · redemoinho
 - O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
 - Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `qt6ct` ou terminal · 2026-11-30 · redemoinho

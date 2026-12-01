@@ -76,8 +76,8 @@ exceção de tema claro.
 | `make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
 | `make_services.py` | valida os 17 ícones de serviço contra a grade e gera a grade de prévia, as máscaras e os PNG 512 de inspeção |
 | `make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
-| `make_theme.py` | CLI fina: gera os temas de plataforma em `dist/` e a variante preto e branco em `dist/mono/` a partir de `tokens.json` |
-| `theme/` | pacote do gerador: `core.py` (tokens, cor/contraste, mono e escrita), `generate.py` (montagem e `--check`) e um módulo por plataforma que só devolve texto/bytes |
+| `make_theme.py` | CLI fina: gera os temas de plataforma em `dist/` a partir de `tokens.json` |
+| `theme/` | pacote do gerador: `core.py` (tokens, cor/contraste e escrita), `generate.py` (montagem e `--check`) e um módulo por plataforma que só devolve texto/bytes |
 | `make_icon_theme.py` | gera o tema de ícones XDG e a variante chapada (`symbolic`) a partir de `desktop/icons.json`; `--check` |
 | `Makefile` | sequência determinística da identidade: `generate`, `check`, `test` e `install-icons` |
 | `install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
@@ -116,9 +116,9 @@ exceção de tema claro.
 
 - Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
 - Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`); no OpenCode, `Ctrl+P` → Open settings → Theme → `redemoinho` (ou `theme.name` em `~/.config/opencode/cli.json`). A status line do Claude usa `~/.local/bin/redemoinho-claude-statusline` em `statusLine.command`.
-- Gerar os temas coloridos e a variante mono (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
+- Gerar os temas de plataforma (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
-- Conferir se `brand/dist/` e `brand/dist/mono/` estão atualizados: `python3 brand/make_theme.py --check`
+- Conferir se `brand/dist/` está atualizado: `python3 brand/make_theme.py --check`
 - Gerar o tema de ícones XDG e a variante chapada: `python3 brand/make_icon_theme.py` (e `--out <pasta>`)
 - Conferir o tema de ícones XDG: `python3 brand/make_icon_theme.py --check`
 - Instalar o tema de ícones no usuário: `bash brand/desktop/install.sh` (ou `make -C brand install-icons`)
@@ -162,12 +162,8 @@ Saída de `brand/dist/`:
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `make_wallpaper.py`)
 - `preview.html`
 
-A variante preto e branco sai em `brand/dist/mono/` na mesma rodada, com os mesmos caminhos
-relativos de Sway, Waybar, Rofi, Ghostty, GTK 3/4, KDE, Firefox e yazi. Ela não é uma segunda
-paleta: `mono_tokens()` converte cada cor hexadecimal de `tokens.json` no cinza de mesma
-luminância relativa (WCAG), então os pares de `tests/test_tokens.py` mantêm o contraste. O papel
-de parede fica fora da variante nesta fatia. A chrome do Firefox não tem teste automatizado de
-aparência, só a geração e os seletores cobrados em `tests/test_theme.py`.
+A chrome do Firefox não tem teste automatizado de aparência, só a geração e os seletores
+cobrados em `tests/test_theme.py`.
 
 Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
 `favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px),
