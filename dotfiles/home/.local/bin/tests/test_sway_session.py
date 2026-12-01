@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -221,6 +223,147 @@ class SaveTests(unittest.TestCase):
 
         data = mod.load_session()
         self.assertEqual(data["windows"], [])
+
+
+class LaunchWinTests(unittest.TestCase):
+    """O launch move a janela para o workspace salvo depois que ela mapeia."""
+
+    def setUp(self):
+        self.node = {"id": 42, "name": "term", "app_id": "ghostty"}
+
+    def completed(self, returncode=0, stderr=""):
+        return subprocess.CompletedProcess([], returncode, "", stderr)
+
+    def test_launch_move_para_o_workspace(self):
+        entry = {"app_id": "ghostty", "cmdline": ["ghostty"], "workspace": "2"}
+        with mock.patch.object(mod, "snapshot_window_ids", return_value=set()), \
+                mock.patch.object(mod, "wait_for_window", return_value=self.node), \
+                mock.patch.object(mod.time, "sleep"), \
+                mock.patch.object(mod, "run_swaymsg", return_value=self.completed()) as run:
+            self.assertTrue(mod.launch(entry, ["ghostty"], False, workspace="2"))
+
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(["exec", "--", "ghostty"], commands)
+        self.assertIn(["[con_id=42] move container to workspace 2"], commands)
+
+    def test_launch_sem_workspace_nao_move(self):
+        entry = {"app_id": "ghostty", "cmdline": ["ghostty"]}
+        with mock.patch.object(mod, "snapshot_window_ids", return_value=set()), \
+                mock.patch.object(mod, "wait_for_window", return_value=self.node), \
+                mock.patch.object(mod, "run_swaymsg", return_value=self.completed()) as run:
+            self.assertTrue(mod.launch(entry, ["ghostty"], False))
+
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(commands, [["exec", "--", "ghostty"]])
+
+    def test_dry_run_nao_executa(self):
+        entry = {"app_id": "ghostty", "cmdline": ["ghostty"]}
+        with mock.patch.object(mod, "run_swaymsg") as run:
+            self.assertTrue(mod.launch(entry, ["ghostty"], True, workspace="2"))
+
+        run.assert_not_called()
+
+
+class RestoreOutputsTests(unittest.TestCase):
+    def tree(self, *outputs):
+        return {"type": "root", "nodes": list(outputs)}
+
+    def output(self, name, x):
+        return {
+            "type": "output",
+            "name": name,
+            "active": True,
+            "rect": {"x": x, "y": 0, "width": 1920, "height": 1080},
+            "nodes": [],
+        }
+
+    def test_dois_outputs_pelo_x(self):
+        root = self.tree(self.output("DP-1", 1920), self.output("DP-2", 0))
+        with mock.patch.object(mod, "get_tree", return_value=root):
+            self.assertEqual(mod.restore_outputs(), ("DP-2", "DP-1"))
+
+    def test_um_output_so(self):
+        with mock.patch.object(mod, "get_tree", return_value=self.tree(self.output("Virtual-1", 0))):
+            self.assertEqual(mod.restore_outputs(), ("Virtual-1", None))
+
+    def test_sem_output_ativo(self):
+        with mock.patch.object(mod, "get_tree", return_value=self.tree()):
+            self.assertEqual(mod.restore_outputs(), (None, None))
+
+    def test_sway_fora_nao_quebra(self):
+        with mock.patch.object(mod, "get_tree", side_effect=RuntimeError("sumiu")):
+            self.assertEqual(mod.restore_outputs(), (None, None))
+
+
+class RestoreEntriesTests(unittest.TestCase):
+    def entry(self, app_id, workspace, side):
+        return {
+            "app_id": app_id,
+            "class": None,
+            "title": app_id,
+            "cmdline": [app_id],
+            "workspace": workspace,
+            "side": side,
+        }
+
+    def completed(self):
+        return subprocess.CompletedProcess([], 0, "", "")
+
+    def test_restore_agrupa_por_workspace_e_passa_o_workspace_ao_launch(self):
+        terminal = self.entry("ghostty", "2", "left")
+        browser = self.entry("firefox", "6", "right")
+        with mock.patch.object(mod, "run_swaymsg", return_value=self.completed()) as run, \
+                mock.patch.object(mod, "restore_outputs", return_value=("DP-2", "DP-1")), \
+                mock.patch.object(mod, "launch", return_value=True) as launch:
+            self.assertEqual(
+                mod._restore_entries([terminal, browser], None, False), 0
+            )
+
+        launch.assert_any_call(terminal, ["ghostty"], False, workspace="2")
+        launch.assert_any_call(browser, ["firefox"], False, workspace="6")
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(["workspace", "2"], commands)
+        self.assertIn(["move", "workspace", "to", "output", "DP-2"], commands)
+        self.assertIn(["workspace", "6"], commands)
+        self.assertIn(["move", "workspace", "to", "output", "DP-1"], commands)
+
+    def test_sem_lado_usa_o_numero_do_workspace(self):
+        # Snapshot antigo: workspace 6 sem lado; 6..10 é o monitor direito.
+        browser = self.entry("firefox", "6", None)
+        with mock.patch.object(mod, "run_swaymsg", return_value=self.completed()) as run, \
+                mock.patch.object(mod, "restore_outputs", return_value=("DP-2", "DP-1")), \
+                mock.patch.object(mod, "launch", return_value=True):
+            mod._restore_entries([browser], None, False)
+
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(["move", "workspace", "to", "output", "DP-1"], commands)
+
+    def test_com_um_output_nao_move_workspace(self):
+        browser = self.entry("firefox", "6", "right")
+        with mock.patch.object(mod, "run_swaymsg", return_value=self.completed()) as run, \
+                mock.patch.object(mod, "restore_outputs", return_value=("Virtual-1", None)), \
+                mock.patch.object(mod, "launch", return_value=True):
+            mod._restore_entries([browser], None, False)
+
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertNotIn(
+            ["move", "workspace", "to", "output", "None"], commands
+        )
+        self.assertFalse(
+            any(command[:3] == ["move", "workspace", "to"] for command in commands)
+        )
+
+    def test_dry_run_lista_o_workspace(self):
+        terminal = self.entry("ghostty", "2", "left")
+        with mock.patch.object(mod, "run_swaymsg") as run, \
+                mock.patch.object(mod, "restore_outputs", return_value=("DP-2", "DP-1")), \
+                mock.patch.object(mod, "launch", return_value=True) as launch, \
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
+            mod._restore_entries([terminal], None, True)
+
+        run.assert_not_called()
+        launch.assert_called_once_with(terminal, ["ghostty"], True, workspace="2")
+        self.assertIn("workspace 2", stdout.getvalue())
 
 
 if __name__ == "__main__":

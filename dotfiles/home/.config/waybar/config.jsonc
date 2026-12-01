@@ -49,6 +49,9 @@
     "cursor": false,
     "format": "{name}",
     "disable-scroll": true,
+    // Cada monitor tem a própria barra; `all-outputs: false` deixa só os
+    // workspaces daquele output (o desenho é 5 por monitor, número puro).
+    "all-outputs": false,
     "ignore-workspaces": ["^desktop$"]
   },
   "sway/mode": {

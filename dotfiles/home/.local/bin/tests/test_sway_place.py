@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import re
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -17,6 +19,11 @@ loader = importlib.machinery.SourceFileLoader("sway_place", str(SCRIPT))
 spec = importlib.util.spec_from_file_location("sway_place", SCRIPT, loader=loader)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
+
+ROOT = Path(__file__).resolve().parents[5]
+SWAY_CONF = ROOT / "dotfiles/home/.config/sway/redemoinho-sway.conf"
+WAYBAR_CONF = ROOT / "dotfiles/home/.config/waybar/config.jsonc"
+SIDES = ("esquerda", "direita")
 
 
 def output(name, x, y=0, active=True):
@@ -109,15 +116,6 @@ class IsThunderbirdTests(unittest.TestCase):
                 )
 
 
-class GoesRightTests(unittest.TestCase):
-    def test_thunderbird_vai_para_direita(self):
-        self.assertTrue(mod.goes_right(window(app_id="thunderbird")))
-        self.assertTrue(mod.goes_right(window(window_properties={"class": "Thunderbird"})))
-
-    def test_app_comum_nao_vai_para_direita(self):
-        self.assertFalse(mod.goes_right(window()))
-
-
 class ShouldPlaceTests(unittest.TestCase):
     def test_janela_normal(self):
         self.assertTrue(mod.should_place(window()))
@@ -156,6 +154,132 @@ class ShouldPlaceTests(unittest.TestCase):
                     self.assertTrue(mod.should_place(con))
 
 
+class ParseLayoutTests(unittest.TestCase):
+    def test_default_sem_config(self):
+        apps, slot = mod.parse_layout("")
+
+        self.assertEqual(slot, 1)
+        self.assertEqual(apps["firefox"], ("right", 1))
+        self.assertEqual(apps["com.mitchellh.ghostty"], ("left", 1))
+        self.assertEqual(apps["org.mozilla.thunderbird"], ("right", 3))
+
+    def test_le_linhas_do_config(self):
+        text = (
+            "# workspace-map: foo=right:5\n"
+            "# workspace-map: bar=left:2\n"
+            "# workspace-default: slot=4\n"
+        )
+
+        apps, slot = mod.parse_layout(text)
+
+        self.assertEqual(apps["foo"], ("right", 5))
+        self.assertEqual(apps["bar"], ("left", 2))
+        self.assertEqual(slot, 4)
+        # O que o config não cita continua no mapa padrão.
+        self.assertEqual(apps["firefox"], ("right", 1))
+
+    def test_entrada_invalida_e_ignorada(self):
+        text = (
+            "# workspace-map: lado_errado=up:1\n"
+            "# workspace-map: slot_zero=left:0\n"
+            "# workspace-map: slot_alto=left:6\n"
+            "# workspace-map: sem_alvo=left\n"
+            "# workspace-map: sem_separador\n"
+            "# workspace-default: slot=x\n"
+        )
+
+        apps, slot = mod.parse_layout(text)
+
+        for name in ("lado_errado", "slot_zero", "slot_alto", "sem_alvo", "sem_separador"):
+            with self.subTest(name=name):
+                self.assertNotIn(name, apps)
+        self.assertEqual(slot, 1)
+
+    def test_depois_do_mapa_padrao_pode_sobrescrever(self):
+        apps, _slot = mod.parse_layout("# workspace-map: firefox=left:5\n")
+
+        self.assertEqual(apps["firefox"], ("left", 5))
+
+
+class LoadLayoutTests(unittest.TestCase):
+    def test_arquivo_do_config(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as handle:
+            handle.write("# workspace-map: foo=right:4\n")
+            path = handle.name
+        self.addCleanup(Path(path).unlink)
+
+        apps, slot = mod.load_layout(path)
+
+        self.assertEqual(apps["foo"], ("right", 4))
+        self.assertEqual(slot, 1)
+
+    def test_arquivo_ausente_usa_padrao(self):
+        apps, slot = mod.load_layout("/caminho/que/nao/existe.conf")
+
+        self.assertEqual(slot, 1)
+        self.assertEqual(apps["firefox"], ("right", 1))
+
+
+class WorkspaceNameTests(unittest.TestCase):
+    def test_esquerda_e_direita_com_dois_outputs(self):
+        self.assertEqual(mod.workspace_name("left", 1, SIDES), "1")
+        self.assertEqual(mod.workspace_name("left", 5, SIDES), "5")
+        self.assertEqual(mod.workspace_name("right", 1, SIDES), "6")
+        self.assertEqual(mod.workspace_name("right", 5, SIDES), "10")
+
+    def test_um_output_so_usa_um_a_cinco(self):
+        self.assertEqual(mod.workspace_name("left", 1, None), "1")
+        self.assertEqual(mod.workspace_name("right", 5, None), "5")
+
+    def test_slot_fora_da_faixa_e_limitado(self):
+        self.assertEqual(mod.workspace_name("left", 0, SIDES), "1")
+        self.assertEqual(mod.workspace_name("left", 9, SIDES), "5")
+        self.assertEqual(mod.workspace_name("right", 9, SIDES), "10")
+
+
+class TargetForTests(unittest.TestCase):
+    def test_firefox_vai_para_o_slot_1_da_direita(self):
+        workspace, side = mod.target_for(window(app_id="firefox"), SIDES, mod.DEFAULT_LAYOUT)
+
+        self.assertEqual((workspace, side), ("6", "right"))
+
+    def test_terminal_vai_para_o_slot_1_da_esquerda(self):
+        workspace, side = mod.target_for(window(), SIDES, mod.DEFAULT_LAYOUT)
+
+        self.assertEqual((workspace, side), ("1", "left"))
+
+    def test_thunderbird_pela_classe_vai_para_o_slot_3_da_direita(self):
+        con = window(app_id="", window_properties={"class": "Thunderbird"})
+
+        workspace, side = mod.target_for(con, SIDES, mod.DEFAULT_LAYOUT)
+
+        self.assertEqual((workspace, side), ("8", "right"))
+
+    def test_app_sem_regra_cai_no_slot_1_do_monitor_focado(self):
+        con = window(app_id="app-sem-regra")
+        with mock.patch.object(mod, "focused_output_name", return_value="esquerda"):
+            self.assertEqual(mod.target_for(con, SIDES, mod.DEFAULT_LAYOUT), ("1", "left"))
+        with mock.patch.object(mod, "focused_output_name", return_value="direita"):
+            self.assertEqual(mod.target_for(con, SIDES, mod.DEFAULT_LAYOUT), ("6", "right"))
+
+    def test_slot_padrao_do_config_e_respeitado(self):
+        con = window(app_id="app-sem-regra")
+        layout = ({}, 3)
+        with mock.patch.object(mod, "focused_output_name", return_value="esquerda"):
+            self.assertEqual(mod.target_for(con, SIDES, layout), ("3", "left"))
+
+    def test_mapa_do_config_sobrescreve_o_padrao(self):
+        con = window(app_id="foo")
+        layout = ({"foo": ("right", 5)}, 1)
+
+        self.assertEqual(mod.target_for(con, SIDES, layout), ("10", "right"))
+
+    def test_um_output_so_colapsa_os_lados_nos_slots_1_a_5(self):
+        workspace, _side = mod.target_for(window(app_id="firefox"), None, mod.DEFAULT_LAYOUT)
+
+        self.assertEqual(workspace, "1")
+
+
 class ResolveSidesTests(unittest.TestCase):
     def test_dois_outputs_ativos(self):
         outputs = [output("esquerda", 0), output("direita", 1920)]
@@ -182,118 +306,230 @@ class ResolveSidesTests(unittest.TestCase):
 
 
 class WalkTests(unittest.TestCase):
-    def test_output_e_floating_nodes(self):
+    def test_output_workspace_e_floating_nodes(self):
         con = window(id=1, pid=100)
         floating = window(id=2, pid=200, app_id="firefox")
-        root = tree("DP-1", nodes=[con], floating=[floating])
+        root = {
+            "type": "root",
+            "nodes": [
+                {
+                    "type": "output",
+                    "name": "DP-1",
+                    "nodes": [
+                        {
+                            "type": "workspace",
+                            "name": "6",
+                            "nodes": [con],
+                            "floating_nodes": [floating],
+                        }
+                    ],
+                }
+            ],
+        }
 
-        pairs = list(mod.walk(root))
+        triples = list(mod.walk(root))
 
-        self.assertEqual(pairs, [(con, "DP-1"), (floating, "DP-1")])
+        self.assertEqual(triples, [(con, "DP-1", "6"), (floating, "DP-1", "6")])
 
     def test_con_sem_pid_e_ignorado(self):
         root = tree("DP-1", nodes=[{"type": "con", "id": 3}])
         self.assertEqual(list(mod.walk(root)), [])
 
 
-class HandleWindowTests(unittest.TestCase):
-    SIDES = ("esquerda", "direita")
+class PlaceTests(unittest.TestCase):
+    def test_ja_esta_no_workspace_certo(self):
+        with mock.patch.object(mod, "find_location", return_value=("6", "direita")), \
+                mock.patch.object(mod, "swaymsg") as swaymsg:
+            self.assertTrue(mod.place(10, "6", "right", SIDES))
+        swaymsg.assert_not_called()
 
+    def test_workspace_novo_ancora_no_output_antes_de_criar(self):
+        locations = [("1", "esquerda"), ("6", "direita")]
+        with mock.patch.object(mod, "find_location", side_effect=locations), \
+                mock.patch.object(mod, "workspace_output", return_value=None), \
+                mock.patch.object(mod, "swaymsg") as swaymsg:
+            self.assertTrue(mod.place(10, "6", "right", SIDES))
+
+        commands = [call.args[0] for call in swaymsg.call_args_list]
+        self.assertIn(["[con_id=10] move container to output direita"], commands)
+        self.assertIn(["[con_id=10] move container to workspace 6"], commands)
+
+    def test_workspace_existente_so_recebe_a_janela(self):
+        locations = [("1", "esquerda"), ("6", "direita")]
+        with mock.patch.object(mod, "find_location", side_effect=locations), \
+                mock.patch.object(mod, "workspace_output", return_value="direita"), \
+                mock.patch.object(mod, "swaymsg") as swaymsg:
+            self.assertTrue(mod.place(10, "6", "right", SIDES))
+
+        commands = [call.args[0] for call in swaymsg.call_args_list]
+        self.assertEqual(commands, [["[con_id=10] move container to workspace 6"]])
+
+
+class HandleWindowTests(unittest.TestCase):
     def event(self, change="new", **extra):
         return {"change": change, "container": window(**extra)}
 
     def test_change_diferente_de_new_nao_move(self):
-        with mock.patch.object(mod, "move_to") as move_to, \
-                mock.patch.object(mod, "find_output") as find_output:
-            mod.handle_window(self.event(change="focus"), self.SIDES)
-        move_to.assert_not_called()
-        find_output.assert_not_called()
+        with mock.patch.object(mod, "place") as place, \
+                mock.patch.object(mod, "find_location") as find_location:
+            mod.handle_window(self.event(change="focus"), SIDES)
+        place.assert_not_called()
+        find_location.assert_not_called()
 
-    def test_firefox_vai_para_direita(self):
-        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                mock.patch.object(mod, "move_to", return_value=True) as move_to:
-            mod.handle_window(self.event(app_id="firefox"), self.SIDES)
-        move_to.assert_called_once_with(10, "direita")
+    def test_firefox_vai_para_o_workspace_6(self):
+        with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                mock.patch.object(mod, "place", return_value=True) as place:
+            mod.handle_window(self.event(app_id="firefox"), SIDES)
+        place.assert_called_once_with(10, "6", "right", SIDES)
 
-    def test_viewer_vai_para_direita_mesmo_com_window_type_estranho(self):
+    def test_viewer_vai_para_o_slot_2_da_direita_mesmo_com_window_type_estranho(self):
         for app_id in ("remote-viewer", "virt-viewer", "Remote-Viewer"):
             with self.subTest(app_id=app_id):
-                with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                        mock.patch.object(mod, "move_to", return_value=True) as move_to:
+                with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                        mock.patch.object(mod, "place", return_value=True) as place:
                     mod.handle_window(
-                        self.event(app_id=app_id, window_type="dialog"), self.SIDES
+                        self.event(app_id=app_id, window_type="dialog"), SIDES
                     )
-                move_to.assert_called_once_with(10, "direita")
+                place.assert_called_once_with(10, "7", "right", SIDES)
 
-    def test_viewer_pela_classe_vai_para_direita(self):
-        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                mock.patch.object(mod, "move_to", return_value=True) as move_to:
+    def test_viewer_pela_classe_vai_para_o_workspace_7(self):
+        with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                mock.patch.object(mod, "place", return_value=True) as place:
             mod.handle_window(
                 self.event(app_id="", window_properties={"class": "Virt-Viewer"}),
-                self.SIDES,
+                SIDES,
             )
-        move_to.assert_called_once_with(10, "direita")
+        place.assert_called_once_with(10, "7", "right", SIDES)
 
-    def test_viewer_flutuante_vai_para_direita(self):
-        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                mock.patch.object(mod, "move_to", return_value=True) as move_to:
+    def test_viewer_flutuante_vai_para_o_workspace_7(self):
+        with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                mock.patch.object(mod, "place", return_value=True) as place:
             mod.handle_window(
-                self.event(app_id="remote-viewer", floating="user_on"), self.SIDES
+                self.event(app_id="remote-viewer", floating="user_on"), SIDES
             )
-        move_to.assert_called_once_with(10, "direita")
+        place.assert_called_once_with(10, "7", "right", SIDES)
 
-    def test_app_comum_vai_para_esquerda(self):
-        with mock.patch.object(mod, "find_output", return_value="direita"), \
-                mock.patch.object(mod, "move_to", return_value=True) as move_to:
-            mod.handle_window(self.event(app_id="ghostty"), self.SIDES)
-        move_to.assert_called_once_with(10, "esquerda")
+    def test_app_comum_vai_para_o_workspace_1(self):
+        with mock.patch.object(mod, "find_location", return_value=("6", "direita")), \
+                mock.patch.object(mod, "place", return_value=True) as place:
+            mod.handle_window(self.event(app_id="ghostty"), SIDES)
+        place.assert_called_once_with(10, "1", "left", SIDES)
 
-    def test_thunderbird_normal_vai_para_direita(self):
+    def test_app_sem_regra_cai_no_slot_1_do_monitor_focado(self):
+        layout = ({}, 1)
+        with mock.patch.object(mod, "focused_output_name", return_value="direita"), \
+                mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                mock.patch.object(mod, "place", return_value=True) as place:
+            mod.handle_window(self.event(app_id="app-sem-regra"), SIDES, layout)
+        place.assert_called_once_with(10, "6", "right", SIDES)
+
+    def test_thunderbird_normal_vai_para_o_workspace_8(self):
         for app_id in ("thunderbird", "Thunderbird"):
             with self.subTest(app_id=app_id):
-                with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                        mock.patch.object(mod, "move_to", return_value=True) as move_to:
-                    mod.handle_window(self.event(app_id=app_id), self.SIDES)
-                move_to.assert_called_once_with(10, "direita")
+                with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                        mock.patch.object(mod, "place", return_value=True) as place:
+                    mod.handle_window(self.event(app_id=app_id), SIDES)
+                place.assert_called_once_with(10, "8", "right", SIDES)
 
-    def test_thunderbird_wayland_vai_para_direita(self):
+    def test_thunderbird_wayland_vai_para_o_workspace_8(self):
         for app_id in ("org.mozilla.Thunderbird", "ORG.MOZILLA.THUNDERBIRD"):
             with self.subTest(app_id=app_id):
-                with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                        mock.patch.object(mod, "move_to", return_value=True) as move_to:
-                    mod.handle_window(self.event(app_id=app_id), self.SIDES)
-                move_to.assert_called_once_with(10, "direita")
-
-    def test_thunderbird_pela_classe_vai_para_direita(self):
-        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                mock.patch.object(mod, "move_to", return_value=True) as move_to:
-            mod.handle_window(
-                self.event(app_id="", window_properties={"class": "Thunderbird"}),
-                self.SIDES,
-            )
-        move_to.assert_called_once_with(10, "direita")
+                with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                        mock.patch.object(mod, "place", return_value=True) as place:
+                    mod.handle_window(self.event(app_id=app_id), SIDES)
+                place.assert_called_once_with(10, "8", "right", SIDES)
 
     def test_dialog_thunderbird_nao_move(self):
-        with mock.patch.object(mod, "find_output") as find_output, \
-                mock.patch.object(mod, "move_to") as move_to:
+        with mock.patch.object(mod, "find_location") as find_location, \
+                mock.patch.object(mod, "place") as place:
             mod.handle_window(
-                self.event(app_id="thunderbird", window_type="dialog"), self.SIDES
+                self.event(app_id="thunderbird", window_type="dialog"), SIDES
             )
-        move_to.assert_not_called()
-        find_output.assert_not_called()
+        place.assert_not_called()
+        find_location.assert_not_called()
 
     def test_dialog_nao_move(self):
-        with mock.patch.object(mod, "find_output") as find_output, \
-                mock.patch.object(mod, "move_to") as move_to:
-            mod.handle_window(self.event(window_type="dialog"), self.SIDES)
-        move_to.assert_not_called()
-        find_output.assert_not_called()
+        with mock.patch.object(mod, "find_location") as find_location, \
+                mock.patch.object(mod, "place") as place:
+            mod.handle_window(self.event(window_type="dialog"), SIDES)
+        place.assert_not_called()
+        find_location.assert_not_called()
 
-    def test_ja_esta_no_lado_nao_move(self):
-        with mock.patch.object(mod, "find_output", return_value="esquerda"), \
-                mock.patch.object(mod, "move_to") as move_to:
-            mod.handle_window(self.event(app_id="ghostty"), self.SIDES)
-        move_to.assert_not_called()
+    def test_ja_esta_no_workspace_certo_nao_move(self):
+        with mock.patch.object(mod, "find_location", return_value=("1", "esquerda")), \
+                mock.patch.object(mod, "place") as place:
+            mod.handle_window(self.event(app_id="ghostty"), SIDES)
+        place.assert_not_called()
+
+
+class ParseSlotTests(unittest.TestCase):
+    def test_slots_validos(self):
+        for number in range(1, 6):
+            with self.subTest(number=number):
+                self.assertEqual(mod.parse_slot([str(number)]), number)
+
+    def test_slots_invalidos(self):
+        for args in ([], ["0"], ["6"], ["x"], ["1", "2"]):
+            with self.subTest(args=args):
+                self.assertIsNone(mod.parse_slot(args))
+
+
+class CommandTests(unittest.TestCase):
+    def test_workspace_usa_o_slot_do_monitor_focado(self):
+        with mock.patch.object(mod, "resolve_sides", return_value=SIDES), \
+                mock.patch.object(mod, "focused_side", return_value="right"), \
+                mock.patch.object(mod, "swaymsg", return_value="ok") as swaymsg:
+            self.assertEqual(mod.command_workspace(["2"]), 0)
+
+        swaymsg.assert_called_once_with(["workspace", "7"])
+
+    def test_move_usa_o_slot_do_monitor_focado(self):
+        with mock.patch.object(mod, "resolve_sides", return_value=SIDES), \
+                mock.patch.object(mod, "focused_side", return_value="left"), \
+                mock.patch.object(mod, "swaymsg", return_value="ok") as swaymsg:
+            self.assertEqual(mod.command_move(["1"]), 0)
+
+        swaymsg.assert_called_once_with(["move", "container", "to", "workspace", "1"])
+
+    def test_slot_invalido_nao_chama_swaymsg(self):
+        for command in (mod.command_workspace, mod.command_move):
+            with self.subTest(command=command.__name__), \
+                    mock.patch.object(mod, "swaymsg") as swaymsg:
+                self.assertEqual(command(["9"]), 2)
+            swaymsg.assert_not_called()
+
+
+class ConfigTests(unittest.TestCase):
+    def test_conf_declara_cinco_atalhos_por_monitor(self):
+        text = SWAY_CONF.read_text(encoding="utf-8")
+
+        workspace = re.findall(
+            r"^bindsym \$mod\+([1-5]) exec ~/\.local/bin/sway-place workspace \1$",
+            text,
+            re.MULTILINE,
+        )
+        move = re.findall(
+            r"^bindsym \$mod\+Shift\+([1-5]) exec ~/\.local/bin/sway-place move \1$",
+            text,
+            re.MULTILINE,
+        )
+
+        self.assertEqual(workspace, ["1", "2", "3", "4", "5"])
+        self.assertEqual(move, ["1", "2", "3", "4", "5"])
+
+    def test_mapa_app_para_workspace_esta_no_config(self):
+        apps, slot = mod.parse_layout(SWAY_CONF.read_text(encoding="utf-8"))
+
+        self.assertEqual(slot, 1)
+        self.assertEqual(apps["firefox"], ("right", 1))
+        self.assertEqual(apps["com.mitchellh.ghostty"], ("left", 1))
+        self.assertEqual(apps["remote-viewer"], ("right", 2))
+        self.assertEqual(apps["org.mozilla.thunderbird"], ("right", 3))
+
+    def test_waybar_mostra_so_a_workspace_do_output(self):
+        text = WAYBAR_CONF.read_text(encoding="utf-8")
+
+        self.assertIn('"all-outputs": false', text)
 
 
 if __name__ == "__main__":
