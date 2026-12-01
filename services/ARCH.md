@@ -7,7 +7,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 
 - Um stack por pasta (`compose.yaml`, units, scripts, README), rodando na máquina declarada em
   `hosts/`.
-- Ser a borda e o serviço da casa: mídia, fotos, notas, backup, alertas e o Caddy que os expõe;
+- Ser a borda e o serviço da casa: notas, backup, alertas e o Caddy que os expõe;
   o login (Authelia) e o Headscale são da VPS, declarados em `hosts/vps/`.
 - Imagem sempre com tag exata; sem imagem oficial, `Dockerfile` no stack com versão fixa.
 - Deploy no NAS pelo clone `/srv/redemoinho`, atualizado pelo hook do remote `nas`.

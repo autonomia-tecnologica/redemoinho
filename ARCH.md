@@ -19,13 +19,13 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | Hosts | `hosts/`: [`hosts/ARCH.md`](hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
 | Serviços | `services/`: [`services/ARCH.md`](services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/`: [`tools/ARCH.md`](tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
-| Dependências | `deps/arch.txt` | pacotes de repositório oficial do Arch para `make test` e CI | pacote de AUR ou de derivado |
+| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
 | Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
 | Oficina | `workshop/`: [`workshop/ARCH.md`](workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `SEPARATION.md`, `ARCH.md` | contrato do repo, backlog, segurança, separação e desenho | virar histórico ou diário |
 
-Cada camada de código tem a ficha própria citada na tabela; `deps/` é um arquivo só e a automação e
-os documentos vivem na raiz.
+Cada camada de código tem a ficha própria citada na tabela; `deps/` é um conjunto de arquivos por
+ecossistema e a automação e os documentos vivem na raiz.
 
 ## Direção de dependência
 
@@ -125,7 +125,7 @@ que leva o harness do repo à cópia instalada. Contrato em [`tools/ARCH.md`](to
 ## Integração externa
 
 A fronteira é o `hosts/`: NAS (remote git `nas:`, Syncthing, mídia), VPS (VPS) e os stacks de
-`services/` (Caddy como borda, Calibre, Immich, Jellyfin, AdGuard). A VPS é a única pública
+`services/` (Caddy como borda, AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](hosts/ARCH.md) e [`services/`](services/ARCH.md).
@@ -246,7 +246,7 @@ responde, antes do próximo passo.
 - As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora, nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
 - O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK · 2026-11-30 · redemoinho
 - O Authelia é o login padrão do catálogo: serviço sem `login` usa `forward_auth`; exceção (`oidc`/`app`/`none`) é explícita e leva o motivo no `note`; app interno atrás do Caddy usa credencial interna gerada · 2026-12-01 · redemoinho
-- O `painel` é o app único da suíte Android: substitui `apps` e `alertas`; `lauda` e `visualizer` seguem APKs próprios · 2026-12-01 · redemoinho
+- O `painel` é o app único da suíte Android: substitui `apps` e `alertas`; `lauda` segue APK próprio e o `visualizer` saiu para a instância · 2026-12-01 · redemoinho
 - O painel só fala com a API do painel, na VPS atrás da tailnet; a API agrega Beszel, portal e ntfy e persiste o histórico de alertas · 2026-12-01 · redemoinho
 - Enrollment de aparelho é aprovado por outro aparelho (o desktop primário), não pela sessão do portal; o celular monta o CSR PKCS#10 e o desktop, com a chave CA local cifrada por passphrase, emite o certificado X.509; a API só verifica · 2026-12-01 · redemoinho
 - O threat model do ambiente em MITRE ATT&CK (Enterprise + Mobile) precede o desenho de API nova · 2026-12-01 · redemoinho

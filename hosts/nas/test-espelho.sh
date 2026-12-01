@@ -29,14 +29,11 @@ PAIRS=(
   "/etc/systemd/system/ntfy-heartbeat.timer|services/ntfy/systemd/ntfy-heartbeat.timer"
   "/etc/systemd/system/watch-vps.service|hosts/nas/systemd/watch-vps.service"
   "/etc/systemd/system/watch-vps.timer|hosts/nas/systemd/watch-vps.timer"
-  "/etc/systemd/system/docker.service.d/requires-media.conf|services/media/systemd/docker-requires-media.conf"
-  "/etc/systemd/system/gluetun-watch.service|services/media/systemd/gluetun-watch.service"
+  # Os stacks de mídia (media/immich) saíram para o repo `redemoinho-media` e não são espelhados aqui.
   "/etc/cups/cupsd.conf|services/cups/etc/cups/cupsd.conf"
   "/usr/share/cups/drv/<arquivo-driver>.drv|services/cups/etc/cups/drv/<arquivo-driver>.drv"
   # hook do remote git (atualiza /srv/redemoinho a cada push)
   "/home/fulano/Apps/git/redemoinho.git/hooks/post-receive|hosts/nas/git/post-receive"
-  # link para o script do repo (/srv/redemoinho)
-  "/usr/local/sbin/backup-mount|services/immich/bin/backup-mount.sh"
   # usuário nas (systemd --user)
   "/home/exemplo/.config/systemd/user/caddy-sync.service|hosts/desktop/systemd/caddy-sync.service"
   "/home/exemplo/.config/systemd/user/caddy-sync.timer|hosts/desktop/systemd/caddy-sync.timer"

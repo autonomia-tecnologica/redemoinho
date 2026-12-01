@@ -161,7 +161,7 @@ gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arqui
 - `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`), gravado pelo `deploy.sh` a partir de
   `~/.config/beszel/.env` do desktop; o agente o lê como `env_file`.
 - `immich/`: `oidc_client_secret` (valor em claro do client `immich`, gerado pelo `gen`, só se faltar).
-  Só sai da VPS por pipe: o `services/immich/render-config.sh` (no desktop) lê e grava
+  Só sai da VPS por pipe: o `redemoinho-media/services/immich/render-config.sh` (no desktop) lê e grava
   `~/.config/immich/immich.json`, fora do repo. O digest `immich_oidc_client_secret_digest` (em `authelia/`)
   é o que o Authelia lê.
 
@@ -194,7 +194,7 @@ Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao am
   Jellyfin, não aqui.
 - **Calibre:** `calibre-server` precisa de autenticação ou ficar só na tailnet (hoje sem login no
   app; o catálogo marca login `app`).
-- **Immich:** publica só em `127.0.0.1:2283` (services/immich, ). Atendido pelo Caddy do desktop, direto (sem o salto pela VPS).
+- **Immich:** publica só em `127.0.0.1:2283` (redemoinho-media/services/immich, ). Atendido pelo Caddy do desktop, direto (sem o salto pela VPS).
 - **Atualização do `node-map.json`:** o `infra-sync.timer` roda o `node-map.sh` a cada minuto ().
   O gate de admin (`admin-ips.caddy`) é do desktop (`caddy-sync.timer`).
 

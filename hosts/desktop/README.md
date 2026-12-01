@@ -31,7 +31,7 @@ Esta pasta é dona do que roda nesta máquina:
 - `etc/polkit-1/rules.d/49-vm-vpn.rules`: libera o pkexec do `vm-vpn-net` (grupo `wheel`, sem prompt) para o `vm-vpn` subir a VM de teste sem senha (seção abaixo).
 - `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
-- `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `tools/music/`, que completa
+- `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
 - `systemd/torrents-mount.service`: sshfs de `nas:/home/fulano/Downloads` em `/home/fulano/Torrents` (27/11/2026), para
   abrir aqui o que o Transmission do NAS baixa. No Tremotesf, pasta montada: remoto `/home/fulano/Downloads`,
@@ -209,13 +209,13 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 
 | serviço | onde está o bind | estado |
 |---|---|---|
-| Immich `2283` | `services/immich/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do desktop faz o proxy direto |
-| Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767`, Transmission RPC `9091` | `services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado desde 27/11/2026) | em `127.0.0.1` |
-| Calibre `8080` | `services/calibre/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada desde 27/11/2026) | em `127.0.0.1` |
+| Immich `2283` | `redemoinho-media/services/immich/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do desktop faz o proxy direto |
+| Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767`, Transmission RPC `9091` | `redemoinho-media/services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado desde 27/11/2026) | em `127.0.0.1` |
+| Calibre `8080` | `redemoinho-media/services/calibre/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada desde 27/11/2026) | em `127.0.0.1` |
 | Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
 | LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026, ) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
-| **Jellyfin `8096`** (NAS, não mais o desktop) | `services/jellyfin/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do Fulano Exemplo)**, ver abaixo |
-| Transmission P2P | `services/media/compose.yaml` (NAS): **sem porta publicada**; o Transmission usa a rede do `gluetun` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
+| **Jellyfin `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/jellyfin/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do Fulano Exemplo)**, ver abaixo |
+| Transmission P2P | `redemoinho-media/services/media/compose.yaml` (NAS): **sem porta publicada**; o Transmission usa a rede do `gluetun` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
 | **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | nativo no desktop, escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); ver "Firewall do desktop" |
 | KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (; KDE Connect não usado, só fechado, não desinstalado) |
 
@@ -247,7 +247,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Desfazer: `pkexec sh -c 'nft delete table inet desktop; systemctl disable nftables'`. Backup do estado antes do
    em `/var/backups/desktop-119/` (`nftables.conf.antes`, `ruleset.antes.txt`).
 
-**Jellyfin em `0.0.0.0:8096`, agora no NAS.** Desde 27/11/2026 o Jellyfin roda no NAS (`services/jellyfin/`),
+**Jellyfin em `0.0.0.0:8096`, agora no NAS.** Desde 27/11/2026 o Jellyfin roda no NAS (`redemoinho-media/services/jellyfin/`),
 e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão do Fulano Exemplo (): ele
 fecha o bind no próprio Jellyfin (Painel > Rede > endereços de bind), sem regra de nftables nova. Até lá, a
 LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.

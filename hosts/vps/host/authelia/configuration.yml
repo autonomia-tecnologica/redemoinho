@@ -197,7 +197,7 @@ identity_providers:
       # Immich (login OIDC, catálogo: login oidc). Segredo em claro só na VPS
       # (/etc/infra/secrets/immich/oidc_client_secret, gen do bootstrap); aqui entra o digest.
       # O app de celular volta pelo mobile-redirect do Immich (mobileOverrideEnabled, em
-      # services/immich/render-config.sh) e, por último, por app.immich:///oauth-callback.
+      # redemoinho-media/services/immich/render-config.sh) e, por último, por app.immich:///oauth-callback.
       - client_id: immich
         client_name: Immich
         client_secret: '{{ secret "/secrets/immich_oidc_client_secret_digest" }}'

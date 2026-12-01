@@ -33,21 +33,17 @@ jobs:
             dir: services/backup
           - name: services/uptime-kuma
             dir: services/uptime-kuma
-          - name: services/immich
-            dir: services/immich
           - name: hosts/vps/scripts
             dir: hosts/vps/scripts
           - name: hosts/desktop/scripts
             dir: hosts/desktop/scripts
           - name: tools/cli
             dir: tools/cli
-          - name: tools/music/bpm
-            dir: tools/music/bpm
           - name: tools/atchi/atchi
             dir: tools/atchi/atchi
             pythonpath: ..
-          - name: tools/waydroid
-            dir: tools/waydroid
+          - name: tools/waydroid-helper
+            dir: tools/waydroid-helper
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make

@@ -31,7 +31,6 @@ CSS_TEXT = CSS.read_text(encoding="utf-8")
 APP_JS = ROOT / "hosts/vps/host/apps/static/app.js"
 INDEX = ROOT / "hosts/vps/host/apps/static/index.html"
 MANIFEST = ROOT / "hosts/vps/host/apps/static/manifest.webmanifest"
-VISUALIZER = ROOT / "services/visualizer/app/index.html"
 
 # Cor de tema (ARGB opaco) e valores de desenho soltos que o artefato já entrega.
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
@@ -333,13 +332,6 @@ class PortalCssTests(unittest.TestCase):
         html = INDEX.read_text(encoding="utf-8")
         self.assertIn('name="color-scheme" content="dark"', html)
         self.assertNotIn("prefers-color-scheme", html)
-
-    def test_visualizer_is_dark_only(self):
-        html = VISUALIZER.read_text(encoding="utf-8")
-        self.assertIn("color-scheme: dark", html)
-        self.assertNotIn("prefers-color-scheme: light", html)
-        self.assertNotIn("color-scheme: light", html)
-        self.assertNotIn('data-theme="dark"', html)
 
     def test_font_sizes_match_the_portal_scale(self):
         types = TOKENS["type"]

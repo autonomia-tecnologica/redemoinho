@@ -27,10 +27,10 @@ NAS. Segredo não é espelhado: aparece só como caminho.
 | `/etc/systemd/system/nas-backup.service` e `.timer` | `services/backup/systemd/` | `sudo install -m 0644 services/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
 | `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `nas`; ) | `services/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/ntfy/systemd/ntfy-heartbeat.service services/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/ntfy/bin/heartbeat.sh`, espelhado) | sim |
 | `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `nas`; ) | `hosts/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root hosts/nas/systemd/watch-vps.service hosts/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `hosts/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/hosts/nas/bin/`) | sim |
-| `/etc/systemd/system/docker.service.d/requires-media.conf` | `services/media/systemd/docker-requires-media.conf` | `sudo install -D -m 0644 services/media/systemd/docker-requires-media.conf /etc/systemd/system/docker.service.d/requires-media.conf`; `sudo systemctl daemon-reload` (o cabeçalho do arquivo diz o mesmo) | sim |
+| `/etc/systemd/system/docker.service.d/requires-media.conf` | `redemoinho-media/services/media/systemd/docker-requires-media.conf` | no checkout de `redemoinho-media`: `sudo install -D -m 0644 services/media/systemd/docker-requires-media.conf /etc/systemd/system/docker.service.d/requires-media.conf`; `sudo systemctl daemon-reload` (o cabeçalho do arquivo diz o mesmo) | sim |
 | pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele; ) | não |
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 () | nenhuma | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
-| `/usr/local/sbin/backup-mount` (link simbólico) | `services/immich/bin/backup-mount.sh` (roda de `/srv/redemoinho`) | `sudo ln -s /srv/redemoinho/services/immich/bin/backup-mount.sh /usr/local/sbin/backup-mount` | sim |
+| `/usr/local/sbin/backup-mount` (link simbólico) | `redemoinho-media/services/immich/bin/backup-mount.sh` | no checkout de `redemoinho-media`: `sudo ln -s "$PWD/services/immich/bin/backup-mount.sh" /usr/local/sbin/backup-mount` | sim |
 | `/etc/fstab`, linha do `/home/fulano` | (sem arquivo; a linha é esta) | `UUID=<uuid> /home/fulano ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
 
 O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no boot; a senha é digitada à mão por
@@ -60,16 +60,17 @@ Backup: `services/backup/bin/backup-git.sh` (HD e B2).
 Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um clone do
 repo, dono `nas`, que o hook `post-receive` do remote (`/home/fulano/Apps/git/redemoinho.git`) avança a cada `git push nas`
 (29/11/2026; antes era `/srv/home`, link para as pastas do Syncthing). Mudou compose ou arquivo montado: depois do push,
-falta só o `docker compose up -d` do stack. Subir ou atualizar: ver o README do stack. Os containers e os projetos Compose em execução (27/11/2026):
+falta só o `docker compose up -d` do stack. Subir ou atualizar: ver o README do stack. Os stacks de mídia (`calibre`,
+`immich`, `jellyfin` e `media`) vêm do clone do repo `redemoinho-media`. Os containers e os projetos Compose em execução (27/11/2026):
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
 | `caddy` | `services/caddy/compose.yaml`, `Dockerfile` | `~nas/.config/caddy/.env` | Site em `~nas/.config/caddy/site/`: `desktop-nas.caddy` e `admin-ips.caddy`, gerados por `hosts/desktop/scripts/render.py` (`caddy-sync --node nas`); não espelhados aqui. |
-| `calibre` | `services/calibre/compose.yaml`, `Dockerfile` | nenhum | nenhuma |
-| `immich` | `services/immich/docker-compose.yml`, `README.md` | `~nas/.config/immich/.env`, `~nas/.config/immich/immich.json` | `immich.json` é gerado por `services/immich/render-config.sh` no desktop. |
-| `infra-desktop` (stack `services/media`) | `services/media/compose.yaml`, `media-env.sh`, `bazarr-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
-| `jellyfin` | `services/jellyfin/compose.yaml` | nenhum | nenhuma |
-| `visualizer` | `services/visualizer/compose.yaml`, `Caddyfile`, `api/`, `README.md` | nenhum | PWA do Visualizador (, desde 29/11/2026; saiu do desktop) e API REST (). Containers `visualizer` (Caddy, `127.0.0.1:8092`) e `visualizer-api` (Python + yt-dlp/ffmpeg, sem porta no host; Caddy fala `api:8093`). Biblioteca em `/home/fulano/Playlists` (fora do Syncthing), copiada do desktop por `services/visualizer/scripts/sync-library.sh`; `:ro` no Caddy e `rw` na API. Sobe/atualiza com `docker compose -f /srv/redemoinho/services/visualizer/compose.yaml up -d --build`. |
+| `calibre` | `redemoinho-media/services/calibre/compose.yaml`, `Dockerfile` | nenhum | nenhuma |
+| `immich` | `redemoinho-media/services/immich/docker-compose.yml`, `README.md` | `~nas/.config/immich/.env`, `~nas/.config/immich/immich.json` | `immich.json` é gerado por `redemoinho-media/services/immich/render-config.sh` no desktop. |
+| `infra-desktop` (stack `services/media`) | `redemoinho-media/services/media/compose.yaml`, `media-env.sh`, `bazarr-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
+| `jellyfin` | `redemoinho-media/services/jellyfin/compose.yaml` | nenhum | nenhuma |
+| `visualizer` | `instance/services/visualizer/compose.yaml`, `Caddyfile`, `api/`, `README.md` | nenhum | PWA do Visualizador (, desde 29/11/2026; saiu do desktop) e API REST (). Containers `visualizer` (Caddy, `127.0.0.1:8092`) e `visualizer-api` (Python + yt-dlp/ffmpeg, sem porta no host; Caddy fala `api:8093`). Biblioteca em `/home/fulano/Playlists` (fora do Syncthing), copiada do desktop por `instance/services/visualizer/scripts/sync-library.sh`; `:ro` no Caddy e `rw` na API. Sobe/atualiza no checkout da instância: `docker compose -f services/visualizer/compose.yaml up -d --build`. |
 | `languagetool` | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8), desde 29/11/2026 (). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). |
 | `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
 | `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas, desde 28/11/2026 (). Imagem `vaultwarden/server:1.37.5`. Dados em `/home/fulano/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
@@ -119,7 +120,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
 - `~nas/.config/caddy/internal-auth.env` (`0600`): `SYNCTHING_GUI_AUTH`, senha interna Caddy → Syncthing, gerada no
   NAS. Ver `services/syncthing/README.md`, seção Senha interna.
 - `~nas/.config/immich/.env` e `~nas/.config/immich/immich.json` (`0600`): variáveis do compose e segredo do client OIDC.
-  Ver `services/immich/README.md`.
+  Ver `redemoinho-media/services/immich/README.md`.
 - `~nas/.config/media/.env` (`0600`): variáveis da stack `media`. Fora do repo (`Biblioteca/Tecnologia/README.md`).
 - `/etc/nas-backup/vps_backup_ed25519` (`root`, `0600`; `.pub` ao lado): chave SSH do backup da VPS (), só do
   NAS. A VPS aceita só o comando forçado (`command=`, `from="192.0.2.10"`, `restrict`). `known_hosts_vps` é a chave

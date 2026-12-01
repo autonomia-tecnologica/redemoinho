@@ -69,7 +69,7 @@ services:
     port: 8096
     exposure: amigos
     login: app
-    note: Jellyfin no NAS (services/jellyfin, desde 27/11/2026); 8096 também na LAN (a TV não está na tailnet); login do próprio app.
+    note: Jellyfin no NAS (redemoinho-media/services/jellyfin, desde 27/11/2026); 8096 também na LAN (a TV não está na tailnet); login do próprio app.
 
   - name: calibre
     node: nas
@@ -78,7 +78,7 @@ services:
     description: Biblioteca de livros
     port: 8080
     exposure: amigos
-    note: Calibre no NAS (services/calibre, container próprio, desde 27/11/2026). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:amigos); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.
+    note: Calibre no NAS (redemoinho-media/services/calibre, container próprio, desde 27/11/2026). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:amigos); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.
 
   - name: immich
     node: nas
@@ -88,7 +88,7 @@ services:
     port: 2283
     exposure: admin
     login: oidc
-    note: services/immich, no NAS desde 27/11/2026 (dados no HD de backup em /mnt/Backup, sobe com `sudo backup-mount`). Publica só em 127.0.0.1:2283. Sem forward_auth (o app de celular do Immich não passa por ele); login OIDC do próprio Immich no Authelia (client `immich`), gate de IP admin-ips.caddy.
+    note: redemoinho-media/services/immich, no NAS desde 27/11/2026 (dados no HD de backup em /mnt/Backup, sobe com `sudo backup-mount`). Publica só em 127.0.0.1:2283. Sem forward_auth (o app de celular do Immich não passa por ele); login OIDC do próprio Immich no Authelia (client `immich`), gate de IP admin-ips.caddy.
 
   - name: vaultwarden
     node: nas
@@ -206,7 +206,7 @@ services:
     port: 8092
     exposure: amigos
     login: none
-    note: PWA estático no NAS (services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo amigos ou admins), como no Arquivos. Biblioteca em /home/fulano/Playlists do NAS (fora do Syncthing).
+    note: PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo amigos ou admins), como no Arquivos. Biblioteca em /home/fulano/Playlists do NAS (fora do Syncthing).
 
   - name: transmission
     node: nas
@@ -215,7 +215,7 @@ services:
     description: Downloads
     port: 9091
     exposure: admin
-    note: Interface web pelo Caddy do NAS (admin, Authelia), pedido do Fulano Exemplo em 27/11/2026. RPC em loopback (services/media), pela rede do gluetun; consumido pelos *arr localmente. Sem porta de peers publicada, o tráfego P2P sai só pela VPN (Surfshark, sem port forwarding).
+    note: Interface web pelo Caddy do NAS (admin, Authelia), pedido do Fulano Exemplo em 27/11/2026. RPC em loopback (redemoinho-media/services/media), pela rede do gluetun; consumido pelos *arr localmente. Sem porta de peers publicada, o tráfego P2P sai só pela VPN (Surfshark, sem port forwarding).
 
   - name: languagetool
     node: nas

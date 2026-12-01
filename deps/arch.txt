@@ -1,11 +1,10 @@
-# Dependências de sistema de `make test` e da CI, no Arch Linux base.
-# Uma por linha; instaladas com `pacman -S --needed`.
-# Só pacote do repositório oficial do Arch; nada específico de derivado.
+# Dependências de sistema do núcleo, no Arch Linux base.
+# Uma por linha; `make deps` instala com `pacman -S --needed`.
+# Este arquivo cobre `make test` e a CI; o resto está nos arquivos por assunto.
 python
 python-pillow
 python-pytest
 python-yaml
-python-numpy
 git
 make
 librsvg

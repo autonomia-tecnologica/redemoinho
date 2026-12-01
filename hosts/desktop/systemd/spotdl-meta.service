@@ -1,5 +1,5 @@
 # Completa a biblioteca até toda década do ranking ter 500 músicas ().
-# Ver tools/music/download-spotdl.py e a linha `music/` do README de Códigos.
+# Ver instance/tools/music/download-spotdl.py e a linha `music/` do README de Códigos.
 [Unit]
 Description=Baixa o áudio original até toda década do ranking ter 500 músicas
 After=network-online.target
@@ -7,8 +7,8 @@ RequiresMountsFor=/mnt/Data /home/fulano
 
 [Service]
 Type=simple
-WorkingDirectory=%h/Repos/redemoinho/tools/music
-ExecStart=/usr/bin/python3 %h/Repos/redemoinho/tools/music/download-spotdl.py --meta 500
+WorkingDirectory=%h/Repos/redemoinho/instance/tools/music
+ExecStart=/usr/bin/python3 %h/Repos/redemoinho/instance/tools/music/download-spotdl.py --meta 500
 # Só reinicia se cair; quando a meta é atingida ou passam 3 rodadas sem baixar nada,
 # o processo sai com 0 e o serviço termina.
 Restart=on-failure

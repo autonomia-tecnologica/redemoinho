@@ -1,2 +1,0 @@
-shazamio>=0.9
-faster-whisper>=1.0
