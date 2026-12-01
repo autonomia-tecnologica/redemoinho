@@ -13,12 +13,13 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `alertas/` | `alertas.apk` | alertas da casa (ntfy do NAS), com fallback no ntfy.sh |
 | `crossing/` | `firmware/` (Pico W) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto; o daemon Linux é fase 2 |
 | `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
+| `painel/` | `painel.apk` | app único da suíte (Início, Alertas, Apps e OpenCode), gate biométrico e enrollment mTLS |
 
 ## Gerar ()
 
     make apks
 
-Gera os três APKs em `dist/` na raiz do repo (a saída relativa do `config.json` é resolvida contra
+Gera os quatro APKs em `dist/` na raiz do repo (a saída relativa do `config.json` é resolvida contra
 o repo, não o cwd) e copia o APK do iconpack de `brand/dist/android/redemoinho-iconpack.apk` para
 `dist/redemoinho-iconpack.apk`. Os apps leem o SDK do `config.json`; o iconpack usa `ANDROID_SDK`
 (`$(HOME)/.local/opt/android/Sdk` por padrão) e as chaves de
@@ -37,6 +38,7 @@ android:host="<slug>"/>`; ela já é `exported="true"` em todos.
 | aplicações | `apps` | `redemoinho://apps` |
 | alertas | `alertas` | `redemoinho://alertas` |
 | lauda | `lauda` | `redemoinho://lauda` |
+| painel | `painel` | `redemoinho://painel` |
 
 O app de aplicações é quem navega a suíte: o portal (`hosts/vps/host/apps/`) lista Alertas e
 Lauda para admin, e o toque abre o link `redemoinho://<slug>` (só no Android; fora dele os itens
@@ -47,9 +49,17 @@ mudar o slug é mudar a pasta.
 `apps/tests/test_intents.py` confere os manifestos (o `MAIN`/`LAUNCHER`, o `exported` e o
 filtro com scheme e host certos) sem Android SDK.
 
+## Painel ()
+
+O `painel.apk` é o app único da suíte: Início e Alertas são nativos e consomem só a API do painel
+(); Apps e OpenCode são WebView dos fronts próprios. O desbloqueio passa por
+`BiometricPrompt` com a chave `painel-gate` (`setUserAuthenticationRequired(true)`), e o enrollment
+gera o CSR PKCS#10 no aparelho e instala o certificado emitido em `tools/painel-enroll/`. Detalhe
+em [`painel/README.md`](painel/README.md).
+
 ## Tema ()
 
-Os APKs de aplicações e Alertas consomem o mesmo artefato Android gerado por
+Os APKs de aplicações, Alertas e Painel consomem o mesmo artefato Android gerado por
 `python3 brand/make_theme.py`: `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O
 `build.py` de cada app copia para o diretório temporário (e chama o gerador se o artefato faltar);
 cor, tipografia, grade e raio não se repetem no código dos apps. O Lauda fica fora.

@@ -12,9 +12,10 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
   Waybar mais o comando do `tools/cli`, sem janela própria.
 - Ícone do app derivado da marca: `brand_icon.py` rasteriza o SVG-fonte de `brand/` (não `dist/`).
 - O app `apps/` é a página de aplicações da casa (WebView do front de `hosts/vps/host/apps/`).
-- O `painel/` () é o app único da suíte; o enrollment do aparelho é feito no desktop
-  por `tools/painel-enroll/` (CA local com chave cifrada por passphrase), e o app recebe só o
-  certificado emitido, nunca a chave da CA.
+- O `painel/` ( e 286) é o app único da suíte. O enrollment é feito no desktop por
+  `tools/painel-enroll/` (CA local com chave cifrada por passphrase) e o app recebe só o
+  certificado emitido, nunca a chave da CA. A chave do aparelho e a do gate biométrico nascem no
+  AndroidKeyStore e não saem dele; o estado do enrollment fica selado no aparelho.
 
 ## Proibido
 
@@ -43,7 +44,7 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 |---|---|---|
 | `alertas/` | ntfy do NAS (fallback `ntfy.sh`), Authelia e Beszel | `config.json` (`nas_url`, `public_url`, `auth_url`, `metrics_url`) |
 | `apps/` | portal de apps da VPS | `config.json` (`server_url`) |
-| `painel/` () | API do painel na VPS () | certificado do aparelho emitido por `tools/painel-enroll/`; o app fala só com a API |
+| `painel/` ( e 286) | API do painel na VPS () | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView |
 | `crossing/` | Pico W na rede local (TCP) | `config.json` (`device_host`, `device_port`) |
 | `lauda/` | LanguageTool do NAS e ortografia pt-BR embarcada | `config.json` e o dicionário em `dict/` |
 
@@ -58,5 +59,5 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 | `apps/<nome>/firmware/` | firmware do dispositivo que o app controla (CircuitPython, MicroPython) |
 | `apps/brand_icon.py` | ícone a partir do SVG da marca |
 | `apps/android_theme.py` | copia o artefato Android gerado para o build |
-| `apps/tests/` | suíte da camada (intents e ícone) |
+| `apps/tests/` | suíte da camada (intents, ícone, tema e o painel: manifesto, CSR, envelope e mTLS) |
 | `README.md` | índice dos apps e o contrato dos intents |
