@@ -1,4 +1,4 @@
-# Timer do vigia do NAS (): a cada 2 min. Ver watch-nas.service.
+# Timer do vigia do NAS ( e 276): a cada 2 min; o limiar de 15 min é do script. Ver watch-nas.service.
 [Unit]
 Description=Timer de 2 min para watch-nas.service
 

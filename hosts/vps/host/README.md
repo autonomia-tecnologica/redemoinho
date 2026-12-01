@@ -263,13 +263,15 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - Resíduo na VPS real (fora do repo): `/srv/vpn/caddy/admin-ips.caddy` e `files-ips.caddy` gerados antes desta
   fatia continuam lá. Nenhum Caddy da VPS os importa, então podem ser apagados à mão quando o deploy rodar.
 
-## Vigia do NAS ()
+## Vigia do NAS ( e 276)
 
 - Roda na VPS a cada 2 min (`watch-nas.timer`, usuário `watch-nas`, sem privilégio, `StateDirectory=watch-nas`).
-  Falha = o nó `tag:homenas` offline (ou ausente) no `headscale nodes list -o json` **ou** sem resposta a
-  `tailscale ping -c 2` ao NAS (`192.0.2.10`). Aviso só na troca de estado, depois de 2 falhas seguidas:
-  "NAS fora do ar" (prioridade alta) e, na volta, "NAS voltou". Texto sem dado; o tópico do ntfy.sh não vai em
-  argv nem é impresso.
+  Critério único (): o heartbeat do nó `tag:homenas` no `headscale nodes list -o json` (`lastSeen`).
+  Sem heartbeat por mais de 15 min (`SIGNAL_MAX=900`), um único "NAS fora do ar" (prioridade alta); na volta,
+  "NAS voltou". O nó offline e o `tailscale ping -c 2` ao NAS (`192.0.2.10`) são diagnóstico do fallback: não
+  geram aviso separado, e um blink menor que 15 min (queda de energia) não avisa. Sem `lastSeen` (Headscale
+  antigo), o fallback usa nó online + ping, com o mesmo limiar de 15 min de falha seguida. Texto sem dado; o
+  tópico do ntfy.sh não vai em argv nem é impresso.
 - Tópico: `/etc/infra/secrets/alerts/public-topic`, root 0600, copiado à mão (`scp` e `sudo install`). A unit
   o recebe por `LoadCredential=`, então o usuário `watch-nas` não lê o arquivo em si. Sem o arquivo, o timer não liga.
   Cópia do `~/.config/alerts-app/public-topic` do desktop; o valor nunca vai ao repo nem ao chat.
@@ -278,16 +280,18 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   units, `daemon-reload`) e liga o timer só se o tópico já existir. O `deploy.sh` leva os arquivos para
   `/srv/infra/` (`host/bin/watch-nas.sh`, `host/sudoers.d/watch-nas`, `cloud-init/units/watch-nas.*`).
   Depois de um deploy novo, rode `sudo systemctl daemon-reload` se a unit mudou.
-- Estado: `/var/lib/watch-nas/state` (sem segredo). Journal: `journalctl -u watch-nas.service`.
+- Estado: `/var/lib/watch-nas/state` (sem segredo). A chave `falhas` do desenho antigo é ignorada; se o estado
+  era `fail` na hora do deploy, o primeiro run com heartbeat fresco manda um "NAS voltou" (migração única).
+  Journal: `journalctl -u watch-nas.service`.
 - Teste (local, sem VPS): `python3 -m unittest discover -s hosts/vps/scripts/tests -p 'test_watch.py'`
   (ou `pytest hosts/vps/scripts/tests/test_watch.py`).
-- Teste real, a cargo do Fulano Exemplo (derruba o tailscaled do NAS por 5 min; o ssh por tailnet cai com a parada,
+- Teste real, a cargo do Fulano Exemplo (derruba o tailscaled do NAS por 15 min; o ssh por tailnet cai com a parada,
   por isso o start vai agendado no próprio systemd):
 
-  `ssh nas 'sudo systemd-run --on-active=300 --unit=tailscaled-volta systemctl start tailscaled; sudo systemctl stop tailscaled'`
+  `ssh nas 'sudo systemd-run --on-active=900 --unit=tailscaled-volta systemctl start tailscaled; sudo systemctl stop tailscaled'`
 
-  Espera-se "NAS fora do ar" no A17 cerca de 4 min depois, e "NAS voltou" depois que o tailscaled voltar. O A17
-  depende do APK do .
+  Espera-se um único "NAS fora do ar" no A17 cerca de 15 min depois, e "NAS voltou" depois que o tailscaled
+  voltar. Um blink menor que 15 min não avisa. O A17 depende do APK do .
 
 ##  (agente do Beszel na VPS; só o repo, nada implantado)
 
