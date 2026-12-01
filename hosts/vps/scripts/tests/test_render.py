@@ -130,7 +130,7 @@ def test_real_inputs_load():
     assert cat["domain"] == "example.org"
     assert cat["vps_tailnet_ip"] == "192.0.2.10"
     assert [a["host"] for a in cat["apps"]] == ["apps"]
-    assert [a["name"] for a in cat["suite_apps"]] == ["alertas", "lauda"]
+    assert [a["name"] for a in cat["suite_apps"]] == ["lauda"]
     assert cat["tags"] == {"tag:homedesktop": ["admins"], "tag:homenas": ["admins"]}
     assert [p["name"] for p in cat["people"]] == ["Fulano Exemplo", "carla", "lucas"]
 
@@ -475,10 +475,10 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
 def test_real_suite_apps_are_admins_with_redemoinho_links():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
-    for name in ("alertas", "lauda"):
-        assert by_name[name]["href"] == f"redemoinho://{name}"
-        assert by_name[name]["groups"] == ["admins"]
-    assert by_name["alertas"]["label"] == "Alertas"
+    # O Alertas saiu na  (o painel o substitui); o Lauda segue como APK avulso.
+    assert "alertas" not in by_name
+    assert by_name["lauda"]["href"] == "redemoinho://lauda"
+    assert by_name["lauda"]["groups"] == ["admins"]
     assert by_name["lauda"]["description"] == "Editor de texto"
 
 

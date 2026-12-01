@@ -165,6 +165,19 @@ class SourceTests(unittest.TestCase):
                 for name in ("tab_home", "tab_alerts", "tab_apps", "tab_opencode")]
         self.assertEqual(tabs, ["Início", "Alertas", "Apps", "OpenCode"])
 
+    def test_web_tabs_keep_the_authelia_login_inside_the_webview(self):
+        # A sessão é o cookie do CookieManager, inclusive entre hosts; o app não guarda senha.
+        web = read(SOURCE / "WebTab.java")
+        self.assertIn("CookieManager", web)
+        self.assertIn("setAcceptThirdPartyCookies", web)
+        self.assertIn("authHost", web)
+        self.assertIn("void flush()", web)
+        self.assertNotIn("setHttpAuthUsernamePassword", web)
+        self.assertNotIn("getPassword", web)
+        main = read(SOURCE / "MainActivity.java")
+        self.assertIn("Config.AUTH_HOST", main)
+        self.assertIn(".flush()", main)
+
 
 class BuildScriptTests(unittest.TestCase):
     def test_build_follows_the_suite_mold(self):
@@ -187,6 +200,9 @@ class BuildScriptTests(unittest.TestCase):
         self.assertTrue((ROOT / config["icon_svg"]).is_file())
         self.assertTrue(config["api_url"].startswith("https://"))
         self.assertIn("painel", config["api_url"])
+        self.assertTrue(config["apps_url"].startswith("https://apps."))
+        self.assertTrue(config["opencode_url"].startswith("https://opencode."))
+        self.assertTrue(config["auth_url"].startswith("https://auth."))
         self.assertTrue(config["keystore_dir"].startswith("~/.config/"))
 
     def test_there_is_no_gradle_or_androidx_project(self):

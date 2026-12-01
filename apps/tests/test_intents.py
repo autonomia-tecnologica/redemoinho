@@ -1,8 +1,9 @@
-"""Testes dos deep links `redemoinho://<slug>` dos APKs da suíte (sem Android SDK).
+"""Testes dos deep links `redemoinho://<slug>` dos APKs que ficam no build.
 
 Contrato do : a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, continua
 `exported` e ganha um segundo intent-filter `VIEW` + `DEFAULT` + `BROWSABLE` com
-`data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app.
+`data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app. `apps` e `alertas`
+saíram do build na  (o painel os substitui); a pasta-fonte fica só como referência.
 
 Rodar da raiz da worktree (pasta `redemoinho/`):
     python3 -m unittest discover -s apps/tests -v
@@ -19,7 +20,7 @@ APPS = HERE.parent
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 SCHEME = "redemoinho"
-SLUGS = ("apps", "alertas", "lauda", "painel")
+SLUGS = ("lauda", "painel")
 MANIFESTS = {slug: APPS / slug / "android" / "AndroidManifest.xml" for slug in SLUGS}
 
 ACTION_MAIN = "android.intent.action.MAIN"

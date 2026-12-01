@@ -220,7 +220,8 @@ public class MainActivity extends Activity {
     private WebTab web(int index) {
         int slot = index - TAB_APPS;
         if (webTabs[slot] == null) {
-            webTabs[slot] = new WebTab(this, slot == 0 ? Config.APPS_URL : Config.OPENCODE_URL);
+            webTabs[slot] = new WebTab(this, slot == 0 ? Config.APPS_URL : Config.OPENCODE_URL,
+                    Config.AUTH_HOST);
         }
         return webTabs[slot];
     }
@@ -308,6 +309,16 @@ public class MainActivity extends Activity {
         if (unlocked && !isFinishing()) {
             selectTab(current);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        for (WebTab tab : webTabs) {
+            if (tab != null) {
+                tab.flush();  // a sessão do Authelia sobrevive ao app fechar
+            }
+        }
+        super.onPause();
     }
 
     @Override

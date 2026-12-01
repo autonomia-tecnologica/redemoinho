@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -16,8 +17,10 @@ import stream.redemoinho.luna.Luna;
 /**
  * Aba web do app: Apps e OpenCode são os fronts que já existem, abertos numa WebView.
  *
- * Só o host da URL configurada fica dentro da WebView; qualquer outro link sai para o navegador.
- * Sem rede, a página de aviso usa o tema Luna e o texto de strings.xml.
+ * O host da URL configurada fica dentro da WebView, junto com o host do Authelia: o login do
+ * OpenCode redireciona para lá e precisa voltar sem sair para o navegador. A sessão é o cookie
+ * que o CookieManager guarda; o app não vê nem guarda a senha. Qualquer outro link sai para o
+ * navegador. Sem rede, a página de aviso usa o tema Luna e o texto de strings.xml.
  */
 final class WebTab {
 
@@ -25,12 +28,14 @@ final class WebTab {
     private final WebView web;
     private final String url;
     private final String host;
+    private final String authHost;
     private boolean loaded;
     private boolean offline;
 
-    WebTab(Activity activity, String url) {
+    WebTab(Activity activity, String url, String authHost) {
         this.activity = activity;
         this.url = url;
+        this.authHost = authHost;
         host = Uri.parse(url).getHost();
         web = new WebView(activity);
         web.setBackgroundColor(Luna.PALETTE.bg);
@@ -39,11 +44,15 @@ final class WebTab {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setAcceptThirdPartyCookies(web, true);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if ("https".equals(uri.getScheme()) && host.equals(uri.getHost())) {
+                if (internal(uri)) {
                     return false;
                 }
                 try {
@@ -70,6 +79,20 @@ final class WebTab {
 
     WebView view() {
         return web;
+    }
+
+    /** Host da página ou o do Authelia: o login entra e volta dentro da mesma WebView. */
+    private boolean internal(Uri uri) {
+        if (!"https".equals(uri.getScheme())) {
+            return false;
+        }
+        String target = uri.getHost();
+        return host.equals(target) || (authHost != null && authHost.equals(target));
+    }
+
+    /** Grava os cookies da sessão no disco; o login feito uma vez continua valendo. */
+    void flush() {
+        CookieManager.getInstance().flush();
     }
 
     void show() {

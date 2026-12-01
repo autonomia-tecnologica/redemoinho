@@ -9,7 +9,9 @@
 # suite_apps: APKs da suíte Android que o app de aplicações lista (o ). `name` é o
 #   slug da pasta do app em apps/ e o `href` é gerado como `redemoinho://<name>`. `label` e
 #   `description` são opcionais; `groups` é subconjunto de admins/guest (padrão [admins]).
-#   O app `apps` não lista a si mesmo. Só admin: o gate do portal não muda.
+#   O painel não entra no `apps.json`: a lista é dos APKs avulsos. Só admin: o gate do portal não
+#   muda. O Alertas saiu daqui na : virou aba nativa do painel, que substitui o `apps.apk`
+#   e o `alertas.apk`.
 # painel: API do painel (). Fala TLS direto na tailnet, sem Caddy na frente: o
 #   certificado de aparelho (CA do tools/painel-enroll) é verificado no próprio serviço.
 #   `host` vira painel.<dominio> no extra-records e `bind` tem de ser o vps_tailnet_ip.
@@ -29,10 +31,6 @@ painel:
   bind: 192.0.2.10
 
 suite_apps:
-  - name: alertas
-    label: Alertas
-    description: Alertas da casa
-    groups: [admins]
   - name: lauda
     label: Lauda
     description: Editor de texto

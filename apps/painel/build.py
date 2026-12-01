@@ -112,6 +112,7 @@ def ensure_keystore(keystore_dir: Path) -> tuple[Path, str]:
 
 def write_config_class(src: Path, cfg: dict) -> None:
     api = cfg["api_url"].rstrip("/")
+    auth = cfg["auth_url"].rstrip("/")
     lines = [
         f"package {PACKAGE};",
         "",
@@ -121,6 +122,7 @@ def write_config_class(src: Path, cfg: dict) -> None:
         f"    static final String API_HOST = {json.dumps(urlparse(api).hostname)};",
         f"    static final String APPS_URL = {json.dumps(cfg['apps_url'].rstrip('/'))};",
         f"    static final String OPENCODE_URL = {json.dumps(cfg['opencode_url'].rstrip('/'))};",
+        f"    static final String AUTH_HOST = {json.dumps(urlparse(auth).hostname)};",
         "    static final int ALERT_LIMIT = 50;",
         "",
         "    private Config() {}",

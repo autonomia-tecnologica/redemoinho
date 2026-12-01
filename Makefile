@@ -13,7 +13,7 @@ DEPS_FILE ?= deps/arch.txt
 ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
 ICONPACK_KEYSTORE ?= $(HOME)/.config/redemoinho-iconpack.keystore
 ICONPACK_PASS ?= $(HOME)/.config/redemoinho-iconpack.pass
-APPS := apps/apps apps/alertas apps/lauda apps/painel
+APPS := apps/lauda apps/painel  # apps e alertas saíram na ; o painel substitui os dois
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
@@ -120,6 +120,7 @@ apks:
 		--keystore "$(ICONPACK_KEYSTORE)" \
 		--keystore-pass-file "$(ICONPACK_PASS)"; \
 	mkdir -p "$(ROOT)dist"; \
+	rm -f "$(ROOT)dist/apps.apk" "$(ROOT)dist/alertas.apk"; \
 	cp "$(ROOT)brand/dist/android/redemoinho-iconpack.apk" \
 		"$(ROOT)dist/redemoinho-iconpack.apk"; \
 	echo "APKs em $(ROOT)dist/"

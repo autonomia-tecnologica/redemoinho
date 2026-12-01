@@ -1,7 +1,7 @@
-"""Os APKs consomem o mesmo artefato Android gerado (), sem repetir valores.
+"""O APK do painel consome o mesmo artefato Android gerado (), sem repetir valores.
 
 O Redemoinho é dark-only (ARCH.md, ): o artefato, os temas e o portal não têm
-variante clara. Rodar da raiz da worktree:
+variante clara. O Lauda fica fora do artefato. Rodar da raiz da worktree:
     python3 -m unittest discover -s apps/tests -p 'test_*.py'
 """
 
@@ -13,12 +13,9 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 APPS = HERE.parent
-ROOT = APPS.parent
 
-APPS_SRC = APPS / "apps/android/src"
-ALERTS_SRC = APPS / "alertas/android/src"
 PAINEL_SRC = APPS / "painel/android/src"
-BUILDS = (APPS / "apps/build.py", APPS / "alertas/build.py", APPS / "painel/build.py")
+BUILDS = (APPS / "painel/build.py",)
 HELPER = APPS / "android_theme.py"
 
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
@@ -27,8 +24,6 @@ FIXED_TEXT_SIZE = re.compile(r"setTextSize\([^,]+,\s*[1-9]\d*\s*\)")
 FIXED_RADIUS = re.compile(r"setCornerRadius\(\s*[1-9]\d*\s*\)")
 
 APP_THEMES = (
-    ("apps", "AppTheme", APPS / "apps"),
-    ("alertas", "AlertTheme", APPS / "alertas"),
     ("painel", "PainelTheme", APPS / "painel"),
 )
 
@@ -54,40 +49,23 @@ class GeneratedThemeTests(unittest.TestCase):
                 self.assertIn("copy_theme(res, src)", text)
                 self.assertNotIn("values-night", text)
 
-    def test_apps_import_luna_and_use_the_dark_palette(self):
-        apps_main = read(APPS_SRC / "apps/launcher/MainActivity.java")
-        alerts_main = read(ALERTS_SRC / "stream/redemoinho/alerts/MainActivity.java")
+    def test_painel_imports_luna_and_uses_the_dark_palette(self):
         painel_main = read(PAINEL_SRC / "stream/redemoinho/painel/MainActivity.java")
-        for text in (apps_main, alerts_main, painel_main):
-            self.assertIn("import stream.redemoinho.luna.Luna;", text)
-            self.assertIn("Luna.PALETTE", text)
-            self.assertNotIn("Luna.isDark", text)
-            self.assertNotIn("Luna.of(", text)
-            self.assertNotRegex(text, r"\bLIGHT\b")
-        for name in ("LoginActivity.java", "CallbackActivity.java"):
-            with self.subTest(name=name):
-                self.assertIn(
-                    "import stream.redemoinho.luna.Luna;",
-                    read(ALERTS_SRC / "stream/redemoinho/alerts" / name),
-                )
+        self.assertIn("import stream.redemoinho.luna.Luna;", painel_main)
+        self.assertIn("Luna.PALETTE", painel_main)
+        self.assertNotIn("Luna.isDark", painel_main)
+        self.assertNotIn("Luna.of(", painel_main)
+        self.assertNotRegex(painel_main, r"\bLIGHT\b")
 
-    def test_alertas_theme_java_is_gone(self):
-        theme = ALERTS_SRC / "stream/redemoinho/alerts/Theme.java"
-        self.assertFalse(theme.exists())
-        for path in sorted(ALERTS_SRC.rglob("*.java")):
-            with self.subTest(path=path.name):
-                self.assertNotRegex(read(path), r"\bTheme\.")
-
-    def test_apps_offline_page_comes_from_luna_and_is_dark(self):
-        text = read(APPS_SRC / "apps/launcher/MainActivity.java")
+    def test_painel_offline_page_comes_from_luna_and_is_dark(self):
+        text = read(PAINEL_SRC / "stream/redemoinho/painel/WebTab.java")
         self.assertIn("Luna.offlineStyle()", text)
         self.assertNotRegex(text, COLOR_LITERAL)
 
 
 class NoFixedDesignValueTests(unittest.TestCase):
-    def test_no_color_size_space_or_radius_literal_in_the_apps(self):
-        sources = (sorted(APPS_SRC.rglob("*.java")) + sorted(ALERTS_SRC.rglob("*.java"))
-                   + sorted(PAINEL_SRC.rglob("*.java")))
+    def test_no_color_size_space_or_radius_literal_in_the_app(self):
+        sources = sorted(PAINEL_SRC.rglob("*.java"))
         self.assertTrue(sources)
         for path in sources:
             text = read(path)
@@ -109,9 +87,6 @@ class NoFixedDesignValueTests(unittest.TestCase):
         for app, _, folder in APP_THEMES:
             with self.subTest(app=app):
                 self.assertFalse((folder / "android/res/values-night").exists())
-        self.assertFalse(
-            (APPS / "apps/android/res/values/colors.xml").exists()
-        )
 
 
 if __name__ == "__main__":

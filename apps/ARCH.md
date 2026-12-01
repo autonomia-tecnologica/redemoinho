@@ -11,11 +11,14 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 - Linux: pacote Python com entry point próprio, rodando como serviço de usuário; a superfície é a
   Waybar mais o comando do `tools/cli`, sem janela própria.
 - Ícone do app derivado da marca: `brand_icon.py` rasteriza o SVG-fonte de `brand/` (não `dist/`).
-- O app `apps/` é a página de aplicações da casa (WebView do front de `hosts/vps/host/apps/`).
-- O `painel/` ( e 286) é o app único da suíte. O enrollment é feito no desktop por
-  `tools/painel-enroll/` (CA local com chave cifrada por passphrase) e o app recebe só o
-  certificado emitido, nunca a chave da CA. A chave do aparelho e a do gate biométrico nascem no
-  AndroidKeyStore e não saem dele; o estado do enrollment fica selado no aparelho.
+- O `painel/` (, 286 e 287) é o app único da suíte: Início e Alertas são nativos e Apps e
+  OpenCode são WebView dos fronts de `hosts/`; ele substitui o `apps.apk` e o `alertas.apk`. O
+  enrollment é feito no desktop por `tools/painel-enroll/` (CA local com chave cifrada por
+  passphrase) e o app recebe só o certificado emitido, nunca a chave da CA. A chave do aparelho e a
+  do gate biométrico nascem no AndroidKeyStore e não saem dele; o estado do enrollment fica selado
+  no aparelho.
+- `apps/` e `alertas/` ficam fora do build e do `dist/` até o deploy do painel; a pasta-fonte guarda
+  só um README de referência.
 
 ## Proibido
 
@@ -42,9 +45,7 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 
 | app | serviço externo | ponto único |
 |---|---|---|
-| `alertas/` | ntfy do NAS (fallback `ntfy.sh`), Authelia e Beszel | `config.json` (`nas_url`, `public_url`, `auth_url`, `metrics_url`) |
-| `apps/` | portal de apps da VPS | `config.json` (`server_url`) |
-| `painel/` ( e 286) | API do painel na VPS () | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView |
+| `painel/` (, 286 e 287) | API do painel na VPS (), portal de apps e OpenCode | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView, com o login do Authelia na mesma sessão de cookie |
 | `crossing/` | Pico W na rede local (TCP) | `config.json` (`device_host`, `device_port`) |
 | `lauda/` | LanguageTool do NAS e ortografia pt-BR embarcada | `config.json` e o dicionário em `dict/` |
 
