@@ -49,34 +49,34 @@ def test_authelia_wildcard_two_factor_is_last_and_only_two_factor_rule():
     assert [p for _, p in rules].count("two_factor") == 1
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("'*.{{", 1)[1].split("identity_providers:", 1)[0]
-    assert "'group:admins'" in block and "group:amigos" not in block
+    assert "'group:admins'" in block and "group:guest" not in block
 
 
 def test_authelia_exceptions_match_catalog():
-    """Antes do curinga, só as exceções: radicale (admin, um fator) e o que é amigos com login authelia."""
+    """Antes do curinga, só as exceções: radicale (admin, um fator) e o que é guest com login authelia."""
     rules = _access_rules()
     exceptions = set().union(*(h for h, _ in rules[:-1]))
-    amigos_authelia = {
+    guest_authelia = {
         s["host"] for s in CATALOG["services"]
-        if s["exposure"] == "amigos" and s["login"] == "authelia"
+        if s["exposure"] == "guest" and s["login"] == "authelia"
     }
-    assert exceptions == {"radicale"} | amigos_authelia
+    assert exceptions == {"radicale"} | guest_authelia
     assert all(p == "one_factor" for _, p in rules[:-1])
 
 
-def test_authelia_books_one_factor_matches_amigos_catalog():
-    """Books (exposure amigos, login authelia): one_factor para admins e amigos, e só esse serviço."""
+def test_authelia_books_one_factor_matches_guest_catalog():
+    """Books (exposure guest, login authelia): one_factor para admins e guests, e só esse serviço."""
     rules = _access_rules()
     books_rules = [(h, p) for h, p in rules if "books" in h]
     assert books_rules == [({"books"}, "one_factor")]
-    amigos_authelia = {
+    guest_authelia = {
         s["host"] for s in CATALOG["services"]
-        if s["exposure"] == "amigos" and s["login"] == "authelia"
+        if s["exposure"] == "guest" and s["login"] == "authelia"
     }
-    assert amigos_authelia == {"books"}
+    assert guest_authelia == {"books"}
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("books.{{", 1)[1].split("- domain:", 1)[0]
-    assert "'group:admins'" in block and "'group:amigos'" in block
+    assert "'group:admins'" in block and "'group:guest'" in block
 
 
 def test_authelia_two_factor_rule_excludes_oidc_services():

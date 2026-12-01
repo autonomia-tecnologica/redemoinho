@@ -33,7 +33,7 @@ DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "hosts"]
 # Pastas que o lint não olha (da VPS).
 LINT_EXCLUDED = {"vps"}
 
-EXPOSURES = ("admin", "amigos", "local")
+EXPOSURES = ("admin", "guest", "local")
 LOGINS = ("authelia", "oidc", "app", "none")
 # Login padrão de tudo que tem rota: o Authelia, por forward_auth. Quem foge do padrão escreve
 # `login` e explica o motivo no `note` (a exceção é tratada a parte).
@@ -154,8 +154,8 @@ def load_catalog(path: Path) -> dict:
             raise CatalogError(f"{name}: `login` precisa ser {'|'.join(LOGINS)}")
         if exposure == "admin" and login not in ("authelia", "oidc", "app", "none"):
             raise CatalogError(f"{name}: exposure admin exige login authelia, oidc, app ou none")
-        if exposure == "amigos" and login not in ("app", "none", "authelia"):
-            raise CatalogError(f"{name}: exposure amigos exige login app, none ou authelia")
+        if exposure == "guest" and login not in ("app", "none", "authelia"):
+            raise CatalogError(f"{name}: exposure guest exige login app, none ou authelia")
         svc["login"] = login
         if login != DEFAULT_LOGIN and not (
             isinstance(svc.get("note"), str) and svc["note"].strip()

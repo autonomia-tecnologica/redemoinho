@@ -70,7 +70,7 @@ notifier:
 authentication_backend:
   file:
     path: /data/users.yml
-  # Troca de senha pelo portal desligada (): a senha nova de amigo segue pelo cadastro
+  # Troca de senha pelo portal desligada (): a senha nova do guest segue pelo cadastro
   # (people.yaml + deploy). Chave em authentication_backend.password_reset (Authelia 4.39).
   password_reset:
     disable: true
@@ -85,7 +85,7 @@ regulation:
   ban_time: 30m
 
 # Rotas com forward_auth do Caddy (login authelia no catálogo). As exceções vêm primeiro (a primeira
-# regra que casa vence): radicale (um fator) e books (amigos). No fim, o curinga: qualquer outro
+# regra que casa vence): radicale (um fator) e books (guest). No fim, o curinga: qualquer outro
 # host do domínio é só group:admins com 2FA, então serviço admin novo não pede deploy da VPS.
 # vpn., auth. e apps. não usam forward_auth, então o curinga não os toca. Photos (login oidc) não
 # entra aqui: o gate dele é o client OIDC abaixo. test_host_drift.py confere contra o catálogo.
@@ -99,13 +99,13 @@ access_control:
       subject:
         - 'group:admins'
       policy: one_factor
-    # Books (books., exposure amigos, login authelia): um fator, para admins e amigos. Sem 2FA:
-    # o amigo entra só com usuário e senha, como o cliente OIDC da tailnet. Fora da two_factor.
+    # Books (books., exposure guest, login authelia): um fator, para admins e guests. Sem 2FA:
+    # o guest entra só com usuário e senha, como o cliente OIDC da tailnet. Fora da two_factor.
     - domain:
         - 'books.{{ env "VPN_DOMAIN" }}'
       subject:
         - 'group:admins'
-        - 'group:amigos'
+        - 'group:guest'
       policy: one_factor
     # Curinga: tudo o que não casou acima é admin com 2FA (deve ficar por último).
     - domain:
@@ -176,7 +176,7 @@ identity_providers:
         client_name: Headscale
         client_secret: '{{ secret "/secrets/headscale_oidc_client_secret_digest" }}'
         public: false
-        # Built-in one_factor: amigo entra só com usuário e senha, sem 2FA. A policy própria por
+        # Built-in one_factor: guest entra só com usuário e senha, sem 2FA. A policy própria por
         # grupo (vpn) deixava a regra sem casar antes do login e o fluxo parava no 2FA.
         authorization_policy: one_factor
         require_pkce: true

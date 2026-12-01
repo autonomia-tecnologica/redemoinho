@@ -4,11 +4,11 @@
 # vps_tailnet_ip: A de `apps.<dominio>` (à mão na Cloudflare) e extra-record do apps. O Authelia
 #   (`authelia.upstream` no catálogo do desktop) tem de estar neste IP: o render confere.
 # apps: apps que rodam na VPS (container em host/apps), atendidas pelo Caddy da VPS
-#   (internal.caddy). Não têm grant de porta. audience é derivado: admin vê tudo; amigos
-#   veem os de exposure amigos.
+#   (internal.caddy). Não têm grant de porta. audience é derivado: admin vê tudo; guest
+#   vê os de exposure guest.
 # suite_apps: APKs da suíte Android que o app de aplicações lista (o ). `name` é o
 #   slug da pasta do app em apps/ e o `href` é gerado como `redemoinho://<name>`. `label` e
-#   `description` são opcionais; `groups` é subconjunto de admins/amigos (padrão [admins]).
+#   `description` são opcionais; `groups` é subconjunto de admins/guest (padrão [admins]).
 #   O app `apps` não lista a si mesmo. Só admin: o gate do portal não muda.
 
 vps_tailnet_ip: 192.0.2.10

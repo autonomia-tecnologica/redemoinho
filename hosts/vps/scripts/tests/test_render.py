@@ -37,13 +37,13 @@ services:
   - name: streaming
     host: streaming
     port: 8096
-    exposure: amigos
+    exposure: guest
     login: app
     note: exceção testada (login do próprio app).
   - name: filebrowser
     host: arquivos
     port: 8091
-    exposure: amigos
+    exposure: guest
     login: none
     note: exceção testada (serviço sem dado sensível de conta).
   - name: series-manager
@@ -80,7 +80,7 @@ suite_apps:
   - name: lauda
     label: Lauda
     description: Editor de texto
-    groups: [admins, amigos]
+    groups: [admins, guest]
 """
 
 PEOPLE = """
@@ -92,7 +92,7 @@ people:
   - name: Fulano Exemplo
     groups: [admins]
   - name: joao
-    groups: [amigos]
+    groups: [guest]
 """
 
 
@@ -148,10 +148,10 @@ def test_real_routed_hosts_are_desktop_services():
     }
 
 
-def test_real_amigos_are_streaming_books_visualizer_only():
+def test_real_guests_are_streaming_books_visualizer_only():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
-    amigos = {s["host"] for s in render.routed(cat) if s["exposure"] == "amigos"}
-    assert amigos == {"streaming", "books", "visualizer"}
+    guests = {s["host"] for s in render.routed(cat) if s["exposure"] == "guest"}
+    assert guests == {"streaming", "books", "visualizer"}
 
 
 # ---------------------------------------------------------------- validação das entradas
@@ -220,7 +220,7 @@ def test_rejects_duplicate_person(tmp_path):
 
 def test_rejects_person_with_unknown_group(tmp_path):
     with pytest.raises(render.CatalogError, match="grupo inválido"):
-        load(tmp_path, people=PEOPLE.replace("groups: [amigos]", "groups: [donos]"))
+        load(tmp_path, people=PEOPLE.replace("groups: [guest]", "groups: [donos]"))
 
 
 def test_rejects_tag_without_prefix(tmp_path):
@@ -235,8 +235,8 @@ def test_rejects_tag_with_unknown_group(tmp_path):
 
 def test_desktop_validation_errors_come_through(tmp_path):
     """Erro do catálogo do desktop sobe com a mesma mensagem (validação é de lá)."""
-    desktop = DESKTOP.replace("exposure: amigos\n    login: app", "exposure: amigos\n    login: oidc", 1)
-    with pytest.raises(render.CatalogError, match="exposure amigos exige"):
+    desktop = DESKTOP.replace("exposure: guest\n    login: app", "exposure: guest\n    login: oidc", 1)
+    with pytest.raises(render.CatalogError, match="exposure guest exige"):
         load(tmp_path, desktop=desktop)
 
 
@@ -270,28 +270,28 @@ def test_vps_caddy_has_no_desktop_gate_or_secret(catalog):
 def test_policy_is_strict_json_and_has_groups(catalog):
     data = json.loads(render.render_policy(catalog))
     assert data["groups"]["group:admins"] == ["Fulano Exemplo@"]
-    assert data["groups"]["group:amigos"] == ["joao@"]
+    assert data["groups"]["group:guest"] == ["joao@"]
     assert data["tagOwners"]["tag:proxy"] == ["group:admins"]
 
 
-def test_policy_amigos_443_to_desktop_and_to_apps_only(catalog):
+def test_policy_guest_443_to_desktop_and_to_apps_only(catalog):
     data = json.loads(render.render_policy(catalog))
-    amigos = [g for g in data["grants"] if "group:amigos" in g["src"]]
-    assert amigos == [
-        {"src": ["group:amigos"], "dst": ["tag:homedesktop"], "ip": ["tcp:443"]},
-        {"src": ["group:amigos"], "dst": ["tag:homenas"], "ip": ["tcp:443"]},
-        {"src": ["group:amigos"], "dst": ["tag:proxy"], "ip": ["tcp:443"]},
+    guests = [g for g in data["grants"] if "group:guest" in g["src"]]
+    assert guests == [
+        {"src": ["group:guest"], "dst": ["tag:homedesktop"], "ip": ["tcp:443"]},
+        {"src": ["group:guest"], "dst": ["tag:homenas"], "ip": ["tcp:443"]},
+        {"src": ["group:guest"], "dst": ["tag:proxy"], "ip": ["tcp:443"]},
     ]
 
 
-def test_policy_no_desktop_443_for_amigos_when_desktop_serves_nothing(catalog):
-    """: sem rota no desktop, não há grant de amigos (nem accept no teste) para o 443 dele."""
+def test_policy_no_desktop_443_for_guest_when_desktop_serves_nothing(catalog):
+    """: sem rota no desktop, não há grant de guest (nem accept no teste) para o 443 dele."""
     catalog["node_tags"]["nas"] = "tag:homenas"
     for svc in catalog["services"]:
         svc["node"] = "nas"
     data = json.loads(render.render_policy(catalog))
     assert not [g for g in data["grants"] if g["dst"] == ["tag:homedesktop"]]
-    assert ["group:amigos"] in [g["src"] for g in data["grants"]]  # o 443 do NAS e o da VPS continuam
+    assert ["group:guest"] in [g["src"] for g in data["grants"]]  # o 443 do NAS e o da VPS continuam
     tests = {t["src"]: t for t in data["tests"]}
     assert "tag:homedesktop:443" not in tests["joao@"]["accept"]
     assert "tag:homedesktop:443" in tests["Fulano Exemplo@"]["accept"]  # admin segue com tudo
@@ -338,7 +338,7 @@ def test_policy_beszel_agents_only_from_homenas(catalog):
 
 
 def test_policy_homenas_ssh_only_to_proxy(catalog):
-    """O NAS abre a 22 só para a VPS (backup, ); não para o desktop nem para amigos."""
+    """O NAS abre a 22 só para a VPS (backup, ); não para o desktop nem para guests."""
     data = json.loads(render.render_policy(catalog))
     ssh = [g for g in data["grants"] if any(p == "tcp:22" for p in g["ip"]) and g["src"] == ["tag:homenas"]]
     assert ssh == [{"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": ["tcp:443", "tcp:9091", "tcp:22"]}]
@@ -361,10 +361,10 @@ def test_policy_tests_cover_plan_cases(catalog):
     assert "tag:homedesktop:443" in tests["joao@"]["accept"]
     assert "tag:homenas:443" in tests["Fulano Exemplo@"]["accept"]
     assert "tag:homenas:443" in tests["joao@"]["accept"]
-    # amigos: nem SSH, nem o Authelia, nem as portas cruas dos serviços do desktop.
+    # guest: nem SSH, nem o Authelia, nem as portas cruas dos serviços do desktop.
     assert {"tag:proxy:22", "tag:proxy:80", "tag:proxy:9091", "tag:homedesktop:8091",
             "tag:homedesktop:8096", "tag:homedesktop:8989"} <= set(tests["joao@"]["deny"])
-    # Agentes do Beszel: amigos não alcançam 45876 do desktop nem da VPS.
+    # Agentes do Beszel: guest não alcança 45876 do desktop nem da VPS.
     assert {"tag:homedesktop:45876", "tag:proxy:45876"} <= set(tests["joao@"]["deny"])
     assert {"tag:homedesktop:22", "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80"} <= set(tests["joao@"]["deny"])
     assert tests["tag:proxy"]["accept"] == []
@@ -380,8 +380,8 @@ def test_policy_tests_cover_plan_cases(catalog):
 
 
 def test_policy_tests_need_admin_and_friend(tmp_path):
-    with pytest.raises(render.CatalogError, match="amigos"):
-        render.render_policy(load(tmp_path, people=PEOPLE.replace("groups: [amigos]", "groups: [admins]")))
+    with pytest.raises(render.CatalogError, match="guest"):
+        render.render_policy(load(tmp_path, people=PEOPLE.replace("groups: [guest]", "groups: [admins]")))
 
 
 def test_committed_policy_matches_render():
@@ -410,7 +410,7 @@ def test_extra_records_point_each_host_to_its_node_ip(tmp_path):
     desktop += """  - name: testnas
     host: testnas
     port: 8100
-    exposure: amigos
+    exposure: guest
     login: none
     note: exceção testada.
     node: nas
@@ -434,10 +434,10 @@ def test_apps_json_groups_people_and_tags(catalog):
     data = json.loads(render.render_apps(catalog, "2026-11-16"))
     by_name = {a["name"]: a for a in data["apps"]}
     assert by_name["series-manager"]["groups"] == ["admins"]
-    assert by_name["streaming"]["groups"] == ["admins", "amigos"]
+    assert by_name["streaming"]["groups"] == ["admins", "guest"]
     assert "apps" not in by_name
     assert data["people"]["Fulano Exemplo"] == ["admins"]
-    assert data["people"]["joao"] == ["amigos"]
+    assert data["people"]["joao"] == ["guest"]
     assert data["people"]["tag:homedesktop"] == ["admins"]
 
 
@@ -452,7 +452,7 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
         "description": "Alertas da casa",
     }
     assert by_name["lauda"]["href"] == "redemoinho://lauda"
-    assert by_name["lauda"]["groups"] == ["admins", "amigos"]
+    assert by_name["lauda"]["groups"] == ["admins", "guest"]
     # O app `apps` não lista a si mesmo; os serviços seguem com o link https.
     assert "apps" not in by_name
     assert by_name["streaming"]["href"] == "https://streaming.example.test"
@@ -497,7 +497,7 @@ def test_main_domain_override(tmp_path):
 
 def test_main_rejects_invalid_people(tmp_path):
     out = tmp_path / "out"
-    assert render.main(_args(tmp_path, out, people=PEOPLE.replace("groups: [amigos]", "groups: [x]"))) == 2
+    assert render.main(_args(tmp_path, out, people=PEOPLE.replace("groups: [guest]", "groups: [x]"))) == 2
 
 
 def test_main_real_inputs_write_all_outputs(tmp_path):
@@ -525,7 +525,7 @@ def test_node_without_tag_is_rejected(tmp_path):
     desktop += """  - name: testnas
     host: testnas
     port: 8100
-    exposure: amigos
+    exposure: guest
     login: none
     note: exceção testada.
     node: nas

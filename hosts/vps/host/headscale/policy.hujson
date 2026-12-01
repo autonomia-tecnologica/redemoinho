@@ -3,7 +3,7 @@
     "group:admins": [
       "Fulano Exemplo@"
     ],
-    "group:amigos": [
+    "group:guest": [
       "carla@",
       "lucas@"
     ]
@@ -33,7 +33,7 @@
     },
     {
       "src": [
-        "group:amigos"
+        "group:guest"
       ],
       "dst": [
         "tag:homedesktop"
@@ -44,7 +44,7 @@
     },
     {
       "src": [
-        "group:amigos"
+        "group:guest"
       ],
       "dst": [
         "tag:homenas"
@@ -55,7 +55,7 @@
     },
     {
       "src": [
-        "group:amigos"
+        "group:guest"
       ],
       "dst": [
         "tag:proxy"

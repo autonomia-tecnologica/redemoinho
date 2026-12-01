@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Tira um amigo da rede (,  do BACKLOG). Roda no desktop. A parte da VPS
+# Tira um guest da rede (,  do BACKLOG). Roda no desktop. A parte da VPS
 # é feita por SSH, com o mesmo padrão do deploy.sh (sem segredo em argv).
 #
-# Uso: amigo-revoke.sh NOME [--sem-vps] [--dry-run]
+# Uso: guest-revoke.sh NOME [--sem-vps] [--dry-run]
 #   Faz, nesta ordem:
 #   1. confere que NOME está em people: e que não é admin (admin não se revoga por aqui);
 #   2. monta o catálogo sem NOME e roda render.py (catálogo inválido para aqui);
@@ -33,10 +33,10 @@ VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
 POLICY_OUT="${POLICY_OUT:-$vps/host/headscale/policy.hujson}"
 VPS_SSH="${VPS_SSH:fulano@example.org.$DOMAIN}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/agent_ed25519}"
-AMIGOS_PY="$vps/scripts/amigos.py"
+GUESTS_PY="$vps/scripts/guests.py"
 RENDER_PY="$vps/scripts/render.py"
 
-die() { echo "amigo-revoke: $*" >&2; exit 1; }
+die() { echo "guest-revoke: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
 
 name=""; sem_vps=0; dry=0
@@ -63,17 +63,17 @@ trap 'rm -rf "$tmp"' EXIT
 t0=$(date +%s)
 
 # 1: existe e não é admin.
-groups="$(python3 -I "$AMIGOS_PY" catalog-groups --name "$name" < "$CATALOG")" \
+groups="$(python3 -I "$GUESTS_PY" catalog-groups --name "$name" < "$CATALOG")" \
   || die "$name não está em people: (nada alterado)"
 case ",$groups," in
   *,admins,*) die "$name está em admins; revogar admin não é feito por este script" ;;
 esac
 
-# 2: catálogo sem o amigo e render de teste.
-python3 -I "$AMIGOS_PY" catalog-remove --name "$name" < "$CATALOG" > "$tmp/people.yaml"
+# 2: catálogo sem o guest e render de teste.
+python3 -I "$GUESTS_PY" catalog-remove --name "$name" < "$CATALOG" > "$tmp/people.yaml"
 python3 -I "$RENDER_PY" "$tmp/render" --domain "$DOMAIN" --people "$tmp/people.yaml" \
   --desktop-catalog "$DESKTOP_CATALOG" --vps "$VPS_CONFIG" >/dev/null \
-  || die "render falhou sem $name (nada gravado; o catálogo teria zero amigos?)"
+  || die "render falhou sem $name (nada gravado; o catálogo teria zero guest?)"
 
 if (( dry )); then
   echo "== plano (dry-run, nada gravado nem enviado)"
@@ -89,7 +89,7 @@ fi
 # 3 e 4: repo.
 enc="$tmp/secrets.enc.yaml"
 if ! { sops --config "$SOPSCFG" -d "$SECRETS" \
-      | AMIGO_NAME="$name" python3 -I "$AMIGOS_PY" users-remove \
+      | GUEST_NAME="$name" python3 -I "$GUESTS_PY" users-remove \
       | sops --config "$SOPSCFG" -e --input-type yaml --output-type yaml \
              --filename-override "$SECRETS" /dev/stdin > "$enc"; }; then
   die "gravação do users.yml falhou; dotfiles/secrets.enc.yaml não foi alterado"

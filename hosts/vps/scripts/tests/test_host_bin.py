@@ -32,7 +32,7 @@ NODES = [
      "tags": ["tag:homedesktop"]},
     # notebook do Fulano Exemplo, sem tag: vale pelo user (admins).
     {"name": "notebook", "user": {"name": "Fulano Exemplo"}, "ip_addresses": ["192.0.2.10"]},
-    # amigo, sem tag: vale pelo user (amigos, não admins).
+    # guest, sem tag: vale pelo user (guest, não admins).
     {"name": "tv-joao", "user": {"name": "joao"}, "ip_addresses": ["192.0.2.10"]},
     # Nó só com a tag, sem user: prova o caminho tag -> admins (sem a tag, ficaria de fora).
     {"name": "estacao", "user": {"name": ""}, "ip_addresses": ["192.0.2.10"],
@@ -92,7 +92,7 @@ def test_node_map_without_apps_json_falls_back_to_user(tmp_path):
 
 
 def test_node_map_real_apps_json_has_no_files_group(tmp_path):
-    """: o apps.json real não tem o grupo files; o app só vê admins e amigos."""
+    """: o apps.json real não tem o grupo files; o app só vê admins e guest."""
     apps = _apps_dir(tmp_path)
     data = json.loads((apps / "apps.json").read_text(encoding="utf-8"))
     assert all("files" not in a["groups"] for a in data["apps"])

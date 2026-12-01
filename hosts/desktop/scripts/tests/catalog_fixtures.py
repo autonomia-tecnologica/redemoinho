@@ -24,13 +24,13 @@ services:
   - name: streaming
     host: streaming
     port: 8096
-    exposure: amigos
+    exposure: guest
     login: app
     note: exceção testada (login do próprio app).
   - name: filebrowser
     host: arquivos
     port: 8091
-    exposure: amigos
+    exposure: guest
     login: none
     note: exceção testada (serviço sem dado sensível de conta).
   - name: series-manager
@@ -57,7 +57,7 @@ TWO_NODES = MINIMAL.replace(
 ) + """  - name: testnas
     host: testnas
     port: 8100
-    exposure: amigos
+    exposure: guest
     login: none
     note: exceção testada.
     node: nas

@@ -25,9 +25,9 @@ people:
   - name: Fulano Exemplo
     groups: [admins]
   - name: joao
-    groups: [amigos]
+    groups: [guest]
   - name: ana
-    groups: [amigos]
+    groups: [guest]
 """
 
 
@@ -49,7 +49,7 @@ def node(ip: str, *, user_id: int = 0, tags=None) -> dict:
 
 def status_fixture() -> dict:
     """desktop (Self, tag:homedesktop), notebook do Fulano Exemplo (user 1), celular do Fulano Exemplo (1),
-    João (user 2, amigos), Ana (user 3, amigos) e um nó com tag desconhecida (tag:proxy)."""
+    João (user 2, guest), Ana (user 3, guest) e um nó com tag desconhecida (tag:proxy)."""
     return {
         "Self": node("192.0.2.10", user_id=99, tags=["tag:homedesktop"]),
         "User": {
@@ -256,9 +256,9 @@ def test_cli_install_prints_changed_names(tmp_path):
 
 
 def test_real_people_file_loads_expected_groups():
-    """Lê hosts/vps/people.yaml como dado: Fulano Exemplo é admin, carla é amigo."""
+    """Lê hosts/vps/people.yaml como dado: Fulano Exemplo é admin, carla é guest."""
     real = SCRIPTS.parents[1] / "vps" / "people.yaml"
     people, tags = gates.load_people(real)
     assert "admins" in people["Fulano Exemplo"]
-    assert people["carla"] == {"amigos"}
+    assert people["carla"] == {"guest"}
     assert tags["tag:homedesktop"] == {"admins"}

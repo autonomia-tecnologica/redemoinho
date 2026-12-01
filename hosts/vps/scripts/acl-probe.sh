@@ -76,14 +76,14 @@ PY
 info="$(catalog_info)"
 jget() { jq -r "$1" <<<"$info"; }
 
-# Pode acessar a rota? Regra do catálogo: admin -> grupo admins; amigos -> amigos ou admins
+# Pode acessar a rota? Regra do catálogo: admin -> grupo admins; guest -> guest ou admins
 # (sem gate de IP desde a ). (Espelha render.py; se mudar a regra lá, mude aqui.)
 allowed_route() {  # $1 = groups CSV, $2 = exposure, $3 = gate (não usado desde a )
   local g=",$1,"
   case "$2" in
     vps) return 0 ;;  # apps: qualquer um na tailnet chega; o app filtra o que mostra
     admin) [[ "$g" == *,admins,* ]] ;;
-    amigos) [[ "$g" == *,amigos,* || "$g" == *,admins,* ]] ;;
+    guest) [[ "$g" == *,guest,* || "$g" == *,admins,* ]] ;;
     *) return 1 ;;
   esac
 }

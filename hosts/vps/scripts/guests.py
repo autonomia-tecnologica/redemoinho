@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Operações de amigo sobre people.yaml (hosts/vps) e o users.yml do Authelia.
+"""Operações de guest sobre people.yaml (hosts/vps) e o users.yml do Authelia.
 
-Usado por host/bin/amigo-add.sh e host/bin/amigo-revoke.sh. Não grava nada sozinho:
+Usado por host/bin/guest-add.sh e host/bin/guest-revoke.sh. Não grava nada sozinho:
 lê da entrada padrão e escreve na saída padrão; quem grava é o script chamador.
 
 Subcomandos:
   catalog-groups --name N            imprime os grupos de N em people: (exit 1 se não existe)
   catalog-add --name N --groups g,g  people.yaml (stdin) com N incluído em people:
   catalog-remove --name N            people.yaml (stdin) sem N em people:
-  users-check                        env AMIGO_NAME; exit 0 se N está no users.yml
-  users-add                          documento do sops (stdin); env AMIGO_NAME, AMIGO_DIGEST,
-                                     AMIGO_DISPLAY e AMIGO_EMAIL (opcional)
-  users-remove                       documento do sops (stdin); env AMIGO_NAME
+  users-check                        env GUEST_NAME; exit 0 se N está no users.yml
+  users-add                          documento do sops (stdin); env GUEST_NAME, GUEST_DIGEST,
+                                     GUEST_DISPLAY e GUEST_EMAIL (opcional)
+  users-remove                       documento do sops (stdin); env GUEST_NAME
 
 No users-* a entrada é o documento inteiro do secrets.enc.yaml (já decifrado, em pipe).
 O valor de `vpn_authelia_users_yml` é YAML com `users:`. Hash e senha nunca vão para
@@ -33,7 +33,7 @@ KEY = "vpn_authelia_users_yml"
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
 TOP_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*:")
 ENTRY_RE = re.compile(r"^  - name:\s*(\S+)\s*$")
-GROUPS_OK = ("amigos",)  # amigo nunca entra em admins por este caminho (o grupo files saiu na )
+GROUPS_OK = ("guest",)  # guest nunca entra em admins por este caminho (o grupo files saiu na )
 DIGEST_PREFIX = "$argon2id$"
 
 
@@ -130,16 +130,16 @@ def _dump(obj) -> str:
 
 
 def users_add(doc: dict, env: dict) -> dict:
-    name = check_name(env.get("AMIGO_NAME"))
-    digest = env.get("AMIGO_DIGEST", "")
+    name = check_name(env.get("GUEST_NAME"))
+    digest = env.get("GUEST_DIGEST", "")
     if not digest.startswith(DIGEST_PREFIX):
         die("digest ausente ou não é argon2id; nada gravado")
     inner = _users_inner(doc)
     if name in inner["users"]:
         die(f"{name} já existe em users.yml (nada gravado)")
-    entry = {"displayname": env.get("AMIGO_DISPLAY") or name, "password": digest}
-    if env.get("AMIGO_EMAIL"):
-        entry["email"] = env["AMIGO_EMAIL"]
+    entry = {"displayname": env.get("GUEST_DISPLAY") or name, "password": digest}
+    if env.get("GUEST_EMAIL"):
+        entry["email"] = env["GUEST_EMAIL"]
     entry["groups"] = ["vpn"]  # entra no OIDC do Headscale (client headscale: one_factor)
     inner["users"][name] = entry
     doc[KEY] = _dump(inner)
@@ -147,7 +147,7 @@ def users_add(doc: dict, env: dict) -> dict:
 
 
 def users_remove(doc: dict, env: dict) -> dict:
-    name = check_name(env.get("AMIGO_NAME"))
+    name = check_name(env.get("GUEST_NAME"))
     inner = _users_inner(doc)
     if name not in inner["users"]:
         print(f"aviso: {name} não estava em users.yml", file=sys.stderr)
@@ -185,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     if not isinstance(doc, dict):
         die("documento do sops inesperado")
     if args.cmd == "users-check":
-        name = check_name(os.environ.get("AMIGO_NAME"))
+        name = check_name(os.environ.get("GUEST_NAME"))
         return 0 if name in _users_inner(doc)["users"] else 1
     if args.cmd == "users-add":
         doc = users_add(doc, os.environ)

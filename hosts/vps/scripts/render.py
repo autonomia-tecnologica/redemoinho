@@ -51,11 +51,11 @@ def _load_desktop_render():
 desktop = _load_desktop_render()
 CatalogError = desktop.CatalogError
 
-GROUPS = ("admins", "amigos")
+GROUPS = ("admins", "guest")
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 APPS_EXPOSURE = "vps"
 # Política: 443 nas apps da VPS e nas rotas do desktop (tag:homedesktop) e do NAS (tag:homenas),
-# para amigos; admins tudo.
+# para guest; admins tudo.
 DESKTOP_HTTPS = "tcp:443"
 NAS_HTTPS = "tcp:443"
 VPS_HTTPS = "tcp:443"
@@ -252,14 +252,14 @@ def _first_person(catalog: dict, group: str) -> str:
 
 
 def _desktop_serves(catalog: dict) -> bool:
-    """O desktop ainda atende alguma rota (`node` = desktop no catálogo)? Sem rota, não há 443 de amigos para ele."""
+    """O desktop ainda atende alguma rota (`node` = desktop no catálogo)? Sem rota, não há grant de guest para ele."""
     return any(s["node"] == catalog["desktop_pc"] for s in routed(catalog))
 
 
 def _service_grants(catalog: dict) -> list[dict]:
     """Grants fora do admin (admin tem tudo, na policy).
 
-    amigos: 443 no Caddy do NAS (tag:homenas) e 443 no Caddy da VPS (apps); 443 no Caddy do desktop
+    guest: 443 no Caddy do NAS (tag:homenas) e 443 no Caddy da VPS (apps); 443 no Caddy do desktop
     (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`;  tirou o último,
     e o  trouxe o `opencode.` de volta).
     desktop (tag:homedesktop): 443, a porta do Authelia na VPS (forward_auth) e SSH (deploy), só na tailnet.
@@ -267,14 +267,14 @@ def _service_grants(catalog: dict) -> list[dict]:
     desktop -> NAS: 443 (abre os apps do NAS), SSH e 22000 (Syncthing, ).
     """
     authelia = f"tcp:{_authelia_port(catalog)}"
-    amigos_desktop = (
-        [{"src": ["group:amigos"], "dst": ["tag:homedesktop"], "ip": [DESKTOP_HTTPS]}]
+    guest_desktop = (
+        [{"src": ["group:guest"], "dst": ["tag:homedesktop"], "ip": [DESKTOP_HTTPS]}]
         if _desktop_serves(catalog) else []
     )
     return [
-        *amigos_desktop,
-        {"src": ["group:amigos"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS]},
-        {"src": ["group:amigos"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS]},
+        *guest_desktop,
+        {"src": ["group:guest"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS]},
+        {"src": ["group:guest"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS]},
         {"src": ["tag:homedesktop"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
         {"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
         {"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS, VPS_SSH, NAS_SYNC]},
@@ -294,12 +294,12 @@ def render_grants(catalog: dict) -> str:
 
 def _tests(catalog: dict) -> list[dict]:
     owner = _first_person(catalog, "admins") + "@"
-    friend = _first_person(catalog, "amigos") + "@"
+    friend = _first_person(catalog, "guest") + "@"
     proxy_443 = f"tag:proxy:{VPS_HTTPS.split(':')[1]}"
     authelia = f"tag:proxy:{_authelia_port(catalog)}"
     desktop_443 = f"tag:homedesktop:{DESKTOP_HTTPS.split(':')[1]}"
     nas_443 = f"tag:homenas:{NAS_HTTPS.split(':')[1]}"
-    # Porta crua do serviço no nó dele (desktop ou NAS): não é publicada na tailnet; amigos não a
+    # Porta crua do serviço no nó dele (desktop ou NAS): não é publicada na tailnet; guest não as
     # alcançam. A tag é a do nó que serve o serviço (`node_tags`), não a do desktop.
     raw_ports = [f"{node_tag(catalog, s)}:{s['port']}" for s in routed(catalog)]
     # Agentes do Beszel (): só o hub do NAS (tag:homenas) alcança, na porta 45876 de cada nó.
@@ -375,7 +375,7 @@ def _display(svc: dict) -> dict:
 
 
 def render_apps(catalog: dict, generated_on: str) -> str:
-    """apps.json: lido pelo app da VPS. Admin vê tudo; amigos, só exposure amigos.
+    """apps.json: lido pelo app da VPS. Admin vê tudo; guest, só exposure guest.
 
     Os apps de `suite_apps` (APKs Android, ) entram com o deep link
     `redemoinho://<name>`; o front só os aceita no Android e o /api/apps deriva o ícone do host
@@ -383,7 +383,7 @@ def render_apps(catalog: dict, generated_on: str) -> str:
     """
     apps = []
     for svc in sorted(routed(catalog), key=lambda s: s["name"]):
-        groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "amigos"]
+        groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "guest"]
         apps.append({
             "name": svc["name"],
             "href": f"https://{_fqdn(catalog, svc['host'])}",

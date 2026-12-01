@@ -14,10 +14,10 @@
 #   name       nome curto, único (identificador de matcher no Caddy)
 #   host       rótulo DNS sob `domain`, único (streaming, series-manager, at, arquivos...)
 #   port       porta do serviço no loopback do desktop (única entre os serviços)
-#   exposure   admin | amigos | local
+#   exposure   admin | guest | local
 #                admin:  rota no Caddy do desktop, com gate de IP de admin (admin-ips.caddy)
-#                amigos: rota no Caddy do desktop, sem gate de IP: quem chega é decidido
-#                        pela ACL da tailnet (grupo amigos ou admins; ver hosts/vps)
+#                guest: rota no Caddy do desktop, sem gate de IP: quem chega é decidido
+#                        pela ACL da tailnet (grupo guest ou admins; ver hosts/vps)
 #                local:  sem rota, sem grant (loopback ou P2P)
 #   login      authelia | oidc | app | none  (ausente = authelia; só para quem tem rota)
 #                Padrão do catálogo: authelia, o forward_auth do Authelia da VPS (na tailnet,
@@ -28,11 +28,11 @@
 #                          Só com exposure admin: o gate é o de IP (admin-ips.caddy).
 #                app:      o próprio app pede login; sem forward_auth. Com exposure admin, o gate é o de IP
 #                          (admin-ips.caddy), como no oidc (ex.: vaultwarden).
-#                none:     sem login. Com exposure amigos, sem gate de IP (só a ACL da tailnet); com
+#                none:     sem login. Com exposure guest, sem gate de IP (só a ACL da tailnet); com
 #                          exposure admin, o gate de IP (admin-ips.caddy) é o que decide (ex.: languagetool).
 #                exposure local não tem `login` (não há rota).
 #   gate       (opcional) admin: gate de IP (admin-ips.caddy). Padrão: admin para
-#                exposure admin; nenhum para amigos.
+#                exposure admin; nenhum para guest.
 #   bypass_paths (opcional) caminhos servidos direto ao backend, sem forward_auth
 #                nem header (ex.: PWA). Ainda passam pelo gate de IP.
 #   header_up  (opcional) mapa header -> arquivo montado no desktop (Caddy lê
@@ -67,7 +67,7 @@ services:
     label: Streaming
     description: Filmes e séries
     port: 8096
-    exposure: amigos
+    exposure: guest
     login: app
     note: Streaming no NAS (redemoinho-media/services/streaming, desde 27/11/2026); 8096 também na LAN (a TV não está na tailnet); login do próprio app.
 
@@ -77,8 +77,8 @@ services:
     label: Books
     description: Biblioteca de livros
     port: 8080
-    exposure: amigos
-    note: Books no NAS (redemoinho-media/services/books, container próprio, desde 27/11/2026). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:amigos); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.
+    exposure: guest
+    note: Books no NAS (redemoinho-media/services/books, container próprio, desde 27/11/2026). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:guest); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.
 
   - name: photos
     node: nas
@@ -204,9 +204,9 @@ services:
     label: Visualizador
     description: Visuais para a esteira
     port: 8092
-    exposure: amigos
+    exposure: guest
     login: none
-    note: PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo amigos ou admins), como no Arquivos. Biblioteca em /home/fulano/Playlists do NAS (fora do Syncthing).
+    note: PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo guest ou admins), como no Arquivos. Biblioteca em /home/fulano/Playlists do NAS (fora do Syncthing).
 
   - name: torrent-client
     node: nas

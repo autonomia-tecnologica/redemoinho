@@ -11,7 +11,7 @@ e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só bibliotec
   - `internal.caddy`: o Caddy da VPS só atende `apps.` (um site, `reverse_proxy` ao app em loopback com
     `X-VPN-Client-IP`). Os serviços não estão aqui: são do `desktop.caddy` (`../../desktop/`).
   - `policy.hujson`: policy completa do Headscale (grupos de `people.yaml`, `tagOwners`, grants e bloco `tests`).
-    Grants: admins para tudo; amigos para `tag:homedesktop` e `tag:homenas` em 443 (serviços do desktop e do
+    Grants: admins para tudo; guest para `tag:homedesktop` e `tag:homenas` em 443 (serviços do desktop e do
     NAS) e para `tag:proxy` em 443 (`apps`); `tag:homedesktop` para `tag:proxy` em 443 e 9091 (Authelia,
     forward_auth do desktop); `tag:homenas` para `tag:proxy` em 443, 9091 e 22 (backup da VPS, ); `tag:homedesktop` para
     `tag:homenas` em 443 e 22. Não há grant de `tag:proxy` para nenhuma das duas tags. Sem 80. JSON estrito, para o `jq`. A
@@ -55,21 +55,21 @@ Na VPS, `../host/bin/node-map.sh` (mapa IP -> user para o app) roda a cada minut
 (`../cloud-init/units/`). Os gates de IP não são mais da VPS (): o `admin-ips.caddy` é gerado no
 desktop por `hosts/desktop/scripts/gates.py`.
 
-Exposição do catálogo do desktop: `admin` (Authelia ou OIDC do próprio app, + gate de IP de admin), `amigos`
-(sem gate de IP; a ACL da tailnet decide: amigos e admins; `streaming`, `books` e `arquivos`; só o `books` tem login pelo Authelia, regra one_factor para admins e amigos; os outros sem Authelia),
+Exposição do catálogo do desktop: `admin` (Authelia ou OIDC do próprio app, + gate de IP de admin), `guest`
+(sem gate de IP; a ACL da tailnet decide: guest e admins; `streaming`, `books` e `arquivos`; só o `books` tem login pelo Authelia, regra one_factor para admins e guest; os outros sem Authelia),
 `local` (sem rota, sem grant). Os `apps` (VPS) têm rota no Caddy da VPS e não têm grant de porta.
 
-## Amigos ()
+## Guest ()
 
-- `../host/bin/amigo-add.sh NOME [--grupos amigos] [--nome ...] [--email ...]`: no desktop. Cria o
+- `../host/bin/guest-add.sh NOME [--grupos guest] [--nome ...] [--email ...]`: no desktop. Cria o
   usuário no Authelia (dentro de `vpn_authelia_users_yml`, sops, por pipe, grupo `vpn`), registra em `people:` (`../people.yaml`)
   e regenera `host/headscale/policy.hujson`. A senha sai uma vez, no terminal. Depois: `deploy.sh`
   (o `up` reinicia o Authelia sozinho, porque o `users.yml` mudou; sem `docker restart` à mão).
-- `../host/bin/amigo-revoke.sh NOME [--sem-vps] [--dry-run]`: no desktop. Tira de `people:` (`../people.yaml`) e do `users.yml`,
+- `../host/bin/guest-revoke.sh NOME [--sem-vps] [--dry-run]`: no desktop. Tira de `people:` (`../people.yaml`) e do `users.yml`,
   regenera a policy e, por SSH, apaga os nós do usuário no Headscale, envia o `users.yml` e roda `bootstrap.sh up`
   na VPS (reinicia o Authelia só porque o `users.yml` mudou).
   Recusa admins.
-- `amigos.py`: a edição de `people.yaml` e do `users.yml` (usada pelos dois scripts acima e pelos testes).
+- `guests.py`: a edição de `people.yaml` e do `users.yml` (usada pelos dois scripts acima e pelos testes).
 - `acl-probe.sh [--dry-run] [--ao-vivo] [--como NOME]`: `--dry-run` (padrão) mostra as linhas de `tests` e as rotas
   com o resultado esperado. `--ao-vivo` cria um usuário efêmero (sem grupo) e um nó efêmero por `--como`, e confere
   cada `test` de usuário e cada rota por curl (2xx/3xx ou 403/404). Limites no cabeçalho do script.
@@ -206,7 +206,7 @@ Ver `../host/README.md`. Exemplo de linha do `users.yml` (não é usuário real;
 - `pytest hosts/desktop/scripts/tests`: 39 passando. `pytest hosts/vps/scripts/tests`: 99 passando.
 - `python3 -I hosts/desktop/scripts/render.py --lint`: ok. `python3 -I hosts/vps/scripts/render.py <dir>`: gera
   `internal.caddy`, `grants.hujson`, `policy.hujson`, `extra-records.json` e `apps.json` sem erro.
-- `scripts/acl-probe.sh --dry-run`: 0 FALHA. `bash -n` em `deploy.sh`, `acl-probe.sh`, `amigo-add.sh`, `amigo-revoke.sh`.
+- `scripts/acl-probe.sh --dry-run`: 0 FALHA. `bash -n` em `deploy.sh`, `acl-probe.sh`, `guest-add.sh`, `guest-revoke.sh`.
 
 ## Validação desta fatia (sem SSH na VPS)
 

@@ -18,13 +18,13 @@ import app  # noqa: E402
 
 APPS = {
     "apps": [
-        {"name": "streaming", "href": "https://streaming.x.test", "groups": ["admins", "amigos"]},
-        {"name": "books", "href": "https://books.x.test", "groups": ["admins", "amigos"]},
-        {"name": "filebrowser", "href": "https://files.x.test", "groups": ["admins", "amigos"]},
+        {"name": "streaming", "href": "https://streaming.x.test", "groups": ["admins", "guest"]},
+        {"name": "books", "href": "https://books.x.test", "groups": ["admins", "guest"]},
+        {"name": "filebrowser", "href": "https://files.x.test", "groups": ["admins", "guest"]},
         {"name": "series-manager", "href": "https://series-manager.x.test", "groups": ["admins"]},
         {"name": "at", "href": "https://at.x.test", "groups": ["admins"]},
     ],
-    "people": {"Fulano Exemplo": ["admins"], "joao": ["amigos"], "sem-grupo": []},
+    "people": {"Fulano Exemplo": ["admins"], "joao": ["guest"], "sem-grupo": []},
 }
 NODES = {"192.0.2.10": "Fulano Exemplo", "192.0.2.10": "joao", "192.0.2.10": "sem-grupo"}
 
