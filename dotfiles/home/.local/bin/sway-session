@@ -18,10 +18,11 @@ Limitações conhecidas:
   * O estado interno dos apps (abas, buffers, posição de reprodução) não é
     capturado: só o comando, o workspace e o lado.
   * Janelas flutuantes voltam tileadas; o retângulo é salvo para diagnóstico,
-    mas a política de assign (Firefox/Thunderbird à direita, resto à esquerda)
-    prevalece.
-  * Por isso, uma janela que não é Firefox/Thunderbird e foi salva no lado
-    direito por uma configuração antiga volta para a esquerda.
+    mas o mapa app→workspace do `sway-place` define a colocação inicial de cada
+    janela nova. O restore espera esse posicionamento e move a janela para o
+    workspace salvo logo depois, para a sessão vencer o mapa.
+  * Por isso, o workspace salvo manda no restore; o mapa do `sway-place` vale
+    para janelas abertas fora do restore.
 """
 
 from __future__ import annotations
@@ -47,6 +48,10 @@ STATE_VERSION = 1
 
 RESTORE_TIMEOUT = 8.0
 RESTORE_POLL = 0.15
+# Depois que a janela mapeia, o daemon do sway-place pode posicioná-la pelo mapa.
+# Esperar um instante antes de mover deixa o restore vencer a corrida e voltar ao
+# workspace salvo.
+RESTORE_SETTLE = 0.4
 DAEMON_START_DELAY = 8.0
 DEBOUNCE = 3.0
 
@@ -248,6 +253,19 @@ def focused_workspace_name() -> str | None:
         if workspace.get("focused"):
             return workspace.get("name")
     return None
+
+
+def restore_outputs() -> tuple[str | None, str | None]:
+    """(output esquerdo, direito) pelos rects ativos; o direito é None com um só."""
+    try:
+        outputs = active_output_rects(get_tree())
+    except RuntimeError:
+        return None, None
+    if not outputs:
+        return None, None
+    if len(outputs) == 1:
+        return outputs[0]["name"], None
+    return outputs[0]["name"], outputs[-1]["name"]
 
 
 def read_cmdline(pid: int) -> list[str]:
@@ -534,10 +552,12 @@ def print_action(text: str, dry_run: bool) -> None:
     print(f"{prefix}{text}")
 
 
-def launch(entry: dict, argv: list[str], dry_run: bool) -> bool:
+def launch(entry: dict, argv: list[str], dry_run: bool, workspace: str | None = None) -> bool:
     command = shlex.join(argv)
     if dry_run:
         print_action(f"exec -- {command}", True)
+        if workspace:
+            print_action(f"  move container -> workspace {workspace}", True)
         return True
 
     before = snapshot_window_ids()
@@ -561,6 +581,20 @@ def launch(entry: dict, argv: list[str], dry_run: bool) -> bool:
         f"[{node.get('app_id') or entry.get('class') or '?'}]",
         False,
     )
+    if workspace:
+        # O daemon do sway-place também posiciona janela nova; esperar ele agir e
+        # mover aqui garante o workspace que a sessão salvou.
+        time.sleep(RESTORE_SETTLE)
+        print_action(f"  move container -> workspace {workspace}", False)
+        proc = run_swaymsg(
+            [f"[con_id={node.get('id')}] move container to workspace {workspace}"]
+        )
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip()
+            print(
+                f"{APP}: aviso: mover para workspace {workspace!r} falhou: {detail}",
+                file=sys.stderr,
+            )
     return True
 
 
@@ -593,14 +627,17 @@ def _restore_entries(entries: list[dict], focused_ws: str | None, dry_run: bool)
         workspace = entry.get("workspace") or ""
         groups.setdefault(workspace, []).append(entry)
 
+    left_output, right_output = restore_outputs()
     firefox_launched = False
 
     for workspace, items in groups.items():
+        workspace_ok = True
         if workspace:
             print_action(f"workspace {workspace}", dry_run)
             if not dry_run:
                 proc = run_swaymsg(["workspace", workspace])
                 if proc.returncode != 0:
+                    workspace_ok = False
                     detail = (proc.stderr or proc.stdout).strip()
                     print(
                         f"{APP}: aviso: workspace {workspace!r} falhou: {detail}",
@@ -608,14 +645,26 @@ def _restore_entries(entries: list[dict], focused_ws: str | None, dry_run: bool)
                     )
 
         side = items[0].get("side") or "only"
-        if side in ("left", "right"):
-            print_action(f"move workspace to output {side}", dry_run)
+        if side not in ("left", "right") and workspace.isdigit():
+            # Snapshot antigo/sem lado: o nome do workspace já diz o monitor
+            # (1..5 esquerda, 6..10 direita, no desenho de 5 por monitor).
+            side = "left" if int(workspace) <= 5 else "right"
+        target_output = None
+        if side == "left":
+            target_output = left_output
+        elif side == "right":
+            target_output = right_output
+        if target_output and workspace_ok:
+            print_action(f"move workspace {workspace} to output {target_output}", dry_run)
             if not dry_run:
-                proc = run_swaymsg(["move", "workspace", "to", "output", side])
+                proc = run_swaymsg(
+                    ["move", "workspace", "to", "output", target_output]
+                )
                 if proc.returncode != 0:
                     detail = (proc.stderr or proc.stdout).strip()
                     print(
-                        f"{APP}: aviso: mover workspace para {side} falhou: {detail}",
+                        f"{APP}: aviso: mover workspace para {target_output!r} "
+                        f"falhou: {detail}",
                         file=sys.stderr,
                     )
 
@@ -633,15 +682,15 @@ def _restore_entries(entries: list[dict], focused_ws: str | None, dry_run: bool)
                     )
                     continue
                 firefox_launched = True
-                launch(entry, ["firefox"], dry_run)
+                launch(entry, ["firefox"], dry_run, workspace=workspace)
                 continue
 
             if is_ghostty(entry):
                 # Ghostty: uma instância por janela salva; scrollback/cwd não voltam.
-                launch(entry, ["ghostty"], dry_run)
+                launch(entry, ["ghostty"], dry_run, workspace=workspace)
                 continue
 
-            launch(entry, list(entry.get("cmdline") or []), dry_run)
+            launch(entry, list(entry.get("cmdline") or []), dry_run, workspace=workspace)
 
     if focused_ws:
         print_action(f"workspace {focused_ws} (foco final)", dry_run)
@@ -1011,7 +1060,7 @@ def status() -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=APP,
-        description="Salva e restaura janelas do Sway por workspace e por lado.",
+        description="Salva e restaura janelas do Sway por workspace e pelo lado do monitor.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
