@@ -10,6 +10,11 @@
 #   slug da pasta do app em apps/ e o `href` é gerado como `redemoinho://<name>`. `label` e
 #   `description` são opcionais; `groups` é subconjunto de admins/guest (padrão [admins]).
 #   O app `apps` não lista a si mesmo. Só admin: o gate do portal não muda.
+# painel: API do painel (). Fala TLS direto na tailnet, sem Caddy na frente: o
+#   certificado de aparelho (CA do tools/painel-enroll) é verificado no próprio serviço.
+#   `host` vira painel.<dominio> no extra-records e `bind` tem de ser o vps_tailnet_ip.
+#   O container (host/painel/compose.yaml) repete `bind` e `port`; os dados e a CA ficam
+#   fora do repo (VPN_ROOT/painel e SECRETS_ROOT/painel).
 
 vps_tailnet_ip: 192.0.2.10
 
@@ -17,6 +22,11 @@ apps:
   - name: apps
     host: apps
     port: 8700                   # loopback da VPS; Caddy repassa X-Forwarded-For
+
+painel:
+  host: painel
+  port: 8710                     # TLS direto na tailnet (192.0.2.10:8710)
+  bind: 192.0.2.10
 
 suite_apps:
   - name: alertas

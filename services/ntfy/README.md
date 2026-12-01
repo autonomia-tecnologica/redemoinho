@@ -117,6 +117,27 @@ O token fica em `~nas/.config/ntfy/desktop.token` (0600, fora do repo). Conferê
 com o token, `alerts*` lê (200); gravar em `alerts` dá 403; ler outro tópico dá 403. Revogar:
 `$C ntfy user del desktop` e apagar o arquivo do token.
 
+## Painel ()
+
+A API do painel na VPS lê `alerts*` para montar o histórico próprio (o cache do ntfy é
+de 24 h; o SQLite da API não). Usuário só leitura, separado do `desktop`:
+
+```sh
+C="docker compose -f /srv/redemoinho/services/ntfy/compose.yaml run --rm -T"
+export NTFY_PASSWORD="$(openssl rand -hex 24)"
+$C -e NTFY_PASSWORD ntfy user add painel
+unset NTFY_PASSWORD
+$C ntfy access painel 'alerts*' ro
+$C ntfy token add --label painel painel </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/painel.token
+chmod 600 ~/.config/ntfy/painel.token
+```
+
+O token sai do NAS para o `upstream.env` da VPS (`PAINEL_NTFY_TOKEN`), fora do repo.
+Hoje o ntfy escuta só em `127.0.0.1:8093` e a policy não dá à VPS rota para
+`tag:homenas`; o caminho de leitura estreito é decisão do deploy (ver
+`hosts/vps/host/painel/README.md`). Revogar: `$C ntfy user del painel` e apagar o
+arquivo do token.
+
 ## Pendências (fora do que já está feito)
 
 - VPS: a regra `two_factor` do `ntfy.` e a policy de portas (`tag:homenas:8093`) estão no repo
