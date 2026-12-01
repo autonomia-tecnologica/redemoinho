@@ -3,10 +3,8 @@
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
 esquema KDE, Firefox, Rofi, Wofi, CSS do nwg-menu, tokens CSS, o artefato Android (colors.xml e Luna.java), temas do Herdr,
-OpenCode e Claude Code, papel de parede (SVG + PNG), tema do yazi e a prévia HTML. Na mesma rodada, gera a variante mono
-(preto e branco) em brand/dist/mono/ desaturando os mesmos tokens pela luminância
-relativa (WCAG), sem papel de parede. Só usa a biblioteca padrão; o PNG precisa do
-rsvg-convert.
+OpenCode e Claude Code, papel de parede (SVG + PNG), tema do yazi e a prévia HTML.
+Só usa a biblioteca padrão; o PNG precisa do rsvg-convert.
 
 Uso:
     python3 brand/make_theme.py [--out DIR]
@@ -40,8 +38,6 @@ from theme.core import (
     kebab_case,
     load_tokens,
     mix_hex,
-    mono_hex,
-    mono_tokens,
     rasterize,
     relative_luminance,
     rgba_css,
@@ -53,7 +49,7 @@ from theme.core import (
 )
 from theme.dunst import dunst_theme
 from theme.firefox import firefox_user_chrome, firefox_user_content, firefox_user_js
-from theme.generate import build, check, render, render_mono
+from theme.generate import build, check, render
 from theme.ghostty import ghostty_theme
 from theme.gtk import gtk_css, gtk_settings
 from theme.herdr import HERDR_ROLES, herdr_palette, herdr_theme

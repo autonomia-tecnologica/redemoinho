@@ -17,7 +17,6 @@ from .core import (
     DEFAULT_SOURCE,
     DEFAULT_TOKENS,
     load_tokens,
-    mono_tokens,
     rasterize,
     spiral_paths,
     write_files,
@@ -88,34 +87,10 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
     return files
 
 
-def render_mono(tokens: dict) -> dict[str, str | bytes]:
-    """Variante preto e branco: mesmos caminhos, cores desaturadas pela luminância.
-
-    O papel de parede fica fora da variante nesta fatia.
-    """
-    mono = mono_tokens(tokens)
-    return {
-        "sway/redemoinho-colors.conf": sway_colors(mono),
-        "waybar/style.css": waybar_style(mono),
-        "rofi/redemoinho.rasi": rofi_theme(mono),
-        "nwg-menu/menu-start.css": nwg_menu_style(mono),
-        "ghostty/redemoinho": ghostty_theme(mono),
-        "gtk-3.0/gtk.css": gtk_css(mono, 3),
-        "gtk-4.0/gtk.css": gtk_css(mono, 4),
-        "kde/Redemoinho.colors": kde_colors(mono),
-        "firefox/userChrome.css": firefox_user_chrome(mono),
-        "firefox/userContent.css": firefox_user_content(mono),
-        "firefox/user.js": firefox_user_js(mono),
-        "yazi/theme.toml": yazi_theme(mono),
-    }
-
-
 def build(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_TOKENS,
           source: pathlib.Path = DEFAULT_SOURCE) -> list[pathlib.Path]:
     tokens = load_tokens(tokens_path)
-    written = write_files(out, render(tokens, source))
-    written += write_files(out / "mono", render_mono(tokens))
-    return written
+    return write_files(out, render(tokens, source))
 
 
 def check(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_TOKENS,

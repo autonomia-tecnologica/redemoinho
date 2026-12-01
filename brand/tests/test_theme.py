@@ -52,21 +52,6 @@ EXPECTED = {
     "wallpapers/redemoinho-1080x2340.svg",
 }
 
-EXPECTED_MONO = {
-    "mono/sway/redemoinho-colors.conf",
-    "mono/waybar/style.css",
-    "mono/rofi/redemoinho.rasi",
-    "mono/nwg-menu/menu-start.css",
-    "mono/ghostty/redemoinho",
-    "mono/gtk-3.0/gtk.css",
-    "mono/gtk-4.0/gtk.css",
-    "mono/kde/Redemoinho.colors",
-    "mono/firefox/userChrome.css",
-    "mono/firefox/userContent.css",
-    "mono/firefox/user.js",
-    "mono/yazi/theme.toml",
-}
-
 
 class TokensV2Tests(unittest.TestCase):
     def test_required_sections(self):
@@ -132,7 +117,7 @@ class TokensV2Tests(unittest.TestCase):
 class BuildTests(BuildCase):
     def test_expected_files_exist(self):
         names = {path.relative_to(self.out).as_posix() for path in self.files}
-        expected = set(EXPECTED) | set(EXPECTED_MONO)
+        expected = set(EXPECTED)
         if shutil.which("rsvg-convert") is not None:
             expected |= {
                 f"wallpapers/{variant['name']}.png"
@@ -142,10 +127,6 @@ class BuildTests(BuildCase):
         for rel in expected:
             with self.subTest(rel=rel):
                 self.assertTrue((self.out / rel).exists())
-
-    def test_mono_has_no_wallpaper(self):
-        names = {path.relative_to(self.out).as_posix() for path in self.files}
-        self.assertFalse({name for name in names if name.startswith("mono/wallpapers/")})
 
     def test_text_files_have_no_placeholders(self):
         for path in self.files:
@@ -239,27 +220,6 @@ class CheckTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
                 self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
             self.assertIn("falta: android/values/colors.xml", errors.getvalue())
-
-    def test_check_covers_the_mono_variant(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = pathlib.Path(tmp) / "dist"
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(mt.main(["--out", str(out)]), 0)
-
-            target = out / "mono/ghostty/redemoinho"
-            original = target.read_text(encoding="utf-8")
-            target.write_text(original + "# alterado\n", encoding="utf-8")
-            errors = io.StringIO()
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
-                self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
-            self.assertIn("difere: mono/ghostty/redemoinho", errors.getvalue())
-
-            target.write_text(original, encoding="utf-8")
-            (out / "mono/yazi/theme.toml").unlink()
-            errors = io.StringIO()
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
-                self.assertEqual(mt.main(["--out", str(out), "--check"]), 1)
-            self.assertIn("falta: mono/yazi/theme.toml", errors.getvalue())
 
 
 if __name__ == "__main__":

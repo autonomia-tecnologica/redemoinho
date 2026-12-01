@@ -197,8 +197,6 @@ sendo os ativos próprios; o tema do Herdr só pinta a interface que o app desen
   teste confere TOML válido com chaves conhecidas do Herdr; as linhas de space usam só campos do
   Herdr (`state_icon`, `workspace`, `branch`, `git_status`) e tokens `$...` publicados pelo
   workspace;
-- a variante mono de `brand/dist/mono/` não inclui o Herdr nesta rodada; o tema aplicado é o
-  colorido.
 
 ## Prova
 

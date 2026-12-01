@@ -22,10 +22,9 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | efeito | como se pede |
 |---|---|
 | tema aplicado no desktop | `home/.local/bin/redemoinho-theme`; gera `brand/dist/` e copia com backup |
-| alternância color/mono | `home/.local/bin/redemoinho-mode` |
 | ponteiro do `$HOME` | `bin/link-configs.sh`; adiciona o arquivo em `home/` e roda o script |
 | variável de ambiente e segredo | `env/manifest.yaml` + `bin/apply-env.py`; declara o alvo e roda o engine |
-| escrita de arquivo | scripts no domínio do `$HOME` (`redemoinho-theme`, `redemoinho-mode`, `apply-env.py`) |
+| escrita de arquivo | scripts no domínio do `$HOME` (`redemoinho-theme`, `apply-env.py`) |
 | persistência | `secrets.enc.yaml` (sops + age); nenhum outro arquivo escreve nele |
 | texto ao usuário | `README.md` e o README do script |
 | i18n | não se aplica: pt-BR único; o texto mora no README |
@@ -54,6 +53,6 @@ sessão de IA usa; a chave age mora fora do repo, em `~/.config/sops/age/keys.tx
 | `env/manifest.yaml` | fonte declarativa de variáveis |
 | `secrets.enc.yaml` | cofre cifrado (sops + age) |
 | `pkg/arch-base.txt` | alvo de pacotes Arch do desktop |
-| `home/.local/bin/redemoinho-theme`, `redemoinho-mode` | tema aplicado e alternância |
+| `home/.local/bin/redemoinho-theme` | tema aplicado |
 | `home/.local/bin/tests/` | suíte da camada |
 | `README.md` | contrato do ambiente e o passo a passo |

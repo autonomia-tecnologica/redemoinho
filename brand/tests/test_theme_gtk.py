@@ -110,7 +110,7 @@ class GtkTests(BuildCase):
                 self.assertNotIn("notebook > stack", text)
 
     def test_gtk4_hover_in_popover_menu_beats_libadwaita(self):
-        for rel in ("gtk-4.0/gtk.css", "mono/gtk-4.0/gtk.css"):
+        for rel in ("gtk-4.0/gtk.css",):
             text = self.read(rel)
             hover = re.search(
                 r"(?m)^popover\.menu modelbutton:hover,\n"
@@ -150,7 +150,7 @@ class GtkTests(BuildCase):
                 self.assertIn("box-shadow: none;", contents)
 
     def test_menu_items_are_dense_without_touching_hover(self):
-        for rel in ("gtk-4.0/gtk.css", "mono/gtk-4.0/gtk.css"):
+        for rel in ("gtk-4.0/gtk.css",):
             text = self.read(rel)
             item = css_rule(text, "popover.menu modelbutton, modelbutton")
             separator = css_rule(text, "popover.menu separator")
@@ -158,7 +158,7 @@ class GtkTests(BuildCase):
                 self.assertIn("padding: 3px 8px;", item)
                 self.assertIn("min-height: 0;", item)
                 self.assertIn("margin: 2px 0;", separator)
-        for rel in ("gtk-3.0/gtk.css", "mono/gtk-3.0/gtk.css"):
+        for rel in ("gtk-3.0/gtk.css",):
             text = self.read(rel)
             item = css_rule(text, "menuitem")
             with self.subTest(rel=rel):
@@ -166,7 +166,7 @@ class GtkTests(BuildCase):
                 self.assertIn("min-height: 0;", item)
 
     def test_gtk4_content_areas_use_the_window_background(self):
-        for rel in ("gtk-4.0/gtk.css", "mono/gtk-4.0/gtk.css"):
+        for rel in ("gtk-4.0/gtk.css",):
             text = self.read(rel)
             content = css_rule(text, "scrolledwindow, viewport, notebook > stack")
             with self.subTest(rel=rel):
@@ -220,7 +220,7 @@ class GtkTests(BuildCase):
             for selector in gtk3:
                 with self.subTest(rel=rel, selector=selector):
                     self.assertIn("background-image: none;", css_rule(text, selector))
-        for rel in ("gtk-4.0/gtk.css", "mono/gtk-4.0/gtk.css"):
+        for rel in ("gtk-4.0/gtk.css",):
             text = self.read(rel)
             for selector in gtk4:
                 with self.subTest(rel=rel, selector=selector):
@@ -232,7 +232,6 @@ class GtkTests(BuildCase):
         for rel in (
             "gtk-3.0/gtk.css",
             "gtk-4.0/gtk.css",
-            "mono/gtk-3.0/gtk.css", "mono/gtk-4.0/gtk.css",
         ):
             with self.subTest(rel=rel):
                 self.assertIn(expected, self.read(rel))
@@ -266,14 +265,6 @@ class GtkTests(BuildCase):
             with self.subTest(key=key):
                 self.assertIn(key, text)
                 self.assertNotIn(key, gtk4)
-
-    def test_mono_gtk_keeps_the_named_colors(self):
-        mono = mt.mono_tokens(TOKENS)["platform"]["gtk"]["dark"]
-        text = self.read("mono/gtk-4.0/gtk.css")
-        self.assertIn(f"@define-color window_bg_color {mono['window']};", text)
-        self.assertIn(f"@define-color accent_bg_color {mono['selected']['background']};", text)
-        self.assertIn("popover.menu", text)
-        self.assertIn("modelbutton", text)
 
     def test_widget_geometry_comes_from_the_tokens(self):
         geom = TOKENS["geometry"]
