@@ -248,7 +248,7 @@ class RealCommandsTest(unittest.TestCase):
     def test_real_allowlist_has_expected_names(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], 1)
-        self.assertEqual(set(data["commands"]), {"ai-workspace", "atchi"})
+        self.assertEqual(set(data["commands"]), {"ai-workspace", "atchi", "github"})
 
     def test_real_paths_and_cwd_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
@@ -271,6 +271,12 @@ class RealCommandsTest(unittest.TestCase):
     def test_real_ai_workspace_target_exists(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
         target = REPO / data["commands"]["ai-workspace"]["path"]
+        self.assertTrue(target.exists())
+        self.assertTrue(os.access(target.resolve(), os.X_OK))
+
+    def test_real_github_target_exists_and_is_executable(self) -> None:
+        data = json.loads(COMMANDS.read_text(encoding="utf-8"))
+        target = REPO / data["commands"]["github"]["path"]
         self.assertTrue(target.exists())
         self.assertTrue(os.access(target.resolve(), os.X_OK))
 
