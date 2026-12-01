@@ -40,6 +40,8 @@ Esta pasta é dona do que roda nesta máquina:
   `vpn-client`). O Torrent-remote (Flatpak `org.equeim.Torrent-remote`, handler de `magnet:` e `.torrent`) fala com ele; o
   desktop não baixa torrent nenhum (o `torrent-client-gtk` saiu em 27/11/2026). Ligar com
   `systemctl --user link` + `enable --now`, como os outros.
+- `systemd/opencode.service`: sobe o servidor do OpenCode no login se ele não estiver de pé (); a
+  `ExecCondition` só deixa rodar quando `opencode service status` falha, então nunca reinicia um servidor vivo.
 
 O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README de lá). A VPS só
 **lê** o `services.yaml` daqui (um sentido: `hosts/vps/scripts/render.py` gera a policy, os
@@ -135,6 +137,11 @@ O script lê a senha de `~/.local/state/opencode/service.json` (0600, campo `pas
 `Basic base64("opencode:" + senha)`; nunca imprime o valor. A senha vive só nesse `service.json` do OpenCode
 (não duplicar no cofre). Se ela mudar, rode o script de novo e recrie o container; trocar a senha derruba as
 sessões web.
+
+Depois de reiniciar a máquina, a unit `systemd/opencode.service` sobe o servidor sozinha, sem abrir uma sessão:
+ligar uma vez com `systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/opencode.service` +
+`systemctl --user enable opencode.service`. A senha continua no `service.json` do OpenCode e o
+`internal-auth.env` do Caddy não muda — a não ser que a senha mude, aí rode o `bin/opencode-auth.sh` de novo.
 
 ## Backup da VPS: saiu do desktop ()
 
