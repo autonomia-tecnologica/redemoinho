@@ -1,4 +1,4 @@
-# Syncthing do NAS (sincroniza a Biblioteca e a pasta Dist)
+# Syncthing do NAS (sincroniza a Biblioteca e a pasta dist)
 
 Roda **no NAS**, em container próprio, desde 28/11/2026 (). É o nó central da Biblioteca: o
 desktop e, depois, o S24 sincronizam com ele. A primeira pasta é a `Biblioteca/`, inteira. O NAS é ponte (sempre ligado); ninguém usa os arquivos de lá.
@@ -113,7 +113,7 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
     bash hosts/nas/test-espelho.sh     # da raiz do repo, no desktop
 
-## Pasta Dist (, 01/12/2026)
+## Pasta dist (, 01/12/2026)
 
 Os APKs da suíte que vão ao celular: `apps.apk`, `alertas.apk`, `lauda.apk` e `visualizer.apk`, gerados
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo. Cada
