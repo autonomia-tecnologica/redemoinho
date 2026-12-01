@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -47,6 +48,26 @@ class SwayMenuTests(unittest.TestCase):
                 "-mb", "31",
             ]
             self.assertEqual(args[:len(expected)], expected)
+
+    def test_falls_back_to_rofi_drun_without_nwg_menu(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = pathlib.Path(tmp)
+            dumped = tmp_path / "args"
+            fake = tmp_path / "rofi"
+            fake.write_text(
+                "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + str(dumped) + "\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            result = subprocess.run(
+                [shutil.which("bash"), str(SCRIPT)], capture_output=True, text=True,
+                env={**os.environ, "PATH": str(tmp_path)}, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                dumped.read_text(encoding="utf-8").split("\n")[:2],
+                ["-show", "drun"],
+            )
 
     def test_call_sites_use_the_wrapper(self):
         root = HERE.parents[4]
