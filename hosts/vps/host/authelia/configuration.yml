@@ -43,6 +43,14 @@ webauthn:
 
 session:
   secret: '{{ secret "/secrets/authelia_session_secret" }}'
+  # Sessão no Redis local (): o provider em memória é volátil, então o login caía a cada
+  # reinício do Authelia (e a cada `docker restart` do up). O Redis guarda a sessão com AOF em
+  # $VPN_ROOT/redis, então ela sobrevive ao restart do container e ao reboot da VPS. Só loopback:
+  # o redis.conf prende o socket em 127.0.0.1:6379. A senha é gerada na VPS pelo `gen`.
+  redis:
+    host: '127.0.0.1'
+    port: 6379
+    password: '{{ secret "/secrets/authelia_redis_password" }}'
   cookies:
     - name: vpn_session
       domain: '{{ env "VPN_DOMAIN" }}'

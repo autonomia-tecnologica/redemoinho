@@ -11,8 +11,10 @@
 #   confirm-firewall        cancela o reversor e grava o nftables no boot (só depois de um
 #                           ssh novo de fora ter funcionado; o deploy.sh faz isso)
 #   gen                     gera os segredos que não vêm do repo (só os que faltam), inclusive
-#                           os clientes OIDC do Headscale e do Immich, e os digests deles
-#   up                      sobe Authelia, Caddy, Headscale, apps e o agente do Beszel, nessa ordem; depois reinicia
+#                           os clientes OIDC do Headscale e do Immich, os digests deles e a senha
+#                           do Redis da sessão (com o snippet `requirepass`)
+#   up                      sobe o Redis da sessão, Authelia, Caddy, Headscale, apps e o agente do Beszel,
+#                           nessa ordem; depois reinicia
 #                           Authelia/Headscale só se a config deles mudou (config-restart.sh)
 #   join-tailnet            registra a VPS na tailnet como tag:proxy (chave de uso único)
 #   lock-ssh                sshd e nftables só pela tailnet; 22 pública fechada
@@ -126,8 +128,8 @@ EOF
   # Pastas. VPN_ROOT é 0711 (atravessar, não listar): o app lê node-map.json e
   # os segredos ficam em SECRETS, 0700.
   install -d -m0711 "$VPN_ROOT"
-  install -d -m0755 "$VPN_ROOT"/{caddy,caddy-data,authelia,headscale,apps,run/headscale}
-  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/immich" "$SECRETS/beszel"
+  install -d -m0755 "$VPN_ROOT"/{caddy,caddy-data,authelia,headscale,apps,redis,run/headscale}
+  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/immich" "$SECRETS/beszel" "$SECRETS/redis"
   install -d -m0755 /var/log/infra/caddy
 
   # fail2ban: jails e filtros do repo (lêem o access.log do Caddy).
@@ -222,6 +224,18 @@ gen() {
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$SECRETS/authelia/authelia_oidc_jwk.pem"
   fi
 
+  # Senha do Redis da sessão (). O valor em claro fica em authelia/ (o template do
+  # Authelia lê com `secret`, que remove as quebras finais). O snippet `requirepass` é derivado
+  # dele para o include do redis.conf; o valor nunca entra em argv nem na saída.
+  local redis_raw="$SECRETS/authelia/authelia_redis_password"
+  local redis_snippet="$SECRETS/redis/requirepass.conf"
+  if [[ ! -s "$redis_raw" ]]; then openssl rand -hex 32 > "$redis_raw"; fi
+  [[ -s "$redis_raw" ]] || die "não consegui gerar $redis_raw"
+  if [[ ! -s "$redis_snippet" || "$redis_raw" -nt "$redis_snippet" ]]; then
+    (umask 077; { printf 'requirepass '; tr -d '\n' < "$redis_raw"; printf '\n'; } > "$redis_snippet.tmp")
+    mv -f "$redis_snippet.tmp" "$redis_snippet"
+  fi
+
   # Cliente OIDC do Headscale: segredo em claro na VPS, digest para o Authelia.
   oidc_secret_pair "$SECRETS/headscale/headscale_oidc_client_secret" \
     "$SECRETS/authelia/headscale_oidc_client_secret_digest"
@@ -229,12 +243,20 @@ gen() {
   oidc_secret_pair "$SECRETS/immich/oidc_client_secret" \
     "$SECRETS/authelia/immich_oidc_client_secret_digest"
   chmod 0400 "$SECRETS"/*/* 2>/dev/null || true
+  # O snippet do Redis volta a 0444: ele é montado direto no container e o redis-server roda como
+  # usuário `redis` (não-root). A pasta $SECRETS/redis continua 0700 root: só o arquivo precisa ser
+  # legível, e ele só contém a senha que o próprio Redis exige.
+  chmod 0444 "$SECRETS/redis/requirepass.conf" 2>/dev/null || true
   echo "gen ok (valores não exibidos)"
 }
 
 up() {
   need_root
   cd "$INFRA/host"
+  # Redis da sessão () antes do Authelia. O force-recreate aplica o redis.conf e a senha
+  # sem depender de o Compose detectar mudança no bind mount; o AOF guarda as sessões, então o
+  # login sobrevive ao restart (por isso recriar o Redis não desloga ninguém).
+  docker compose -f compose.yaml up -d --force-recreate redis
   # Authelia antes do Headscale (o configtest do Headscale exige o issuer no ar).
   # O issuer é https://auth.<dominio>, então o Caddy também precisa estar de pé
   # antes do Headscale. Certificado é ACME por DNS-01: pode demorar na primeira vez.

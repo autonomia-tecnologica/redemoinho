@@ -54,7 +54,8 @@ SECRET_MAP=(
 # Gerados na VPS pelo bootstrap.sh gen (nunca saem da VPS).
 GENERATED=(authelia_session_secret authelia_storage_key authelia_reset_jwt_secret
   authelia_oidc_hmac_secret authelia_oidc_jwk.pem headscale_oidc_client_secret
-  headscale_oidc_client_secret_digest immich_oidc_client_secret immich_oidc_client_secret_digest)
+  headscale_oidc_client_secret_digest immich_oidc_client_secret immich_oidc_client_secret_digest
+  authelia_redis_password redis/requirepass.conf)
 
 die() { echo "deploy: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }

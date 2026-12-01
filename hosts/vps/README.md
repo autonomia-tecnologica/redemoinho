@@ -1,4 +1,4 @@
-# vps: a VPS (Headscale, Authelia, Caddy e apps)
+# vps: a VPS (Headscale, Authelia, Caddy, apps e o Redis da sessão)
 
 A VPS `203.0.113.10`, nó `192.0.2.10` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
 os serviços da casa ficam no Caddy do nó dono do host (NAS; o do desktop está desligado). Esta pasta
@@ -10,10 +10,10 @@ sozinho: cada modo é um comando seu.
 | Caminho | O que é |
 |---|---|
 | `cloud-init/user-data.yaml` | Base do cloud-init: pacotes e o usuário `admin`. O resto (docker, nftables, fail2ban, sshd, timers, stack) é o deploy que aplica. |
-| `cloud-init/bootstrap.sh` | Roda **na VPS** como root; comandos idempotentes (`create-admin`, `prepare`, `confirm-firewall`, `gen`, `up`, `join-tailnet`, `lock-ssh`, `status`). |
+| `cloud-init/bootstrap.sh` | Roda **na VPS** como root; comandos idempotentes (`create-admin`, `prepare`, `confirm-firewall`, `gen`, `up`, `join-tailnet`, `lock-ssh`, `status`). O `gen` também gera a senha do Redis da sessão. |
 | `cloud-init/config-restart.sh` | Reinicia Authelia e Headscale quando a config deles muda (o `compose up -d` sozinho não recria por bind mount). |
 | `cloud-init/units/` | `infra-sync.{service,timer}` (roda o `node-map.sh` a cada minuto) e `watch-nas.{service,timer}` (vigia do NAS, ). |
-| `host/` | A stack da VPS: Caddy, Authelia, Headscale, app `apps`, agente do Beszel, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. Ver `host/README.md`. |
+| `host/` | A stack da VPS: Caddy, Authelia, Headscale, app `apps`, agente do Beszel, Redis da sessão, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. Ver `host/README.md`. |
 | `scripts/` | `render.py` (policy, grants, `extra-records.json`, `apps.json`, `internal.caddy`), `deploy.sh`, `acl-probe.sh`, `amigos.py` e `tests/`. Ver `scripts/README.md`. |
 | `vps.yaml` | IP da VPS na tailnet e os apps que rodam nela. |
 | `people.yaml` | Pessoas, grupos (`admins`, `amigos`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |

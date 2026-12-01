@@ -68,6 +68,8 @@ Quem puxa é o NAS (antes era o desktop, /63). `bin/backup-vps.sh` roda como roo
   `/srv/infra/backup/`) escreve um tar.gz pela saída: os bancos do Headscale e do Authelia (snapshot pela API de backup
   do sqlite), `noise_private.key`, `derp_server_private.key`, o JWK do Authelia, `authelia_storage_key` (sem ela o TOTP
   guardado no banco não abre; decidido pelo Fulano Exemplo, 29/11/2026), `users.yml` e `MANIFEST.sha256`.
+  Fica **fora** do tar o Redis da sessão do Authelia (`/srv/vpn/redis`, ): sessão é descartável
+  e a senha dele é regerada na restauração.
 - cifra com **age** para a chave **pública** de `vps-age-recipient.txt` (a mesma de `dotfiles/.sops.yaml`; não é segredo,
   então cifrar não precisa de segredo no NAS). Grava `/mnt/Backup/VPS/vps-AAAAMMDDTHHMMSSZ.tar.gz.age`, 0600.
   Guarda os 14 mais novos (`BACKUP_KEEP`). Sem o HD montado (`/mnt/Backup`), não grava nada.
@@ -125,6 +127,8 @@ docker compose -f /srv/redemoinho/services/backup/compose.yaml config -q
 ## Restaurar
 
 - **VPS** (Headscale, Authelia, chaves): arquivo `/mnt/Backup/VPS/vps-*.tar.gz.age`; passos na seção "Backup da VPS" (decifrar, conferir o MANIFEST, restaurar numa VPS de teste).
+  A sessão do Authelia (Redis em `/srv/vpn/redis`) não volta: o `bootstrap.sh gen` regera a senha do Redis
+  (os dois arquivos) e todo mundo loga de novo.
 - **Radicale**: tar do dia no HD (`/mnt/Backup/Radicale/`). Extrair em pasta vazia; os `.ics` ficam em
   `collections/collection-root/Fulano Exemplo/`. Conferir: 27 VTODO e 28 VEVENT nos `.ics` (o `.Radicale.cache` repete
   os itens e não conta).
