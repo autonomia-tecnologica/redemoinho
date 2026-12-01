@@ -80,7 +80,7 @@ Não criar todos de uma vez. A ordem importa porque a identidade é a base.
 1. **`redemoinho-identity`**: primeiro. Recebe `brand/` inteiro (menos `dist/`), os novos
    documentos e o tema de ícones. É o repo pequeno, estável e reaproveitável.
 2. **`redemoinho`**: fica com `services/` + `hosts/` (infra). Não muda de nome agora; o remote,
-   o hook do NAS e o backup continuam valendo.
+   o deploy do NAS e o backup continuam valendo.
 3. **`redemoinho-dotfiles`**: depois da identidade. Consome os artefatos gerados por versão;
    guarda `secrets.enc.yaml` e o que é da máquina.
 4. **`redemoinho-apps`**: a suíte `apps/` junta. Um repo por app só quando um app tiver vida

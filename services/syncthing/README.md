@@ -45,7 +45,8 @@ para com erro); apagar subpasta ou arquivo apaga em todos.
 ## Pastas Códigos, Config e Infra (, 28/11/2026 a 29/11/2026)
 
 Sincronizaram entre o desktop e o NAS (ids `codigos`, `config`, `infra`) até 29/11/2026, quando viraram o repo
-`redemoinho` (): versionamento pelo git, remote no NAS (`README.md` da raiz). Saíram dos dois nós e do
+`redemoinho` (): versionamento pelo git, com o repo público no GitHub e o NAS puxando por deploy key
+(`README.md` da raiz, ). Saíram dos dois nós e do
 `compose.yaml`. A última cópia ficou só no HD, em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (e no B2);
 a do NAS foi apagada em 29/11/2026 (Fulano Exemplo), depois de igualar o HD a ela.
 
@@ -68,7 +69,7 @@ Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que ca
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
 
 `/srv/redemoinho` é o clone do repo que o NAS roda: depois de editar `compose.yaml`, commit, push no
-repo público e `python3 hosts/nas/deploy.py --apply` no desktop; confira com `test-espelho.sh`.
+repo público e `python3 hosts/nas/deploy.py --apply` no desktop; confira com `deploy.py --check`.
 
 ## Configuração aplicada (pela API REST, fora do repo)
 

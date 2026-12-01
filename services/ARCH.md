@@ -10,7 +10,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 - Ser a borda e o serviço da casa: notas, backup, alertas e o Caddy que os expõe;
   o login (Authelia) e o Headscale são da VPS, declarados em `hosts/vps/`.
 - Imagem sempre com tag exata; sem imagem oficial, `Dockerfile` no stack com versão fixa.
-- Deploy no NAS pelo clone `/srv/redemoinho`, atualizado pelo hook do remote `nas`.
+- Deploy no NAS pelo clone `/srv/redemoinho`, que o `hosts/nas/deploy.py --apply` avança com
+  `pull --ff-only`; sem bare e sem hook `post-receive` no caminho.
 
 ## Proibido
 

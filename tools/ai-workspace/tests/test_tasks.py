@@ -89,7 +89,7 @@ class TasksTest(unittest.TestCase):
 
     def test_render_text_groups_by_category_with_title_and_description(self):
         text = tasks.render_text(tasks.items(self.repo))
-        self.assertIn("Arquitetura\n#198 P0 pronta — Tarefa P0", text)
+        self.assertIn("Arquitetura\n#198 P0 pronta · Tarefa P0", text)
         self.assertIn("HARNESS.md\n#199", text)
         self.assertIn("depende da 197", text)
 
@@ -139,7 +139,7 @@ class TasksTest(unittest.TestCase):
         result = self.run_cli("tasks", env=dict(self.env, COLUMNS="80"))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("FIM", result.stdout)
-        self.assertIn("#198 P0 pronta — Tarefa P0", result.stdout)
+        self.assertIn("#198 P0 pronta · Tarefa P0", result.stdout)
 
     def test_tasks_json_and_next_are_machine_readable(self):
         result = self.run_cli("tasks", "--json")

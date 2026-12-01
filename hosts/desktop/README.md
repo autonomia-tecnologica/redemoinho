@@ -45,7 +45,7 @@ Esta pasta é dona do que roda nesta máquina:
 
 O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README de lá). A VPS só
 **lê** o `services.yaml` daqui (um sentido: `hosts/vps/scripts/render.py` gera a policy, os
-grants, o `extra-records.json` e o `apps.json`). Nenhum script desta pasta importa nada de
+grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `hosts/vps/`: o único contato é ler `hosts/vps/people.yaml` como dado (grupos e tags), e o
 daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS desde o ).
 
@@ -231,7 +231,8 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Sem chain `forward`: o Docker filtra o encaminhamento nas tabelas dele. Uma chain `drop` aqui derrubaria os
   containers (drop é final).
 - Containers que falam com serviços do host pelo gateway da bridge (`docker0`/`br-*`) **são bloqueados** na
-  `input` (diferente do NAS, que libera `br-*`). Hoje o desktop não tem container de serviço: o `caddy` e o `visualizer` saíram em 29/11/2026 ().
+  `input` (diferente do NAS, que libera `br-*`). Hoje o único container de serviço do desktop é o `caddy`
+  (voltou com o `opencode.`, ); o `visualizer` saiu em 29/11/2026 ().
 - Nomes por `iifname`, não `iif`: `tailscale0` pode não existir no boot quando o arquivo carrega.
 - `waydroid0`: DHCP/DNS do dnsmasq do Waydroid (UDP 53/67, TCP 53) liberados na `input`, porque o `accept` da tabela `inet lxc` é outra chain no mesmo hook e não salva do `policy drop`.
 - Waydroid: `waydroid.cfg` com `binder = anbox-binder` (idem `vnd` e `hw`), `auto_adb = True` e `persist.waydroid.suspend = false` em `[properties]`; depois `waydroid upgrade --offline`.

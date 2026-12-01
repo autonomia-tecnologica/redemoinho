@@ -17,8 +17,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 - Embutir segredo (só caminho, nunca valor).
 - Comandar serviço de outra máquina; cada host declara o que é dele.
 - Importar código de outra camada (a referência é por caminho).
-- Editar `/srv/redemoinho` no NAS à mão: o hook só avança (`--ff-only`) e para se houver mudança
-  local.
+- Editar `/srv/redemoinho` no NAS à mão: o `hosts/nas/deploy.py --apply` só avança (`pull --ff-only`)
+  e para se houver mudança local.
 
 ## Donos de efeito
 
@@ -58,7 +58,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | `hosts/<máquina>/systemd/` | units do host |
 | `hosts/desktop/services.yaml` | catálogo dos serviços da casa |
 | `hosts/desktop/scripts/render.py` | gera o Caddy por nó |
-| `hosts/vps/scripts/render.py` | policy, grants, `apps.json` e `internal.caddy` |
+| `hosts/vps/scripts/render.py` | policy, grants, `extra-records.json`, `apps.json` e `internal.caddy` |
 | `hosts/vps/scripts/deploy.sh` | deploy da VPS |
 | `hosts/nas/deploy.yaml` | manifesto do deploy do NAS (repos, units, drop-ins, symlinks, stacks) |
 | `hosts/nas/deploy.py` | aplica o manifesto com `--check`, `--apply` e `--rollback` |

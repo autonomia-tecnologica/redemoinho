@@ -106,7 +106,7 @@ do monorepo quando não existe (clone limpo). `workspace tasks` lê o backlog do
 Cada item do `a lista de pendencias` tem título no cabeçalho, `- Descrição: <uma linha>` e `- Categoria:`; os dois
 campos são obrigatórios em item novo e `workspace backlog check` reprova a falta. Item antigo sem
 `Descrição:` cai no fallback (`Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título) sem quebrar. O
-`workspace tasks` agrupa por categoria e mostra `#id prioridade status — título` com a descrição em
+`workspace tasks` agrupa por categoria e mostra `#id prioridade status · título` com a descrição em
 linha quebrada na largura do terminal (mínimo de 60 colunas). `--json` traz os mesmos itens, com
 `category` e `description`.
 
