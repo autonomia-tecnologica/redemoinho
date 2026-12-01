@@ -3,6 +3,7 @@
 # Este arquivo cobre `make test` e a CI; o resto está nos arquivos por assunto.
 python
 python-pillow
+python-cryptography
 python-pytest
 python-yaml
 git

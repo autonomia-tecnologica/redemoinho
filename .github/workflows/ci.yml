@@ -46,6 +46,8 @@ jobs:
             pythonpath: ..
           - name: tools/waydroid-helper
             dir: tools/waydroid-helper
+          - name: tools/painel-enroll
+            dir: tools/painel-enroll
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make

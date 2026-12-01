@@ -19,6 +19,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
 | `bitwarden/` | normaliza o cofre Bitwarden (funde duplicatas, arruma nome, URL e CPF) e lista contas repetidas sem mostrar senha |
 | `cli/` | `redemoinho`: dispatcher central com allowlist explícita em `commands.json`; nomes desconhecidos não executam nada |
+| `painel-enroll/` | CA local do painel no desktop: `init`, `sign`, `revoke` e `verify` do CSR PKCS#10 do celular, com chave cifrada por passphrase |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `dotfiles/secrets.enc.yaml` |
 
 As ferramentas pessoais que saíram do núcleo (mídia, fotos, música, karaokê e afins) moram em
