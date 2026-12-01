@@ -1,15 +1,18 @@
-"""Testes dos scripts do Caddy do desktop (bin/caddy-env.sh e bin/caddy-sync.sh), com stubs.
+"""Testes dos scripts do Caddy do desktop (bin/caddy-env.sh, bin/caddy-sync.sh e
+bin/opencode-auth.sh), com stubs.
 
-Os stubs de sops, docker e tailscale ficam numa pasta temporária que entra na frente do PATH. Nada
-toca o cofre real, o Docker real nem o tailscale real.
+Os stubs de sops, docker, tailscale e python3 ficam numa pasta temporária que entra na frente do
+PATH. Nada toca o cofre real, o Docker real, o tailscale real nem o service.json real do OpenCode.
 
 Rodar: pytest hosts/desktop/scripts/tests (venv de scratch; pytest não vem no sistema).
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import os
+import shutil
 import stat
 import subprocess
 import textwrap
@@ -20,7 +23,10 @@ import pytest
 DESKTOP_PC = Path(__file__).resolve().parents[2]
 ENV_SCRIPT = DESKTOP_PC / "bin" / "caddy-env.sh"
 SYNC_SCRIPT = DESKTOP_PC / "bin" / "caddy-sync.sh"
+AUTH_SCRIPT = DESKTOP_PC / "bin" / "opencode-auth.sh"
 FAKE_TOKEN = "token-de-teste-nao-real-123"
+FAKE_PASSWORD = "senha-de-teste-nao-real-9f3a"
+FAKE_AUTHZ = "Basic " + base64.b64encode(("opencode:" + FAKE_PASSWORD).encode()).decode()
 
 PEOPLE = textwrap.dedent("""
     tags:
@@ -113,6 +119,140 @@ def test_env_refuses_empty_or_malformed_token(tmp_path, sops_bin, value):
     proc = _run_env(bindir, dest, SOPS_STUB_VALUE=value)
     assert proc.returncode != 0
     assert not dest.exists()
+
+
+# ---------------------------------------------------------------- opencode-auth.sh
+
+
+def _write_service_file(path: Path, password: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"password": password}), encoding="utf-8")
+    path.chmod(0o600)
+    return path
+
+
+def _auth_env(service: Path, dest: Path, bindir: Path | None = None, **extra: str) -> dict[str, str]:
+    env = dict(os.environ)
+    if bindir is not None:
+        env["PATH"] = f"{bindir}{os.pathsep}{os.environ['PATH']}"
+    env["OPENCODE_SERVICE_FILE"] = str(service)
+    env["CADDY_INTERNAL_AUTH_FILE"] = str(dest)
+    env.update(extra)
+    return env
+
+
+def _run_auth(service: Path, dest: Path, bindir: Path | None = None,
+              **extra: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["bash", str(AUTH_SCRIPT)],
+        env=_auth_env(service, dest, bindir, **extra),
+        capture_output=True, text=True, check=False,
+    )
+
+
+def test_auth_writes_header_0600_without_leaking_value(tmp_path):
+    service = _write_service_file(tmp_path / "state" / "service.json", FAKE_PASSWORD)
+    dest = tmp_path / "home" / ".config" / "caddy" / "internal-auth.env"
+    proc = _run_auth(service, dest)
+    assert proc.returncode == 0, proc.stderr
+    assert dest.read_text(encoding="utf-8") == f"OPENCODE_AUTHZ={FAKE_AUTHZ}\n"
+    assert stat.S_IMODE(dest.stat().st_mode) == 0o600
+    # a senha e o header não aparecem na saída do script (só o caminho e a chave)
+    assert FAKE_PASSWORD not in proc.stdout + proc.stderr
+    assert FAKE_AUTHZ not in proc.stdout + proc.stderr
+    assert proc.stdout.strip() == f"gravado: {dest} (0600), chave OPENCODE_AUTHZ"
+    assert not [p for p in dest.parent.iterdir() if p.name.startswith("internal-auth.env.")]
+
+
+def test_auth_preserves_other_keys(tmp_path):
+    service = _write_service_file(tmp_path / "service.json", FAKE_PASSWORD)
+    dest = tmp_path / "internal-auth.env"
+    dest.write_text("SYNCTHING_GUI_AUTH=Basic outro\nNTFY_AUTHZ=Bearer terceiro\n", encoding="utf-8")
+    assert _run_auth(service, dest).returncode == 0
+    assert dest.read_text(encoding="utf-8") == (
+        "SYNCTHING_GUI_AUTH=Basic outro\nNTFY_AUTHZ=Bearer terceiro\n"
+        f"OPENCODE_AUTHZ={FAKE_AUTHZ}\n"
+    )
+
+
+def test_auth_replaces_existing_opencode_key(tmp_path):
+    service = _write_service_file(tmp_path / "service.json", FAKE_PASSWORD)
+    dest = tmp_path / "internal-auth.env"
+    dest.write_text("OPENCODE_AUTHZ=Basic antigo\nOUTRA=1\n", encoding="utf-8")
+    assert _run_auth(service, dest).returncode == 0
+    text = dest.read_text(encoding="utf-8")
+    assert text == f"OUTRA=1\nOPENCODE_AUTHZ={FAKE_AUTHZ}\n"
+    assert text.count("OPENCODE_AUTHZ=") == 1
+
+
+def test_auth_is_idempotent(tmp_path):
+    service = _write_service_file(tmp_path / "service.json", FAKE_PASSWORD)
+    dest = tmp_path / "internal-auth.env"
+    assert _run_auth(service, dest).returncode == 0
+    before = dest.stat().st_mtime_ns
+    second = _run_auth(service, dest)
+    assert second.returncode == 0
+    assert "sem mudança" in second.stdout
+    assert dest.read_text(encoding="utf-8") == f"OPENCODE_AUTHZ={FAKE_AUTHZ}\n"
+    assert dest.stat().st_mtime_ns == before      # não reescreveu
+    assert not [p for p in dest.parent.iterdir() if p.name.startswith("internal-auth.env.")]
+
+
+@pytest.mark.parametrize("password", ["", "com espaco", "linha1\nlinha2"])
+def test_auth_refuses_bad_password_and_keeps_old_file(tmp_path, password):
+    service = _write_service_file(tmp_path / "service.json", password)
+    dest = tmp_path / "internal-auth.env"
+    dest.write_text("OPENCODE_AUTHZ=Basic antigo\nOUTRA=1\n", encoding="utf-8")
+    proc = _run_auth(service, dest)
+    assert proc.returncode != 0
+    assert dest.read_text(encoding="utf-8") == "OPENCODE_AUTHZ=Basic antigo\nOUTRA=1\n"
+    assert not [p for p in dest.parent.iterdir() if p.name.startswith("internal-auth.env.")]
+
+
+def test_auth_refuses_missing_service_file(tmp_path):
+    dest = tmp_path / "internal-auth.env"
+    proc = _run_auth(tmp_path / "nao-existe.json", dest)
+    assert proc.returncode != 0
+    assert not dest.exists()
+
+
+def test_auth_refuses_strange_existing_opencode_line(tmp_path):
+    """Linha OPENCODE_AUTHZ sem `Basic ` (valor estranho) aborta sem gravar nem apagar o arquivo."""
+    service = _write_service_file(tmp_path / "service.json", FAKE_PASSWORD)
+    dest = tmp_path / "internal-auth.env"
+    original = "OPENCODE_AUTHZ=Bearer errado\nOUTRA=1\n"
+    dest.write_text(original, encoding="utf-8")
+    proc = _run_auth(service, dest)
+    assert proc.returncode != 0
+    assert dest.read_text(encoding="utf-8") == original
+
+
+def test_auth_never_passes_value_in_argv(tmp_path):
+    """Nenhum comando externo recebe a senha nem o header: o python lê o json pelo caminho."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    argv_log = tmp_path / "argv.log"
+    real_python = shutil.which("python3")
+    assert real_python
+    _stub(bindir, "python3", f"""
+printf '%s\\n' "$@" >> "{argv_log}"
+exec "{real_python}" "$@"
+""")
+    service = _write_service_file(tmp_path / "service.json", FAKE_PASSWORD)
+    dest = tmp_path / "internal-auth.env"
+    proc = _run_auth(service, dest, bindir)
+    assert proc.returncode == 0, proc.stderr
+    assert dest.read_text(encoding="utf-8") == f"OPENCODE_AUTHZ={FAKE_AUTHZ}\n"
+    logged = argv_log.read_text(encoding="utf-8")
+    assert FAKE_PASSWORD not in logged
+    assert FAKE_AUTHZ not in logged
+    assert str(service) in logged and str(dest) in logged
+
+
+def test_auth_script_text_has_no_password_value():
+    text = AUTH_SCRIPT.read_text(encoding="utf-8")
+    assert FAKE_PASSWORD not in text
+    assert FAKE_AUTHZ not in text
 
 
 # ---------------------------------------------------------------- caddy-sync.sh

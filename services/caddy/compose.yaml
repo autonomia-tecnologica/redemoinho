@@ -15,8 +15,9 @@ services:
     user: "0:1000"
     env_file:
       - ${HOME}/.config/caddy/.env
-      # Senhas internas Caddy -> serviço (ex.: SYNCTHING_GUI_AUTH no NAS), geradas no próprio nó, 0600,
-      # fora do .env do cofre (que o caddy-env.sh reescreve). Opcional: o desktop não tem.
+      # Senhas internas Caddy -> serviço (ex.: SYNCTHING_GUI_AUTH no NAS, OPENCODE_AUTHZ no desktop),
+      # geradas no próprio nó, 0600, fora do .env do cofre (que o caddy-env.sh reescreve).
+      # Opcional (`required: false`): o arquivo só existe no nó que tem senha interna.
       - path: ${HOME}/.config/caddy/internal-auth.env
         required: false
     # CADDY_CONFIG: o Caddyfile do nó (desktop.caddy no desktop; desktop-<nó>.caddy no NAS, ver caddy-sync.sh --node).

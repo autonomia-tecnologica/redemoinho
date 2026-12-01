@@ -5,7 +5,7 @@ sessão do Authelia.
  da rede pessoal ( do BACKLOG). Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `streaming`,
 `series-manager`, `movie-manager`, `indexer`, `subtitles` e `torrent-client` pelo Caddy do NAS (desde 27/11/2026), e `books`,
-`photos`, `visualizer` e os demais pelo Caddy do NAS; o Caddy do desktop está desligado (, `hosts/desktop/`). O deploy
+`photos`, `visualizer` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (, `hosts/desktop/`). O deploy
 (cloud-init, nftables, fail2ban, segredos por pipe) é a .
 
 ## Mapa
@@ -44,9 +44,10 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `hosts/deskt
 - Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render.py --domain` e `VPN_DOMAIN`.
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `203.0.113.10`;
-  **um** registro `*.<dominio>` A para `192.0.2.10` (o NAS na tailnet, Caddy do NAS); os nomes dos serviços
-  do desktop (`books`, `photos`, `at`, `visualizer`) A para `192.0.2.10` (desktop, sem rota desde o : o `visualizer` sai, e o A dele some da Cloudflare); e
-  `apps.<dominio>` A para `192.0.2.10` (a VPS na tailnet). O `extra-records.json` traz um A por host, na tailnet.
+  **um** registro `*.<dominio>` A para `192.0.2.10` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
+  `192.0.2.10` (desktop, ); os A antigos de serviços que saíram do desktop (`books`, `photos`,
+  `at`, `visualizer`) saem da Cloudflare desde o ; e `apps.<dominio>` A para `192.0.2.10` (a VPS na
+  tailnet). O `extra-records.json` traz um A por host, na tailnet.
 
 ## Rotas
 

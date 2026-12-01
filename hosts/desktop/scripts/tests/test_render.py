@@ -79,7 +79,7 @@ def test_real_catalog_has_full_hosts():
         "visualizer": "visualizer", "torrent-client": "torrent-client", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status",
-        "metrics": "metrics",
+        "metrics": "metrics", "opencode": "opencode",
     }
 
 
@@ -103,6 +103,27 @@ def test_real_catalog_metrics_is_admin_authelia_on_nas():
     assert metrics["port"] == 8090
     assert metrics["exposure"] == "admin"
     assert metrics["login"] == "authelia"
+
+
+def test_real_catalog_opencode_is_admin_authelia_on_desktop_pc():
+    """: o servidor web do OpenCode é admin, atrás do Authelia, no desktop, em 127.0.0.1:49374,
+    com o Basic do próprio servidor injetado pelo Caddy a partir de OPENCODE_AUTHZ."""
+    data = render.load_catalog(REAL_CATALOG)
+    opencode = next(s for s in data["services"] if s["name"] == "opencode")
+    assert opencode["host"] == "opencode"
+    assert opencode["node"] == "desktop"
+    assert opencode["port"] == 49374
+    assert opencode["exposure"] == "admin"
+    assert opencode["login"] == "authelia"
+    assert opencode["header_up"] == {"Authorization": "{env.OPENCODE_AUTHZ}"}
+    text = render.render_desktop_caddy(data)
+    assert "opencode.example.org {" in text
+    block = text.split("opencode.example.org {", 1)[1].split("\n}\n", 1)[0]
+    assert "bind 192.0.2.10" in block
+    assert "import admin-ips.caddy" in block
+    assert "forward_auth 192.0.2.10:9091" in block
+    assert "header_up Authorization {env.OPENCODE_AUTHZ}" in block
+    assert "reverse_proxy 127.0.0.1:49374" in block
 
 
 def test_real_catalog_amigos_are_streaming_books_visualizer_only():
@@ -535,14 +556,14 @@ def test_main_unknown_node_is_refused(tmp_path):
 
 
 def test_real_catalog_nodes_hold_the_agreed_services():
-    """Quais serviços rodam em cada nó (fixado em 27/11/2026: *arr, Streaming, Torrent-client, Books, Photos e Radicale no nas; Vaultwarden em 28/11/2026; LanguageTool em 29/11/2026; Visualizador em 29/11/2026, : o desktop ficou sem rota; ntfy em 29/11/2026, ; AdGuard em 29/11/2026, ; Uptime Kuma em 29/11/2026, )."""
+    """Quais serviços rodam em cada nó (fixado em 27/11/2026: *arr, Streaming, Torrent-client, Books, Photos e Radicale no nas; Vaultwarden em 28/11/2026; LanguageTool em 29/11/2026; Visualizador em 29/11/2026, : o desktop ficou sem rota; ntfy em 29/11/2026, ; AdGuard em 29/11/2026, ; Uptime Kuma em 29/11/2026, ; OpenCode, : o desktop volta a servir `opencode.`)."""
     data = render.load_catalog(REAL_CATALOG)
     assert set(data["nodes"]) == {"desktop", "nas"}
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
     assert by_node["nas"] == {"streaming", "series-manager", "movie-manager", "indexer", "subtitles", "torrent-client", "books", "radicale", "photos", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "visualizer", "ntfy", "adguard", "uptime-kuma", "metrics"}
-    assert by_node.get("desktop", set()) == {s["name"] for s in data["services"]} - by_node["nas"]
+    assert by_node["desktop"] == {"opencode"}
 
 
 # ---------------------------------------------------------------- lint

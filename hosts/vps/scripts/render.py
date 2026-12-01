@@ -260,7 +260,8 @@ def _service_grants(catalog: dict) -> list[dict]:
     """Grants fora do admin (admin tem tudo, na policy).
 
     amigos: 443 no Caddy do NAS (tag:homenas) e 443 no Caddy da VPS (apps); 443 no Caddy do desktop
-    (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`;  tirou o último).
+    (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`;  tirou o último,
+    e o  trouxe o `opencode.` de volta).
     desktop (tag:homedesktop): 443, a porta do Authelia na VPS (forward_auth) e SSH (deploy), só na tailnet.
     NAS (tag:homenas): 443, a porta do Authelia na VPS (forward_auth) e SSH só para a VPS (backup, ).
     desktop -> NAS: 443 (abre os apps do NAS), SSH e 22000 (Syncthing, ).
