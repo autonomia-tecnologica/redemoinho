@@ -265,3 +265,4 @@ responde, antes do próximo passo.
 - Modelos por papel: o padrão é `Flash` (implementação); `Opus`/`Pro` para grandes planejamentos; modelos de topo (ex.: Claude Fable) só para arquiteturas pontuais de segurança, assim, mesmo quem não é arquiteto tem um ponto de partida · 2026-12-01 · geral
 - Sem travessão (`—`) no texto do repo: frase que usaria travessão é reescrita com vírgula, dois-pontos, parênteses ou ponto; o travessão de `Depende de:` e de célula vazia de tabela vira `nenhum` · 2026-12-01 · redemoinho
 - Markdown é pt-BR por padrão; para cada arquivo `.md` existe uma pasta `i18n/` irmã com as traduções (por exemplo, `arquivo.en_US.txt`); i18n planejado, ainda não implementado · 2026-12-01 · redemoinho
+- Coisa privada é só dado pessoal (chave, segredo, dado da pessoa); configuração de tema e de app não é privada: config do micro, tema do Sway, tema Android e pacote de ícones vão para o repo público · 2026-12-01 · redemoinho
