@@ -94,6 +94,21 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 - O hub confia no `Remote-Email` vindo só do loopback. Se o Caddy deixar de ser a única porta de entrada, isso vira
   bypass de login: manter o hub em `127.0.0.1`.
 
+## Painel ()
+
+A API do painel na VPS lê o estado dos sistemas no hub para a aba de monitoramento
+e o histórico de alertas no ntfy. Ela é o único cliente: o app do painel não fala com
+o hub nem com o ntfy. O contrato está em `hosts/vps/host/painel/README.md`.
+
+- O hub continua só em `127.0.0.1:8090`. A VPS (`tag:proxy`) não tem rota para
+  `tag:homenas`; o caminho de leitura estreito (grant, bind na tailnet ou túnel) é
+  decisão do deploy, com o token em `PAINEL_BESZEL_TOKEN` no `upstream.env` da VPS.
+- O token é de leitura, criado para este consumidor no hub, e não vai para o repo nem
+  para o chat. Enquanto o caminho não existir, a API responde `nas: down` com o
+  histórico que já tiver, sem derrubar o serviço.
+- A API não fala com o NAS direto por SSH nem abre porta de serviço: usa o que o hub
+  expõe (`/api/collections/systems/records`).
+
 ## Pendências
 
 - O catálogo (`services.yaml`) e a policy da VPS chegam ao NAS e à VPS só pelo push e pelo deploy da VPS ().
