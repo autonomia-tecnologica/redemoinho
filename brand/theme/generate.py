@@ -31,6 +31,7 @@ from .kde import kde_colors
 from .nwg_menu import nwg_menu_style
 from .opencode import opencode_theme
 from .preview import preview_html
+from .qt import qt6ct_colors, qt6ct_config
 from .rofi import rofi_theme
 from .sway import sway_bar_snippet, sway_colors
 from .vlc import vlc_config
@@ -53,6 +54,8 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "gtk-4.0/gtk.css": gtk_css(tokens, 4),
         "gtk-4.0/settings.ini": gtk_settings(tokens, 4),
         "kde/Redemoinho.colors": kde_colors(tokens),
+        "qt6ct/redemoinho.conf": qt6ct_colors(tokens),
+        "qt6ct/qt6ct.conf": qt6ct_config(tokens),
         "vlc/redemoinho.conf": vlc_config(tokens),
         "firefox/userChrome.css": firefox_user_chrome(tokens),
         "firefox/userContent.css": firefox_user_content(tokens),

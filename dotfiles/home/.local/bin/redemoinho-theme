@@ -127,6 +127,11 @@ install_file "$DIST/gtk-3.0/gtk.css"             "$HOME/.config/gtk-3.0/gtk.css"
 install_file "$DIST/gtk-3.0/settings.ini"        "$HOME/.config/gtk-3.0/settings.ini"
 install_file "$DIST/gtk-4.0/gtk.css"             "$HOME/.config/gtk-4.0/gtk.css"
 install_file "$DIST/gtk-4.0/settings.ini"        "$HOME/.config/gtk-4.0/settings.ini"
+# Qt sem Plasma/KDE: a paleta completa (QPalette) vai para o qt6ct, que o
+# `QT_QPA_PLATFORMTHEME=qt6ct` carrega. O qgtk3 não é usado: no Sway ele lê o
+# tema GTK por nome e o settings.ini do usuário não chega ao plugin.
+install_file "$DIST/qt6ct/redemoinho.conf"       "$HOME/.config/qt6ct/colors/redemoinho.conf"
+install_file "$DIST/qt6ct/qt6ct.conf"            "$HOME/.config/qt6ct/qt6ct.conf"
 install_file "$DIST/yazi/theme.toml"             "$HOME/.config/yazi/theme.toml"
 install_file "$DIST/dunst/dunstrc"               "$HOME/.config/dunst/dunstrc"
 
@@ -168,22 +173,28 @@ else
 fi
 
 # KDE/Dolphin: instala o esquema e aponta o kdeglobals (Dolphin pega ao abrir).
+# O `UiSettings` é o que o KColorSchemeManager lê nos apps KF6 (Okular,
+# Kdenlive) fora do Plasma; sem ele o app cai no Breeze claro/escuro.
 install_file "$DIST/kde/Redemoinho.colors" "$HOME/.local/share/color-schemes/Redemoinho.colors"
 if (( ! dry_run )); then
     if command -v kwriteconfig6 >/dev/null; then
         kwriteconfig6 --file kdeglobals --group General --key ColorScheme Redemoinho \
-            && echo "KDE: ColorScheme=Redemoinho" \
+            && kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme Redemoinho \
+            && echo "KDE: ColorScheme=Redemoinho (General e UiSettings)" \
             || echo "aviso: não consegui escrever o kdeglobals" >&2
     elif command -v kwriteconfig5 >/dev/null; then
         kwriteconfig5 --file kdeglobals --group General --key ColorScheme Redemoinho \
-            && echo "KDE: ColorScheme=Redemoinho" \
+            && kwriteconfig5 --file kdeglobals --group UiSettings --key ColorScheme Redemoinho \
+            && echo "KDE: ColorScheme=Redemoinho (General e UiSettings)" \
             || echo "aviso: não consegui escrever o kdeglobals" >&2
     else
         echo "KDE: esquema instalado; aplique em Configurações do Sistema (kwriteconfig ausente)"
     fi
+elif (( dry_run )); then
+    echo "executa: kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme Redemoinho (se instalado)"
 fi
 
-# VLC: Qt via GTK3 herda a paleta do sistema; mescla só a paleta escura
+# VLC: Qt pelo qt6ct herda a paleta do sistema; mescla só a paleta escura
 # desligada e o slider azul/glow dentro de [qt] do vlcrc.
 VLC_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/vlc/vlcrc"
 if [[ -f "$DIST/vlc/redemoinho.conf" ]]; then
