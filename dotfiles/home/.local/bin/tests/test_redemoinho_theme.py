@@ -34,8 +34,8 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn("make_icons.py", result.stdout)
         self.assertIn("waybar/style.css", result.stdout)
         self.assertIn("rofi/redemoinho.rasi", result.stdout)
-        self.assertIn("rofi/actions/power.svg", result.stdout)
-        self.assertIn("rofi/actions/reload.svg", result.stdout)
+        self.assertIn("nwg-menu/menu-start.css", result.stdout)
+        self.assertIn(".config/nwg-panel/menu-start.css", result.stdout)
         self.assertIn("gtk-3.0/gtk.css", result.stdout)
         self.assertIn("gtk-3.0/settings.ini", result.stdout)
         self.assertIn("gtk-4.0/gtk.css", result.stdout)
@@ -51,7 +51,8 @@ class ThemeCommandTests(unittest.TestCase):
         self.assertIn(".config/opencode/themes/redemoinho.json", result.stdout)
         self.assertIn(".claude/themes/redemoinho.json", result.stdout)
         self.assertIn("redemoinho-claude-statusline", result.stdout)
-        self.assertIn("redemoinho-menu --warm-icons", result.stdout)
+        self.assertNotIn("redemoinho-menu", result.stdout)
+        self.assertNotIn("warm-icons", result.stdout)
         # O portal GTK3 mantém o CSS no start; o tema reinicia para os diálogos
         # de arquivo pegarem a headerbar nova sem logout.
         self.assertIn("systemctl --user restart xdg-desktop-portal-gtk", result.stdout)

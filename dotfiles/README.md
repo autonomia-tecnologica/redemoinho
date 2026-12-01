@@ -105,7 +105,7 @@ bin/apply-env.py --target claude-settings
 ## Tema do desktop
 
 `home/.local/bin/redemoinho-theme` gera o `brand/dist/` a partir de `brand/tokens.json`
-e aplica Sway, Waybar, Rofi, Ghostty, GTK e KDE. Ele faz backup do que não for symlink
+e aplica Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK e KDE. Ele faz backup do que não for symlink
 antes de trocar e recarrega Sway/Waybar. O Firefox é opcional (`--firefox`) porque mexe
 no `user.js` do perfil.
 
@@ -133,7 +133,8 @@ servem para reconstruir esta instalação, não para descrever o desktop Redemoi
 snapshot carrega pacotes de derivado, KDE, jogos e hardware desta máquina.
 
 O alvo do desktop é `pkg/arch-base.txt`: uma lista curada de **pacotes Arch** necessários ao Sway,
-Waybar, Ghostty, Rofi, GTK, Firefox, fontes, `librsvg`, `imagemagick` e o apoio do tema e da barra.
+Waybar, Ghostty, Rofi, nwg-menu (o menu de apps), GTK, Firefox, fontes, `librsvg`, `imagemagick`
+e o apoio do tema e da barra.
 Ela não tem `manjaro-*`, `endeavouros-*` nem qualquer pacote de derivado; Manjaro e EndeavourOS são
 compatibilidade, não dependência. Numa instalação Arch Linux base:
 

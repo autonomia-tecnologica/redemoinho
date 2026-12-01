@@ -294,6 +294,14 @@ Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 8, padding 8; 
 apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte JetBrains Mono 10, janela
 de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
+### nwg-menu
+
+O menu de aplicativos do Sway é o nwg-menu (decisão do arquiteto, 30/11/2026). O tema é o
+`nwg-menu/menu-start.css` gerado dos mesmos tokens: fundo `#08161f` a 96%, borda `#274b60`, raio 8,
+texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte JetBrains
+Mono 10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu
+0.1.9 lê. O Rofi continua no repo para `drun` avulso.
+
 ### Android
 
 - Barras do sistema: fundo `#08161f`; ícones claros (tema escuro fixo).
@@ -335,7 +343,7 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o
 - `tokens.json` — fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
 - `make_theme.py` — CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
-  VLC, Firefox, Rofi, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
+  VLC, Firefox, Rofi, nwg-menu, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
 - `install_vlc.py` — mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho-theme` chama.
@@ -360,7 +368,7 @@ python3 -m unittest discover -s brand/tests -p 'test_*.py'
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho-theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE, VLC e Herdr
+redemoinho-theme              # Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE, VLC e Herdr
 redemoinho-theme --dry-run    # só mostra
 redemoinho-theme --firefox    # inclui o perfil do Firefox
 ```
