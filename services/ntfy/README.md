@@ -25,8 +25,9 @@ ntfy (push por HTTP) no NAS, em container próprio, desde 29/11/2026 (). Stack d
 - Publicador local do NAS (ex.: o teste `alerts-test`): usuário próprio, só escrita em `alerts*`; token gerado no NAS,
   guardado em `~nas/.config/ntfy/alerts-test.token` (0600, diretório 0700), usado direto no loopback
   `127.0.0.1:8093`, sem passar pelo Caddy.
-- O APK de alertas (`apps/alertas/`, ) entra pelo Authelia (sessão), não por token. Ele lê pelo
+- O APK de alertas (`apps/alertas/`, , fora do build desde a ) entrava pelo Authelia (sessão), não por token. Ele lia pelo
   stream `alerts,alerts-heartbeat` com a sessão do Authelia; o `caddy` (rw em `alerts*`) já alcança `alerts-heartbeat`.
+  A aba Alertas do painel consome a API do painel, que lê do mesmo ntfy.
 
 ## Subir / atualizar (no NAS)
 
@@ -70,8 +71,8 @@ Revogar: `$C ntfy user del <nome>` (apaga o usuário e os tokens dele) e, se for
 
 Sinal de que a central está de pé: `services/ntfy/bin/heartbeat.sh` publica em `alerts-heartbeat` pelo loopback
 do NAS, de 5 em 5 min (`ntfy-heartbeat.timer`, unit `ntfy-heartbeat.service`, usuário `nas`; a unit chama
-`/usr/bin/bash <script>`, regra do NAS). Quem vigia é o APK (`apps/alertas/`): sem heartbeat há mais de 15 min,
-"Central sem sinal" no A17.
+`/usr/bin/bash <script>`, regra do NAS). Quem vigiava era o APK antigo (`apps/alertas/`, fora do build desde a ): sem heartbeat há mais de 15 min,
+"Central sem sinal" no A17. A aba Alertas do painel lê o mesmo histórico pela API.
 
 O aviso de máquina que sai por fora (ntfy.sh) é do `watch-nas` da VPS (`hosts/vps/host/bin/watch-nas.sh`):
 ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`) com o mesmo limiar de 15 min (), para

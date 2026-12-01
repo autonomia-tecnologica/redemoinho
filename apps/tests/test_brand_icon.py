@@ -1,7 +1,8 @@
-"""Testes do rasterizador da marca e dos ícones usados por apps.apk e alertas.apk (sem Android SDK).
+"""Testes do rasterizador da marca e do ícone usado pelo painel.apk (sem Android SDK).
 
-Os dois SVGs (o símbolo e o sino do alertas) passam pela mesma validação de grade do `brand/`:
-viewBox 108, um `rect` de fundo navy, só navy e moon e o desenho inteiro dentro da zona segura.
+O SVG do símbolo passa pela mesma validação de grade do `brand/`: viewBox 108, um `rect` de fundo
+navy, só navy e moon e o desenho inteiro dentro da zona segura. Os APKs `apps` e `alertas` saíram do
+build na ; o sino segue como asset de `brand/` e não entra aqui.
 Rodar da raiz da worktree (pasta `redemoinho/`): python3 -m unittest apps/tests/test_brand_icon.py
 """
 
@@ -35,11 +36,8 @@ VISIBLE_FRACTION = VISIBLE / iconpack_vector.VIEWPORT
 
 BRAND_SVGS = {
     "símbolo": BRAND / "redemoinho.svg",
-    "sino": BRAND / "apps" / "alertas.svg",
 }
 ICON_SVG = {
-    "apps": "brand/redemoinho.svg",
-    "alertas": "brand/apps/alertas.svg",
     "painel": "brand/redemoinho.svg",
 }
 
@@ -172,14 +170,6 @@ class OpticalSizeTests(unittest.TestCase):
                     msg=f"{nome}: {com:.4f} da janela visível contra {sem:.4f} do tile",
                 )
 
-    def test_bell_is_about_49_percent_of_the_tile(self):
-        # O sino ocupa ~49% da largura no portal; no adaptativo, ~49% da janela visível.
-        for chave in ("sem", "com"):
-            with self.subTest(medida=chave):
-                largura = self._width(self.images["sino"][chave])
-                fracao = largura / (BBOX_SIZE if chave == "sem" else BBOX_SIZE * VISIBLE_FRACTION)
-                self.assertAlmostEqual(fracao, 0.49, delta=0.01)
-
     def test_scaled_drawing_uses_the_center_pivot_and_safe_zone(self):
         limite = SAFE_RADIUS * BBOX_SIZE / 108 + 0.5  # folga de meio pixel para o antisserrilhado
 
@@ -215,23 +205,15 @@ class IconConfigTests(unittest.TestCase):
     def _config(self, nome: str) -> dict:
         return json.loads((APPS / nome / "config.json").read_text(encoding="utf-8"))
 
-    def test_both_apps_use_the_brand_navy(self):
-        # Mesma cor de fundo do ícone adaptativo nos dois APKs.
-        for nome in ("apps", "alertas"):
-            with self.subTest(app=nome):
-                self.assertEqual(self._config(nome)["icon_color"].lower(), "#10304b")
+    def test_painel_uses_the_brand_navy(self):
+        self.assertEqual(self._config("painel")["icon_color"].lower(), "#10304b")
 
     def test_icon_svg_points_to_the_expected_brand_file(self):
-        # O app de aplicações usa o símbolo; o alertas usa o sino ().
         for nome, esperado in ICON_SVG.items():
             with self.subTest(app=nome):
                 cfg = self._config(nome)
                 self.assertEqual(cfg["icon_svg"], esperado)
                 self.assertTrue((REPO / cfg["icon_svg"]).is_file(), f"{nome}: {cfg['icon_svg']}")
-
-    def test_alertas_account_stays_the_symbol(self):
-        # A conta Redemoinho é a identidade (espiral); o app é o alerta (sino).
-        self.assertEqual(self._config("alertas")["account_svg"], "brand/redemoinho.svg")
 
 
 if __name__ == "__main__":

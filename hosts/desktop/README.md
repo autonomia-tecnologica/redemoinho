@@ -184,7 +184,7 @@ descrição, a restauração e o ensaio, ver `services/backup/README.md`, seçã
 ## Daemon de alertas ()
 
 `bin/alerts-daemon.py` (Python stdlib; unit `--user` `alerts-daemon.service`, `Restart=always`) faz no desktop o que o
-APK faz no A17 (`apps/alertas/`), com as mesmas regras:
+APK antigo fazia no A17 (`apps/alertas/`, fora do build desde a ), com as mesmas regras:
 
 - Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
   (usuário `desktop`; `~nas/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por

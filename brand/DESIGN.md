@@ -318,7 +318,7 @@ Font Mono 10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o 
 ### Web
 
 `color-scheme: dark`, variáveis CSS com os papéis escuros, raio 12/16, foco glow, largura
-máxima 560, `prefers-reduced-motion`. O portal e a WebView do `apps.apk` usam o mesmo `app.css`.
+máxima 560, `prefers-reduced-motion`. O portal e a WebView do `painel.apk` usam o mesmo `app.css`.
 
 ## Acessibilidade
 

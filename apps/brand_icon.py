@@ -1,10 +1,9 @@
-"""Rasteriza um SVG da marca para os ícones dos apps (apps.apk e alertas.apk).
+"""Rasteriza um SVG da marca para o ícone de um app (hoje o painel; o Lauda usa fonte própria).
 
-A fonte é o SVG de entrada (`brand/redemoinho.svg` no app de aplicações, `brand/apps/alertas.svg`
-no alertas): o `rect` de fundo sai (o fundo do ícone adaptativo é a cor sólida de
-`ic_launcher.xml`, `#10304b`) e sobra o desenho. Caminhos relativos são resolvidos a partir da raiz
-do repo. O PNG sai pelo `rsvg-convert` (librsvg), nunca desenhado à parte (regra do
-`brand/README.md`).
+A fonte é o SVG de entrada (`icon_svg` no `config.json`, ex.: `brand/redemoinho.svg`): o `rect` de
+fundo sai (o fundo do ícone adaptativo é a cor sólida de `ic_launcher.xml`, `#10304b`) e sobra o
+desenho. Caminhos relativos são resolvidos a partir da raiz do repo. O PNG sai pelo `rsvg-convert`
+(librsvg), nunca desenhado à parte (regra do `brand/README.md`).
 
 O ícone adaptativo mostra a janela visível de 72 de 108; `OPTICAL_SCALE` reduz o desenho em torno
 do centro para ele ocupar a mesma fração dessa janela que ocupa no tile inteiro do portal (item

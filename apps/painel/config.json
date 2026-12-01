@@ -2,6 +2,7 @@
   "api_url": "https://painel.example.org:8710",
   "apps_url": "https://apps.example.org",
   "opencode_url": "https://opencode.example.org",
+  "auth_url": "https://auth.example.org",
   "app_name": "Painel",
   "icon_color": "#10304b",
   "icon_svg": "brand/redemoinho.svg",

@@ -8,11 +8,17 @@ enrollment do aparelho contra a API do painel (). Java puro, sem AndroidX e sem 
 |---|---|
 | Início | `GET /api/status` nativo: NAS (`up`/`down`), serviços e a hora da leitura |
 | Alertas | `GET /api/alerts?limit=50` nativo: título, mensagem, nível e hora |
-| Apps | WebView do front de `hosts/vps/host/apps/` |
-| OpenCode | WebView do servidor do OpenCode (`hosts/desktop/`) |
+| Apps | WebView do portal de `hosts/vps/host/apps/`, identificado pela tailnet |
+| OpenCode | WebView do servidor do OpenCode (`hosts/desktop/`) atrás do Authelia |
 
 O app nativo só fala com a API do painel. As abas Apps e OpenCode abrem os fronts próprios numa
 WebView, cada uma presa ao host configurado; link para fora do host vai para o navegador.
+
+O portal de apps não pede senha: o Caddy repassa o IP da tailnet e o front filtra por ele. O
+OpenCode redireciona para `auth.<dominio>`, e o host do Authelia também fica dentro da WebView para
+o login entrar e voltar. O Basic do próprio OpenCode é injetado pelo Caddy do desktop; o aparelho
+não tem essa credencial. A sessão é o cookie do `CookieManager` (inclusive de terceiros), gravado no
+`onPause`; o app não vê nem guarda a senha. O host do Authelia vem de `auth_url` no `config.json`.
 
 ## Gate e chaves
 
@@ -51,7 +57,7 @@ o mTLS só passa a valer quando o build roda com a CA embarcada. Reinicie o buil
 ## Gerar
 
 ```sh
-make apks                                  # os APKs da suíte, incluindo dist/painel.apk
+make apks                                  # os APKs da suíte (lauda.apk e painel.apk)
 python3 -I apps/painel/build.py            # só o painel (saída dist/painel.apk)
 python3 -I apps/painel/build.py --ca ~/.config/painel/ca.pem
 ```
@@ -65,6 +71,6 @@ python3 -m unittest discover -s apps/tests -p 'test_*.py'
 ```
 
 `apps/tests/test_painel.py` cobre o manifesto (permissões, gate, enrollment), o contrato do cliente
-(só a API do painel), o tema e o ícone gerados, o CSR (compilado com `javac`, conferido pelo
-`openssl` e assinado pela CA de `tools/painel-enroll/`), o envelope AES-GCM e o handshake mTLS real
-contra um servidor Python que exige certificado de aparelho.
+(só a API do painel), o tema e o ícone gerados, a WebView (host do Authelia e cookie de sessão), o
+CSR (compilado com `javac`, conferido pelo `openssl` e assinado pela CA de `tools/painel-enroll/`), o
+envelope AES-GCM e o handshake mTLS real contra um servidor Python que exige certificado de aparelho.

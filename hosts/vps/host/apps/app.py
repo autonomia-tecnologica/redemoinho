@@ -10,7 +10,7 @@ IP desconhecido ou usuário sem grupo: lista vazia.
 
 O dado é um só: /api/apps, a lista já filtrada, em JSON. O front (static/: index.html, app.js,
 app.css, sw.js, manifest e ícones) é estático e igual para todos; monta a página a partir do
-JSON. O app Android (apps/apps) abre esse mesmo front numa WebView.
+JSON. O painel Android (apps/painel, aba Apps) abre esse mesmo front numa WebView.
 
 Uso: app.py [--host 127.0.0.1] [--port 8700] [--data DIR]
 DIR contém apps.json e node-map.json, lidos a cada requisição.
