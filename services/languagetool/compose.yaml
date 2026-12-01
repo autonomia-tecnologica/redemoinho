@@ -5,7 +5,7 @@
 # Escuta só no loopback do NAS; o Caddy do NAS atende languagetool.<dominio> (exposure admin, gate de IP
 # admin-ips.caddy, sem login: ltex-ls-plus, VS Code e review.py não fazem login).
 # Os clientes: nvim (dotfiles/home/.config/nvim/init.lua), VS Code (dotfiles/env/manifest.yaml) e
-# tools/text-review/config.json apontam para https://languagetool.<dominio>.
+# instance/tools/text-review/config.json apontam para https://languagetool.<dominio>.
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/languagetool/compose.yaml up -d
 # URL no NAS:     http://127.0.0.1:8081  (loopback; o Caddy é que publica)

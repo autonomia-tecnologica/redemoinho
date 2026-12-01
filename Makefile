@@ -13,7 +13,7 @@ DEPS_FILE ?= deps/arch.txt
 ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
 ICONPACK_KEYSTORE ?= $(HOME)/.config/redemoinho-iconpack.keystore
 ICONPACK_PASS ?= $(HOME)/.config/redemoinho-iconpack.pass
-APPS := apps/apps apps/alertas apps/lauda apps/visualizer
+APPS := apps/apps apps/alertas apps/lauda
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
@@ -28,14 +28,11 @@ SUITES := \
 	services \
 	services/backup \
 	services/uptime-kuma \
-	services/visualizer \
-	services/photos \
 	hosts/vps/scripts \
 	hosts/desktop/scripts \
 	tools/cli \
-	tools/music/bpm \
 	tools/atchi/atchi \
-	tools/waydroid
+	tools/waydroid-helper
 
 SUITE_root := .
 SUITE_apps := apps
@@ -45,14 +42,11 @@ SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_services := services/vm-vpn
 SUITE_services/backup := services/backup
 SUITE_services/uptime-kuma := services/uptime-kuma
-SUITE_services/visualizer := services/visualizer
-SUITE_services/photos := services/photos
 SUITE_hosts/vps/scripts := hosts/vps/scripts
 SUITE_hosts/desktop/scripts := hosts/desktop/scripts
 SUITE_tools/cli := tools/cli
-SUITE_tools/music/bpm := tools/music/bpm
 SUITE_tools/atchi/atchi := tools/atchi/atchi
-SUITE_tools/waydroid := tools/waydroid
+SUITE_tools/waydroid-helper := tools/waydroid-helper
 
 # A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
 IMPORT_PATH_tools/atchi/atchi := tools/atchi

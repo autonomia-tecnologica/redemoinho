@@ -197,7 +197,7 @@ identity_providers:
       # Photos (login OIDC, catálogo: login oidc). Segredo em claro só na VPS
       # (/etc/infra/secrets/photos/oidc_client_secret, gen do bootstrap); aqui entra o digest.
       # O app de celular volta pelo mobile-redirect do Photos (mobileOverrideEnabled, em
-      # services/photos/render-config.sh) e, por último, por app.photos:///oauth-callback.
+      # redemoinho-media/services/photos/render-config.sh) e, por último, por app.photos:///oauth-callback.
       - client_id: photos
         client_name: Photos
         client_secret: '{{ secret "/secrets/photos_oidc_client_secret_digest" }}'

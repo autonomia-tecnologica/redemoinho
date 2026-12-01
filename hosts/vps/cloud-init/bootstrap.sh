@@ -239,7 +239,7 @@ gen() {
   # Cliente OIDC do Headscale: segredo em claro na VPS, digest para o Authelia.
   oidc_secret_pair "$SECRETS/headscale/headscale_oidc_client_secret" \
     "$SECRETS/authelia/headscale_oidc_client_secret_digest"
-  # Cliente OIDC do Photos: o segredo em claro sai só por pipe (services/photos/render-config.sh).
+  # Cliente OIDC do Photos: o segredo em claro sai só por pipe (redemoinho-media/services/photos/render-config.sh).
   oidc_secret_pair "$SECRETS/photos/oidc_client_secret" \
     "$SECRETS/authelia/photos_oidc_client_secret_digest"
   chmod 0400 "$SECRETS"/*/* 2>/dev/null || true

@@ -1,0 +1,9 @@
+# Dependências de `make apks` (apps Android e iconpack).
+# Uma por linha; instaladas com `pacman -S --needed`.
+jdk-openjdk
+
+# O Android SDK não está no repositório oficial do Arch. Instale pelos command-line
+# tools do Google e aponte o `sdk_dir` no `config.json` de cada app:
+#   - platforms/android-35   (android.jar)
+#   - build-tools/35.0.0     (aapt2, d8, zipalign, apksigner, aapt)
+# `keytool` vem do JDK acima.

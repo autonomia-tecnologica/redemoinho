@@ -1,0 +1,6 @@
+# Módulos Python usados pelos scripts do núcleo (Pacotes oficiais do Arch Linux).
+# Uma por linha; instalados com `pacman -S --needed`.
+python-yaml
+python-pillow
+python-cryptography
+python-pytest

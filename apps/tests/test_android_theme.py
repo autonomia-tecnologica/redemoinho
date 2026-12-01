@@ -17,8 +17,7 @@ ROOT = APPS.parent
 
 APPS_SRC = APPS / "apps/android/src"
 ALERTS_SRC = APPS / "alertas/android/src"
-VISUALIZER_SRC = APPS / "visualizer/android/src"
-BUILDS = (APPS / "apps/build.py", APPS / "alertas/build.py", APPS / "visualizer/build.py")
+BUILDS = (APPS / "apps/build.py", APPS / "alertas/build.py")
 HELPER = APPS / "android_theme.py"
 
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
@@ -29,7 +28,6 @@ FIXED_RADIUS = re.compile(r"setCornerRadius\(\s*[1-9]\d*\s*\)")
 APP_THEMES = (
     ("apps", "AppTheme", APPS / "apps"),
     ("alertas", "AlertTheme", APPS / "alertas"),
-    ("visualizer", "VisualizerTheme", APPS / "visualizer"),
 )
 
 
@@ -57,10 +55,7 @@ class GeneratedThemeTests(unittest.TestCase):
     def test_apps_import_luna_and_use_the_dark_palette(self):
         apps_main = read(APPS_SRC / "apps/launcher/MainActivity.java")
         alerts_main = read(ALERTS_SRC / "stream/redemoinho/alerts/MainActivity.java")
-        visualizer_main = read(
-            VISUALIZER_SRC / "stream/redemoinho/visualizer/MainActivity.java"
-        )
-        for text in (apps_main, alerts_main, visualizer_main):
+        for text in (apps_main, alerts_main):
             self.assertIn("import stream.redemoinho.luna.Luna;", text)
             self.assertIn("Luna.PALETTE", text)
             self.assertNotIn("Luna.isDark", text)
@@ -88,8 +83,7 @@ class GeneratedThemeTests(unittest.TestCase):
 
 class NoFixedDesignValueTests(unittest.TestCase):
     def test_no_color_size_space_or_radius_literal_in_the_apps(self):
-        sources = (sorted(APPS_SRC.rglob("*.java")) + sorted(ALERTS_SRC.rglob("*.java"))
-                   + sorted(VISUALIZER_SRC.rglob("*.java")))
+        sources = (sorted(APPS_SRC.rglob("*.java")) + sorted(ALERTS_SRC.rglob("*.java")))
         self.assertTrue(sources)
         for path in sources:
             text = read(path)

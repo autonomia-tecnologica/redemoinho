@@ -10,7 +10,7 @@
 - Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
   (`TRUSTED_PROXY_IPS`). `DISABLE_PASSWORD_AUTH=true`: ninguém entra com senha de usuário.
 - Usuário do Beszel: `fulano@example.org`, o usuário `Fulano Exemplo` do Authelia (e-mail fixo, ver
-  `services/photos/README.md`). É um identificador de login, não um endereço que recebe e-mail.
+  `redemoinho-media/services/photos/README.md`). É um identificador de login, não um endereço que recebe e-mail.
   O hub NÃO cria o usuário sozinho pelo cabeçalho: sem registro em `users`, o `Remote-Email` não autentica
   (testado: 401). O registro foi criado pela API do superusuário (`POST /api/collections/users/records`, com
   senha aleatória descartada, já que o login é só pelo cabeçalho). Criar de novo se o registro sumir.

@@ -1,7 +1,0 @@
-{
-  "secrets_file": "~/Repos/redemoinho/dotfiles/secrets.enc.yaml",
-  "token_dir": "~/.cache/garmin/tokens",
-  "default_activity_type": "strength_training",
-  "default_limit": 20,
-  "workout_backup_dir": "~/Biblioteca/Esportes/Treinos Garmin (backup)"
-}

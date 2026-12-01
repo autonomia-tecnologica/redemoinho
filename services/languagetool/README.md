@@ -8,5 +8,5 @@ próprio, `services/languagetool/compose.yaml`.
 - URL dos clientes: `https://languagetool.example.org` (Caddy do NAS, `hosts/desktop/services.yaml`,
   `exposure: admin`, `login: none`: só o gate de IP admin decide). Endpoint: `/v2/check`.
 - Clientes: `ltex-ls-plus` no nvim (`dotfiles/home/.config/nvim/init.lua`), VS Code (`dotfiles/env/manifest.yaml`,
-  `languageToolLinter.external.url`) e `tools/text-review/review.py` (`config.json`). Sem a tailnet, só a lista
+  `languageToolLinter.external.url`) e `instance/tools/text-review/review.py` (`config.json`). Sem a tailnet, só a lista
   pessoal roda, e o `review.py` avisa "LanguageTool indisponível".

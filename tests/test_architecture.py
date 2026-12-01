@@ -8,7 +8,7 @@ dependência nova.
 
 Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
 (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) com mais de 600 linhas reprova, e a saída
-é quebrar em módulos, não acrescentar exceção. Os 20 arquivos que já passavam do
+é quebrar em módulos, não acrescentar exceção. Os 9 arquivos que já passavam do
 limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
 cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
 600) reprova para sair no mesmo commit.
@@ -68,36 +68,26 @@ FORBIDDEN_IMPORTS = {
     "tools": {"apps", "brand", "dotfiles", "services"},
 }
 
-# Pasta gerada, ambiente local ou cache: não é código-fonte da camada.
-IGNORED_PARTS = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_modules"}
+# Pasta gerada, ambiente local, cache ou instância privada: não é código-fonte da camada.
+# `instance/` é outro repo (gitignored), montado dentro do checkout só para uso local.
+IGNORED_PARTS = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_modules", "instance"}
 
 # Freio de tamanho (): limite por arquivo-fonte, acima disso quebra em módulo.
 SIZE_LIMIT = 600
 SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 
-# Teto congelado dos 20 arquivos que já passavam do limite antes do freio ().
+# Teto congelado dos 9 arquivos que já passavam do limite antes do freio ().
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
-    "tools/music/download-spotdl.py": 1671,
     "tools/ai-workspace/src/installer.py": 1598,
     "brand/tests/test_theme.py": 1187,
-    "services/visualizer/app/legacy/render.js": 1266,
-    "services/visualizer/app/render.js": 1256,
     "tools/ai-workspace/tests/test_installer.py": 1154,
-    "tools/fractals/fractals.py": 1090,
-    "tools/industrial-visualizer/pace.py": 1019,
     "services/vm-vpn/tests/test_vm_vpn_lib.py": 916,
-    "tools/mitdocs-catalog/generate_kb.py": 858,
-    "tools/music/bpm/bpm_catalog.py": 799,
     "tools/ai-workspace/security/gate.py": 760,
-    "services/visualizer/app/app.js": 754,
-    "tools/music/library/collection.py": 733,
     "tools/ai-workspace/tests/test_herdr.py": 722,
-    "tools/industrial-visualizer/visualizer.py": 714,
     "services/vm-vpn/vm_vpn_lib.py": 706,
     "brand/make_icon_theme.py": 696,
     "hosts/desktop/scripts/tests/test_render.py": 623,
-    "tools/dvd-rip/identify_dvd.py": 603,
 }
 
 

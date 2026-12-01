@@ -1,9 +1,0 @@
-{
-  "language": "pt-BR",
-  "languagetool": "https://languagetool.example.org/v2/check",
-  "level": "default",
-  "rules": "~/Biblioteca/Escrita/Regras de revisão.yaml",
-  "ltex_dir": "~/Repos/redemoinho/dotfiles/home/.config/nvim/ltex",
-  "live_cache": "~/.cache/escrita/live.tsv",
-  "timeout": 20
-}

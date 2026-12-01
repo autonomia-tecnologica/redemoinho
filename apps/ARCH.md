@@ -42,7 +42,6 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 | `apps/` | portal de apps da VPS | `config.json` (`server_url`) |
 | `crossing/` | Pico W na rede local (TCP) | `config.json` (`device_host`, `device_port`) |
 | `lauda/` | LanguageTool do NAS e ortografia pt-BR embarcada | `config.json` e o dicionário em `dict/` |
-| `visualizer/` | biblioteca do Visualizador no NAS (catálogo, áudio e análise) e API de análise | `config.json` (`library_url`, `api_url`) |
 
 ## Caminhos-chave
 
@@ -50,10 +49,9 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 |---|---|
 | `apps/<nome>/build.py` | compila, assina e confere o APK (Android) |
 | `apps/<nome>/config.json` | parâmetros do build e endpoint do app |
-| `apps/<nome>/android/` | manifest, Java e recursos; o deep link é `redemoinho://<slug>`; o Visualizador põe ali os assets empacotados |
+| `apps/<nome>/android/` | manifest, Java e recursos; o deep link é `redemoinho://<slug>` |
 | `apps/<nome>/linux/` | app Linux: daemon, cliente do dispositivo e superfície de linha de comando |
 | `apps/<nome>/firmware/` | firmware do dispositivo que o app controla (CircuitPython, MicroPython) |
-| `apps/visualizer/android/src/.../core/` | núcleo puro do app (catálogo, plano, download e cliente da API), testável na JVM sem `android.jar` |
 | `apps/brand_icon.py` | ícone a partir do SVG da marca |
 | `apps/android_theme.py` | copia o artefato Android gerado para o build |
 | `apps/tests/` | suíte da camada (intents e ícone) |

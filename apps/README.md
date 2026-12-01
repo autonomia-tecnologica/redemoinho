@@ -13,13 +13,12 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `alertas/` | `alertas.apk` | alertas da casa (ntfy do NAS), com fallback no ntfy.sh |
 | `crossing/` | `crossing` (Linux) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto |
 | `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
-| `visualizer/` | `visualizer.apk` | Visualizador musical: lista/download nativos e palco no motor atual numa WebView; biblioteca do NAS por playlist |
 
 ## Gerar ()
 
     make apks
 
-Gera os quatro APKs em `dist/` na raiz do repo (a saída relativa do `config.json` é resolvida contra
+Gera os três APKs em `dist/` na raiz do repo (a saída relativa do `config.json` é resolvida contra
 o repo, não o cwd) e copia o APK do iconpack de `brand/dist/android/redemoinho-iconpack.apk` para
 `dist/redemoinho-iconpack.apk`. Os apps leem o SDK do `config.json`; o iconpack usa `ANDROID_SDK`
 (`$(HOME)/.local/opt/android/Sdk` por padrão) e as chaves de
@@ -38,7 +37,6 @@ android:host="<slug>"/>`; ela já é `exported="true"` em todos.
 | aplicações | `apps` | `redemoinho://apps` |
 | alertas | `alertas` | `redemoinho://alertas` |
 | lauda | `lauda` | `redemoinho://lauda` |
-| visualizador | `visualizer` | `redemoinho://visualizer` |
 
 O app de aplicações é quem navega a suíte: o portal (`hosts/vps/host/apps/`) lista Alertas e
 Lauda para admin, e o toque abre o link `redemoinho://<slug>` (só no Android; fora dele os itens
@@ -51,7 +49,7 @@ filtro com scheme e host certos) sem Android SDK.
 
 ## Tema ()
 
-Os APKs de aplicações, Alertas e Visualizador consomem o mesmo artefato Android gerado por
+Os APKs de aplicações e Alertas consomem o mesmo artefato Android gerado por
 `python3 brand/make_theme.py`: `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O
 `build.py` de cada app copia para o diretório temporário (e chama o gerador se o artefato faltar);
 cor, tipografia, grade e raio não se repetem no código dos apps. O Lauda fica fora.

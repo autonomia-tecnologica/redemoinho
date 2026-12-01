@@ -20,7 +20,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 | `tools/` | [`tools/ARCH.md`](tools/ARCH.md) · [`README`](tools/README.md) | ferramentas e scripts avulsos, um assunto por pasta |
 | `dotfiles/` | [`dotfiles/ARCH.md`](dotfiles/ARCH.md) · [`README`](dotfiles/README.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
 | `brand/` | [`brand/ARCH.md`](brand/ARCH.md) · [`README`](brand/README.md) | a marca: símbolo, ícones e os geradores de tema |
-| `deps/` | [`deps/arch.txt`](deps/arch.txt) | pacotes Arch dos testes e da CI |
+| `deps/` | [`deps/README.md`](deps/README.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base
 
@@ -59,7 +59,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 ## Desenvolvimento
 
 Na raiz do repo, instale uma vez as dependências de sistema de [`deps/arch.txt`](deps/arch.txt)
-(pacotes do Arch Linux base):
+(pacotes do Arch Linux base; os demais assuntos estão em [`deps/README.md`](deps/README.md)):
 
 ```sh
 make deps
