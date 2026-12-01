@@ -1,9 +1,9 @@
-"""amigo-add e amigo-revoke não reiniciam o Authelia à mão ( /  do BACKLOG).
+"""guest-add e guest-revoke não reiniciam o Authelia à mão ( /  do BACKLOG).
 
 O reinício fica por conta do `up` da VPS (bootstrap.sh up -> config-restart.sh), que reinicia o
 Authelia só quando o hash do users.yml muda. Estes testes travam isso: nada de `docker restart
 authelia` nos dois scripts, e o revoke chama o `up` pelo caminho da VPS. O dry-run do revoke roda
-de verdade (sem SSH e sem gravar nada), contra uma cópia do catálogo com dois amigos.
+de verdade (sem SSH e sem gravar nada), contra uma cópia do catálogo com dois guests.
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ from pathlib import Path
 
 
 VPS = Path(__file__).resolve().parents[2]
-ADD = VPS / "host" / "bin" / "amigo-add.sh"
-REVOKE = VPS / "host" / "bin" / "amigo-revoke.sh"
+ADD = VPS / "host" / "bin" / "guest-add.sh"
+REVOKE = VPS / "host" / "bin" / "guest-revoke.sh"
 
 REAL_PEOPLE = VPS / "people.yaml"
 
@@ -38,7 +38,7 @@ def test_add_manda_seguir_pelo_deploy_sem_passo_manual():
     assert "reinicia o Authelia" in text
 
 
-def test_revoke_dry_run_com_dois_amigos(tmp_path):
+def test_revoke_dry_run_com_dois_guests(tmp_path):
     """Dry-run: confere o plano sem SSH e sem gravar. Usa cópias do catálogo e dos segredos."""
     people = tmp_path / "people.yaml"
     shutil.copy(REAL_PEOPLE, people)
@@ -71,7 +71,7 @@ def test_revoke_dry_run_com_dois_amigos(tmp_path):
     assert res.returncode == 0, res.stderr
     assert "plano (dry-run" in res.stdout
     assert "carla" in res.stdout
-    assert "carla" in REAL_PEOPLE.read_text(encoding="utf-8")  # o amigo existe no catálogo real
+    assert "carla" in REAL_PEOPLE.read_text(encoding="utf-8")  # o guest existe no catálogo real
     assert "bootstrap.sh up" in res.stdout  # o plano diz que a VPS roda o up
     # Dry-run não grava: o catálogo e a policy continuam como estavam.
     assert people.read_text(encoding="utf-8") == before

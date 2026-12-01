@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Cria um amigo na rede (,  do BACKLOG). Roda no desktop, onde estão o repo e a
+# Cria um guest na rede (,  do BACKLOG). Roda no desktop, onde estão o repo e a
 # chave do sops. Não roda na VPS.
 #
-# Uso: amigo-add.sh NOME [--grupos amigos] [--nome "Nome de exibição"] [--email E] [--dry-run]
+# Uso: guest-add.sh NOME [--grupos guest] [--nome "Nome de exibição"] [--email E] [--dry-run]
 #   NOME       minúsculas, dígitos e hífen (2 a 31). É o usuário no Authelia e no Headscale.
-#   --grupos   grupos em people: (padrão: amigos; único grupo de amigo desde a ).
+#   --grupos   grupos em people: (padrão: guest; único grupo de guest desde a ).
 #
 # Faz, nesta ordem; qualquer falha antes da gravação não altera nada:
 #   1. confere NOME e que não existe em people: (people.yaml);
@@ -13,13 +13,13 @@
 #      em argv: o próprio Authelia sorteia a senha com --random;
 #   4. grava o usuário em vpn_authelia_users_yml (dotfiles/secrets.enc.yaml, sops, por pipe);
 #   5. grava people: em people.yaml e a policy regenerada em host/headscale/policy.hujson.
-# A senha sai UMA vez, no terminal. Não é gravada em lugar nenhum: passe ao amigo por fora.
+# A senha sai UMA vez, no terminal. Não é gravada em lugar nenhum: passe ao guest por fora.
 #
 # Depois: scripts/deploy.sh (envia users.yml e policy). Não precisa reiniciar o Authelia à mão: o
 # `up` da VPS reinicia o Authelia quando o users.yml muda (cloud-init/config-restart.sh, por hash).
 #
 # Variáveis (opcionais): VPN_DOMAIN, SECRETS, SOPSCFG, CATALOG, DESKTOP_CATALOG, VPS_CONFIG, POLICY_OUT,
-#   AMIGO_HASH_CMD (teste: substitui o docker; deve imprimir "Random Password:" e "Digest:").
+#   GUEST_HASH_CMD (teste: substitui o docker; deve imprimir "Random Password:" e "Digest:").
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../hosts/vps/host/bin
@@ -34,13 +34,13 @@ DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
 VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
 POLICY_OUT="${POLICY_OUT:-$vps/host/headscale/policy.hujson}"
 AUTHELIA_IMAGE="authelia/authelia:4.39.28"
-AMIGOS_PY="$vps/scripts/amigos.py"
+GUESTS_PY="$vps/scripts/guests.py"
 RENDER_PY="$vps/scripts/render.py"
 
-die() { echo "amigo-add: $*" >&2; exit 1; }
+die() { echo "guest-add: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
 
-name=""; groups="amigos"; display=""; email=""; dry=0
+name=""; groups="guest"; display=""; email=""; dry=0
 while (( $# )); do
   case "$1" in
     --grupos) groups="${2:?--grupos pede valor}"; shift ;;
@@ -68,7 +68,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 # 1 e 2: catálogo novo e render de teste (nada gravado ainda).
-python3 -I "$AMIGOS_PY" catalog-add --name "$name" --groups "$groups" < "$CATALOG" > "$tmp/people.yaml" \
+python3 -I "$GUESTS_PY" catalog-add --name "$name" --groups "$groups" < "$CATALOG" > "$tmp/people.yaml" \
   || die "não foi possível incluir $name em people: (nada gravado)"
 python3 -I "$RENDER_PY" "$tmp/render" --domain "$DOMAIN" --people "$tmp/people.yaml" \
   --desktop-catalog "$DESKTOP_CATALOG" --vps "$VPS_CONFIG" >/dev/null \
@@ -85,10 +85,10 @@ if (( dry )); then
 fi
 
 # 3: senha e hash. O Authelia sorteia a senha (--random) e imprime a senha e o digest.
-if [[ -n "${AMIGO_HASH_CMD:-}" ]]; then
-  gen_out="$($AMIGO_HASH_CMD)"
+if [[ -n "${GUEST_HASH_CMD:-}" ]]; then
+  gen_out="$($GUEST_HASH_CMD)"
 else
-  command -v docker >/dev/null || die "precisa de docker (ou AMIGO_HASH_CMD para teste)"
+  command -v docker >/dev/null || die "precisa de docker (ou GUEST_HASH_CMD para teste)"
   gen_out="$(docker run --rm "$AUTHELIA_IMAGE" authelia crypto hash generate argon2 --random --random.length 24)"
 fi
 PW="$(sed -n 's/^Random Password: *//p' <<<"$gen_out" | head -n1)"
@@ -99,8 +99,8 @@ gen_out=""
 # 4: users.yml dentro do sops. Decifra -> acrescenta -> recifra, tudo por pipe (como request-secret.sh).
 enc="$tmp/secrets.enc.yaml"
 if ! { sops --config "$SOPSCFG" -d "$SECRETS" \
-      | AMIGO_NAME="$name" AMIGO_DIGEST="$DIGEST" AMIGO_DISPLAY="${display:-$name}" AMIGO_EMAIL="$email" \
-        python3 -I "$AMIGOS_PY" users-add \
+      | GUEST_NAME="$name" GUEST_DIGEST="$DIGEST" GUEST_DISPLAY="${display:-$name}" GUEST_EMAIL="$email" \
+        python3 -I "$GUESTS_PY" users-add \
       | sops --config "$SOPSCFG" -e --input-type yaml --output-type yaml \
              --filename-override "$SECRETS" /dev/stdin > "$enc"; }; then
   die "gravação do users.yml falhou; dotfiles/secrets.enc.yaml não foi alterado"
@@ -112,9 +112,9 @@ mv "$enc" "$SECRETS"
 cp "$tmp/people.yaml" "$CATALOG"
 cp "$tmp/render/policy.hujson" "$POLICY_OUT"
 
-echo "amigo-add: $name criado (grupos em people: [$groups]; Authelia: grupo vpn)."
+echo "guest-add: $name criado (grupos em people: [$groups]; Authelia: grupo vpn)."
 echo
-echo "Senha (mostrada UMA vez; não fica salva. Passe ao amigo por fora):"
+echo "Senha (mostrada UMA vez; não fica salva. Passe ao guest por fora):"
 echo "  $PW"
 PW=""
 echo
@@ -122,4 +122,4 @@ echo "Próximos passos:"
 echo "  1. Conferir: git -C $repo diff --stat"
 echo "  2. scripts/deploy.sh --dry-run; depois scripts/deploy.sh (envia users.yml e a policy)."
 echo "  3. (sem passo manual: o up do deploy reinicia o Authelia porque users.yml mudou)"
-echo "  4. Depois que o amigo entrar, conferir com scripts/acl-probe.sh --dry-run."
+echo "  4. Depois que o guest entrar, conferir com scripts/acl-probe.sh --dry-run."

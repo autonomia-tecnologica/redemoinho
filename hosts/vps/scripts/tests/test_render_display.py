@@ -32,7 +32,7 @@ services:
   - name: jellyfin
     host: jellyfin
     port: 8096
-    exposure: amigos
+    exposure: guest
     login: app
     note: exceção testada (login do próprio app).
     label: Jellyfin
@@ -61,7 +61,7 @@ people:
   - name: Fulano Exemplo
     groups: [admins]
   - name: joao
-    groups: [amigos]
+    groups: [guest]
 """
 
 
@@ -132,8 +132,8 @@ def test_real_opencode_entry_is_admin_only():
         "label": "OpenCode",
         "description": "Sessões de IA",
     }
-    # O grupo continua vindo do exposure, não do nome: jellyfin é `amigos` e não fica só em admins.
-    assert by_name["jellyfin"]["groups"] == ["admins", "amigos"]
+    # O grupo continua vindo do exposure, não do nome: jellyfin é `guest` e não fica só em admins.
+    assert by_name["jellyfin"]["groups"] == ["admins", "guest"]
 
 
 def test_blank_label_is_rejected(tmp_path):

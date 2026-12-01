@@ -14,9 +14,9 @@ sozinho: cada modo é um comando seu.
 | `cloud-init/config-restart.sh` | Reinicia Authelia e Headscale quando a config deles muda (o `compose up -d` sozinho não recria por bind mount). |
 | `cloud-init/units/` | `infra-sync.{service,timer}` (roda o `node-map.sh` a cada minuto) e `watch-nas.{service,timer}` (vigia do NAS, ). |
 | `host/` | A stack da VPS: Caddy, Authelia, Headscale, app `apps`, agente do Beszel, Redis da sessão, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. Ver `host/README.md`. |
-| `scripts/` | `render.py` (policy, grants, `extra-records.json`, `apps.json`, `internal.caddy`), `deploy.sh`, `acl-probe.sh`, `amigos.py` e `tests/`. Ver `scripts/README.md`. |
+| `scripts/` | `render.py` (policy, grants, `extra-records.json`, `apps.json`, `internal.caddy`), `deploy.sh`, `acl-probe.sh`, `guests.py` e `tests/`. Ver `scripts/README.md`. |
 | `vps.yaml` | IP da VPS na tailnet e os apps que rodam nela. |
-| `people.yaml` | Pessoas, grupos (`admins`, `amigos`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |
+| `people.yaml` | Pessoas, grupos (`admins`, `guest`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |
 
 ## Entradas e deploy
 

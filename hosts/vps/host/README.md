@@ -21,8 +21,8 @@ atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do 
 | `headscale/policy.hujson` | Policy completa. **Gerada** por `scripts/render.py`; não editar à mão. |
 | `apps/` | App Python (stdlib) de aplicações, `Dockerfile` e testes. O dado é só `/api/apps` (lista filtrada pelo IP, em JSON); o front em `static/` (HTML, JS, CSS, `sw.js`, manifest, ícones) é estático, igual para todos, e é o mesmo do app Android (`apps/apps`, WebView). PWA instalável. |
 | `bin/node-map.sh` | Gera `node-map.json` (IP da tailnet -> user; nó com tag do catálogo `tags:` -> a tag) para o app. |
-| `bin/amigo-add.sh` | Cria um amigo, rodado no desktop: usuário no Authelia (dentro do sops) e `people:` em `../people.yaml`; senha aleatória mostrada uma vez. |
-| `bin/amigo-revoke.sh` | Tira um amigo, rodado no desktop: repo (`../people.yaml`) e, por SSH, apaga os nós, troca o `users.yml` e reinicia o Authelia. |
+| `bin/guest-add.sh` | Cria um visitante, rodado no desktop: usuário no Authelia (dentro do sops) e `people:` em `../people.yaml`; senha aleatória mostrada uma vez. |
+| `bin/guest-revoke.sh` | Tira um visitante, rodado no desktop: repo (`../people.yaml`) e, por SSH, apaga os nós, troca o `users.yml` e reinicia o Authelia. |
 | `bin/watch-nas.sh` | Vigia do NAS (): checa o nó `tag:homenas` e o ping ao NAS a cada 2 min e avisa no ntfy.sh. Unit `watch-nas.{service,timer}` em `cloud-init/units/`. |
 | `sudoers.d/watch-nas` | As duas únicas linhas que o usuário `watch-nas` roda como root (headscale nodes list, tailscale ping). Vai para `/etc/sudoers.d/90-watch-nas`. |
 
@@ -57,8 +57,8 @@ dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `192.0.2.10`) ou NAS
 
 | Host | Serviço (nó: desktop, NAS ou VPS) | Exposição | Login |
 |---|---|---|---|
-| `jellyfin` | Jellyfin `8096` (NAS) | amigos (tailnet, sem gate de IP) | app (usuário `visitante` no próprio Jellyfin) |
-| `calibre` | Calibre `8080` | amigos | app |
+| `jellyfin` | Jellyfin `8096` (NAS) | guest (tailnet, sem gate de IP) | app (usuário `visitante` no próprio Jellyfin) |
+| `calibre` | Calibre `8080` | guest | app |
 | `immich` | Immich `2283` | admin, `admin-ips.caddy` | OIDC do Authelia (client `immich`, 2FA por `admins_2fa`); sem forward_auth |
 | `sonarr` `radarr` `prowlarr` `bazarr` | Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767` (NAS) | admin | Authelia + 2FA |
 | `transmission` | Transmission `9091` (NAS: Caddy do NAS, `hosts/desktop/`, nó `nas`) | admin | Authelia + 2FA |
@@ -74,7 +74,7 @@ Caddy do desktop escuta no IP da tailnet do próprio desktop.
 Gate de IP: só o de admin, `admin-ips.caddy` (nós de `group:admins`), com uma linha `remote_ip ...`. Ele é
 gerado no desktop por `hosts/desktop/scripts/gates.py`, não aqui. Sem nó no grupo, a linha vira `192.0.2.1`
 (fecha por padrão). Jellyfin, Calibre e Visualizer não têm gate de IP (; o Visualizer é do NAS desde o ): a porta é a tailnet e a ACL
-decide (`group:amigos` e `group:admins`). Não há mais grupo `files` nem `files-ips.caddy`.
+decide (`group:guest` e `group:admins`). Não há mais grupo `files` nem `files-ips.caddy`.
 
 Tags e grupos: `people.yaml` tem `tags:` (hoje `tag:homedesktop` e `tag:homenas` -> `admins`). O desktop
 (`tag:homedesktop`) e o NAS (`tag:homenas`) são da estação e do Fulano Exemplo e não pertencem a um user; entram em
@@ -92,7 +92,7 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 `render.py` gera `policy.hujson` (JSON estrito, para o `jq`) a partir de `people.yaml` e do catálogo do desktop:
 
 - `group:admins` (`Fulano Exemplo@`): `*` para `*`. Tudo.
-- `group:amigos`: `tcp:443` para `tag:homedesktop` (serviços do desktop), `tcp:443` para `tag:homenas` (NAS) e `tcp:443` para `tag:proxy` (só `apps`).
+- `group:guest`: `tcp:443` para `tag:homedesktop` (serviços do desktop), `tcp:443` para `tag:homenas` (NAS) e `tcp:443` para `tag:proxy` (só `apps`).
 - `tag:homedesktop` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do desktop) e `tcp:22` (SSH do deploy, que roda no desktop). Não há grant
   `tag:proxy` para `tag:homedesktop`: a VPS não alcança as portas do desktop.
 - `tag:homenas` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do NAS) e `tcp:22` (SSH do backup da VPS, que roda no NAS; ). Só a VPS: o NAS não alcança a 22 de mais ninguém.
@@ -186,7 +186,7 @@ usuário real; hash `argon2id` com `docker run --rm authelia/authelia:4.39.28 au
 #     groups: [vpn, admins]
 ```
 
-Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao amigo por fora.
+Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao visitante por fora.
 
 ## Pendências fora desta fatia
 
@@ -245,9 +245,9 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
 - A VPS não gera mais `admin-ips.caddy` nem `files-ips.caddy` (`bin/admin-ips.sh` saiu; o `infra-sync.service`
   só roda o `node-map.sh`). O gate de admin é do desktop (`gates.py`). O grupo `files` saiu de `people.yaml`,
-  do render, da policy e do `amigo-add.sh`. `amigos` continua com `tcp:443` para `tag:homedesktop` e `tag:proxy`.
+  do render, da policy e do `guest-add.sh`. `guest` continua com `tcp:443` para `tag:homedesktop` e `tag:proxy`.
 - Host `files` virou `arquivos` (`arquivos.<dominio>`, rótulo "Arquivos"). Jellyfin, Calibre e Arquivos sem gate
-  de IP. O `apps.json` mostra Arquivos (`https://arquivos.example.org`) para `admins` e `amigos`.
+  de IP. O `apps.json` mostra Arquivos (`https://arquivos.example.org`) para `admins` e `guest`.
 - Validação (16/11/2026):
   - `pytest` em `hosts/vps` (scripts/tests e host/apps): 120 passando. Antes: 120.
   - `pytest` em `hosts/desktop`: 78 passando. Antes: 75.

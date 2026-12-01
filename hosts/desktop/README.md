@@ -87,7 +87,7 @@ Arquivos de `~/.config/caddy/` (fora do repo):
 | `site/desktop.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
 
-Visualizer (NAS) e Calibre (NAS) não têm gate de IP: a porta é a tailnet e a ACL (grupo `amigos` ou
+Visualizer (NAS) e Calibre (NAS) não têm gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
 `admins`, em `hosts/vps/`) decide quem chega. O gate de admin segue a regra: nó com tag pertence à
 tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao usuário. Sem nó no grupo,
 o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
@@ -97,8 +97,8 @@ VPS (`192.0.2.10:9091`). A exceção ao padrão é explícita no `services.yaml`
 Immich (`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth` (o app de celular não
 atravessa `forward_auth`); Jellyfin e Vaultwarden fazem login no próprio app (`login: app`); Visualizer e
 LanguageTool não têm login (`login: none`, este atrás do gate de IP admin). Calibre (`calibre.`,
-`exposure: amigos`, sem `login` no catálogo) tem regra `one_factor` no Authelia para `group:admins` e
-`group:amigos` (um login só, sem `--enable-auth` no Calibre). Radicale
+`exposure: guest`, sem `login` no catálogo) tem regra `one_factor` no Authelia para `group:admins` e
+`group:guest` (um login só, sem `--enable-auth` no Calibre). Radicale
 (`radicale.`, sem `login` no catálogo) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
 aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
 

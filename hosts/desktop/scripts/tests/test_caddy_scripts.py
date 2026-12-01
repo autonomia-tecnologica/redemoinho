@@ -35,7 +35,7 @@ PEOPLE = textwrap.dedent("""
       - name: Fulano Exemplo
         groups: [admins]
       - name: joao
-        groups: [amigos]
+        groups: [guest]
 """)
 
 

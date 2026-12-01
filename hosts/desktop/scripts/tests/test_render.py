@@ -83,17 +83,17 @@ def test_real_catalog_opencode_is_admin_authelia_on_desktop_pc():
     assert "reverse_proxy 127.0.0.1:49374" in block
 
 
-def test_real_catalog_amigos_are_jellyfin_calibre_visualizer_only():
+def test_real_catalog_guest_are_jellyfin_calibre_visualizer_only():
     data = render.load_catalog(REAL_CATALOG)
-    amigos = {s["host"] for s in data["services"] if s["exposure"] == "amigos"}
-    assert amigos == {"jellyfin", "calibre", "visualizer"}
+    guest = {s["host"] for s in data["services"] if s["exposure"] == "guest"}
+    assert guest == {"jellyfin", "calibre", "visualizer"}
 
 
-def test_real_catalog_amigos_have_no_ip_gate():
+def test_real_catalog_guest_have_no_ip_gate():
     """: jellyfin, calibre e visualizer não têm gate de IP (a ACL da tailnet decide)."""
     data = render.load_catalog(REAL_CATALOG)
     for svc in data["services"]:
-        if svc["exposure"] == "amigos":
+        if svc["exposure"] == "guest":
             assert svc["gate"] is None, svc["name"]
 
 
@@ -147,30 +147,30 @@ def test_rejects_duplicate_port(tmp_path):
 
 
 def test_rejects_unknown_exposure(tmp_path):
-    text = MINIMAL.replace("exposure: amigos", "exposure: publico", 1)
+    text = MINIMAL.replace("exposure: guest", "exposure: publico", 1)
     with pytest.raises(render.CatalogError, match="precisa ser admin"):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
-def test_accepts_amigos_with_authelia(tmp_path):
-    """Calibre (): amigos com login authelia (forward_auth, sem gate de IP)."""
+def test_accepts_guest_with_authelia(tmp_path):
+    """Calibre (): guest com login authelia (forward_auth, sem gate de IP)."""
     text = MINIMAL.replace("login: app", "login: authelia", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
     jelly = next(s for s in data["services"] if s["name"] == "jellyfin")
     assert jelly["login"] == "authelia" and jelly["gate"] is None
 
 
-def test_rejects_amigos_with_oidc(tmp_path):
+def test_rejects_guest_with_oidc(tmp_path):
     text = MINIMAL.replace("login: app", "login: oidc", 1)
-    with pytest.raises(render.CatalogError, match="exposure amigos exige login app, none ou authelia"):
+    with pytest.raises(render.CatalogError, match="exposure guest exige login app, none ou authelia"):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
-def test_real_catalog_calibre_is_amigos_behind_authelia():
-    """Calibre (): login pelo Authelia, exposure amigos, sem gate de IP, no NAS."""
+def test_real_catalog_calibre_is_guest_behind_authelia():
+    """Calibre (): login pelo Authelia, exposure guest, sem gate de IP, no NAS."""
     data = render.load_catalog(REAL_CATALOG)
     calibre = next(s for s in data["services"] if s["name"] == "calibre")
-    assert calibre["exposure"] == "amigos"
+    assert calibre["exposure"] == "guest"
     assert calibre["login"] == "authelia"
     assert calibre["gate"] is None
     assert calibre["node"] == "nas"
@@ -253,7 +253,7 @@ def test_rejects_duplicate_host(tmp_path):
 
 
 def test_rejects_path_style_bypass_without_authelia(tmp_path):
-    text = MINIMAL.replace("exposure: amigos\n    login: app", "exposure: amigos\n    login: app\n    bypass_paths: [/x]", 1)
+    text = MINIMAL.replace("exposure: guest\n    login: app", "exposure: guest\n    login: app\n    bypass_paths: [/x]", 1)
     with pytest.raises(render.CatalogError, match="bypass_paths"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -394,7 +394,7 @@ def test_real_caddy_has_no_arquivos_nor_files_ips():
 
 
 def test_gate_value_files_is_rejected(tmp_path):
-    text = MINIMAL.replace("exposure: amigos\n    login: none", "exposure: amigos\n    login: none\n    gate: files", 1)
+    text = MINIMAL.replace("exposure: guest\n    login: none", "exposure: guest\n    login: none\n    gate: files", 1)
     with pytest.raises(render.CatalogError, match="gate"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -416,7 +416,7 @@ def test_main_domain_override(tmp_path):
 
 
 def test_main_rejects_invalid_catalog(tmp_path):
-    bad = write_catalog(tmp_path, MINIMAL.replace("exposure: amigos", "exposure: x", 1))
+    bad = write_catalog(tmp_path, MINIMAL.replace("exposure: guest", "exposure: x", 1))
     assert render.main([str(tmp_path / "out"), "--catalog", str(bad)]) == 2
 
 

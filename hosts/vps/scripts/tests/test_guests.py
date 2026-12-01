@@ -1,4 +1,4 @@
-"""Testes do amigos.py (edição do catálogo e do users.yml usados por amigo-add e amigo-revoke).
+"""Testes do guests.py (edição do catálogo e do users.yml usados por guest-add e guest-revoke).
 
 Rodar: pytest hosts/vps/scripts/tests (venv de scratch; pytest não vem no sistema).
 Só funções puras: nada de sops, docker ou VPS aqui.
@@ -15,7 +15,7 @@ import yaml
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
-import amigos  # noqa: E402
+import guests  # noqa: E402
 import render  # noqa: E402
 
 CATALOG = SCRIPTS.parent / "people.yaml"
@@ -29,36 +29,36 @@ services:
   - name: jellyfin
     host: jellyfin
     port: 8096
-    exposure: amigos
+    exposure: guest
     login: app
 
 people:
   - name: Fulano Exemplo
     groups: [admins]
   - name: joao
-    groups: [amigos]
+    groups: [guest]
 """
 
 
 def test_catalog_add_appends_inside_people():
-    out = amigos.catalog_add(SMALL, "ana", ["amigos"])
+    out = guests.catalog_add(SMALL, "ana", ["guest"])
     data = yaml.safe_load(out)
     assert [p["name"] for p in data["people"]] == ["Fulano Exemplo", "joao", "ana"]
-    assert data["people"][-1]["groups"] == ["amigos"]
+    assert data["people"][-1]["groups"] == ["guest"]
     assert data["services"] == yaml.safe_load(SMALL)["services"]
 
 
 def test_catalog_add_rejects_existing_and_bad_group():
     with pytest.raises(SystemExit):
-        amigos.catalog_add(SMALL, "joao", ["amigos"])
+        guests.catalog_add(SMALL, "joao", ["guest"])
     with pytest.raises(SystemExit):
-        amigos.catalog_add(SMALL, "ana", ["admins"])  # amigo nunca entra em admins por aqui
+        guests.catalog_add(SMALL, "ana", ["admins"])  # guest nunca entra em admins por aqui
     with pytest.raises(SystemExit):
-        amigos.catalog_add(SMALL, "ana", [])
+        guests.catalog_add(SMALL, "ana", [])
 
 
 def test_catalog_remove_drops_only_that_block():
-    out = amigos.catalog_remove(SMALL, "joao")
+    out = guests.catalog_remove(SMALL, "joao")
     data = yaml.safe_load(out)
     assert [p["name"] for p in data["people"]] == ["Fulano Exemplo"]
     assert "Fulano Exemplo" in out and "groups: [admins]" in out
@@ -66,19 +66,19 @@ def test_catalog_remove_drops_only_that_block():
 
 def test_catalog_remove_missing_exits():
     with pytest.raises(SystemExit):
-        amigos.catalog_remove(SMALL, "ninguem")
+        guests.catalog_remove(SMALL, "ninguem")
 
 
 def test_people_must_be_last_top_level_key():
     text = SMALL + "\nextra_depois:\n  x: 1\n"
     with pytest.raises(SystemExit):
-        amigos.catalog_add(text, "ana", ["amigos"])
+        guests.catalog_add(text, "ana", ["guest"])
 
 
 def test_real_catalog_add_then_remove_roundtrip_renders(tmp_path):
     text = CATALOG.read_text(encoding="utf-8")
-    added = amigos.catalog_add(text, "zz-teste", ["amigos"])
-    removed = amigos.catalog_remove(added, "zz-teste")
+    added = guests.catalog_add(text, "zz-teste", ["guest"])
+    removed = guests.catalog_remove(added, "zz-teste")
     assert yaml.safe_load(removed)["people"] == yaml.safe_load(text)["people"]
     # o catálogo com a pessoa nova ainda passa no load_catalog (render)
     p = tmp_path / "people.yaml"
@@ -96,8 +96,8 @@ BASE_USERS = yaml.safe_dump({"users": {"Fulano Exemplo": {"displayname": "Fulano
 
 
 def test_users_add_adds_entry_with_vpn_group_and_keeps_others():
-    env = {"AMIGO_NAME": "ana", "AMIGO_DIGEST": DIGEST, "AMIGO_DISPLAY": "Ana", "AMIGO_EMAIL": "ana@example.test"}
-    doc = amigos.users_add(_secrets_doc(BASE_USERS), env)
+    env = {"GUEST_NAME": "ana", "GUEST_DIGEST": DIGEST, "GUEST_DISPLAY": "Ana", "GUEST_EMAIL": "ana@example.test"}
+    doc = guests.users_add(_secrets_doc(BASE_USERS), env)
     inner = yaml.safe_load(doc["vpn_authelia_users_yml"])
     assert inner["users"]["ana"] == {"displayname": "Ana", "password": DIGEST,
                                      "email": "ana@example.test", "groups": ["vpn"]}
@@ -106,25 +106,25 @@ def test_users_add_adds_entry_with_vpn_group_and_keeps_others():
 
 
 def test_users_add_refuses_duplicate_and_bad_digest():
-    env = {"AMIGO_NAME": "Fulano Exemplo", "AMIGO_DIGEST": DIGEST}
+    env = {"GUEST_NAME": "Fulano Exemplo", "GUEST_DIGEST": DIGEST}
     with pytest.raises(SystemExit):
-        amigos.users_add(_secrets_doc(BASE_USERS), env)
-    env = {"AMIGO_NAME": "ana", "AMIGO_DIGEST": "texto-puro"}
+        guests.users_add(_secrets_doc(BASE_USERS), env)
+    env = {"GUEST_NAME": "ana", "GUEST_DIGEST": "texto-puro"}
     with pytest.raises(SystemExit):
-        amigos.users_add(_secrets_doc(BASE_USERS), env)
+        guests.users_add(_secrets_doc(BASE_USERS), env)
 
 
 def test_users_remove_drops_entry_and_tolerates_absent(capsys):
-    doc = amigos.users_remove(_secrets_doc(BASE_USERS), {"AMIGO_NAME": "Fulano Exemplo"})
+    doc = guests.users_remove(_secrets_doc(BASE_USERS), {"GUEST_NAME": "Fulano Exemplo"})
     assert yaml.safe_load(doc["vpn_authelia_users_yml"]) == {"users": {}}
-    again = amigos.users_remove(doc, {"AMIGO_NAME": "Fulano Exemplo"})
+    again = guests.users_remove(doc, {"GUEST_NAME": "Fulano Exemplo"})
     assert "não estava" in capsys.readouterr().err
     assert again == doc
 
 
 def test_invalid_name_rejected():
     with pytest.raises(SystemExit):
-        amigos.check_name("Bad Name")
+        guests.check_name("Bad Name")
     with pytest.raises(SystemExit):
-        amigos.check_name("a")
-    assert amigos.check_name("ana-2") == "ana-2"
+        guests.check_name("a")
+    assert guests.check_name("ana-2") == "ana-2"
