@@ -89,6 +89,25 @@ window headerbar button {
     box-shadow: none;
 }
 
+dialog headerbar {
+    background-color: @headerbar_bg_color;
+    color: @headerbar_fg_color;
+    border-bottom: 1px solid @headerbar_border_color;
+    box-shadow: none;
+    min-height: 44px;
+    background-image: none;
+}
+
+dialog headerbar > windowhandle > box {
+    padding: 0 6px;
+}
+
+dialog headerbar button {
+    background-color: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+}
+
 button {
     background-color: @theme_base_color;
     color: @theme_fg_color;

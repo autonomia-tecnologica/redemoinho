@@ -165,6 +165,23 @@ class GtkTests(BuildCase):
                 self.assertIn("padding: 3px 8px;", item)
                 self.assertIn("min-height: 0;", item)
 
+    def test_gtk3_dialog_headerbar_uses_the_navy_token(self):
+        # O seletor de arquivos do portal é um GtkDialog do GTK3: a headerbar
+        # dele vive no nó `dialog`, não em `window`. Sem esta regra o Adwaita
+        # pinta a barra de cinza (#282828) enquanto o corpo fica no navy.
+        text = self.read("gtk-3.0/gtk.css")
+        gtk = TOKENS["platform"]["gtk"]["dark"]
+        rule = css_rule(text, "dialog headerbar")
+        self.assertIn(f"@define-color headerbar_bg_color {gtk['base']};", text)
+        self.assertIn("background-color: @headerbar_bg_color;", rule)
+        self.assertIn("color: @headerbar_fg_color;", rule)
+        self.assertIn("background-image: none;", rule)
+        self.assertIn(f"min-height: {TOKENS['geometry']['headerbarHeight']}px;", rule)
+        button = css_rule(text, "dialog headerbar button")
+        self.assertIn("background-color: transparent;", button)
+        # O GTK4 usa `window` em toda janela; o nó `dialog` não existe lá.
+        self.assertNotIn("dialog headerbar", self.read("gtk-4.0/gtk.css"))
+
     def test_gtk4_content_areas_use_the_window_background(self):
         for rel in ("gtk-4.0/gtk.css",):
             text = self.read(rel)
