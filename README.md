@@ -3,8 +3,8 @@
 O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas, dotfiles e a marca. O
 checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de trabalho
 separada. A home é organizada por destino: `~/Repos/` guarda os repositórios, `~/Scripts/` os scripts
-e as pastas soltas, `~/Apps/` os APKs instaláveis e `~/Biblioteca/` os dados e a base de
-conhecimento, nunca aqui.
+e as pastas soltas e `~/Biblioteca/` os dados e a base de conhecimento, nunca aqui. Os APKs
+instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), não em `~/Apps/`.
 
 ## Camadas
 
@@ -72,6 +72,7 @@ Depois, a mesma sequência que a CI roda:
 make test      # todas as suítes (ou make test-<pasta>)
 make check     # make secrets + make test
 make secrets   # gitleaks no histórico, se o binário existir
+make apks      # os APKs da suíte + iconpack em dist/ (SDK e chaves em $HOME)
 ```
 
 `make -n test` mostra o que rodaria, sem executar. Várias sessões podem trabalhar no repo ao mesmo

@@ -22,6 +22,7 @@ PACKAGES = {
     "apps": "stream.redemoinho.apps",
     "alertas": "stream.redemoinho.alerts",
     "lauda": "stream.redemoinho.lauda",
+    "visualizer": "stream.redemoinho.visualizer",
 }
 
 
@@ -74,6 +75,7 @@ packages = {
     "apps.apk": "stream.redemoinho.apps",
     "alertas.apk": "stream.redemoinho.alerts",
     "lauda.apk": "stream.redemoinho.lauda",
+    "visualizer.apk": "stream.redemoinho.visualizer",
 }
 args = sys.argv[1:]
 log = pathlib.Path(os.environ["FAKE_STATE"]) / "aapt2.log"
@@ -98,7 +100,7 @@ class WaydroidApkTest(unittest.TestCase):
         self.state.mkdir()
         self.apk_dir = self.root / "apps"
         self.apk_dir.mkdir()
-        for name in ("apps.apk", "alertas.apk", "lauda.apk"):
+        for name in ("apps.apk", "alertas.apk", "lauda.apk", "visualizer.apk"):
             (self.apk_dir / name).touch()
         self._write_tool("waydroid", FAKE_WAYDROID)
         self._write_tool("aapt2", FAKE_AAPT2)
@@ -172,7 +174,7 @@ class WaydroidApkTest(unittest.TestCase):
         result = self._run("install", "--all")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         installed = [line for line in self._calls() if line.startswith("app install ")]
-        self.assertEqual(len(installed), 3, installed)
+        self.assertEqual(len(installed), 4, installed)
         for slug in PACKAGES:
             self.assertIn(f"app install {self.apk_dir / (slug + '.apk')}", installed)
 
@@ -203,14 +205,14 @@ class WaydroidApkTest(unittest.TestCase):
         result = self._run("test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         calls = self._calls()
-        self.assertEqual(len([c for c in calls if c.startswith("app install ")]), 3, calls)
-        self.assertEqual(len([c for c in calls if c.startswith("app launch ")]), 3, calls)
+        self.assertEqual(len([c for c in calls if c.startswith("app install ")]), 4, calls)
+        self.assertEqual(len([c for c in calls if c.startswith("app launch ")]), 4, calls)
 
     def test_packages_json_matches_real_manifests(self):
         data = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
         repo = ROOT.parents[1]
         manifest = re.compile(r'package="([^"]+)"')
-        for slug in ("alertas", "lauda"):
+        for slug in ("alertas", "lauda", "visualizer"):
             path = repo / "apps" / slug / "android" / "AndroidManifest.xml"
             text = path.read_text(encoding="utf-8")
             self.assertEqual(data[slug], manifest.search(text).group(1))

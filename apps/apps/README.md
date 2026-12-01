@@ -26,8 +26,8 @@ Antes do build, o artefato Android sai de `python3 brand/make_theme.py` (o `buil
 se `brand/dist/android/` faltar; o `--check` do gerador confere se está atualizado).
 
 Lê `config.json` (URL do servidor, nome, id do pacote, cor e SVG do ícone, saída, SDK, pasta da chave);
-`--output` e `--server-url` sobrepõem. A saída padrão é `Apps/apps.apk`, que o Syncthing
-leva ao celular (pasta Apps, `services/syncthing/README.md`).
+`--output` e `--server-url` sobrepõem. A saída padrão é `dist/apps.apk` (relativa à raiz do repo,
+não ao cwd), que o Syncthing leva ao celular (pasta Dist, `services/syncthing/README.md`).
 
 Precisa do Android SDK em `sdk_dir` (build-tools e platform do `config.json`), `javac`, Pillow e
 `rsvg-convert` (librsvg), como o alertas.

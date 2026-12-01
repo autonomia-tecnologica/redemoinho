@@ -5,8 +5,8 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 
 ## Responsabilidade
 
-- Um APK por pasta, com build headless (`build.py` compila, assina e confere); o APK sai em
-  `~/Apps/`, que o Syncthing leva ao celular.
+- Um APK por pasta, com build headless (`build.py` compila, assina e confere); os APKs saem em
+  `dist/` na raiz do repo (saída relativa ao repo), que o Syncthing leva ao celular.
 - Android em Java puro, sem AndroidX e sem Gradle.
 - Ícone do app derivado da marca: `brand_icon.py` rasteriza o SVG-fonte de `brand/` (não `dist/`).
 - O app `apps/` é a página de aplicações da casa (WebView do front de `hosts/vps/host/apps/`).
@@ -26,7 +26,7 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | tema Android | `brand/make_theme.py` gera `brand/dist/android/` (`Luna.java` + `values/colors.xml`, só o escuro); os `build.py` copiam via `apps/android_theme.py` |
 | ícone de app | `apps/brand_icon.py`, lendo o SVG de `brand/` (nunca `dist/`) |
 | texto ao usuário | `apps/<nome>/android/res/values/strings.xml`; não nasce na lógica |
-| escrita de arquivo | `build.py` do app, só em `~/Apps/` (ou saída declarada) |
+| escrita de arquivo | `build.py` do app, só em `dist/` (ou saída declarada) |
 | config do app | `apps/<nome>/config.json`, escrito pela pessoa e lido pelo `build.py` |
 | persistência | nenhuma no repo; segredo do aparelho fica em `~/.config/<app>/` |
 

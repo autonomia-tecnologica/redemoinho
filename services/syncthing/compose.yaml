@@ -9,6 +9,7 @@
 # conhecem por endereço fixo (tcp://192.0.2.10:22000 e tcp://192.0.2.10:22000).
 # Config (chave de API, ids, senha da GUI): /home/fulano/Apps/syncthing/config. Não vai para o repo.
 # Dados: /home/fulano/Apps/syncthing/Biblioteca (disco B, sem cifra, como o Radicale).
+# APKs: /home/fulano/Apps/syncthing/dist (a pasta `dist/` do repo no desktop; ).
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
 
@@ -28,7 +29,7 @@ services:
     volumes:
       - /home/fulano/Apps/syncthing/config:/var/syncthing/config
       - /home/fulano/Apps/syncthing/Biblioteca:/data/Biblioteca
-      - /home/fulano/Apps/syncthing/Apps:/data/Apps
+      - /home/fulano/Apps/syncthing/dist:/data/dist
     ports:
       - "127.0.0.1:8384:8384"
       - "192.0.2.10:22000:22000/tcp"

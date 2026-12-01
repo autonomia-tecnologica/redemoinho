@@ -10,6 +10,10 @@ PATTERN ?= test_*.py
 GITLEAKS ?= gitleaks
 PACMAN ?= pacman
 DEPS_FILE ?= deps/arch.txt
+ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
+ICONPACK_KEYSTORE ?= $(HOME)/.config/redemoinho-iconpack.keystore
+ICONPACK_PASS ?= $(HOME)/.config/redemoinho-iconpack.pass
+APPS := apps/apps apps/alertas apps/lauda apps/visualizer
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
@@ -54,7 +58,7 @@ IMPORT_PATH_tools/atchi/atchi := tools/atchi
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
-.PHONY: help test check deps secrets $(TEST_TARGETS)
+.PHONY: help test check deps secrets apks $(TEST_TARGETS)
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
 # uma suíte opcional não falhar por ausência. O runner é `pytest` quando algum
@@ -73,6 +77,7 @@ help:
 	@echo "  test                     roda todas as suítes que existem"
 	@echo "  test-<pasta>             roda uma suíte:"
 	@echo "                             $(TEST_TARGETS)"
+	@echo "  apks                     gera os APKs da suíte e o iconpack em dist/"
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
 	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
@@ -93,6 +98,27 @@ test:
 
 $(TEST_TARGETS): test-%:
 	@$(call run_suite,$(SUITE_$*))
+
+apks:
+	@set -eu; \
+	for f in "$(ANDROID_SDK)" "$(ICONPACK_KEYSTORE)" "$(ICONPACK_PASS)"; do \
+		if [ ! -e "$$f" ]; then \
+			echo "falta $$f (confira ANDROID_SDK e as chaves do iconpack)"; \
+			exit 1; \
+		fi; \
+	done; \
+	for app in $(APPS); do \
+		echo "== $$app"; \
+		$(PYTHON) -I "$(ROOT)$$app/build.py"; \
+	done; \
+	echo "== brand/make_android_iconpack.py"; \
+	$(PYTHON) "$(ROOT)brand/make_android_iconpack.py" --apk --sdk "$(ANDROID_SDK)" \
+		--keystore "$(ICONPACK_KEYSTORE)" \
+		--keystore-pass-file "$(ICONPACK_PASS)"; \
+	mkdir -p "$(ROOT)dist"; \
+	cp "$(ROOT)brand/dist/android/redemoinho-iconpack.apk" \
+		"$(ROOT)dist/redemoinho-iconpack.apk"; \
+	echo "APKs em $(ROOT)dist/"
 
 deps:
 	@if [ -z "$(strip $(DEPS))" ]; then \

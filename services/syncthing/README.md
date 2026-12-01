@@ -1,4 +1,4 @@
-# Syncthing do NAS (sincroniza a Biblioteca e a pasta Apps)
+# Syncthing do NAS (sincroniza a Biblioteca e a pasta Dist)
 
 Roda **no NAS**, em container próprio, desde 28/11/2026 (). É o nó central da Biblioteca: o
 desktop e, depois, o S24 sincronizam com ele. A primeira pasta é a `Biblioteca/`, inteira. O NAS é ponte (sempre ligado); ninguém usa os arquivos de lá.
@@ -113,20 +113,20 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
     bash hosts/nas/test-espelho.sh     # da raiz do repo, no desktop
 
-## Pasta Apps (29/11/2026)
+## Pasta Dist (, 01/12/2026)
 
-A suíte de apps da Infra: os APKs que vão ao celular (`apps.apk` de `apps/apps`, `alertas.apk` de
-`apps/alertas`, `lauda.apk` de `apps/lauda`), cada `build.py` grava direto aqui.
-Criada como Temp (Fulano Exemplo: *"crie uma pasta Temp aqui bote no syncthings"*) e renomeada no mesmo dia (Fulano Exemplo: *"Pasta
-Temp deve chamar Apps [...] Vai ser a suíte de apps da Infra"*). O id ficou `temp` para o celular não ter de aceitar
-convite novo; só o rótulo e os caminhos mudaram.
+Os APKs da suíte que vão ao celular: `apps.apk`, `alertas.apk`, `lauda.apk` e `visualizer.apk`, gerados
+pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo. Cada
+`build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
+A pasta `Apps` antiga (id `temp`, só rótulo e caminhos renomeados em 29/11/2026) saiu do Syncthing, do
+NAS e do celular; a `dist/` entra com id novo.
 
 | nó | caminho |
 |---|---|
-| desktop | `~/Apps` |
-| NAS | `/data/Apps` → `/home/fulano/Apps/syncthing/Apps` (volume no `compose.yaml`) |
-| `a17` (celular) | onde o Fulano Exemplo aceitou o convite no Syncthing-Fork (o nome local lá não muda sozinho) |
+| desktop | `~/Repos/redemoinho/dist` |
+| NAS | `/data/dist` → `/home/fulano/Apps/syncthing/dist` (volume no `compose.yaml`) |
+| `a17` (celular) | onde o Fulano Exemplo aceitar o convite no Syncthing-Fork (o nome local é escolha dele) |
 
 - *Send & receive* nos três. Sem versionamento (nem no NAS). Sem `.stignore`.
-- Criada pela API nos dois nós (cópia da config da `infra`; no NAS, sem lixeira e com o `a17`).
+- Criada pela API nos dois nós; o celular aceita o convite da pasta `dist` e o Fulano Exemplo remove a `Apps` antiga.
 - Fora do git (`.gitignore`) e fora do backup (`backup-syncthing.sh` copia a Biblioteca e a config): todo APK sai de novo do `build.py`.

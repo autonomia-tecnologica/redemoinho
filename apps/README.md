@@ -1,7 +1,7 @@
 # apps
 
 Apps com tela, um por pasta. Android: Java puro, sem AndroidX e sem Gradle (`build.py` compila, assina e
-confere); o APK sai em `~/Apps/`, que o Syncthing leva ao celular.
+confere); os APKs saem em `dist/` na raiz do repo (gitignored), que o Syncthing leva ao celular.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
@@ -11,6 +11,17 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `alertas/` | `alertas.apk` | alertas da casa (ntfy do NAS), com fallback no ntfy.sh |
 | `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
 | `visualizer/` | `visualizer.apk` | Visualizador musical: lista/download nativos e palco no motor atual numa WebView; biblioteca do NAS por playlist |
+
+## Gerar ()
+
+    make apks
+
+Gera os quatro APKs em `dist/` na raiz do repo (a saída relativa do `config.json` é resolvida contra
+o repo, não o cwd) e copia o APK do iconpack de `brand/dist/android/redemoinho-iconpack.apk` para
+`dist/redemoinho-iconpack.apk`. Os apps leem o SDK do `config.json`; o iconpack usa `ANDROID_SDK`
+(`$(HOME)/.local/opt/android/Sdk` por padrão) e as chaves de
+`~/.config/redemoinho-iconpack.keystore`/`.pass`. Sem SDK ou chave, o alvo falha antes de gerar.
+`dist/` é gitignored e é a pasta do Syncthing (`services/syncthing/README.md`); a `~/Apps` antiga saiu.
 
 ## Intents ()
 
