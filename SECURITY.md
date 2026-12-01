@@ -6,8 +6,9 @@ recusa e como reportar um problema.
 
 O escopo principal é a **identidade** (marca, design system, ícones, temas, geradores e
 instalador). Os consumidores (apps, portal, dotfiles) herdam as invariantes. A infraestrutura da
-casa (`hosts/`, `services/`) tem modelo de ameaça próprio e fica fora deste arquivo; ela nunca é
-importada pela identidade.
+casa (`hosts/`, `services/`) não é importada pela identidade e tem modelo próprio, na seção
+**Modelo de ameaça do ambiente (MITRE ATT&CK)**: ele cobre hosts, serviços, tailnet, celular e a
+API do painel, e é a referência que o desenho de API nova cita antes de existir.
 
 ## Modelo de ameaça
 
@@ -106,8 +107,216 @@ opt-in e continua sem rede, sem script e sem referência externa.
 - `apps` e portal copiam SVG/CSS gerados; não recebem script nem URL remota.
 - Serviço da casa usa tema nativo quando existe; injeção de CSS é exceção documentada e sem
   credencial. O login continua no Authelia.
-- A infra (NAS, VPS, firewall, backup) tem outro dono e outro modelo de ameaça. A identidade não
-  cria unit de sistema, não abre porta e não fala com o Caddy.
+- A infra (NAS, VPS, firewall, backup) tem outro dono e outro modelo de ameaça, registrado na
+  seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**. A identidade não cria unit de sistema,
+  não abre porta e não fala com o Caddy.
+
+## Modelo de ameaça do ambiente (MITRE ATT&CK)
+
+Esta seção é o modelo de ameaça do ambiente (): ativos, fronteiras de confiança,
+adversários e ameaças nas matrizes **Enterprise v15** e **Mobile** do MITRE ATT&CK. Ela
+complementa o modelo da identidade acima; o da identidade continua dono do SVG, do tema e do
+instalador. Host, serviço, rota ou API nova só entra depois de citar esta seção, e o desenho da
+API do painel () cita o modelo antes de nascer.
+
+Os papéis são os do `ARCH.md`: `admin` e `guest` para gente; `desktop`, `mobile` e `nas` para
+equipamento; `gateway` e `nas` para servidor. `desktop` é a estação principal (o `desktop` hoje),
+`mobile` é o Android da casa (o A17 hoje), `nas` é o servidor local e `gateway` é a VPS pública.
+Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
+
+### Como ler
+
+- **Probabilidade:** alta (cabe esperar em 12 meses), média (plausível com um erro ou serviço
+  exposto) e baixa (exige condição rara ou acesso prévio).
+- **Impacto:** alto (segredo, dado pessoal, integridade do ambiente ou disponibilidade de vários
+  serviços), médio (um serviço ou dados limitados) e baixo (ruído sem perda relevante).
+- **Risco residual:** o que sobra depois da mitigação de hoje. `Aceito` quando o custo de fechar é
+  maior que o risco; `Aberto` quando falta mitigação e o assunto tem item no `a lista de pendencias`.
+- **Dono:** `admin` responde pelo risco; a coluna cita também o papel ou o stack que executa a
+  mitigação.
+
+### Inventário de ativos
+
+| ativo | onde vive | por que importa | dono |
+|---|---|---|---|
+| identidade `admin` | Authelia, tailnet, provedores de DNS e backup, chaves SSH, CA do painel | acesso total ao ambiente; comprometer a identidade é takeover | `admin` |
+| credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
+| `desktop` | estação principal, chaves SSH e CA, config do Caddy e do OpenCode, agente de IA, dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
+| `mobile` | Android da casa, apps de alerta e painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
+| `nas` | discos, stacks, Biblioteca, Photos, mídia, Vaultwarden, Radicale, Syncthing e backups locais | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
+| `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |
+| tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
+| segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, senha do OpenCode, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
+| backup | HD LUKS offline, B2 com crypt, cópia do repo e bancos do Authelia e do Headscale | última linha de recuperação depois de perda ou ransomware | `admin` e `nas` |
+| repositório e deploy | `hosts/`, `services/`, `apps/`, `brand/`, CI e worktrees | muda produção; código de deploy roda com privilégio | `admin` |
+| alertas e histórico | ntfy, Uptime Kuma, Beszel, daemon do `desktop` e futuro histórico do painel | detecção e resposta; o histórico revela a rotina da casa | `admin` |
+| API do painel (futura) | endpoint na `gateway`, certificado de dispositivo e histórico de alertas | nova superfície de autenticação, de dado e de enrollment | `admin` e `gateway` |
+
+### Fronteiras de confiança
+
+| fronteira | travessia | controle de hoje | o que ainda passa |
+|---|---|---|---|
+| internet para `gateway` | 80/443, 3478/udp e 41641/udp públicos | Caddy com rotas fixas, Headscale, rate limit, fail2ban, atualização automática e `nftables` com drop | a exposição pública continua necessária; não há WAF dedicado |
+| `gateway` para tailnet | login no Authelia, OIDC do Headscale, emissão de nó e ACL | OIDC com grupo, chave de nó de uso único e tag, ACL por grupo e tag, expiração de nó | sessão ou chave de `admin` roubada ainda emite nó |
+| tailnet para serviço da casa | Caddy do nó dono, `forward_auth`, gate de IP e ACL | ACL só em 443 e portas nomeadas; `forward_auth` no Authelia; gate de IP de `admin`; login do app quando existe | o Authelia é ponto único, e o `forward_auth` confia no header do Caddy |
+| LAN para `nas` e `desktop` | SSH, DNS, Streaming, IPP, Sunshine e WireGuard | firewall com drop, LAN mínima, Sunshine só da LAN e WireGuard do Tailscale | Streaming em 8096 e CUPS em 631 contornam o Caddy; qualquer aparelho da LAN alcança |
+| container para host | bind, volume, socket e rede do Docker | bind em loopback, firewall das bridges, socket `:ro` só no Beszel, `no-new-privileges` onde já há e imagem com tag exata | grupo docker é equivalente a root; não há user namespace remap |
+| usuário do `desktop` para root | sudo, polkit e unit de sistema | `sudoers` estreito no `nas` (, pendente de aplicar), polkit só para o helper de VM e unit de usuário | até o 210 ser aplicado, o `nas` tem `NOPASSWD` amplo |
+| repositório para produção | deploy por SSH, hook de git e restauração | deploy declarativo, `--check` e `--apply`, testes, revisão, SSH pela tailnet e chave de backup com comando forçado | a estação que deploya é a mesma que guarda chave e CA |
+| segredo para runtime | `sops` e `age`, arquivo 0600, `env_file` e injeção por pipe | sem valor em argv, sem valor no repo e log sem segredo | em execução o segredo fica em claro na memória e no ambiente do processo |
+| `mobile` para API do painel | tailnet, certificado X.509, Keystore com biometria, revogação e payload cifrado | certificado emitido pelo `desktop`, nonce de uso único, ECDH P-256 com HKDF e AES-GCM, TTL de 180 dias e revogação | aparelho desbloqueado ou SO comprometido usa a chave depois do desbloqueio |
+| `nas` para backup | HD LUKS, `age` na VPS e `crypt` no B2 | cifra em repouso, chave B2 escopada e master fora do disco | chave ou passphrase comprometida abre o backup; o espelho não é imutável |
+
+### Adversários e premissas
+
+- Internet não autenticada: varredura, exploit de borda, força bruta, abuso de DERP e STUN.
+- `guest` legítimo ou aparelho de visitante: credencial única e aparelho fora do controle do
+  `admin`, com acesso a 443 e apps de mídia.
+- Serviço ou container comprometido: RCE em stack do `nas` ou da `gateway`, imagem ou dependência
+  maliciosa.
+- Dispositivo perdido ou roubado: `mobile` ou `desktop` desbloqueado, com sessão e certificado
+  ainda válidos.
+- Erro do `admin`: comando manual, regra de firewall, deploy parcial ou restauração de backup.
+- Cadeia de suprimentos: pacote Arch ou Debian, imagem Docker, ação de CI e APK reassinado.
+- Premissa: não há equipe de segurança 24x7; detecção é por alerta e revisão. Não há WAF, SIEM,
+  EDR nem segmentação física da rede.
+- Premissa: `gateway` e `desktop` são os ativos de maior poder; o `nas` é o de maior volume de
+  dado.
+
+### Enterprise (ATT&CK v15)
+
+As 14 táticas de Enterprise estão cobertas; cada linha traz probabilidade, impacto, mitigação
+existente, risco residual e dono.
+
+| id | tática | ameaça | prob. | impacto | mitigação existente | risco residual | dono |
+|---|---|---|---|---|---|---|---|
+| E-01 | Reconnaissance | varredura de portas, DNS e Certificate Transparency descobre nomes e a borda | média | baixo | só 80/443, 3478 e 41641 públicos; rota fixa no Caddy; rate limit e fail2ban | nomes e topologia seguem visíveis; baixo, aceito | `admin` e `gateway` |
+| E-02 | Resource Development | conta de provedor de DNS, VPS ou B2 comprometida vira base do ataque | baixa | alto | token DNS restrito ao DNS-01; chave B2 sem master em disco; imagens com tag exata; cofre `sops` e `age` | tomada de conta do provedor não é coberta pelo repo; médio, aberto | `admin` |
+| E-03 | Initial Access | exploit em Caddy, Authelia, Headscale, ntfy ou portal expostos | média | alto | rotas mínimas, versões fixas, atualização automática na VPS, fail2ban e rate limit | sem WAF; janela entre CVE e atualização; médio, aberto | `admin` e `gateway` |
+| E-04 | Initial Access | força bruta, pulverização ou phishing contra o Authelia, inclusive a conta `guest` | média | médio | Argon2id, 2FA e passkey para `admin`, 3 tentativas por 2 min com ban de 30 min, `guest` só um fator em rotas de mídia | `guest` de um fator e credencial compartilhável; médio, aceito | `admin` e `gateway` |
+| E-05 | Initial Access | nó entra na tailnet com chave ou sessão roubada | baixa | alto | OIDC com grupo `vpn`, PKCE, chave de nó de uso único e 1 h, tag `proxy`, expiração de 180 dias e ACL | sessão de `admin` roubada emite nó; alto, aberto | `admin` e `gateway` |
+| E-06 | Initial Access | aparelho da LAN alcança Streaming em 8096 ou CUPS em 631 direto | média | médio | firewall só da LAN, login do Streaming, CUPS sem painel e SSH do `nas` só por chave | Streaming contorna Caddy e ACL; qualquer host da LAN alcança; médio, aceito | `admin` e `nas` |
+| E-07 | Execution | RCE num container de serviço (ntfy, Photos, *arr, Vaultwarden, Radicale ou portal) | média | alto | bind em loopback, não root onde o stack permite, credencial interna, socket `:ro` e firewall das bridges | container comprometido executa no host Docker e lê o volume; alto, aberto | `admin`, `nas` e `gateway` |
+| E-08 | Execution | execução no `desktop` por documento, navegador, dependência ou agente de IA | média | alto | userland, firewall, harness com allowlist, build sem rede e revisão | é a raiz de confiança; comprometer o usuário entrega chave, CA e deploy; alto, aberto | `admin` e `desktop` |
+| E-09 | Execution | script de build, hook ou CI executa contribuição maliciosa | baixa | alto | revisão, `gitleaks`, testes, build sem rede, versão fixa e CI headless | repo público e hook `post-receive` rodam com o dono do clone; médio, aberto | `admin` |
+| E-10 | Persistence | unit, timer, cron, container com `restart` ou hook de git instalado no host | média | alto | deploy declarativo, units versionadas, `--check` de drift, root exigido e inventário no README | root comprometido persiste sem dificuldade; alto, aberto | `admin` e host |
+| E-11 | Persistence | chave em `authorized_keys` ou credencial de serviço sobrevive à correção | média | alto | SSH só por chave, chave de backup com `command=` e `from=`, revisão do `authorized_keys` e token por escopo | sem rotação central nem auditoria de chave; médio, aberto | `admin`, `nas` e `gateway` |
+| E-12 | Privilege Escalation | escape de container, abuso do socket Docker ou do grupo docker vira root | baixa | alto | socket `:ro`, `no-new-privileges`, não root e sem `privileged`; Docker só onde o stack exige | grupo docker é root-equivalente; sem user namespace remap; alto, aberto | `admin`, `nas` e `gateway` |
+| E-13 | Privilege Escalation | `sudoers`, polkit ou unit de sistema mal configurada eleva usuário comum | média | alto | arquivo de `sudoers` estreito no repo (, pendente de aplicar no `nas`), polkit só para o helper de VM e unit de usuário | até o 210 ser aplicado, o `nas` tem `NOPASSWD` amplo; alto, aberto | `admin`, `nas` e `desktop` |
+| E-14 | Privilege Escalation | processo sem privilégio lê token, chave ou passphrase da CA no `desktop` | média | alto | arquivos 0600 e 0700, cofre `sops`, segredo por pipe e sem argv | o mesmo usuário que roda o agente lê os segredos; alto, aberto | `admin` e `desktop` |
+| E-15 | Defense Evasion | atacante desliga alerta, apaga log ou esconde processo ou container | média | médio | journald, Uptime Kuma, heartbeat externo no ntfy público, log de acesso 0640 e log sem segredo | sem log imutável, SIEM ou EDR; alerta pode cair junto com o host; médio, aberto | `admin` |
+| E-16 | Defense Evasion | configuração aplicada à mão diverge do repo e esconde mudança | média | médio | `deploy.py --check`, testes de drift, render versionado e README de máquina | `/etc` manual e estado de container não são todos conferidos; médio, aberto | `admin` e host |
+| E-17 | Credential Access | token de ntfy, Beszel, Kuma, B2, DNS ou senha interna é lido do `nas` | média | alto | 0600 e 0700, root no backup, token por escopo, injeção no Caddy e sem valor no repo | root ou usuário `nas` comprometido lê todos; alto, aberto | `admin` e `nas` |
+| E-18 | Credential Access | cookie de sessão ou Redis do Authelia é roubado e reutilizado | baixa | alto | HTTPS, cookie de domínio, Redis só em loopback com senha, rotação de segredo e `forward_auth` | cookie replay até expirar, sem vínculo com dispositivo; médio, aceito | `admin` e `gateway` |
+| E-19 | Credential Access | chave SSH do deploy ou do backup é roubada | média | alto | chave só pela tailnet, `known_hosts` fixo, comando forçado no backup e `authorized_keys` revisado | chave do `admin` dá deploy; sem hardware token; alto, aberto | `admin` |
+| E-20 | Credential Access | chave da CA do painel ou certificado de dispositivo é roubado | baixa | alto | CA no `desktop` com passphrase e 0600, certificado no Keystore com biometria, TTL de 180 dias e revogação | `desktop` comprometido emite certificado; aparelho desbloqueado assina; alto, aberto | `admin`, `desktop` e `mobile` |
+| E-21 | Discovery | nó `guest` enumera tailnet, nomes e portas | alta | médio | ACL mínima, testes de negação na policy, gate de IP e DNS interno | nomes e 443 visíveis; baixo, aceito | `admin` e `gateway` |
+| E-22 | Discovery | portal ou mensagem de erro revela catálogo e grupos | média | baixo | portal filtra por IP e grupo, não devolve grupos, CSP e 404 sem detalhe | nomes de app visíveis para quem tem grupo; baixo, aceito | `admin` e `gateway` |
+| E-23 | Lateral Movement | `guest` ou aparelho de visitante pivota para serviço interno | média | alto | ACL só em 443, sem porta de host, Authelia e gate de IP | Streaming, Books e Visualizer são acessíveis por desenho; falha de app pode pivotar; médio, aceito | `admin` |
+| E-24 | Lateral Movement | container do `nas` alcança outro container, o host ou a LAN | média | alto | portas em loopback, firewall da bridge, rede do host só onde necessário e socket `:ro` | east-west entre stacks e saída para a LAN continua possível; alto, aberto | `admin` e `nas` |
+| E-25 | Lateral Movement | `gateway` comprometida alcança 22 e 9091 do `nas` e do `desktop`, ou forja `forward_auth` | baixa | alto | sem grant reverso da `gateway`, SSH travado na tailnet, backup com comando forçado e Authelia como único emissor de sessão | comprometer a `gateway` é comprometer a autenticação; alto, aberto | `admin` e `gateway` |
+| E-26 | Collection | coleta em massa de Biblioteca, Photos, mídia, cofre e agenda | média | alto | gate de IP, ACL, bind em loopback, backup cifrado, Vaultwarden com senha mestra e TOTP | dado em repouso no `nas` não é cifrado por serviço; root lê tudo; alto, aberto | `admin` e `nas` |
+| E-27 | Collection | segredo capturado em ambiente, argv, log ou histórico de shell | média | alto | `env_file` e `LoadCredential`, pipe por stdin, sem segredo em argv, log sem valor e `gitleaks` | ambiente do processo e memória são legíveis por root; médio, aceito | `admin` |
+| E-28 | Command and Control | reverse shell, DNS tunnel ou beacon de container ou host comprometido | média | alto | firewall de entrada, AdGuard com upstream Quad9 e DoT, imagem sem `latest`; a saída não é filtrada | saída aberta permite C2; não há proxy de saída nem detecção; alto, aberto | `admin` |
+| E-29 | Command and Control | uso do ntfy ou do tópico público como canal de comando ou spam | baixa | médio | `deny-all`, token por escopo, sem cadastro, sem login humano, sem anexo e tópico público só de heartbeat | o serviço público é aberto por desenho; o canal é de mão única; baixo, aceito | `admin` e `nas` |
+| E-30 | Exfiltration | dado sai do `nas`, `desktop` ou `gateway` para a internet | média | alto | sem porta de entrada além da borda, backup cifrado, `age` e crypt, sem segredo no repo | saída aberta e sem DLP; alto, aberto | `admin` |
+| E-31 | Exfiltration | backup do B2 ou do HD é copiado e aberto | baixa | alto | `age` e crypt, LUKS no HD, chave B2 escopada e master fora do disco | chave ou passphrase roubada abre o backup; médio, aceito | `admin` e `nas` |
+| E-32 | Impact | ransomware ou `rsync --delete` propaga destruição para o backup | baixa | alto | HD separado, B2 com `hide` e regra de retenção, `.stversions` de 30 dias e restauração ensaiada | o espelho não é imutável e o `sync` pode apagar; médio, aberto | `admin` e `nas` |
+| E-33 | Impact | DDoS ou queda da `gateway` tira acesso remoto e alerta | média | médio | rate limit, fail2ban, STUN limitado, heartbeat externo e vigia do `nas` e da `gateway` | VPS e link únicos, sem failover; médio, aberto | `admin` e `gateway` |
+| E-34 | Impact | perda ou roubo do `desktop` entrega a raiz de confiança | baixa | alto | userland, tailnet, firewall, chave SSH e CA no `$HOME` | sem disco cifrado documentado nem hardware token; alto, aberto | `admin` e `desktop` |
+
+### Mobile (ATT&CK Mobile)
+
+As 12 táticas de Mobile estão cobertas. O `mobile` é o aparelho que sai da casa e concentra
+sessão, notificação e, no futuro, o certificado do painel.
+
+| id | tática | ameaça | prob. | impacto | mitigação existente | risco residual | dono |
+|---|---|---|---|---|---|---|---|
+| M-01 | Initial Access | APK falsificado ou atualização fora do repo instala app malicioso | média | alto | build assinado no repo, `allowBackup=false`, instalação manual e sem código dinâmico | sideload e loja de terceiro não têm atestação; médio, aberto | `admin` e `mobile` |
+| M-02 | Initial Access | app malicioso captura o deep link `redemoinho://` ou o retorno OAuth | média | alto | PKCE S256, redirect fixo em HTTPS, callback próprio e escopo mínimo | esquema customizado pode ser reivindicado; sem App Links verificado; alto, aberto | `admin` e `mobile` |
+| M-03 | Initial Access | aparelho perdido ou roubado com sessão válida | média | alto | `allowBackup=false`, biometria no painel futuro e sessão curta no app de alertas | sem bloqueio remoto nem atestação; alto, aberto | `admin` e `mobile` |
+| M-04 | Execution | WebView do portal renderiza conteúdo hostil ou exploit do engine | média | alto | WebView só no portal fixo, HTTPS, CSP estrita e sem ponte JS no app | engine do WebView e XSS no portal; médio, aberto | `admin` e `mobile` |
+| M-05 | Execution | activity exportada aceita intent forjado e executa fluxo | média | médio | exportadas só launcher, deep link e callback; sem URL arbitrária em extra; `singleTask` no callback | superfície de intent continua aberta; baixo, aceito | `admin` e `mobile` |
+| M-06 | Persistence | app usa `BOOT_COMPLETED`, serviço em primeiro plano e autenticador para persistir | média | médio | só componentes do próprio pacote, serviço `specialUse` declarado e conta gerida pelo app | qualquer app pode pedir os mesmos poderes; o usuário instala; médio, aceito | `admin` e `mobile` |
+| M-07 | Persistence | serviço de acessibilidade ou administrador de dispositivo é concedido a app malicioso | média | alto | a suíte não pede acessibilidade nem device admin; nenhuma permissão além de rede e notificação | concessão manual pelo usuário não é detectada; alto, aberto | `admin` e `mobile` |
+| M-08 | Privilege Escalation | root ou exploit do SO quebra o sandbox do app | baixa | alto | sem root, Keystore, sandbox, `allowBackup=false` e versão mínima 29 | aparelho rootado ou CVE do SO; alto, aberto | `admin` e `mobile` |
+| M-09 | Privilege Escalation | chave do painel assina sem biometria por falha do `BiometricPrompt` ou do Keystore | baixa | alto | `setUserAuthenticationRequired(true)`, chave usada só depois do prompt e TTL curto | SO comprometido simula prompt; médio, aberto | `admin` e `mobile` |
+| M-10 | Defense Evasion | APK reassinado com o mesmo pacote ou overlay engana o usuário | média | alto | assinatura própria, package id fixo, build reprodutível e conferência de hash no `dist/` | sem Play Integrity nem atestação de chave; médio, aberto | `admin` e `mobile` |
+| M-11 | Defense Evasion | notificação ou serviço em segundo plano é desligado e o alerta some | média | médio | heartbeat do `nas`, daemon de alertas no `desktop`, monitor no Kuma e histórico futuro na API | se o `mobile` e o `desktop` caem, ninguém vê; médio, aberto | `admin` e `mobile` |
+| M-12 | Credential Access | chave privada do certificado do painel é extraída do Keystore | baixa | alto | Keystore, biometria, sem backup, TTL de 180 dias e revogação pelo `desktop` | aparelho rootado ou SO comprometido; alto, aberto | `admin` e `mobile` |
+| M-13 | Credential Access | token OAuth do app de alertas é lido por app com acessibilidade, clipboard ou notificação | média | alto | PKCE, access token de 1 h, refresh de 30 dias com rotação, escopo restrito e sem token em log | acessibilidade e overlay no Android não são detectáveis pelo app; alto, aberto | `admin` e `mobile` |
+| M-14 | Discovery | app no `mobile` enumera nomes e serviços da tailnet | média | médio | ACL, portal filtrado, DNS interno e nenhuma varredura no app | nomes e 443 visíveis para nó na tailnet; baixo, aceito | `admin` e `mobile` |
+| M-15 | Discovery | histórico de alertas do painel revela rotina e estado da casa | média | médio | API só na tailnet, certificado de dispositivo, autorização por papel e retenção definida | metadado de alerta ainda é sensível; médio, aberto | `admin` e `gateway` |
+| M-16 | Lateral Movement | `mobile` de `admin` comprometido usa a tailnet para alcançar serviços | média | alto | ACL de `admin` é ampla por desenho; certificado do painel não dá shell; gate de IP | `admin` comprometido alcança 443 e 22; alto, aberto | `admin` e `mobile` |
+| M-17 | Lateral Movement | deep link abre outro app ou WebView com sessão roubada | média | médio | host fixo no `config.json`, sem URL de intent, CSP e sem ponte JS | esquema customizado e WebView; baixo, aceito | `admin` e `mobile` |
+| M-18 | Collection | app malicioso lê notificação, tela ou clipboard do `mobile` | média | alto | notificação só do próprio app, sem acessibilidade, sem clipboard e `allowBackup=false` | permissão de acessibilidade concedida pelo usuário; alto, aberto | `admin` e `mobile` |
+| M-19 | Collection | backup do Android ou nuvem do fabricante copia dado do app | média | médio | `allowBackup=false`, dado no sandbox e nada no repo | nuvem do fabricante e conta do usuário fora do controle do app; médio, aceito | `admin` e `mobile` |
+| M-20 | Command and Control | C2 pelo serviço público de ntfy ou por push do app | baixa | médio | app só fala com o endpoint configurado, TLS e tópico público só de leitura de heartbeat | o tópico público é aberto por desenho; baixo, aceito | `admin` e `mobile` |
+| M-21 | Command and Control | WebView carrega domínio arbitrário depois de comprometer o portal | baixa | alto | URL fixa, CSP e sem navegação externa | portal comprometido entrega conteúdo; médio, aberto | `admin` e `mobile` |
+| M-22 | Exfiltration | dado do app, histórico ou token sai por app malicioso ou WebView | média | alto | sandbox, sem permissão de armazenamento, `allowBackup=false` e CSP | acessibilidade e root; alto, aberto | `admin` e `mobile` |
+| M-23 | Exfiltration | notificação ou clipboard usado para levar segredo para fora | média | médio | app não usa clipboard nem compartilha notificação; texto de alerta sem segredo | SO e apps de terceiro; médio, aberto | `admin` e `mobile` |
+| M-24 | Impact | perda, roubo ou wipe do `mobile` apaga histórico e sessão | média | médio | histórico persistido na API (futuro), sem dado crítico só no aparelho e `allowBackup=false` | sessão e certificado podem ser revogados; o dado local não volta; médio, aceito | `admin` e `mobile` |
+| M-25 | Impact | app malicioso ou economia de bateria impede o alerta de chegar | média | médio | heartbeat, daemon no `desktop`, monitor no Kuma e histórico futuro | canal único de push; médio, aberto | `admin` e `mobile` |
+
+### Riscos priorizados
+
+A ordem abaixo é a de tratamento, não a de probabilidade: o primeiro item que compromete um ativo
+de raiz abre todos os outros.
+
+| ordem | risco | por que primeiro | próximo passo |
+|---|---|---|---|
+| 1 | E-08 e E-34: `desktop` comprometido | entrega chave SSH, CA, deploy e dado do usuário | disco cifrado, chave de deploy fora do `$HOME` e revisão do agente de IA |
+| 2 | E-25: `gateway` comprometida | forja autenticação e alcança 22 e 9091 da casa | separar a CA de autenticação do host da borda e revisar grants |
+| 3 | E-12, E-13 e E-24: root no `nas` | entrega dado, backup e persistência | aplicar o , tirar o grupo docker de quem não precisa e revisar `privileged` |
+| 4 | E-28 e E-30: saída aberta | C2 e exfiltração passam sem barreira | avaliar proxy de saída e detecção de fluxo anômalo |
+| 5 | E-32: backup destrutivo | o espelho pode perder o que deveria salvar | testar retenção imutável e restauração com o NAS fora |
+| 6 | M-02, M-03 e M-12: `mobile` | o aparelho viaja e concentra sessão e certificado | App Links verificado, bloqueio remoto e atestação de chave |
+| 7 | E-23: `guest` no movimento lateral | é o acesso de menor confiança e o mais fácil de obter | reduzir o que `guest` alcança e testar a ACL contra abuso |
+| 8 | E-06: Streaming e CUPS na LAN | contornam o Caddy e a ACL | fechar o bind do Streaming e restringir CUPS por host |
+
+### API do painel ()
+
+O desenho da API do painel cita este modelo e não nasce antes dele. A API é uma fronteira nova:
+sai da tailnet para o `mobile`, guarda histórico de alertas e faz enrollment. Ela herda as linhas
+E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-13, M-15 e M-16 e precisa fechar o que segue.
+
+- **Um endpoint só.** O `mobile` fala com a API do painel na `gateway`, atrás da tailnet. Ele não
+  fala direto com Beszel, ntfy, portal ou Caddy de serviço; a API agrega e devolve o mínimo.
+- **Enrollment com raiz no `desktop`.** O `mobile` gera o par de chaves no Keystore e manda um
+  CSR PKCS#10 com nonce de uso único. O `desktop` aprova, assina o certificado X.509 com a CA
+  local e devolve o certificado; a API só verifica cadeia, validade e revogação. A aprovação do
+  `desktop` é o segundo fator, não a sessão do portal.
+- **Chave presa à biometria.** A chave do aparelho é ECDSA P-256 no Keystore com
+  `setUserAuthenticationRequired(true)`; ela só assina depois do `BiometricPrompt`. O payload do
+  enrollment é cifrado com ECDH P-256, HKDF e AES-GCM, com chave efêmera e nonce de uso único.
+- **Sessão curta e revogável.** O certificado tem TTL de 180 dias, a revogação é feita pelo
+  `desktop` e a API recusa certificado revogado ou expirado. Perda ou troca de aparelho revoga o
+  certificado antes de emitir outro.
+- **Autorização no servidor.** A API não confia em papel, IP ou header que o cliente mande. O
+  certificado identifica o dispositivo, o `desktop` diz a qual `admin` ele pertence e a API
+  aplica a autorização. `guest` não recebe certificado de painel sem decisão explícita.
+- **Histórico é dado sensível.** O histórico de alertas é persistido na API, com retenção
+  definida, backup cifrado e acesso só por certificado. A resposta não devolve token, segredo,
+  IP de origem nem conteúdo de outro serviço.
+- **Abuso e auditoria.** A API limita enrollment e leitura por dispositivo, registra falha de
+  enrollment e revogação sem segredo e alerta no canal que não depende do próprio painel.
+- **PQC.** A criptografia atual do enrollment é ECDSA e ECDH P-256 com AES-GCM; o TLS usa ECDHE
+  e o `age` usa X25519. O risco de harvest now, decrypt later atinge tráfego e backup de longa
+  vida. O plano é inventariar primitivas e bibliotecas, preferir TLS híbrido quando o cliente
+  suportar, manter `age` e X25519 até existir variante híbrida, ensaiar a troca em VM antes da
+  VPS e reavaliar a cada release; a migração para híbrido ML-KEM e ML-DSA fica avaliada aqui e
+  aplicada quando protocolos e bibliotecas estiverem maduros, sem troca de primitiva nesta fatia.
+
+### Manutenção do modelo
+
+- Revisar esta seção quando entrar host, serviço, stack, rota, API, grant de ACL, regra de
+  firewall, enrollment, backup ou provedor novo; e depois de qualquer incidente.
+- Cada linha tem dono. Risco residual `Aberto` vira item no `a lista de pendencias` com o id da ameaça;
+  `Aceito` fica registrado aqui e é revisto na próxima mudança do ativo.
+- O modelo não guarda segredo, IP, domínio real nem nome de pessoa: ele usa os papéis do
+  `ARCH.md` e aponta o caminho do detalhe no README do host ou do stack.
+- A API do painel () e qualquer API futura citam esta seção no próprio desenho e não
+  substituem o modelo por uma lista de requisitos solta.
 
 ## Reportar uma vulnerabilidade
 
@@ -126,9 +335,10 @@ O que o projeto se compromete a fazer: confirmar o recebimento, reproduzir, corr
 registrar o teste que impede a volta e avisar quem consome os artefatos. Não há SLA contratual;
 há prioridade sobre qualquer trabalho de estética.
 
-Fora do escopo: falha em app de terceiro (Streaming, Firefox etc.), no pacote do Arch, no kernel ou
-na infra da casa. Nesses casos, o relato vai para o projeto certo; se o tema for o vetor, ele
-continua dentro do escopo.
+Fora do escopo desta política de identidade: falha em app de terceiro (Streaming, Firefox etc.),
+no pacote do Arch ou no kernel; o relato vai para o projeto certo. A infra da casa tem o modelo
+na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** e o relato dela vai para o `admin`, pelo
+mesmo canal privado. Se o tema for o vetor da identidade, ele continua dentro do escopo.
 
 ## Versões suportadas
 
@@ -163,9 +373,14 @@ sem caminho absoluto.
 5. O **launcher Android** () ainda não tem adaptador; quando tiver, herda S2–S10. O menu
    do Sway (Rofi/Fuzzel) é outro assunto e não é o launcher Android.
 6. Não há fuzzing contínuo do parser de SVG; é candidato quando o repo de identidade existir.
+7. O modelo do ambiente () é o primeiro inventário da casa, da VPS e do `mobile`. As
+   lacunas de saída aberta, WAF, log imutável, disco cifrado do `desktop` e failover aparecem como
+   risco residual nas tabelas e ainda não têm mitigação fechada.
 
 ## Revisão
 
 Revisar este arquivo quando: mudar o gerador de SVG, o instalador, o contrato do **launcher
-Android**, a licença, a origem dos logos ou o modelo de ameaça da casa. A regra de ouro continua: **na dúvida,
-não executa, não baixa, não pede root e não guarda segredo.**
+Android**, a licença, a origem dos logos ou o modelo de ameaça da casa. No ambiente, revisar
+quando entrar host, serviço, stack, rota, API, grant de ACL, regra de firewall, enrollment, backup
+ou provedor novo, e depois de incidente. A regra de ouro continua: **na dúvida, não executa, não
+baixa, não pede root e não guarda segredo.**
