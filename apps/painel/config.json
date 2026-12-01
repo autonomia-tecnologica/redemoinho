@@ -1,0 +1,14 @@
+{
+  "api_url": "https://painel.example.org:8710",
+  "apps_url": "https://apps.example.org",
+  "opencode_url": "https://opencode.example.org",
+  "app_name": "Painel",
+  "icon_color": "#10304b",
+  "icon_svg": "brand/redemoinho.svg",
+  "ca_file": "~/.config/painel/ca.pem",
+  "output": "dist/painel.apk",
+  "sdk_dir": "/home/user/.local/opt/android/Sdk",
+  "build_tools": "35.0.0",
+  "platform": "android-35",
+  "keystore_dir": "~/.config/painel-app"
+}

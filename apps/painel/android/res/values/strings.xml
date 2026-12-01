@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Painel</string>
+
+    <string name="tab_home">Início</string>
+    <string name="tab_alerts">Alertas</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_opencode">OpenCode</string>
+
+    <string name="gate_title">Painel bloqueado</string>
+    <string name="gate_subtitle">Confirme a biometria para abrir</string>
+    <string name="gate_unlock">Desbloquear</string>
+    <string name="gate_cancel">Cancelar</string>
+    <string name="gate_cancelled">Biometria cancelada.</string>
+    <string name="gate_unavailable">Nenhuma biometria configurada neste aparelho.</string>
+    <string name="gate_failed">Não deu para confirmar a biometria.</string>
+    <string name="locked_title">Painel bloqueado</string>
+    <string name="locked_body">Toque em Desbloquear e confirme a biometria.</string>
+
+    <string name="home_title">Início</string>
+    <string name="home_nas">NAS</string>
+    <string name="home_services">Serviços</string>
+    <string name="nas_up">No ar</string>
+    <string name="nas_down">Fora</string>
+    <string name="home_updated">Atualizado às %1$s</string>
+    <string name="home_never">Ainda sem leitura da API.</string>
+    <string name="home_refresh">Atualizar</string>
+    <string name="home_loading">Lendo a API do painel…</string>
+    <string name="home_enroll_title">Aparelho não inscrito</string>
+    <string name="home_enroll_body">A API do painel só responde a um certificado de aparelho. Inscreva este aparelho para começar.</string>
+    <string name="home_enroll">Inscrever aparelho</string>
+
+    <string name="error_offline">Sem resposta da API do painel (VPS ou Tailscale).</string>
+    <string name="error_tls">O certificado deste aparelho não foi aceito pela API.</string>
+    <string name="error_format">A API respondeu fora do formato.</string>
+    <string name="error_http">A API respondeu %1$d.</string>
+
+    <string name="alerts_title">Alertas</string>
+    <string name="alerts_empty">Nenhum alerta no histórico.</string>
+    <string name="alerts_loading">Lendo o histórico…</string>
+    <string name="level_min">mínimo</string>
+    <string name="level_low">baixo</string>
+    <string name="level_default">normal</string>
+    <string name="level_high">alto</string>
+    <string name="level_max">máximo</string>
+
+    <string name="enroll_title">Inscrever aparelho</string>
+    <string name="enroll_body">O pedido gera a chave no Keystore e o CSR. Leve o texto abaixo ao desktop, rode tools/painel-enroll/painel_enroll.py sign e aprove pelo certificado de admin.</string>
+    <string name="enroll_device">Aparelho: %1$s</string>
+    <string name="enroll_nonce">Nonce: %1$s</string>
+    <string name="enroll_generate">Gerar pedido</string>
+    <string name="enroll_csr_title">CSR (PKCS#10)</string>
+    <string name="enroll_copy">Copiar CSR</string>
+    <string name="enroll_copied">CSR copiado.</string>
+    <string name="enroll_pending">Pedido enviado. Aguardando aprovação no desktop.</string>
+    <string name="enroll_check">Verificar aprovação</string>
+    <string name="enroll_approved">Certificado emitido e guardado neste aparelho.</string>
+    <string name="enroll_denied">O desktop recusou o pedido. Gere um pedido novo.</string>
+    <string name="enroll_working">Falando com a API do painel…</string>
+    <string name="enroll_error">Não deu para falar com a API do painel.</string>
+    <string name="enroll_expired">Pedido não encontrado na API. Gere um pedido novo.</string>
+    <string name="enroll_back">Voltar</string>
+
+    <string name="web_offline">Sem conexão com a VPN. Ligue o Tailscale e volte ao app.</string>
+    <string name="web_external">Link aberto no navegador.</string>
+    <string name="web_missing">App não instalado neste aparelho.</string>
+</resources>

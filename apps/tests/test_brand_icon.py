@@ -40,6 +40,7 @@ BRAND_SVGS = {
 ICON_SVG = {
     "apps": "brand/redemoinho.svg",
     "alertas": "brand/apps/alertas.svg",
+    "painel": "brand/redemoinho.svg",
 }
 
 
