@@ -11,7 +11,9 @@ Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
 é quebrar em módulos, não acrescentar exceção. Os 7 arquivos que já passavam do
 limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
 cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
-600) reprova para sair no mesmo commit.
+600) reprova para sair no mesmo commit. Desde o , arquivo sob pasta
+oculta de código (`.local`, `.config`) entra na conta; só pasta gerada, cache ou
+ambiente local fica fora.
 
 Leitura e escrita de arquivo continuam permitidas; o freio olha o import de
 módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
@@ -70,7 +72,20 @@ FORBIDDEN_IMPORTS = {
 
 # Pasta gerada, ambiente local, cache ou instância privada: não é código-fonte da camada.
 # `instance/` é outro repo (gitignored), montado dentro do checkout só para uso local.
-IGNORED_PARTS = {".git", ".venv", "venv", "__pycache__", "build", "dist", "node_modules", "instance"}
+# Pasta oculta de código (`.local`, `.config`) NÃO entra aqui: o freio de tamanho conta
+# o arquivo ().
+IGNORED_PARTS = {
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    "build",
+    "dist",
+    "node_modules",
+    "instance",
+}
 
 # Freio de tamanho (): limite por arquivo-fonte, acima disso quebra em módulo.
 SIZE_LIMIT = 600
@@ -175,16 +190,17 @@ def import_problems(base: Path) -> list[str]:
 
 
 def source_files(base: Path) -> list[Path]:
-    """Arquivos-fonte do repo, sem pasta gerada, cache, ambiente ou pasta oculta."""
+    """Arquivos-fonte do repo, sem pasta gerada, cache ou ambiente local.
+
+    Pasta oculta de código (`.local`, `.config`) entra na conta: o freio de tamanho
+    não tem ponto cego por causa do ponto no nome ().
+    """
     files: list[Path] = []
     for path in sorted(base.rglob("*")):
         if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
             continue
         relative = path.relative_to(base)
-        if any(
-            part in IGNORED_PARTS or part.startswith(".")
-            for part in relative.parts
-        ):
+        if any(part in IGNORED_PARTS for part in relative.parts):
             continue
         files.append(path)
     return files
@@ -321,6 +337,35 @@ class BrakeSelfTests(unittest.TestCase):
             problems = size_problems(base, {})
             self.assertTrue(problems)
             self.assertIn("big.py", problems[0])
+
+    def test_large_file_under_hidden_code_dir_fails(self):
+        # `.local` e `.config` são código: o ponto no nome não esconde o arquivo.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for folder in (".local/bin", ".config/bin"):
+                path = base / folder / "big.py"
+                path.parent.mkdir(parents=True)
+                path.write_text("x = 1\n" * (SIZE_LIMIT + 1), encoding="utf-8")
+            problems = size_problems(base, {})
+            self.assertEqual(
+                sorted(problems),
+                [
+                    f".config/bin/big.py: {SIZE_LIMIT + 1} linhas passa de {SIZE_LIMIT}; "
+                    "quebre em módulos de uma responsabilidade",
+                    f".local/bin/big.py: {SIZE_LIMIT + 1} linhas passa de {SIZE_LIMIT}; "
+                    "quebre em módulos de uma responsabilidade",
+                ],
+            )
+
+    def test_generated_and_cache_dirs_stay_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for folder in (".git", ".venv", ".pytest_cache", ".ruff_cache",
+                           "__pycache__", "build", "dist", "node_modules", "instance"):
+                path = base / folder / "big.py"
+                path.parent.mkdir(parents=True)
+                path.write_text("x = 1\n" * (SIZE_LIMIT + 1), encoding="utf-8")
+            self.assertEqual(size_problems(base, {}), [])
 
     def test_grown_exception_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
