@@ -89,7 +89,7 @@ def _width():
 def render_text(items, width=None):
     """Plain text grouped by category, in `backlog.ordered` order.
 
-    Each item is `#id priority status — title` followed by its description wrapped to the terminal
+    Each item is `#id priority status · title` followed by its description wrapped to the terminal
     width. The description is edited by the person/session in the item; this module never generates
     one at render time.
     """

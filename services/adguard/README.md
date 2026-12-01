@@ -20,7 +20,7 @@
 
 ## Arquivos
 
-- `compose.yaml`: o stack. Espelhado (`hosts/nas/test-espelho.sh`).
+- `compose.yaml`: o stack, conferido pelo `python3 hosts/nas/deploy.py --check`.
 - `AdGuardHome.yaml` não é espelhado: é gerado e reescrito pelo AdGuard (sem usuário: `users: []`).
   Vive em `/home/fulano/Apps/adguard/conf/` (dono 950:944).
 - Dados: `/home/fulano/Apps/adguard/{conf,work}`. Sem segredo: o painel não tem login próprio (ver Painel).

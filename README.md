@@ -14,7 +14,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 | camada | doc | o que é |
 |---|---|---|
-| `apps/` | [`apps/ARCH.md`](apps/ARCH.md) · [`README`](apps/README.md) | apps com tela: um APK por pasta e o front que ele abre |
+| `apps/` | [`apps/ARCH.md`](apps/ARCH.md) · [`README`](apps/README.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
 | `services/` | [`services/ARCH.md`](services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
 | `hosts/` | [`hosts/ARCH.md`](hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS); a `oracle/` está aposentada e sai do repo |
 | `tools/` | [`tools/ARCH.md`](tools/ARCH.md) · [`README`](tools/README.md) | ferramentas e scripts avulsos, um assunto por pasta |
@@ -59,8 +59,9 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   sequência do `make test`, numa matriz por suíte, mais o `gitleaks`.
 - Backup: o NAS copia `/home/fulano/Apps/git` para o HD (`services/backup/bin/backup-git.sh`), que sobe
   ao B2.
-- Conferir o NAS: `bash hosts/nas/test-espelho.sh` (arquivos instalados em `/etc`, commit, `origin` e
-  deploy key do clone).
+- Conferir o NAS: `python3 hosts/nas/deploy.py --check` (repos, units, drop-ins, symlinks e stacks). O
+  `bash hosts/nas/test-espelho.sh` segue como conferência histórica dos arquivos instalados fora do
+  manifesto (`/etc`, `/usr/local`, units do usuário `nas`).
 
 ## Desenvolvimento
 

@@ -11,7 +11,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 |---|---|---|
 | `apps/` | `apps.apk` | página de aplicações da casa: WebView do front de `hosts/vps/host/apps/` |
 | `alertas/` | `alertas.apk` | alertas da casa (ntfy do NAS), com fallback no ntfy.sh |
-| `crossing/` | `crossing` (Linux) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto |
+| `crossing/` | `firmware/` (Pico W) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto; o daemon Linux é fase 2 |
 | `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
 
 ## Gerar ()

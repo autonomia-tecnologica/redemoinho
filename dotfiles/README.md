@@ -5,8 +5,9 @@ Reproduces env state from one folder: `clone → decrypt → apply`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
-> **Onde esta pasta mora (30/11/2026):** em `~/Repos/redemoinho/dotfiles/`, no repo `redemoinho`
-> (versionado, remote no NAS). Até 29/11/2026 era `Config/` da pasta de trabalho, e antes disso
+> **Onde esta pasta mora (30/11/2026):** em `~/Repos/redemoinho/dotfiles/`, versionada no repo
+> `redemoinho` (o remote de produção é o repo público no GitHub; o NAS puxa por deploy key, ).
+> Até 29/11/2026 era `Config/` da pasta de trabalho, e antes disso
 > (2026-09-27) morava dentro da instância antiga. Ela nasceu como `dotfiles/`; morou na raiz do
 > `~/Infraestrutura`, virou repo próprio (`Fulano Exemplo/dotfiles`), virou pasta comum dentro da
 > sandbox `bill` (`infra/dotfiles/`, 2026-09-18), e quando a sandbox foi aposentada, em 25/09, foi
