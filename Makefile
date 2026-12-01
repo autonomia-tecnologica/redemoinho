@@ -30,6 +30,7 @@ SUITES := \
 	services/uptime-kuma \
 	hosts/vps/scripts \
 	hosts/desktop/scripts \
+	hosts/nas \
 	tools/cli \
 	tools/atchi/atchi \
 	tools/waydroid-helper
@@ -44,6 +45,7 @@ SUITE_services/backup := services/backup
 SUITE_services/uptime-kuma := services/uptime-kuma
 SUITE_hosts/vps/scripts := hosts/vps/scripts
 SUITE_hosts/desktop/scripts := hosts/desktop/scripts
+SUITE_hosts/nas := hosts/nas
 SUITE_tools/cli := tools/cli
 SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid-helper := tools/waydroid-helper
