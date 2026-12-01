@@ -6,7 +6,7 @@ para quando a tarefa pede aquilo (build de APK, cofre/scan).
 
 | arquivo | quando | pacotes |
 |---|---|---|
-| [`arch.txt`](arch.txt) | `make test`, `make check` e a CI | python, python-pillow, python-cryptography, python-pytest, python-yaml, git, make, librsvg, imagemagick, age |
+| [`arch.txt`](arch.txt) | `make test`, `make check` e a CI | python, python-pillow, python-cryptography, python-pytest, python-yaml, git, make, diffutils, librsvg, imagemagick, age, sops |
 | [`python.txt`](python.txt) | scripts e ferramentas em Python | python-yaml, python-pillow, python-cryptography, python-pytest |
 | [`android.txt`](android.txt) | `make apks` | jdk-openjdk e o Android SDK (platforms/android-35, build-tools/35.0.0) |
 | [`secrets.txt`](secrets.txt) | cofre sops/age, `make secrets`, popup de segredo | sops, age, gitleaks, zenity |

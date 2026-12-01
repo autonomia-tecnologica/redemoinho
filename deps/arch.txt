@@ -8,6 +8,8 @@ python-pytest
 python-yaml
 git
 make
+diffutils
 librsvg
 imagemagick
 age
+sops
