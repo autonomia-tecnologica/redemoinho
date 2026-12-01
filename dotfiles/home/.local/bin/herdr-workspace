@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Foca o workspace do Herdr pedido, criando-o no diretório atual se faltar.
+#
+# Uso: herdr-workspace <rótulo>
+#
+# Roda em paralelo ao `herdr`: é a TUI que sobe o servidor, então este script
+# espera o socket responder antes de falar com a API. Sem isso, a sessão
+# restaurada abre no último espaço usado em vez do espaço do projeto.
+set -u
+
+label="${1:?uso: herdr-workspace <rótulo>}"
+cwd="$PWD"
+tries="${HERDR_WORKSPACE_TRIES:-150}"
+pause="${HERDR_WORKSPACE_PAUSE:-0.2}"
+
+for ((i = 0; i < tries; i++)); do
+    if list=$(timeout 2 herdr workspace list 2>/dev/null); then
+        id=$(printf '%s' "$list" |
+            jq -r --arg label "$label" \
+                '.result.workspaces[] | select(.label == $label) | .workspace_id' |
+            head -n 1)
+        if [[ -n $id ]]; then
+            herdr workspace focus "$id" >/dev/null 2>&1 && exit 0
+        else
+            herdr workspace create --cwd "$cwd" --label "$label" --focus >/dev/null 2>&1 && exit 0
+        fi
+    fi
+    sleep "$pause"
+done
+
+exit 1
