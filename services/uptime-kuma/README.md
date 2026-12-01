@@ -137,4 +137,3 @@ administrador (linha de `nas-backup.service` em `hosts/nas/README.md`, com `daem
 - Em aberto: o refresh do token do A17 na VPS (depois das 20:20 UTC) e a contagem das consultas do A17 ao ntfy no log do
   Caddy do NAS (agora legível pelo `nas`); não é do Kuma e fica na .
 - Decidido: nós da tailnet fora do Kuma (ver Monitores); login do Kuma desligado, conta de admin guardada no NAS.
-   
