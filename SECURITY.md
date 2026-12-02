@@ -341,7 +341,7 @@ E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-13, M-15 e M-16 e precisa fech
 
 ## Reportar uma vulnerabilidade
 
-Não abra issue pública para falha de segurança. Fale direto com o mantenedor, **<usuario> <usuario>**,
+Não abra issue pública para falha de segurança. Fale direto com o mantenedor, **Fulano Exemplo**,
 pelo canal privado já combinado. Se o repo um dia for público no GitHub, ative o *Private
 Vulnerability Reporting* e troque este parágrafo pelo canal dele.
 
