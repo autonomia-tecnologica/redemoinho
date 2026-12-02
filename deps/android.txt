@@ -1,6 +1,8 @@
 # Dependências de `make apks` (apps Android e iconpack).
 # Uma por linha; instaladas com `pacman -S --needed`.
 jdk-openjdk
+# Kotlin (): `kotlinc` e a kotlin-stdlib, que o build dexa com o d8. Sem AndroidX e sem Gradle.
+kotlin
 
 # O Android SDK não está no repositório oficial do Arch. Instale pelos command-line
 # tools do Google e aponte o `sdk_dir` no `config.json` de cada app:
