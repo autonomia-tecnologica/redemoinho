@@ -37,6 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from csr import PEM_CSR_RE, csr_common_names
 from store import EnrollmentExists, Store
 from upstream import AlertSource, MetricsSource, UpstreamError
 
@@ -44,11 +45,6 @@ MAX_BODY = 64 * 1024
 MAX_TEXT = 4096
 NONCE_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
 DEVICE_RE = re.compile(r"^[\w .:@/-]{1,64}$", re.UNICODE)
-PEM_CSR_RE = re.compile(
-    r"-----BEGIN (?:NEW )?CERTIFICATE REQUEST-----\s*(.+?)\s*"
-    r"-----END (?:NEW )?CERTIFICATE REQUEST-----",
-    re.S,
-)
 PEM_CERT_RE = re.compile(r"-----BEGIN CERTIFICATE-----\s*(.+?)\s*-----END CERTIFICATE-----", re.S)
 REVOKED_RE = re.compile(r"^[0-9A-Fa-f]+$")
 ALERT_LIMIT_DEFAULT = 50
@@ -342,7 +338,11 @@ def make_handler(app: App):
                 self._send(401, {"error": "certificado de aparelho obrigatório"})
                 return None
             serial = peer_serial(peer)
-            if serial and app.revocations.is_revoked(serial):
+            if not serial:  # ausente, ilegível ou zero: não dá para checar revogação
+                log("certificado de aparelho sem série válida")
+                self._send(401, {"error": "certificado sem série válida"})
+                return None
+            if app.revocations.is_revoked(serial):
                 log(f"certificado revogado série {serial:X}")
                 self._send(401, {"error": "certificado revogado"})
                 return None
@@ -440,6 +440,15 @@ def make_handler(app: App):
                 return
             if not _pem_body(csr, PEM_CSR_RE):
                 self._send(400, {"error": "csr precisa ser um CSR PKCS#10 em PEM"})
+                return
+            try:
+                common_names = csr_common_names(csr)
+            except ValueError:
+                self._send(400, {"error": "csr precisa ser um CSR PKCS#10 em PEM"})
+                return
+            if config.admin_cn in common_names:
+                log("enrollment recusado: CSR pede o CN de admin")
+                self._send(400, {"error": "csr não pode pedir o CN de admin"})
                 return
             app.store.prune_enrollments()
             try:

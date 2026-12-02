@@ -12,7 +12,9 @@ import ssl
 
 import pytest
 
-from conftest import ApiClient, start_api, stop_api
+from conftest import CLIENT_CN, ApiClient, start_api, stop_api
+
+import painel
 
 
 @pytest.fixture
@@ -96,3 +98,57 @@ def test_response_does_not_leak_upstream(api, ntfy_stub, beszel_stub):
     assert ntfy_stub[0].url not in text
     assert beszel_stub[0].url not in text
     assert "token" not in text.lower()
+
+
+class _DeviceProbe:
+    """Só o que `Handler._device` usa: o certificado do par e a resposta enviada."""
+
+    def __init__(self, peer: dict):
+        self.peer = peer
+        self.sent: list[tuple[int, dict]] = []
+
+    def _peer(self) -> dict:
+        return self.peer
+
+    def _send(self, status: int, document: dict) -> None:
+        self.sent.append((status, document))
+
+
+def _subject(common_name: str = CLIENT_CN) -> tuple:
+    return ((("commonName", common_name),),)
+
+
+@pytest.mark.parametrize(
+    "peer",
+    [
+        {"subject": _subject()},
+        {"subject": _subject(), "serialNumber": "0"},
+        {"subject": _subject(), "serialNumber": ""},
+        {"subject": _subject(), "serialNumber": "NAO-E-HEX"},
+    ],
+    ids=["sem-serial", "serial-zero", "serial-vazio", "serial-ilegivel"],
+)
+def test_device_without_usable_serial_is_401_before_revocation(api, peer):
+    _, app, _ = api
+    checked: list[int] = []
+    app.revocations.is_revoked = lambda serial: checked.append(serial) or False
+    probe = _DeviceProbe(peer)
+
+    device = painel.make_handler(app)._device(probe)
+
+    assert device is None
+    assert probe.sent == [(401, {"error": "certificado sem série válida"})]
+    assert checked == []
+
+
+def test_device_with_serial_goes_through_revocation_check(api):
+    _, app, _ = api
+    checked: list[int] = []
+    app.revocations.is_revoked = lambda serial: checked.append(serial) or False
+    probe = _DeviceProbe({"subject": _subject(), "serialNumber": "1A"})
+
+    device = painel.make_handler(app)._device(probe)
+
+    assert device is not None and device.serial == 0x1A
+    assert checked == [0x1A]
+    assert probe.sent == []

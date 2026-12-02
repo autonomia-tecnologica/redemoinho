@@ -36,7 +36,7 @@ python3 tools/painel-enroll/painel_enroll.py revoke 4F2A9C11D8E3706B5A1C0D9E8F7A
 | comando | o que faz |
 |---|---|
 | `init` | cria a CA ECDSA P-256, a pasta `0700` e a chave cifrada `0600`; recusa se já existe CA |
-| `sign CSR` | valida a assinatura do CSR, recusa chave de aparelho revogado e emite certificado de 180 dias com `clientAuth` |
+| `sign CSR` | valida a assinatura do CSR, mostra subject e SAN antes de assinar, recusa chave de aparelho revogado e emite certificado de 180 dias com `clientAuth`. CSR com CN `painel-admin` só é assinado com `--admin` |
 | `revoke SERIE` | grava a série em `revoked.txt`; recusa série que esta CA não emitiu |
 | `verify CERT` | confere cadeia, validade e revogação; `--ca` aponta outra CA pública |
 
@@ -62,6 +62,10 @@ A pasta só nasce no `init`. `sign`, `revoke` e `verify` não criam nada.
 - A chave da CA nunca é impressa nem descriptografada em arquivo. O `sign` a
   carrega em memória, assina e descarta.
 - `ca.key` com permissão além de `0600` é recusada na leitura.
+- CSR com CN `painel-admin` é recusado sem `--admin`, para que nenhum pedido de
+  aparelho vire admin por engano. O `--admin` só entra no certificado de admin do desktop.
+- O subject e a SAN do CSR saem na tela antes da assinatura, mas depois da passphrase
+  (o `sign` não tem confirmação interativa; a conferência é de quem roda o comando).
 - A revogação é uma lista local de séries. O certificado revogado continua em
   `issued/` para auditoria, e o CSR com a mesma chave é recusado.
 - A troca de CA (apagar a pasta e rodar `init` de novo) invalida todos os

@@ -151,3 +151,100 @@ def test_enroll_is_rate_limited(pki, tmp_path, ntfy_stub, beszel_stub):
         assert (first, second, third) == (201, 201, 429)
     finally:
         stop_api(server, thread)
+
+
+def _csr_with_names(*common_names: str, cn_type=None) -> str:
+    """CSR PEM com um ou mais CN; `cn_type` escolhe a codificação ASN.1 do valor."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    kwargs = {} if cn_type is None else {"_type": cn_type}
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn, **kwargs) for cn in common_names])
+    key = ec.generate_private_key(ec.SECP256R1())
+    request = x509.CertificateSigningRequestBuilder().subject_name(name).sign(key, hashes.SHA256())
+    return request.public_bytes(serialization.Encoding.PEM).decode("utf-8")
+
+
+def test_csr_asking_for_admin_cn_is_400_and_not_queued(api, pki):
+    client, _ = api
+    body = _body(pki)
+    body["csr"] = _csr_with_names("painel-admin")
+
+    status, document = client.post("/api/enroll", body, cert=None)
+
+    assert status == 400
+    assert "admin" in document["error"]
+    assert client.get(f"/api/enroll/{NONCE}", cert=None)[0] == 404
+
+
+def test_csr_with_admin_cn_among_several_is_400(api, pki):
+    client, _ = api
+    body = _body(pki)
+    body["csr"] = _csr_with_names("celular-a17", "painel-admin")
+
+    assert client.post("/api/enroll", body, cert=None)[0] == 400
+
+
+def test_csr_with_admin_cn_in_bmp_string_is_400(api, pki):
+    from cryptography.x509.name import _ASN1Type
+
+    client, _ = api
+    body = _body(pki)
+    body["csr"] = _csr_with_names("painel-admin", cn_type=_ASN1Type.BMPString)
+
+    assert client.post("/api/enroll", body, cert=None)[0] == 400
+
+
+def test_csr_cn_is_compared_with_configured_admin_cn(pki, tmp_path, ntfy_stub, beszel_stub):
+    server, _, thread = start_api(
+        pki,
+        tmp_path / "data",
+        ntfy_url=ntfy_stub[0].url,
+        beszel_url=beszel_stub[0].url,
+        admin_cn="ops-painel",
+    )
+    client = ApiClient(server.server_address[1], pki)
+    try:
+        allowed = _body(pki, "nonce-aaaaaaaaaaaaaaaa")
+        allowed["csr"] = _csr_with_names("painel-admin")
+        refused = _body(pki, "nonce-bbbbbbbbbbbbbbbb")
+        refused["csr"] = _csr_with_names("ops-painel")
+
+        assert client.post("/api/enroll", allowed, cert=None)[0] == 201
+        assert client.post("/api/enroll", refused, cert=None)[0] == 400
+    finally:
+        stop_api(server, thread)
+
+
+def test_csr_whose_subject_cannot_be_read_is_400(api, pki):
+    import base64
+
+    client, _ = api
+    der = base64.b64encode(b"nao-e-der-de-csr").decode("ascii")
+    body = _body(pki)
+    body["csr"] = f"-----BEGIN CERTIFICATE REQUEST-----\n{der}\n-----END CERTIFICATE REQUEST-----\n"
+
+    status, _ = client.post("/api/enroll", body, cert=None)
+
+    assert status == 400
+
+
+def test_csr_common_names_reads_every_cn_and_its_encoding():
+    import painel
+    from cryptography.x509.name import _ASN1Type
+
+    assert painel.csr_common_names(_csr_with_names("celular-a17")) == ["celular-a17"]
+    assert painel.csr_common_names(_csr_with_names("a", "b")) == ["a", "b"]
+    assert painel.csr_common_names(_csr_with_names("painel-admin", cn_type=_ASN1Type.BMPString)) == [
+        "painel-admin"
+    ]
+    assert painel.csr_common_names(pki_free_csr()) == ["celular-a17"]
+
+
+def pki_free_csr() -> str:
+    """CSR PEM de `make_csr`, sem depender da fixture de sessão."""
+    from conftest import make_csr
+
+    return make_csr("celular-a17").decode("utf-8")

@@ -9,7 +9,7 @@ arquivo em claro.
 
 Uso:
     painel_enroll.py init
-    painel_enroll.py sign aparelho.csr [--days 180] [--out CAMINHO]
+    painel_enroll.py sign aparelho.csr [--days 180] [--out CAMINHO] [--admin]
     painel_enroll.py revoke SERIE
     painel_enroll.py verify aparelho.pem [--ca ca.pem]
 """
@@ -30,6 +30,8 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+from painel_csr import ADMIN_CN, common_names, describe_csr
 
 CERT_DAYS = 180
 CA_DAYS = 3650
@@ -304,8 +306,9 @@ def sign_csr(
     *,
     days: int = CERT_DAYS,
     out: Path | None = None,
+    admin: bool = False,
 ) -> tuple[x509.Certificate, Path]:
-    """Valida o CSR, emite o certificado e grava uma cópia em `issued/`."""
+    """Valida o CSR, mostra subject e SAN, emite o certificado e copia para `issued/`."""
     ca_cert_path = directory / CA_CERT
     if not ca_cert_path.is_file():
         raise EnrollError(f"CA ausente em {directory}; rode `init` primeiro")
@@ -322,6 +325,9 @@ def sign_csr(
         raise EnrollError(f"assinatura do CSR não confere em {csr_path}")
     if len(csr.subject) == 0:
         raise EnrollError("CSR sem subject; informe ao menos o CN do aparelho")
+    if not admin and ADMIN_CN in common_names(csr.subject):
+        raise EnrollError(f"CSR pede o CN de admin ({ADMIN_CN}); só assino com --admin")
+    print(describe_csr(csr, csr_path))
 
     device_key = csr.public_key()
     _check_device_key(device_key)
@@ -501,6 +507,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sign.add_argument("csr", type=Path, help="CSR PKCS#10 do aparelho")
     sign.add_argument("--days", type=int, default=CERT_DAYS, help="validade em dias")
     sign.add_argument("--out", type=Path, help="caminho do certificado emitido")
+    sign.add_argument("--admin", action="store_true", help="assina CSR com CN de admin")
 
     revoke_cmd = commands.add_parser("revoke", help="revoga uma série emitida")
     revoke_cmd.add_argument("serial", help="série em hexadecimal, como emitida")
@@ -540,6 +547,7 @@ def _run(args: argparse.Namespace) -> int:
             _ask_passphrase(confirm=False),
             days=args.days,
             out=args.out,
+            admin=args.admin,
         )
         print(f"certificado emitido: {path}")
         print(f"  série:      {serial_hex(certificate.serial_number)}")

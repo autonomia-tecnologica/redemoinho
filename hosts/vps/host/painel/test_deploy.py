@@ -64,7 +64,7 @@ def test_image_tag_is_exact_and_no_python_dependency_is_installed():
     # -I tiraria a pasta do script do sys.path e quebraria os imports irmãos.
     assert '"-B", "/opt/painel/painel.py"' in dockerfile
     assert '"-I"' not in dockerfile
-    for module in ("painel.py", "store.py", "upstream.py"):
+    for module in ("painel.py", "csr.py", "store.py", "upstream.py"):
         assert module in dockerfile
 
 

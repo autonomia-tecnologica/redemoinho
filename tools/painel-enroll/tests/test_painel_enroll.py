@@ -215,6 +215,47 @@ class SignTest(CliTestCase):
         self.assertEqual((self.config / "ca.key").read_bytes(), before)
         self.assertEqual(self.issued(), [])
 
+    def make_csr_named(self, name: str, cn: str, san: str | None = None) -> Path:
+        csr = self.work / name
+        key = self.work / f"{name}.key"
+        command = [
+            "openssl", "req", "-new", "-newkey", "ec",
+            "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+            "-keyout", str(key), "-subj", f"/CN={cn}", "-out", str(csr),
+        ]
+        if san:
+            command += ["-addext", f"subjectAltName={san}"]
+        subprocess.run(command, check=True, capture_output=True)
+        return csr
+
+    def test_sign_refuses_admin_cn_without_admin_flag(self):
+        admin_csr = self.make_csr_named("admin.csr", "painel-admin")
+
+        result = self.sign(admin_csr)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--admin", result.stderr)
+        self.assertEqual(self.issued(), [])
+
+    def test_sign_admin_cn_with_admin_flag_is_signed(self):
+        admin_csr = self.make_csr_named("admin.csr", "painel-admin")
+
+        result = self.sign(admin_csr, "--admin")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.issued()), 1)
+
+    def test_sign_prints_subject_and_san_before_signing(self):
+        csr = self.make_csr_named("device.csr", "celular-a17", san="DNS:celular.test")
+
+        result = self.sign(csr)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = result.stdout
+        self.assertIn("subject:    CN=celular-a17", out)
+        self.assertIn("SAN:        DNS:celular.test", out)
+        self.assertLess(out.index("SAN:"), out.index("certificado emitido"))
+
     def test_sign_refuses_an_existing_out_file(self):
         out = self.work / "cert.pem"
         out.write_text("não sobrescreve", encoding="utf-8")
