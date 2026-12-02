@@ -53,22 +53,19 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 ## R4. Escuro é a identidade
 
 - **Regra:** a superfície é o navy escuro. Desktop, portal, apps e visualizador não têm tema claro
-  (ARCH.md, 207). O Lauda é a única exceção: é um editor de texto e mantém o tema claro próprio.
+  (ARCH.md, 207).
 - **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, nwg-menu, Wofi, o portal, os APKs Android e o
-  visualizador usam o escuro como única superfície; o Lauda segue com Sistema/Claro/Escuro.
+  visualizador usam o escuro como única superfície.
 - **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
-  portal ou aos apps falha o teste. O tema do Lauda não é tocado.
+  portal ou aos apps falha o teste.
 
 ## R5. Linux mono, Android Google Sans
 
 - **Regra:** no Linux (terminal, barra, menu de apps, launcher, rótulos e interface) a tipografia é
   monoespaçada. No Android a UI é Google Sans; sem a família, cai no sans do aparelho (Roboto,
-  SamsungOne), nada é embarcado, porque Google Sans não é FOSS. No Lauda, a UI sans e os controles
-  (rótulos, botões, campos) usam Google Sans; o serif editorial dos itens de menu/intro e o conteúdo
-  do editor seguem Source Serif 4, Inter e JetBrains Mono (as três OFL embarcadas).
+  SamsungOne), nada é embarcado, porque Google Sans não é FOSS.
 - **Hoje:** Sway, Waybar, Rofi, Wofi, Dunst e o portal no desktop usam a pilha mono de `type.linux`;
-  Alertas, Apps, os controles do Lauda e o portal no WebView usam `type.android` (`Google Sans` →
-  `Roboto` → `sans-serif`); o serif editorial e o conteúdo do Lauda ficam nas fontes do editor.
+  Alertas, Apps e o portal no WebView usam `type.android` (`Google Sans` → `Roboto` → `sans-serif`).
 - **Cobrança:** o teste de tokens cobra as duas famílias em `tokens.json`, a paridade do
   artefato Android (`Luna.java`)/`Ui.java`/`app.css` e a classe `android` do portal.
 
@@ -123,16 +120,14 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Regra:** ícone próprio usa viewBox 108, traço 7, zona segura de raio 33 no centro (54, 54) e
   fundo navy quadrado. A zona segura é limite máximo, não o tamanho alvo. No ícone adaptativo (APK
   e pacote Kvaesitso), o glifo é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma
-  fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. A exceção é o Lauda, cuja
-  haste desce até a borda de propósito. App de terceiro usa a mesma tela 108 e a mesma placa, com o
+  fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. App de terceiro usa a mesma tela 108 e a mesma placa, com o
   logo dentro de uma caixa de 72 no desktop (a caixa do adaptativo Android é outra, menor).
 - **Hoje:** `make_services.py` mede a zona segura dos ícones próprios e a caixa de 72 do logo
   oficial de serviço; os `build.py` dos APKs e o `make_android_iconpack.py` aplicam
-  `OPTICAL_SCALE` (72/108) ao launcher e às camadas `foreground`/`monochrome`, exceto o Lauda;
+  `OPTICAL_SCALE` (72/108) ao launcher e às camadas `foreground`/`monochrome`;
   `make_icon_theme.py` centraliza o logo de terceiro na caixa de 72.
 - **Cobrança:** os testes de ícone medem o alfa rasterizado e a bbox com e sem o fator; o teste do
-  pacote confere o grupo de transformação nas camadas e o Lauda fora; o tema XDG confere viewBox e
-  placa.
+  pacote confere o grupo de transformação nas camadas; o tema XDG confere viewBox e placa.
 
 ## R11. Fonte única, artefato descartável
 

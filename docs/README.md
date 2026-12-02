@@ -36,8 +36,7 @@ sem abrir arquivo por arquivo.
 ### Detalhe por assunto
 
 - **apps**: [`alertas`](apps/alertas/README.md), [`apps`](apps/apps/README.md),
-  [`crossing`](apps/crossing/README.md), [`lauda`](apps/lauda/README.md),
-  [`painel`](apps/painel/README.md).
+  [`crossing`](apps/crossing/README.md), [`painel`](apps/painel/README.md).
 - **brand**: [`DESIGN`](brand/DESIGN.md), [`RULES`](brand/RULES.md), [`ICONS`](brand/ICONS.md),
   [`AGENTS`](brand/AGENTS.md), [`android`](brand/android/README.md),
   [`desktop`](brand/desktop/README.md), [`herdr`](brand/herdr/README.md),

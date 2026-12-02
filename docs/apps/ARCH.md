@@ -47,7 +47,6 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 |---|---|---|
 | `painel/` (, 286 e 287) | API do painel na VPS (), portal de apps e OpenCode | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView, com o login do Authelia na mesma sessão de cookie |
 | `crossing/` | Pico W na rede local (TCP) | `config.json` (`device_host`, `device_port`) |
-| `lauda/` | LanguageTool do NAS e ortografia pt-BR embarcada | `config.json` e o dicionário em `dict/` |
 
 ## Caminhos-chave
 

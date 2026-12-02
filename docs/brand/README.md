@@ -20,7 +20,7 @@ imagem nem script (o script recusa).
 | item | valor |
 |---|---|
 | zona segura | círculo de 66/108 (diâmetro) no centro (54, 54), raio 33. O traço inteiro, com a espessura, fica dentro dele. É limite máximo, não tamanho alvo |
-| tamanho óptico | no ícone adaptativo (APK e pacote do Kvaesitso), o desenho é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. Exceção: o Lauda, cuja haste desce até a borda de propósito |
+| tamanho óptico | no ícone adaptativo (APK e pacote do Kvaesitso), o desenho é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma fração da janela visível (72 de 108) que ocupa no tile de 108 do portal |
 | espessura do traço | 7 (em 108): em 16 px dá ~1 px, legível |
 | desenho | símbolo: dois braços em espiral de Arquimedes (raio cai em ritmo constante de 27 a 7 em 7/8 de volta), um girado 180° do outro, enganchados no centro sem se tocar (folga mínima 3,8 entre os traços). Escolhido pelo <usuario> (30/11/2026) depois de comparar espiral única, espirais abertas, braços encostados, inclinação e ponta entortada: fica o reto. Gerado por amostragem (polilinha), não à mão. Em ícone de serviço, folga mínima de 3 entre traços e raio de curva de pelo menos 4 |
 | fundo | quadrado cheio, sem cantos arredondados (o Android e o iOS arredondam). Cor `#10304b` (navy) |
@@ -52,12 +52,11 @@ nwg-menu, Android, Web, Herdr, OpenCode, Claude Code)) está em `DESIGN.md`.
 APKs) e `hosts/vps/host/apps/static/app.css` repetem os valores, e `tests/test_tokens.py` cobra
 a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A fonte é mono em
 `type.linux` (Sway, Waybar, Rofi, Wofi, Dunst, terminal, GTK e portal no desktop) e Google Sans em
-`type.android` (UI dos APKs e o mesmo portal no WebView); o Lauda mantém as três fontes no conteúdo.
+`type.android` (UI dos APKs e o mesmo portal no WebView).
 
 Resumo: fundo navy `#061b31`/`#08161f`, superfície `#102a3a`, texto moon `#e6f3fa`, apoio steel
 `#94aebf`, ação blue `#1d5f8a`, foco glow `#8fd0f0`; display 24/600, título 17/500, corpo 15/400,
-rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6. O Lauda fica fora da suíte e é a única
-exceção de tema claro.
+rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 
 ## Arquivos
 

@@ -34,10 +34,10 @@ Uso: waydroid-apk.sh <comando> [argumentos]
 
 Comandos:
   status                         Mostra o estado da sessão do Waydroid.
-  install --all                  Instala os três APKs da suíte (apps, alertas, lauda).
+  install --all                  Instala os três APKs da suíte (apps, alertas, painel).
   install --apk CAMINHO...       Instala os APKs indicados.
   list                           Lista os apps instalados no Waydroid.
-  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (apps, alertas, lauda).
+  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (apps, alertas, painel).
   test                           Instala e abre os três APKs da suíte.
 
 Variáveis:
@@ -49,8 +49,8 @@ Variáveis:
 
 Exemplos:
   ./waydroid-apk.sh test
-  ./waydroid-apk.sh install --apk dist/lauda.apk
-  ./waydroid-apk.sh launch lauda
+  ./waydroid-apk.sh install --apk dist/painel.apk
+  ./waydroid-apk.sh launch painel
 EOF
 }
 

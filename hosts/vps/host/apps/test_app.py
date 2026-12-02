@@ -141,13 +141,13 @@ def test_api_icon_falls_back_to_the_catalog_name_when_host_differs():
 
 def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
     """: redemoinho://<slug>; o host do link é o próprio slug."""
-    lauda = app.api_item({
-        "name": "lauda", "href": "redemoinho://lauda", "groups": ["admins"],
-        "label": "Lauda", "description": "Editor de texto",
+    painel = app.api_item({
+        "name": "painel", "href": "redemoinho://painel", "groups": ["admins"],
+        "label": "Painel", "description": "Painel da casa",
     })
-    assert lauda == {
-        "name": "lauda", "label": "Lauda", "description": "Editor de texto",
-        "href": "redemoinho://lauda", "icon": None,
+    assert painel == {
+        "name": "painel", "label": "Painel", "description": "Painel da casa",
+        "href": "redemoinho://painel", "icon": None,
     }
     # O Alertas saiu do portal na ; o sino virou aba nativa do painel.
     assert app.api_item({"name": "alertas", "href": "redemoinho://alertas"})["icon"] is None

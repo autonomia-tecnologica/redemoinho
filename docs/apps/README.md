@@ -12,14 +12,13 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `apps/` | nenhum (fora do build) | página de aplicações da casa, agora na aba Apps do painel; README curto |
 | `alertas/` | nenhum (fora do build) | alertas da casa, agora na aba Alertas do painel; README curto |
 | `crossing/` | `firmware/` (Pico W) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto; o daemon Linux é fase 2 |
-| `lauda/` | `lauda.apk` | Lauda, editor de escrita minimalista (`.md`/`.txt`), ortografia pt-BR embarcada e LanguageTool do NAS |
 | `painel/` | `painel.apk` | app único da suíte (Início, Alertas, Apps e OpenCode), gate biométrico e enrollment mTLS |
 
 ## Gerar ()
 
     make apks
 
-Gera `dist/lauda.apk` e `dist/painel.apk` na raiz do repo (a saída relativa do `config.json` é
+Gera `dist/painel.apk` na raiz do repo (a saída relativa do `config.json` é
 resolvida contra o repo, não o cwd) e copia o APK do iconpack de
 `brand/dist/android/redemoinho-iconpack.apk` para `dist/redemoinho-iconpack.apk`. `apps.apk` e
 `alertas.apk` saíram do alvo na ; as pastas ficam só como referência até o deploy do painel.
@@ -37,13 +36,12 @@ android:host="<slug>"/>`; ela já é `exported="true"` em todos.
 
 | app | slug | deep link |
 |---|---|---|
-| lauda | `lauda` | `redemoinho://lauda` |
 | painel | `painel` | `redemoinho://painel` |
 
 Os deep links `redemoinho://apps` e `redemoinho://alertas` saíram com os APKs na .
 
-O portal (`hosts/vps/host/apps/`) lista o Lauda para admin, e o toque abre
-`redemoinho://lauda` (só no Android; fora dele os itens nativos não aparecem). O antigo `apps.apk`
+O portal (`hosts/vps/host/apps/`) lista os APKs avulsos de `suite_apps` do `vps.yaml`, hoje
+vazio. O antigo `apps.apk`
 mostrava um `Toast` curto quando o app não estava instalado; hoje quem abre o portal é a WebView do
 painel, e link sem app segue para o navegador. O contrato é fixo entre o portal e os APKs: mudar o
 slug é mudar a pasta.
@@ -65,5 +63,5 @@ e instala o certificado emitido em `tools/painel-enroll/`. Detalhe em
 O Painel consome o artefato Android gerado por `python3 brand/make_theme.py`:
 `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O `build.py` copia para o
 diretório temporário (e chama o gerador se o artefato faltar); cor, tipografia, grade e raio não se
-repetem no código do app. O Lauda fica fora. Os temas do `apps.apk` e do `alertas.apk` saíram com
+repetem no código do app. Os temas do `apps.apk` e do `alertas.apk` saíram com
 eles na .

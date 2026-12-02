@@ -19,7 +19,7 @@ O contrato da tela principal é mínimo e documentado; a config aplicada no A17 
 snapshot em `kvaesitso/a17.kvaesitso` (não é template de outro aparelho):
 
 - busca no topo;
-- favoritos com os três apps da suíte (`apps`, `alertas`, `lauda`);
+- favoritos com os apps da suíte (`apps`, `alertas`);
 - o resto vive no app drawer;
 - sem widget de terceiro, sem página cheia, sem grade fixa de ícones e sem dock.
 
@@ -44,8 +44,7 @@ Cada ícone é adaptativo: fundo navy `#10304b` (token `palette.navy`), frente c
 vazado na placa some no monocromático (não existe cor de placa para abrir o vazado).
 
 Fontes: `brand/redemoinho.svg` (Apps), `brand/apps/alertas.svg` (Alertas), `brand/services/own/`
-(Visualizador e os placeholders pendentes) e `brand/android/iconpack/sources/lauda.svg`
-(transcrição vetorial do ícone do Lauda, sem desenho novo). Os logos oficiais de terceiro de
+(Visualizador e os placeholders pendentes). Os logos oficiais de terceiro de
 `brand/services/upstream/` ficam fora do pacote: o conversor de VectorDrawable cobre a grade
 navy/moon, não o gradiente/`use` do logo. O **Lawnicons** continua como pacote de apoio para o que
 ele cobre; o pacote Redemoinho cobre a suíte e os serviços próprios. Não há fork do Lawnicons.
@@ -160,7 +159,7 @@ Privacidade, data, versão, hash e a regra de regravar estão em `kvaesitso/READ
 2. instalar o APK assinado do pacote Redemoinho;
 3. aplicar o backup corrigido (seção acima) ou, à mão, em **Configurações → Grade e ícones**,
    escolher o pacote **Redemoinho**;
-4. ligar **Ícones temáticos** e conferir que `apps`, `alertas` e `lauda` seguem a cor do sistema;
+4. ligar **Ícones temáticos** e conferir que `apps` e `alertas` seguem a cor do sistema;
 5. aplicar o papel de parede 1080×2340 pelo picker nativo da Samsung e conferir a legibilidade no
    tema escuro;
 6. deixar a tela principal com busca e Favorites; abrir o app drawer para o resto;

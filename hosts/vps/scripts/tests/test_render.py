@@ -77,9 +77,9 @@ suite_apps:
   - name: alertas
     label: Alertas
     description: Alertas da casa
-  - name: lauda
-    label: Lauda
-    description: Editor de texto
+  - name: notas
+    label: Notas
+    description: Anotações
     groups: [admins, guest]
   - name: visualizer
     label: Visualizador
@@ -133,7 +133,7 @@ def test_real_inputs_load():
     assert cat["domain"] == "example.test"
     assert cat["vps_tailnet_ip"] == "192.0.2.6"
     assert [a["host"] for a in cat["apps"]] == ["apps"]
-    assert [a["name"] for a in cat["suite_apps"]] == ["lauda"]
+    assert cat["suite_apps"] == []
     assert cat["tags"] == {"tag:homedesktop": ["admins"], "tag:homenas": ["admins"]}
     assert [p["name"] for p in cat["people"]] == ["Fulano", "carla", "lucas"]
 
@@ -468,8 +468,8 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
         "label": "Alertas",
         "description": "Alertas da casa",
     }
-    assert by_name["lauda"]["href"] == "redemoinho://lauda"
-    assert by_name["lauda"]["groups"] == ["admins", "guest"]
+    assert by_name["notas"]["href"] == "redemoinho://notas"
+    assert by_name["notas"]["groups"] == ["admins", "guest"]
     # O Visualizador tem serviço e APK: o serviço sai, fica só o deep link.
     assert by_name["visualizer"]["href"] == "redemoinho://visualizer"
     assert by_name["visualizer"]["label"] == "Visualizador"
@@ -482,11 +482,9 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
 def test_real_suite_apps_are_admins_with_redemoinho_links():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
-    # O Alertas saiu na  (o painel o substitui); o Lauda segue como APK avulso.
+    # O Alertas saiu na  (o painel o substitui); o Lauda saiu do repo ().
     assert "alertas" not in by_name
-    assert by_name["lauda"]["href"] == "redemoinho://lauda"
-    assert by_name["lauda"]["groups"] == ["admins"]
-    assert by_name["lauda"]["description"] == "Editor de texto"
+    assert "lauda" not in by_name
 
 
 # ---------------------------------------------------------------- escrita e CLI

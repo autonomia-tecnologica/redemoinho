@@ -19,7 +19,7 @@ Contrato documentado; o snapshot do A17 é a config versionada da porta Android,
 `kvaesitso/a17.kvaesitso` (não é template):
 
 - busca;
-- favoritos com `apps`, `alertas` e `lauda`;
+- favoritos com `apps` e `alertas`;
 - app drawer para todo o resto;
 - sem widget de terceiro, sem página cheia, sem grade fixa de ícones e sem dock.
 
@@ -103,7 +103,7 @@ O pacote e o APK são gerados e conferidos headless; o que falta é a validaçã
 1. aplicar o pacote Redemoinho (e o Lawnicons, se o launcher permitir mais de um) e ver os
    ícones coloridos no tema escuro;
 2. ligar "ícones temáticos" e conferir que a cor segue o sistema;
-3. abrir os três apps da suíte (`apps`, `alertas`, `lauda`) com o pacote Redemoinho por cima;
+3. abrir os apps da suíte (`apps`, `alertas`) com o pacote Redemoinho por cima;
 4. conferir o papel de parede 1080×2340 e a legibilidade no escuro;
 5. deixar a tela principal com busca e Favorites, sem widget de terceiro;
 6. desinstalar o launcher e voltar ao padrão sem resíduo.

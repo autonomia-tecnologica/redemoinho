@@ -1,4 +1,4 @@
-"""Rasteriza um SVG da marca para o ícone de um app (hoje o painel; o Lauda usa fonte própria).
+"""Rasteriza um SVG da marca para o ícone de um app (hoje o painel).
 
 A fonte é o SVG de entrada (`icon_svg` no `config.json`, ex.: `brand/redemoinho.svg`): o `rect` de
 fundo sai (o fundo do ícone adaptativo é a cor sólida de `ic_launcher.xml`, `#10304b`) e sobra o

@@ -100,7 +100,6 @@ Estados usados nas tabelas:
 | app | papel | estado | motivo |
 |---|---|---|---|
 | painel | app único da suíte: Início, Alertas, Apps e OpenCode | planejado (, 286 e 287) | substitui `apps` e `alertas`, fala só com a API do painel e usa biometria e enrollment |
-| Lauda | editor de escrita minimalista | em uso (APK próprio) | um arquivo `.md` ou `.txt` por vez, ortografia pt-BR embarcada e LanguageTool do NAS |
 | visualizer | visualizador da suíte de mídia | na instância | saiu do repo público junto com a suíte de mídia; o código vive em `instance/apps/visualizer/` |
 | apps | página de aplicações da casa | em uso, sai com o painel | WebView do portal de apps; o painel assume a aba Apps |
 | alertas | alertas da casa pelo ntfy | em uso, sai com o painel | monitoramento e histórico; o painel assume a aba Alertas |
