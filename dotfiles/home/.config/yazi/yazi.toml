@@ -24,3 +24,15 @@ max_width = 1200
 max_height = 1000
 image_quality = 90
 image_filter = "lanczos3"
+
+# Nome escurecido (dim) para o que não está commitado, inclusive ignorado
+# (plugin uncommitted.yazi, setup no init.lua). Fora de um repo git não faz nada.
+[[plugin.prepend_fetchers]]
+url   = "*"
+run   = "uncommitted"
+group = "uncommitted"
+
+[[plugin.prepend_fetchers]]
+url   = "*/"
+run   = "uncommitted"
+group = "uncommitted"
