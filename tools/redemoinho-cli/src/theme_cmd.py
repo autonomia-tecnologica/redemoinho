@@ -9,6 +9,7 @@ are drop-in files; `cli.json` and `settings.json` stay with the person.
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from), HERDR_CONFIG_PATH.
 """
 import configparser
+import re
 import os
 import shlex
 import shutil
@@ -226,6 +227,12 @@ class Theme:
                     stale.rename(backup)
                     self.say("theme.backup", path=str(backup))
         self.install_file(self.dist / "firefox/user.js", profile / "user.js")
+        # New-tab wallpaper: the desktop image, stored under the name user.js points to.
+        match = re.search(r'customWallpaper\.uuid", "([^"]+)"', (self.dist / "firefox/user.js").read_text(encoding="utf-8")) \
+            if (self.dist / "firefox/user.js").is_file() else None
+        if match:
+            self.install_file(self.dist / "wallpapers/redemoinho-3840x2160.png",
+                              profile / "wallpaper/library" / match.group(1))
         self.say("theme.firefox_ok", path=str(profile / "user.js"))
 
     def reload_desktop(self):

@@ -232,7 +232,7 @@ class KdeTests(BuildCase):
 
 
 class FirefoxTests(BuildCase):
-    def test_user_js_sets_the_native_wallpaper(self):
+    def test_user_js_points_the_newtab_to_the_desktop_wallpaper(self):
         firefox = TOKENS["platform"]["firefox"]
         text = self.read("firefox/user.js")
         self.assertIn(
@@ -241,6 +241,8 @@ class FirefoxTests(BuildCase):
         self.assertIn(
             'user_pref("browser.newtabpage.activity-stream.newtabWallpapers.user.enabled", true);',
             text)
+        self.assertIn(
+            f'customWallpaper.uuid", "{firefox["customWallpaper"]}");', text)
         # O tema é escolhido em about:addons (extensions.json), não numa pref;
         # e não há CSS de chrome nem de conteúdo.
         self.assertNotIn("extensions.activeThemeID", text)

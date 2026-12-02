@@ -19,7 +19,7 @@ REDEMOINHO = ROOT / "redemoinho"
 COMMANDS = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]
 BUILTINS = sorted(name for name, entry in COMMANDS.items() if entry.get("builtin"))
 GONE = ("workspace", "ai-workspace", "open", "restart", "tasks", "worktree", "env", "command",
-        "migrate", "install", "update", "install-hooks", "config", "menu", "mode")
+        "migrate", "update", "install-hooks", "config", "menu", "mode")
 
 
 class CliTest(unittest.TestCase):
@@ -35,6 +35,16 @@ class CliTest(unittest.TestCase):
     def run_cli(self, *args, stdin=None):
         return subprocess.run([sys.executable, str(REDEMOINHO), *args], env=self.env, input=stdin,
                               capture_output=True, text=True, check=False, timeout=60)
+
+    def test_install_links_the_cli_and_dry_run_writes_nothing(self):
+        link = self.home / ".local/bin/redemoinho"
+        dry = self.run_cli("install", "--dry-run")
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertFalse(link.is_symlink())
+        done = self.run_cli("install")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(link.resolve(), REDEMOINHO.resolve())
+        self.assertEqual(self.run_cli("install", "--x").returncode, 2)
 
     def test_every_builtin_is_routed(self):
         self.assertEqual(sorted(cli.COMMANDS), BUILTINS)

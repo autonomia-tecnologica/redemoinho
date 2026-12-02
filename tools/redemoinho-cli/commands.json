@@ -5,11 +5,15 @@
       "description": "Instala, remove e atualiza o harness e os hooks do agente",
       "builtin": true,
       "subcommands": {
-        "install": "instala o harness, os hooks e o link da CLI",
+        "install": "instala o harness e os hooks (passo a passo)",
         "remove": "desfaz a instalação a partir do manifesto",
-        "update": "leva harness, config, settings e hooks do repo à cópia instalada (--dry-run só mostra)",
+        "update": "leva harness, config, settings, hooks e o link ~/.local/bin/redemoinho do repo à cópia instalada (--dry-run só mostra)",
         "config": "mostra a config efetiva"
       }
+    },
+    "install": {
+      "description": "Instala a CLI: aponta ~/.local/bin/redemoinho para este checkout (--dry-run só mostra)",
+      "builtin": true
     },
     "hooks": {
       "description": "Registra os hooks do gate nas settings do Claude Code",

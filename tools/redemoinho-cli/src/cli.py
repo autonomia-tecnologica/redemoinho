@@ -19,6 +19,7 @@ import completion       # noqa: E402
 import config_cmd       # noqa: E402
 import drift            # noqa: E402
 import installer        # noqa: E402
+import links            # noqa: E402
 import theme_cmd        # noqa: E402
 from i18n import t      # noqa: E402
 
@@ -136,6 +137,17 @@ def harness_command(rest):
     return 2
 
 
+def install_command(rest):
+    """Install the CLI itself: the `~/.local/bin/redemoinho` link (and retire the old command names)."""
+    if rest not in ([], ["--dry-run"]):
+        print(t("cli.install.usage", program=PROGRAM), file=sys.stderr)
+        return 2
+    code, pending = links.step(apply="--dry-run" not in rest)
+    if pending and rest:
+        print(t("cli.install.dry_run", program=PROGRAM))
+    return code
+
+
 def statusline_command(rest):
     """Run the Claude Code status line from the checkout's brand layer; stdin and stdout pass through."""
     script = repo_root() / STATUSLINE_SCRIPT
@@ -148,6 +160,7 @@ def statusline_command(rest):
 
 
 COMMANDS = {
+    "install": install_command,
     "harness": harness_command,
     "hooks": hooks_command,
     "doctor": drift.main,

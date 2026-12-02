@@ -70,6 +70,7 @@ class ThemeCommandTest(unittest.TestCase):
         result = self.run_theme("--firefox", "--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("user.js", result.stdout)
+        self.assertIn("wallpaper/library/v1-custom-dark-center-1-", result.stdout)
         for gone in ("userContent.css", "userChrome.css", "redemoinho-wallpaper.png"):
             self.assertNotIn(gone, result.stdout)
         self.assertFalse((mozilla / "abc.default" / "user.js").exists())
