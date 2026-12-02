@@ -27,6 +27,10 @@
 #   bin/link-configs.sh              # ensure every file under home/ is linked
 #   bin/link-configs.sh --force      # replace targets that diverge (backed up first)
 #   bin/link-configs.sh --dry-run    # show what would be linked, change nothing
+#   bin/link-configs.sh --only .config/sway --only .local/bin/sway-
+#                                    # link only the paths that start with a prefix
+#                                    # (relative to home/; repeatable; a prefix that
+#                                    # matches nothing is an error, exit 2)
 #
 # Moving a file inside home/, or moving dotfiles/ itself, needs this script re-run:
 # the $HOME pointers follow the path, not the file.
@@ -42,15 +46,26 @@ INSTANCE_PAYLOAD_DIR="${INSTANCE_DIR}/home"
 
 FORCE=""
 DRY=""
-for arg in "$@"; do
-    case "${arg}" in
-        --force) FORCE=1 ;;
-        --dry-run) DRY=1 ;;
+ONLY=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --force) FORCE=1; shift ;;
+        --dry-run) DRY=1; shift ;;
+        --only)
+            [[ $# -ge 2 ]] || { echo "error: --only needs a prefix" >&2; exit 2; }
+            ONLY+=("$2"); shift 2 ;;
+        --only=*) ONLY+=("${1#--only=}"); shift ;;
         *)
-            echo "usage: link-configs.sh [--force] [--dry-run]" >&2
+            echo "usage: link-configs.sh [--force] [--dry-run] [--only PREFIXO]..." >&2
             exit 2
             ;;
     esac
+done
+for prefix in "${ONLY[@]+"${ONLY[@]}"}"; do
+    if [[ -z "${prefix}" || "${prefix}" == /* ]]; then
+        echo "error: --only takes a path relative to home/ (got '${prefix}')" >&2
+        exit 2
+    fi
 done
 
 skipped=0
@@ -146,7 +161,36 @@ if [[ -d "${INSTANCE_PAYLOAD_DIR}" ]]; then
     collect "${INSTANCE_PAYLOAD_DIR}"
 fi
 
+# --only PREFIXO: a plain string prefix of the path relative to home/ (so
+# .config/sway also takes .config/sway/x, and .local/bin/sway- takes sway-menu).
+# Applied to the winners, so an instance override is still the file that lands.
+selected() {
+    local rel="$1" prefix
+    [[ ${#ONLY[@]} -eq 0 ]] && return 0
+    for prefix in "${ONLY[@]}"; do
+        [[ "${rel}" == "${prefix}"* ]] && return 0
+    done
+    return 1
+}
+
+if [[ ${#ONLY[@]} -gt 0 ]]; then
+    for prefix in "${ONLY[@]}"; do
+        matched=""
+        for rel in "${!WINNER[@]}"; do
+            if [[ "${rel}" == "${prefix}"* ]]; then
+                matched=1
+                break
+            fi
+        done
+        if [[ -z "${matched}" ]]; then
+            echo "error: --only ${prefix}: nenhum arquivo em home/ ou instance/dotfiles/home/ começa com esse prefixo" >&2
+            exit 2
+        fi
+    done
+fi
+
 while IFS= read -r -d '' rel; do
+    selected "${rel}" || continue
     src="${WINNER[${rel}]}"
     link="${HOME}/${rel}"
     if [[ "${src}" == "${INSTANCE_DIR}/"* ]]; then

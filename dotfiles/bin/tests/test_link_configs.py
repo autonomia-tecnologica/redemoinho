@@ -141,5 +141,78 @@ class LinkConfigsTests(unittest.TestCase):
         self.assertTrue((self.home / ".local" / "bin" / "tool").is_symlink())
 
 
+    def test_only_links_just_the_selected_prefix(self):
+        self.write(".config/sway/conf", "sway\n")
+        self.write(".config/yazi/yazi.toml", "yazi\n")
+        self.write(".config/sway/extra/x", "x\n", base="instance/dotfiles/home")
+        result = self.run_script("--only", ".config/sway")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / ".config" / "sway" / "conf").is_symlink())
+        self.assertTrue((self.home / ".config" / "sway" / "extra" / "x").is_symlink())
+        self.assertFalse((self.home / ".config" / "yazi").exists())
+        self.assertIn("-> home/.config/sway/conf", result.stdout)
+        self.assertIn("-> instance/dotfiles/home/.config/sway/extra/x", result.stdout)
+        self.assertNotIn("yazi", result.stdout)
+
+    def test_only_is_repeatable_and_accepts_equals_form(self):
+        self.write(".config/sway/conf", "sway\n")
+        self.write(".local/bin/sway-menu", "#!/bin/sh\n")
+        self.write(".local/bin/vi", "#!/bin/sh\n")
+        self.write(".config/yazi/yazi.toml", "yazi\n")
+        result = self.run_script("--only", ".config/sway", "--only=.local/bin/sway-")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / ".config" / "sway" / "conf").is_symlink())
+        self.assertTrue((self.home / ".local" / "bin" / "sway-menu").is_symlink())
+        self.assertFalse((self.home / ".local" / "bin" / "vi").exists())
+        self.assertFalse((self.home / ".config" / "yazi").exists())
+
+    def test_only_instance_override_is_the_file_that_lands(self):
+        self.write(".config/sway/conf", "publico\n")
+        self.write(".config/sway/conf", "privado\n", base="instance/dotfiles/home")
+        result = self.run_script("--only", ".config/sway")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / ".config" / "sway" / "conf").read_text(), "privado\n")
+        self.assertIn("instance/dotfiles/home/.config/sway/conf", result.stdout)
+
+    def test_only_dry_run_respects_the_filter_and_changes_nothing(self):
+        self.write(".config/sway/conf", "sway\n")
+        self.write(".config/yazi/yazi.toml", "yazi\n")
+        result = self.run_script("--dry-run", "--only", ".config/sway")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("would link: ~/.config/sway/conf -> home/.config/sway/conf", result.stdout)
+        self.assertNotIn("yazi", result.stdout)
+        self.assertIn("dry-run: nada foi alterado", result.stdout)
+        self.assertEqual(sorted(p.name for p in self.home.iterdir()), [])
+
+    def test_only_prefix_matching_nothing_is_an_error_and_links_nothing(self):
+        self.write(".config/sway/conf", "sway\n")
+        result = self.run_script("--only", ".config/sway", "--only", ".config/nada")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--only .config/nada", result.stderr)
+        self.assertEqual(sorted(p.name for p in self.home.iterdir()), [])
+
+    def test_only_with_empty_or_absolute_prefix_is_usage_error(self):
+        self.write(".zprofile", "public\n")
+        for bad in ("", "/home/x"):
+            result = self.run_script("--only", bad)
+            self.assertEqual(result.returncode, 2, bad)
+            self.assertIn("relative to home/", result.stderr)
+        self.assertEqual(sorted(p.name for p in self.home.iterdir()), [])
+
+    def test_only_without_value_is_usage_error(self):
+        self.write(".zprofile", "public\n")
+        result = self.run_script("--only")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--only needs a prefix", result.stderr)
+
+    def test_without_only_every_file_is_still_linked(self):
+        self.write(".config/sway/conf", "sway\n")
+        self.write(".config/yazi/yazi.toml", "yazi\n")
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.home / ".config" / "sway" / "conf").is_symlink())
+        self.assertTrue((self.home / ".config" / "yazi" / "yazi.toml").is_symlink())
+
+
 if __name__ == "__main__":
     unittest.main()

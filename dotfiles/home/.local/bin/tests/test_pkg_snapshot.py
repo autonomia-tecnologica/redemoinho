@@ -132,6 +132,35 @@ class PkgSnapshotTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown argument", result.stderr)
 
+    def run_with_instance(self, instance: pathlib.Path, *args):
+        env = {
+            **os.environ,
+            "PATH": f"{self.bin_dir}:{os.environ['PATH']}",
+            "REDEMOINHO_INSTANCE": str(instance),
+        }
+        return subprocess.run(
+            [str(SCRIPT), *args], capture_output=True, text=True, env=env, cwd=self.base
+        )
+
+    def test_default_target_is_the_instance_dotfiles_pkg(self):
+        instance = self.base / "instance"
+        (instance / "dotfiles" / "pkg").mkdir(parents=True)
+        result = self.run_with_instance(instance)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pkg = instance / "dotfiles" / "pkg"
+        self.assertEqual((pkg / "pkglist.txt").read_text(), "glibc\nsway\nzsh\n")
+        self.assertEqual((pkg / "pkglist-aur.txt").read_text(), "yay\nzoom\n")
+        self.assertEqual(sorted(p.name for p in pkg.iterdir()), ["pkglist-aur.txt", "pkglist.txt"])
+
+    def test_missing_instance_folder_fails_clearly_and_creates_nothing(self):
+        instance = self.base / "no-instance"
+        result = self.run_with_instance(instance)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pasta da instância não encontrada", result.stderr)
+        self.assertIn(str(instance / "dotfiles" / "pkg"), result.stderr)
+        self.assertFalse(instance.exists())
+        self.assertEqual(self.log.exists(), False)
+
 
 if __name__ == "__main__":
     unittest.main()
