@@ -2,7 +2,7 @@
 
 O nwg-menu é GTK3 e lê `menu-start.css` do diretório de config dele
 (`~/.config/nwg-panel/menu-start.css` no pacote `extra/nwg-menu` 0.1.9).
-O gerador só devolve texto; quem instala é o `redemoinho-theme`.
+O gerador só devolve texto; quem instala é o `redemoinho theme`.
 """
 from __future__ import annotations
 

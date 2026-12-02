@@ -79,12 +79,12 @@ Nada acima pede root. O destino do `install-icons` é
 
 | plataforma | arquivo/fonte | como aplicar | não faça |
 |---|---|---|---|
-| Sway | `brand/dist/sway/redemoinho-colors.conf` | `include` no topo do config; `redemoinho-theme` copia | editar o `dist` |
+| Sway | `brand/dist/sway/redemoinho-colors.conf` | `include` no topo do config; `redemoinho theme` copia | editar o `dist` |
 | Waybar | `brand/dist/waybar/style.css` | copiar para `~/.config/waybar/` | hex no `config.jsonc` |
 | Ghostty | `brand/dist/ghostty/redemoinho` | copiar para `~/.config/ghostty/themes/` | mudar ANSI à mão |
 | GTK 3/4 | `brand/dist/gtk-{3,4}.0/gtk.css` | copiar para `~/.config/gtk-*.0/` | misturar tema claro |
 | KDE/Dolphin | `brand/dist/kde/Redemoinho.colors` | copiar para `~/.local/share/color-schemes/` e apontar `kdeglobals` | editar o esquema instalado |
-| VLC | `brand/dist/vlc/redemoinho.conf` | `brand/install_vlc.py` mescla só `[qt]` no `vlcrc`; `redemoinho-theme` chama | skin `.vlt`, hex à mão |
+| VLC | `brand/dist/vlc/redemoinho.conf` | `brand/install_vlc.py` mescla só `[qt]` no `vlcrc`; `redemoinho theme` chama | skin `.vlt`, hex à mão |
 | Firefox | `brand/dist/firefox/user.js` | copiar para o perfil (`--firefox`); só tema e papel de parede nativos | CSS de chrome/conteúdo, perfil errado |
 | Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |

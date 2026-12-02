@@ -55,8 +55,8 @@ sem abrir arquivo por arquivo.
     [`host/apps`](hosts/vps/host/apps/README.md),
     [`host/painel`](hosts/vps/host/painel/README.md),
     [`scripts`](hosts/vps/scripts/README.md).
-- **tools**: [`ai-workspace`](tools/ai-workspace/README.md), [`waydroid-helper`](tools/waydroid-helper/README.md),
-  [`atchi`](tools/atchi/README.md), [`cli`](tools/cli/README.md),
+- **tools**: [`waydroid-helper`](tools/waydroid-helper/README.md),
+  [`atchi`](tools/atchi/README.md), [`redemoinho-cli`](tools/redemoinho-cli/README.md),
   [`desktop-vm`](../tools/desktop-vm/README.md), [`painel-enroll`](tools/painel-enroll/README.md).
 - **dotfiles**: [`ARCH`](dotfiles/ARCH.md), [`pkg/recommended-apps`](dotfiles/pkg/recommended-apps.md).
 - **workshop**: [`electronics`](workshop/electronics.md), [`soldering`](workshop/soldering.md).
@@ -64,7 +64,7 @@ sem abrir arquivo por arquivo.
 ## Harness
 
 O harness é texto e declaração. O motor determinístico (gate, settings, allowlist) mora em
-`tools/ai-workspace/security/`.
+`tools/redemoinho-cli/security/`.
 
 - [`HARNESS.md`](harness/HARNESS.md): o texto de regra enxuto, canônico, que entra em toda sessão.
 - [`README.md`](harness/README.md): índice da pasta e o gatilho de leitura de cada regra.
@@ -80,8 +80,7 @@ O harness é texto e declaração. O motor determinístico (gate, settings, allo
 O texto ao usuário é separado da lógica. Hoje só pt-BR é gerado; as traduções entram depois, geradas
 por IA, sem tocar a lógica.
 
-- [`HELP.pt-BR.md`](tools/ai-workspace/i18n/HELP.pt-BR.md): ajuda do workspace.
-- [`i18n/`](tools/ai-workspace/i18n/): pasta das traduções do workspace.
+- `tools/redemoinho-cli/i18n/pt-BR.json`: textos da CLI `redemoinho`; outro locale entra como arquivo novo.
 
 ## Dependências
 

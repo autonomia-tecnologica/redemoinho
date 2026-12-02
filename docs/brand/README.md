@@ -118,8 +118,8 @@ exceção de tema claro.
 
 ## Como rodar
 
-- Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox` (tema e papel de parede nativos)
-- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`); no OpenCode, `Ctrl+P` → Open settings → Theme → `redemoinho` (ou `theme.name` em `~/.config/opencode/cli.json`). A status line do Claude usa `~/.local/bin/redemoinho-claude-statusline` em `statusLine.command`.
+- Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho theme` (ou `tools/redemoinho-cli/src/theme_cmd.py`); `--dry-run`, `--no-reload`, `--firefox` (tema e papel de parede nativos)
+- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`); no OpenCode, `Ctrl+P` → Open settings → Theme → `redemoinho` (ou `theme.name` em `~/.config/opencode/cli.json`). A status line do Claude usa `redemoinho claude-statusline` em `statusLine.command`.
 - Gerar os temas de plataforma (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` está atualizado: `python3 brand/make_theme.py --check`

@@ -7,7 +7,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 - O ambiente de trabalho é composto por **repositórios** (código versionado) e **pastas livres**
   (arquivos que não são repositório, como `Documentos`, `Imagens` e `Vídeos`).
 - Cada repositório é um repo de código e é organizado pelo workspace. A sessão roda na ferramenta de
-  sessão da pessoa; o `ai-workspace` não abre janela.
+  sessão da pessoa; a CLI `redemoinho` não abre janela.
 - Pasta livre não vira repo e não recebe agente: a pessoa navega e age nos arquivos pelo mesmo
   mecanismo dos arquivos de repo, com outra interface. Ainda não está implementada.
 

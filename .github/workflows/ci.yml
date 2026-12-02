@@ -44,8 +44,6 @@ jobs:
             dir: .
           - name: apps
             dir: apps
-          - name: tools/ai-workspace
-            dir: tools/ai-workspace
           - name: brand
             dir: brand
           - name: dotfiles
@@ -64,8 +62,8 @@ jobs:
             dir: hosts/desktop/scripts
           - name: hosts/nas
             dir: hosts/nas
-          - name: tools/cli
-            dir: tools/cli
+          - name: tools/redemoinho-cli
+            dir: tools/redemoinho-cli
           - name: tools/atchi/atchi
             dir: tools/atchi/atchi
             pythonpath: ..

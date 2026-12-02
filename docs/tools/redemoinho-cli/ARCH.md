@@ -1,0 +1,150 @@
+# Arquitetura
+
+Camadas, direção das dependências e dono de cada efeito da CLI `redemoinho` (`tools/redemoinho-cli/`).
+Este arquivo vence o piso genérico de [`docs/harness/arch-format.md`](../../harness/arch-format.md); onde
+código e texto discordarem, ou o código se corrige, ou a divergência entra em `## Dívidas conhecidas`
+com o motivo.
+
+[`docs/harness/HARNESS.md`](../../harness/HARNESS.md) é o texto de regra enxuto e canônico. A descrição
+aberta mora em `docs/harness/regras/`; a cópia instalada é somente leitura e `CLAUDE.md`/config do
+OpenCode só apontam para ela. Precedência: este `ARCH.md` vence em arquitetura; o `HARNESS.md` vence em
+segurança e isolamento.
+
+Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando: harness, hooks, doctor,
+backlog, tema, status line do Claude e completion. Não existem as CLIs `workspace` nem `ai-workspace`, e
+o Herdr é usado direto, sem wrapper. O alvo é headless: a CLI configura e prepara o ambiente; não abre
+janela, não é dona da sessão do agente e não mantém processo residente, servidor nem socket próprio.
+
+## Camadas
+
+| camada | pasta/arquivos | responsabilidade | proibido |
+|---|---|---|---|
+| Fundação | `src/paths.py`, `src/yaml_min.py`, `src/i18n.py`, `src/colors.py`, `src/backlog.py`, `i18n/` | dono único dos caminhos da config, do estado e da cópia instalada; leitor/escritor do subconjunto YAML; texto ao usuário; sequências ANSI para saída de texto; parser do `a lista de pendencias` | importar camada acima; abrir processo; chamar serviço externo; escrever conteúdo de estado |
+| Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; importar camada acima; desenhar interface |
+| Serviços | `src/drift.py`, `src/completion.py` | doctor do harness instalado; completion de bash, zsh e fish gerado do `commands.json` | escrever a config; importar camada acima |
+| Instalação e tema | `src/installer.py`, `src/config_cmd.py`, `src/links.py`, `src/theme_cmd.py` | instalação/remoção com manifesto e backup; `harness update`; link `~/.local/bin/redemoinho` e nomes antigos; geração e adoção do tema | executar comando administrativo; executar o agente |
+| Entrada | `redemoinho`, `commands.json`, `src/cli.py` | dispatcher único, allowlist dos comandos e roteamento dos internos | implementar efeito que tem dono; abrir o agente por conta própria |
+| Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
+| Freio | `security/` | motor instalado (`gate.py`, `settings.json`) | importar `src/` ou `tests/`; depender de terceiros |
+| Freios | `tests/` | provas executáveis: camadas, efeitos proibidos, idioma, config e este arquivo | ser importado por `src/` |
+
+## Direção de dependência
+
+`A → B` significa "A pode importar B". A direção permitida, de cima para baixo:
+
+`redemoinho` e `src/cli.py` → instalação e tema → serviços → núcleo → fundação
+
+Permitido:
+
+- cada camada importa a de baixo; a fundação é a única sem dependência de outra camada de `src/`;
+- uma camada importa a própria camada (`config_cmd` usa `installer`);
+- import local para quebrar ciclo dentro da mesma camada, com o motivo no código.
+
+Proibido:
+
+- camada de baixo importar camada de cima;
+- ciclo entre camadas diferentes; ciclo dentro da mesma camada sem import local e motivo;
+- `src/` importar `security/`, `tests/` ou `docs/harness/`;
+- qualquer módulo abrir socket, servidor ou API de controle própria;
+- qualquer módulo executar o agente ou desenhar interface.
+
+## Dono único por efeito
+
+Todo efeito tem um dono; o resto pede a ele.
+
+| efeito | dono | como pedir |
+|---|---|---|
+| nomes, descrições e subcomandos | `commands.json` | fonte única do dispatcher, da ajuda e do `completion`; nada lista comando à mão |
+| texto ao usuário | `src/i18n.py` + `i18n/` | `t("chave", ...)`; texto de usuário não nasce no código |
+| caminho de config, estado e cópia instalada | `src/paths.py` | `paths.config_path()`, `paths.state_dir()`, `paths.harness_dir()` |
+| leitura e escrita do `config.yaml` | `src/lib.py` | `lib.read_config()`; a escrita passa só por `lib.write_config_text` (com backup) |
+| settings geradas do perfil | `src/lib.py` (`ensure_profile_settings`) + `src/agents/*` (`prepare`) | o adaptador pede ao núcleo; o núcleo grava o arquivo do formato |
+| linha do agente | `src/agents/` | `agents.adapter_for(perfil).launch()`; a linha é impressa, nunca executada |
+| manifesto e backup da instalação | `src/installer.py` | `redemoinho harness install` e `harness remove` pedem a ele |
+| registro do que a config já ofereceu | `src/config_cmd.py` | `load_offered`/`save_offered` em `$WS_STATE/config-offered.json` |
+| link `~/.local/bin/redemoinho` e nomes antigos | `src/links.py` (`step`) | `redemoinho harness update` |
+| hooks do gate nas settings do Claude | `src/installer.py` (`install_claude_hooks`) | `redemoinho hooks install` |
+| parser do `a lista de pendencias` | `src/backlog.py` | funções do módulo; formato do backlog não é reimplementado |
+| tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/make_theme.py` e adota em `~/.config` |
+| status line do Claude | `brand/desktop/claude-statusline.py` | `redemoinho claude-statusline` roda o script da camada de marca |
+| completion | `src/completion.py` | `redemoinho completion bash|zsh|fish` |
+
+## Eventos
+
+A CLI não mantém barramento de eventos, processo residente nem estado vivo. Cada comando lê o dono do
+estado no momento em que roda.
+
+| mudança | emissor | transporte | consumidor | dono |
+|---|---|---|---|---|
+| config editada | a pessoa ou `redemoinho harness update` | arquivo `config.yaml` | o próximo comando que a lê | `src/lib.py` |
+| harness instalado mudou | instalador ou `harness update` | árvore `~/.local/share/ai-workspace/harness` | `redemoinho doctor` (`src/drift.py`) | `src/drift.py` |
+| hooks do gate | `redemoinho hooks install` | `~/.claude/settings.json` | o Claude Code | `src/installer.py` |
+
+Sem evento, sem cópia: quem precisa do estado relê o arquivo do dono.
+
+## Ciclo de vida do agente
+
+A CLI prepara o ambiente; a ferramenta de sessão da pessoa executa e é dona do processo, da janela, das
+abas, da retomada e do fim da sessão. O adaptador de `src/agents/` gera os arquivos que o agente lê
+(settings do Claude, config do OpenCode, apontamento do `HARNESS.md`) e `redemoinho harness update` os
+mantém em dia. A CLI não guarda id de sessão e não mata processo que não criou.
+
+## Adaptadores de agente
+
+Toda diferença de agente passa por `src/agents/`: `base.py` (contrato `Adapter`, escolha pelo harness),
+`claude.py` e `opencode.py`. O contrato é `prepare` (arquivos gerados que o harness lê) e `launch` (linha
+que sobe o agente). O adaptador nunca executa o agente.
+
+## Integração externa
+
+- O Herdr é usado direto pela pessoa; a CLI não tem wrapper, plugin nem chamada a ele além de
+  `herdr server reload-config` ao aplicar o tema e do merge do bloco `[theme]` por `brand/install_herdr.py`.
+- A CLI não expõe API de controle, não abre socket e não sobe servidor.
+- `commands.json` só aceita caminhos relativos à raiz do repo; o nome do subcomando nunca vira busca no
+  `PATH`, shell ou glob.
+
+## Config e estado
+
+Cada arquivo tem um dono do formato. Os demais pedem a ele.
+
+| arquivo | dono do formato | escritores |
+|---|---|---|
+| `~/.config/ai-workspace/config.yaml` | `src/paths.py` (`config_path`); `src/lib.py` lê e grava | a pessoa, editando; `lib.write_config_text` (edição textual mínima, com backup) |
+| `~/.config/ai-workspace/state/` (`WS_STATE`) | `src/paths.py` (`state_dir`, `settings_dir`) | os donos de cada arquivo abaixo |
+| `$WS_STATE/settings/<perfil>.json` | `src/lib.py` (`ensure_profile_settings`) | `lib`; o adaptador pede pelo `prepare` |
+| `$WS_STATE/settings/opencode-<perfil>.json` | `src/agents/opencode.py` (`prepare`) | o adaptador, pelo `prepare` |
+| `$WS_STATE/config-offered.json` | `src/config_cmd.py` (`state_path`) | `config_cmd`, por `save_offered` |
+| `~/.local/share/ai-workspace/{harness,security}` (harness e gate instalados) | `src/paths.py` (`layout_root`, `harness_dir`, `security_dir`) | o instalador e `harness update`; os demais só leem |
+
+Defaults: `src/paths.py` é o dono de `WS_STATE`, do caminho da config, da cópia instalada e dos overrides
+`WS_STATE`, `AT_WS_CONFIG`, `AT_HARNESS_DIR`, `AT_SECURITY_DIR` e `AT_WS_INSTALL_DIR`. Os nomes das
+pastas em `~/.config` e `~/.local/share` são identificadores em disco herdados e seguem como estão até a
+decisão de renomeá-los (ver dívidas).
+
+## Idioma e contratos
+
+- Código em inglês: identificadores, comentários e docstrings; `tests/test_code_language.py` é o freio.
+- Texto ao usuário por i18n, em `i18n/pt-BR.json`; pt-BR é o locale principal. Outro locale entra como
+  arquivo novo em `i18n/`, sem texto no código. As descrições de `commands.json` são dado da allowlist.
+- Este `ARCH.md` é escrito em pt-BR, como o `a lista de pendencias`.
+- Contratos externos continuam strings e não seguem a regra de identificador: os campos de
+  `enforced.yaml`, os rótulos do `a lista de pendencias` e as chaves de config.
+
+## Dívidas conhecidas
+
+| dívida | motivo | direção da correção |
+|---|---|---|
+| as pastas `~/.config/ai-workspace` e `~/.local/share/ai-workspace` e os marcadores `>>> ai-workspace harness >>>` mantêm o nome antigo | renomear mexe na cópia instalada que o `~/.claude/CLAUDE.md` da pessoa aponta; decisão dela | decidir o nome novo, migrar em `src/paths.py` e atualizar o `CLAUDE.md` global |
+| `src/colors.py` existe para colorir a saída do instalador | sobra de estilo visual no núcleo | remover o módulo e a linha da camada quando o instalador não colorir mais |
+| `src/lib.py` ainda gera settings e escolhe harness fora de `src/agents/` | a geração nasceu no núcleo antes do contrato `prepare` | o adaptador do harness passa a ser dono da geração; `lib` só pede a ele |
+| `src/agents/*.launch` não tem chamador de produção desde que o `redemoinho` deixou de imprimir a linha do agente | o adaptador segue coberto por teste e útil ao `prepare` | remover `launch` ou devolver um subcomando quando houver consumidor |
+
+## Manutenção
+
+- Mudou camada, dono ou dívida, este arquivo muda no mesmo commit do código.
+- A migração que fecha uma dívida tira a linha daqui e a linha da allowlist do teste no mesmo commit.
+- `tests/test_architecture.py` reprova `ARCH.md` ausente, seção mínima faltando, módulo de `src/` não
+  citado, import de camada de cima, chamada ao multiplexador externo, efeito de terminal e nome antigo
+  nos documentos headless.
+- O teste mantém as allowlists vazias: exceção nova exige edição explícita e justificativa aqui.
+- Quando o freio não couber, a dívida é declarada aqui com motivo e vira item de `Segurança`.

@@ -84,3 +84,16 @@ PY
   por conta própria, nem por `gh`.
 - Deploy é manual, da pessoa.
 - A sessão age só nesta máquina: repo, `/tmp`, `~/.config` e os três arquivos de pendência na home.
+
+## Pendência de push e remoto
+
+- Antes de escrever a pendência de push, a sessão roda `git remote -v` no repo. O núcleo
+  (`redemoinho`) vai para o GitHub por `gh`/HTTPS; a instância (`instance/`) tem remoto próprio no NAS,
+  por SSH (`ARCH.md`). Não presumir o remoto.
+- A chave SSH da pessoa tem passphrase e não há ssh-agent: nunca usar `BatchMode=yes` nem teste prévio
+  de SSH que proíba pedir senha. O git/ssh pede a passphrase no terminal.
+- Push e qualquer comando que a pessoa precisa rodar vão para a pendência, não para o chat. Falha de
+  tarefa: ler `~/.pendencia.log` e a saída colada antes de diagnosticar; sem a saída, dizer que a causa
+  é hipótese.
+- Dependência entre pendências (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
+  script de cada uma, na mensagem à pessoa e no próprio script.

@@ -47,7 +47,7 @@ itens:
     acao: "negar e devolver que a pessoa decide e roda fora da sessão"
     falha: "fechar"
     status: decidida
-    aplicacao: "pendente: deny e hook gerados; o settings global só os recebe com `workspace config update --apply`"
+    aplicacao: "pendente: deny e hook gerados; o settings global só os recebe com `redemoinho harness update`"
 
   - id: F04
     regra: "a lista de pendencias ignorado pelo git"
@@ -72,7 +72,7 @@ itens:
     acao: "negar e orientar o canal seguro"
     falha: "fechar"
     status: decidida
-    aplicacao: "pendente: deny gerado; o settings global só o recebe com `workspace config update --apply`"
+    aplicacao: "pendente: deny gerado; o settings global só o recebe com `redemoinho harness update`"
 
   - id: F06
     regra: "Imagem de container com tag exata de versão, nunca latest nem tag só de major"
@@ -96,7 +96,7 @@ itens:
     regra: "Chave de acesso nunca vive dentro do ambiente"
     texto: HARNESS.md
     tipo: check
-    alvo: "settings geradas ou gerenciadas pelo workspace, e arquivos do repo"
+    alvo: "settings geradas ou gerenciadas pela CLI `redemoinho`, e arquivos do repo"
     padrao:
       - "ANTHROPIC_AUTH_TOKEN com valor literal"
       - "*_API_KEY com valor literal"
@@ -128,7 +128,7 @@ itens:
     acao: "negar e devolver que a ação remota é script para a pessoa; gh por HTTPS é a CLI padrão, mas a sessão não faz push nem deploy por ela"
     falha: "fechar"
     status: decidida
-    aplicacao: "pendente: deny gerado; o settings global só o recebe com `workspace config update --apply`"
+    aplicacao: "pendente: deny gerado; o settings global só o recebe com `redemoinho harness update`"
 
   - id: F11
     regra: "Segredo da pessoa (chaves, CA, tokens) não é lido pela sessão"
@@ -138,7 +138,7 @@ itens:
     padrao: "@segredos"
     acao: "negar a leitura; o hook do gate também nega, e o sandbox nega o acesso do processo"
     falha: "fechar"
-    aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `workspace config update --apply`"
+    aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `redemoinho harness update`"
 
   - id: F12
     regra: "Os próprios freios (hooks do git, estado do workspace, units do usuário, config do OpenCode) não são escritos pela sessão"
@@ -148,7 +148,7 @@ itens:
     padrao: "@freios"
     acao: "negar a escrita; o hook do gate nega o Bash que muta o caminho, e o sandbox nega a escrita do processo"
     falha: "fechar"
-    aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `workspace config update --apply`"
+    aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `redemoinho harness update`"
 
   - id: F13
     regra: "A sessão roda dentro do sandbox do SO, com escrita limitada e rede por allowlist"
@@ -156,7 +156,7 @@ itens:
     tipo: sandbox
     acao: "ligar `sandbox` no settings: escrita no repo e em listas.escrita, negada em listas.freios, leitura negada em listas.segredos, rede só para listas.rede, sem escape de comando fora do sandbox"
     falha: "fechar"
-    aplicacao: "pendente: bloco `sandbox` gerado; vale no settings global só com `workspace config update --apply` (exige bubblewrap)"
+    aplicacao: "pendente: bloco `sandbox` gerado; vale no settings global só com `redemoinho harness update` (exige bubblewrap)"
 
   - id: F14
     regra: "OpenCode recebe a mesma política de deny do Claude; o que ele não tem fica declarado como lacuna"
@@ -165,7 +165,7 @@ itens:
     acao: "`opencode-<perfil>.json` gerado com `permission` derivado das `deny_entries` (bash, read, edit); teste compara as duas políticas"
     falha: "fechar"
     lacunas: "OpenCode sem bloco `sandbox`, sem hook de gate (F07 fecha só no Claude), sem Glob/Grep por caminho e sem deny de Bash por caminho de freio"
-    aplicacao: "pendente: gerado a cada launch pelo workspace; conferir `sudo true` e `ssh nas` negados numa sessão OpenCode real"
+    aplicacao: "pendente: gerado pela CLI `redemoinho` (`harness update`); conferir `sudo true` e `ssh nas` negados numa sessão OpenCode real"
 
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.

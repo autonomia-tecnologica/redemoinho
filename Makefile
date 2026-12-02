@@ -22,7 +22,7 @@ DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | t
 # imprime `skip` quando falta; ferramenta presente que reprova derruba o alvo.
 # mypy cobre só os módulos já tipados; a lista cresce no retrofit (ARCH.md).
 MYPY_FLAGS ?= --ignore-missing-imports
-MYPY_TARGETS ?= tools/cli/redemoinho
+MYPY_TARGETS ?= tools/redemoinho-cli/redemoinho
 SHELLCHECK_FLAGS ?= --severity=warning
 
 # Pasta de cada suíte. O alvo é `test-<pasta>` e a pasta de testes é `tests`.
@@ -31,7 +31,6 @@ SHELLCHECK_FLAGS ?= --severity=warning
 SUITES := \
 	root \
 	apps \
-	tools/ai-workspace \
 	brand \
 	dotfiles \
 	services \
@@ -41,7 +40,7 @@ SUITES := \
 	hosts/vps/scripts \
 	hosts/desktop/scripts \
 	hosts/nas \
-	tools/cli \
+	tools/redemoinho-cli \
 	tools/atchi/atchi \
 	tools/waydroid-helper \
 	tools/desktop-vm \
@@ -50,7 +49,6 @@ SUITES := \
 
 SUITE_root := .
 SUITE_apps := apps
-SUITE_tools/ai-workspace := tools/ai-workspace
 SUITE_brand := brand
 SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_services := services/vm-vpn
@@ -60,7 +58,7 @@ SUITE_services/uptime-kuma := services/uptime-kuma
 SUITE_hosts/vps/scripts := hosts/vps/scripts
 SUITE_hosts/desktop/scripts := hosts/desktop/scripts
 SUITE_hosts/nas := hosts/nas
-SUITE_tools/cli := tools/cli
+SUITE_tools/redemoinho-cli := tools/redemoinho-cli
 SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid-helper := tools/waydroid-helper
 SUITE_tools/desktop-vm := tools/desktop-vm

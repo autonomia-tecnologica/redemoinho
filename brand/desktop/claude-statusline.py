@@ -5,9 +5,9 @@ Lê o JSON de sessão do stdin e imprime uma linha só: modelo, repositório,
 branch e uso do contexto. Só usa a biblioteca padrão e ANSI truecolor; se
 qualquer campo faltar (ou o JSON vier quebrado), ainda imprime uma linha.
 
-Instalado por redemoinho-theme em ~/.local/bin/redemoinho-claude-statusline.
-As cores abaixo são as mesmas de brand/tokens.json (o script fica sozinho em
-~/.local/bin, por isso repete os hex da paleta).
+Chamado por `redemoinho claude-statusline` (statusLine.command do Claude Code).
+As cores abaixo são as mesmas de brand/tokens.json; o script fica sozinho, por
+isso repete os hex da paleta.
 """
 from __future__ import annotations
 

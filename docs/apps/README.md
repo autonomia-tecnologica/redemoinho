@@ -3,7 +3,7 @@
 Apps com tela, um por pasta, com a plataforma em subpasta (`android/`, `linux/`). Android: Java puro,
 sem AndroidX e sem Gradle (`build.py` compila, assina e confere); os APKs saem em `dist/` na raiz do
 repo (gitignored), que o Syncthing leva ao celular. Linux: pacote Python com entry point próprio,
-serviço de usuário e superfície na Waybar mais o `tools/cli`.
+serviço de usuário e superfície na Waybar mais o `tools/redemoinho-cli`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 

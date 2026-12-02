@@ -28,7 +28,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| cor e tema | muda `brand/tokens.json` (única fonte); roda `redemoinho-theme` ou `make_theme.py` |
+| cor e tema | muda `brand/tokens.json` (única fonte); roda `redemoinho theme` ou `make_theme.py` |
 | ícone de marca, serviço e interface | edita o SVG em `redemoinho.svg`, `apps/`, `services/` ou `ui/`; roda o validador `make_*.py` |
 | papel de parede | `make_wallpaper.py` (desktop) e `make_theme.py` (Android, a partir de `tokens.wallpaper.variants`) |
 | tema de ícones XDG e pacote Android | `make_icon_theme.py` e `make_android_iconpack.py`; `--check` compara sem escrever |
@@ -41,7 +41,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | arquivo | dono do formato | escritores |
 |---|---|---|
 | `brand/tokens.json` | `brand/` | a pessoa |
-| `brand/dist/` (gerado, fora do git) | `brand/make_*.py` | `redemoinho-theme` e os geradores |
+| `brand/dist/` (gerado, fora do git) | `brand/make_*.py` | `redemoinho theme` e os geradores |
 | `brand/manifest.json` | `brand/` | a pessoa |
 | config do Kvaesitso (`.kvaesitso`) | Kvaesitso, no aparelho | a pessoa no aparelho; o snapshot aplicado é config versionada da porta Android em `android/kvaesitso/a17.kvaesitso`, gerado pelo patch `android/kvaesitso_backup.py` |
 

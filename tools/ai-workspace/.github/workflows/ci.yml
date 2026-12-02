@@ -1,6 +1,0 @@
-# Ponteiro: a fonte de verdade da CI é a raiz do monorepo.
-#
-# O workflow que roda em push/PR mora em `.github/workflows/ci.yml` na raiz; a
-# sequência local equivalente é `make deps` (uma vez) e `make test` na raiz,
-# com as dependências de sistema declaradas em `deps/arch.txt`. Este arquivo não
-# declara workflow, jobs nem matriz.

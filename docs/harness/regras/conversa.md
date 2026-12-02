@@ -30,9 +30,10 @@ entidade que trabalha. Não se defenda dizendo que "não foi esta sessão": resp
 
 ## Comando para a pessoa
 
-- Quando a sessão precisa que a pessoa rode algo no terminal, entrega **um comando, numa linha**. Não
-  uma sequência de passos para ela montar, nem dois blocos para colar em ordem. Encadeia com `&&` ou
-  `$(...)` e devolve tudo de uma vez, pronto para colar.
+- Quando a sessão precisa que a pessoa rode algo no terminal, escreve **`~/.pendencia-<sessao>.sh`**
+  (formato de `pendencias.md`), nunca um comando para colar no chat. A pessoa roda
+  `bash ~/.pendencia-<sessao>.sh todas` e a sessão lê o log. Decisão da pessoa (2026-12-02): ela não
+  quer copiar comando do chat para outro terminal.
 - **Comando administrativo:** a sessão não executa por conta própria. Pede fora do painel do agente,
   mostra o comando completo e espera a autorização explícita da pessoa, que autoriza e roda na
   máquina dela. Detalhe em `permissions.md`.

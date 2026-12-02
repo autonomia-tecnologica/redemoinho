@@ -38,15 +38,15 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Regra geral sobe para cá; repo que contrariar diz o motivo.
 - `CLAUDE.md` (global e de repo) aponta só para este arquivo, sem regra própria.
 - Mudança de harness só fecha quando a instância usa: a sessão entrega à pessoa um comando de uma linha
-  que leva o harness do repo à cópia instalada (`workspace config update --apply` hoje; `workspace
-  update` quando o  entregar). A sessão nunca escreve nessa cópia.
+  que leva o harness do repo à cópia instalada (`redemoinho harness update`). A sessão nunca escreve
+  nessa cópia.
 
 ## Ambiente
 
 - Alvo: Arch Linux base; derivado é compatibilidade, não dependência. Cada projeto declara as
   dependências de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
   `regras/ambiente.md`.
-- A sessão roda na ferramenta de sessão da pessoa; o `ai-workspace` não abre janela.
+- A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela.
 - Pasta livre não recebe agente.
 - A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
   `config.yaml`); o resto do sistema é leitura.
@@ -85,9 +85,10 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   warn); só pergunta sem recomendada ou com header `Grande:` passa sem aviso.
 - Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
   no commit e segue; a pessoa veta no PR.
-- Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (repo de que a
-  sessão não é dona, cofre de segredos) não vira item: a sessão entrega esse comando ou patch e segue.
-- Ação pontual que precisa do acesso da pessoa: a sessão escreve um arquivo oculto direto na home,
+- Todo comando que a pessoa precisa rodar (push, acesso remoto, root, o que só ela edita) vai para
+  `~/.pendencia-<sessao>.sh`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
+  que a sessão não é dona, cofre de segredos) não vira item: a sessão escreve a pendência e segue.
+- Pendência (ação pontual com o acesso da pessoa): a sessão escreve um arquivo oculto direto na home,
   `~/.pendencia-<sessao>.sh`, com `TITULO` e `SESSAO`, log em `~/.pendencia.log` e decisões em
   `~/.pendencia.decisoes`, e para; a pessoa roda, a sessão lê, valida e apaga. A home não ganha pasta
   nem arquivo permanente; esses três arquivos são a exceção inteira. Para listar, um laço

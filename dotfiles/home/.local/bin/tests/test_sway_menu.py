@@ -179,7 +179,7 @@ class SwayMenuTests(unittest.TestCase):
         self.assertTrue(os.access(SCRIPT, os.X_OK), SCRIPT)
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("nwg-menu", text)
-        self.assertNotIn("redemoinho-menu", text)
+        self.assertNotRegex(text, r"redemoinho-(menu|mode|theme)")
 
     def test_passes_the_desktop_flags_without_k(self):
         self.install_menu(MENU_IMMEDIATE)
@@ -319,7 +319,7 @@ class SwayMenuTests(unittest.TestCase):
             encoding="utf-8")
         self.assertIn("set $menu ~/.local/bin/sway-menu", sway)
         self.assertIn('"on-click": "~/.local/bin/sway-menu"', waybar)
-        self.assertNotIn("redemoinho-menu", sway + waybar)
+        self.assertNotRegex(sway + waybar, r"redemoinho-(menu|mode|theme)")
         self.assertNotIn("menu.rasi", sway + waybar)
 
 

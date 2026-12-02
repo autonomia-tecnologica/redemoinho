@@ -5,8 +5,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 ## Responsabilidade
 
-- Ferramentas e scripts avulsos, um assunto por pasta. Inclui `ai-workspace` (ambiente de trabalho,
-  harness, config, backlog e worktrees) e `atchi` (assistente de linha de comando).
+- Ferramentas e scripts avulsos, um assunto por pasta. Inclui `redemoinho-cli` (a CLI única `redemoinho`:
+  harness, hooks, config, backlog, tema) e `atchi` (assistente de linha de comando).
 - Ser folha: não importa código de `apps/`, `brand/`, `dotfiles/` nem `services/`.
 - Guardar script reutilizável do repo; script ou pasta solta de uso pessoal mora em `~/Scripts`,
   fora do checkout.
@@ -24,8 +24,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | efeito | como se pede |
 |---|---|
 | chamada a serviço externo (Jev) | `tools/atchi/atchi/jev.py`; é o único ponto |
-| configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/ai-workspace`; a pessoa edita |
-| registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/ai-workspace`; a ferramenta escreve |
+| configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/redemoinho-cli`; a pessoa edita |
+| registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/redemoinho-cli`; a ferramenta escreve |
 | escrita de arquivo | cada ferramenta no próprio domínio (`Arquivos/`, `Tabelas/`, `Biblioteca/` declarada) |
 | segredo | `tools/secrets/request-secret.sh` grava cifrado em `dotfiles/secrets.enc.yaml` (exceção de caminho) |
 | texto ao usuário | `docs/tools/README.md` e o README da ferramenta |
@@ -34,14 +34,14 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | arquivo | dono do formato | escritores |
 |---|---|---|
-| `~/.config/ai-workspace/config.yaml` | `tools/ai-workspace` | a pessoa |
-| `~/.config/ai-workspace/state/` | `tools/ai-workspace` | a ferramenta |
+| `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
+| `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
 | `tools/<pasta>/config.json` | a ferramenta | a pessoa |
 
 ## Integração externa
 
 - `tools/atchi` chama o Jev, seu único serviço externo.
-- `tools/ai-workspace` fala com a ferramenta de sessão (Claude Code, OpenCode) pelo adaptador; toda
+- `tools/redemoinho-cli` fala com a ferramenta de sessão (Claude Code, OpenCode) pelo adaptador; toda
   diferença entre agentes passa por ele.
 - `tools/secrets` lê e escreve o cofre cifrado do `dotfiles/`; é a exceção de caminho declarada.
 
@@ -51,7 +51,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 |---|---|
 | `tools/<pasta>/` | uma ferramenta por assunto |
 | `docs/tools/README.md` | índice das ferramentas e a regra "fica × migra" |
-| `tools/ai-workspace/` | ambiente de trabalho e adaptador de agente |
+| `tools/redemoinho-cli/` | a CLI única `redemoinho` e o adaptador de agente |
 | `tools/atchi/atchi/jev.py` | único ponto do Jev |
 | `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |
 | `tools/secrets/` | escrita do cofre cifrado |

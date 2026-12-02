@@ -10,7 +10,7 @@ repo="$HOME/Repos/redemoinho"
 
 bash "$repo/dotfiles/bin/link-configs.sh" --force
 if ! REDEMOINHO_ROOT="$repo" \
-  "$repo/dotfiles/home/.local/bin/redemoinho-theme" --no-reload; then
+  python3 "$repo/tools/redemoinho-cli/redemoinho" theme --no-reload; then
   echo "provision-user: o tema não foi aplicado; o Sway usa as cores do payload" >&2
 fi
 # O make_theme não gera o papel de parede 3840x2160 que o sway-wallpaper lê.

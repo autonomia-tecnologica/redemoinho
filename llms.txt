@@ -45,10 +45,10 @@ por uma pessoa.
   [brand/herdr](docs/brand/herdr/README.md), [brand/services](docs/brand/services/README.md).
 - [hosts/vps](docs/hosts/vps/README.md), [hosts/desktop](docs/hosts/desktop/README.md),
   [hosts/nas](docs/hosts/nas/README.md).
-- [tools/ai-workspace](docs/tools/ai-workspace/README.md), [tools/atchi](docs/tools/atchi/README.md),
-  [tools/cli](docs/tools/cli/README.md).
+- [tools/redemoinho-cli](docs/tools/redemoinho-cli/README.md), [tools/atchi](docs/tools/atchi/README.md),
+  [tools/redemoinho-cli](docs/tools/redemoinho-cli/README.md).
 
 ## i18n
 
-- [HELP.pt-BR](docs/tools/ai-workspace/i18n/HELP.pt-BR.md): ajuda do workspace.
-- [i18n do workspace](docs/tools/ai-workspace/i18n/): pasta das traduções.
+- [HELP.pt-BR](docs/tools/redemoinho-cli/i18n/HELP.pt-BR.md): ajuda do workspace.
+- [i18n do workspace](docs/tools/redemoinho-cli/i18n/): pasta das traduções.
