@@ -28,7 +28,7 @@ targets:
   # O target `scripts-env` saiu em 2026-09-27. Ele apontava para
   # ~/bill/scripts/.env e a sandbox `bill` foi aposentada em 25/09, mas o
   # engine cria os diretórios pais do alvo (atomic_write), então rodá-lo
-  # recriava /home/user/bill/ do nada. O consumer (gaming/rawg_syncer.py)
+  # recriava ~/bill/ do nada. O consumer (gaming/rawg_syncer.py)
   # morreu junto, e as três chaves RAWG ficaram sem uso no cofre.
   # Desde 2026-12-02 só `rawg_api_key` tem consumidor de novo: o sync
   # `games/tools/rawg-sync` (). Ele lê a chave do cofre em tempo de
@@ -44,6 +44,17 @@ targets:
     path: ~/.config/environment.d/input-method.conf
     vars:
       GTK_IM_MODULE: simple
+
+  # Agente SSH do usuário: a chave da pessoa tem passphrase, e `redemoinho deploy` () e o
+  # alerts-daemon (ssh -o BatchMode=yes) só funcionam com ela carregada no agente. A unit
+  # `ssh-agent.socket` do openssh escuta em $XDG_RUNTIME_DIR/ssh-agent.socket; esta variável aponta as
+  # sessões para ele. Habilitar a unit (uma vez): `systemctl --user enable --now ssh-agent.socket`;
+  # carregar a chave (uma vez por login): `ssh-add ~/.ssh/id_ed25519`. Vale após novo login.
+  - name: ssh-agent
+    type: environmentd
+    path: ~/.config/environment.d/ssh-agent.conf
+    vars:
+      SSH_AUTH_SOCK: "${XDG_RUNTIME_DIR}/ssh-agent.socket"
 
   - name: code-flags
     type: flags_file
@@ -64,9 +75,14 @@ targets:
     type: settings_json
     path: ~/.config/Code/User/settings.json
     # User scope (not a .code-workspace): LanguageTool follows every project.
-    # It talks to the private LT on the NAS (https://languagetool.example.org,
+    # It talks to the private LT on the NAS (https://languagetool.<dominio>,
     # Caddy do NAS, gate de IP admin, sem login; desde 29/11/2026, ), the
     # same engine the Obsidian plugin uses. Só alcançável pela tailnet.
+    # The URL is not in this file: "${REDEMOINHO_LT_URL}" is read from the
+    # environment when apply-env runs. The real value lives in
+    # instance/dotfiles/env/redemoinho.env (private). Run it with:
+    #   env $(cat instance/dotfiles/env/redemoinho.env) python3 dotfiles/bin/apply-env.py --target vscode-settings
+    # nvim reads the same variable from its session environment (environment.d).
     #
     # language=auto + preferredVariants is the only combination that checks the
     # pt-BR/en-US pair: the detector can tell those are Latin-script languages
@@ -74,7 +90,7 @@ targets:
     # set with a fixed language.
     vars:
       languageToolLinter.serviceType: external
-      languageToolLinter.external.url: "https://languagetool.example.org"
+      languageToolLinter.external.url: "${REDEMOINHO_LT_URL}"
       languageToolLinter.languageTool.language: auto
       languageToolLinter.languageTool.preferredVariants: "pt-BR,en-US"
       languageToolLinter.languageTool.motherTongue: "pt-BR"
