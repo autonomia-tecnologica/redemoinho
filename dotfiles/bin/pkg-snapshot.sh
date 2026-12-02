@@ -1,31 +1,39 @@
 #!/usr/bin/env bash
 #
 # pkg-snapshot.sh
-# Regenerate the machine package snapshots kept in dotfiles/pkg/.
+# Regenerate the machine package snapshots. They are personal data and live in
+# the private instance, never in the public repo:
 #
-#   pkglist.txt      explicit packages from the official repositories
-#   pkglist-aur.txt  explicit packages from the AUR (foreign)
+#   <instance>/dotfiles/pkg/pkglist.txt      explicit packages, official repositories
+#   <instance>/dotfiles/pkg/pkglist-aur.txt  explicit packages, AUR (foreign)
 #
-# Both are machine data, not the desktop target: pkg/arch-base.txt is a curated
-# Arch Linux target and is deliberately never touched here. The lists come from
-# the local pacman database, are sorted with LC_ALL=C and deduplicated, so an
-# unchanged machine yields byte-identical files.
+# <instance> is $REDEMOINHO_INSTANCE when set, otherwise instance/ at the root of
+# the checkout. The instance's dotfiles/pkg/ folder must already exist; the script
+# fails with a clear message when it does not and never creates the instance.
+#
+# Both are machine data, not the desktop target: dotfiles/pkg/arch-base.txt is a
+# curated Arch Linux target that stays in the public repo and is never touched
+# here. The lists come from the local pacman database, are sorted with LC_ALL=C
+# and deduplicated, so an unchanged machine yields byte-identical files.
 #
 # Usage:
-#   bin/pkg-snapshot.sh                 # rewrite both snapshots
-#   bin/pkg-snapshot.sh --dry-run       # show what would change, write nothing
-#   bin/pkg-snapshot.sh --check         # exit 1 when a snapshot is stale
+#   bin/pkg-snapshot.sh                   # rewrite both snapshots in the instance
+#   bin/pkg-snapshot.sh --dry-run         # show what would change, write nothing
+#   bin/pkg-snapshot.sh --check           # exit 1 when a snapshot is stale
 #   bin/pkg-snapshot.sh --output-dir DIR  # write elsewhere (tests)
 #   bin/pkg-snapshot.sh --pacman CMD      # use another pacman (tests)
 #
 # It never elevates privilege, never touches the network and never opens a
-# window: it only reads the pacman database and writes the two files in pkg/.
+# window: it only reads the pacman database and writes the two files.
 
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 DOTFILES_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
-OUTPUT_DIR="$DOTFILES_DIR/pkg"
+CHECKOUT_DIR="$(cd -- "$DOTFILES_DIR/.." && pwd)"
+INSTANCE_DIR="${REDEMOINHO_INSTANCE:-$CHECKOUT_DIR/instance}"
+OUTPUT_DIR="$INSTANCE_DIR/dotfiles/pkg"
+OUTPUT_GIVEN=""
 PACMAN="pacman"
 MODE="write"
 TMP_FILE=""
@@ -34,17 +42,18 @@ usage() {
     cat <<'EOF'
 usage: pkg-snapshot.sh [--dry-run | --check] [--output-dir DIR] [--pacman CMD]
 
-Refresh dotfiles/pkg/pkglist.txt (official repositories) and
-dotfiles/pkg/pkglist-aur.txt (AUR) from the local pacman database.
+Refresh pkglist.txt (official repositories) and pkglist-aur.txt (AUR) from the
+local pacman database, in <instance>/dotfiles/pkg/. <instance> is
+$REDEMOINHO_INSTANCE, or instance/ at the checkout root when unset.
 
   --dry-run        print the files that would change, write nothing
   --check          exit 1 if a snapshot differs from the machine
-  --output-dir DIR write the two files under DIR instead of pkg/
+  --output-dir DIR write the two files under DIR instead of the instance
   --pacman CMD     use CMD instead of pacman (tests)
   -h, --help       show this help
 
-pkg/arch-base.txt is a declared target, not a machine snapshot, and is never
-written by this script.
+dotfiles/pkg/arch-base.txt is a declared target, not a machine snapshot, and is
+never written by this script. See docs/dotfiles/pkg/listas-de-pacotes.md.
 EOF
 }
 
@@ -61,7 +70,7 @@ while [[ $# -gt 0 ]]; do
         --check) MODE="check"; shift ;;
         --output-dir)
             [[ $# -ge 2 ]] || { echo "pkg-snapshot: --output-dir needs a value" >&2; exit 2; }
-            OUTPUT_DIR="$2"; shift 2 ;;
+            OUTPUT_DIR="$2"; OUTPUT_GIVEN=1; shift 2 ;;
         --pacman)
             [[ $# -ge 2 ]] || { echo "pkg-snapshot: --pacman needs a value" >&2; exit 2; }
             PACMAN="$2"; shift 2 ;;
@@ -72,6 +81,12 @@ while [[ $# -gt 0 ]]; do
             exit 2 ;;
     esac
 done
+
+if [[ -z "$OUTPUT_GIVEN" && ! -d "$OUTPUT_DIR" ]]; then
+    echo "pkg-snapshot: pasta da instância não encontrada: $OUTPUT_DIR" >&2
+    echo "pkg-snapshot: crie-a na instância ou aponte REDEMOINHO_INSTANCE para a instância (veja docs/dotfiles/pkg/listas-de-pacotes.md)" >&2
+    exit 1
+fi
 
 if ! command -v -- "$PACMAN" >/dev/null 2>&1; then
     echo "pkg-snapshot: pacman not found: $PACMAN" >&2
