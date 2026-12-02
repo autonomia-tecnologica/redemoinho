@@ -55,6 +55,10 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - O repo público `git@github.com:org-exemplo/redemoinho.git` recebe o `main` sanitizado
   pelo ; ninguém empurra o histórico local (pré-rewrite, com `dotfiles/secrets.enc.yaml` e
   dados reais) para ele. A instância pessoal segue no repo próprio no NAS (`redemoinho-instancia.git`).
+- Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates; a instância é única,
+  em `instance/`, e guarda o conteúdo real dos três. Os clones de trabalho moram em `media/` e
+  `games/`, fora do git do público (repos aninhados, não submodules); o histórico dos templates sobe
+  reescrito/sanitizado.
 - Depois da migração do , o NAS puxa do repo público por deploy key só de leitura
   (`/home/nas/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`: deploy é
   `python3 hosts/nas/deploy.py --apply` no desktop, que faz o `pull --ff-only` e instala só o que
