@@ -37,7 +37,7 @@ derp:
     stun_listen_addr: "0.0.0.0:3478"
     private_key_path: /var/lib/headscale/derp_server_private.key
     automatically_add_embedded_derp_region: true
-    ipv4: 203.0.113.10
+    ipv4: <IP-publico-VPS>
   # DERP só o embutido: sem o mapa público da Tailscale.
   urls: []
   paths: []
