@@ -317,21 +317,32 @@ Par do Syncthing do NAS (`docs/services/syncthing/README.md`, que tem a configur
   de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
 - Se a unit cair ao subir antes da tailnet (o `<IP-tailnet>` ainda não existe), `systemctl --user restart syncthing`.
 
-## Deploy local ()
+## Deploy do desktop (Ansible)
 
-O estado desta máquina também está declarado no schema comum: `hosts/desktop/deploy.yaml` lista
-units (sistema e usuário), arquivos de `etc/`, o stack do Beszel e os pacotes, sem valor de segredo
-(o `env_file` do Beszel é só o caminho `~/.config/beszel/.env`).
+O desktop também roda pelo `redemoinho deploy`, com um comando só. O playbook fica na instância
+(`<instância>/hosts/desktop/ansible/`), conecta `local` e pede a senha do sudo uma vez (`-K`).
 
 ```sh
-python3 hosts/desktop/scripts/deploy_runner.py --plan --json     # o que muda (transport: local)
-python3 hosts/desktop/scripts/deploy_runner.py --plan --json --offline  # só o manifesto, sem consultar a máquina
-python3 hosts/desktop/scripts/deploy_runner.py --apply --json    # instala o que difere (sudo -n)
+redemoinho deploy desktop                    # aplica (sem pacotes)
+redemoinho deploy desktop --check            # só mostra o que mudaria (--check --diff)
+redemoinho deploy desktop --tags <X>         # só um assunto (ex.: sway, zshrc, units)
 ```
 
-O runner não atualiza o checkout (o repo é a fonte, `manage: false`) e não instala pacote: o plano
-mostra o que falta e a instalação continua sendo um comando seu. Schema e contrato do JSON em
-[`../deploy.md`](../deploy.md).
+Tags: `dotfiles` (com `link`, `zshrc`, `untrack_zshrc` e uma por assunto: `sway`, `waybar`, `yazi`,
+`rofi`, `ghostty`, `nvim`, `micro`, `gtk`, `shell`, `session`), `env`, `files`, `nftables`, `units`,
+`alerts`, `stacks` e `theme`. Segredo nunca entra no playbook: o `.env` do Beszel é só o caminho
+`~/.config/beszel/.env`. A lista do que é aplicado está em [`../deploy.md`](../deploy.md).
+
+`redemoinho deploy desktop` sem tags NÃO instala pacote. Para pacotes:
+
+```sh
+redemoinho deploy desktop --check --tags pkgs_all   # mostra o que falta da lista completa
+redemoinho deploy desktop --tags pkgs               # instala os faltantes da lista curada
+redemoinho deploy desktop --tags pkgs_all           # instala os faltantes da lista completa
+```
+
+`pkgs` usa `dotfiles/pkg/arch-base.txt`; `pkgs_all` usa `pkglist.txt` da instância mais os packages
+do `deploy.yaml`. Ambas são `never`: só rodam com a tag explícita.
 
 ## Lint e testes
 

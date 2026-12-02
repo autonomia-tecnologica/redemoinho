@@ -9,7 +9,7 @@ vem do manifesto.
 |---|---|---|---|
 | nas | `hosts/nas/deploy.yaml` | `hosts/nas/deploy.py` | `ssh nas` |
 | vps | `hosts/vps/deploy.yaml` | `hosts/vps/scripts/deploy_runner.py` | `ssh vps` |
-| desktop | `hosts/desktop/deploy.yaml` | `hosts/desktop/scripts/deploy_runner.py` | local |
+| desktop | `instance/hosts/desktop/ansible/` (Ansible) | `redemoinho deploy desktop` | local |
 
 ## Schema (`version: 1`)
 
@@ -51,9 +51,20 @@ com o host (validacao de schema e painel sem transporte).
   plano ao `deploy_runner.py --plan --json --offline`; `deploy_runner.py --apply`
   roda o `deploy.sh` fixo. O repo do manifesto e somente a arvore
   `/srv/infra` (`manage: false`).
-- **desktop**: `transport: local`; o runner instala units/arquivos com
-  `sudo -n` quando o apply precisa de root e nao atualiza o checkout (a fonte e
-  o repo da pessoa).
+- **desktop** (desktop): um comando, `redemoinho deploy desktop [--check] [--tags X]`. Playbook
+  Ansible na instância, conexão `local`, `-K` para o sudo. `--check` mostra o que mudaria sem
+  escrever. Tags: `dotfiles` (com `link`, `zshrc`, `untrack_zshrc` e uma por assunto: `sway`,
+  `waybar`, `yazi`, `rofi`, `ghostty`, `nvim`, `micro`, `gtk`, `shell`, `session`), `env`, `files`,
+  `nftables`, `units`, `alerts`, `stacks`, `theme` (`redemoinho theme --no-reload`, depois recarrega
+  o que estiver rodando).
+- **Pacotes do desktop não entram no deploy comum.** `redemoinho deploy desktop` (sem tags) NÃO
+  instala pacote. São duas tags, ambas `never`:
+  - `--tags pkgs`: instala os faltantes da lista curada, `dotfiles/pkg/arch-base.txt` do checkout.
+  - `--tags pkgs_all`: instala os faltantes da lista completa da instância (`pkglist.txt` mais os
+    packages do `deploy.yaml`). A lista é um snapshot antigo; confira antes.
+  - Para ver a diferença sem instalar: `redemoinho deploy desktop --check --tags pkgs_all` (ou
+    `--tags pkgs`). O `--check` só mostra a lista de faltantes.
+- O `deploy_runner.py` do desktop sai do uso quando o  apagar os scripts legados.
 
 ## Testes
 
