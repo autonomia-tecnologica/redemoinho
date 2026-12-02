@@ -19,7 +19,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 set -euo pipefail
 
 log() {
-  printf '%s %s %s %s exit=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" >>"$HOME/pendencias.log"
+  printf '%s %s %s %s exit=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" >>"$HOME/log_pendencias.log"
 }
 
 run() {
@@ -44,7 +44,7 @@ decisoes() {
 }
 
 responder() {
-  # pergunta cada chave pendente e grava chave=valor em ~/pendencias.decisoes
+  # pergunta cada chave pendente e grava chave=valor em ~/log_pendencias.decisoes
   :
 }
 
@@ -68,14 +68,14 @@ main "$@"
 
 ## Log
 
-- Cada tarefa anexa em `~/pendencias.log` uma linha com timestamp ISO-8601 UTC, nível, tarefa,
+- Cada tarefa anexa em `~/log_pendencias.log` uma linha com timestamp ISO-8601 UTC, nível, tarefa,
   mensagem e `exit=N`.
 - Exemplo: `2026-12-02T14:03:11Z info tarefa_exemplo ok exit=0`.
 - Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso.
 
 ## Cores
 
-- Só quando a saída é TTY e `NO_COLOR` não está definido; fora disso, texto puro. O `~/pendencias.log`
+- Só quando a saída é TTY e `NO_COLOR` não está definido; fora disso, texto puro. O `~/log_pendencias.log`
   é sempre puro.
 - `bold` para título e seção; `cmd` (ciano) para o comando que a pessoa vai executar; `warn`
   (amarelo) para atenção; `err` (vermelho) para falha. A cor não substitui a palavra: o texto diz o
@@ -85,7 +85,7 @@ main "$@"
 ## Decisões
 
 - `bash ~/pendencias.sh decisoes` lista as decisões pendentes.
-- `bash ~/pendencias.sh responder` pergunta e grava `chave=valor` em `~/pendencias.decisoes`.
+- `bash ~/pendencias.sh responder` pergunta e grava `chave=valor` em `~/log_pendencias.decisoes`.
 - A sessão lê esse arquivo e registra no `ARCH.md` ou no backlog, conforme o caso.
 
 ## Ciclo
@@ -94,9 +94,9 @@ main "$@"
 2. A sessão escreve `~/pendencias.sh` com as tarefas e as decisões, e para.
 3. A pessoa roda com o acesso dela.
 4. A pessoa diz "pronto".
-5. A sessão lê `~/pendencias.log` e `~/pendencias.decisoes`, valida o que rodou e registra as
+5. A sessão lê `~/log_pendencias.log` e `~/log_pendencias.decisoes`, valida o que rodou e registra as
    decisões.
-6. A sessão apaga `pendencias.sh`, `pendencias.log` e `pendencias.decisoes` depois da validação.
+6. A sessão apaga `pendencias.sh`, `log_pendencias.log` e `log_pendencias.decisoes` depois da validação.
 
 A sessão só escreve fora da caixa esses três arquivos, e os apaga depois do "pronto" e da validação.
 

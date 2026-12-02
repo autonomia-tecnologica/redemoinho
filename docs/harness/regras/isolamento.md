@@ -27,8 +27,8 @@ implementam a mesma decisão, com a mesma política.
 
 - A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
   `config.yaml`); o resto do sistema é leitura, e só quando a forma de uso exigir.
-- Exceção estreita: a sessão pode escrever `~/pendencias.sh`, `~/pendencias.log` e
-  `~/pendencias.decisoes`, e só esses, para ação pontual que precisa do acesso da pessoa; apaga os
+- Exceção estreita: a sessão pode escrever `~/pendencias.sh`, `~/log_pendencias.log` e
+  `~/log_pendencias.decisoes`, e só esses, para ação pontual que precisa do acesso da pessoa; apaga os
   três depois do "pronto" e da validação. Detalhe em `pendencias.md`.
 - Repo irmão é leitura: a sessão não edita repo irmão, pede por mensagem à sessão dele. Código do
   workspace (`tools/ai-workspace/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
