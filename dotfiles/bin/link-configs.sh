@@ -4,7 +4,7 @@
 # Links every file under home/ to the matching path in $HOME, so the configs are
 # owned by dotfiles/ (edit live == edit the repo file). The tree IS the reference:
 # home/.zshrc lands on ~/.zshrc, home/.config/ghostty/config.ghostty lands on
-# ~/.config/ghostty/config.ghostty. There is no table to keep in sync — and no
+# ~/.config/ghostty/config.ghostty. There is no table to keep in sync, and no
 # ignore list either: everything under home/ is material, and nothing outside it
 # is ever linked (bin/, env/, pkg/, secrets.enc.yaml, README.md and .sops.yaml
 # are the repo's own machinery).

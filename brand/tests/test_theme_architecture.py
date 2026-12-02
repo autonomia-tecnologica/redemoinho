@@ -1,7 +1,7 @@
 """Freio de arquitetura da quebra do `make_theme.py` ().
 
 Cobra a direção das dependências: a entrada é fina, cada plataforma tem um
-módulo que só devolve texto/bytes e nenhum gerador importa outro gerador — só o
+módulo que só devolve texto/bytes e nenhum gerador importa outro gerador, só o
 núcleo. Os módulos de plataforma não escrevem arquivo.
 """
 from __future__ import annotations

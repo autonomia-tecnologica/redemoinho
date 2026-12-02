@@ -1,7 +1,7 @@
 # O terminal do Fulano Exemplo.
 #
 # Sem perfil: uma instância tem um config só, e toda aba nova nasce daqui. Não
-# existe um "perfil default" de onde ela possa cair para outro lugar — que era
+# existe um "perfil default" de onde ela possa cair para outro lugar, que era
 # exatamente o furo do Konsole.
 #
 # Um tema só, em toda janela e aba: o Redemoinho, gerado por brand/make_theme.py.
@@ -9,7 +9,7 @@
 # A fonte (Hack Nerd Font Mono + fallback) e o tamanho vêm do tema; não repetir
 # aqui para não prender um valor que o tema já define.
 
-# Abre maximizada. Vale para janela nova, não para aba nem split — que é o que
+# Abre maximizada. Vale para janela nova, não para aba nem split, que é o que
 # se quer aqui, já que a aba já nasce do tamanho da janela.
 maximize = true
 
@@ -25,15 +25,15 @@ theme = redemoinho
 # por dois caminhos: xclip (X11/XWayland) e OSC 52. No Sway não há clipboard
 # manager fazendo a ponte X11→Wayland: o xclip até guarda o texto, mas um
 # leitor Wayland nativo (GTK3, o OpenCode) lê vazio. Então o caminho nativo do
-# Claude Code e do OpenCode aqui é o OSC 52, e ele precisa de `allow` — com
+# Claude Code e do OpenCode aqui é o OSC 52, e ele precisa de `allow`: com
 # `deny` o Ghostty descarta a escrita e sobra só o xclip, que não chega ao
 # Wayland.
 #
 # `clipboard-read = allow` fecha o outro lado: o OpenCode lê o clipboard por
 # OSC 52, e o default (`ask`) abriria um pedido de permissão a cada cola.
 #
-# Se o bug antigo do KDE voltar — a tecla vazar como sequência CSI-u ("8;6u")
-# e o Ctrl+Shift+V parar de colar depois de um OSC 52 —, é só voltar
+# Se o bug antigo do KDE voltar (a tecla vazar como sequência CSI-u ("8;6u")
+# e o Ctrl+Shift+V parar de colar depois de um OSC 52), é só voltar
 # `clipboard-write` para `deny`. Lá o claim do OSC 52 era cancelado e o Ghostty
 # ficava com o cache de formatos velho; no Sway não há Klipper nem equivalente,
 # então esse caminho não existe.
@@ -45,7 +45,7 @@ clipboard-read = allow
 # seleção que existe é a do app, e o clipboard fica com o valor antigo. Com
 # `mouse-shift-capture = false` (o default), Shift+arrastar cria a seleção
 # nativa. `copy-on-select = both` manda essa seleção para o clipboard e para o
-# primary selection, então copiar no TUI chega em outra janela — sem clipboard
+# primary selection, então copiar no TUI chega em outra janela, sem clipboard
 # manager nem processo residente.
 copy-on-select = both
 

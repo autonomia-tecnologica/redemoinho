@@ -36,7 +36,7 @@ def css_base(tokens: dict, version: int) -> list[str]:
     # no nó `dialog`; no GTK4 toda janela é `window`.
     headerbar_roots = ("window", "dialog") if version == 3 else ("window",)
     lines = [
-        header(f"/* GTK {version} —"),
+        header(f"/* GTK {version}:"),
         " * Copie para ~/.config/gtk-%d.0/gtk.css." % version,
         " */",
         "",

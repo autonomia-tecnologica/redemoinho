@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""Contas repetidas no cofre Bitwarden — sem mostrar senha nenhuma.
+"""Contas repetidas no cofre Bitwarden, sem mostrar senha nenhuma.
 
 Lê o JSON do `bw list items` pela entrada padrão e agrupa por três critérios:
 
-  1. senha repetida  — mesmo usuário + mesma senha é conta a mesclar; mesma
-                       senha com usuário diferente é reúso (o mesmo achado,
-                       outro problema);
-  2. usuário repetido — o caso Apple/iCloud: dois itens, um usuário só (a
-                        senha pode ou não bater — quando não bate, é pra olhar);
-  3. nome repetido   — o mesmo serviço cadastrado duas vezes (ex.: `ngrok.com`
-                       e `Ngrok`), quase sempre duplicata de cadastro.
+  1. senha repetida: mesmo usuário + mesma senha é conta a mesclar; mesma
+                     senha com usuário diferente é reúso (o mesmo achado,
+                     outro problema);
+  2. usuário repetido: o caso Apple/iCloud: dois itens, um usuário só (a
+                       senha pode ou não bater: quando não bate, é pra olhar);
+  3. nome repetido: o mesmo serviço cadastrado duas vezes (ex.: `ngrok.com`
+                    e `Ngrok`), quase sempre duplicata de cadastro.
 
 A senha nunca é impressa nem gravada: vira um resumo irreversível em memória,
-usado só pra comparar. O relatório sai com nome do item, usuário e URLs —
+usado só pra comparar. O relatório sai com nome do item, usuário e URLs,
 que não são segredo.
 
     bw unlock                        # você, no terminal (a senha mestra é sua)
     export BW_SESSION="..."          # o valor que o unlock imprime
     bw list items | python3 bw-duplicates.py
 
-Nada é escrito em disco — e **não** redirecione o `bw list items` pra arquivo:
+Nada é escrito em disco, e **não** redirecione o `bw list items` pra arquivo:
 isso seria o cofre inteiro em claro, que é justamente o que este script evita.
 """
 
@@ -90,7 +90,7 @@ def main() -> int:
     bruto = sys.stdin.read()
     if not bruto.strip():
         print(
-            "nada na entrada padrão — use: bw list items | python3 bw-duplicates.py",
+            "nada na entrada padrão, use: bw list items | python3 bw-duplicates.py",
             file=sys.stderr,
         )
         return 2
@@ -118,7 +118,7 @@ def main() -> int:
     for grupo in sorted(por_senha.values(), key=len, reverse=True):
         usuarios = {chave(i["usuario"]) for i in grupo if i["usuario"]}
         marca = "mesmo usuário" if len(usuarios) == 1 and usuarios != {""} else "usuários diferentes"
-        print(f"\n- {len(grupo)} itens — {marca}")
+        print(f"\n- {len(grupo)} itens: {marca}")
         for item in grupo:
             print(f"    {linha(item)}")
     if not por_senha:
@@ -135,13 +135,13 @@ def main() -> int:
     ):
         senhas = {i["senha"] for i in grupo if i["senha"]}
         mesma = "mesma senha" if len(senhas) == 1 and senhas != {""} else "senhas diferentes"
-        print(f"\n- {usuario} — {len(grupo)} itens, {mesma}")
+        print(f"\n- {usuario}: {len(grupo)} itens, {mesma}")
         for item in grupo:
             print(f"    {linha(item)}")
     if not por_usuario:
         print("(nenhum)")
 
-    # 3. órfãos — o que não tem senha, e o que não tem url
+    # 3. órfãos: o que não tem senha, e o que não tem url
     sem_senha = [i for i in logins if not i["senha"]]
     sem_url = [i for i in logins if not i["urls"]]
     secao(

@@ -2,7 +2,7 @@
 //
 // O `printer-driver-brlaser` do Debian 13 é o 6.2.7, que não traz a família <familia-modelo>; o modelo
 // <modelo-driver> (o PPD que já funcionava no desktop) só entrou no brlaser 6.2.8. Este arquivo é o
-// preâmbulo do 6.2.7 (licença e opções do driver) mais o bloco do modelo copiado do 6.2.8 — o filtro
+// preâmbulo do 6.2.7 (licença e opções do driver) mais o bloco do modelo copiado do 6.2.8, o filtro
 // `rastertobrlaser` é o mesmo nas duas versões. O que mudou no 6.2.8 foi suporte a mais modos de
 // 1200 dpi e densidade de toner; a 600 dpi (o padrão da fila) é a mesma.
 //

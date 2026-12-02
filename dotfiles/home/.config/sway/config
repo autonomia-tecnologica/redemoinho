@@ -1,7 +1,7 @@
 # Sway do desktop: ponto de entrada.
 #
-# O que é específico da Redemoinho no Sway — marca, cores, barra, atalhos,
-# execs e a sessão — fica em redemoinho-sway.conf, que é o arquivo a editar.
+# O que é específico da Redemoinho no Sway (marca, cores, barra, atalhos,
+# execs e a sessão) fica em redemoinho-sway.conf, que é o arquivo a editar.
 # Este aqui só carrega o include, para o dia em que a base genérica vier de
 # outro lugar.
 include ~/.config/sway/redemoinho-sway.conf
