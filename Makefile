@@ -36,7 +36,8 @@ SUITES := \
 	tools/atchi/atchi \
 	tools/waydroid-helper \
 	tools/desktop-vm \
-	tools/painel-enroll
+	tools/painel-enroll \
+	tools/web-test
 
 SUITE_root := .
 SUITE_apps := apps
@@ -55,6 +56,7 @@ SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid-helper := tools/waydroid-helper
 SUITE_tools/desktop-vm := tools/desktop-vm
 SUITE_tools/painel-enroll := tools/painel-enroll
+SUITE_tools/web-test := tools/web-test
 
 # A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
 IMPORT_PATH_tools/atchi/atchi := tools/atchi
