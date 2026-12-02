@@ -3,7 +3,7 @@
 
 Desenho (dono do ambiente, 30/11/2026): 5 workspaces por monitor, número puro. No monitor
 esquerdo os nomes são 1..5; no direito, 6..10. Com um monitor só (o guest QEMU),
-valem 1..5. O terminal e a pasta ficam à esquerda; Firefox, o viewer do vm-vpn e
+valem 1..5. O terminal e a pasta ficam à esquerda; Firefox, o viewer SPICE e
 o e-mail ficam à direita. O app sem regra cai no slot 1 do monitor focado.
 
 A tabela app→workspace mora no `redemoinho-sway.conf` (linhas `# workspace-map:`)
@@ -23,7 +23,7 @@ Regras de janela:
   - Thunderbird normal (app_id "thunderbird"/"org.mozilla.Thunderbird", class
     "thunderbird") -> right:3. Diálogos e flutuantes do Thunderbird não são
     forçados: seguem o pai/foco.
-  - Viewer do vm-vpn (remote-viewer/virt-viewer, por app_id ou class) ->
+  - Viewer SPICE (remote-viewer/virt-viewer, por app_id ou class) ->
     right:2, mesmo com window_type declarado e mesmo flutuante.
   - window_type declarado diferente de normal (dialog, popup, tooltip, ...) -> não move.
   - floating user_on/auto_on (janelas flutuantes do usuário/automáticas) -> não move.
@@ -72,7 +72,7 @@ FIREFOX_CLASS = re.compile(r"[Ff]irefox")
 # o app_id é "org.mozilla.Thunderbird"; em X11 (e em janelas Wayland antigas) é
 # a StartupWMClass "thunderbird".
 THUNDERBIRD_NAMES = frozenset({"thunderbird", "org.mozilla.thunderbird"})
-# Nomes conhecidos do viewer SPICE do vm-vpn (pacote virt-viewer); comparação exata.
+# Nomes conhecidos do viewer SPICE (pacote virt-viewer); comparação exata.
 VM_VIEWER_NAMES = frozenset({"remote-viewer", "virt-viewer"})
 MOVE_ATTEMPTS = 3
 MOVE_RETRY_DELAY = 0.15
@@ -353,7 +353,7 @@ def is_firefox(con):
 
 
 def is_vm_viewer(con):
-    """True para o remote-viewer/virt-viewer do vm-vpn, por app_id ou class."""
+    """True para o remote-viewer/virt-viewer SPICE, por app_id ou class."""
     app_id = (con.get("app_id") or "").strip().lower()
     if app_id in VM_VIEWER_NAMES:
         return True
@@ -379,7 +379,7 @@ def is_thunderbird(con):
 def should_place(con):
     """False para janelas transientes/flutuantes que devem ficar junto do pai.
 
-    Firefox e o viewer do vm-vpn são movidos mesmo assim; o Thunderbird não, para
+    Firefox e o viewer SPICE são movidos mesmo assim; o Thunderbird não, para
     que seus diálogos e flutuantes sigam o pai/foco.
     """
     if is_firefox(con) or is_vm_viewer(con):

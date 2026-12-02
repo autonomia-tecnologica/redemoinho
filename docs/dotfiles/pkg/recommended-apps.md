@@ -61,18 +61,17 @@ Estados usados nas tabelas:
 | Nautilus | gerenciador de arquivos gráfico | em uso, fora do arch-base | janela mapeada para a workspace da esquerda quando o uso pede interface gráfica |
 | dunst | notificações | em uso | notificador do `arch-base.txt` |
 | pavucontrol | mixer de áudio | em uso | abre flutuante e centralizado no Sway; o áudio é PipeWire com WirePlumber |
-| polkit-gnome | agente de autenticação | em uso | agente do `pkexec` do vm-vpn e dos portais da sessão |
+| polkit-gnome | agente de autenticação | em uso | agente do `pkexec` e dos portais da sessão |
 | swaybg, swayidle, swaylock | papel de parede, idle e bloqueio | em uso | trio do `arch-base.txt` para a sessão Sway |
 
 ## Rede e acesso remoto
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| NetworkManager | gerenciador de rede | em uso | gerenciador do desktop e do guest do vm-vpn, com os plugins de VPN; o perfil com `autoconnect=yes` reconecta depois de uma queda |
+| NetworkManager | gerenciador de rede | em uso | gerenciador do desktop, com os plugins de VPN; o perfil com `autoconnect=yes` reconecta depois de uma queda |
 | nm-applet | applet de rede na bandeja | em uso | pacote `network-manager-applet`, GTK3 com ícone SNI no módulo `tray` da Waybar; abre a interface para escolher rede e herda o `gtk.css` da marca |
 | Tailscale | rede privada entre os aparelhos | em uso, fora do arch-base | é a tailnet que liga desktop, NAS, VPS e celular |
 | Syncthing | sincronização de arquivos | em uso, fora do arch-base | leva a Biblioteca e a pasta `dist/` dos APKs entre desktop, NAS e celular |
-| remote-viewer | acesso à VM do vm-vpn | em uso, fora do arch-base | é o viewer SPICE que o serviço do vm-vpn abre; no Sway ocupa a workspace da direita |
 
 ## Segurança
 

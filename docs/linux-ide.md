@@ -197,7 +197,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 | editor é ferramenta | Neovim, micro e VS Code coexistem | plugin de editor como centro |
 | abertura é do ambiente | XDG, yazi, atalho do Sway | abrir arquivo só pelo editor |
 | userland | `$HOME`, `~/.config`, `~/.local` | root para montar o ambiente |
-| testar no guest | Arch + Sway headless no vm-vpn | usar o desktop da pessoa como ambiente de teste |
+| testar no guest | Arch + Sway headless em VM | usar o desktop da pessoa como ambiente de teste |
 
 ## O que já existe
 
@@ -213,7 +213,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
   `redemoinho theme`.
 - Ambiente reproduzível por `dotfiles/bin/link-configs.sh` e `dotfiles/bin/apply-env.py`; apps
   declarados em [`docs/dotfiles/pkg/recommended-apps.md`](dotfiles/pkg/recommended-apps.md).
-- Guest Arch + Sway no vm-vpn para validar o que é visual, sem tocar no desktop da pessoa.
+- Guest Arch + Sway em VM para validar o que é visual, sem tocar no desktop da pessoa.
 
 ## O que falta
 
@@ -240,7 +240,7 @@ Lacunas declaradas, candidatas a item; nenhuma delas é pré-requisito para o pr
 ## Limites
 
 - O desktop da pessoa não é ambiente de teste; o que é visual se valida no guest Arch + Sway do
-  vm-vpn, headless. A decisão de 30/11/2026 continua valendo.
+  VM, headless. A decisão de 30/11/2026 continua valendo.
 - Este documento não instala pacote, não cria unit, não eleva privilégio e não substitui
   `dotfiles/` nem `hosts/`. Root de máquina nasce na instância.
 - O alvo é Sway + Arch Linux base; Manjaro, EndeavourOS, X11, GNOME e KDE/Plasma são

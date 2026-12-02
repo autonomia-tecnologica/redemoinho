@@ -174,14 +174,6 @@ files:
     group: root
     mode: "0644"
 
-  - name: polkit-vm-vpn
-    repo: core
-    source: hosts/desktop/etc/polkit-1/rules.d/49-vm-vpn.rules
-    dest: /etc/polkit-1/rules.d/49-vm-vpn.rules
-    scope: system
-    owner: root
-    group: root
-    mode: "0644"
 
   - name: gamer-session-wrapper
     repo: core

@@ -239,7 +239,7 @@ desktop e o celular, por categoria e estado. Ela não é inventário e não subs
 o que instalar; a lista diz o que é app do ambiente e por quê.
 
 A config do micro (`home/.config/micro/`) e o gerenciador de rede apontam para ela. O gerenciador é
-o NetworkManager, que atende o desktop e o guest do vm-vpn, e o applet da bandeja é o `nm-applet`
+o NetworkManager, que atende o desktop, e o applet da bandeja é o `nm-applet`
 (pacote `network-manager-applet`), iniciado pelo `redemoinho-sway.conf` com `--indicator` para o
 módulo `tray` da Waybar. O applet é GTK3 e herda o `home/.config/gtk-3.0/gtk.css` da marca; o
 pacote está no `pkg/arch-base.txt`.

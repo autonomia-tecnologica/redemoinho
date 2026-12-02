@@ -5,9 +5,9 @@ cada máquina fica no README da pasta dela.
 
 | host | papel | README |
 |---|---|---|
-| `desktop` | desktop principal (Sway sobre Arch) | [`desktop/README.md`](desktop.md) |
-| `nas` | servidor local, dados e backup | [`nas/README.md`](nas.md) |
-| `vps` | VPS pública (`gateway`) | [`vps/README.md`](vps.md) |
+| `desktop` | desktop principal (Sway sobre Arch) | [`desktop`](desktop.md) |
+| `nas` | servidor local, dados e backup | [`nas`](nas.md) |
+| `vps` | VPS pública (`gateway`) | [`vps`](vps.md) |
 
 O `vps` se divide em [`host/`](vps/host.md), [`host/apps/`](vps/host/apps.md),
 [`host/painel/`](vps/host/painel.md) e [`scripts/`](vps/scripts.md).

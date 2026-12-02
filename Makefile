@@ -34,7 +34,6 @@ SUITES := \
 	brand \
 	dotfiles \
 	dotfiles/bin \
-	services \
 	services/backup \
 	services/netmap \
 	services/uptime-kuma \
@@ -54,7 +53,6 @@ SUITE_apps := apps
 SUITE_brand := brand
 SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_dotfiles/bin := dotfiles/bin
-SUITE_services := services/vm-vpn
 SUITE_services/backup := services/backup
 SUITE_services/netmap := services/netmap
 SUITE_services/uptime-kuma := services/uptime-kuma

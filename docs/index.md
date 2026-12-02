@@ -45,8 +45,7 @@ sem abrir arquivo por arquivo.
   [`cups`](services/cups.md), [`languagetool`](services/languagetool.md),
   [`netmap`](services/netmap.md), [`ntfy`](services/ntfy.md),
   [`radicale`](services/radicale.md), [`syncthing`](services/syncthing.md),
-  [`uptime-kuma`](services/uptime-kuma.md), [`vaultwarden`](services/vaultwarden.md),
-  [`vm-vpn`](services/vm-vpn.md), [`vm-vpn/guest`](services/vm-vpn/guest.md).
+  [`uptime-kuma`](services/uptime-kuma.md), [`vaultwarden`](services/vaultwarden.md).
 - **hosts**: [`vps`](hosts/vps.md), [`desktop`](hosts/desktop.md),
   [`nas`](hosts/nas.md).
   - vps: [`host`](hosts/vps/host.md),
@@ -82,4 +81,4 @@ por IA, sem tocar a lógica.
 
 ## Dependências
 
-- [`deps/README.md`](deps.md): dependências por assunto (testes/CI, Python, APK Android e cofre/scan).
+- [`deps`](deps.md): dependências por assunto (testes/CI, Python, APK Android e cofre/scan).

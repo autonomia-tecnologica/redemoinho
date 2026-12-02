@@ -104,9 +104,7 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 SIZE_EXCEPTIONS = {
     "tools/redemoinho-cli/src/installer.py": 1598,
     "tools/redemoinho-cli/tests/test_installer.py": 1154,
-    "services/vm-vpn/tests/test_vm_vpn_lib.py": 916,
     "tools/redemoinho-cli/security/gate.py": 760,
-    "services/vm-vpn/vm_vpn_lib.py": 706,
     "brand/make_icon_theme.py": 696,
     "hosts/desktop/scripts/tests/test_render.py": 623,
 }
@@ -126,7 +124,6 @@ MACHINE_ROOT_EXCEPTIONS = {
     "hosts/vps/host/sudoers.d/watch-nas",
     "hosts/desktop/etc/default/grub",
     "hosts/desktop/etc/nftables.conf",
-    "hosts/desktop/etc/polkit-1/rules.d/49-vm-vpn.rules",
     "hosts/desktop/etc/sunshine/apps.json",
     "hosts/desktop/etc/sunshine/sunshine.conf",
     "hosts/desktop/systemd/alerts-daemon.service",

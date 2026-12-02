@@ -59,5 +59,4 @@ serviço vai ponto a ponto entre o aparelho e o nó dono do host, sem passar pel
 | `services/caddy/` | borda: compose, Dockerfile e o Caddy da casa |
 | `services/backup/` | backup diário do NAS, com subida ao B2 |
 | `services/ntfy/`, `services/uptime-kuma/`, `services/beszel/` | alertas e monitoramento |
-| `services/vm-vpn/` | VMs de teste (guest Arch+Sway) |
 | `services/<stack>/tests/` | suíte do stack, quando existe |

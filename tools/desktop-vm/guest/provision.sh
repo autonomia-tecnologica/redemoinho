@@ -19,6 +19,6 @@ install -Dm0644 -- "$home/.desktop-vm/autologin.conf" \
 systemctl daemon-reload
 systemctl enable fulano@example.org >/dev/null
 
-# Conta sem senha (campo vazio), como no guest do vm-vpn: o autologin entra
+# Conta sem senha (campo vazio): o autologin entra
 # sem pedir credencial; o usuário não fica no wheel e não tem sudo.
 passwd -d "$user"

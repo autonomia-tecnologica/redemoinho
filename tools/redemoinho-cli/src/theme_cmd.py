@@ -112,7 +112,6 @@ class Theme:
             (dist / "sway/redemoinho-colors.conf", cfg / "sway/redemoinho-colors.conf"),
             (dist / "waybar/style.css", cfg / "waybar/style.css"),
             (dist / "waybar/redemoinho.png", cfg / "waybar/redemoinho.png"),
-            (self.brand / "desktop/vm-vpn.svg", cfg / "waybar/vm-vpn.svg"),
             (dist / "rofi/redemoinho.rasi", cfg / "rofi/redemoinho.rasi"),
             # nwg-menu 0.1.9 reads its CSS from ~/.config/nwg-panel, not ~/.config/nwg-menu.
             (dist / "nwg-menu/menu-start.css", cfg / "nwg-panel/menu-start.css"),

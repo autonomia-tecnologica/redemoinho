@@ -30,7 +30,6 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
 - `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
   em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026, ).
-- `etc/polkit-1/rules.d/49-vm-vpn.rules`: libera o pkexec do `vm-vpn-net` (grupo `wheel`, sem prompt) para o `vm-vpn` subir a VM de teste sem senha (seção abaixo).
 - `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
@@ -57,30 +56,6 @@ O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `hosts/vps/`: o único contato é ler `hosts/vps/people.yaml` como dado (grupos e tags), e o
 daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS desde o ).
-
-## vm-vpn sem prompt de senha (polkit)
-
-O `vm-vpn` chama `/usr/local/bin/vm-vpn-net` por `pkexec` a cada boot de VM, com root (é o helper
-que monta o netns do túnel). Sem regra, cada boot pede a senha pelo agente gráfico. A regra
-`etc/polkit-1/rules.d/49-vm-vpn.rules` libera **só** a ação `org.freedesktop.policykit.exec` para
-esse programa, com alvo `root`, quando quem chama está no grupo `wheel`: os outros `pkexec` do
-sistema continuam pedindo senha, e o helper segue exigindo `EUID 0` de verdade (a regra não dá
-root, só evita o prompt). É o que permite ao guest do vm-vpn ser testado de forma headless, sem
-parar a sessão para digitar senha (decisão do arquiteto, 30/11/2026).
-
-Instalar (uma vez, como root; a pessoa roda, não a sessão):
-
-    sudo install -D -m 0644 -o root -g root ~/Repos/redemoinho/hosts/desktop/etc/polkit-1/rules.d/49-vm-vpn.rules /etc/polkit-1/rules.d/49-vm-vpn.rules
-    sudo systemctl reload polkit
-
-`reload` manda SIGHUP ao `polkitd` e relê as regras; se a versão do polkit recusar, use
-`sudo systemctl restart polkit`. Para conferir: o próximo `vm-vpn start <nome>` não pede senha. Se
-ainda pedir, confira que o arquivo está em `/etc/polkit-1/rules.d/` (não em `/usr/share`), com
-`root:root` e modo `0644`, e que o usuário está em `wheel` (`id`). Para desfazer:
-
-    sudo rm /etc/polkit-1/rules.d/49-vm-vpn.rules && sudo systemctl reload polkit
-
-O teste da regra (texto, sem root) está em `services/vm-vpn/tests/test_polkit_rule.py`.
 
 ## IOMMU e passthrough da VL805
 
