@@ -329,3 +329,5 @@ responde, antes do próximo passo.
 - Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando (harness, tema, menu, backlog, deploy); não existem as CLIs `workspace` nem `ai-workspace`. O código mora em `tools/redemoinho-cli/` · 2026-12-02 · redemoinho
 - O `a lista de pendencias` não é versionado: fica na raiz do checkout, gitignored, como manda o harness; o histórico do que fechou fica no commit da entrega · 2026-12-02 · redemoinho
 - Codex é o terceiro agente suportado, ao lado de Claude Code e OpenCode: mesmo `HARNESS.md`, mesma política e diferença só no adaptador da CLI `redemoinho` · 2026-12-02 · geral
+- Unificação visual de app de terceiro tenta primeiro o esquema de cor nativo; se não der, um tema nativo; se nenhum dos dois, o limite fica documentado na superfície · 2026-12-02 · redemoinho
+- O Firefox não recebe CSS do Redemoinho: usa tema e papel de parede nativos, e a borda do Sway não é desenhada nele · 2026-12-02 · redemoinho
