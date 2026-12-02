@@ -1,7 +1,7 @@
 """Testes do waydroid-apk.sh com waydroid e aapt2 falsos.
 
 Nenhum Waydroid real é iniciado: os binários falsos vivem num PATH temporário e registram as
-chamadas em `calls.log`. Os APKs também são arquivos vazios — quem responde o pacote é o aapt2
+chamadas em `calls.log`. Os APKs também são arquivos vazios: quem responde o pacote é o aapt2
 falso (ou o packages.json, quando o aapt2 não está disponível).
 """
 

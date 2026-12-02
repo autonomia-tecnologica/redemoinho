@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sway-session — salva e restaura a sessão de janelas do Sway.
+"""sway-session: salva e restaura a sessão de janelas do Sway.
 
 Somente stdlib. O estado fica em $XDG_STATE_HOME/sway-session/session.json
 (padrão ~/.local/state/sway-session/session.json).

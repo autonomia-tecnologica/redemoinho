@@ -2,7 +2,7 @@
 #
 # Este arquivo é sugestão, não tema: a cor vem de brand/tokens.json e é aplicada
 # em [theme.custom] pelo fragmento gerado (brand/dist/herdr/redemoinho.toml).
-# Aqui mora só o layout da tela principal — sidebar à esquerda com spaces e
+# Aqui mora só o layout da tela principal: sidebar à esquerda com spaces e
 # tarefas, linhas mínimas, sem aba extra e sem som.
 #
 # É opt-in: [ui] é da pessoa. Mescle as chaves que quiser no config.toml do

@@ -154,7 +154,7 @@ class SourceTests(unittest.TestCase):
 
     def test_strings_are_pt_br_without_em_dash(self):
         text = read(APP / "android/res/values/strings.xml")
-        self.assertNotIn("—", text)
+        self.assertNotIn("\u2014", text)
         root = ET.fromstring(text)
         names = {item.get("name") for item in root.findall("string")}
         for name in ("tab_home", "tab_alerts", "tab_apps", "tab_opencode",

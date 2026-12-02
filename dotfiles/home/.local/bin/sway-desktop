@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sway-desktop — alterna entre o trabalho e o desktop vazio.
+"""sway-desktop: alterna entre o trabalho e o desktop vazio.
 
 O desktop é o workspace "desktop": nele não há janela nenhuma, só o papel de
 parede. Se o foco já está nele, `workspace back_and_forth` devolve o foco ao

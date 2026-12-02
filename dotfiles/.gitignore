@@ -7,7 +7,7 @@
 __pycache__/
 *.pyc
 
-# sops / age — never commit plaintext secrets or local decryption keys
+# sops / age: never commit plaintext secrets or local decryption keys
 secrets.yaml
 secrets.yml
 secrets.plain*

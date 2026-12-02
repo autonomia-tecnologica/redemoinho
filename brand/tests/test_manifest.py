@@ -104,7 +104,7 @@ class ManifestTests(unittest.TestCase):
             "docs/brand/ICONS.md",
             "brand/manifest.json",
             "brand/desktop",
-            "brand/desktop/symbolic",
+            "docs/brand/desktop/symbolic/README.md",
             "brand/desktop/upstream",
             "brand/services/own",
             "brand/services/upstream",
