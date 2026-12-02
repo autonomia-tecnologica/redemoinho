@@ -29,7 +29,7 @@ nome da categoria é livre; cada uma aparece no relatório com o seu nome.
 ## Uso
 
 ```
-python3 tools/pii-scan/pii_scan.py ~/Repos/redemoinho ~/Repos/redemoinho-media
+python3 tools/pii-scan/pii_scan.py ~/Repos/redemoinho ~/Repos/redemoinho/media ~/Repos/redemoinho/games
 python3 tools/pii-scan/pii_scan.py . --no-history      # só a árvore, mais rápido
 python3 tools/pii-scan/pii_scan.py . --config /caminho/patterns.json
 ```
