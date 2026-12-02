@@ -27,7 +27,7 @@ histórico; push só quando o mantenedor pedir.
 | Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; chamar o Herdr; importar camada acima; desenhar interface |
 | Serviços | `src/drift.py`, `src/tasks.py` | doctor do harness instalado; resumo/render das tarefas do `a lista de pendencias` | escrever a config; chamar o Herdr; importar camada acima |
 | Integração externa | `src/herdr.py`, `src/worktrees.py` | única fronteira de `src/` com o Herdr, mínima: só o que um comando do workspace usa (abrir workspace, dividir terminal, subir agente, publicar tokens, worktree create/list/remove); `worktrees.py` é o comando de worktree (resolve repo, valida branch, delega ao adaptador e faz o merge git) | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; executar o agente ou enviar entrada a ele; embrulhar operação sem chamador; ser chamado por camada abaixo; reimplementar `git worktree` fora do Herdr |
-| Plugins do Herdr | `herdr-plugin/` | popups v1 linkáveis (`redemoinho.tasks`, `redemoinho.repos`, `redemoinho.diff`, `redemoinho.github`, `redemoinho.sessions`); leem `HERDR_PLUGIN_CONTEXT_JSON` e chamam `herdr`, `bin/workspace`, `git` ou `gh` direto; só o `github` commita e empurra, por ação explícita, com a chave do agente | abrir socket ou servidor próprio; executar agente ou enviar entrada; fechar pane/sessão; forçar push; commitar ou empurrar fora do `github`; criar/remover worktree; duplicar o parser do `a lista de pendencias` ou a lógica de `src/` |
+| Plugins do Herdr | `herdr-plugin/` | popups v1 linkáveis (`redemoinho.tasks`, `redemoinho.repos`, `redemoinho.diff`, `redemoinho.github`, `redemoinho.sessions`); leem `HERDR_PLUGIN_CONTEXT_JSON` e chamam `herdr`, `bin/workspace`, `git` ou `gh` direto; só o `github` commita e empurra, por ação explícita, com a chave da pessoa ou uma deploy key | abrir socket ou servidor próprio; executar agente ou enviar entrada; fechar pane/sessão; forçar push; commitar ou empurrar fora do `github`; criar/remover worktree; duplicar o parser do `a lista de pendencias` ou a lógica de `src/` |
 | Instalação e atualização | `src/installer.py`, `src/installer_tui.py`, `src/config_cmd.py`, `src/updater.py` | instalação/remoção com manifesto e backup; `workspace config update`; atualização e rollback | executar comando administrativo; executar o agente; chamar o Herdr; desenhar interface (a tela cheia de `installer_tui.py` é dívida até o ) |
 | Entrada | `bin/workspace`, `src/cli.py` | launcher e despacho dos comandos | implementar efeito que tem dono; abrir o agente por conta própria; chamar o Herdr fora de `src/herdr.py` |
 | Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
@@ -191,8 +191,9 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   nenhum duplica o parser do `a lista de pendencias` ou a lógica de `src/`.
 - `github commit` e `github push` são o caminho da sessão para fechar a fatia sem digitar passphrase:
   `GIT_TERMINAL_PROMPT=0`, ssh com `BatchMode=yes` e `SSH_ASKPASS_REQUIRE=never`, chave em
-  `HERDR_GIT_SSH_KEY` ou, quando existe, `~/.ssh/agent_ed25519`. A chave é a do agente ou uma deploy key,
-  autorizada no GitHub pela pessoa; o plugin não lê, copia nem guarda o segredo. O push é explícito,
+  `HERDR_GIT_SSH_KEY` ou, quando existe, `~/.ssh/id_ed25519`. A chave é a da pessoa ou uma deploy key,
+  autorizada no GitHub pela pessoa; para a sessão commitar sem passphrase, `HERDR_GIT_SSH_KEY` aponta
+  para uma chave sem passphrase; o plugin não lê, copia nem guarda o segredo. O push é explícito,
   nunca `--force`, e a sessão só o faz quando a pessoa pede. Acesso ao `redemoinho` público continua
   dependendo do remote SSH e da chave autorizada, não de credencial em config do repo.
 - Sem plugin linkado, o workspace não muda: `src/` e `bin/` não dependem de `herdr-plugin/`.

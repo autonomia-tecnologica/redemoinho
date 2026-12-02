@@ -389,10 +389,10 @@ class PluginTest(unittest.TestCase):
         self.assertEqual(last["SSH_ASKPASS_REQUIRE"], "never")
         self.assertFalse(self.gh_log.exists())
 
-    def test_github_push_falls_back_to_the_default_agent_key(self):
+    def test_github_push_falls_back_to_the_default_key(self):
         home = self.root / "home"
         (home / ".ssh").mkdir(parents=True)
-        key = home / ".ssh" / "agent_ed25519"
+        key = home / ".ssh" / "id_ed25519"
         key.write_text("test key", encoding="utf-8")
         env = dict(self.context(workspace_cwd=str(self.repo)), HOME=str(home))
         result = self.run_plugin("github", "push", env=env)

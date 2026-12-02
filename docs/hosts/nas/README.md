@@ -551,9 +551,9 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
   NAS. A VPS aceita só o comando forçado (`command=`, `from="192.0.2.10"`, `restrict`). `known_hosts_vps` é a chave
   pública da VPS, fixada. Ver `docs/services/backup/README.md`, seção Backup da VPS.
 - `~nas/.docker/.token_seed` (e `buildx/`): estado do Docker buildx, com semente de token. Não é config do repo.
-- `~nas/.ssh/authorized_keys`: chaves públicas de acesso. Não espelhado. Hoje: `agent_ed25519` do agente
-  com `from="192.0.2.10/10"` (só pela tailnet) e a `id_ed25519.pub` do Fulano Exemplo (, 29/11/2026). A
-  `nas_ed25519` foi tirada (o agente é a única chave do cliente em `ssh nas`). Revogar: tirar a linha da chave.
+- `~nas/.ssh/authorized_keys`: chaves públicas de acesso. Não espelhado. Hoje: a `id_ed25519.pub` do
+  Fulano Exemplo (, 29/11/2026), que o  adota no deploy e no `ssh nas`. A `nas_ed25519` foi
+  tirada; a chave do agente sai daqui no . Revogar: tirar a linha da chave.
 
 ## Derivados e restos (não são config; não espelhados)
 
