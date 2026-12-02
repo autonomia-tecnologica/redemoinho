@@ -11,3 +11,5 @@ cada máquina fica no README da pasta dela.
 
 O `vps` se divide em [`host/`](vps/host/README.md), [`host/apps/`](vps/host/apps/README.md),
 [`host/painel/`](vps/host/painel/README.md) e [`scripts/`](vps/scripts/README.md).
+
+O deploy dos hosts usa um schema comum e plano JSON; o contrato está em [`deploy.md`](deploy.md).

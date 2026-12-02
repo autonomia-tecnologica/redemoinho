@@ -5,6 +5,7 @@
 #
 # Modos (um por execução):
 #   --dry-run          lista arquivos e chaves de segredo (sem valores). Não toca a VPS.
+#                      Com --json, delega o plano ao deploy_runner.py (JSON puro).
 #   --bootstrap        1.ª vez: entra como root (pede senha) e cria o admin com a chave pública.
 #   (sem flag)         sincroniza, prepara o host, grava segredos, gera o que falta e sobe o stack.
 #   --join-tailnet     registra a VPS na tailnet como tag:proxy (exige o user Fulano Exemplo no Headscale).
@@ -62,6 +63,7 @@ usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOU
 
 mode=deploy
 com_testes=0
+json=0
 while (( $# )); do
   case "$1" in
     --dry-run) mode=dry ;;
@@ -69,11 +71,15 @@ while (( $# )); do
     --join-tailnet) mode=join ;;
     --lock-ssh) mode=lock ;;
     --com-testes) com_testes=1 ;;
+    --json) json=1 ;;
     -h|--help) usage; exit 0 ;;
     *) die "opção desconhecida: $1 (ver --help)" ;;
   esac
   shift
 done
+if (( json )) && [[ "$mode" != dry ]]; then
+  die "--json só vale com --dry-run (plano JSON fora do shell: deploy_runner.py)"
+fi
 
 ssh_admin() { ssh "$ADMIN_USER@$VPS" "$@"; }
 # IP da tailnet (vps.yaml): o nome vps.ts.<dominio> cai no wildcard do DNS e aponta para o desktop.
@@ -152,6 +158,10 @@ put_secrets() {
 
 case "$mode" in
   dry)
+    if (( json )); then
+      # Plano do manifesto comum, sem falar com a VPS e sem valor de segredo.
+      exec python3 -I "$here/deploy_runner.py" --plan --json --offline
+    fi
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     stage_tree "$tmp"
     echo "== arquivos (origem local -> destino na VPS)"

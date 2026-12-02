@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Deploy idempotente do NAS, guiado por `deploy.yaml`.
 
-Roda no desktop e fala com o NAS por `ssh nas`. Nenhum caminho de repo está
-no código: tudo vem do manifesto. `--check` só lê; `--apply` instala só o que
-difere, recarrega o systemd e sobe só os stacks que mudaram.
+Roda no desktop e fala com o NAS por `ssh nas`. Nenhum caminho de repo esta
+no codigo: tudo vem do manifesto. `--check` so le; `--apply` instala so o que
+difere, recarrega o systemd e sobe so os stacks que mudaram. `--plan` e a mesma
+leitura em modo plano (o que muda), e `--offline` nao fala com a maquina.
 
 Uso:
     python3 hosts/nas/deploy.py --check [--json]
+    python3 hosts/nas/deploy.py --plan [--json] [--offline]
     python3 hosts/nas/deploy.py --apply [--json]
     python3 hosts/nas/deploy.py --rollback REV [--json]
 
-O `core` puxa do repo público com deploy key (); a migração única do bare antigo para o
-histórico público é `hosts/nas/bin/migrate-public-remote.sh`, rodada antes do primeiro apply.
+O schema comum (e o motor) mora em `hosts/deploy_kit/`. O `core` puxa do repo
+publico com deploy key (); a migracao unica do bare antigo para o
+historico publico e `hosts/nas/bin/migrate-public-remote.sh`, rodada antes do
+primeiro apply.
 """
 
 from __future__ import annotations
@@ -22,18 +26,25 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from deploy_manifest import MANIFEST, ManifestError, load_manifest
-from deploy_ops import Deploy
-from deploy_report import ACTION, DRIFT, ERROR, OK, Report
-from deploy_runners import SshRunner
+_HOSTS = Path(__file__).resolve().parents[1]
+if str(_HOSTS) not in sys.path:
+    sys.path.insert(0, str(_HOSTS))
+
+from deploy_kit.manifest import MANIFEST, ManifestError, load_manifest  # noqa: E402
+from deploy_kit.ops import Deploy  # noqa: E402
+from deploy_kit.plan import declared_plan  # noqa: E402
+from deploy_kit.report import ACTION, DRIFT, ERROR, OK, Report  # noqa: E402
+from deploy_kit.runner import SshRunner  # noqa: E402
 
 LABELS = {OK: "IGUAL", DRIFT: "DIFERE", ERROR: "ERRO", ACTION: "AÇÃO"}
 TITLES = {
     "clones": "clones",
     "units": "units",
     "drop-ins": "drop-ins",
+    "files": "arquivos",
     "symlinks": "symlinks",
     "stacks": "stacks",
+    "packages": "pacotes",
     "systemd": "systemd",
     "root": "root",
     "rollback": "rollback",
@@ -69,9 +80,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="confere sem escrever (padrao)")
+    mode.add_argument("--plan", action="store_true", help="plano: o que muda (sem escrever)")
     mode.add_argument("--apply", action="store_true", help="aplica o manifesto")
     mode.add_argument("--rollback", metavar="REV", help="checkout do rev e reaplica")
     parser.add_argument("--json", action="store_true", help="saida JSON")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="nao fala com o host; lista o manifesto (so com --plan/--check)",
+    )
     parser.add_argument("--manifest", type=Path, default=None)
     args = parser.parse_args(argv)
     manifest_path = args.manifest or Path(__file__).resolve().parent / MANIFEST
@@ -80,13 +97,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ManifestError as exc:
         print(f"deploy: {exc}", file=sys.stderr)
         return 2
-    deploy = Deploy(manifest, remote=SshRunner(manifest.ssh))
-    if args.rollback:
-        report = deploy.rollback(args.rollback)
-    elif args.apply:
-        report = deploy.apply()
+    if args.offline and (args.apply or args.rollback):
+        parser.error("--offline so vale para --plan/--check")
+    if args.offline:
+        report = declared_plan(manifest)
     else:
-        report = deploy.check()
+        deploy = Deploy(manifest, remote=SshRunner(manifest.ssh))
+        if args.rollback:
+            report = deploy.rollback(args.rollback)
+        elif args.apply:
+            report = deploy.apply()
+        elif args.plan:
+            report = deploy.plan()
+        else:
+            report = deploy.check()
     if args.json:
         print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
     else:

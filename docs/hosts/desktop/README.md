@@ -317,6 +317,22 @@ Par do Syncthing do NAS (`docs/services/syncthing/README.md`, que tem a configur
   de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
 - Se a unit cair ao subir antes da tailnet (o `192.0.2.10` ainda não existe), `systemctl --user restart syncthing`.
 
+## Deploy local ()
+
+O estado desta máquina também está declarado no schema comum: `hosts/desktop/deploy.yaml` lista
+units (sistema e usuário), arquivos de `etc/`, o stack do Beszel e os pacotes, sem valor de segredo
+(o `env_file` do Beszel é só o caminho `~/.config/beszel/.env`).
+
+```sh
+python3 hosts/desktop/scripts/deploy_runner.py --plan --json     # o que muda (transport: local)
+python3 hosts/desktop/scripts/deploy_runner.py --plan --json --offline  # só o manifesto, sem consultar a máquina
+python3 hosts/desktop/scripts/deploy_runner.py --apply --json    # instala o que difere (sudo -n)
+```
+
+O runner não atualiza o checkout (o repo é a fonte, `manage: false`) e não instala pacote: o plano
+mostra o que falta e a instalação continua sendo um comando seu. Schema e contrato do JSON em
+[`../deploy.md`](../deploy.md).
+
 ## Lint e testes
 
     python3 -I hosts/desktop/scripts/render.py --lint          # toda porta publicada em services/* e hosts/* está no catálogo
