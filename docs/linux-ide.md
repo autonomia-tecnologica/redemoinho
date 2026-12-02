@@ -61,7 +61,7 @@ virou IDE.
 | Sway | compositor Wayland, layout, workspaces e atalhos | `dotfiles/home/.config/sway/` | sem X11, GNOME ou KDE/Plasma |
 | Waybar | barra de status, módulos e área de bandeja | `dotfiles/home/.config/waybar/` | uma barra só; sem segundo framework de barra |
 | bandeja | applets SNI, como o `nm-applet` | config do app + módulo `tray` da Waybar | sem daemon de bandeja próprio |
-| navegador | documentação, web apps, portais da casa | Firefox com tema gerado | navegador é superfície, não o shell do SO |
+| navegador | documentação, web apps, portais da casa | Firefox com tema e papel de parede nativos (sem CSS do Redemoinho) | navegador é superfície, não o shell do SO |
 | terminal | editor, build, git, testes e sessão de IA | Ghostty + tmux + zsh | sem terminal embutido em IDE |
 | nwg-menu | menu de apps, busca, categorias, fixados e energia | `nwg-menu/menu-start.css` gerado | sem script Python que remonta a lista a cada clique |
 | rofi | `drun` avulso e fallback do menu | `rofi/redemoinho.rasi` gerado | sem virar o menu principal |
@@ -80,6 +80,15 @@ Regras da superfície:
   plugin de editor.
 - A bandeja e o navegador fazem parte da superfície mesmo sendo apps de terceiro: o que o ambiente
   controla é a colocação, o tema e o contrato de abertura, não o código do app.
+
+O Firefox é a superfície que tem interface, mas não dá para unificar por completo: o chrome (abas,
+barra de ferramentas, menus) segue a paleta do tema nativo escolhido, não a paleta Redemoinho.
+Unificar exigiria `userChrome.css`, descartado por decisão de 02/12/2026 porque sobrescrevia o tema
+e o papel de parede que a pessoa escolhia na interface. O Redemoinho não estiliza o Firefox. O `user.js` do perfil só fixa o papel de parede da nova aba
+(`browser.newtabpage.activity-stream.newtabWallpapers.wallpaper`; ex.: `dark-blue` = `#031A3E`,
+`blue`, `custom`), que também se troca na engrenagem da nova aba. O tema do chrome é escolhido em
+`about:addons` → Temas (ex.: Blue); o Firefox grava o estado em `extensions.json`, não numa pref, e
+o `user.js` não consegue ativá-lo sozinho. Não há CSS do Redemoinho no navegador.
 
 ## O que fica de fora
 
@@ -198,7 +207,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 - `nwg-menu` como menu de apps e Rofi no `drun` avulso.
 - Ghostty com tmux e zsh; yazi como gerenciador de arquivos no terminal.
 - Neovim com LanguageTool do NAS, micro para escrita e VS Code como editor gráfico.
-- Firefox com tema gerado; Chromium como secundário e nos testes headless.
+- Firefox com tema e papel de parede nativos (sem CSS do Redemoinho); Chromium como secundário e nos testes headless.
 - dunst para notificação, `swaybg`/`swayidle`/`swaylock` para papel de parede, idle e bloqueio.
 - Tema de fonte única em `brand/tokens.json`, gerado por `brand/make_theme.py` e aplicado por
   `redemoinho-theme`.

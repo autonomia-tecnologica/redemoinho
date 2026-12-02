@@ -40,7 +40,7 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| Firefox | navegador do dia a dia | em uso | está no `arch-base.txt`, tem userChrome/userContent/user.js no tema e ocupa a workspace da direita |
+| Firefox | navegador do dia a dia | em uso | está no `arch-base.txt`, tem user.js com tema e papel de parede nativos e ocupa a workspace da direita |
 | Chromium | navegador secundário | em uso, fora do arch-base | também é o Chromium headless dos testes de web; o navegador do uso diário é o Firefox |
 
 ## E-mail

@@ -33,8 +33,6 @@ EXPECTED = {
     "qt6ct/redemoinho.conf",
     "qt6ct/qt6ct.conf",
     "vlc/redemoinho.conf",
-    "firefox/userChrome.css",
-    "firefox/userContent.css",
     "firefox/user.js",
     "rofi/redemoinho.rasi",
     "nwg-menu/menu-start.css",

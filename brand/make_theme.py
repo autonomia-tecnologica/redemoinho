@@ -2,7 +2,8 @@
 """Gera os temas de plataforma da identidade Luna a partir de brand/tokens.json.
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
-esquema KDE, Firefox, Rofi, Wofi, CSS do nwg-menu, tokens CSS, o artefato Android (colors.xml e Luna.java), temas do Herdr,
+esquema KDE, Firefox (tema e papel de parede nativos), Rofi, Wofi, CSS do nwg-menu, tokens CSS,
+o artefato Android (colors.xml e Luna.java), temas do Herdr,
 OpenCode e Claude Code, papel de parede (SVG + PNG), tema do yazi e a prévia HTML.
 Só usa a biblioteca padrão; o PNG precisa do rsvg-convert.
 
@@ -50,7 +51,7 @@ from theme.core import (
     write_files,
 )
 from theme.dunst import dunst_theme
-from theme.firefox import firefox_user_chrome, firefox_user_content, firefox_user_js
+from theme.firefox import firefox_user_js
 from theme.generate import build, check, render
 from theme.ghostty import ghostty_theme
 from theme.gtk import gtk_css, gtk_settings

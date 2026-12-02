@@ -118,7 +118,7 @@ exceção de tema claro.
 
 ## Como rodar
 
-- Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox`
+- Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho-theme` (ou `dotfiles/home/.local/bin/redemoinho-theme`); `--dry-run`, `--no-reload`, `--firefox` (tema e papel de parede nativos)
 - Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`); no OpenCode, `Ctrl+P` → Open settings → Theme → `redemoinho` (ou `theme.name` em `~/.config/opencode/cli.json`). A status line do Claude usa `~/.local/bin/redemoinho-claude-statusline` em `statusLine.command`.
 - Gerar os temas de plataforma (saída padrão `brand/dist/`, fora do git): `python3 brand/make_theme.py`
 - Outra pasta: `python3 brand/make_theme.py --out <pasta>`
@@ -154,7 +154,7 @@ Saída de `brand/dist/`:
 - `ghostty/redemoinho`
 - `gtk-3.0/gtk.css` e `gtk-4.0/gtk.css`
 - `kde/Redemoinho.colors`
-- `firefox/{userChrome.css,userContent.css,user.js}`
+- `firefox/user.js` (tema e papel de parede nativos)
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
 - `herdr/redemoinho.toml` (fragmento `[theme]` mesclado pelo `install_herdr.py`)
@@ -166,8 +166,8 @@ Saída de `brand/dist/`:
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `make_wallpaper.py`)
 - `preview.html`
 
-A chrome do Firefox não tem teste automatizado de aparência, só a geração e os seletores
-cobrados em `tests/test_theme.py`.
+O `user.js` do Firefox não tem teste automatizado de aparência, só a geração e as duas preferências
+cobradas em `tests/test_theme_surfaces.py`.
 
 Saída de `make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
 `favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px),

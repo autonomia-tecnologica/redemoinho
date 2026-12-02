@@ -68,7 +68,7 @@ class ThemeCommandTests(unittest.TestCase):
         after = {path: path.stat().st_mtime_ns for path in SCRIPT.parent.glob("*") if path.is_file()}
         self.assertEqual(before, after)
 
-    def test_firefox_dry_run_lists_the_wallpaper_and_writes_no_file(self):
+    def test_firefox_dry_run_installs_only_user_js_and_writes_no_file(self):
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as state:
             mozilla = pathlib.Path(home) / ".mozilla" / "firefox"
             mozilla.mkdir(parents=True)
@@ -89,11 +89,13 @@ class ThemeCommandTests(unittest.TestCase):
                 capture_output=True, text=True, env=env,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("redemoinho-wallpaper.png", result.stdout)
-            self.assertIn("userContent.css", result.stdout)
-            chrome = mozilla / "abc.default" / "chrome"
-            self.assertFalse((chrome / "userContent.css").exists())
-            self.assertFalse((chrome / "redemoinho-wallpaper.png").exists())
+            self.assertIn("user.js", result.stdout)
+            self.assertNotIn("userContent.css", result.stdout)
+            self.assertNotIn("userChrome.css", result.stdout)
+            self.assertNotIn("redemoinho-wallpaper.png", result.stdout)
+            profile = mozilla / "abc.default"
+            self.assertFalse((profile / "user.js").exists())
+            self.assertFalse((profile / "chrome" / "userContent.css").exists())
 
     def test_firefox_dry_run_finds_the_xdg_profile(self):
         # Firefox 161 guarda o perfil em $XDG_CONFIG_HOME/mozilla/firefox.
@@ -118,9 +120,12 @@ class ThemeCommandTests(unittest.TestCase):
                 capture_output=True, text=True, env=env,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn(str(profile / "chrome/userChrome.css"), result.stdout)
-            self.assertIn("redemoinho-wallpaper.png", result.stdout)
-            self.assertFalse((profile / "chrome" / "userChrome.css").exists())
+            self.assertIn(str(profile / "user.js"), result.stdout)
+            self.assertNotIn("userContent.css", result.stdout)
+            self.assertNotIn("userChrome.css", result.stdout)
+            self.assertNotIn("redemoinho-wallpaper.png", result.stdout)
+            self.assertFalse((profile / "user.js").exists())
+            self.assertFalse((profile / "chrome" / "userContent.css").exists())
 
 
 class QtEnvironmentTests(unittest.TestCase):
