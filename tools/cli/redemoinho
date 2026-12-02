@@ -141,7 +141,7 @@ def _command_lines(commands: dict[str, dict]) -> list[str]:
 
 def help_text(commands: dict[str, dict]) -> str:
     lines = [
-        f"{PROGRAM} — despacha para comandos definidos em tools/cli/commands.json",
+        f"{PROGRAM}: despacha para comandos definidos em tools/cli/commands.json",
         "",
         "Uso:",
         f"  {PROGRAM}                    mostra esta ajuda",

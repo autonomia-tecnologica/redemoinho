@@ -76,7 +76,7 @@ def preview_html(tokens: dict) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luna — prévia do sistema de design</title>
+<title>Luna: prévia do sistema de design</title>
 <style>
 {header("/*", " */")}
 :root {{

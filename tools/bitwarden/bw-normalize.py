@@ -57,7 +57,7 @@ APAGAR = [
 ]
 
 # o caso que o Fulano Exemplo mandou conferir antes: se o item não tiver identificador
-# nenhum além do nome no campo usuário, sai — mas só com --sim-apagar-condicional
+# nenhum além do nome no campo usuário, só sai com --sim-apagar-condicional
 APAGAR_CONDICIONAL = ["Fulano Exemplo"]
 
 # ------------------------------------------------------------- normalização
@@ -171,7 +171,7 @@ def cpf_canonico(usuario: str) -> str:
 
     **Onze dígitos não bastam para dizer que é CPF**: celular brasileiro também
     tem onze (DDD de 2 + 9). Foi assim que a primeira rodada formatou telefone
-    como CPF — `(31) 99743-4425` virou `000.000.000-00`.
+    como CPF: `(31) 99743-4425` virou `000.000.000-00`.
     """
     if re.sub(r"\D", "", usuario) == CPF_DIGITOS:
         return CPF_CANONICO
@@ -215,7 +215,7 @@ def como_lista(bruto: str, origem: str) -> list[dict]:
 def le_itens() -> list[dict]:
     """Os itens do cofre, de onde vier.
 
-    Se a entrada padrão trouxer o JSON do `bw list items`, usa o que veio —
+    Se a entrada padrão trouxer o JSON do `bw list items`, usa o que veio,
     assim `bw list items | python3 bw-normalize.py` funciona. Se não, chama o
     `bw` ele mesmo (é o que o `--apply` precisa, porque relê depois de escrever).
     """
@@ -252,7 +252,7 @@ def acha(itens: list[dict], nome: str, usuario: str) -> dict:
     ]
     if len(casam) > 1:
         sys.exit(
-            f"achei {len(casam)} itens para «{nome}» <{usuario}> — ambíguo. "
+            f"achei {len(casam)} itens para «{nome}» <{usuario}>: ambíguo. "
             "Nada foi tocado."
         )
     return casam[0] if casam else None
@@ -279,7 +279,7 @@ def plano_funcao(itens: list[dict], aplicar: bool) -> None:
 
         # fusão já feita numa rodada anterior: o que saía não existe mais
         if sai is None:
-            print(f"\n- «{sai_nome}» <{sai_usuario}>: já não existe — fusão já feita")
+            print(f"\n- «{sai_nome}» <{sai_usuario}>: já não existe, fusão já feita")
             continue
         if fica is None:
             # caso `fotop.com.br` -> «Fotop»: o que ficou foi renomeado para o
@@ -287,7 +287,7 @@ def plano_funcao(itens: list[dict], aplicar: bool) -> None:
             if sai.get("name", "").strip() == nome_normalizado(fica_nome):
                 print(
                     f"\n- «{sai_nome}» <{sai_usuario}>: é o que ficou de "
-                    f"«{fica_nome}», só renomeado — fusão já feita"
+                    f"«{fica_nome}», só renomeado, fusão já feita"
                 )
                 continue
             sys.exit(
@@ -349,7 +349,7 @@ def plano_apagar(itens: list[dict], aplicar: bool, condicional: bool) -> None:
             print(f"    «{item['name']}»")
         alvos += casam
 
-    print("\n## Apagar — o caso condicional (conferir o identificador)")
+    print("\n## Apagar: o caso condicional (conferir o identificador)")
     for usuario in APAGAR_CONDICIONAL:
         casam = [i for i in itens if usuario_de(i).casefold() == usuario.casefold()]
         for item in casam:
@@ -433,15 +433,15 @@ def plano_normalizar(itens: list[dict], aplicar: bool) -> None:
 
     if outros:
         print(
-            f"\n### onze dígitos que não são o CPF dele: {len(outros)} item(ns) — NÃO tocados"
+            f"\n### onze dígitos que não são o CPF dele: {len(outros)} item(ns): NÃO tocados"
         )
-        print("    (é CPF de outra pessoa? telefone? número de conta? — confira)")
+        print("    (é CPF de outra pessoa? telefone? número de conta? Confira)")
         for item, usuario in outros:
             print(f"    «{item['name']}»  <{usuario}>")
 
     if FALTANDO:
         print(f"\n### domínio sem nome curado no `bw-names.tsv` ({len(FALTANDO)})")
-        print("    Caiu no automático — acrescente a linha certa no arquivo.")
+        print("    Caiu no automático: acrescente a linha certa no arquivo.")
         for dominio in sorted(FALTANDO):
             etiqueta = dominio.split(".")[0]
             print(f"    {dominio}  ->  «{etiqueta[:1].upper() + etiqueta[1:]}»")
@@ -512,7 +512,7 @@ def plano_dominios(itens: list[dict]) -> None:
             for m in membros
         }
         print(
-            f"\n- {dominio} — {len(membros)} itens, "
+            f"\n- {dominio}: {len(membros)} itens, "
             f"{len(usuarios)} usuário(s), {len(senhas)} senha(s) distinta(s)"
         )
         for m in membros:
@@ -538,7 +538,7 @@ def main() -> int:
     itens = le_itens()
     print(f"{len(itens)} logins no cofre.")
     if not args.apply:
-        print("MODO SECO — nada será escrito. Use --apply para executar.\n")
+        print("MODO SECO: nada será escrito. Use --apply para executar.\n")
 
     plano_funcao(itens, args.apply)
 

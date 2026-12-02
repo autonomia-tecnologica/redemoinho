@@ -11,7 +11,7 @@ três chaves de `settings.json`:
 
 Todo o resto do ZIP (favoritos, grade, widgets, `meta` e entradas desconhecidas) é
 copiado byte a byte. O snapshot aplicado é config versionada da porta Android em
-`brand/android/kvaesitso/`; este script só aplica o patch — não guarda estado nem
+`brand/android/kvaesitso/`; este script só aplica o patch, não guarda estado nem
 decide o layout.
 
 Uso:

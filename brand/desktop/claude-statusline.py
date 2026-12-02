@@ -131,7 +131,7 @@ def build_line(data: dict) -> str:
         field(data, "workspace", "repo", "name"),
         base_name(field(data, "workspace", "project_dir")),
         base_name(cwd),
-    ) or "—"
+    ) or "-"
     branch = first_text(
         field(data, "worktree", "branch"),
         git_branch(cwd),
@@ -148,7 +148,7 @@ def build_line(data: dict) -> str:
     if branch:
         parts += [separator, paint(branch, TEAL)]
     if percent is None:
-        parts += [separator, paint("ctx", MUTED), paint("—", MUTED)]
+        parts += [separator, paint("ctx", MUTED), paint("-", MUTED)]
     else:
         tone = BAD if percent >= CONTEXT_BAD else WARN if percent >= CONTEXT_WARN else OK
         parts += [separator, paint("ctx", MUTED), paint(f"{percent}%", tone, bold=True)]

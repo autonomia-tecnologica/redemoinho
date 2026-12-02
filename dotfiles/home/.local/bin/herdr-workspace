@@ -9,7 +9,7 @@
 # restaurada abre no último espaço usado em vez do espaço do projeto. O probe
 # continua barato (`herdr workspace list`), como antes; quando o servidor sobe,
 # a ação é delegada ao `workspace open --ensure-agent`, que foca o espaço
-# existente (publicando os tokens) ou cria o espaço + agente + tokens — sem
+# existente (publicando os tokens) ou cria o espaço + agente + tokens, sem
 # duplicar agente nem pane.
 set -u
 
