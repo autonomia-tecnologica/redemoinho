@@ -26,7 +26,7 @@ import make_theme as mt  # noqa: E402
 TOKENS = json.loads((BRAND / "tokens.json").read_text(encoding="utf-8"))
 FRAGMENT = mt.herdr_theme(TOKENS)
 SCRIPT = BRAND / "install_herdr.py"
-README = BRAND / "herdr" / "README.md"
+README = ROOT / "docs" / "brand" / "herdr" / "README.md"
 UI = BRAND / "herdr" / "ui.toml"
 MANIFEST = json.loads((BRAND / "manifest.json").read_text(encoding="utf-8"))
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
@@ -469,8 +469,8 @@ class DocumentationTests(unittest.TestCase):
         ):
             with self.subTest(heading=heading):
                 self.assertIn(heading, self.text)
-        self.assertIn("../tokens.json", self.text)
-        self.assertIn("../redemoinho.svg", self.text)
+        self.assertIn("brand/tokens.json", self.text)
+        self.assertIn("brand/redemoinho.svg", self.text)
         self.assertIn("dotfiles/home/.config/waybar/herdr.svg", self.text)
 
     def test_manifest_includes_the_contract(self):

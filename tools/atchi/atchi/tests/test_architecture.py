@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = ROOT / "atchi"
-ARCH = ROOT / "ARCH.md"
+ARCH = ROOT.parents[1] / "docs" / "tools" / "atchi" / "ARCH.md"
 
 # As seções que `ARCH.md` precisa ter. O título e o nível são a interface: um
 # leitor procura por eles, e o freio não adivinha um sinônimo.

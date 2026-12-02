@@ -1,6 +1,6 @@
 """Tests for the forced harness mechanism: the Claude Code hook and the settings renderer.
 
-Every test builds a fixture harness (forcado.yaml, CLAUDE.md and regras/*.md) in a temporary
+Every test builds a fixture harness (enforced.yaml, CLAUDE.md and regras/*.md) in a temporary
 directory and points AT_HARNESS_DIR and AT_HARNESS_STATE at it, so neither the development harness
 nor the real cache is read or written. The hook is exercised as a child process with simulated
 stdin, the same way Claude Code invokes it."""
@@ -91,7 +91,7 @@ class HarnessTest(unittest.TestCase):
         self.write_harness(HARNESS_POLICY)
 
     def write_harness(self, text):
-        (self.harness / "forcado.yaml").write_text(text, encoding="utf-8")
+        (self.harness / "enforced.yaml").write_text(text, encoding="utf-8")
 
     def env(self):
         env = dict(os.environ, HOME=str(self.home), AT_HARNESS_DIR=str(self.harness),
@@ -270,7 +270,7 @@ class HarnessTest(unittest.TestCase):
                 self.assertEqual(proc.stdout.strip(), "")
 
     def test_missing_harness_fails_open(self):
-        (self.harness / "forcado.yaml").unlink()
+        (self.harness / "enforced.yaml").unlink()
         proc = self.run_hook(self.write())
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout.strip(), "")
@@ -312,7 +312,7 @@ class HarnessTest(unittest.TestCase):
                 self.assertNotIn("/mnt/", text)
 
     def test_repository_settings_is_the_rendered_production_harness(self):
-        """The committed settings.json must be reproducible from the installed forcado.yaml."""
+        """The committed settings.json must be reproducible from the installed enforced.yaml."""
         self.assertTrue(REPO_SETTINGS.is_file())
         settings = json.loads(REPO_SETTINGS.read_text(encoding="utf-8"))
         self.assertIn("Bash(sudo:*)", settings["permissions"]["deny"])
@@ -338,9 +338,9 @@ class HarnessRulesTest(unittest.TestCase):
     """The written harness must state the new default: the AI writes code and tests together."""
 
     files = {
-        "HARNESS.md": ROOT / "harness" / "HARNESS.md",
-        "agentes.md": ROOT / "harness" / "regras" / "agentes.md",
-        "dispatch.md": ROOT / "harness" / "regras" / "dispatch.md",
+        "HARNESS.md": ROOT.parent.parent / "docs" / "harness" / "HARNESS.md",
+        "agentes.md": ROOT.parent.parent / "docs" / "harness" / "regras" / "agentes.md",
+        "dispatch.md": ROOT.parent.parent / "docs" / "harness" / "regras" / "dispatch.md",
     }
 
     def rule_text(self, name):

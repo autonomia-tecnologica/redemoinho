@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Teste do hardlink do Radarr/Sonarr (): hosts/nas/bin/hardlink-check.sh e o
-# procedimento em hosts/nas/README.md.
+# procedimento em docs/hosts/nas/README.md.
 #
 # Roda sem NAS, sem root e sem rede. Usa só $HOME/.cache (nada em /tmp), cria e apaga a
 # pasta no fim. Confere inode e `nlink` de verdade no filesystem local, o caminho de
@@ -13,7 +13,7 @@ set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$here/../bin/hardlink-check.sh"
-readme="$here/../README.md"
+readme="$here/../../../docs/hosts/nas/README.md"
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}"
 mkdir -p "$cache" || exit 1

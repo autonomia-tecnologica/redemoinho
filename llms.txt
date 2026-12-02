@@ -1,0 +1,54 @@
+# Redemoinho
+
+> Monorepo pessoal de um ambiente Linux: apps, serviços da casa, hosts, ferramentas, dotfiles, marca
+> e a documentação de projeto. O `HARNESS.md` descreve como uma sessão de LLM deve trabalhar aqui.
+
+Nada aqui é automático: o `HARNESS.md` é texto para orientar a LLM, não uma política que a LLM
+aplica sozinha. Se você baixou o repo para estudar a LLM, trate o harness como ponto de partida:
+leia, escolha o que faz sentido e ajuste ao seu ambiente. O conteúdo foi gerado com IA e revisado
+por uma pessoa.
+
+## Entrada
+
+- [README](README.md): visão geral, camadas, segurança, git/deploy e comandos de teste.
+- [ARCH](ARCH.md): contrato de desenho do repo; camadas, direção de dependência e donos de efeito.
+- [SECURITY](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa.
+- [Documentação](docs/README.md): índice navegável de toda a documentação em `docs/`.
+
+## Harness
+
+- [HARNESS](docs/harness/HARNESS.md): o texto de regra enxuto e canônico que entra em toda sessão.
+- [Índice do harness](docs/harness/README.md): o gatilho de leitura de cada regra.
+- [enforced.yaml](docs/harness/enforced.yaml): a lista declarativa do que vira bloqueio de hook ou `deny`.
+- [arch-format](docs/harness/arch-format.md): o piso de um `ARCH.md` de camada.
+- [choke-point](docs/harness/choke-point.md): dono único por efeito.
+- [ORIGEM](docs/harness/ORIGEM.md): a origem de cada regra, decisão por decisão.
+- [Regras](docs/harness/regras/): detalhe por assunto; comece pelo [glossário](docs/harness/regras/glossary.md).
+
+## Camadas
+
+- [Apps](docs/apps/README.md): apps com tela, um app por pasta e plataforma em subpasta.
+- [Marca](docs/brand/README.md): símbolo, ícones, design system e geradores de tema.
+- [Serviços](docs/services/README.md): um stack por pasta, na máquina declarada em `hosts/`.
+- [Hosts](docs/hosts/README.md): uma pasta por máquina (`desktop`, `nas`, `vps`).
+- [Ferramentas](docs/tools/README.md): ferramentas e scripts avulsos, um assunto por pasta.
+- [Dotfiles](docs/dotfiles/README.md): o ambiente do desktop; `home/` espelha o `$HOME`.
+- [Workshop](docs/workshop/README.md): kit recomendado por atividade.
+- [Dependências](docs/deps/README.md): dependências de sistema por assunto.
+
+## Índices de detalhe
+
+- [apps/alertas](docs/apps/alertas/README.md), [apps/apps](docs/apps/apps/README.md),
+  [apps/crossing](docs/apps/crossing/README.md), [apps/lauda](docs/apps/lauda/README.md),
+  [apps/painel](docs/apps/painel/README.md).
+- [brand/android](docs/brand/android/README.md), [brand/desktop](docs/brand/desktop/README.md),
+  [brand/herdr](docs/brand/herdr/README.md), [brand/services](docs/brand/services/README.md).
+- [hosts/vps](docs/hosts/vps/README.md), [hosts/desktop](docs/hosts/desktop/README.md),
+  [hosts/nas](docs/hosts/nas/README.md).
+- [tools/ai-workspace](docs/tools/ai-workspace/README.md), [tools/atchi](docs/tools/atchi/README.md),
+  [tools/cli](docs/tools/cli/README.md).
+
+## i18n
+
+- [HELP.pt-BR](docs/tools/ai-workspace/i18n/HELP.pt-BR.md): ajuda do workspace.
+- [i18n do workspace](docs/tools/ai-workspace/i18n/): pasta das traduções.

@@ -1,5 +1,12 @@
 # redemoinho
 
+> **Nada aqui é automático.**
+>
+> Este repositório é documentação e código de um ambiente; o `HARNESS.md` é texto para orientar a
+> LLM, não uma política que a LLM aplica sozinha. Se você baixou o repo para estudar a LLM, trate o
+> harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. O conteúdo
+> foi gerado com IA e revisado por uma pessoa.
+
 O código do Fulano Exemplo num repo só: apps, serviços da casa, máquinas, ferramentas, dotfiles e a marca. O
 checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de trabalho
 separada. A home é organizada por destino: `~/Repos/` guarda os repositórios, `~/Scripts/` os scripts
@@ -14,13 +21,13 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 | camada | doc | o que é |
 |---|---|---|
-| `apps/` | [`apps/ARCH.md`](apps/ARCH.md) · [`README`](apps/README.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
-| `services/` | [`services/ARCH.md`](services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
-| `hosts/` | [`hosts/ARCH.md`](hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS); a `oracle/` está aposentada e sai do repo |
-| `tools/` | [`tools/ARCH.md`](tools/ARCH.md) · [`README`](tools/README.md) | ferramentas e scripts avulsos, um assunto por pasta |
-| `dotfiles/` | [`dotfiles/ARCH.md`](dotfiles/ARCH.md) · [`README`](dotfiles/README.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
-| `brand/` | [`brand/ARCH.md`](brand/ARCH.md) · [`README`](brand/README.md) | a marca: símbolo, ícones e os geradores de tema |
-| `deps/` | [`deps/README.md`](deps/README.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
+| `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`README`](docs/apps/README.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
+| `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
+| `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS); a `oracle/` está aposentada e sai do repo |
+| `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`README`](docs/tools/README.md) | ferramentas e scripts avulsos, um assunto por pasta |
+| `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`README`](docs/dotfiles/README.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
+| `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`README`](docs/brand/README.md) | a marca: símbolo, ícones e os geradores de tema |
+| `deps/` | [`docs/deps/README.md`](docs/deps/README.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base
 
@@ -29,10 +36,10 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
 - [`ARCH.md`](ARCH.md): contrato de desenho do repo.
-- [`dotfiles/pkg/apps-recomendados.md`](dotfiles/pkg/apps-recomendados.md): lista pública dos apps
+- [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md): lista pública dos apps
   que compõem o desktop e o celular, por categoria e estado.
-- [`brand/RULES.md`](brand/RULES.md), [`brand/ICONS.md`](brand/ICONS.md) e
-  [`brand/DESIGN.md`](brand/DESIGN.md): regras duras, estrutura dos ícones e sistema de design.
+- [`docs/brand/RULES.md`](docs/brand/RULES.md), [`docs/brand/ICONS.md`](docs/brand/ICONS.md) e
+  [`docs/brand/DESIGN.md`](docs/brand/DESIGN.md): regras duras, estrutura dos ícones e sistema de design.
 
 ## Segurança
 
@@ -52,7 +59,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   (`/home/exemplo/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`: deploy é
   `python3 hosts/nas/deploy.py --apply` no desktop, que faz o `pull --ff-only` e instala só o que
   difere. A sequência de aplicação e o ponto de volta estão em
-  [`hosts/nas/README.md`](hosts/nas/README.md).
+  [`docs/hosts/nas/README.md`](docs/hosts/nas/README.md).
 - Enquanto a migração não é aplicada no NAS, o push ainda vai para o bare `nas:.../redemoinho.git` e
   o hook antigo atualiza `/srv/redemoinho`; depois dela, o bare antigo (com dado pessoal) pode ser
   arquivado.
@@ -67,7 +74,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 ## Desenvolvimento
 
 Na raiz do repo, instale uma vez as dependências de sistema de [`deps/arch.txt`](deps/arch.txt)
-(pacotes do Arch Linux base; os demais assuntos estão em [`deps/README.md`](deps/README.md)):
+(pacotes do Arch Linux base; os demais assuntos estão em [`docs/deps/README.md`](docs/deps/README.md)):
 
 ```sh
 make deps

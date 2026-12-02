@@ -30,6 +30,8 @@ SOURCE_FILE = "source.json"
 # (e.g. `docs/a lista de pendencias`) that must not turn into a false drift.
 CODE_EXTENSIONS = {".py", ".js", ".yaml", ".yml", ".json", ".sh", ".conf", ".toml", ".ini",
                    ".cfg", ".bash", ".zsh"}
+# `harness` is the installed/packaged folder; in this monorepo the text lives in `docs/harness`,
+# and the source root (source.json) is what the cited-path check uses there.
 CODE_DIRS = {"src", "bin", "harness", "security", "config", "i18n", "tests"}
 
 

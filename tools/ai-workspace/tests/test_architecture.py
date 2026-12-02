@@ -15,8 +15,10 @@ import unittest
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
+REPO = ROOT.parent.parent
 SRC = ROOT / "src"
-ARCH = ROOT / "ARCH.md"
+DOCS = REPO / "docs" / "tools" / "ai-workspace"
+ARCH = DOCS / "ARCH.md"
 
 # Exact titles required by harness/arch-format.md.
 ARCH_SECTIONS = (
@@ -38,11 +40,11 @@ ARCH_SECTIONS = (
 LEGACY_SURFACE = ("viewer", "tmux", "painel", "statusbar", "ai-tmux-workspace",
                   "ambiente-de-trabalho", "pkexec")
 HEADLESS_DOCS = (
-    "README.md",
-    "SECURITY.md",
-    "install.sh",
-    "remove.sh",
-    ".github/workflows/ci.yml",
+    DOCS / "README.md",
+    DOCS / "SECURITY.md",
+    ROOT / "install.sh",
+    ROOT / "remove.sh",
+    ROOT / ".github" / "workflows" / "ci.yml",
 )
 
 # No module may emit a guarded terminal effect: the drawing layer was removed.
@@ -221,12 +223,11 @@ class ArchDocumentTest(unittest.TestCase):
 
     def test_headless_docs_have_no_legacy_surface(self):
         bad = {}
-        for relative in HEADLESS_DOCS:
-            path = ROOT / relative
+        for path in HEADLESS_DOCS:
             text = path.read_text(encoding="utf-8")
             found = [term for term in LEGACY_SURFACE if term in text]
             if found:
-                bad[relative] = found
+                bad[str(path.relative_to(REPO))] = found
         self.assertEqual(
             bad, {},
             "the headless docs must not name the old surface: " + repr(bad),
