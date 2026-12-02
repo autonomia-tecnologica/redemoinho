@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Tar full diário do Radicale (dados em /home/fulano/Apps/radicale, texto puro, ~5 MB) para o HD de
+# Tar full diário do Radicale (dados em $APPS_ROOT/radicale, texto puro, ~5 MB) para o HD de
 # backup: /mnt/Backup/Radicale/radicale-AAAA-MM-DD.tar.gz. Retém os 30 mais novos no HD.
 # O B2 pega o arquivo depois, no backup-b2.sh (mesma unit).
 #

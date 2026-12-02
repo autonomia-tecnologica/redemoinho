@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Copia os repos git bare do NAS (/home/fulano/Apps/git; mídia e instância, e o antigo do redemoinho
+# Copia os repos git bare do NAS ($APPS_ROOT/git; mídia e instância, e o antigo do redemoinho
 # até ele ser arquivado) para o HD de backup:
 #   /mnt/Backup/Git/<repo>.git/
 # Caminho: NAS -> HD (aqui) -> B2 (bin/backup-b2.sh, que sobe o HD inteiro). Roda pela unit nas-backup.service,
@@ -12,7 +12,7 @@
 # Uso:  backup-git.sh [--dry-run]
 set -euo pipefail
 
-SRC=/home/fulano/Apps/git
+SRC="${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/git"
 DST=/mnt/Backup/Git
 
 DRYRUN=()

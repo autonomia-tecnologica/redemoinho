@@ -152,3 +152,20 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas/README.md`, com 
 - Em aberto: o refresh do token do A17 na VPS (depois das 20:20 UTC) e a contagem das consultas do A17 ao ntfy no log do
   Caddy do NAS (agora legível pelo `nas`); não é do Kuma e fica na .
 - Decidido: nós da tailnet fora do Kuma (ver Monitores); login do Kuma desligado, conta de admin guardada no NAS.
+
+## Variáveis no NAS ()
+
+ Uptime Kuma: status e vigias; dados em `$APPS_ROOT/uptime-kuma`.
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/uptime-kuma/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/uptime-kuma/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/uptime-kuma/.env -f /srv/redemoinho/services/uptime-kuma/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

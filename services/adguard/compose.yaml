@@ -2,11 +2,11 @@
 # Container só dele (regra do NAS: um serviço por container).
 #
 # Rede do host (network_mode: host), porque a 53 precisa escutar nos endereços da LAN e da tailnet:
-# <ip-nas-lan> (IPv4), <dns-ipv6-ll> (IPv6 link-local, na enp3s0) e 192.0.2.10 (tailnet). O nftables
+# <ip-nas-lan> (IPv4), <dns-ipv6-ll> (IPv6 link-local, na enp3s0) e $TAILNET_IP_NAS (tailnet). O nftables
 # (hosts/nas/etc/nftables.conf) deixa a 53 só para a LAN e a tailnet; o resto cai.
 # Painel web em 127.0.0.1:3000 (pelo Caddy do NAS, host network, exposure admin: hosts/desktop/services.yaml).
 # Upstream: Quad9 por DoT (tls://dns.quad9.net; bootstrap 9.9.9.9 e 149.112.112.112).
-# Dados: /home/fulano/Apps/adguard/{conf,work} (dono 950:944). A config é do AdGuard (ele reescreve o
+# Dados: $APPS_ROOT/adguard/{conf,work} (dono 950:944). A config é do AdGuard (ele reescreve o
 # AdGuardHome.yaml ao mudar pelo painel), por isso não é espelhada aqui. Ver services/adguard/README.md.
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/adguard/compose.yaml up -d
@@ -29,6 +29,6 @@ services:
     environment:
       TZ: "America/Sao_Paulo"
     volumes:
-      - /home/fulano/Apps/adguard/work:/opt/adguardhome/work
-      - /home/fulano/Apps/adguard/conf:/opt/adguardhome/conf
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/adguard/work:/opt/adguardhome/work
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/adguard/conf:/opt/adguardhome/conf
     mem_limit: 512m

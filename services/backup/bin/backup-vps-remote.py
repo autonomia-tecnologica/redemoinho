@@ -4,7 +4,7 @@
 O deploy.sh copia este arquivo para /srv/infra/backup/backup-vps-remote.py. A chave do NAS em
 /home/admin/.ssh/authorized_keys força o comando (só este; sem shell):
 
-    command="sudo -n /usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py --vpn-root /srv/vpn --secrets /etc/infra/secrets",from="192.0.2.10",restrict <chave>
+    command="sudo -n /usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py --vpn-root /srv/vpn --secrets /etc/infra/secrets",from="192.0.2.6",restrict <chave>
 
 O backup-vps.sh do NAS lê o stdout (tar.gz) e cifra com age. Escreve um tar.gz no stdout com:
   db/authelia.sqlite3          banco do Authelia (snapshot pela API de backup do sqlite)

@@ -3,7 +3,7 @@
 #
 # Login: o Authelia da VPS (forward_auth do Caddy do NAS, login: authelia no catálogo). O Radicale
 # aceita o Remote-User do Caddy (config desta pasta, [auth] http_remote_user).
-# Dados: /home/fulano/Apps/radicale (disco B, sem cifra) até o NVMe protegido chegar.
+# Dados: $APPS_ROOT/radicale (disco B, sem cifra) até o NVMe protegido chegar.
 # Escuta só no loopback do NAS; o Caddy do NAS atende radicale.<dominio> pela tailnet.
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/radicale/compose.yaml up -d --build
@@ -21,7 +21,7 @@ services:
       TZ: "America/Sao_Paulo"
     volumes:
       - ./config:/etc/radicale/config:ro
-      - /home/fulano/Apps/radicale:/data
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/radicale:/data
     ports:
       - "127.0.0.1:5232:5232"
     mem_limit: 512m

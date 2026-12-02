@@ -56,3 +56,20 @@ do NAS pôr `WWW-Authenticate: Basic realm="authelia"` na rota `radicale.` (só 
     curl -sD- -o /dev/null -X PROPFIND -H 'Accept: text/xml' https://radicale.<dominio>/ | grep -i www-authenticate
 
 - Backup do NAS (): o tar do Radicale e o envio ao S3 são de `services/backup/` (unit `nas-backup`). Lista e estado: `docs/services/backup/README.md`.
+
+## Variáveis no NAS ()
+
+ Radicale: CalDAV/CardDAV; dados em `$APPS_ROOT/radicale`.
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/radicale/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/radicale/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/radicale/.env -f /srv/redemoinho/services/radicale/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

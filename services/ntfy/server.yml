@@ -2,14 +2,13 @@
 # Chaves não listadas ficam no padrão. Sem `upstream-base-url` e sem `firebase-key-file`: nada sai
 # para fora da casa (sem Firebase/APNs). Sem `attachment-cache-dir`: anexos desligados.
 
-# URL pública (a do Caddy do NAS, na tailnet de admin).
-base-url: "https://ntfy.example.org"
+# URL pública (a do Caddy do NAS, na tailnet de admin): vem de NTFY_BASE_URL no compose, por DOMAIN.
 # Dentro do container, porta 8080 (o compose publica 127.0.0.1:8093 do NAS).
 listen-http: ":8080"
 # Atrás do Caddy: confia no X-Forwarded-For do proxy para o gate e o log.
 behind-proxy: true
 
-# Dados no volume /var/lib/ntfy (= /home/fulano/Apps/ntfy no NAS).
+# Dados no volume /var/lib/ntfy (= $APPS_ROOT/ntfy no NAS).
 auth-file: "/var/lib/ntfy/auth.db"
 auth-default-access: "deny-all"
 enable-signup: false
