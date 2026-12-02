@@ -22,7 +22,7 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
 | Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
 | Oficina | `workshop/`: [`workshop/ARCH.md`](workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
-| Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `SEPARATION.md`, `ARCH.md` | contrato do repo, backlog, segurança, separação e desenho | virar histórico ou diário |
+| Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `ARCH.md` | contrato do repo, backlog, segurança e desenho | virar histórico ou diário |
 
 Cada camada de código tem a ficha própria citada na tabela; `deps/` é um conjunto de arquivos por
 ecossistema e a automação e os documentos vivem na raiz. A lista pública de apps recomendados do
@@ -282,3 +282,4 @@ responde, antes do próximo passo.
 - Remover tem dois sentidos e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o código fica) ou apagar do repositório (sai do git e do histórico) · 2026-12-02 · redemoinho
 - Deploy separa artefato de unidade: a camada produz o pacote (APK, tema, imagem, config), o host declara a unidade (destino, dono, modo, ação, verificação) e o runner aplica; todo runner expõe o plano em JSON para o painel · 2026-12-02 · redemoinho
 - A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
+- Desenvolvimento do Redemoinho usa só branch, nunca worktree: worktree multiplica o custo de merge; sessão paralela é esperada e a fatia isola por caminho · 2026-12-02 · redemoinho
