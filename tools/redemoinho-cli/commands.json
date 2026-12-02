@@ -35,6 +35,15 @@
         "parallel": "ids que podem rodar em paralelo"
       }
     },
+    "deploy": {
+      "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra)",
+      "builtin": true,
+      "subcommands": {
+        "nas": "NAS (empurra a instância e aplica o playbook)",
+        "vps": "VPS (VPS)",
+        "desktop": "desktop (desktop, local)"
+      }
+    },
     "theme": {
       "description": "Gera e adota o tema Redemoinho no desktop",
       "builtin": true

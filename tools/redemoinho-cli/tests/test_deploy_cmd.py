@@ -1,0 +1,270 @@
+"""`redemoinho deploy` (src/deploy_cmd.py): git, ansible-playbook e ssh-add falsos; nada de rede.
+
+Cada binário falso anexa uma linha a `calls`, então o teste prova a ordem (push antes do playbook) e o
+que vai em argv e no ambiente. O Ansible real nunca roda aqui.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REDEMOINHO = ROOT / "redemoinho"
+SRC = ROOT / "src"
+
+GIT = """#!/usr/bin/env bash
+# git -C <path> <subcomando> ...
+path="$2"; sub="$3"
+echo "git $(basename "$path") $sub" >> "$LOG/calls"
+case "$sub" in
+  status) printf '%s' "${FAKE_DIRTY:-}" ;;
+  rev-list) case "$(basename "$path")" in
+              instance) echo "${FAKE_AHEAD_INSTANCE:-0}" ;;
+              *) echo "${FAKE_AHEAD_CORE:-0}" ;;
+            esac ;;
+  push) exit "${FAKE_PUSH_RC:-0}" ;;
+esac
+"""
+ANSIBLE = """#!/usr/bin/env bash
+echo "ansible-playbook" >> "$LOG/calls"
+printf '%s\\n' "$@" > "$LOG/ansible_argv"
+pwd > "$LOG/ansible_cwd"
+env | grep -E '^ANSIBLE_' | sort > "$LOG/ansible_env"
+env | cut -d= -f1 | sort > "$LOG/env_names"
+exit "${FAKE_ANSIBLE_RC:-0}"
+"""
+SSH_ADD = """#!/usr/bin/env bash
+echo "ssh-add" >> "$LOG/calls"
+exit "${FAKE_AGENT_RC:-0}"
+"""
+
+
+class DeployCommandTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        tmp = Path(self._tmp.name).resolve()
+        self.checkout = tmp / "checkout"
+        self.log = tmp / "log"
+        self.bin = tmp / "bin"
+        for folder in (self.log, self.bin):
+            folder.mkdir()
+        for host_dir in ("nas", "vps", "desktop"):
+            ansible = self.checkout / "instance" / "hosts" / host_dir / "ansible"
+            ansible.mkdir(parents=True)
+            (ansible / "site.yml").write_text("- hosts: all\n")
+            (ansible / "inventory.yml").write_text("all: {}\n")
+        self.install_fakes(ansible=True)
+        self.config = tmp / "config.yaml"
+        self.config.write_text("manage: false\n")
+        self.env = dict(os.environ, HOME=str(tmp), REDEMOINHO_ROOT=str(self.checkout),
+                        AT_WS_CONFIG=str(self.config), NO_COLOR="1", LOG=str(self.log),
+                        PATH=f"{self.bin}:{os.environ['PATH']}")
+        self.env.pop("ANSIBLE_SSH_ARGS", None)
+        self.env.pop("ANSIBLE_CONFIG", None)
+
+    def install_fakes(self, ansible):
+        fakes = {"git": GIT, "ssh-add": SSH_ADD, **({"ansible-playbook": ANSIBLE} if ansible else {})}
+        for name, body in fakes.items():
+            (self.bin / name).write_text(body)
+            (self.bin / name).chmod(0o755)
+
+    def deploy(self, *args, **extra):
+        env = dict(self.env, **extra)
+        return subprocess.run([sys.executable, str(REDEMOINHO), "deploy", *args], env=env,
+                              capture_output=True, text=True, check=False, timeout=60)
+
+    def calls(self):
+        path = self.log / "calls"
+        return path.read_text().splitlines() if path.exists() else []
+
+    def ansible_argv(self):
+        return (self.log / "ansible_argv").read_text().splitlines()
+
+    # --- uso --------------------------------------------------------------------------------
+    def test_help(self):
+        result = self.deploy("--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for text in ("redemoinho deploy", "--check", "--tags", "nas, vps ou desktop"):
+            self.assertIn(text, result.stdout)
+
+    def test_no_host_is_a_usage_error(self):
+        self.assertEqual(self.deploy().returncode, 2)
+
+    def test_two_hosts_is_a_usage_error(self):
+        self.assertEqual(self.deploy("nas", "vps").returncode, 2)
+
+    def test_unknown_option_is_a_usage_error(self):
+        self.assertEqual(self.deploy("nas", "--nope").returncode, 2)
+
+    def test_tags_without_value_is_a_usage_error(self):
+        self.assertEqual(self.deploy("nas", "--tags").returncode, 2)
+
+    def test_unknown_host_lists_the_known_ones_and_runs_nothing(self):
+        result = self.deploy("mainframe")
+        self.assertEqual(result.returncode, 2)
+        for host in ("nas", "vps", "desktop"):
+            self.assertIn(host, result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    # --- pré-condições ----------------------------------------------------------------------
+    def test_missing_playbook_names_the_path(self):
+        (self.checkout / "instance/hosts/nas/ansible/site.yml").unlink()
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("hosts/nas/ansible/site.yml", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_missing_ansible_says_how_to_install_it(self):
+        (self.bin / "ansible-playbook").unlink()
+        result = self.deploy("nas", PATH=str(self.bin))  # só os falsos: nenhum ansible no PATH
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ansible-core", result.stderr)
+        self.assertNotIn("push", " ".join(self.calls()))
+
+    def test_remote_host_without_agent_key_stops_before_the_push(self):
+        result = self.deploy("nas", FAKE_AGENT_RC="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ssh-add", result.stderr)
+        self.assertEqual(self.calls(), ["ssh-add"])
+
+    def test_local_host_does_not_need_the_agent(self):
+        result = self.deploy("desktop", FAKE_AGENT_RC="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("ssh-add", self.calls())
+
+    # --- aplicar ----------------------------------------------------------------------------
+    def test_apply_pushes_the_instance_before_running_the_playbook(self):
+        result = self.deploy("nas", FAKE_AHEAD_INSTANCE="3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        self.assertLess(calls.index("git instance push"), calls.index("ansible-playbook"))
+        self.assertIn("3 commit", result.stdout)
+
+    def test_apply_argv_has_inventory_playbook_and_become_prompt(self):
+        self.deploy("nas")
+        argv = self.ansible_argv()
+        ansible = self.checkout / "instance/hosts/nas/ansible"
+        self.assertEqual(argv[:4], ["-i", str(ansible / "inventory.yml"), str(ansible / "site.yml"),
+                                    "-K"])
+        self.assertNotIn("--check", argv)
+
+    def test_playbook_runs_inside_its_ansible_folder(self):
+        self.deploy("nas")
+        cwd = (self.log / "ansible_cwd").read_text().strip()
+        self.assertEqual(cwd, str(self.checkout / "instance/hosts/nas/ansible"))
+
+    def test_ssh_connection_is_reused(self):
+        self.deploy("nas")
+        env = (self.log / "ansible_env").read_text()
+        self.assertIn("ControlMaster=auto", env)
+        self.assertIn("ControlPersist", env)
+
+    def test_existing_ansible_cfg_is_used(self):
+        cfg = self.checkout / "instance/hosts/nas/ansible/ansible.cfg"
+        cfg.write_text("[defaults]\n")
+        self.deploy("nas")
+        self.assertIn(f"ANSIBLE_CONFIG={cfg}", (self.log / "ansible_env").read_text())
+
+    def test_sudo_password_never_goes_through_argv_or_environment(self):
+        self.deploy("nas")
+        self.assertIn("-K", self.ansible_argv())
+        names = (self.log / "env_names").read_text().upper()
+        self.assertNotIn("BECOME_PASS", names)
+        self.assertNotIn("SUDO_PASS", names)
+
+    def test_tags_are_forwarded(self):
+        self.deploy("nas", "--tags", "nut,firewall")
+        argv = self.ansible_argv()
+        self.assertEqual(argv[argv.index("--tags") + 1], "nut,firewall")
+
+    def test_ansible_exit_code_is_the_commands(self):
+        self.assertEqual(self.deploy("nas", FAKE_ANSIBLE_RC="4").returncode, 4)
+
+    # --- check ------------------------------------------------------------------------------
+    def test_check_is_diff_and_never_pushes(self):
+        result = self.deploy("nas", "--check", FAKE_AHEAD_INSTANCE="2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.ansible_argv()
+        self.assertIn("--check", argv)
+        self.assertIn("--diff", argv)
+        self.assertIn("-K", argv)
+        self.assertNotIn("git instance push", self.calls())
+        self.assertIn("não faz push", result.stdout)
+
+    # --- git --------------------------------------------------------------------------------
+    def test_core_ahead_of_github_stops_the_apply_before_any_push(self):
+        result = self.deploy("nas", FAKE_AHEAD_CORE="5", FAKE_AHEAD_INSTANCE="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("5 commit", result.stderr)
+        self.assertNotIn("git instance push", self.calls())
+        self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_core_ahead_only_warns_on_check(self):
+        result = self.deploy("nas", "--check", FAKE_AHEAD_CORE="5")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("5 commit", result.stderr)
+        self.assertIn("ansible-playbook", self.calls())
+
+    def test_push_failure_stops_before_the_playbook(self):
+        result = self.deploy("nas", FAKE_PUSH_RC="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("push da instância falhou", result.stderr)
+        self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_uncommitted_work_warns_but_does_not_stop(self):
+        result = self.deploy("nas", FAKE_DIRTY=" M a.py\n M b.py\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("2 arquivo(s) modificado(s)", result.stderr)
+
+    def test_host_without_repos_never_touches_git_push(self):
+        self.deploy("vps")
+        self.assertEqual(self.calls(), ["ssh-add", "ansible-playbook"])
+
+    # --- config -----------------------------------------------------------------------------
+    def test_config_moves_the_root_and_the_host_dir(self):
+        other = self.checkout / "playbooks" / "caixa" / "ansible"
+        other.mkdir(parents=True)
+        (other / "site.yml").write_text("- hosts: all\n")
+        (other / "inventory.yml").write_text("all: {}\n")
+        self.config.write_text("deploy:\n  root: playbooks\n  hosts:\n    nas:\n      dir: caixa\n"
+                               "      repos: []\n")
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.log / "ansible_cwd").read_text().strip(), str(other))
+        self.assertNotIn("git instance push", self.calls())
+
+    def test_config_can_declare_a_new_host(self):
+        extra = self.checkout / "instance" / "hosts" / "roteador" / "ansible"
+        extra.mkdir(parents=True)
+        (extra / "site.yml").write_text("- hosts: all\n")
+        (extra / "inventory.yml").write_text("all: {}\n")
+        self.config.write_text("deploy:\n  hosts:\n    roteador:\n      ssh: false\n")
+        result = self.deploy("roteador")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.log / "ansible_cwd").read_text().strip(), str(extra))
+
+
+class DeployRegistryTest(unittest.TestCase):
+    def test_commands_json_lists_the_hosts_the_code_knows(self):
+        sys.path.insert(0, str(SRC))
+        try:
+            import deploy_cmd
+        finally:
+            sys.path.remove(str(SRC))
+        entry = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]["deploy"]
+        self.assertTrue(entry["builtin"])
+        self.assertEqual(sorted(entry["subcommands"]), sorted(deploy_cmd.DEFAULT_HOSTS))
+
+    def test_completion_offers_the_hosts(self):
+        result = subprocess.run([sys.executable, str(REDEMOINHO), "completion", "bash"],
+                                capture_output=True, text=True, check=False, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(result.stdout, r"deploy\) COMPREPLY=.*nas.*vps|deploy\) COMPREPLY=.*desktop")
+
+
+if __name__ == "__main__":
+    unittest.main()
