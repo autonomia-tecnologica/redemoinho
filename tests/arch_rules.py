@@ -67,7 +67,6 @@ FIXED_PATH_ALLOWLIST = {
     "services/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
     "services/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
     "hosts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
-    "tools/ai-workspace/herdr-plugin/github/github.py": "chave ssh do usuário, aberta pelo ssh",
     "tools/ai-workspace/src/agents/opencode.py": "entradas de PATH do usuário",
 }
 
