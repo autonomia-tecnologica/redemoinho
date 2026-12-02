@@ -36,9 +36,10 @@ entidade que trabalha. Não se defenda dizendo que "não foi esta sessão": resp
 - **Comando administrativo:** a sessão não executa por conta própria. Pede fora do painel do agente,
   mostra o comando completo e espera a autorização explícita da pessoa, que autoriza e roda na
   máquina dela. Detalhe em `permissions.md`.
-- **Ação pontual com acesso da pessoa:** a sessão escreve `~/pendencias/<sessao>.sh`, com `TITULO` e
-  `SESSAO`, e para; a pessoa roda. `~/pendencias/listar.sh` mostra todas as sessões. O log
-  `~/log_pendencias.log` é o que permite a sessão validar depois, e `~/log_pendencias.decisoes` guarda
-  as respostas. Formato e ciclo em `pendencias.md`.
+- **Ação pontual com acesso da pessoa:** a sessão escreve
+  `${XDG_STATE_HOME:-$HOME/.local/state}/pendencias/<sessao>.sh`, com `TITULO` e `SESSAO`, e para; a
+  pessoa roda. `.../pendencias/listar.sh` mostra todas as sessões. O log `.../pendencias/log` é o que
+  permite a sessão validar depois, e `.../pendencias/decisoes` guarda as respostas. Formato e ciclo em
+  `pendencias.md`.
 - O que só a pessoa edita (repo de que a sessão não é dona, cofre de segredos) não vira item: a
   sessão entrega o comando ou o patch e segue o que não depende dele.
