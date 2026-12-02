@@ -26,54 +26,30 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 ## Formato do script
 
+- O script `~/.pendencia-<slug>.sh` é fino: um invólucro `bash` que passa para o template Python
+  padrão `pendencia.py` (instalado junto do `HARNESS.md`, só biblioteca padrão). A saída de toda
+  pendência tem a cara de uma CLI: banner, tarefas numeradas, comando em ciano numa linha, `[admin]`
+  em amarelo, `✔`/`✘` com tempo, resumo no fim. É temporária: o script sai no "pronto".
+
 ```bash
 #!/usr/bin/env bash
-set -euo pipefail
+exec python3 - "$@" <<'PY'
+import os, sys
+sys.path.insert(0, os.path.expanduser("~/.local/share/ai-workspace/harness"))
+from pendencia import Pending
 
-TITULO="Assunto da sessão"
-SESSAO="assunto-20261202"
-LOG="$HOME/.pendencia.log"
-
-log() {
-  printf '%s %s %s %s %s exit=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$SESSAO" "$2" "$3" "$4" >>"$LOG"
-}
-
-run() {
-  local tarefa="$1" status=0
-  shift
-  "$@" || status=$?
-  if [ "$status" -eq 0 ]; then
-    log info "$tarefa" ok "$status"
-  else
-    log error "$tarefa" falhou "$status"
-  fi
-  return "$status"
-}
-
-list() {
-  printf '%s\n' "$TITULO"
-  printf 'sessão: %s\n' "$SESSAO"
-  printf '%s\n' tarefa_exemplo
-}
-
-tarefa_exemplo() {
-  run tarefa_exemplo comando_idempotente_da_tarefa
-}
-
-main() {
-  case "${1:-}" in
-    "") list ;;
-    tarefa_exemplo) tarefa_exemplo ;;
-    *) printf 'alvo desconhecido: %s\n' "$1" >&2; return 2 ;;
-  esac
-}
-
-main "$@"
+p = Pending("Assunto da sessão", "assunto-20261202")
+p.task("tarefa_exemplo", "o que faz", ["comando", "idempotente"], cwd="~/Repos/repo", admin=False)
+p.decision("key", "Pergunta objetiva?", ["recomendada", "outra"])
+p.main()
+PY
 ```
 
-- `set -euo pipefail` no topo. O script não cria pasta.
-- Cada tarefa é uma função; o argumento é o nome dela.
-- As cores seguem `## Cores`; sem TTY ou com `NO_COLOR`, o script imprime texto puro.
+- Sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem e para na primeira falha (a menos
+  de `tolerate_failure=True`); `decisoes` e `responder` cuidam das decisões.
+- Cada tarefa é um argv (sem shell), idempotente; sem segredo, sem elevação pela sessão, sem rede
+  escondida. O comando administrativo vai com `admin=True` e aparece inteiro antes de rodar.
+- Cor só com TTY e sem `NO_COLOR`; o log é sempre puro. A cor não substitui a palavra.
 - O script é dado da pessoa: a sessão não o executa nem o apaga antes do "pronto".
 
 ## Log
@@ -83,18 +59,10 @@ main "$@"
 - Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok exit=0`.
 - Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso.
 
-## Cores
-
-- Só quando a saída é TTY e `NO_COLOR` não está definido; fora disso, texto puro. O log é sempre puro.
-- `bold` para título e seção; `cmd` (ciano) para o comando que a pessoa vai executar; `warn`
-  (amarelo) para atenção; `err` (vermelho) para falha. A cor não substitui a palavra: o texto diz o
-  que é.
-- O comando a executar aparece destacado e numa linha, para a pessoa ver antes de rodar.
-
 ## Decisões
 
 - `bash ~/.pendencia-<slug>.sh decisoes` lista as decisões pendentes.
-- `bash ~/.pendencia-<slug>.sh responder` pergunta e grava `chave=valor` em `~/.pendencia.decisoes`,
+- `bash ~/.pendencia-<slug>.sh responder` question e grava `key=valor` em `~/.pendencia.decisoes`,
   com a sessão.
 - A sessão lê esse arquivo e registra no `ARCH.md` ou no backlog, conforme o caso.
 
@@ -111,7 +79,7 @@ main "$@"
 
 ## Acesso
 
-- A sessão não tem chave SSH de agente nem credencial remota.
+- A sessão não tem key SSH de agente nem credencial remota.
 - GitHub é a CLI `gh` por HTTPS, com o login da pessoa. A sessão não faz push, deploy nem ação remota
   por conta própria, nem por `gh`.
 - Deploy é manual, da pessoa.
