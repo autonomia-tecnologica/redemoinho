@@ -172,3 +172,21 @@ Criado em 29/11/2026; nenhum outro serviço usa esse token.
     chmod 600 ~/.config/ntfy/beszel.token
 
 Revogar: `$C ntfy user del beszel` e apagar o arquivo do token.
+
+## Variáveis no NAS ()
+
+ ntfy: push da casa; a URL pública vem de `DOMAIN` (NTFY_BASE_URL no compose).
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/ntfy/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/ntfy/.env
+    echo 'DOMAIN=<domínio público (sem `https://`)>' >> ~/.config/ntfy/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/ntfy/.env -f /srv/redemoinho/services/ntfy/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

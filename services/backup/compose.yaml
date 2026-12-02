@@ -1,7 +1,7 @@
 # Backup do NAS ( e 112). Dois serviços, cada um no seu container (regra do NAS, README.md da raiz).
 # Quem chama são os scripts de bin/, pela unit nas-backup.service (systemd, de sistema).
 #
-#   radicale-tar: tar full do Radicale (/home/fulano/Apps/radicale) para /mnt/Backup/Radicale.
+#   radicale-tar: tar full do Radicale ($APPS_ROOT/radicale) para /mnt/Backup/Radicale.
 #                 Usa a imagem do próprio Radicale (infra/radicale:3.9.2, já construída); só muda o comando.
 #   rclone:       rclone sync do HD de backup para o Backblaze B2 (remote crypt `b2crypt`, do
 #                 /etc/nas-backup/rclone.conf, que é gerado no desktop). Chave sem readFiles nem deleteFiles.
@@ -21,7 +21,7 @@ services:
     restart: "no"
     network_mode: none
     volumes:
-      - /home/fulano/Apps/radicale:/data:ro
+      - "${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/radicale:/data:ro"
       - /mnt/Backup/Radicale:/out
     mem_limit: 256m
     cap_drop: [ALL]

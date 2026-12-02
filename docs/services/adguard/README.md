@@ -48,3 +48,21 @@ AdGuard em `9.9.9.9:853`; NAS resolve com o container parado.
 
 - Regras, upstream, clientes: pelo painel (ou API `/control/...`). Não editar o YAML com o container rodando.
 - Versão nova: trocar a tag no `compose.yaml` (exata), `docker compose ... up -d`, conferir o log.
+
+## Variáveis no NAS ()
+
+ AdGuard Home: DNS da LAN e da tailnet (IP do NAS na LAN, sem porta extra).
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/adguard/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/adguard/.env
+    echo 'TAILNET_IP_NAS=<IP do NAS na tailnet>' >> ~/.config/adguard/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/adguard/.env -f /srv/redemoinho/services/adguard/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

@@ -5,7 +5,7 @@
 # não passam pelo Authelia. Login: o do próprio ntfy (usuário admin, tokens por tópico).
 # Config: server.yml desta pasta (montada em /etc/ntfy/server.yml). Sem Firebase, sem upstream, sem
 # anexos: nada sai da casa.
-# Dados: /home/fulano/Apps/ntfy (auth.db, cache.db; dono 949:944). Sem backup do auth.db: as contas se
+# Dados: $APPS_ROOT/ntfy (auth.db, cache.db; dono 949:944). Sem backup do auth.db: as contas se
 # refazem em minutos (services/ntfy/README.md).
 # Escuta só no loopback do NAS; a porta do container é 8080 (uid 949 não bind em 80, sem NET_BIND).
 #
@@ -24,8 +24,9 @@ services:
     user: "949:944"
     environment:
       TZ: "America/Sao_Paulo"
+      NTFY_BASE_URL: "https://ntfy.${DOMAIN:?defina DOMAIN no .env do NAS}"
     volumes:
-      - /home/fulano/Apps/ntfy:/var/lib/ntfy
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/ntfy:/var/lib/ntfy
       - ./server.yml:/etc/ntfy/server.yml:ro
     ports:
       - "127.0.0.1:8093:8080"

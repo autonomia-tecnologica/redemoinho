@@ -43,3 +43,21 @@ extrair o tar sobre `~/Apps/vaultwarden` (com o diretório antigo guardado de la
 
     curl -s -o /dev/null -w '%{http_code}\n' https://vault.<dominio>/   # de fora do gate: 404; de admin: 200
     curl -s https://vault.<dominio>/admin | grep -c disabled   # 1: painel desligado (sem ADMIN_TOKEN)
+
+## Variáveis no NAS ()
+
+ Vaultwarden: cofre, só admin pela tailnet, em `https://vault.<dominio>`.
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/vaultwarden/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/vaultwarden/.env
+    echo 'DOMAIN=<domínio público (sem `https://`)>' >> ~/.config/vaultwarden/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/vaultwarden/.env -f /srv/redemoinho/services/vaultwarden/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

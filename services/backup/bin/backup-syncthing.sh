@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Copia o Syncthing do NAS (/home/fulano/Apps/syncthing) para o HD de backup, uma pasta por vez ():
+# Copia o Syncthing do NAS ($APPS_ROOT/syncthing) para o HD de backup, uma pasta por vez ():
 #   /mnt/Backup/Syncthing/Biblioteca/  a Biblioteca
 #   /mnt/Backup/Syncthing/config/  para a config do Syncthing (chave de API, ids, senha da GUI: cifrada no B2)
 # Caminho: Syncthing NAS -> HD (aqui) -> B2 (bin/backup-b2.sh, que sobe o HD inteiro, incluindo este subdiretório).
@@ -12,7 +12,7 @@
 # Uso:  backup-syncthing.sh [--dry-run]
 set -euo pipefail
 
-SRC=/home/fulano/Apps/syncthing
+SRC="${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/syncthing"
 DST=/mnt/Backup/Syncthing
 # Códigos, Config e Infra saíram do Syncthing em 29/11/2026 (viraram o repo redemoinho, bin/backup-git.sh);
 # a última cópia delas fica em /mnt/Backup/Syncthing/<Nome>/, sem --delete, como arquivo.

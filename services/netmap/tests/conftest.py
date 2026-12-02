@@ -13,13 +13,13 @@ if str(ROOT) not in sys.path:
 
 CATALOG = """\
 domain: example.test
-desktop_tailnet_ip: 192.0.2.10
+desktop_tailnet_ip: 192.0.2.1
 desktop_pc: desktop
 nodes:
-  desktop: 192.0.2.10
-  nas: 192.0.2.10
+  desktop: 192.0.2.1
+  nas: 192.0.2.6
 authelia:
-  upstream: 192.0.2.10:9091
+  upstream: 192.0.2.2:9091
 services:
   - name: streaming
     node: nas
@@ -50,14 +50,14 @@ tags:
   "tag:homedesktop": [admins]
   "tag:homenas": [admins]
 people:
-  - name: Fulano Exemplo
+  - name: pessoa
     groups: [admins]
   - name: visitante
     groups: [guest]
 """
 
 VPS = """\
-vps_tailnet_ip: 192.0.2.10
+vps_tailnet_ip: 192.0.2.2
 apps:
   - name: apps
     host: apps
@@ -65,7 +65,7 @@ apps:
 painel:
   host: painel
   port: 8710
-  bind: 192.0.2.10
+  bind: 192.0.2.2
 """
 
 

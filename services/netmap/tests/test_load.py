@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -10,9 +11,11 @@ from conftest import CATALOG, PEOPLE, VPS, write_inputs
 from netmap.load import MapError, load_network
 
 REPO = Path(__file__).resolve().parents[3]
-REAL_CATALOG = REPO / "hosts" / "desktop" / "services.yaml"
-REAL_PEOPLE = REPO / "hosts" / "vps" / "people.yaml"
-REAL_VPS = REPO / "hosts" / "vps" / "vps.yaml"
+# Dados reais ficam na instância: só roda com NETMAP_DATA apontando para ela (senão pula).
+REAL_DATA = Path(os.environ["NETMAP_DATA"]) if os.environ.get("NETMAP_DATA") else None
+REAL_CATALOG = REAL_DATA / "services.yaml" if REAL_DATA else None
+REAL_PEOPLE = REAL_DATA / "people.yaml" if REAL_DATA else None
+REAL_VPS = REAL_DATA / "vps.yaml" if REAL_DATA else None
 
 
 def load(tmp_path: Path, **texts):
@@ -22,7 +25,7 @@ def load(tmp_path: Path, **texts):
 def test_loads_the_three_sources(tmp_path):
     network = load(tmp_path)
     assert network.domain == "example.test"
-    assert (network.authelia_host, network.authelia_port) == ("192.0.2.10", 9091)
+    assert (network.authelia_host, network.authelia_port) == ("192.0.2.2", 9091)
     assert [node.name for node in network.nodes] == ["desktop", "nas", "gateway"]
     assert [node.role for node in network.nodes] == ["desktop", "nas", "gateway"]
     assert network.service_count == 5
@@ -53,9 +56,10 @@ def test_default_login_and_gate(tmp_path):
     assert opencode.gate == "admin"
 
 
+@pytest.mark.skipif(REAL_DATA is None, reason="defina NETMAP_DATA com a pasta de dados da instância")
 def test_real_inputs_carry_the_netmap_entry():
     network = load_network(REAL_CATALOG, REAL_PEOPLE, REAL_VPS)
-    assert network.domain == "example.org"
+    assert network.domain
     assert [node.name for node in network.nodes] == ["desktop", "nas", "gateway"]
     netmap = next(
         svc for node in network.nodes for svc in node.services if svc.name == "netmap"
@@ -101,7 +105,7 @@ def test_rejects_invalid_people(tmp_path, people, message):
     ("vps", "message"),
     [
         (VPS.replace("host: apps", "host: streaming"), "repete um serviço do catálogo"),
-        (VPS.replace("bind: 192.0.2.10", "bind: 192.0.2.10"), "`bind` precisa ser o `vps_tailnet_ip`"),
+        (VPS.replace("bind: 192.0.2.2", "bind: 192.0.2.9"), "`bind` precisa ser o `vps_tailnet_ip`"),
     ],
 )
 def test_rejects_invalid_vps(tmp_path, vps, message):
@@ -110,15 +114,15 @@ def test_rejects_invalid_vps(tmp_path, vps, message):
 
 
 def test_rejects_authelia_outside_the_vps(tmp_path):
-    catalog = CATALOG.replace("upstream: 192.0.2.10:9091", "upstream: 192.0.2.10:9091")
+    catalog = CATALOG.replace("upstream: 192.0.2.2:9091", "upstream: 192.0.2.9:9091")
     with pytest.raises(MapError, match="`authelia.upstream` precisa apontar"):
         load(tmp_path, catalog=catalog)
 
 
 def test_rejects_gateway_node_name_collision(tmp_path):
     catalog = CATALOG.replace(
-        "  nas: 192.0.2.10\n",
-        "  nas: 192.0.2.10\n  gateway: 192.0.2.10\n",
+        "  nas: 192.0.2.6\n",
+        "  nas: 192.0.2.6\n  gateway: 192.0.2.9\n",
     )
     with pytest.raises(MapError, match="`gateway` é reservado"):
         load(tmp_path, catalog=catalog)

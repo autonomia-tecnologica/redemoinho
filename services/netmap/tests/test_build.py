@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import os
+
+import pytest
+
 import build
 from conftest import write_inputs
 
@@ -61,7 +65,11 @@ def test_invalid_input_exits_2(tmp_path, capsys):
     assert "mapa inválido" in capsys.readouterr().err
 
 
+@pytest.mark.skipif(
+    not (VERSIONED.is_file() and os.environ.get("NETMAP_DATA")),
+    reason="app/index.html é gerado no NAS; precisa de NETMAP_DATA",
+)
 def test_versioned_page_is_up_to_date():
     """O app/index.html do repo tem de refletir os YAMLs atuais (aceite do )."""
     assert VERSIONED.is_file(), "rode python3 services/netmap/build.py"
-    assert build.main(["--check", "--out", str(VERSIONED.parent)]) == 0
+    assert build.main(["--check", "--data", os.environ["NETMAP_DATA"], "--out", str(VERSIONED.parent)]) == 0

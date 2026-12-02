@@ -23,7 +23,7 @@ def test_lists_nodes_services_and_ports(tmp_path):
         "<td><span class=\"port\">8096</span></td>",
         "<td><span class=\"port\">49374</span></td>",
         "<td><span class=\"port\">22000</span></td>",
-        "Authelia (forward_auth) <code>192.0.2.10:9091</code>",
+        "Authelia (forward_auth) <code>192.0.2.2:9091</code>",
         "5 serviços",
     ):
         assert fragment in text

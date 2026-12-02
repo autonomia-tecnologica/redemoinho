@@ -183,3 +183,22 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
   o HD ganhou `VPS/vps-20261129T112838Z.tar.gz.age` e `vps-20261129T112918Z.tar.gz.age` (111727 bytes cada; o
   primeiro é a rodada de teste do passo sozinho, o segundo é o da unit); o `rclone lsl b2crypt:VPS` mostra os dois
   no B2 com o mesmo tamanho. Ensaio de restauração: ver a seção "Backup da VPS".
+
+## Variáveis no NAS ()
+
+Backup do NAS: a unit `nas-backup` (roda como root) executa os scripts de `bin/`
+(Radicale, Vaultwarden, Syncthing, repos git, VPS e HD inteiro para o B2).
+
+## O que acrescentar ao `.env` no NAS
+
+A unit lê `~/.config/backup/.env` do usuário da unit (`EnvironmentFile=-%h/.config/backup/.env`).
+Os valores reais ficam em `instance/services/backup/site.env`, fora do git.
+
+    echo 'APPS_ROOT=<caminho-dos-dados-do-NAS>' >> ~/.config/backup/.env
+    echo 'VPS_SSH=<usuario>@<IP-tailnet-VPS>' >> ~/.config/backup/.env
+
+Sem `APPS_ROOT` ou `VPS_SSH`, o script para com a mensagem do `${VAR:?}`.
+Para disparar já: `sudo systemctl start nas-backup`.
+
+Nota: a unit roda como root, então `%h` é a home de root. Se a unit passar a rodar como
+um usuário, o caminho do `.env` acompanha a home dele.

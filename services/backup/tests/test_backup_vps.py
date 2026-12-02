@@ -98,6 +98,7 @@ def bin_stubs(tmp_path: Path) -> Path:
 
 def _env(bindir: Path, vpn_tree: dict[str, Path], out_dir: Path, recipient_file: Path, **extra: str) -> dict[str, str]:
     env = dict(os.environ)
+    env["VPS_SSH"] = "admin@192.0.2.2"
     env["PATH"] = f"{bindir}{os.pathsep}{env['PATH']}"
     env.update({
         "BACKUP_DIR": str(out_dir),
@@ -109,7 +110,7 @@ def _env(bindir: Path, vpn_tree: dict[str, Path], out_dir: Path, recipient_file:
         "VPN_ROOT": str(vpn_tree["vpn"]),
         "SECRETS_ROOT": str(vpn_tree["sec"]),
     })
-    (bindir / "known_hosts").write_text("192.0.2.10 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKE\n", encoding="utf-8")
+    (bindir / "known_hosts").write_text("192.0.2.2 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFAKE\n", encoding="utf-8")
     (bindir / "chave-falsa").write_text("nao-usada\n", encoding="utf-8")
     env.update(extra)
     return env

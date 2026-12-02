@@ -159,3 +159,21 @@ o hub nem com o ntfy. O contrato está em `docs/hosts/vps/host/painel/README.md`
 - Pendente depois do deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) confirmar o agente no ar
   (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` <IP-tailnet>, porta 45876,
   `users` = `<usuario>@<dominio>`), só depois do agente subir, senão o alerta de status dispara.
+
+## Variáveis no NAS ()
+
+ Beszel: hub de métricas do NAS, em `https://metrics.<dominio>`.
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/beszel/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/beszel/.env
+    echo 'DOMAIN=<domínio público (sem `https://`)>' >> ~/.config/beszel/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/beszel/.env -f /srv/redemoinho/services/beszel/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

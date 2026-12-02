@@ -7,7 +7,7 @@
 # Quem chega ao hub é o Caddy do NAS, com gate de IP admin e Authelia (hosts/desktop/services.yaml, host metrics).
 # Login: TRUSTED_AUTH_HEADER=Remote-Email, só de TRUSTED_PROXY_IPS=127.0.0.1 (o Authelia que o Caddy chama);
 # DISABLE_PASSWORD_AUTH=true, sem senha de usuário no hub. Superusuário com senha em ~nas (fora do repo).
-# Dados do hub: /home/fulano/Apps/beszel (dono 952:944). O agente não grava nada.
+# Dados do hub: $APPS_ROOT/beszel (dono 952:944). O agente não grava nada.
 # Socket do Docker montado só para leitura (risco anotado em services/beszel/README.md).
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/beszel/compose.yaml up -d
@@ -26,12 +26,12 @@ services:
     command: serve --http 127.0.0.1:8090
     environment:
       TZ: "America/Sao_Paulo"
-      APP_URL: "https://metrics.example.org"
+      APP_URL: "https://metrics.${DOMAIN:?defina DOMAIN no .env do NAS}"
       TRUSTED_AUTH_HEADER: "Remote-Email"
       TRUSTED_PROXY_IPS: "127.0.0.1"
       DISABLE_PASSWORD_AUTH: "true"
     volumes:
-      - /home/fulano/Apps/beszel:/beszel_data
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/beszel:/beszel_data
     mem_limit: 512m
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

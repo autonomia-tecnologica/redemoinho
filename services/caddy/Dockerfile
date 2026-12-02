@@ -1,4 +1,4 @@
-# Caddy com o módulo DNS da Cloudflare (DNS-01 do curinga *.example.org). Construída
+# Caddy com o módulo DNS da Cloudflare (DNS-01 do curinga *.<dominio>). Construída
 # localmente com `docker compose build` nesta pasta; a tag final é infra/caddy:2.11.9-cf0.2.4.
 # Cópia de hosts/vps/host/caddy/Dockerfile (a da VPS continua lá, intocada).
 FROM caddy:2.11.9-builder AS builder

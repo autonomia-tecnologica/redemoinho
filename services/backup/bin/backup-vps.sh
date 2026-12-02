@@ -8,7 +8,7 @@
 # vps-age-recipient.txt (a mesma de dotfiles/.sops.yaml). O arquivo intermediário é só o stream cifrado.
 #
 # Bancos do Headscale e do Authelia, chaves Noise e DERP, JWK do Authelia, users.yml e a
-# authelia_storage_key (sem ela o TOTP guardado no banco não abre; decidido pelo Fulano Exemplo, 29/11/2026).
+# authelia_storage_key (sem ela o TOTP guardado no banco não abre; decidido em 29/11/2026).
 #
 # Chamado pela unit nas-backup.service, depois do backup-syncthing.sh e antes do backup-b2.sh, para
 # o arquivo subir ao B2 junto com o resto do HD. Se a VPS estiver fora, a unit falha antes do B2.
@@ -19,7 +19,7 @@
 # Restauração e ensaio: services/backup/README.md, seção "Backup da VPS".
 #
 # Variáveis (opcionais; os padrões são os do NAS):
-#   VPS_SSH        destino ssh (padrão admin@192.0.2.10)
+#   VPS_SSH        destino ssh (sem padrão: o .env traz o valor)
 #   SSH_KEY        chave do NAS (padrão /etc/nas-backup/vps_backup_ed25519, só root)
 #   KNOWN_HOSTS    known_hosts fixo da VPS (padrão /etc/nas-backup/known_hosts_vps)
 #   SSH_CMD        cliente ssh (teste: stub)
@@ -32,7 +32,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../services/backup/bin
 
-: "${VPS_SSH:=admin@192.0.2.10}"
+: "${VPS_SSH:?defina VPS_SSH em ~/.config/backup/.env (usuario@IP-tailnet-da-VPS)}"
 : "${SSH_KEY:=/etc/nas-backup/vps_backup_ed25519}"
 : "${KNOWN_HOSTS:=/etc/nas-backup/known_hosts_vps}"
 : "${SSH_CMD:=ssh}"

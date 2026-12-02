@@ -69,3 +69,37 @@ A rota `map.` é gerada pelo `render.py` do Caddy do NAS a partir do catálogo; 
 - A página mostra a topologia declarada nos YAMLs, não o que está no ar.
 - Sem checagem ao vivo, sem alerta e sem estado por nó.
 - A v2 (isométrico e estado via Kuma/Beszel) é item novo, depois do 127.
+
+## Variáveis no NAS ()
+
+Mapa textual da rede (), servido no NAS em `127.0.0.1:8094`. A página
+`app/index.html` é **artefato gerado** com dado real: fica fora do git (`.gitignore`) e
+é gerada no NAS a partir da pasta de dados da instância.
+
+## Gerar no NAS (deploy)
+
+Uma vez, no `.env` do NAS (`~/.config/netmap/.env`), aponte a pasta de dados:
+
+```sh
+echo 'NETMAP_DATA=<pasta-da-instancia-com-os-yaml>' >> ~/.config/netmap/.env
+```
+
+A pasta precisa ter `services.yaml`, `people.yaml` e `vps.yaml`. Gerar e subir:
+
+```sh
+set -a; . ~/.config/netmap/.env; set +a
+python3 /srv/redemoinho/services/netmap/build.py
+docker compose -f /srv/redemoinho/services/netmap/compose.yaml up -d
+```
+
+Sem `NETMAP_DATA` (e sem `--data`), o gerador para com a mensagem
+`sem dados: informe --data DIR ou $NETMAP_DATA`.
+
+## Testes
+
+Sem a instância, a suíte passa com fixture fictícia (`192.0.2.x`, `example.test`).
+Os testes de dado real (`test_load.py`, `test_build.py`) rodam só com `NETMAP_DATA` definido.
+
+```sh
+UV_CACHE_DIR=$TMPDIR/uv uv run --no-project --with pytest --with pyyaml python -m pytest -q services/netmap
+```

@@ -133,3 +133,22 @@ NAS e do celular; a `dist/` entra com id novo.
 - *Send & receive* nos três. Sem versionamento (nem no NAS). Sem `.stignore`.
 - Criada pela API nos dois nós; o celular aceita o convite da pasta `dist` e o <usuario> remove a `Apps` antiga.
 - Fora do git (`.gitignore`) e fora do backup (`backup-syncthing.sh` copia a Biblioteca e a config): todo APK sai de novo do `build.py`.
+
+## Variáveis no NAS ()
+
+ Syncthing: sincronização entre desktop e NAS pela tailnet.
+
+## O que acrescentar ao `.env` no NAS
+
+Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
+(os valores reais ficam em `instance/services/syncthing/site.env`, fora do git):
+
+    echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/syncthing/.env
+    echo 'TAILNET_IP_NAS=<IP do NAS na tailnet>' >> ~/.config/syncthing/.env
+    echo 'TAILNET_IP_PC=<IP do desktop na tailnet>' >> ~/.config/syncthing/.env
+
+Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
+
+    docker compose --env-file ~/.config/syncthing/.env -f /srv/redemoinho/services/syncthing/compose.yaml up -d
+
+Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).
