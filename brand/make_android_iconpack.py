@@ -6,8 +6,7 @@ O pacote é o formato ADW que o Kvaesitso lê: `appfilter.xml` (ComponentInfo �
 drawables. Cada ícone vira um adaptativo com fundo navy, frente colorida e camada
 `monochrome`, que é o que o modo temático do launcher pinta.
 
-A fonte continua sendo `brand/apps/`, `brand/services/own/`, `brand/redemoinho.svg` e o SVG
-transcrito da Lauda em `brand/android/iconpack/sources/`. O logo oficial de terceiro
+A fonte continua sendo `brand/apps/`, `brand/services/own/` e `brand/redemoinho.svg`. O logo oficial de terceiro
 (`brand/services/upstream/`) fica fora do conversor: ele usa gradiente/`use`, que o VectorDrawable
 não cobre sem recolorear. Nada de raster como fonte, nada de redesenhar logo de terceiro e nada de
 root: o APK é um pacote separado, sem Shizuku e sem escrita em `/system`.
@@ -68,17 +67,6 @@ SUITE = (
         "label": "Apps",
         "component": "ComponentInfo{stream.redemoinho.apps/apps.launcher.MainActivity}",
         "path": "redemoinho.svg",
-    },
-    {
-        "drawable": "lauda",
-        "label": "Lauda",
-        "component": (
-            "ComponentInfo{stream.redemoinho.lauda/"
-            "stream.redemoinho.lauda.ui.MainActivity}"
-        ),
-        "path": "android/iconpack/sources/lauda.svg",
-        # A haste desce até a borda de propósito: fica fora do tamanho óptico.
-        "optical_scale": False,
     },
     {
         "drawable": "visualizer",

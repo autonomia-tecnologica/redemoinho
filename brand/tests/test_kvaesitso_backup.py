@@ -32,7 +32,7 @@ SETTINGS = {
     "grid": {"columns": 4, "rows": 6},
 }
 EXTRA_ENTRIES = (
-    ("favorites.0000", b'{"items":["apps","alertas","lauda"]}'),
+    ("favorites.0000", b'{"items":["apps","alertas"]}'),
     ("widgets2.0000", b"\x00\x01widget-bytes\xff"),
     ("icons/", b""),
     ("icons/cache.bin", bytes(range(256))),

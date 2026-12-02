@@ -57,7 +57,7 @@ o mTLS só passa a valer quando o build roda com a CA embarcada. Reinicie o buil
 ## Gerar
 
 ```sh
-make apks                                  # os APKs da suíte (lauda.apk e painel.apk)
+make apks                                  # os APKs da suíte (painel.apk)
 python3 -I apps/painel/build.py            # só o painel (saída dist/painel.apk)
 python3 -I apps/painel/build.py --ca ~/.config/painel/ca.pem
 ```

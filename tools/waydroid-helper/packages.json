@@ -1,5 +1,5 @@
 {
   "apps": "stream.redemoinho.apps",
   "alertas": "stream.redemoinho.alerts",
-  "lauda": "stream.redemoinho.lauda"
+  "painel": "stream.redemoinho.painel"
 }

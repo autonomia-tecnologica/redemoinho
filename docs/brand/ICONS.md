@@ -39,8 +39,7 @@ O launcher da tela inicial é o **Kvaesitso** (). O pacote fica em
 - cada ícone é adaptativo: fundo navy, frente colorida e `<monochrome>` branca;
 - o modo temático do Kvaesitso pinta a `monochrome` com a cor do sistema.
 
-A fonte é a mesma: `brand/apps/`, `brand/services/own/` e `brand/redemoinho.svg`; o Lauda tem a
-transcrição vetorial do próprio ícone em `brand/android/iconpack/sources/lauda.svg`. A frente
+A fonte é a mesma: `brand/apps/`, `brand/services/own/` e `brand/redemoinho.svg`. A frente
 preserva o desenho; o detalhe navy que era vazado na placa não vira tinta no monocromático (é
 negativo, não cor). O pacote cobre a suíte, o Visualizador e os dois placeholders pendentes; o
 logo oficial de terceiro com gradiente/`use` não entra no conversor de VectorDrawable ().
@@ -53,8 +52,7 @@ O Lawnicons continua como pacote de terceiro para o que ele cobre.
   navy/moon. No adaptativo o glifo usa o fator `72/108` em torno de (54, 54) para ocupar a mesma
   fração visível da tela de apps; o portal e a notificação continuam com o SVG inteiro.
 - Terceiro colorido: logo dentro de 72 × 72, centralizado, sem recoloração; no adaptativo o logo
-  recebe o mesmo fator `72/108` (a janela visível é 72 de 108). Exceção: o Lauda, cuja haste desce
-  até a borda de propósito.
+  recebe o mesmo fator `72/108` (a janela visível é 72 de 108).
 - Interface: viewBox 24, traço 2, `currentColor`, `fill="none"`, pontas/juntas redondas.
 - PNG/ICO/mipmap saem sempre do SVG; nunca são fonte.
 

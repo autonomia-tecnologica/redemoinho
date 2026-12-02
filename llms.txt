@@ -39,8 +39,7 @@ por uma pessoa.
 ## Índices de detalhe
 
 - [apps/alertas](docs/apps/alertas/README.md), [apps/apps](docs/apps/apps/README.md),
-  [apps/crossing](docs/apps/crossing/README.md), [apps/lauda](docs/apps/lauda/README.md),
-  [apps/painel](docs/apps/painel/README.md).
+  [apps/crossing](docs/apps/crossing/README.md), [apps/painel](docs/apps/painel/README.md).
 - [brand/android](docs/brand/android/README.md), [brand/desktop](docs/brand/desktop/README.md),
   [brand/herdr](docs/brand/herdr/README.md), [brand/services](docs/brand/services/README.md).
 - [hosts/vps](docs/hosts/vps/README.md), [hosts/desktop](docs/hosts/desktop/README.md),

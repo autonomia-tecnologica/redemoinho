@@ -19,8 +19,6 @@ from theme.android import android_colors, luna_java  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
 DIST_ANDROID = ROOT / "brand/dist/android"
-UI_JAVA = ROOT / "apps/lauda/android/src/stream/redemoinho/lauda/ui/Ui.java"
-MENU_JAVA = ROOT / "apps/lauda/android/src/stream/redemoinho/lauda/ui/MenuPopup.java"
 APPS_MAIN = ROOT / "apps/apps/android/src/apps/launcher/MainActivity.java"
 ALERTS_MAIN = ROOT / "apps/alertas/android/src/stream/redemoinho/alerts/MainActivity.java"
 APPS_SRC = ROOT / "apps/apps/android/src"
@@ -285,17 +283,6 @@ class SharedAndroidThemeTests(unittest.TestCase):
 
 class PlatformFontTests(unittest.TestCase):
     """: Linux mono, Android Google Sans nas três portas."""
-
-    def test_lauda_ui_sans_is_google_sans_and_serif_stays_serif(self):
-        ui = UI_JAVA.read_text(encoding="utf-8")
-        self.assertIn('static final String FAMILY = "Google Sans";', ui)
-        self.assertIn(
-            "t.setTypeface(serif ? Typeface.SERIF "
-            ": Typeface.create(FAMILY, Typeface.NORMAL));",
-            ui,
-        )
-        menu = MENU_JAVA.read_text(encoding="utf-8")
-        self.assertIn("e.setTypeface(Typeface.create(Ui.FAMILY, Typeface.NORMAL));", menu)
 
     def test_apps_offline_page_uses_google_sans_from_luna(self):
         text = APPS_MAIN.read_text(encoding="utf-8")

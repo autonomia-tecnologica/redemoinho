@@ -1,14 +1,13 @@
 # Luna: sistema de design da Redemoinho
 
 Sistema de design da rede Redemoinho. Escopo: portal, apps Android, Sway, terminal, Firefox, Dolphin
-e aplicações futuras. O Lauda fica fora: é um editor de texto, tem tipografia própria e é a única
-superfície com tema claro.
+e aplicações futuras.
 
 Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um glow para foco.
 
 ## Regras gerais
 
-1. A superfície é navy escuro; fora o Lauda, o Redemoinho não tem variante clara de identidade.
+1. A superfície é navy escuro; o Redemoinho não tem variante clara de identidade.
 2. Um acento por tela: azul/glow para ação e foco; navy, steel e moon no resto.
 3. Sem gradiente na interface, sem sombra em cartão, sem borda acima de 1 px, sem cápsula onde
    retângulo arredondado resolve.
@@ -79,15 +78,11 @@ vermelho só aparecem quando são dado (estado, barra, alerta), nunca como decor
 ## Tipografia
 
 A suíte não embarca Google Sans: a família não é FOSS. Linux/desktop (portal, terminal, GTK, Sway)
-é monoespaçado; Android é Google Sans, e sem ela cai no sans do aparelho (Roboto/SamsungOne). No
-Lauda, a UI sans e os controles (rótulos, botões, campos) usam Google Sans; o serif editorial dos
-itens de menu/intro e o conteúdo do editor seguem Source Serif 4/Inter/JetBrains Mono (as três OFL
-embarcadas). Os tokens `type.linux` e `type.android` são a fonte da verdade.
+é monoespaçado; Android é Google Sans, e sem ela cai no sans do aparelho (Roboto/SamsungOne). Os tokens `type.linux` e `type.android` são a fonte da verdade.
 
 ```
 Linux:   "Hack Nerd Font Mono", "Noto Sans Mono", monospace
 Android: "Google Sans", Roboto, sans-serif
-Lauda:   Source Serif 4 / Inter / JetBrains Mono (conteúdo do editor, OFL embarcadas)
 ```
 
 | papel | tamanho/peso | entrelinha | uso |

@@ -21,7 +21,7 @@ SCRIPT = ROOT / "waydroid-apk.sh"
 PACKAGES = {
     "apps": "stream.redemoinho.apps",
     "alertas": "stream.redemoinho.alerts",
-    "lauda": "stream.redemoinho.lauda",
+    "painel": "stream.redemoinho.painel",
 }
 
 
@@ -54,7 +54,7 @@ elif args[:1] == ["app"] and args[1:2] == ["list"]:
     for package in (
         "stream.redemoinho.apps",
         "stream.redemoinho.alertas",
-        "stream.redemoinho.lauda",
+        "stream.redemoinho.painel",
     ):
         print(package)
 elif args[:2] == ["app", "launch"]:
@@ -73,7 +73,7 @@ import sys
 packages = {
     "apps.apk": "stream.redemoinho.apps",
     "alertas.apk": "stream.redemoinho.alerts",
-    "lauda.apk": "stream.redemoinho.lauda",
+    "painel.apk": "stream.redemoinho.painel",
 }
 args = sys.argv[1:]
 log = pathlib.Path(os.environ["FAKE_STATE"]) / "aapt2.log"
@@ -98,7 +98,7 @@ class WaydroidApkTest(unittest.TestCase):
         self.state.mkdir()
         self.apk_dir = self.root / "apps"
         self.apk_dir.mkdir()
-        for name in ("apps.apk", "alertas.apk", "lauda.apk"):
+        for name in ("apps.apk", "alertas.apk", "painel.apk"):
             (self.apk_dir / name).touch()
         self._write_tool("waydroid", FAKE_WAYDROID)
         self._write_tool("aapt2", FAKE_AAPT2)
@@ -162,10 +162,10 @@ class WaydroidApkTest(unittest.TestCase):
 
     def test_install_one_apk_uses_manifest_package(self):
         self._set_state("RUNNING")
-        result = self._run("install", "--apk", str(self.apk_dir / "lauda.apk"))
+        result = self._run("install", "--apk", str(self.apk_dir / "painel.apk"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("stream.redemoinho.lauda", result.stdout)
-        self.assertIn(f"app install {self.apk_dir / 'lauda.apk'}", self._calls())
+        self.assertIn("stream.redemoinho.painel", result.stdout)
+        self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", self._calls())
 
     def test_install_all(self):
         self._set_state("RUNNING")
@@ -187,7 +187,7 @@ class WaydroidApkTest(unittest.TestCase):
         result = self._run("list")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("app list", self._calls())
-        self.assertIn("stream.redemoinho.lauda", result.stdout)
+        self.assertIn("stream.redemoinho.painel", result.stdout)
 
     def test_install_falls_back_to_packages_json_without_aapt2(self):
         self._set_state("RUNNING")
@@ -210,12 +210,12 @@ class WaydroidApkTest(unittest.TestCase):
         data = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
         repo = ROOT.parents[1]
         manifest = re.compile(r'package="([^"]+)"')
-        for slug in ("alertas", "lauda"):
+        for slug in ("alertas", "painel"):
             path = repo / "apps" / slug / "android" / "AndroidManifest.xml"
             text = path.read_text(encoding="utf-8")
             self.assertEqual(data[slug], manifest.search(text).group(1))
         # apps.apk nasce com package="apps.launcher" e o build troca pelo package_id do config.
-        config = json.loads((repo / "apps" / "apps" / "config.json").read_text(encoding="utf-8"))
+        config = json.loads((repo / "apps" / "apps" / "config.example.json").read_text(encoding="utf-8"))
         self.assertEqual(data["apps"], config["package_id"])
 
 

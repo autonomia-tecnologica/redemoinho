@@ -13,7 +13,7 @@ DEPS_FILE ?= deps/arch.txt
 ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
 ICONPACK_KEYSTORE ?= $(HOME)/.config/redemoinho-iconpack.keystore
 ICONPACK_PASS ?= $(HOME)/.config/redemoinho-iconpack.pass
-APPS := apps/lauda apps/painel  # apps e alertas saíram na ; o painel substitui os dois
+APPS := apps/painel  # apps e alertas saíram na ; o painel substitui os dois
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))

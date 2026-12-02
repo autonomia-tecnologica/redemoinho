@@ -30,7 +30,6 @@ HEX = re.compile(r"#[0-9a-fA-F]{6}")
 SUITE = {
     "ComponentInfo{stream.redemoinho.alerts/stream.redemoinho.alerts.MainActivity}",
     "ComponentInfo{stream.redemoinho.apps/apps.launcher.MainActivity}",
-    "ComponentInfo{stream.redemoinho.lauda/stream.redemoinho.lauda.ui.MainActivity}",
     "ComponentInfo{stream.redemoinho.visualizer/stream.redemoinho.visualizer.MainActivity}",
 }
 
@@ -128,8 +127,6 @@ class PackageContentTests(unittest.TestCase):
     def test_adaptive_layers_apply_the_optical_scale(self):
         # A janela visível é 72 de 108: as duas camadas de desenho encolhem em torno de (54, 54).
         for name in drawable_names():
-            if name == "lauda":
-                continue
             for layer in ("foreground", "monochrome"):
                 with self.subTest(name=name, layer=layer):
                     vector = xml(ai.PACKAGE / "drawables" / f"{name}_{layer}.xml")
@@ -147,18 +144,6 @@ class PackageContentTests(unittest.TestCase):
                     )
                     self.assertEqual(group.get(f"{ANDROID}pivotX"), "54")
                     self.assertEqual(group.get(f"{ANDROID}pivotY"), "54")
-
-    def test_lauda_stays_out_of_the_optical_scale(self):
-        # A haste do Lauda desce até a borda de propósito: sem grupo de escala.
-        for layer in ("foreground", "monochrome"):
-            with self.subTest(layer=layer):
-                vector = xml(ai.PACKAGE / "drawables" / f"lauda_{layer}.xml")
-                scaled = [
-                    group for group in vector.iter("group")
-                    if group.get(f"{ANDROID}scaleX") is not None
-                ]
-                self.assertEqual(scaled, [])
-                self.assertTrue(list(vector.iter("path")))
 
     def test_drawable_and_iconpack_agree(self):
         names = drawable_names()
@@ -238,14 +223,6 @@ class PackageContentTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8", errors="ignore")
             for needle in ("/home/", "/Users/", "/tmp/"):
                 self.assertNotIn(needle, text, f"{path}: caminho de máquina")
-
-    def test_lauda_source_is_a_vector_transcription(self):
-        source = ai.PACKAGE / "sources" / "lauda.svg"
-        text = source.read_text(encoding="utf-8")
-        mi.validate_own(text, str(source), 108)
-        self.assertIn('fill-rule="evenodd"', text)
-        self.assertNotIn("<text", text)
-        self.assertNotIn("<image", text)
 
 
 class WallpaperTests(unittest.TestCase):

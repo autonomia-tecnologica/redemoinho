@@ -20,7 +20,7 @@ APPS = HERE.parent
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 SCHEME = "redemoinho"
-SLUGS = ("lauda", "painel")
+SLUGS = ("painel",)
 MANIFESTS = {slug: APPS / slug / "android" / "AndroidManifest.xml" for slug in SLUGS}
 
 ACTION_MAIN = "android.intent.action.MAIN"

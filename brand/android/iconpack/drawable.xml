@@ -5,6 +5,5 @@
     <item drawable="apps"/>
     <item drawable="subtitles"/>
     <item drawable="languagetool"/>
-    <item drawable="lauda"/>
     <item drawable="visualizer"/>
 </resources>

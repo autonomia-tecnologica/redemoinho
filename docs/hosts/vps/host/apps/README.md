@@ -13,7 +13,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo pai
   todos e monta a página a partir desse JSON.
 - `static/icons/` guarda os SVGs da marca (`brand/services/own/` e `brand/services/upstream/`).
   O `/api/apps` deriva o ícone do host do link
-  (`https://streaming...` -> `streaming`, `redemoinho://lauda` -> `lauda`), com fallback para o
+  (`https://streaming...` -> `streaming`, `redemoinho://painel` -> `painel`), com fallback para o
   `name` do catálogo. Sem SVG, o front mostra a letra.
 - `static/icons/ui/` é a cópia byte a byte de `brand/ui/*.svg` (), feita por
   `python3 brand/make_ui_icons.py`; o `--check` confere. São os ícones de interface: a lupa entra
@@ -23,7 +23,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo pai
 ## Apps da suíte Android ( e 287)
 
 `suite_apps` em `../../vps.yaml` lista os APKs avulsos da suíte: `name` é o slug da pasta em
-`apps/` (hoje só `lauda`), `label`/`description` são opcionais e `groups` tem padrão `[admins]`.
+`apps/` (hoje nenhum), `label`/`description` são opcionais e `groups` tem padrão `[admins]`.
 O render gera `href: redemoinho://<name>` no `apps.json`; o `app.js` só aceita esses links no
 Android (`/Android/i` no user agent), no desktop os itens nativos somem. O `painel` não entra no
 `apps.json`: a lista é dos APKs avulsos. O gate segue o do portal: sem login próprio, só os grupos

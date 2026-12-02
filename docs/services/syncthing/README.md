@@ -116,7 +116,7 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
 
 ## Pasta dist (, 01/12/2026)
 
-Os APKs da suíte que vão ao celular: `lauda.apk` e `painel.apk`, gerados
+Os APKs da suíte que vão ao celular: `painel.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
 `apps.apk` e `alertas.apk` saíram do build e do `dist/` na  (o painel os substitui). Cada
 `build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd). O `visualizer.apk`

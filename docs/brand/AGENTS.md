@@ -27,8 +27,7 @@ roda o gerador.
 
 ## Tema
 
-- Só escuro no desktop, portal, apps e visualizador (ARCH.md, 207). O Lauda é a única exceção: é um
-  editor de texto e o tema claro dele não se toca.
+- Só escuro no desktop, portal, apps e visualizador (ARCH.md, 207).
 
 ## Fluxo
 
