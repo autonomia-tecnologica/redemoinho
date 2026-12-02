@@ -226,7 +226,7 @@ class Failures(HarnessCase):
             "--chromium", str(missing), "--url", "https://example.test/",
         )
         self.assertEqual(result.returncode, 2)
-        self.assertIn("deps/arch.txt", result.stderr)
+        self.assertIn("dotfiles/pkg/pkglist.txt", result.stderr)
 
     def test_child_exit_code_is_propagated(self):
         result = self.invocation(

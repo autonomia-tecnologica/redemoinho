@@ -61,8 +61,9 @@ Opções de linha de comando vencem o arquivo.
 | `124` | timeout (o filho é morto) |
 | outro | código de saída do Chromium |
 
-Se o binário não existir, a mensagem lembra de instalar `chromium` (veja `deps/arch.txt`) ou passar
-`--chromium`.
+Se o binário não existir, a mensagem lembra de instalar `chromium` (veja
+`dotfiles/pkg/pkglist.txt`) ou passar `--chromium`. A suíte de testes usa um binário falso, então o
+Chromium real não é dependência de `make test`/CI.
 
 ## Testes
 
