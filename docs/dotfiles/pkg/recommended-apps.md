@@ -78,7 +78,7 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| Bitwarden | cofre de senhas | em uso, fora do arch-base | cliente de linha de comando (`bw`) do Vaultwarden da casa; `tools/bitwarden` normaliza o cofre sem mostrar senha |
+| Bitwarden | cofre de senhas | em uso, fora do arch-base | cliente de linha de comando (`bw`) do Vaultwarden da casa |
 | age e sops | cofre de segredos do repo | em uso | cifram `dotfiles/secrets.enc.yaml`; a chave privada do age fica fora do repo |
 
 ## Mídia
