@@ -79,7 +79,7 @@ def real_devices(with_usb=True):
             SIZE_500GB,
             "Samsung SSD 970 EVO Plus 500GB",
             fstype="btrfs",
-            mounts=["/home/fulano"],
+            mounts=["/mnt/dados"],
         ),
         disk(
             "nvme0n1",
@@ -120,7 +120,7 @@ REAL_USAGE = {
     "/home": (749483220992, 589556088832, 155577516032),
     "/var/log": (250048352256, 112537317376, 131520729088),
     "/boot/efi": (655106048, 737280, 654368768),
-    "/home/fulano": (500107862016, 71406284800, 427586326528),
+    "/mnt/dados": (500107862016, 71406284800, 427586326528),
 }
 
 

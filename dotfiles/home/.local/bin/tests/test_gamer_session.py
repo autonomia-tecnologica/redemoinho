@@ -149,7 +149,7 @@ class GamerSessionTests(unittest.TestCase):
         text = SCRIPT.read_text(encoding="utf-8").lower()
 
         self.assertNotIn("sudo", text)
-        self.assertNotIn("/home/user", text)
+        self.assertNotIn(str(Path.home()).lower(), text)
         self.assertNotIn("password", text)
         self.assertNotIn("token", text)
 

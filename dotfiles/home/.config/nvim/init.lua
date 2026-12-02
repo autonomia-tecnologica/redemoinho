@@ -1,5 +1,6 @@
 -- Grammar/spell checking: ltex-ls-plus talking to the LanguageTool container
--- (services/languagetool, no NAS: https://languagetool.example.org). Needs `ltex-ls-plus` on PATH
+-- (services/languagetool). The server URL comes from REDEMOINHO_LT_URL (see the note
+-- before the ltex setup below). Needs `ltex-ls-plus` on PATH
 -- (AUR: ltex-ls-plus-bin). Native LSP API, no plugins (nvim >= 0.11).
 
 -- User data (dictionary, disabled rules, hidden false positives) lives in
@@ -59,22 +60,28 @@ vim.lsp.commands["_ltex.addToDictionary"] = handler("dictionary", "words")
 vim.lsp.commands["_ltex.disableRules"] = handler("disabledRules", "ruleIds")
 vim.lsp.commands["_ltex.hideFalsePositives"] = handler("hiddenFalsePositives", "falsePositives")
 
-local data = load()
-vim.lsp.config("ltex_plus", {
-  cmd = { "ltex-ls-plus" },
-  filetypes = { "markdown", "text", "gitcommit", "tex", "rst", "org" },
-  root_markers = { ".git" },
-  settings = {
-    ltex = {
-      language = "pt-BR",
-      languageToolHttpServerUri = "https://languagetool.example.org",
-      dictionary = data.dictionary,
-      disabledRules = data.disabledRules,
-      hiddenFalsePositives = data.hiddenFalsePositives,
+-- The LanguageTool URL is environment, not code: REDEMOINHO_LT_URL, set by the
+-- session (environment.d, after a new login; the real file lives in instance/).
+-- Without it ltex is NOT started: no default server, no placeholder URL.
+local lt_url = vim.env.REDEMOINHO_LT_URL
+if lt_url and lt_url ~= "" then
+  local data = load()
+  vim.lsp.config("ltex_plus", {
+    cmd = { "ltex-ls-plus" },
+    filetypes = { "markdown", "text", "gitcommit", "tex", "rst", "org" },
+    root_markers = { ".git" },
+    settings = {
+      ltex = {
+        language = "pt-BR",
+        languageToolHttpServerUri = lt_url,
+        dictionary = data.dictionary,
+        disabledRules = data.disabledRules,
+        hiddenFalsePositives = data.hiddenFalsePositives,
+      },
     },
-  },
-})
-vim.lsp.enable("ltex_plus")
+  })
+  vim.lsp.enable("ltex_plus")
+end
 
 -- Switch the checked language per buffer: :LtexLang en-US
 vim.api.nvim_create_user_command("LtexLang", function(o)

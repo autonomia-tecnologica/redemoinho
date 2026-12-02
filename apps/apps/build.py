@@ -2,13 +2,17 @@
 """Gera o APK do app de aplicações (Android), sem Gradle: aapt2, javac, d8, zipalign, apksigner.
 
 Tudo o que é da demanda (URL do servidor, nome, id do pacote, cor e SVG do ícone, saída, SDK)
-vem de config.json ao lado deste arquivo; os argumentos sobrepõem. Saída relativa (como
+vem da config do app: `instance/apps/apps/config.json` (real, privada), ou REDEMOINHO_APPS_CONFIG, ou
+--config. O modelo público, com placeholders, é `config.example.json` ao lado deste arquivo; sem
+config, o build para e diz o que copiar. Os argumentos sobrepõem. Saída relativa (como
 `dist/apps.apk`) conta a partir da raiz do repo, nunca do diretório de onde o build roda.
+
+Passo de aplicação: `make apks` (ou `python3 -I apps/apps/build.py`).
 
 A chave de assinatura fica fora da pasta (keystore_dir, 0700), criada na primeira vez.
 Guarde-a: um APK assinado com outra chave não instala por cima do anterior.
 
-Uso: build.py [--config config.json] [--output CAMINHO] [--server-url URL]
+Uso: build.py [--config CAMINHO] [--output CAMINHO] [--server-url URL]
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
+from app_config import find as find_config, load as load_config  # noqa: E402
 
 ANDROID = HERE / "android"
 MIN_SDK = 29
@@ -163,11 +168,11 @@ def build(cfg: dict) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", type=Path, default=HERE / "config.json")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--output")
     parser.add_argument("--server-url")
     args = parser.parse_args(argv)
-    cfg = json.loads(args.config.read_text(encoding="utf-8"))
+    cfg = load_config(find_config("apps", args.config))
     if args.output:
         cfg["output"] = args.output
     if args.server_url:

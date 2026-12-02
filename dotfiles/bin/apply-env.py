@@ -18,6 +18,9 @@ Targets implemented:
   flags_file:    own a whole literal-lines file (e.g. an app's CLI flags
                    file) at `path`; content comes verbatim from `lines`.
 
+A value written as "${NAME}" is read from the environment of this process (not a
+secret; a missing variable stops the run with the name, never the value).
+
 Usage:
   apply-env.py [--show] [--dry-run] [--target NAME]
 
@@ -40,6 +43,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = REPO_ROOT / "env" / "manifest.yaml"
+_ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 class EngineError(Exception):
@@ -101,6 +105,15 @@ def resolve_values(raw_vars: dict, secrets: dict) -> dict[str, tuple[object, boo
             if key not in secrets:
                 raise EngineError(f"secret key not found in secrets file: @{key}")
             resolved[name] = (str(secrets[key]), True)
+        elif isinstance(raw, str) and _ENV_REF.fullmatch(raw):
+            env_name = _ENV_REF.fullmatch(raw).group(1)
+            value = os.environ.get(env_name, "")
+            if not value:
+                raise EngineError(
+                    f"environment variable {env_name} is not set for '{name}' "
+                    "(export it before running apply-env; see env/manifest.yaml)"
+                )
+            resolved[name] = (value, False)
         else:
             resolved[name] = (raw, False)
     return resolved

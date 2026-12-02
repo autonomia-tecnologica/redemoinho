@@ -193,7 +193,7 @@ class BuildScriptTests(unittest.TestCase):
         self.assertIn("cache_dir()", text)  # build fora de /tmp
 
     def test_config_declares_the_panel_api_and_single_artifact(self):
-        config = json.loads(read(APP / "config.json"))
+        config = json.loads(read(APP / "config.example.json"))
         self.assertEqual(config["app_name"], "Painel")
         self.assertEqual(config["output"], "dist/painel.apk")
         self.assertEqual(config["icon_svg"], "brand/redemoinho.svg")
