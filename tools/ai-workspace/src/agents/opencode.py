@@ -1,7 +1,8 @@
 """OpenCode adapter: the profile command and its `OPENCODE_CONFIG`.
 
 The adapter knows only the OpenCode side of one launch: the profile command, the generated config
-path exported as `OPENCODE_CONFIG`, the harness instructions and the user binary folders on `PATH`.
+path exported as `OPENCODE_CONFIG`, the harness instructions, the `permission` map derived from the
+same deny entries as the Claude settings and the user binary folders on `PATH`.
 It never runs the agent and installs no plugin.
 """
 import json
@@ -73,6 +74,56 @@ def _add_harness_instructions(settings):
     return settings
 
 
+# Read-only shell commands that run without asking; every other bash command asks (`"*": "ask"`).
+# Denies come last in each map because OpenCode applies the last matching rule.
+BASH_ALLOW = ("git status *", "git diff *", "git log *", "git show *", "git branch *", "ls *", "cat *",
+              "grep *", "rg *", "find *", "head *", "tail *", "wc *", "pwd", "which *")
+_ENTRY = re.compile(r"^(Bash|Read|Edit)\((.*)\)$", re.S)
+
+
+def permission_from_deny(entries):
+    """OpenCode `permission` map from the Claude `permissions.deny` entries (the single policy source).
+
+    `Bash(x:*)` -> bash `x` and `x *`; `Bash(glob)` -> bash `glob`; `Read(p)` -> read `p`;
+    `Edit(p)` -> edit `p` (a leading `./` is dropped: OpenCode edit paths are project relative).
+    An entry of another shape is an error: the policy never silently loses a deny (fails closed)."""
+    bash = {"*": "ask", **{pattern: "allow" for pattern in BASH_ALLOW}}
+    read = {"*": "allow"}
+    edit = {"*": "allow"}
+    for entry in entries:
+        match = _ENTRY.match(str(entry))
+        if not match:
+            raise ValueError(f"deny entry without OpenCode equivalent: {entry}")
+        kind, inner = match.groups()
+        if kind == "Bash":
+            if inner.endswith(":*"):
+                command = inner[:-2]
+                bash[command] = "deny"
+                bash[f"{command} *"] = "deny"
+            else:
+                bash[inner] = "deny"
+        elif kind == "Read":
+            read[inner] = "deny"
+        else:
+            edit[inner[2:] if inner.startswith("./") else inner] = "deny"
+    return {"bash": bash, "read": read, "edit": edit}
+
+
+def _merge_permission(declared, generated):
+    """Declared `permission` first, generated policy on top: the last matching rule wins, so a
+    profile can add rules but never lifts a generated deny."""
+    merged = {}
+    for key in dict.fromkeys(list(declared) + list(generated)):
+        rules = {}
+        for source in (declared.get(key), generated.get(key)):
+            if isinstance(source, str):
+                source = {"*": source}
+            if isinstance(source, dict):
+                rules = {**{k: v for k, v in rules.items() if k not in source}, **source}
+        merged[key] = rules
+    return merged
+
+
 def _standalone(command):
     """Adds `--standalone` to an OpenCode command once, so it reads this profile's config."""
     return command if "--standalone" in command.split() else f"{command} --standalone"
@@ -103,6 +154,10 @@ class OpenCodeAdapter(Adapter):
         if not isinstance(settings, dict):
             return declared
         settings.pop("plugins", None)
+        declared_permission = settings.get("permission")
+        settings["permission"] = _merge_permission(
+            declared_permission if isinstance(declared_permission, dict) else {},
+            permission_from_deny(lib.security_base_settings()["permissions"]["deny"]))
         _add_harness_instructions(settings)
         return str(_write(generated_config_path(profile),
                           json.dumps(settings, indent=2, ensure_ascii=False, sort_keys=True) + "\n"))

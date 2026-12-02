@@ -158,6 +158,15 @@ itens:
     falha: "fechar"
     aplicacao: "pendente: bloco `sandbox` gerado; vale no settings global só com `workspace config update --apply` (exige bubblewrap)"
 
+  - id: F14
+    regra: "OpenCode recebe a mesma política de deny do Claude; o que ele não tem fica declarado como lacuna"
+    texto: HARNESS.md
+    tipo: paridade
+    acao: "`opencode-<perfil>.json` gerado com `permission` derivado das `deny_entries` (bash, read, edit); teste compara as duas políticas"
+    falha: "fechar"
+    lacunas: "OpenCode sem bloco `sandbox`, sem hook de gate (F07 fecha só no Claude), sem Glob/Grep por caminho e sem deny de Bash por caminho de freio"
+    aplicacao: "pendente: gerado a cada launch pelo workspace; conferir `sudo true` e `ssh nas` negados numa sessão OpenCode real"
+
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
 listas:
