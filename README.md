@@ -28,7 +28,6 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   dotfiles, ferramentas e infra. Id global; o próximo está no topo.
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
-- [`SEPARATION.md`](SEPARATION.md): plano de separação do repo; a identidade (`brand/`) sai primeiro.
 - [`ARCH.md`](ARCH.md): contrato de desenho do repo.
 - [`dotfiles/pkg/apps-recomendados.md`](dotfiles/pkg/apps-recomendados.md): lista pública dos apps
   que compõem o desktop e o celular, por categoria e estado.
