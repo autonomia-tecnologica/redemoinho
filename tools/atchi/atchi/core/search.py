@@ -1,13 +1,13 @@
-"""A busca global — uma pergunta aos arquivos e às tabelas (B-21).
+"""A busca global: uma pergunta aos arquivos e às tabelas (B-21).
 
 Ela varre a Pasta de Trabalho no momento em que é perguntada, sem índice para
 ficar velho: dois lugares respondem, e cada um diz o que lê.
 
-- `Arquivos/` — o NOME de cada arquivo, e o CONTEÚDO dos que são TEXTO (a mesma
+- `Arquivos/`: o NOME de cada arquivo, e o CONTEÚDO dos que são TEXTO (a mesma
   pergunta da leitura, `atchi.files.listing.is_text`). Acima de
-  `search_max_bytes` — um ajuste da pasta — o arquivo é encontrado só pelo nome:
+  `search_max_bytes` (um ajuste da pasta), o arquivo é encontrado só pelo nome:
   ler um gigabyte para achar uma palavra é o que uma busca ao vivo não faz.
-- as tabelas — os campos que declaram `searchable: true`, e só eles.
+- as tabelas: os campos que declaram `searchable: true`, e só eles.
 
 Um acerto é um dict, a mesma forma para toda superfície:
 
@@ -150,7 +150,7 @@ def rows(term: str, limit: int | None = None) -> list[dict]:
 def search(term: str, limit: int | None = None) -> list[dict]:
     """Tudo que contém `term`: os arquivos primeiro, depois as linhas.
 
-    Um termo vazio não acha nada — casaria com todo byte que existe.
+    Um termo vazio não acha nada: casaria com todo byte que existe.
     """
     term = term.strip()
     if not term:

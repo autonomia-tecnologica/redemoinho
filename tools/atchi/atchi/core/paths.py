@@ -4,20 +4,20 @@ The rule comes from §3 (Código e delivery): the folder the binary was opened i
 is the binary's folder, and that folder is the Working Folder.
 
 **The name on disk is the face; the machine reads the internal name.** `app`,
-`data`, `files`, `projects`, `shared` and `harness` are the product's words — the
+`data`, `files`, `projects`, `shared` and `harness` are the product's words: the
 engine branches on them and on nothing a person says. What a person reads is the
 declared name, and it is a DECLARATION of the table below, never an `if` in the
 code that acts: the same rule that makes a table's id `task` while the name on
 screen comes from `i18n`.
 
 A folder that kept an old name is still the same folder, so the resolution
-accepts every name the product has ever given it — the current face first, then
+accepts every name the product has ever given it: the current face first, then
 the retired faces, and the internal name itself last.
 Without that, declining a rename would break Atchi instead of leaving the cost with
 whoever declined.
 
-`ATCHI_ROOT` overrides the resolution so a test — or a developer running
-`python3 -m atchi` from the checkout — can aim the engine somewhere else without
+`ATCHI_ROOT` overrides the resolution so a test, or a developer running
+`python3 -m atchi` from the checkout, can aim the engine somewhere else without
 moving anything. It is the only environment variable that decides where Atchi
 writes; nothing here creates a directory. Creation belongs to `boot`, which asks
 first.
@@ -51,11 +51,11 @@ NAMES: dict[str, str] = {
 
 # As faces que uma pasta carregou ANTES da de hoje, na ordem em que foram
 # declaradas. Uma casa só, como `NAMES`: a resolução lê esta tabela para ainda
-# achar uma pasta que carrega uma grafia aposentada — inclusive as antigas em
+# achar uma pasta que carrega uma grafia aposentada, inclusive as antigas em
 # inglês, de quando o produto tinha dois idiomas.
 #
-# Aceitá-las é a promessa do docstring: quem recusou um rename — ou a pasta que
-# ainda não migrou — não vê o material sumir porque o nome em disco não é mais o
+# Aceitá-las é a promessa do docstring: quem recusou um rename (ou a pasta que
+# ainda não migrou) não vê o material sumir porque o nome em disco não é mais o
 # que o produto escreve hoje.
 FORMER: dict[str, tuple[str, ...]] = {
     "data": ("Tables",),
@@ -80,7 +80,7 @@ LEGACY_INSTANCE = (".bill", "app")
 
 # The note whoever starts inside the folder reads (§0, ). NOT localized,
 # and that is the point: it presents the folder to whoever works in it, and both
-# a person and a model look for it by that name — exactly the way `README.md`
+# a person and a model look for it by that name, exactly the way `README.md`
 # keeps its spelling in every language. The TEXT is translated; the name is not.
 ROOT_NOTE = "README.md"
 
@@ -90,7 +90,7 @@ ROOT_NOTE = "README.md"
 # extension on Linux and macOS, where the file's name is the command a person types.
 #
 # **The app's is `atchi` and not `at`** (). `at` is a command a UNIX
-# machine may already answer to — the `at`/`atd` job scheduler — and the product
+# machine may already answer to (the `at`/`atd` job scheduler), and the product
 # does not take a name that is not only its own.
 #
 # It is declared here because the name is what the product EXECUTES and not only
@@ -102,7 +102,7 @@ UNIX = ""
 
 
 def artifact_file() -> str:
-    """The app's file on this platform — `atchi`, or `atchi.exe` on Windows."""
+    """The app's file on this platform: `atchi`, or `atchi.exe` on Windows."""
     return ARTIFACT + _extension()
 
 
@@ -121,7 +121,7 @@ def source() -> bool:
     """Whether this run is the CHECKOUT and not the bundle.
 
     The one place that asks, and the readers ask for reasons of their own:
-    `working_folder` asks whose folder this is — a run from the source tree
+    `working_folder` asks whose folder this is: a run from the source tree
     belongs to whoever is testing it.
 
     **It is the ARTIFACT that answers, and nothing else does.** No flag and no
@@ -140,7 +140,7 @@ def working_folder() -> Path:
         return Path(override).expanduser().resolve()
     if not source():
         # Packaged as the single binary: the binary IS the folder's owner, so
-        # the folder is wherever the binary sits — not where it was called from.
+        # the folder is wherever the binary sits, not where it was called from.
         return Path(sys.executable).resolve().parent
     # Running from source: the checkout is the Working Folder.
     return Path.cwd().resolve()
@@ -151,7 +151,7 @@ def candidates(internal: str) -> tuple[str, ...]:
 
     A face atual primeiro, depois as faces aposentadas (`FORMER`) e os nomes
     legados (`LEGACY`), e o nome interno por último. Uma pasta que recusou um
-    rename — ou que ainda não migrou — continua sendo a pasta que o nome diz, e
+    rename (ou que ainda não migrou) continua sendo a pasta que o nome diz, e
     é por isso que toda face é tentada.
     """
     ordered = [NAMES[internal]]
@@ -178,7 +178,7 @@ def folder(internal: str) -> Path:
     """The folder the internal name points at, as this folder spells it.
 
     The first name that EXISTS wins, so a folder that kept an old name answers
-    under the name it kept. When none exists the current face is returned — that
+    under the name it kept. When none exists the current face is returned: that
     is where a folder about to be born is written.
     """
     root = working_folder()
@@ -189,7 +189,7 @@ def folder(internal: str) -> Path:
 
 
 def instance_dir() -> Path:
-    """The folder the instance's own state lives in — `App/`.
+    """The folder the instance's own state lives in: `App/`.
 
     Resolved by what is ON DISK. A folder carrying a legacy name is the SAME
     instance, and finding it is what keeps a folder with `.bill/` on disk from
@@ -205,18 +205,18 @@ def instance_dir() -> Path:
 
 
 def app_dir() -> Path:
-    """The instance folder — `App/` (§4). The internal name is `app`."""
+    """The instance folder: `App/` (§4). The internal name is `app`."""
     return instance_dir()
 
 
 def settings_file() -> Path:
-    """`App/settings.json` — the presence of this file is what makes a folder
+    """`App/settings.json`: the presence of this file is what makes a folder
     a Working Folder, so `boot` asks whenever it is missing."""
     return app_dir() / "settings.json"
 
 
 def root_note() -> Path:
-    """`README.md`, at the folder's root — where such a reader looks first.
+    """`README.md`, at the folder's root: where such a reader looks first.
 
     It is the folder presenting itself: written once, by Atchi, and never brought
     back after the person deletes it. Not inside `Arquivos/`: that folder is
@@ -226,7 +226,7 @@ def root_note() -> Path:
 
 
 def jev_key_file() -> Path:
-    """`App/jev.key` — a credencial do Jev, uma linha e modo `0600`.
+    """`App/jev.key`: a credencial do Jev, uma linha e modo `0600`.
 
     A chave não mora em `settings.json`: settings é o que a pessoa ajusta, e um
     segredo que aparecesse numa listagem de ajustes seria um segredo mostrado. O
@@ -238,10 +238,10 @@ def jev_key_file() -> Path:
 
 
 def services_dir() -> Path:
-    """`App/services/` — where EVERY service's state lives (§7), both paths.
+    """`App/services/`: where EVERY service's state lives (§7), both paths.
 
     Inside `App/` and not a folder of its own at the root: it is what Atchi
-    wrote to run, and §7 puts every service's persistent state under it —
+    wrote to run, and §7 puts every service's persistent state under it:
     `App/services/<serviço>`,
     so a service that does not fit its state here is a service that does not
     enter. The name does not move with the language for the same reason `App/`
@@ -256,7 +256,7 @@ def services_dir() -> Path:
 
 
 def service_dir(name: str) -> Path:
-    """`App/services/<serviço>/` — one service's own state, whichever path runs it.
+    """`App/services/<serviço>/`: one service's own state, whichever path runs it.
 
     The one place that spells the join, so a module that carries a service never
     resolves a path of its own (§4: no surface resolves a path beyond `core`).
@@ -267,28 +267,28 @@ def service_dir(name: str) -> Path:
 
 
 def data_dir() -> Path:
-    """`Tabelas/` — the tables, as `.jsonl`, and their schemas under `schema/`."""
+    """`Tabelas/`: the tables, as `.jsonl`, and their schemas under `schema/`."""
     return folder("data")
 
 
 def files_dir() -> Path:
-    """`Arquivos/` — every file that is not structured data (§4)."""
+    """`Arquivos/`: every file that is not structured data (§4)."""
     return folder("files")
 
 
 def shared_dir() -> Path:
-    """`Compartilhado/` — the files shared with other people. Named here, and
+    """`Compartilhado/`: the files shared with other people. Named here, and
     treated later: the transport, and what this does to the backup promise, are
     the session that comes after (§3)."""
     return folder("shared")
 
 
 def harness_dir() -> Path:
-    """`Harness/` — where what the agent loads lives (§2, ).
+    """`Harness/`: where what the agent loads lives (§2, ).
 
     Nobody's material and not Atchi's own state: it is what governs whoever works
-    in the folder — the skill that guides a project's work, the rule that
-    belongs to a project — beside the note that presents the folder, which sits
+    in the folder: the skill that guides a project's work, the rule that
+    belongs to a project, beside the note that presents the folder, which sits
     at the root because that is where such a reader looks first. Atchi guarantees
     the place and writes nothing in it: it is born named and empty, like
     `Projetos/` and `Compartilhado/`.

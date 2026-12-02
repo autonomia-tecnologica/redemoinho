@@ -1,11 +1,11 @@
-"""`atchi.core.assist`: a leitura PRIMÁRIA — o que o Jev lê de uma frase, com o
+"""`atchi.core.assist`: a leitura PRIMÁRIA, o que o Jev lê de uma frase, com o
 matcher determinístico como apoio (TASK-180; invertido a pedido da pessoa,
-03/10/2026 — o motor é provado com um cliente Jev FALSO, nunca um real).
+03/10/2026; o motor é provado com um cliente Jev FALSO, nunca um real).
 
 Três coisas são regradas: o interruptor do assist, nascido ligado; o JEV
 PRIMEIRO, consultado para TODA frase (`nlu.propose` pergunta a ele antes de
-tentar o matcher determinístico — não há mais gatilho); e a REGRA que o
-protótipo (`jev-test/slang_dispatch.py`) provou antes deste módulo existir —
+tentar o matcher determinístico: não há mais gatilho); e a REGRA que o
+protótipo (`jev-test/slang_dispatch.py`) provou antes deste módulo existir:
 uma leitura aplica, uma escrita SEMPRE pergunta, e abaixo do piso (ou um
 palpite que não nomeia nada) é o mesmo que palpite nenhum.
 
@@ -131,7 +131,7 @@ class TheCredential(AssistCase):
 class TheTiers(AssistCase):
     """A regra: leitura aplica, escrita sempre pergunta, e o piso corta o palpite
     que não vale nada. Read off `preview`, which answers `_tier` exactly as
-    `decide` does — the decision lives in one place."""
+    `decide` does: the decision lives in one place."""
 
     def setUp(self):
         super().setUp()
@@ -171,7 +171,7 @@ class TheTiers(AssistCase):
 
 
 class TheRewrite(AssistCase):
-    """Plants the canonical words and resubmits to the REAL matcher — and a WRITE
+    """Plants the canonical words and resubmits to the REAL matcher, and a WRITE
     always asks first."""
 
     def setUp(self):
@@ -247,7 +247,7 @@ class TheRewrite(AssistCase):
 
 class ThePropose(AssistCase):
     """`nlu.propose` pergunta ao Jev PRIMEIRO e cai no matcher quando `decide`
-    devolve `None` — a inversão (03/10/2026)."""
+    devolve `None`: a inversão (03/10/2026)."""
 
     def setUp(self):
         super().setUp()
@@ -290,7 +290,7 @@ class ThePropose(AssistCase):
 
 
 class ThePreview(AssistCase):
-    """`assist.preview` — the raw guess and its tier, never applied,
+    """`assist.preview`: the raw guess and its tier, never applied,
     rewritten or handed to the matcher (TASK-180, /3)."""
 
     def setUp(self):
@@ -354,11 +354,11 @@ class ThePreview(AssistCase):
 
 
 class TheCLIWord(AssistCase):
-    """`atchi assist ask "<frase>"` — the dry run, through the real door
+    """`atchi assist ask "<frase>"`: the dry run, through the real door
     and the real `cli` dispatch."""
 
     def run_verb(self, args: list[str], transport=None):
-        """Through `_assist`, with the network seam patched at `jev._post` —
+        """Through `_assist`, with the network seam patched at `jev._post`:
         the one place `decide` would otherwise reach a socket."""
         if transport is None:
             transport = self.fake("create", "item", 0.95, 0.95)

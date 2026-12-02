@@ -3,7 +3,7 @@
 A proposal is what the interpreter answers with, and it is deliberately not a
 row: nothing here has been validated, nothing here has been written, and none of
 the values here are the store's yet. **The interpreter proposes; the core
-validates and writes** (§4) — so a proposal is the shape of an intention, and
+validates and writes** (§4), so a proposal is the shape of an intention, and
 `atchi.core.tables` is what says whether it may become one.
 
 It is one action because the item fixed it that way: a batch would be an action
@@ -21,7 +21,7 @@ from typing import Any
 class Proposal:
     """One act as a sentence proposed it, before the core has a word on it.
 
-    `action` is one of `tables.ACTIONS` and `table` a declared table — the
+    `action` is one of `tables.ACTIONS` and `table` a declared table: the
     interpreter names them, it does not invent them. `row` is the number a
     person named when the action acts on one, and `None` when the action needs
     none: `create` and `list` are the two that never do.
@@ -34,7 +34,7 @@ class Proposal:
     table: str
     values: dict[str, Any] = field(default_factory=dict)
     row: Any = None
-    # COMO cada valor de `values` se compara ao que a linha guarda — o `op` que o
+    # COMO cada valor de `values` se compara ao que a linha guarda: o `op` que o
     # grammar leu junto do valor (`até` é `<=`, `desde` é `>=`). Vazio é tudo
     # exato, que é o caso comum e o de toda ESCRITA: escrever um intervalo não
     # quer dizer nada. Quem lê isto é o `list`, para filtrar.

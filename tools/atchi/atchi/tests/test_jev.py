@@ -1,5 +1,5 @@
 """`atchi.core.jev`: the one call out to TypeSafe's System One (TASK-180,
-/3) — the criteria it builds, the request it sends, and the answer it
+/3): the criteria it builds, the request it sends, and the answer it
 reads back into a `Decision`.
 
 Nothing here touches a socket: every test either injects `transport` (the
@@ -28,7 +28,7 @@ from atchi.tests import declared
 
 
 class JevCase(unittest.TestCase):
-    """A Working Folder of its own — the criteria read `schema.tables()`."""
+    """A Working Folder of its own: the criteria read `schema.tables()`."""
 
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -51,7 +51,7 @@ class JevCase(unittest.TestCase):
 
     def fake(self, action: str, table: str, action_confidence: float, table_confidence: float):
         """A transport that answers the shape the real API answers, with no
-        socket opened — the seam both this file and `test_assist.py` use."""
+        socket opened: the seam both this file and `test_assist.py` use."""
 
         def post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
             self.last_url = url
@@ -104,7 +104,7 @@ class TheGrounding(JevCase):
         self.assertIn("item", criteria["item"])
 
     def test_a_recognized_synonym_is_embedded_as_an_example(self):
-        # "cria" already means `create` with no help from Jev — the criterion
+        # "cria" already means `create` with no help from Jev: the criterion
         # says so, which is the whole point of asking only about what is left.
         criteria = jev._action_criteria("pt_BR")
         self.assertIn("cria", criteria["create"])
@@ -112,7 +112,7 @@ class TheGrounding(JevCase):
 
     def test_an_action_criterion_carries_a_meaning_and_not_only_its_synonyms(self):
         # A bare label plus its own synonyms measured WORSE than the prototype
-        # against the live Jev (the fatia's own "medição real") — a sentence of
+        # against the live Jev (the fatia's own "medição real"): a sentence of
         # MEANING is what the prototype had and a label alone does not say.
         pt = jev._action_criteria("pt_BR")
         self.assertIn("Fazer existir um item novo", pt["create"])
@@ -197,7 +197,7 @@ class TheAnswer(JevCase):
 
 
 class TheErrors(JevCase):
-    """A service that did not answer usably — never raised as anything else."""
+    """A service that did not answer usably, never raised as anything else."""
 
     def test_an_unreadable_body_is_a_jev_error(self):
         def broken(url, body, headers, timeout):
@@ -219,7 +219,7 @@ class TheErrors(JevCase):
 
 
 class Answer:
-    """`urlopen`'s answer — the shape `test_notifier.py`'s own fake uses."""
+    """`urlopen`'s answer: the shape `test_notifier.py`'s own fake uses."""
 
     def __init__(self, status: int, body: bytes = b"") -> None:
         self.status = status

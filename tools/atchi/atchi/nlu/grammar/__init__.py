@@ -1,17 +1,17 @@
-"""The date, the time and the number — code, and never a table.
+"""The date, the time and the number: code, and never a table.
 
 The normalizer of  is three pieces and this is the third. The slang and
 jargon map is **data**, and it is the vocabulary packed beside the `i18n` blocks
-(slice 5). The mechanical tolerance is **algorithm** (slice 5). What is left —
-and it is the piece that decides what a word means — is this: the **grammar**,
+(slice 5). The mechanical tolerance is **algorithm** (slice 5). What is left,
+and it is the piece that decides what a word means, is this: the **grammar**,
 which is code. `meia` is half a dozen and is half past; `duas` is two and is two
 o'clock; `sexta` is a weekday. The declared type of the field is what tells them
 apart, and where it does not, the phrase is asked back.
 
 There is one language: `pt_BR`. The grammar is a module of its own, and this
-module imports it directly — no dynamic dispatch, no second language. What the
-language has in common with the calendar is not a rule of the language — the
-Gregorian calendar, the clock, the number a numeral spells — so it lives here,
+module imports it directly: no dynamic dispatch, no second language. What the
+language has in common with the calendar is not a rule of the language: the
+Gregorian calendar, the clock, the number a numeral spells; so it lives here,
 and the language module does not write a second calendar of its own. The fold
 that compares a phrase to the language's own words is not here: it is the
 product's one fold, and it lives with the rest of the mechanical tolerance, in
@@ -30,12 +30,12 @@ from atchi.nlu.reading import Refused, Residue, Value
 
 # The readers every language's grammar must carry, keyed by the kind a field
 # declares. This dict is the contract between this module and the language
-# modules — the reason `read_day` and `read_number` can be called by name — and
+# modules (the reason `read_day` and `read_number` can be called by name), and
 # the whole of what the grammar answers in.
 #
 # `time` é a HORA-DO-DIA (`18:00`), e não o `instant` que o `day` completa: o
 # lembrete guarda a que horas toca (`at`, uma lista), e a data dele mora noutro
-# campo — ler `18h` como um ponto em UTC daria a hora de HOJE à hora que não tem
+# campo: ler `18h` como um ponto em UTC daria a hora de HOJE à hora que não tem
 # dia. Os dois leem os mesmos números e as mesmas palavras; o que muda é o que
 # sai.
 KINDS = {
@@ -47,12 +47,12 @@ KINDS = {
 
 
 def of(language: str | None = None):
-    """A gramática — uma só, em português.
+    """A gramática: uma só, em português.
 
     O argumento `language` continua na assinatura porque o resto da camada o
     carrega, mas não escolhe mais nada: o produto fala `pt_BR`, e ler uma frase
     em outra língua não muda a gramática. O import é local porque `pt_BR` importa
-    as peças deste módulo — no topo, seria um ciclo.
+    as peças deste módulo, no topo seria um ciclo.
     """
     from atchi.nlu.grammar import pt_BR
 
@@ -60,7 +60,7 @@ def of(language: str | None = None):
 
 
 def read(language: str, kind: str):
-    """The reader of a kind in a language — the one door to the grammar.
+    """The reader of a kind in a language: the one door to the grammar.
 
     `kind` is what the field declares: `day`, `instant` or `number`, and the
     whole of what the grammar answers in. A kind no reader answers to is a defect
@@ -75,13 +75,13 @@ def read(language: str, kind: str):
 def spans(
     language: str, folded: list[str], now: datetime | None = None
 ) -> list[tuple[int, int]]:
-    """Os trechos de data que o matcher não pode picar — `(início, tamanho)`.
+    """Os trechos de data que o matcher não pode picar: `(início, tamanho)`.
 
     São as frases que a linguagem declara (`phrases`) mais as que só se leem
     inteiras por serem um número contado: `em duas semanas`, `daqui a 3 dias`.
     A segunda classe não cabe numa lista, porque o número muda; ela é
     reconhecida pelo que a linguagem declara como ABERTURA (`CONNECTORS`) e
-    confirmada pelo próprio leitor de dia — a janela só fica junta quando
+    confirmada pelo próprio leitor de dia: a janela só fica junta quando
     `read_day` a lê inteira, e uma abertura comum no meio do texto (`em casa`)
     não vira data porque não se lê como uma.
 
@@ -116,7 +116,7 @@ def _opens(openings, folded: list[str], start: int) -> bool:
 
 def phrases(language: str) -> tuple[str, ...]:
     """As FRASES de data que a linguagem reconhece INTEIRAS, da mais longa para a
-    mais curta — o que o matcher precisa para não picá-las palavra a palavra.
+    mais curta: o que o matcher precisa para não picá-las palavra a palavra.
 
     Uma frase composta (`final da semana que vem`) só se lê se chegar inteira ao
     leitor: separada, `semana` vira a frequência de um lembrete e as partículas
@@ -132,8 +132,8 @@ def split(
 ) -> tuple[str, str] | None:
     """A data (ou a hora) escrita DENTRO de um trecho, e o texto que a cerca.
 
-    Não é a leitura de uma frase: é a leitura de um trecho que a frase carrega
-    — `comprar pão amanhã` é o título e a data, e `imprimir passagens hoje 18h`
+    Não é a leitura de uma frase: é a leitura de um trecho que a frase carrega.
+    `comprar pão amanhã` é o título e a data, e `imprimir passagens hoje 18h`
     é o título, a data e a hora. Quem não separa os dois grava o título com a
     data colada dentro ("comprar pão amanhã"), e é o defeito que isto fecha.
 
@@ -141,8 +141,8 @@ def split(
     varridos do fim para o começo (é onde a pessoa põe o quando), uma janela
     de até `MAX_PHRASE` palavras é tentada da maior para a menor, e o primeiro
     que o leitor do `kind` lê INTEIRO é o que vale. O `kind` é o do campo que
-    recebe o valor — `day` para o prazo, `time` para o horário de um lembrete
-    —, e um leitor que devolve `Residue` (ou pergunta, ou recusa) não achou
+    recebe o valor (`day` para o prazo, `time` para o horário de um lembrete)
+    e um leitor que devolve `Residue` (ou pergunta, ou recusa) não achou
     nada: o trecho fica como está, e o texto não é adivinhado.
 
     Responde `(antes, valor)` com o texto sem a expressão, ou `None` quando
@@ -153,7 +153,7 @@ def split(
     words = text.split()
     folded = [fold(word) for word in words]
     # A EXPRESSÃO COMPOSTA QUE A FRASE PARTE (20/10/2026): `depois de amanhã`
-    # são três palavras, e o matcher já gastou o `amanhã` delas como a data —
+    # são três palavras, e o matcher já gastou o `amanhã` delas como a data:
     # o que sobra aqui é `depois de`, e a expressão inteira vence. As frases
     # que a linguagem declara em `PHRASES` são lidas JUNTAS primeiro; a janela
     # solta vem depois, e não passa por cima delas.
@@ -171,7 +171,7 @@ def split(
                 continue
             piece = " ".join(words[start:start + size])
             # A HORA PRECISA DE MARCA DE RELÓGIO (20/10/2026): um número
-            # solto no meio do texto não é uma hora — "comprar 2 pães" perdia
+            # solto no meio do texto não é uma hora: "comprar 2 pães" perdia
             # o `2` para as duas da manhã, e "revisar o " perdia o `5`.
             # A hora que a pessoa ESCREVE vem com o relógio junto (`18h`,
             # `18:30`, `meio-dia`) ou logo atrás da partícula que a anuncia
@@ -197,7 +197,7 @@ def _announced(language: str, folded: list[str], start: int) -> bool:
 
 
 def _counted_date(language: str, words: list[str], start: int, size: int, moment) -> bool:
-    """Se a janela é uma DATA contada — `daqui a 3 dias`, `em duas semanas`.
+    """Se a janela é uma DATA contada: `daqui a 3 dias`, `em duas semanas`.
 
     `3 dias` também se lê como três horas num campo de hora, e `daqui a 3
     dias` é uma data, não a hora três. O que decide é a leitura do dia sobre o
@@ -221,7 +221,7 @@ def _clocked(language: str, folded: list[str], start: int, size: int) -> bool:
     A marca é de três formas: o número escrito com o relógio junto (`18h`,
     `14:30`, `2pm`), a palavra que já é uma hora inteira (`meio-dia`, `noon`),
     e a partícula que anuncia a hora e fica FORA da janela (`às 18`, `at 6`).
-    Fora delas, o número é contagem — e contagem é texto.
+    Fora delas, o número é contagem, e contagem é texto.
     """
     keys = set(folded[start:start + size])
     markers = set(getattr(of(language), "CLOCK_MARKERS", ()))
@@ -232,14 +232,14 @@ def _clocked(language: str, folded: list[str], start: int, size: int) -> bool:
     return _announced(language, folded, start)
 
 
-# O número que traz o relógio junto — `18h`, `18h30`, `14:30`, `2pm`. Um
+# O número que traz o relógio junto: `18h`, `18h30`, `14:30`, `2pm`. Um
 # número SOLTO não casa: `18` é uma hora num campo de hora, mas no texto é uma
 # contagem, e é a marca que diz a diferença.
 CLOCK_LITERAL = re.compile(r"^(?:\d{1,2}(?::\d{2}|h\d{0,2})|(?:\d{1,2})(?::\d{2})?(?:am|pm))$")
 
 
 def _read_quietly(reader, piece: str, moment) -> object:
-    """O que o leitor lê, ou `Residue` — uma expressão de data que não existe
+    """O que o leitor lê, ou `Residue`: uma expressão de data que não existe
     (`dia 32`) não para a busca de outra na mesma frase."""
     try:
         return reader(piece, moment)
@@ -249,7 +249,7 @@ def _read_quietly(reader, piece: str, moment) -> object:
 
 def _phrases(language: str, folded: list[str]) -> list[tuple[int, int]]:
     """As posições das frases de data que a frase carrega inteiras, da mais
-    longa para a mais curta — `depois de amanhã`, `semana que vem`."""
+    longa para a mais curta: `depois de amanhã`, `semana que vem`."""
     spans: list[tuple[int, int]] = []
     for phrase in phrases(language):
         words = fold(phrase).split()
@@ -261,7 +261,7 @@ def _phrases(language: str, folded: list[str]) -> list[tuple[int, int]]:
     return sorted(spans, key=lambda span: span[1], reverse=True)
 
 
-# A janela que a data dentro de um trecho pode ocupar — `depois de amanhã` são
+# A janela que a data dentro de um trecho pode ocupar: `depois de amanhã` são
 # três palavras, `sexta-feira que vem` são três, e nenhuma expressão de data
 # desta língua passa disso.
 MAX_PHRASE = 4
@@ -271,14 +271,14 @@ MAX_PHRASE = 4
 
 # The fold that compares a phrase to the language's own words is the product's
 # one fold, and it lives in the normalizer beside the rest of the mechanical
-# tolerance — the languages import it from there and do not write a second one.
+# tolerance: the languages import it from there and do not write a second one.
 
 def number_of(text: str, decimal: str) -> int | float | None:
     """The number a written numeral names, or nothing.
 
     `decimal` is the separator of the language reading it: the same `3,5` is
     three and a half in Portuguese and not a number at all in English, which
-    writes `3.5`. Thousands are not read — a separator with three digits behind
+    writes `3.5`. Thousands are not read: a separator with three digits behind
     it is as likely to be one, and reading `3.000` as three in Portuguese would
     be a defect dressed up as a feature.
     """
@@ -302,7 +302,7 @@ def number_of(text: str, decimal: str) -> int | float | None:
 def next_weekday(now: date, weekday: int) -> date:
     """The named weekday: today when today is that day, and the coming one after.
 
-    A week starts on Monday because Python's does — the language names the days
+    A week starts on Monday because Python's does: the language names the days
     and this counts them, which is why the count is here and not there.
     """
     return now + timedelta(days=(weekday - now.weekday()) % 7)
@@ -311,7 +311,7 @@ def next_weekday(now: date, weekday: int) -> date:
 def day_of_month(now: date, day: int) -> date:
     """`dia N`: the coming N-th, this month's while it has not gone by.
 
-    A day no month carries — the 32nd — is refused here instead of being looked
+    A day no month carries, the 32nd, is refused here instead of being looked
     for in a calendar it will never be in.
     """
     if not 1 <= day <= 31:
@@ -338,8 +338,8 @@ def _date_or_none(year: int, month: int, day: int) -> date | None:
 def clock(day: date, hour: int, minute: int, wrote: str) -> str:
     """The instant a local clock time names, written the way §4 writes one.
 
-    The day is the one the phrase hangs from — a clock time with no date on it is
-    the writer's today, exactly as `today` is — and the zone is the machine's,
+    The day is the one the phrase hangs from: a clock time with no date on it is
+    the writer's today, exactly as `today` is; and the zone is the machine's,
     because that is the zone whoever typed it is in. What leaves is UTC with
     milliseconds, so the same sentence read in São Paulo and in Lisbon is the
     same point in time and the two fields it lands in are comparable.
@@ -355,7 +355,7 @@ def clock(day: date, hour: int, minute: int, wrote: str) -> str:
 
 def clock_text(hour: int, minute: int, wrote: str) -> str:
     """A hora-do-dia a phrase names, written the way the reminder's `at` stores
-    one: `HH:MM`, with no day and no zone — a time of day is the same in every
+    one: `HH:MM`, with no day and no zone; a time of day is the same in every
     calendar, and the day it lands on is the row's own (`on_date`, `freq`).
 
     The refusal is `clock`'s own: `25:00` is a clock expression and no clock has

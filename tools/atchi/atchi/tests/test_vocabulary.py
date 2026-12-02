@@ -1,10 +1,10 @@
-"""The vocabulary and the mechanical tolerance — the data, and the algorithm.
+"""The vocabulary and the mechanical tolerance: the data, and the algorithm.
 
 Two halves of one subject, and they are checked as two. The DATA is the packed
 pairs: na língua do produto, todo canônico é um nome que existe em outro lugar do
 produto, e a primeira lista cobre as tabelas, seus campos e seus vocabulários
 fechados. The ALGORITHM is what forgives how a word was written:
-case, accents, a plural, a typo — and the tie, which it does not forgive, because
+case, accents, a plural, a typo, and the tie, which it does not forgive, because
 a word that names two things names none.
 
 Every canonical is checked against what the product declares, and the failure
@@ -44,7 +44,7 @@ def entries() -> list[tuple[str, str, str]]:
     """Every pair as the files write it: language, expression, canonical.
 
     Read from the files and not from the merged map, because a duplicate is what
-    this reads for — and a dict keeps the last one in silence.
+    this reads for, and a dict keeps the last one in silence.
     """
     found: list[tuple[str, str, str]] = []
     for block in vocabulary.files():
@@ -67,7 +67,7 @@ class ThePairs(unittest.TestCase):
                     declared,
                     f"the vocabulary names {canonical!r} for {expression!r}, and no "
                     f"table, field, closed value or action of the product has that "
-                    f"name — , slice 5",
+                    f"name; , slice 5",
                 )
 
     def test_an_expression_never_names_two_canonicals(self):
@@ -89,7 +89,7 @@ class ThePairs(unittest.TestCase):
 
     def test_the_payload_travels_in_the_wheel_and_in_the_binary(self):
         # A payload no import graph sees: left out, the whole vocabulary is
-        # missing and the interpreter names nothing — in silence.
+        # missing and the interpreter names nothing, in silence.
         with SPEC.open(encoding="utf-8") as handle:
             spec = handle.read()
         self.assertIn('"atchi/i18n/vocabulary"', spec)
@@ -118,7 +118,7 @@ class TheParticles(unittest.TestCase):
 
     It is a block of the same directory and not a shape of the same kind, and
     the difference is the whole reason these tests exist: a particle carries no
-    meaning, so there is no canonical for it to name — and the gates above, which
+    meaning, so there is no canonical for it to name, and the gates above, which
     read `expressions` and ask every canonical to be a name the product declares,
     walk past it untouched.
     """
@@ -161,7 +161,7 @@ class TheTolerance(unittest.TestCase):
 
 
 class TheResidue(unittest.TestCase):
-    """What it does not know, it does not name — and it never guesses."""
+    """What it does not know, it does not name, and it never guesses."""
 
     def test_a_word_the_product_does_not_know_names_nothing(self):
         for written in ("banana", "xyz", "", "   ", "42"):
@@ -182,7 +182,7 @@ class TheResidue(unittest.TestCase):
 
     def test_a_word_it_does_not_know_names_nothing_even_one_letter_off(self):
         # `fechadura` is a word of the language and not one of the product's,
-        # and it is five letters from the nearest expression — past the one
+        # and it is five letters from the nearest expression: past the one
         # letter the tolerance forgives, and it stays a residue. `fecharr`, on
         # the other hand, is one letter from `fechar` now that the vocabulary
         # carries the verb: the tolerance is mechanical, and it reads it.
@@ -194,7 +194,7 @@ class TheTie(unittest.TestCase):
     """Two candidates at the same distance: the rule is neither of them.
 
     The dictionary is this case's own, because the tie is a property of the rule
-    and not of the words the product happens to ship — the same way the type
+    and not of the words the product happens to ship, the same way the type
     tests prove the engine reads a declared type and not a list of names.
     """
 

@@ -1,4 +1,4 @@
-"""How a value is read in a line — the closed vocabulary's word, the title a
+"""How a value is read in a line: the closed vocabulary's word, the title a
 reference resolves to, the day and the instant in the reader's locale."""
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def _as_day(value: Any) -> str:
 def _as_instant(value: Any) -> str:
     """An instant in the reader's clock: the stored UTC turned into their zone.
 
-    The zone is the machine's, because Atchi runs where the person is — §4's
+    The zone is the machine's, because Atchi runs where the person is: §4's
     "locality is detected on display": the store keeps the point in time in UTC
     and only the reading moves it. Minutes are the display's precision; the
     milliseconds stay where they were written.
@@ -65,7 +65,7 @@ def _as_instant(value: Any) -> str:
 
 
 # The two types about time, and how the locale writes each one. The shapes are
-# i18n data, like every other text a person reads — a locale that writes a date
+# i18n data, like every other text a person reads: a locale that writes a date
 # differently changes a block, never this file.
 _LOCALE = {"day": _as_day, "instant": _as_instant}
 
@@ -78,10 +78,10 @@ def _locale_writer(declared: dict):
 
 def text_of(table: str, field: str, value: Any) -> str:
     """A value as a person reads it in a line: the closed vocabulary's word, the
-    title a reference resolves to, a list joined, and an empty value as `—`.
+    title a reference resolves to, a list joined, and an empty value as "nenhum".
 
     A field of one of the two types about time is written the way the READER's
-    locale writes it — the day in their order, the instant in their clock.
+    locale writes it: the day in their order, the instant in their clock.
     """
     declared = schema.field(table, field)
     if value is None:
@@ -92,7 +92,7 @@ def text_of(table: str, field: str, value: Any) -> str:
     if enum_values(table, field):
         return enum_label(table, field, value)
     # A reference is answered BEFORE the list, because a field that may point at
-    # more than one table stores its reference AS a list — and joining that list
+    # more than one table stores its reference AS a list, and joining that list
     # would print the table's name beside the number.
     targets = declared.get("ref")
     if isinstance(targets, list) and targets:
@@ -109,7 +109,7 @@ def text_of(table: str, field: str, value: Any) -> str:
 def _reference_text(value: Any, targets: list) -> str:
     """The title a reference resolves to, or its id when it names nothing.
 
-    An id that resolves to nothing still says WHICH row was meant — showing `—`
+    An id that resolves to nothing still says WHICH row was meant: showing "nenhum"
     for a dangling reference would hide the very thing worth seeing.
     """
     if isinstance(value, list):
@@ -133,7 +133,7 @@ def _item(value: Any, declared: dict) -> str:
     wants the change, not Python's spelling of a dict.
 
     The stamp of a `tracks`/`append` entry is the one date that hides inside a
-    value instead of being a field, and the declaration is what types it — so it
+    value instead of being a field, and the declaration is what types it, so it
     is written in the reader's locale like any other date.
     """
     if not isinstance(value, dict):

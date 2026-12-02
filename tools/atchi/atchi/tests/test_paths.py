@@ -2,7 +2,7 @@
 
 `paths.candidates` is the whole promise that a folder that keeps an old name is
 still the folder Atchi reads (§3). These tests hold the ORDER it tries and the fact
-that a retired face answers — the two things a rename can break.
+that a retired face answers: the two things a rename can break.
 """
 
 from __future__ import annotations

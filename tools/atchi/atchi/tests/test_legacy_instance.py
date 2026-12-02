@@ -2,7 +2,7 @@
 
 `actor`, `role`, `audit` e `secret` foram tabelas do produto que não existem mais.
 Um arquivo que as declara pode continuar na pasta da pessoa, junto com o `.jsonl`
-delas — e a regra é a mesma dos dados de instância: o código é cortado, o arquivo
+delas, e a regra é a mesma dos dados de instância: o código é cortado, o arquivo
 não. O schema não é carregado como tabela, `schema list` o marca como legado, e
 nada reescreve nem apaga o conteúdo.
 """

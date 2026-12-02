@@ -11,7 +11,7 @@ from atchi.i18n import tr
 from atchi.ui import words
 from atchi.ui.ask_base import OK, USAGE, _sign, rejected
 
-# The rows the last `_listing` kept, after every narrowing — what `--json` hands
+# The rows the last `_listing` kept, after every narrowing: what `--json` hands
 # over as the listing's `table`, so the filter is the listing's and not a second.
 last_rows: list[dict] | None = None
 
@@ -25,9 +25,9 @@ def _listing(
 
     **`full_table` is the person's own convention (03/10/2026):** the GRID,
     every declared column, only when the sentence said "tabela"/"table"
-    (`nlu.matcher`'s own reading) — the `cli`, which never carries that word at
-    all, keeps asking for it by never passing `False` here. Everything else —
-    a bare "listar tarefas" — is a bullet, one line per row, the row's own
+    (`nlu.matcher`'s own reading): the `cli`, which never carries that word at
+    all, keeps asking for it by never passing `False` here. Everything else,
+    a bare "listar tarefas", is a bullet, one line per row, the row's own
     TITLE and nothing beside it.
     """
     global last_rows
@@ -67,7 +67,7 @@ def _nothing(table: str, values: dict, ranges: dict[str, str]) -> str:
 
 
 def _described(table: str, values: dict, ranges: dict[str, str]) -> str:
-    """The filter, in words — "prazo até 03/10/2026", "status ativo" — joined
+    """The filter, in words ("prazo até 03/10/2026", "status ativo"), joined
     the way a person would say more than one at once. The primary field never
     describes (the same reason `_kept` never filters by it): residue is
     content, never a clause an empty listing explains itself with. `""` is a
@@ -101,10 +101,10 @@ def _kept(table: str, rows: list[dict], values: dict, ranges: dict[str, str]) ->
     valor casa.
 
     **O campo de texto livre não filtra** (`schema.primary`): "listar tarefas
-    comprar pão" não é "as tarefas cujo texto é exatamente 'comprar pão'" — o
+    comprar pão" não é "as tarefas cujo texto é exatamente 'comprar pão'": o
     resíduo de um `list` não é um filtro, e tratá-lo como um esvaziaria a
     listagem que a pessoa esperava ver. O que filtra são os campos que um leitor
-    TIPADO preencheu (data, número, valor de enum) — e cada um com a sua
+    TIPADO preencheu (data, número, valor de enum), e cada um com a sua
     operação: `=` quando não há palavra de intervalo, `<=`/`>=` quando há.
     """
     primary = schema.primary(table)
@@ -120,7 +120,7 @@ def _kept(table: str, rows: list[dict], values: dict, ranges: dict[str, str]) ->
 def _matches(cell: Any, value: Any, op: str) -> bool:
     """Se o valor de uma linha casa com o que a frase pediu, sob `op`.
 
-    Sem operação é igualdade. Com `até`/`desde` é a comparação — e uma célula
+    Sem operação é igualdade. Com `até`/`desde` é a comparação, e uma célula
     VAZIA (`None`) nunca casa um intervalo: uma tarefa sem prazo não é "até
     sexta". Uma comparação que os tipos não deixam fazer (um texto contra uma
     data) não estoura: não casa.
@@ -155,23 +155,23 @@ def _viewing(table: str, args: list[str]) -> tuple[int, str, dict | None]:
 
 
 def card(table: str, row: dict) -> dict:
-    """ONE row as a card a surface draws — the fields the table declares as its
+    """ONE row as a card a surface draws: the fields the table declares as its
     `columns`, and nothing else.
 
     It is the person's own rule (20/10/2026): the card is the table's MAIN
     fields, and which ones those are is the DECLARATION's to say, never the
-    surface's — `schema.columns` is the very list a listing shows, so the card
+    surface's: `schema.columns` is the very list a listing shows, so the card
     and the grid agree about what a table's main fields are.
 
     The ID travels beside the fields because a card is a door: the surface
     links to the record's page with it (`views.ts`'s `openRef`), the same way
     the row's own title does. Every value is written the way the engine writes
-    one (`text_of`) — the closed vocabulary's word, the reference's title — so
+    one (`text_of`): the closed vocabulary's word, the reference's title. So
     the card shows what the listing shows and never a raw number.
 
     It is the CARD's shape, not the record's (`atchi.data.payload.record`): a
     full record carries every declared field, `raw` values, references and the
-    editor's own facts. A chat answer has no editor — what it needs is the row
+    editor's own facts. A chat answer has no editor: what it needs is the row
     as a person reads it.
     """
     return {
@@ -193,7 +193,7 @@ def card(table: str, row: dict) -> dict:
 
 
 def _table_rows(table: str, rows: list[dict]) -> tuple[list[str], list[list[str]]]:
-    """O cabeçalho e as células, o id e depois as colunas que a tabela declara —
+    """O cabeçalho e as células, o id e depois as colunas que a tabela declara,
     a forma que `rendered` (o ASCII da `cli`) lê, nas palavras dele."""
     header = [tr("table.field.id")] + [tables.label(table, name) for name in tables.columns(table)]
     cells = [
@@ -208,7 +208,7 @@ def rendered(table: str, rows: list[dict]) -> str:
     """The listing: the id, then the columns the table declares.
 
     The drawing is `ui/words.table`'s and not this file's: the deploy's status
-    is the same kind of thing — a header and cells — and two renderers would be
+    is the same kind of thing (a header and cells), and two renderers would be
     two sets of widths that part company the first time a title grows.
     """
     header, cells = _table_rows(table, rows)

@@ -1,17 +1,17 @@
-"""release.sbom — the composition of Atchi, published as one CycloneDX artifact.
+"""release.sbom: the composition of Atchi, published as one CycloneDX artifact.
 
 **'s whole reason.** `release.build` already reads where every number of
-this release comes from — `builder.json` (the pinned interpreter) and the two
-`requirements*.txt` (runtime and build/dev dependencies, hash and all) — but
+this release comes from: `builder.json` (the pinned interpreter) and the two
+`requirements*.txt` (runtime and build/dev dependencies, hash and all), but
 publishes none of it. A scanner
 that wants to audit what shipped has nowhere to read it from. This file is
 that publication: one line per component, and every version and hash read
-from the SAME place `release.build` already trusts it from — never typed here.
+from the SAME place `release.build` already trusts it from, never typed here.
 
 **What is OUT, on purpose.** The container images the environment pins are not
 here: this is the artifact's own composition, not any environment's. And a component whose version has no
-declared home — `builder.json`'s apt packages carry a NAME (`binutils`) and no
-pinned version — does not enter until it earns one: a line half made would be
+declared home: `builder.json`'s apt packages carry a NAME (`binutils`) and no
+pinned version, does not enter until it earns one: a line half made would be
 a number this file typed instead of read.
 """
 
@@ -32,12 +32,12 @@ REQUIREMENTS_DEV = ROOT / "requirements-dev.txt"
 # Where it lands, beside the binaries `release.build` already copies to `dist/`.
 FILENAME = "atchi.cdx.json"
 
-# `name==version`, on the requirements file's own pinning line — the one line
+# `name==version`, on the requirements file's own pinning line: the one line
 # per package that is never a continuation (`_HASH_RE`'s lines start with
 # spaces, this one never does).
 _PIN_RE = re.compile(r"^([A-Za-z0-9._-]+)==([^\s\\]+)")
 # One pinned wheel's hash, on a continuation line. A package pins MORE than
-# one when a wheel differs per platform, and every one of them travels — a
+# one when a wheel differs per platform, and every one of them travels: a
 # scanner comparing a single artifact only ever matches one.
 _HASH_RE = re.compile(r"--hash=sha256:([0-9a-f]{64})")
 
@@ -66,7 +66,7 @@ def _packages(path: Path, scope: str) -> list[dict]:
 
 
 def _interpreter(said: dict) -> dict:
-    """The builder's own Python — the one every artifact of this release runs
+    """The builder's own Python: the one every artifact of this release runs
     on, read from `builder.json` (`release.build.declared`) and not typed here.
     """
     _, _, digest = said["pinned"].partition("@sha256:")
@@ -80,7 +80,7 @@ def _interpreter(said: dict) -> dict:
 
 
 def build(said: dict) -> dict:
-    """The whole CycloneDX document — one line per component, read and not typed."""
+    """The whole CycloneDX document: one line per component, read and not typed."""
     components = [_interpreter(said)]
     components += _packages(REQUIREMENTS, "required")
     components += _packages(REQUIREMENTS_DEV, "excluded")

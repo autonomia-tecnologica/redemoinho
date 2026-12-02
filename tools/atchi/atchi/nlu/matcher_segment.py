@@ -1,7 +1,7 @@
 """Segmentation: the sentence becomes one mark per word.
 
 Each word is marked with the canonical it names, with `PARTICLE`, or with
-nothing — the material the grammar and the residue are made of. The widest
+nothing: the material the grammar and the residue are made of. The widest
 window the vocabulary knows wins (`matcher.py` has the whole story).
 """
 
@@ -15,8 +15,8 @@ from atchi.nlu import grammar, vocabulary
 from atchi.nlu.normalizer import canonical, fold
 
 # What the segmentation writes for a word that carries no meaning at all. It is
-# not a canonical — no name of the product is empty, which is what the suite's
-# gate over the vocabulary says — so it cannot collide with one.
+# not a canonical (no name of the product is empty, which is what the suite's
+# gate over the vocabulary says), so it cannot collide with one.
 PARTICLE = ""
 
 
@@ -24,7 +24,7 @@ PARTICLE = ""
 # instead of the one-line-per-row default (the person's own words, 03/10/2026):
 # "listar tarefas" reads as a short line each, "listar tabela tarefa" as every
 # declared column. It is neither an action, a table, a field nor a closed
-# value — the four shapes `vocabulary.of` names — so it is read here, by the
+# value (the four shapes `vocabulary.of` names), so it is read here, by the
 # literal word in both languages this product speaks, the same way a
 # PARTICLE is: spent before anything else looks at the sentence, and never
 # residue.
@@ -39,11 +39,11 @@ def full_table(words: list[str]) -> tuple[bool, list[str]]:
 
 
 def segmented(words: list[str], language: str, now: datetime) -> list[str | None]:
-    """Every word, marked with the canonical it names — or with nothing.
+    """Every word, marked with the canonical it names, or with nothing.
 
     Three answers, and they are the three the matcher has for a word: the
     canonical the vocabulary knows it by, `PARTICLE` for a word that carries no
-    meaning, and `None` for what neither pass could place — which is the material
+    meaning, and `None` for what neither pass could place, which is the material
     the grammar and the residue are made of.
     """
     pairs = vocabulary.of(language)
@@ -51,12 +51,12 @@ def segmented(words: list[str], language: str, now: datetime) -> list[str | None
     particles = {fold(particle) for particle in vocabulary.particles(language)}
     # A CORTESIA QUE ABRE UM PEDIDO (20/10/2026): `quero criar uma tarefa` é o
     # pedido sem o `quero`, e a palavra não é o objeto de nada. Ela é gasta como
-    # uma partícula — a diferença é que ela vem num bloco próprio, porque vale
+    # uma partícula: a diferença é que ela vem num bloco próprio, porque vale
     # para toda tabela e não aponta nenhuma. A mais longa vence.
     openers = {fold(opener) for opener in vocabulary.openers(language)}
     folded = [fold(word) for word in words]
     # AS FRASES DE DATA QUE SÓ SE LEEM INTEIRAS (20/10/2026): `depois de amanhã`
-    # era picada — `amanhã` virava a data e `depois` o texto —, e `semana que
+    # era picada (`amanhã` virava a data e `depois` o texto), e `semana que
     # vem` virava a frequência `semanal` mais sobra. Estas palavras ficam
     # juntas, sem marca nenhuma, e chegam inteiras ao trilho da data.
     kept = set(phrase_spans(folded, language, now))
@@ -83,10 +83,10 @@ def segmented(words: list[str], language: str, now: datetime) -> list[str | None
         position += size or 1
     # A PARTÍCULA QUE ANUNCIA A HORA FICA COM ELA (20/10/2026): `às 18` só é
     # uma hora porque o `às` está na frente, e gastá-la antes de a hora ser
-    # lida deixava `18` sozinho no texto — a data sem a palavra que a
+    # lida deixava `18` sozinho no texto: a data sem a palavra que a
     # apresentava. A partícula volta a ser sem marca quando o número que ela
     # apresenta FECHA a frase: ali ela é a hora e não a partícula, e as duas
-    # saem juntas. `as 2 caixas` não é este caso — o número não fecha nada.
+    # saem juntas. `as 2 caixas` não é este caso: o número não fecha nada.
     announcers = set(getattr(grammar.of(language), "ANNOUNCERS", ()))
     for index, word in enumerate(folded):
         if marks[index] != PARTICLE or word not in announcers:
@@ -101,7 +101,7 @@ def opening(folded: list[str], position: int, openers: set[str]) -> int:
     """O tamanho da cortesia que começa em `position`, ou zero.
 
     A mais LONGA vence: `por favor` é uma cortesia inteira, e `por` sozinho é
-    uma partícula — o que vier maior é o que a pessoa escreveu.
+    uma partícula: o que vier maior é o que a pessoa escreveu.
     """
     longest = 0
     for opener in openers:
@@ -126,7 +126,7 @@ def phrase_spans(
 
 
 def span_size(position: int, kept: set[tuple[int, int]]) -> int:
-    """O tamanho da frase que começa em `position` — a mais longa que começa
+    """O tamanho da frase que começa em `position`: a mais longa que começa
     ali, para uma frase contida em outra não picar a maior."""
     return max(size for start, size in kept if start == position)
 
@@ -146,7 +146,7 @@ def widest_window(folded: list[str], position: int, widest: int, language: str):
 
 
 def machine_word(word: str) -> str | None:
-    """The machine word a person wrote as it is — a table's or a field's.
+    """The machine word a person wrote as it is: a table's or a field's.
 
     The packed vocabulary is the product's, and a table a person declares in
     their own folder names nothing there yet: what still names it is the word the
@@ -154,7 +154,7 @@ def machine_word(word: str) -> str | None:
 
     The id is one of those words, and the LABEL is the other. A person says
     `tarefa` because the table is called `tarefa` on the screen, even when its
-    machine id is `task` — the label the declaration gave it is the vocabulary
+    machine id is `task`: the label the declaration gave it is the vocabulary
     the person actually uses. Both are folded and compared, for the table and
     for every field.
     """
@@ -183,7 +183,7 @@ def exact_flags(words: list[str], language: str) -> list[bool]:
     """Por palavra: se o vocabulário a leu como foi ESCRITA, sem a tolerância.
 
     A mesma segmentação de `segmented` (a janela mais larga primeiro), só que
-    sem perdoar a letra trocada — o que ela acha é o que a pessoa escreveu.
+    sem perdoar a letra trocada: o que ela acha é o que a pessoa escreveu.
     """
     pairs = vocabulary.of(language)
     widest = max((len(expression.split()) for expression in pairs), default=1)
@@ -208,7 +208,7 @@ def demote_fuzzy_actions(marks: list[str | None], words: list[str], language: st
 
     `criar tarefa clean car`: `clean` está a uma letra de `clear` (apagar), mas
     a frase já tem uma ação escrita por inteiro, e uma segunda que só o dedo
-    escorregado explicaria é a palavra da pessoa — texto. Sem nenhuma ação
+    escorregado explicaria é a palavra da pessoa: texto. Sem nenhuma ação
     exata, a tolerância segue valendo (`criarr tarefa x`).
     """
     exact = exact_flags(words, language)

@@ -1,4 +1,4 @@
-"""Closing a row — `cancel` with history, `delete` with the references read off the
+"""Closing a row: `cancel` with history, `delete` with the references read off the
 declarations."""
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from atchi.i18n import tr
 
 
 def lifecycle(table: str) -> dict:
-    """The `cancel` a table declares — the terminal status, where the reason
+    """The `cancel` a table declares: the terminal status, where the reason
     lands and whether it is required. `{}` when the table declares none.
 
     The declaration carries KEYS, never sentences: `reason.text` is an i18n key
@@ -43,7 +43,7 @@ def _terminal_field(table: str, value: object) -> str | None:
 
 
 def cancel(table: str, pid: object, reason: str = "", values: dict | None = None) -> dict:
-    """Close the row, keeping it — the terminal status and the story of the day.
+    """Close the row, keeping it: the terminal status and the story of the day.
 
     Every part is the table's to declare: which status ends the row, where the
     reason goes, and whether a reason is required. The value the closing writes
@@ -111,7 +111,7 @@ def _reason_field(table: str, declared: object) -> str | None:
 def _write_reason(
     table: str, row: dict, into: str | None, declared: object, reason: str
 ) -> None:
-    """The reason, where the declaration says history lives — APPENDED, never
+    """The reason, where the declaration says history lives: APPENDED, never
     assigned.
 
     The field it lands in may be the very one the engine's own log writes: a
@@ -125,7 +125,7 @@ def _write_reason(
         spec.get("text") or "table.closed.reason",
         # A day is stored the one way §4 stores one: the text of a calendar day.
         # A line a person reads is no reason to write a locale-shaped date into
-        # the store — that value would change with the language of whoever wrote.
+        # the store: that value would change with the language of whoever wrote.
         date=date.today().isoformat(),
         reason=reason,
     )
@@ -139,7 +139,7 @@ def _write_reason(
 
 
 def deletable(table: str) -> bool:
-    """Whether a row of this table may be taken out — declared, never assumed.
+    """Whether a row of this table may be taken out: declared, never assumed.
 
     §4 makes the deletability of a ROW a property the table declares in its own
     schema, and a table may declare that no row of its own is erased: it is a log,
@@ -198,7 +198,7 @@ def _names(value: Any, target: str, number: int | None) -> bool:
 
 
 def delete(table: str, pid: object) -> dict:
-    """Take the row out — refusing while anything names it, and never giving the
+    """Take the row out: refusing while anything names it, and never giving the
     number back.
 
     The refusal is read off the declarations, and the number stays SPENT: the
@@ -207,7 +207,7 @@ def delete(table: str, pid: object) -> dict:
 
     **A table that declares no row of its own is erased refuses FIRST**, before
     the row is even looked for: the wall is the TABLE's and not the number's, so
-    which id was typed cannot change the answer — and a log is exactly the table
+    which id was typed cannot change the answer, and a log is exactly the table
     whose holes would be the thing worth hiding.
     """
     if not deletable(table):

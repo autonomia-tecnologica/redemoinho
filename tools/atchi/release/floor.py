@@ -1,17 +1,17 @@
-"""The glibc floor of an artifact — MEASURED, never assumed.
+"""The glibc floor of an artifact: MEASURED, never assumed.
 
 **A frozen binary carries the machine that built it.** PyInstaller bundles the
 interpreter and its extension modules, and a shared object records, for every
 symbol it calls, the VERSION of the library it was linked against. Build on a
 machine whose glibc publishes `cosh` under `GLIBC_2.44` and the artifact says it
-needs `GLIBC_2.44` — for a symbol it may never call, in a module it may never
-load — and every machine with an older glibc refuses to load it at all. That is
+needs `GLIBC_2.44` for a symbol it may never call, in a module it may never
+load, and every machine with an older glibc refuses to load it at all. That is
 not theory: it is what the release built on a rolling distribution did, dying on
 `libm.so.6: version 'GLIBC_2.44' not found` inside a Debian a year newer than the
 floor it was supposed to run on.
 
 So the floor is NOT a property of the code and cannot be fixed by editing it. It
-is a property of WHERE the release was built — which is why it is declared
+is a property of WHERE the release was built: which is why it is declared
 (`builder.json`), why the build happens where the declaration says, and why this
 module exists: to measure the artifact against the declared ceiling and refuse
 to publish past it. A promise nobody can falsify is not a promise.
@@ -37,8 +37,8 @@ from pathlib import Path
 NUMBER = re.compile(r"GLIBC_(\d+)\.(\d+)")
 
 # What an artifact carries that can ask for a library: the bootloader, the
-# interpreter and the extension modules. The rest of the bundle is data —
-# Python source, o arquivo PYZ, os blocos de texto e o vocabulário — e nada
+# interpreter and the extension modules. The rest of the bundle is data:
+# Python source, o arquivo PYZ, os blocos de texto e o vocabulário, e nada
 # disso liga.
 OPAQUE = ("BINARY", "EXTENSION", "EXECUTABLE")
 
@@ -46,7 +46,7 @@ OPAQUE = ("BINARY", "EXTENSION", "EXECUTABLE")
 MANIFEST = "PKG-00.toc"
 
 # The release's own declaration: the floor it promises and the payload it
-# promises to carry. ONE home — the gate reads it here, and the build reads the
+# promises to carry. ONE home: the gate reads it here, and the build reads the
 # same file for the machine, so the number cannot say one thing in the script
 # and another in the check.
 DECLARED = Path(__file__).resolve().parent / "builder.json"
@@ -55,7 +55,7 @@ Version = tuple[int, int]
 
 
 class FloorError(Exception):
-    """The floor could not be read — which is not the same as being fine."""
+    """The floor could not be read, which is not the same as being fine."""
 
 
 def needed(listing: str) -> Version | None:
@@ -92,7 +92,7 @@ def entries(manifest: Path) -> list[tuple[str, str, str]]:
     """The `(name, where it came from, kind)` the build wrote, read back.
 
     PyInstaller writes `build/<name>/PKG-00.toc` when it packs: a tuple of
-    eleven fields, and the entries are ONE of them — a list whose items are
+    eleven fields, and the entries are ONE of them: a list whose items are
     three-tuples. They are FOUND and not indexed: eleven fields is one release's
     shape, the list of three-tuples is what an entry IS, and a reader that pinned
     the position would break in silence on the version that moved it.
@@ -138,7 +138,7 @@ def carried(manifest: Path) -> list[Path]:
 
     The floor is measured on what can link (`pieces`): a Python source and a
     block of JSON ask the machine for nothing. The release's
-    PROMISE is about something else — what the artifact carries —, and a third
+    PROMISE is about something else (what the artifact carries), and a third
     party's licence text is data that asks for nothing and is still something the
     release said it would carry. Checking the promise against the ELF alone left
     the notices outside the gate; they are inside it now, which is the only way
@@ -185,7 +185,7 @@ def missing(carried: list[Path], wanted: list[str]) -> list[str]:
     """What the release PROMISES to carry and the bundle does not.
 
     A payload the builder cannot supply is a payload PyInstaller leaves out in
-    SILENCE — o mesmo silêncio que o spec denuncia para um `dist/` que nunca foi
+    SILENCE: o mesmo silêncio que o spec denuncia para um `dist/` que nunca foi
     construído. O que o release carrega é uma promessa, então ela é declarada e
     conferida.
     """
@@ -218,7 +218,7 @@ def report(root: Path, ceiling: Version, out=sys.stdout,
             # Finding nothing to measure is not the same as finding nothing
             # wrong: a bundle nobody could read is a bundle nobody proved, and
             # what was not proved does not pass.
-            print(f"{where}: nothing to measure — {manifest} carried no readable ELF",
+            print(f"{where}: nothing to measure; {manifest} carried no readable ELF",
                   file=out)
             held = False
             continue
@@ -240,7 +240,7 @@ def report(root: Path, ceiling: Version, out=sys.stdout,
 
 
 def declared() -> dict:
-    """`builder.json` — the machine, the floor, and the payload."""
+    """`builder.json`: the machine, the floor, and the payload."""
     try:
         return json.loads(DECLARED.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -248,7 +248,7 @@ def declared() -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`python3 -m release.floor <build dir>` — the gate.
+    """`python3 -m release.floor <build dir>`: the gate.
 
     It is run INSIDE the builder, right after the pack: the manifest names the
     builder's own paths, so it is the builder that can read them. What leaves is

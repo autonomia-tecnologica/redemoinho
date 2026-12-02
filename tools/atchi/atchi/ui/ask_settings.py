@@ -23,7 +23,7 @@ _UNSET = object()
 
 
 def setting(action: str, args: list[str]) -> tuple[int, str]:
-    """One act on the settings — the door the `cli` reaches them by (§4).
+    """One act on the settings: the door the `cli` reaches them by (§4).
 
     The settings are an OBJECT and not a table, so they do not walk `run`: there
     are no rows, no fields and no lifecycle, and a sentence the interpreter reads
@@ -65,8 +65,8 @@ def setting(action: str, args: list[str]) -> tuple[int, str]:
 
 
 def _settings_listing() -> str:
-    """Every key the door hands over — the ones the product reads and the ones
-    this folder carries — with the value each one holds, aligned."""
+    """Every key the door hands over: the ones the product reads and the ones
+    this folder carries, with the value each one holds, aligned."""
     keys = settings.keys()
     width = max(len(key) for key in keys)
     return "\n".join(f"{key.ljust(width)}  {_setting_value(key)}" for key in keys)
@@ -78,11 +78,11 @@ def _setting_value(key: str) -> str:
 
 
 def _settings_line(key: str) -> str:
-    """One key and its value — or the sentence that says the folder never chose.
+    """One key and its value, or the sentence that says the folder never chose.
 
     A key nobody set is an ANSWER and not a failure: §4's settings are the
     person's file, and a folder that never chose one is not a folder in trouble.
-    What the door does not do is invent the default — that belongs to whoever
+    What the door does not do is invent the default: that belongs to whoever
     reads the key (`nlu` its switch), and a second home for it here would be the
     one that drifts.
     """
@@ -94,6 +94,6 @@ def _settings_line(key: str) -> str:
 
 def _value_text(value: object) -> str:
     """A value as a person reads it: a word as the word, and everything else the
-    way the file writes it — `true` and not `True`, `0.95` and not a float's
+    way the file writes it: `true` and not `True`, `0.95` and not a float's
     whole repr."""
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)

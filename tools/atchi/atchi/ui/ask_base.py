@@ -1,4 +1,4 @@
-"""Shared constants and argument readers of the door (`atchi.ui.ask`) — the leaf every other piece of it imports.
+"""Shared constants and argument readers of the door (`atchi.ui.ask`): the leaf every other piece of it imports.
 """
 
 from __future__ import annotations

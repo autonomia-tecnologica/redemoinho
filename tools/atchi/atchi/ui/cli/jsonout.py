@@ -1,7 +1,7 @@
 """`--json`: the same run, said as data (TASK-131).
 
 The flag is GLOBAL and it changes only what is PRINTED: `main` takes it out of
-the words, in any position, and the dispatch runs exactly as it always did —
+the words, in any position, and the dispatch runs exactly as it always did:
 same prompts, same side effects, same exit codes (`0` ok · `1` refused · `2`
 usage). What reaches stdout is ONE JSON object, UTF-8:
 
@@ -10,10 +10,10 @@ usage). What reaches stdout is ONE JSON object, UTF-8:
 plus what the word knows as structure:
 
 - a table's `list` carries `table` and a `view`
-  or a write carries `record` — the shape is
+  or a write carries `record`, and the shape is
   `atchi.data.payload`'s, and not a second one;
 - `version` carries `version`;
-- um comando de arquivo carrega os campos do ato — `entries`, `matches`,
+- um comando de arquivo carrega os campos do ato: `entries`, `matches`,
   `path`, `text`, `bytes`, `source`, `destination`.
 
 A `list` narrowed by a filter carries the rows the filter kept.
@@ -43,7 +43,7 @@ _real = None
 
 
 def attach(key: str, value: object) -> None:
-    """A structured fact the running word knows — kept only under `--json`."""
+    """A structured fact the running word knows: kept only under `--json`."""
     if _extra is not None and value is not None:
         _extra[key] = value
 
@@ -79,7 +79,7 @@ def _structured(words: list[str], code: int, extra: dict) -> dict:
         found["version"] = extra["version"]
     if "hits" in extra:
         found["hits"] = extra["hits"]
-    # A credencial do Jev responde origem e fingerprint — nunca o valor.
+    # A credencial do Jev responde origem e fingerprint, nunca o valor.
     for key in ("source", "fingerprint"):
         if key in extra:
             found[key] = extra[key]
