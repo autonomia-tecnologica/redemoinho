@@ -176,7 +176,32 @@ desktop e o celular, por categoria e estado. Ela não é inventário e não subs
 o que instalar; a lista diz o que é app do ambiente e por quê.
 
 A config do micro (`home/.config/micro/`) e o gerenciador de rede apontam para ela. O gerenciador é
-o NetworkManager, que já atende o desktop e o guest do vm-vpn; o applet da bandeja é o .
+o NetworkManager, que atende o desktop e o guest do vm-vpn, e o applet da bandeja é o `nm-applet`
+(pacote `network-manager-applet`), iniciado pelo `redemoinho-sway.conf` com `--indicator` para o
+módulo `tray` da Waybar. O applet é GTK3 e herda o `home/.config/gtk-3.0/gtk.css` da marca; o
+pacote está no `pkg/arch-base.txt`.
+
+## Rede
+
+O NetworkManager é o gerenciador único do desktop e do guest; `iwd` e `iwgtk` não entram, porque
+criariam um segundo gerenciador. O `nm-applet` fica na bandeja da Waybar com `--indicator` (ícone
+SNI) e abre a interface para escolher a rede. Ele não tem arquivo de config no repo: o start é a
+linha `exec --no-startup-id nm-applet --indicator` do `home/.config/sway/redemoinho-sway.conf`.
+
+Depois de uma queda, quem reconecta é o perfil do NetworkManager, não o applet. Confira e ajuste:
+
+```sh
+nmcli -f NAME,TYPE,ACTIVE,AUTOCONNECT connection show
+nmcli connection modify "<perfil>" connection.autoconnect yes
+nmcli connection modify "<perfil>" connection.autoconnect-retries 0
+nmcli connection up "<perfil>"
+```
+
+`autoconnect-retries 0` tenta para sempre; o padrão do NetworkManager é desistir depois de quatro
+tentativas. O perfil de wifi criado pelo instalador já nasce com `autoconnect=yes`, então o comando
+serve para conferir e corrigir perfil antigo. A interface precisa aparecer como gerenciada pelo
+NetworkManager (`nmcli device status` não pode mostrar `unmanaged`); esse estado é da máquina, não há
+arquivo de `/etc` no repo.
 
 ## Bootstrap (máquina nova)
 

@@ -68,7 +68,8 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| NetworkManager | gerenciador de rede | em uso, fora do arch-base | já é o gerenciador do desktop e do guest do vm-vpn, com os plugins de VPN; o applet da bandeja é o  |
+| NetworkManager | gerenciador de rede | em uso | gerenciador do desktop e do guest do vm-vpn, com os plugins de VPN; o perfil com `autoconnect=yes` reconecta depois de uma queda |
+| nm-applet | applet de rede na bandeja | em uso | pacote `network-manager-applet`, GTK3 com ícone SNI no módulo `tray` da Waybar; abre a interface para escolher rede e herda o `gtk.css` da marca |
 | Tailscale | rede privada entre os aparelhos | em uso, fora do arch-base | é a tailnet que liga desktop, NAS, VPS e celular |
 | Syncthing | sincronização de arquivos | em uso, fora do arch-base | leva a Biblioteca e a pasta `dist/` dos APKs entre desktop, NAS e celular |
 | remote-viewer | acesso à VM do vm-vpn | em uso, fora do arch-base | é o viewer SPICE que o serviço do vm-vpn abre; no Sway ocupa a workspace da direita |
@@ -109,8 +110,5 @@ Estados usados nas tabelas:
 
 ## Recomendações futuras e decisões abertas
 
-- Applet de rede na bandeja: `nm-applet` com NetworkManager ou `iwgtk` com `iwd`. O  decide
-  com o motivo; até lá esta lista fixa o NetworkManager como gerenciador de rede e não inventa o
-  applet.
 - App novo entra aqui antes de virar dependência do `arch-base.txt`; app que sair do ambiente sai
   desta lista no mesmo passo.
