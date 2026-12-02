@@ -1,0 +1,12 @@
+#!/bin/sh
+# F01 (docs/harness/enforced.yaml): scan de segredos antes de todo commit. Falha fechada: achar
+# segredo, falhar o scan ou nao ter o gitleaks bloqueia o commit. `--no-verify` pula este hook;
+# o gitleaks da CI cobre esse caso. Instalacao: `make hooks`.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks ausente; commit bloqueado (instale o gitleaks)" >&2
+  exit 1
+fi
+if ! gitleaks git --staged --redact --no-banner; then
+  echo "pre-commit: gitleaks achou segredo ou falhou; commit bloqueado" >&2
+  exit 1
+fi

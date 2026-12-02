@@ -10,6 +10,12 @@
 #   deny      nega uma ação por padrão de ferramenta e alvo
 #   check     reprova um arquivo ou estado numa conferência
 #   lembrete  só lembra; não é segurança
+#   sandbox   isolamento do SO (bubblewrap) ligado no settings; os caminhos vêm de `listas`
+#
+# `aplicacao` diz se o freio vale na máquina, sem otimismo:
+#   aplicado   o mecanismo roda hoje e foi conferido
+#   pendente   o código/arquivo está no repo, mas falta um comando da pessoa (o motivo vem na frente)
+# A sessão nunca aplica por conta própria; a pessoa roda o comando e troca para `aplicado`.
 versao: 1
 itens:
   - id: F01
@@ -18,7 +24,9 @@ itens:
     tipo: hook
     evento: "antes de commit"
     acao: "rodar o scan de segredos do repo e bloquear se achar algo ou se o scan falhar"
-    falha: "fechar (proposto)"
+    falha: "fechar"
+    parametro: "gitleaks git --staged --redact; binário ausente também bloqueia"
+    aplicacao: "pendente: .githooks/pre-commit com gitleaks git --staged --redact está no repo; falta `make hooks` para ligar no clone"
 
   - id: F02
     regra: "Mensagem de commit sem coautoria nem rastro de ferramenta, com última linha AI Generated"
@@ -28,6 +36,7 @@ itens:
     acao: "reprovar a mensagem que tenha linha de coautoria ou não termine com a linha de atribuição"
     parametro: "linha de atribuição: AI Generated (valor do ambiente)"
     falha: "fechar (proposto)"
+    aplicacao: "aplicado: commit-msg do despachante global em ~/.config/git/hooks (fora do repo)"
 
   - id: F03
     regra: "Comando administrativo é decisão da pessoa; a sessão nunca executa por conta própria"
@@ -38,6 +47,7 @@ itens:
     acao: "negar e devolver que a pessoa decide e roda fora da sessão"
     falha: "fechar"
     status: decidida
+    aplicacao: "pendente: deny e hook gerados; o settings global só os recebe com `workspace config update --apply`"
 
   - id: F04
     regra: "a lista de pendencias ignorado pelo git"
@@ -47,6 +57,7 @@ itens:
     padrao: "linha /a lista de pendencias"
     evento: "criação do repo e antes de commit"
     falha: "reprovar se a linha faltar"
+    aplicacao: "pendente: nenhuma conferência automática roda hoje (a linha existe no .gitignore)"
 
   - id: F05
     regra: "Segredo em claro não é escrito em arquivo do repo"
@@ -61,6 +72,7 @@ itens:
     acao: "negar e orientar o canal seguro"
     falha: "fechar"
     status: decidida
+    aplicacao: "pendente: deny gerado; o settings global só o recebe com `workspace config update --apply`"
 
   - id: F06
     regra: "Imagem de container com tag exata de versão, nunca latest nem tag só de major"
@@ -69,6 +81,7 @@ itens:
     alvo: "arquivos de compose"
     padrao: "campo image sem tag exata, com latest, release ou tag só de major"
     falha: "reprovar"
+    aplicacao: "pendente: sem conferência implementada"
 
   - id: F07
     regra: "Ler o harness antes de escrever"
@@ -77,6 +90,7 @@ itens:
     alvo: "Write|Edit|NotebookEdit"
     acao: "hoje: negar a escrita até o harness ser lido na sessão; decisão: fica como lembrete (ver ORIGEM.md, D1)"
     falha: "abrir (erro não bloqueia)"
+    aplicacao: "aplicado: lembrete pelo hook do gate (abre em erro, por decisão)"
 
   - id: F08
     regra: "Chave de acesso nunca vive dentro do ambiente"
@@ -89,6 +103,7 @@ itens:
     evento: "antes de gravar settings e antes de commit"
     falha: "reprovar se houver valor literal de chave (apontar para o cofre em vez disso)"
     status: decidida
+    aplicacao: "aplicado: lib.validate_settings recusa chave literal antes de gravar settings"
 
   - id: F09
     regra: "Todo efeito tem um dono único; código novo não abre um segundo dono"
@@ -98,6 +113,7 @@ itens:
     acao: "reprovar arquivo novo que emita o efeito fora da allowlist; a lista só encolhe"
     falha: "reprovar"
     status: decidida
+    aplicacao: "aplicado: tests/test_architecture.py"
 
   - id: F10
     regra: "A sessão não tem acesso remoto: não usa ssh, scp, sftp nem git push; ação remota é script para a pessoa"
@@ -112,6 +128,35 @@ itens:
     acao: "negar e devolver que a ação remota é script para a pessoa; gh por HTTPS é a CLI padrão, mas a sessão não faz push nem deploy por ela"
     falha: "fechar"
     status: decidida
+    aplicacao: "pendente: deny gerado; o settings global só o recebe com `workspace config update --apply`"
+
+  - id: F11
+    regra: "Segredo da pessoa (chaves, CA, tokens) não é lido pela sessão"
+    texto: HARNESS.md
+    tipo: deny
+    alvo: "Read|Bash|Glob|Grep"
+    padrao: "@segredos"
+    acao: "negar a leitura; o hook do gate também nega, e o sandbox nega o acesso do processo"
+    falha: "fechar"
+    aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `workspace config update --apply`"
+
+  - id: F12
+    regra: "Os próprios freios (hooks do git, estado do workspace, units do usuário, config do OpenCode) não são escritos pela sessão"
+    texto: HARNESS.md
+    tipo: deny
+    alvo: "Write|Edit|NotebookEdit"
+    padrao: "@freios"
+    acao: "negar a escrita; o hook do gate nega o Bash que muta o caminho, e o sandbox nega a escrita do processo"
+    falha: "fechar"
+    aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `workspace config update --apply`"
+
+  - id: F13
+    regra: "A sessão roda dentro do sandbox do SO, com escrita limitada e rede por allowlist"
+    texto: HARNESS.md
+    tipo: sandbox
+    acao: "ligar `sandbox` no settings: escrita no repo e em listas.escrita, negada em listas.freios, leitura negada em listas.segredos, rede só para listas.rede, sem escape de comando fora do sandbox"
+    falha: "fechar"
+    aplicacao: "pendente: bloco `sandbox` gerado; vale no settings global só com `workspace config update --apply` (exige bubblewrap)"
 
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
@@ -121,3 +166,32 @@ listas:
     - "doas *"
     - "su *"
     - "pkexec *"
+  # Leitura negada (Read, Bash, Glob, Grep). `~` é a home da pessoa.
+  segredos:
+    - "~/.ssh/**"
+    - "~/.config/sops/age/**"
+    - "~/.config/painel/**"
+    - "~/.config/gh/**"
+    - "~/.config/sunshine/credentials/**"
+  # Escrita negada: os freios moram aqui.
+  freios:
+    - "~/.config/git/hooks/**"
+    - "~/.config/ai-workspace/state/**"
+    - "~/.config/ai-workspace/config.yaml"
+    - "~/.config/systemd/user/**"
+    - "~/.config/opencode/**"
+  # Escrita permitida fora do repo (o repo da sessão já é gravável); `freios` vence.
+  escrita:
+    - "/tmp"
+    - "~/.config"
+  # Rede por allowlist de domínio.
+  rede:
+    - "github.com"
+    - "api.github.com"
+    - "codeload.github.com"
+    - "objects.githubusercontent.com"
+    - "pypi.org"
+    - "files.pythonhosted.org"
+    - "registry.npmjs.org"
+    - "archlinux.org"
+    - "geo.mirror.pkgbuild.com"

@@ -1359,6 +1359,44 @@ def _stale_status_line(config):
             and _stale_command(status["command"]))
 
 
+def _merge_global_policy(config, base):
+    """Bring the gate's `permissions.deny` and `sandbox` into the person's global settings, in place.
+
+    Deny is a union (nothing the person has is removed). `sandbox` booleans are set to the gate's
+    value; its lists are unions. True when `config` changed."""
+    before = json.dumps(config, sort_keys=True)
+    deny = (base.get("permissions") or {}).get("deny")
+    if isinstance(deny, list) and deny:
+        permissions = config.get("permissions")
+        if not isinstance(permissions, dict):
+            permissions = config["permissions"] = {}
+        current = permissions.get("deny")
+        current = current if isinstance(current, list) else []
+        permissions["deny"] = current + [entry for entry in deny if entry not in current]
+    sandbox = base.get("sandbox")
+    if isinstance(sandbox, dict):
+        target = config.get("sandbox")
+        if not isinstance(target, dict):
+            target = config["sandbox"] = {}
+        _merge_sandbox(target, sandbox)
+    return json.dumps(config, sort_keys=True) != before
+
+
+def _merge_sandbox(target, source):
+    for key, value in source.items():
+        if isinstance(value, dict):
+            inner = target.get(key)
+            if not isinstance(inner, dict):
+                inner = target[key] = {}
+            _merge_sandbox(inner, value)
+        elif isinstance(value, list):
+            current = target.get(key)
+            current = current if isinstance(current, list) else []
+            target[key] = current + [entry for entry in value if entry not in current]
+        else:
+            target[key] = value
+
+
 def install_claude_hooks(settings_path=None):
     """Register the gate hooks in the person's Claude Code settings.
 
@@ -1386,7 +1424,10 @@ def install_claude_hooks(settings_path=None):
     if _stale_status_line(config):
         del config["statusLine"]
         changed.add("statusLine")
-    gate = lib.security_base_settings().get("hooks")
+    base = lib.security_base_settings()
+    if _merge_global_policy(config, base):
+        changed.add("permissions/sandbox")
+    gate = base.get("hooks")
     for event, groups in (gate.items() if isinstance(gate, dict) else ()):
         if not isinstance(groups, list):
             continue
