@@ -81,6 +81,9 @@ suite_apps:
     label: Lauda
     description: Editor de texto
     groups: [admins, guest]
+  - name: visualizer
+    label: Visualizador
+    description: Visuais para a esteira
 """
 
 PEOPLE = """
@@ -467,6 +470,10 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
     }
     assert by_name["lauda"]["href"] == "redemoinho://lauda"
     assert by_name["lauda"]["groups"] == ["admins", "guest"]
+    # O Visualizador tem serviço e APK: o serviço sai, fica só o deep link.
+    assert by_name["visualizer"]["href"] == "redemoinho://visualizer"
+    assert by_name["visualizer"]["label"] == "Visualizador"
+    assert "https://visualizer" not in by_name["visualizer"]["href"]
     # O app `apps` não lista a si mesmo; os serviços seguem com o link https.
     assert "apps" not in by_name
     assert by_name["jellyfin"]["href"] == "https://jellyfin.example.test"
