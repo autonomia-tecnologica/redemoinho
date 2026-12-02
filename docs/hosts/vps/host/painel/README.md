@@ -32,10 +32,13 @@ pelo desktop com a CA de `tools/painel-enroll/` (cadeia, validade e revogação)
 - `POST /api/enroll/<nonce>/approve` recebe `{"certificate":"PEM"}` (ou
   `{"denied":true}` para recusar). Só o certificado cujo CN é o de admin
   (`PAINEL_ADMIN_CN`, padrão `painel-admin`) aprova. Pedido já decidido responde 409.
+- CSR cujo subject tem o CN de admin, ou que não dá para ler como PKCS#10, responde 400
+  no `POST /api/enroll` e não entra na fila.
 
 | situação | resposta |
 |---|---|
 | sem certificado em rota de aparelho | 401 |
+| certificado sem série válida (ausente, zero ou ilegível) | 401, antes da checagem de revogação |
 | certificado revogado | 401 |
 | certificado de admin em rota de aparelho | aceito (todo aparelho lê) |
 | certificado de aparelho na aprovação | 403 |
@@ -87,7 +90,7 @@ Dados e segredos ficam fora do repo:
 ## Deploy (na VPS, a cargo do Fulano Exemplo)
 
 Pré-requisitos no desktop: a CA já criada (`painel_enroll.py init`), um certificado de
-admin (CN `painel-admin`) e um certificado de servidor assinado pela mesma CA, com SAN
+admin (CN `painel-admin`, assinado com `--admin`) e um certificado de servidor assinado pela mesma CA, com SAN
 `painel.example.org` e `serverAuth`. Exemplo do admin e do servidor:
 
 ```sh
@@ -96,7 +99,7 @@ openssl ecparam -name prime256v1 -genkey -noout -out ~/.config/painel/admin.key
 openssl req -new -key ~/.config/painel/admin.key -subj "/CN=painel-admin" \
   -out ~/.config/painel/admin.csr
 python3 tools/painel-enroll/painel_enroll.py sign ~/.config/painel/admin.csr \
-  --out ~/.config/painel/admin.pem
+  --admin --out ~/.config/painel/admin.pem
 openssl ecparam -name prime256v1 -genkey -noout -out ~/.config/painel/server.key
 openssl req -new -key ~/.config/painel/server.key -subj "/CN=painel.example.org" \
   -out ~/.config/painel/server.csr
@@ -164,6 +167,10 @@ desta fatia. O usuário e o token de leitura estão descritos em
   `no-new-privileges` e 128 MB de teto. A CA entra somente leitura.
 - Token de Beszel e ntfy só no `env_file` (0440) e na memória do processo. O log não
   imprime token, corpo, query nem PEM; registra método, rota, status e CN do aparelho.
+- Certificado sem série válida (ausente, zero ou ilegível) responde 401 antes da
+  checagem de revogação: falha fechado.
+- CSR com CN de admin é recusado no enrollment (400). Quem lê o subject é `csr.py`, só
+  com a biblioteca padrão; CN em qualquer codificação ASN.1 conta.
 - Certificado revogado responde 401 e vai para o log com a série. Lista de revogação
   ilegível recusa todo mundo. Cadeia e validade são do handshake TLS.
 - Retenção do histórico: 30 dias (`PAINEL_ALERT_RETENTION_DAYS`). Backup cifrado do
