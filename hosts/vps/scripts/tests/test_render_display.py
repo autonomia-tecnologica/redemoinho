@@ -24,10 +24,10 @@ REAL_VPS = VPS / "vps.yaml"
 
 DESKTOP = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.10
+desktop_tailnet_ip: 192.0.2.8
 desktop_pc: desktop
 authelia:
-  upstream: 192.0.2.10:9091
+  upstream: 192.0.2.6:9091
 services:
   - name: jellyfin
     host: jellyfin
@@ -45,7 +45,7 @@ services:
 """
 
 VPS = """
-vps_tailnet_ip: 192.0.2.10
+vps_tailnet_ip: 192.0.2.6
 apps:
   - name: apps
     host: apps
@@ -58,7 +58,7 @@ node_tags:
 tags:
   "tag:homedesktop": [admins]
 people:
-  - name: Fulano Exemplo
+  - name: Fulano
     groups: [admins]
   - name: joao
     groups: [guest]
@@ -127,7 +127,7 @@ def test_real_opencode_entry_is_admin_only():
     by_name = _apps(cat)
     assert by_name["opencode"] == {
         "name": "opencode",
-        "href": "https://opencode.example.org",
+        "href": "https://opencode.example.test",
         "groups": ["admins"],
         "label": "OpenCode",
         "description": "Sessões de IA",
@@ -150,7 +150,7 @@ def test_tag_maps_to_groups_in_people_of_apps_json(tmp_path):
     catalog = _load(tmp_path, people=PEOPLE)
     people_map = json.loads(render.render_apps(catalog, "2026-11-16"))["people"]
     assert people_map["tag:homedesktop"] == ["admins"]
-    assert people_map["Fulano Exemplo"] == ["admins"]
+    assert people_map["Fulano"] == ["admins"]
 
 
 def test_real_homedesktop_tag_is_admins():

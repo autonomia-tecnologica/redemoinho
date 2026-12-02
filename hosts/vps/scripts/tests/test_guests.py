@@ -24,7 +24,7 @@ REAL_VPS = SCRIPTS.parent / "vps.yaml"
 DIGEST = "$argon2id$v=19$m=65536,t=3,p=4$AAAA$BBBB"
 
 SMALL = """\
-domain: example.org
+domain: example.test
 services:
   - name: jellyfin
     host: jellyfin
@@ -33,7 +33,7 @@ services:
     login: app
 
 people:
-  - name: Fulano Exemplo
+  - name: Fulano
     groups: [admins]
   - name: joao
     groups: [guest]
@@ -43,7 +43,7 @@ people:
 def test_catalog_add_appends_inside_people():
     out = guests.catalog_add(SMALL, "ana", ["guest"])
     data = yaml.safe_load(out)
-    assert [p["name"] for p in data["people"]] == ["Fulano Exemplo", "joao", "ana"]
+    assert [p["name"] for p in data["people"]] == ["Fulano", "joao", "ana"]
     assert data["people"][-1]["groups"] == ["guest"]
     assert data["services"] == yaml.safe_load(SMALL)["services"]
 
@@ -60,8 +60,8 @@ def test_catalog_add_rejects_existing_and_bad_group():
 def test_catalog_remove_drops_only_that_block():
     out = guests.catalog_remove(SMALL, "joao")
     data = yaml.safe_load(out)
-    assert [p["name"] for p in data["people"]] == ["Fulano Exemplo"]
-    assert "Fulano Exemplo" in out and "groups: [admins]" in out
+    assert [p["name"] for p in data["people"]] == ["Fulano"]
+    assert "Fulano" in out and "groups: [admins]" in out
 
 
 def test_catalog_remove_missing_exits():
@@ -91,7 +91,7 @@ def _secrets_doc(users_yaml: str) -> dict:
     return {"outra_chave": "valor", "vpn_authelia_users_yml": users_yaml}
 
 
-BASE_USERS = yaml.safe_dump({"users": {"Fulano Exemplo": {"displayname": "Fulano Exemplo", "password": DIGEST,
+BASE_USERS = yaml.safe_dump({"users": {"fulano": {"displayname": "Fulano", "password": DIGEST,
                                                    "groups": ["vpn", "admins"]}}})
 
 
@@ -101,12 +101,12 @@ def test_users_add_adds_entry_with_vpn_group_and_keeps_others():
     inner = yaml.safe_load(doc["vpn_authelia_users_yml"])
     assert inner["users"]["ana"] == {"displayname": "Ana", "password": DIGEST,
                                      "email": "ana@example.test", "groups": ["vpn"]}
-    assert inner["users"]["Fulano Exemplo"]["groups"] == ["vpn", "admins"]
+    assert inner["users"]["fulano"]["groups"] == ["vpn", "admins"]
     assert doc["outra_chave"] == "valor"
 
 
 def test_users_add_refuses_duplicate_and_bad_digest():
-    env = {"GUEST_NAME": "Fulano Exemplo", "GUEST_DIGEST": DIGEST}
+    env = {"GUEST_NAME": "fulano", "GUEST_DIGEST": DIGEST}
     with pytest.raises(SystemExit):
         guests.users_add(_secrets_doc(BASE_USERS), env)
     env = {"GUEST_NAME": "ana", "GUEST_DIGEST": "texto-puro"}
@@ -115,9 +115,9 @@ def test_users_add_refuses_duplicate_and_bad_digest():
 
 
 def test_users_remove_drops_entry_and_tolerates_absent(capsys):
-    doc = guests.users_remove(_secrets_doc(BASE_USERS), {"GUEST_NAME": "Fulano Exemplo"})
+    doc = guests.users_remove(_secrets_doc(BASE_USERS), {"GUEST_NAME": "fulano"})
     assert yaml.safe_load(doc["vpn_authelia_users_yml"]) == {"users": {}}
-    again = guests.users_remove(doc, {"GUEST_NAME": "Fulano Exemplo"})
+    again = guests.users_remove(doc, {"GUEST_NAME": "fulano"})
     assert "não estava" in capsys.readouterr().err
     assert again == doc
 

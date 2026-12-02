@@ -2,7 +2,7 @@
 # com internal.caddy (render.py, só o app `apps`). Os serviços do desktop são atendidos
 # pelo Caddy do desktop (desktop.caddy), não por este. Ver ../README.md.
 #
-# Domínio: variável VPN_DOMAIN (padrão example.org, o mesmo do catálogo do desktop).
+# Domínio: variável VPN_DOMAIN (padrão example.test, o mesmo do catálogo do desktop).
 # DNS-01 pela Cloudflare: token em arquivo montado, nunca no repo. Usado pelo certificado
 # de `apps.`, cujo nome aponta para o IP da tailnet (o HTTP-01 não alcança esse IP).
 {
@@ -34,7 +34,7 @@
 
 # Só o protocolo do Headscale. O resto do vpn. é 404 (inclui /api, /metrics,
 # /debug e /swagger, bloqueados de propósito).
-vpn.{$VPN_DOMAIN:example.org} {
+vpn.{$VPN_DOMAIN:example.test} {
 	import accesslog
 	@blocked path /api/* /metrics /debug/* /swagger*
 	respond @blocked 404
@@ -50,7 +50,7 @@ vpn.{$VPN_DOMAIN:example.org} {
 }
 
 # Portal do Authelia (login OIDC do Headscale e 2FA das rotas admin).
-auth.{$VPN_DOMAIN:example.org} {
+auth.{$VPN_DOMAIN:example.test} {
 	import accesslog
 	# Ponte do App Alertas (): o Authelia devolve o código por form_post (POST), e o Firefox
 	# não manda POST a um esquema próprio. Aqui o POST vira 303 para stream.redemoinho.alerts:/oauth2redirect

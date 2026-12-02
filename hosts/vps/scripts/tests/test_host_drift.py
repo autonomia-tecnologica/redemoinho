@@ -180,7 +180,7 @@ def test_authelia_assets_are_mounted_and_configured():
 def test_authelia_forward_auth_is_on_vps_tailnet_ip():
     """O desktop chama o Authelia pelo IP da VPS na tailnet (grant tag:homedesktop -> tag:proxy:9091)."""
     assert CATALOG["authelia"]["upstream"] == f"{CATALOG['vps_tailnet_ip']}:9091"
-    assert CATALOG["desktop_tailnet_ip"] == "192.0.2.10"
+    assert CATALOG["desktop_tailnet_ip"] == "192.0.2.8"
 
 
 def test_authelia_listens_on_all_interfaces_for_tailnet_and_loopback():
@@ -230,7 +230,7 @@ def test_caddy_blocks_api_metrics_debug_swagger():
 def test_headscale_config_matches_plan_values():
     text = (HOST / "headscale" / "config.yaml").read_text(encoding="utf-8")
     assert "listen_addr: 127.0.0.1:8080" in text
-    assert "base_domain: ts.example.org" in text
+    assert "base_domain: ts.example.test" in text
     assert "allowed_groups:\n    - vpn" in text
     assert "urls: []" in text
     assert "register_cache_max_entries: 1024" in text
@@ -276,7 +276,7 @@ def test_authelia_alerts_app_lifespan_refresh_is_30_days():
 def test_caddy_auth_bridge_turns_form_post_into_app_redirect():
     """A ponte fica no auth. e só para o caminho do app; o resto vai ao Authelia."""
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    auth = text.split("auth.{$VPN_DOMAIN:example.org} {", 1)[1].split("\n}\n", 1)[0]
+    auth = text.split("auth.{$VPN_DOMAIN:example.test} {", 1)[1].split("\n}\n", 1)[0]
     bridge = auth.split("handle /oauth2/app/alerts {", 1)[1].split("\n\t}", 1)[0]
     assert "respond 303" in bridge
     assert "stream.redemoinho.alerts:/oauth2redirect?" in bridge

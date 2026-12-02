@@ -60,7 +60,7 @@ DESKTOP_HTTPS = "tcp:443"
 NAS_HTTPS = "tcp:443"
 VPS_HTTPS = "tcp:443"
 VPS_SSH = "tcp:22"
-# Syncthing (): só o desktop disca para o NAS, na porta 22000 da tailnet (192.0.2.10).
+# Syncthing (): só o desktop disca para o NAS, na porta 22000 da tailnet (192.0.2.5).
 NAS_SYNC = "tcp:22000"
 # Beszel (): o hub do NAS (tag:homenas) alcança o agente do desktop (tag:homedesktop) e o da VPS
 # (tag:proxy) na porta 45876 da tailnet. Nenhum outro nó alcança essa porta.

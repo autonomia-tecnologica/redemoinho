@@ -29,10 +29,10 @@ REAL_POLICY = VPS / "host" / "headscale" / "policy.hujson"
 
 DESKTOP = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.10
+desktop_tailnet_ip: 192.0.2.8
 desktop_pc: desktop
 authelia:
-  upstream: 192.0.2.10:9091
+  upstream: 192.0.2.6:9091
 services:
   - name: jellyfin
     host: jellyfin
@@ -65,7 +65,7 @@ services:
 """
 
 VPS = """
-vps_tailnet_ip: 192.0.2.10
+vps_tailnet_ip: 192.0.2.6
 apps:
   - name: apps
     host: apps
@@ -92,7 +92,7 @@ node_tags:
 tags:
   "tag:homedesktop": [admins]
 people:
-  - name: Fulano Exemplo
+  - name: Fulano
     groups: [admins]
   - name: joao
     groups: [guest]
@@ -130,12 +130,12 @@ def _json(text: str) -> dict:
 
 def test_real_inputs_load():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
-    assert cat["domain"] == "example.org"
-    assert cat["vps_tailnet_ip"] == "192.0.2.10"
+    assert cat["domain"] == "example.test"
+    assert cat["vps_tailnet_ip"] == "192.0.2.6"
     assert [a["host"] for a in cat["apps"]] == ["apps"]
     assert [a["name"] for a in cat["suite_apps"]] == ["lauda"]
     assert cat["tags"] == {"tag:homedesktop": ["admins"], "tag:homenas": ["admins"]}
-    assert [p["name"] for p in cat["people"]] == ["Fulano Exemplo", "carla", "lucas"]
+    assert [p["name"] for p in cat["people"]] == ["Fulano", "carla", "lucas"]
 
 
 def test_real_routed_hosts_are_desktop_services():
@@ -175,14 +175,14 @@ def test_real_catalog_metrics_admin_ui_bypass_keeps_the_admin_gate():
 
 
 def test_rejects_vps_ip_not_authelia(tmp_path):
-    desktop = DESKTOP.replace("upstream: 192.0.2.10:9091", "upstream: 127.0.0.1:9091")
+    desktop = DESKTOP.replace("upstream: 192.0.2.6:9091", "upstream: 127.0.0.1:9091")
     with pytest.raises(render.CatalogError, match="vps_tailnet_ip"):
         load(tmp_path, desktop=desktop)
 
 
 def test_rejects_bad_vps_ip(tmp_path):
     with pytest.raises(render.CatalogError, match="vps_tailnet_ip"):
-        load(tmp_path, vps=VPS.replace("192.0.2.10", "nao-e-ip"))
+        load(tmp_path, vps=VPS.replace("192.0.2.6", "nao-e-ip"))
 
 
 def test_rejects_app_name_clashing_with_service(tmp_path):
@@ -232,7 +232,7 @@ def test_rejects_suite_app_blank_label(tmp_path):
 
 def test_rejects_duplicate_person(tmp_path):
     with pytest.raises(render.CatalogError, match="pessoa repetida"):
-        load(tmp_path, people=PEOPLE.replace("name: joao", "name: Fulano Exemplo"))
+        load(tmp_path, people=PEOPLE.replace("name: joao", "name: Fulano"))
 
 
 def test_rejects_person_with_unknown_group(tmp_path):
@@ -286,7 +286,7 @@ def test_vps_caddy_has_no_desktop_gate_or_secret(catalog):
 
 def test_policy_is_strict_json_and_has_groups(catalog):
     data = json.loads(render.render_policy(catalog))
-    assert data["groups"]["group:admins"] == ["Fulano Exemplo@"]
+    assert data["groups"]["group:admins"] == ["Fulano@"]
     assert data["groups"]["group:guest"] == ["joao@"]
     assert data["tagOwners"]["tag:proxy"] == ["group:admins"]
 
@@ -311,7 +311,7 @@ def test_policy_no_desktop_443_for_guest_when_desktop_serves_nothing(catalog):
     assert ["group:guest"] in [g["src"] for g in data["grants"]]  # o 443 do NAS e o da VPS continuam
     tests = {t["src"]: t for t in data["tests"]}
     assert "tag:homedesktop:443" not in tests["joao@"]["accept"]
-    assert "tag:homedesktop:443" in tests["Fulano Exemplo@"]["accept"]  # admin segue com tudo
+    assert "tag:homedesktop:443" in tests["Fulano@"]["accept"]  # admin segue com tudo
 
 
 def test_policy_has_no_files_group(catalog):
@@ -372,11 +372,11 @@ def test_policy_grants_keep_admin_and_count(catalog):
 
 def test_policy_tests_cover_plan_cases(catalog):
     tests = {t["src"]: t for t in json.loads(render.render_policy(catalog))["tests"]}
-    assert "tag:proxy:443" in tests["Fulano Exemplo@"]["accept"]
-    assert "tag:homedesktop:443" in tests["Fulano Exemplo@"]["accept"]
+    assert "tag:proxy:443" in tests["Fulano@"]["accept"]
+    assert "tag:homedesktop:443" in tests["Fulano@"]["accept"]
     assert "tag:proxy:443" in tests["joao@"]["accept"]
     assert "tag:homedesktop:443" in tests["joao@"]["accept"]
-    assert "tag:homenas:443" in tests["Fulano Exemplo@"]["accept"]
+    assert "tag:homenas:443" in tests["Fulano@"]["accept"]
     assert "tag:homenas:443" in tests["joao@"]["accept"]
     # guest: nem SSH, nem o Authelia, nem as portas cruas dos serviços do desktop.
     assert {"tag:proxy:22", "tag:proxy:80", "tag:proxy:9091", "tag:homedesktop:8091",
@@ -415,15 +415,15 @@ def test_extra_records_services_to_desktop_apps_to_vps(catalog):
     names = [r["name"] for r in records]
     assert names == sorted(names)
     by_name = {r["name"]: r for r in records}
-    assert by_name["jellyfin.example.test"]["value"] == "192.0.2.10"
-    assert by_name["sonarr.example.test"]["value"] == "192.0.2.10"
-    assert by_name["apps.example.test"]["value"] == "192.0.2.10"
+    assert by_name["jellyfin.example.test"]["value"] == "192.0.2.8"
+    assert by_name["sonarr.example.test"]["value"] == "192.0.2.8"
+    assert by_name["apps.example.test"]["value"] == "192.0.2.6"
     assert all(r["type"] == "A" for r in records)
     assert "vpn.example.test" not in names and "auth.example.test" not in names
 
 
 def test_extra_records_point_each_host_to_its_node_ip(tmp_path):
-    desktop = DESKTOP.replace("desktop_pc: desktop\n", "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.10\n  nas: 192.0.2.10\n")
+    desktop = DESKTOP.replace("desktop_pc: desktop\n", "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n")
     desktop += """  - name: testnas
     host: testnas
     port: 8100
@@ -435,9 +435,9 @@ def test_extra_records_point_each_host_to_its_node_ip(tmp_path):
     people = PEOPLE.replace('  desktop: "tag:homedesktop"\n', '  desktop: "tag:homedesktop"\n  nas: "tag:homenas"\n')
     people = people.replace('"tag:homedesktop": [admins]\n', '"tag:homedesktop": [admins]\n  "tag:homenas": [admins]\n')
     records = {r["name"]: r["value"] for r in json.loads(render.render_extra_records(load(tmp_path, desktop=desktop, people=people)))}
-    assert records["testnas.example.test"] == "192.0.2.10"
-    assert records["jellyfin.example.test"] == "192.0.2.10"
-    assert records["apps.example.test"] == "192.0.2.10"
+    assert records["testnas.example.test"] == "192.0.2.5"
+    assert records["jellyfin.example.test"] == "192.0.2.8"
+    assert records["apps.example.test"] == "192.0.2.6"
 
 
 def test_grants_fragment_matches_policy_grants(catalog):
@@ -453,7 +453,7 @@ def test_apps_json_groups_people_and_tags(catalog):
     assert by_name["sonarr"]["groups"] == ["admins"]
     assert by_name["jellyfin"]["groups"] == ["admins", "guest"]
     assert "apps" not in by_name
-    assert data["people"]["Fulano Exemplo"] == ["admins"]
+    assert data["people"]["Fulano"] == ["admins"]
     assert data["people"]["joao"] == ["guest"]
     assert data["people"]["tag:homedesktop"] == ["admins"]
 
@@ -542,7 +542,7 @@ def test_real_raw_ports_use_the_tag_of_each_node():
 
 
 def test_node_without_tag_is_rejected(tmp_path):
-    desktop = DESKTOP.replace("desktop_pc: desktop\n", "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.10\n  nas: 192.0.2.10\n")
+    desktop = DESKTOP.replace("desktop_pc: desktop\n", "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n")
     desktop += """  - name: testnas
     host: testnas
     port: 8100

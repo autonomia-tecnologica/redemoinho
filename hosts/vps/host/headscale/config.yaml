@@ -1,9 +1,9 @@
 # Headscale da VPS. Escuta em 127.0.0.1:8080; o Caddy (vpn.<dominio>) é a única entrada HTTP.
 # Domínio: as variáveis HEADSCALE_SERVER_URL, HEADSCALE_DNS_BASE_DOMAIN e
-# HEADSCALE_OIDC_ISSUER do compose sobrepõem os valores abaixo (padrão example.org).
+# HEADSCALE_OIDC_ISSUER do compose sobrepõem os valores abaixo (padrão example.test).
 # Segredo só por arquivo: client_secret_path (ver ../README.md).
 
-server_url: https://vpn.example.org
+server_url: https://vpn.example.test
 listen_addr: 127.0.0.1:8080
 metrics_listen_addr: 127.0.0.1:9090
 grpc_listen_addr: 127.0.0.1:50443
@@ -23,7 +23,7 @@ noise:
   private_key_path: /var/lib/headscale/noise_private.key
 
 prefixes:
-  v4: 192.0.2.10/10
+  v4: 192.0.2.7/10
   v6: fd7a:115c:a1e0::/48
   allocation: sequential
 
@@ -62,7 +62,7 @@ policy:
 
 dns:
   magic_dns: true
-  base_domain: ts.example.org
+  base_domain: ts.example.test
   # : sem override, cada aparelho usa o próprio DNS (em casa, o NAS/AdGuard). O global é só o
   # que o Tailscale usa onde não consegue ler o DNS do sistema (Android): sem ele, o Android no 4G fica
   # sem DNS. Quad9 (o Tailscale fala DoH com esses IPs).
@@ -80,7 +80,7 @@ unix_socket_permission: "0770"
 
 oidc:
   only_start_if_oidc_is_available: true
-  issuer: https://auth.example.org
+  issuer: https://auth.example.test
   client_id: headscale
   client_secret_path: /secrets/headscale_oidc_client_secret
   scope: ["openid", "profile", "email", "groups"]

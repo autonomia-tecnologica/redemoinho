@@ -109,7 +109,7 @@ access_control:
       policy: one_factor
     # Jellyfin (jellyfin., exposure guest, login authelia): um fator, para admins e guests. O guest
     # segue no acesso anônimo/`visitante` do Jellyfin; o admin usa o SSO do plugin Remote Auth
-    # (/sso/RemoteAuth/Login) e cai na conta `Fulano Exemplo`, sem senha do Jellyfin. Fora da two_factor.
+    # (/sso/RemoteAuth/Login) e cai na conta `Fulano`, sem senha do Jellyfin. Fora da two_factor.
     - domain:
         - 'jellyfin.{{ env "VPN_DOMAIN" }}'
       subject:

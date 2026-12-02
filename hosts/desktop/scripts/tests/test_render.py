@@ -74,11 +74,11 @@ def test_real_catalog_opencode_is_admin_authelia_on_desktop_pc():
     assert opencode["login"] == "authelia"
     assert opencode["header_up"] == {"Authorization": "{env.OPENCODE_AUTHZ}"}
     text = render.render_desktop_caddy(data)
-    assert "opencode.example.org {" in text
-    block = text.split("opencode.example.org {", 1)[1].split("\n}\n", 1)[0]
-    assert "bind 192.0.2.10" in block
+    assert "opencode.example.test {" in text
+    block = text.split("opencode.example.test {", 1)[1].split("\n}\n", 1)[0]
+    assert "bind 192.0.2.8" in block
     assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "header_up Authorization {env.OPENCODE_AUTHZ}" in block
     assert "reverse_proxy 127.0.0.1:49374" in block
 
@@ -124,7 +124,7 @@ def test_real_catalog_vaultwarden_is_app_login_behind_admin_gate():
     assert vault["host"] == "vault"
     assert vault["port"] == 8222
     text = render.render_desktop_caddy(data, "nas")
-    block = text.split("vault.example.org {", 1)[1].split("\n}\n", 1)[0]
+    block = text.split("vault.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
     assert "forward_auth" not in block
     assert "reverse_proxy 127.0.0.1:8222" in block
@@ -180,7 +180,7 @@ def test_nas_caddy_calibre_has_forward_auth(tmp_path):
     """O Caddy do NAS põe forward_auth na rota do calibre (e não o deixa sem login)."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    block = text.split("calibre.example.org {", 1)[1].split("\n}\n", 1)[0]
+    block = text.split("calibre.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "forward_auth" in block
     assert "/api/authz/forward-auth" in block
 
@@ -238,9 +238,9 @@ def test_real_caddy_languagetool_is_admin_ip_gate_without_login():
     """languagetool. (29/11/2026): no NAS, gate de IP admin, sem forward_auth (ltex-ls-plus, VS Code e review.py não fazem login)."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert "languagetool.example.org {" in text
-    block = text.split("languagetool.example.org {", 1)[1].split("\n}\n", 1)[0]
-    assert "bind 192.0.2.10" in block
+    assert "languagetool.example.test {" in text
+    block = text.split("languagetool.example.test {", 1)[1].split("\n}\n", 1)[0]
+    assert "bind 192.0.2.5" in block
     assert "import admin-ips.caddy" in block
     assert "forward_auth" not in block
     assert "reverse_proxy 127.0.0.1:8081" in block
@@ -259,13 +259,13 @@ def test_rejects_path_style_bypass_without_authelia(tmp_path):
 
 
 def test_rejects_bad_desktop_ip(tmp_path):
-    text = MINIMAL.replace("desktop_tailnet_ip: 192.0.2.10", "desktop_tailnet_ip: nao-e-ip")
+    text = MINIMAL.replace("desktop_tailnet_ip: 192.0.2.8", "desktop_tailnet_ip: nao-e-ip")
     with pytest.raises(render.CatalogError, match="desktop_tailnet_ip"):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
 def test_rejects_authelia_upstream_without_ip(tmp_path):
-    text = MINIMAL.replace("upstream: 192.0.2.10:9091", "upstream: authelia.local:9091")
+    text = MINIMAL.replace("upstream: 192.0.2.6:9091", "upstream: authelia.local:9091")
     with pytest.raises(render.CatalogError, match="authelia.upstream"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -319,7 +319,7 @@ def test_desktop_caddy_binds_every_site_to_tailnet_ip(catalog):
     text = render.render_desktop_caddy(catalog)
     sites = [l for l in text.splitlines() if l.endswith(" {") and not l.startswith(("(", "\t"))]
     assert len(sites) == 5  # curinga + jellyfin, arquivos, sonarr, pwa
-    assert text.count("\n\tbind 192.0.2.10\n") == len(sites)
+    assert text.count("\n\tbind 192.0.2.8\n") == len(sites)
     assert "bind 0.0.0.0" not in text and "bind :443" not in text
 
 
@@ -331,7 +331,7 @@ def test_desktop_caddy_global_dns01_uses_env_token_not_secret_in_repo(catalog):
 
 def test_desktop_caddy_wildcard_site_is_404(catalog):
     block = render.render_desktop_caddy(catalog).split("*.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "bind 192.0.2.10" in block and "respond 404" in block
+    assert "bind 192.0.2.8" in block and "respond 404" in block
 
 
 def test_desktop_caddy_upstream_is_loopback(catalog):
@@ -343,7 +343,7 @@ def test_desktop_caddy_upstream_is_loopback(catalog):
 def test_desktop_caddy_admin_has_forward_auth_to_vps_tailnet_and_ip_gate(catalog):
     block = render.render_desktop_caddy(catalog).split("sonarr.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "uri /api/authz/forward-auth" in block
 
 
@@ -379,7 +379,7 @@ def test_desktop_caddy_local_services_have_no_route(catalog):
 def test_real_caddy_immich_has_gate_and_no_forward_auth():
     """Immich está no NAS (, eceff7d6): a rota é do Caddy do NAS, não do desktop.caddy."""
     text = render.render_desktop_caddy(render.load_catalog(REAL_CATALOG), "nas")
-    block = text.split("immich.example.org {", 1)[1].split("\n}\n", 1)[0]
+    block = text.split("immich.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
     assert "forward_auth" not in block
     assert "reverse_proxy 127.0.0.1:2283" in block
@@ -423,10 +423,10 @@ def test_main_rejects_invalid_catalog(tmp_path):
 def test_main_real_catalog_renders(tmp_path):
     out = tmp_path / "out"
     assert render.main([str(out)]) == 0
-    assert "immich.example.org {" not in (out / "desktop.caddy").read_text(encoding="utf-8")
+    assert "immich.example.test {" not in (out / "desktop.caddy").read_text(encoding="utf-8")
     nas = tmp_path / "nas"
     assert render.main([str(nas), "--node", "nas"]) == 0
-    assert "immich.example.org {" in (nas / "desktop-nas.caddy").read_text(encoding="utf-8")
+    assert "immich.example.test {" in (nas / "desktop-nas.caddy").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- nós (--node)
@@ -434,7 +434,7 @@ def test_main_real_catalog_renders(tmp_path):
 
 def test_nodes_default_to_desktop_pc_when_absent(tmp_path):
     data = render.load_catalog(write_catalog(tmp_path))
-    assert data["nodes"] == {"desktop": "192.0.2.10"}
+    assert data["nodes"] == {"desktop": "192.0.2.8"}
     assert {s["node"] for s in data["services"]} == {"desktop"}
 
 
@@ -446,13 +446,13 @@ def test_node_of_service_defaults_to_desktop_pc(tmp_path):
 
 
 def test_rejects_desktop_pc_node_ip_different_from_tailnet_ip(tmp_path):
-    text = TWO_NODES.replace("  desktop: 192.0.2.10", "  desktop: 192.0.2.10")
+    text = TWO_NODES.replace("  desktop: 192.0.2.8", "  desktop: 192.0.2.3")
     with pytest.raises(render.CatalogError, match="nodes.desktop"):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
 def test_rejects_node_without_ip(tmp_path):
-    text = TWO_NODES.replace("  nas: 192.0.2.10", "  nas: nao-e-ip")
+    text = TWO_NODES.replace("  nas: 192.0.2.5", "  nas: nao-e-ip")
     with pytest.raises(render.CatalogError, match="nodes.nas"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -466,18 +466,18 @@ def test_rejects_service_on_unknown_node(tmp_path):
 def test_node_render_binds_only_its_services(tmp_path):
     data = render.load_catalog(write_catalog(tmp_path, TWO_NODES))
     text = render.render_desktop_caddy(data, "nas")
-    assert "testnas.example.test {\n\tbind 192.0.2.10\n" in text
+    assert "testnas.example.test {\n\tbind 192.0.2.5\n" in text
     assert "jellyfin.example.test" not in text
     assert "sonarr.example.test" not in text
-    assert "*.example.test {\n\tbind 192.0.2.10\n" in text
-    assert "192.0.2.10" not in text
+    assert "*.example.test {\n\tbind 192.0.2.5\n" in text
+    assert "192.0.2.8" not in text
     assert "# Nó nas" in text
 
 
 def test_default_render_keeps_only_desktop_pc_services(tmp_path):
     data = render.load_catalog(write_catalog(tmp_path, TWO_NODES))
     text = render.render_desktop_caddy(data)
-    assert "jellyfin.example.test {\n\tbind 192.0.2.10\n" in text
+    assert "jellyfin.example.test {\n\tbind 192.0.2.8\n" in text
     assert "testnas" not in text
     assert text == render.render_desktop_caddy(data, "desktop")
 
@@ -581,10 +581,10 @@ def test_real_nas_caddy_radicale_is_admin_authelia_loopback():
     (o cliente não forja), e o upstream só no loopback do NAS."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert "radicale.example.org {" in text
-    block = text.split("radicale.example.org {", 1)[1].split("\n}\n", 1)[0]
+    assert "radicale.example.test {" in text
+    block = text.split("radicale.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "copy_headers Remote-User" in block
     assert "reverse_proxy 127.0.0.1:5232" in block
 
@@ -595,7 +595,7 @@ def test_real_nas_caddy_radicale_has_basic_challenge():
     Authorization; o DAVx⁵ manda de cara)."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    block = text.split("radicale.example.org {", 1)[1].split("\n}\n", 1)[0]
+    block = text.split("radicale.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert 'header WWW-Authenticate `Basic realm="authelia"`' in block
     assert block.index("header WWW-Authenticate") < block.index("forward_auth")
 
@@ -615,9 +615,9 @@ def test_real_nas_caddy_syncthing_is_admin_authelia_loopback_with_host_rewrite()
     do NAS e Host reescrito para o upstream (o Syncthing confere o Host da GUI)."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert "syncthing.example.org {" in text
-    block = text.split("syncthing.example.org {", 1)[1].split("\n}\n", 1)[0]
+    assert "syncthing.example.test {" in text
+    block = text.split("syncthing.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "reverse_proxy 127.0.0.1:8384" in block
     assert "header_up Host {http.reverse_proxy.upstream.hostport}" in block

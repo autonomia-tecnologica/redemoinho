@@ -29,7 +29,7 @@ def test_missing_login_defaults_to_authelia(tmp_path):
     sonarr = next(s for s in data["services"] if s["name"] == "sonarr")
     assert sonarr["login"] == "authelia"
     block = render.render_desktop_caddy(data).split("sonarr.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "/api/authz/forward-auth" in block
 
 

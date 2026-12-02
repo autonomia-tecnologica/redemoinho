@@ -16,7 +16,7 @@
   var MSG = {
     loading: "Carregando…",
     emptyTitle: "Nada liberado para você ainda",
-    emptyText: "Se achar que deveria ter, fale com o Fulano Exemplo.",
+    emptyText: "Se achar que deveria ter, fale com o Fulano.",
     offline: "Sem conexão com a VPN. Ligue o Tailscale e tente de novo.",
     stale: "Sem conexão: mostrando a última lista.",
   };

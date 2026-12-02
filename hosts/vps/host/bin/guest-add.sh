@@ -26,7 +26,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../hosts/vps/host/bin
 vps="$(cd "$here/../.." && pwd)"                     # .../hosts/vps
 repo="$(cd "$here/../../../.." && pwd)"                  # raiz do checkout (tem dotfiles/)
 
-DOMAIN="${VPN_DOMAIN:-example.org}"
+DOMAIN="${VPN_DOMAIN:-example.test}"
 SECRETS="${SECRETS:-$repo/dotfiles/secrets.enc.yaml}"
 SOPSCFG="${SOPSCFG:-$repo/dotfiles/.sops.yaml}"
 CATALOG="${CATALOG:-$vps/people.yaml}"

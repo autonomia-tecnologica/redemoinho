@@ -27,18 +27,18 @@ HOST_BIN = SCRIPTS.parent / "host" / "bin"
 pytestmark = pytest.mark.skipif(shutil.which("jq") is None, reason="precisa de jq")
 
 NODES = [
-    # desktop: user Fulano Exemplo, mas tagueado com tag:homedesktop (estação, vira admins).
-    {"name": "desktop", "user": {"name": "Fulano Exemplo"}, "ip_addresses": ["192.0.2.10", "fd7a::1"],
+    # desktop: user Fulano, mas tagueado com tag:homedesktop (estação, vira admins).
+    {"name": "desktop", "user": {"name": "Fulano"}, "ip_addresses": ["192.0.2.8", "fd7a::1"],
      "tags": ["tag:homedesktop"]},
-    # notebook do Fulano Exemplo, sem tag: vale pelo user (admins).
-    {"name": "notebook", "user": {"name": "Fulano Exemplo"}, "ip_addresses": ["192.0.2.10"]},
+    # notebook do Fulano, sem tag: vale pelo user (admins).
+    {"name": "notebook", "user": {"name": "Fulano"}, "ip_addresses": ["192.0.2.3"]},
     # guest, sem tag: vale pelo user (guest, não admins).
-    {"name": "tv-joao", "user": {"name": "joao"}, "ip_addresses": ["192.0.2.10"]},
+    {"name": "tv-joao", "user": {"name": "joao"}, "ip_addresses": ["192.0.2.1"]},
     # Nó só com a tag, sem user: prova o caminho tag -> admins (sem a tag, ficaria de fora).
-    {"name": "estacao", "user": {"name": ""}, "ip_addresses": ["192.0.2.10"],
+    {"name": "estacao", "user": {"name": ""}, "ip_addresses": ["192.0.2.2"],
      "forced_tags": ["tag:homedesktop"]},
     # VPS: tag:proxy não está no mapa de tags, então vale pelo user (sem user aqui).
-    {"name": "vps", "user": {"name": ""}, "ip_addresses": ["192.0.2.10"],
+    {"name": "vps", "user": {"name": ""}, "ip_addresses": ["192.0.2.6"],
      "forced_tags": ["tag:proxy"]},
 ]
 
@@ -74,11 +74,11 @@ def test_node_map_tags_the_homedesktop_as_its_tag(tmp_path):
                "--dry-run")
     assert res.returncode == 0, res.stderr
     mapping = json.loads(res.stdout)
-    assert mapping["192.0.2.10"] == "tag:homedesktop"
-    assert mapping["192.0.2.10"] == "tag:homedesktop"
-    assert mapping["192.0.2.10"] == "Fulano Exemplo"
-    assert mapping["192.0.2.10"] == "joao"
-    assert mapping["192.0.2.10"] == ""
+    assert mapping["192.0.2.8"] == "tag:homedesktop"
+    assert mapping["192.0.2.2"] == "tag:homedesktop"
+    assert mapping["192.0.2.3"] == "Fulano"
+    assert mapping["192.0.2.1"] == "joao"
+    assert mapping["192.0.2.6"] == ""
 
 
 def test_node_map_without_apps_json_falls_back_to_user(tmp_path):
@@ -88,7 +88,7 @@ def test_node_map_without_apps_json_falls_back_to_user(tmp_path):
                "--dry-run")
     assert res.returncode == 0, res.stderr
     mapping = json.loads(res.stdout)
-    assert mapping["192.0.2.10"] == "Fulano Exemplo"
+    assert mapping["192.0.2.8"] == "Fulano"
 
 
 def test_node_map_real_apps_json_has_no_files_group(tmp_path):

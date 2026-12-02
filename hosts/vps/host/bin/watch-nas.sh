@@ -19,12 +19,12 @@
 # Uso: watch-nas.sh            (ou --dry-run: mostra o que faria; não publica nem grava estado)
 #
 # Variáveis (opcionais; os testes apontam para stubs):
-#   NAS_IP (192.0.2.10), HEADSCALE_CMD, TS_CMD, CURL, JQ,
+#   NAS_IP (192.0.2.5), HEADSCALE_CMD, TS_CMD, CURL, JQ,
 #   TOPIC_FILE ($CREDENTIALS_DIRECTORY/public-topic), NTFY_URL (https://ntfy.sh),
 #   STATE_DIR (/var/lib/watch-nas), SIGNAL_MAX (900), NOW (epoch; testes)
 set -uo pipefail
 
-: "${NAS_IP:=192.0.2.10}"
+: "${NAS_IP:=192.0.2.5}"
 : "${HEADSCALE_CMD:=sudo -n /usr/bin/docker exec headscale headscale}"
 : "${TS_CMD:=sudo -n /usr/bin/tailscale}"
 : "${CURL:=curl}"

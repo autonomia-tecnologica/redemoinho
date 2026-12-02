@@ -32,7 +32,7 @@ PEOPLE = textwrap.dedent("""
     tags:
       "tag:homedesktop": [admins]
     people:
-      - name: Fulano Exemplo
+      - name: Fulano
         groups: [admins]
       - name: joao
         groups: [guest]
@@ -280,13 +280,13 @@ esac
             "people": people, "site": site}
 
 
-def status_doc(Fulano Exemplo_ip: str = "192.0.2.10", joao_ip: str = "192.0.2.10") -> dict:
+def status_doc(Fulano_ip: str = "192.0.2.9", joao_ip: str = "192.0.2.10") -> dict:
     return {
-        "Self": {"TailscaleIPs": ["192.0.2.10"], "UserID": 99, "Tags": ["tag:homedesktop"]},
-        "User": {"1": {"LoginName": "Fulano Exemplo@"}, "2": {"LoginName": "joao@"},
+        "Self": {"TailscaleIPs": ["192.0.2.8"], "UserID": 99, "Tags": ["tag:homedesktop"]},
+        "User": {"1": {"LoginName": "Fulano@"}, "2": {"LoginName": "joao@"},
                  "99": {"LoginName": "tagged-devices"}},
         "Peer": {
-            "a": {"TailscaleIPs": [Fulano Exemplo_ip], "UserID": 1, "Tags": []},
+            "a": {"TailscaleIPs": [Fulano_ip], "UserID": 1, "Tags": []},
             "b": {"TailscaleIPs": [joao_ip], "UserID": 2, "Tags": []},
         },
     }
@@ -312,7 +312,7 @@ def test_sync_first_run_installs_and_reloads(sync_env):
     proc = _run_sync(sync_env)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert (sync_env["site"] / "desktop.caddy").is_file()
-    assert (sync_env["site"] / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.10 192.0.2.10\n"
+    assert (sync_env["site"] / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.8 192.0.2.9\n"
     assert not (sync_env["site"] / "files-ips.caddy").exists()   # : sem gate de arquivos
     assert _docker_calls(sync_env, "run") == 1          # validação com a imagem
     assert _docker_calls(sync_env, "exec") == 1         # reload
@@ -356,11 +356,11 @@ def test_sync_reloads_when_a_node_joins_admin(sync_env):
     sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
     _run_sync(sync_env)
     doc = status_doc()
-    doc["Peer"]["c"] = {"TailscaleIPs": ["192.0.2.10"], "UserID": 1, "Tags": []}   # novo celular do Fulano Exemplo
+    doc["Peer"]["c"] = {"TailscaleIPs": ["192.0.2.2"], "UserID": 1, "Tags": []}   # novo celular do Fulano
     sync_env["status"].write_text(json.dumps(doc), encoding="utf-8")
     proc = _run_sync(sync_env)
     assert proc.returncode == 0
-    assert "192.0.2.10" in (sync_env["site"] / "admin-ips.caddy").read_text()
+    assert "192.0.2.2" in (sync_env["site"] / "admin-ips.caddy").read_text()
     assert _docker_calls(sync_env, "exec") == 2
 
 
