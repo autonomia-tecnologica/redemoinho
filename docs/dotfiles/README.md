@@ -36,13 +36,13 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 
 | caminho | papel |
 |---|---|
-| `env/manifest.yaml` | fonte da verdade declarativa: qual variável vai para qual alvo. Valores simples inline, segredos referenciados como `@<key>` |
+| `env/manifest.yaml` | fonte declarativa dos alvos **do ambiente** (`input-method`, `ssh-agent`); os alvos pessoais (`claude-settings`, `code-flags`, `vscode-settings`) vivem em `instance/dotfiles/env/manifest.yaml` e o `apply-env.py` mescla os dois (seção *Manifesto de env*). Valores simples inline, segredos referenciados como `@<key>` |
 | `secrets.enc.yaml` | valores de segredo, cifrados com [sops] + [age]. Fica na pasta e **é commitado**, ver *Segredos* |
 | `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
 | `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta e para a instância (idempotente; `--dry-run` só mostra) |
 | `shell/redemoinho.zsh` | o mínimo do shell que o Redemoinho exige; a pessoa o importa no próprio `.zshrc` (seção *O que é pessoal*) |
-| `bin/pkg-snapshot.sh` | regenera `pkg/pkglist.txt` e `pkg/pkglist-aur.txt` a partir do banco local do pacman |
-| `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado da máquina, não o alvo do desktop |
+| `bin/pkg-snapshot.sh` | regenera `instance/dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` a partir do banco local do pacman (veja [`pkg/listas-de-pacotes.md`](pkg/listas-de-pacotes.md)) |
+| `instance/dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado pessoal, vive só na instância (fora do público) |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`pkg/apps-recomendados.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
 | `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`, , instalado em `/usr/local/bin` pelo `hosts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
@@ -57,7 +57,7 @@ Alvos implementados até agora: `settings_json` (mescla `vars` num arquivo JSON 
 arquivo de flags de CLI em linhas literais, por exemplo `~/.config/code-flags.conf`, que fixa o VSCode
 no X11 para que `GTK_IM_MODULE=cedilla` valha e `'`+`c` componha `ç`).
 
-O alvo `claude-settings` só **remove** `env` e `model` de `~/.claude/settings.json`:
+O alvo `claude-settings` (manifesto da instância) só **remove** `env` e `model` de `~/.claude/settings.json`:
 o `claude` puro precisa usar a assinatura Claude (OAuth), sem variável de provedor no shell nem no
 JSON padrão. DeepSeek e OpenRouter são escolhidos por chamada pelo alias com o próprio
 JSON (`ccds` → `settings.deepseek.json`, `ccor` → `settings.openrouter.json`). `environmentd` e
@@ -104,6 +104,19 @@ source "$REDEMOINHO_ROOT/dotfiles/shell/redemoinho.zsh"
 Depois de mudar algo na instância, rode `bin/link-configs.sh`; `--dry-run` mostra o que seria linkado de
 cada árvore, sem tocar no `$HOME`.
 
+## Manifesto de env: público e da instância
+
+O `env/manifest.yaml` público traz só os alvos do ambiente (`input-method`, `ssh-agent`). Os alvos de gosto
+e dado da pessoa (`claude-settings`, `code-flags`, `vscode-settings`) vivem em
+`instance/dotfiles/env/manifest.yaml`. O `bin/apply-env.py` lê os dois e mescla por id (`name`): a instância
+vence num id repetido, e os ids novos dela entram depois dos públicos. Sem instância, só o público roda.
+
+A instância é achada nesta ordem: `--instance CAMINHO` (um arquivo, ou a raiz `instance/`), a variável
+`REDEMOINHO_INSTANCE` (mesma forma) e o `instance/dotfiles/env/manifest.yaml` do checkout. Caminho dado
+por flag ou variável tem de existir; o padrão pode faltar. `--dry-run` mostra a origem (`public` ou
+`instance`) de cada alvo, sem escrever nada. Id duplicado no mesmo arquivo, id ausente ou YAML ruim param
+a execução com o arquivo e a linha, sem imprimir o conteúdo.
+
 ## Links
 
 O `bin/link-configs.sh` aponta **todo arquivo sob `home/`** para o caminho correspondente no `$HOME`,
@@ -114,6 +127,16 @@ A árvore *é* a referência: não há tabela para manter em sincronia, nem list
 `home/` ou sob a `instance/dotfiles/home/` é material, e nada fora dessas duas é linkado.
 
 `bin/link-configs.sh --dry-run` mostra o que faria nas duas árvores e não muda nada.
+
+Para ligar só parte do material, `--only PREFIXO` (repetível, também na forma `--only=PREFIXO`) filtra
+pelo caminho relativo a `home/`, nas duas árvores, e vale com `--dry-run`. O prefixo é texto puro, então
+`--only .config/sway` pega `.config/sway/…` e `--only .local/bin/sway-` pega `sway-menu`. Um prefixo vazio,
+absoluto, ou que não case nenhum arquivo sai com erro (exit 2) antes de tocar no `$HOME`. Sem `--only`, o
+comportamento é o de sempre:
+
+```sh
+bin/link-configs.sh --only .config/sway --only .local/bin/sway-
+```
 
 Os arquivos são linkados um a um, nunca um diretório inteiro. É isso que mantém `~/.config/ghostty/`
 um diretório real em vez de um symlink para o repo, porque o Ghostty escreve `crash/` ali e isso não
@@ -163,7 +186,8 @@ próximo login (logout/login).
 
 ## Listas de pacotes
 
-`pkg/pkglist.txt` e `pkg/pkglist-aur.txt` são **snapshots desta máquina**: o conjunto de pacotes
+`instance/dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` são **snapshots desta máquina**, e saíram do
+repo público: vivem só na instância privada. O conjunto de pacotes
 instalados explicitamente (repositórios oficiais e AUR) no dia em que a lista foi congelada. Eles
 servem para reconstruir esta instalação, não para descrever o desktop Redemoinho; por isso o
 snapshot carrega pacotes de derivado, KDE, jogos e hardware desta máquina.
@@ -178,17 +202,18 @@ compatibilidade, não dependência. Numa instalação Arch Linux base:
 sudo pacman -S --needed - < pkg/arch-base.txt
 ```
 
-O AUR (`pkglist-aur.txt`) e o snapshot completo da máquina ficam fora do alvo: o desktop novo não
+O AUR (`instance/dotfiles/pkg/pkglist-aur.txt`) e o snapshot completo da máquina ficam fora do alvo: o desktop novo não
 depende deles. Depois dos pacotes, os passos são os de *Bootstrap* e *Tema do desktop* abaixo.
 
 Para reconstruir esta máquina a partir do snapshot:
 
 ```sh
-sudo pacman -S --needed - < pkg/pkglist.txt      # repositórios oficiais
-yay -S --needed - < pkg/pkglist-aur.txt          # AUR
+sudo pacman -S --needed - < instance/dotfiles/pkg/pkglist.txt      # repositórios oficiais
+yay -S --needed - < instance/dotfiles/pkg/pkglist-aur.txt          # AUR
 ```
 
-Os snapshots são regerados pelo `bin/pkg-snapshot.sh`, que lê o banco local do pacman
+Os snapshots são regerados pelo `bin/pkg-snapshot.sh`, que grava na instância (`$REDEMOINHO_INSTANCE`,
+ou `instance/` na raiz do checkout) e lê o banco local do pacman
 (`pacman -Qqen` para os repositórios oficiais e `pacman -Qqem` para o AUR), ordena em `LC_ALL=C`
 e remove repetição. Numa máquina sem mudança os arquivos saem idênticos, e o script não pede
 elevação: só lê o banco e regrava `pkg/`.
@@ -198,6 +223,9 @@ bin/pkg-snapshot.sh            # regrava os dois snapshots
 bin/pkg-snapshot.sh --dry-run  # mostra o que mudaria, sem escrever
 bin/pkg-snapshot.sh --check    # sai 1 se algum snapshot estiver velho
 ```
+
+Onde a lista vive, como gerar e o que fazer sem a pasta da instância está em
+[`pkg/listas-de-pacotes.md`](pkg/listas-de-pacotes.md).
 
 O `pkg/arch-base.txt` fica de fora: é alvo declarado do desktop Arch, não snapshot da máquina, e o
 script nunca o toca. O teste da camada (`home/.local/bin/tests/test_pkg_snapshot.py`) usa um

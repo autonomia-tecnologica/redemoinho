@@ -8,6 +8,15 @@ and writes/merges into each declared target (e.g. ~/.claude/settings.json,
 ~/.config/environment.d/*.conf). It is idempotent: re-running is a no-op once
 the targets already match the manifest.
 
+Two manifests are read. The public one (env/manifest.yaml) holds only the
+environment targets of the Redemoinho design. The personal one lives in the
+instance (instance/dotfiles/env/manifest.yaml, private, outside the public git)
+and holds the owner's taste and data. Targets are merged by id (`name`); the
+instance wins on a shared id, and its new ids are appended after the public
+ones. The instance manifest is optional: without it only the public one runs.
+Instance path: --instance, then REDEMOINHO_INSTANCE (the instance root or the
+manifest file), then the checkout default; an explicit path must exist.
+
 Targets implemented:
   settings_json:  merge `vars` into a JSON document at `merge_into`, drop
                    keys listed in `remove`, preserve everything else.
@@ -22,7 +31,7 @@ A value written as "${NAME}" is read from the environment of this process (not a
 secret; a missing variable stops the run with the name, never the value).
 
 Usage:
-  apply-env.py [--show] [--dry-run] [--target NAME]
+  apply-env.py [--show] [--dry-run] [--target NAME] [--instance PATH] [--manifest PATH]
 
 Exit code 0 on success. English output (code convention).
 """
@@ -43,6 +52,11 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = REPO_ROOT / "env" / "manifest.yaml"
+# The checkout root holds the private instance/ folder (gitignored).
+DEFAULT_INSTANCE = REPO_ROOT.parent / "instance" / "dotfiles" / "env" / "manifest.yaml"
+INSTANCE_ENV = "REDEMOINHO_INSTANCE"
+ORIGIN_PUBLIC = "public"
+ORIGIN_INSTANCE = "instance"
 _ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
@@ -66,6 +80,74 @@ def mask(value: str) -> str:
     if len(value) <= 8:
         return "*" * len(value)
     return value[:6] + "…" + "(len " + str(len(value)) + ")"
+
+
+def load_manifest(path: Path) -> dict:
+    """Parse one manifest file and check the shape of its targets.
+
+    Errors name the file and the target position or id, never the values: the
+    instance manifest holds personal data, and a YAML error may quote a line.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise EngineError(f"cannot read manifest {path}: {exc.strerror}") from exc
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        where = f" at line {mark.line + 1}" if mark is not None else ""
+        raise EngineError(f"invalid YAML in {path}{where}") from exc
+    if data is None:
+        data = {}
+    if not isinstance(data, dict):
+        raise EngineError(f"{path}: top level must be a mapping")
+    targets = data.get("targets", [])
+    if not isinstance(targets, list):
+        raise EngineError(f"{path}: 'targets' must be a list")
+    seen: set[str] = set()
+    for index, target in enumerate(targets, start=1):
+        if not isinstance(target, dict):
+            raise EngineError(f"{path}: target #{index} is not a mapping")
+        name = target.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise EngineError(f"{path}: target #{index} has no valid 'name' (its id)")
+        if name in seen:
+            raise EngineError(f"{path}: duplicate target id '{name}'")
+        seen.add(name)
+    return data
+
+
+def find_instance(explicit: str | None, environ: dict, default: Path = DEFAULT_INSTANCE) -> Path | None:
+    """Pick the instance manifest: --instance, then REDEMOINHO_INSTANCE, then the checkout default.
+
+    A path given on purpose (flag or variable) must exist. The default may be
+    absent, which means the public manifest only.
+    """
+    raw = explicit or environ.get(INSTANCE_ENV, "")
+    if raw:
+        path = Path(os.path.expandvars(os.path.expanduser(raw))).resolve()
+        if path.is_dir():
+            path = path / "dotfiles" / "env" / "manifest.yaml"
+        if not path.is_file():
+            raise EngineError(f"instance manifest not found: {path}")
+        return path
+    return default if default.is_file() else None
+
+
+def merge_targets(public: dict, instance: dict | None) -> list[tuple[dict, str]]:
+    """Return (target, origin) pairs: public order, instance replacing by id, new instance ids last."""
+    order: list[str] = []
+    by_id: dict[str, tuple[dict, str]] = {}
+    for target in public.get("targets", []):
+        order.append(target["name"])
+        by_id[target["name"]] = (target, ORIGIN_PUBLIC)
+    for target in (instance or {}).get("targets", []):
+        name = target["name"]
+        if name not in by_id:
+            order.append(name)
+        by_id[name] = (target, ORIGIN_INSTANCE)
+    return [by_id[name] for name in order]
 
 
 def load_secrets(manifest: dict) -> dict:
@@ -264,39 +346,52 @@ HANDLERS = {
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Apply env manifest to OS targets.")
-    parser.add_argument("--manifest", default=str(DEFAULT_MANIFEST), help="path to manifest.yaml")
-    parser.add_argument("--target", help="apply only this target (by name)")
-    parser.add_argument("--dry-run", action="store_true", help="show planned changes without writing")
+    parser.add_argument("--manifest", default=str(DEFAULT_MANIFEST), help="path to the public manifest.yaml")
+    parser.add_argument(
+        "--instance",
+        help=f"instance manifest, or the instance root holding dotfiles/env/ (default: ${INSTANCE_ENV}, "
+        f"then {DEFAULT_INSTANCE}; absent there = public only)",
+    )
+    parser.add_argument("--target", help="apply only this target (by id)")
+    parser.add_argument("--dry-run", action="store_true", help="show planned changes and the origin of each target, without writing")
     parser.add_argument("--show", action="store_true", help="print resolved vars (secrets masked) and exit")
     args = parser.parse_args(argv)
 
     manifest_path = Path(args.manifest).resolve()
     if not manifest_path.is_file():
         raise EngineError(f"manifest not found: {manifest_path}")
-    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+    public = load_manifest(manifest_path)
 
-    targets = manifest.get("targets", [])
+    instance_path = find_instance(args.instance, dict(os.environ), DEFAULT_INSTANCE)
+    instance = load_manifest(instance_path) if instance_path else None
+    print(f"# public manifest:   {manifest_path}")
+    print(f"# instance manifest: {instance_path or 'none (public only)'}")
+
+    pairs = merge_targets(public, instance)
     if args.target:
-        targets = [t for t in targets if t.get("name") == args.target]
-        if not targets:
-            raise EngineError(f"no target named '{args.target}' in {manifest_path}")
+        pairs = [(t, origin) for t, origin in pairs if t.get("name") == args.target]
+        if not pairs:
+            raise EngineError(f"no target named '{args.target}' in the public or instance manifest")
 
-    secrets = load_secrets(manifest)
+    secrets_manifest = {
+        "secrets_file": (instance or {}).get("secrets_file") or public.get("secrets_file", "secrets.enc.yaml")
+    }
+    secrets = load_secrets(secrets_manifest)
 
     if args.show:
-        for t in targets:
+        for t, origin in pairs:
             resolved = resolve_values(t.get("vars", {}), secrets)
-            print(f"#{t.get('name')}  ({t.get('type')} → {t.get('path') or t.get('file')})")
+            print(f"#{t.get('name')}  ({t.get('type')} → {t.get('path') or t.get('file')}; origin: {origin})")
             for name, (value, is_secret) in resolved.items():
                 shown = mask(value) if is_secret else value
                 print(f"  {name}={shown}")
         return 0
 
-    for t in targets:
+    for t, origin in pairs:
         ttype = t.get("type")
         if ttype not in HANDLERS:
             raise EngineError(f"unknown target type '{ttype}' for '{t.get('name')}'")
-        print(f"# {t.get('name')}  ({ttype})")
+        print(f"# {t.get('name')}  ({ttype}; origin: {origin})")
         resolved = resolve_values(t.get("vars", {}), secrets)
         run_target(HANDLERS[ttype], t, resolved, dry_run=args.dry_run)
     return 0
