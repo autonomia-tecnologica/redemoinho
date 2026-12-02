@@ -1,4 +1,4 @@
-"""What was typed, read as the field's type — §4's types and the refusals of each."""
+"""What was typed, read as the field's type: §4's types and the refusals of each."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def _day(table: str, name: str, raw: Any) -> str:
     try:
         return date.fromisoformat(text).isoformat()
     except ValueError:
-        # The shape is right and the day is not — `2026-02-30` is not a date.
+        # The shape is right and the day is not: `2026-02-30` is not a date.
         raise TableError(
             "error.not_a_day", field=label(table, name), value=raw
         ) from None
@@ -81,7 +81,7 @@ def _value(table: str, name: str, field: dict, raw: Any) -> Any:
 
 def _typed_text(table: str, name: str, field: dict, raw: str) -> Any:
     """A typed string read as a list, a reference, a ceilinged text, a closed
-    vocabulary word or a scalar — in that order."""
+    vocabulary word or a scalar, in that order."""
     if field.get("type") == "list":
         items = [item.strip() for item in raw.split(",") if item.strip()]
         return [_scalar(item) for item in items]
@@ -113,7 +113,7 @@ def _reference_value(field: dict, raw: str) -> Any:
         number = int(raw)
     if number is None:
         return raw
-    # A field that points at ONE table stores the bare number — the declaration
+    # A field that points at ONE table stores the bare number: the declaration
     # already says which table it is, and repeating it in every row is noise. A
     # field that may point at MORE THAN ONE stores the pair, so the row says
     # which table it meant without the declaration at hand.

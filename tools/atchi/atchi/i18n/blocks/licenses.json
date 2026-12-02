@@ -1,6 +1,6 @@
 {
   "pt_BR": {
-    "title": "Atchi {version} — a licença",
+    "title": "Atchi {version}: a licença",
     "product": "O Atchi é MIT, e este é o texto que viaja no artefato:",
     "no_product": "(o `LICENSE.md` não viajou neste artefato)",
     "carried": "Este artefato carrega {count} componentes de terceiros, cada um sob a licença do dono:"

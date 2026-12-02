@@ -1,8 +1,8 @@
 """Tabelas de teste: declaradas pelo próprio teste, nunca pelo produto.
 
 O produto não traz mais tabela de negócio: `task`, `project`, `note`, `reminder`
-e job` morreram com o corte. O que resta é o MECANISMO — frase → proposta,
-engine, porta, cache, busca — e ele só se prova sobre tabelas que o
+e job` morreram com o corte. O que resta é o MECANISMO: frase → proposta,
+engine, porta, cache, busca, e ele só se prova sobre tabelas que o
 teste escreve na pasta de trabalho dele, com os tipos de campo que importam
 (texto, enum, dia, referência, lista, número).
 

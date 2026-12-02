@@ -1,6 +1,6 @@
 """`atchi ask`: a leitura aplica, e TODA escrita confirma antes de gravar.
 
-A regra é uma só, e vale para as quatro escritas — `create`, `edit`, `cancel`
+A regra é uma só, e vale para as quatro escritas: `create`, `edit`, `cancel`
 e `delete`. O `--yes` é o único jeito de aplicar: não há prompt, não há
 segunda pergunta escondida, e uma invocação é uma frase. Uma `edit` mostra o
 diff campo a campo; as outras mostram a proposta que vão executar.

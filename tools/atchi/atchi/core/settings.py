@@ -1,4 +1,4 @@
-"""`settings.json` — the instance's key-value configuration (§4).
+"""`settings.json`: the instance's key-value configuration (§4).
 
 It lives in the instance folder, whose internal name is `app` and whose face is
 `App/` (`paths.instance_dir` resolves it). Não é a casa do idioma: há uma língua
@@ -6,14 +6,14 @@ só, e o catálogo viaja dentro do binário. Este arquivo carrega o que não é
 tradução nem tabela.
 
 **This module is the DOOR.** §4 makes the settings reachable through the core
-API — the door is here: `keys` says which keys the folder hands over, `get` is
+API, and the door is here: `keys` says which keys the folder hands over, `get` is
 the one read, `put` is the one write, and `literal` is what a value a person
 typed becomes. **No surface composes this path or touches the JSON**: the read
 goes through `get` and the write through `put`, and a surface that opened the
 file itself would be a second reader of a shape that has one home.
 
 **The core reads the same `get`, and that is not a hole in the door.** A setting
-is what the core reads of itself — `assist` o interruptor dele — e esse é o
+is what the core reads of itself (`assist` o interruptor dele), e esse é o
 núcleo: a porta não é um muro atrás do qual ele fica, e embrulhar cada
 of those reads in a function of its own would be a second name for the same one.
 What the door is FOR is the other side: a surface, which has neither the shape of
@@ -34,13 +34,13 @@ from atchi.core import io, paths
 from atchi.i18n import tr
 
 # The shape version. It exists so a later release can migrate a folder instead
-# of guessing at it — the first run after an update is when structure changes
+# of guessing at it: the first run after an update is when structure changes
 # are applied (§3).
 SCHEMA = 2
 
 # The keys the product READS, in the order the door hands them over. A key the
-# folder carries and this tuple does not name is still shown — the file is the
-# person's — and it comes after these, by name.
+# folder carries and this tuple does not name is still shown (the file is the
+# person's), and it comes after these, by name.
 #
 # Being known is not being adjustable: `schema` is Atchi's own record of a shape,
 # and the door shows it because a folder that hides what it wrote would be a
@@ -109,7 +109,7 @@ def save(settings: dict[str, Any]) -> None:
 
 
 def get(key: str, default: Any = None) -> Any:
-    """The value on disk, or the key's default — the read the CORE does of its file.
+    """The value on disk, or the key's default: the read the CORE does of its file.
 
     It answers the STORED value first, then the default the product declares for
     a key the folder never chose (`DEFAULTS`), and only then the caller's own
@@ -133,7 +133,7 @@ def keys() -> list[str]:
     ones this folder carries that no reader named, by name.
 
     The known ones come first so the list has a stable order and a person sees
-    the adjustments before the records — and a key the product does not read is
+    the adjustments before the records, and a key the product does not read is
     shown all the same, because the file is the person's and a door that hid
     half of it would be the door lying.
     """
@@ -142,7 +142,7 @@ def keys() -> list[str]:
 
 
 def put(key: str, value: Any) -> str:
-    """Write one key — the door's write, and the whole of what it refuses.
+    """Write one key: the door's write, and the whole of what it refuses.
 
     A key is a NAME: an empty one, or one that is not a string at all, names
     nothing and is refused before the file is touched. And a key Atchi owns is
@@ -173,13 +173,13 @@ def literal(text: str) -> Any:
     """The VALUE a person typed: JSON when it parses, the text when it does not.
 
     §4's settings are key-value properties, and the values are the ones JSON
-    writes — `0.95` is the float the filter compares against, `true` turns a
+    writes: `0.95` is the float the filter compares against, `true` turns a
     switch on, and `forms` is a word. Reading all three as text would make
     the bar a string and the switch a word nothing answers.
 
     The three JSON literals are forgiven their case, and only they: a person
-    types `True` as easily as `true`, while the words that are VALUES — `forms`,
-    `gate` — are read exactly as they were written, because two words that
+    types `True` as easily as `true`, while the words that are VALUES (`forms`,
+    `gate`) are read exactly as they were written, because two words that
     differ in a letter are two words.
     """
     body = text.strip()
@@ -201,7 +201,7 @@ class Refused(Exception):
     The message is already in the active language, like the engine's
     (`tables.TableError`), so every surface prints it as it stands. It is not a
     `SettingsError`: that one is a file nobody can read, and this one is a file
-    that is fine and a write that is not — a caller that swallows the first has
+    that is fine and a write that is not: a caller that swallows the first has
     no business swallowing the second.
     """
 

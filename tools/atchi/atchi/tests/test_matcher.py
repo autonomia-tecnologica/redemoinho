@@ -1,7 +1,7 @@
 """The matcher, the proposal and the door (§9): the sentence becomes one action.
 
 Three things are ruled here, and they are the slice's three halves. The MATCHER:
-what a sentence becomes — the action, the table, the values, the residue — and
+what a sentence becomes (the action, the table, the values, the residue), and
 the refusal when the sentence is outside the catalogue. The DOOR: `ask`, with
 `pedir` answering to it, running the proposal through the ENGINE and answering
 with the words the engine would have used, never with a second sentence this
@@ -36,14 +36,14 @@ from atchi.ui import ask as door
 from atchi.ui.cli import main, tree
 
 # The clock every sentence hangs from: a Tuesday at ten in the morning, in the
-# zone the ruler pins — the same one `test_nlu` reads in.
+# zone the ruler pins: the same one `test_nlu` reads in.
 NOW = datetime(2026, 9, 22, 10, 0)
 ZONE = "BRT3"
 FRIDAY = "2026-09-25"
 
 # Uma tabela de rótulos literais: o id é `tarefa`, mas a pessoa a chama de
 # `afazer`, e o campo `name` se chama `título` na declaração. O matcher tem de
-# ler as duas palavras — o id e o rótulo — porque é assim que a pessoa fala.
+# ler as duas palavras (o id e o rótulo), porque é assim que a pessoa fala.
 LABELED = {
     "id": "tarefa",
     "name": "afazer",
@@ -120,7 +120,7 @@ class TheProposal(MatcherCase):
 
     def test_the_connecting_words_do_not_become_the_title(self):
         # `um` and `pra` carry nothing: if the particle block did not exist they
-        # would be residue, and the residue fills the primary field — a row called
+        # would be residue, and the residue fills the primary field, a row called
         # `um pra`.
         proposal = self.propose("cria um item pra sexta")
         self.assertEqual(proposal.values, {"when": FRIDAY})

@@ -3,7 +3,7 @@
 The ruler has three lists, and they are the three this file carries: the
 sentences that must work, the sentences that must be refused, and the ambiguous
 ones that must come back as a question. A fourth is the rule underneath all
-three — what does not resolve is **residue, never a guess** — and it is checked
+three (what does not resolve is **residue, never a guess**), and it is checked
 on its own, because it is the one that fails silently when it fails.
 
 A gramática é uma só, em português: `duas` é dois e são duas horas, `meia` é
@@ -51,7 +51,7 @@ class RulerCase(unittest.TestCase):
 
     **The folder is the test's own and not the checkout.** A suite that runs
     with the repository as the Working Folder reads whatever that folder happens
-    to carry — and one test here did: with a language the product does not
+to carry, and one test here did: with a language the product does not
     support, `i18n` falls back to the language the FOLDER stores, and the
     sentence only resolved because the checkout had one. The repository is the
     product; a test that needs a Working Folder makes its own.
@@ -86,7 +86,7 @@ class RulerCase(unittest.TestCase):
 
     @contextmanager
     def zone(self, name: str):
-        """The machine's zone — the one a clock time with no zone is read in."""
+        """The machine's zone: the one a clock time with no zone is read in."""
         previous = os.environ.get("TZ")
         os.environ["TZ"] = name
         time.tzset()
@@ -102,7 +102,7 @@ class RulerCase(unittest.TestCase):
             return nlu.resolve(phrase, kind, language=language, now=now)
 
     def value(self, phrase: str, kind: str, language: str = "pt_BR", now=NOW):
-        """The value a phrase resolves to — loud when it does not resolve."""
+        """The value a phrase resolves to: loud when it does not resolve."""
         reading = self.read(phrase, kind, language, now)
         self.assertIsInstance(
             reading, nlu.Value, f"{phrase!r} did not resolve: {reading!r}"
@@ -114,7 +114,7 @@ class TheRuler(RulerCase):
     """As frases que precisam funcionar."""
 
     def test_the_named_sentences_resolve_in_portuguese(self):
-        # The item's own list — `sexta`, `amanhã`, `dia 3`, `duas` and `meia` —
+        # The item's own list (`sexta`, `amanhã`, `dia 3`, `duas` e `meia`)
         # each in the type that settles what it means.
         for phrase, kind, expected in (
             ("sexta", "day", "2026-09-25"),
@@ -210,7 +210,7 @@ class WhatIsRefused(RulerCase):
 
     def test_the_reason_of_a_refusal_is_in_the_catalogue(self):
         # A refusal leaves a key, and a key that has no text is a raw key on the
-        # screen — so the catalogue carries it or the ruler fails here.
+        # screen, so the catalogue carries it or the ruler fails here.
         for key in ("nlu.error.no_such_day", "nlu.error.no_such_clock"):
             with self.subTest(key=key):
                 self.assertNotEqual(i18n.tr(key), key)
@@ -341,7 +341,7 @@ class TheField(RulerCase):
     def setUp(self):
         # A pasta é a do `RulerCase` e não uma segunda: o `super` já abriu uma
         # Pasta de Trabalho própria, e abrir outra aqui trocaria o `scratch` de
-        # baixo dos pés do `tearDown` de cima — que passaria a limpar a de
+        # baixo dos pés do `tearDown` de cima, que passaria a limpar a de
         # baixo, duas vezes, e a de cima nunca.
         super().setUp()
         self.where = paths.data_dir() / schema.SCHEMA_DIR / "moment.json"
@@ -404,7 +404,7 @@ class TheClock(RulerCase):
             there = self.value("duas", "instant")
         self.assertEqual(here, "2026-09-22T02:00:00.000Z")
         self.assertEqual(there, "2026-09-22T05:00:00.000Z")
-        # The day is the writer's calendar day, and the zone does not move it —
+        # The day is the writer's calendar day, and the zone does not move it:
         # a day has no zone to be read in.
         self.assertEqual(self.value("hoje", "day"), "2026-09-22")
 
@@ -423,10 +423,10 @@ class TheClock(RulerCase):
 
 
 class TheHourOfDay(RulerCase):
-    """`time`: a hora sozinha, sem dia e sem fuso — o que o lembrete guarda.
+    """`time`: a hora sozinha, sem dia e sem fuso, o que o lembrete guarda.
 
     É a MESMA expressão de relógio que o `instant` lê; o que muda é o que sai:
-    `18h` é `18:00`, e não um ponto em UTC com o dia de hoje pendurado — a data
+    `18h` é `18:00`, e não um ponto em UTC com o dia de hoje pendurado: a data
     de um lembrete mora noutro campo, e é o `freq`/`on_date` quem a diz.
     """
 

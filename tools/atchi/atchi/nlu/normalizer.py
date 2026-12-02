@@ -7,7 +7,7 @@ here, and it is the half a person notices first: a word typed off a phone
 keyboard, in a hurry, without the accent.
 
 Forgiven, in this order: case, accents, hyphens and runs of space; then a plural;
-then one letter out of place. Not forgiven: a word the product does not know —
+then one letter out of place. Not forgiven: a word the product does not know,
 and the nearer expression wins **only when it is alone at that distance**, so two
 candidates in a tie name nothing rather than a coin toss. That is the rule the
 whole layer answers under: what does not resolve is residue, never a guess.
@@ -56,7 +56,7 @@ def folded(words: dict) -> dict:
 def canonical(text: str, language: str | None = None, *, tolerant: bool = True) -> str | None:
     """The machine word a person's word names, or nothing at all.
 
-    The expression as it was written, then its singulars, then its misspellings —
+    The expression as it was written, then its singulars, then its misspellings,
     and never a coin toss: a word that names two things names none, and comes
     back as nothing for whoever asked to treat as a residue.
     """
@@ -71,7 +71,7 @@ def canonical(text: str, language: str | None = None, *, tolerant: bool = True) 
     if not tolerant:
         return None
     # A TOLERÂNCIA É DE UMA PALAVRA (20/10/2026): uma expressão de duas
-    # palavras — `me lembra de`, `em andamento` — só se lê INTEIRA, como foi
+    # palavras (`me lembra de`, `em andamento`) só se lê INTEIRA, como foi
     # escrita. A distância de uma letra sobre uma frase junta palavras que não
     # são a mesma (`conclui a` está a duas edições de `concluída`, e uma janela
     # maior que a palavra a lê como o valor), e é a classe de defeito que
@@ -81,7 +81,7 @@ def canonical(text: str, language: str | None = None, *, tolerant: bool = True) 
     if " " in spoken:
         return None
     # A PALAVRA CURTA É CONTEÚDO, E NÃO UM ERRO DE DIGITAÇÃO (20/10/2026):
-    # `vem` está a uma letra de `sem` e virava partícula — a tolerância apagava
+    # `vem` está a uma letra de `sem` e virava partícula: a tolerância apagava
     # o texto que a pessoa escreveu. O erro de digitação é de quem digitou uma
     # palavra LONGA; abaixo do piso, a distância de uma letra é a distância
     # entre duas palavras comuns, e ali não há nada a perdoar.
@@ -95,7 +95,7 @@ def nearest(word: str, pairs: dict[str, str]) -> str | None:
 
     `pairs` is expression → canonical, as the vocabulary hands them over. Two
     expressions at the same distance from the word are a tie, and a tie names
-    nothing — unless they happen to name the same canonical, in which case there
+    nothing, unless they happen to name the same canonical, in which case there
     was never a question to answer.
     """
     if len(word) < TYPO_FLOOR:
@@ -106,7 +106,7 @@ def nearest(word: str, pairs: dict[str, str]) -> str | None:
         if abs(len(expression) - len(word)) > TYPO_DISTANCE:
             continue
         # A LETRA QUE NÃO SE PERDE NA FRENTE (20/10/2026): `pagar` está a uma
-        # letra de `apagar`, e não é o dedo que escorregou — é uma palavra
+        # letra de `apagar`, e não é o dedo que escorregou: é uma palavra
         # corrente da língua, que o vocabulário passou a conhecer ao ganhar a
         # vizinha. O erro de digitação troca, come ou repete uma letra DENTRO
         # da palavra; perder a primeira inventa outra palavra, e é essa
@@ -149,7 +149,7 @@ def _forms(spoken: str):
 
 
 def _distance(left: str, right: str, ceiling: int) -> int:
-    """How many letters apart two words are, up to `ceiling` — past it, it is moot.
+    """How many letters apart two words are, up to `ceiling`: past it, it is moot.
 
     The length difference alone settles most pairs, and it settles them without
     walking the grid of the rest.

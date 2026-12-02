@@ -1,4 +1,4 @@
-"""`python3 -m atchi` — the module door into the same CLI the binary opens."""
+"""`python3 -m atchi`: the module door into the same CLI the binary opens."""
 
 from __future__ import annotations
 

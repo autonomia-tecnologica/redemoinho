@@ -3,13 +3,13 @@
 The rule is one bullet of §3: a third party only travels inside an artifact if
 its licence permits, and whatever the licence demands travels WITH it. The
 artifact is a single file, so there is no folder beside it for a notice to sit
-in — the notices ride inside and come out through the `license` word. This module
+in: the notices ride inside and come out through the `license` word. This module
 is the gate over that promise, and it is the only place the declaration
 (`atchi/vendor/licenses/manifest.json`) is held to what the tree actually has:
 
 1. **the text proves the identifier.** A declaration that says `Apache-2.0` over
    a file that is not the Apache licence is a lie with a clean record, so
-   each declared pair has to agree — and a licence nobody has stated a proof for
+   each declared pair has to agree, and a licence nobody has stated a proof for
    fails here rather than passing quietly;
 2. **the artifact carries what it declares, and the specs collect it.** The
    declared texts have to fall under a directory the artifact's build actually
@@ -41,7 +41,7 @@ SPECS = {
 }
 
 # What each `SPDX` identifier has to LOOK like in the text that claims it. The
-# point is not to parse a licence — no machine does that well — but to refuse the
+# point is not to parse a licence (no machine does that well), but to refuse the
 # one mistake that would otherwise pass: an identifier written over somebody
 # else's file. Every identifier the declaration may use is here, and a component
 # declaring one that is not fails the suite and makes its author state the proof.
@@ -60,7 +60,7 @@ PROOFS = {
 
 # The `(source, destination)` pairs of a spec's DATAS, which is where a payload
 # is said to travel. Read as text for the reason the vendored payloads are read that way:
-# a spec is not importable — it runs against `SPECPATH` — and what is being
+# a spec is not importable (it runs against `SPECPATH`), and what is being
 # checked is the declaration of what the build gathers, which is a literal.
 DATAS = re.compile(r'\("([^"]+)", "([^"]+)"\)')
 
@@ -75,7 +75,7 @@ class TheDeclaration(unittest.TestCase):
         found = self.components()
         self.assertTrue(
             found,
-            "no declaration under atchi/vendor/licenses — the build collects that "
+            "no declaration under atchi/vendor/licenses; the build collects that "
             "folder, and an empty one is collected as nothing, which would leave "
             "the artifacts carrying third parties with no terms at all",
         )
@@ -103,7 +103,7 @@ class TheDeclaration(unittest.TestCase):
                 proof = PROOFS.get(component.license)
                 self.assertIsNotNone(
                     proof,
-                    f"{component.license} has no stated proof — add it to PROOFS "
+                    f"{component.license} has no stated proof; add it to PROOFS "
                     f"with the words the vendor's own text carries",
                 )
                 body = (ROOT / component.text).read_text(encoding="utf-8")
@@ -142,7 +142,7 @@ class TheArtifacts(unittest.TestCase):
 
 
 class TheWord(unittest.TestCase):
-    """`license` — the notices' only door out of a single-file artifact."""
+    """`license`: the notices' only door out of a single-file artifact."""
 
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()

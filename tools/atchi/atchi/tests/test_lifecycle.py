@@ -1,7 +1,7 @@
 """Closing a row: `cancel` with history, and `delete` with the declaration in hand.
 
 The two actions are one item because they answer the same question from opposite
-sides — a table that only grows is a table nobody trusts. `cancel` keeps the row
+sides: a table that only grows is a table nobody trusts. `cancel` keeps the row
 and writes the ending where the table says its story lives; `delete` takes the
 row out, refusing while anything NAMES it, and never gives the number back.
 
@@ -204,7 +204,7 @@ class Closing(unittest.TestCase):
         schema.reset()
 
     def write(self, table: str, rows: list[dict]) -> None:
-        """Rows put in the store by hand — a folder restored from a backup, or a
+        """Rows put in the store by hand: a folder restored from a backup, or a
         file a person edited, carries rows the counter never saw."""
         where = store.path(table)
         where.write_text(
@@ -342,7 +342,7 @@ class TheDelete(Closing):
 
     def test_a_number_the_counter_never_saw_stays_spent_all_the_same(self):
         # A store restored from a backup carries a row the counter never handed
-        # out. Taking it out is what makes the number spent — otherwise the next
+        # out. Taking it out is what makes the number spent; otherwise the next
         # `create` starts again from the highest row still standing.
         self.write("ticket", [{"id": 7, "text": "café", "status": "todo"}])
         tables.delete("ticket", 7)
@@ -354,7 +354,7 @@ class TheDelete(Closing):
 
     def test_a_field_that_declares_no_ref_does_not_block_a_delete(self):
         # The number lives in `on_day`, which points at nothing. Read off the
-        # declarations, that is not a link — and a scan for the digit would say
+        # declarations, that is not a link, and a scan for the digit would say
         # it was.
         project = tables.create("parcel", {"text": "Casa"})
         tables.create("ticket", {"text": "café"})
@@ -363,7 +363,7 @@ class TheDelete(Closing):
 
     def test_a_reference_that_names_more_than_one_table_blocks_by_its_pair(self):
         # A field that may point at more than one table stores `[table, number]`,
-        # so the row says which table it meant — and the refusal reads the pair.
+        # so the row says which table it meant, and the refusal reads the pair.
         project = tables.create("parcel", {"text": "Casa"})
         link = tables.create("link", {"text": "café", "to": str(project["id"])})
         self.assertEqual(store.find("link", link["id"])["to"], ["parcel", 1])
@@ -373,7 +373,7 @@ class TheDelete(Closing):
 
     def test_a_pair_that_names_another_table_does_not_block(self):
         # The pair says which table was meant, and a task's number is not a
-        # project's — however much the two digits look alike.
+        # project's, however much the two digits look alike.
         project = tables.create("parcel", {"text": "Casa"})
         self.write("link", [{"id": 1, "text": "café", "to": ["ticket", project["id"]]}])
         tables.delete("parcel", project["id"])

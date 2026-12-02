@@ -25,7 +25,7 @@ from atchi.core import boot, paths
 from atchi.data import schema, store
 from atchi.ui.cli import main
 
-# Uma tabela escrita à mão, com rótulos literais — não chaves de catálogo. É o
+# Uma tabela escrita à mão, com rótulos literais, não chaves de catálogo. É o
 # que a pessoa declara no próprio arquivo, e é o que o `schema new` grava.
 TAREFA = {
     "id": "tarefa",

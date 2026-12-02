@@ -1,9 +1,9 @@
-"""The two fixed types of §4 — `day` and `instant` — and the stamp that follows.
+"""The two fixed types of §4 (`day` and `instant`) and the stamp that follows.
 
 The engine knows two kinds of time, and they are not the same thing: a `day` is
 a calendar day, with no time and no zone, and an `instant` is a point in time,
 in UTC and always with milliseconds. Both are declared in the schema, both are
-checked on the way in, and neither is guessed — what does not fit is refused by
+checked on the way in, and neither is guessed: what does not fit is refused by
 the field's label, in the active language.
 
 Every test aims Atchi at a throwaway folder with `ATCHI_ROOT`, so none of them
@@ -38,7 +38,7 @@ INSTANT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 # three carry a day and the log's instant; declaring a field of each type in a
 # table nobody shipped is what proves the engine reads the TYPE and not a list of
 # names. The labels are keys the product already ships, so what a refusal prints
-# is the text a person reads — `Desde` and `Prazo`, in `pt_BR`.
+# is the text a person reads: `Desde` and `Prazo`, in `pt_BR`.
 MOMENT = {
     "id": "moment",
     "order": 90,
@@ -62,7 +62,7 @@ MOMENT = {
         "note": {"label": "table.field.name"},
         # One log that declares its type, and one that declares none: the first
         # follows the declaration, and the second is what a log born before the
-        # types existed keeps carrying — a day.
+        # types existed keeps carrying: a day.
         "log_day": {
             "label": "table.field.when",
             "type": "list",
@@ -118,7 +118,7 @@ class TypeCase(unittest.TestCase):
     def zone(self, name: str):
         """The machine's zone, which is what a naive instant is read in.
 
-        `tzset` is the only way to move the process's zone, and it is POSIX —
+        `tzset` is the only way to move the process's zone, and it is POSIX,
         which is why this is the one test that says out loud what machine it
         needs.
         """

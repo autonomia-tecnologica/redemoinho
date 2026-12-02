@@ -1,4 +1,4 @@
-"""`install` — which command of the same name wins on the `PATH`."""
+"""`install`: which command of the same name wins on the `PATH`."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _path_entries() -> list[Path]:
 
 
 def _order(directory: Path) -> int | None:
-    """Where that directory sits on the PATH — the whole of who wins.
+    """Where that directory sits on the PATH: the whole of who wins.
 
     `None` for a directory that is not on it at all, which is a different
     answer from sitting at the end: the one means nobody finds the command, and

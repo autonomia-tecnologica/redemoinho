@@ -27,7 +27,7 @@ _TRUE_WORDS = ("1", "true", "yes", "on")
 class ReadOnly(Exception):
     """A write was attempted while the read-only switch is on.
 
-    `where` names the file the write would have touched — what a reader needs to
+    `where` names the file the write would have touched: what a reader needs to
     know, and what a message has to say to be worth anything.
     """
 
@@ -47,7 +47,7 @@ def guard(where: object) -> None:
     The switch belongs to the write and not to the command's name, and a
     writer that skipped it would be the one hole in the rule. This is the
     second door: `atomic_write_text` is for content, and this is for what has
-    no content to write through it — a symlink, a directory, a removal. Both
+    no content to write through it: a symlink, a directory, a removal. Both
     read the same switch.
     """
     if readonly():
@@ -62,7 +62,7 @@ def atomic_write_text(path: Path, text: str, mode: int | None = None) -> None:
     name anything reads.
 
     `mode` is for the files whose CONTENT is a credential, and it exists because
-    the default is the umask's — right for everything a person reads, wrong for a
+    the default is the umask's, right for everything a person reads, wrong for a
     secret. The mode goes on the TEMPORARY file and `os.replace` carries it
     onto the target: a `chmod` afterwards would leave a window in which the value
     is written and the world can still read it.
@@ -83,7 +83,7 @@ def read_json(path: Path, default: object = None) -> object:
     """A JSON file as it is, or `default` when it is absent or unreadable.
 
     Corrupt is not the same as absent: a file that exists and does not parse is
-    reported, never silently replaced — rewriting it would destroy whatever a
+    reported, never silently replaced: rewriting it would destroy whatever a
     person had put there.
     """
     import json

@@ -3,7 +3,7 @@
     "error.no_such_day": "Não existe o dia {value}.",
     "error.no_such_clock": "Não existe a hora {value}.",
     "error.no_action": "Não entendi o que fazer com \"{text}\". Eu listo, vejo, crio, edito, cancelo e apago registros da sua pasta. Tente, por exemplo: \"listar tarefas\" ou \"criar tarefa comprar pão\".",
-    "error.no_table": "Entendi a ação, mas não sobre qual registro: \"{text}\". Diga também de que tipo — por exemplo: \"listar tarefas\".",
+    "error.no_table": "Entendi a ação, mas não sobre qual registro: \"{text}\". Diga também de que tipo, por exemplo: \"listar tarefas\".",
     "error.no_such_table": "Não há {word}.",
     "error.no_table_bare": "Não disse o que {action}. Tenho: {names}.",
     "error.two_actions": "Uma ação por pedido: a frase nomeia {first} e {second}.",

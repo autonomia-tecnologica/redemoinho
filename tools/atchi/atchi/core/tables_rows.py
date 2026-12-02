@@ -14,7 +14,7 @@ def rows(table: str, show_all: bool = False) -> list[dict]:
     A field that declares `show` lists the values a listing carries; everything
     else is what the listing hides, which is what `--all` puts back. What
     survives the filter is then handed to `ordered`, so a table that declares
-    an order answers "which one comes first" from one place — the CLI's listing
+    an order answers "which one comes first" from one place: the CLI's listing
     and the page's table read the same one.
     """
     declared = schema.of(table) or {}
@@ -34,8 +34,8 @@ def rows(table: str, show_all: bool = False) -> list[dict]:
 def sort_spec(table: str) -> dict | None:
     """The order the table declares for its display, or `None`.
 
-    §4 names it beside the default fields — "default order in the display of
-    tables" — and it is the ORDER the folder answers "what is next" with. The
+    §4 names it beside the default fields ("default order in the display of
+    tables"), and it is the ORDER the folder answers "what is next" with. The
     shape is `{"by": <field>, "direction": "asc"|"desc", "then": <field>}`, and
     only `by` is required: `then` is a second key, always ascending, for the tie
     the first one leaves.
@@ -48,7 +48,7 @@ def sort_spec(table: str) -> dict | None:
 
 
 def ordered(table: str, rows: list[dict]) -> list[dict]:
-    """`rows` as the table declares them ordered — a copy, never in place.
+    """`rows` as the table declares them ordered, a copy, never in place.
 
     A table that declares no `sort` is handed back untouched: the file's order
     IS its order, and the engine invents none. When one declares it, the keys
@@ -70,13 +70,13 @@ def ordered(table: str, rows: list[dict]) -> list[dict]:
 
 def _sort_key(table: str, name: str, row: dict) -> tuple[int, Any]:
     """One row's key for one declared field, in two parts: the KIND first, then
-    the value — so a row that carries something else in the field never makes
+    the value, so a row that carries something else in the field never makes
     two kinds meet in one comparison.
 
     A closed vocabulary sorts by the ORDER its declaration lists the values in,
     which is what turns `low…critical` into a rank without a second declaration
-    of what a priority is worth. A value the vocabulary does not name — and a
-    row that predates the field, which is the common case — reads as the
+    of what a priority is worth. A value the vocabulary does not name (and a
+    row that predates the field, which is the common case) reads as the
     declared default, so an old row lands where a new one would.
     """
     declared = schema.field(table, name)

@@ -1,7 +1,7 @@
 """The release's floor: the measurement, and the gate that reads it.
 
-The release's portability is not a property of the code — it is a property of
-where the release was built — so what the suite can hold is the instrument: the
+The release's portability is not a property of the code: it is a property of
+where the release was built, so what the suite can hold is the instrument: the
 reading of what a binary NEEDS, the reading of what a bundle CARRIES, and the
 comparison that refuses a release which went past what it declared.
 
@@ -38,7 +38,7 @@ LISTING = """\
 0000000000065500 g   iD  .text	000000000000002e  GLIBC_2.44  sinh
 """
 
-# The same file, built where the libm has no such IFUNC — which is the whole
+# The same file, built where the libm has no such IFUNC: which is the whole
 # difference between a release that runs on a Debian and one that does not.
 OLD_LISTING = """\
 0000000000000000      DF *UND*	0000000000000000 (GLIBC_2.2.5) cosh
@@ -48,7 +48,7 @@ OLD_LISTING = """\
 
 
 class TheReading(unittest.TestCase):
-    """What a binary NEEDS — and never what it gives."""
+    """What a binary NEEDS, and never what it gives."""
 
     def test_a_file_that_needs_nothing_versioned_answers_nothing(self):
         self.assertIsNone(floor.needed("0000 g DF .text 0000 GLIBC_2.44 cosh\n"))
@@ -90,7 +90,7 @@ class TheBundle(unittest.TestCase):
         self.scratch.cleanup()
 
     def manifest(self, entries) -> Path:
-        """The manifest as the build writes it — ELEVEN fields, the entries
+        """The manifest as the build writes it: ELEVEN fields, the entries
         among them. The shape is the real one on purpose: a fixture written to
         the reader's convenience is a test that agrees with the bug."""
         where = self.root / floor.MANIFEST
@@ -112,7 +112,7 @@ class TheBundle(unittest.TestCase):
 
     def test_the_promise_is_about_what_the_bundle_is_made_of(self):
         # O defeito que isto tranca: a promessa era conferida contra o que LIGA,
-        # e os avisos dos terceiros são DADOS — um release que perdesse um
+        # e os avisos dos terceiros são DADOS: um release que perdesse um
         # `LICENSE` passava pelo portão em silêncio. `pieces` continua sendo o
         # que o piso mede; `carried` é o que o artefato É.
         where = self.manifest([
@@ -178,7 +178,7 @@ class TheGate(unittest.TestCase):
 
     def test_what_the_release_promises_to_carry_is_checked(self):
         # O defeito que isto tranca: um builder sem a biblioteca que o artefato
-        # promete produz um bundle mais leve, sem ela — e nada diz. Uma promessa
+        # promete produz um bundle mais leve, sem ela, e nada diz. Uma promessa
         # que ninguém confere é uma promessa que se perde em silêncio.
         carried = [Path("/x/libtk8.6.so"), Path("/x/libpython3.14.so.1.0")]
         self.assertEqual(floor.missing(carried, ["libtcl", "libtk"]), ["libtcl"])
@@ -205,7 +205,7 @@ class TheGate(unittest.TestCase):
     def test_a_notice_the_release_promised_and_lost_fails_the_gate(self):
         # §3: o que a licença de um terceiro exige viaja com ele, e o release
         # promete os avisos. Distribuir o trabalho de alguém sem os termos dele
-        # é o defeito que isto tranca — e ele é de DADO, não de binário.
+        # é o defeito que isto tranca, e ele é de DADO, não de binário.
         notice = self.root / "LICENSE.txt"
         notice.write_text("MIT", encoding="utf-8")
         self.bundle("atchi", [
@@ -267,8 +267,8 @@ class TheDeclaration(unittest.TestCase):
 class TheSbom(unittest.TestCase):
     """: the composition published as one CycloneDX artifact.
 
-    Every number here is read off a REAL file this checkout already carries —
-    `builder.json`, the two requirements files — so the
+    Every number here is read off a REAL file this checkout already carries:
+    `builder.json`, the two requirements files, so the
     suite reads the same sources the generator does and compares, instead of a fixture nobody keeps in step with them.
     """
 

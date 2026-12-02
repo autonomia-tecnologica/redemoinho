@@ -1,4 +1,4 @@
-"""`run` — the one road a table action takes to the engine.
+"""`run`: the one road a table action takes to the engine.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def run(
 
     The ANSWER comes back as text, never printed: where it goes is the surface's,
     and the words are the engine's in both. The ROW comes back beside it because
-    the page's route answers with the RECORD it just wrote — a read, and a word
+    the page's route answers with the RECORD it just wrote: a read, and a word
     the arguments were rejected for, answer `None`.
     """
     return _acted(table, action, args, given, ranges, full_table)
@@ -59,7 +59,7 @@ def _acted(
     ranges: dict[str, str] | None = None,
     full_table: bool = True,
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
-    """The action itself — what `run` does before it answers."""
+    """The action itself: what `run` does before it answers."""
     if action == "list":
         values = given[0] if given is not None else {}
         code, answer, table_rows, bullets = _listing(table, args, values, ranges or {}, full_table)
@@ -79,7 +79,7 @@ def _acted(
 def _written(
     table: str, action: str, values: dict, leftovers: list[str]
 ) -> tuple[int, str, dict | None, tuple[list[str], list[list[str]]] | None, list[str] | None]:
-    """The four writes of the engine's six — `create`, `cancel`, `delete`, `edit` —
+    """The four writes of the engine's six (`create`, `cancel`, `delete`, `edit`)
     each with the arguments it takes, or the word rejected.
 
     A primeira escrita cria a Pasta de Trabalho (`App/` e `Arquivos/`): o boot é
@@ -96,7 +96,7 @@ def _written(
             return USAGE, rejected(action), None, None, None
         # The reason is the argument the CLOSING owns, and it is read outside the
         # field coercion: a table does not have to declare a field for it. When
-        # one does declare a field of that name, the field wins — the engine sets
+        # one does declare a field of that name, the field wins: the engine sets
         # it like any other, and the same text answers the closing.
         reason = values.get("reason", "")
         if not schema.field(table, "reason"):

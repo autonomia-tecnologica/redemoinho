@@ -1,22 +1,22 @@
-"""The interpreter's door — one sentence becomes one proposal, and it runs.
+"""The interpreter's door: one sentence becomes one proposal, and it runs.
 
 It is **not a surface**: it is what the surfaces that reach the interpreter read.
 `ask` is the word the `cli` offers, and the same road is walked by anything that
-reaches the layer — `nlu.propose` for the reading and the table engine for the
-writing — with no step of its own. So the words are composed HERE, once, and read
+reaches the layer: `nlu.propose` for the reading and the table engine for the
+writing, with no step of its own. So the words are composed HERE, once, and read
 back by every surface, and a surface that wrote a second sentence would be a
 second engine.
 
 The engine answers in its OWN words. The proposal is spelled the way the engine
-spells its actions, its tables and its values — a closed value in the reader's
-language, a day in their own locale — because a proposal is something a person
+spells its actions, its tables and its values: a closed value in the reader's
+language, a day in their own locale; because a proposal is something a person
 checks before trusting it. What follows it is the message the engine would have
 given the `cli`: `table.created`, `table.edited`, or the refusal it raised.
 
 `run` is the same door for ONE table action, from the words of a surface or from a
 proposal: there is one engine, and a second path into it would be a second one.
 
-The sentences about a WORD — the word took no argument, the folder is read-only —
+The sentences about a WORD (the word took no argument, the folder is read-only)
 are the `cli` block's, and they are read here rather than copied into a second
 home: the same sentence would otherwise live twice, and the two would drift.
 
@@ -67,17 +67,17 @@ class Result:
     `kind` is one of three, and the difference between the last two is the whole
     of what a surface has to draw apart:
 
-    - `answer` — the sentence became a proposal, so `proposal` is the proposal and
+    - `answer`: the sentence became a proposal, so `proposal` is the proposal and
       `text` is what the engine said about it. The engine may have REFUSED the
       write (`table.error.*`), and that is an answer like any other: the proposal
       was made, and the refusal is the engine's own sentence about it.
-    - `question` — the sentence admitted more than one reading, and `text` is the
+    - `question`: the sentence admitted more than one reading, and `text` is the
       question (§9). Nothing was proposed, so nothing was written.
-    - `refused` — the sentence was not read at all, and `text` names the reason.
+    - `refused`: the sentence was not read at all, and `text` names the reason.
 
     A fourth, `intent`, is the assist reading the sentence as CONVERSATION (a
     greeting, thanks, a request for help): nothing was proposed or written, and
-    `text` is what is said back — a line of the chat, not an error.
+    `text` is what is said back: a line of the chat, not an error.
     """
 
     kind: str
@@ -85,12 +85,12 @@ class Result:
     text: str
     code: int = OK
     # Se o assist poderia responder a ESTA frase com uma credencial: `True`
-    # para qualquer recusa com o interruptor ligado — o Jev lê TODA frase (a
+    # para qualquer recusa com o interruptor ligado: o Jev lê TODA frase (a
     # leitura primária), então qualquer recusa sem chave pode virar resposta com
     # uma. A superfície lê isto para oferecer a nova tentativa.
     assist: bool = False
-    # The REWRITTEN sentence a "Confirmar" would resubmit — the one Jev's own
-    # `CONFIRM` tier asks the person to repeat (TASK-183) — or `None` for every
+    # The REWRITTEN sentence a "Confirmar" would resubmit, the one Jev's own
+    # `CONFIRM` tier asks the person to repeat (TASK-183), or `None` for every
     # other `question`: the ordinary ambiguity `nlu`'s own grammar raises
     # (`ask.which_hour`, `ask.which_field`) names the SAME phrase that was
     # already refused, and resubmitting it verbatim would only ask the same
@@ -99,23 +99,23 @@ class Result:
     # page's to compare against.
     confirm: str | None = None
     # A `list`'s own header and cells, when the proposal was one and it found
-    # rows — `None` for every other action, and for a `list` that found none.
+    # rows: `None` for every other action, and for a `list` that found none.
     # A surface that draws an actual table reads this; one that only prints
     # reads `text`, which carries the same rows as the `cli`'s own ASCII.
     table: tuple[list[str], list[list[str]]] | None = None
-    # A `list`'s own bullets — one line per row, its TITLE and nothing else —
+    # A `list`'s own bullets, one line per row, its TITLE and nothing else,
     # when the sentence did NOT say "tabela"/"table" (the person's own default,
     # 03/10/2026). Mutually exclusive with `table`: a `list` fills exactly one
     # of the two, never both and never neither when it found rows.
     bullets: list[str] | None = None
-    # The ACTION a bare verb named with nothing to act on — "listar", alone —
+    # The ACTION a bare verb named with nothing to act on, "listar" alone,
     # so a surface can complete it from whatever is typed NEXT, the way a
     # person finishing their own sentence a beat late still gets read
     # (`nlu.error.no_table_bare`, `lib/chat.ts`). `None` for every other
     # refusal and for every answer and question.
     awaiting: str | None = None
-    # THE RECORD an action about ONE row left behind — `create`, `edit`,
-    # `cancel`, `delete` and `view` — as a CARD a surface draws (the person's
+    # THE RECORD an action about ONE row left behind (`create`, `edit`,
+    # `cancel`, `delete` and `view`) as a CARD a surface draws (the person's
     # own ask, 20/10/2026: "mostra o objeto inteiro"). `None` for `list` (its
     # own `table`/`bullets` are the shape), for a demand that
     # WAITED, and for a sentence that answered nothing but a refusal.
@@ -123,19 +123,19 @@ class Result:
     # The card is the ONE the record's page already draws (`record`, `app.py`),
     # and it is built HERE because the door is where the row is; the page
     # composes no card of its own (§3). Only the fields the table declares as
-    # its `columns` travel — the same ones a listing shows, the person's rule
-    # ("os campos principais da tabela, definido no schema") — so the card is
+    # its `columns` travel: the same ones a listing shows, the person's rule
+    # ("os campos principais da tabela, definido no schema"), so the card is
     # as wide as the table says and never as wide as the row.
     record: dict | None = None
-    # THE SENTENCE THE CONVERSATION ADDS AROUND THE CARD — "Pronto, criei
-    # TASK-2:" — composed HERE, for the reason the whole module exists: the
+    # THE SENTENCE THE CONVERSATION ADDS AROUND THE CARD: "Pronto, criei
+    # TASK-2:", composed HERE, for the reason the whole module exists: the
     # words are composed once, and what a surface decides is only where they
     # GO. `text` is still the engine's own answer (the fact, the line the
     # version carries); this is what a conversation says about it, and a
     # surface that is not a conversation never draws it.
     #
-    # `None` for everything the card does not answer — a `list`, a
-    # question, a refusal — and for a demand that waited: there is no row to
+    # `None` for everything the card does not answer: a `list`, a
+    # question, a refusal; and for a demand that waited: there is no row to
     # show, so there is no sentence to lead into it.
     lead: str | None = None
     # O desfecho `intent` (conversa: saudação, agradecimento, ajuda…): `text` é a
@@ -152,7 +152,7 @@ def ask(
     now: datetime | None = None,
     confirmed: bool = False,
 ) -> Result:
-    """One sentence, read and — when it is a write — run.
+    """One sentence, read and run when it is a write.
 
     A question and a refusal are ANSWERS and not failures: they come back in the
     result, with the words the person reads, and `code` says what a process would
@@ -161,15 +161,15 @@ def ask(
     try:
         proposed = nlu.propose(text, language=language, now=now, confirmed=confirmed)
     except nlu.Refused as refused:
-        # The refusal already speaks the active language — the reason's key is
-        # i18n's — so it is read as it stands.
+        # The refusal already speaks the active language: the reason's key is
+        # i18n's, so it is read as it stands.
         #
-        # O assist poderia ter uma resposta para ESTA frase — ele é a leitura
+        # O assist poderia ter uma resposta para ESTA frase: ele é a leitura
         # PRIMÁRIA agora, e só não foi consultado porque esta chamada não
         # trouxe uma credencial para abrir. `hinted` é esse fato e nada mais:
         # uma superfície o lê para oferecer o retry, ou não.
         hinted = assist.enabled()
-        # A BARE VERB carries the action it named forward — the one thing a
+        # A BARE VERB carries the action it named forward: the one thing a
         # surface needs to complete it from whatever arrives next, the way
         # `lib/chat.ts` reads "sim"/"não" against an open CONFIRM question.
         awaiting = cast("str | None", refused.kw.get("canonical")) if refused.key == "nlu.error.no_table_bare" else None
@@ -182,7 +182,7 @@ def ask(
         # active language without knowing which one the phrase was written in.
         #
         # The assist's OWN question (`assist.ASK_KEY`) is the one a "Confirmar"
-        # may resubmit as it stands — `_rewrite` already planted the guessed
+        # may resubmit as it stands, `_rewrite` already planted the guessed
         # action and table in it, so repeating it walks straight into `match`
         # (TASK-183). Every other question is the grammar's own ambiguity, about
         # the SAME phrase that was already refused, and `confirm` stays `None`
@@ -244,7 +244,7 @@ def ask(
         return Result("answer", written, str(error), REFUSED)
     except io.ReadOnly as error:
         return Result("answer", written, tr("cli.error.read_only", where=error.where), REFUSED)
-    # THE CARD of the row the act touched — one row's own action, and only
+    # THE CARD of the row the act touched: one row's own action, and only
     # it: a `list` answers its own shape (above), and a demand that WAITED
     # answered `None` from `run` (nothing was written to show).
     shown = card(proposed.table, row) if row is not None else None
@@ -255,7 +255,7 @@ def ask(
         record=shown,
         # THE LEAD names the row by the engine's OWN id (`shown_id`) and never
         # by its title: a title is text, and text belongs to the person the
-        # row is about — the card under it carries the whole of what the row
+        # row is about: the card under it carries the whole of what the row
         # says, and a sentence that repeated it would be a second telling.
         lead=lead,
         intent=jev.ACT, subintent=f"{proposed.table}.{proposed.action}",
@@ -277,7 +277,7 @@ def _edit_changes(proposal: nlu.Proposal, row: dict) -> str:
 
 
 def say(table: str, action: str, **kw: object) -> str:
-    """A fala humana de `objeto.ação` — a intenção `act` (`intent.act.<tabela>.<ação>`),
+    """A fala humana de `objeto.ação`: a intenção `act` (`intent.act.<tabela>.<ação>`),
     e, quando a combinação não tem mensagem própria, a da AÇÃO (`intent.act.<ação>`).
     Uma mensagem por chave: o i18n não tem variantes."""
     key = f"intent.act.{table}.{action}"
@@ -291,7 +291,7 @@ def _lead(proposed: nlu.Proposal, shown: dict | None, table_rows, bullets, answe
 
     Cartão: nomeia a linha pelo id do motor (`shown_id`), nunca pelo título. Lista
     com linhas: a fala da lista. Lista vazia SEM filtro: a fala de vazio. Lista
-    vazia COM filtro (ou num dia): `None` — o texto do motor já diz o filtro, e uma
+    vazia COM filtro (ou num dia): `None`, o texto do motor já diz o filtro, e uma
     frase genérica por cima o repetiria. Qualquer outra coisa: `None`."""
     if shown:
         return say(proposed.table, proposed.action, id=shown["shown_id"])
@@ -311,7 +311,7 @@ def proposed_text(proposal: nlu.Proposal) -> str:
     value is written the way the listing would write it, because a proposal is
     something a person checks before trusting it.
 
-    **A `list`'s own residue is left out** — `_kept` never filters by the
+    **A `list`'s own residue is left out**: `_kept` never filters by the
     primary field either (its own docstring: "listar tarefas comprar pão" is
     not "the tasks whose text is exactly comprar pão"), and a proposal that
     showed it as `Texto = comprar pão` would be claiming a filter that never

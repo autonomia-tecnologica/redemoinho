@@ -20,7 +20,7 @@ from atchi.i18n import tr
 @dataclass(frozen=True)
 class Node:
     name: str
-    """The machine word — English, canonical, never translated (§3)."""
+    """The machine word: English, canonical, never translated (§3)."""
 
     about: str
     """The i18n key of the one-line description."""
@@ -34,7 +34,7 @@ def completion_words(nodes: tuple[Node, ...]) -> tuple[tuple[str, tuple[str, ...
     One level down and no further, which is as deep as the vocabulary goes
     (§5): the word, and the words under it. Plain tuples and not `Node`s
     because the consumer is `core/install.py`, which must know nothing of a
-    tree's shape — the declaration stays here and only its shape travels.
+    tree's shape: the declaration stays here and only its shape travels.
     """
     return tuple(
         (node.name, tuple(child.name for child in node.children))
@@ -53,7 +53,7 @@ def table(rows: Sequence[Sequence[str]]) -> str:
 
     It is the shape a listing already had (`ui/ask.py`), and it lives here for
     the reason the help's shape lives here: a second renderer would be a second
-    set of widths — the one that drifts the first time a title grows a character.
+    set of widths: the one that drifts the first time a title grows a character.
 
     The widths are measured from what is ABOUT to be printed, so a column is as
     wide as its widest cell and never as wide as somebody guessed.

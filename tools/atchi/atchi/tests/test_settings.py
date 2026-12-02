@@ -1,8 +1,8 @@
 """The settings through the core's door.
 
 §4 makes the settings reachable through the core API, and this is the door. It
-has two halves: `core.settings` owns the FILE — which keys exist, what a value
-is, what a write refuses — and `atchi.ui.ask.setting` owns the ACT.
+has two halves: `core.settings` owns the FILE (which keys exist, what a value
+is, what a write refuses), and `atchi.ui.ask.setting` owns the ACT.
 
 Every test aims Atchi at a throwaway folder with `ATCHI_ROOT`, so the checkout's
 own Working Folder is never touched; none of them needs a network or a model.
@@ -56,7 +56,7 @@ class SettingsCase(unittest.TestCase):
 
 
 class TheDoor(SettingsCase):
-    """`core.settings` — the file's door: which keys, what a value is, and what a
+    """`core.settings`: the file's door, which keys, what a value is, and what a
     write refuses."""
 
     def test_a_key_the_product_does_not_read_is_still_shown(self):
@@ -83,7 +83,7 @@ class TheDoor(SettingsCase):
 
 
 class TheWords(SettingsCase):
-    """`atchi setting list|view|edit` — the surface, and what a wrong word costs."""
+    """`atchi setting list|view|edit`: the surface, and what a wrong word costs."""
 
     def test_the_value_is_read_back_from_the_file(self):
         # What the answer says is what the file now HOLDS and not what was

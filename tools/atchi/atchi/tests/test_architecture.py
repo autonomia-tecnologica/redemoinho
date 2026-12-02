@@ -1,4 +1,4 @@
-"""O freio de arquitetura — as regras de `ARCH.md`, lidas por AST.
+"""O freio de arquitetura: as regras de `ARCH.md`, lidas por AST.
 
 `ARCH.md` declara as camadas, a direção das dependências, o dono de cada efeito e
 o que pode falar com a rede. Até aqui isso valia só por revisão; este arquivo
@@ -8,7 +8,7 @@ transforma cada promessa em prova sobre o código que viaja:
 - nenhum módulo de `atchi/` importa `release` ou `tests`;
 - a direção entre as camadas não se inverte;
 - `urllib` só aparece em `core/jev.py`;
-- a escrita crua de arquivo só acontece na allowlist — o espelho das dívidas.
+- a escrita crua de arquivo só acontece na allowlist: o espelho das dívidas.
 
 A allowlist não é uma licença para esquecer: fechar uma dívida tira a linha de
 `ARCH.md` e a entrada daqui no mesmo commit.
@@ -69,7 +69,7 @@ DEBT = {
 
 
 def modules() -> list[Path]:
-    """Todo módulo de produção — a suíte não é o produto."""
+    """Todo módulo de produção: a suíte não é o produto."""
     return sorted(
         path
         for path in PRODUCT.rglob("*.py")
