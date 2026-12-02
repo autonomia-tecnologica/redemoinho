@@ -40,6 +40,15 @@ theme = redemoinho
 clipboard-write = allow
 clipboard-read = allow
 
+# Selecionar já copia. Num TUI que captura o mouse (Claude Code, OpenCode), o
+# arrasto sem Shift vai para o app e não cria seleção nativa do Ghostty; a
+# seleção que existe é a do app, e o clipboard fica com o valor antigo. Com
+# `mouse-shift-capture = false` (o default), Shift+arrastar cria a seleção
+# nativa. `copy-on-select = both` manda essa seleção para o clipboard e para o
+# primary selection, então copiar no TUI chega em outra janela — sem clipboard
+# manager nem processo residente.
+copy-on-select = both
+
 # Só consome o Ctrl+Shift+C quando há seleção nativa do Ghostty. Sem seleção
 # nativa, a tecla passa para o Claude Code, que copia a seleção interna dele.
 keybind = performable:ctrl+shift+c=copy_to_clipboard:mixed
