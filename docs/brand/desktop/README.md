@@ -7,7 +7,9 @@ comportamento que só exista neles. GNOME, KDE/Plasma e X11 não são suporte; o
 compatibilidade. As dependências de sistema do desktop estão declaradas em
 `dotfiles/pkg/arch-base.txt` (pacotes Arch, sem derivado). Ela não substitui `docs/brand/DESIGN.md` nem
 `brand/tokens.json`; ela diz como o desktop consome os dois. O **launcher Android** é outro assunto,
-em `../android/launchers.md`; o menu de apps do Sway está em `app-menu.md`.
+em `../android/launchers.md`; o menu de apps do Sway está em `app-menu.md`. O contrato do desktop
+como IDE no SO, com a superfície e o que fica de fora, está em
+[`../../linux-ide.md`](../../linux-ide.md).
 
 ## O que tem aqui
 

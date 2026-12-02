@@ -16,6 +16,7 @@ sem abrir arquivo por arquivo.
 - [`README.md`](../README.md): o que é o Redemoinho, como rodar os testes e onde cada coisa mora.
 - [`ARCH.md`](../ARCH.md): contrato de desenho do repo (camadas, direção de dependência, donos de efeito).
 - [`development.md`](development.md): padrão por linguagem, `make lint` e a regra de adoção de linguagem nova.
+- [`linux-ide.md`](linux-ide.md): o desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície).
 - [`SECURITY.md`](../SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa.
 - [`a lista de pendencias`](../a lista de pendencias): o único backlog do ambiente (gitignored).
 
