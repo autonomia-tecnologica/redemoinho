@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HOSTS = ROOT / "hosts"
-sys.path.insert(0, str(HOSTS))
+sys.path.insert(0, str(HOSTS.parent / "tools" / "deploy-kit"))
 sys.path.insert(0, str(HOSTS / "nas"))
 
 import deploy  # noqa: E402

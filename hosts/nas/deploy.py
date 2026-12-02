@@ -16,7 +16,7 @@ Uso:
     python3 hosts/nas/deploy.py --apply [--json]
     python3 hosts/nas/deploy.py --rollback REV [--json]
 
-O schema comum (e o motor) mora em `hosts/deploy_kit/`. O `core` puxa do repo
+O schema comum (e o motor) mora em `tools/deploy-kit/deploy_kit/`. O `core` puxa do repo
 publico com deploy key; a migracao unica do bare antigo para o
 historico publico e `hosts/nas/bin/migrate-public-remote.sh`, rodada antes do
 primeiro apply.
@@ -30,9 +30,9 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-_HOSTS = Path(__file__).resolve().parents[1]
-if str(_HOSTS) not in sys.path:
-    sys.path.insert(0, str(_HOSTS))
+_KIT = Path(__file__).resolve().parents[2] / "tools" / "deploy-kit"
+if str(_KIT) not in sys.path:
+    sys.path.insert(0, str(_KIT))
 
 from deploy_kit.manifest import ManifestError, load_manifest  # noqa: E402
 from deploy_kit.ops import Deploy  # noqa: E402

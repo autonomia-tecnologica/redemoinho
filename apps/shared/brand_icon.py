@@ -21,7 +21,7 @@ from pathlib import Path
 
 from PIL import Image
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # A janela visível do adaptativo é 72 de 108; o portal mostra o tile de 108 inteiro.
 OPTICAL_SCALE = 72 / 108

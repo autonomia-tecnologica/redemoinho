@@ -38,7 +38,7 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
+sys.path.insert(0, str(HERE.parent / "shared"))  # módulo comum, em apps/shared (build pode rodar com -I)
 from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
 from app_config import find as find_config, load as load_config  # noqa: E402

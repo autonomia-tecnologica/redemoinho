@@ -17,9 +17,9 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-_HOSTS = Path(__file__).resolve().parents[2]
-if str(_HOSTS) not in sys.path:
-    sys.path.insert(0, str(_HOSTS))
+_KIT = Path(__file__).resolve().parents[3] / "tools" / "deploy-kit"
+if str(_KIT) not in sys.path:
+    sys.path.insert(0, str(_KIT))
 
 from deploy_kit.cli import output  # noqa: E402
 from deploy_kit.manifest import MANIFEST, ManifestError, load_manifest  # noqa: E402

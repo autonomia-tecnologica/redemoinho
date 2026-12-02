@@ -6,7 +6,7 @@ Contrato do : a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, cont
 saíram do build na  (o painel os substitui); a pasta-fonte fica só como referência.
 
 Rodar da raiz da worktree (pasta `redemoinho/`):
-    python3 -m unittest discover -s apps/tests -v
+    python3 -m unittest discover -s apps/shared/tests -v
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 HERE = pathlib.Path(__file__).resolve().parent
-APPS = HERE.parent
+APPS = HERE.parent.parent
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 SCHEME = "redemoinho"

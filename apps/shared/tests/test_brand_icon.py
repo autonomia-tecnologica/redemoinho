@@ -3,7 +3,7 @@
 O SVG do símbolo passa pela mesma validação de grade do `brand/`: viewBox 108, um `rect` de fundo
 navy, só navy e moon e o desenho inteiro dentro da zona segura. Os APKs `apps` e `alertas` saíram do
 build na ; o sino segue como asset de `brand/` e não entra aqui.
-Rodar da raiz da worktree (pasta `redemoinho/`): python3 -m unittest apps/tests/test_brand_icon.py
+Rodar da raiz da worktree (pasta `redemoinho/`): python3 -m unittest apps/shared/tests/test_brand_icon.py
 """
 
 from __future__ import annotations
@@ -16,10 +16,11 @@ import sys
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-APPS = HERE.parent
+APPS = HERE.parent.parent
 REPO = APPS.parent
+SHARED = APPS / "shared"
 BRAND = REPO / "brand"
-sys.path.insert(0, str(APPS))
+sys.path.insert(0, str(SHARED))
 sys.path.insert(0, str(BRAND))
 
 import brand_icon  # noqa: E402

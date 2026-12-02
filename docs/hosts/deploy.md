@@ -1,6 +1,8 @@
 # Deploy por host (manifesto comum e plano JSON)
 
-O schema do deploy saiu de `hosts/nas/` e virou comum em `hosts/deploy_kit/`.
+Motor legado: o Ansible (`redemoinho deploy`) o substitui.
+
+O schema do deploy saiu de `hosts/nas/` e virou comum em `tools/deploy-kit/deploy_kit/`.
 Cada host tem um `deploy.yaml` e um runner que aceita `--plan --json` (o que
 muda) e `--apply --json` (resultado). O painel consome o JSON; nenhum comando
 vem do manifesto.

@@ -1,4 +1,4 @@
-# Manifesto do host VPS (VPS). Schema comum em `hosts/deploy_kit/`.
+# Manifesto do host VPS (VPS). Schema comum em `tools/deploy-kit/deploy_kit/`.
 #
 # O `repo.path` e o diretorio da arvore sincronizada na VPS (`/srv/infra`) e
 # `repo.local` e a pasta correspondente neste checkout (`hosts/vps`), para

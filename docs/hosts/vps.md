@@ -26,7 +26,7 @@ sozinho: cada modo é um comando seu.
   presença das chaves, sem valores), depois `deploy.sh`. Ordem completa, segredos, firewall e o
   roteiro de volta pelo console VNC: `scripts/README.md`.
 - Manifesto e plano JSON: `hosts/vps/deploy.yaml` declara repos, units, drop-ins,
-  arquivos, stack e pacotes no schema comum (`hosts/deploy_kit/`). `scripts/deploy_runner.py
+  arquivos, stack e pacotes no schema comum (`tools/deploy-kit/deploy_kit/`). `scripts/deploy_runner.py
   --plan --json` lê o estado real por `ssh vps`; `--offline` lista o manifesto sem transporte; e
   `deploy.sh --dry-run --json` entrega o mesmo plano em JSON. O `--apply --json` do runner roda o
   `deploy.sh` fixo (nenhum comando vem do manifesto). O detalhe do schema está em

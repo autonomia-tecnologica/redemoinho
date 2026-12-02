@@ -1,4 +1,4 @@
-# Manifesto do desktop. Schema comum em `hosts/deploy_kit/`.
+# Manifesto do desktop. Schema comum em `tools/deploy-kit/deploy_kit/`.
 #
 # `transport: local`: o runner roda na propria maquina. `manage: false` porque o
 # checkout e a fonte (o repo e atualizado pelo git da pessoa, nao por este

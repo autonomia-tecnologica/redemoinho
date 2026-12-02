@@ -174,6 +174,20 @@ class MarkdownPlacement(unittest.TestCase):
         )
 
 
+class LayerShape(unittest.TestCase):
+    """Raiz de camada só tem pastas de assunto; hosts/ só as máquinas."""
+
+    def test_layer_roots_are_folders_only(self):
+        paths = _paths()
+        problems = arch_rules.layer_shape_problems(paths)
+        self.assertEqual(problems, [], "\n".join(problems))
+        self.assertEqual(
+            arch_rules.layer_root_entries(paths),
+            set(arch_rules.LAYER_ROOT_ALLOWLIST),
+            "allowlist de raiz de camada só encolhe",
+        )
+
+
 class FixedPaths(unittest.TestCase):
     """Caminho de usuário e /srv fora de hosts/ não ficam fixos no código."""
 
@@ -274,6 +288,34 @@ class BrakeSelfTests(unittest.TestCase):
 
     def test_markdown_without_reason_fails(self):
         problems = arch_rules.markdown_outside_docs_problems(["novo.md"], {"novo.md": " "})
+        self.assertTrue(any("sem motivo" in problem for problem in problems))
+
+    def test_loose_layer_file_fails(self):
+        problems = arch_rules.layer_shape_problems(
+            ["apps/solto.py", "apps/painel/build.py", "tools/x/tests/t.py"], {}
+        )
+        self.assertEqual(len(problems), 1, "\n".join(problems))
+        self.assertIn("apps/solto.py", problems[0])
+
+    def test_layer_tests_dir_fails(self):
+        problems = arch_rules.layer_shape_problems(["apps/tests/test_a.py"], {})
+        self.assertTrue(any("apps/tests" in problem for problem in problems))
+
+    def test_hosts_unlisted_dir_fails(self):
+        problems = arch_rules.layer_shape_problems(
+            ["hosts/nas/a.sh", "hosts/lib/x.py"], {}
+        )
+        self.assertEqual(len(problems), 1, "\n".join(problems))
+        self.assertIn("hosts/lib/", problems[0])
+
+    def test_obsolete_layer_allowlist_fails(self):
+        problems = arch_rules.layer_shape_problems(
+            ["apps/painel/build.py"], {"apps/velho.py": "motivo"}
+        )
+        self.assertTrue(any("apps/velho.py" in problem for problem in problems))
+
+    def test_layer_allowlist_without_reason_fails(self):
+        problems = arch_rules.layer_shape_problems(["apps/a.py"], {"apps/a.py": " "})
         self.assertTrue(any("sem motivo" in problem for problem in problems))
 
     def test_fixed_path_detected(self):

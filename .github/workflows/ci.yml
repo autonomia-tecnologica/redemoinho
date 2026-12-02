@@ -42,8 +42,8 @@ jobs:
         suite:
           - name: root
             dir: .
-          - name: apps
-            dir: apps
+          - name: apps/shared
+            dir: apps/shared
           - name: brand
             dir: brand
           - name: dotfiles

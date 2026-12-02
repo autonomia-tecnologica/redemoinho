@@ -13,7 +13,7 @@ SCRIPTS = VPS / "scripts"
 DEPLOY = SCRIPTS / "deploy.sh"
 RUNNER = SCRIPTS / "deploy_runner.py"
 
-sys.path.insert(0, str(HOSTS))
+sys.path.insert(0, str(HOSTS.parent / "tools" / "deploy-kit"))
 sys.path.insert(0, str(SCRIPTS))
 
 from deploy_kit.manifest import load_manifest  # noqa: E402

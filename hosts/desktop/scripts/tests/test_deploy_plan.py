@@ -11,7 +11,7 @@ DESKTOP = Path(__file__).resolve().parents[2]
 HOSTS = DESKTOP.parent
 RUNNER = DESKTOP / "scripts" / "deploy_runner.py"
 
-sys.path.insert(0, str(HOSTS))
+sys.path.insert(0, str(HOSTS.parent / "tools" / "deploy-kit"))
 
 from deploy_kit.manifest import load_manifest  # noqa: E402
 
