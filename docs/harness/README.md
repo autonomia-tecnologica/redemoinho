@@ -37,9 +37,6 @@ parte deste índice de leitura.
     antes de criar, refinar ou despachar item.
   - [`regras/agent-rules.md`](regras/agent-rules.md): mapa das regras de agente que moram no
     `HARNESS.md` (Backlog, Agentes, Commits); leia só para localizar essas seções.
-  - [`regras/agentes.md`](regras/agentes.md): papéis, comunicação entre sessões e custo.
-  - [`regras/dispatch.md`](regras/dispatch.md): modo de despacho, laço e worktree; leia antes de
-    despachar subagente, abrir worktree ou paralelizar fatias.
   - [`regras/isolamento.md`](regras/isolamento.md): padrão fechado, caixa, formas de uso, auto mode,
     sessões e rastro.
   - [`regras/permissions.md`](regras/permissions.md): comando administrativo: definição, decisão da

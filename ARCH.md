@@ -208,7 +208,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 - Arquivo não acumula camadas: regra de negócio, I/O, formatação e acesso a serviço externo não moram
   no mesmo arquivo. O ponto de entrada é fino; a lógica fica em módulo importável e testável.
 - A divisão existe para o trabalho paralelo: uma fatia deve tocar poucos arquivos e `Caminhos`
-  disjuntos, para duas worktrees não disputarem o mesmo arquivo no merge (`regras/dispatch.md`).
+  disjuntos, para duas fatias não disputarem o mesmo arquivo no merge.
 - Fatia que obriga a editar um arquivo central é sinal de desenho errado: divide o arquivo primeiro,
   ou a concentração vira linha em `## Dívidas conhecidas` com o motivo.
 - Teste fica na suíte da pasta que cobre a unidade, nunca num arquivo único de testes do repo.

@@ -150,25 +150,12 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 
 ## Agentes
 
-- Refinar: modelo forte, completo e sozinho; o que só a pessoa sabe vai num questionário único na abertura
-  (até 4 perguntas, nunca gotejado); o resto sai como `Suposições:` no item, para ela vetar por exceção.
-  Regra em `regras/backlog.md`.
-- Todo pedido que altera código ou config (`src/`, `harness/`, `security/`, `bin/`, `tests/`, `config/`) vira
-  tarefa de subagente, uma tarefa por subagente; a sessão principal não implementa, só refina,
-  despacha, confere e fecha. Backlog, handoff, commit e a conferência entre repos ficam na sessão
-  principal.
-- Implementar: subagente lê só o item e os `Caminhos`, escreve código e testes juntos, roda a
-  `Validação` e devolve números, não commita; fecha com `SubagentHandback` (arquivos, validação,
-  resultado). Entrega sem testes, validação ou handback não conta.
-- Fechar e commitar: sessão que despachou. Checkout, commit, merge e criar/remover branch ou worktree são dela, sem pedir à pessoa nem entregar comando; a pessoa fica só com push (quando pedir) e o que a sessão não pode escrever.
-- Sem item despachável, a sessão principal refina o próximo e despacha: laço refinar → despachar →
-  conferir → fechar, até esvaziar `Refinadas`. `Faz o 17` não entra no laço.
-- Paralelo é o padrão: tudo que está `ready` sem `Depende de` despacha de uma vez, cada fatia na sua
-  worktree (branch por fatia); worktrees isolam e a mescla resolve conflito; um integrador mescla
-  direto na `main`, sem branch de integração.
-- Worktree não é sandbox; só remover o que o próprio agente criou.
+- O padrão é tarefa pequena feita por subagente, para economizar contexto; a sessão principal refina,
+  despacha, confere e commita.
+- Tarefa grande, ambígua ou que cruza muitos caminhos fica na sessão principal.
+- O subagente entrega código e testes juntos, com a validação rodada; entrega sem teste ou sem
+  validação não conta.
 - Registrar tokens e retrabalho no commit quando disponível.
-- Modo e worktree: `regras/dispatch.md`; leia antes de despachar subagente, abrir worktree ou paralelizar fatias.
 
 ## Permissões e isolamento
 
