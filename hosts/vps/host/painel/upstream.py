@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Leitura do ntfy e do Beszel para a API do painel ().
+"""Leitura do ntfy e do Beszel para a API do painel.
 
 A API é o único ponto que fala com eles: o cliente (app do painel) nunca recebe
 a URL, o token nem o payload cru. Só biblioteca padrão (`urllib`).

@@ -1,4 +1,4 @@
-# Sobe o servidor do OpenCode (web e pair) no login, se ele não estiver de pé ().
+# Sobe o servidor do OpenCode (web e pair) no login, se ele não estiver de pé.
 # Instalar (usuário, sem root):
 #   systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/opencode.service
 #   systemctl --user enable opencode.service

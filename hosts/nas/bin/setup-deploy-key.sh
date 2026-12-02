@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Prepara a deploy key read-only do /srv/redemoinho no NAS (). Roda como usuário `nas`,
+# Prepara a deploy key read-only do /srv/redemoinho no NAS. Roda como usuário `nas`,
 # sem sudo: gera a chave em ~/.ssh se ela não existir e imprime só a chave pública. A privada
 # nunca sai do NAS nem entra no repo; o GitHub recebe a pública como deploy key sem escrita.
 #

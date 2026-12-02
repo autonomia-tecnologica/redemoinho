@@ -79,7 +79,7 @@ Estados usados nas tabelas:
 | app | papel | estado | motivo |
 |---|---|---|---|
 | Bitwarden | cofre de senhas | em uso, fora do arch-base | cliente de linha de comando (`bw`) do Vaultwarden da casa |
-| age e sops | cofre de segredos do repo | em uso | cifram `dotfiles/secrets.enc.yaml`; a chave privada do age fica fora do repo |
+| age e sops | cofre de segredos do repo | em uso | cifram `instance/dotfiles/secrets.enc.yaml`; a chave privada do age fica fora do repo |
 
 ## Mídia
 
@@ -99,7 +99,7 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| painel | app único da suíte: Início, Alertas, Apps e OpenCode | planejado (, 286 e 287) | substitui `apps` e `alertas`, fala só com a API do painel e usa biometria e enrollment |
+| painel | app único da suíte: Início, Alertas, Apps e OpenCode | planejado | substitui `apps` e `alertas`, fala só com a API do painel e usa biometria e enrollment |
 | visualizer | visualizador da suíte de mídia | na instância | saiu do repo público junto com a suíte de mídia; o código vive em `instance/apps/visualizer/` |
 | apps | página de aplicações da casa | em uso, sai com o painel | WebView do portal de apps; o painel assume a aba Apps |
 | alertas | alertas da casa pelo ntfy | em uso, sai com o painel | monitoramento e histórico; o painel assume a aba Alertas |

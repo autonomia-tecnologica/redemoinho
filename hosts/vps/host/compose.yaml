@@ -89,7 +89,7 @@ services:
     volumes:
       - ${VPN_ROOT:-/srv/vpn}/apps:/data:ro
 
-  # Agente do Beszel (): só o agente; o hub é o do NAS (services/beszel/). Escuta só no IP
+  # Agente do Beszel: só o agente; o hub é o do NAS (services/beszel/). Escuta só no IP
   # da tailnet da VPS (192.0.2.6:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
   # Sem root: uid 65534 (nobody) e o grupo docker (988 nesta VPS) só para ler o socket, montado :ro.
   # Chave (BESZEL_KEY, a linha pública do hub): o deploy grava ${SECRETS_ROOT}/beszel/agent.env por pipe.
@@ -110,7 +110,7 @@ services:
     mem_limit: 128m
     security_opt: [no-new-privileges:true]
 
-  # Redis da sessão do Authelia (): a sessão sobrevive ao reinício do Authelia e da VPS.
+  # Redis da sessão do Authelia: a sessão sobrevive ao reinício do Authelia e da VPS.
   # Rede do host, mas o redis.conf prende o socket em 127.0.0.1 (a internet e a tailnet não alcançam;
   # o Authelia fala por loopback). Sem root: a própria imagem roda o redis-server como usuário `redis`.
   # AOF (appendfsync everysec) em $VPN_ROOT/redis; a senha vem do snippet `requirepass` que o

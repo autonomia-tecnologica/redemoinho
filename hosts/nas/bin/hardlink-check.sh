@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Confere se a raiz de download e a raiz de mídia estão no mesmo filesystem e aceitam
-# hardlink (). Cria um arquivo de prova na raiz de download, faz o hardlink na
+# hardlink. Cria um arquivo de prova na raiz de download, faz o hardlink na
 # raiz de mídia, compara `stat` e apaga os dois. Não lê nem altera a biblioteca.
 #
 # Uso (do desktop, por ssh, sem depender do clone do NAS):

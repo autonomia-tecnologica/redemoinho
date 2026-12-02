@@ -11,7 +11,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 - Linux: pacote Python com entry point próprio, rodando como serviço de usuário; a superfície é a
   Waybar mais o comando do `tools/redemoinho-cli`, sem janela própria.
 - Ícone do app derivado da marca: `brand_icon.py` rasteriza o SVG-fonte de `brand/` (não `dist/`).
-- O `painel/` (, 286 e 287) é o app único da suíte: Início e Alertas são nativos e Apps e
+- O `painel/` é o app único da suíte: Início e Alertas são nativos e Apps e
   OpenCode são WebView dos fronts de `hosts/`; ele substitui o `apps.apk` e o `alertas.apk`. O
   enrollment é feito no desktop por `tools/painel-enroll/` (CA local com chave cifrada por
   passphrase) e o app recebe só o certificado emitido, nunca a chave da CA. A chave do aparelho e a
@@ -45,7 +45,7 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 
 | app | serviço externo | ponto único |
 |---|---|---|
-| `painel/` (, 286 e 287) | API do painel na VPS (), portal de apps e OpenCode | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView, com o login do Authelia na mesma sessão de cookie |
+| `painel/` | API do painel na VPS, portal de apps e OpenCode | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView, com o login do Authelia na mesma sessão de cookie |
 | `crossing/` | Pico W na rede local (TCP) | `config.json` (`device_host`, `device_port`) |
 
 ## Caminhos-chave

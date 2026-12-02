@@ -1,4 +1,4 @@
-# Timer do heartbeat da central de alertas (): a cada 5 min. O limiar de "sem sinal" é 15 min
+# Timer do heartbeat da central de alertas: a cada 5 min. O limiar de "sem sinal" é 15 min
 # (app e watch-nas da VPS, ), não o timer. Ver ntfy-heartbeat.service.
 [Unit]
 Description=Heartbeat da central de alertas a cada 5 min

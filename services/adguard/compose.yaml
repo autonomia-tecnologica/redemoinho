@@ -1,4 +1,4 @@
-# AdGuard Home no NAS (DNS da casa inteira: anúncio e telemetria bloqueados), desde 29/11/2026 ().
+# AdGuard Home no NAS (DNS da casa inteira: anúncio e telemetria bloqueados), desde 29/11/2026.
 # Container só dele (regra do NAS: um serviço por container).
 #
 # Rede do host (network_mode: host), porque a 53 precisa escutar nos endereços da LAN e da tailnet:

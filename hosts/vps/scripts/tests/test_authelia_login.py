@@ -1,4 +1,4 @@
-"""Login do Authelia só com senha + 2º fator (), sem VPS.
+"""Login do Authelia só com senha + 2º fator, sem VPS.
 
 - Troca de senha pelo portal desligada: authentication_backend.password_reset.disable: true
   (Authelia 4.39.28, config.template.yml). Chave no nível errado o Authelia não sobe.

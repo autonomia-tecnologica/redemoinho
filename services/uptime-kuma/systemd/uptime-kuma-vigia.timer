@@ -1,4 +1,4 @@
-# Timer do vigia do Uptime Kuma (): a cada 5 min. Ver uptime-kuma-vigia.service.
+# Timer do vigia do Uptime Kuma: a cada 5 min. Ver uptime-kuma-vigia.service.
 [Unit]
 Description=Vigia do Uptime Kuma a cada 5 min
 

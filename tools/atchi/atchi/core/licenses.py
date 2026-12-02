@@ -41,7 +41,7 @@ from atchi.i18n import tr
 # for its payload: the frozen loader sets `__file__` to
 # `<sys._MEIPASS>/atchi/core/licenses.py`, so `parents[1]` is `atchi/` in both worlds
 # and `parents[2]` is the tree's root, which the build also collects as the
-# bundle's root (`("LICENSE.md", ".")` no spec).
+# bundle's root (`("LICENSE", ".")` no spec).
 ROOT = Path(__file__).resolve().parents[2]
 PAYLOAD = Path(__file__).resolve().parents[1] / "vendor" / "licenses"
 
@@ -49,7 +49,7 @@ PAYLOAD = Path(__file__).resolve().parents[1] / "vendor" / "licenses"
 # payload folder on purpose: the repository carries it at its root, where a
 # person looks for it, and the build collects that one file into the artifact.
 MANIFEST = PAYLOAD / "manifest.json"
-PRODUCT = ROOT / "LICENSE.md"
+PRODUCT = ROOT / "LICENSE"
 
 
 @dataclass(frozen=True)
@@ -132,7 +132,7 @@ def notice(component: Component) -> str | None:
 
 
 def product() -> str | None:
-    """The Atchi's own licence: the MIT that `LICENSE.md` spells at the root."""
+    """The Atchi's own licence: the MIT that `LICENSE` spells at the root."""
     try:
         return PRODUCT.read_text(encoding="utf-8")
     except OSError:

@@ -11,8 +11,8 @@ ele não está pronto: pare e proponha o script antes de "aplicar no olho".
 3. `brand/tokens.json`: a fonte única de cor, tipo, grade, movimento e plataforma.
 4. `docs/brand/ICONS.md`: as classes de ícone e o que cada plataforma pinta.
 5. `brand/manifest.json`: o que é identidade, o que é consumidor e o que bloqueia a extração.
-6. `docs/brand/desktop/README.md`: a primeira fatia (Sway + Arch) e o menu de apps do Sway.
-7. `docs/brand/android/launchers.md`: o launcher Android, que é outra fatia ().
+6. `docs/brand/desktop/desktop.md`: a primeira fatia (Sway + Arch) e o menu de apps do Sway.
+7. `docs/brand/android/launchers.md`: o launcher Android, que é outra fatia.
 
 ## Regra de ouro
 
@@ -128,7 +128,7 @@ Nada acima pede root. O destino do `install-icons` é
 
 - Precisa de licença, marca ou aprovação de terceiro.
 - Precisa de `sudo`/root ou de escrever fora de `$HOME`.
-- Precisa escolher o **launcher Android** () ou mudar a fonte para monoespaçada (decisão
+- Precisa escolher o **launcher Android** ou mudar a fonte para monoespaçada (decisão
   de token na sessão de temas).
 - O pedido é para GNOME, KDE/Plasma, X11 ou Windows/macOS nativo; o alvo é Sway + Arch Linux base.
   Emulador fora do Arch é o , futuro.

@@ -1,4 +1,4 @@
-"""Testes da preparação da cifra do NVMe do NAS ().
+"""Testes da preparação da cifra do NVMe do NAS.
 
 Sem NAS, root, disco real ou `cryptsetup`: leem o espelho e o README e conferem
 que o `crypttab` é seguro, que o runbook combina com ele e que nenhum arquivo
@@ -12,13 +12,13 @@ import unittest
 from pathlib import Path
 
 HOSTS_NAS = Path(__file__).resolve().parents[1]
-README = HOSTS_NAS.parents[1] / "docs" / "hosts" / "nas" / "README.md"
+README = HOSTS_NAS.parents[1] / "docs" / "hosts" / "nas.md"
 CRYPTTAB = HOSTS_NAS / "etc" / "crypttab"
 SELF = Path(__file__).resolve()
 
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
-    re.compile(r"AGE-SECRET-KEY-X[0-9A-Z]+"),
+    re.compile(r"AGE-SECRET-KEY-" + r"1[0-9A-Z]+"),
     re.compile(r"(?i)\b(?:luks[_-]?)?passphrase\s*[:=]\s*\S+"),
     re.compile(r"(?i)\bpassword\s*[:=]\s*\S+"),
     re.compile(r"(?i)\bsecret\s*[:=]\s*\S+"),

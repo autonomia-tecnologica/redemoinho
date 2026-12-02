@@ -26,7 +26,7 @@ import make_theme as mt  # noqa: E402
 TOKENS = json.loads((BRAND / "tokens.json").read_text(encoding="utf-8"))
 FRAGMENT = mt.herdr_theme(TOKENS)
 SCRIPT = BRAND / "install_herdr.py"
-README = ROOT / "docs" / "brand" / "herdr" / "README.md"
+README = ROOT / "docs" / "brand" / "herdr.md"
 UI = BRAND / "herdr" / "ui.toml"
 MANIFEST = json.loads((BRAND / "manifest.json").read_text(encoding="utf-8"))
 HEX = re.compile(r"#[0-9a-fA-F]{6}")

@@ -2,7 +2,7 @@
 # Arquivos sensíveis e o domínio entram por template (X_AUTHELIA_CONFIG_FILTERS=template
 # no compose): o caminho do arquivo montado vai na função de leitura do template, e o
 # domínio sai da variável VPN_DOMAIN. Nenhum valor real neste arquivo (ver ../README.md).
-# Tema escuro da paleta Luna (). A cor própria do portal fica no logo/favicon ():
+# Tema escuro da paleta Luna. A cor própria do portal fica no logo/favicon:
 # o Caddy da VPS não tem replace-response para injetar CSS, então não há CSS próprio aqui.
 # `server.asset_path` (Authelia 4.39) serve o logo e o favicon da marca montados de ./authelia/assets.
 theme: dark
@@ -33,7 +33,7 @@ totp:
   issuer: '{{ env "VPN_DOMAIN" }}'
 
 # Passkey (WebAuthn) segue como 2º fator (bloco webauthn, sem login só com passkey). O login só
-# com passkey saiu (): enable_passkey_login false esconde o botão de entrar com passkey.
+# com passkey saiu: enable_passkey_login false esconde o botão de entrar com passkey.
 webauthn:
   display_name: Redemoinho
   enable_passkey_login: false
@@ -43,7 +43,7 @@ webauthn:
 
 session:
   secret: '{{ secret "/secrets/authelia_session_secret" }}'
-  # Sessão no Redis local (): o provider em memória é volátil, então o login caía a cada
+  # Sessão no Redis local: o provider em memória é volátil, então o login caía a cada
   # reinício do Authelia (e a cada `docker restart` do up). O Redis guarda a sessão com AOF em
   # $VPN_ROOT/redis, então ela sobrevive ao restart do container e ao reboot da VPS. Só loopback:
   # o redis.conf prende o socket em 127.0.0.1:6379. A senha é gerada na VPS pelo `gen`.
@@ -70,7 +70,7 @@ notifier:
 authentication_backend:
   file:
     path: /data/users.yml
-  # Troca de senha pelo portal desligada (): a senha nova do guest segue pelo cadastro
+  # Troca de senha pelo portal desligada: a senha nova do guest segue pelo cadastro
   # (people.yaml + deploy). Chave em authentication_backend.password_reset (Authelia 4.39).
   password_reset:
     disable: true
@@ -131,7 +131,7 @@ identity_providers:
         algorithm: RS256
         use: sig
         key: {{ secret "/secrets/authelia_oidc_jwk.pem" | mindent 10 "|" }}
-    # Vida dos tokens do client alerts-app (): o access token é curto (o app renova sozinho
+    # Vida dos tokens do client alerts-app: o access token é curto (o app renova sozinho
     # com o refresh); o refresh dura 30 dias e gira a cada uso.
     lifespans:
       custom:
@@ -151,7 +151,7 @@ identity_providers:
             subject:
               - 'group:admins'
     clients:
-      # App Alertas (): conta "Redemoinho" no Android. Cliente público (sem segredo), código
+      # App Alertas: conta "Redemoinho" no Android. Cliente público (sem segredo), código
       # com PKCE S256 e PAR obrigatório; a volta é um form_post, que o Caddy da VPS converte em 303
       # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh e o bearer
       # para o ntfy e o metrics (audience, ). O 2FA e o admins vêm da policy admins_2fa.
@@ -170,7 +170,7 @@ identity_providers:
           - authelia.bearer.authz
         audience:
           - 'https://ntfy.{{ env "VPN_DOMAIN" }}'
-          # Tela de máquinas (): o app lê o hub do Beszel pelo forward-auth do NAS com o mesmo Bearer.
+          # Tela de máquinas: o app lê o hub do Beszel pelo forward-auth do NAS com o mesmo Bearer.
           - 'https://metrics.{{ env "VPN_DOMAIN" }}'
         grant_types:
           - authorization_code

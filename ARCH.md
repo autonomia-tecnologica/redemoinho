@@ -40,7 +40,7 @@ ela declara o conjunto do ambiente e não substitui o alvo de pacotes
   `brand/services/upstream/` e `brand/ui/`; não importa código de outra camada.
 - `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `hosts/`.
 - `tools/` não importa `apps/`, `brand/`, `dotfiles/` nem `services/`; é folha. Exceção de caminho:
-  `tools/secrets` lê e escreve `dotfiles/secrets.enc.yaml`.
+  `tools/secrets` lê e escreve `instance/dotfiles/secrets.enc.yaml`.
 - `apps/` não importa `dotfiles/` nem `tools/`.
 - Camada de baixo não importa camada de cima. Ciclo entre camadas é proibido; ciclo dentro da mesma
   camada só com import local e motivo declarado no arquivo.
@@ -137,7 +137,7 @@ AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única públ
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
-O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** (); host, serviço ou API nova cita o modelo antes de existir.
+O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**; host, serviço ou API nova cita o modelo antes de existir.
 
 ## Instância e público
 
@@ -156,7 +156,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `brand/tokens.json` | `brand/` | a pessoa |
 | `brand/dist/` (gerado, fora do git) | `brand/make_*.py` | `redemoinho theme` e os geradores |
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
-| `dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
+| `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
 | `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
 | `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
@@ -201,7 +201,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 |---|---|---|
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`, ) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
-| lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento () | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
+| lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
 
 ## Manutenção
 

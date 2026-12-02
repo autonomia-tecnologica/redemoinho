@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gamer-session - sobe o gamescope com o Steam Big Picture para o Moonlight ().
+# gamer-session - sobe o gamescope com o Steam Big Picture para o Moonlight.
 #
 # Roda como o usuário gamer, dentro da sessão PAM criada pela unit
 # gamer-session.service no VT2. O Sunshine do gamer é uma unit de usuário:
@@ -29,7 +29,7 @@ set -euo pipefail
 
 usage() {
   printf '%s\n' \
-    'gamer-session - sessão de jogos do gamer em gamescope ().' \
+    'gamer-session - sessão de jogos do gamer em gamescope.' \
     '' \
     'Uso:' \
     '  gamer-session             sobe gamescope + Steam Big Picture e o Sunshine' \

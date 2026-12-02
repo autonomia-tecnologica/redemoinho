@@ -28,7 +28,7 @@ targets:
     vars:
       GTK_IM_MODULE: simple
 
-  # Agente SSH do usuário: a chave da pessoa tem passphrase, e `redemoinho deploy` () e o
+  # Agente SSH do usuário: a chave da pessoa tem passphrase, e `redemoinho deploy` e o
   # alerts-daemon (ssh -o BatchMode=yes) só funcionam com ela carregada no agente. A unit
   # `ssh-agent.socket` do openssh escuta em $XDG_RUNTIME_DIR/ssh-agent.socket; esta variável aponta as
   # sessões para ele. Habilitar a unit (uma vez): `systemctl --user enable --now ssh-agent.socket`;

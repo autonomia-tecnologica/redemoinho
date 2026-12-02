@@ -235,7 +235,7 @@ say "gerando o seed ISO (NoCloud/CIDATA)"
 
 cp -- "$script_dir/run.sh" "$work/run.sh"
 chmod 0755 "$work/run.sh"
-cp -- "$script_dir/README.md" "$work/README.md"
+cp -- "$script_dir/../../docs/tools/desktop-vm.md" "$work/README.md"
 printf 'gerado por tools/desktop-vm/build.sh; pode apagar com --force\n' \
   > "$work/.desktop-vm-artifact"
 

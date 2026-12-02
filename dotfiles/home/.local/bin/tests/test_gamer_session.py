@@ -1,4 +1,4 @@
-"""Testes do gamer-session (), sem abrir janela.
+"""Testes do gamer-session, sem abrir janela.
 
 O `--dry-run` não executa nada: os stubs de gamescope, Steam e systemctl servem
 só para o `--check`, e qualquer execução real deixaria marca nos arquivos de log.

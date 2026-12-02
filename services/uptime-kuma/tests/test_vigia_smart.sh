@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Teste do SMART no vigia do Uptime Kuma (): services/uptime-kuma/bin/vigia.sh.
+# Teste do SMART no vigia do Uptime Kuma: services/uptime-kuma/bin/vigia.sh.
 #
 # Roda sem root, sem NAS e sem rede: lsblk, sudo, smartctl, docker e push são stubs numa pasta
 # temporária. Cobre PASSED -> up, FAILED -> down, falha de sudo -> down com motivo, mais de um disco

@@ -1,4 +1,4 @@
-"""Vigias do NAS e da VPS ( e 276): watch-nas.sh (VPS) e watch-vps.sh (NAS), com stubs.
+"""Vigias do NAS e da VPS: watch-nas.sh (VPS) e watch-vps.sh (NAS), com stubs.
 
 Os stubs são arquivos de controle numa pasta temporária: o headscale (JSON de nós com `lastSeen`),
 o tailscale (ping ok ou não), o curl (health da VPS e envio ao ntfy). O envio ao ntfy é registrado num

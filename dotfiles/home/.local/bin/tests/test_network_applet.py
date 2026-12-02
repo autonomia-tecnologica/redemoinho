@@ -1,4 +1,4 @@
-"""Testes do applet de rede na bandeja (), sem instalar nem abrir nada.
+"""Testes do applet de rede na bandeja, sem instalar nem abrir nada.
 
 Os testes leem a config do Sway, o alvo de pacotes e a documentação; não
 consultam o pacman, o NetworkManager nem a sessão gráfica.
@@ -16,7 +16,7 @@ SWAY_CONF = ROOT / "dotfiles/home/.config/sway/redemoinho-sway.conf"
 WAYBAR_CONF = ROOT / "dotfiles/home/.config/waybar/config.jsonc"
 ARCH_BASE = ROOT / "dotfiles/pkg/arch-base.txt"
 APPS = ROOT / "docs/dotfiles/pkg/recommended-apps.md"
-README = ROOT / "docs/dotfiles/README.md"
+README = ROOT / "docs/dotfiles/dotfiles.md"
 
 
 class SwayAutostartTests(unittest.TestCase):

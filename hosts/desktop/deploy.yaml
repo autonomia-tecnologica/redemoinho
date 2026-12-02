@@ -138,7 +138,7 @@ units:
     start: false
     restart: false
 
-  # Unit do usuario `gamer` (): copia, nao link, e nao habilitar.
+  # Unit do usuario `gamer`: copia, nao link, e nao habilitar.
   - name: sunshine.service
     repo: core
     source: hosts/desktop/systemd/sunshine.service
@@ -218,7 +218,7 @@ stacks:
     project: caddy
     up: false
 
-  # Agente do Beszel (): env_file so por caminho, fora do repo.
+  # Agente do Beszel: env_file so por caminho, fora do repo.
   - name: beszel
     repo: core
     file: hosts/desktop/beszel/compose.yaml

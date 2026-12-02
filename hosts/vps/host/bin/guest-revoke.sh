@@ -6,7 +6,7 @@
 #   Faz, nesta ordem:
 #   1. confere que NOME está em people: e que não é admin (admin não se revoga por aqui);
 #   2. monta o catálogo sem NOME e roda render.py (catálogo inválido para aqui);
-#   3. tira NOME de vpn_authelia_users_yml (dotfiles/secrets.enc.yaml, sops, por pipe);
+#   3. tira NOME de vpn_authelia_users_yml (instance/dotfiles/secrets.enc.yaml, sops, por pipe);
 #   4. grava people.yaml e a policy regenerada (host/headscale/policy.hujson);
 #   5. na VPS, por SSH: apaga os nós de NOME no Headscale (corte imediato), envia o users.yml
 #      novo e roda o `up` da VPS (bootstrap.sh up), que reinicia o Authelia só porque users.yml
@@ -25,7 +25,7 @@ vps="$(cd "$here/../.." && pwd)"                     # .../hosts/vps
 repo="$(cd "$here/../../../.." && pwd)"                  # raiz do checkout
 
 DOMAIN="${VPN_DOMAIN:-example.test}"
-SECRETS="${SECRETS:-$repo/dotfiles/secrets.enc.yaml}"
+SECRETS="${SECRETS:-$repo/instance/dotfiles/secrets.enc.yaml}"
 SOPSCFG="${SOPSCFG:-$repo/dotfiles/.sops.yaml}"
 CATALOG="${CATALOG:-$vps/people.yaml}"
 DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
@@ -92,7 +92,7 @@ if ! { sops --config "$SOPSCFG" -d "$SECRETS" \
       | GUEST_NAME="$name" python3 -I "$GUESTS_PY" users-remove \
       | sops --config "$SOPSCFG" -e --input-type yaml --output-type yaml \
              --filename-override "$SECRETS" /dev/stdin > "$enc"; }; then
-  die "gravação do users.yml falhou; dotfiles/secrets.enc.yaml não foi alterado"
+  die "gravação do users.yml falhou; instance/dotfiles/secrets.enc.yaml não foi alterado"
 fi
 chmod 600 "$enc"
 mv "$enc" "$SECRETS"

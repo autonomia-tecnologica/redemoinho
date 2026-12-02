@@ -34,7 +34,7 @@ SERVICES = (
     "ntfy", "radicale", "syncthing", "sonarr", "radarr", "prowlarr", "bazarr",
     "visualizer", "transmission", "languagetool",
 )
-# Interface (): a mesma família em brand/ui/ e no fim das linhas do portal.
+# Interface: a mesma família em brand/ui/ e no fim das linhas do portal.
 UI_ICONS = ("search", "external-link", "chevron-right")
 
 

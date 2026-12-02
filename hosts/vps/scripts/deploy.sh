@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy da VPS (VPS, tailnet 192.0.2.6) por SSH; a 22 pública está fechada ().
+# Deploy da VPS (VPS, tailnet 192.0.2.6) por SSH; a 22 pública está fechada.
 # Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/; o que roda na VPS
 # é ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
 #
@@ -21,10 +21,10 @@
 #
 # Variáveis (opcionais): VPS, ADMIN_USER, ROOT_USER, VPN_DOMAIN, PUBKEY_FILE, SECRETS_FILE, BESZEL_ENV_FILE.
 #
-# Segredos: as chaves de SECRET_MAP vêm de dotfiles/secrets.enc.yaml (sops+age). Tudo chega à
+# Segredos: as chaves de SECRET_MAP vêm de instance/dotfiles/secrets.enc.yaml (sops+age). Tudo chega à
 # VPS por pipe (stdin do ssh). Nenhum valor passa por argv, nem aparece na saída. Chave nova
 # entra pelo popup (~/Biblioteca/Tecnologia/README.md: request-secret.sh <chave>), não por este script.
-# Agente do Beszel (): BESZEL_KEY sai de ~/.config/beszel/.env do desktop (onde roda este
+# Agente do Beszel: BESZEL_KEY sai de ~/.config/beszel/.env do desktop (onde roda este
 # script; 0600, fora do repo; a linha pública do hub) e vira /etc/infra/secrets/beszel/agent.env na VPS.
 # Não está no cofre sops de propósito: a chave é pública e o cofre não muda para isso.
 # O Caddy do desktop (desktop.caddy, token DNS e gate) não passa por aqui: é a .
@@ -42,7 +42,7 @@ TS_HOSTNAME="${TS_HOSTNAME:-vps}"
 PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/id_ed25519.pub}"
 # Todo ssh do script usa só a chave de PUBKEY_FILE (a privada é a pública sem .pub).
 ssh() { command ssh -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
-SECRETS_FILE="${SECRETS_FILE:-$repo/dotfiles/secrets.enc.yaml}"
+SECRETS_FILE="${SECRETS_FILE:-$repo/instance/dotfiles/secrets.enc.yaml}"
 BESZEL_ENV_FILE="${BESZEL_ENV_FILE:-$HOME/.config/beszel/.env}"
 BESZEL_DEST=/etc/infra/secrets/beszel/agent.env
 INFRA=/srv/infra
@@ -102,7 +102,7 @@ stage_tree() {
   cp "$gen/internal.caddy" "$out/srv/vpn/caddy/internal.caddy"
   cp "$gen/apps.json" "$out/srv/vpn/apps/apps.json"
   cp "$gen/extra-records.json" "$out/srv/vpn/headscale/extra-records.json"
-  # Lado da VPS do backup (): a chave do NAS força este arquivo (authorized_keys do admin).
+  # Lado da VPS do backup: a chave do NAS força este arquivo (authorized_keys do admin).
   install -d -m0755 "$out/srv/infra/backup"
   cp "$repo/services/backup/bin/backup-vps-remote.py" "$out/srv/infra/backup/backup-vps-remote.py"
   rm -rf "$gen"

@@ -1,4 +1,4 @@
-# Sunshine do usuário gamer (): unit de usuário, iniciada pelo
+# Sunshine do usuário gamer: unit de usuário, iniciada pelo
 # gamer-session quando o gamescope do VT2 sobe. Roda como gamer, não como desktop.
 #
 # Instalar (como root, na config do gamer; o setup-gamer.sh imprime):

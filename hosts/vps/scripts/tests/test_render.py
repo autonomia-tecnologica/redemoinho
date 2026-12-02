@@ -482,7 +482,7 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
 def test_real_suite_apps_are_admins_with_redemoinho_links():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
-    # O Alertas saiu na  (o painel o substitui); o Lauda saiu do repo ().
+    # O Alertas saiu na  (o painel o substitui); o Lauda saiu do repo.
     assert "alertas" not in by_name
     assert "lauda" not in by_name
 

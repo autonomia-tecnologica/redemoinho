@@ -1,4 +1,4 @@
-"""Freio de arquitetura da quebra do `make_theme.py` ().
+"""Freio de arquitetura da quebra do `make_theme.py`.
 
 Cobra a direção das dependências: a entrada é fina, cada plataforma tem um
 módulo que só devolve texto/bytes e nenhum gerador importa outro gerador, só o

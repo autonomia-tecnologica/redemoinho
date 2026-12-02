@@ -1,4 +1,4 @@
-# Agente do Beszel no desktop (): só agente, sem hub. O hub é o do NAS (services/beszel/).
+# Agente do Beszel no desktop: só agente, sem hub. O hub é o do NAS (services/beszel/).
 # Escuta só no IP da tailnet do desktop (192.0.2.8:45876): o hub alcança pela ACL (grant tag:homenas ->
 # tag:homedesktop:45876, em hosts/vps/scripts/render.py). Não responde fora da tailnet.
 #

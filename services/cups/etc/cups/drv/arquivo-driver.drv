@@ -1,4 +1,4 @@
-// Modelo <modelo-driver> do brlaser, para o pacote Debian 6.2.7 ().
+// Modelo <modelo-driver> do brlaser, para o pacote Debian 6.2.7.
 //
 // O `printer-driver-brlaser` do Debian 13 é o 6.2.7, que não traz a família <familia-modelo>; o modelo
 // <modelo-driver> (o PPD que já funcionava no desktop) só entrou no brlaser 6.2.8. Este arquivo é o

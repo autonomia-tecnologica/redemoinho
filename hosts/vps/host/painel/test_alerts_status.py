@@ -1,4 +1,4 @@
-"""Status (Beszel) e histórico de alertas (ntfy) da API do painel ().
+"""Status (Beszel) e histórico de alertas (ntfy) da API do painel.
 
 Os stubs fazem o papel dos dois serviços: a API lê, normaliza e devolve o mínimo.
 O histórico é persistido no SQLite: quando o stub esquece as mensagens (o cache do

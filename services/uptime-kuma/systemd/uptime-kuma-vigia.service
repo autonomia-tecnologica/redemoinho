@@ -1,4 +1,4 @@
-# Vigia do NAS para o Uptime Kuma ( e 145): containers unhealthy, HD de backup e SMART, por push.
+# Vigia do NAS para o Uptime Kuma: containers unhealthy, HD de backup e SMART, por push.
 # Usuário nas. Chama o script com /usr/bin/bash: o Syncthing grava 0644, então exec direto falha (203/EXEC).
 # O SMART usa a regra estreita de /etc/sudoers.d/nas (sudo -n smartctl -H). Ver services/uptime-kuma/README.md.
 [Unit]

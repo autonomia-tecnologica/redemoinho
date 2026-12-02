@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SQLite do painel: histórico de alertas e fila de enrollment ().
+"""SQLite do painel: histórico de alertas e fila de enrollment.
 
 Só biblioteca padrão. Um arquivo por API, no disco da VPS (`/data` no container).
 O histórico é a razão de existir: o cache do ntfy dura 24 h, este banco não.

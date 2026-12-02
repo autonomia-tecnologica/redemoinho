@@ -15,7 +15,7 @@ catalogue, never listed twice.
 
 The SHAPE of the help (the node, the column, the block) is `atchi/ui/words.py`,
 shared with the deploy's tree, which is the other command line of the same
-product ().
+product.
 """
 
 from __future__ import annotations

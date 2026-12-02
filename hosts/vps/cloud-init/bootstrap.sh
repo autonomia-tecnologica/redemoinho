@@ -144,7 +144,7 @@ EOF
   systemctl daemon-reload
   systemctl enable --now infra-sync.timer
 
-  # Vigia do NAS ( e 276): usuário sem privilégio, sudo só com as duas linhas de sudoers.d/watch-nas,
+  # Vigia do NAS: usuário sem privilégio, sudo só com as duas linhas de sudoers.d/watch-nas,
   # tópico do ntfy.sh em $SECRETS/alerts/public-topic (root 0600, copiado à mão; entra na unit por
   # LoadCredential). Sem o tópico, o timer não liga (a unit falharia a cada rodada).
   id watch-nas >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin watch-nas
@@ -224,7 +224,7 @@ gen() {
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$SECRETS/authelia/authelia_oidc_jwk.pem"
   fi
 
-  # Senha do Redis da sessão (). O valor em claro fica em authelia/ (o template do
+  # Senha do Redis da sessão. O valor em claro fica em authelia/ (o template do
   # Authelia lê com `secret`, que remove as quebras finais). O snippet `requirepass` é derivado
   # dele para o include do redis.conf; o valor nunca entra em argv nem na saída.
   local redis_raw="$SECRETS/authelia/authelia_redis_password"
@@ -253,7 +253,7 @@ gen() {
 up() {
   need_root
   cd "$INFRA/host"
-  # Redis da sessão () antes do Authelia. O force-recreate aplica o redis.conf e a senha
+  # Redis da sessão antes do Authelia. O force-recreate aplica o redis.conf e a senha
   # sem depender de o Compose detectar mudança no bind mount; o AOF guarda as sessões, então o
   # login sobrevive ao restart (por isso recriar o Redis não desloga ninguém).
   docker compose -f compose.yaml up -d --force-recreate redis
@@ -263,7 +263,7 @@ up() {
   docker compose -f compose.yaml up -d --build authelia
   docker compose -f compose.yaml up -d --build caddy
   docker compose -f compose.yaml up -d --build headscale apps
-  # Agente do Beszel (): precisa de $SECRETS/beszel/agent.env (o deploy.sh grava antes do up).
+  # Agente do Beszel: precisa de $SECRETS/beszel/agent.env (o deploy.sh grava antes do up).
   docker compose -f compose.yaml up -d beszel-agent
   # Authelia e Headscale leem a config só na subida: o compose não recria por mudança de
   # bind mount. Reinicia só o que mudou (Authelia primeiro), espera /health e grava o registro.

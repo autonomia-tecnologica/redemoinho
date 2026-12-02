@@ -9,6 +9,11 @@ Os padrões não vêm do código. Ficam num JSON fora do git: `--config`, ou a
 variável `PII_SCAN_CONFIG`, ou `~/.config/pii-scan/patterns.json`. O modelo com
 valores fictícios é `config.example.json`.
 
+Categoria `sops`, fixa no código (vale mesmo sem config): nenhum artefato de sops/age sai,
+nem cifrado. Cobre valores `ENC[...]`, o bloco `sops:`, recipients `age1...`, chaves
+`AGE-SECRET-KEY-...`, e nomes de arquivo (`*.enc.yaml`, `.sops.yaml`, `*.age`), na árvore
+e no histórico. Citar a ferramenta em prosa não casa; só o artefato.
+
 Saída: 0 sem ocorrência, 1 com ocorrência, 2 erro de uso ou de configuração.
 """
 
@@ -29,6 +34,30 @@ DEFAULT_CONFIG = Path.home() / ".config" / "pii-scan" / "patterns.json"
 ENV_CONFIG = "PII_SCAN_CONFIG"
 RECORD_SEP = "\x1e"
 FIELD_SEP = "\x1f"
+SOPS_CATEGORY = "sops"
+# ERE-compatível (git grep -E) e Python ao mesmo tempo: sem classes POSIX nem \s.
+# O texto do padrão não casa com ele mesmo (barra antes do colchete; chave partida em duas).
+SOPS_CONTENT = (
+    r"ENC\[(AES256_GCM|[A-Z0-9_]+,data:)",
+    r"age1[0-9a-z]{58}",
+    r"AGE-SECRET-KEY-" + "1",
+    r"-----BEGIN AGE ENCRYPTED " + "FILE-----",
+    r"^sops:$",
+)
+SOPS_PATHS = (
+    r"(^|/)\.sops\.ya?ml$",
+    r"\.enc\.(ya?ml|json|env|ini|txt)$",
+    r"(^|/)[^/]*secrets?\.enc",
+    r"\.sops(\.|$)",
+    r"\.age$",
+)
+SOPS_PATH_RX = [re.compile(p, re.IGNORECASE) for p in SOPS_PATHS]
+
+
+def sops_patterns() -> list["Pattern"]:
+    return [Pattern(SOPS_CATEGORY, p, regex=True) for p in SOPS_CONTENT]
+
+
 TREE_MATCH = re.compile(r"(?P<path>[^\0]*)\0(?P<line>[0-9]+)\0(?P<text>[^\n]*)\n")
 
 
@@ -115,6 +144,8 @@ def load_allow(path: Path) -> dict[str, list[re.Pattern[str]]]:
 
 def _without_allowed(text: str, cat: str, allows: dict[str, list[re.Pattern[str]]]) -> str:
     """Tira da linha as exceções da categoria; o que sobrar é o que o padrão precisa casar."""
+    if cat == SOPS_CATEGORY:  # sops é incondicional: nem `allow` do config afrouxa
+        return text
     for rx in allows.get(cat, ()):
         text = rx.sub("", text)
     return text
@@ -199,6 +230,32 @@ def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None
     return found
 
 
+def scan_paths(repo: Path, history: bool = True) -> set[Finding]:
+    """Nome de arquivo de sops/age, na árvore (git ls-files) e em qualquer revisão."""
+    found: set[Finding] = set()
+    res = subprocess.run(_git(repo, "ls-files", "-z"), capture_output=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"git ls-files falhou no repo {repo}")
+    for p in res.stdout.decode("utf-8", errors="replace").split("\0"):
+        if p and any(rx.search(p) for rx in SOPS_PATH_RX):
+            found.add(Finding("caminho", p, SOPS_CATEGORY))
+    if not history:
+        return found
+    res = subprocess.run(
+        _git(repo, "log", "--all", "--name-only", "--no-renames", "--format=%x1e%h", "--"),
+        capture_output=True,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(f"git log falhou no repo {repo}")
+    sha = ""
+    for line in res.stdout.decode("utf-8", errors="replace").splitlines():
+        if line.startswith(RECORD_SEP):
+            sha = line[1:]
+        elif line and any(rx.search(line) for rx in SOPS_PATH_RX):
+            found.add(Finding("caminho-hist", f"{sha}:{line}", SOPS_CATEGORY))
+    return found
+
+
 def scan_meta(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
     """Mensagens de commit e nomes/e-mails de autor e committer."""
     found: set[Finding] = set()
@@ -237,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cfg = args.config or Path(os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG)
     try:
-        patterns = load_config(cfg)
+        patterns = load_config(cfg) + sops_patterns()
         allows = load_allow(cfg)
     except ConfigError as exc:
         print(f"pii-scan: {exc}", file=sys.stderr)
@@ -251,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         try:
             findings = scan_tree(repo, patterns, allows)
+            findings |= scan_paths(repo, history=not args.no_history)
             if not args.no_history:
                 findings |= scan_history(repo, patterns, allows)
                 findings |= scan_meta(repo, patterns, allows)

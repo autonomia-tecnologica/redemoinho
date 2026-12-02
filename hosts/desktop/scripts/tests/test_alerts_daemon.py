@@ -1,4 +1,4 @@
-"""Testes do daemon de alertas do desktop (): bin/alerts-daemon.py.
+"""Testes do daemon de alertas do desktop: bin/alerts-daemon.py.
 
 Relógio e notify são injetados; nada toca rede, ssh nem o D-Bus.
 

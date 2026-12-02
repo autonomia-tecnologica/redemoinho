@@ -12,7 +12,7 @@
 #   O painel não entra no `apps.json`: a lista é dos APKs avulsos. Só admin: o gate do portal não
 #   muda. O Alertas saiu daqui na : virou aba nativa do painel, que substitui o `apps.apk`
 #   e o `alertas.apk`.
-# painel: API do painel (). Fala TLS direto na tailnet, sem Caddy na frente: o
+# painel: API do painel. Fala TLS direto na tailnet, sem Caddy na frente: o
 #   certificado de aparelho (CA do tools/painel-enroll) é verificado no próprio serviço.
 #   `host` vira painel.<dominio> no extra-records e `bind` tem de ser o vps_tailnet_ip.
 #   O container (host/painel/compose.yaml) repete `bind` e `port`; os dados e a CA ficam

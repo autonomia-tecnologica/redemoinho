@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Backup diário do Vaultwarden ($APPS_ROOT/vaultwarden) para o HD de backup ():
+# Backup diário do Vaultwarden ($APPS_ROOT/vaultwarden) para o HD de backup:
 #   /mnt/Backup/Vaultwarden/vaultwarden-AAAA-MM-DD.tar.gz, com o banco como dump consistente e o resto
 #   dos dados como estão. Retém os 30 mais novos no HD. O B2 pega o arquivo depois, no backup-b2.sh.
 #

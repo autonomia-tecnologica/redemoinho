@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Vigia do NAS para o Uptime Kuma ( e 145): empurra o estado dos itens que o Kuma não vê sozinho.
+# Vigia do NAS para o Uptime Kuma: empurra o estado dos itens que o Kuma não vê sozinho.
 #
 #   - containers: algum container do NAS está unhealthy (o Docker sabe; o Kuma não tem o socket)
 #   - hd:         o HD de backup está montado (/mnt/Backup com Media/, como o nas-backup exige)

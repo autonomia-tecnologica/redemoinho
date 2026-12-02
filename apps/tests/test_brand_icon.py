@@ -127,7 +127,7 @@ def alpha_bbox(image, threshold: int = 16) -> tuple[int, int, int, int]:
 
 @unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert ausente")
 class OpticalSizeTests(unittest.TestCase):
-    """O glifo ocupa no adaptativo a mesma fração da janela visível que ocupa no portal ()."""
+    """O glifo ocupa no adaptativo a mesma fração da janela visível que ocupa no portal."""
 
     @classmethod
     def setUpClass(cls):

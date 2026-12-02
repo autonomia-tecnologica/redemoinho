@@ -87,7 +87,7 @@ def test_authelia_calibre_one_factor_matches_guest_catalog():
 
 
 def test_authelia_jellyfin_one_factor_matches_catalog():
-    """Jellyfin (): guest com login authelia, one_factor para admins e guests."""
+    """Jellyfin: guest com login authelia, one_factor para admins e guests."""
     rules = _access_rules()
     assert [(h, p) for h, p in rules if "jellyfin" in h] == [({"jellyfin"}, "one_factor")]
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
@@ -164,7 +164,7 @@ def test_authelia_portal_port_matches_catalog():
 
 
 def test_authelia_assets_are_mounted_and_configured():
-    """Logo/favicon da marca (): asset_path no YAML e o diretório montado no compose."""
+    """Logo/favicon da marca: asset_path no YAML e o diretório montado no compose."""
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     assert "theme: dark" in text
     # asset_path é do bloco `server:` do Authelia, não de topo.
@@ -246,7 +246,7 @@ def test_authelia_forward_auth_accepts_basic_and_bearer():
 
 
 def test_authelia_alerts_app_client_matches_plan():
-    """App Alertas (): cliente público, PKCE S256, PAR, form_post, sem openid."""
+    """App Alertas: cliente público, PKCE S256, PAR, form_post, sem openid."""
     client = _oidc_client("alerts-app")
     domain = CATALOG["domain"]
     assert client["public"] is True

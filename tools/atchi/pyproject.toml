@@ -13,7 +13,7 @@ requires-python = ">=3.14.7"
 # because they are not the product's, and their one home is
 # `atchi/vendor/licenses/manifest.json`.
 license = "MIT"
-license-files = ["LICENSE.md"]
+license-files = ["LICENSE"]
 # O produto não tem dependência de runtime: é a biblioteca padrão e mais nada.
 # `requirements.txt` fica vazio pelo mesmo motivo, e um teste prende os dois.
 dependencies = []

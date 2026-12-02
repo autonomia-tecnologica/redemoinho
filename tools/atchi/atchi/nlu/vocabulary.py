@@ -11,7 +11,7 @@ tolerance is algorithm (the normalizer), and the date, time and number grammar i
 code (the grammar). So nothing in these files is conditional: a word whose
 meaning depends on what is around it, `trem` being a thing in Minas and a train
 elsewhere, is GRAMMAR and lives in the interpreter's code, never in data wearing
-an `if` inside ().
+an `if` inside.
 
 What this module does is read the files and merge them. What a word MEANS is the
 canonical it names and nothing more: a table's machine word, a field's, an

@@ -7,8 +7,8 @@ O ambiente inteiro é a superfície: Sway, Waybar, bandeja, navegador e terminal
 Este documento formaliza o princípio, separa o que é SO do que é IDE, declara o que fica de fora e
 registra o que aproveitar de projetos de SO-como-IDE. Ele não instala nem configura nada: o contrato
 de camadas e donos de efeito continua no [`ARCH.md`](../ARCH.md), o ambiente aplicado continua em
-[`dotfiles/`](dotfiles/README.md) e a fatia visual do desktop continua em
-[`brand/desktop/`](brand/desktop/README.md).
+[`dotfiles/`](dotfiles/dotfiles.md) e a fatia visual do desktop continua em
+[`brand/desktop/`](brand/desktop/desktop.md).
 
 ## Princípio
 

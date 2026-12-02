@@ -30,7 +30,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | chamada a serviço externo | o README do stack é o único ponto de chamada; nada de socket, servidor ou API própria fora dele |
 | escrita de arquivo | scripts do stack, só no próprio domínio (`/mnt/...` do serviço) |
 | configuração do stack | `services/<stack>/compose.yaml` e o README; o segredo fica fora do repo |
-| segredo do stack | `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o cofre é `dotfiles/secrets.enc.yaml` |
+| segredo do stack | `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o cofre é `instance/dotfiles/secrets.enc.yaml` |
 | texto ao usuário | `services/<stack>/README.md` |
 | i18n | não se aplica: pt-BR único; o texto mora no README |
 

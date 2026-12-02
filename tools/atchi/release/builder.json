@@ -11,7 +11,7 @@
   "floor": "2.35",
   "payload": {
     "atchi": [
-      "LICENSE.md",
+      "LICENSE",
       "LICENSE.txt",
       "COPYING.txt",
       "manifest.json"

@@ -15,7 +15,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Cliente da API do painel (): o único serviço que o app nativo alcança.
+ * Cliente da API do painel: o único serviço que o app nativo alcança.
  *
  * Todas as rotas usam TLS; as de aparelho levam o certificado do Keystore via {@link Tls}, e o
  * enrollment fala sem certificado (o nonce é a capacidade). O corpo é JSON e o teto de resposta é

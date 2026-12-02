@@ -1,4 +1,4 @@
-"""Testes do APK do painel (), sem Android SDK.
+"""Testes do APK do painel, sem Android SDK.
 
 Cobre o manifesto (permissões, gate biométrico, enrollment), o contrato do cliente (só a API do
 painel), o tema/ícone gerados e as peças puras de Java que o APK usa: o CSR PKCS#10, o envelope

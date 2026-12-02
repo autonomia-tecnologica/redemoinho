@@ -1,4 +1,4 @@
-"""Fuzzer do validador de SVG (), rodado pelo `make -C brand check`.
+"""Fuzzer do validador de SVG, rodado pelo `make -C brand check`.
 
 O fuzzer de verdade fica em `fuzz/fuzz_svg.py`; aqui só o contrato curto para o
 CI: semente fixa, N pequeno, falha fechada e resultado reprodutível.

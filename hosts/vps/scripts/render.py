@@ -60,9 +60,9 @@ DESKTOP_HTTPS = "tcp:443"
 NAS_HTTPS = "tcp:443"
 VPS_HTTPS = "tcp:443"
 VPS_SSH = "tcp:22"
-# Syncthing (): só o desktop disca para o NAS, na porta 22000 da tailnet (192.0.2.5).
+# Syncthing: só o desktop disca para o NAS, na porta 22000 da tailnet (192.0.2.5).
 NAS_SYNC = "tcp:22000"
-# Beszel (): o hub do NAS (tag:homenas) alcança o agente do desktop (tag:homedesktop) e o da VPS
+# Beszel: o hub do NAS (tag:homenas) alcança o agente do desktop (tag:homedesktop) e o da VPS
 # (tag:proxy) na porta 45876 da tailnet. Nenhum outro nó alcança essa porta.
 BESZEL_AGENT = "tcp:45876"
 
@@ -122,7 +122,7 @@ def _load_vps(path: Path) -> dict:
 
 
 def _load_painel(data: dict, vps_ip: str) -> dict | None:
-    """API do painel (): TLS direto na tailnet, sem Caddy na frente.
+    """API do painel: TLS direto na tailnet, sem Caddy na frente.
 
     `host` vira `painel.<dominio>` no extra-records; `bind` tem de ser o IP da VPS na
     tailnet (é o que a policy libera e o que o container escuta).
@@ -330,7 +330,7 @@ def _tests(catalog: dict) -> list[dict]:
     # Porta crua do serviço no nó dele (desktop ou NAS): não é publicada na tailnet; guest não as
     # alcançam. A tag é a do nó que serve o serviço (`node_tags`), não a do desktop.
     raw_ports = [f"{node_tag(catalog, s)}:{s['port']}" for s in routed(catalog)]
-    # Agentes do Beszel (): só o hub do NAS (tag:homenas) alcança, na porta 45876 de cada nó.
+    # Agentes do Beszel: só o hub do NAS (tag:homenas) alcança, na porta 45876 de cada nó.
     beszel_desktop = f"tag:homedesktop:{BESZEL_AGENT.split(':')[1]}"
     beszel_proxy = f"tag:proxy:{BESZEL_AGENT.split(':')[1]}"
     return [
@@ -386,7 +386,7 @@ def render_policy(catalog: dict) -> str:
 def render_extra_records(catalog: dict) -> str:
     """Um A por host: serviço do desktop -> IP do nó dele (`nodes`); apps da VPS -> vps_tailnet_ip.
 
-    O painel () não é app do Caddy: o A aponta para o IP da tailnet da VPS, onde o
+    O painel não é app do Caddy: o A aponta para o IP da tailnet da VPS, onde o
     próprio serviço escuta em TLS.
     """
     records = [

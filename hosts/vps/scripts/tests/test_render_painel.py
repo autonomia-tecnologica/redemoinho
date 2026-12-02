@@ -1,4 +1,4 @@
-"""O painel no render da VPS (): vps.yaml, extra-records e internal.caddy.
+"""O painel no render da VPS: vps.yaml, extra-records e internal.caddy.
 
 O serviço não entra no Caddy da VPS: ele escuta TLS na tailnet e verifica o
 certificado de aparelho. O render só o declara no `vps.yaml` e no DNS interno.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Instala o CUPS do NAS e a fila <modelo-impressora> ().
+# Instala o CUPS do NAS e a fila <modelo-impressora>.
 #
 # Como root, a partir da cópia do repo que o NAS roda:
 #

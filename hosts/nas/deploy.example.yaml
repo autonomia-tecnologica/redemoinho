@@ -146,7 +146,7 @@ units:
     restart: true
 
   # subtitle-fix (media/tools): fila de legendas no NAS, usuário nas. Só o link para o clone;
-  # enable/start ficam à mão (docs/hosts/nas/README.md).
+  # enable/start ficam à mão (docs/hosts/nas.md).
   - name: subtitle-fix-worker.service
     repo: media
     source: services/media/systemd/subtitle-fix-worker.service
@@ -240,7 +240,7 @@ dropins:
     mode: "0644"
     restart: false
 
-# Cópias root:root das units root (): o root nunca executa nem lê o checkout do `nas`
+# Cópias root:root das units root: o root nunca executa nem lê o checkout do `nas`
 # (`/srv/redemoinho`, editável pelo `nas` e puxado do GitHub). A árvore `backup/` mantém o layout
 # do repo (bin/, compose.yaml, vps-age-recipient.txt) porque os scripts resolvem o compose por `..`.
 files:

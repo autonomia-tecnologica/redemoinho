@@ -1,4 +1,4 @@
-"""Testes das units e da config do Sunshine do gamer ().
+"""Testes das units e da config do Sunshine do gamer.
 
 Só leitura: a sessão do gamer e o Sunshine não são iniciados aqui. O objetivo é
 travar o desenho (usuário gamer, VT2, PAM, Sunshine de usuário e só o Steam na
@@ -19,7 +19,7 @@ SESSION_UNIT = SYSTEMD / "gamer-session.service"
 SUNSHINE_UNIT = SYSTEMD / "sunshine.service"
 SUNSHINE_CONF = DESKTOP_PC / "etc" / "sunshine" / "sunshine.conf"
 APPS = DESKTOP_PC / "etc" / "sunshine" / "apps.json"
-README = DESKTOP_PC.parents[1] / "docs" / "hosts" / "desktop" / "README.md"
+README = DESKTOP_PC.parents[1] / "docs" / "hosts" / "desktop.md"
 
 
 def _lines(path: Path) -> list[str]:

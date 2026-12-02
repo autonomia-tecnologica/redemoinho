@@ -1,4 +1,4 @@
-"""Teste da rota do mapa da rede () no catálogo real."""
+"""Teste da rota do mapa da rede no catálogo real."""
 
 from __future__ import annotations
 

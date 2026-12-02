@@ -1,4 +1,4 @@
-# Backup do NAS ( e 112). Dois serviços, cada um no seu container (regra do NAS, README.md da raiz).
+# Backup do NAS. Dois serviços, cada um no seu container (regra do NAS, README.md da raiz).
 # Quem chama são os scripts de bin/, pela unit nas-backup.service (systemd, de sistema).
 #
 #   radicale-tar: tar full do Radicale ($APPS_ROOT/radicale) para /mnt/Backup/Radicale.
