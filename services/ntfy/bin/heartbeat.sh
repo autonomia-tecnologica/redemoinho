@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Heartbeat da central de alertas (): publica uma mensagem em `alerts-heartbeat` pelo loopback
+# Heartbeat da central de alertas: publica uma mensagem em `alerts-heartbeat` pelo loopback
 # do NAS. Roda pela unit `ntfy-heartbeat.service` (timer de 5 min, usuário nas), que chama
 # `/usr/bin/bash <este arquivo>` (o Syncthing grava 0644, então não há exec direto).
 #

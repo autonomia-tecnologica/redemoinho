@@ -89,7 +89,7 @@ ROOT_NOTE = "README.md"
 # promises ONE file. The rule is a rule of the FILE: `.exe` on Windows, and NO
 # extension on Linux and macOS, where the file's name is the command a person types.
 #
-# **The app's is `atchi` and not `at`** (). `at` is a command a UNIX
+# **The app's is `atchi` and not `at`**. `at` is a command a UNIX
 # machine may already answer to (the `at`/`atd` job scheduler), and the product
 # does not take a name that is not only its own.
 #

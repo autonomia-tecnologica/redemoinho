@@ -1,4 +1,4 @@
-# Padrão de edição do repositório ().
+# Padrão de edição do repositório.
 # O detalhe por linguagem e a regra de adoção estão em `docs/development.md`.
 # A largura máxima é guia de edição; o `make lint` cobra o que já tem ferramenta.
 root = true

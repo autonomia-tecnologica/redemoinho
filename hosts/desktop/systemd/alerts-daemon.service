@@ -1,4 +1,4 @@
-# Daemon de alertas (): ntfy do NAS (só leitura, por ssh) e tópico de fora, em notify-send.
+# Daemon de alertas: ntfy do NAS (só leitura, por ssh) e tópico de fora, em notify-send.
 # Ver bin/alerts-daemon.py. Instalar (usuário, sem root):
 #   systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/alerts-daemon.service
 #   systemctl --user enable --now alerts-daemon.service

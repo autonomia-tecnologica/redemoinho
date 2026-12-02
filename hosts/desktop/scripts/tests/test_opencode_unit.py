@@ -12,7 +12,7 @@ from pathlib import Path
 
 DESKTOP_PC = Path(__file__).resolve().parents[2]
 UNIT = DESKTOP_PC / "systemd" / "opencode.service"
-README = DESKTOP_PC.parents[1] / "docs" / "hosts" / "desktop" / "README.md"
+README = DESKTOP_PC.parents[1] / "docs" / "hosts" / "desktop.md"
 
 
 def _lines() -> list[str]:

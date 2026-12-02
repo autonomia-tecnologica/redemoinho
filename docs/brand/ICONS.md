@@ -31,7 +31,7 @@ colorido), fica o colorido. Não se cria um "chapado" que o menu ou o launcher n
 
 ## Pacote Android (Kvaesitso)
 
-O launcher da tela inicial é o **Kvaesitso** (). O pacote fica em
+O launcher da tela inicial é o **Kvaesitso**. O pacote fica em
 `brand/android/iconpack/` e é gerado por `brand/make_android_iconpack.py` no formato ADW:
 
 - `appfilter.xml` mapeia o `ComponentInfo` dos três apps da suíte para o drawable;
@@ -42,7 +42,7 @@ O launcher da tela inicial é o **Kvaesitso** (). O pacote fica em
 A fonte é a mesma: `brand/apps/`, `brand/services/own/` e `brand/redemoinho.svg`. A frente
 preserva o desenho; o detalhe navy que era vazado na placa não vira tinta no monocromático (é
 negativo, não cor). O pacote cobre a suíte, o Visualizador e os dois placeholders pendentes; o
-logo oficial de terceiro com gradiente/`use` não entra no conversor de VectorDrawable ().
+logo oficial de terceiro com gradiente/`use` não entra no conversor de VectorDrawable.
 O Lawnicons continua como pacote de terceiro para o que ele cobre.
 
 ## A grade

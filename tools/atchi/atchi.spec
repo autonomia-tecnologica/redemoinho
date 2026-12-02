@@ -44,13 +44,13 @@ DATAS = [
     ("atchi/i18n/blocks", "atchi/i18n/blocks"),
     ("atchi/i18n/vocabulary", "atchi/i18n/vocabulary"),
     # The notices of everything above, and of everything the import graph brings
-    # on its own (). The artifact is ONE file, so a third party's licence
+    # on its own. The artifact is ONE file, so a third party's licence
     # has nowhere to sit beside it: the texts travel INSIDE, and `atchi license`
     # is the door out: §3 requires what a licence demands to travel with the
     # thing it licenses, and `atchi/tests/test_licenses.py` holds the declaration to
-    # what actually travels. `LICENSE.md` lands at the bundle's root, which is
+    # what actually travels. `LICENSE` lands at the bundle's root, which is
     # the same `parents[2]` a checkout gives (`atchi/core/licenses.py`).
-    ("LICENSE.md", "."),
+    ("LICENSE", "."),
     ("atchi/vendor/licenses", "atchi/vendor/licenses"),
 ]
 

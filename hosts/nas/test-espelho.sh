@@ -33,7 +33,7 @@ from deploy_repos import ssh_command
 
 real = Path(sys.argv[2]) / "instance" / "hosts" / "nas" / "deploy.yaml"
 if not real.is_file():
-    sys.exit(f"ERRO: falta {real} (manifesto real; ver docs/hosts/nas/README.md)")
+    sys.exit(f"ERRO: falta {real} (manifesto real; ver docs/hosts/nas.md)")
 repo = load_manifest(real, base=Path(sys.argv[2])).repo("core")
 print(repo.remote or "", ssh_command(repo) or "", sep="\t")
 PY
@@ -65,7 +65,7 @@ PAIRS=(
   "/home/nas/.config/systemd/user/uptime-kuma-vigia.service|services/uptime-kuma/systemd/uptime-kuma-vigia.service"
   "/home/nas/.config/systemd/user/uptime-kuma-vigia.timer|services/uptime-kuma/systemd/uptime-kuma-vigia.timer"
   # dado (não é código): o .stignore da pasta Biblioteca do Syncthing, instalado à mão
-  "${NAS_MEDIA_ROOT:?defina NAS_MEDIA_ROOT: raiz do disco de mídia no NAS (docs/hosts/nas/README.md)}/Apps/syncthing/Biblioteca/.stignore|services/syncthing/stignore"
+  "${NAS_MEDIA_ROOT:?defina NAS_MEDIA_ROOT: raiz do disco de mídia no NAS (docs/hosts/nas.md)}/Apps/syncthing/Biblioteca/.stignore|services/syncthing/stignore"
 )
 
 ok=0; diff=0; erro=0

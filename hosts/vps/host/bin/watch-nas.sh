@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Vigia do NAS, na VPS ( e 276): a cada 2 min, checa o heartbeat do NAS e avisa por fora no ntfy.sh.
+# Vigia do NAS, na VPS: a cada 2 min, checa o heartbeat do NAS e avisa por fora no ntfy.sh.
 #
-# Critério único (): o heartbeat do nó tag:homenas no Headscale (`lastSeen`). Sem heartbeat por mais
+# Critério único: o heartbeat do nó tag:homenas no Headscale (`lastSeen`). Sem heartbeat por mais
 # de SIGNAL_MAX segundos (15 min), um único aviso "NAS fora do ar" (prioridade alta); na volta, "NAS voltou".
 # O nó offline no Headscale e o `tailscale ping` são diagnóstico do fallback: não geram aviso separado, então
 # um blink de rede menor que 15 min (queda de energia) não avisa. Se o Headscale não devolver `lastSeen`, o

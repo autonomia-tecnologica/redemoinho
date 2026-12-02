@@ -40,7 +40,7 @@ ARCH_SECTIONS = (
 LEGACY_SURFACE = ("viewer", "tmux", "painel", "statusbar", "ai-tmux-workspace",
                   "ambiente-de-trabalho", "pkexec")
 HEADLESS_DOCS = (
-    DOCS / "README.md",
+    DOCS / "redemoinho-cli.md",
     DOCS / "SECURITY.md",
 )
 

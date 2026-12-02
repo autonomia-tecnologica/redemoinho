@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daemon de alertas do desktop (): as mesmas fontes e regras do APK (apps/alertas/), em notify-send.
+"""Daemon de alertas do desktop: as mesmas fontes e regras do APK (apps/alertas/), em notify-send.
 
 Fontes:
 - NAS: `ssh nas` roda `curl -sN` no loopback do ntfy (127.0.0.1:8093) com um token SÓ DE LEITURA em `alerts*`

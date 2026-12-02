@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""API do painel na VPS (): monitoramento, histórico de alertas e enrollment.
+"""API do painel na VPS: monitoramento, histórico de alertas e enrollment.
 
 Só biblioteca padrão. O serviço fala TLS direto na tailnet (`http.server` + `ssl`)
 e verifica o certificado de aparelho em toda rota, menos o enrollment:
@@ -534,7 +534,7 @@ def _poller(app: App, stop: threading.Event) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="API do painel ()")
+    parser = argparse.ArgumentParser(description="API do painel")
     parser.add_argument("--bind", help="IP de escuta (padrão: PAINEL_BIND ou 127.0.0.1)")
     parser.add_argument("--port", type=int, help="porta (padrão: PAINEL_PORT ou 8710)")
     parser.add_argument("--tls-cert", type=Path, help="certificado TLS do servidor")

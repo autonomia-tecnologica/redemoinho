@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Abre um popup (zenity) para o <usuario> digitar segredos e grava cada um em
-# dotfiles/secrets.enc.yaml (sops+age). O valor nunca passa pela sessão da LLM,
+# instance/dotfiles/secrets.enc.yaml (sops+age). O valor nunca passa pela sessão da LLM,
 # nem por argv, nem por arquivo em claro: decifra -> acrescenta -> recifra via pipe.
 #
 # Uso: request-secret.sh <chave> [<chave>...]   ex.: opensubtitles_user opensubtitles_pass
 # Chave que termina em _pass/_password/_key/_token/_secret abre campo oculto.
 # Cancelar o popup, ou deixar vazio, pula a chave (não grava nada).
 set -euo pipefail
-SECRETS="${SECRETS:-$HOME/Repos/redemoinho/dotfiles/secrets.enc.yaml}"
+SECRETS="${SECRETS:-$HOME/Repos/redemoinho/instance/dotfiles/secrets.enc.yaml}"
 # sops acha o .sops.yaml pelo cwd quando lê de /dev/stdin; aponta explícito.
 SOPSCFG="$(dirname "$SECRETS")/.sops.yaml"
 

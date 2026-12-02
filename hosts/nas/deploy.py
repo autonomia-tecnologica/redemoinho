@@ -17,7 +17,7 @@ Uso:
     python3 hosts/nas/deploy.py --rollback REV [--json]
 
 O schema comum (e o motor) mora em `hosts/deploy_kit/`. O `core` puxa do repo
-publico com deploy key (); a migracao unica do bare antigo para o
+publico com deploy key; a migracao unica do bare antigo para o
 historico publico e `hosts/nas/bin/migrate-public-remote.sh`, rodada antes do
 primeiro apply.
 """
@@ -115,7 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(
                 "deploy: falta o manifesto real instance/hosts/nas/deploy.yaml; copie "
                 "hosts/nas/deploy.example.yaml para lá e troque os placeholders "
-                "(docs/hosts/nas/README.md, passo 1)",
+                "(docs/hosts/nas.md, passo 1)",
                 file=sys.stderr,
             )
             return 2

@@ -1,4 +1,4 @@
-# Recalcula os gates de IP do Caddy do desktop e recarrega só quando mudam ().
+# Recalcula os gates de IP do Caddy do desktop e recarrega só quando mudam.
 # Instalar (usuário, sem root):
 #   systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/caddy-sync.service \
 #     ~/Repos/redemoinho/hosts/desktop/systemd/caddy-sync.timer

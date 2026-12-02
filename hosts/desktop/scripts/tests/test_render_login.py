@@ -1,4 +1,4 @@
-"""Testes do login padrão do catálogo do desktop (): authelia por omissão.
+"""Testes do login padrão do catálogo do desktop: authelia por omissão.
 
 `login` ausente é authelia (o Caddy gera o forward_auth); a exceção (`oidc`, `app`, `none`) é
 explícita e diz o motivo no `note`. Rodar: pytest hosts/desktop/scripts/tests (com pytest do uv).
@@ -19,7 +19,7 @@ import render  # noqa: E402
 from catalog_fixtures import MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
 
 
-# ---------------------------------------------------------------- login padrão ()
+# ---------------------------------------------------------------- login padrão
 
 
 def test_missing_login_defaults_to_authelia(tmp_path):

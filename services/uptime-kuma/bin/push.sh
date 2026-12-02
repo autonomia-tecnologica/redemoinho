@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Envia um heartbeat a um monitor Push do Uptime Kuma (). Uso:
+# Envia um heartbeat a um monitor Push do Uptime Kuma. Uso:
 #
 #   bash push.sh <nome> <up|down> "<mensagem>"
 #

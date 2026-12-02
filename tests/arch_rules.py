@@ -32,7 +32,7 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 TAXONOMY: dict[str, tuple[str, str | None]] = {
     "apps": ("layer", "docs/apps/ARCH.md"),
     "brand": ("layer", "docs/brand/ARCH.md"),
-    "deps": ("deps", "docs/deps/README.md"),
+    "deps": ("deps", "docs/deps.md"),
     "docs": ("docs", None),
     "dotfiles": ("layer", "docs/dotfiles/ARCH.md"),
     "hosts": ("layer", "docs/hosts/ARCH.md"),
@@ -44,18 +44,11 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
     ".githooks": ("automation", None),
 }
 
-# Markdown fora de docs/ é exceção declarada, com motivo. O contrato e os
-# arquivos de entrada da raiz ficam aqui; README de ferramenta também, porque
-# é lido junto do código que descreve. Entrada obsoleta reprova.
+# Markdown só na raiz (README, ARCH, SECURITY) e em docs/. Entrada obsoleta reprova.
 MARKDOWN_ALLOWLIST = {
     "ARCH.md": "contrato de desenho da raiz",
     "README.md": "índice e entrada do projeto",
     "SECURITY.md": "modelo de ameaça do ambiente",
-    "services/vm-vpn/guest/README.md": "lido dentro do guest montado pela VM",
-    "tools/atchi/LICENSE.md": "texto de licença do upstream, acompanha o código",
-    "tools/atchi/TRADEMARK.md": "política de marca do upstream",
-    "tools/desktop-vm/README.md": "lido com o script da própria ferramenta",
-    "tools/web-test/README.md": "lido com o script da própria ferramenta",
 }
 
 # Caminho fixo de usuário ou de máquina. `/srv/` é caminho da máquina e o
@@ -71,11 +64,8 @@ FIXED_PATH_ALLOWLIST = {
     "tools/redemoinho-cli/src/agents/opencode.py": "entradas de PATH do usuário",
 }
 
-# Nome de segredo em claro versionado. `.enc.yaml` é o cofre cifrado sops+age;
-# ele migra para a instância () e até lá fica congelado aqui.
-SECRET_ALLOWLIST = {
-    "dotfiles/secrets.enc.yaml": "cofre sops+age cifrado, migra para a instância",
-}
+# Nome de segredo versionado. Nenhuma exceção: cofre, cifrado ou não, mora na instância.
+SECRET_ALLOWLIST: dict[str, str] = {}
 
 # Classes que rodam o próprio freio e o meta-teste, não uma regra do mapa.
 META_CLASSES = {"BrakeSelfTests", "ContractMap", "MapSelfTests"}

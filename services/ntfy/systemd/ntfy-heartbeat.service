@@ -1,4 +1,4 @@
-# Heartbeat da central de alertas (): publica em alerts-heartbeat. Disparado pelo timer de 5 min.
+# Heartbeat da central de alertas: publica em alerts-heartbeat. Disparado pelo timer de 5 min.
 # Roda como nas (dono do token em ~nas/.config/ntfy/heartbeat.token). Chama o script com /usr/bin/bash:
 # o Syncthing grava 0644, então exec direto falha (203/EXEC). Ver services/ntfy/README.md.
 [Unit]

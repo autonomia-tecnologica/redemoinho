@@ -1,4 +1,4 @@
-"""Restart da API do painel (): alertas e fila de enrollment no SQLite.
+"""Restart da API do painel: alertas e fila de enrollment no SQLite.
 
 Sobe o processo de verdade (`painel.py`), derruba e sobe de novo apontando para o
 mesmo diretório de dados. O que veio do ntfy continua na resposta mesmo com a

@@ -11,7 +11,7 @@
 #   2. monta o catálogo novo e roda render.py sobre ele (catálogo inválido para aqui);
 #   3. gera senha aleatória e hash argon2id pela imagem do Authelia (tag fixa). Nenhuma senha
 #      em argv: o próprio Authelia sorteia a senha com --random;
-#   4. grava o usuário em vpn_authelia_users_yml (dotfiles/secrets.enc.yaml, sops, por pipe);
+#   4. grava o usuário em vpn_authelia_users_yml (instance/dotfiles/secrets.enc.yaml, sops, por pipe);
 #   5. grava people: em people.yaml e a policy regenerada em host/headscale/policy.hujson.
 # A senha sai UMA vez, no terminal. Não é gravada em lugar nenhum: passe ao guest por fora.
 #
@@ -27,7 +27,7 @@ vps="$(cd "$here/../.." && pwd)"                     # .../hosts/vps
 repo="$(cd "$here/../../../.." && pwd)"                  # raiz do checkout (tem dotfiles/)
 
 DOMAIN="${VPN_DOMAIN:-example.test}"
-SECRETS="${SECRETS:-$repo/dotfiles/secrets.enc.yaml}"
+SECRETS="${SECRETS:-$repo/instance/dotfiles/secrets.enc.yaml}"
 SOPSCFG="${SOPSCFG:-$repo/dotfiles/.sops.yaml}"
 CATALOG="${CATALOG:-$vps/people.yaml}"
 DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
@@ -103,7 +103,7 @@ if ! { sops --config "$SOPSCFG" -d "$SECRETS" \
         python3 -I "$GUESTS_PY" users-add \
       | sops --config "$SOPSCFG" -e --input-type yaml --output-type yaml \
              --filename-override "$SECRETS" /dev/stdin > "$enc"; }; then
-  die "gravação do users.yml falhou; dotfiles/secrets.enc.yaml não foi alterado"
+  die "gravação do users.yml falhou; instance/dotfiles/secrets.enc.yaml não foi alterado"
 fi
 chmod 600 "$enc"
 mv "$enc" "$SECRETS"

@@ -1,4 +1,4 @@
-# Launcher Android: a escolha ()
+# Launcher Android: a escolha
 
 O launcher é o da **tela inicial do Android**, não o menu do Sway. A escolha está fechada: o
 launcher oficial é o **Kvaesitso** (decisão do <usuario>, 30/11/2026; é o que ele usa no A17).

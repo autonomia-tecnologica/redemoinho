@@ -1,4 +1,4 @@
-# API do painel (): base fixa, usuário sem privilégio, só a biblioteca padrão.
+# API do painel: base fixa, usuário sem privilégio, só a biblioteca padrão.
 FROM python:3.13.5-slim-bookworm
 
 RUN groupadd --system --gid 10002 painel \

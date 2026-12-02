@@ -93,13 +93,13 @@ class OpenCodeDirectoryTests(unittest.TestCase):
             conn = sqlite3.connect(db)
             conn.execute(
                 "INSERT INTO session_v2 VALUES (?, ?, ?)",
-                ("Caminho atual no topo do Ghostty", str(project), 1),
+                ("Caminho atual no topo do Terminal", str(project), 1),
             )
             conn.commit()
             conn.close()
             with mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp}):
                 self.assertEqual(
-                    mod.opencode_directory("OC | Caminho atual no topo do Desktop…"),
+                    mod.opencode_directory("OC | Caminho atual no topo do Termi…"),
                     str(project),
                 )
 

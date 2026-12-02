@@ -1,4 +1,4 @@
-"""Wrapper de unittest para o teste shell do hardlink ().
+"""Wrapper de unittest para o teste shell do hardlink.
 
 O teste de verdade é `test_hardlink.sh`; aqui ele entra no `unittest discover`
 usado pelo Makefile e pela CI, sem depender de pytest. O teste shell usa

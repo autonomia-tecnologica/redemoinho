@@ -1,4 +1,4 @@
-"""Enrollment do painel (): fila sem certificado e aprovação de admin.
+"""Enrollment do painel: fila sem certificado e aprovação de admin.
 
 O celular posta o CSR com nonce; o desktop aprova com o certificado de admin. A API
 não emite nada: só guarda a fila no SQLite e devolve o certificado aprovado. Sem

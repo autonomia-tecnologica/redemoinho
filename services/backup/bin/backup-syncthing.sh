@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Copia o Syncthing do NAS ($APPS_ROOT/syncthing) para o HD de backup, uma pasta por vez ():
+# Copia o Syncthing do NAS ($APPS_ROOT/syncthing) para o HD de backup, uma pasta por vez:
 #   /mnt/Backup/Syncthing/Biblioteca/  a Biblioteca
 #   /mnt/Backup/Syncthing/config/  para a config do Syncthing (chave de API, ids, senha da GUI: cifrada no B2)
 # Caminho: Syncthing NAS -> HD (aqui) -> B2 (bin/backup-b2.sh, que sobe o HD inteiro, incluindo este subdiretório).

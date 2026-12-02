@@ -1,4 +1,4 @@
-"""Freio leve do padrão de desenvolvimento ().
+"""Freio leve do padrão de desenvolvimento.
 
 Não roda as ferramentas: confere que a configuração e os alvos existem, para o
 `make lint` não sumir numa refatoração. O lint de verdade é o próprio `make lint`;
@@ -71,7 +71,7 @@ class DevelopmentStandard(unittest.TestCase):
                 self.assertIn(f"| {language} |", text)
 
     def test_docs_index_points_to_development(self):
-        text = (ROOT / "docs/README.md").read_text(encoding="utf-8")
+        text = (ROOT / "docs/index.md").read_text(encoding="utf-8")
         self.assertIn("(development.md)", text)
 
     def test_editorconfig_covers_code_and_docs(self):

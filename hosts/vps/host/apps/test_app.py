@@ -34,7 +34,7 @@ SERVICES = (
     "ntfy", "radicale", "syncthing", "series-manager", "movie-manager", "indexer", "subtitles",
     "visualizer", "torrent-client", "languagetool",
 )
-# Interface (): a mesma família em brand/ui/ e no fim das linhas do portal.
+# Interface: a mesma família em brand/ui/ e no fim das linhas do portal.
 UI_ICONS = ("search", "external-link", "chevron-right")
 
 

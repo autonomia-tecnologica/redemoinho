@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reinício por mudança de config (). Biblioteca: só define funções, sem efeito ao ser
+# Reinício por mudança de config. Biblioteca: só define funções, sem efeito ao ser
 # lida. Quem chama é o bootstrap.sh (up), depois do `docker compose up -d`.
 #
 # Motivo: Authelia (configuration.yml, users.yml, segredos) e Headscale (config.yaml,

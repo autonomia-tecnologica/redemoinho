@@ -1,4 +1,4 @@
-# Completa a biblioteca até toda década do ranking ter 500 músicas ().
+# Completa a biblioteca até toda década do ranking ter 500 músicas.
 # Ver instance/tools/music/download-spotdl.py e a linha `music/` do README de Códigos.
 [Unit]
 Description=Baixa o áudio original até toda década do ranking ter 500 músicas

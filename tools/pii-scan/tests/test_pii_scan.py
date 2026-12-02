@@ -20,7 +20,7 @@ NAME = "Pessoa Teste"
 EMAIL = "pessoa@teste.invalid"
 DOMAIN = "dominio-teste.invalid"
 HOME = "/home/pessoateste"
-IP = "192.0.2.10"
+IP = "100." + "101.2.3"
 VALUES = [NAME, EMAIL, DOMAIN, HOME, IP]
 
 CONFIG = {
@@ -202,6 +202,66 @@ class ScanTest(unittest.TestCase):
             code = ps.main([str(plain), "--config", str(self.cfg)])
         self.assertEqual(code, 2)
         self.assertIn("não é repo git", err.getvalue())
+
+    # fixtures de sops montadas em runtime: o texto deste arquivo não pode casar com o scan
+    def _sops_blob(self) -> str:
+        return "token: " + "ENC" + "[AES256_GCM,data:abc,iv:x,tag:y,type:str]\n"
+
+    def test_sops_valor_cifrado_na_arvore_vale_sem_config_de_sops(self):
+        (self.repo / "a.yaml").write_text(self._sops_blob(), encoding="utf-8")
+        commit(self.repo, "add")
+        code, out, _ = self.run_scan("--no-history")
+        self.assertEqual(code, 1)
+        self.assertIn("a.yaml:1", out)
+        self.assertIn("[sops]", out)
+        self.assertNotIn("abc", out)
+
+    def test_sops_metadado_recipient_e_chave_age(self):
+        recipient = "age" + "1" + "q" * 58
+        (self.repo / "m.yaml").write_text("sops:\n  age:\n    - recipient: " + recipient + "\n", encoding="utf-8")
+        (self.repo / "k.txt").write_text("AGE-SECRET-KEY-" + "1ABC\n", encoding="utf-8")
+        commit(self.repo, "add")
+        code, out, _ = self.run_scan("--no-history")
+        self.assertEqual(code, 1)
+        for where in ("m.yaml:1", "m.yaml:3", "k.txt:1"):
+            self.assertIn(where, out)
+        self.assertNotIn(recipient, out)
+
+    def test_sops_nome_de_arquivo_na_arvore_e_no_historico(self):
+        for name in ("secrets.enc.yaml", ".sops.yaml", "chave.age"):
+            (self.repo / name).write_text("x\n", encoding="utf-8")
+        commit(self.repo, "add")
+        git(self.repo, "rm", "-q", "-f", "secrets.enc.yaml", ".sops.yaml", "chave.age")
+        commit(self.repo, "rm")
+        code, out, _ = self.run_scan()
+        self.assertEqual(code, 1)
+        self.assertIn("caminho-hist", out)
+        self.assertIn("secrets.enc.yaml", out)
+        self.assertNotIn("caminho ", out)  # já removidos da árvore atual
+
+    def test_sops_valor_removido_continua_no_historico(self):
+        (self.repo / "a.yaml").write_text(self._sops_blob(), encoding="utf-8")
+        commit(self.repo, "add")
+        git(self.repo, "rm", "-q", "-f", "a.yaml")
+        commit(self.repo, "rm")
+        code, out, _ = self.run_scan()
+        self.assertEqual(code, 1)
+        self.assertIn("historico", out)
+
+    def test_citar_sops_em_prosa_nao_casa(self):
+        (self.repo / "doc.md").write_text("Segredos ficam no sops com age; veja o cofre.\nsops: cifra e decifra.\n", encoding="utf-8")
+        commit(self.repo, "doc")
+        code, out, _ = self.run_scan()
+        self.assertEqual(code, 0, out)
+
+    def test_sops_allow_nao_afrouxa_a_categoria_fixa(self):
+        cfg = {**CONFIG, "allow": {"sops": [{"regex": "ENC"}]}}
+        c = self.tmp / "allow.json"
+        c.write_text(json.dumps(cfg), encoding="utf-8")
+        (self.repo / "a.yaml").write_text(self._sops_blob(), encoding="utf-8")
+        commit(self.repo, "add")
+        code, out, _ = self.run_scan("--no-history", config=c)
+        self.assertEqual(code, 1, out)
 
 
 if __name__ == "__main__":

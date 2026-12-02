@@ -1,4 +1,4 @@
-"""mTLS da API do painel: cadeia, validade e revogação ().
+"""mTLS da API do painel: cadeia, validade e revogação.
 
 O ssl faz a cadeia e a data no handshake (`CERT_OPTIONAL`, para o enrollment sem
 certificado). A API responde 401 sem certificado e com certificado revogado; a

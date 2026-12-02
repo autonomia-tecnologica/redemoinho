@@ -1,4 +1,4 @@
-# Uptime Kuma no NAS (painel "está de pé" e heartbeats), desde 29/11/2026 (). Container só dele
+# Uptime Kuma no NAS (painel "está de pé" e heartbeats), desde 29/11/2026. Container só dele
 # (regra do NAS: um serviço por container).
 #
 # Rede do host (network_mode: host): o Kuma faz os checks a partir do NAS (HTTP da VPS e dos domínios,

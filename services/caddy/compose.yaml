@@ -1,4 +1,4 @@
-# Caddy do desktop (). network_mode host: escuta só no IP da tailnet ($TAILNET_IP_PC),
+# Caddy do desktop. network_mode host: escuta só no IP da tailnet ($TAILNET_IP_PC),
 # definido no desktop.caddy gerado. Nada daqui vai para o repo: a config vem de
 # ~/.config/caddy/site (bin/caddy-sync.sh) e o token de ~/.config/caddy/.env (bin/caddy-env.sh).
 # Imagem: infra/caddy:2.11.9-cf0.2.4 (Dockerfile ao lado: Caddy 2.11.9 + caddy-dns/cloudflare v0.2.4).

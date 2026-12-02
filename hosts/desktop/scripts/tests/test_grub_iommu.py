@@ -1,4 +1,4 @@
-"""Testa a fonte versionada do GRUB do desktop ().
+"""Testa a fonte versionada do GRUB do desktop.
 
 Lê o arquivo de `etc/default/grub` sem tocar no `/etc/default/grub` real: o objetivo é
 garantir que a fonte leve o kernel AMD e a VL805 no vfio-pci, sem o resíduo Intel.

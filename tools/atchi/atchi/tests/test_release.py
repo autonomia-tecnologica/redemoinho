@@ -291,7 +291,7 @@ class TheSbom(unittest.TestCase):
         self.assertEqual(python["hashes"], [{"alg": "SHA-256", "content": digest}])
 
     def test_the_composition_carries_no_proxy_of_the_instance(self):
-        # Caddy and Authelia left the artifact (): the instance's infra
+        # Caddy and Authelia left the artifact: the instance's infra
         # is not a component of Atchi, so the document does not name it.
         names = [component["name"] for component in self.doc["components"]]
         self.assertNotIn("caddy", names)

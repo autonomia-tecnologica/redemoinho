@@ -1,4 +1,4 @@
-"""Teste do bypass da tela de administração do Beszel no desktop-nas.caddy ()."""
+"""Teste do bypass da tela de administração do Beszel no desktop-nas.caddy."""
 
 from __future__ import annotations
 

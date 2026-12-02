@@ -1,5 +1,5 @@
 /*******************************************************
- * Rofi: busca de aplicações da Redemoinho ().
+ * Rofi: busca de aplicações da Redemoinho.
  *
  * Lista única, compacta e em fonte mono, no visual de terminal da
  * Waybar. O tema base vem de ~/.config/rofi/redemoinho.rasi

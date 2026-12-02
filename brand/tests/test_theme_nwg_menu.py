@@ -1,4 +1,4 @@
-"""Testes do tema do nwg-menu (), separados para não crescer test_theme.
+"""Testes do tema do nwg-menu, separados para não crescer test_theme.
 
 Rodar: python3 -m unittest discover -s brand/tests -p 'test_*.py'
 """

@@ -23,7 +23,7 @@ ANDROID_NS = "http://schemas.android.com/apk/res/android"
 VIEWPORT = 108.0
 VISIBLE = 72.0  # janela visível do ícone adaptativo (o portal mostra o tile de 108 inteiro)
 PIVOT = VIEWPORT / 2
-OPTICAL_SCALE = VISIBLE / VIEWPORT  # mesmo tamanho óptico da tela de apps ()
+OPTICAL_SCALE = VISIBLE / VIEWPORT  # mesmo tamanho óptico da tela de apps
 
 PRESENTATION = {
     "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",

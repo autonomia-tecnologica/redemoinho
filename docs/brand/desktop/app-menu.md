@@ -39,7 +39,7 @@ ls ~/.local/share/icons/Redemoinho/scalable/apps | head
 | **SwayNC** | GTK | tema do sistema | não é menu de apps |
 
 O menu do Sway está resolvido com o nwg-menu e o resto da lista fica como candidato, sem bloquear a
-identidade. A decisão que importa é o **launcher Android** ().
+identidade. A decisão que importa é o **launcher Android**.
 
 ## O que o menu do Sway não faz
 

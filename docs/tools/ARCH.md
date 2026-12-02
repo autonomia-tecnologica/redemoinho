@@ -27,8 +27,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/redemoinho-cli`; a pessoa edita |
 | registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/redemoinho-cli`; a ferramenta escreve |
 | escrita de arquivo | cada ferramenta no próprio domínio (`Arquivos/`, `Tabelas/`, `Biblioteca/` declarada) |
-| segredo | `tools/secrets/request-secret.sh` grava cifrado em `dotfiles/secrets.enc.yaml` (exceção de caminho) |
-| texto ao usuário | `docs/tools/README.md` e o README da ferramenta |
+| segredo | `tools/secrets/request-secret.sh` grava cifrado em `instance/dotfiles/secrets.enc.yaml` (exceção de caminho) |
+| texto ao usuário | `docs/tools/tools.md` e o README da ferramenta |
 
 ## Config e estado
 
@@ -50,7 +50,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | caminho | o que é |
 |---|---|
 | `tools/<pasta>/` | uma ferramenta por assunto |
-| `docs/tools/README.md` | índice das ferramentas e a regra "fica × migra" |
+| `docs/tools/tools.md` | índice das ferramentas e a regra "fica × migra" |
 | `tools/redemoinho-cli/` | a CLI única `redemoinho` e o adaptador de agente |
 | `tools/atchi/atchi/jev.py` | único ponto do Jev |
 | `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |

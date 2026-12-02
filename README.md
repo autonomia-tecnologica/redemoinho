@@ -21,13 +21,13 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 | camada | doc | o que é |
 |---|---|---|
-| `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`README`](docs/apps/README.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
+| `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`README`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
 | `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
 | `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS); a `oracle/` está aposentada e sai do repo |
-| `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`README`](docs/tools/README.md) | ferramentas e scripts avulsos, um assunto por pasta |
-| `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`README`](docs/dotfiles/README.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
-| `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`README`](docs/brand/README.md) | a marca: símbolo, ícones e os geradores de tema |
-| `deps/` | [`docs/deps/README.md`](docs/deps/README.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
+| `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`README`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
+| `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`README`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
+| `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`README`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
+| `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base
 
@@ -44,7 +44,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 ## Segurança
 
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
-  `dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
+  `instance/dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
 - A sessão não eleva privilégio; comando administrativo é da pessoa, que recebe o comando inteiro
   numa linha e aplica.
 - Serviço novo segue o `SECURITY.md`: login pelo Authelia quando ele atende o app, credencial interna
@@ -55,7 +55,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - Todo item nasce na instância (`instance/`), que é privada e fica fora do git do público. O repo
   público `git@github.com:org-exemplo/redemoinho.git` é um snapshot: só recebe o que o
   <usuario> decidir promover de lá, sanitizado pelo . Ninguém empurra o histórico local (com
-  `dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
+  `instance/dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
   NAS (`redemoinho-instancia.git`).
 - Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
   código fica) ou apagar do repositório (sai do git e do histórico). O que sai da instância não sai
@@ -70,7 +70,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   (`/home/nas/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`: deploy é
   `python3 hosts/nas/deploy.py --apply` no desktop, que faz o `pull --ff-only` e instala só o que
   difere. A sequência de aplicação e o ponto de volta estão em
-  [`docs/hosts/nas/README.md`](docs/hosts/nas/README.md).
+  [`docs/hosts/nas.md`](docs/hosts/nas.md).
 - Enquanto a migração não é aplicada no NAS, o push ainda vai para o bare `nas:.../redemoinho.git` e
   o hook antigo atualiza `/srv/redemoinho`; depois dela, o bare antigo (com dado pessoal) pode ser
   arquivado.
@@ -85,7 +85,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 ## Desenvolvimento
 
 Na raiz do repo, instale uma vez as dependências de sistema de [`deps/arch.txt`](deps/arch.txt)
-(pacotes do Arch Linux base; os demais assuntos estão em [`docs/deps/README.md`](docs/deps/README.md)):
+(pacotes do Arch Linux base; os demais assuntos estão em [`docs/deps.md`](docs/deps.md)):
 
 ```sh
 make deps

@@ -1,4 +1,4 @@
-"""Testes do sway-menu: o wrapper chamado pelo Sway e pela Waybar ( e 254).
+"""Testes do sway-menu: o wrapper chamado pelo Sway e pela Waybar.
 
 O nwg-menu e o catcher são substituídos por stubs no PATH; nada abre janela.
 O catcher real (GtkLayerShell) só se confere no guest; aqui ficam a ordem de

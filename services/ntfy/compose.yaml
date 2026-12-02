@@ -1,4 +1,4 @@
-# ntfy no NAS (serviço de push da casa), desde 29/11/2026 (). Container só dele (regra do NAS).
+# ntfy no NAS (serviço de push da casa), desde 29/11/2026. Container só dele (regra do NAS).
 #
 # Acesso: só admin pela tailnet. O Caddy do NAS atende ntfy.<dominio> com o gate de IP admin
 # (admin-ips.caddy, como o Vaultwarden). Sem forward_auth: os clientes de push (app Android, curl)

@@ -1,6 +1,6 @@
 """Testes de host/bin: node-map.sh com a tag do catálogo (tags: -> admins).
 
-O gate de IP de admin não é mais da VPS (): está em hosts/desktop/scripts/gates.py.
+O gate de IP de admin não é mais da VPS: está em hosts/desktop/scripts/gates.py.
 
 Usam um `headscale` falso (HEADSCALE_CMD) que imprime uma lista de nós fixa, e o modo --dry-run,
 que não grava nada nem recarrega o Caddy. Precisam de jq e de bash; sem jq, pulam.

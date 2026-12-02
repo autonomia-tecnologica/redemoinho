@@ -1,4 +1,4 @@
-"""Streaming atrás do Authelia: forward_auth one_factor e SSO por header confiável ().
+"""Streaming atrás do Authelia: forward_auth one_factor e SSO por header confiável.
 
 O catálogo deixa de usar `login: app`: `streaming.` passa pelo forward_auth (admins e guests), o
 Caddy copia `Remote-User`/`Remote-Groups` e injeta o segredo do plugin Remote Auth. O guest segue no

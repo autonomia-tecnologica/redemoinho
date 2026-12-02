@@ -1,4 +1,4 @@
-"""Declaração do serviço do painel: compose, Dockerfile e README ().
+"""Declaração do serviço do painel: compose, Dockerfile e README.
 
 O deploy é do Fulano; esta suíte só confere que o que vai para a VPS bate com o
 `vps.yaml`, que a CA entra somente leitura e que nada abre porta sem TLS.

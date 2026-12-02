@@ -1,4 +1,4 @@
-# Stack da API do painel (). Um container, rede do host, TLS próprio na
+# Stack da API do painel. Um container, rede do host, TLS próprio na
 # tailnet: o Caddy da VPS não fica na frente e o mTLS é do serviço.
 #
 # `PAINEL_BIND` e `PAINEL_PORT` repetem `painel.bind` e `painel.port` de ../../../vps.yaml

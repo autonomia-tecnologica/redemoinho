@@ -1,4 +1,4 @@
-# Sessão de jogos do gamer no VT2 (): gamescope + Steam Big Picture.
+# Sessão de jogos do gamer no VT2: gamescope + Steam Big Picture.
 # Unit de sistema porque ela é dona do VT e abre a sessão PAM (logind, áudio e
 # uaccess do /dev/uinput). O Sunshine é unit de usuário do gamer, iniciada pelo
 # wrapper /usr/local/bin/gamer-session quando o gamescope sobe.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup-gamer.sh - prepara o usuário gamer isolado para o Moonlight ().
+# setup-gamer.sh - prepara o usuário gamer isolado para o Moonlight.
 #
 # Mede o estado da máquina e imprime, em ordem, os comandos que a pessoa roda com
 # a elevação dela. O script NUNCA chama sudo, nunca cria usuário e nunca escreve
@@ -39,7 +39,7 @@ repo="$(cd "$here/../.." && pwd)"                         # raiz do checkout
 
 usage() {
   cat <<'EOF'
-setup-gamer.sh - prepara o usuário gamer isolado para o Moonlight ().
+setup-gamer.sh - prepara o usuário gamer isolado para o Moonlight.
 
 Uso:
   setup-gamer.sh            imprime o plano (só o que falta)

@@ -1,4 +1,4 @@
-# Timer do vigia da VPS no NAS (): a cada 2 min. Ver watch-vps.service.
+# Timer do vigia da VPS no NAS: a cada 2 min. Ver watch-vps.service.
 [Unit]
 Description=Timer de 2 min para watch-vps.service
 

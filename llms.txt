@@ -13,12 +13,12 @@ and reviewed by a person. Most documents are written in Brazilian Portuguese (pt
 - [README](README.md): overview, layers, security, git/deploy and test commands.
 - [ARCH](ARCH.md): the repo's design contract; layers, dependency direction and effect owners.
 - [SECURITY](SECURITY.md): threat model, invariants and what the generator refuses.
-- [Documentation](docs/README.md): browsable index of everything under `docs/`.
+- [Documentation](docs/index.md): browsable index of everything under `docs/`.
 
 ## Harness
 
 - [HARNESS](docs/harness/HARNESS.md): the lean, canonical rule text loaded into every session.
-- [Harness index](docs/harness/README.md): when to read each rule.
+- [Harness index](docs/harness/harness.md): when to read each rule.
 - [enforced.yaml](docs/harness/enforced.yaml): the declarative list of what becomes a hook block or a `deny`.
 - [arch-format](docs/harness/arch-format.md): the minimum shape of a per-layer `ARCH.md`.
 - [choke-point](docs/harness/choke-point.md): a single owner per effect.
@@ -27,24 +27,24 @@ and reviewed by a person. Most documents are written in Brazilian Portuguese (pt
 
 ## Layers
 
-- [Apps](docs/apps/README.md): apps with a screen, one app per folder and the platform in a subfolder.
-- [Brand](docs/brand/README.md): symbol, icons, design system and theme generators.
-- [Services](docs/services/README.md): one stack per folder, on the machine declared in `hosts/`.
-- [Hosts](docs/hosts/README.md): one folder per machine (`desktop`, `nas`, `vps`).
-- [Tools](docs/tools/README.md): standalone tools and scripts, one subject per folder.
-- [Dotfiles](docs/dotfiles/README.md): the desktop environment; `home/` mirrors `$HOME`.
-- [Workshop](docs/workshop/README.md): recommended kit per activity.
-- [Dependencies](docs/deps/README.md): system dependencies by subject.
+- [Apps](docs/apps/apps.md): apps with a screen, one app per folder and the platform in a subfolder.
+- [Brand](docs/brand/brand.md): symbol, icons, design system and theme generators.
+- [Services](docs/services/services.md): one stack per folder, on the machine declared in `hosts/`.
+- [Hosts](docs/hosts/hosts.md): one folder per machine (`desktop`, `nas`, `vps`).
+- [Tools](docs/tools/tools.md): standalone tools and scripts, one subject per folder.
+- [Dotfiles](docs/dotfiles/dotfiles.md): the desktop environment; `home/` mirrors `$HOME`.
+- [Workshop](docs/workshop/workshop.md): recommended kit per activity.
+- [Dependencies](docs/deps.md): system dependencies by subject.
 
 ## Detail indexes
 
-- [apps/alertas](docs/apps/alertas/README.md), [apps/apps](docs/apps/apps/README.md),
-  [apps/crossing](docs/apps/crossing/README.md), [apps/painel](docs/apps/painel/README.md).
-- [brand/android](docs/brand/android/README.md), [brand/desktop](docs/brand/desktop/README.md),
-  [brand/herdr](docs/brand/herdr/README.md), [brand/services](docs/brand/services/README.md).
-- [hosts/vps](docs/hosts/vps/README.md), [hosts/desktop](docs/hosts/desktop/README.md),
-  [hosts/nas](docs/hosts/nas/README.md).
-- [tools/redemoinho-cli](docs/tools/redemoinho-cli/README.md), [tools/atchi](docs/tools/atchi/README.md).
+- [apps/alertas](docs/apps/alertas.md), [apps/apps](docs/apps/apps/apps.md),
+  [apps/crossing](docs/apps/crossing.md), [apps/painel](docs/apps/painel.md).
+- [brand/android](docs/brand/android/android.md), [brand/desktop](docs/brand/desktop/desktop.md),
+  [brand/herdr](docs/brand/herdr.md), [brand/services](docs/brand/services.md).
+- [hosts/vps](docs/hosts/vps.md), [hosts/desktop](docs/hosts/desktop.md),
+  [hosts/nas](docs/hosts/nas.md).
+- [tools/redemoinho-cli](docs/tools/redemoinho-cli/redemoinho-cli.md), [tools/atchi](docs/tools/atchi/atchi.md).
 
 ## i18n
 

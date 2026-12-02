@@ -1,4 +1,4 @@
-# Mapa textual da rede (), servido no NAS em 127.0.0.1:8094.
+# Mapa textual da rede, servido no NAS em 127.0.0.1:8094.
 # Container caddy:2.11.9-alpine só de arquivo estático: a página é o app/index.html versionado,
 # gerado por build.py a partir dos YAMLs do repo. Quem chega é o Caddy do NAS, com gate de IP
 # admin e Authelia (hosts/desktop/services.yaml, host map). Sem estado em tempo real.

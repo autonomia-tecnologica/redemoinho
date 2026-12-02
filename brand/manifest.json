@@ -45,7 +45,7 @@
     ]
   },
   "includes": [
-    { "path": "docs/brand/README.md", "role": "regra da marca e índice" },
+    { "path": "docs/brand/brand.md", "role": "regra da marca e índice" },
     { "path": "docs/brand/DESIGN.md", "role": "sistema de design (Luna)" },
     { "path": "docs/brand/RULES.md", "role": "regras duras da identidade" },
     { "path": "docs/brand/AGENTS.md", "role": "protocolo de orquestração por LLM" },
@@ -55,18 +55,18 @@
     { "path": "brand/redemoinho.svg", "role": "símbolo da marca, fonte de tudo" },
     { "path": "brand/apps", "role": "ícones dos apps próprios" },
     { "path": "brand/services", "role": "ícones de serviço: fonte dividida em own/ (nosso, navy/moon) e upstream/ (logo oficial)" },
-    { "path": "docs/brand/services/README.md", "role": "classificação, procedência e receita para adicionar um logo oficial" },
+    { "path": "docs/brand/services.md", "role": "classificação, procedência e receita para adicionar um logo oficial" },
     { "path": "brand/services/own", "role": "ícones de serviço próprios e placeholders pendentes (grade navy/moon)" },
     { "path": "brand/services/upstream", "role": "logos oficiais de terceiros, verbatim, com sha256, origem e licença no manifesto" },
     { "path": "brand/ui", "role": "ícones de interface (viewBox 24, currentColor)" },
     { "path": "brand/desktop", "role": "fatia Linux desktop: manifesto de ícones, contrato de launcher e instalação userland" },
-    { "path": "docs/brand/desktop/symbolic/README.md", "role": "símbolos chapados desenhados por nós para apps sem -symbolic oficial" },
+    { "path": "docs/brand/desktop/symbolic.md", "role": "símbolos chapados desenhados por nós para apps sem -symbolic oficial" },
     { "path": "brand/desktop/upstream", "role": "logos oficiais versionados quando o pacote não instala o SVG" },
-    { "path": "brand/android", "role": "porta Android: contrato do launcher (), receita no aparelho e pacote de ícones" },
+    { "path": "brand/android", "role": "porta Android: contrato do launcher, receita no aparelho e pacote de ícones" },
     { "path": "brand/android/iconpack", "role": "pacote ADW do Kvaesitso (appfilter, drawable, iconpack e drawables)" },
     { "path": "brand/android/kvaesitso_backup.py", "role": "patch do backup exportado do Kvaesitso (só iconsPack, iconsPackThemed e iconsThemed)" },
     { "path": "brand/android/kvaesitso", "role": "config versionada da porta Android: snapshot do Kvaesitso do A17 (não é estado da máquina nem template)" },
-    { "path": "docs/brand/android/kvaesitso/README.md", "role": "privacidade, restauração e regra de regravar o snapshot" },
+    { "path": "docs/brand/android/kvaesitso.md", "role": "privacidade, restauração e regra de regravar o snapshot" },
     { "path": "brand/herdr", "role": "consumidor Herdr: tema, tokens de sidebar e contrato de instalação" },
     { "path": "brand/make_icons.py", "role": "PNG, favicon, ícone adaptativo e prévia a partir do símbolo" },
     { "path": "brand/make_services.py", "role": "valida e compõe os ícones de serviço e sincroniza o portal" },
@@ -94,14 +94,14 @@
     { "id": "license", "why": "o redemoinho não tem LICENSE; decidir licença de código e de conteúdo antes de publicar" },
     { "id": "consumer-tests", "why": "brand/tests/test_tokens.py lê dotfiles, apps e portal; o repo de identidade não pode depender de consumidor" },
     { "id": "absolute-paths", "why": "apps/*/config.json aponta para ~ e para brand/..." },
-    { "id": "secrets", "why": "dotfiles/secrets.enc.yaml (sops/age) fica no repo de dotfiles, nunca na identidade" },
+    { "id": "secrets", "why": "o cofre (sops/age) mora na instância, nunca na identidade" },
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
     { "id": "service-icons-pending", "why": "Subtitles e LanguageTool ainda não têm logo oficial vetorial; seguem com placeholder próprio (brand/services/own/)" },
-    { "id": "launcher", "why": "Kvaesitso escolhido (); o pacote cobre a suíte e os serviços próprios; falta instalar e validar a tela mínima no aparelho" },
+    { "id": "launcher", "why": "Kvaesitso escolhido; o pacote cobre a suíte e os serviços próprios; falta instalar e validar a tela mínima no aparelho" },
     { "id": "android", "why": "os logos oficiais de terceiro ficam fora do pacote Android: o conversor de VectorDrawable cobre a grade navy/moon, não gradiente/use do logo" }
   ],
   "future": [
-    { "id": "emulators", "why": "desktop Redemoinho emulável em Windows/macOS (); não é suporte nativo" }
+    { "id": "emulators", "why": "desktop Redemoinho emulável em Windows/macOS; não é suporte nativo" }
   ],
   "commands": {
     "generate": "make -C brand generate",

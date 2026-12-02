@@ -1,4 +1,4 @@
-"""Agente do Beszel na VPS (): compose, bootstrap e deploy batem com o combinado.
+"""Agente do Beszel na VPS: compose, bootstrap e deploy batem com o combinado.
 
 - compose.yaml (hosts/vps/host): só o agente; LISTEN no IP da tailnet da VPS (vps.yaml), porta
   45876 (a mesma da policy, render.BESZEL_AGENT); uid sem root; grupo docker 988 (só leitura do socket);

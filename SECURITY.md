@@ -134,11 +134,11 @@ Logo versionado em `brand/desktop/upstream/` tem soma no `SHA256SUMS` da própri
 
 ## Modelo de ameaça do ambiente (MITRE ATT&CK)
 
-Esta seção é o modelo de ameaça do ambiente (): ativos, fronteiras de confiança,
+Esta seção é o modelo de ameaça do ambiente: ativos, fronteiras de confiança,
 adversários e ameaças nas matrizes **Enterprise v15** e **Mobile** do MITRE ATT&CK. Ela
 complementa o modelo da identidade acima; o da identidade continua dono do SVG, do tema e do
 instalador. Host, serviço, rota ou API nova só entra depois de citar esta seção, e o desenho da
-API do painel () cita o modelo antes de nascer.
+API do painel cita o modelo antes de nascer.
 
 Os papéis são os do `ARCH.md`: `admin` e `guest` para gente; `desktop`, `mobile` e `nas` para
 equipamento; `gateway` e `nas` para servidor. `desktop` é a estação principal (o `desktop` hoje),
@@ -164,7 +164,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 | credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
 | `desktop` | estação principal, chaves SSH e CA, config do Caddy e do OpenCode, agente de IA, dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
 | `mobile` | Android da casa, apps de alerta e painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
-| `nas` | discos, stacks, Biblioteca, Photos, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado () | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
+| `nas` | discos, stacks, Biblioteca, Photos, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
 | `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |
 | tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
 | segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, senha do OpenCode, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
@@ -295,7 +295,7 @@ de raiz abre todos os outros.
 | 7 | E-23: `guest` no movimento lateral | é o acesso de menor confiança e o mais fácil de obter | reduzir o que `guest` alcança e testar a ACL contra abuso |
 | 8 | E-06: Streaming e CUPS na LAN | contornam o Caddy e a ACL | fechar o bind do Streaming e restringir CUPS por host |
 
-### API do painel ()
+### API do painel
 
 O desenho da API do painel cita este modelo e não nasce antes dele. A API é uma fronteira nova:
 sai da tailnet para o `mobile`, guarda histórico de alertas e faz enrollment. Ela herda as linhas
@@ -336,7 +336,7 @@ E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-13, M-15 e M-16 e precisa fech
   `Aceito` fica registrado aqui e é revisto na próxima mudança do ativo.
 - O modelo não guarda segredo, IP, domínio real nem nome de pessoa: ele usa os papéis do
   `ARCH.md` e aponta o caminho do detalhe no README do host ou do stack.
-- A API do painel () e qualquer API futura citam esta seção no próprio desenho e não
+- A API do painel e qualquer API futura citam esta seção no próprio desenho e não
   substituem o modelo por uma lista de requisitos solta.
 
 ## Reportar uma vulnerabilidade
@@ -365,7 +365,7 @@ mesmo canal privado. Se o tema for o vetor da identidade, ele continua dentro do
 
 - `main` é a única linha suportada nesta fase (v0.x, seed).
 - Correção de segurança entra na `main` e no próximo artefato gerado.
-- Não há LTS nem backport até o repo de identidade existir () e ter release versionada.
+- Não há LTS nem backport até o repo de identidade existir e ter release versionada.
 - Artefato antigo em `dist/` não é suportado; regenere.
 
 ## Testes e comandos
@@ -395,11 +395,11 @@ arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusad
    versionado em `desktop/upstream/` tem `SHA256SUMS` conferido no `--check`.
 4. Licença do repo e dos assets ainda está em aberto (bloqueio do ); a política de
    segurança não depende dela, mas a publicação depende.
-5. O **launcher Android** () ainda não tem adaptador; quando tiver, herda S2–S10. O menu
+5. O **launcher Android** ainda não tem adaptador; quando tiver, herda S2–S10. O menu
    do Sway (Rofi/Fuzzel) é outro assunto e não é o launcher Android.
 6. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
    renderizador de cada app.
-7. O modelo do ambiente () é o primeiro inventário da casa, da VPS e do `mobile`. As
+7. O modelo do ambiente é o primeiro inventário da casa, da VPS e do `mobile`. As
    lacunas de saída aberta, WAF, log imutável, disco cifrado do `desktop` e failover aparecem como
    risco residual nas tabelas e ainda não têm mitigação fechada.
 

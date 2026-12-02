@@ -55,7 +55,7 @@ desktop_pc: desktop               # nome do desktop na tailnet; base_domain é t
 
 nodes:                           # nós com Caddy: nome -> IP na tailnet (o `node` de cada serviço usa este nome)
   desktop: 192.0.2.8
-  nas: 192.0.2.5                # NAS ()
+  nas: 192.0.2.5                # NAS
 
 authelia:
   upstream: 192.0.2.6:9091      # Authelia da VPS, na tailnet: forward_auth do desktop
@@ -127,7 +127,7 @@ services:
     port: 8090
     exposure: admin
     bypass_paths: ["/_/*"]
-    note: Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026; ). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. `/_/` (tela de administração do hub) vai direto ao hub, sem forward_auth e ainda sob o gate (), porque o Remote-Email do Authelia derrubava a sessão do superusuário. Se a tela ainda quebrar nas chamadas /api, a alternativa é a porta separada só na tailnet (services/beszel/README.md). O superusuário fica no NAS, fora do repo.
+    note: Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026; ). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. `/_/` (tela de administração do hub) vai direto ao hub, sem forward_auth e ainda sob o gate, porque o Remote-Email do Authelia derrubava a sessão do superusuário. Se a tela ainda quebrar nas chamadas /api, a alternativa é a porta separada só na tailnet (services/beszel/README.md). O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
     node: nas
@@ -238,7 +238,7 @@ services:
     exposure: admin
     header_up:
       Authorization: "{env.OPENCODE_AUTHZ}"
-    note: Servidor web do OpenCode no desktop, em 127.0.0.1:49374 (). Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.
+    note: Servidor web do OpenCode no desktop, em 127.0.0.1:49374. Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.
 
   - name: netmap
     node: nas

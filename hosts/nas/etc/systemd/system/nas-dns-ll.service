@@ -1,4 +1,4 @@
-# <dns-ipv6-ll> no enp3s0 (): endereço do DNS IPv6 da casa (AdGuard, services/adguard). A <roteador-principal> anuncia
+# <dns-ipv6-ll> no enp3s0: endereço do DNS IPv6 da casa (AdGuard, services/adguard). A <roteador-principal> anuncia
 # <dns-ipv6-ll> como DNS IPv6 (RA); o link-local atual do NAS é outro e muda. Este endereço é fixo e
 # persiste após reboot. `ip addr replace` é idempotente.
 # Instalado em /etc/systemd/system/nas-dns-ll.service (ver hosts/nas/README.md).

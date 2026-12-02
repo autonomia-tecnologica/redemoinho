@@ -153,7 +153,7 @@ def test_rejects_unknown_exposure(tmp_path):
 
 
 def test_accepts_guest_with_authelia(tmp_path):
-    """Books (): guest com login authelia (forward_auth, sem gate de IP)."""
+    """Books: guest com login authelia (forward_auth, sem gate de IP)."""
     text = MINIMAL.replace("login: app", "login: authelia", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
     jelly = next(s for s in data["services"] if s["name"] == "streaming")
@@ -167,7 +167,7 @@ def test_rejects_guest_with_oidc(tmp_path):
 
 
 def test_real_catalog_books_is_guest_behind_authelia():
-    """Books (): login pelo Authelia, exposure guest, sem gate de IP, no NAS."""
+    """Books: login pelo Authelia, exposure guest, sem gate de IP, no NAS."""
     data = render.load_catalog(REAL_CATALOG)
     books = next(s for s in data["services"] if s["name"] == "books")
     assert books["exposure"] == "guest"
@@ -590,7 +590,7 @@ def test_real_nas_caddy_radicale_is_admin_authelia_loopback():
 
 
 def test_real_nas_caddy_radicale_has_basic_challenge():
-    """radicale. (): o handle devolve `WWW-Authenticate: Basic realm="authelia"` antes do
+    """radicale.: o handle devolve `WWW-Authenticate: Basic realm="authelia"` antes do
     forward_auth, para o Thunderbird mandar usuário e senha (o Authelia só desafia quem já manda
     Authorization; o DAVx⁵ manda de cara)."""
     data = render.load_catalog(REAL_CATALOG)

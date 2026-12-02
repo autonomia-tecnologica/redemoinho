@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Catcher de clique fora do menu do Sway ().
+"""Catcher de clique fora do menu do Sway.
 
 Overlay transparente do gtk-layer-shell na camada top, ancorado nas quatro
 bordas e com margem inferior igual à altura da barra. A barra e o logo ficam

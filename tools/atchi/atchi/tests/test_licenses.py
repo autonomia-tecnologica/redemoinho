@@ -128,7 +128,7 @@ class TheArtifacts(unittest.TestCase):
             gathered = self.gathered(artifact)
             with self.subTest(artifact=artifact):
                 self.assertIn("atchi/vendor/licenses", gathered)
-                self.assertIn("LICENSE.md", gathered)
+                self.assertIn("LICENSE", gathered)
                 for component in licenses.declared(artifact):
                     self.assertTrue(
                         any(
@@ -197,7 +197,7 @@ class TheRoot(unittest.TestCase):
 
     def test_it_is_mit_and_names_the_holder(self):
         body = licenses.product()
-        assert body is not None, "LICENSE.md is not at the root"
+        assert body is not None, "LICENSE is not at the root"
         self.assertIn("MIT License", body)
         self.assertIn("Copyright (c) 2026 Fulano Exemplo", body)
         self.assertIn("Permission is hereby granted", body)

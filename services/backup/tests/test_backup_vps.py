@@ -1,4 +1,4 @@
-"""Testes do backup da VPS feito pelo NAS (): bin/backup-vps.sh e bin/backup-vps-remote.py.
+"""Testes do backup da VPS feito pelo NAS: bin/backup-vps.sh e bin/backup-vps-remote.py.
 
 Nada toca a VPS nem a rede: o ssh é um stub numa pasta temporária que entra na frente do PATH. O stub
 exige que o NAS NÃO mande comando remoto (o comando é forçado na VPS) e roda o lado remoto localmente,

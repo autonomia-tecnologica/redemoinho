@@ -3,7 +3,7 @@
 Reprova o que o `arch-format.md` exige: as seções mínimas do `ARCH.md` na ordem,
 toda pasta de código citada na seção Camadas e nenhum import de módulo entre
 camadas na direção proibida. Também cobra a ficha `ARCH.md` de cada camada, para
-o detalhe que saiu da raiz não sumir (). Só `unittest` e stdlib: sem
+o detalhe que saiu da raiz não sumir. Só `unittest` e stdlib: sem
 dependência nova.
 
 Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
@@ -17,7 +17,7 @@ ambiente local fica fora.
 
 Leitura e escrita de arquivo continuam permitidas; o freio olha o import de
 módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
-`dotfiles/secrets.enc.yaml`) é acesso por caminho, então não precisa de
+`instance/dotfiles/secrets.enc.yaml`) é acesso por caminho, então não precisa de
 allowlist de import.
 
 Desde o , também é o freio de root de máquina no público: caminho de
@@ -56,7 +56,7 @@ REQUIRED_SECTIONS = (
 # Pastas de código de topo que precisam aparecer na seção Camadas.
 CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "hosts", "services", "tools")
 
-# Fichas de camada: a raiz aponta e o detalhe mora na pasta ().
+# Fichas de camada: a raiz aponta e o detalhe mora na pasta.
 LAYER_DOCS = ("apps", "brand", "dotfiles", "hosts", "services", "tools", "workshop")
 
 # Núcleo que toda ficha de camada declara, além das seções próprias.
@@ -79,7 +79,7 @@ FORBIDDEN_IMPORTS = {
 # Pasta gerada, ambiente local, cache ou instância privada: não é código-fonte da camada.
 # `instance/` é outro repo (gitignored), montado dentro do checkout só para uso local.
 # Pasta oculta de código (`.local`, `.config`) NÃO entra aqui: o freio de tamanho conta
-# o arquivo ().
+# o arquivo.
 IGNORED_PARTS = {
     ".git",
     ".venv",
@@ -95,11 +95,11 @@ IGNORED_PARTS = {
     "games",
 }
 
-# Freio de tamanho (): limite por arquivo-fonte, acima disso quebra em módulo.
+# Freio de tamanho: limite por arquivo-fonte, acima disso quebra em módulo.
 SIZE_LIMIT = 600
 SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 
-# Teto congelado dos 7 arquivos que já passavam do limite antes do freio ().
+# Teto congelado dos 7 arquivos que já passavam do limite antes do freio.
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
     "tools/redemoinho-cli/src/installer.py": 1598,
@@ -111,7 +111,7 @@ SIZE_EXCEPTIONS = {
     "hosts/desktop/scripts/tests/test_render.py": 623,
 }
 
-# Root de máquina no público (): instalação com root, usuário de sistema,
+# Root de máquina no público: instalação com root, usuário de sistema,
 # unit, `/etc` e comando privilegiado nascem e ficam na instância (`instance/`),
 # nunca no repo público. A lista congela o que já existia no público; só encolhe,
 # e entrada obsoleta reprova para sair no mesmo commit (padrão de SIZE_EXCEPTIONS).
@@ -241,7 +241,7 @@ def source_files(base: Path) -> list[Path]:
     """Arquivos-fonte do repo, sem pasta gerada, cache ou ambiente local.
 
     Pasta oculta de código (`.local`, `.config`) entra na conta: o freio de tamanho
-    não tem ponto cego por causa do ponto no nome ().
+    não tem ponto cego por causa do ponto no nome.
     """
     files: list[Path] = []
     for path in sorted(base.rglob("*")):
@@ -402,7 +402,7 @@ class LayerImports(unittest.TestCase):
 
 
 class FileSize(unittest.TestCase):
-    """Nenhum arquivo-fonte passa do limite sem exceção congelada ()."""
+    """Nenhum arquivo-fonte passa do limite sem exceção congelada."""
 
     def test_no_source_file_over_limit(self):
         problems = size_problems(ROOT)
@@ -410,7 +410,7 @@ class FileSize(unittest.TestCase):
 
 
 class MachineRoot(unittest.TestCase):
-    """Nenhum root de máquina novo no público; a instância é a origem ()."""
+    """Nenhum root de máquina novo no público; a instância é a origem."""
 
     def test_no_machine_root_in_public(self):
         problems = machine_root_problems(ROOT)

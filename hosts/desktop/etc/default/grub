@@ -1,4 +1,4 @@
-# Fonte versionada do /etc/default/grub do desktop ().
+# Fonte versionada do /etc/default/grub do desktop.
 # Aplicar com:
 #   sudo install -m 0644 hosts/desktop/etc/default/grub /etc/default/grub && sudo grub-mkconfig -o /boot/grub/grub.cfg
 # Diferença em relação ao padrão da máquina: kernel AMD (amd_iommu=on iommu=pt)

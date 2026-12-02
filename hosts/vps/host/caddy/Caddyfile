@@ -52,7 +52,7 @@ vpn.{$VPN_DOMAIN:example.test} {
 # Portal do Authelia (login OIDC do Headscale e 2FA das rotas admin).
 auth.{$VPN_DOMAIN:example.test} {
 	import accesslog
-	# Ponte do App Alertas (): o Authelia devolve o código por form_post (POST), e o Firefox
+	# Ponte do App Alertas: o Authelia devolve o código por form_post (POST), e o Firefox
 	# não manda POST a um esquema próprio. Aqui o POST vira 303 para stream.redemoinho.alerts:/oauth2redirect
 	# com code e state. O código só vale com o verificador PKCE, que fica no app. Corpo do pedido não é logado.
 	handle /oauth2/app/alerts {

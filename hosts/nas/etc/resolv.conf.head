@@ -1,4 +1,4 @@
-# /etc/resolv.conf.head do NAS (). O dhcpcd põe este bloco antes dos nameservers do DHCP/RA.
+# /etc/resolv.conf.head do NAS. O dhcpcd põe este bloco antes dos nameservers do DHCP/RA.
 # O host resolve pelo Quad9 direto, sem depender do AdGuard (container): com o AdGuard parado, o NAS e o
 # Docker (apt, pull, backup) continuam resolvendo. O AdGuard usa DoT próprio (tls://dns.quad9.net).
 # Instalado em /etc/resolv.conf.head (ver hosts/nas/README.md).

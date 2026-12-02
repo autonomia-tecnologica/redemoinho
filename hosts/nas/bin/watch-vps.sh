@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vigia da VPS, no NAS (): a cada 2 min, checa se a VPS responde e avisa por fora no ntfy.sh.
+# Vigia da VPS, no NAS: a cada 2 min, checa se a VPS responde e avisa por fora no ntfy.sh.
 #
 # Falha = `https://vpn.<dominio>/health` sem 2xx, OU `https://auth.<dominio>/api/health` sem 2xx (o que o app
 # de fora vê: o Headscale e o portal de login). Aviso só na troca de estado, e só depois de NEED_FAILS falhas
@@ -22,7 +22,7 @@
 #   STATE_DIR (/var/lib/watch-vps), NEED_FAILS (2), NOW (epoch; testes)
 set -uo pipefail
 
-: "${DOMAIN:?defina DOMAIN (EnvironmentFile do watch-vps.service; ver docs/hosts/nas/README.md)}"
+: "${DOMAIN:?defina DOMAIN (EnvironmentFile do watch-vps.service; ver docs/hosts/nas.md)}"
 : "${CURL:=curl}"
 : "${TOPIC_FILE:=$HOME/.config/ntfy/public-topic}"
 : "${NTFY_URL:=https://ntfy.sh}"
