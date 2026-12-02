@@ -30,6 +30,10 @@ targets:
   # engine cria os diretórios pais do alvo (atomic_write), então rodá-lo
   # recriava /home/user/bill/ do nada. O consumer (gaming/rawg_syncer.py)
   # morreu junto, e as três chaves RAWG ficaram sem uso no cofre.
+  # Desde 2026-12-02 só `rawg_api_key` tem consumidor de novo: o sync
+  # `games/tools/rawg-sync` (). Ele lê a chave do cofre em tempo de
+  # execução (`sops -d --extract`), sem variável de ambiente nem target aqui;
+  # `rawg_email` e `rawg_password` seguem sem uso.
 
   # Ghostty (GTK4) em Wayland/KDE sem módulo de entrada não compõe tecla morta
   # (´ ~ ^ `). Tem de estar no ambiente de quando o Ghostty nasce, por isso
