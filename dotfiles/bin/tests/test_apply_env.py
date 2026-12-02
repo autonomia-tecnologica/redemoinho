@@ -1,7 +1,8 @@
 """Testes da resolução de valores do apply-env (referência `${NOME}` vinda do ambiente).
 
 Não passa pelo sops: `resolve_values` recebe o dicionário de segredos vazio. O teste do manifest
-usa o `env/manifest.yaml` real e confere que o alvo do LanguageTool lê a variável, sem o valor.
+usa o `env/manifest.yaml` público real (sem alvos pessoais) e, se a instância existir, confere que o
+alvo do LanguageTool lê a variável, sem o valor. A mescla está em `test_env_manifests.py`.
 
 Rodar da raiz do repo:
     python3 -m unittest discover -s dotfiles/bin/tests -v
@@ -14,6 +15,8 @@ import os
 import pathlib
 import unittest
 from unittest import mock
+
+import yaml
 
 BIN = pathlib.Path(__file__).resolve().parent.parent
 ROOT = BIN.parent.parent
@@ -57,11 +60,19 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual(out["a"], (f"prefixo ${{{VAR}}}", False))
 
 
-class ManifestTests(unittest.TestCase):
-    def test_languagetool_target_reads_the_variable_not_a_literal(self):
-        import yaml
+PERSONAL_IDS = {"claude-settings", "code-flags", "vscode-settings"}
+INSTANCE_MANIFEST = ROOT / "instance" / "dotfiles" / "env" / "manifest.yaml"
 
+
+class ManifestTests(unittest.TestCase):
+    def test_public_manifest_has_no_personal_targets(self):
         data = yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))
+        names = {t["name"] for t in data["targets"]}
+        self.assertFalse(names & PERSONAL_IDS, "personal targets belong in the instance manifest")
+
+    @unittest.skipUnless(INSTANCE_MANIFEST.is_file(), "instance manifest absent (public-only checkout)")
+    def test_instance_languagetool_target_reads_the_variable_not_a_literal(self):
+        data = yaml.safe_load(INSTANCE_MANIFEST.read_text(encoding="utf-8"))
         target = next(t for t in data["targets"] if t["name"] == "vscode-settings")
         self.assertEqual(target["vars"]["languageToolLinter.external.url"], "${REDEMOINHO_LT_URL}")
         with mock.patch.dict(os.environ, {"REDEMOINHO_LT_URL": "https://lt.example.org"}):

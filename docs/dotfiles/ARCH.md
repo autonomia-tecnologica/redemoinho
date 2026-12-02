@@ -54,7 +54,7 @@ sessão de IA usa; a chave age mora fora do repo, em `~/.config/sops/age/keys.tx
 | `bin/link-configs.sh` | liga cada arquivo de `home/` ao `$HOME` |
 | `bin/apply-env.py` | engine de variáveis e segredos |
 | `bin/pkg-snapshot.sh` | snapshot dos pacotes instalados (`instance/dotfiles/pkg/pkglist*.txt`) |
-| `env/manifest.yaml` | fonte declarativa de variáveis |
+| `env/manifest.yaml` | fonte declarativa das variáveis do ambiente; o manifesto pessoal vive em `instance/dotfiles/env/manifest.yaml` e é mesclado pelo `apply-env.py` |
 | `secrets.enc.yaml` | cofre cifrado (sops + age) |
 | `pkg/arch-base.txt` | alvo de pacotes Arch do desktop |
 | `pkg/apps-recomendados.md` | lista pública dos apps recomendados, por categoria e estado |
