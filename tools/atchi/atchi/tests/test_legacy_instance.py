@@ -36,7 +36,7 @@ OLD_SCHEMA = {
     "permissions": {"read": ["admin"]},
 }
 
-OLD_ROWS = '{"id": 1, "text": "Fulano Exemplo"}\n'
+OLD_ROWS = '{"id": 1, "text": "Fulano"}\n'
 
 
 class LegacyCase(unittest.TestCase):

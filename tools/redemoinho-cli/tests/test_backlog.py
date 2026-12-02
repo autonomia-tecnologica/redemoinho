@@ -116,7 +116,7 @@ class BacklogTest(unittest.TestCase):
 - Aceite: criterio aceito
 - Contexto (30/11): contexto antigo
 - Escopo: escopo antigo
-- Pedido (Fulano Exemplo, 30/11/2026): "o pedido original"
+- Pedido (Fulano, 30/11/2026): "o pedido original"
 - Categoria: Arquitetura
 
 ### 2. B
