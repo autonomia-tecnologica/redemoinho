@@ -1,11 +1,11 @@
-"""The word tree — the single declaration every surface reads.
+"""The word tree: the single declaration every surface reads.
 
 Help and dispatch both read this, so a word can never dispatch without being
 offered, nor the other way round. A word is declared here once and named nowhere
 else.
 
 `about` is an **i18n key**, never the text: the word is the machine's, the
-sentence is the person's. The table words are not written here at all — they come
+sentence is the person's. The table words are not written here at all: they come
 from `data/schema/`, which is what makes a table a table (§4). Add a
 declaration and the word appears, with its actions, in the help and in the
 dispatch at once. The SETTINGS are the exception, and it is what the exception
@@ -13,7 +13,7 @@ proves: they are an object of the catalogue and not a table, so the word is
 declared here (`SETTING`) and the actions it answers are still read from the
 catalogue, never listed twice.
 
-The SHAPE of the help — the node, the column, the block — is `atchi/ui/words.py`,
+The SHAPE of the help (the node, the column, the block) is `atchi/ui/words.py`,
 shared with the deploy's tree, which is the other command line of the same
 product ().
 """
@@ -26,8 +26,8 @@ from atchi.data import schema
 from atchi.i18n import tr
 from atchi.ui.words import Node, completion_words, scoped, section, width
 
-# The settings' three words. The object is NOT a table — there is no schema to
-# generate the word from — so it is declared here. `list` and `view` are the
+# The settings' three words. The object is NOT a table (there is no schema to
+# generate the word from), so it is declared here. `list` and `view` are the
 # read, `edit` is the write, and the door reads the same three.
 SETTING_ACTIONS = ("list", "view", "edit")
 
@@ -39,7 +39,7 @@ SETTING = Node(
 
 # A credencial do Jev: ler a origem, e gravar ou apagar a chave. É um objeto do
 # catálogo, como `setting`, e as ações são estáticas porque não há schema nem
-# tabela por trás — só a porta única de `atchi.core.credentials`.
+# tabela por trás: só a porta única de `atchi.core.credentials`.
 JEV_STATUS = "status"
 JEV_KEY = "key"
 JEV = Node(
@@ -75,7 +75,7 @@ WORDS: tuple[Node, ...] = (
     *FILE_WORDS,
     Node("search", "cli.search.about"),
     # The dry run of the slang layer (TASK-180, /3): what Jev would
-    # propose for a phrase, never applied. No child of its own — a child
+    # propose for a phrase, never applied. No child of its own: a child
     # named `ask` would be the very word `ASK` below already is, and the
     # help's `·` line would show two doors under one spelling. Its own switch
     # (`assist.SWITCH`) é um ajuste da pasta, e não uma condição sobre esta
@@ -94,7 +94,7 @@ WORDS: tuple[Node, ...] = (
     # The last two are about the FILE, like `install` above and unlike everything
     # else here: `version` says which build this is, and `license` says what that
     # build carries from outside and under which terms (§3, ). Neither is
-    # about the folder, so neither asks anything — and `license` is the only
+    # about the folder, so neither asks anything, and `license` is the only
     # door the notices have out of a single-file artifact (`atchi/core/licenses.py`).
     Node("license", "cli.license.about"),
     Node("help", "cli.help.about"),
@@ -154,15 +154,15 @@ def find(name: str) -> Node | None:
 
 
 def completion() -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """Every word the completion offers — which is every word the help does."""
+    """Every word the completion offers: which is every word the help does."""
     return completion_words(roots())
 
 
 def scoped_text(word: str) -> str | None:
     """The help of one word: only the words under it, in the top help's shape.
 
-    `None` when the word has no subtree to show (a word that takes an argument
-    — `search`, the interpreter's — keeps `help` as its argument).
+    `None` when the word has no subtree to show, as for a word that takes an
+    argument (`search`, the interpreter's): it keeps `help` as its argument.
     """
     node = find(word)
     if node is None or not node.children or word in ask_words():

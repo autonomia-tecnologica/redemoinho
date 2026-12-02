@@ -8,19 +8,19 @@ blocos de texto.
 Where the line between data and code runs is 's own decision, and this
 module is one half of it: the slang and jargon map is data (here), the mechanical
 tolerance is algorithm (the normalizer), and the date, time and number grammar is
-code (the grammar). So nothing in these files is conditional — a word whose
+code (the grammar). So nothing in these files is conditional: a word whose
 meaning depends on what is around it, `trem` being a thing in Minas and a train
 elsewhere, is GRAMMAR and lives in the interpreter's code, never in data wearing
 an `if` inside ().
 
 What this module does is read the files and merge them. What a word MEANS is the
 canonical it names and nothing more: a table's machine word, a field's, an
-action's, or a value of a closed vocabulary — every one of them a name that exists
+action's, or a value of a closed vocabulary, every one of them a name that exists
 somewhere else in the product, which is what the suite checks by name.
 
 The one exception is the **particle** block: a connecting word means nothing, so
 it names nothing, and it is written under a key of its own (`particles`) rather
-than under `expressions` — which is exactly why the suite's gates, which read
+than under `expressions`, which is exactly why the suite's gates, which read
 `expressions` and nothing else, walk past it.
 """
 
@@ -66,8 +66,8 @@ def of(language: str | None = None) -> dict[str, str]:
 def particles(language: str | None = None) -> tuple[str, ...]:
     """The expressions that name no canonical: the words that only connect.
 
-    A particle is written under a key of its own — `particles`, and not
-    `expressions` — and the shape is the reason: a particle carries no meaning,
+    A particle is written under a key of its own: `particles`, and not
+    `expressions`, and the shape is the reason: a particle carries no meaning,
     so there is no machine word for it to name. The suite's gates read
     `expressions` and ask every canonical to be a name the product declares, and
     a particle written there with an empty canonical would be a canonical no
@@ -90,7 +90,7 @@ def openers(language: str | None = None) -> dict[str, str]:
 
     `quero criar uma tarefa comprar leite` e `por favor, lista as tarefas` são o
     mesmo pedido que a pessoa faria sem a cortesia, e as palavras que a fazem
-    não dizem nada sobre o que criar — são gastas como uma partícula, e nunca
+    não dizem nada sobre o que criar: são gastas como uma partícula, e nunca
     viram o texto da linha. Elas moram num bloco próprio (`openers`) porque
     valem para qualquer tabela, ao contrário de uma dica, que aponta uma.
 
@@ -103,7 +103,7 @@ def reasons(language: str | None = None) -> dict[str, str]:
     """As palavras que ANUNCIAM o motivo de um encerramento.
 
     `cancela a tarefa 3 porque desisti` diz o motivo, e o `porque` não é o
-    começo dele — é a palavra que diz que o que vem é o motivo. Ela é gasta, e
+    começo dele: é a palavra que diz que o que vem é o motivo. Ela é gasta, e
     o que vem depois é o texto sob a chave `reason`, que `atchi.ui.ask` entrega ao
     fechamento da linha (§`tables.cancel`). A palavra não é uma partícula
     comum: fora de um encerramento ela pode ser conteúdo, e é por isso que ela
@@ -125,7 +125,7 @@ def _expressions(language: str, key: str) -> dict[str, str]:
 
 
 def locality(language: str | None = None) -> str:
-    """Where a language's words belong — the region part of the pair (§5).
+    """Where a language's words belong: the region part of the pair (§5).
 
     It travels with the data because a word is not language-wide by nature: a
     regionalism belongs to a locality, and the day a plugin carries one is the
@@ -148,7 +148,7 @@ def _read(block) -> dict:
     """One file, read. A file that will not parse is skipped: one broken
     vocabulary must not take the whole language down.
 
-    Nothing is cached here on purpose — the files are small and `of` is the one
+    Nothing is cached here on purpose: the files are small and `of` is the one
     door that is read on every sentence, and it caches. A Traversable is not
     promised to be hashable, and the cache is not worth the promise.
     """

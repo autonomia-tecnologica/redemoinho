@@ -1,8 +1,8 @@
 """`Arquivos/`: os arquivos que não são dado estruturado.
 
 A raiz e a validação de caminho moram em `root`; a listagem e a árvore em
-`listing`; os oito atos — `list`, `find`, `read`, `write`, `move`, `copy`,
-`delete`, `mkdir` — em `ops`, o único escritor do material da pessoa.
+`listing`; os oito atos (`list`, `find`, `read`, `write`, `move`, `copy`,
+`delete`, `mkdir`) em `ops`, o único escritor do material da pessoa.
 """
 
 from __future__ import annotations

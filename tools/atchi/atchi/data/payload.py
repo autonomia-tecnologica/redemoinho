@@ -1,4 +1,4 @@
-"""The table's payload — the shape a table travels in, for every surface that says it as data.
+"""The table's payload: the shape a table travels in, for every surface that says it as data.
 
 It lives aqui porque o `atchi --json` o imprime, e a forma tem uma casa só: uma
 segunda grafia seria um segundo formato. Nada aqui conhece uma superfície: ele lê
@@ -25,7 +25,7 @@ def label_key(table: str, name: str) -> str | None:
 
 
 def locked_values(table: str, name: str) -> list[str]:
-    """Os valores de uma lista fechada que ninguém pode oferecer — hoje, o status
+    """Os valores de uma lista fechada que ninguém pode oferecer: hoje, o status
     que um `lifecycle.cancel` escreve.
 
     O motor é dono da regra (um valor terminal é alcançado pelo ato de fechar,
@@ -41,7 +41,7 @@ def locked_values(table: str, name: str) -> list[str]:
 def field_payload(table: str, name: str, field: dict) -> dict:
     """Um campo do schema, como o `--json` o publica.
 
-    `labels` carrega a língua do produto — há uma só — e o texto continua sendo
+    `labels` carrega a língua do produto (há uma só), e o texto continua sendo
     do núcleo, nunca de quem imprime.
     """
     key = label_key(table, name)
@@ -83,7 +83,7 @@ def field_payload(table: str, name: str, field: dict) -> dict:
 
 def references(table: str, name: str, row: dict) -> list[dict]:
     """As referências que o VALOR carrega, para quem imprime nomear a coisa que
-    ele aponta em vez da palavra — ninguém desmonta um id."""
+    ele aponta em vez da palavra, ninguém desmonta um id."""
     field = schema.field(table, name)
     targets = field.get("ref") or []
     value = row.get(name)

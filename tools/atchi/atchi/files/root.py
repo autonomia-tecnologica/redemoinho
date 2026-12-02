@@ -7,7 +7,7 @@ recusado, mesmo que o nome pareça inocente.
 
 **A leitura aceita os nomes antigos.** `Files/`, `Biblioteca/`, `Library/` e
 `prose/` são a mesma pasta com outro nome, e a resolução os tenta na ordem em que
-a pasta foi batizada — o material de quem não migrou nunca desaparece por causa
+a pasta foi batizada: o material de quem não migrou nunca desaparece por causa
 de um rename.
 
 A raiz nunca é apagada, movida, copiada nem escrita: ela é o limite, e não um
@@ -52,7 +52,7 @@ def root() -> Path:
 
 
 def lexical(rel: str) -> tuple[str, ...]:
-    """As partes de `rel`, ou uma recusa — sem disco, sem surpresa.
+    """As partes de `rel`, ou uma recusa: sem disco, sem surpresa.
 
     NUL, `\\`, caminho absoluto e `..` não são nomes: são tentativas de sair da
     raiz por outro caminho, e todas são recusadas aqui.

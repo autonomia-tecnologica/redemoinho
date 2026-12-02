@@ -1,17 +1,17 @@
-"""O assist: o que o Jev lê de uma frase — a leitura PRIMÁRIA, e não mais um
+"""O assist: o que o Jev lê de uma frase, a leitura PRIMÁRIA, e não mais um
 fallback (TASK-180, invertido a pedido da pessoa, 03/10/2026).
 
 **O Jev lê toda frase, e o matcher determinístico é o apoio.**
 `atchi.nlu.propose` pergunta ao Jev PRIMEIRO (`decide`); o matcher responde
-quando o Jev não tem o que dizer — sem chave, switch desligado, Jev fora do ar,
+quando o Jev não tem o que dizer: sem chave, switch desligado, Jev fora do ar,
 um palpite abaixo do piso, ou um rewrite que o matcher não resolve. Antes era o
 contrário: o matcher era o portão e o Jev só via as frases que o matcher já
 tinha RECUSADO (`no_action`/`no_table`), o que fazia das frases "entendidas"
-uma leitura 100% NLU — que é a queixa que motivou a inversão.
+uma leitura 100% NLU, que é a queixa que motivou a inversão.
 
 **O Jev é remoto e SEMPRE opcional** (normativo: `interfaces.md`, "A camada de
 interpretação"): o Atchi funciona inteiro sem ele. Sem rede, sem chave, com o
-switch desligado ou com o Jev fora do ar nada quebra — a frase segue para o
+switch desligado ou com o Jev fora do ar nada quebra: a frase segue para o
 matcher determinístico. Nenhum modelo roda dentro do Atchi.
 
 **A escrita continua determinística** (§4, "o que não resolve é resíduo, nunca
@@ -20,13 +20,13 @@ o motor determinístico executa o ato. O Jev sugere a leitura; quem age é o
 motor, sobre a frase reescrita nas palavras do vocabulário.
 
 **O `nlu` continua inteiro.** `matcher.py`, `normalizer.py`, `interpreter.py`,
-`reading.py` e o vocabulário não carregam palavra deste módulo — a leitura
+`reading.py` e o vocabulário não carregam palavra deste módulo: a leitura
 determinística não muda; o que mudou é quem é consultado primeiro.
 
 **A regra é UMA, e não depende de ajuste da pasta.** A LEITURA (`list`, `view`)
 aplica direto: uma listagem que não era o que a pessoa quis é barata de
 corrigir, e ela só pede de novo. A ESCRITA (`create`, `edit`, `cancel`,
-`delete`) SEMPRE pergunta, não importa quão seguro o Jev esteja — o que ele
+`delete`) SEMPRE pergunta, não importa quão seguro o Jev esteja: o que ele
 propõe é um REWRITE, e a pessoa lê a frase canônica antes de o matcher
 executar. Uma `edit` mostra, na própria pergunta, o que MUDA campo a campo
 (`valor atual → valor novo`): quem confirma uma edição precisa ver o diff, não
@@ -37,20 +37,20 @@ a frase volta ao `Refused` que já estava a caminho, e o matcher determinístico
 real antes deste módulo existir; a confiança decide se o palpite vale alguma
 coisa, nunca se ele pergunta.
 
-**Auto rewrites, and resubmits to the REAL matcher — never to a second
+**Auto rewrites, and resubmits to the REAL matcher, never to a second
 reading of its own.** The rewrite plants the vocabulary's own words for the
 guessed action and table at the front of the sentence (`jev.spoken`), so what
 runs next is `atchi.nlu.matcher.match` on an ORDINARY sentence: the date, the
-number, the row, the residue — every one of them is read exactly as it always
+number, the row, the residue: every one of them is read exactly as it always
 was, because nothing about THAT reading is this module's to repeat. A WRITE
-asks instead of applying, through the very `Question` shape o `cli` já imprime —
+asks instead of applying, through the very `Question` shape o `cli` já imprime:
 a frase reescrita é o que a pessoa é convidada a repetir,
 so saying yes is saying that sentence again and walking the ordinary road; an
 `edit` carries the field-by-field diff beside it (`_changes`).
 
 **E a DATA e a HORA ganham, cada uma, a palavra-campo da própria tabela**
 (`_ground`): "me lembrar de imprimir passagens hoje 18h" não escreve "data" nem
-"horário", e é o Jev quem aponta `hoje` e `18h` (`jev.DAY_SPAN`/`TIME_SPAN`) —
+"horário", e é o Jev quem aponta `hoje` e `18h` (`jev.DAY_SPAN`/`TIME_SPAN`):
 o código planta `data` e `horário` antes delas, e o matcher lê a frase como
 qualquer outra. É por isso que a leitura da data e da hora continua 100%
 determinística: o Jev diz ONDE, e quem lê o valor é o matcher, com a mesma
@@ -59,7 +59,7 @@ gramática de sempre.
 **O interruptor é só deste módulo, e nasce LIGADO.** O interpretador
 determinístico não tem interruptor: ele é o núcleo e não chama serviço nenhum.
 Este (`SWITCH`, "assist") governa uma chamada para FORA, e ainda assim começa
-ligado — uma pasta que nunca escolheu recebe o recurso, e `settings.json` é onde
+ligado: uma pasta que nunca escolheu recebe o recurso, e `settings.json` é onde
 ele se desliga. Desligá-lo tira só a leitura do Jev, e deixa a leitura
 determinística exatamente como era.
 
@@ -70,12 +70,12 @@ Este módulo não sela, não configura e não guarda a chave.
 
 **/3 wires the first surface, and it is a DRY RUN.** `preview` is
 `decide`'s own call to Jev and `_tier`'s own reading of it, with no
-`Refused` to carry in and no rewrite, no confirm and no match ever attempted
-— `atchi assist "<frase>"` prints the action, the table, both confidences
+`Refused` to carry in and no rewrite, no confirm and no match ever attempted,
+and `atchi assist "<frase>"` prints the action, the table, both confidences
 and the tier a real sentence would land in, and nothing about the folder
 changes for having asked.
 `preview` reads `_tier` RAW, on purpose: it is the engine's own judgment,
-off the scale `jev-test/slang_dispatch.py` proved — the dry run answers the
+off the scale `jev-test/slang_dispatch.py` proved: the dry run answers the
 same question in every folder, and whether this folder asks Jev at all is
 `atchi setting view` to read.
 """
@@ -111,13 +111,13 @@ REFUSE = "refuse"
 # dele o palpite não vale nada, e o matcher determinístico responde.
 CONFIRM_FLOOR = 0.5
 
-# A INTENÇÃO (conversa: saudação, agradecimento, ajuda…) é só fala — não escreve
-# nada —, então vale o piso de uma leitura barata. E a subintenção que o Jev não
+# A INTENÇÃO (conversa: saudação, agradecimento, ajuda…) é só fala, não escreve
+# nada, então vale o piso de uma leitura barata. E a subintenção que o Jev não
 # soube dizer cai em `PLAIN`, a que toda intenção tem.
 INTENT_THRESHOLD = 0.7
 PLAIN = "plain"
 
-# The `i18n` key of the question a CONFIRM tier asks — carried in `nlu.json`
+# The `i18n` key of the question a CONFIRM tier asks, carried in `nlu.json`
 # beside `ask.which_field` and `ask.which_hour`, because it is the same shape
 # of question the matcher's own grammar already asks back, and a surface that
 # prints one already knows how to print the other.
@@ -132,18 +132,18 @@ def enabled() -> bool:
 # ------------------------------------------------------------------- cache ---
 #
 # O cache das leituras do Jev: `sha256(idioma + frase normalizada)` vira a
-# decisão que o Jev deu UMA vez. Bate = nenhuma rede e NENHUMA chave — o cache
+# decisão que o Jev deu UMA vez. Bate = nenhuma rede e NENHUMA chave: o cache
 # não abre credencial nenhuma, que é o ponto: a frase repetida responde offline.
 # Erra = pergunta ao Jev e guarda.
 #
 # **Uma entrada que o motor não reconhece é MISS.** A decisão guardada nomeia
 # uma ação e uma tabela; se a ação sumiu de `tables.ACTIONS`, ou a tabela não é
-# mais declarada nesta pasta, a entrada não serve — o Jev responde de novo, e o
+# mais declarada nesta pasta, a entrada não serve: o Jev responde de novo, e o
 # cache se cura sozinho. É a mesma checagem que `_tier`/`_rewrite` fariam
 # depois, feita cedo para não gastar uma rede com lixo.
 #
 # **O Jev é uma API EXTERNA, e ainda assim é um serviço (§4).** A casa dele é
-# `App/services/jev/`, e o cache é o estado DELE — antes morava solto em
+# `App/services/jev/`, e o cache é o estado DELE; antes morava solto em
 # `App/jev-cache.json`, e a fatia dos serviços o trouxe para a casa. O nome
 # interno do serviço é `jev`, e o arquivo, `cache.json`.
 FOLDER = "jev"
@@ -151,14 +151,14 @@ CACHE = "cache.json"
 
 
 def cache_file() -> Path:
-    """`App/services/jev/cache.json` — o que o Jev respondeu, guardado."""
+    """`App/services/jev/cache.json`: o que o Jev respondeu, guardado."""
     return paths.service_dir(FOLDER) / CACHE
 
 
 def _normalize(text: str) -> str:
     """A frase reduzida à chave: sem caixa, sem acento, sem pontuação, com os
     espaços colapsados. Duas grafias da MESMA frase (acento, maiúscula,
-    vírgula) batem na mesma entrada — que é o que um cache quer."""
+    vírgula) batem na mesma entrada, que é o que um cache quer."""
     lowered = unicodedata.normalize("NFKD", text.lower())
     plain = "".join(c for c in lowered if not unicodedata.combining(c))
     return " ".join("".join(c if c.isalnum() else " " for c in plain).split())
@@ -169,7 +169,7 @@ def _key(text: str, language: str) -> str:
 
     A frase crua não entra no arquivo: o cache é estado do serviço, e uma frase
     de uma pessoa não precisa ficar legível nele. A chave antiga (idioma + frase
-    crua) deixa de ser lida — o cache se cura sozinho —, e o arquivo não é
+    crua) deixa de ser lida, o cache se cura sozinho, e o arquivo não é
     apagado: o que foi escrito por uma versão anterior não é desta para destruir.
     """
     normalized = language + _normalize(text)
@@ -194,7 +194,7 @@ def _cached(key: str) -> jev.Decision | None:
         return None
     # Uma entrada `none`/`none` GRAVADA ANTES do eixo de intenção não tem a
     # chave `intent`: ela nunca foi perguntada sobre a intenção, e servi-la
-    # seria responder "não entendi" a um "oi". É miss — o Jev responde de novo
+    # seria responder "não entendi" a um "oi". É miss: o Jev responde de novo
     # e a entrada se regrava inteira.
     if action == jev.NONE and table == jev.NONE and "intent" not in entry:
         return None
@@ -208,7 +208,7 @@ def _cached(key: str) -> jev.Decision | None:
             action_span=str(entry.get("action_span", "")),
             table_span=str(entry.get("table_span", "")),
             # Uma entrada GRAVADA ANTES dos trechos de data e hora não os tem:
-            # lê `NONE`, e a leitura sai sem eles — o cache se cura na próxima.
+            # lê `NONE`, e a leitura sai sem eles: o cache se cura na próxima.
             day_span=str(entry.get("day_span") or jev.NONE),
             time_span=str(entry.get("time_span") or jev.NONE),
             # Idem para a intenção: entrada anterior a este eixo lê `NONE`. Uma
@@ -250,7 +250,7 @@ def decide(
     transport: jev.Transport | None = None,
 ) -> Proposal | Question | Intent | None:
     """A leitura PRIMÁRIA: o que o Jev lê de `text`, ou `None` para deixar a
-    frase ao matcher determinístico — o apoio.
+    frase ao matcher determinístico, o apoio.
 
     **Não há mais gatilho.** Antes, `propose` só chegava aqui quando o matcher
     já tinha RECUSADO a frase (`no_action`/`no_table`), e o Jev era a sobra;
@@ -260,7 +260,7 @@ def decide(
 
     `None` é a resposta de toda porta que não é do Jev: o switch desligado
     (`SWITCH`), a frase que nem o cache nem o Jev responderam (sem credencial
-    para abrir na primeira vez, ou `jev.JevError` — a rede, a chave, uma forma
+    para abrir na primeira vez, ou `jev.JevError`: a rede, a chave, uma forma
     que este leitor não conhece). Nenhuma dessas é deste módulo estourar: o
     matcher determinístico tem uma leitura pronta para a MESMA frase, e um
     serviço fora do ar não é motivo para trocar essa leitura por uma pior. O
@@ -268,10 +268,10 @@ def decide(
     frase ao matcher, e não a uma recusa que o Jev não pediu para assinar.
 
     **O cache vem ANTES da credencial** (§ cache): uma frase já lida responde
-    sem rede e sem chave — é o que faz a leitura repetida funcionar offline.
+    sem rede e sem chave: é o que faz a leitura repetida funcionar offline.
 
     E um rewrite que o matcher não resolve deterministicamente TAMBÉM devolve
-    `None` — quem tenta a frase ORIGINAL, como apoio, é quem chamou.
+    `None`: quem tenta a frase ORIGINAL, como apoio, é quem chamou.
     """
     if not enabled():
         return None
@@ -287,8 +287,8 @@ def decide(
             return None
         _remember(key, guess)
     # **A INTENÇÃO só vale quando ação e tabela deram `none`**: se a frase pede
-    # uma ação, a ação ganha e a escrita segue determinística. É conversa — não
-    # escreve nada —, então o piso é o de uma leitura barata, e não há o que
+    # uma ação, a ação ganha e a escrita segue determinística. É conversa, não
+    # escreve nada, então o piso é o de uma leitura barata, e não há o que
     # confirmar.
     spoken = _intent(guess, language)
     if spoken is not None:
@@ -299,11 +299,11 @@ def decide(
 
     # **O JEV DECIDE.** Sem atalho: os argumentos saem da frase SEM os trechos que
     # ele apontou (a gíria da ação não vira `text`), e a ação/tabela vêm
-    # EXPLÍCITAS — nada de rewrite colidindo, e nada de devolver a leitura do
+    # EXPLÍCITAS: nada de rewrite colidindo, e nada de devolver a leitura do
     # matcher quando os dois concordam (era o que fazia o Jev sumir).
     #
     # O "Confirmar" reenvia a frase canônica com uma MARCA (`confirmed`), e o
-    # `propose` a lê SÓ com o matcher — é o que impede o loop de re-perguntar ao
+    # `propose` a lê SÓ com o matcher: é o que impede o loop de re-perguntar ao
     # Jev para sempre. Uma ESCRITA sempre para aqui: a pergunta carrega a frase
     # canônica, e uma `edit` carrega também o diff de `_changes`.
     sentence = _ground(text, guess, language)
@@ -333,11 +333,11 @@ def _intent(guess: jev.Decision, language: str) -> Intent | None:
 @dataclass(frozen=True)
 class Preview:
     """What `decide` would see about one phrase, for a person to CHECK before
-    anything is wired to run it (TASK-180, /3 — the dry run `atchi
+    anything is wired to run it (TASK-180, /3; the dry run `atchi
     assist ask`).
 
     The four numbers are `jev.Decision`'s own, carried through unchanged, and
-    `tier` is `_tier`'s own answer about them — this module computes the tier
+    `tier` is `_tier`'s own answer about them; this module computes the tier
     exactly once, and a preview reads it rather than guessing it a second way.
     """
 
@@ -354,13 +354,13 @@ def preview(
     language: str,
     transport: jev.Transport | None = None,
 ) -> Preview | None:
-    """What Jev answers about `text`, and the tier it lands in — read only,
+    """What Jev answers about `text`, and the tier it lands in: read only,
     and never applied, rewritten, or handed to the matcher.
 
     `None` collapses every way there is nothing to show, the same way
     `decide` already does: the switch is off, there is no credential to
     open, or Jev itself did not answer. It is reached directly, with no
-    `Refused` to carry in — a dry run is about ANY phrase, not only the ones
+    `Refused` to carry in: a dry run is about ANY phrase, not only the ones
     the deterministic matcher already gave up on.
     """
     if not enabled():
@@ -382,7 +382,7 @@ def preview(
 
 
 def _tier(guess: jev.Decision) -> str:
-    """Which of the three tiers this guess lands in — the module docstring's
+    """Which of the three tiers this guess lands in: the module docstring's
     own rule. `jev.NONE` on either half is the floor itself and nothing below
     it, because a guess that names nothing is not a confidence problem; under
     `CONFIRM_FLOOR` the guess is worth nothing at all. From the floor on, a
@@ -403,13 +403,13 @@ def _changes(
     language: str,
     now: datetime | None,
 ) -> str:
-    """O que uma `edit` MUDA, campo a campo — `""` para toda outra ação.
+    """O que uma `edit` MUDA, campo a campo; `""` para toda outra ação.
 
     A frase é a canônica que o "Confirmar" reenvia, e é o matcher quem resolve
     a linha e os valores novos. `Refused`, uma `Question` da gramática ou uma
     linha que não existe (ou que o matcher não achou) não têm diff a mostrar:
     a pergunta segue com a frase, como sempre. Para cada campo que MUDA, uma
-    linha de lista markdown no vocabulário da tabela — `- Campo: valor atual →
+    linha de lista markdown no vocabulário da tabela: `- Campo: valor atual →
     valor novo`.
     """
     if guess.action != "edit":
@@ -449,7 +449,7 @@ def _real(span: str) -> bool:
 
 
 def _ground(text: str, guess: jev.Decision, language: str) -> str:
-    """A frase reescrita nas palavras do vocabulário — o matcher lê uma frase
+    """A frase reescrita nas palavras do vocabulário: o matcher lê uma frase
     comum, e não precisa conhecer gíria nenhuma.
 
     A ação e a tabela que o Jev escolheu vão à FRENTE (`jev.spoken`), e as
@@ -457,11 +457,11 @@ def _ground(text: str, guess: jev.Decision, language: str) -> str:
     (`joga`, `penca`) não vazar como argumento.
 
     **A data e a hora ganham a palavra-campo que a PRÓPRIA tabela declara**, e é
-    isso que faz "… hoje 18h" — sem campo nenhum — atravessar o matcher: a
+    isso que faz "… hoje 18h", sem campo nenhum, atravessar o matcher: a
     `hoje` planta-se o `data` (o `on_date` da tabela) e à `18h` o `horário` (o
     `at`), ambos lidos do `schema` e do vocabulário e nunca de uma lista aqui.
     Uma tabela que não declara o campo (uma tarefa, sem hora) não recebe planta
-    nenhuma — o trecho volta a ser do corpo, como era.
+    nenhuma: o trecho volta a ser do corpo, como era.
     """
     table = guess.table
     drop = {span for span in (guess.action_span, guess.table_span) if _real(span)}
@@ -490,7 +490,7 @@ def _ground(text: str, guess: jev.Decision, language: str) -> str:
 
 
 def _credential() -> str | None:
-    """A chave do Jev — de `atchi.core.credentials`, a porta única.
+    """A chave do Jev, de `atchi.core.credentials`, a porta única.
 
     `ATCHI_JEV_API_KEY` tem precedência; sem ela, `App/jev.key`. Sem chave, o Jev
     não é consultado e o matcher determinístico responde.

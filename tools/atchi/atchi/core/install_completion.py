@@ -1,4 +1,4 @@
-"""`install` — the completion generated from the word tree."""
+"""`install`: the completion generated from the word tree."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from atchi.i18n import tr
 
 
 def shell_name() -> str:
-    """The shell the person is in, by its own name — `$SHELL`'s last word.
+    """The shell the person is in, by its own name: `$SHELL`'s last word.
 
     `/bin/zsh` and `zsh` are the same shell: what is read is the name of the
     program, and never the directory it happens to be installed under.
@@ -38,11 +38,11 @@ def _completion_dir(shell: str) -> Path | None:
 
 
 def _write_completion(word: str, words: Words, shell: str | None) -> Path | None:
-    """The completion, written where the shell reads it — or nothing, and said.
+    """The completion, written where the shell reads it, or nothing, and said.
 
     No terminal to read `$SHELL` from is not a failure: a completion is what
     makes the words reachable without a path, and it is not what makes the
-    command work. So an unknown shell is a sentence and nothing else — the link
+    command work. So an unknown shell is a sentence and nothing else: the link
     is already written by the time this runs.
     """
     name = shell_name() if shell is None else shell
@@ -68,24 +68,24 @@ def _write_completion(word: str, words: Words, shell: str | None) -> Path | None
 # a CHILD process about: `fpath` itself is a shell-local array, and a person's
 # `.zshrc` has to export it (or `typeset -g -x FPATH`) for a process Atchi starts
 # to see it at all. A shell that never exports it answers the same as one that
-# has not been fixed yet — the safe side is asking again.
+# has not been fixed yet: the safe side is asking again.
 FPATH_ENV = "FPATH"
 
 
 def fpath_needed(word: str) -> Path | None:
     """The zsh completion's directory, while the person has not put it on
-    `fpath` yet — or `None` when there is nothing to remind about.
+    `fpath` yet, or `None` when there is nothing to remind about.
 
     Asked on every run of `version`, and not only right after `install`: the
     shell reads its own `fpath` once, at start, and a completion written a
-    minute — or a week — ago is not on it until the `.zshrc` line is added AND
+    minute, or a week, ago is not on it until the `.zshrc` line is added AND
     the shell is restarted, which is a gap `install`'s own one-time print
     cannot close on its own.
 
     A folder with no zsh completion written at all has nothing to remind about
     (`None`, the same answer `completion_path` gives a shell with no home),
     and neither does one whose directory is already in the INHERITED
-    `$FPATH` — the heuristic this door has: a directory a person's `.zshrc`
+    $FPATH, and this door's heuristic is that a directory a person's `.zshrc`
     already put there is a line already fixed, and asking again would be
     noise nobody needs. `$FPATH` unset or not carrying it yet reads as "not
     resolved", which is the floor this reminder cannot go below: repeating a
@@ -108,7 +108,7 @@ def completion_text(word: str, words: Words, shell: str) -> str:
 
     Generated from the tree and never from a list kept here: the words offered
     are the words the help offers, and the day a word arrives it arrives in
-    both. Only the comment is the person's — the rest is the shell's own
+    both. Only the comment is the person's; the rest is the shell's own
     language, and it is not translated for the same reason the command words
     are not (§3).
     """

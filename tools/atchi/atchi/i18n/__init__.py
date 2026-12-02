@@ -1,13 +1,13 @@
-"""O texto ao usuário — a fonte única de toda frase que uma pessoa lê (§3).
+"""O texto ao usuário: a fonte única de toda frase que uma pessoa lê (§3).
 
 Os textos moram em **blocos** sob `blocks/`: um arquivo por assunto, os dois
-idiomas lado a lado. O nome do arquivo é o namespace das chaves — `blocks/boot.json`
-guarda `first_run.confirm`, lido como `boot.first_run.confirm` — então uma chave
+idiomas lado a lado. O nome do arquivo é o namespace das chaves: `blocks/boot.json`
+guarda `first_run.confirm`, lido como `boot.first_run.confirm`, então uma chave
 nomeia o assunto duas vezes só se o assunto merecer.
 
 O produto fala **uma língua só, `pt_BR`**. `lang` morreu, e com ela a escolha
 gravada em `App/i18n/active`: não há resolução de idioma, nem ambiente, nem
-locale, nem pasta — o catálogo viaja dentro do binário e é o mesmo para todo
+locale, nem pasta: o catálogo viaja dentro do binário e é o mesmo para todo
 mundo. As chaves continuam sendo **ids estáveis**, nunca a frase: renomear um
 texto não pode renomear uma chave.
 """
@@ -29,7 +29,7 @@ SUFFIX = ".json"
 def tr(key: str, **kw: object) -> str:
     """O texto de `key` na língua do produto.
 
-    Uma chave que não existe volta como a própria chave — visível, nunca
+    Uma chave que não existe volta como a própria chave: visível, nunca
     silenciosa.
     """
     text = _catalog().get(key)
@@ -45,7 +45,7 @@ def text(key: str, language: str | None = None) -> str:
 
 
 def keys(prefix: str, language: str | None = None) -> list[str]:
-    """Toda chave sob `prefix` (`prefix.` e o que segue), na ordem do bloco —
+    """Toda chave sob `prefix` (`prefix.` e o que segue), na ordem do bloco,
     o catálogo lido como DADO, para uma lista que mora num bloco (as intenções
     e suas subintenções) crescer editando o JSON e nunca o código."""
     head = prefix + "."
@@ -62,7 +62,7 @@ def labels(key: str) -> dict[str, str]:
 
 
 def reset() -> None:
-    """Descarta o catálogo em cache — para os testes."""
+    """Descarta o catálogo em cache: para os testes."""
     _catalog.cache_clear()
 
 

@@ -1,11 +1,11 @@
-"""The table engine — what a row is, and what may be done to one.
+"""The table engine: what a row is, and what may be done to one.
 
 Seis ações: `list`, `view`, `create`, `edit`, `cancel`, `delete`. São as mesmas
 seis que a CLI despacha, porque há um motor só e a superfície é só um jeito de
 chegar nele (§4).
 
-`cancel` CLOSES WITH HISTORY — the row stays, the status becomes the terminal one
-and the reason goes where the table keeps its story — and every part of that comes
+`cancel` CLOSES WITH HISTORY: the row stays, the status becomes the terminal one
+and the reason goes where the table keeps its story, and every part of that comes
 from the `lifecycle` the table declares. A table that declares none says so
 instead of inventing a closing. `delete` takes the row out and refuses while
 anything NAMES it; what names a row is read off the declarations (`ref`), never

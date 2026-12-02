@@ -1,19 +1,19 @@
-"""The Portuguese grammar — where the language costs more than English.
+"""The Portuguese grammar: where the language costs more than English.
 
 A number in Portuguese agrees with what it counts, so one `um` is `um` and `uma`,
 one two is `dois` and `duas`, one half is `meio` and `meia`. And the same word
-lives in two domains at once: `duas` is two and is two o'clock; `meia` is half —
-of a dozen, of a kilo — and is half past, which is half past SOME hour. What
+lives in two domains at once: `duas` is two and is two o'clock; `meia` is half,
+of a dozen, of a kilo, and is half past, which is half past SOME hour. What
 separates the two readings is the type the field declares: a number field
 answers `2`, an instant field answers `02:00`, and `meia` alone in an instant
-field has no hour to be half past — so it comes back as a question instead of
+field has no hour to be half past, so it comes back as a question instead of
 becoming a guess.
 
 `sexta` costs the same way: it is a weekday, and in a day field that is what it
 says. Nothing here reads it as the sixth of anything.
 
 The readers below are the grammar's contract (`read_day`, `read_instant`,
-`read_time`, `read_number`), and each answers what fits the type — `day` leaves
+`read_time`, `read_number`), and each answers what fits the type: `day` leaves
 as the writer's local day, `instant` as a point in time in UTC, and `time` as the
 clock hour alone (`HH:MM`).
 """
@@ -40,7 +40,7 @@ WEEKDAYS = folded({
     "domingo": 6,
 })
 
-# `amanhã` is the day that comes; `hoje` is the day the clock is saying — and
+# `amanhã` is the day that comes; `hoje` is the day the clock is saying, and
 # `hj`, the way it is written short, is the same day the clock is saying. It
 # lives here and not in the assist's vocabulary because a spoken day is read by
 # the GRAMMAR: the assist plants the field word and hands the span over as it
@@ -48,7 +48,7 @@ WEEKDAYS = folded({
 # date if `read_day` knows the abbreviation (2026-10-05, the defect).
 RELATIVE = folded({"hoje": 0, "hj": 0, "amanhã": 1})
 
-# As frases de data que só se leem INTEIRAS — o matcher as mantém juntas
+# As frases de data que só se leem INTEIRAS: o matcher as mantém juntas
 # (`grammar.phrases`) e o `read_day` as lê. `depois de amanhã` era lida como
 # `amanhã` mais o texto "depois"; `semana que vem` era `semana` (a frequência
 # de um lembrete) mais "que vem". A contagem é de DIAS a partir de hoje, e a
@@ -86,7 +86,7 @@ PHRASES = (
     "da noite",
 )
 
-# The numbers that are written out. One entry per form — the gender changes the
+# The numbers that are written out. One entry per form: the gender changes the
 # word and never the value, and `duas` and `dois` are the same two.
 NUMBERS = folded({
     "zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "quatro": 4,
@@ -98,12 +98,12 @@ NUMBERS = folded({
     "cem": 100, "cento": 100,
 })
 
-# `meia` is half: of a dozen, of a kilo, of an hour. In a number field it is 0.5 —
+# `meia` is half: of a dozen, of a kilo, of an hour. In a number field it is 0.5,
 # and in an instant field it is nothing alone, because half an hour is half of
 # some hour.
 HALVES = folded({"meia": 0.5, "meio": 0.5})
 
-# The word for half of the hour — `meia`, and not `meio`: `meio` is half a kilo,
+# The word for half of the hour: `meia`, and not `meio`: `meio` is half a kilo,
 # and an hour has no masculine. It is the one that asks, alone in an instant
 # field, because half an hour is half of some hour.
 HALF_PAST_WORD = fold("meia")
@@ -115,7 +115,7 @@ FIXED = folded({
     "meio-dia e meia": (12, 30),
     # A ARTIGO QUE A HORA INTEIRA PEDE: `ao meio-dia`, `à meia-noite`. O `à` cai
     # no `fold` para o mesmo `a` do artigo, e por isso ele NÃO pode ser uma
-    # partícula que anuncia hora — `a 3 dias` é uma contagem. A hora inteira é
+    # partícula que anuncia hora: `a 3 dias` é uma contagem. A hora inteira é
     # lida com o artigo junto, e é aqui que as duas formas moram.
     "ao meio-dia": (12, 0),
     "a meia-noite": (0, 0),
@@ -131,7 +131,7 @@ DAY_OF_MONTH = re.compile(r"^dia (.+)$")
 HALF_PAST = re.compile(r"^(.+) e mei[ao]$")
 # `9 da manhã`, `3 da tarde`, `8 da noite`: a hora dita pelo PERÍODO em que ela
 # cai, que é como a língua fala de manhã cedo e de noite sem dizer o vinte e
-# uma. O período diz o que a hora sozinha não diz — e é a única leitura em que
+# uma. O período diz o que a hora sozinha não diz, e é a única leitura em que
 # `8 da noite` é vinte e não oito.
 PART_OF_DAY = re.compile(r"^(.+) d[ae] (manha|tarde|noite)$")
 
@@ -139,7 +139,7 @@ PART_OF_DAY = re.compile(r"^(.+) d[ae] (manha|tarde|noite)$")
 # thousands are not read.
 DECIMAL = ","
 
-# As palavras de INTERVALO. Elas não nomeiam um valor — dizem COMO o valor que
+# As palavras de INTERVALO. Elas não nomeiam um valor: dizem COMO o valor que
 # vem depois se compara ao que a linha guarda: `até sexta` é o que for menor ou
 # igual a sexta, `desde segunda` o que for maior ou igual. Sem palavra alguma, o
 # valor é exato. É o que separa "listar as de hoje" de "listar as de até sexta".
@@ -155,7 +155,7 @@ _INTERVALS = tuple(sorted(RANGES, key=len, reverse=True))
 
 def _interval(text: str) -> tuple[str, str]:
     """O `(op, resto)` de uma frase: a palavra de intervalo que a abre, e o que
-    sobra — ou `("=", texto)` quando não há nenhuma."""
+    sobra, ou `("=", texto)` quando não há nenhuma."""
     spelled = fold(text)
     if spelled in RANGES:
         return RANGES[spelled], ""
@@ -183,7 +183,7 @@ def _count(text: str) -> int | float | None:
 # A FRASE COMPOSTA, e o que ela nomeia. `depois de amanhã` é o dia que vem
 # depois do que vem; a semana que vem é a próxima segunda-feira, que é como uma
 # pessoa a conta; o fim de semana é o sábado que vem. Nenhuma delas é uma
-# palavra — é por isso que elas vivem em `PHRASES`, e o matcher as mantém
+# palavra, é por isso que elas vivem em `PHRASES`, e o matcher as mantém
 # juntas antes de qualquer leitura.
 COMPOSED = folded({
     "depois de amanhã": ("days", 2),
@@ -203,7 +203,7 @@ COMPOSED = folded({
     "domingo que vem": ("weekday-next", 6),
     # O PERÍODO DO DIA nomeia o DIA, e não a hora (20/10/2026): um campo de dia
     # guarda um dia, e `hoje de manhã` é hoje. A hora que o período sugere
-    # (nove da manhã?) é a que esta camada não inventa — o dia é o que a frase
+    # (nove da manhã?) é a que esta camada não inventa: o dia é o que a frase
     # diz sem dúvida, e é só ele que sai. Sozinho, um período sem dia é hoje.
     "hoje de manhã": ("days", 0),
     "hoje de tarde": ("days", 0),
@@ -224,11 +224,11 @@ COMPOSED = folded({
 
 # A CONTAGEM RELATIVA: `daqui a 3 dias`, `em duas semanas`, `dentro de 5 dias`.
 # O número é o que a palavra diz, e a unidade é a da palavra ao lado. `em` sozinho
-# também é contagem — `em 2 dias` —, e nada mais nesta língua começa assim num
+# também é contagem, `em 2 dias`, e nada mais nesta língua começa assim num
 # campo de dia.
 COUNTED = re.compile(r"^(?:daqui a|daqui|em|dentro de|faz) (.+) (dias?|semanas?)$")
 
-# As aberturas de uma contagem — o matcher as mantém juntas com o número e a
+# As aberturas de uma contagem: o matcher as mantém juntas com o número e a
 # unidade (`grammar.spans`), porque `daqui`, `a`, `3` e `dias` separados não são
 # uma data: são duas partículas, um número e um texto. A leitura é quem confirma
 # que a janela é uma data; uma abertura comum no meio do texto (`em casa`) fica
@@ -237,14 +237,14 @@ CONNECTORS = tuple(fold(word) for word in ("daqui", "em", "dentro", "faz"))
 
 # As marcas de relógio: a palavra que já é uma hora inteira, e a partícula que
 # anuncia a hora escrita em número (`às 18`). O `18h` e o `14:30` não precisam
-# delas — a forma é a marca —, e um número solto sem nenhuma tampouco é hora.
+# delas, a forma é a marca, e um número solto sem nenhuma tampouco é hora.
 CLOCK_MARKERS = tuple(fold(word) for word in (
     "meia-noite", "meio-dia", "às", "as", "manhã", "tarde", "noite",
 ))
-# As que anunciam a hora sem serem ela: `às 18` — e a palavra sai junto com o
+# As que anunciam a hora sem serem ela: `às 18`, e a palavra sai junto com o
 # número, porque ela só estava ali para dizer que o número era uma hora. O `as`
 # sem acento fica de fora: ele é `as duas caixas` antes de ser `as 18`, e só a
-# partícula escrita com o acento — a que a língua usa para a hora — anuncia.
+# partícula escrita com o acento, a que a língua usa para a hora, anuncia.
 ANNOUNCERS = tuple(fold(word) for word in ("às", "ao"))
 
 
@@ -252,8 +252,8 @@ def _of_day(hour: int, period: str) -> int:
     """A hora dita pelo PERÍODO em que ela cai.
 
     `8 da noite` é vinte, `3 da tarde` é quinze, `9 da manhã` é nove. A regra é
-    a da língua: o período vale para as horas que ele nomeia — de 1 a 11 na
-    manhã e na tarde, de 1 a 11 na noite e meia-noite —, e uma hora que já é o
+    a da língua: o período vale para as horas que ele nomeia (de 1 a 11 na
+    manhã e na tarde, de 1 a 11 na noite e meia-noite), e uma hora que já é o
     vinte e um dito por extenso (`21 da noite` é raro mas não é outro dia) fica
     como está: o período não a soma duas vezes.
     """
@@ -278,7 +278,7 @@ def _composed(spelled: str, today) -> "date":
 
 
 def read_day(text: str, now) -> Reading:
-    """`hoje`, `amanhã`, `sexta` e `dia 3` — e o intervalo que os abre
+    """`hoje`, `amanhã`, `sexta` e `dia 3`, e o intervalo que os abre
     (`até sexta`, `desde segunda`): a day said in Portuguese."""
     op, spelled = _interval(text)
     if not spelled:
@@ -357,8 +357,8 @@ def read_instant(text: str, now) -> Reading:
 def read_time(text: str, now) -> Reading:
     """`18h`, `18h30`, `18:30`, `duas`, `meia-noite`: a hora-do-dia, as `HH:MM`.
 
-    Lê as MESMAS palavras que `read_instant` — os dois domínios são a mesma
-    expressão de relógio — e difere no que devolve: aqui a hora sozinha, sem dia
+    Lê as MESMAS palavras que `read_instant`: os dois domínios são a mesma
+    expressão de relógio, e difere no que devolve: aqui a hora sozinha, sem dia
     e sem fuso, que é o que o `at` de um lembrete guarda. O `now` entra só para
     o contrato dos leitores; uma hora não tem dia para pendurar.
     """
@@ -409,7 +409,7 @@ def read_number(text: str, now) -> Reading:
         count = _count(match.group(1))
         if not isinstance(count, int):
             return Residue(text)
-        # `duas e meia` is 2.5 — the same pair of words that an instant field
+        # `duas e meia` is 2.5: the same pair of words that an instant field
         # reads as half past two. The type is what decides.
         return Value(count + 0.5, op)
     count = _count(spelled)

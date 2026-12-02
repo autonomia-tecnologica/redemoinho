@@ -1,4 +1,4 @@
-"""The table declarations — `Tabelas/schema/<table>.json`.
+"""The table declarations: `Tabelas/schema/<table>.json`.
 
 One file per table. It says what the table is (`id`), where its rows live
 (`store`), the field a person reads as a row's title (`primary`), and the fields
@@ -6,7 +6,7 @@ it declares. The declaration is the instance's, like the rows: nothing ships wit
 the product, and a new folder is born with no table at all.
 
 **The store lives under `Tabelas/`.** `data/` is the internal alias that spells
-that folder in a declaration — the name on disk follows the language and the
+that folder in a declaration: the name on disk follows the language and the
 declaration does not. A path that leaves the folder, an absolute path, a
 backslash or a NUL is not a store: it is a declaration the engine must not obey.
 
@@ -130,7 +130,7 @@ def declared() -> list[dict]:
     """Every table, in the panel order the schema declares.
 
     The order is a declaration, never the alphabet the filesystem happens to
-    list — `order` is what the panel follows, and a table without one goes last,
+    list: `order` is what the panel follows, and a table without one goes last,
     by name.
     """
     return sorted(
@@ -142,10 +142,10 @@ def declared() -> list[dict]:
 def _resolve_store(relative: object) -> Path | None:
     """The one reading of a `store`, and the validation of the path it names.
 
-    The declaration names the folder by its INTERNAL name — `data/tasks.jsonl` —
+    The declaration names the folder by its INTERNAL name (`data/tasks.jsonl`),
     and the resolution happens HERE, never in the declaration. The path must be
     relative, must start with the internal alias, must end in `.jsonl`, and must
-    stay under the folder after `resolve` — the check that catches a `..` and a
+    stay under the folder after `resolve`: the check that catches a `..` and a
     symlink that would leave it.
     """
     if not isinstance(relative, str) or not relative:
@@ -176,7 +176,7 @@ def store_path(table: str) -> Path | None:
 
 
 def name_key(table: str, many: bool = False) -> str | None:
-    """The table's own name — a literal the declaration gave it, or a catalog key.
+    """The table's own name: a literal the declaration gave it, or a catalog key.
 
     One home for the convention, so the help, the listing and the matcher read
     the same name. A literal is handed back as it is: `tr` answers with the key
@@ -244,7 +244,7 @@ def store_problem(value: object) -> str | None:
 
 
 def problems(table: str) -> list[str]:
-    """Every readable problem of one declared table — empty when it is valid."""
+    """Every readable problem of one declared table: empty when it is valid."""
     entries = [entry for entry in inventory() if entry.id == table]
     if not entries:
         return [tr("schema.problem.missing", table=table)]
@@ -416,7 +416,7 @@ def template(table: str, store: str | None = None) -> dict:
     """The minimal declaration `schema new` writes.
 
     It is a table a person can use at once: `id`, `name`, `store`, `primary`,
-    `columns`, and the two fields every table needs — the row id and the title.
+    `columns`, and the two fields every table needs: the row id and the title.
     Nothing of the product's old business tables is here.
     """
     return {
@@ -433,5 +433,5 @@ def template(table: str, store: str | None = None) -> dict:
 
 
 def reset() -> None:
-    """Drop the cache — for tests, and for a table created while Atchi runs."""
+    """Drop the cache: for tests, and for a table created while Atchi runs."""
     tables.cache_clear()

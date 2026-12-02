@@ -1,4 +1,4 @@
-"""O terceiro eixo do Jev: a INTENÇÃO (conversa) — saudação, agradecimento,
+"""O terceiro eixo do Jev: a INTENÇÃO (conversa), saudação, agradecimento,
 ajuda… Tudo com um `transport` FALSO; nada toca a rede.
 
 A intenção só vale quando ação e tabela dão `none`; abaixo do piso (0.7) é a
@@ -149,7 +149,7 @@ class TheActs(IntentCase):
     """A intenção `act`: objeto.ação, com a fala humana de `intent.act.*`.
 
     The table's own message wins when it has one, and the ACTION's message answers
-    for every other table — so a declared table of the instance's own is spoken
+    for every other table, so a declared table of the instance's own is spoken
     for by the six generic messages and needs none of its own.
     """
 

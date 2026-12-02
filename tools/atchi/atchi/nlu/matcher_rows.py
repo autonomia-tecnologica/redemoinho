@@ -26,7 +26,7 @@ NUMBER_WORDS = frozenset({"numero", "number", "nr", "num"})
 
 
 def reference_target(table: str, field: str | None) -> str | None:
-    """A tabela para onde o campo `field` de `table` aponta — quando aponta para
+    """A tabela para onde o campo `field` de `table` aponta: quando aponta para
     UMA só, que é o caso em que um nome escrito acha a linha."""
     if not field:
         return None
@@ -70,7 +70,7 @@ def reference_row(target: str, chunk: str) -> int | Question:
         if len(similar) > MAX_CHOICES:
             lines.append("…")
         return Question("nlu.ask.which_ref", f"{name} \"{chunk}\":\n" + "\n".join(lines))
-    existing = ", ".join(str(row[primary]) for row in titled[:MAX_CHOICES]) or "—"
+    existing = ", ".join(str(row[primary]) for row in titled[:MAX_CHOICES]) or "nenhum"
     raise Refused("nlu.error.no_ref", table=name, text=chunk, existing=existing)
 
 
@@ -84,8 +84,8 @@ def value_cut(words: list[str], marks: list[str | None], language: str) -> int |
     valor ou o motivo, ou `None` quando a frase não anuncia nenhum.
 
     Anuncia: `pra`/`para`/`por`, uma palavra de motivo (`porque`, `pois`) ou a
-    palavra de campo `motivo`. A palavra precisa ter sido gasta pela segmentação
-    — a de um título comum (`pro`, `do`) não corta.
+    palavra de campo `motivo`. A palavra precisa ter sido gasta pela segmentação:
+    a de um título comum (`pro`, `do`) não corta.
     """
     reasons = {fold(word) for word in vocabulary.reasons(language)}
     for index, word in enumerate(words):
@@ -117,10 +117,10 @@ def _take_titled_before_value(
     marks: list[str | None],
 ):
     """O título de `edit`/`cancel`: as palavras de `runs` antes de `cut` (o início
-    é a primeira peça não gasta, e o título inteiro entra — `do`, `em`, o que
+    é a primeira peça não gasta, e o título inteiro entra: `do`, `em`, o que
     está no meio dele). O que vem depois de `cut` fica nas `runs` para ser lido
     como valor ou motivo. Sem título nenhum e com valor dito (`cut` não é
-    `None`), a pergunta é qual das linhas da tabela — a pessoa só disse o valor.
+    `None`), a pergunta é qual das linhas da tabela: a pessoa só disse o valor.
     """
     end = len(words) if cut is None else cut
     # O título para no primeiro pedaço já gasto que não seja partícula (um
@@ -234,7 +234,7 @@ def take_row(
 ):
     """The piece that names a row, and the pieces that are left.
 
-    A row is named the way a person names one — `3`, `TASK-3` — and only a piece
+    A row is named the way a person names one (`3`, `TASK-3`), and only a piece
     of one word is looked at, so `dia 3` stays a day. UM NÚMERO LIGADO A UM CAMPO
     (`pai 3`, `prioridade 2`) é o valor dele, nunca a linha (03/11/2026); e a
     pontuação colada ao fim (`56:`, `56,`) não é do número. Dois números soltos
@@ -267,7 +267,7 @@ def joined(
     `não falar com fulano` é um texto só: o `com` está entre duas palavras que
     ficaram, e gastá-lo escreveria "não falar fulano". A partícula da BORDA
     (`uma`, `pra`) continua gasta, e a que separa um resíduo de um valor que a
-    gramática leu também — só a que une dois pedaços de resíduo é do texto.
+    gramática leu também: só a que une dois pedaços de resíduo é do texto.
     """
     out: list[str] = []
     previous_end: int | None = None

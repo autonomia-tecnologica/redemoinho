@@ -1,14 +1,14 @@
-"""`install` — the artifact put where commands are found (§3, ).
+"""`install`: the artifact put where commands are found (§3, ).
 
 The install writes OUTSIDE the Working Folder, and that is exactly why this
 suite proves what it WOULD do and never installs on the machine running the
 suite: the directory it writes into is a scratch one, the home it writes the
 completion into is a scratch one, and the PATH it reads is a scratch one. The
-real `~/.local/bin` is never named — the same seam the Podman and the git get,
+real `~/.local/bin` is never named: the same seam the Podman and the git get,
 one file over.
 
 What is under test here is the install and not the first run, so the folder is
-born by hand — `App/settings.json` and a stand-in `atchi` — instead of by
+born by hand (`App/settings.json` and a stand-in `atchi`) instead of by
 `boot`: that keeps the case where the folder is NOT Atchi's yet a case a test can
 set up deliberately, which is one of the ones this item had to decide.
 
@@ -34,7 +34,7 @@ from atchi.ui.cli import USAGE, main, tree
 
 
 class Scratch(unittest.TestCase):
-    """A folder, a bin directory and a home — all of them temporary."""
+    """A folder, a bin directory and a home: all of them temporary."""
 
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -84,7 +84,7 @@ class Scratch(unittest.TestCase):
     def act_directly(self, rest: tuple[str, ...] = (),
                      shell: str = "bash", platform: str | None = None,
                      artifact: str | None = None) -> tuple[str, str]:
-        """The core door, for the cases the `cli` cannot express — and the one
+        """The core door, for the cases the `cli` cannot express, and the one
         a test reaches for whenever the platform is not the real one: `cli`
         never passes `platform`, so a Windows case has to call `act` itself."""
         flag = rest[1] if rest[:1] == ("--bin",) else None
@@ -161,7 +161,7 @@ class TheLink(Scratch):
     def test_an_update_is_the_file_replaced_and_the_link_following_it(self):
         # §3's own sentence about updating, read through the install: the new
         # release replaces the binary IN THE FOLDER, the link follows it, and
-        # there is no second file left standing — which is the whole reason the
+        # there is no second file left standing: which is the whole reason the
         # install is a link and not a copy.
         self.act(("--bin", str(self.bin)))
         was = self.link().resolve()
@@ -189,7 +189,7 @@ class TheLink(Scratch):
 
 
 class TheObstacle(Scratch):
-    """In a collision, the person's edit rules (§3) — and the install says so."""
+    """In a collision, the person's edit rules (§3), and the install says so."""
 
     def test_a_file_that_is_not_ats_is_not_overwritten(self):
         self.link().write_text("the person's own script\n", encoding="utf-8")
@@ -211,8 +211,8 @@ class TheObstacle(Scratch):
 
     def test_a_link_of_ats_whose_target_was_deleted_is_repointed(self):
         # The folder moved and the binary went with it. Nobody can RUN through
-        # the link — the system refuses to start a process through a link that
-        # points at nothing — so the door that speaks about it is this one, run
+        # the link: the system refuses to start a process through a link that
+        # points at nothing, so the door that speaks about it is this one, run
         # from the artifact that exists, and what it reads is the NAME the link
         # points at: only Atchi writes a link named after its own artifact.
         self.link().symlink_to(self.root / "atchi")
@@ -229,8 +229,8 @@ class TheName(Scratch):
     """The name is `atchi` so that `at` stays the machine's (§3, ).
 
     What the rename settles is the NAME and not the DIRECTORY: a link can still
-    land where another command of its own name already answers — a file of the
-    person's, or a tool that arrives later — and what the install does there is
+    land where another command of its own name already answers (a file of the
+    person's, or a tool that arrives later), and what the install does there is
     write the link and say which of the two the `PATH` makes win.
     """
 
@@ -268,7 +268,7 @@ class TheName(Scratch):
 
     def test_ats_own_link_is_not_a_collision(self):
         # What is on the PATH under that name is the link the last install put
-        # there, and re-installing over it is not a name clash — it is the
+        # there, and re-installing over it is not a name clash: it is the
         # common case, and a product that cried collision here would cry it
         # every time anybody updated.
         self.act(("--bin", str(self.bin)))
@@ -454,7 +454,7 @@ class TheUndo(Scratch):
 class TheWindowsShim(Scratch):
     """The word on Windows: a `.cmd` shim instead of a symlink.
 
-    The platform is INJECTED — never read off the real `sys.platform` — so
+    The platform is INJECTED (never read off the real `sys.platform`), so
     this class proves what `install` would do on Windows without needing a
     Windows machine, and without the answer depending on the one running the
     suite. Linux and macOS do not change a line (Ressalvas): every other test
@@ -543,7 +543,7 @@ class TheDoor(Scratch):
     def test_install_runs_before_a_working_folder_is_confirmed(self):
         # The pair is the exception §5 keeps: every other word is about the
         # folder, and these two are about the file. So they run with no
-        # `settings.json` and create none — the folder is not theirs to make.
+        # `settings.json` and create none: the folder is not theirs to make.
         (self.root / "App" / "settings.json").unlink()
         (self.root / "App").rmdir()
 

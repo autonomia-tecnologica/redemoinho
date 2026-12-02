@@ -1,6 +1,6 @@
 """A primeira escrita: o que uma pasta ganha, e o que uma leitura não cria.
 
-O boot é preguiçoso e não pergunta nada. Uma leitura — `help`, `setting list` —
+O boot é preguiçoso e não pergunta nada. Uma leitura (`help`, `setting list`)
 não cria `App/`; a primeira escrita é que nasce a Pasta de Trabalho, com `App/` e
 `Arquivos/` e sem `Tabelas/`.
 

@@ -8,22 +8,22 @@ after piece to the vocabulary and to the grammar, and to guess at neither.
 **The widest window the vocabulary knows wins.** At each position the longest
 expression the packed list carries is the one that is spent, which is what keeps
 `em andamento` from being read as `em` and something else. What is left goes to
-the grammar — the whole piece, never a smaller reading fished out of it — and
+the grammar (the whole piece, never a smaller reading fished out of it), and
 what the grammar does not read is **residue**: the words that carry content, and
 the field a table declares as `primary` is where they go. The connecting words
 are neither: they are particles, spent and silent, which is why `uma` and `pra`
 never become a title.
 
 **One action per request.** A sentence naming two actions is refused and not
-disambiguated — a batch would be an action of its own the day a batch API
-exists, with its own act — and the same holds for two tables. A sentence
+disambiguated: a batch would be an action of its own the day a batch API
+exists, with its own act; and the same holds for two tables. A sentence
 the catalogue does not reach is refused BY NAME, with the reason's key: what does
 not resolve is residue, never a guess.
 
 **The field a value lands in comes off the DECLARATION.** A day with a field word
 before it (`desde sexta`) goes to that field; a day with no field word on it goes
-to the `day` field the declaration does NOT fill by itself — the one whose
-default is null — which is how `deadline` is the right field without that name
+to the `day` field the declaration does NOT fill by itself (the one whose
+default is null), which is how `deadline` is the right field without that name
 appearing anywhere below. A table that declares no such field (a `project`, whose
 only day is `since`) has nowhere to put a day said alone, and asks which field
 holds it instead of picking one.
@@ -105,11 +105,11 @@ def match(
     raises `Refused`, exactly as it does one layer down.
 
     **`action` e `table` são a leitura PRIMÁRIA** (o Jev, `atchi.core.assist`):
-    quando vêm dadas, o matcher NÃO as procura — ele as usa e lê só os
+    quando vêm dadas, o matcher NÃO as procura: ele as usa e lê só os
     ARGUMENTOS (o campo, a data, a linha, o resíduo) do texto. É o que permite
     ao Jev decidir sem reescrever a frase: uma palavra que o vocabulário já lê
     continua sendo GASTA pela segmentação (não vira resíduo), e a gíria que ele
-    não lê é o material do campo — o trecho que o Jev apontou já saiu do texto.
+    não lê é o material do campo: o trecho que o Jev apontou já saiu do texto.
 
     As etapas, em ordem: a segmentação, o pedido (ação e tabela), os valores
     das listas fechadas, o verbo que carrega o valor, a linha nomeada, a
@@ -159,7 +159,7 @@ def match(
         return leftover
     # EDITAR SEM DIZER O QUE MUDA (20/10/2026): "edita tarefa comprar pão", com a
     # linha nomeada pelo título e nenhum valor depois dele, pergunta o que
-    # mudar — a confirmação com "O que muda:" vazio não diz nada à pessoa.
+    # mudar; a confirmação com "O que muda:" vazio não diz nada à pessoa.
     if action == "edit" and titled and not values:
         return Question("nlu.ask.edit_what", tables.table_name(table))
 
@@ -169,7 +169,7 @@ def match(
     if residue and primary:
         values[primary] = polish_text(table, primary, residue, language) if action == "create" else residue
     # UM PEDIDO QUE NÃO DIZ O QUE CRIAR (20/10/2026): "cria uma tarefa", sozinha,
-    # não é uma linha vazia — é uma pergunta. O campo que a pessoa não disse é o
+    # não é uma linha vazia: é uma pergunta. O campo que a pessoa não disse é o
     # PRINCIPAL da tabela, e é o que ela ainda tem de escrever; a resposta vai
     # como a pergunta do matcher (`nlu.ask.what`), e nada é escrito. Um pedido
     # que preencheu outro campo (`cria uma tarefa pra hoje`) sai daqui como
@@ -188,11 +188,11 @@ def _name_the_row(
     action: str, table: str, words: list[str], marks: list[str | None],
     runs: list[tuple[int, int]], language: str,
 ) -> tuple[Any, list[tuple[int, int]], bool] | Question:
-    """A linha que a ação nomeia, e os trechos que sobram — ou a pergunta.
+    """A linha que a ação nomeia, e os trechos que sobram, ou a pergunta.
 
     The row is chosen among the pieces the grammar is not going to read:
-    `dia 3` is a day and stays one, and a bare `3` is a row when — and only
-    when — the action asked for one.
+    `dia 3` is a day and stays one, and a bare `3` is a row when, and only
+    when, the action asked for one.
     """
     row, runs = take_row(table, words, runs, marks)
     if isinstance(row, Question):
@@ -225,7 +225,7 @@ def _read_pieces(
     A DATA OU A HORA DENTRO DO TEXTO LIVRE (20/10/2026): a ordem em que o
     valor entra. O trilho abaixo é o caso EXATO (a frase diz "prazo sexta" e
     a data é a frase inteira); o que sobra depois dele é texto, e uma data
-    escrita no meio dele não é mais uma frase de data — é a data que a
+    escrita no meio dele não é mais uma frase de data: é a data que a
     pessoa pôs no fim do título. Ela é separada pelo tipo do campo que a
     tabela deixa ABERTO (`deadline`, o `at` de um lembrete), e o resto fica
     o texto. Um trecho que não carrega data nenhuma fica inteiro.
@@ -238,7 +238,7 @@ def _read_pieces(
         chunk = " ".join(words[start:end])
         named = field_before(table, marks, start)
         # O MOTIVO DE UM ENCERRAMENTO (20/10/2026): "cancela a tarefa 2 motivo
-        # desisti" escreve o motivo, e o motivo NÃO é um campo da tabela — é o
+        # desisti" escreve o motivo, e o motivo NÃO é um campo da tabela: é o
         # que o `lifecycle` dela manda para um campo (`table.cancel`). O
         # matcher não lê a vida da tabela; ele entrega o texto sob a chave
         # `reason`, e é `ui/ask` quem a lê (e a descarta quando a tabela não
@@ -247,7 +247,7 @@ def _read_pieces(
         if named is None and action == "cancel" and start > 0:
             # O MOTIVO ANUNCIADO POR UMA PALAVRA DA LÍNGUA (20/10/2026):
             # `cancela a tarefa 3 porque desisti` diz o motivo, e o `porque` não
-            # é o motivo — é a palavra que o apresenta. Ela é gasta, e o trecho
+            # é o motivo: é a palavra que o apresenta. Ela é gasta, e o trecho
             # inteiro vai para a chave `reason`. A palavra do CAMPO (`motivo`,
             # `reason`) faz o mesmo pelo outro caminho.
             if reason_before(words, marks, start, language):
@@ -257,7 +257,7 @@ def _read_pieces(
                 values[REASON] = chunk
                 continue
         # A REFERÊNCIA DITA PELO NOME (24/10/2026): `projeto tr4` é o campo
-        # `project` da tarefa, e o valor dele é a LINHA que o nome acha — não o
+        # `project` da tarefa, e o valor dele é a LINHA que o nome acha, não o
         # texto. O nome que não acha, ou que acha mais de uma, volta como
         # recusa ou pergunta: o que não resolve é resíduo, nunca palpite.
         target = reference_target(table, named)

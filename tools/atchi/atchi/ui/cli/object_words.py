@@ -16,7 +16,7 @@ from atchi.ui.cli.common import reject as _reject
 
 
 def _setting(rest: list[str]) -> int:
-    """`atchi setting list|view|edit` — the settings through the core (§4).
+    """`atchi setting list|view|edit`: the settings through the core (§4).
 
     §5 says the `cli` reaches everything, and the settings are reachable by one
     road only: the three words are the object's own actions, and the door is
@@ -38,10 +38,10 @@ def _setting(rest: list[str]) -> int:
 
 
 def _jev(rest: list[str]) -> int:
-    """`atchi jev status|key [--clear]` — a credencial do Jev.
+    """`atchi jev status|key [--clear]`: a credencial do Jev.
 
     `status` responde a origem e um fingerprint, nunca a chave. `key` lê a chave
-    do stdin — sem eco quando há um terminal, e do próprio stdin quando não há —
+    do stdin: sem eco quando há um terminal, e do próprio stdin quando não há,
     e a grava em `App/jev.key` (0600); `--clear` apaga o arquivo. A leitura não
     cria pasta nenhuma: só `store` e `clear` chamam o boot.
     """
@@ -85,7 +85,7 @@ def _jev(rest: list[str]) -> int:
 
 
 def _jev_status() -> int:
-    """A origem e o fingerprint — as duas coisas que não são a chave."""
+    """A origem e o fingerprint: as duas coisas que não são a chave."""
     found = credentials.status()
     origin = tr(f"jev.status.{found['source']}")
     fingerprint = (
@@ -103,7 +103,7 @@ def _schema(rest: list[str]) -> int:
     """`atchi schema list|show <tabela>|validate [<tabela>]|new <tabela>`.
 
     O schema é lido do disco, nunca de uma lista de tabelas do produto: a pasta
-    nova nasce sem nenhum, e quem cria o primeiro é a pessoa — por um arquivo
+    nova nasce sem nenhum, e quem cria o primeiro é a pessoa, por um arquivo
     escrito à mão ou por `new`. O `new` escreve só o `.json`; o `.jsonl` das
     linhas nasce na primeira escrita da tabela, nunca aqui.
     """
@@ -271,14 +271,14 @@ def _secret() -> str:
 
 
 def _ask(rest: list[str]) -> int:
-    """`atchi ask "..."` — one sentence becomes one proposal, and runs.
+    """`atchi ask "..."`: one sentence becomes one proposal, and runs.
 
     The sentence is ONE argument: it is a phrase, and a phrase the shell split in
     two is two phrases. `pedir` is the same door, and `ask pedir` is that door
-    written out — the spelling the derived document carries.
+    written out: the spelling the derived document carries.
 
     The door itself is `atchi.ui.ask`: what a person reads, in order, is the
-    proposal and then the answer — the proposal so the reading can be checked,
+    proposal and then the answer: the proposal so the reading can be checked,
     and the answer in the ENGINE's own words, because the engine is the one that
     validated and wrote. This surface invents no second sentence for either.
     """
@@ -290,8 +290,8 @@ def _ask(rest: list[str]) -> int:
     if len(args) != 1:
         return _reject("ask")
     result = door.ask(args[0], confirmed=confirmed)
-    # A question and a refusal have no proposal to check — nothing was proposed
-    # and nothing was written — and they are the one sentence the result carries.
+    # A question and a refusal have no proposal to check: nothing was proposed
+    # and nothing was written, and they are the one sentence the result carries.
     if result.proposal:
         print(result.proposal)
     print(result.text)

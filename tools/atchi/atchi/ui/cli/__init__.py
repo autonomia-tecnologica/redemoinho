@@ -1,7 +1,7 @@
 """The command line: the surface that reaches everything Atchi can do (§5).
 
 Dispatch is deliberately small and hand-rolled. A framework would put the word
-list in a decorator, and the word list has one home already — `tree.py`, which
+list in a decorator, and the word list has one home already: `tree.py`, which
 the help reads too. The table words are not here either: they are generated from
 `data/schema/`, every invocation.
 
@@ -17,8 +17,10 @@ from atchi import __version__
 from atchi.core import install, paths
 from atchi.data import schema
 from atchi.i18n import tr
-from atchi.ui import ask as door  # noqa: F401 — the name stays reachable here
-from atchi.ui.ask import OK, REFUSED, USAGE  # noqa: F401 — re-exported to the tests
+# The name stays reachable here.
+from atchi.ui import ask as door  # noqa: F401
+# Re-exported to the tests.
+from atchi.ui.ask import OK, REFUSED, USAGE  # noqa: F401
 from atchi.ui.cli import jsonout, tree
 from atchi.ui.cli.common import Ask
 from atchi.ui.cli.common import reject_extra as _reject_extra
@@ -40,8 +42,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _dispatch(words: list[str]) -> int:
     # `install` and `uninstall` run BEFORE the Working Folder is confirmed, and
-    # they are the only words that do. Every other word is ABOUT the folder —
-    # what it holds, how it is spoken — and the folder belongs to the binary, so
+# they are the only words that do. Every other word is ABOUT the folder
+# (what it holds, how it is spoken), and the folder belongs to the binary, so
     # no word could run before the folder is Atchi's. These two are about the FILE
     # and where it is found, and the folder is only where the file happens to
     # be: confirming one, or worse, creating one so the install has somewhere to
@@ -70,7 +72,7 @@ def _dispatch(words: list[str]) -> int:
         print(tr("cli.version.line", version=__version__))
         jsonout.attach("version", __version__)
         # A completion written for zsh is not on its `fpath` until the person's
-        # `.zshrc` puts it there — `install` said it once, and there is no
+        # `.zshrc` puts it there: `install` said it once, and there is no
         # terminal-free way to know it was read, let alone acted on. `version`
         # is asked often enough to carry the reminder until the inherited
         # `$FPATH` says it was (`install.fpath_needed`'s own heuristic).
