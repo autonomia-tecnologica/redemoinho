@@ -44,7 +44,7 @@ class RootUnitTests(unittest.TestCase):
         self.assertEqual(root_unit_violations(ok), [])
 
     def test_system_units_of_manifest_do_not_exec_checkout(self) -> None:
-        manifest = load_manifest(HOSTS / "nas" / "deploy.yaml")
+        manifest = load_manifest(HOSTS / "nas" / "deploy.example.yaml")
         checked = 0
         for spec in manifest.units:
             if spec.scope != "system":
@@ -58,7 +58,7 @@ class RootUnitTests(unittest.TestCase):
         self.assertGreaterEqual(checked, 5)
 
     def test_backup_scripts_are_installed_root_owned(self) -> None:
-        manifest = load_manifest(HOSTS / "nas" / "deploy.yaml")
+        manifest = load_manifest(HOSTS / "nas" / "deploy.example.yaml")
         files = {f.dest: f for f in manifest.files}
         unit = (ROOT / "services/backup/systemd/nas-backup.service").read_text(encoding="utf-8")
         for _, value in EXEC.findall(unit):

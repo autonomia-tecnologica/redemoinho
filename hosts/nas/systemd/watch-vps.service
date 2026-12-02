@@ -10,4 +10,5 @@ Wants=network-online.target
 Type=oneshot
 User=nas
 StateDirectory=watch-vps
+EnvironmentFile=/home/nas/.config/watch-vps/site.env
 ExecStart=/usr/bin/bash /srv/redemoinho/hosts/nas/bin/watch-vps.sh

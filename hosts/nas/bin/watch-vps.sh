@@ -18,11 +18,11 @@
 # Uso: watch-vps.sh            (ou --dry-run: roda os checks e mostra o que faria; não publica nem grava estado)
 #
 # Variáveis (opcionais; os testes apontam para stubs):
-#   DOMAIN (example.org), CURL, TOPIC_FILE ($HOME/.config/ntfy/public-topic), NTFY_URL (https://ntfy.sh),
+#   DOMAIN (obrigatório; vem do EnvironmentFile da unit: instance/hosts/nas/watch-vps.env), CURL, TOPIC_FILE ($HOME/.config/ntfy/public-topic), NTFY_URL (https://ntfy.sh),
 #   STATE_DIR (/var/lib/watch-vps), NEED_FAILS (2), NOW (epoch; testes)
 set -uo pipefail
 
-: "${DOMAIN:=example.org}"
+: "${DOMAIN:?defina DOMAIN (EnvironmentFile do watch-vps.service; ver docs/hosts/nas/README.md)}"
 : "${CURL:=curl}"
 : "${TOPIC_FILE:=$HOME/.config/ntfy/public-topic}"
 : "${NTFY_URL:=https://ntfy.sh}"

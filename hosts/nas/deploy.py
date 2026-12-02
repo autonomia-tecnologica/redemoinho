@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Deploy idempotente do NAS, guiado por `deploy.yaml`.
+"""Deploy idempotente do NAS, guiado por `instance/hosts/nas/deploy.yaml`.
+
+O manifesto real mora na instância (caminhos do disco e fontes privadas); o público traz
+`hosts/nas/deploy.example.yaml` (modelo com placeholders). Sem o real, o deploy para com
+mensagem clara; `--offline` lê o modelo, só para conferir a estrutura.
 
 Roda no desktop e fala com o NAS por `ssh nas`. Nenhum caminho de repo esta
 no codigo: tudo vem do manifesto. `--check` so le; `--apply` instala so o que
@@ -30,11 +34,15 @@ _HOSTS = Path(__file__).resolve().parents[1]
 if str(_HOSTS) not in sys.path:
     sys.path.insert(0, str(_HOSTS))
 
-from deploy_kit.manifest import MANIFEST, ManifestError, load_manifest  # noqa: E402
+from deploy_kit.manifest import ManifestError, load_manifest  # noqa: E402
 from deploy_kit.ops import Deploy  # noqa: E402
 from deploy_kit.plan import declared_plan  # noqa: E402
 from deploy_kit.report import ACTION, DRIFT, ERROR, OK, Report  # noqa: E402
 from deploy_kit.runner import SshRunner  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
+REAL_MANIFEST = REPO / "instance" / "hosts" / "nas" / "deploy.yaml"
+MODEL_MANIFEST = Path(__file__).resolve().parent / "deploy.example.yaml"
 
 LABELS = {OK: "IGUAL", DRIFT: "DIFERE", ERROR: "ERRO", ACTION: "AÇÃO"}
 TITLES = {
@@ -74,6 +82,16 @@ def print_report(report: Report) -> None:
     )
 
 
+def missing_instance_sources(manifest) -> list[str]:
+    """Fontes de units, drop-ins e arquivos que vêm da instância e não existem no checkout."""
+    specs = [*manifest.units, *manifest.dropins, *manifest.files]
+    return sorted(
+        str(spec.repo.local / spec.source)
+        for spec in specs
+        if spec.repo.name == "instance" and not (spec.repo.local / spec.source).is_file()
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="deploy.py", description="Deploy idempotente do NAS"
@@ -91,14 +109,34 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--manifest", type=Path, default=None)
     args = parser.parse_args(argv)
-    manifest_path = args.manifest or Path(__file__).resolve().parent / MANIFEST
+    manifest_path = args.manifest or REAL_MANIFEST
+    if args.manifest is None and not REAL_MANIFEST.is_file():
+        if not args.offline:
+            print(
+                "deploy: falta o manifesto real instance/hosts/nas/deploy.yaml; copie "
+                "hosts/nas/deploy.example.yaml para lá e troque os placeholders "
+                "(docs/hosts/nas/README.md, passo 1)",
+                file=sys.stderr,
+            )
+            return 2
+        print(
+            "deploy: sem o manifesto real; --offline lê o modelo deploy.example.yaml (só estrutura)",
+            file=sys.stderr,
+        )
+        manifest_path = MODEL_MANIFEST
+    if args.offline and (args.apply or args.rollback):
+        parser.error("--offline so vale para --plan/--check")
     try:
-        manifest = load_manifest(manifest_path)
+        manifest = load_manifest(manifest_path, base=REPO)
     except ManifestError as exc:
         print(f"deploy: {exc}", file=sys.stderr)
         return 2
-    if args.offline and (args.apply or args.rollback):
-        parser.error("--offline so vale para --plan/--check")
+    if manifest_path != MODEL_MANIFEST:
+        missing = missing_instance_sources(manifest)
+        if missing:
+            for path in missing:
+                print(f"deploy: falta a fonte real (instância): {path}", file=sys.stderr)
+            return 2
     if args.offline:
         report = declared_plan(manifest)
     else:

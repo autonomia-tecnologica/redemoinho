@@ -1,4 +1,7 @@
-# Manifesto do deploy do NAS (fonte única da fatia `hosts/nas/deploy.py`).
+# MODELO público do manifesto do deploy do NAS. O real (com o caminho do disco de mídia e
+# as fontes da instância) é `instance/hosts/nas/deploy.yaml`; o `deploy.py` lê o real e falha
+# com mensagem clara se ele faltar. Troque `/CAMINHO/DO/DISCO-DE-MIDIA` pelo caminho do disco ao copiar.
+# (Fonte única da fatia `hosts/nas/deploy.py`.)
 #
 # Só caminho, dono e modo: nenhum segredo. O `deploy.py` lê este arquivo e fala com o NAS
 # por `ssh nas`; `--check` só lê, `--apply` escreve o que difere.
@@ -29,7 +32,7 @@ repos:
   - name: media
     local: ../redemoinho-media
     path: /srv/redemoinho-media
-    remote: /home/fulano/Apps/git/redemoinho-media.git
+    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git
     branch: main
     owner: nas
     group: nas
@@ -37,7 +40,7 @@ repos:
   - name: instance
     local: instance
     path: /srv/redemoinho-instancia
-    remote: /home/fulano/Apps/git/redemoinho-instancia.git
+    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-instancia.git
     branch: main
     owner: nas
     group: nas
@@ -142,6 +145,28 @@ units:
     start: true
     restart: true
 
+  # subtitle-fix (media/tools): fila de legendas no NAS, usuário nas. Só o link para o clone;
+  # enable/start ficam à mão (docs/hosts/nas/README.md).
+  - name: subtitle-fix-worker.service
+    repo: media
+    source: services/media/systemd/subtitle-fix-worker.service
+    dest: /home/nas/.config/systemd/user/subtitle-fix-worker.service
+    scope: user
+    link: true
+    enable: false
+    start: false
+    restart: false
+
+  - name: subtitle-fix-worker.timer
+    repo: media
+    source: services/media/systemd/subtitle-fix-worker.timer
+    dest: /home/nas/.config/systemd/user/subtitle-fix-worker.timer
+    scope: user
+    link: true
+    enable: false
+    start: false
+    restart: false
+
   # Units do usuário `nas`: link para o clone, como o README manda.
   - name: caddy-sync.service
     repo: core
@@ -186,7 +211,7 @@ units:
 # Drop-ins: instalam, mas não reiniciam o serviço pai (docker/nftables pedem janela da pessoa).
 dropins:
   - name: docker-requires-media
-    repo: media
+    repo: instance
     source: services/media/systemd/docker-requires-media.conf
     dest: /etc/systemd/system/docker.service.d/requires-media.conf
     scope: system
@@ -308,6 +333,27 @@ files:
     owner: root
     group: root
     mode: "0755"
+
+  # Valores da instância, copiados para o home do nas (0600). O subtitle-fix lê
+  # REDEMOINHO_MEDIA_DIR de ~/.config/media/site.env (EnvironmentFile da unit).
+  - name: media-site-env
+    repo: instance
+    source: tools/media/site.env
+    dest: /home/nas/.config/media/site.env
+    scope: user
+    owner: nas
+    group: nas
+    mode: "0600"
+
+  # Domínio do vigia da VPS (watch-vps.service lê este arquivo como EnvironmentFile).
+  - name: watch-vps-env
+    repo: instance
+    source: hosts/nas/watch-vps.env
+    dest: /home/nas/.config/watch-vps/site.env
+    scope: user
+    owner: nas
+    group: nas
+    mode: "0600"
 
 # Symlinks fora do systemd.
 symlinks:
