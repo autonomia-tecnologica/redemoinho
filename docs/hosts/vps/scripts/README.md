@@ -110,7 +110,7 @@ Ordem de uso:
 6. `deploy.sh --join-tailnet`: cria chave de uso único (1 h, tag `tag:proxy`) no Headscale, entrega
    ao `tailscale up` por arquivo temporário em `/run` (apagado depois) e confere a tag.
 7. Confira a VPS: `curl -s https://vpn.<dominio>/health` (200) e, de fora,
-   `nmap -Pn 203.0.113.10` (só 80, 443, 3478/udp e 41641/udp).
+   `nmap -Pn <IP-publico-VPS>` (só 80, 443, 3478/udp e 41641/udp).
 8. `deploy.sh --lock-ssh`: só roda se `ssh admin@<IP-tailnet> true` (IP do `vps.yaml`) funcionar. Troca a regra
    da 22 em `ssh.nft` para `tailscale0`, recarrega o nftables e põe `ListenAddress` no IP da tailnet. A
    sessão pela 22 pública cai no reload: abra uma sessão nova pela tailnet antes de sair.
@@ -173,7 +173,7 @@ rode `deploy.sh --com-testes`.
 Se o SSH pela tailnet não voltar (ou o sshd não subir após o `--lock-ssh`), o acesso é pelo console VNC
 do painel da VPS (break-glass). Não precisa de rede nem de chave SSH:
 
-1. Painel da VPS, VPS `203.0.113.10`: abrir o console VNC e logar como `root` (senha do painel).
+1. Painel da VPS, VPS `<IP-publico-VPS>`: abrir o console VNC e logar como `root` (senha do painel).
 2. Desfazer o lock do SSH: `rm -f /etc/ssh/sshd_config.d/10-infra-listen.conf` e
    `systemctl restart ssh`. O sshd volta a escutar em todas as interfaces.
 3. Liberar a 22 pública de novo: `printf 'tcp dport 22 accept\n' > /etc/infra/nftables/ssh.nft` e

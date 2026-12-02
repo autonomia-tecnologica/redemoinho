@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap da VPS (VPS, 203.0.113.10).
+# Bootstrap da VPS (VPS, <IP-publico-VPS>).
 # Roda NA VPS, como root. O scripts/deploy.sh copia a árvore para /srv/infra/ e
 # chama este arquivo com um comando por vez. Idempotente: pode rodar de novo.
 #

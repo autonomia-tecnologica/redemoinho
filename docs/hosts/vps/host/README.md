@@ -1,6 +1,6 @@
 # host (VPS)
 
-Stack que roda na VPS `203.0.113.10`: Caddy, Authelia, Headscale, o app de aplicações e o Redis da
+Stack que roda na VPS `<IP-publico-VPS>`: Caddy, Authelia, Headscale, o app de aplicações e o Redis da
 sessão do Authelia.
  da rede pessoal. Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `jellyfin`,
@@ -43,7 +43,7 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `hosts/deskt
   `policy.hujson` trazem o valor padrão.
 - Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render.py --domain` e `VPN_DOMAIN`.
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
-- DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `203.0.113.10`;
+- DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
   **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
   `<IP-tailnet>` (desktop, ); os A antigos de serviços que saíram do desktop (`calibre`, `immich`,
   `at`, `visualizer`) saem da Cloudflare desde o ; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na

@@ -10,7 +10,7 @@ A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headsca
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
 DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `opencode` A `<IP-tailnet>` (desktop);
-`apps` A `<IP-tailnet>`; `vpn` e `auth` com o IP público da VPS (`203.0.113.10`).
+`apps` A `<IP-tailnet>`; `vpn` e `auth` com o IP público da VPS (`<IP-publico-VPS>`).
 
 Esta pasta é dona do que roda nesta máquina:
 
