@@ -29,7 +29,7 @@ DEFAULT_CONFIG = Path.home() / ".config" / "pii-scan" / "patterns.json"
 ENV_CONFIG = "PII_SCAN_CONFIG"
 RECORD_SEP = "\x1e"
 FIELD_SEP = "\x1f"
-TREE_MATCH = re.compile(r"(?P<path>[^\0]*)\0(?P<line>[0-9]+)\0[^\n]*\n")
+TREE_MATCH = re.compile(r"(?P<path>[^\0]*)\0(?P<line>[0-9]+)\0(?P<text>[^\n]*)\n")
 
 
 class ConfigError(Exception):
@@ -84,6 +84,42 @@ def load_config(path: Path) -> list[Pattern]:
     return patterns
 
 
+def load_allow(path: Path) -> dict[str, list[re.Pattern[str]]]:
+    """Exceções por categoria (`"allow"`): literal ou regex removido da linha antes do casamento.
+
+    Só vale para a categoria indicada. Ex.: o DNS do Tailscale (192.0.2.10) não é
+    dado pessoal, mas casa a regex de `ip-tailnet`. Valida o mesmo arquivo que `load_config`.
+    """
+    data = json.loads(path.read_text(encoding="utf-8"))
+    raw = data.get("allow", {}) if isinstance(data, dict) else {}
+    if not isinstance(raw, dict):
+        raise ConfigError("'allow' deve ser um objeto categoria -> lista")
+    allows: dict[str, list[re.Pattern[str]]] = {}
+    for cat, entries in raw.items():
+        if not isinstance(entries, list):
+            raise ConfigError(f"allow {cat}: lista esperada")
+        rxs: list[re.Pattern[str]] = []
+        for i, entry in enumerate(entries):
+            if isinstance(entry, str) and entry and "\n" not in entry:
+                rxs.append(re.compile(re.escape(entry), re.IGNORECASE))
+            elif isinstance(entry, dict) and isinstance(entry.get("regex"), str) and entry["regex"] and "\n" not in entry["regex"]:
+                try:
+                    rxs.append(re.compile(entry["regex"], re.IGNORECASE))
+                except re.error:
+                    raise ConfigError(f"allow {cat}, entrada {i}: regex inválida")
+            else:
+                raise ConfigError(f'allow {cat}, entrada {i}: texto ou {{"regex": ...}} esperado')
+        allows[cat] = rxs
+    return allows
+
+
+def _without_allowed(text: str, cat: str, allows: dict[str, list[re.Pattern[str]]]) -> str:
+    """Tira da linha as exceções da categoria; o que sobrar é o que o padrão precisa casar."""
+    for rx in allows.get(cat, ()):
+        text = rx.sub("", text)
+    return text
+
+
 def _git(repo: Path, *args: str) -> list[str]:
     return ["git", "-C", str(repo), *args]
 
@@ -93,9 +129,11 @@ def is_git_repo(repo: Path) -> bool:
     return res.returncode == 0
 
 
-def scan_tree(repo: Path, patterns: list[Pattern]) -> set[Finding]:
+def scan_tree(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
     """git grep por categoria e modo (-F literal, -E regex); padrões vão em arquivo, não em argv."""
     found: set[Finding] = set()
+    allows = allows or {}
+    rules = _compiled(patterns)
     groups: dict[tuple[str, bool], list[str]] = {}
     for p in patterns:
         groups.setdefault((p.category, p.regex), []).append(p.text)
@@ -112,6 +150,10 @@ def scan_tree(repo: Path, patterns: list[Pattern]) -> set[Finding]:
                 raise RuntimeError(f"git grep falhou no repo {repo}")
             out = res.stdout.decode("utf-8", errors="replace")
             for m in TREE_MATCH.finditer(out):
+                if allows.get(cat) and not any(
+                    rx.search(_without_allowed(m["text"], cat, allows)) for c, rx in rules if c == cat
+                ):
+                    continue
                 found.add(Finding("arvore", f"{m['path']}:{m['line']}", cat))
     return found
 
@@ -120,9 +162,10 @@ def _compiled(patterns: list[Pattern]) -> list[tuple[str, re.Pattern[str]]]:
     return [(p.category, p.compiled()) for p in patterns]
 
 
-def scan_history(repo: Path, patterns: list[Pattern]) -> set[Finding]:
+def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
     """Linhas acrescentadas em qualquer commit de qualquer ref, com commit:caminho:linha."""
     found: set[Finding] = set()
+    allows = allows or {}
     rules = _compiled(patterns)
     proc = subprocess.Popen(
         _git(repo, "log", "--all", "-p", "-U0", "--no-color", "--no-ext-diff",
@@ -147,7 +190,7 @@ def scan_history(repo: Path, patterns: list[Pattern]) -> set[Finding]:
         elif in_hunk and line.startswith("+"):
             if path is not None:
                 for cat, rx in rules:
-                    if rx.search(line[1:]):
+                    if rx.search(_without_allowed(line[1:], cat, allows)):
                         found.add(Finding("historico", f"{sha}:{path}:{newline}", cat))
             newline += 1
     proc.wait()
@@ -156,9 +199,10 @@ def scan_history(repo: Path, patterns: list[Pattern]) -> set[Finding]:
     return found
 
 
-def scan_meta(repo: Path, patterns: list[Pattern]) -> set[Finding]:
+def scan_meta(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
     """Mensagens de commit e nomes/e-mails de autor e committer."""
     found: set[Finding] = set()
+    allows = allows or {}
     rules = _compiled(patterns)
     res = subprocess.run(
         _git(repo, "log", "--all", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e", "--"),
@@ -176,10 +220,10 @@ def scan_meta(repo: Path, patterns: list[Pattern]) -> set[Finding]:
         sha = parts[0][:8]
         for field in parts[1:5]:
             for cat, rx in rules:
-                if rx.search(field):
+                if rx.search(_without_allowed(field, cat, allows)):
                     found.add(Finding("autor", sha, cat))
         for cat, rx in rules:
-            if rx.search(parts[5]):
+            if rx.search(_without_allowed(parts[5], cat, allows)):
                 found.add(Finding("mensagem", sha, cat))
     return found
 
@@ -194,6 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = args.config or Path(os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG)
     try:
         patterns = load_config(cfg)
+        allows = load_allow(cfg)
     except ConfigError as exc:
         print(f"pii-scan: {exc}", file=sys.stderr)
         return 2
@@ -205,10 +250,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"pii-scan: não é repo git: {name}", file=sys.stderr)
             return 2
         try:
-            findings = scan_tree(repo, patterns)
+            findings = scan_tree(repo, patterns, allows)
             if not args.no_history:
-                findings |= scan_history(repo, patterns)
-                findings |= scan_meta(repo, patterns)
+                findings |= scan_history(repo, patterns, allows)
+                findings |= scan_meta(repo, patterns, allows)
         except RuntimeError as exc:
             print(f"pii-scan: {exc}", file=sys.stderr)
             return 2

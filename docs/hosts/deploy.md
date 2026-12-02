@@ -30,7 +30,7 @@ packages:  [...]      # nome ou {name, optional}; o apply nao instala
 - `repos[].manage: false` declara o repo sem `git clone/pull` (fonte local ou
   arvore sincronizada por outro script).
 - Segredo nunca entra no manifesto: `env_file`, `ssh_key` e afins carregam so o
-  caminho (ex.: `/home/user/.config/beszel/.env`).
+  caminho (ex.: `~/.config/beszel/.env`).
 - Pacote e declarativo: o plano mostra o que falta; a instalacao continua sendo
   decisao da pessoa (`apt`/`pacman` nao sao executados pelo runner).
 

@@ -78,7 +78,7 @@ Cliente Linux (desktop, notebook), com CUPS instalado:
 ## Segurança
 
 - `cupsd` ouve **só** `127.0.0.1:631`, `<ip-nas-lan>:631` e o socket `/run/cups/cups.sock`. Sem
-  `0.0.0.0`, sem IPv6 e sem `Allow 192.0.2.10/10`: a 631 não responde pela tailnet nem pelo IPv6 global.
+  `0.0.0.0`, sem IPv6 e sem `Allow <IP-tailnet-VPS>/10`: a 631 não responde pela tailnet nem pelo IPv6 global.
   O `Listen` é o IP literal, nunca o nome, se o DNS do nome falhar, o `cupsd` poderia amarrar no
   curinga da tailnet.
 - O IP é fixo no `cupsd.conf`, mas vem por DHCP: a reserva do `<ip-nas-lan>` na <roteador-principal> (rede 100) está
@@ -99,7 +99,7 @@ Cliente Linux (desktop, notebook), com CUPS instalado:
     curl -s -o /dev/null -w '%{http_code}\n' http://<ip-nas-lan>:631/admin   # 426: painel desabilitado
     ipptool -tv ipp://<ip-nas-lan>:631/printers/<modelo-impressora> get-printer-attributes.test
     nc -zv <ip-nas-lan> 631              # a porta responde na LAN
-    nc -z -w2 192.0.2.10 631               # tem que FALHAR (tailnet fechada)
+    nc -z -w2 <IP-tailnet> 631               # tem que FALHAR (tailnet fechada)
     ssh nas 'ss -ltnp | grep 631'          # só 127.0.0.1 e <ip-nas-lan>
     ssh -t nas 'sudo tail -n 50 /var/log/cups/error_log'
     ssh nas 'journalctl -u cups -n 30'

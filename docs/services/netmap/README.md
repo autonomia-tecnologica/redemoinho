@@ -4,7 +4,7 @@
 YAMLs do repositório. Sem estado em tempo real e sem JavaScript. O desenho isométrico com estado por
 nó (v2, com Kuma e Beszel) fica para depois do .
 
-- Acesso: `https://map.example.org`, só admin pela tailnet, atrás do Authelia
+- Acesso: `https://map.<dominio>`, só admin pela tailnet, atrás do Authelia
   (`forward_auth`) e do gate de IP admin do Caddy do NAS (`hosts/desktop/services.yaml`, host `map`).
 - O stack roda no NAS: `compose.yaml` com `caddy:2.11.9-alpine` servindo `app/index.html` em
   `127.0.0.1:8094`. Nenhuma porta vai para fora do loopback.

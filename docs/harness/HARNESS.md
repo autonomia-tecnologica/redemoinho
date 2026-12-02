@@ -67,7 +67,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Provedor: Anthropic ou DeepSeek.
 - Nomes curtos: Sonnet, Opus, Haiku (Anthropic); Flash, Pro (DeepSeek).
 - DeepSeek: Sonnet→flash, Opus→v4-pro, Haiku→flash; Flash→flash, Pro→v4-pro.
-- Opus e Pro só por pedido explícito do Fulano Exemplo.
+- Opus e Pro só por pedido explícito do <usuario>.
 
 ## Conversa
 

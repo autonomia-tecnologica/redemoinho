@@ -138,7 +138,7 @@ Nada acima pede root. O destino do `install-icons` é
   fundo" na identidade escura).
 - O teste de contraste, zona segura ou acessibilidade falha e a correção muda o desenho.
 
-Parar não é falhar: é não inventar decisão que é do Fulano Exemplo.
+Parar não é falhar: é não inventar decisão que é do <usuario>.
 
 ## Checklist de entrega
 

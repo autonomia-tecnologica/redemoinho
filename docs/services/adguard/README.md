@@ -6,7 +6,7 @@
 ## O que faz
 
 - Responde a 53 para a LAN (`<ip-nas-lan>` IPv4 e `<dns-ipv6-ll>` IPv6 link-local, na `enp3s0`) e a tailnet.
-  Clientes permitidos (`allowed_clients`): `<rede-lan>`, `fe80::/10`, `192.0.2.10/10`, loopback.
+  Clientes permitidos (`allowed_clients`): `<rede-lan>`, `fe80::/10`, `<IP-tailnet-VPS>/10`, loopback.
   O nftables (`hosts/nas/etc/nftables.conf`) deixa a 53 só desses; o resto cai.
 - Bloqueio: lista AdGuard DNS filter (id 1, ligada por padrão) e duas regras próprias para a TV Samsung:
   `||samsungacr.com^` e `||samsungads.com^`. A lista de telemetria Tizen é a validar na TV ().
@@ -16,14 +16,14 @@
   (gate de IP admin + login pelo Authelia, `login: authelia`). Sem usuário próprio no AdGuard
   (`users: []` no `AdGuardHome.yaml`): não há tela de login da casa. Da LAN (`<ip-nas-lan>:3000` e
   `https://adguard.<dominio>` pelo IP da LAN) não responde.
-- Sem secundário de propósito (decisão do Fulano Exemplo): NAS fora = casa sem DNS.
+- Sem secundário de propósito (decisão do <usuario>): NAS fora = casa sem DNS.
 
 ## Arquivos
 
 - `compose.yaml`: o stack, conferido pelo `python3 hosts/nas/deploy.py --check`.
 - `AdGuardHome.yaml` não é espelhado: é gerado e reescrito pelo AdGuard (sem usuário: `users: []`).
-  Vive em `/home/fulano/Apps/adguard/conf/` (dono 950:944).
-- Dados: `/home/fulano/Apps/adguard/{conf,work}`. Sem segredo: o painel não tem login próprio (ver Painel).
+  Vive em `~/Apps/adguard/conf/` (dono 950:944).
+- Dados: `~/Apps/adguard/{conf,work}`. Sem segredo: o painel não tem login próprio (ver Painel).
 
 ## Subir e conferir (no NAS)
 

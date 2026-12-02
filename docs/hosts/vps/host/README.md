@@ -12,10 +12,10 @@ atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do 
 
 | Caminho | O que é |
 |---|---|
-| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (, `192.0.2.10:45876`) e o Redis da sessão `redis:8.12.0-alpine` (, `127.0.0.1:6379`). Rede do host. |
+| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (, `<IP-tailnet>:45876`) e o Redis da sessão `redis:8.12.0-alpine` (, `127.0.0.1:6379`). Rede do host. |
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/cloudflare@v0.2.4`. |
 | `caddy/Caddyfile` | `vpn.`, `auth.` e `import internal.caddy` (que traz só `apps.`). Sem curinga: o `*.<dominio>` é do desktop. |
-| `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local (). Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `192.0.2.10:9091` (forward_auth do desktop). |
+| `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local (). Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
 | `redis/redis.conf` | Redis da sessão (): só `127.0.0.1:6379`, AOF com `appendfsync everysec` em `$VPN_ROOT/redis`, `noeviction`, `maxmemory 64mb`. A senha vem do `include /run/secrets/redis_requirepass.conf` (sem valor no repo). |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC, DERP embutido, `base_domain` `ts.<dominio>`. |
 | `headscale/policy.hujson` | Policy completa. **Gerada** por `scripts/render.py`; não editar à mão. |
@@ -38,26 +38,26 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `hosts/deskt
 
 ## Domínio
 
-- Padrão `example.org`. Em `compose.yaml`, `VPN_DOMAIN` (default esse valor) entra no
+- Padrão `<dominio>`. Em `compose.yaml`, `VPN_DOMAIN` (default esse valor) entra no
   Caddy, no Authelia (template) e no Headscale (`HEADSCALE_*`). Os arquivos `config.yaml` e
   `policy.hujson` trazem o valor padrão.
 - Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render.py --domain` e `VPN_DOMAIN`.
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `203.0.113.10`;
-  **um** registro `*.<dominio>` A para `192.0.2.10` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
-  `192.0.2.10` (desktop, ); os A antigos de serviços que saíram do desktop (`calibre`, `immich`,
-  `at`, `visualizer`) saem da Cloudflare desde o ; e `apps.<dominio>` A para `192.0.2.10` (a VPS na
+  **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
+  `<IP-tailnet>` (desktop, ); os A antigos de serviços que saíram do desktop (`calibre`, `immich`,
+  `at`, `visualizer`) saem da Cloudflare desde o ; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
   tailnet). O `extra-records.json` traz um A por host, na tailnet.
 
 ## Rotas
 
 Hosts (de `desktop/services.yaml` e `vps.yaml`; sem path). Cada serviço é atendido pelo Caddy do nó
-dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `192.0.2.10`) ou NAS (`desktop-nas.caddy`,
-`192.0.2.10`). Só `apps` é atendido pela VPS:
+dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `<IP-tailnet>`) ou NAS (`desktop-nas.caddy`,
+`<IP-tailnet>`). Só `apps` é atendido pela VPS:
 
 | Host | Serviço (nó: desktop, NAS ou VPS) | Exposição | Login |
 |---|---|---|---|
-| `jellyfin` | Jellyfin `8096` (NAS) | guest (tailnet, sem gate de IP) | Authelia `one_factor` (admins e guest); o admin usa o SSO do plugin Remote Auth (`Fulano Exemplo`), o guest cai no `visitante`; a LAN `8096` segue no login normal |
+| `jellyfin` | Jellyfin `8096` (NAS) | guest (tailnet, sem gate de IP) | Authelia `one_factor` (admins e guest); o admin usa o SSO do plugin Remote Auth (`<usuario>`), o guest cai no `visitante`; a LAN `8096` segue no login normal |
 | `calibre` | Calibre `8080` | guest | app |
 | `immich` | Immich `2283` | admin, `admin-ips.caddy` | OIDC do Authelia (client `immich`, 2FA por `admins_2fa`); sem forward_auth |
 | `sonarr` `radarr` `prowlarr` `bazarr` | Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767` (NAS) | admin | Authelia + 2FA |
@@ -67,7 +67,7 @@ dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `192.0.2.10`) ou NAS
 | `auth` | portal do Authelia | público | nenhum |
 
 Upstream dos serviços: `127.0.0.1:<porta>` do próprio desktop (o Caddy é do desktop). O
-`forward_auth` das rotas `login: authelia` vai para `192.0.2.10:9091` (Authelia da VPS, na tailnet;
+`forward_auth` das rotas `login: authelia` vai para `<IP-tailnet>:9091` (Authelia da VPS, na tailnet;
 o grant `tag:homedesktop` -> `tag:proxy:9091` libera). Não há mais transporte por `tailscale serve`: o
 Caddy do desktop escuta no IP da tailnet do próprio desktop.
 
@@ -77,7 +77,7 @@ gerado no desktop por `hosts/desktop/scripts/gates.py`, não aqui. Sem nó no gr
 decide (`group:guest` e `group:admins`). Não há mais grupo `files` nem `files-ips.caddy`.
 
 Tags e grupos: `people.yaml` tem `tags:` (hoje `tag:homedesktop` e `tag:homenas` -> `admins`). O desktop
-(`tag:homedesktop`) e o NAS (`tag:homenas`) são da estação e do Fulano Exemplo e não pertencem a um user; entram em
+(`tag:homedesktop`) e o NAS (`tag:homenas`) são da estação e do <usuario> e não pertencem a um user; entram em
 `admins` pela tag, tanto no `node-map.json`
 (o app o trata como `tag:homedesktop`, então lê os grupos dessa tag) quanto no gate de admin do desktop
 (que lê a mesma tabela de `people.yaml`).
@@ -91,21 +91,21 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 
 `render.py` gera `policy.hujson` (JSON estrito, para o `jq`) a partir de `people.yaml` e do catálogo do desktop:
 
-- `group:admins` (`Fulano Exemplo@`): `*` para `*`. Tudo.
+- `group:admins` (`<usuario>@`): `*` para `*`. Tudo.
 - `group:guest`: `tcp:443` para `tag:homedesktop` (serviços do desktop), `tcp:443` para `tag:homenas` (NAS) e `tcp:443` para `tag:proxy` (só `apps`).
 - `tag:homedesktop` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do desktop) e `tcp:22` (SSH do deploy, que roda no desktop). Não há grant
   `tag:proxy` para `tag:homedesktop`: a VPS não alcança as portas do desktop.
 - `tag:homenas` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do NAS) e `tcp:22` (SSH do backup da VPS, que roda no NAS; ). Só a VPS: o NAS não alcança a 22 de mais ninguém.
 - `tag:homedesktop` para `tag:homenas`: `tcp:443` (o desktop abre os apps do NAS) e `tcp:22`.
 - `tagOwners`: `tag:proxy`, `tag:homedesktop` e `tag:homenas` só `group:admins`.
-- `tests`: `Fulano Exemplo@` aceita; `carla@` aceita `tag:proxy:443`, `tag:homedesktop:443` e `tag:homenas:443`, e nega `tag:proxy:22`,
+- `tests`: `<usuario>@` aceita; `carla@` aceita `tag:proxy:443`, `tag:homedesktop:443` e `tag:homenas:443`, e nega `tag:proxy:22`,
   `tag:proxy:80`, `tag:proxy:9091`, `tag:homedesktop:22`, `tag:homedesktop:80`, `tag:homenas:22`, `tag:homenas:80` e cada porta crua de cada nó, na tag do nó (`node_tags` de `people.yaml`:
   `tag:homedesktop` para o desktop, `tag:homenas` para o NAS);
   `tag:proxy` não aceita nada e nega `tag:homedesktop:22` e `tag:homedesktop:443`; `tag:homedesktop` aceita
   `tag:proxy:443`, `tag:proxy:9091`, `tag:proxy:22`, `tag:homenas:443` e `tag:homenas:22`; `tag:homenas` aceita
   `tag:proxy:443`, `tag:proxy:9091` e `tag:proxy:22`, e nega `tag:homedesktop:22` e `tag:homedesktop:443`.
 
-O bloco `tests` roda no `policy set` e no boot. Os usuários `Fulano Exemplo` e `carla` precisam existir no
+O bloco `tests` roda no `policy set` e no boot. Os usuários `<usuario>` e `carla` precisam existir no
 Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
 ## Sessão (Redis, )
@@ -132,7 +132,7 @@ config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta
 
 ## Agente do Beszel ()
 
-- `beszel-agent` no `compose.yaml`: `network_mode: host`, `LISTEN: 192.0.2.10:45876` (o IP da tailnet da VPS,
+- `beszel-agent` no `compose.yaml`: `network_mode: host`, `LISTEN: <IP-tailnet>:45876` (o IP da tailnet da VPS,
   `vps_tailnet_ip` em `../vps.yaml`), `user: 65534:65534` (sem root), `group_add: ["988"]` (o grupo docker desta
   VPS, só para ler o socket), socket `:ro`, `mem_limit: 128m`, `no-new-privileges`.
 - Chave: `BESZEL_KEY` (a linha pública do hub) vai para `/etc/infra/secrets/beszel/agent.env` (0400, root), que é o
@@ -180,10 +180,10 @@ guest, como Calibre e Jellyfin). Exemplo (não é usuário real; hash `argon2id`
 
 ```yaml
 # users:
-#   Fulano Exemplo:
-#     displayname: "Fulano Exemplo"
+#   <usuario>:
+#     displayname: "<usuario>"
 #     password: "$argon2id$..."   # hash, nunca a senha
-#     email: Fulano Exemplo@example.test
+#     email: <usuario>@example.test
 #     groups: [vpn, admins]
 ```
 
@@ -209,9 +209,9 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   pela VPS na época: `Valid configuration`.
 - `authelia validate-config` (`X_AUTHELIA_CONFIG_FILTERS=template`, segredos de teste): ok.
 - `headscale configtest`: falha sozinho com o bloco `oidc` porque o issuer
-  `auth.example.org` não responde (o Authelia não está no ar). Sem o bloco `oidc`, passa.
+  `auth.<dominio>` não responde (o Authelia não está no ar). Sem o bloco `oidc`, passa.
 - `headscale policy check --bypass-grpc-and-access-database-directly` (banco vazio): a sintaxe e
-  os grupos passam; os testes falham por falta de usuários `Fulano Exemplo`/`carla` e de nós com tag. Isso
+  os grupos passam; os testes falham por falta de usuários `<usuario>`/`carla` e de nós com tag. Isso
   é esperado antes do deploy e precisa ser refeito depois de registrar o `desktop` e a VPS.
 - `pytest scripts/tests` e `pytest host/apps`: 90 testes verdes (incluindo os de node-map e admin-ips com tag) (filtro do app, render, policy
   versionada igual ao render, drift Authelia/Caddy/Headscale).
@@ -232,7 +232,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 ## Decidido (pela sessão, por padrão)
 
 - Serviços no Caddy do desktop (6.ª rodada, 16/11/2026): o tráfego de serviço não passa pela VPS (~200 ms
-  por trecho). O desktop chama o Authelia por IP da tailnet (`192.0.2.10:9091`), não por MagicDNS.
+  por trecho). O desktop chama o Authelia por IP da tailnet (`<IP-tailnet>:9091`), não por MagicDNS.
 - `jellyfin`, `calibre` e `arquivos` sem Authelia e sem gate de IP (a ACL da tailnet e o login do próprio app,
   se houver). Só `at` e as
   *arr usam forward_auth. `immich` (login `oidc`) não usa forward_auth: o app de celular não passa por ele;
@@ -250,7 +250,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   só roda o `node-map.sh`). O gate de admin é do desktop (`gates.py`). O grupo `files` saiu de `people.yaml`,
   do render, da policy e do `guest-add.sh`. `guest` continua com `tcp:443` para `tag:homedesktop` e `tag:proxy`.
 - Host `files` virou `arquivos` (`arquivos.<dominio>`, rótulo "Arquivos"). Jellyfin, Calibre e Arquivos sem gate
-  de IP. O `apps.json` mostra Arquivos (`https://arquivos.example.org`) para `admins` e `guest`.
+  de IP. O `apps.json` mostra Arquivos (`https://arquivos.<dominio>`) para `admins` e `guest`.
 - Validação (16/11/2026):
   - `pytest` em `hosts/vps` (scripts/tests e host/apps): 120 passando. Antes: 120.
   - `pytest` em `hosts/desktop`: 78 passando. Antes: 75.
@@ -271,7 +271,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - Roda na VPS a cada 2 min (`watch-nas.timer`, usuário `watch-nas`, sem privilégio, `StateDirectory=watch-nas`).
   Critério único (): o heartbeat do nó `tag:homenas` no `headscale nodes list -o json` (`lastSeen`).
   Sem heartbeat por mais de 15 min (`SIGNAL_MAX=900`), um único "NAS fora do ar" (prioridade alta); na volta,
-  "NAS voltou". O nó offline e o `tailscale ping -c 2` ao NAS (`192.0.2.10`) são diagnóstico do fallback: não
+  "NAS voltou". O nó offline e o `tailscale ping -c 2` ao NAS (`<IP-tailnet>`) são diagnóstico do fallback: não
   geram aviso separado, e um blink menor que 15 min (queda de energia) não avisa. Sem `lastSeen` (Headscale
   antigo), o fallback usa nó online + ping, com o mesmo limiar de 15 min de falha seguida. Texto sem dado; o
   tópico do ntfy.sh não vai em argv nem é impresso.
@@ -288,7 +288,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Journal: `journalctl -u watch-nas.service`.
 - Teste (local, sem VPS): `python3 -m unittest discover -s hosts/vps/scripts/tests -p 'test_watch.py'`
   (ou `pytest hosts/vps/scripts/tests/test_watch.py`).
-- Teste real, a cargo do Fulano Exemplo (derruba o tailscaled do NAS por 15 min; o ssh por tailnet cai com a parada,
+- Teste real, a cargo do <usuario> (derruba o tailscaled do NAS por 15 min; o ssh por tailnet cai com a parada,
   por isso o start vai agendado no próprio systemd):
 
   `ssh nas 'sudo systemd-run --on-active=900 --unit=tailscaled-volta systemctl start tailscaled; sudo systemctl stop tailscaled'`

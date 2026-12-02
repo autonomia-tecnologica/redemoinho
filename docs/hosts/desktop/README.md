@@ -1,16 +1,16 @@
 # desktop: serviços, Caddy, backup e alertas
 
-O desktop é o nó `tag:homedesktop` (`192.0.2.10`) da tailnet. Desde o  o Caddy do desktop volta a
+O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Desde o  o Caddy do desktop volta a
 servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); ficou desligado de
 29/11/2026 () até lá, quando o `visualizer.` foi para o NAS. Para ligar, `systemctl --user link` +
-`enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `192.0.2.10`, LAN `<ip-nas-lan>`) atende
+`enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
 `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` (Radicale), `syncthing.` (Syncthing, ) `immich.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
 `caddy-sync --node nas`) desde 27/11/2026, e `visualizer.` desde 29/11/2026; `map.` desde 01/12/2026 (). O nó de cada host é o `node` do `services.yaml`.
-A VPS (`192.0.2.10`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
+A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
-DNS (à mão, na Cloudflare, sem proxy): `*` A `192.0.2.10` (NAS); `opencode` A `192.0.2.10` (desktop);
-`apps` A `192.0.2.10`; `vpn` e `auth` com o IP público da VPS (`203.0.113.10`).
+DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `opencode` A `<IP-tailnet>` (desktop);
+`apps` A `<IP-tailnet>`; `vpn` e `auth` com o IP público da VPS (`203.0.113.10`).
 
 Esta pasta é dona do que roda nesta máquina:
 
@@ -35,9 +35,9 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
-- `systemd/torrents-mount.service`: sshfs de `nas:/home/fulano/Downloads` em `/home/fulano/Torrents` (27/11/2026), para
-  abrir aqui o que o Transmission do NAS baixa. No Tremotesf, pasta montada: remoto `/home/fulano/Downloads`,
-  local `/home/fulano/Torrents`. Torrent posto à mão (sem categoria do *arr) nunca é apagado sozinho.
+- `systemd/torrents-mount.service`: sshfs de `nas:~/Downloads` em `~/Torrents` (27/11/2026), para
+  abrir aqui o que o Transmission do NAS baixa. No Tremotesf, pasta montada: remoto `~/Downloads`,
+  local `~/Torrents`. Torrent posto à mão (sem categoria do *arr) nunca é apagado sozinho.
 - `systemd/transmission-tunnel.service`: túnel SSH `127.0.0.1:9091` → RPC do Transmission do NAS (pela rede do
   `gluetun`). O Tremotesf (Flatpak `org.equeim.Tremotesf`, handler de `magnet:` e `.torrent`) fala com ele; o
   desktop não baixa torrent nenhum (o `transmission-gtk` saiu em 27/11/2026). Ligar com
@@ -129,7 +129,7 @@ tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao 
 o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
 
 Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia da
-VPS (`192.0.2.10:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
+VPS (`<IP-tailnet>:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
 Immich (`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth` (o app de celular não
 atravessa `forward_auth`); Vaultwarden faz login no próprio app (`login: app`); Visualizer e
 LanguageTool não têm login (`login: none`, este atrás do gate de IP admin). Calibre (`calibre.`,
@@ -172,14 +172,14 @@ gerada daqui (`desktop-nas.caddy`, nó `nas`). O catálogo saiu de `login: app` 
   (sem conta por pessoa; o limite de 10 Mbit/s do `visitante` vale). O `Remote-User`/`Remote-Groups`
   vão juntos na requisição, mas o plugin só age no endpoint de SSO.
 - Admin: abre `https://jellyfin.<dominio>/sso/RemoteAuth/Login` (atalho ou botão de SSO do Jellyfin) e
-  o plugin Remote Auth lê `Remote-User`/`Remote-Groups` e loga na conta `Fulano Exemplo`, sem a senha do
+  o plugin Remote Auth lê `Remote-User`/`Remote-Groups` e loga na conta `<usuario>`, sem a senha do
   Jellyfin. O endpoint só responde quando a requisição passa pelo Caddy, que injeta o segredo.
 - LAN (`http://<ip-nas-lan>:8096`, TV e apps): fora do Caddy, sem `forward_auth`, o login é o normal
   do Jellyfin. O endpoint de SSO na LAN responde 401 (falta o segredo do Caddy).
 
 ### Pré-requisitos (fora deste repo)
 
-No Jellyfin (dados em `/home/fulano/Apps/jellyfin/etc/jellyfin/`, no NAS):
+No Jellyfin (dados em `~/Apps/jellyfin/etc/jellyfin/`, no NAS):
 
 1. Instalar o plugin **Remote Auth** (repositório
    `https://raw.githubusercontent.com/BlackDark/jellyfin-plugin-remoteauth/main/manifest.json` em
@@ -190,11 +190,11 @@ No Jellyfin (dados em `/home/fulano/Apps/jellyfin/etc/jellyfin/`, no NAS):
      `~nas/.config/caddy/site/jellyfin-sso-secret` (abaixo).
    - **Admin Group**: `admins`; **Role Mapping**: `admins` com admin e todas as bibliotecas;
      **Default Role** vazio (guest que chamar o endpoint leva 403); **Auto-create Users** desligado
-     (a conta `Fulano Exemplo` já existe; guest não ganha conta no Jellyfin).
+     (a conta `<usuario>` já existe; guest não ganha conta no Jellyfin).
    - **Allow password login** ligado (híbrido): a LAN continua no login normal e o Infuse segue
-     funcionando. A senha do `Fulano Exemplo` no Jellyfin não é usada no dia a dia; deixe uma aleatória
+     funcionando. A senha do `<usuario>` no Jellyfin não é usada no dia a dia; deixe uma aleatória
      (ou desconhecida) na conta.
-   - A conta Jellyfin tem de existir e se chamar exatamente `Fulano Exemplo` (o header é case-sensitive).
+   - A conta Jellyfin tem de existir e se chamar exatamente `<usuario>` (o header é case-sensitive).
 3. Opcional: em Dashboard > Branding, um botão para `/sso/RemoteAuth/Login`, para o admin não
    decorar a URL.
 4. Manter um admin local de emergência (conta com senha no cofre), fora do SSO.
@@ -208,7 +208,7 @@ o `desktop-nas.caddy` não contém o valor. Gerar uma vez, sem imprimir e sem qu
 
     ssh nas 'umask 077; mkdir -p ~/.config/caddy/site; test -s ~/.config/caddy/site/jellyfin-sso-secret || printf %s "$(openssl rand -hex 32)" > ~/.config/caddy/site/jellyfin-sso-secret; chmod 600 ~/.config/caddy/site/jellyfin-sso-secret'
 
-Para colar o mesmo valor no plugin (aparece só no terminal do Fulano Exemplo, não no repo):
+Para colar o mesmo valor no plugin (aparece só no terminal do <usuario>, não no repo):
 
     ssh nas 'cat ~/.config/caddy/site/jellyfin-sso-secret'
 
@@ -218,7 +218,7 @@ atualizar o plugin e o arquivo juntos.
 ### Ordem de aplicação
 
 1. Segredo no NAS (o Caddy lê o arquivo a cada requisição).
-2. Plugin e conta `Fulano Exemplo` no Jellyfin (passos acima), com o segredo colado no plugin. Até aqui nada
+2. Plugin e conta `<usuario>` no Jellyfin (passos acima), com o segredo colado no plugin. Até aqui nada
    muda no acesso.
 3. Authelia na VPS (`hosts/vps/scripts/deploy.sh`): só acrescenta a regra `one_factor` para
    `jellyfin.`; como o Caddy do NAS ainda não manda `jellyfin.` para o `forward_auth`, nada muda no
@@ -241,8 +241,8 @@ ainda não recebe o segredo do Caddy e responde 401.
     curl -sS -o /dev/null -w '%{http_code}\n' https://jellyfin.<dominio>/sso/RemoteAuth/Login    # 302 para auth.; logado, 200
     docker logs jellyfin                                                                          # sem erro do plugin
 
-No navegador: como `carla` (guest), `https://jellyfin.<dominio>` cai no `visitante`; como `Fulano Exemplo`
-(admin), o endpoint de SSO entra na conta `Fulano Exemplo` sem senha do Jellyfin; na LAN, o `8096` segue no
+No navegador: como `carla` (guest), `https://jellyfin.<dominio>` cai no `visitante`; como `<usuario>`
+(admin), o endpoint de SSO entra na conta `<usuario>` sem senha do Jellyfin; na LAN, o `8096` segue no
 login normal.
 
 O `Remote-User`/`Remote-Groups` só existem na requisição Caddy -> Jellyfin (o `copy_headers` do
@@ -252,14 +252,14 @@ resposta ao navegador, e o `desktop-nas.caddy` gerado não contém o valor do se
 ## OpenCode remoto ()
 
 O servidor web do OpenCode (`opencode serve`, que escuta só `127.0.0.1:49374`) é publicado em
-`opencode.example.org` pelo Caddy do desktop: login pelo Authelia (forward_auth `two_factor`, regra
+`opencode.<dominio>` pelo Caddy do desktop: login pelo Authelia (forward_auth `two_factor`, regra
 curinga da VPS), gate de IP admin (`admin-ips.caddy`) e o Basic do próprio servidor injetado pelo Caddy.
 
 Fluxo:
 
     bash ~/Repos/redemoinho/hosts/desktop/bin/opencode-auth.sh              # 1. grava OPENCODE_AUTHZ em ~/.config/caddy/internal-auth.env (0600)
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d   # 2. recria o container para ler o env_file
-    opencode pair --url https://opencode.example.org                    # 3. pareia o cliente
+    opencode pair --url https://opencode.<dominio>                    # 3. pareia o cliente
 
 O script lê a senha de `~/.local/state/opencode/service.json` (0600, campo `password`) e monta
 `Basic base64("opencode:" + senha)`; nunca imprime o valor. A senha vive só nesse `service.json` do OpenCode
@@ -311,11 +311,11 @@ Par do Syncthing do NAS (`docs/services/syncthing/README.md`, que tem a configur
   unit que o pacote traz: `systemctl --user enable --now syncthing.service`. Sem unit no repo (é o do pacote).
 - Estado e config: `~/.local/state/syncthing/` (chave de API no `config.xml`, fora do repo).
 - GUI em `127.0.0.1:8384` (padrão do Syncthing, só loopback).
-- Protocolo em `tcp://192.0.2.10:22000` (só tailnet), sem descoberta global nem relay. Nó NAS:
-  `tcp://192.0.2.10:22000`, ID `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
+- Protocolo em `tcp://<IP-tailnet>:22000` (só tailnet), sem descoberta global nem relay. Nó NAS:
+  `tcp://<IP-tailnet>:22000`, ID `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
 - Pasta `biblioteca`: `~/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
   de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
-- Se a unit cair ao subir antes da tailnet (o `192.0.2.10` ainda não existe), `systemctl --user restart syncthing`.
+- Se a unit cair ao subir antes da tailnet (o `<IP-tailnet>` ainda não existe), `systemctl --user restart syncthing`.
 
 ## Deploy local ()
 
@@ -359,7 +359,7 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 | Calibre `8080` | `redemoinho-media/services/calibre/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada desde 27/11/2026) | em `127.0.0.1` |
 | Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
 | LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026, ) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
-| **Jellyfin `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/jellyfin/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do Fulano Exemplo)**, ver abaixo |
+| **Jellyfin `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/jellyfin/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do <usuario>)**, ver abaixo |
 | Transmission P2P | `redemoinho-media/services/media/compose.yaml` (NAS): **sem porta publicada**; o Transmission usa a rede do `gluetun` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
 | **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2, ), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
 | KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (; KDE Connect não usado, só fechado, não desinstalado) |
@@ -371,7 +371,7 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não há drop-in.
 
 - `input`: `policy drop`. Liberados: `ct state invalid` (drop), `established,related`, `lo`, ICMP/ICMPv6, `tailscale0`
-  inteira (Caddy em `192.0.2.10:80/443`, Syncthing em `192.0.2.10:22000`), DHCP/DHCPv6 de `enp7s0` (sem isso o
+  inteira (Caddy em `<IP-tailnet>:80/443`, Syncthing em `<IP-tailnet>:22000`), DHCP/DHCPv6 de `enp7s0` (sem isso o
   boot perde o IP, porque o nftables carrega antes da rede) e o Sunshine da LAN.
 - Sem chain `forward`: o Docker filtra o encaminhamento nas tabelas dele. Uma chain `drop` aqui derrubaria os
   containers (drop é final).
@@ -386,7 +386,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
   carregadas: conferir com `nft list table inet desktop`.
 - **UDP 41641 de entrada liberado** em `enp7s0` (IPv4 e IPv6), para o WireGuard do Tailscale (decisão da sessão,
   mesmo padrão do NAS, ).
-- **Pendência em aberto:** o NAS (`192.0.2.10`) ainda não alcança `192.0.2.10` (ping, 443 e 22000 sem resposta),
+- **Pendência em aberto:** o NAS (`<IP-tailnet>`) ainda não alcança `<IP-tailnet>` (ping, 443 e 22000 sem resposta),
   mesmo com UDP 41641 liberado. Os pacotes WireGuard do NAS chegam à `enp7s0` e nenhum ICMP do NAS aparece no
   `tailscale0`. Suspeita: política de ACL da tailnet, aplicada pelo próprio `tailscaled` depois do nftables (não
   confirmado; checar a ACL no painel do Tailscale para `tagged-devices` → desktop). desktop → NAS segue ok.
@@ -394,7 +394,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
    em `/var/backups/desktop-119/` (`nftables.conf.antes`, `ruleset.antes.txt`).
 
 **Jellyfin em `0.0.0.0:8096`, agora no NAS.** Desde 27/11/2026 o Jellyfin roda no NAS (`redemoinho-media/services/jellyfin/`),
-e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão do Fulano Exemplo (): ele
+e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão do <usuario> (): ele
 fecha o bind no próprio Jellyfin (Painel > Rede > endereços de bind), sem regra de nftables nova. Até lá, a
 LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.
 
@@ -427,7 +427,7 @@ Como fica:
   `app-dev.lizardbyte.app.Sunshine.service`, fica mascarada). Ela roda
   `/usr/bin/sunshine` com `XDG_CURRENT_DESKTOP=gamescope`; a captura é KMS no VT
   ativo, e a lista de apps tem uma entrada só, "Steam Big Picture".
-- A troca para o VT do jogo é manual (Ctrl+Alt+F2), decisão do Fulano Exemplo em
+- A troca para o VT do jogo é manual (Ctrl+Alt+F2), decisão do <usuario> em
   30/11/2026. O Sway fica no VT1; o VT2 não tem Sway, então Alt+Tab não tem para
   onde escapar: ele fica preso ao Steam/gamescope.
 
@@ -471,7 +471,7 @@ compartilhada, e o `user` continua chegando nela por um link. Como root, uma
 vez (ajuste o caminho se o Steam do `user` estiver em outro lugar):
 
     sudo install -d -m 2775 -o user -g games /srv/games/steam-library
-    sudo rsync -aH --info=progress2 /home/user/.local/share/Steam/steamapps/ /srv/games/steam-library/steamapps/
+    sudo rsync -aH --info=progress2 ~/.local/share/Steam/steamapps/ /srv/games/steam-library/steamapps/
     sudo chown -R user:games /srv/games/steam-library/steamapps
     sudo chmod -R g+rwX /srv/games/steam-library/steamapps
     sudo find /srv/games/steam-library/steamapps -type d -exec chmod g+s {} +
@@ -491,8 +491,8 @@ dentro de `steamapps`); o `chmod -R g+rwX` cobre o que o Steam criar com máscar
 
 ### Validar
 
-    ls -ld /home/user                         # drwx------ ou drwxr-x---: outros sem acesso
-    sudo -u gamer ls /home/user               # Permission denied
+    ls -ld ~                         # drwx------ ou drwxr-x---: outros sem acesso
+    sudo -u gamer ls ~               # Permission denied
     id gamer                                   # video, render, games; sem wheel/docker
     loginctl list-sessions                     # sessão do gamer no tty2
     sudo -u gamer XDG_RUNTIME_DIR=/run/user/$(id -u gamer) systemctl --user status sunshine
@@ -539,9 +539,9 @@ antiga, troque o link `steamapps` por `steamapps.antes-103`.
 ## Agente do Beszel ()
 
 `beszel/compose.yaml`: agente `henrygd/beszel-agent:0.21.2` (tag exata), o mesmo do NAS, só agente (o hub é o do
-NAS, `services/beszel/`). Escuta em `192.0.2.10:45876` (`LISTEN`, só a tailnet). Uid `1000:1000` e grupo docker
+NAS, `services/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailnet). Uid `1000:1000` e grupo docker
 (`958`) para o socket, que vai `:ro`. Rede do host. A chave pública do hub fica em `~/.config/beszel/.env` (0600,
-fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f /home/fulano/Apps/beszel/id_ed25519`
+fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f ~/Apps/beszel/id_ed25519`
 e nunca é impressa. Subir:
 
     docker compose -f ~/Repos/redemoinho/hosts/desktop/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d

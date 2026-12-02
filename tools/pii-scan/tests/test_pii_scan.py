@@ -151,6 +151,49 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assert_no_value(out.getvalue(), err.getvalue())
 
+    def write_allow_config(self, allow: dict) -> Path:
+        cfg = self.tmp / "allow.json"
+        cfg.write_text(json.dumps({"categories": CONFIG["categories"], "allow": allow}), encoding="utf-8")
+        return cfg
+
+    def test_allow_ignora_so_a_excecao_listada(self):
+        (self.repo / "a.txt").write_text("dns 192.0.2.10\n", encoding="utf-8")
+        commit(self.repo, "dns")
+        cfg = self.write_allow_config({"ip-tailnet": ["192.0.2.10"]})
+        code, out, err = self.run_scan("--no-history", config=cfg)
+        self.assertEqual(code, 0, err)
+        self.assertIn("sem ocorrência", out)
+
+    def test_allow_nao_esconde_outro_ip_na_mesma_linha(self):
+        (self.repo / "a.txt").write_text(f"dns 192.0.2.10 e {IP}\n", encoding="utf-8")
+        commit(self.repo, "dois ips")
+        cfg = self.write_allow_config({"ip-tailnet": ["192.0.2.10"]})
+        code, out, err = self.run_scan("--no-history", config=cfg)
+        self.assertEqual(code, 1, err)
+        self.assertIn("arvore    a.txt:1  [ip-tailnet]", out)
+        self.assert_no_value(out, err)
+
+    def test_allow_vale_por_categoria_e_no_historico(self):
+        (self.repo / "a.txt").write_text("dns 192.0.2.10\n", encoding="utf-8")
+        commit(self.repo, "dns")
+        cfg = self.write_allow_config({"dominio": ["192.0.2.10"]})
+        code, out, err = self.run_scan(config=cfg)
+        self.assertEqual(code, 1, err)
+        self.assertIn("[ip-tailnet]", out)
+        cfg = self.write_allow_config({"ip-tailnet": ["192.0.2.10"]})
+        code, out, err = self.run_scan(config=cfg)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("historico", out)
+
+    def test_allow_malformado_sai_dois_sem_ecoar(self):
+        cfg = self.write_allow_config({"ip-tailnet": [{"regex": "("}]})
+        code, out, err = self.run_scan("--no-history", config=cfg)
+        self.assertEqual(code, 2)
+        self.assertIn("allow ip-tailnet, entrada 0: regex inválida", err)
+        cfg = self.write_allow_config(["lista solta"])
+        code, out, err = self.run_scan("--no-history", config=cfg)
+        self.assertEqual(code, 2)
+
     def test_nao_e_repo_sai_dois(self):
         plain = self.tmp / "plano"
         plain.mkdir()

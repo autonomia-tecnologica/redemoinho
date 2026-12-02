@@ -37,7 +37,7 @@ python3 hosts/nas/deploy.py --rollback REV # checkout do rev em cada repo e reap
 
 Estado em 01/12/2026: o bare de `redemoinho-media` ainda não existe e o repo local não tem remote,
 por isso `remote: null` no manifesto; o `--apply` aborta antes de qualquer escrita enquanto esse
-remote não existir (preflight de todos os repos). Decisão do Fulano Exemplo: nome do bare antes de clonar
+remote não existir (preflight de todos os repos). Decisão do <usuario>: nome do bare antes de clonar
 em produção. O clone da instância (`redemoinho-instancia.git`) já existe e está no manifesto.
 
 O `core` (`/srv/redemoinho`) já declara o repo público e a deploy key no manifesto (); enquanto
@@ -68,7 +68,7 @@ manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não est�
 | pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele; ) | não |
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 () | nenhuma | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
 | `/usr/local/sbin/backup-mount` (link simbólico) | `redemoinho-media/services/immich/bin/backup-mount.sh` | no checkout de `redemoinho-media`: `sudo ln -s "$PWD/services/immich/bin/backup-mount.sh" /usr/local/sbin/backup-mount` | sim |
-| `/etc/fstab`, linha do `/home/fulano` | (sem arquivo; a linha é esta) | `UUID=<uuid> /home/fulano ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
+| `/etc/fstab`, linha do `~` | (sem arquivo; a linha é esta) | `<uuid-disco> ~ ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
 | `/etc/crypttab`, linha `nvme_crypt` do NVMe | `hosts/nas/etc/crypttab` | depois do LUKS2 criado, trocar o placeholder pelo UUID real e `sudo install -m 0600 -o root -g root hosts/nas/etc/crypttab /etc/crypttab`; `sudo update-initramfs -u -k all` | não (template: o UUID é da máquina) |
 
 Hoje o `/etc/crypttab` do NAS está vazio: o NVMe ainda não chegou e o HD de backup (LUKS) não abre no boot,
@@ -85,7 +85,7 @@ Tang/Clevis saiu do plano. O liga-sozinho depois de queda deixa de valer: o boot
 digitar. O HD de backup continua com a senha à mão por `backup-mount` e não entra no `crypttab`.
 
 Estado em 02/12/2026: o NVMe ainda não chegou e o Debian roda no disco A (500 GB), sem cifra. Nada aqui é
-aplicado pela sessão; o runbook é para o Fulano Exemplo, com o KVM ligado no nobreak e testado antes. Os comandos
+aplicado pela sessão; o runbook é para o <usuario>, com o KVM ligado no nobreak e testado antes. Os comandos
 destrutivos (`sgdisk --zap-all`, `luksFormat`, `mkfs.ext4`) só rodam depois de backup e com o disco certo
 confirmado por `lsblk`.
 
@@ -188,7 +188,7 @@ sudo mount /dev/nvme0n1p1 "$NEW/boot/efi"
 
 sudo rsync -aHAX --numeric-ids --info=progress2 \
   --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/run --exclude=/tmp \
-  --exclude=/home/fulano --exclude=/mnt/Backup --exclude=/boot/efi \
+  --exclude=~ --exclude=/mnt/Backup --exclude=/boot/efi \
   "$OLD/" "$NEW/"
 sudo mkdir -p "$NEW/tmp" && sudo chmod 1777 "$NEW/tmp"
 ```
@@ -297,7 +297,7 @@ ao console do VPS. Requisitos que importam para este desenho:
 | Tailscale/WireGuard e nada de nuvem obrigatória | o console não pode depender de conta de terceiro nem de porta aberta |
 | Senha própria e atualização de firmware | é o aparelho mais sensível da casa: digita no bootloader e dá reset |
 
-Candidatos (conferir o firmware atual antes de comprar; a escolha e a compra ficam com o Fulano Exemplo):
+Candidatos (conferir o firmware atual antes de comprar; a escolha e a compra ficam com o <usuario>):
 
 | modelo | faixa | nota |
 |---|---|---|
@@ -333,7 +333,7 @@ Regras de implantação:
 (branch `main`), por SSH com deploy key só de leitura. O deploy do dia a dia é `python3
 hosts/nas/deploy.py --apply` no desktop: ele exige o `origin` já migrado, mantém o `core.sshCommand`
 na chave e faz `pull --ff-only`, sem bare e sem hook `post-receive` no caminho. O bare antigo
-`/home/fulano/Apps/git/redemoinho.git` não alimenta mais produção depois da migração e pode ser
+`~/Apps/git/redemoinho.git` não alimenta mais produção depois da migração e pode ser
 arquivado; até lá, ele segue como está para permitir a volta.
 
 | No NAS | Fonte | Como instalar |
@@ -393,21 +393,21 @@ histórico pré-rewrite, não empurra para ele. Se a migração parar antes do `
 commit antigo e produção não cai; para voltar ao caminho antigo enquanto o bare existir:
 
 ```sh
-ssh nas 'git -C /srv/redemoinho remote set-url origin /home/fulano/Apps/git/redemoinho.git && git -C /srv/redemoinho config --unset core.sshCommand'
+ssh nas 'git -C /srv/redemoinho remote set-url origin ~/Apps/git/redemoinho.git && git -C /srv/redemoinho config --unset core.sshCommand'
 ```
 
 Só depois de `remote -v` e `test-espelho.sh` limpos, o bare antigo pode ser arquivado (decisão do
-Fulano Exemplo; ele contém dado pessoal e o backup em B2 segue a política do `services/backup`):
+<usuario>; ele contém dado pessoal e o backup em B2 segue a política do `services/backup`):
 
 ```sh
-ssh nas 'mv /home/fulano/Apps/git/redemoinho.git /home/fulano/Apps/git/redemoinho.git.arquivado-20261201'
+ssh nas 'mv ~/Apps/git/redemoinho.git ~/Apps/git/redemoinho.git.arquivado-20261201'
 ```
 
 Depois do arquivamento, o remote `nas` do checkout do desktop não serve mais para push; a atualização
 do repo público é do 256 e o deploy continua por `deploy.py --apply`. O checkout local, que é o
 histórico pré-rewrite, não empurra para o público.
 
-Backup do bare: `services/backup/bin/backup-git.sh` (HD e B2); arquivar o bare é decisão do Fulano Exemplo e
+Backup do bare: `services/backup/bin/backup-git.sh` (HD e B2); arquivar o bare é decisão do <usuario> e
 inclui decidir o que fazer com a cópia no B2.
 
 ## Stacks Docker Compose
@@ -427,16 +427,16 @@ Os containers e os projetos Compose em execução (27/11/2026):
 | `immich` | `redemoinho-media/services/immich/docker-compose.yml`, `README.md` | `~nas/.config/immich/.env`, `~nas/.config/immich/immich.json` | `immich.json` é gerado por `redemoinho-media/services/immich/render-config.sh` no desktop. |
 | `infra-desktop` (stack `services/media`) | `redemoinho-media/services/media/compose.yaml`, `media-env.sh`, `bazarr-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
 | `jellyfin` | `redemoinho-media/services/jellyfin/compose.yaml` | nenhum | nenhuma |
-| `visualizer` | `instance/services/visualizer/compose.yaml`, `Caddyfile`, `api/`, `README.md` | nenhum | PWA do Visualizador (, desde 29/11/2026; saiu do desktop) e API REST (). Containers `visualizer` (Caddy, `127.0.0.1:8092`) e `visualizer-api` (Python + yt-dlp/ffmpeg, sem porta no host; Caddy fala `api:8093`). Biblioteca em `/home/fulano/Playlists` (fora do Syncthing), copiada do desktop por `instance/services/visualizer/scripts/sync-library.sh`; `:ro` no Caddy e `rw` na API. Sobe/atualiza no checkout da instância: `docker compose -f services/visualizer/compose.yaml up -d --build`. |
+| `visualizer` | `instance/services/visualizer/compose.yaml`, `Caddyfile`, `api/`, `README.md` | nenhum | PWA do Visualizador (, desde 29/11/2026; saiu do desktop) e API REST (). Containers `visualizer` (Caddy, `127.0.0.1:8092`) e `visualizer-api` (Python + yt-dlp/ffmpeg, sem porta no host; Caddy fala `api:8093`). Biblioteca em `~/Playlists` (fora do Syncthing), copiada do desktop por `instance/services/visualizer/scripts/sync-library.sh`; `:ro` no Caddy e `rw` na API. Sobe/atualiza no checkout da instância: `docker compose -f services/visualizer/compose.yaml up -d --build`. |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8), desde 29/11/2026 (). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede, desde 01/12/2026 (). `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`; o Caddy do NAS atende `map.<dominio>` (`exposure: admin`, Authelia e gate de IP). A página é gerada por `services/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
-| `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas, desde 28/11/2026 (). Imagem `vaultwarden/server:1.37.5`. Dados em `/home/fulano/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
-| `adguard` | `services/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `/home/fulano/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa, desde 29/11/2026 (). Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard/README.md`. |
-| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | nenhum (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa, desde 29/11/2026 (). Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `/home/fulano/Apps/ntfy`. |
-| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé", desde 29/11/2026 (). Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `/home/fulano/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma/README.md`. |
-| `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente), desde 29/11/2026 (). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; dados `/home/fulano/Apps/beszel` (dono `952:944`). Ver `docs/services/beszel/README.md`. |
-| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `/home/fulano/Apps/syncthing/config`, fora do repo) | Biblioteca () e Códigos, Config, Infra (), desde 28/11/2026 (Harness saiu em 29/11/2026); dist (APKs da suíte + iconpack, ), desde 01/12/2026 (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
+| `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas, desde 28/11/2026 (). Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
+| `adguard` | `services/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa, desde 29/11/2026 (). Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard/README.md`. |
+| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | nenhum (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa, desde 29/11/2026 (). Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `~/Apps/ntfy`. |
+| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé", desde 29/11/2026 (). Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma/README.md`. |
+| `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente), desde 29/11/2026 (). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; dados `~/Apps/beszel` (dono `952:944`). Ver `docs/services/beszel/README.md`. |
+| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca () e Códigos, Config, Infra (), desde 28/11/2026 (Harness saiu em 29/11/2026); dist (APKs da suíte + iconpack, ), desde 01/12/2026 (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup/README.md`. |
 
 ## Hardlink do Radarr/Sonarr ()
@@ -451,7 +451,7 @@ filesystem. O procedimento abaixo confere o filesystem e o import real, sem inve
 ssh nas "docker inspect radarr sonarr transmission --format '{{.Name}}{{range .Mounts}} {{.Source}}->{{.Destination}}{{end}}'"
 ```
 
-### Prova de filesystem (o comando que o Fulano Exemplo aplica)
+### Prova de filesystem (o comando que o <usuario> aplica)
 
 Da raiz do repo no desktop, com os dois caminhos reais no lugar dos placeholders:
 
@@ -497,9 +497,9 @@ ssh nas "docker logs sonarr 2>&1 | grep -iE 'hardlink|copying|cross-device'"
 `Debug` do *arr é curto e some na rotação, então o `stat` vale mais que ele.
 
 Estado em 01/12/2026 (`~/Biblioteca/Tecnologia/NAS.md`): o Transmission baixa no NVMe e a mídia mora
-no HDD do `/home/fulano`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
+no HDD do `~`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
 confirmar isso, o aceite do  não está atendido e a saída (mover a raiz de download para o
-mesmo filesystem da mídia, ou aceitar a cópia) é decisão do Fulano Exemplo; nenhuma alteração é feita por
+mesmo filesystem da mídia, ou aceitar a cópia) é decisão do <usuario>; nenhuma alteração é feita por
 este procedimento.
 
 Validação sem NAS: `bash hosts/nas/tests/test_hardlink.sh` (cria dois nomes em `$HOME/.cache`,
@@ -525,8 +525,8 @@ confere `stat -c '%i %h'` e o texto desta seção) e `make test-hosts/nas`. No N
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
-| `/home/fulano/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore /home/fulano/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
-| `/home/fulano/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore-pastas /home/fulano/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
+| `~/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
+| `~/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore-pastas ~/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
 
 O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`.
 
@@ -548,18 +548,18 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
   Ver `redemoinho-media/services/immich/README.md`.
 - `~nas/.config/media/.env` (`0600`): variáveis da stack `media`. Fora do repo (`Biblioteca/Tecnologia/README.md`).
 - `/etc/nas-backup/vps_backup_ed25519` (`root`, `0600`; `.pub` ao lado): chave SSH do backup da VPS (), só do
-  NAS. A VPS aceita só o comando forçado (`command=`, `from="192.0.2.10"`, `restrict`). `known_hosts_vps` é a chave
+  NAS. A VPS aceita só o comando forçado (`command=`, `from="<IP-tailnet>"`, `restrict`). `known_hosts_vps` é a chave
   pública da VPS, fixada. Ver `docs/services/backup/README.md`, seção Backup da VPS.
 - `~nas/.docker/.token_seed` (e `buildx/`): estado do Docker buildx, com semente de token. Não é config do repo.
 - `~nas/.ssh/authorized_keys`: chaves públicas de acesso. Não espelhado. Hoje: a `id_ed25519.pub` do
-  Fulano Exemplo (, 29/11/2026), que o  adota no deploy e no `ssh nas`. A `nas_ed25519` foi
+  <usuario> (, 29/11/2026), que o  adota no deploy e no `ssh nas`. A `nas_ed25519` foi
   tirada; a chave do agente sai daqui no . Revogar: tirar a linha da chave.
 
 ## Derivados e restos (não são config; não espelhados)
 
 - `~nas/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:nas 0640` (o Caddy roda com grupo 1000, `services/caddy/compose.yaml`; o usuário `nas` lê sem sudo, rotação incluída; ver `docs/services/caddy/README.md`).
 - `~nas/dryrun2.log`, `~nas/dryrun3.log`, `~nas/send1.log`: logs de rodadas de teste do backup, de 27/11/2026, fora do
-  repo. Apagar é decisão do Fulano Exemplo.
+  repo. Apagar é decisão do <usuario>.
 - Volumes e redes Docker (`immich_model-cache`, `backup_default` etc.): estado do Docker, não config.
 
 ## Padrão do Debian (não é config própria; sem espelho)

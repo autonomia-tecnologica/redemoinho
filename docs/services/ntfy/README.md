@@ -5,10 +5,10 @@ ntfy (push por HTTP) no NAS, em container próprio, desde 29/11/2026 (). Stack d
 
 - Imagem: `binwiederhier/ntfy:v2.38.3` (estável mais nova em 29/11/2026). Versão nova: troque a tag, leia as notas
   de versão e suba de novo.
-- Dados: `/home/fulano/Apps/ntfy` (`auth.db`, `cache.db`; dono `949:944`). Cache de 24 h (`cache-duration`). Sem backup
+- Dados: `~/Apps/ntfy` (`auth.db`, `cache.db`; dono `949:944`). Cache de 24 h (`cache-duration`). Sem backup
   do `auth.db`: as contas e tokens se refazem em minutos pela seção abaixo.
 - Escuta: `127.0.0.1:8093` do NAS (porta `8080` dentro do container, uid 949 não bind em 80).
-- URL: `https://ntfy.example.org`, só de admin pela tailnet (gate `admin-ips.caddy`). Fora do gate, o Caddy
+- URL: `https://ntfy.<dominio>`, só de admin pela tailnet (gate `admin-ips.caddy`). Fora do gate, o Caddy
   responde 404.
 - Sem Firebase, sem `upstream-base-url`, sem anexos, sem cadastro (`enable-signup: false`), `enable-login: false`,
   `auth-default-access: deny-all`. Nada sai da casa.
@@ -65,7 +65,7 @@ Revogar: `$C ntfy user del <nome>` (apaga o usuário e os tokens dele) e, se for
     # no NAS, loopback (sem token: 403; com token de teste publica: 200; token do caddy lê: a mensagem)
     curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8093/alerts/json?poll=1
     # pela URL: sem sessão do Authelia, o Authelia responde (redireciona ou 401); fora do gate de IP admin: 404
-    curl -s -o /dev/null -w '%{http_code}\n' https://ntfy.example.org/alerts/json?poll=1
+    curl -s -o /dev/null -w '%{http_code}\n' https://ntfy.<dominio>/alerts/json?poll=1
 
 ## Heartbeat ()
 
@@ -148,7 +148,7 @@ arquivo do token.
 - NAS: o `caddy-sync.service` do usuário `nas` falha com `203/EXEC` porque a cópia de
   `/srv/redemoinho/hosts/desktop/bin/caddy-sync.sh` no NAS está sem o bit de execução (644; no repo é 755). Hoje o Caddy
   do NAS foi aplicado à mão: `bash /srv/redemoinho/hosts/desktop/bin/caddy-sync.sh --node nas`. Corrigir o modo é decisão
-  do Fulano Exemplo (Syncthing).
+  do <usuario> (Syncthing).
 
 ## Uptime Kuma ()
 

@@ -3,14 +3,14 @@
  (fatia do ), desde 29/11/2026. Stack: `compose.yaml` (hub + agente do NAS). Imagens
 `henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova em 29/11/2026).
 
-- Acesso: `https://metrics.example.org`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
+- Acesso: `https://metrics.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
   NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
   administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração", ).
 - Hub em `127.0.0.1:8090` do NAS; agente em `127.0.0.1:45876` (`LISTEN`). Uid `952:944`, dados em
-  `/home/fulano/Apps/beszel`.
+  `~/Apps/beszel`.
 - Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
   (`TRUSTED_PROXY_IPS`). `DISABLE_PASSWORD_AUTH=true`: ninguém entra com senha de usuário.
-- Usuário do Beszel: `fulano@example.org`, o usuário `Fulano Exemplo` do Authelia (e-mail fixo, ver
+- Usuário do Beszel: `<usuario>@<dominio>`, o usuário `<usuario>` do Authelia (e-mail fixo, ver
   `redemoinho-media/services/immich/README.md`). É um identificador de login, não um endereço que recebe e-mail.
   O hub NÃO cria o usuário sozinho pelo cabeçalho: sem registro em `users`, o `Remote-Email` não autentica
   (testado: 401). O registro foi criado pela API do superusuário (`POST /api/collections/users/records`, com
@@ -31,13 +31,13 @@ administração. Criar o arquivo antes do `up`:
     openssl rand -hex 24 > ~/.config/beszel/superuser.pass
 
 Criar o superusuário no hub (depois do `up` do hub, com a senha lida de arquivo; a saída não mostra a senha). O
-e-mail do superusuário é `fulano@example.org` (é só identificador; autentica no hub com a senha do arquivo):
+e-mail do superusuário é `<email>` (é só identificador; autentica no hub com a senha do arquivo):
 
-    docker exec beszel /beszel superuser upsert fulano@example.org "$(cat ~/.config/beszel/superuser.pass)"
+    docker exec beszel /beszel superuser upsert <email> "$(cat ~/.config/beszel/superuser.pass)"
 
 ## Tela de administração (`/_/`, )
 
-A tela do hub (`https://metrics.example.org/_/`) usa a sessão de superusuário. Atrás do
+A tela do hub (`https://metrics.<dominio>/_/`) usa a sessão de superusuário. Atrás do
 `forward_auth`, o `Remote-Email` do Authelia virava login de usuário e derrubava a sessão do
 superusuário: `/_/` respondia 200 no loopback do NAS e quebrava pelo host.
 
@@ -45,7 +45,7 @@ O catálogo (`hosts/desktop/services.yaml`, entrada `metrics`) tem `bypass_paths
 do NAS serve `/_/*` direto no hub, sem `forward_auth` e sem o `Remote-Email`, e mantém o gate de IP
 admin (`admin-ips.caddy`) no mesmo handle. A rota normal (`/`) continua com o Authelia e o gate.
 `/_/` não fica aberto: fora do IP admin, o gate responde 404. Na tela, o login é o do superusuário
-(`fulano@example.org` com a senha de `~/.config/beszel/superuser.pass`).
+(`<email>` com a senha de `~/.config/beszel/superuser.pass`).
 
 Aplicar no NAS (o repo chega pelo Syncthing; o timer do `caddy-sync` regera o `desktop-nas.caddy` a
 cada 2 min, este comando faz a rodada na hora):
@@ -55,8 +55,8 @@ cada 2 min, este comando faz a rodada na hora):
 Checar (o `curl` com IP admin e sem sessão do Authelia tem de dar 200 no `/_/`; sem IP admin, 404;
 a rota `/` continua em 302 do Authelia):
 
-    curl -sI https://metrics.example.org/_/ | head -1                    # HTTP/2 200
-    curl -sI https://metrics.example.org/ | grep -i '^location'          # 302 do Authelia
+    curl -sI https://metrics.<dominio>/_/ | head -1                    # HTTP/2 200
+    curl -sI https://metrics.<dominio>/ | grep -i '^location'          # 302 do Authelia
     curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/api/health  # 200 (no NAS)
 
 Log do Caddy no NAS (`tail -f /home/exemplo/.local/state/caddy/access.log`): a linha do `GET /_/` sai
@@ -76,9 +76,9 @@ Usuário `beszel`, só escrita em `alerts` (ver `docs/services/ntfy/README.md`, 
 
 ## Subir (no NAS)
 
-Passo 1, dono dos dados (root, `/home/fulano/Apps` é `root:media` sem escrita de grupo):
+Passo 1, dono dos dados (root, `~/Apps` é `root:media` sem escrita de grupo):
 
-    sudo install -d -o 952 -g 944 -m 0750 /home/fulano/Apps/beszel
+    sudo install -d -o 952 -g 944 -m 0750 ~/Apps/beszel
 
 Passo 2, o hub:
 
@@ -86,10 +86,10 @@ Passo 2, o hub:
     docker compose -f /srv/redemoinho/services/beszel/compose.yaml up -d beszel
     docker ps --filter name=beszel
 
-Passo 3, a chave: o hub grava o par de chaves em `/home/fulano/Apps/beszel/id_ed25519` (só a privada, 0600, dono
+Passo 3, a chave: o hub grava o par de chaves em `~/Apps/beszel/id_ed25519` (só a privada, 0600, dono
 952; não existe `id_ed25519.pub`). A linha pública sai com `ssh-keygen -y` (sem imprimir, só para o `.env`):
 
-    printf 'BESZEL_KEY=%s\n' "$(sudo ssh-keygen -y -f /home/fulano/Apps/beszel/id_ed25519)" > ~/.config/beszel/.env
+    printf 'BESZEL_KEY=%s\n' "$(sudo ssh-keygen -y -f ~/Apps/beszel/id_ed25519)" > ~/.config/beszel/.env
     chmod 600 ~/.config/beszel/.env
 
 Passo 4, o agente (com a chave):
@@ -98,7 +98,7 @@ Passo 4, o agente (com a chave):
     docker compose -f /srv/redemoinho/services/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d beszel-agent
 
 Passo 5, o sistema `nas` no hub: `name=nas`, `host=127.0.0.1`, `port=45876`, `users` = o registro
-`fulano@example.org` (campo obrigatório). Feito pela API do superusuário (equivalente à tela "adicionar
+`<usuario>@<dominio>` (campo obrigatório). Feito pela API do superusuário (equivalente à tela "adicionar
 sistema"). O hub conecta por SSH no agente, e o NAS aparece com CPU, RAM, disco, temperatura e containers.
 
 Aviso `WARN Data directory not found` no log do agente: ele procura um diretório de dados (`DATA_DIR`, padrão
@@ -107,8 +107,8 @@ o SSH nem os containers. Deixado de propósito.
 
 ## Alerta de limite (no hub)
 
-Notificação (em `user_settings` do usuário `fulano@example.org`, campo `webhooks`): a URL ntfy acima.
-Alertas do sistema `nas` (coleção `alerts`, usuário `fulano@example.org`): disco 85%, temperatura 80 °C,
+Notificação (em `user_settings` do usuário `<usuario>@<dominio>`, campo `webhooks`): a URL ntfy acima.
+Alertas do sistema `nas` (coleção `alerts`, usuário `<usuario>@<dominio>`): disco 85%, temperatura 80 °C,
 CPU 90% por 10 min, RAM 90%, status (nó fora do ar) por 5 min.
 
 Teste (aceite): baixar o limite de disco para 1% por um instante; a mensagem tem de cair no tópico `alerts`;
@@ -119,7 +119,7 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
     # no NAS, loopback
     curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/api/health
     # pela URL: sem sessão do Authelia, redireciona; fora do gate de IP admin: 404
-    curl -s -o /dev/null -w '%{http_code}\n' https://metrics.example.org/
+    curl -s -o /dev/null -w '%{http_code}\n' https://metrics.<dominio>/
 
 ## Riscos anotados
 
@@ -149,13 +149,13 @@ o hub nem com o ntfy. O contrato está em `docs/hosts/vps/host/painel/README.md`
 
 ## Agentes do desktop e da VPS ()
 
-- desktop: `hosts/desktop/beszel/compose.yaml`, agente em `192.0.2.10:45876`. Cadastrado no hub como sistema
-  `desktop` (`host` 192.0.2.10, porta 45876, `users` = `fulano@example.org`), com os mesmos alertas do `nas`
+- desktop: `hosts/desktop/beszel/compose.yaml`, agente em `<IP-tailnet>:45876`. Cadastrado no hub como sistema
+  `desktop` (`host` <IP-tailnet>, porta 45876, `users` = `<usuario>@<dominio>`), com os mesmos alertas do `nas`
   (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
-- VPS: `hosts/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `192.0.2.10:45876`, uid 65534, grupo
+- VPS: `hosts/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, grupo
   docker 988 (socket `:ro`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo `deploy.sh`, a partir de
   `~/.config/beszel/.env` do desktop. Grants da policy (`hosts/vps/scripts/render.py`): só `tag:homenas`
   alcança `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Guest e os demais nós não alcançam essa porta.
 - Pendente depois do deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) confirmar o agente no ar
-  (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` 192.0.2.10, porta 45876,
-  `users` = `fulano@example.org`), só depois do agente subir, senão o alerta de status dispara.
+  (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` <IP-tailnet>, porta 45876,
+  `users` = `<usuario>@<dominio>`), só depois do agente subir, senão o alerta de status dispara.

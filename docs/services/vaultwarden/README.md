@@ -5,9 +5,9 @@ desta pasta). Sem Dockerfile: a imagem oficial, com tag fixa.
 
 - Imagem: `vaultwarden/server:1.37.5` (a estável mais nova em 28/11/2026). Versão nova: troque a tag no `compose.yaml`
   e suba de novo; antes, leia as notas de versão (mudança de banco ou de variável).
-- Dados: `/home/fulano/Apps/vaultwarden` (SQLite, dono `948:944`, grupo `media`). Sem cifra no disco, como o Radicale,
+- Dados: `~/Apps/vaultwarden` (SQLite, dono `948:944`, grupo `media`). Sem cifra no disco, como o Radicale,
   até o NVMe protegido chegar.
-- Acesso: `https://vault.example.org`, só de admin pela tailnet (gate de IP `admin-ips.caddy`, como o Immich).
+- Acesso: `https://vault.<dominio>`, só de admin pela tailnet (gate de IP `admin-ips.caddy`, como o Immich).
   Sem forward_auth: os apps do Bitwarden não passam pelo Authelia. Fora do gate, o Caddy responde 404.
 - Login: o do próprio Vaultwarden, senha mestra e TOTP nativo. Sem `ADMIN_TOKEN`: o painel `/admin` fica desligado
   (a página só diz "disabled, please configure the 'ADMIN_TOKEN'") e nenhum segredo do stack existe em disco. Nada de `.env` com segredo aqui.
@@ -26,20 +26,20 @@ docker logs --tail 50 vaultwarden-vaultwarden-1
 
 ## Criar a conta e fechar o cadastro
 
-1. Com `SIGNUPS_ALLOWED: "true"` (estado inicial), abra `https://vault.example.org` de um aparelho na tailnet
+1. Com `SIGNUPS_ALLOWED: "true"` (estado inicial), abra `https://vault.<dominio>` de um aparelho na tailnet
    admin e crie a conta pelo cofre web. Sem SMTP, não há confirmação por e-mail.
 2. Ative o TOTP no cofre web (Configurações, Verificação em duas etapas).
 3. Feche o cadastro: em `compose.yaml`, `SIGNUPS_ALLOWED: "false"`; depois `docker compose ... up -d` (recria o container)
-   e confira que `https://vault.example.org` não aceita novo cadastro. Esta mudança sobe ao repo (commit e push no
+   e confira que `https://vault.<dominio>` não aceita novo cadastro. Esta mudança sobe ao repo (commit e push no
    repo público, com `python3 hosts/nas/deploy.py --apply` antes do `up -d`: o NAS roda o clone `/srv/redemoinho`; ver
    `docs/hosts/nas/README.md`).
 
 ## Restaurar
 
 Ver `docs/services/backup/README.md`, seção Restaurar (tar do dia em `/mnt/Backup/Vaultwarden/`). Resumo: parar o container,
-extrair o tar sobre `/home/fulano/Apps/vaultwarden` (com o diretório antigo guardado de lado), `chown -R 948:944`, subir.
+extrair o tar sobre `~/Apps/vaultwarden` (com o diretório antigo guardado de lado), `chown -R 948:944`, subir.
 
 ## Checagem
 
-    curl -s -o /dev/null -w '%{http_code}\n' https://vault.example.org/   # de fora do gate: 404; de admin: 200
-    curl -s https://vault.example.org/admin | grep -c disabled   # 1: painel desligado (sem ADMIN_TOKEN)
+    curl -s -o /dev/null -w '%{http_code}\n' https://vault.<dominio>/   # de fora do gate: 404; de admin: 200
+    curl -s https://vault.<dominio>/admin | grep -c disabled   # 1: painel desligado (sem ADMIN_TOKEN)

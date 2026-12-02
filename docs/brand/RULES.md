@@ -153,7 +153,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Regra:** identidade não guarda segredo, chave, `.env`, keystore, caminho absoluto de usuário
   nem dado da casa. Caminho de consumidor entra por argumento ou configuração.
 - **Hoje:** `dotfiles/secrets.enc.yaml` fica no repo de dotfiles; os `config.json` dos apps ainda
-  têm `/home/user` e serão ajustados na F1.
+  têm `~` e serão ajustados na F1.
 - **Cobrança:** `gitleaks` antes do push; teste de manifesto recusa caminho fora da raiz.
 
 ## R14. Nome em inglês, texto em pt-BR
