@@ -108,7 +108,7 @@ def check(out: pathlib.Path = DEFAULT_OUT, tokens_path: pathlib.Path = DEFAULT_T
         print(f"dist desatualizado em {out}:", file=sys.stderr)
         for problem in problems:
             print(f"  {problem}", file=sys.stderr)
-        print("rode: python3 brand/make_theme.py", file=sys.stderr)
+        print("rode: python3 brand/theme/make_theme.py", file=sys.stderr)
         return 1
     print(f"{len(files)} arquivos conferem em {out}")
     return 0

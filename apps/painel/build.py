@@ -8,7 +8,7 @@ público, com placeholders, é `config.example.json` ao lado deste arquivo; sem 
 diz o que copiar. Os argumentos sobrepõem. Saída relativa (como `dist/painel.apk`) conta a partir da raiz do
 repo, nunca do diretório de onde o build roda.
 
-O tema escuro vem do artefato gerado por `brand/make_theme.py` (Luna.java + values/colors.xml). O
+O tema escuro vem do artefato gerado por `brand/theme/make_theme.py` (Luna.java + values/colors.xml). O
 ícone é a espiral da marca. A CA pública do painel entra como `res/raw/ca.pem` quando `ca_file`
 aponta para um arquivo existente (o build da PKI é de `tools/painel-enroll/`); sem ela, o app usa a
 confiança do sistema e o mTLS só passa a valer com a CA embarcada.

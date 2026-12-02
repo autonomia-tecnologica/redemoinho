@@ -4,7 +4,7 @@
 # existe um "perfil default" de onde ela possa cair para outro lugar, que era
 # exatamente o furo do Konsole.
 #
-# Um tema só, em toda janela e aba: o Redemoinho, gerado por brand/make_theme.py.
+# Um tema só, em toda janela e aba: o Redemoinho, gerado por brand/theme/make_theme.py.
 
 # A fonte (Hack Nerd Font Mono + fallback) e o tamanho vêm do tema; não repetir
 # aqui para não prender um valor que o tema já define.

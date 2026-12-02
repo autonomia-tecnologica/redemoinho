@@ -40,8 +40,7 @@
       { "id": "syncthing", "label": "Syncthing", "kind": "upstream", "license": "MPL-2.0", "trademark": "Syncthing Foundation", "origin": "https://github.com/syncthing/syncthing/blob/main/assets/logo-only.svg", "sha256": "32a59ba5e16eea315c533d38358107984049d54c8130122cd0a63480fffa80dd" },
       { "id": "torrent-client", "label": "Torrent-client", "kind": "upstream", "license": "GPL-2.0-only OR GPL-3.0-only", "trademark": "Torrent-client Project", "origin": "https://github.com/torrent-client/torrent-client/blob/main/icons/hicolor_apps_scalable_torrent-client.svg", "sha256": "3e4d67e348c5f99498bcdfdd7608ec3e4a6d42a57a7418ca25c4b6348a21093a" },
       { "id": "uptime-kuma", "label": "Uptime Kuma", "kind": "upstream", "license": "MIT", "trademark": "Louis Lam", "origin": "https://github.com/louislam/uptime-kuma/blob/master/public/icon.svg", "sha256": "1f7b4df28ef01c74e334382dab159d96b2ff145ac835b5d2febbbc4166857831" },
-      { "id": "vaultwarden", "label": "Vaultwarden", "kind": "upstream", "license": "AGPL-3.0-only", "trademark": "Vaultwarden contributors", "origin": "https://github.com/dani-garcia/vaultwarden/blob/main/resources/vaultwarden-icon.svg", "sha256": "c58fe91554bda6e1be51bd0cf56ac84ab63f798d5173e41e71e1aa1de515c7ef" },
-      { "id": "visualizer", "label": "Visualizador", "kind": "own", "license": "repo", "origin": "brand/services/own/visualizer.svg" }
+      { "id": "vaultwarden", "label": "Vaultwarden", "kind": "upstream", "license": "AGPL-3.0-only", "trademark": "Vaultwarden contributors", "origin": "https://github.com/dani-garcia/vaultwarden/blob/main/resources/vaultwarden-icon.svg", "sha256": "c58fe91554bda6e1be51bd0cf56ac84ab63f798d5173e41e71e1aa1de515c7ef" }
     ]
   },
   "includes": [
@@ -68,18 +67,25 @@
     { "path": "brand/android/kvaesitso", "role": "config versionada da porta Android: snapshot do Kvaesitso do A17 (não é estado da máquina nem template)" },
     { "path": "docs/brand/android/kvaesitso.md", "role": "privacidade, restauração e regra de regravar o snapshot" },
     { "path": "brand/herdr", "role": "consumidor Herdr: tema, tokens de sidebar e contrato de instalação" },
-    { "path": "brand/make_icons.py", "role": "PNG, favicon, ícone adaptativo e prévia a partir do símbolo" },
-    { "path": "brand/make_services.py", "role": "valida e compõe os ícones de serviço e sincroniza o portal" },
-    { "path": "brand/svg_raster.py", "role": "raster SVG para PNG e leitura/escrita de PNG (único ponto do rsvg)" },
-    { "path": "brand/service_preview.py", "role": "folha da grade e das máscaras dos ícones de serviço" },
-    { "path": "brand/make_ui_icons.py", "role": "valida e copia a família de interface" },
-    { "path": "brand/make_theme.py", "role": "gera os temas de plataforma a partir de tokens.json" },
-    { "path": "brand/install_herdr.py", "role": "mescla o tema do Herdr no config.toml, com backup e --check" },
-    { "path": "brand/make_wallpaper.py", "role": "gera o papel de parede do desktop" },
-    { "path": "brand/make_icon_theme.py", "role": "gera o tema de ícones XDG a partir de logos oficiais" },
-    { "path": "brand/make_android_iconpack.py", "role": "gera o pacote ADW do Kvaesitso e o APK separado" },
+    { "path": "brand/apps/make_icons.py", "role": "PNG, favicon, ícone adaptativo e prévia a partir do símbolo" },
+    { "path": "brand/services/make_services.py", "role": "valida e compõe os ícones de serviço e sincroniza o portal" },
+    { "path": "brand/lib/svg_raster.py", "role": "raster SVG para PNG e leitura/escrita de PNG (único ponto do rsvg)" },
+    { "path": "brand/services/service_preview.py", "role": "folha da grade e das máscaras dos ícones de serviço" },
+    { "path": "brand/ui/make_ui_icons.py", "role": "valida e copia a família de interface" },
+    { "path": "brand/theme/make_theme.py", "role": "gera os temas de plataforma a partir de tokens.json" },
+    { "path": "brand/herdr/install_herdr.py", "role": "mescla o tema do Herdr no config.toml, com backup e --check" },
+    { "path": "brand/desktop/make_wallpaper.py", "role": "gera o papel de parede do desktop" },
+    { "path": "brand/desktop/make_icon_theme.py", "role": "gera o tema de ícones XDG a partir de logos oficiais" },
+    { "path": "brand/android/make_android_iconpack.py", "role": "gera o pacote ADW do Kvaesitso e o APK separado" },
     { "path": "brand/Makefile", "role": "sequência determinística (generate, check, test, install-icons)" },
-    { "path": "brand/tests", "role": "testes da identidade" }
+    { "path": "brand/android/tests", "role": "testes de android" },
+    { "path": "brand/apps/tests", "role": "testes de apps" },
+    { "path": "brand/desktop/tests", "role": "testes de desktop" },
+    { "path": "brand/herdr/tests", "role": "testes de herdr" },
+    { "path": "brand/lib/tests", "role": "testes de lib" },
+    { "path": "brand/services/tests", "role": "testes de services" },
+    { "path": "brand/theme/tests", "role": "testes de theme" },
+    { "path": "brand/ui/tests", "role": "testes de ui" }
   ],
   "excludes": [
     { "path": "brand/dist", "reason": "saída regenerável; publicar por versão, nunca versionar" },
@@ -92,7 +98,7 @@
   ],
   "blockers": [
     { "id": "license", "why": "o redemoinho não tem LICENSE; decidir licença de código e de conteúdo antes de publicar" },
-    { "id": "consumer-tests", "why": "brand/tests/test_tokens.py lê dotfiles, apps e portal; o repo de identidade não pode depender de consumidor" },
+    { "id": "consumer-tests", "why": "brand/theme/tests/test_tokens.py lê dotfiles, apps e portal; o repo de identidade não pode depender de consumidor" },
     { "id": "absolute-paths", "why": "apps/*/config.json aponta para ~ e para brand/..." },
     { "id": "secrets", "why": "o cofre (sops/age) mora na instância, nunca na identidade" },
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
@@ -108,9 +114,9 @@
     "check": "make -C brand check",
     "test": "make -C brand test",
     "install_icons": "make -C brand install-icons",
-    "icon_theme": "python3 brand/make_icon_theme.py",
-    "icon_theme_check": "python3 brand/make_icon_theme.py --check",
-    "android_iconpack": "python3 brand/make_android_iconpack.py",
-    "android_iconpack_check": "python3 brand/make_android_iconpack.py --check"
+    "icon_theme": "python3 brand/desktop/make_icon_theme.py",
+    "icon_theme_check": "python3 brand/desktop/make_icon_theme.py --check",
+    "android_iconpack": "python3 brand/android/make_android_iconpack.py",
+    "android_iconpack_check": "python3 brand/android/make_android_iconpack.py --check"
   }
 }

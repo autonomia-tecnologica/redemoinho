@@ -73,8 +73,8 @@ Caddy e o firewall continuam donos do acesso.
 **S11: Dependência é FOSS e fixa.** Ferramenta de build (`rsvg-convert`, ImageMagick) é local e
 não recebe dado sensível. Nada de fonte, app ou asset fechado. Versão e commit ficam registrados.
 
-**S12: Revisão contínua.** `brand/tests/test_security.py` roda no `make check`, e o fuzzer do SVG
-(`brand/tests/fuzz/fuzz_svg.py`) roda junto; o CI roda `make -C brand check` e `gitleaks`. A
+**S12: Revisão contínua.** `brand/desktop/tests/test_security.py` roda no `make check`, e o fuzzer do SVG
+(`brand/desktop/tests/fuzz/fuzz_svg.py`) roda junto; o CI roda `make -C brand check` e `gitleaks`. A
 política é revisada quando muda o modelo de ameaça, o gerador ou o instalador.
 
 ## SVG: a fronteira
@@ -97,18 +97,18 @@ opt-in e continua sem rede, sem script e sem referência externa.
 
 ## Fuzzing e checksums
 
-O validador tem fuzzer determinístico: `brand/tests/fuzz/fuzz_svg.py` lê o corpus pequeno em
-`brand/tests/fuzz/corpus/`, injeta token hostil e muta o resto com semente fixa. O contrato é
+O validador tem fuzzer determinístico: `brand/desktop/tests/fuzz/fuzz_svg.py` lê o corpus pequeno em
+`brand/desktop/tests/fuzz/corpus/`, injeta token hostil e muta o resto com semente fixa. O contrato é
 falha fechado: token hostil aceito, veredito instável, corpus vazio ou exceção que não seja
 `ValueError` derrubam a rodada. O `make -C brand check` roda 120 iterações; rodada maior é manual:
 
 ```sh
-python3 brand/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
+python3 brand/desktop/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
 make -C brand fuzz FUZZ_ITERATIONS=5000
 ```
 
 Logo versionado em `brand/desktop/upstream/` tem soma no `SHA256SUMS` da própria pasta. O
-`make_icon_theme.py --check` confere a soma de todo arquivo (menos `README.md` e o próprio
+`desktop/make_icon_theme.py --check` confere a soma de todo arquivo (menos `README.md` e o próprio
 `SHA256SUMS`) e recusa arquivo sem linha, linha sem arquivo, soma diferente, caminho absoluto,
 `..` e symlink. O CI gera e confere (`make -C brand generate` e `make -C brand check`) e roda
 `gitleaks` no histórico.
@@ -374,16 +374,16 @@ mesmo canal privado. Se o tema for o vetor da identidade, ele continua dentro do
 make -C brand check          # gera/conferem e roda os testes, inclusive segurança
 make -C brand test           # só os testes
 make -C brand fuzz           # fuzzer do SVG (FUZZ_ITERATIONS, padrão 1000)
-python3 brand/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
-python3 brand/make_icon_theme.py --check
+python3 brand/desktop/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
+python3 brand/desktop/make_icon_theme.py --check
 gitleaks dir --redact .      # aviso de segredo, nunca o valor
 ```
 
-`brand/tests/test_security.py` cobre: política presente e com todas as invariantes, SVG hostil
+`brand/desktop/tests/test_security.py` cobre: política presente e com todas as invariantes, SVG hostil
 recusado, ausência de rede nos scripts da identidade, ausência de segredo de alto sinal,
 instalador preso a `$HOME`, manifesto sem caminho absoluto e `SHA256SUMS` do upstream (soma certa,
 arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusados). O
-`brand/tests/test_fuzz.py` roda o fuzzer com semente fixa e falha se um token hostil passar.
+`brand/desktop/tests/test_fuzz.py` roda o fuzzer com semente fixa e falha se um token hostil passar.
 
 ## Lacunas conhecidas
 

@@ -11,19 +11,19 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   derivados do SVG pelo gerador; nunca são fonte.
 - **Hoje:** cumprido em `brand/redemoinho.svg`, `brand/apps/`, `brand/services/` e `brand/ui/`;
   os PNG de `brand/dist/` são saída.
-- **Cobrança:** `make_icons.py`, `make_services.py` e `make_ui_icons.py` recusam `<image>`, filtro,
+- **Cobrança:** `apps/make_icons.py`, `services/make_services.py` e `ui/make_ui_icons.py` recusam `<image>`, filtro,
   texto e raster na fonte.
 
 ## R2. Logo oficial para app de terceiro
 
 - **Regra:** app que não é nosso usa o logo oficial vetorial do próprio app, como ele publica.
   Não redesenhar, não traçar por cima, não recolorir, não trocar a forma.
-- **Hoje:** os 17 serviços estão classificados: 14 usam o logo oficial em
-  `brand/services/upstream/` (origem e licença no `manifest.json`), o Visualizador é próprio e
+- **Hoje:** os 16 serviços estão classificados: 14 usam o logo oficial em
+  `brand/services/upstream/` (origem e licença no `manifest.json`) e
   Subtitles e LanguageTool seguem `pendente`, com placeholder nosso, por não publicarem logo vetorial.
 - **Cobrança:** `brand/desktop/icons.json` exige `upstream` e `license` em toda entrada de
   terceiro; `manifest.json` (`services.items`) faz o mesmo para os serviços e cobra o `sha256`;
-  `make_icon_theme.py` e `make_services.py` só aceitam SVG e preservam as cores do arquivo de origem.
+  `desktop/make_icon_theme.py` e `services/make_services.py` só aceitam SVG e preservam as cores do arquivo de origem.
 
 ## R3. Cores: marca no nosso, original no de terceiro
 
@@ -32,8 +32,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Hoje:** cumprido nos ícones próprios (só navy/moon), nos logos oficiais de
   `brand/services/upstream/` (cor original na placa navy) e no tema de ícones XDG (placa
   `#10304b`, logo intacto).
-- **Cobrança:** `make_services.py` recusa cor fora de navy/moon nos ícones próprios;
-  `make_icon_theme.py` não altera `fill`/`stroke` do SVG de origem.
+- **Cobrança:** `services/make_services.py` recusa cor fora de navy/moon nos ícones próprios;
+  `desktop/make_icon_theme.py` não altera `fill`/`stroke` do SVG de origem.
 
 ## R3a. Chapado só onde a plataforma pinta
 
@@ -44,8 +44,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   silhueta do logo cheio é opt-in (`"derive"`) e nunca o padrão. Onde o menu do Sway não pinta SVG
   (Rofi/Fuzzel), fica o colorido; não se inventa tinta que a plataforma não aplica. O launcher
   Android é outra fatia, com pacote de ícones e camada `monochrome`.
-- **Hoje:** `make_icon_theme.py` gera `symbolic/apps` para os ícones nossos e para os `-symbolic`
-  oficiais; `make_icons.py` gera a camada `monochrome` do Android dos nossos; a web usa máscara
+- **Hoje:** `desktop/make_icon_theme.py` gera `symbolic/apps` para os ícones nossos e para os `-symbolic`
+  oficiais; `apps/make_icons.py` gera a camada `monochrome` do Android dos nossos; a web usa máscara
   para a família de interface.
 - **Cobrança:** `test_icon_theme.py` (currentColor, sem hex, sem placa) e a revisão visual do
   símbolo chapado.
@@ -103,7 +103,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   escrever lá não é. Root é assunto da infra (`hosts/`, `services/`), que fica fora deste repo.
 - **Hoje:** o tema XDG instala em `${XDG_DATA_HOME:-$HOME/.local/share}/icons`; o gerador só lê e
   escreve em `brand/dist/` e no destino do usuário.
-- **Cobrança:** `brand/tests/test_userland.py` recusa `sudo`, `pkexec`, `doas` e destino `/etc` ou
+- **Cobrança:** `brand/lib/tests/test_userland.py` recusa `sudo`, `pkexec`, `doas` e destino `/etc` ou
   `/usr` nos arquivos da identidade; o `install.sh` só aceita destino dentro de `$HOME`.
 
 ## R9. Determinístico, com a LLM orquestrando
@@ -122,10 +122,10 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   e pacote Kvaesitso), o glifo é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma
   fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. App de terceiro usa a mesma tela 108 e a mesma placa, com o
   logo dentro de uma caixa de 72 no desktop (a caixa do adaptativo Android é outra, menor).
-- **Hoje:** `make_services.py` mede a zona segura dos ícones próprios e a caixa de 72 do logo
-  oficial de serviço; os `build.py` dos APKs e o `make_android_iconpack.py` aplicam
+- **Hoje:** `services/make_services.py` mede a zona segura dos ícones próprios e a caixa de 72 do logo
+  oficial de serviço; os `build.py` dos APKs e o `android/make_android_iconpack.py` aplicam
   `OPTICAL_SCALE` (72/108) ao launcher e às camadas `foreground`/`monochrome`;
-  `make_icon_theme.py` centraliza o logo de terceiro na caixa de 72.
+  `desktop/make_icon_theme.py` centraliza o logo de terceiro na caixa de 72.
 - **Cobrança:** os testes de ícone medem o alfa rasterizado e a bbox com e sem o fator; o teste do
   pacote confere o grupo de transformação nas camadas; o tema XDG confere viewBox e placa.
 
@@ -134,14 +134,14 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Regra:** `tokens.json` e `redemoinho.svg` são a fonte. O que é gerado mora em `brand/dist/`,
   fica fora do git e é publicado por versão. Consumidor não edita cópia adotada à mão.
 - **Hoje:** `brand/dist/` está no `.gitignore`; `redemoinho theme` gera e aplica.
-- **Cobrança:** `--check` de cada gerador e `tests/test_tokens.py` para as cópias adotadas.
+- **Cobrança:** `--check` de cada gerador e `theme/tests/test_tokens.py` para as cópias adotadas.
 
 ## R12. Acessibilidade não é opcional
 
 - **Regra:** texto ≥ 4,5:1, foco visível, alvo ≥ 48 dp, estado nunca só por cor, `prefers-reduced-
   motion` respeitado. Vale para tema, ícone e app.
 - **Hoje:** medido no `DESIGN.md`; o tema de ícones não depende de cor para significar estado.
-- **Cobrança:** `tests/test_tokens.py` mede contraste; revisão visual na fatia.
+- **Cobrança:** `theme/tests/test_tokens.py` mede contraste; revisão visual na fatia.
 
 ## R13. Sem segredo, sem caminho de máquina
 

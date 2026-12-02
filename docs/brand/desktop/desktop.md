@@ -22,7 +22,7 @@ como IDE no SO, com a superfície e o que fica de fora, está em
 | `symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
 
-O gerador mora em `../make_icon_theme.py`; a sequência determinística está no `../Makefile`.
+O gerador mora em `make_icon_theme.py`; a sequência determinística está no `../Makefile`.
 
 ## Tema de ícones XDG
 
@@ -96,11 +96,11 @@ diferente.
 Da raiz do repo:
 
 ```sh
-python3 brand/make_icon_theme.py                  # gera brand/dist/icon-theme/
-python3 brand/make_icon_theme.py --check          # confere sem escrever
-python3 brand/make_icon_theme.py --strict         # app opcional ausente vira erro
-python3 brand/make_icon_theme.py --only firefox   # só um app
-python3 brand/make_icon_theme.py --no-symbolic    # só o colorido
+python3 brand/desktop/make_icon_theme.py                  # gera brand/dist/icon-theme/
+python3 brand/desktop/make_icon_theme.py --check          # confere sem escrever
+python3 brand/desktop/make_icon_theme.py --strict         # app opcional ausente vira erro
+python3 brand/desktop/make_icon_theme.py --only firefox   # só um app
+python3 brand/desktop/make_icon_theme.py --no-symbolic    # só o colorido
 make -C brand install-icons                       # gera e instala no usuário
 ```
 

@@ -221,7 +221,7 @@ def build(cfg: dict, nas_url: str | None) -> Path:
             shutil.copytree(ANDROID / "res", res, dirs_exist_ok=True)  # xml/ (o autenticador da conta)
         src = tmp / "src"
         shutil.copytree(ANDROID / "src", src)
-        copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados por brand/make_theme.py
+        copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados por brand/theme/make_theme.py
         write_config_class(src, cfg, topic)
         gen = tmp / "gen"
         gen.mkdir()

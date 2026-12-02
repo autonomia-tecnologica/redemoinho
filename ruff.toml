@@ -25,16 +25,16 @@ extend-exclude = [
 select = ["E4", "E7", "E9", "F", "W"]
 
 [lint.per-file-ignores]
-# Fachadas: reexportam `theme/` e `svg_raster` para os pontos de entrada.
-"brand/make_theme.py" = ["F401"]
-"brand/make_services.py" = ["F401"]
+# Fachadas: reexportam `theme/` e `lib/svg_raster` para os pontos de entrada.
+"brand/theme/make_theme.py" = ["F401"]
+"brand/services/make_services.py" = ["F401"]
 
 # Legado anterior ao freio. Cada linha sai quando o arquivo for
 # tocado; a direção está na dívida do `ARCH.md`.
 "brand/theme/android.py" = ["F541"]
 "brand/theme/gtk3.py" = ["F841"]
-"brand/tests/test_theme_assets.py" = ["F541"]
-"brand/tests/test_tokens.py" = ["F541"]
+"brand/theme/tests/test_theme_assets.py" = ["F541"]
+"brand/theme/tests/test_tokens.py" = ["F541"]
 "dotfiles/home/.local/bin/tests/test_editor_shims.py" = ["F401"]
 "dotfiles/home/.local/bin/tests/test_gamer_session.py" = ["F401"]
 "hosts/*/scripts/tests/*.py" = ["E741"]

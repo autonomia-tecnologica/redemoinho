@@ -66,7 +66,7 @@ python3 -m unittest brand.tests.test_kvaesitso_snapshot
 ```
 
 Atualize neste README a data, a versão do Kvaesitso/aparelho (se mudarem) e o `sha256`. O teste
-`brand/tests/test_kvaesitso_snapshot.py` cobre a estrutura e as três chaves, sem aparelho nem rede.
+`brand/android/tests/test_kvaesitso_snapshot.py` cobre a estrutura e as três chaves, sem aparelho nem rede.
 
 ## Proibido
 

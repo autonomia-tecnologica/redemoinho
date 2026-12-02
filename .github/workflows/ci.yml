@@ -44,8 +44,22 @@ jobs:
             dir: .
           - name: apps/shared
             dir: apps/shared
-          - name: brand
-            dir: brand
+          - name: brand/android
+            dir: brand/android
+          - name: brand/apps
+            dir: brand/apps
+          - name: brand/desktop
+            dir: brand/desktop
+          - name: brand/herdr
+            dir: brand/herdr
+          - name: brand/lib
+            dir: brand/lib
+          - name: brand/services
+            dir: brand/services
+          - name: brand/theme
+            dir: brand/theme
+          - name: brand/ui
+            dir: brand/ui
           - name: dotfiles
             dir: dotfiles/home/.local/bin
           - name: dotfiles/bin
@@ -90,13 +104,12 @@ jobs:
           useradd --create-home --shell /bin/bash runner
           chown -R runner:runner "$GITHUB_WORKSPACE"
       - name: Brand generate
-        if: matrix.suite.name == 'brand'
+        if: startsWith(matrix.suite.name, 'brand/')
         run: su runner -s /bin/bash -c "make -C brand generate"
       - name: Brand check
-        if: matrix.suite.name == 'brand'
+        if: matrix.suite.name == 'brand/lib'
         run: su runner -s /bin/bash -c "make -C brand check"
       - name: Unit tests
-        if: matrix.suite.name != 'brand'
         run: su runner -s /bin/bash -c "make test-${{ matrix.suite.name }}"
 
   secrets:

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<!-- Gerado por brand/android/make_android_iconpack.py; não editar à mão. -->
 <resources>
     <string name="iconpack_name">Redemoinho</string>
     <string name="iconpack_description">Suíte Redemoinho e serviços da casa.</string>
@@ -9,6 +9,5 @@
         <item>apps</item>
         <item>subtitles</item>
         <item>languagetool</item>
-        <item>visualizer</item>
     </string-array>
 </resources>

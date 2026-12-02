@@ -176,7 +176,7 @@ a tela principal não mostra; ele não vira a tela principal.
 
 - Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
   cor fixa, texto, filtro, imagem nem script. Fonte em `brand/ui/`, nome em inglês; o
-  `make_ui_icons.py` valida a grade e copia para `hosts/vps/host/apps/static/icons/ui/`.
+  `ui/make_ui_icons.py` valida a grade e copia para `hosts/vps/host/apps/static/icons/ui/`.
 - Família de interface desta fatia: `search`, `external-link` e `chevron-right`. `refresh`, `close` e
   `arrow-left` entram quando o front precisar. O portal usa a lupa inline no campo de busca e o ícone
   de destino no fim da linha (`external-link` para `https://`, `chevron-right` para `redemoinho://`),
@@ -231,7 +231,7 @@ Fonte Hack Nerd Font Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escu
 Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` no
 `~/.config/herdr/config.toml`. O fragmento gerado usa `name = "catppuccin"` e preenche
 `[theme.custom]` com o escuro da marca (`panel_bg` `#102a3a`, `sidebar_bg` `#08161f`,
-`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`). O `install_herdr.py` troca só
+`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`). O `herdr/install_herdr.py` troca só
 `[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
 
 ### OpenCode
@@ -273,7 +273,7 @@ Kdenlive sai. Dolphin pega o esquema do KDE; não é GTK.
 O VLC 3 é Qt via plugin GTK3 e herda o GTK, como Ark, Okular e Kdenlive; não ganha skin `.vlt`. O
 fragmento `brand/dist/vlc/redemoinho.conf` só cobre o que não herda: desliga a paleta escura própria
 (`qt-dark-palette=0`) e pinta o slider de volume com a família azul/glow (`qt-slider-colours`:
-`#1d5f8a`, `#2a7fb0`, `#5fb6e0`, `#8fd0f0` em RGB decimal), sem vermelho. O `brand/install_vlc.py`
+`#1d5f8a`, `#2a7fb0`, `#5fb6e0`, `#8fd0f0` em RGB decimal), sem vermelho. O `brand/desktop/install_vlc.py`
 mescla só essas chaves dentro de `[qt]` do `~/.config/vlc/vlcrc`, preserva comentários e as outras
 seções, faz backup e é idempotente.
 
@@ -341,28 +341,28 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `painel.apk` usam
 ## Arquivos e aplicação
 
 - `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
-- `make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
+- `theme/make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
   VLC, Firefox, Rofi, nwg-menu, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
-- `install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
+- `desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho theme` chama.
 - `desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho theme` instala em `~/.local/bin/`.
-- `make_icons.py`: ícones a partir de `redemoinho.svg`.
-- `make_services.py`: valida a grade dos 17 ícones de serviço e gera a grade/máscaras de prévia.
-- `make_ui_icons.py`: valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
+- `apps/make_icons.py`: ícones a partir de `redemoinho.svg`.
+- `services/make_services.py`: valida a grade dos 16 ícones de serviço e gera a grade/máscaras de prévia.
+- `ui/make_ui_icons.py`: valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
   portal; `--check` compara byte a byte.
-- `tests/`: paridade tokens ↔ código, contraste e geração; também cobra que as cópias adotadas no
+- `<pasta>/tests/`: cada pasta tem a própria suíte; `theme/tests/` cobre paridade tokens ↔ código, contraste e geração, e também cobra que as cópias adotadas no
   `dotfiles/` sejam idênticas ao `dist/`.
 
 Gerar e conferir:
 
 ```
-python3 brand/make_theme.py
-python3 brand/make_theme.py --check
-python3 brand/make_ui_icons.py --check
-python3 -m unittest discover -s brand/tests -p 'test_*.py'
+python3 brand/theme/make_theme.py
+python3 brand/theme/make_theme.py --check
+python3 brand/ui/make_ui_icons.py --check
+make -C brand test
 ```
 
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
@@ -391,7 +391,7 @@ cp brand/dist/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css
 cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
 
 # VLC: mescla só as chaves [qt] no vlcrc (backup e idempotente)
-python3 brand/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
+python3 brand/desktop/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
     --target ~/.config/vlc/vlcrc
 
 # Firefox: copiar user.js para o perfil (tema e papel de parede nativos)
@@ -401,7 +401,7 @@ rofi -theme brand/dist/rofi/redemoinho.rasi -show drun
 wofi --style brand/dist/wofi/style.css --show drun
 
 # Herdr: mescla o bloco [theme] no config.toml e recarrega
-python3 brand/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml \
+python3 brand/herdr/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml \
     --target ~/.config/herdr/config.toml
 herdr server reload-config
 

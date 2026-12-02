@@ -63,7 +63,6 @@ Cada arquivo continua sob a licença e a marca do dono; a licença abaixo é a d
 | Torrent-client | oficial | GPL-2.0-only ou GPL-3.0-only | `torrent-client/torrent-client`, `icons/hicolor_apps_scalable_torrent-client.svg` |
 | Uptime Kuma | oficial | MIT | `louislam/uptime-kuma`, `public/icon.svg` |
 | Vaultwarden | oficial | AGPL-3.0-only | `dani-garcia/vaultwarden`, `resources/vaultwarden-icon.svg` |
-| Visualizador | próprio | repo | `brand/services/own/visualizer.svg` |
 
 O Streaming é CC-BY-SA-4.0: a placa navy composta a partir do `icon-transparent.svg` é obra derivada
 e a cópia servida pelo portal carrega a mesma licença. Subtitles e LanguageTool ficam `pendente`: sem

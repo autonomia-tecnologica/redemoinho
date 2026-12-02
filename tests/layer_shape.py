@@ -14,26 +14,12 @@ from __future__ import annotations
 SHAPED_LAYERS = ("apps", "brand", "hosts", "services", "tools")
 LAYER_ALLOWED_DIRS: dict[str, set[str]] = {"hosts": {"desktop", "nas", "vps"}}
 LAYER_FORBIDDEN_DIRS = {"tests"}
-PENDING_BRAND = "pendente: reorganizar brand/"
+BRAND_CORE = "núcleo da identidade"
 LAYER_ROOT_ALLOWLIST: dict[str, str] = {
-    "brand/Makefile": PENDING_BRAND,
-    "brand/iconpack_vector.py": PENDING_BRAND,
-    "brand/install_herdr.py": PENDING_BRAND,
-    "brand/install_vlc.py": PENDING_BRAND,
-    "brand/make_android_iconpack.py": PENDING_BRAND,
-    "brand/make_icon_theme.py": PENDING_BRAND,
-    "brand/make_icons.py": PENDING_BRAND,
-    "brand/make_services.py": PENDING_BRAND,
-    "brand/make_theme.py": PENDING_BRAND,
-    "brand/make_ui_icons.py": PENDING_BRAND,
-    "brand/make_wallpaper.py": PENDING_BRAND,
-    "brand/manifest.json": PENDING_BRAND,
-    "brand/redemoinho.svg": PENDING_BRAND,
-    "brand/service_preview.py": PENDING_BRAND,
-    "brand/svg_raster.py": PENDING_BRAND,
-    "brand/tokens.json": PENDING_BRAND,
-    "brand/upstream_checks.py": PENDING_BRAND,
-    "brand/tests": PENDING_BRAND,
+    "brand/Makefile": BRAND_CORE,
+    "brand/manifest.json": BRAND_CORE,
+    "brand/redemoinho.svg": BRAND_CORE,
+    "brand/tokens.json": BRAND_CORE,
 }
 
 

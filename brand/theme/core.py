@@ -19,7 +19,7 @@ DEFAULT_TOKENS = BRAND_ROOT / "tokens.json"
 DEFAULT_SOURCE = BRAND_ROOT / "redemoinho.svg"
 DEFAULT_OUT = BRAND_ROOT / "dist"
 
-HEADER = "Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão."
+HEADER = "Gerado por brand/theme/make_theme.py a partir de brand/tokens.json; não editar à mão."
 
 # Seções mínimas de um arquivo de tokens válido.
 REQUIRED_SECTIONS = (

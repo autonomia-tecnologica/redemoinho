@@ -39,7 +39,7 @@ sem abrir arquivo por arquivo.
 - **brand**: [`DESIGN`](brand/DESIGN.md), [`RULES`](brand/RULES.md), [`ICONS`](brand/ICONS.md),
   [`AGENTS`](brand/AGENTS.md), [`android`](brand/android/android.md),
   [`desktop`](brand/desktop/desktop.md), [`herdr`](brand/herdr.md),
-  [`services`](brand/services.md), [`tests/fuzz`](brand/tests/fuzz.md).
+  [`services`](brand/services.md), [`desktop/fuzz`](brand/desktop/fuzz.md).
 - **services**: [`adguard`](services/adguard.md), [`backup`](services/backup.md),
   [`beszel`](services/beszel.md), [`caddy`](services/caddy.md),
   [`cups`](services/cups.md), [`languagetool`](services/languagetool.md),

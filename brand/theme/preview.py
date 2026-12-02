@@ -227,7 +227,7 @@ footer {{ margin-top: 48px; color: var(--muted); font-size: {typo['caption']['si
     </div>
 </section>
 
-<footer>Gerado por brand/make_theme.py a partir de brand/tokens.json; não editar à mão.</footer>
+<footer>Gerado por brand/theme/make_theme.py a partir de brand/tokens.json; não editar à mão.</footer>
 </main>
 </body>
 </html>

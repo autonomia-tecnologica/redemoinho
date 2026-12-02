@@ -20,15 +20,6 @@
       "upstream": "brand/redemoinho.svg"
     },
     {
-      "id": "visualizer",
-      "label": "Visualizador",
-      "kind": "own",
-      "path": "services/own/visualizer.svg",
-      "required": true,
-      "license": "repo",
-      "upstream": "brand/services/own/visualizer.svg"
-    },
-    {
       "id": "firefox",
       "label": "Firefox",
       "kind": "system",

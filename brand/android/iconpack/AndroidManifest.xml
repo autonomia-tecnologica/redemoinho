@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<!-- Gerado por brand/android/make_android_iconpack.py; não editar à mão. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="stream.redemoinho.iconpack">
     <application android:label="Redemoinho" android:icon="@drawable/apps"

@@ -22,9 +22,10 @@ SHARED = APPS / "shared"
 BRAND = REPO / "brand"
 sys.path.insert(0, str(SHARED))
 sys.path.insert(0, str(BRAND))
+sys.path.insert(0, str(BRAND / "services"))
 
 import brand_icon  # noqa: E402
-import iconpack_vector  # noqa: E402
+from android import iconpack_vector  # noqa: E402
 import make_services  # noqa: E402
 
 NAVY = (0x10, 0x30, 0x4B)
@@ -45,7 +46,7 @@ ICON_SVG = {
 
 @unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert ausente")
 class BrandSvgGridTests(unittest.TestCase):
-    """A validação do `brand/make_services.py`: grade, cores e zona segura dos dois SVGs."""
+    """A validação do `brand/services/make_services.py`: grade, cores e zona segura dos dois SVGs."""
 
     def test_both_svgs_follow_the_brand_grid(self):
         for nome, path in BRAND_SVGS.items():

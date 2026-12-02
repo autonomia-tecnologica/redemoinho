@@ -50,7 +50,7 @@ def herdr_theme(tokens: dict) -> str:
     dark = herdr_palette(tokens)
     lines = [
         header("#"),
-        "# Aplicado por brand/install_herdr.py; recarregue com `herdr server reload-config`.",
+        "# Aplicado por brand/herdr/install_herdr.py; recarregue com `herdr server reload-config`.",
         "",
         "[theme]",
         'name = "catppuccin"',

@@ -126,7 +126,7 @@ need python3 "instale Python 3"
 [ -f "$repo_root/dotfiles/bin/link-configs.sh" ] \
   || die "link-configs.sh ausente em $repo_root/dotfiles/bin"
 [ -f "$repo_root/brand/tokens.json" ] || die "identidade ausente: $repo_root/brand/tokens.json"
-[ -f "$repo_root/brand/make_theme.py" ] || die "gerador do tema ausente em $repo_root/brand"
+[ -f "$repo_root/brand/theme/make_theme.py" ] || die "gerador do tema ausente em $repo_root/brand"
 [ -f "$guest_dir/user-data.yaml" ] || die "modelo do cloud-init ausente: $guest_dir/user-data.yaml"
 
 out_abs=$(python3 -I "$lib" abspath --path "$out_base")
@@ -223,8 +223,8 @@ cp -- "$guest_dir/provision.sh" "$guest_dir/provision-user.sh" "$guest_dir/autol
 # O payload é o desktop, não o estado da máquina: fora cofre, snapshot de
 # pacotes, cache do Python e a suíte dos helpers.
 rm -rf -- "$stage/Repos/redemoinho/brand/dist" \
-  "$stage/Repos/redemoinho/brand/tests" \
   "$stage/Repos/redemoinho/dotfiles/home/.local/bin/tests"
+find "$stage/Repos/redemoinho/brand" -type d -name tests -prune -exec rm -rf {} +
 find "$stage" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 tar -czf "$work/seed/payload.tar.gz" -C "$stage" .

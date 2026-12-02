@@ -67,7 +67,7 @@ Todo efeito tem um dono; o resto pede a ele.
 | hooks do gate nas settings do Claude | `src/installer.py` (`install_claude_hooks`) | `redemoinho hooks install` |
 | parser do `a lista de pendencias` | `src/backlog.py` | funções do módulo; formato do backlog não é reimplementado |
 | deploy de máquina | `src/deploy_cmd.py` | `redemoinho deploy nas`, `vps` ou `desktop` (`--check` só mostra); o Ansible é o motor e os playbooks vivem em `<instância>/hosts/<pasta>/ansible/` |
-| tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/make_theme.py` e adota em `~/.config` |
+| tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/theme/make_theme.py` e adota em `~/.config` |
 | status line do Claude | `brand/desktop/claude-statusline.py` | `redemoinho claude-statusline` roda o script da camada de marca |
 | completion | `src/completion.py` | `redemoinho completion bash|zsh|fish` |
 
@@ -100,7 +100,7 @@ que sobe o agente). O adaptador nunca executa o agente.
 ## Integração externa
 
 - O Herdr é usado direto pela pessoa; a CLI não tem wrapper, plugin nem chamada a ele além de
-  `herdr server reload-config` ao aplicar o tema e do merge do bloco `[theme]` por `brand/install_herdr.py`.
+  `herdr server reload-config` ao aplicar o tema e do merge do bloco `[theme]` por `brand/herdr/install_herdr.py`.
 - A CLI não expõe API de controle, não abre socket e não sobe servidor.
 - `commands.json` só aceita caminhos relativos à raiz do repo; o nome do subcomando nunca vira busca no
   `PATH`, shell ou glob.

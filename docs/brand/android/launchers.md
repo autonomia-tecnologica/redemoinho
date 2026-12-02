@@ -64,13 +64,13 @@ aparelho. Para repetir o que foi aplicado no A17 em 30/11/2026:
 
 ```sh
 # pacote de ícones: gerar, assinar e instalar
-python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT" \
+python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT" \
     --keystore "$HOME/.config/redemoinho-iconpack.keystore" \
     --keystore-pass-file "$HOME/.config/redemoinho-iconpack.pass"
 adb install -r brand/dist/android/redemoinho-iconpack.apk
 
 # wallpaper 1080×2340 no aparelho (aplicar pelo picker nativo da Samsung, não Fossify)
-python3 brand/make_theme.py
+python3 brand/theme/make_theme.py
 adb push brand/dist/wallpapers/redemoinho-1080x2340.png /sdcard/Pictures/
 
 # backup exportado do Kvaesitso → patch de iconsPack/iconsPackThemed/iconsThemed → importar
