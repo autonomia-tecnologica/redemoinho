@@ -474,11 +474,12 @@ class HarnessRulesTest(unittest.TestCase):
         self.assertIn("chromium headless", text)
         self.assertIn("desktop da pessoa", text)
 
-    def test_pendencias_live_in_home_without_folder(self):
+    def test_pendencias_live_in_tmp_not_home(self):
         text = self.rule_text("HARNESS.md")
-        self.assertIn("~/.pendencia-<sessao>.sh", text)
-        self.assertIn("~/.pendencia.log", text)
+        self.assertIn("/tmp/pendencia-<sessao>.sh", text)
+        self.assertIn("/tmp/pendencia.log", text)
         self.assertNotIn("pendencias/", text)
+        self.assertNotIn("~/.pendencia", text)
         self.assertNotIn("xdg_state_home", text)
 
 

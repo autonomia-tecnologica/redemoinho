@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Template padrão dos scripts de pendência (`~/.pendencia-<slug>.sh`).
+"""Template padrão dos scripts de pendência (`/tmp/pendencia-<slug>.sh`).
 
 Só biblioteca padrão. O script da sessão é fino: declara título, sessão e tarefas, e chama `main`.
 A saída é de CLI de verdade (banner, steps numerados, comando destacado, status colorido, resumo),
@@ -30,8 +30,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-LOG = Path.home() / ".pendencia.log"
-DECISOES = Path.home() / ".pendencia.decisoes"
+LOG = Path("/tmp/pendencia.log")
+DECISOES = Path("/tmp/pendencia.decisoes")
 
 
 def _color_on() -> bool:
