@@ -11,6 +11,7 @@ Rodar da raiz do repo:
 from __future__ import annotations
 
 import json
+import re
 import os
 import pathlib
 import sys
@@ -120,7 +121,8 @@ class ExampleConfigTests(unittest.TestCase):
         for app in REQUIRED:
             with self.subTest(app=app):
                 text = (APPS / app / "config.example.json").read_text(encoding="utf-8")
-                self.assertNotIn("example.org", text)
+                hosts = re.findall(r"https?://([A-Za-z0-9.-]+)", text)
+                self.assertTrue(all(h.endswith(("example.org", "example.test", "ntfy.sh")) for h in hosts), hosts)
                 self.assertNotIn("/home/", text)
 
 
