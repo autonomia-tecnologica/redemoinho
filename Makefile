@@ -18,6 +18,13 @@ APPS := apps/lauda apps/painel  # apps e alertas saíram na ; o painel substitui
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
 
+# Lint (deps/dev.txt). `make lint` roda a ferramenta que estiver no PATH e
+# imprime `skip` quando falta; ferramenta presente que reprova derruba o alvo.
+# mypy cobre só os módulos já tipados; a lista cresce no retrofit (ARCH.md).
+MYPY_FLAGS ?= --ignore-missing-imports
+MYPY_TARGETS ?= tools/cli/redemoinho
+SHELLCHECK_FLAGS ?= --severity=warning
+
 # Pasta de cada suíte. O alvo é `test-<pasta>` e a pasta de testes é `tests`.
 SUITES := \
 	root \
@@ -64,7 +71,7 @@ IMPORT_PATH_tools/atchi/atchi := tools/atchi
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
-.PHONY: help test check deps secrets apks $(TEST_TARGETS)
+.PHONY: help test check lint deps secrets apks $(TEST_TARGETS)
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
 # uma suíte opcional não falhar por ausência. O runner é `pytest` quando algum
@@ -87,6 +94,7 @@ help:
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
 	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
+	@echo "  lint                     ruff + shellcheck + mypy (pula ferramenta ausente)"
 	@echo "  check                    secrets + test"
 	@echo
 	@echo "pastas de teste:"
@@ -139,6 +147,37 @@ deps:
 		echo "dependências de $(DEPS_FILE):"; \
 		echo "  $(PACMAN) -S --needed $(DEPS)"; \
 		echo "instale com a elevação que você usa; o make não eleva."; \
+	fi
+
+lint:
+	@status=0; \
+	if command -v ruff >/dev/null 2>&1; then \
+		echo "== ruff"; \
+		git ls-files -z -co --exclude-standard '*.py' '*.pyi' ':!tools/atchi/*' \
+			| xargs -0 -r ruff check || status=1; \
+	else \
+		echo "skip ruff (ausente; ver deps/dev.txt)"; \
+	fi; \
+	if command -v shellcheck >/dev/null 2>&1; then \
+		echo "== shellcheck"; \
+		git ls-files -z -co --exclude-standard '*.sh' '*.bash' \
+			| xargs -0 -r shellcheck $(SHELLCHECK_FLAGS) || status=1; \
+	else \
+		echo "skip shellcheck (ausente; ver deps/dev.txt)"; \
+	fi; \
+	if command -v mypy >/dev/null 2>&1; then \
+		if [ -n "$(MYPY_TARGETS)" ]; then \
+			echo "== mypy $(MYPY_TARGETS)"; \
+			mypy $(MYPY_FLAGS) $(MYPY_TARGETS) || status=1; \
+		else \
+			echo "skip mypy (sem alvo declarado)"; \
+		fi; \
+	else \
+		echo "skip mypy (ausente; ver deps/dev.txt)"; \
+	fi; \
+	if [ "$$status" -ne 0 ]; then \
+		echo "falhou: lint"; \
+		exit 1; \
 	fi
 
 secrets:

@@ -1,0 +1,44 @@
+# Padrão de Python do repositório ().
+#
+# `make lint` roda `ruff check` nos `.py` versionados e novos não ignorados
+# (`git ls-files -co`); a tabela por linguagem e as regras de adoção estão em
+# `docs/development.md`. A configuração não exige anotação de tipo em tudo:
+# `mypy` é um alvo separado e cresce no retrofit.
+target-version = "py312"
+line-length = 100
+
+# Pasta gerada, cache, instância privada e projeto aninhado com configuração
+# própria ficam fora. `tools/atchi` tem `pyproject.toml` e gate de lint dele.
+extend-exclude = [
+	"instance",
+	"media",
+	"games",
+	"dist",
+	"brand/dist",
+	"tools/atchi",
+]
+
+[lint]
+# E5 (linha de 100, E501) ainda não entra: o legado tem milhares de linhas
+# longas e o retrofit é dívida declarada no `ARCH.md`. A largura de 100 vale
+# para código novo pelo `.editorconfig` e pela revisão.
+select = ["E4", "E7", "E9", "F", "W"]
+
+[lint.per-file-ignores]
+# Fachadas: reexportam `theme/` e `svg_raster` para os pontos de entrada.
+"brand/make_theme.py" = ["F401"]
+"brand/make_services.py" = ["F401"]
+
+# Legado anterior ao freio (). Cada linha sai quando o arquivo for
+# tocado; a direção está na dívida do `ARCH.md`.
+"brand/theme/android.py" = ["F541"]
+"brand/theme/gtk3.py" = ["F841"]
+"brand/tests/test_theme_assets.py" = ["F541"]
+"brand/tests/test_tokens.py" = ["F541"]
+"dotfiles/home/.local/bin/tests/test_editor_shims.py" = ["F401"]
+"dotfiles/home/.local/bin/tests/test_gamer_session.py" = ["F401"]
+"hosts/*/scripts/tests/*.py" = ["E741"]
+"tools/ai-workspace/src/agents/opencode.py" = ["F401"]
+"tools/ai-workspace/tests/herdr_support.py" = ["F401"]
+"tools/ai-workspace/tests/test_backlog.py" = ["F401"]
+"tools/ai-workspace/tests/test_installer.py" = ["F811", "F821", "F841"]

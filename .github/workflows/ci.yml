@@ -8,9 +8,30 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base
+    permissions:
+      contents: read
+    steps:
+      - name: Bootstrap Arch
+        run: pacman -Syu --needed --noconfirm git make
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: make deps
+      - name: Install dev tools
+        run: >-
+          pacman -S --needed --noconfirm
+          $(grep -vE '^[[:space:]]*(#|$)' deps/dev.txt | tr '\n' ' ')
+      - name: Lint
+        run: make lint
+
   test:
     name: ${{ matrix.suite.name }}
     runs-on: ubuntu-latest
+    needs: lint
     container:
       image: archlinux:base
     strategy:
@@ -70,18 +91,7 @@ jobs:
         run: su runner -s /bin/bash -c "make -C brand check"
       - name: Unit tests
         if: matrix.suite.name != 'brand'
-        working-directory: ${{ matrix.suite.dir }}
-        run: |
-          if grep -rqE '^[[:space:]]*(from[[:space:]]+pytest|import[[:space:]]+pytest)' --include='*.py' tests; then
-            runner="python3 -m pytest -q tests"
-          else
-            runner="python3 -m unittest discover -s tests -p 'test_*.py'"
-          fi
-          extra="${{ matrix.suite.pythonpath || '' }}"
-          if [ -n "$extra" ]; then
-            runner="PYTHONPATH=$extra $runner"
-          fi
-          su runner -s /bin/bash -c "$runner"
+        run: su runner -s /bin/bash -c "make test-${{ matrix.suite.name }}"
 
   secrets:
     name: gitleaks
