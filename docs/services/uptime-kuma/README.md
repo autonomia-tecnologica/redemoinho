@@ -4,18 +4,18 @@
 (heartbeat a um monitor Push); `bin/vigia.sh` (containers unhealthy, HD de backup e SMART dos discos, por push); `systemd/` (timer
 do vigia). Imagem `louislam/uptime-kuma:2.5.12` (estável 2.x mais nova em 29/11/2026; a 3.0 ainda é beta).
 
-- Acesso: `https://status.example.org`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do NAS;
+- Acesso: `https://status.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do NAS;
   `hosts/desktop/services.yaml`, host `status`). Sem sessão, o Authelia responde 302.
 - Escuta só em `127.0.0.1:3001` do NAS (`network_mode: host`, `UPTIME_KUMA_HOST`). Uid `951:944`, dados em
-  `/home/fulano/Apps/uptime-kuma`.
+  `~/Apps/uptime-kuma`.
 - Sem backup dos dados: o estado do Kuma é histórico de checagem; os monitores se recriam pela lista abaixo.
 
 ## Subir (no NAS)
 
-Os dados são de root (o pai `/home/fulano/Apps` é `root:media`, sem escrita de grupo): criar a pasta é um passo de
+Os dados são de root (o pai `~/Apps` é `root:media`, sem escrita de grupo): criar a pasta é um passo de
 administrador, uma vez, antes do `up`:
 
-    sudo install -d -o 951 -g 944 -m 0750 /home/fulano/Apps/uptime-kuma
+    sudo install -d -o 951 -g 944 -m 0750 ~/Apps/uptime-kuma
 
 Depois:
 
@@ -62,12 +62,12 @@ Estado em 29/11/2026, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). N
 | 2 | `containers` | Push (`push-containers.token`) | `bin/vigia.sh` | 10 min | algum container do NAS unhealthy |
 | 3 | `hd` | Push (`push-hd.token`) | `bin/vigia.sh` | 10 min | HD de backup desmontado |
 | 4 | `ntfy` | HTTP | `http://127.0.0.1:8093/v1/health` | 60 s | o ntfy não responde (: filho do grupo `NAS`, sem notificação própria) |
-| 5 | `vps` | HTTP + aviso de validade | `https://vpn.example.org/health` | 300 s | Headscale/VPS fora, ou certificado com menos de 14 dias |
-| 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.example.org/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias (: filho do grupo `NAS`, sem notificação própria) |
+| 5 | `vps` | HTTP + aviso de validade | `https://vpn.<dominio>/health` | 300 s | Headscale/VPS fora, ou certificado com menos de 14 dias |
+| 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.<dominio>/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias (: filho do grupo `NAS`, sem notificação própria) |
 | nenhum | `smart-<disco>` (um por disco físico, ex. `smart-sda`) | Push (`push-smart-<disco>.token`) | `bin/vigia.sh` | 10 min | SMART do disco não PASSED, ou `sudo -n smartctl -H` falhou |
 
 Certificados: o aviso é do próprio monitor HTTPS do Kuma (`tlsExpiryNotifyDays` = [14]). Decidido (sessão, 29/11/2026):
-sem monitor de nó da tailnet no Kuma e sem mexer na ACL agora. O NAS não alcança o desktop (`192.0.2.10`) pela ACL
+sem monitor de nó da tailnet no Kuma e sem mexer na ACL agora. O NAS não alcança o desktop (`<IP-tailnet>`) pela ACL
 atual (`tag:homenas` só fala com `tag:proxy:22`); o "nó fora" do desktop vem do Beszel (). A VPS fica pelo `/health`.
 
 ## Vigia do NAS (containers, HD e SMART)
@@ -111,7 +111,7 @@ não virar uma notificação por monitor stale:
   `containers`, `hd`, `ntfy`, `ntfy-tls`, `smart-*`).
 - Deixe a notificação (`ntfy alerts`) no grupo e desligue a dos filhos. Assim o `ntfy` (4, "não responde") e o
   `ntfy-tls` (6, host fora) viram o mesmo evento do grupo, e não um aviso separado.
-- O estado fica no volume `/home/fulano/Apps/uptime-kuma`, fora do repo: este passo é de painel, só no NAS.
+- O estado fica no volume `~/Apps/uptime-kuma`, fora do repo: este passo é de painel, só no NAS.
 
 ## Backup
 
@@ -122,7 +122,7 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas/README.md`, com 
 ## Checagem
 
     curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/           # no NAS: 200
-    curl -s -o /dev/null -w '%{http_code}\n' https://status.example.org/ # sem sessão: 302 para o Authelia
+    curl -s -o /dev/null -w '%{http_code}\n' https://status.<dominio>/ # sem sessão: 302 para o Authelia
     bash /srv/redemoinho/services/uptime-kuma/bin/push.sh nas-backup up "teste"       # 0 (depois de criar o monitor)
 
 ## Estado
@@ -132,8 +132,8 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas/README.md`, com 
   `tag:homenas:3001` em duas listas de negação (`carla@` e `tag:proxy`). Sem deploy na VPS: a porta 3001 só escuta no
   loopback do NAS, então a mudança não alcança nada na tailnet hoje; o deploy da policy fica para a próxima vez que a
   VPS for implantada.
-- NAS (29/11/2026, sem `sudo` pelo Claude): pasta `/home/fulano/Apps/uptime-kuma` (951:media, 2750) e `nas-backup.service`
-  reinstalada pelo Fulano Exemplo/sessão principal; `daemon-reload` ok. Container `uptime-kuma-uptime-kuma-1` no ar, versão 2.5.12,
+- NAS (29/11/2026, sem `sudo` pelo Claude): pasta `~/Apps/uptime-kuma` (951:media, 2750) e `nas-backup.service`
+  reinstalada pelo <usuario>/sessão principal; `daemon-reload` ok. Container `uptime-kuma-uptime-kuma-1` no ar, versão 2.5.12,
   `Custom hostname: 127.0.0.1` (confirma `UPTIME_KUMA_HOST`).
 - Login (decidido, pelo padrão da sessão): `disableAuth` = True no Kuma (confirmado no `getSettings`), atrás do Authelia.
   Conta `admin` criada no primeiro acesso; senha em `~nas/.config/uptime-kuma/admin.pass` (0600, nunca impressa), só
@@ -142,7 +142,7 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas/README.md`, com 
   `push-hd.token` e um `push-smart-<disco>.token` por disco físico.
 - Aceite (29/11/2026):
   - loopback `http://127.0.0.1:3001/` = 302 (redirect de setup/entry page), `/dashboard` = 200;
-  - `https://status.example.org/` pela tailnet, sem sessão = 302 para `auth.example.org` (Authelia);
+  - `https://status.<dominio>/` pela tailnet, sem sessão = 302 para `auth.<dominio>` (Authelia);
   - monitores 1 a 6 verdes; certificados `vps` 77 dias e `ntfy-tls` 87 dias;
   - push manual `push.sh nas-backup up "teste manual (aceite )"` = rc 0;
   - vigia: `vigia.sh` rc 0; timer `uptime-kuma-vigia.timer` linkado e habilitado (a cada 5 min);

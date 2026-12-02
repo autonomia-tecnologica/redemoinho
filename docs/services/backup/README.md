@@ -3,19 +3,19 @@
 O **NAS** gerencia o backup, sem depender do desktop ligado. Três passos, numa unit só (`nas-backup`,
 timer diário, 03:30):
 
-1. **Radicale no HD**: `bin/backup-radicale.sh` faz um tar full diário do `/home/fulano/Apps/radicale`
+1. **Radicale no HD**: `bin/backup-radicale.sh` faz um tar full diário do `~/Apps/radicale`
    (texto puro, ~180 KB) em `/mnt/Backup/Radicale/radicale-AAAA-MM-DD.tar.gz`. Guarda os 30 mais novos no HD.
    Se o tar do dia já existe, não refaz.
 1b. **Vaultwarden no HD** (): `bin/backup-vaultwarden.sh` faz um dump consistente do banco SQLite
-   (`/home/fulano/Apps/vaultwarden/db.sqlite3`, pela API de backup do sqlite, com `PRAGMA integrity_check` antes do tar)
+   (`~/Apps/vaultwarden/db.sqlite3`, pela API de backup do sqlite, com `PRAGMA integrity_check` antes do tar)
    e um tar diário em `/mnt/Backup/Vaultwarden/vaultwarden-AAAA-MM-DD.tar.gz` (0600, pasta 0700, root), com `attachments/`,
    `sends/`, `rsa_key*` e `config.json` quando existem. Guarda os 30 mais novos no HD; se o tar do dia já existe, não refaz.
    Roda entre o Radicale e o Syncthing, antes do envio ao B2.
 2. **Syncthing no HD** (): `bin/backup-syncthing.sh` copia cada pasta do Syncthing do NAS
-   (`/home/fulano/Apps/syncthing/<Nome>`) para `/mnt/Backup/Syncthing/<Nome>/`: Biblioteca, mais `config/` (chave de API e ids do Syncthing, cifrados no B2). `rsync -a --delete`: o HD fica igual
+   (`~/Apps/syncthing/<Nome>`) para `/mnt/Backup/Syncthing/<Nome>/`: Biblioteca, mais `config/` (chave de API e ids do Syncthing, cifrados no B2). `rsync -a --delete`: o HD fica igual
    à pasta do Syncthing, com a lixeira `.stversions` (30 dias) junto. Caminho: Syncthing NAS → HD → B2.
    Códigos, Config e Infra saíram do Syncthing em 29/11/2026 (viraram o repo `redemoinho`); a última cópia fica no HD.
-2b. **Repos git no HD** (): `bin/backup-git.sh` roda `git fsck` em cada repo bare de `/home/fulano/Apps/git`
+2b. **Repos git no HD** (): `bin/backup-git.sh` roda `git fsck` em cada repo bare de `~/Apps/git`
    (mídia, instância e, até arquivar, o antigo `redemoinho`) e copia a pasta para `/mnt/Backup/Git/` (`rsync -a --delete`). Repo corrompido para
    a unit antes de sobrescrever a cópia boa. Os outros repos de `~/Repos/` têm o backup no remote deles.
 2a. **VPS no HD** (): `bin/backup-vps.sh` puxa a VPS (ver a seção "Backup da VPS") e grava
@@ -35,7 +35,7 @@ enviar qualquer coisa (o `backup-syncthing.sh` também confere o HD antes do `--
   apagado: a regra do bucket (`daysFromHidingToDeleting: 90`) apaga o escondido depois de 90 dias. Arquivo
   sobrescrito guarda a versão anterior pelo mesmo prazo.
 - Exclusões: `.Trash-1000/**`, `lost+found/**`, `Media/takeout-*.tgz`, `Produtividade/.git/**`. Mais as do
-  Photos (Fulano Exemplo, 27/11/2026): `Media/Photos/postgres/**` (banco vivo, nunca cópia crua),
+  Photos (<usuario>, 27/11/2026): `Media/Photos/postgres/**` (banco vivo, nunca cópia crua),
   `Media/Photos/library/thumbs/**`, `Media/Photos/library/encoded-video/**` (regeneráveis) e
   `Media/Photos/library/upload/**` (só passagem: o Photos move cada foto do celular para
   `Media/Fotos/Celular/<rótulo>/`, que sobe junto com `Fotos`). Sobe `Media/Photos/library/backups/` (dumps que o
@@ -59,15 +59,15 @@ enviar qualquer coisa (o `backup-syncthing.sh` também confere o HD antes do `--
 
 Quem puxa é o NAS (antes era o desktop, /63). `bin/backup-vps.sh` roda como root pela unit e:
 
-- entra na VPS (`admin@192.0.2.10`, pela tailnet) com a chave **própria do NAS**, `/etc/nas-backup/vps_backup_ed25519`
+- entra na VPS (`admin@<IP-tailnet>`, pela tailnet) com a chave **própria do NAS**, `/etc/nas-backup/vps_backup_ed25519`
   (0600, root, só no NAS; a pública é `vps_backup_ed25519.pub`). A VPS aceita essa chave só com:
-  `command="sudo -n /usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py --vpn-root /srv/vpn --secrets /etc/infra/secrets",from="192.0.2.10",restrict`
+  `command="sudo -n /usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py --vpn-root /srv/vpn --secrets /etc/infra/secrets",from="<IP-tailnet>",restrict`
   (no `/home/admin/.ssh/authorized_keys` da VPS, linha com o comentário `nas-vps-backup`). Ou seja: qualquer comando
   pedido pelo NAS é trocado pelo backup; sem shell, sem pty, sem encaminhamento de porta, e só do IP do NAS na tailnet.
 - o lado remoto (`bin/backup-vps-remote.py`, instalado na VPS pelo `hosts/vps/scripts/deploy.sh` em
   `/srv/infra/backup/`) escreve um tar.gz pela saída: os bancos do Headscale e do Authelia (snapshot pela API de backup
   do sqlite), `noise_private.key`, `derp_server_private.key`, o JWK do Authelia, `authelia_storage_key` (sem ela o TOTP
-  guardado no banco não abre; decidido pelo Fulano Exemplo, 29/11/2026), `users.yml` e `MANIFEST.sha256`.
+  guardado no banco não abre; decidido pelo <usuario>, 29/11/2026), `users.yml` e `MANIFEST.sha256`.
   Fica **fora** do tar o Redis da sessão do Authelia (`/srv/vpn/redis`, ): sessão é descartável
   e a senha dele é regerada na restauração.
 - cifra com **age** para a chave **pública** de `vps-age-recipient.txt` (a mesma de `dotfiles/.sops.yaml`; não é segredo,
@@ -111,8 +111,8 @@ mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD d
   - `rclone`: `rclone/rclone:1.76.0` (última estável em 27/11/2026, lançada em 06/11/2026). Root só para
     ler o HD (há pastas do Photos com modo 700 de outro uid), com `cap_drop: ALL` e só `DAC_READ_SEARCH`.
     O HD entra `:ro`.
-- `bin/backup-syncthing.sh` roda no host (root), não no container: só lê `/home/fulano/Apps/syncthing` e escreve no HD.
-- `systemd/nas-backup.service` (oneshot, de sistema, `RequiresMountsFor=/mnt/Backup /home/fulano`) e
+- `bin/backup-syncthing.sh` roda no host (root), não no container: só lê `~/Apps/syncthing` e escreve no HD.
+- `systemd/nas-backup.service` (oneshot, de sistema, `RequiresMountsFor=/mnt/Backup ~`) e
   `systemd/nas-backup.timer` (diário, 03:30, `Persistent=true`). Instalados em `/etc/systemd/system/` no NAS.
 - **Root nunca executa o checkout** (): `/srv/redemoinho` é do `nas` e puxado do GitHub, então a unit
   (`User=root`) roda só a cópia `root:root` instalada pelo `deploy.py` (`files` do `hosts/nas/deploy.yaml`) em
@@ -138,7 +138,7 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
   A sessão do Authelia (Redis em `/srv/vpn/redis`) não volta: o `bootstrap.sh gen` regera a senha do Redis
   (os dois arquivos) e todo mundo loga de novo.
 - **Radicale**: tar do dia no HD (`/mnt/Backup/Radicale/`). Extrair em pasta vazia; os `.ics` ficam em
-  `collections/collection-root/Fulano Exemplo/`. Conferir: 27 VTODO e 28 VEVENT nos `.ics` (o `.Radicale.cache` repete
+  `collections/collection-root/<usuario>/`. Conferir: 27 VTODO e 28 VEVENT nos `.ics` (o `.Radicale.cache` repete
   os itens e não conta).
 - **HD inteiro** (passo a passo testado em 29/11/2026, ): `rclone copy b2crypt:<pasta> <destino>` com um
   `rclone.conf` que tem as seções `b2` (chave temporária, só leitura) e `b2crypt` (copiada do NAS). Sem espera nem
@@ -165,15 +165,15 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
      `sudo rm -rf` de `$d` e `$r` no NAS; apagar o arquivo com o `keyId`.
 
 - **Vaultwarden**: extrair o tar do dia em pasta vazia; parar o container (`docker compose -f /srv/redemoinho/services/vaultwarden/compose.yaml down`),
-  mover `/home/fulano/Apps/vaultwarden` para o lado, extrair o tar em `/home/fulano/Apps/vaultwarden`, `chown -R 948:944` e subir de novo.
-  Conferir (o NAS não tem o binário `sqlite3`; usa o python): `python3 -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('pragma integrity_check').fetchone())" /home/fulano/Apps/vaultwarden/db.sqlite3` deve dar `('ok',)`.
+  mover `~/Apps/vaultwarden` para o lado, extrair o tar em `~/Apps/vaultwarden`, `chown -R 948:944` e subir de novo.
+  Conferir (o NAS não tem o binário `sqlite3`; usa o python): `python3 -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('pragma integrity_check').fetchone())" ~/Apps/vaultwarden/db.sqlite3` deve dar `('ok',)`.
 
 ## Status
 
 -  (28/11/2026): bucket, regra de 90 dias e chave criados e testados do desktop. `rclone.conf` instalado
   no NAS; primeiro envio completo às 16:22 (sucesso, 103 GiB, 46 mil arquivos no bucket). Bucket S3 `backup-rclone-crypt` e usuário IAM `backup-nas` apagados.
 -  (28/11/2026): `bin/backup-syncthing.sh` no lugar do envio direto do Syncthing; `Produtividade/` do HD
-  congelado, marcado "a remover" em `docs/services/backup/README.md` (não apagado sem confirmação explícita do Fulano Exemplo).
+  congelado, marcado "a remover" em `docs/services/backup/README.md` (não apagado sem confirmação explícita do <usuario>).
   Rodada de teste e conferência: ver o log do  no BACKLOG.
 -  (28/11/2026): `bin/backup-vaultwarden.sh` na unit `nas-backup`, antes do `backup-syncthing.sh` e do `backup-b2.sh`.
 -  (29/11/2026): `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`hosts/desktop/bin/`);

@@ -6,7 +6,7 @@ aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 
 - Imagem: `infra/radicale:3.9.2`, pacote `radicale==3.9.2` do PyPI (última estável em 27/11/2026).
   Versão nova: troque `RADICALE_VERSION` no `Dockerfile` e a tag `image` no `compose.yaml`.
-- Dados: `/home/fulano/Apps/radicale` (disco B, sem cifra) até o NVMe protegido chegar; depois mudam
+- Dados: `~/Apps/radicale` (disco B, sem cifra) até o NVMe protegido chegar; depois mudam
   para a partição protegida. Dono `946:944` (grupo `media`).
 - Escuta só em `127.0.0.1:5232` do NAS. O Caddy do NAS atende `radicale.<dominio>` (`login: authelia`).
 - Login: Authelia da VPS, em `one_factor` (regra `radicale.` em `hosts/vps/host/authelia/configuration.yml`),
@@ -22,21 +22,21 @@ aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 docker compose -f /srv/redemoinho/services/radicale/compose.yaml up -d --build
 ```
 
-## Configurar o DAVx⁵ (aparelho do Fulano Exemplo)
+## Configurar o DAVx⁵ (aparelho do <usuario>)
 
 - Conta nova, tipo "Login com URL e usuário".
-- URL base: `https://radicale.example.org/`
-- Usuário: `Fulano Exemplo`
+- URL base: `https://radicale.<dominio>/`
+- Usuário: `<usuario>`
 - Senha: a senha do Authelia (a mesma do login no portal).
 - Marcar a agenda (CalDAV) e os contatos (CardDAV) e sincronizar; tarefas entram pela lista do Tasks.
 
-## Configurar o Thunderbird (PC do Fulano Exemplo)
+## Configurar o Thunderbird (PC do <usuario>)
 
-Pré-requisito: o PC está na tailnet e `radicale.example.org` resolve em `192.0.2.10` (o IP do
+Pré-requisito: o PC está na tailnet e `radicale.<dominio>` resolve em `<IP-tailnet>` (o IP do
 NAS na tailnet).
 
 1. **Agenda**: botão direito na lista de agendas → **Novo Calendário** → **Na Rede**.
-2. Usuário `Fulano Exemplo`, local `https://radicale.example.org/` e a senha do Authelia (a mesma do
+2. Usuário `<usuario>`, local `https://radicale.<dominio>/` e a senha do Authelia (a mesma do
    portal).
 3. Marcar **Suporte offline** e clicar em **Procurar calendários**; escolher a agenda e concluir.
 4. **Contatos**: o mesmo na lista de endereços (CardDAV, mesma URL e mesmo usuário).
@@ -52,7 +52,7 @@ do NAS pôr `WWW-Authenticate: Basic realm="authelia"` na rota `radicale.` (só 
 ## Checagem
 
     docker compose -f /srv/redemoinho/services/radicale/compose.yaml config -q
-    curl -s -o /dev/null -w '%{http_code}\n' https://radicale.example.org/   # sem credencial: 401 ou redirect
-    curl -sD- -o /dev/null -X PROPFIND -H 'Accept: text/xml' https://radicale.example.org/ | grep -i www-authenticate
+    curl -s -o /dev/null -w '%{http_code}\n' https://radicale.<dominio>/   # sem credencial: 401 ou redirect
+    curl -sD- -o /dev/null -X PROPFIND -H 'Accept: text/xml' https://radicale.<dominio>/ | grep -i www-authenticate
 
 - Backup do NAS (): o tar do Radicale e o envio ao S3 são de `services/backup/` (unit `nas-backup`). Lista e estado: `docs/services/backup/README.md`.

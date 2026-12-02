@@ -2,15 +2,15 @@
 
 Container do Caddy de cada nó com Caddy (,  do BACKLOG; o NAS desde o ). Escuta só
 no IP da tailnet do próprio nó, porque usa `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP:
-desktop `192.0.2.10` (`desktop.caddy`), NAS `192.0.2.10` (`desktop-nas.caddy`). Quem decide o nó de cada
+desktop `<IP-tailnet>` (`desktop.caddy`), NAS `<IP-tailnet>` (`desktop-nas.caddy`). Quem decide o nó de cada
 host é o `node` do `hosts/desktop/services.yaml`.
 
 - desktop: atende `opencode.` (servidor web do OpenCode, ), com o Basic do próprio servidor
   injetado de `internal-auth.env`. O `visualizer.` foi para o NAS (); ficou desligado de 29/11/2026
   até o .
 - NAS atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.`, `visualizer.` e os demais do NAS (desde 27/11/2026; `visualizer.` desde 29/11/2026).
-- `*.example.org` aponta para o NAS (`192.0.2.10`). Exceção: `opencode` A `192.0.2.10` (desktop, item
-  264), sem proxy. O registro `visualizer` A `192.0.2.10` (desktop) sai da Cloudflare (ação do Fulano Exemplo).
+- `*.<dominio>` aponta para o NAS (`<IP-tailnet>`). Exceção: `opencode` A `<IP-tailnet>` (desktop, item
+  264), sem proxy. O registro `visualizer` A `<IP-tailnet>` (desktop) sai da Cloudflare (ação do <usuario>).
 - `vpn.`, `auth.` e `apps.` são da VPS.
 
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:

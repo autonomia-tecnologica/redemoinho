@@ -75,6 +75,8 @@ jobs:
             dir: tools/painel-enroll
           - name: tools/web-test
             dir: tools/web-test
+          - name: tools/pii-scan
+            dir: tools/pii-scan
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make

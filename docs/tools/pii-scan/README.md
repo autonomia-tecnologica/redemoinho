@@ -19,12 +19,25 @@ O código não carrega nenhum valor real. Os padrões vêm de um JSON fora do gi
 
 Cada categoria é uma lista de entradas: texto (casamento literal, sem diferenciar maiúscula) ou
 `{"regex": "..."}`. A regex deve valer em ERE (o `git grep -E`) e em Python: use `[0-9]`, não `\d`.
-O modelo com valores fictícios é [`config.example.json`](config.example.json); copie para o caminho
+O modelo com valores fictícios é [`config.example.json`](../../../tools/pii-scan/config.example.json); copie para o caminho
 acima e troque pelos seus valores. Não use o modelo como config real: os exemplos (domínio de teste,
 nome) acusariam o próprio repo.
 
 Categorias do modelo: `ip-tailnet`, `dominio`, `nome-email`, `uuid-disco` e `caminho-pessoal`. O
 nome da categoria é livre; cada uma aparece no relatório com o seu nome.
+
+## Exceções (`allow`)
+
+Há valores que casam uma categoria sem serem dado pessoal: o DNS do Tailscale (`192.0.2.10`) casa a
+regex de `ip-tailnet`. A chave `allow` do mesmo JSON lista, por categoria, literais ou `{"regex": ...}` a
+ignorar. A exceção é tirada da linha antes do casamento e só vale para a categoria indicada: uma linha com
+a exceção e outro IP continua acusada. Vale nas três varreduras (árvore, histórico e metadados).
+
+```json
+{"categories": {...}, "allow": {"ip-tailnet": ["192.0.2.10"]}}
+```
+
+Exceção malformada sai com código `2`, sem ecoar o valor.
 
 ## Uso
 

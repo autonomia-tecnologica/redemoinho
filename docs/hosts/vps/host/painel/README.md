@@ -87,11 +87,11 @@ Dados e segredos ficam fora do repo:
 | `/etc/infra/secrets/painel/server.key` | chave TLS do servidor (0440, grupo 10002) |
 | `/etc/infra/secrets/painel/upstream.env` | URLs e tokens de Beszel e ntfy (0440) |
 
-## Deploy (na VPS, a cargo do Fulano Exemplo)
+## Deploy (na VPS, a cargo do <usuario>)
 
 Pré-requisitos no desktop: a CA já criada (`painel_enroll.py init`), um certificado de
 admin (CN `painel-admin`, assinado com `--admin`) e um certificado de servidor assinado pela mesma CA, com SAN
-`painel.example.org` e `serverAuth`. Exemplo do admin e do servidor:
+`painel.<dominio>` e `serverAuth`. Exemplo do admin e do servidor:
 
 ```sh
 umask 077
@@ -101,9 +101,9 @@ openssl req -new -key ~/.config/painel/admin.key -subj "/CN=painel-admin" \
 python3 tools/painel-enroll/painel_enroll.py sign ~/.config/painel/admin.csr \
   --admin --out ~/.config/painel/admin.pem
 openssl ecparam -name prime256v1 -genkey -noout -out ~/.config/painel/server.key
-openssl req -new -key ~/.config/painel/server.key -subj "/CN=painel.example.org" \
+openssl req -new -key ~/.config/painel/server.key -subj "/CN=painel.<dominio>" \
   -out ~/.config/painel/server.csr
-printf 'subjectAltName=DNS:painel.example.org\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature\nextendedKeyUsage=serverAuth\n' \
+printf 'subjectAltName=DNS:painel.<dominio>\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature\nextendedKeyUsage=serverAuth\n' \
   > ~/.config/painel/server.ext
 openssl x509 -req -in ~/.config/painel/server.csr -CA ~/.config/painel/ca.pem \
   -CAkey ~/.config/painel/ca.key -CAcreateserial -days 365 -sha256 \
@@ -113,7 +113,7 @@ openssl x509 -req -in ~/.config/painel/server.csr -CA ~/.config/painel/ca.pem \
 `upstream.env` (fora do repo, sem valor no chat) tem as duas fontes:
 
 ```sh
-PAINEL_BESZEL_URL=https://metrics.example.org
+PAINEL_BESZEL_URL=https://metrics.<dominio>
 PAINEL_BESZEL_TOKEN=<token de leitura do hub>
 PAINEL_NTFY_URL=http://<endereco do ntfy alcançável pela VPS>
 PAINEL_NTFY_TOKEN=<token de leitura de alerts*>
@@ -141,10 +141,10 @@ Teste rápido, do desktop na tailnet:
 
 ```sh
 # sem certificado: 401
-curl -sS --cacert ~/.config/painel/ca.pem https://painel.example.org:8710/api/status
+curl -sS --cacert ~/.config/painel/ca.pem https://painel.<dominio>:8710/api/status
 # com o certificado do aparelho: 200
 curl -sS --cacert ~/.config/painel/ca.pem --cert celular.pem --key celular.key \
-  https://painel.example.org:8710/api/status
+  https://painel.<dominio>:8710/api/status
 ```
 
 Renovar ou revogar: rode o `painel_enroll.py` e copie `revoked.txt` de novo. O caminho
@@ -182,7 +182,7 @@ desta fatia. O usuário e o token de leitura estão descritos em
 ## Validação
 
 ```sh
-PYTHON=/home/user/Repos/.worktrees/.venv/bin/python
+PYTHON=~/Repos/.worktrees/.venv/bin/python
 $PYTHON -m pytest -q hosts/vps/host/painel
 $PYTHON -m pytest -q hosts/vps/scripts/tests
 $PYTHON hosts/vps/scripts/render.py /tmp/saida-painel

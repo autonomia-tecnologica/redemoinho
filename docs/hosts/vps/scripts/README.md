@@ -18,9 +18,9 @@ e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só bibliotec
     cópia versionada em `../host/headscale/` tem de ser igual; o teste `test_committed_policy_matches_render`
     confere. O deploy envia uma versão **sem** `tests` no primeiro deploy (ver "Deploy").
   - `grants.hujson`: só o fragmento de grupos e grants fora do admin.
-  - `extra-records.json`: um A por host. Serviço -> IP do nó dele em `nodes` (`desktop` = `192.0.2.10`; `node` padrão
+  - `extra-records.json`: um A por host. Serviço -> IP do nó dele em `nodes` (`desktop` = `<IP-tailnet>`; `node` padrão
     desktop); apps da VPS ->
-    `vps_tailnet_ip` (`192.0.2.10`). Os nomes `vpn.`, `auth.` e o curinga `*` ficam fora (DNS à mão).
+    `vps_tailnet_ip` (`<IP-tailnet>`). Os nomes `vpn.`, `auth.` e o curinga `*` ficam fora (DNS à mão).
   - `apps.json`: apps (com `label` e `description` do catálogo, quando existem) e `people` (grupos) lidos
     pelo `../host/apps/app.py`. As tags de `tags:` entram em `people` como chaves `tag:...`, que o
     `node-map.sh` usa para pôr nós tagueados nos grupos.
@@ -92,7 +92,7 @@ Ordem de uso:
    O segredo do cliente OIDC do Headscale não é criado à mão: o `bootstrap.sh gen` o gera na VPS.
 3. `deploy.sh --bootstrap` (só na 1.ª vez): entra como `root` (pede a senha da VPS) e cria o
    usuário `admin` com a chave de `PUBKEY_FILE` (padrão `~/.ssh/id_ed25519.pub`). Confira
-   `ssh admin@192.0.2.10 true` antes do passo seguinte.
+   `ssh admin@<IP-tailnet> true` antes do passo seguinte.
 4. `deploy.sh`: sincroniza a árvore (`tar` por SSH); roda `bootstrap.sh prepare` (docker, tailscale,
    sshd só por chave, root sem senha, fail2ban, unattended-upgrades, timer, e por último o nftables);
    abre um ssh NOVO de fora e só então roda `bootstrap.sh confirm-firewall`; grava os segredos por pipe
@@ -102,16 +102,16 @@ Ordem de uso:
    Headscale só se a config deles mudou, ver "Reinício por mudança de config") e `status`.
    - Firewall (ver "Firewall" abaixo): se o ssh novo falhar, o deploy para antes de confirmar e antes de
      gravar qualquer segredo, e o reversor da VPS desfaz o firewall sozinho em 120 s.
-   - A primeira execução envia a policy **sem** `tests`. Eles citam `Fulano Exemplo@`, `carla@` e as tags
+   - A primeira execução envia a policy **sem** `tests`. Eles citam `<usuario>@`, `carla@` e as tags
      `proxy`/`homedesktop`, e o Headscale recusa uma policy que cita usuário ou nó inexistente.
-     `--com-testes` envia a versão completa; use depois que o user `Fulano Exemplo` existir e a VPS estiver
+     `--com-testes` envia a versão completa; use depois que o user `<usuario>` existir e a VPS estiver
      na tailnet.
-5. Entre com `Fulano Exemplo` em `vpn.example.org` (login OIDC pelo Authelia) para o user existir no Headscale.
+5. Entre com `<usuario>` em `vpn.<dominio>` (login OIDC pelo Authelia) para o user existir no Headscale.
 6. `deploy.sh --join-tailnet`: cria chave de uso único (1 h, tag `tag:proxy`) no Headscale, entrega
    ao `tailscale up` por arquivo temporário em `/run` (apagado depois) e confere a tag.
-7. Confira a VPS: `curl -s https://vpn.example.org/health` (200) e, de fora,
+7. Confira a VPS: `curl -s https://vpn.<dominio>/health` (200) e, de fora,
    `nmap -Pn 203.0.113.10` (só 80, 443, 3478/udp e 41641/udp).
-8. `deploy.sh --lock-ssh`: só roda se `ssh admin@192.0.2.10 true` (IP do `vps.yaml`) funcionar. Troca a regra
+8. `deploy.sh --lock-ssh`: só roda se `ssh admin@<IP-tailnet> true` (IP do `vps.yaml`) funcionar. Troca a regra
    da 22 em `ssh.nft` para `tailscale0`, recarrega o nftables e põe `ListenAddress` no IP da tailnet. A
    sessão pela 22 pública cai no reload: abra uma sessão nova pela tailnet antes de sair.
 
@@ -178,7 +178,7 @@ do painel da VPS (break-glass). Não precisa de rede nem de chave SSH:
    `systemctl restart ssh`. O sshd volta a escutar em todas as interfaces.
 3. Liberar a 22 pública de novo: `printf 'tcp dport 22 accept\n' > /etc/infra/nftables/ssh.nft` e
    `nft -f /etc/nftables.conf`.
-4. Se a tailnet estiver fora: `tailscale up --login-server https://vpn.example.org` com uma chave
+4. Se a tailnet estiver fora: `tailscale up --login-server https://vpn.<dominio>` com uma chave
    nova gerada no Headscale (`docker exec headscale headscale preauthkeys create ...`).
 5. Confirme que o `admin` ainda tem a chave em `/home/admin/.ssh/authorized_keys` e teste o SSH de
    fora antes de fechar o console.
@@ -194,10 +194,10 @@ Ver `../host/README.md`. Exemplo de linha do `users.yml` (não é usuário real;
 
 ```yaml
 # users:
-#   Fulano Exemplo:
-#     displayname: "Fulano Exemplo"
+#   <usuario>:
+#     displayname: "<usuario>"
 #     password: "$argon2id$..."   # hash, nunca a senha
-#     email: Fulano Exemplo@example.test
+#     email: <usuario>@example.test
 #     groups: [vpn, admins]
 ```
 

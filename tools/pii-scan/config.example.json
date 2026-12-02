@@ -1,13 +1,29 @@
 {
   "categories": {
     "ip-tailnet": [
-      {"regex": "100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9]+\\.[0-9]+"}
+      {
+        "regex": "100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.[0-9]+\\.[0-9]+"
+      }
     ],
-    "dominio": ["example.org"],
-    "nome-email": ["Fulano Exemplo", "fulano@example.org"],
+    "dominio": [
+      "example.org"
+    ],
+    "nome-email": [
+      "Fulano Exemplo",
+      "fulano@example.org"
+    ],
     "uuid-disco": [
-      {"regex": "UUID=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"}
+      {
+        "regex": "UUID=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+      }
     ],
-    "caminho-pessoal": ["/home/fulano"]
+    "caminho-pessoal": [
+      "/home/fulano"
+    ]
+  },
+  "allow": {
+    "ip-tailnet": [
+      "192.0.2.10"
+    ]
   }
 }
