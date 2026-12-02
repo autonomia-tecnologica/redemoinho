@@ -30,7 +30,7 @@ SHELLCHECK_FLAGS ?= --severity=warning
 # tests/test_ci_parity.py confere.
 SUITES := \
 	root \
-	apps \
+	apps/shared \
 	brand \
 	dotfiles \
 	dotfiles/bin \
@@ -49,7 +49,7 @@ SUITES := \
 	tools/pii-scan
 
 SUITE_root := .
-SUITE_apps := apps
+SUITE_apps/shared := apps/shared
 SUITE_brand := brand
 SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_dotfiles/bin := dotfiles/bin

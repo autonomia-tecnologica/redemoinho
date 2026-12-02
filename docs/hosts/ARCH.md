@@ -9,6 +9,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
   host.
 - Ser a fronteira operacional: o que roda em cada nó e como se aplica. Nada é aplicado sozinho;
   cada modo é um comando da pessoa.
+- Estrutura fixa (freio `LayerShape`): `hosts/` só tem `desktop`, `nas` e `vps`; biblioteca não mora
+  aqui (o motor de deploy legado vive em `tools/deploy-kit/`).
 - Referenciar `services/` por caminho e manter cópia dos ícones de `brand/services/own/`,
   `brand/services/upstream/` e `brand/ui/` que o portal serve.
 
@@ -25,7 +27,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | efeito | como se pede |
 |---|---|
 | escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina; no NAS, `hosts/nas/deploy.py` guiado por `hosts/nas/deploy.yaml` |
-| manifesto e plano de deploy | `hosts/deploy_kit/` lê o `hosts/<máquina>/deploy.yaml` e emite `--plan --json`; nenhum comando vem do manifesto |
+| manifesto e plano de deploy | `tools/deploy-kit/deploy_kit/` lê o `hosts/<máquina>/deploy.yaml` e emite `--plan --json`; nenhum comando vem do manifesto |
 | catálogo de serviços | `hosts/<máquina>/services.yaml`; o `render.py` do host lê e gera |
 | Caddy da casa | `hosts/desktop/scripts/render.py` e `gates.py`, aplicados por `bin/caddy-sync.sh` |
 | alvo da VPS | `hosts/vps/scripts/render.py` e `deploy.sh` |
@@ -65,7 +67,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | `hosts/vps/scripts/deploy.sh` | deploy da VPS |
 | `hosts/nas/deploy.yaml` | manifesto do deploy do NAS (repos, units, drop-ins, symlinks, stacks) |
 | `hosts/nas/deploy.py` | aplica o manifesto com `--check`, `--apply` e `--rollback` |
-| `hosts/deploy_kit/` | schema comum do manifesto e plano `--plan --json` dos três hosts |
+| `tools/deploy-kit/deploy_kit/` | schema comum do manifesto e plano `--plan --json` dos três hosts; motor de deploy LEGADO, que o Ansible (`redemoinho deploy`) substitui |
 | `hosts/vps/scripts/deploy_runner.py` e `hosts/desktop/scripts/deploy_runner.py` | runner do manifesto do host, por transporte |
 | `hosts/nas/test-espelho.sh` | confere os arquivos instalados e o commit do clone (legado) |
 | `hosts/<máquina>/tests/` | suíte do host, quando existe |

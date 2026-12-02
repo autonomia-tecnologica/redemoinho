@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-APPS = Path(__file__).resolve().parent
+APPS = Path(__file__).resolve().parent.parent
 ROOT = APPS.parent
 BRAND = ROOT / "brand"
 ARTIFACT = BRAND / "dist" / "android"

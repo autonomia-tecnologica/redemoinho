@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runner de deploy da VPS (VPS): plano JSON e apply pelo `deploy.sh`.
 
-O contrato e o mesmo dos outros hosts (`hosts/deploy_kit/`). `--plan` le
+O contrato e o mesmo dos outros hosts (`tools/deploy-kit/deploy_kit/`). `--plan` le
 `hosts/vps/deploy.yaml` e confere o estado na VPS por `ssh vps`; `--offline`
 lista o manifesto sem falar com a maquina. `--apply` nao executa comando vindo
 do manifesto: roda o `deploy.sh` existente (fixed), que e o dono do efeito.
@@ -20,9 +20,9 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-_HOSTS = Path(__file__).resolve().parents[2]
-if str(_HOSTS) not in sys.path:
-    sys.path.insert(0, str(_HOSTS))
+_KIT = Path(__file__).resolve().parents[3] / "tools" / "deploy-kit"
+if str(_KIT) not in sys.path:
+    sys.path.insert(0, str(_KIT))
 
 from deploy_kit.cli import output  # noqa: E402
 from deploy_kit.manifest import MANIFEST, ManifestError, load_manifest  # noqa: E402

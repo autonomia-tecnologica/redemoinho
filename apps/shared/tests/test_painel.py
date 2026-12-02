@@ -6,7 +6,7 @@ AES-GCM e o handshake mTLS. As sondas em `apps/painel/tests/java/` compilam com 
 fora do APK, e conversam com o `openssl` e com o Python.
 
 Rodar da raiz da worktree:
-    python3 -m unittest discover -s apps/tests -p 'test_*.py'
+    python3 -m unittest discover -s apps/shared/tests -p 'test_*.py'
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-APPS = HERE.parent
+APPS = HERE.parent.parent
 APP = APPS / "painel"
 ROOT = APPS.parent
 SOURCE = APP / "android/src/stream/redemoinho/painel"

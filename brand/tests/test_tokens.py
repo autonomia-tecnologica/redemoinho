@@ -218,7 +218,7 @@ class SharedAndroidThemeTests(unittest.TestCase):
         return sorted(APPS_SRC.rglob("*.java")) + sorted(ALERTS_SRC.rglob("*.java"))
 
     def test_both_builds_copy_the_generated_artifact(self):
-        helper = (ROOT / "apps/android_theme.py").read_text(encoding="utf-8")
+        helper = (ROOT / "apps/shared/android_theme.py").read_text(encoding="utf-8")
         self.assertIn("brand/make_theme.py", helper)
         self.assertIn("Luna.java", helper)
         for build in APP_BUILDS:
@@ -248,7 +248,7 @@ class SharedAndroidThemeTests(unittest.TestCase):
                     self.assertNotRegex(text, r"\bLIGHT\b")
 
     def test_android_artifact_and_apps_are_dark_only(self):
-        helper = (ROOT / "apps/android_theme.py").read_text(encoding="utf-8")
+        helper = (ROOT / "apps/shared/android_theme.py").read_text(encoding="utf-8")
         self.assertNotIn("values-night", helper)
         for build in APP_BUILDS:
             text = build.read_text(encoding="utf-8")

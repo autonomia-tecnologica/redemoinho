@@ -7,6 +7,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 - Ferramentas e scripts avulsos, um assunto por pasta. Inclui `redemoinho-cli` (a CLI única `redemoinho`:
   harness, hooks, config, backlog, tema) e `atchi` (assistente de linha de comando).
+- Estrutura fixa (freio `LayerShape`): a raiz de `tools/` só tem pastas, uma por assunto, nunca
+  arquivo solto.
 - Ser folha: não importa código de `apps/`, `brand/`, `dotfiles/` nem `services/`.
 - Guardar script reutilizável do repo; script ou pasta solta de uso pessoal mora em `~/Scripts`,
   fora do checkout.
@@ -55,4 +57,5 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | `tools/atchi/atchi/jev.py` | único ponto do Jev |
 | `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |
 | `tools/secrets/` | escrita do cofre cifrado |
+| `tools/deploy-kit/` | motor de deploy LEGADO (pacote `deploy_kit`) usado por `hosts/`; o Ansible (`redemoinho deploy`) o substitui e a pasta sai do repo depois |
 | `tools/<pasta>/tests/` | suíte da ferramenta, quando existe |

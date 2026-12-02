@@ -35,7 +35,7 @@ ela declara o conjunto do ambiente e não substitui o alvo de pacotes
 - `brand/` é a montante: consome `tokens.json` e os SVG-fonte e escreve `brand/dist/`. Nenhum
   consumidor escreve em `brand/`; chamar o dono (rodar o gerador ou ler o SVG) não é importar a
   camada.
-- `dotfiles/` aplica o que saiu de `brand/dist/`; `apps/brand_icon.py` lê o SVG de `brand/` no build.
+- `dotfiles/` aplica o que saiu de `brand/dist/`; `apps/shared/brand_icon.py` lê o SVG de `brand/` no build.
 - `hosts/` referencia `services/` por caminho e mantém cópia dos ícones de `brand/services/own/`,
   `brand/services/upstream/` e `brand/ui/`; não importa código de outra camada.
 - `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `hosts/`.
@@ -55,10 +55,10 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | edita o SVG; roda o validador |
 | tema aplicado | `tools/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
-| build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
+| build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`docs/tools/ARCH.md`](docs/tools/ARCH.md), [`docs/services/ARCH.md`](docs/services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
 | escrita de arquivo e persistência | a camada dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`hosts/<máquina>/scripts/`) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
-| formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
+| formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
 | id do backlog | backlog local, não versionado (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o README | não nasce no meio da lógica |
 | configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/redemoinho-cli` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
@@ -233,6 +233,7 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | arquivo-fonte até 600 linhas | `tests/test_architecture.py::FileSize` | `test_no_source_file_over_limit` | allowlist: SIZE_EXCEPTIONS |
 | root de máquina só na instância | `tests/test_architecture.py::MachineRoot` | `test_no_machine_root_in_public` | allowlist: MACHINE_ROOT_EXCEPTIONS |
 | pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
+| raiz de camada só com pastas; `hosts/` só `desktop`, `nas`, `vps` | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
 | markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |
 | caminho fixo de usuário e `/srv` fora de `hosts/` | `tests/test_arch_contract.py::FixedPaths` | `test_no_fixed_user_path` | allowlist: FIXED_PATH_ALLOWLIST |
 | segredo em claro versionado | `tests/test_arch_contract.py::VersionedSecrets` | `test_no_versioned_secret` | allowlist: SECRET_ALLOWLIST |
@@ -340,5 +341,6 @@ responde, antes do próximo passo.
 - `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks por host na instância (root de máquina nasce lá); substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho
 - Acesso do deploy: ssh-agent com ControlMaster (a passphrase da chave uma vez por sessão) e o sudo pedido uma vez por deploy, só em memória (`become` com pergunta); sem `NOPASSWD` no NAS nem na VPS · 2026-12-02 · redemoinho
 - O código chega às máquinas por git: o deploy faz o push da instância e o `pull --ff-only` sozinho; deploy é o que está commitado, com rollback por revisão; sem rsync do checkout · 2026-12-02 · redemoinho
-- Os scripts de deploy atuais (`hosts/nas/deploy.py`, `hosts/vps/scripts/deploy.sh`, `deploy_runner.py` e `hosts/deploy_kit/`) saem do uso quando o `redemoinho deploy` provar nos três hosts; só então uma fatia própria os apaga do repo · 2026-12-02 · redemoinho
+- Os scripts de deploy atuais (`hosts/nas/deploy.py`, `hosts/vps/scripts/deploy.sh`, `deploy_runner.py` e `tools/deploy-kit/`) saem do uso quando o `redemoinho deploy` provar nos três hosts; só então uma fatia própria os apaga do repo · 2026-12-02 · redemoinho
 - O Lauda sai do repo público e vive só na `instance/` (privado; nem no redemoinho público nem em outro repo) · 2026-12-02 · redemoinho
+- Estrutura fixa por camada, imposta pelo freio `LayerShape`: a raiz de `apps/`, `brand/`, `hosts/`, `services/` e `tools/` só tem pastas de assunto (arquivo solto reprova, salvo allowlist com motivo); `hosts/` só tem `desktop`, `nas` e `vps`; `apps/<app>/` com a plataforma em `android/` ou `linux/`; código e teste compartilhados entre apps em `apps/shared/`; um stack por pasta em `services/` e uma ferramenta por pasta em `tools/`, cada uma com os próprios `tests/`; o `deploy_kit` legado vira `tools/deploy-kit/` (o Ansible o substitui) · 2026-12-02 · redemoinho

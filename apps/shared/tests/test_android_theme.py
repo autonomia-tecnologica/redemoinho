@@ -2,7 +2,7 @@
 
 O Redemoinho é dark-only (ARCH.md, ): o artefato, os temas e o portal não têm
 variante clara. Rodar da raiz da worktree:
-    python3 -m unittest discover -s apps/tests -p 'test_*.py'
+    python3 -m unittest discover -s apps/shared/tests -p 'test_*.py'
 """
 
 from __future__ import annotations
@@ -12,11 +12,11 @@ import re
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
-APPS = HERE.parent
+APPS = HERE.parent.parent
 
 PAINEL_SRC = APPS / "painel/android/src"
 BUILDS = (APPS / "painel/build.py",)
-HELPER = APPS / "android_theme.py"
+HELPER = APPS / "shared/android_theme.py"
 
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
 FIXED_DP = re.compile(r"\bdp\(\s*[1-9]\d*\s*\)")

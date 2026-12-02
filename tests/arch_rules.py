@@ -17,6 +17,14 @@ import re
 import subprocess
 from pathlib import Path
 
+from layer_shape import (  # noqa: F401  (reexporta o freio de estrutura)
+    LAYER_ALLOWED_DIRS,
+    LAYER_FORBIDDEN_DIRS,
+    LAYER_ROOT_ALLOWLIST,
+    SHAPED_LAYERS,
+    layer_root_entries,
+    layer_shape_problems,
+)
 from test_architecture import (
     IGNORED_PARTS,
     LAYER_DOC_SECTIONS,

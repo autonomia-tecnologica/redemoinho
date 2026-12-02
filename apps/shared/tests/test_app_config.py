@@ -1,11 +1,11 @@
-"""Testes do carregador de config dos builds (apps/app_config.py).
+"""Testes do carregador de config dos builds (apps/shared/app_config.py).
 
 Cobre a ordem de procura (argumento, REDEMOINHO_<APP>_CONFIG, instance/), o erro claro quando falta
 a config e a expansão de `~` e `$VAR`. Também confere que cada `config.example.json` tem as chaves que o
 build lê, para o modelo público não virar um arquivo quebrado.
 
 Rodar da raiz do repo:
-    python3 -m unittest discover -s apps/tests -v
+    python3 -m unittest discover -s apps/shared/tests -v
 """
 
 from __future__ import annotations
@@ -19,8 +19,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-APPS = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(APPS))
+APPS = pathlib.Path(__file__).resolve().parent.parent.parent
+SHARED = APPS / "shared"
+sys.path.insert(0, str(SHARED))
 
 import app_config  # noqa: E402
 
