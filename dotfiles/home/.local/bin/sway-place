@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Posiciona janelas novas por WORKSPACE, com o lado vindo da geometria dos outputs.
 
-Desenho (Fulano Exemplo, 30/11/2026): 5 workspaces por monitor, número puro. No monitor
+Desenho (dono do ambiente, 30/11/2026): 5 workspaces por monitor, número puro. No monitor
 esquerdo os nomes são 1..5; no direito, 6..10. Com um monitor só (o guest QEMU),
 valem 1..5. O terminal e a pasta ficam à esquerda; Firefox, o viewer do vm-vpn e
 o e-mail ficam à direita. O app sem regra cai no slot 1 do monitor focado.
