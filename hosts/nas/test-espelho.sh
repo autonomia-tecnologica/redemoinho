@@ -23,7 +23,7 @@ fi
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # Remote e chave esperados vêm do manifesto: o teste não repete a URL nem o comando SSH.
-manifest="$(python3 - "$REPO/hosts/nas" <<'PY'
+manifest="$(python3 - "$REPO/hosts/nas" "$REPO" <<'PY'
 import sys
 from pathlib import Path
 
@@ -31,7 +31,10 @@ sys.path.insert(0, sys.argv[1])
 from deploy_manifest import load_manifest
 from deploy_repos import ssh_command
 
-repo = load_manifest(Path(sys.argv[1]) / "deploy.yaml").repo("core")
+real = Path(sys.argv[2]) / "instance" / "hosts" / "nas" / "deploy.yaml"
+if not real.is_file():
+    sys.exit(f"ERRO: falta {real} (manifesto real; ver docs/hosts/nas/README.md)")
+repo = load_manifest(real, base=Path(sys.argv[2])).repo("core")
 print(repo.remote or "", ssh_command(repo) or "", sep="\t")
 PY
 )"
@@ -40,7 +43,7 @@ IFS=$'\t' read -r expected_remote expected_ssh <<<"$manifest"
 PAIRS=(
   # instalados no sistema (cópia, como o README diz)
   "/etc/docker/daemon.json|hosts/nas/etc/docker/daemon.json"
-  "/etc/sudoers.d/nas|hosts/nas/etc/sudoers.d/nas"
+  "/etc/sudoers.d/nas|instance/hosts/nas/etc/sudoers.d/nas"
   "/etc/nftables.conf|hosts/nas/etc/nftables.conf"
   "/etc/resolv.conf.head|hosts/nas/etc/resolv.conf.head"
   "/etc/systemd/system/nas-dns-ll.service|hosts/nas/etc/systemd/system/nas-dns-ll.service"
@@ -62,7 +65,7 @@ PAIRS=(
   "/home/exemplo/.config/systemd/user/uptime-kuma-vigia.service|services/uptime-kuma/systemd/uptime-kuma-vigia.service"
   "/home/exemplo/.config/systemd/user/uptime-kuma-vigia.timer|services/uptime-kuma/systemd/uptime-kuma-vigia.timer"
   # dado (não é código): o .stignore da pasta Biblioteca do Syncthing, instalado à mão
-  "/home/fulano/Apps/syncthing/Biblioteca/.stignore|services/syncthing/stignore"
+  "${NAS_MEDIA_ROOT:?defina NAS_MEDIA_ROOT: raiz do disco de mídia no NAS (docs/hosts/nas/README.md)}/Apps/syncthing/Biblioteca/.stignore|services/syncthing/stignore"
 )
 
 ok=0; diff=0; erro=0

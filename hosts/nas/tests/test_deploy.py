@@ -117,7 +117,7 @@ SOURCES = {
     "units/demo.timer": b"[Timer]\nOnCalendar=daily\n",
     "units/user.timer": b"[Timer]\nOnCalendar=hourly\n",
     "units/media.service": b"[Service]\nExecStart=/bin/true\n",
-    "units/drop.conf": b"[Unit]\nRequiresMountsFor=/home/fulano\n",
+    "units/drop.conf": b"[Unit]\nRequiresMountsFor=/srv/fixture-media\n",
     "bin/backup.sh": b"#!/bin/sh\ntrue\n",
     "app/compose.yaml": b"services:\n  app:\n    image: busybox\n",
 }
@@ -219,7 +219,7 @@ def seed_healthy(env: Env) -> None:
 
 class ManifestTests(unittest.TestCase):
     def test_real_manifest_declares_nas_layers(self) -> None:
-        manifest = load_manifest(HOSTS_NAS / "deploy.yaml")
+        manifest = load_manifest(HOSTS_NAS / "deploy.example.yaml")
         self.assertEqual(manifest.ssh, "nas")
         self.assertEqual([repo.name for repo in manifest.repos], ["core", "media", "instance"])
         self.assertEqual(manifest.repo("core").path, "/srv/redemoinho")
@@ -231,7 +231,8 @@ class ManifestTests(unittest.TestCase):
             manifest.repo("core").ssh_key, "/home/exemplo/.ssh/redemoinho_deploy"
         )
         self.assertEqual(
-            manifest.repo("media").remote, "/home/fulano/Apps/git/redemoinho-media.git"
+            manifest.repo("media").remote,
+            "/CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git",
         )
         self.assertEqual(manifest.repo("instance").path, "/srv/redemoinho-instancia")
         self.assertEqual(manifest.repo("core").local, HOSTS_NAS.parents[1])
@@ -244,7 +245,10 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(gluetun.dest, "/etc/systemd/system/gluetun-watch.service")
 
         docker = next(drop for drop in manifest.dropins if drop.name == "docker-requires-media")
-        self.assertEqual(docker.repo.name, "media")
+        self.assertEqual(docker.repo.name, "instance")
+        self.assertEqual(
+            docker.source, "services/media/systemd/docker-requires-media.conf"
+        )
         self.assertEqual(
             docker.dest, "/etc/systemd/system/docker.service.d/requires-media.conf"
         )
@@ -330,7 +334,7 @@ class ManifestTests(unittest.TestCase):
             text = (HOSTS_NAS / name).read_text(encoding="utf-8")
             with self.subTest(file=name):
                 self.assertNotIn("/srv/", text)
-                self.assertNotIn("/home/fulano", text)
+                self.assertNotIn("/mnt/", text)
                 self.assertNotIn("eval(", text)
                 self.assertNotIn("shell=True", text)
 

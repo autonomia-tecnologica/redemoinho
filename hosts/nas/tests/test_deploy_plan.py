@@ -29,7 +29,8 @@ class CommonSchemaTests(unittest.TestCase):
         }
         for host, (transport, manager, stacks, packages) in expected.items():
             with self.subTest(host=host):
-                manifest = load_manifest(HOSTS / host / "deploy.yaml")
+                name = "deploy.example.yaml" if host == "nas" else "deploy.yaml"
+                manifest = load_manifest(HOSTS / host / name)
                 self.assertEqual(manifest.transport, transport)
                 self.assertEqual(manifest.package_manager, manager)
                 self.assertEqual(len(manifest.stacks), stacks)
@@ -43,8 +44,8 @@ class CommonSchemaTests(unittest.TestCase):
     def test_secrets_are_only_paths(self) -> None:
         desktop = load_manifest(HOSTS / "desktop" / "deploy.yaml")
         beszel = next(stack for stack in desktop.stacks if stack.name == "beszel")
-        self.assertEqual(beszel.env_file, "/home/user/.config/beszel/.env")
-        nas = load_manifest(HOSTS / "nas" / "deploy.yaml")
+        self.assertTrue(beszel.env_file.endswith("/.config/beszel/.env"))
+        nas = load_manifest(HOSTS / "nas" / "deploy.example.yaml")
         self.assertTrue(nas.repo("core").ssh_key.startswith("/"))
         for host in ("vps", "desktop"):
             text = (HOSTS / host / "deploy.yaml").read_text(encoding="utf-8")

@@ -11,9 +11,10 @@ instalado nem alterado no NAS.
 Os arquivos marcados como **espelho** estão em `hosts/nas/` ou no repo, e o `test-espelho.sh` compara cada um com o
 NAS. Segredo não é espelhado: aparece só como caminho.
 
-## Deploy (fonte única: `deploy.yaml` + `deploy.py`)
+## Deploy (fonte única: `instance/hosts/nas/deploy.yaml` + `deploy.py`)
 
-O deploy do NAS é declarativo: `hosts/nas/deploy.yaml` diz os repos (caminho no NAS e remote), as
+O deploy do NAS é declarativo: o manifesto real, `instance/hosts/nas/deploy.yaml` (o público traz só o
+modelo `hosts/nas/deploy.example.yaml`, com placeholders), diz os repos (caminho no NAS e remote), as
 units, os drop-ins, os symlinks e os stacks Compose; `hosts/nas/deploy.py` aplica. Roda no desktop e
 fala com o NAS por `ssh nas` (como o `test-espelho.sh`).
 
@@ -48,12 +49,33 @@ A tabela abaixo continua como **referência histórica** do que foi instalado à
 manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não está (ex.: `daemon.json`,
 `sudoers`, `nftables.conf`, `sshd`, CUPS e fstab) segue manual e é o que a tabela registra.
 
+## Aplicar no NAS (, )
+
+O repo público não traz mais os valores reais deste host (caminho do disco de mídia, domínio do vigia,
+drop-in do Docker, sudoers). Eles vivem na instância (`instance/`) e o deploy copia de lá. Passos, um
+comando por linha, na raiz do checkout no desktop:
+
+1. Manifesto real existe e sem placeholder: `grep -c CAMINHO instance/hosts/nas/deploy.yaml` deve dar `0`.
+   Se faltar, `cp hosts/nas/deploy.example.yaml instance/hosts/nas/deploy.yaml` e troque
+   `/CAMINHO/DO/DISCO-DE-MIDIA` pelo caminho do disco (`sed -i 's#/CAMINHO/DO/DISCO-DE-MIDIA#<caminho>#g' instance/hosts/nas/deploy.yaml`).
+2. Fontes da instância presentes: `ls instance/tools/media/site.env instance/hosts/nas/watch-vps.env instance/services/media/systemd/docker-requires-media.conf instance/hosts/nas/etc/sudoers.d/nas`.
+   Sem uma delas o deploy para com `deploy: falta a fonte real (instância): <caminho>`.
+3. Sudoers (comando de root, da pessoa; só quando o arquivo mudou): `sudo visudo -c -f /srv/redemoinho-instancia/hosts/nas/etc/sudoers.d/nas && sudo install -m 0440 -o root -g root /srv/redemoinho-instancia/hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`.
+4. Conferir o que muda: `python3 hosts/nas/deploy.py --plan`.
+5. Aplicar: `python3 hosts/nas/deploy.py --apply`. Instala o drop-in `requires-media.conf` (sem reiniciar o Docker; vale no próximo start), `~nas/.config/media/site.env` e `~nas/.config/watch-vps/site.env` (0600), e os links das units `subtitle-fix-worker.{service,timer}` para o clone.
+6. Subtitle-fix (decisão da pessoa; o apply não liga o timer): `systemctl --user enable --now subtitle-fix-worker.timer`, rodado como `nas` no NAS.
+7. Conferência do espelho: `NAS_MEDIA_ROOT=<caminho-do-disco> bash hosts/nas/test-espelho.sh`.
+8. Conferência final: `python3 hosts/nas/deploy.py --check` (sai 0 quando não há diferença).
+
+Sem `instance/hosts/nas/deploy.yaml`, `deploy.py` para com `deploy: falta o manifesto real ...` e não fala com o NAS;
+`--offline` lê o modelo só para conferir a estrutura.
+
 ## Sistema
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
 | `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `hosts/nas/etc/docker/daemon.json` | `sudo install -m 0644 hosts/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
-| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel; ) | `hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-espelho.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo ...`) | sim |
+| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel; ) | `instance/hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f instance/hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root instance/hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-espelho.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo ...`) | sim |
 | `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`; ) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
 | `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker; ) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
 | `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS; ) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila; ) | sim |
@@ -63,8 +85,8 @@ manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não est�
 | `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian; ) | `hosts/nas/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root hosts/nas/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
 | `/etc/systemd/system/nas-backup.service` e `.timer` | `services/backup/systemd/` | `sudo install -m 0644 services/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
 | `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `nas`; ) | `services/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/ntfy/systemd/ntfy-heartbeat.service services/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/ntfy/bin/heartbeat.sh`, espelhado) | sim |
-| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `nas`; ) | `hosts/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root hosts/nas/systemd/watch-vps.service hosts/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `hosts/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/hosts/nas/bin/`) | sim |
-| `/etc/systemd/system/docker.service.d/requires-media.conf` | `redemoinho-media/services/media/systemd/docker-requires-media.conf` | no checkout de `redemoinho-media`: `sudo install -D -m 0644 services/media/systemd/docker-requires-media.conf /etc/systemd/system/docker.service.d/requires-media.conf`; `sudo systemctl daemon-reload` (o cabeçalho do arquivo diz o mesmo) | sim |
+| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `nas`; ; lê `DOMAIN` de `~nas/.config/watch-vps/site.env`, instalado pelo `deploy.py --apply` a partir de `instance/hosts/nas/watch-vps.env`) | `hosts/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root hosts/nas/systemd/watch-vps.service hosts/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `hosts/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/hosts/nas/bin/`) | sim |
+| `/etc/systemd/system/docker.service.d/requires-media.conf` | `instance/services/media/systemd/docker-requires-media.conf` (a fonte real; o modelo público é `redemoinho-media/services/media/systemd/docker-requires-media.conf.example`) | `deploy.py --apply` (drop-in `docker-requires-media`; sem reiniciar o Docker) | sim |
 | pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele; ) | não |
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 () | nenhuma | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
 | `/usr/local/sbin/backup-mount` (link simbólico) | `redemoinho-media/services/immich/bin/backup-mount.sh` | no checkout de `redemoinho-media`: `sudo ln -s "$PWD/services/immich/bin/backup-mount.sh" /usr/local/sbin/backup-mount` | sim |

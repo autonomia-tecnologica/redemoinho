@@ -145,7 +145,6 @@ MACHINE_ROOT_EXCEPTIONS = {
     "hosts/nas/etc/nftables.conf",
     "hosts/nas/etc/resolv.conf.head",
     "hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf",
-    "hosts/nas/etc/sudoers.d/nas",
     "hosts/nas/etc/systemd/system/nas-dns-ll.service",
     "hosts/nas/etc/systemd/system/nftables.service.d/nas.conf",
     "hosts/nas/systemd/watch-vps.service",
