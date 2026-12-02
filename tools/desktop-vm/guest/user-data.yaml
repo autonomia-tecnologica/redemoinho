@@ -1,0 +1,32 @@
+#cloud-config
+# Modelo do cloud-init da VM vitrine. O build.sh troca `@PACKAGES@` pela lista
+# de `dotfiles/pkg/arch-base.txt`; nenhum segredo entra neste arquivo.
+hostname: redemoinho-vm
+manage_etc_hosts: true
+ssh_pwauth: false
+disable_root: true
+
+growpart:
+  mode: auto
+  devices: ["/"]
+resize_rootfs: true
+
+package_update: true
+package_upgrade: false
+packages:
+@PACKAGES@
+
+users:
+  - name: redemoinho
+    gecos: Redemoinho (VM vitrine)
+    shell: /bin/bash
+    lock_passwd: true
+
+runcmd:
+  - mkdir -p /mnt/seed
+  - mountpoint -q /mnt/seed || mount -L CIDATA /mnt/seed
+  - tar -xzf /mnt/seed/payload.tar.gz -C /home/redemoinho
+  - chown -R redemoinho:redemoinho /home/redemoinho/Repos /home/redemoinho/.desktop-vm
+  - bash /home/redemoinho/.desktop-vm/provision.sh
+  - runuser -u redemoinho -- env HOME=/home/redemoinho bash /home/redemoinho/.desktop-vm/provision-user.sh
+  - systemctl restart fulano@example.org

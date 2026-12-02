@@ -53,5 +53,6 @@ arquiteto) fica no [`ARCH.md`](../ARCH.md) da raiz; esta ficha guarda o detalhe 
 | `tools/README.md` | índice das ferramentas e a regra "fica × migra" |
 | `tools/ai-workspace/` | ambiente de trabalho e adaptador de agente |
 | `tools/atchi/atchi/jev.py` | único ponto do Jev |
+| `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |
 | `tools/secrets/` | escrita do cofre cifrado |
 | `tools/<pasta>/tests/` | suíte da ferramenta, quando existe |

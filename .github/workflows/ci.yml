@@ -50,6 +50,8 @@ jobs:
             pythonpath: ..
           - name: tools/waydroid-helper
             dir: tools/waydroid-helper
+          - name: tools/desktop-vm
+            dir: tools/desktop-vm
           - name: tools/painel-enroll
             dir: tools/painel-enroll
     steps:
