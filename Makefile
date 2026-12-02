@@ -28,7 +28,6 @@ SUITES := \
 	services \
 	services/backup \
 	services/netmap \
-	services/tizenlite-watchdog \
 	services/uptime-kuma \
 	hosts/vps/scripts \
 	hosts/desktop/scripts \
@@ -47,7 +46,6 @@ SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_services := services/vm-vpn
 SUITE_services/backup := services/backup
 SUITE_services/netmap := services/netmap
-SUITE_services/tizenlite-watchdog := services/tizenlite-watchdog
 SUITE_services/uptime-kuma := services/uptime-kuma
 SUITE_hosts/vps/scripts := hosts/vps/scripts
 SUITE_hosts/desktop/scripts := hosts/desktop/scripts

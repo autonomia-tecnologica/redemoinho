@@ -33,8 +33,6 @@ jobs:
             dir: services/backup
           - name: services/netmap
             dir: services/netmap
-          - name: services/tizenlite-watchdog
-            dir: services/tizenlite-watchdog
           - name: services/uptime-kuma
             dir: services/uptime-kuma
           - name: hosts/vps/scripts
