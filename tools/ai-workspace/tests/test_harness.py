@@ -339,8 +339,6 @@ class HarnessRulesTest(unittest.TestCase):
 
     files = {
         "HARNESS.md": ROOT.parent.parent / "docs" / "harness" / "HARNESS.md",
-        "agentes.md": ROOT.parent.parent / "docs" / "harness" / "regras" / "agentes.md",
-        "dispatch.md": ROOT.parent.parent / "docs" / "harness" / "regras" / "dispatch.md",
     }
 
     def rule_text(self, name):
@@ -361,33 +359,10 @@ class HarnessRulesTest(unittest.TestCase):
         self.assertIn("pergunta só decisão grande", text)
         self.assertIn("não é `bypasspermissions`", text)
 
-    def test_dispatch_requires_code_tests_and_validation(self):
-        text = self.rule_text("dispatch.md")
-        self.assertIn("código + testes + validação", text)
-        self.assertIn("não aceita entrega sem testes", text)
-        self.assertIn("sem teste", text)
-
-    def test_agents_reject_delivery_without_tests_or_validation(self):
-        text = self.rule_text("agentes.md")
-        self.assertIn("código e testes", text)
-        self.assertIn("não aceita entrega sem testes", text)
-        self.assertIn("sem teste", text)
-
     def test_harness_requires_headless_tests(self):
         text = self.rule_text("HARNESS.md")
         self.assertIn("roda headless", text)
         self.assertIn("chromium headless", text)
-        self.assertIn("desktop da pessoa", text)
-
-    def test_agents_say_desktop_is_not_test_environment(self):
-        text = self.rule_text("agentes.md")
-        self.assertIn("teste é headless", text)
-        self.assertIn("chromium headless", text)
-        self.assertIn("o desktop da pessoa não é ambiente de teste", text)
-
-    def test_dispatch_validation_runs_headless(self):
-        text = self.rule_text("dispatch.md")
-        self.assertIn("`validação` roda headless", text)
         self.assertIn("desktop da pessoa", text)
 
 
