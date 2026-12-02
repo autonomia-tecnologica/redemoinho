@@ -84,6 +84,10 @@ Nomenclatura canônica de gente, equipamento e servidor, usada por `hosts/`, `se
 
 ## Tema e superfícies
 
+O contrato do desktop como IDE no SO (o que é SO, o que é IDE, a superfície e o que fica de fora)
+está em [`docs/linux-ide.md`](docs/linux-ide.md); as regras de tema e superfície abaixo continuam
+valendo.
+
 - Uma fonte, `brand/tokens.json`, e um gerador, `brand/make_theme.py`. Nenhuma superfície visual
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),

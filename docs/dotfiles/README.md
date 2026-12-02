@@ -5,6 +5,9 @@ Reproduz o estado do ambiente a partir de uma pasta: `clone → decrypt → appl
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
+O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície, sem app
+único de IDE) está em [`../linux-ide.md`](../linux-ide.md).
+
 > **Onde esta pasta mora (30/11/2026):** em `~/Repos/redemoinho/dotfiles/`, versionada no repo
 > `redemoinho` (o remote de produção é o repo público no GitHub; o NAS puxa por deploy key, ).
 > Até 29/11/2026 era `Config/` da pasta de trabalho, e antes disso
