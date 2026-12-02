@@ -63,6 +63,7 @@ main "$@"
 
 - `set -euo pipefail` no topo.
 - Cada tarefa é uma função; o argumento é o nome dela.
+- As cores seguem `## Cores`; sem TTY ou com `NO_COLOR`, o script imprime texto puro.
 - O script é dado da pessoa: a sessão não o executa nem o apaga antes do "pronto".
 
 ## Log
@@ -71,6 +72,15 @@ main "$@"
   mensagem e `exit=N`.
 - Exemplo: `2026-12-02T14:03:11Z info tarefa_exemplo ok exit=0`.
 - Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso.
+
+## Cores
+
+- Só quando a saída é TTY e `NO_COLOR` não está definido; fora disso, texto puro. O `~/pendencias.log`
+  é sempre puro.
+- `bold` para título e seção; `cmd` (ciano) para o comando que a pessoa vai executar; `warn`
+  (amarelo) para atenção; `err` (vermelho) para falha. A cor não substitui a palavra: o texto diz o
+  que é.
+- O comando a executar aparece destacado e numa linha, para a pessoa ver antes de rodar.
 
 ## Decisões
 
