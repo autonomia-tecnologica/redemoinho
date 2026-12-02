@@ -37,7 +37,7 @@ def vlc_config(tokens: dict) -> str:
     """
     lines = [
         header("#"),
-        "# Aplicado por brand/install_vlc.py no vlcrc (~/.config/vlc/vlcrc).",
+        "# Aplicado por brand/desktop/install_vlc.py no vlcrc (~/.config/vlc/vlcrc).",
         "",
         "[qt] # Qt interface",
         "qt-dark-palette=0",

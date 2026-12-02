@@ -105,7 +105,7 @@ SIZE_EXCEPTIONS = {
     "tools/redemoinho-cli/src/installer.py": 1598,
     "tools/redemoinho-cli/tests/test_installer.py": 1154,
     "tools/redemoinho-cli/security/gate.py": 760,
-    "brand/make_icon_theme.py": 696,
+    "brand/desktop/make_icon_theme.py": 696,
     "hosts/desktop/scripts/tests/test_render.py": 623,
 }
 

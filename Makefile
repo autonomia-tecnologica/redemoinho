@@ -31,7 +31,14 @@ SHELLCHECK_FLAGS ?= --severity=warning
 SUITES := \
 	root \
 	apps/shared \
-	brand \
+	brand/android \
+	brand/apps \
+	brand/desktop \
+	brand/herdr \
+	brand/lib \
+	brand/services \
+	brand/theme \
+	brand/ui \
 	dotfiles \
 	dotfiles/bin \
 	services/backup \
@@ -50,7 +57,14 @@ SUITES := \
 
 SUITE_root := .
 SUITE_apps/shared := apps/shared
-SUITE_brand := brand
+SUITE_brand/android := brand/android
+SUITE_brand/apps := brand/apps
+SUITE_brand/desktop := brand/desktop
+SUITE_brand/herdr := brand/herdr
+SUITE_brand/lib := brand/lib
+SUITE_brand/services := brand/services
+SUITE_brand/theme := brand/theme
+SUITE_brand/ui := brand/ui
 SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_dotfiles/bin := dotfiles/bin
 SUITE_services/backup := services/backup
@@ -128,8 +142,8 @@ apks:
 		echo "== $$app"; \
 		$(PYTHON) -I "$(ROOT)$$app/build.py"; \
 	done; \
-	echo "== brand/make_android_iconpack.py"; \
-	$(PYTHON) "$(ROOT)brand/make_android_iconpack.py" --apk --sdk "$(ANDROID_SDK)" \
+	echo "== brand/android/make_android_iconpack.py"; \
+	$(PYTHON) "$(ROOT)brand/android/make_android_iconpack.py" --apk --sdk "$(ANDROID_SDK)" \
 		--keystore "$(ICONPACK_KEYSTORE)" \
 		--keystore-pass-file "$(ICONPACK_PASS)"; \
 	mkdir -p "$(ROOT)dist"; \

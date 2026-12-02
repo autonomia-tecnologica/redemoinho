@@ -129,7 +129,7 @@ def build(cfg: dict) -> Path:
         write_resources(res, cfg)
         src = tmp / "src"
         shutil.copytree(ANDROID / "src", src)
-        copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados por brand/make_theme.py
+        copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados por brand/theme/make_theme.py
         write_config_class(src, cfg)
 
         flat = tmp / "res.zip"

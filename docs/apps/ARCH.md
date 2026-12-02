@@ -34,7 +34,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | efeito | como se pede |
 |---|---|
 | build de app | `apps/<nome>/build.py` (Android) ou o entry point de `apps/<nome>/linux/`, rodado na pasta do app |
-| tema Android | `brand/make_theme.py` gera `brand/dist/android/` (`Luna.java` + `values/colors.xml`, só o escuro); os `build.py` copiam via `apps/shared/android_theme.py` |
+| tema Android | `brand/theme/make_theme.py` gera `brand/dist/android/` (`Luna.java` + `values/colors.xml`, só o escuro); os `build.py` copiam via `apps/shared/android_theme.py` |
 | ícone de app | `apps/shared/brand_icon.py`, lendo o SVG de `brand/` (nunca `dist/`) |
 | texto ao usuário | `apps/<nome>/android/res/values/strings.xml` no Android e o README do app no Linux; não nasce na lógica |
 | escrita de arquivo | `build.py` do app, só em `dist/` (ou saída declarada) |

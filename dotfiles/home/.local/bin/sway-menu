@@ -20,7 +20,7 @@
 # arquivos e os quatro botões de energia do desktop. O menu sobe 31 px para
 # deixar a barra (29 px) visível e clicável embaixo.
 #
-# O tema é gerado por brand/make_theme.py e instalado pelo `redemoinho theme` em
+# O tema é gerado por brand/theme/make_theme.py e instalado pelo `redemoinho theme` em
 # ~/.config/nwg-panel/menu-start.css (diretório que o nwg-menu 0.1.9 lê).
 set -euo pipefail
 

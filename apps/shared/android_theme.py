@@ -1,6 +1,6 @@
 """Artefato Android gerado para os builds dos APKs da suíte.
 
-O dono é `brand/make_theme.py`: ele escreve `brand/dist/android/` com `Luna.java` e
+O dono é `brand/theme/make_theme.py`: ele escreve `brand/dist/android/` com `Luna.java` e
 `values/colors.xml` (só o tema escuro). Aqui só se localiza esse artefato e se copia para o
 diretório temporário do build; se ele ainda não existe, o gerador roda uma vez.
 """
@@ -20,13 +20,13 @@ FILES = ("Luna.java", "values/colors.xml")
 
 
 def ensure() -> Path:
-    """Confere o artefato; se faltar, chama o dono (`brand/make_theme.py`)."""
+    """Confere o artefato; se faltar, chama o dono (`brand/theme/make_theme.py`)."""
     missing = [name for name in FILES if not (ARTIFACT / name).is_file()]
     if missing:
-        subprocess.run([sys.executable, str(BRAND / "make_theme.py")], check=True)
+        subprocess.run([sys.executable, str(BRAND / "theme" / "make_theme.py")], check=True)
         missing = [name for name in FILES if not (ARTIFACT / name).is_file()]
     if missing:
-        sys.exit("tema Android ausente: rode `python3 brand/make_theme.py` (falta "
+        sys.exit("tema Android ausente: rode `python3 brand/theme/make_theme.py` (falta "
                  + ", ".join(missing) + ")")
     return ARTIFACT
 

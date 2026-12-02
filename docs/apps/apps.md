@@ -60,7 +60,7 @@ e instala o certificado emitido em `tools/painel-enroll/`. Detalhe em
 
 ## Tema
 
-O Painel consome o artefato Android gerado por `python3 brand/make_theme.py`:
+O Painel consome o artefato Android gerado por `python3 brand/theme/make_theme.py`:
 `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O `build.py` copia para o
 diretório temporário (e chama o gerador se o artefato faltar); cor, tipografia, grade e raio não se
 repetem no código do app. Os temas do `apps.apk` e do `alertas.apk` saíram com

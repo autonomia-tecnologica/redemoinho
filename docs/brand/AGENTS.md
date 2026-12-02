@@ -42,7 +42,7 @@ roda o gerador.
    Rofi/Fuzzel do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
    backlog.
 3. **Escolha o gancho menos invasivo**, nesta ordem:
-   1. gerador da identidade (`make_theme.py`, `make_icon_theme.py`);
+   1. gerador da identidade (`theme/make_theme.py`, `desktop/make_icon_theme.py`);
    2. configuração nativa do app;
    3. CSS injetado (quando o app aceita);
    4. fork, **nunca** nesta fase.
@@ -61,13 +61,13 @@ Rodar da raiz do repo:
 |---|---|
 | gerar todos os temas de plataforma | `make -C brand generate` |
 | conferir se `dist/` está atualizado | `make -C brand check` |
-| gerar o tema de ícones XDG | `python3 brand/make_icon_theme.py` |
-| conferir o tema de ícones | `python3 brand/make_icon_theme.py --check` |
+| gerar o tema de ícones XDG | `python3 brand/desktop/make_icon_theme.py` |
+| conferir o tema de ícones | `python3 brand/desktop/make_icon_theme.py --check` |
 | instalar o tema de ícones no usuário | `make -C brand install-icons` |
-| gerar PNG/favicon/adaptativo | `python3 brand/make_icons.py` |
-| validar a grade dos serviços | `python3 brand/make_services.py --check` |
-| validar a família de interface | `python3 brand/make_ui_icons.py --check` |
-| gerar papel de parede | `python3 brand/make_wallpaper.py` |
+| gerar PNG/favicon/adaptativo | `python3 brand/apps/make_icons.py` |
+| validar a grade dos serviços | `python3 brand/services/make_services.py --check` |
+| validar a família de interface | `python3 brand/ui/make_ui_icons.py --check` |
+| gerar papel de parede | `python3 brand/desktop/make_wallpaper.py` |
 | testes da identidade | `make -C brand test` |
 
 Nada acima pede root. O destino do `install-icons` é
@@ -83,7 +83,7 @@ Nada acima pede root. O destino do `install-icons` é
 | Ghostty | `brand/dist/ghostty/redemoinho` | copiar para `~/.config/ghostty/themes/` | mudar ANSI à mão |
 | GTK 3/4 | `brand/dist/gtk-{3,4}.0/gtk.css` | copiar para `~/.config/gtk-*.0/` | misturar tema claro |
 | KDE/Dolphin | `brand/dist/kde/Redemoinho.colors` | copiar para `~/.local/share/color-schemes/` e apontar `kdeglobals` | editar o esquema instalado |
-| VLC | `brand/dist/vlc/redemoinho.conf` | `brand/install_vlc.py` mescla só `[qt]` no `vlcrc`; `redemoinho theme` chama | skin `.vlt`, hex à mão |
+| VLC | `brand/dist/vlc/redemoinho.conf` | `brand/desktop/install_vlc.py` mescla só `[qt]` no `vlcrc`; `redemoinho theme` chama | skin `.vlt`, hex à mão |
 | Firefox | `brand/dist/firefox/user.js` | copiar para o perfil (`--firefox`); só tema e papel de parede nativos | CSS de chrome/conteúdo, perfil errado |
 | Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |
@@ -94,15 +94,15 @@ Nada acima pede root. O destino do `install-icons` é
 ## Ícones
 
 - **Próprio:** SVG na grade 108, traço 7, zona segura de raio 33, só navy/moon.
-  `make_services.py --check` é a régua.
+  `services/make_services.py --check` é a régua.
 - **Terceiro:** SVG oficial (vetor), cores originais, centralizado na placa navy de 108; o
   manifesto `brand/desktop/icons.json` exige `upstream` e `license`; nos serviços, o
   `brand/manifest.json` (`services.items`) classifica `own`/`upstream`/`pending` e o arquivo em
   `services/upstream/` exige `license`, `origin` e `sha256`. O gerador não recolore nem redesenha.
   Se só existir PNG, o item fica `pending` com placeholder nosso; não rasterize para "resolver".
-- **Interface:** viewBox 24, traço 2, `currentColor`, `fill="none"`; `make_ui_icons.py --check`.
+- **Interface:** viewBox 24, traço 2, `currentColor`, `fill="none"`; `ui/make_ui_icons.py --check`.
 - **Chapado/tintável:** onde a plataforma pinta (`-symbolic` do GTK, `monochrome` do Android,
-  `mask` na web), usar o mecanismo nativo. O `make_icon_theme.py` gera
+  `mask` na web), usar o mecanismo nativo. O `desktop/make_icon_theme.py` gera
   `symbolic/apps/<id>-symbolic.svg` a partir do `-symbolic` oficial, do nosso
   `desktop/symbolic/` ou do próprio ícone; o colorido oficial continua principal. Não derivar
   silhueta de logo cheio sem `"symbolic": "derive"` explícito.

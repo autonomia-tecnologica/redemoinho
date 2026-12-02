@@ -1,6 +1,6 @@
 """`redemoinho theme`: generate the Redemoinho/Luna theme from `brand/tokens.json` and adopt it.
 
-Single source: `brand/tokens.json`. The command runs `brand/make_theme.py` (writing `brand/dist/`), copies
+Single source: `brand/tokens.json`. The command runs `brand/theme/make_theme.py` (writing `brand/dist/`), copies
 the generated files into `~/.config` (keeping a backup of any regular file it replaces), merges the Herdr,
 VLC and KDE fragments and reloads Sway, Waybar, Dunst and Herdr. Firefox is opt-in (`--firefox`): it only
 installs a `user.js` with the native theme and wallpaper preferences. The OpenCode and Claude Code themes
@@ -79,7 +79,7 @@ class Theme:
         return True
 
     def merge(self, script, fragment, target, label):
-        """Run one of the brand merge scripts (`install_herdr.py`, `install_vlc.py`)."""
+        """Run one of the brand merge scripts (`herdr/install_herdr.py`, `desktop/install_vlc.py`)."""
         argv = [sys.executable, str(self.brand / script), "--fragment", str(fragment),
                 "--target", str(target)]
         if self.dry_run:
@@ -91,13 +91,13 @@ class Theme:
     # --- steps ------------------------------------------------------------------------------
     def generate(self):
         self.say("theme.generating", dist=str(self.dist))
-        make_theme = [sys.executable, str(self.brand / "make_theme.py")]
+        make_theme = [sys.executable, str(self.brand / "theme" / "make_theme.py")]
         if self.dry_run:
             self.run(*make_theme)
         else:
             subprocess.run(make_theme, stdout=subprocess.DEVNULL, check=True)
         if shutil.which("rsvg-convert"):
-            make_icons = [sys.executable, str(self.brand / "make_icons.py")]
+            make_icons = [sys.executable, str(self.brand / "apps" / "make_icons.py")]
             if self.dry_run:
                 self.run(*make_icons)
             else:
@@ -157,7 +157,7 @@ class Theme:
             self.warn("theme.no_herdr_fragment", path=str(fragment))
             return
         target = os.environ.get("HERDR_CONFIG_PATH") or home() / ".config/herdr/config.toml"
-        self.merge("install_herdr.py", fragment, target, None)
+        self.merge("herdr/install_herdr.py", fragment, target, None)
 
     def kde(self):
         self.install_file(self.dist / "kde/Redemoinho.colors",
@@ -178,7 +178,7 @@ class Theme:
         if not fragment.is_file():
             self.warn("theme.no_vlc_fragment", path=str(fragment))
             return
-        self.merge("install_vlc.py", fragment, xdg_config() / "vlc/vlcrc", "theme.vlc_merge")
+        self.merge("desktop/install_vlc.py", fragment, xdg_config() / "vlc/vlcrc", "theme.vlc_merge")
 
     def firefox_profile(self):
         """Path of the default Firefox profile, or None (modern XDG location first, then ~/.mozilla)."""
@@ -218,7 +218,11 @@ class Theme:
             return
         # Theme and wallpaper are native now: an old generated userChrome/userContent is retired with a backup.
         for stale in (profile / "chrome/userChrome.css", profile / "chrome/userContent.css"):
-            if stale.is_file() and "brand/make_theme.py" in stale.read_text(encoding="utf-8", errors="replace"):
+            # The marker moved with the generator (`brand/make_theme.py` before the brand/ reorganisation).
+            if stale.is_file() and any(
+                marker in stale.read_text(encoding="utf-8", errors="replace")
+                for marker in ("brand/theme/make_theme.py", "brand/make_theme.py")
+            ):
                 if self.dry_run:
                     self.say("theme.retire", path=str(stale))
                 else:
@@ -262,9 +266,9 @@ class Theme:
             self.say("theme.herdr_ready")
 
     def apply(self):
-        if not (self.brand / "make_theme.py").is_file():
+        if not (self.brand / "theme" / "make_theme.py").is_file():
             print(t("theme.error", program=PROGRAM,
-                    error=t("theme.no_make_theme", path=str(self.brand / "make_theme.py"))),
+                    error=t("theme.no_make_theme", path=str(self.brand / "theme" / "make_theme.py"))),
                   file=sys.stderr)
             return 1
         self.generate()

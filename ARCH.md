@@ -51,8 +51,8 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 
 | efeito | dono | como se pede |
 |---|---|---|
-| cor e tema | `brand/tokens.json` + `brand/make_theme.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | muda o token; roda `redemoinho theme` |
-| ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | edita o SVG; roda o validador |
+| cor e tema | `brand/tokens.json` + `brand/theme/make_theme.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | muda o token; roda `redemoinho theme` |
+| ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` de cada pasta ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | edita o SVG; roda o validador |
 | tema aplicado | `tools/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
@@ -88,7 +88,7 @@ O contrato do desktop como IDE no SO (o que é SO, o que é IDE, a superfície e
 está em [`docs/linux-ide.md`](docs/linux-ide.md); as regras de tema e superfície abaixo continuam
 valendo.
 
-- Uma fonte, `brand/tokens.json`, e um gerador, `brand/make_theme.py`. Nenhuma superfície visual
+- Uma fonte, `brand/tokens.json`, e um gerador, `brand/theme/make_theme.py`. Nenhuma superfície visual
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
   Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
@@ -154,7 +154,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | arquivo | dono do formato | escritores |
 |---|---|---|
 | `brand/tokens.json` | `brand/` | a pessoa |
-| `brand/dist/` (gerado, fora do git) | `brand/make_*.py` | `redemoinho theme` e os geradores |
+| `brand/dist/` (gerado, fora do git) | `brand/*/make_*.py` | `redemoinho theme` e os geradores |
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |

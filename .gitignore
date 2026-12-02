@@ -17,7 +17,7 @@ node_modules/
 dist/
 *.apk
 
-# Saída do gerador de ícones (brand/make_icons.py): regenerável do SVG
+# Saída do gerador de ícones (brand/apps/make_icons.py): regenerável do SVG
 brand/dist/
 
 # Instância privada: repo próprio dentro do checkout, não commitado

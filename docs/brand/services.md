@@ -1,9 +1,9 @@
 # Ícones de serviço
 
-A fonte dos 17 serviços da casa é dividida por procedência, e a classificação é a mesma do
+A fonte dos 16 serviços da casa é dividida por procedência, e a classificação é a mesma do
 `services.items` em `../manifest.json`:
 
-- `own/` guarda o que é nosso: o Visualizador (grade navy/moon) e os placeholders de Bazarr e
+- `own/` guarda o que é nosso na grade navy/moon: hoje só os placeholders de Bazarr e
   LanguageTool, que seguem `pendente`.
 - `upstream/` guarda o logo oficial de terceiro **verbatim**, como o projeto publica. O gerador não
   recolore, não redesenha e não traça por cima; ele só compõe a placa navy e centraliza o desenho na
@@ -22,7 +22,7 @@ O Jellyfin é CC-BY-SA-4.0: a composição na placa é obra derivada e carrega a
    `upstream/`.
 3. Grave em `upstream/<id>.svg` com o nome do serviço e registre `id`, `label`, `kind`, `license`,
    `trademark`, `origin` e `sha256` em `../manifest.json`.
-4. Rode `python3 brand/make_services.py --check`; ele cobra o hash, a placa, a caixa de 72 e a cópia
+4. Rode `python3 brand/services/make_services.py --check`; ele cobra o hash, a placa, a caixa de 72 e a cópia
    do portal. Depois, `make -C brand generate` grava a composição em `brand/dist/services/svg/` e em
    `hosts/vps/host/apps/static/icons/`.
 

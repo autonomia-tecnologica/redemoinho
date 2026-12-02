@@ -29,7 +29,7 @@ adiciona outros widgets.
 
 ## O pacote de ícones
 
-`brand/android/iconpack/` é o pacote ADW gerado por `brand/make_android_iconpack.py`:
+`brand/android/iconpack/` é o pacote ADW gerado por `brand/android/make_android_iconpack.py`:
 
 - `appfilter.xml`: mapa `ComponentInfo{pacote/classe}` → drawable dos três apps da suíte;
 - `drawable.xml`: índice dos ícones para a escolha manual (suíte e serviços da casa);
@@ -44,7 +44,7 @@ Cada ícone é adaptativo: fundo navy `#10304b` (token `palette.navy`), frente c
 vazado na placa some no monocromático (não existe cor de placa para abrir o vazado).
 
 Fontes: `brand/redemoinho.svg` (Apps), `brand/apps/alertas.svg` (Alertas), `brand/services/own/`
-(Visualizador e os placeholders pendentes). Os logos oficiais de terceiro de
+(os placeholders pendentes de Bazarr e LanguageTool). Os logos oficiais de terceiro de
 `brand/services/upstream/` ficam fora do pacote: o conversor de VectorDrawable cobre a grade
 navy/moon, não o gradiente/`use` do logo. O **Lawnicons** continua como pacote de apoio para o que
 ele cobre; o pacote Redemoinho cobre a suíte e os serviços próprios. Não há fork do Lawnicons.
@@ -58,8 +58,8 @@ marcas e licenças dos apps de terceiro continuam no `../desktop/NOTICE.md`.
 Rodar da raiz do repo:
 
 ```sh
-python3 brand/make_android_iconpack.py            # gera brand/android/iconpack
-python3 brand/make_android_iconpack.py --check    # confere sem escrever
+python3 brand/android/make_android_iconpack.py            # gera brand/android/iconpack
+python3 brand/android/make_android_iconpack.py --check    # confere sem escrever
 python3 -m unittest brand.tests.test_android_iconpack
 make -C brand check                               # identidade inteira, headless
 ```
@@ -68,14 +68,14 @@ O APK é um pacote separado e não é gerado no `--check` (o `dist/` é descart�
 `aapt2`, `zipalign` e, se houver chave, `apksigner`; não instala nada:
 
 ```sh
-python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
+python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 ```
 
 Sem `--keystore`, o APK sai sem assinatura (serve para conferir o conteúdo com `unzip -l` e
 `aapt2 dump`). Para instalar no aparelho, assine com a chave do usuário, fora do repositório:
 
 ```sh
-python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT" \
+python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT" \
     --keystore "$HOME/.config/redemoinho-iconpack.keystore" \
     --keystore-pass-file "$HOME/.config/redemoinho-iconpack.pass"
 ```
@@ -85,7 +85,7 @@ A chave é userland, fica em `$HOME` e nunca entra no repositório. O APK sai em
 
 ## Papel de parede e tema escuro
 
-`python3 brand/make_theme.py` gera os papéis de parede a partir de
+`python3 brand/theme/make_theme.py` gera os papéis de parede a partir de
 `tokens.wallpaper.variants`:
 
 | variante | tamanho | para quê |
@@ -94,7 +94,7 @@ A chave é userland, fica em `$HOME` e nunca entra no repositório. O APK sai em
 | `redemoinho-1080x2340` | 1080×2340 | A17 (SM-A175F, 1080×2340) |
 
 Cada uma sai em `brand/dist/wallpapers/<nome>.{svg,png}` (campo navy-deep, halo em glow e a
-espiral centralizada). O mesmo `make_theme.py` gera o artefato Android em
+espiral centralizada). O mesmo `theme/make_theme.py` gera o artefato Android em
 `brand/dist/android/` (`Luna.java` e `values/colors.xml`, só o escuro), que os `build.py` do app de
 aplicações e do Alertas copiam; cor, escala, grade e raio não se repetem no app.
 
@@ -126,7 +126,7 @@ Receita reprodutível, da raiz do repo:
 
 ```sh
 # 1. gerar e assinar o pacote (a chave fica em $HOME, fora do git)
-python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT" \
+python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT" \
     --keystore "$HOME/.config/redemoinho-iconpack.keystore" \
     --keystore-pass-file "$HOME/.config/redemoinho-iconpack.pass"
 

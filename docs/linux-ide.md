@@ -209,7 +209,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 - Neovim com LanguageTool do NAS, micro para escrita e VS Code como editor gráfico.
 - Firefox com tema e papel de parede nativos (sem CSS do Redemoinho); Chromium como secundário e nos testes headless.
 - dunst para notificação, `swaybg`/`swayidle`/`swaylock` para papel de parede, idle e bloqueio.
-- Tema de fonte única em `brand/tokens.json`, gerado por `brand/make_theme.py` e aplicado por
+- Tema de fonte única em `brand/tokens.json`, gerado por `brand/theme/make_theme.py` e aplicado por
   `redemoinho theme`.
 - Ambiente reproduzível por `dotfiles/bin/link-configs.sh` e `dotfiles/bin/apply-env.py`; apps
   declarados em [`docs/dotfiles/pkg/recommended-apps.md`](dotfiles/pkg/recommended-apps.md).

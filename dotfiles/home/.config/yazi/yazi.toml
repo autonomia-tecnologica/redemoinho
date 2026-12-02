@@ -1,5 +1,5 @@
 # Config do yazi (26.x) do Redemoinho: teclado primeiro, sem mouse.
-# O tema mora em ~/.config/yazi/theme.toml, gerado por brand/make_theme.py;
+# O tema mora em ~/.config/yazi/theme.toml, gerado por brand/theme/make_theme.py;
 # nenhuma cor é fixada aqui. O keymap fica no padrão do yazi (hjkl, setas,
 # gg/G, /, Enter, etc.), que já é todo de teclado.
 

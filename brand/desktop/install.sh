@@ -70,10 +70,10 @@ fi
 
 if (( generate )); then
     command -v python3 >/dev/null || die "python3 não encontrado"
-    run python3 "$BRAND/make_icon_theme.py"
+    run python3 "$BRAND/desktop/make_icon_theme.py"
 fi
 
-[[ -d "$SRC" ]] || die "não achei $SRC; rode python3 brand/make_icon_theme.py"
+[[ -d "$SRC" ]] || die "não achei $SRC; rode python3 brand/desktop/make_icon_theme.py"
 run mkdir -p -- "$DEST_REAL"
 run rm -rf -- "$THEME_DIR"
 run cp -a -- "$SRC" "$THEME_DIR"

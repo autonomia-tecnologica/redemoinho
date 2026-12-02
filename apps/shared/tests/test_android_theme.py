@@ -35,7 +35,7 @@ def read(path: pathlib.Path) -> str:
 class GeneratedThemeTests(unittest.TestCase):
     def test_helper_copies_luna_and_the_dark_colors(self):
         text = read(HELPER)
-        self.assertIn("brand/make_theme.py", text)
+        self.assertIn("brand/theme/make_theme.py", text)
         for name in ("Luna.java", "values"):
             with self.subTest(name=name):
                 self.assertIn(name, text)

@@ -1,4 +1,4 @@
-<!-- Gerado por brand/make_android_iconpack.py; não editar à mão. -->
+<!-- Gerado por brand/android/make_android_iconpack.py; não editar à mão. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
   <background android:drawable="@drawable/plate"/>
   <foreground android:drawable="@drawable/alertas_foreground"/>
