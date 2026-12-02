@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Confere a ACL da rede contra a realidade (,  do BACKLOG).
+# Confere a ACL da rede contra a realidade.
 #
 # Uso: acl-probe.sh [--dry-run] [--ao-vivo] [--como NOME]... [--help]
 #   --dry-run   (padrão) lê policy.hujson (bloco tests), desktop/services.yaml e people.yaml, e mostra o que seria

@@ -10,7 +10,7 @@ Estados usados nas tabelas:
 - `em uso`: o ambiente já assume o app; a config ou o serviço está no repo.
 - `em uso, fora do arch-base`: o app roda hoje, mas ainda não entrou no alvo de pacotes
   [`arch-base.txt`](../../../dotfiles/pkg/arch-base.txt).
-- `planejado`: depende de item aberto no `a lista de pendencias`.
+- `planejado`: depende de item de trabalho aberto.
 - `na instância`: saiu do repo público e vive só na instância pessoal.
 - `a decidir`: a escolha depende de item aberto; a lista registra o candidato.
 

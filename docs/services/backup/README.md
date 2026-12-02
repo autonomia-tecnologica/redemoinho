@@ -174,7 +174,6 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
   no NAS; primeiro envio completo às 16:22 (sucesso, 103 GiB, 46 mil arquivos no bucket). Bucket S3 `backup-rclone-crypt` e usuário IAM `backup-nas` apagados.
 -  (28/11/2026): `bin/backup-syncthing.sh` no lugar do envio direto do Syncthing; `Produtividade/` do HD
   congelado, marcado "a remover" em `docs/services/backup/README.md` (não apagado sem confirmação explícita do <usuario>).
-  Rodada de teste e conferência: ver o log do  no BACKLOG.
 -  (28/11/2026): `bin/backup-vaultwarden.sh` na unit `nas-backup`, antes do `backup-syncthing.sh` e do `backup-b2.sh`.
 -  (29/11/2026): `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`hosts/desktop/bin/`);
   os units `vps-backup.{service,timer}` do desktop saíram do repo. ACL: `tag:homenas` -> `tag:proxy:22` (só isso;

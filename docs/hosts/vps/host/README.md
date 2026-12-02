@@ -2,7 +2,7 @@
 
 Stack que roda na VPS `203.0.113.10`: Caddy, Authelia, Headscale, o app de aplicações e o Redis da
 sessão do Authelia.
- da rede pessoal ( do BACKLOG). Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
+ da rede pessoal. Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `jellyfin`,
 `sonarr`, `radarr`, `prowlarr`, `bazarr` e `transmission` pelo Caddy do NAS (desde 27/11/2026), e `calibre`,
 `immich`, `visualizer` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (, `hosts/desktop/`). O deploy
@@ -244,7 +244,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - Imagem do app: `python:3.13.5-slim-bookworm` (tag exata), usuário não-root.
 - `disable_check_updates: true` no Headscale (sem chamada de versão para fora).
 
-##  ( do BACKLOG; só o repo, nada implantado)
+##  (só o repo, nada implantado)
 
 - A VPS não gera mais `admin-ips.caddy` nem `files-ips.caddy` (`bin/admin-ips.sh` saiu; o `infra-sync.service`
   só roda o `node-map.sh`). O gate de admin é do desktop (`gates.py`). O grupo `files` saiu de `people.yaml`,

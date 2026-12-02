@@ -1,6 +1,6 @@
 # AdGuard Home (DNS da casa)
 
- do BACKLOG. Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
+Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 `adguard/adguardhome:v1.0.0` (tag exata; estável mais nova em 29/11/2026).
 
 ## O que faz
@@ -40,7 +40,7 @@
 
 ## Validação (29/11/2026)
 
-Números completos no BACKLOG, . Resumo: `dig` IPv4 e IPv6 do desktop responde;
+Resumo: `dig` IPv4 e IPv6 do desktop responde;
 `doubleclick.net` e `log-config.samsungacr.com` voltam `0.0.0.0` e aparecem no querylog; `ss` mostra o
 AdGuard em `9.9.9.9:853`; NAS resolve com o container parado.
 

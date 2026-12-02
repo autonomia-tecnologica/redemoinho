@@ -152,7 +152,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 - **Impacto:** alto (segredo, dado pessoal, integridade do ambiente ou disponibilidade de vários
   serviços), médio (um serviço ou dados limitados) e baixo (ruído sem perda relevante).
 - **Risco residual:** o que sobra depois da mitigação de hoje. `Aceito` quando o custo de fechar é
-  maior que o risco; `Aberto` quando falta mitigação e o assunto tem item no `a lista de pendencias`.
+  maior que o risco; `Aberto` quando falta mitigação e o assunto tem item de trabalho aberto.
 - **Dono:** `admin` responde pelo risco; a coluna cita também o papel ou o stack que executa a
   mitigação.
 
@@ -332,7 +332,7 @@ E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-13, M-15 e M-16 e precisa fech
 
 - Revisar esta seção quando entrar host, serviço, stack, rota, API, grant de ACL, regra de
   firewall, enrollment, backup ou provedor novo; e depois de qualquer incidente.
-- Cada linha tem dono. Risco residual `Aberto` vira item no `a lista de pendencias` com o id da ameaça;
+- Cada linha tem dono. Risco residual `Aberto` vira item de trabalho aberto com o id da ameaça;
   `Aceito` fica registrado aqui e é revisto na próxima mudança do ativo.
 - O modelo não guarda segredo, IP, domínio real nem nome de pessoa: ele usa os papéis do
   `ARCH.md` e aponta o caminho do detalhe no README do host ou do stack.

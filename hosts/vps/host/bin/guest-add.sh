@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cria um guest na rede (,  do BACKLOG). Roda no desktop, onde estão o repo e a
+# Cria um guest na rede. Roda no desktop, onde estão o repo e a
 # chave do sops. Não roda na VPS.
 #
 # Uso: guest-add.sh NOME [--grupos guest] [--nome "Nome de exibição"] [--email E] [--dry-run]
