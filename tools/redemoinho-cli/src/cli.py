@@ -17,6 +17,7 @@ if str(SRC) not in sys.path:
 import backlog          # noqa: E402
 import completion       # noqa: E402
 import config_cmd       # noqa: E402
+import deploy_cmd       # noqa: E402
 import drift            # noqa: E402
 import installer        # noqa: E402
 import links            # noqa: E402
@@ -165,6 +166,7 @@ COMMANDS = {
     "hooks": hooks_command,
     "doctor": drift.main,
     "backlog": backlog_command,
+    "deploy": deploy_cmd.main,
     "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
