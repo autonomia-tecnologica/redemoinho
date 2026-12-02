@@ -164,7 +164,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 | credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
 | `desktop` | estação principal, chaves SSH e CA, config do Caddy e do OpenCode, agente de IA, dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
 | `mobile` | Android da casa, apps de alerta e painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
-| `nas` | discos, stacks, Biblioteca, Photos, mídia, Vaultwarden, Radicale, Syncthing e backups locais | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
+| `nas` | discos, stacks, Biblioteca, Photos, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado () | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
 | `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |
 | tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
 | segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, senha do OpenCode, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
@@ -236,7 +236,7 @@ existente, risco residual e dono.
 | E-23 | Lateral Movement | `guest` ou aparelho de visitante pivota para serviço interno | média | alto | ACL só em 443, sem porta de host, Authelia e gate de IP | Streaming, Books e Visualizer são acessíveis por desenho; falha de app pode pivotar; médio, aceito | `admin` |
 | E-24 | Lateral Movement | container do `nas` alcança outro container, o host ou a LAN | média | alto | portas em loopback, firewall da bridge, rede do host só onde necessário e socket `:ro` | east-west entre stacks e saída para a LAN continua possível; alto, aberto | `admin` e `nas` |
 | E-25 | Lateral Movement | `gateway` comprometida alcança 22 e 9091 do `nas` e do `desktop`, ou forja `forward_auth` | baixa | alto | sem grant reverso da `gateway`, SSH travado na tailnet, backup com comando forçado e Authelia como único emissor de sessão | comprometer a `gateway` é comprometer a autenticação; alto, aberto | `admin` e `gateway` |
-| E-26 | Collection | coleta em massa de Biblioteca, Photos, mídia, cofre e agenda | média | alto | gate de IP, ACL, bind em loopback, backup cifrado, Vaultwarden com senha mestra e TOTP | dado em repouso no `nas` não é cifrado por serviço; root lê tudo; alto, aberto | `admin` e `nas` |
+| E-26 | Collection | coleta em massa de Biblioteca, Photos, mídia, cofre e agenda | média | alto | gate de IP, ACL, bind em loopback, backup cifrado, Vaultwarden com senha mestra e TOTP, LUKS2 no NVMe do `nas` (, quando o disco chegar) | hoje o disco do `nas` não é cifrado; com o LUKS2 do 293 o disco parado fica cifrado, mas root em execução lê tudo; alto, aberto | `admin` e `nas` |
 | E-27 | Collection | segredo capturado em ambiente, argv, log ou histórico de shell | média | alto | `env_file` e `LoadCredential`, pipe por stdin, sem segredo em argv, log sem valor e `gitleaks` | ambiente do processo e memória são legíveis por root; médio, aceito | `admin` |
 | E-28 | Command and Control | reverse shell, DNS tunnel ou beacon de container ou host comprometido | média | alto | firewall de entrada, AdGuard com upstream Quad9 e DoT, imagem sem `latest`; a saída não é filtrada | saída aberta permite C2; não há proxy de saída nem detecção; alto, aberto | `admin` |
 | E-29 | Command and Control | uso do ntfy ou do tópico público como canal de comando ou spam | baixa | médio | `deny-all`, token por escopo, sem cadastro, sem login humano, sem anexo e tópico público só de heartbeat | o serviço público é aberto por desenho; o canal é de mão única; baixo, aceito | `admin` e `nas` |
@@ -244,7 +244,7 @@ existente, risco residual e dono.
 | E-31 | Exfiltration | backup do B2 ou do HD é copiado e aberto | baixa | alto | `age` e crypt, LUKS no HD, chave B2 escopada e master fora do disco | chave ou passphrase roubada abre o backup; médio, aceito | `admin` e `nas` |
 | E-32 | Impact | ransomware ou `rsync --delete` propaga destruição para o backup | baixa | alto | HD separado, B2 com `hide` e regra de retenção, `.stversions` de 30 dias e restauração ensaiada | o espelho não é imutável e o `sync` pode apagar; médio, aberto | `admin` e `nas` |
 | E-33 | Impact | DDoS ou queda da `gateway` tira acesso remoto e alerta | média | médio | rate limit, fail2ban, STUN limitado, heartbeat externo e vigia do `nas` e da `gateway` | VPS e link únicos, sem failover; médio, aberto | `admin` e `gateway` |
-| E-34 | Impact | perda ou roubo do `desktop` entrega a raiz de confiança | baixa | alto | userland, tailnet, firewall, chave SSH e CA no `$HOME` | sem disco cifrado documentado nem hardware token; alto, aberto | `admin` e `desktop` |
+| E-34 | Impact | perda ou roubo do `desktop` entrega a raiz de confiança | baixa | alto | userland, tailnet, firewall, chave SSH e CA no `$HOME` | sem disco cifrado do `desktop` documentado nem hardware token; alto, aberto | `admin` e `desktop` |
 
 ### Mobile (ATT&CK Mobile)
 
@@ -286,7 +286,7 @@ de raiz abre todos os outros.
 
 | ordem | risco | por que primeiro | próximo passo |
 |---|---|---|---|
-| 1 | E-08 e E-34: `desktop` comprometido | entrega chave SSH, CA, deploy e dado do usuário | disco cifrado, chave de deploy fora do `$HOME` e revisão do agente de IA |
+| 1 | E-08 e E-34: `desktop` comprometido | entrega chave SSH, CA, deploy e dado do usuário | disco cifrado do `desktop`, chave de deploy fora do `$HOME` e revisão do agente de IA |
 | 2 | E-25: `gateway` comprometida | forja autenticação e alcança 22 e 9091 da casa | separar a CA de autenticação do host da borda e revisar grants |
 | 3 | E-12, E-13 e E-24: root no `nas` | entrega dado, backup e persistência | aplicar o , tirar o grupo docker de quem não precisa e revisar `privileged` |
 | 4 | E-28 e E-30: saída aberta | C2 e exfiltração passam sem barreira | avaliar proxy de saída e detecção de fluxo anômalo |

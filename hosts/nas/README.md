@@ -69,9 +69,219 @@ manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não est�
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 () | nenhuma | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
 | `/usr/local/sbin/backup-mount` (link simbólico) | `redemoinho-media/services/photos/bin/backup-mount.sh` | no checkout de `redemoinho-media`: `sudo ln -s "$PWD/services/photos/bin/backup-mount.sh" /usr/local/sbin/backup-mount` | sim |
 | `/etc/fstab`, linha do `/home/fulano` | (sem arquivo; a linha é esta) | `UUID=<uuid> /home/fulano ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
+| `/etc/crypttab`, linha `nvme_crypt` do NVMe | `hosts/nas/etc/crypttab` | depois do LUKS2 criado, trocar o placeholder pelo UUID real e `sudo install -m 0600 -o root -g root hosts/nas/etc/crypttab /etc/crypttab`; `sudo update-initramfs -u -k all` | não (template: o UUID é da máquina) |
 
-O `/etc/crypttab` está vazio de propósito: o HD de backup (LUKS) não abre no boot; a senha é digitada à mão por
-`backup-mount`. As demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
+Hoje o `/etc/crypttab` do NAS está vazio: o NVMe ainda não chegou e o HD de backup (LUKS) não abre no boot,
+porque a senha é digitada à mão por `backup-mount`. O espelho `hosts/nas/etc/crypttab` já traz a linha do NVMe
+para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-branch). As
+demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
+
+## Cifra do NVMe (, 02/12/2026)
+
+Decisão do arquiteto (02/12/2026): quando o NVMe chegar, o disco inteiro é cifrado. O LUKS2 cobre o sistema e a
+`protegida`, com LVM dentro; o `/boot` fica em claro, porque o GRUB não abre LUKS2 com Argon2id. O destravamento
+é a senha digitada no console do KVM-over-IP (HDMI + teclado USB HID na tailnet), não uma senha de rede.
+Tang/Clevis saiu do plano. O liga-sozinho depois de queda deixa de valer: o boot para no prompt até alguém
+digitar. O HD de backup continua com a senha à mão por `backup-mount` e não entra no `crypttab`.
+
+Estado em 02/12/2026: o NVMe ainda não chegou e o Debian roda no disco A (500 GB), sem cifra. Nada aqui é
+aplicado pela sessão; o runbook é para o Fulano Exemplo, com o KVM ligado no nobreak e testado antes. Os comandos
+destrutivos (`sgdisk --zap-all`, `luksFormat`, `mkfs.ext4`) só rodam depois de backup e com o disco certo
+confirmado por `lsblk`.
+
+### Desenho
+
+| Peça | Escolha | Por quê |
+|---|---|---|
+| Tabela do NVMe | GPT: `p1` 1 GiB ESP (vfat), `p2` 2 GiB `/boot` (ext4, em claro), `p3` o resto | firmware e GRUB leem kernel e initrd sem abrir LUKS; o initramfs abre o resto |
+| Cifra | LUKS2 com Argon2id em `p3`, label e mapper `nvme_crypt` | padrão do `cryptsetup`; a senha é digitada, nunca gravada |
+| LVM | VG `nas`, LV `sistema` (ext4, `/`) e LV `protegida` (ext4, `/mnt/Protegida`) | ajustar tamanho sem refazer partição; `protegida` separa Radicale, banco e miniaturas do Photos |
+| Initramfs | `cryptsetup-initramfs` e a opção `initramfs` na linha do `crypttab` | o hook abre o LUKS antes do root; no Debian 13 a opção explícita garante a inclusão |
+| Destrave | senha no console do KVM | sem senha de rede; o KVM fica só na tailnet e no nobreak |
+| Recuperação | segunda passphrase no slot 1, fora do NAS; header backup no HD de backup | abre o disco se a senha principal se perder; nada disso fica no repo |
+
+| `crypttab` | `/dev/mapper` | LVM | `fstab` |
+|---|---|---|---|
+| `nvme_crypt UUID=...` | `/dev/mapper/nvme_crypt` | é o PV do VG `nas`, não monta direto | nenhuma linha |
+| | | `/dev/nas/sistema` | `/` |
+| | | `/dev/nas/protegida` | `/mnt/Protegida` |
+
+### a) Partição e LUKS2
+
+O `/boot` em claro é a parte que o GRUB lê. Só a `p3` é LUKS2; a ESP e o `/boot` não têm dado de aplicação.
+
+```sh
+# Confira o disco antes de qualquer escrita: modelo, serial e tamanho.
+lsblk -o NAME,SIZE,TYPE,MODEL,SERIAL
+sudo apt-get install -y cryptsetup cryptsetup-initramfs lvm2
+
+sudo sgdisk --zap-all /dev/nvme0n1
+sudo sgdisk --new=1:0:+1G --typecode=1:ef00 --change-name=1:ESP \
+  --new=2:0:+2G --typecode=2:8300 --change-name=2:boot \
+  --new=3:0:0 --typecode=3:8309 --change-name=3:nvme_crypt /dev/nvme0n1
+sudo partprobe /dev/nvme0n1
+
+# luksFormat pede a passphrase principal no console. Não use --key-file,
+# não passe a senha por argv e não a deixe no histórico do shell.
+sudo cryptsetup isLuks /dev/nvme0n1p3 ||
+  sudo cryptsetup luksFormat --type luks2 --label nvme_crypt /dev/nvme0n1p3
+```
+
+### b) LVM dentro do LUKS
+
+O `sistema` recebe o Debian inteiro (inclusive Docker e `/srv`); a `protegida` recebe os dados que não podem
+ficar na mídia sem cifra. O tamanho de 250 GiB do `sistema` serve para NVMe de 500 GB; ajuste antes de criar.
+
+```sh
+sudo cryptsetup status nvme_crypt >/dev/null 2>&1 ||
+  sudo cryptsetup open /dev/nvme0n1p3 nvme_crypt
+sudo pvs /dev/mapper/nvme_crypt >/dev/null 2>&1 ||
+  sudo pvcreate /dev/mapper/nvme_crypt
+sudo vgs nas >/dev/null 2>&1 ||
+  sudo vgcreate nas /dev/mapper/nvme_crypt
+sudo lvs nas/sistema >/dev/null 2>&1 ||
+  sudo lvcreate -L 250G -n sistema nas
+sudo lvs nas/protegida >/dev/null 2>&1 ||
+  sudo lvcreate -l 100%FREE -n protegida nas
+sudo blkid /dev/nas/sistema >/dev/null 2>&1 ||
+  sudo mkfs.ext4 -L sistema /dev/nas/sistema
+sudo blkid /dev/nas/protegida >/dev/null 2>&1 ||
+  sudo mkfs.ext4 -L protegida /dev/nas/protegida
+```
+
+### c) Initramfs e `crypttab`
+
+No sistema novo (ou dentro do `chroot` de (d)), instale o hook, ponha o UUID real na linha do `crypttab` e
+regenere o initramfs:
+
+```sh
+apt-get install -y --no-install-recommends cryptsetup-initramfs lvm2
+LUKS_UUID=$(blkid -s UUID -o value /dev/nvme0n1p3)
+sed "s/SUBSTITUIR-PELO-UUID-DO-LUKS/$LUKS_UUID/" \
+  /srv/redemoinho/hosts/nas/etc/crypttab > /etc/crypttab
+chmod 0600 /etc/crypttab
+update-initramfs -u -k all
+
+# O initramfs tem que ter o cryptsetup; confira o kernel mais novo.
+kver=$(ls /boot/vmlinuz-* | sort -V | tail -1 | sed 's#.*/vmlinuz-##')
+lsinitramfs "/boot/initrd.img-$kver" | grep -m1 -E 'cryptsetup|libcryptsetup'
+```
+
+Não há `hosts/nas/etc/cryptsetup-initramfs/conf-hook`: o pacote `cryptsetup-initramfs` já instala o hook e o
+binário no initramfs, e `KEYFILE_PATTERN` só serve para incluir keyfile, que não existe aqui. A opção
+`initramfs` na linha do `crypttab` é o que garante a abertura antes do root no Debian 13.
+
+### d) Migração do disco A (rsync, chroot e GRUB)
+
+Faça com um Debian live (ou o instalador em modo rescue), o disco A intacto e o NVMe recém-criado. O rsync não
+usa `-x` de propósito: `/srv` e `/var` do disco A são partições separadas e precisam ser copiadas; os discos de
+dados e os sistemas de arquivos virtuais ficam de fora por `--exclude`.
+
+```sh
+OLD=/mnt/old
+NEW=/mnt/new
+sudo mkdir -p "$OLD" "$NEW" "$NEW/boot" "$NEW/boot/efi"
+sudo mount /dev/disk/by-label/<raiz-do-disco-A> "$OLD"   # veja `lsblk -f` antes
+sudo mount /dev/nas/sistema "$NEW"
+sudo mount /dev/nvme0n1p2 "$NEW/boot"
+sudo mount /dev/nvme0n1p1 "$NEW/boot/efi"
+
+sudo rsync -aHAX --numeric-ids --info=progress2 \
+  --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/run --exclude=/tmp \
+  --exclude=/home/fulano --exclude=/mnt/Backup --exclude=/boot/efi \
+  "$OLD/" "$NEW/"
+sudo mkdir -p "$NEW/tmp" && sudo chmod 1777 "$NEW/tmp"
+```
+
+Entre no sistema novo e rode (c), o `fstab` e o GRUB:
+
+```sh
+for d in dev proc sys run; do sudo mount --rbind "/$d" "$NEW/$d"; done
+sudo chroot "$NEW" /bin/bash
+# dentro do chroot:
+#   1. rode os comandos de (c), inclusive o update-initramfs
+#   2. escreva o fstab com o UUID novo de /boot e da ESP
+BOOT_UUID=$(blkid -s UUID -o value /dev/nvme0n1p2)
+ESP_UUID=$(blkid -s UUID -o value /dev/nvme0n1p1)
+cat > /etc/fstab <<EOF
+/dev/nas/sistema    /              ext4  defaults,noatime  0 1
+UUID=$BOOT_UUID     /boot          ext4  defaults,noatime  0 2
+UUID=$ESP_UUID      /boot/efi      vfat  umask=0077        0 2
+/dev/nas/protegida  /mnt/Protegida ext4  defaults,noatime  0 2
+/swapfile           none           swap  sw                0 0
+EOF
+[ -e /swapfile ] || { fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile; }
+swapon /swapfile 2>/dev/null || true
+apt-get install -y grub-efi-amd64
+grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+  --bootloader-id=debian --recheck /dev/nvme0n1
+update-grub
+# teste a passphrase antes de sair; o volume já está aberto, o teste só confere o slot
+cryptsetup open --test-passphrase /dev/nvme0n1p3
+exit
+```
+
+Desmonte e reinicie escolhendo o NVMe no firmware. Mantenha o disco A como está até o primeiro boot e alguns
+dias de uso; ele é o ponto de volta. Só depois ele vira a partição de fotos. O `/srv` e o `/var` antigos viram
+diretórios dentro do LV `sistema`, e o swap antigo vira o `/swapfile` (sem hibernação); não replique as linhas
+antigas do fstab.
+
+```sh
+for d in dev proc sys run; do sudo umount -R "$NEW/$d"; done
+sudo umount "$NEW/boot/efi" "$NEW/boot" "$NEW" "$OLD"
+sudo cryptsetup close nvme_crypt
+```
+
+No primeiro boot, confira o que abriu:
+
+```sh
+lsblk -f
+findmnt / /boot /boot/efi /mnt/Protegida
+sudo cryptsetup status nvme_crypt
+systemctl --failed
+```
+
+### e) Slot de recuperação
+
+Depois do primeiro boot bom, adicione a segunda passphrase. Ela é forte, diferente da principal, e mora num
+gerenciador de senhas do `admin` que não dependa do NAS (o Vaultwarden roda dentro do disco cifrado, então não
+serve para abrir o próprio disco) e numa cópia em papel lacrado fora do NAS. Não vai para o repo, para o chat,
+para argv nem para o histórico do shell.
+
+```sh
+sudo cryptsetup luksAddKey /dev/nvme0n1p3   # principal primeiro, recuperação depois
+sudo cryptsetup luksDump /dev/nvme0n1p3     # confira os slots 0 e 1
+sudo cryptsetup open --test-passphrase --key-slot 1 /dev/nvme0n1p3
+```
+
+O header backup ajuda se o header corromper, mas não substitui a passphrase. Guarde-o no HD de backup (que já é
+LUKS) e numa cópia offline, com modo `0600`; ele contém material que permite ataque offline à passphrase.
+
+```sh
+sudo cryptsetup luksHeaderBackup /dev/nvme0n1p3 \
+  --header-backup-file "/mnt/Backup/nvme-luks-header-$(date +%F).img"
+sudo chmod 600 /mnt/Backup/nvme-luks-header-*.img
+```
+
+Teste a recuperação de verdade: reinicie e digite a passphrase do slot 1, ou abra o disco por um live USB. Se
+a recuperação não abrir, o desenho não está pronto. Para tirar um slot perdido, use `luksKillSlot` com o número
+certo, nunca por chute.
+
+### f) O que muda no boot
+
+- O boot para no prompt do initramfs (`Please unlock disk nvme_crypt`) e espera a senha no console. Não há SSH,
+  Tailscale, Docker, Caddy nem alerta do próprio NAS antes disso.
+- O KVM precisa estar ligado no mesmo nobreak do NAS e acessível pela tailnet, com HDMI e USB HID conectados.
+  Sem o KVM, uma queda de energia deixa o NAS parado mesmo com a energia de volta.
+- O liga-sozinho do BIOS pode continuar ligado: ele só leva o NAS até o prompt. O serviço não volta sozinho.
+- O HD de backup continua manual: depois do boot, `sudo backup-mount` pede a senha do HD. O Photos e o timer de
+  backup esperam `/mnt/Backup` montado, como hoje.
+- Reinício e desligamento também passam pelo prompt no próximo boot. O Uptime Kuma vai marcar o NAS como fora
+  durante a janela sem senha; isso é esperado.
+
+Validação desta preparação, sem NAS: `make test-hosts/nas` (ou `pytest hosts/nas/tests`) e `make test-root`. No
+NAS, depois da aplicação: `lsblk -f`, `cryptsetup luksDump`, boot parando no console do KVM e `cryptsetup open`
+com a passphrase de recuperação.
 
 ## Usuário `nas` (systemd --user)
 
