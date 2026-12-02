@@ -283,6 +283,41 @@ Validação desta preparação, sem NAS: `make test-hosts/nas` (ou `pytest hosts
 NAS, depois da aplicação: `lsblk -f`, `cryptsetup luksDump`, boot parando no console do KVM e `cryptsetup open`
 com a passphrase de recuperação.
 
+### Console de boot: KVM-over-IP
+
+O prompt do LUKS aparece antes de sistema, rede e VNC: num PC comum (a placa do NAS não tem IPMI), só um
+KVM-over-IP vê e digita ali. Ele é HDMI + teclado/mouse USB HID + rede, independente do SO, e é o equivalente
+ao console do VPS. Requisitos que importam para este desenho:
+
+| requisito | motivo |
+|---|---|
+| HDMI 1080p60 de captura e USB HID | ver o prompt e digitar a passphrase; o NAS usa a iGPU (Quick Sync) para o Jellyfin |
+| Controle de power/reset (ATX) | ligar o NAS depois de queda sem ir até ele |
+| VNC ou WebRTC no navegador | o painel embute por WebView (); VNC é o caminho mais curto (noVNC) |
+| Tailscale/WireGuard e nada de nuvem obrigatória | o console não pode depender de conta de terceiro nem de porta aberta |
+| Senha própria e atualização de firmware | é o aparelho mais sensível da casa: digita no bootloader e dá reset |
+
+Candidatos (conferir o firmware atual antes de comprar; a escolha e a compra ficam com o Fulano Exemplo):
+
+| modelo | faixa | nota |
+|---|---|---|
+| PiKVM v4 | ~US$180–300 | mais maduro e open source; VNC + web, Tailscale nativo, ATX |
+| JetKVM | ~US$70 | pequeno e barato; console web por WebRTC, Tailscale; ATX opcional |
+| GL.iNet Comet (GL-RM1) | ~US$60–90 | console web, ecossistema GL.iNet com Tailscale |
+| NanoKVM / BliKVM | ~US$30–100 | baratos; conferir dependência de nuvem e update |
+
+Regras de implantação:
+
+- **Só na tailnet**, sem port forward e sem exposição pública; o admin do KVM restrito aos aparelhos do `admin`
+  (ACL do Headscale), como o resto da casa.
+- **No mesmo nobreak do NAS** e subindo antes do prompt; se o KVM estiver desligado, o NAS fica parado mesmo
+  com a energia de volta — é o modo de falha aceito na decisão de cifrar o disco inteiro.
+- **Clipboard desligado** no KVM quando ele oferecer a opção: é por ele que a passphrase trafega.
+- **Nenhuma senha no painel**: a API só faz ponte do console (); a passphrase é digitada por você no
+  vídeo do KVM, não passa por rota, log, argv nem variável de ambiente.
+- **Acesso ao console pelo painel** exige mTLS de aparelho, enrollment, 2FA e biometria, como toda a API nativa;
+  ofuscação de código é custo extra, não controle de segurança.
+
 ## Usuário `nas` (systemd --user)
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
