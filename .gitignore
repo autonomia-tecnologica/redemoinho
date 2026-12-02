@@ -22,6 +22,10 @@ brand/dist/
 # Instância privada: repo próprio dentro do checkout, não commitado
 instance/
 
+# Templates de mídia e jogo: clones aninhados, repo próprio (não submodule)
+/media/
+/games/
+
 # Backlog local: controle do agente, na raiz do checkout e fora do git
 a lista de pendencias
 

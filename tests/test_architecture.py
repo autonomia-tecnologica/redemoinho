@@ -85,6 +85,8 @@ IGNORED_PARTS = {
     "dist",
     "node_modules",
     "instance",
+    "media",
+    "games",
 }
 
 # Freio de tamanho (): limite por arquivo-fonte, acima disso quebra em módulo.
