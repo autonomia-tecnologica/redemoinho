@@ -152,7 +152,8 @@ O desktop suportado é **Sway sobre Arch Linux base**. Manjaro, EndeavourOS e qu
 derivado são compatibilidade, não dependência: nada na identidade exige pacote, caminho ou
 comportamento que só exista neles. GNOME, KDE/Plasma e X11 não são alvo; o que existir deles é
 compatibilidade. Android é porta da suíte, não desktop. Emulador do Redemoinho em Windows/macOS é
-item futuro (193), não suporte nativo. As dependências de sistema do desktop ficam declaradas em
+item futuro (193), não suporte nativo: o caminho de vitrine mora em `tools/desktop-vm/` e monta a VM
+a partir deste repo, sem root no host. As dependências de sistema do desktop ficam declaradas em
 `dotfiles/pkg/arch-base.txt` (pacotes Arch); `dotfiles/pkg/pkglist.txt` é o snapshot da máquina,
 não o alvo.
 
@@ -249,5 +250,5 @@ link no fim, sem conflito de conteúdo.
 - **190**: separar o repo de identidade (F1/F2), bloqueado por licença e testes de consumidor.
 - **191**: launcher Android: **Kvaesitso** decidido (`brand/android/launchers.md`) e pacote gerado; fechado.
 - **192**: migrar os ícones de serviço de terceiros para os logos oficiais.
-- **193**: emulador do desktop Redemoinho em Windows/macOS (futuro, não é suporte nativo).
+- **193**: emulador do desktop Redemoinho em Windows/macOS: vitrine em `tools/desktop-vm/` (VM Arch + Sway pelo cloud-init, sem root no host); não é suporte nativo.
 - **194**: fuzzing do SVG, checksums e CI de segurança.

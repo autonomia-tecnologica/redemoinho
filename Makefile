@@ -36,6 +36,7 @@ SUITES := \
 	tools/cli \
 	tools/atchi/atchi \
 	tools/waydroid-helper \
+	tools/desktop-vm \
 	tools/painel-enroll
 
 SUITE_root := .
@@ -54,6 +55,7 @@ SUITE_hosts/nas := hosts/nas
 SUITE_tools/cli := tools/cli
 SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid-helper := tools/waydroid-helper
+SUITE_tools/desktop-vm := tools/desktop-vm
 SUITE_tools/painel-enroll := tools/painel-enroll
 
 # A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
