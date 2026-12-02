@@ -1,7 +1,7 @@
 """Listar e andar a árvore de `Arquivos/` sem seguir symlink para fora.
 
 A árvore é a da pasta, e não a do disco inteiro: `..` e caminho absoluto já
-morreram em `root`, e um symlink é listado como LINK — nunca como um segundo
+morreram em `root`, e um symlink é listado como LINK, nunca como um segundo
 caminho para o que ele aponta. Um symlink de diretório não é percorrido, então
 um link para fora não vira uma árvore sem fim nem uma fuga silenciosa.
 
@@ -22,7 +22,7 @@ from atchi.files import root as fileroot
 MAX_READ_BYTES = 10 * 1024 * 1024
 
 # O teto de uma escrita: o material da pessoa é texto, e um write maior que
-# isso é engano — o comando diz o limite em vez de encher o disco.
+# isso é engano: o comando diz o limite em vez de encher o disco.
 MAX_WRITE_BYTES = 10 * 1024 * 1024
 
 # Quanto do começo de um arquivo é lido para decidir se ele é texto.

@@ -2,7 +2,7 @@
 
 Cada função valida o caminho, pergunta ao modo somente leitura e só então toca
 o disco. `write`, `move`, `copy`, `delete` e `mkdir` passam pela MESMA porta de
-escrita (`atchi.core.io`), então `ATCHI_READONLY` recusa antes de qualquer byte —
+escrita (`atchi.core.io`), então `ATCHI_READONLY` recusa antes de qualquer byte,
 inclusive antes do boot, que é a primeira coisa que uma pasta vazia ganharia.
 
 `list`, `find` e `read` não criam nada: uma pasta que só foi olhada continua
@@ -22,7 +22,7 @@ from atchi.files import root as fileroot
 
 
 def _ensure_folder() -> None:
-    """A primeira escrita nasce a Pasta de Trabalho — depois da recusa."""
+    """A primeira escrita nasce a Pasta de Trabalho: depois da recusa."""
     from atchi.core import boot
 
     boot.ensure_working_folder()

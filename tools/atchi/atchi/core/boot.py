@@ -2,7 +2,7 @@
 
 O boot é PREGUIÇOSO e não pergunta nada. Um comando de leitura não cria nem
 `App/`: ler é ler, e uma pasta que só foi olhada continua vazia. A primeira
-escrita é que nasce a pasta — `App/` com o `settings.json`, e `Arquivos/` para o
+escrita é que nasce a pasta: `App/` com o `settings.json`, e `Arquivos/` para o
 que não é dado estruturado. `Tabelas/` nasce quando houver uma tabela para
 guardar, e não antes: uma pasta nova nasce com zero tabelas.
 

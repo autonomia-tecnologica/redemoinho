@@ -1,4 +1,4 @@
-"""Atchi's door into Jev, TypeSafe's System One model — the slang layer's one
+"""Atchi's door into Jev, TypeSafe's System One model: the slang layer's one
 external call (§5's interpreter vocabulary, ; TASK-180, /3).
 
 **This is a SERVICE and not an SDK.** TypeSafe ships a Python SDK, and this
@@ -7,19 +7,19 @@ HTTP atrás do SDK é um `POST` com corpo JSON, por `urllib` e mais nada. Nada �
 vendorizado, e toda
 call leaves the process over the network. It is a plain HTTPS API Atchi calls FROM
 the process that is already running, the way a weather API or a payment gateway
-would be — "serviço interno" in the sense that matters here is that its
+would be: "serviço interno" in the sense that matters here is that its
 credential and its switch are the folder's own.
 
 **This module owns the CALL and the CRITERIA; `atchi.core.assist` owns the
 DECISION.** The prototype that proved the idea (`jev-test/slang_dispatch.py`)
 hard-coded its own Portuguese descriptions of each action and table; this one
-does not, because Atchi already has a place those descriptions would drift from —
+does not, because Atchi already has a place those descriptions would drift from:
 `tables.ACTIONS`, the declared tables, and the vocabulary the deterministic
 matcher reads first. The criteria built here say, for every option, which words
 are ALREADY read without Jev at all (the vocabulary's own synonyms), so the
-model is asked to judge only what is left outside them — gíria, jargão, a way of
+model is asked to judge only what is left outside them: gíria, jargão, a way of
 saying it the product does not know yet. Judging the three TIERS of what to do
-with the answer, rewriting a sentence, asking for confirmation — none of that is
+with the answer, rewriting a sentence, asking for confirmation: none of that is
 here; a service is a call and a shape, not a policy.
 
 **The client is INJECTABLE, and the default is the one that reaches a socket.**
@@ -68,7 +68,7 @@ def model() -> str:
 TIMEOUT = 10.0
 
 # What a Choice answers when neither option is what the phrase means. It is not
-# a canonical of the product — no table, field or action is named `none` — so it
+# a canonical of the product (no table, field or action is named `none`), so it
 # cannot collide with one, the same promise `matcher.PARTICLE` makes for the
 # segmentation.
 NONE = "none"
@@ -86,12 +86,12 @@ SUBINTENT = "subintent"
 INTENT_DESC = "intent.desc"
 # A intenção `act` (agir sobre um objeto: `<tabela>.<ação>`) mora no mesmo bloco,
 # mas é DERIVADA das respostas de ação e tabela, nunca uma escolha da pergunta
-# de intenção — por isso `intents()` a exclui.
+# de intenção: por isso `intents()` a exclui.
 ACT = "act"
 
 # Os TRECHOS: qual palavra da frase É a ação e qual É a tabela. O
 # `choice` de `action`/`table` diz o CANÔNICO que a frase quer dizer; estes
-# dizem ONDE, na frase, ele está escrito — que é o que o código precisa para
+# dizem ONDE, na frase, ele está escrito, que é o que o código precisa para
 # gastar a palavra e não deixá-la vazar para os argumentos (o que o TypeSafe
 # recomenda: o código levanta os trechos, o modelo ESCOLHE o pretendido, e o
 # código copia). Sem isto, a gíria da ação vira `text` do registro.
@@ -101,7 +101,7 @@ TABLE_SPAN = "table_span"
 # A DATA e a HORA, quando a frase as escreve como PALAVRA e não como campo.
 # "me lembrar de imprimir passagens hoje 18h" não tem "data" nem "horário": o
 # Jev é quem diz que "hoje" é a data e "18h" a hora, e o código planta a
-# palavra-campo antes de cada uma — depois disso o matcher lê uma frase comum.
+# palavra-campo antes de cada uma: depois disso o matcher lê uma frase comum.
 DAY_SPAN = "day_span"
 TIME_SPAN = "time_span"
 
@@ -109,20 +109,20 @@ TIME_SPAN = "time_span"
 @dataclass(frozen=True)
 class Decision:
     """What Jev answered about one phrase: an action, a table, each with its
-    own confidence — never a row, never a value, never a thing that runs.
+    own confidence: never a row, never a value, never a thing that runs.
 
     `confidence` is the WEAKER of the two, because a guess is only as good as
     its least certain half: an action Jev is sure of over a table it is not is
     still a demand this product cannot place anywhere with any confidence.
 
-    **`action_span` e `table_span` são ONDE a frase diz isso** — as palavras
+    **`action_span` e `table_span` são ONDE a frase diz isso**: as palavras
     que carregam a ação e a tabela, ou `NONE` quando a frase não as escreve (o
     comando vem do sentido, não de uma palavra). É o que o código gasta antes
     de ler os argumentos.
 
     **`day_span` e `time_span` são a mesma coisa para a DATA e a HORA.** Elas
     não são canônicos de ação nem de tabela: são as palavras que dizem QUANDO e
-    A QUE HORAS — `hoje`, `sexta`, `18h` —, e o código planta a palavra-campo da
+    A QUE HORAS, `hoje`, `sexta`, `18h`, e o código planta a palavra-campo da
     tabela antes de cada uma, para o matcher ler uma frase comum (`atchi.core.assist`,
     `_ground`). `NONE` quando a frase não nomeia nenhuma das duas.
     """
@@ -137,7 +137,7 @@ class Decision:
     time_span: str = ""
     # A INTENÇÃO e a subintenção, com a confiança da intenção: `NONE`/0.0 por
     # padrão, que é o que toda chamada e toda entrada de cache anteriores a este
-    # eixo continuam lendo. Não entram em `confidence` — essa é a da ação.
+    # eixo continuam lendo. Não entram em `confidence`: essa é a da ação.
     intent: str = "none"
     intent_confidence: float = 0.0
     subintent: str = "none"
@@ -149,7 +149,7 @@ class Decision:
 
 class JevError(Exception):
     """The call failed, timed out, or answered a shape this door does not
-    read — never raised past `atchi.core.assist`, which decides what a service
+    read, never raised past `atchi.core.assist`, which decides what a service
     that did not answer is worth."""
 
 
@@ -179,13 +179,13 @@ def decide(
     transport: Transport | None = None,
 ) -> Decision:
     """Ask Jev which action and which table the phrase means, each with a
-    confidence — grounded in the SAME closed vocabularies the deterministic
+    confidence: grounded in the SAME closed vocabularies the deterministic
     matcher already reads, so the model is asked about nothing the matcher
     would have resolved for free.
 
     Raises `JevError` for anything that is not a usable answer: the network,
     the key, the service's own refusal, or a shape this reader does not know.
-    What that is WORTH — fall back, ask, or apply — is never decided here.
+    What that is WORTH (fall back, ask, or apply) is never decided here.
     """
     post = transport if transport is not None else _post
     spans = _span_criteria(text, language)
@@ -230,7 +230,7 @@ def decide(
                     "criteria": spans,
                 },
                 # A conversa: qual a intenção e qual o jeito dela. Os critérios
-                # vêm do bloco `intent` do i18n — acrescentar uma é editar o JSON.
+                # vêm do bloco `intent` do i18n: acrescentar uma é editar o JSON.
                 INTENT: {
                     "type": "choice",
                     "instructions": _text("assist.criteria.intent.instructions", language),
@@ -284,7 +284,7 @@ def subintent_criteria(language: str) -> dict[str, str]:
 def _span_criteria(text: str, language: str) -> dict[str, str]:
     """Os TRECHOS candidatos: uma entrada por palavra da frase, mais o
     `NONE`. A palavra que o vocabulário conhece vem com o seu canônico; a que
-    ele não conhece — a gíria — vem como está, que é exatamente o que o Jev
+    ele não conhece (a gíria) vem como está, que é exatamente o que o Jev
     tem de reconhecer.
     """
     pairs = vocabulary.of(language)
@@ -311,12 +311,12 @@ def _read(raw: bytes) -> Decision:
             table_confidence=float(table["confidence"]),
             # Um `answers` sem as perguntas de trecho (um transporte antigo, um
             # servidor que ainda não as conhece) responde `NONE`: a leitura é a
-            # mesma, só sem saber ONDE — e o código não gasta trecho nenhum.
+            # mesma, só sem saber ONDE, e o código não gasta trecho nenhum.
             action_span=str(answers.get(ACTION_SPAN, {}).get("choice", NONE)),
             table_span=str(answers.get(TABLE_SPAN, {}).get("choice", NONE)),
             # Mesma tolerância dos trechos acima: um servidor que ainda não
             # conhece as perguntas de data e hora responde `NONE`, e a leitura
-            # segue sem elas — nenhuma palavra-campo é plantada.
+            # segue sem elas: nenhuma palavra-campo é plantada.
             day_span=str(answers.get(DAY_SPAN, {}).get("choice", NONE)),
             time_span=str(answers.get(TIME_SPAN, {}).get("choice", NONE)),
             # Idem para a intenção: um servidor que não a conhece responde
@@ -346,24 +346,24 @@ def _read_intent(answers: dict) -> dict:
 # A criterion that said only the label and its synonyms measured WORSE than the
 # prototype's hand-written one did (the fatia's own "medição real": the same
 # eight reference phrases, run against the live Jev, matched the prototype's
-# tier on 3 of 8 before this — the words a person already types are not, by
+# tier on 3 of 8 before this: the words a person already types are not, by
 # themselves, a description of what an option MEANS). What the prototype had
 # that a bare label does not is a sentence of MEANING, and this module has one
 # too, in two different homes depending on what the option is:
 #
 # - the six engine actions are a CLOSED, product-wide set (`tables.ACTIONS`),
 #   so their meaning is written once, as `i18n` text no person ever reads
-#   (`assist.criteria.action.desc.*`) — the same shelf the instructions
+#   (`assist.criteria.action.desc.*`), the same shelf the instructions
 #   already sit on;
 # - a table's meaning is ALREADY written, in `desc` (`data/schema/<table>
-#   .json`) — the architecture's own text, which `schema.py`'s docstring
+#   .json`): the architecture's own text, which `schema.py`'s docstring
 #   already marks as "no text a person reads" (never `i18n`, never a label).
 #   Jev is not a person; reusing it here costs nothing new to maintain and
 #   extends to an instance's own table the moment its declaration carries one.
 
 def _action_criteria(language: str) -> dict[str, str]:
     # The LABEL is the engine's own `table.action.*`, written in `language`
-    # beside the description and the examples — so the three halves agree.
+    # beside the description and the examples, so the three halves agree.
     return _criteria(
         tables.ACTIONS,
         (i18n.text(f"table.action.{action}", language) for action in tables.ACTIONS),
@@ -414,7 +414,7 @@ def _text(key: str, language: str, **kw: str) -> str:
     """`key`'s text in EXACTLY `language`, never the ambient active one.
 
     `i18n.tr` reads the process's active language, which is right for a
-    person — one process serves one reader at a time. A criterion grounded
+    person: one process serves one reader at a time. A criterion grounded
     for `language` must not mix in whatever happens to be active instead: the
     vocabulary's own synonyms are already drawn by the explicit `language`
     (`vocabulary.of`), and the text beside them has to agree.
@@ -437,7 +437,7 @@ def spoken(canonical: str, language: str) -> str | None:
 
 
 def _synonyms(language: str, canonicals: Iterable[str]) -> dict[str, tuple[str, ...]]:
-    """Every word THIS language already reads as one of `canonicals`, grouped —
+    """Every word THIS language already reads as one of `canonicals`, grouped:
     the words a person's phrase in them would not need Jev for at all."""
     wanted = set(canonicals)
     found: dict[str, list[str]] = {}

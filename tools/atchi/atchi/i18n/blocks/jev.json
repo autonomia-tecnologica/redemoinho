@@ -1,6 +1,6 @@
 {
   "pt_BR": {
-    "about": "Lê a credencial do Jev — origem e fingerprint, nunca a chave.",
+    "about": "Lê a credencial do Jev: origem e fingerprint, nunca a chave.",
     "status.about": "Diz de onde vem a credencial do Jev: ambiente, arquivo ou nenhuma.",
     "key.about": "Grava a chave do Jev em App/jev.key (0600), lida do stdin; --clear apaga o arquivo.",
     "status.line": "Credencial do Jev: {source}{fingerprint}.",

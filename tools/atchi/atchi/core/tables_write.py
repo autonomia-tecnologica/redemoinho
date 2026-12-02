@@ -1,4 +1,4 @@
-"""Writing a row — `create` and `edit`, and what both do to a row before it is saved."""
+"""Writing a row: `create` and `edit`, and what both do to a row before it is saved."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def edit(table: str, pid: object, values: dict[str, Any], *, at: str | None = No
 
 
 def _coerce(table: str, values: dict[str, Any], born: bool) -> dict:
-    """What was typed, read as the field's type — and refused when it is not.
+    """What was typed, read as the field's type, and refused when it is not.
 
     `born` is the difference between the two doors: a row being created receives
     the declared defaults, and an edit receives only what was typed.
@@ -74,13 +74,13 @@ def _literal(value: Any) -> Any:
 
 
 def _required(field: dict, row: dict) -> bool:
-    """Whether this field is required FOR THIS ROW — the declaration's two ways.
+    """Whether this field is required FOR THIS ROW: the declaration's two ways.
 
     `required` is unconditional: the field a row can never be born without. A
     `required_when` is the OTHER way, and it is what a rule of the DECLARATION
     says about one field in terms of another: a map of field→value that, when
     every pair holds on the row, makes this field required too. A field may
-    carry `{"freq": "once"}` — a `once` recurrence with no date is a row that
+    carry `{"freq": "once"}`: a `once` recurrence with no date is a row that
     can never come round, so it must not be born; a `daily` one declares no
     date at all and is complete without it.
 
@@ -121,7 +121,7 @@ def _require(table: str, row: dict) -> None:
 
 
 def _in_declared_order(table: str, row: dict) -> dict:
-    """The row written as the declaration orders it — id first, then the fields —
+    """The row written as the declaration orders it: id first, then the fields,
     so a store read by a person looks the way the schema reads."""
     declared = schema.of(table) or {}
     fields = declared.get("fields")
@@ -150,16 +150,16 @@ def _stamp(kind: object) -> str:
 
 def _touch(table: str, row: dict, at: str | None = None) -> None:
     """Every field the table declares `touch: true` on gets RESTAMPED, on every
-    write and whatever was typed — the row's own "last written" instant.
+    write and whatever was typed: the row's own "last written" instant.
 
     It is what last-write-wins compares (TASK-162): `modifications[].at` only
     moves when the TRACKED field changes (§`_log_status`, the status log), so a row whose
     `text` or `desc` changed without its `status` carries no timestamp at all
-    under that field — which is exactly the case last-write-wins has to settle.
+    under that field, which is exactly the case last-write-wins has to settle.
 
     `at` lets a caller assert the instant instead of taking the write's own
     now(): the motor stamps the row with the EDIT's own moment (when the person
-    actually wrote it), not the moment it happened to reach this store — two
+    actually wrote it), not the moment it happened to reach this store: two
     edits reconciled out of order must still compare by when they were MADE.
     """
     declared = schema.of(table) or {}
@@ -175,7 +175,7 @@ def _log_status(table: str, row: dict, previous: dict | None) -> None:
     """A field that declares `tracks` gets the change appended, on every path.
 
     It is how the date a task was finished and the date it was cancelled exist
-    without a stamp field for each — and it is why the log is written by the
+    without a stamp field for each, and it is why the log is written by the
     engine rather than by whoever remembered to.
     """
     declared = schema.of(table) or {}

@@ -6,15 +6,15 @@ Run from the repository root:
 
 **Why this exists at all.** Building the release is `pyinstaller <spec>`, and
 running that on whatever machine is at hand makes the artifact's portability an
-accident of that machine — measured, the same source built on a rolling
+accident of that machine: measured, the same source built on a rolling
 distribution needed `GLIBC_2.44` and would not start on a Debian a year newer
 than it; built on the base `builder.json` pins, it needed `2.35` and started.
 Nothing in the code differs between the two. The BUILD differs, so the build is
 what has to be pinned and reproducible.
 
 **What it does, and nothing else.** Copies the tree to a scratch directory,
-runs the pinned builder over it — o spec único, com as dependências de
-desenvolvimento instaladas pelos hashes — e entrega o resultado ao portão
+runs the pinned builder over it: o spec único, com as dependências de
+desenvolvimento instaladas pelos hashes, e entrega o resultado ao portão
 (`release.floor`) antes de qualquer coisa voltar. What lands in `dist/` is a release
 that held the floor it declared, or nothing at all.
 
@@ -36,7 +36,7 @@ from release import floor, sbom
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-# The declaration has ONE home and the gate reads it too — a floor written in
+# The declaration has ONE home and the gate reads it too: a floor written in
 # two places is a floor that disagrees with itself.
 DECLARED = floor.DECLARED
 
@@ -49,7 +49,7 @@ ALWAYS = frozenset({
     ".git", ".venv", "__pycache__", ".claude", "atchi.egg-info", "build",
 })
 
-# And what only the root carries — this checkout is also a Working Folder, and
+# And what only the root carries: this checkout is also a Working Folder, and
 # the person's folder is not the product. The folders keep BOTH spellings: a
 # checkout may still carry the retired one (`Arquivos/`, `Files/`) beside the
 # current one.
@@ -64,7 +64,7 @@ class BuildError(Exception):
 
 
 def declared() -> dict:
-    """`builder.json` — the machine, the floor, and what must be installed."""
+    """`builder.json`: the machine, the floor, and what must be installed."""
     data = json.loads(DECLARED.read_text(encoding="utf-8"))
     builder = data["builder"]
     return {
@@ -148,13 +148,13 @@ def main(argv: list[str] | None = None) -> int:
     for built in published:
         shutil.copy2(built, ROOT / "dist" / built.name)
     # : the SBOM, beside the binaries. Every number it carries is read
-    # from the checkout at ROOT — `builder.json` and the two requirements
-    # files — and none of it depends on the container that just ran, so it is
+    # from the checkout at ROOT (`builder.json` and the two requirements
+    # files), and none of it depends on the container that just ran, so it is
     # written from the HOST.
     manifest = sbom.write(said, ROOT / "dist")
     print("Published: " + ", ".join(built.name for built in published)
           + f", {manifest.name}")
-    print(f"The scratch stays in {scratch} — root owns it, and the disk is cheap.")
+    print(f"The scratch stays in {scratch}: root owns it, and the disk is cheap.")
     return 0
 
 

@@ -2,7 +2,7 @@
 
 O Jev decide a ação e a tabela (o canônico) e aponta ONDE, na frase, elas
 estão escritas (o trecho). O código gasta os trechos apontados antes de ler os
-argumentos — que é o que impede `joga` de virar o `text` da tarefa. Uma LEITURA
+argumentos, que é o que impede `joga` de virar o `text` da tarefa. Uma LEITURA
 aplica direto; uma ESCRITA sempre pergunta, e a frase canônica que o
 "Confirmar" reenvia fecha em vez de re-perguntar ao Jev para sempre.
 """
@@ -73,7 +73,7 @@ class SpanCase(unittest.TestCase):
 class TheAgreement(SpanCase):
     def test_a_readable_sentence_still_goes_through_jev(self):
         # SEM atalho: mesmo uma frase que o matcher lê passa pelo Jev. Uma LEITURA
-        # aplica direto — o Jev decidiu, e isso é visível.
+        # aplica direto: o Jev decidiu, e isso é visível.
         found = self.read("lista os itens", "list", "item", "lista", "itens")
         self.assertIsInstance(found, Proposal)
         self.assertEqual((found.action, found.table), ("list", "item"))
@@ -89,7 +89,7 @@ class TheSlang(SpanCase):
     # it; the slang is the Jev's span, never text.
 
     def test_it_confirms_with_a_canonical_sentence_and_not_the_slang(self):
-        # A ESCRITA sempre pergunta — e a pergunta traz a frase canônica, sem a gíria.
+        # A ESCRITA sempre pergunta, e a pergunta traz a frase canônica, sem a gíria.
         found = self.read("bota uma penca", "create", "item", "bota", "penca")
         self.assertIsInstance(found, Question)
         self.assertEqual(found.key, assist.ASK_KEY)
@@ -99,7 +99,7 @@ class TheSlang(SpanCase):
 
     def test_the_confirmed_canonical_sentence_reads_without_jev(self):
         # O que o "Confirmar" reenvia é a frase canônica MARCADA (`confirmed`):
-        # `propose` a lê SÓ com o matcher — não volta a perguntar ao Jev.
+        # `propose` a lê SÓ com o matcher: não volta a perguntar ao Jev.
         from atchi.nlu import propose
         with mock.patch.object(jev, "_post", side_effect=AssertionError("no Jev")):
             found = propose("criar item revisor sozinho", language="pt_BR",

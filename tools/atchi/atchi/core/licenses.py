@@ -2,7 +2,7 @@
 
 A regra que este módulo responde é uma do §3: um terceiro só viaja dentro de um
 artefato se a licença permitir, e **o que a licença exigir viaja junto**. O
-Atchi é entregue como UM arquivo — sem pasta ao lado para pôr um aviso — então
+Atchi é entregue como UM arquivo (sem pasta ao lado para pôr um aviso), então
 os avisos viajam dentro dele e saem pela palavra `license`. É a razão de este
 módulo existir: sem ele o artefato carrega Python e o bootloader do PyInstaller
 sem os termos deles, que é exatamente o que as licenças proíbem.
@@ -24,7 +24,7 @@ it is answered before anything of the person's is touched, and nothing gates it.
 
 **What it does not do: it does not read the licence back off a binary.** The
 declaration is written by whoever embeds a component, and the suite checks it
-against the payload lists — a scan for strings inside a frozen artifact would be
+against the payload lists: a scan for strings inside a frozen artifact would be
 a guess about a format, and the manifest is a fact somebody states.
 """
 
@@ -38,7 +38,7 @@ from atchi import __version__
 from atchi.i18n import tr
 
 # Where the notices travel: `atchi/vendor/licenses/`, the arithmetic `_common.py` uses
-# for its payload — the frozen loader sets `__file__` to
+# for its payload: the frozen loader sets `__file__` to
 # `<sys._MEIPASS>/atchi/core/licenses.py`, so `parents[1]` is `atchi/` in both worlds
 # and `parents[2]` is the tree's root, which the build also collects as the
 # bundle's root (`("LICENSE.md", ".")` no spec).
@@ -71,15 +71,15 @@ class Component:
     note: str = ""
 
     def spelled(self) -> str:
-        """The component as one line: `Python 3.14 — PSF-2.0`."""
+        """The component as one line: `Python 3.14: PSF-2.0`."""
         named = f"{self.name} {self.version}" if self.version else self.name
-        return f"{named} — {self.license}"
+        return f"{named}: {self.license}"
 
 
 def declared(artifact: str) -> tuple[Component, ...]:
     """Every component `artifact` carries, in the declaration's order.
 
-    An empty answer means the declaration did not travel with the build — the
+    An empty answer means the declaration did not travel with the build: the
     state a spec that forgot the payload produces. It is not silent: the suite
     reads the same file and refuses a build that would answer nothing
     (`atchi/tests/test_licenses.py`).
@@ -123,7 +123,7 @@ def notice(component: Component) -> str | None:
 
     The path comes from the declaration and is resolved against the tree's root,
     which is the repository from a checkout and the bundle from a frozen
-    artifact — the same arithmetic, so the answer is the same in both.
+    artifact: the same arithmetic, so the answer is the same in both.
     """
     try:
         return (ROOT / component.text).read_text(encoding="utf-8")
@@ -132,7 +132,7 @@ def notice(component: Component) -> str | None:
 
 
 def product() -> str | None:
-    """The Atchi's own licence — the MIT that `LICENSE.md` spells at the root."""
+    """The Atchi's own licence: the MIT that `LICENSE.md` spells at the root."""
     try:
         return PRODUCT.read_text(encoding="utf-8")
     except OSError:
@@ -143,7 +143,7 @@ def report(artifact: str, texts: bool = False) -> str:
     """The whole answer of the `license` word, in the active language.
 
     The shape is the product's and not a lawyer's: what the Atchi is licensed as,
-    what THIS artifact carries, and — when asked — each third party's own text.
+    what THIS artifact carries, and, when asked, each third party's own text.
     The texts stay behind `texts` because they are the vendors' whole legalese,
     tens of kilobytes of it, and a person asking what the binary carries is not
     usually asking to read them; the flag is how whoever needs them reaches them,

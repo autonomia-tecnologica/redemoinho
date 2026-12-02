@@ -1,4 +1,4 @@
-"""A credencial do Jev — uma porta só, e um lugar só.
+"""A credencial do Jev: uma porta só, e um lugar só.
 
 A precedência é fechada: `ATCHI_JEV_API_KEY` primeiro, e quando ela existe a
 leitura não toca a pasta; sem ela, `App/jev.key`, uma linha e modo `0600`.
@@ -6,7 +6,7 @@ Nunca `settings.json`: aquele arquivo é o que a pessoa ajusta e lista, e uma
 chave listada é uma chave mostrada.
 
 **O valor não sai por esta porta, a não ser para quem vai chamar o serviço.**
-`status` responde a origem e um fingerprint curto — o suficiente para saber se a
+`status` responde a origem e um fingerprint curto, o suficiente para saber se a
 chave mudou, e nada que permita usá-la.
 
 `store` e `clear` são escritas, e a primeira escrita é o que cria a pasta: eles
@@ -74,7 +74,7 @@ def source() -> str:
 
 
 def fingerprint(value: str | None = None) -> str | None:
-    """Um identificador curto da chave — nunca a chave."""
+    """Um identificador curto da chave, nunca a chave."""
     if value is None:
         value = api_key()
     if not value:
@@ -102,7 +102,7 @@ def clear() -> bool:
     """Apaga `App/jev.key`; um arquivo que não existe não é erro.
 
     `True` quando havia um arquivo para apagar. A variável de ambiente não é
-    tocada — ela não é da pasta.
+    tocada, ela não é da pasta.
     """
     where = key_file()
     if not where.exists():

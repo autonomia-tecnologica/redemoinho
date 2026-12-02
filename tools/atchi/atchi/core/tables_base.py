@@ -1,4 +1,4 @@
-"""The table engine's ground — the refusal, the identity of a row and the words
+"""The table engine's ground: the refusal, the identity of a row and the words
 of a declaration.
 
 Everything else of `atchi.core.tables` stands on this module and none of it stands
@@ -15,7 +15,7 @@ from atchi.i18n import tr
 
 ACTIONS = ("list", "view", "create", "edit", "cancel", "delete")
 
-# The two that only READ, and the rest — the actions that change the folder, and
+# The two that only READ, and the rest: the actions that change the folder, and
 # the ones a version has to carry (§4, ). It is derived from the six above
 # and not written a second time: who writes is the ENGINE's to say, and a list
 # beside this one would drift the day a seventh action arrives.
@@ -24,12 +24,12 @@ WRITES = tuple(action for action in ACTIONS if action not in READS)
 
 # The words a declared default may use instead of a literal: the engine resolves
 # them when the row is born, because only then is "today" a day. They resolve to
-# ISO TEXT, never to a datetime object — the store is JSON, and a date a person
+# ISO TEXT, never to a datetime object: the store is JSON, and a date a person
 # reads is a string on every host (§3, Portabilidade).
 #
 # `now` is a point in time, so it is written the way §4 writes one: UTC, with
 # milliseconds. The machine's zone is a property of whoever reads, never of what
-# is stored — a naive local instant is a value two machines disagree about.
+# is stored: a naive local instant is a value two machines disagree about.
 _WHEN = {
     "today": lambda: date.today().isoformat(),
     "now": lambda: utc(datetime.now(timezone.utc)),
@@ -38,7 +38,7 @@ _WHEN = {
 
 class TableError(Exception):
     """Something the declaration refuses. The message is already in the active
-    language — every surface prints it as it stands."""
+    language: every surface prints it as it stands."""
 
     def __init__(self, key: str, **kw: object):
         self.key = key
@@ -95,7 +95,7 @@ def title(table: str, row: dict) -> str:
 # ------------------------------------------------------------ vocabulary ---
 
 def label(table: str, field: str) -> str:
-    """The field's display name — the schema carries the KEY, i18n the text."""
+    """The field's display name: the schema carries the KEY, i18n the text."""
     declared = schema.field(table, field)
     key = declared.get("label")
     return tr(key) if isinstance(key, str) else field
@@ -129,7 +129,7 @@ def enum_label(table: str, field: str, value: object) -> str:
 # §4 fixes the types and each one has its rule; there is no choice per field.
 # These two are the ones about time, and they are the ones a string cannot be
 # trusted with: a day is a calendar day and an instant is a point in time, and
-# the same words mean different things in each — so each shape is checked
+# the same words mean different things in each, so each shape is checked
 # before anything parses it.
 _DAY_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _INSTANT_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
@@ -138,8 +138,8 @@ _INSTANT_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
 def utc(value: datetime) -> str:
     """A point in time written the one way §4 allows: UTC, with milliseconds.
 
-    It is public because §4's types are the core's, and whoever must WRITE one —
-    the engine here, and the interpreter reading a sentence into an instant —
+    It is public because §4's types are the core's, and whoever must WRITE one,
+    the engine here, and the interpreter reading a sentence into an instant,
     writes it through this and not through a second spelling of its own.
     """
     return value.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace(

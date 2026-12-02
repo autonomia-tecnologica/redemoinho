@@ -1,4 +1,4 @@
-"""Os atos sobre `Arquivos/` (`atchi.files.ops`) — sem passar pela CLI."""
+"""Os atos sobre `Arquivos/` (`atchi.files.ops`), sem passar pela CLI."""
 
 from __future__ import annotations
 

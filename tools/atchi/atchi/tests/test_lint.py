@@ -1,7 +1,7 @@
 """The lint gate (B-5): `ruff` and `mypy` come back clean, or the suite fails.
 
 Both are development tools (`pip install -e '.[dev]'`) and both read their
-configuration from `pyproject.toml` — the rules live there and not here. A tool
+configuration from `pyproject.toml`: the rules live there and not here. A tool
 that is not installed in the `.venv` skips its test with the reason, instead of
 failing the suite on a machine that only runs the product.
 """
@@ -18,7 +18,8 @@ TIMEOUT = 600
 
 
 def available(tool: str) -> bool:
-    probe = subprocess.run(  # noqa: S603 — this interpreter, asking for a module
+    # This interpreter, asking for a module.
+    probe = subprocess.run(  # noqa: S603
         [sys.executable, "-m", tool, "--version"],
         capture_output=True, text=True, cwd=ROOT, check=False,
     )
@@ -26,7 +27,8 @@ def available(tool: str) -> bool:
 
 
 def run(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(  # noqa: S603 — this interpreter, running a dev tool
+    # This interpreter, running a dev tool.
+    return subprocess.run(  # noqa: S603
         [sys.executable, "-m", *args],
         capture_output=True, text=True, cwd=ROOT, timeout=TIMEOUT, check=False,
     )

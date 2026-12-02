@@ -1,4 +1,4 @@
-# Development dependencies — pinned in version AND hashing, like every other
+# Development dependencies: pinned in version AND hashing, like every other
 # dependency (§3, Dependência externa). None of them is a runtime dependency: the
 # product itself is stdlib only.
 #

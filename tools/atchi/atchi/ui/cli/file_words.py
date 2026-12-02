@@ -14,12 +14,12 @@ from atchi.ui.cli.common import reject as _reject
 
 
 def _license(rest: list[str], texts: bool = False) -> int:
-    """`atchi license` — what this artifact carries from outside, and its terms.
+    """`atchi license`: what this artifact carries from outside, and its terms.
 
     The word is the notices' only door: the artifact is ONE file, so there is no
     folder beside it for a third party's licence to sit in, and what the licence
     demands has to come out of the artifact itself. What comes out by default is
-    the summary — what the Atchi is licensed as, and one line per component —,
+    the summary (what the Atchi is licensed as, and one line per component),
     because the vendors' texts are tens of kilobytes of legalese and nobody
     asking what the binary carries is asking to read them; `--include-texts` is
     how whoever needs them reaches them, and the help says the flag, like every
@@ -38,7 +38,7 @@ def _license(rest: list[str], texts: bool = False) -> int:
 
 
 def _search(rest: list[str]) -> int:
-    """`atchi search <termo>` — the live search over files and tables (B-21).
+    """`atchi search <termo>`: the live search over files and tables (B-21).
 
     The term is ONE argument (a phrase the shell split in two is two phrases),
     and `--json` carries the hits as data under `hits`. Nothing is written, so a
@@ -63,7 +63,7 @@ def _search(rest: list[str]) -> int:
 
 
 def _installed(word: str, rest: list[str]) -> int:
-    """`atchi install` and `atchi uninstall` — the file, where commands are found.
+    """`atchi install` and `atchi uninstall`: the file, where commands are found.
 
     What the word takes is `--bin <directory>`, and that is the whole of it:
     the artifact is not fetched and not copied, and a new one arrives by the
@@ -87,7 +87,7 @@ def _installed(word: str, rest: list[str]) -> int:
         return OK if outcome in (install.REMOVED, install.NOTHING) else REFUSED
     except io.ReadOnly as error:
         # The link and the record are both writes, and the read-only switch is
-        # the one writer's rule — the same answer every engine gives (§3).
+        # the one writer's rule: the same answer every engine gives (§3).
         print(tr("cli.error.read_only", where=error.where))
         return REFUSED
 

@@ -10,7 +10,7 @@ from atchi.ui.cli.common import reject as _reject
 
 
 def _assist(rest: list[str]) -> int:
-    """`atchi assist "<frase>"` — o que o Jev proporia, sem rodar nada.
+    """`atchi assist "<frase>"`: o que o Jev proporia, sem rodar nada.
 
     A frase é UM argumento, a mesma regra que `ask` já segue: uma frase que o
     shell partiu em duas são duas frases.

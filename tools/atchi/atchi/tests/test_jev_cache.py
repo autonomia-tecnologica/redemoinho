@@ -2,7 +2,7 @@
 
 O Jev é um serviço de FORA, e cada leitura é uma chamada. O cache guarda o que
 ele respondeu, por frase normalizada + idioma, e a repetida responde sem rede e
-sem chave — a decisão já está na pasta. O que estes testes prendem: o que o Jev
+sem chave: a decisão já está na pasta. O que estes testes prendem: o que o Jev
 respondeu fica guardado, a segunda vez não toca o transporte, a chave do cache
 ignora caixa/acento/pontuação, e uma entrada que o motor não reconhece mais é
 um miss (o cache não serve lixo).
@@ -147,7 +147,7 @@ class TheHit(CacheCase):
 class TheStaleEntry(CacheCase):
     def test_an_entry_under_the_old_raw_key_is_not_read_and_the_file_remains(self):
         # A versão anterior gravava `idioma:frase`; a chave agora é um hash. A
-        # entrada antiga é um miss — e o arquivo não é apagado: o que outra
+        # entrada antiga é um miss, e o arquivo não é apagado: o que outra
         # versão escreveu não é desta para destruir.
         old_key = f"pt_BR:{assist._normalize('joga os itens')}"
         entry = {

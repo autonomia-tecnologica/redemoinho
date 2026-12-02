@@ -1,10 +1,10 @@
-"""Rows in and out — the `.jsonl` store, and the counter that keeps an id spent.
+"""Rows in and out: the `.jsonl` store, and the counter that keeps an id spent.
 
 A store is one line per row, one row per JSON object, in file order. Nothing here
 knows what a field means: the schema says that, and the engine applies it.
 
 **The id counter lives in the Working Folder, not in the schema.** It counts what
-happened in *this* folder, and the schema is the instance's too — putting the
+happened in *this* folder, and the schema is the instance's too: putting the
 two in one file would mix a numbering that is written many times with a
 declaration a person edits rarely. It goes in `app/counters.json`, and it is
 written BEFORE the row: a number that was handed
@@ -101,7 +101,7 @@ def counter(table: str) -> int:
     """The highest number the folder remembers having spent for `table`.
 
     Spent, not next: the remembered number is one an id already used. That is
-    the whole point — the row may be gone from the store and the number is still
+    the whole point: the row may be gone from the store and the number is still
     taken.
     """
     return counters().get(table, 0)
@@ -124,7 +124,7 @@ def spend(table: str, number: int) -> None:
     """Record a number as spent WITHOUT handing it out.
 
     `delete` is the caller, and it is the whole reason this is a door of its own:
-    the row is taken out, and the number may not come back — the next `allocate`
+    the row is taken out, and the number may not come back: the next `allocate`
     would otherwise start again from the highest row still standing and hand a
     second row an id a person's notes and commits already carry.
     """

@@ -1,8 +1,8 @@
 """The interpreter: the date, the time and the number, read in the active language.
 
 Whoever does the work inside the `nlu` layer is this module (glossary). What it
-consults is the grammar of the language being written — code, one module per
-language — and what it answers in are the two fixed types of §4 together with
+consults is the grammar of the language being written: code, one module per
+language, and what it answers in are the two fixed types of §4 together with
 the plain number: a `day` is the writer's local calendar day, an `instant` is a
 point in time in UTC, and the same sentence read in São Paulo and in Lisbon is
 one same day and two different instants.
@@ -34,8 +34,8 @@ def resolve(
 ) -> Reading:
     """What the active language's grammar reads in `text`, for a field of `kind`.
 
-    `now` is the clock the relative phrases hang from — `hoje`, `sexta`, `amanhã`
-    — and it is injectable so the ruler is deterministic: production passes
+    `now` is the clock the relative phrases hang from (`hoje`, `sexta`, `amanhã`),
+    and it is injectable, so the ruler is deterministic: production passes
     nothing and gets the machine's clock and the machine's zone, which is the
     zone of whoever is typing. The reading is then a `Value`, a `Residue` or a
     `Question`; an expression that names a value which cannot exist raises

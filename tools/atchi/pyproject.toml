@@ -7,7 +7,7 @@ name = "atchi"
 description = "Camada de produtividade para controle de LLMs"
 dynamic = ["version"]
 requires-python = ">=3.14.7"
-# The product's own licence, and the file it is written in — the same one the
+# The product's own licence, and the file it is written in: the same one the
 # build collects into the artifact and `atchi license` prints (§3, ).
 # The metadata says what the root says; the third parties' terms are NOT here,
 # because they are not the product's, and their one home is
