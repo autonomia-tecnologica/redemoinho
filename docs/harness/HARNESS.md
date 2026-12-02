@@ -87,10 +87,11 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   no commit e segue; a pessoa veta no PR.
 - Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (repo de que a
   sessão não é dona, cofre de segredos) não vira item: a sessão entrega esse comando ou patch e segue.
-- Ação pontual que precisa do acesso da pessoa: a sessão escreve
-  `${XDG_STATE_HOME:-$HOME/.local/state}/pendencias/<sessao>.sh` com `TITULO` e `SESSAO`, log em
-  `log` e decisões em `decisoes`, na mesma pasta, e para; a pessoa roda, a sessão lê, valida e apaga
-  o script. O `listar.sh` da pasta mostra tudo. A sessão nunca executa o script. Detalhe em
+- Ação pontual que precisa do acesso da pessoa: a sessão escreve um arquivo oculto direto na home,
+  `~/.pendencia-<sessao>.sh`, com `TITULO` e `SESSAO`, log em `~/.pendencia.log` e decisões em
+  `~/.pendencia.decisoes`, e para; a pessoa roda, a sessão lê, valida e apaga. A home não ganha pasta
+  nem arquivo permanente; esses três arquivos são a exceção inteira. Para listar, um laço
+  `for f in ~/.pendencia-*.sh; do bash "$f"; done`. A sessão nunca executa o script. Detalhe em
   `regras/pendencias.md`.
 - Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
