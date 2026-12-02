@@ -93,7 +93,7 @@
   "blockers": [
     { "id": "license", "why": "o redemoinho não tem LICENSE; decidir licença de código e de conteúdo antes de publicar" },
     { "id": "consumer-tests", "why": "brand/tests/test_tokens.py lê dotfiles, apps e portal; o repo de identidade não pode depender de consumidor" },
-    { "id": "absolute-paths", "why": "apps/*/config.json aponta para /home/user e para brand/..." },
+    { "id": "absolute-paths", "why": "apps/*/config.json aponta para ~ e para brand/..." },
     { "id": "secrets", "why": "dotfiles/secrets.enc.yaml (sops/age) fica no repo de dotfiles, nunca na identidade" },
     { "id": "third-party-logos", "why": "o tema usa SVG oficial instalado pelo pacote; licença e marca são do app" },
     { "id": "service-icons-pending", "why": "Subtitles e LanguageTool ainda não têm logo oficial vetorial; seguem com placeholder próprio (brand/services/own/)" },
