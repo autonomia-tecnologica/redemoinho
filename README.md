@@ -52,9 +52,16 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Git, remote e deploy
 
-- O repo público `git@github.com:org-exemplo/redemoinho.git` recebe o `main` sanitizado
-  pelo ; ninguém empurra o histórico local (pré-rewrite, com `dotfiles/secrets.enc.yaml` e
-  dados reais) para ele. A instância pessoal segue no repo próprio no NAS (`redemoinho-instancia.git`).
+- Todo item nasce na instância (`instance/`), que é privada e fica fora do git do público. O repo
+  público `git@github.com:org-exemplo/redemoinho.git` é um snapshot: só recebe o que o
+  Fulano Exemplo decidir promover de lá, sanitizado pelo . Ninguém empurra o histórico local (com
+  `dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
+  NAS (`redemoinho-instancia.git`).
+- Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
+  código fica) ou apagar do repositório (sai do git e do histórico). O que sai da instância não sai
+  do público por conta própria, e o que sai do público também considera o remoto.
+- Mudança no público considera o local e o remoto juntos: a sessão prepara os dois (GitHub e NAS,
+  quando houver) para não divergir, e o push é do Fulano Exemplo.
 - Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates; a instância é única,
   em `instance/`, e guarda o conteúdo real dos três. Os clones de trabalho moram em `media/` e
   `games/`, fora do git do público (repos aninhados, não submodules); o histórico dos templates sobe
