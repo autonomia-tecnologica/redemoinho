@@ -116,7 +116,7 @@ class CliTests(unittest.TestCase):
         self.source = base / "canonical" / "harness"
         self.source.mkdir(parents=True)
         (self.source / "HARNESS.md").write_text("# Harness\n\nRegra de teste.\n", encoding="utf-8")
-        (self.source / "forcado.yaml").write_text("regras: []\n", encoding="utf-8")
+        (self.source / "enforced.yaml").write_text("regras: []\n", encoding="utf-8")
         self.env = dict(os.environ, HOME=str(self.home), AT_WS_CONFIG=str(self.config),
                         WS_STATE=str(base / "state-cache"), AT_HARNESS_DIR=str(self.harness),
                         AT_HARNESS_SOURCE=str(self.source), AT_WS_INSTALL_STATE=str(base / "install-state"))
@@ -197,7 +197,7 @@ class CliTests(unittest.TestCase):
         self.assertIn(t("config.harness.applied", path=str(self.harness)), applied.stdout)
         doctor = self.run_doctor()
         self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
-        lean = ROOT / "harness" / "HARNESS.md"
+        lean = ROOT.parent.parent / "docs" / "harness" / "HARNESS.md"
         self.assertEqual((self.harness / "HARNESS.md").read_bytes(), lean.read_bytes())
         security = self.harness.parent / "security"
         for name in ("gate.py", "settings.json", "paths.py"):

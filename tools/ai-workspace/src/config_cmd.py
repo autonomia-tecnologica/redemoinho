@@ -9,9 +9,9 @@
      kind, path and value; the identities already applied are kept in state/config-offered.json next
      to config.yaml, so a pattern the person removed does not come back.
   2. the installed harness (~/.local/share/ai-workspace/harness): drift.check() reports it and
-     installer.overlay_harness writes harness_source() over it: this checkout's harness/ (regras/ included),
+     installer.overlay_harness writes harness_source() over it: this checkout's docs/harness (regras/ included),
      or the canonical source only when there is none. Only what the overlay installed before (state/
-     harness-overlay.json) and the source no longer has is removed; forcado.yaml, source.json and extras stay.
+     harness-overlay.json) and the source no longer has is removed; enforced.yaml, source.json and extras stay.
   3. the installed security/ files (gate.py, paths.py, yaml_min.py, i18n/pt-BR.json): byte compare
      with this checkout, the same files that installer.install_policy_files writes. Applying copies them again, on its own, even when the harness
      itself has no drift. Missing files count as drift.
@@ -352,8 +352,9 @@ def _inside(path, root):
 
 
 def harness_source():
-    """Directory copied to the installed harness: this checkout's `harness/` (the text `workspace
-    update` brings with the code), or AT_HARNESS_SOURCE when the tests set it."""
+    """Directory copied to the installed harness: this checkout's `docs/harness` (or `harness/`
+    in a packaged install, the text `workspace update` brings with the code), or AT_HARNESS_SOURCE
+    when the tests set it."""
     return installer.harness_source()
 
 

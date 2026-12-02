@@ -1,7 +1,7 @@
 """Tests for the generic administrative-command rule (backlog ).
 
 The rule is a category, not a tool: the written harness never names an elevation program, and the
-deterministic brake denies the category through the `admin` list in `harness/forcado.yaml`.
+deterministic brake denies the category through the `admin` list in `harness/enforced.yaml`.
 """
 import json
 import os
@@ -13,7 +13,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RULES_PATH = ROOT / "harness" / "forcado.yaml"
+REPO = ROOT.parent.parent
+HARNESS = REPO / "docs" / "harness"
+RULES_PATH = HARNESS / "enforced.yaml"
 BASH = "/bin/bash" if Path("/bin/bash").exists() else "bash"
 TOOL_NAMES = re.compile(r"pkexec|polkit|kdialog|zenity|\bsudo\b", re.IGNORECASE)
 
@@ -27,12 +29,13 @@ def read_rules():
 
 
 def rule_files():
-    files = [ROOT / "harness" / "HARNESS.md", ROOT / "harness" / "README.md",
-             ROOT / "harness" / "ORIGEM.md", ROOT / "README.md", ROOT / "SECURITY.md",
+    docs = REPO / "docs" / "tools" / "ai-workspace"
+    files = [HARNESS / "HARNESS.md", HARNESS / "README.md",
+             HARNESS / "ORIGEM.md", docs / "README.md", docs / "SECURITY.md",
              ROOT / "install.sh", ROOT / "remove.sh", ROOT / "bin" / "workspace"]
-    files.extend(sorted((ROOT / "harness" / "regras").glob("*.md")))
+    files.extend(sorted((HARNESS / "regras").glob("*.md")))
     files.extend(sorted((ROOT / "i18n").glob("*")))
-    files.extend(sorted((ROOT / "docs" / "pt_BR").glob("*.md")))
+    files.extend(sorted((REPO / "docs" / "tools" / "ai-workspace" / "docs" / "pt_BR").glob("*.md")))
     files.extend(sorted((ROOT / "src").rglob("*.py")))
     return [path for path in files if path.is_file()]
 
@@ -74,9 +77,9 @@ class AdminRuleTest(unittest.TestCase):
 
     def test_written_rules_never_name_a_tool(self):
         for path in rule_files():
-            with self.subTest(path=path.relative_to(ROOT)):
+            with self.subTest(path=path.relative_to(REPO)):
                 match = TOOL_NAMES.search(path.read_text(encoding="utf-8"))
-                self.assertIsNone(match, f"{path.relative_to(ROOT)}: {match.group(0) if match else ''}")
+                self.assertIsNone(match, f"{path.relative_to(REPO)}: {match.group(0) if match else ''}")
 
     def test_committed_settings_keep_the_admin_deny(self):
         settings = json.loads((ROOT / "security" / "settings.json").read_text(encoding="utf-8"))

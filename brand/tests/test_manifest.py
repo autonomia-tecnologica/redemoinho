@@ -51,7 +51,13 @@ class ManifestTests(unittest.TestCase):
             path = ROOT / entry["path"]
             with self.subTest(path=entry["path"]):
                 self.assertTrue(path.exists(), entry["path"])
-                self.assertTrue(path.resolve().is_relative_to((ROOT / "brand").resolve()))
+                brand = (ROOT / "brand").resolve()
+                docs = (ROOT / "docs" / "brand").resolve()
+                resolved = path.resolve()
+                self.assertTrue(
+                    resolved.is_relative_to(brand) or resolved.is_relative_to(docs),
+                    entry["path"],
+                )
                 self.assertNotIn(entry["path"], seen)
                 seen.add(entry["path"])
 
@@ -93,16 +99,16 @@ class ManifestTests(unittest.TestCase):
     def test_new_documents_are_included(self):
         included = {entry["path"] for entry in MANIFEST["includes"]}
         for rel in (
-            "brand/RULES.md",
-            "brand/AGENTS.md",
-            "brand/ICONS.md",
+            "docs/brand/RULES.md",
+            "docs/brand/AGENTS.md",
+            "docs/brand/ICONS.md",
             "brand/manifest.json",
             "brand/desktop",
             "brand/desktop/symbolic",
             "brand/desktop/upstream",
             "brand/services/own",
             "brand/services/upstream",
-            "brand/services/README.md",
+            "docs/brand/services/README.md",
             "brand/svg_raster.py",
             "brand/service_preview.py",
             "brand/android",

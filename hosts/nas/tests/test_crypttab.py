@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 HOSTS_NAS = Path(__file__).resolve().parents[1]
-README = HOSTS_NAS / "README.md"
+README = HOSTS_NAS.parents[1] / "docs" / "hosts" / "nas" / "README.md"
 CRYPTTAB = HOSTS_NAS / "etc" / "crypttab"
 SELF = Path(__file__).resolve()
 

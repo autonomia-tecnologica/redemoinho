@@ -20,6 +20,13 @@ import i18n  # noqa: E402
 import updater  # noqa: E402
 
 SKIP_COPY = shutil.ignore_patterns(".git", ".claude", "__pycache__")
+# The package is `tools/ai-workspace`; the harness text lives next to it, in `docs/harness`.
+REPO_HARNESS = ROOT.parent.parent / "docs" / "harness"
+
+
+def copy_package(destination):
+    shutil.copytree(ROOT, destination, ignore=SKIP_COPY)
+    shutil.copytree(REPO_HARNESS, Path(destination) / "harness")
 
 
 def git(cwd, *args):
@@ -59,7 +66,7 @@ class UpdateTest(unittest.TestCase):
         self.installed_harness = self.share / "harness"
 
         self.remote = self.root / "remote"
-        shutil.copytree(ROOT, self.remote, ignore=SKIP_COPY)
+        copy_package(self.remote)
         git(self.remote, "init", "-q", "-b", "main")
         git(self.remote, "add", "-A")
         git(self.remote, "commit", "-q", "-m", "initial")
@@ -158,8 +165,8 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual((self.installed_harness / "EXTRA.md").read_text(encoding="utf-8"), "extra\n")
         self.assertEqual(
             (self.installed_harness / "README.md").read_text(encoding="utf-8"), "harness novo\n")
-        self.assertEqual((self.installed_harness / "forcado.yaml").read_text(encoding="utf-8"),
-                         (self.clone / "harness" / "forcado.yaml").read_text(encoding="utf-8"))
+        self.assertEqual((self.installed_harness / "enforced.yaml").read_text(encoding="utf-8"),
+                         (self.clone / "harness" / "enforced.yaml").read_text(encoding="utf-8"))
         record = self.record().read_text(encoding="utf-8")
         self.assertIn(before, record)
         self.assertIn(new, record)
@@ -275,7 +282,7 @@ class UpdateTest(unittest.TestCase):
     # --- dev checkout -----------------------------------------------------------------------------
     def test_dev_checkout_only_carries_harness_and_config_without_git(self):
         dev = self.root / "dev"
-        shutil.copytree(ROOT, dev, ignore=SKIP_COPY)
+        copy_package(dev)
         (dev / "harness" / "README.md").write_text("harness de dev\n", encoding="utf-8")
         clone_head = self.head()
         shown = self.run_update([], script=dev / "bin" / "workspace")
@@ -290,7 +297,7 @@ class UpdateTest(unittest.TestCase):
 
     def test_rollback_is_refused_on_a_dev_checkout(self):
         dev = self.root / "dev"
-        shutil.copytree(ROOT, dev, ignore=SKIP_COPY)
+        copy_package(dev)
         result = self.run_update(["--rollback"], script=dev / "bin" / "workspace")
         self.assertEqual(result.returncode, 1)
         self.assertIn(i18n.t("update.rollback.dev"), result.stderr)

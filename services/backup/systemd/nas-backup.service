@@ -1,6 +1,6 @@
 [Unit]
 Description=Backup do NAS: tar do Radicale e do Vaultwarden, cópia do Syncthing, dos repos git e da VPS no HD, depois HD inteiro para o Backblaze B2 (, 112, 113, 115 e 126)
-Documentation=file:///srv/redemoinho/services/backup/README.md
+Documentation=file:///srv/redemoinho/docs/services/backup/README.md
 # Sem o HD de backup montado, falha sem gravar nada (aparece em systemctl --failed).
 RequiresMountsFor=/mnt/Backup /home/fulano
 Wants=network-online.target

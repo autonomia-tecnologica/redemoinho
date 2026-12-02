@@ -1,0 +1,15 @@
+# deps
+
+Dependências de sistema do núcleo, por assunto. `make deps` lê só
+[`arch.txt`](../../deps/arch.txt) e instala com `pacman -S --needed`; os outros arquivos são
+para quando a tarefa pede aquilo (build de APK, cofre/scan).
+
+| arquivo | quando | pacotes |
+|---|---|---|
+| [`arch.txt`](../../deps/arch.txt) | `make test`, `make check` e a CI | python, python-pillow, python-cryptography, python-pytest, python-yaml, git, make, diffutils, librsvg, imagemagick, age, sops |
+| [`python.txt`](../../deps/python.txt) | scripts e ferramentas em Python | python-yaml, python-pillow, python-cryptography, python-pytest |
+| [`android.txt`](../../deps/android.txt) | `make apks` | jdk-openjdk e o Android SDK (platforms/android-35, build-tools/35.0.0) |
+| [`secrets.txt`](../../deps/secrets.txt) | cofre sops/age, `make secrets`, popup de segredo | sops, age, gitleaks, zenity |
+
+Só pacote do repositório oficial do Arch entra nas listas de pacote. O Android SDK
+não é pacote oficial: as instruções ficam em comentário no `android.txt`.

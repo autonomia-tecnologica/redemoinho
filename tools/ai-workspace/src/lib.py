@@ -191,7 +191,7 @@ def profile_settings(name=None):
 
 # --- workspace-generated settings -------------------------------------------------------------
 # The workspace launches Claude Code with one generated settings file per profile: the gate hooks and
-# deny rules from forcado.yaml (or the committed security/settings.json until the harness is
+# deny rules from enforced.yaml (or the committed security/settings.json until the harness is
 # installed), plus the profile's own `settings` map. Access keys never enter this file.
 
 GATE_PY = BASE / "security" / "gate.py"
@@ -256,10 +256,10 @@ def _set_hook_command(settings, command):
 
 def security_base_settings():
     """Hooks + deny of the deterministic gate. The installed harness is used when it has a
-    forcado.yaml; otherwise the committed security/settings.json is the explicit fallback."""
+    enforced.yaml; otherwise the committed security/settings.json is the explicit fallback."""
     installed = paths.harness_dir()
     command = _gate_hook_command(installed)
-    if (installed / "forcado.yaml").is_file():
+    if (installed / "enforced.yaml").is_file():
         try:
             script = security_dir() / "gate.py"
             module = _security_module(script if script.is_file() else GATE_PY)
