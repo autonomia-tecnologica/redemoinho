@@ -22,7 +22,7 @@ from .core import (
     write_files,
 )
 from .dunst import dunst_theme
-from .firefox import firefox_user_chrome, firefox_user_content, firefox_user_js
+from .firefox import firefox_user_js
 from .ghostty import ghostty_theme
 from .gtk import gtk_css, gtk_settings
 from .herdr import herdr_theme
@@ -56,8 +56,6 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "qt6ct/redemoinho.conf": qt6ct_colors(tokens),
         "qt6ct/qt6ct.conf": qt6ct_config(tokens),
         "vlc/redemoinho.conf": vlc_config(tokens),
-        "firefox/userChrome.css": firefox_user_chrome(tokens),
-        "firefox/userContent.css": firefox_user_content(tokens),
         "firefox/user.js": firefox_user_js(tokens),
         "rofi/redemoinho.rasi": rofi_theme(tokens),
         "nwg-menu/menu-start.css": nwg_menu_style(tokens),

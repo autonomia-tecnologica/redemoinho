@@ -232,92 +232,26 @@ class KdeTests(BuildCase):
 
 
 class FirefoxTests(BuildCase):
-    def test_user_js_prefs(self):
+    def test_user_js_sets_the_native_wallpaper(self):
+        firefox = TOKENS["platform"]["firefox"]
         text = self.read("firefox/user.js")
-        for pref in (
-            'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);',
-            'user_pref("browser.theme.toolbar-theme", 0);',
-            'user_pref("browser.theme.content-theme", 0);',
-            'user_pref("layout.css.prefers-color-scheme.content-override", 0);',
-        ):
-            with self.subTest(pref=pref):
-                self.assertIn(pref, text)
-
-    def test_chrome_and_content_use_the_theme(self):
-        firefox = TOKENS["platform"]["firefox"]
-        chrome = self.read("firefox/userChrome.css")
-        self.assertIn(f"--luna-bg: {firefox['background']};", chrome)
-        self.assertIn(f"--luna-accent: {firefox['accent']};", chrome)
-        self.assertIn(f"--luna-focus: {firefox['focus']};", chrome)
-        for selector in ("#nav-bar", ".tabbrowser-tab[selected]", "#sidebar-box",
-                         "menupopup", ".menupopup-arrowscrollbox", "#urlbar",
-                         "#urlbar-input-container",
-                         "#TabsToolbar", "#urlbar-background",
-                         "#PersonalToolbar", "#sidebar-splitter", "#appMenu-popup",
-                         ".urlbarView-row[selected]", ".panel-arrowcontent"):
-            with self.subTest(selector=selector):
-                self.assertIn(selector, chrome)
-        # O fundo nativo da urlbar usa gradiente; sem zerar a imagem o foco
-        # deixa a barra branca por cima da cor do tema.
-        self.assertIn("background-image: none !important;",
-                      css_rule(chrome, "#urlbar-background"))
         self.assertIn(
-            "background-image: none !important;",
-            css_rule(chrome, "#urlbar[focused='true'] > #urlbar-background, "
-                            "#searchbar:focus-within"),
-        )
-        content = self.read("firefox/userContent.css")
-        self.assertIn("@-moz-document", content)
-        self.assertIn(firefox["contentBackground"], content)
-        self.assertIn(firefox["contentText"], content)
-        for selector in ("#errorPageContainer", "#newtab-search-text",
-                         ".top-site-outer .tile", "about:newtab", "about:home"):
-            with self.subTest(selector=selector):
-                self.assertIn(selector, content)
-        self.assertNotIn("@media (prefers-color-scheme: light)", chrome)
-        self.assertNotIn("@media (prefers-color-scheme: light)", content)
-
-    def test_new_tab_uses_the_desktop_wallpaper_and_blank_stays_flat(self):
-        firefox = TOKENS["platform"]["firefox"]
-        wallpaper = TOKENS["wallpaper"]["background"]
-        content = self.read("firefox/userContent.css")
-        self.assertIn('--luna-wallpaper: url("redemoinho-wallpaper.png");', content)
-        self.assertIn(f"background-color: {wallpaper} !important;", content)
-        for rule in (
-            "background-image: var(--luna-wallpaper) !important;",
-            "background-size: cover !important;",
-            "background-position: center center !important;",
-            "background-repeat: no-repeat !important;",
-            "background-attachment: fixed !important;",
-        ):
-            with self.subTest(rule=rule):
-                self.assertIn(rule, content)
-
-        # url() exige o endereço exato; a nova aba carrega about:newtab com
-        # fragmento, então só o prefixo casa (bug visto no Firefox 161).
-        newtab = re.search(
-            r"@-moz-document url-prefix\('about:newtab'\), "
-            r"url-prefix\('about:home'\) \{(.+?)\n\}",
-            content,
-            re.S,
-        )
-        self.assertIsNotNone(newtab)
-        block = newtab.group(1)
-        self.assertIn("background-image: var(--luna-wallpaper) !important;", block)
-        self.assertIn(f"background-color: {wallpaper} !important;", block)
-        for selector in ("#root", "#root > *", ".outer-wrapper", ".activity-stream",
-                         ".main-content"):
-            with self.subTest(selector=selector):
-                self.assertIn(selector, block)
-
-        blank = re.search(
-            r"@-moz-document url\('about:blank'\) \{(.+?)\n\}", content, re.S)
-        self.assertIsNotNone(blank)
-        flat = blank.group(1)
+            'user_pref("browser.newtabpage.activity-stream.newtabWallpapers.wallpaper", '
+            f'"{firefox["wallpaper"]}");', text)
         self.assertIn(
-            f"background-color: {firefox['contentBackground']} !important;", flat)
-        self.assertNotIn("background-image", flat)
-        self.assertNotIn("redemoinho-wallpaper.png", flat)
+            'user_pref("browser.newtabpage.activity-stream.newtabWallpapers.user.enabled", true);',
+            text)
+        # O tema é escolhido em about:addons (extensions.json), não numa pref;
+        # e não há CSS de chrome nem de conteúdo.
+        self.assertNotIn("extensions.activeThemeID", text)
+        self.assertNotIn("toolbar-theme", text)
+        self.assertNotIn("content-theme", text)
+        self.assertNotIn("prefers-color-scheme", text)
+
+    def test_generator_only_emits_user_js(self):
+        names = {path.relative_to(self.out).as_posix() for path in self.files}
+        firefox = {name for name in names if name.startswith("firefox/")}
+        self.assertEqual(firefox, {"firefox/user.js"})
 
 
 class YaziTests(BuildCase):

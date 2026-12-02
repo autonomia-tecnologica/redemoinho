@@ -85,7 +85,7 @@ Nada acima pede root. O destino do `install-icons` é
 | GTK 3/4 | `brand/dist/gtk-{3,4}.0/gtk.css` | copiar para `~/.config/gtk-*.0/` | misturar tema claro |
 | KDE/Dolphin | `brand/dist/kde/Redemoinho.colors` | copiar para `~/.local/share/color-schemes/` e apontar `kdeglobals` | editar o esquema instalado |
 | VLC | `brand/dist/vlc/redemoinho.conf` | `brand/install_vlc.py` mescla só `[qt]` no `vlcrc`; `redemoinho-theme` chama | skin `.vlt`, hex à mão |
-| Firefox | `brand/dist/firefox/{userChrome,userContent,user.js}` | copiar para o perfil (`--firefox`) | mexer em perfil errado |
+| Firefox | `brand/dist/firefox/user.js` | copiar para o perfil (`--firefox`); só tema e papel de parede nativos | CSS de chrome/conteúdo, perfil errado |
 | Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |
 | Android (apps) | `brand/dist/android/values/colors.xml` e `brand/dist/android/Luna.java` (copiados pelo `build.py`) | consumir o artefato; ícone adaptativo pela grade | cor nova no app |

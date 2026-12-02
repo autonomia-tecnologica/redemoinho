@@ -3,10 +3,11 @@
 #
 # Fonte única: brand/tokens.json. O script gera brand/dist/ com o make_theme.py,
 # copia (com backup do que não for symlink) e recarrega Sway/Waybar; no Herdr,
-# mescla só o bloco [theme] no config.toml. Firefox é opcional (--firefox)
-# porque mexe no user.js do perfil. Também instala os temas drop-in do OpenCode
-# e do Claude Code e a status line do Claude; não edita cli.json nem
-# settings.json: a seleção fica com a pessoa.
+# mescla só o bloco [theme] no config.toml. O Firefox é opcional (--firefox)
+# e só instala um user.js com o tema e o papel de parede nativos do Firefox;
+# não escreve mais CSS de chrome nem de conteúdo. Também instala os temas
+# drop-in do OpenCode e do Claude Code e a status line do Claude; não edita
+# cli.json nem settings.json: a seleção fica com a pessoa.
 #
 # Se o modo atual for mono, restaura o modo colorido (redemoinho-mode color)
 # antes de copiar. Assim o redemoinho-theme nunca escreve no diretório mono.
@@ -15,7 +16,7 @@
 #   redemoinho-theme              # aplica e recarrega
 #   redemoinho-theme --dry-run    # só mostra o que faria
 #   redemoinho-theme --no-reload  # aplica sem recarregar Sway/Waybar
-#   redemoinho-theme --firefox    # inclui userChrome/userContent/user.js no perfil padrão
+#   redemoinho-theme --firefox    # instala o user.js com tema e papel de parede nativos
 #
 # Variáveis: REDEMOINHO_ROOT (padrão: ~/Repos/redemoinho) e HERDR_CONFIG_PATH
 # (padrão: ~/.config/herdr/config.toml)
@@ -249,33 +250,22 @@ PY
     fi
     if [[ -n "$profile" ]]; then
         [[ "$profile" = /* ]] || profile="$profile_dir/$profile"
-        mkdir -p "$profile/chrome"
-        # Papel de parede da nova aba: o mesmo PNG do desktop, ao lado do
-        # userContent.css (o url("redemoinho-wallpaper.png") resolve no chrome).
-        wallpaper="$DIST/wallpapers/redemoinho-1920x1080.png"
-        if [[ ! -f "$wallpaper" ]]; then
-            if command -v rsvg-convert >/dev/null \
-                && { command -v magick >/dev/null || command -v convert >/dev/null; }; then
+        # O tema e o papel de parede agora são nativos do Firefox: o user.js
+        # só carrega as duas preferências. Um userChrome/userContent gerado
+        # por nós antes sobrescrevia a interface e é removido (com backup).
+        for stale in "$profile/chrome/userChrome.css" "$profile/chrome/userContent.css"; do
+            if [[ -f "$stale" ]] && grep -q "brand/make_theme.py" "$stale" 2>/dev/null; then
                 if (( dry_run )); then
-                    run python3 "$BRAND/make_wallpaper.py"
-                elif ! python3 "$BRAND/make_wallpaper.py" >/dev/null; then
-                    echo "aviso: não consegui gerar $wallpaper; a nova aba fica na cor do tema" >&2
+                    printf 'remove (backup): %s\n' "$stale"
+                else
+                    bak="$stale.bak.$(date +%Y%m%d_%H%M%S)"
+                    mv "$stale" "$bak"
+                    echo "backup: $bak"
                 fi
-            else
-                echo "aviso: rsvg-convert/ImageMagick ausentes; nova aba fica na cor do tema" >&2
             fi
-        fi
-        if (( dry_run )); then
-            printf 'copia: %s -> %s\n' "$wallpaper" "$profile/chrome/redemoinho-wallpaper.png"
-        elif [[ -f "$wallpaper" ]]; then
-            install_file "$wallpaper" "$profile/chrome/redemoinho-wallpaper.png"
-        else
-            echo "aviso: falta $wallpaper; a nova aba fica na cor do tema" >&2
-        fi
-        install_file "$DIST/firefox/userChrome.css"  "$profile/chrome/userChrome.css"
-        install_file "$DIST/firefox/userContent.css" "$profile/chrome/userContent.css"
-        install_file "$DIST/firefox/user.js"         "$profile/user.js"
-        echo "Firefox: $profile (reinicie o Firefox)"
+        done
+        install_file "$DIST/firefox/user.js" "$profile/user.js"
+        echo "Firefox: tema e papel de parede nativos em $profile/user.js (reinicie o Firefox)"
     else
         echo "aviso: perfil do Firefox não encontrado; pulei" >&2
     fi

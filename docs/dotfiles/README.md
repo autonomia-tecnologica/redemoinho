@@ -117,7 +117,7 @@ no `user.js` do perfil.
 redemoinho-theme              # aplica e recarrega
 redemoinho-theme --dry-run    # mostra o que faria
 redemoinho-theme --no-reload  # aplica sem recarregar
-redemoinho-theme --firefox    # inclui userChrome/userContent/user.js
+redemoinho-theme --firefox    # instala o user.js com tema e papel de parede nativos
 ```
 
 Mudar um alvo ou valor é uma edição em dois passos:

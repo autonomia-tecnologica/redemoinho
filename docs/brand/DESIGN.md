@@ -284,10 +284,14 @@ seções, faz backup e é idempotente.
 
 ### Firefox
 
-Tema escuro (`browser.theme.toolbar-theme=0`, `browser.theme.content-theme=0`) + `userChrome.css`
-para barra, abas, barra lateral e menus, e `userContent.css` para `about:blank`/páginas internas.
-`toolkit.legacyUserProfileCustomizations.stylesheets=true`. Fundo `#08161f`, texto `#e6f3fa`,
-destaque `#1d5f8a`, foco `#8fd0f0`, linha `#274b60`.
+Configuração nativa, sem CSS: o `user.js` só fixa o papel de parede da nova aba
+(`browser.newtabpage.activity-stream.newtabWallpapers.wallpaper`; padrão `dark-blue` = `#031A3E`, o
+mais próximo do navy da marca). O tema do chrome é escolhido em `about:addons` → Temas (ex.: Blue,
+que já vem instalado); o Firefox guarda o estado em `extensions.json`, não numa pref, então o
+`user.js` não o ativa. O `userChrome.css` e o `userContent.css` foram descartados em 02/12/2026
+porque sobrescreviam o tema e o papel de parede que a pessoa escolhia na interface. O chrome segue
+a paleta do tema nativo, não a do Redemoinho: é a superfície que tem interface, mas não dá para
+unificar por completo.
 
 ### Rofi / Wofi
 
@@ -371,7 +375,7 @@ Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 ```
 redemoinho-theme              # Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE, VLC e Herdr
 redemoinho-theme --dry-run    # só mostra
-redemoinho-theme --firefox    # inclui o perfil do Firefox
+redemoinho-theme --firefox    # instala o user.js com tema e papel de parede nativos
 ```
 
 Ou arquivo por arquivo (exemplos; o `dist/` tem o caminho de cada um):
@@ -395,7 +399,7 @@ cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
 python3 brand/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
     --target ~/.config/vlc/vlcrc
 
-# Firefox: copiar userChrome.css/userContent.css para <perfil>/chrome/ e user.js para o perfil
+# Firefox: copiar user.js para o perfil (tema e papel de parede nativos)
 
 # Rofi / Wofi
 rofi -theme brand/dist/rofi/redemoinho.rasi -show drun
