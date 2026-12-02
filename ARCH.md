@@ -212,6 +212,31 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 - A raiz fica enxuta: detalhe que só vale para uma camada desce para `<camada>/ARCH.md`; o contrato
   comum sobe para cá.
 
+## Freios
+
+O freio é determinístico e o mapa abaixo é o contrato: freio sem teste, teste sem regra e linha
+`texto` sem motivo reprovam (`tests/test_arch_contract.py`). Freio é colocação ou segurança; estilo
+(PEP 8, shellcheck, mypy) roda no `make lint`, não aqui. Allowlist congela o que já existia e só
+encolhe: entrada obsoleta reprova no mesmo commit.
+
+| regra | freio | teste | estado |
+|---|---|---|---|
+| seções e ordem do contrato | `tests/test_architecture.py::ArchitectureDocument` | `test_required_sections_in_order` | ok |
+| pasta de código na seção Camadas | `tests/test_architecture.py::ArchitectureDocument` | `test_code_dirs_listed_in_layers` | ok |
+| ficha de cada camada em `docs/` | `tests/test_architecture.py::LayerDocs` | `test_layer_docs_exist_with_core_sections` | ok |
+| import de camada na direção proibida | `tests/test_architecture.py::LayerImports` | `test_no_forbidden_cross_layer_imports` | ok |
+| escrita fora do próprio dono | `tests/test_arch_contract.py::WriteOwnership` | `test_no_cross_layer_write` | allowlist: WRITE_ALLOWLIST |
+| arquivo-fonte até 600 linhas | `tests/test_architecture.py::FileSize` | `test_no_source_file_over_limit` | allowlist: SIZE_EXCEPTIONS |
+| root de máquina só na instância | `tests/test_architecture.py::MachineRoot` | `test_no_machine_root_in_public` | allowlist: MACHINE_ROOT_EXCEPTIONS |
+| pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
+| markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |
+| caminho fixo de usuário e `/srv` fora de `hosts/` | `tests/test_arch_contract.py::FixedPaths` | `test_no_fixed_user_path` | allowlist: FIXED_PATH_ALLOWLIST |
+| segredo em claro versionado | `tests/test_arch_contract.py::VersionedSecrets` | `test_no_versioned_secret` | allowlist: SECRET_ALLOWLIST |
+| tag de imagem exata | `tests/test_arch_contract.py::ImageTags` | `test_images_pinned` | ok |
+| link relativo quebrado em markdown | `tests/test_arch_contract.py::MarkdownLinks` | `test_relative_links_resolve` | ok |
+| decisão, intenção e superfície mínima | - | - | texto: decisão do arquiteto; o freio cobre o formato, não a intenção |
+| estilo de código | - | - | texto: roda no `make lint`; não é freio de colocação |
+
 ## Modularidade e paralelismo
 
 - Um módulo por responsabilidade e um arquivo por módulo. Arquivo que serve a duas responsabilidades
