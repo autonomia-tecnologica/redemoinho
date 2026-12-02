@@ -124,12 +124,14 @@ o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
 Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia da
 VPS (`192.0.2.10:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
 Immich (`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth` (o app de celular não
-atravessa `forward_auth`); Jellyfin e Vaultwarden fazem login no próprio app (`login: app`); Visualizer e
+atravessa `forward_auth`); Vaultwarden faz login no próprio app (`login: app`); Visualizer e
 LanguageTool não têm login (`login: none`, este atrás do gate de IP admin). Calibre (`calibre.`,
 `exposure: guest`, sem `login` no catálogo) tem regra `one_factor` no Authelia para `group:admins` e
-`group:guest` (um login só, sem `--enable-auth` no Calibre). Radicale
-(`radicale.`, sem `login` no catálogo) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
-aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
+`group:guest` (um login só, sem `--enable-auth` no Calibre). Jellyfin (`jellyfin.`, `exposure: guest`,
+sem `login` no catálogo) também tem regra `one_factor` para admins e guest, com o SSO do plugin Remote
+Auth para o admin; ver "Jellyfin: SSO pelo Authelia". Radicale (`radicale.`, sem `login` no catálogo)
+tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth aceita Basic
+(HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 
@@ -151,6 +153,94 @@ Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de tr
       caddy validate --config /etc/caddy/desktop.caddy --adapter caddyfile
 
 O `desktop.caddy` é gerado com `python3 -I hosts/desktop/scripts/render.py "$(mktemp -d)"`.
+
+## Jellyfin: SSO pelo Authelia ()
+
+O Jellyfin roda no NAS (`redemoinho-media/services/jellyfin/`), mas a rota `jellyfin.<dominio>` é
+gerada daqui (`desktop-nas.caddy`, nó `nas`). O catálogo saiu de `login: app` para o padrão do Authelia:
+
+- `jellyfin.<dominio>` passa pelo Caddy do NAS, com `forward_auth` `one_factor` para `group:admins` e
+  `group:guest`, e chega ao Jellyfin.
+- Guest: depois do Authelia, cai na página normal do Jellyfin e entra no acesso anônimo/`visitante`
+  (sem conta por pessoa; o limite de 10 Mbit/s do `visitante` vale). O `Remote-User`/`Remote-Groups`
+  vão juntos na requisição, mas o plugin só age no endpoint de SSO.
+- Admin: abre `https://jellyfin.<dominio>/sso/RemoteAuth/Login` (atalho ou botão de SSO do Jellyfin) e
+  o plugin Remote Auth lê `Remote-User`/`Remote-Groups` e loga na conta `Fulano Exemplo`, sem a senha do
+  Jellyfin. O endpoint só responde quando a requisição passa pelo Caddy, que injeta o segredo.
+- LAN (`http://<ip-nas-lan>:8096`, TV e apps): fora do Caddy, sem `forward_auth`, o login é o normal
+  do Jellyfin. O endpoint de SSO na LAN responde 401 (falta o segredo do Caddy).
+
+### Pré-requisitos (fora deste repo)
+
+No Jellyfin (dados em `/home/fulano/Apps/jellyfin/etc/jellyfin/`, no NAS):
+
+1. Instalar o plugin **Remote Auth** (repositório
+   `https://raw.githubusercontent.com/BlackDark/jellyfin-plugin-remoteauth/main/manifest.json` em
+   Dashboard > Plugins > Repositórios) e reiniciar o container.
+2. Em Dashboard > Plugins > Remote Auth:
+   - **Username Header**: `Remote-User`; **Groups Header**: `Remote-Groups`; **Groups Delimiter**: `,`.
+   - **Secret Header Name**: `X-Remote-Auth-Secret`; **Secret Header Value**: o valor de
+     `~nas/.config/caddy/site/jellyfin-sso-secret` (abaixo).
+   - **Admin Group**: `admins`; **Role Mapping**: `admins` com admin e todas as bibliotecas;
+     **Default Role** vazio (guest que chamar o endpoint leva 403); **Auto-create Users** desligado
+     (a conta `Fulano Exemplo` já existe; guest não ganha conta no Jellyfin).
+   - **Allow password login** ligado (híbrido): a LAN continua no login normal e o Infuse segue
+     funcionando. A senha do `Fulano Exemplo` no Jellyfin não é usada no dia a dia; deixe uma aleatória
+     (ou desconhecida) na conta.
+   - A conta Jellyfin tem de existir e se chamar exatamente `Fulano Exemplo` (o header é case-sensitive).
+3. Opcional: em Dashboard > Branding, um botão para `/sso/RemoteAuth/Login`, para o admin não
+   decorar a URL.
+4. Manter um admin local de emergência (conta com senha no cofre), fora do SSO.
+
+### Segredo do plugin (no NAS, nunca no repo)
+
+O arquivo `~nas/.config/caddy/site/jellyfin-sso-secret` (0600) é montado no Caddy do NAS como
+`/etc/caddy/jellyfin-sso-secret` (o `site/` já é montado em `/etc/caddy`). O catálogo só referencia o
+caminho: o `render.py` gera `header_up X-Remote-Auth-Secret {file./etc/caddy/jellyfin-sso-secret}` e
+o `desktop-nas.caddy` não contém o valor. Gerar uma vez, sem imprimir e sem quebra de linha:
+
+    ssh nas 'umask 077; mkdir -p ~/.config/caddy/site; test -s ~/.config/caddy/site/jellyfin-sso-secret || printf %s "$(openssl rand -hex 32)" > ~/.config/caddy/site/jellyfin-sso-secret; chmod 600 ~/.config/caddy/site/jellyfin-sso-secret'
+
+Para colar o mesmo valor no plugin (aparece só no terminal do Fulano Exemplo, não no repo):
+
+    ssh nas 'cat ~/.config/caddy/site/jellyfin-sso-secret'
+
+O arquivo é lido a cada requisição, então não é preciso recriar o container. Trocar o valor exige
+atualizar o plugin e o arquivo juntos.
+
+### Ordem de aplicação
+
+1. Segredo no NAS (o Caddy lê o arquivo a cada requisição).
+2. Plugin e conta `Fulano Exemplo` no Jellyfin (passos acima), com o segredo colado no plugin. Até aqui nada
+   muda no acesso.
+3. Authelia na VPS (`hosts/vps/scripts/deploy.sh`): só acrescenta a regra `one_factor` para
+   `jellyfin.`; como o Caddy do NAS ainda não manda `jellyfin.` para o `forward_auth`, nada muda no
+   acesso.
+4. Catálogo/Caddy no NAS: `python3 hosts/nas/deploy.py --apply` no desktop e
+   `ssh nas 'systemctl --user start caddy-sync.service'` (ou esperar o timer). A partir daqui o guest
+   entra pela regra `one_factor`.
+5. Verificação.
+
+Não inverta 3 e 4: se o Caddy passar a mandar `jellyfin.` para o Authelia antes da regra, o curinga
+`two_factor` (só `group:admins`) barra o guest. Se o catálogo for aplicado antes do plugin,
+`jellyfin.<dominio>` não cai: o Authelia pede o login (`one_factor`) e o Jellyfin mostra o login
+normal; só o SSO do admin fica indisponível até o plugin entrar. O guest continua entrando como
+`visitante`. O contrário (plugin antes do catálogo) também é seguro: o plugin só age no endpoint, que
+ainda não recebe o segredo do Caddy e responde 401.
+
+### Verificação
+
+    curl -sS -o /dev/null -w '%{http_code}\n' http://<ip-nas-lan>:8096/sso/RemoteAuth/Login   # 401: sem o segredo do Caddy
+    curl -sS -o /dev/null -w '%{http_code}\n' https://jellyfin.<dominio>/sso/RemoteAuth/Login    # 302 para auth.; logado, 200
+    docker logs jellyfin                                                                          # sem erro do plugin
+
+No navegador: como `carla` (guest), `https://jellyfin.<dominio>` cai no `visitante`; como `Fulano Exemplo`
+(admin), o endpoint de SSO entra na conta `Fulano Exemplo` sem senha do Jellyfin; na LAN, o `8096` segue no
+login normal.
+
+O `Remote-User`/`Remote-Groups` só existem na requisição Caddy -> Jellyfin (o `copy_headers` do
+`forward_auth`); o segredo só no `header_up` do `reverse_proxy`. Nenhum dos dois é copiado para a
+resposta ao navegador, e o `desktop-nas.caddy` gerado não contém o valor do segredo.
 
 ## OpenCode remoto ()
 

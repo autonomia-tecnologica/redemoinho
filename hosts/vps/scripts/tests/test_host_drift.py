@@ -64,19 +64,36 @@ def test_authelia_exceptions_match_catalog():
     assert all(p == "one_factor" for _, p in rules[:-1])
 
 
-def test_authelia_calibre_one_factor_matches_guest_catalog():
-    """Calibre (exposure guest, login authelia): one_factor para admins e guests, e só esse serviço."""
+def test_authelia_guest_authelia_services_are_one_factor():
+    """Todo guest com login authelia (Calibre e Jellyfin) tem regra one_factor própria."""
     rules = _access_rules()
-    calibre_rules = [(h, p) for h, p in rules if "calibre" in h]
-    assert calibre_rules == [({"calibre"}, "one_factor")]
     guest_authelia = {
         s["host"] for s in CATALOG["services"]
         if s["exposure"] == "guest" and s["login"] == "authelia"
     }
-    assert guest_authelia == {"calibre"}
+    assert guest_authelia == {"calibre", "jellyfin"}
+    for host in guest_authelia:
+        assert [(h, p) for h, p in rules if host in h] == [({host}, "one_factor")]
+
+
+def test_authelia_calibre_one_factor_matches_guest_catalog():
+    """Calibre (exposure guest, login authelia): one_factor para admins e guests."""
+    rules = _access_rules()
+    calibre_rules = [(h, p) for h, p in rules if "calibre" in h]
+    assert calibre_rules == [({"calibre"}, "one_factor")]
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("calibre.{{", 1)[1].split("- domain:", 1)[0]
     assert "'group:admins'" in block and "'group:guest'" in block
+
+
+def test_authelia_jellyfin_one_factor_matches_catalog():
+    """Jellyfin (): guest com login authelia, one_factor para admins e guests."""
+    rules = _access_rules()
+    assert [(h, p) for h, p in rules if "jellyfin" in h] == [({"jellyfin"}, "one_factor")]
+    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    block = text.split("jellyfin.{{", 1)[1].split("- domain:", 1)[0]
+    assert "'group:admins'" in block and "'group:guest'" in block
+    assert "policy: one_factor" in block
 
 
 def test_authelia_two_factor_rule_excludes_oidc_services():

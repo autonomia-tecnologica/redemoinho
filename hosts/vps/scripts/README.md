@@ -56,7 +56,7 @@ Na VPS, `../host/bin/node-map.sh` (mapa IP -> user para o app) roda a cada minut
 desktop por `hosts/desktop/scripts/gates.py`.
 
 Exposição do catálogo do desktop: `admin` (Authelia ou OIDC do próprio app, + gate de IP de admin), `guest`
-(sem gate de IP; a ACL da tailnet decide: guest e admins; `jellyfin`, `calibre` e `arquivos`; só o `calibre` tem login pelo Authelia, regra one_factor para admins e guest; os outros sem Authelia),
+(sem gate de IP; a ACL da tailnet decide: guest e admins; `jellyfin`, `calibre` e `visualizer`; `calibre` e `jellyfin` têm login pelo Authelia, regra one_factor para admins e guest, e o `visualizer` não tem login),
 `local` (sem rota, sem grant). Os `apps` (VPS) têm rota no Caddy da VPS e não têm grant de porta.
 
 ## Guest ()

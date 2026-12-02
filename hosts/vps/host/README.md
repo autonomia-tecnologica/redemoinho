@@ -57,7 +57,7 @@ dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `192.0.2.10`) ou NAS
 
 | Host | Serviço (nó: desktop, NAS ou VPS) | Exposição | Login |
 |---|---|---|---|
-| `jellyfin` | Jellyfin `8096` (NAS) | guest (tailnet, sem gate de IP) | app (usuário `visitante` no próprio Jellyfin) |
+| `jellyfin` | Jellyfin `8096` (NAS) | guest (tailnet, sem gate de IP) | Authelia `one_factor` (admins e guest); o admin usa o SSO do plugin Remote Auth (`Fulano Exemplo`), o guest cai no `visitante`; a LAN `8096` segue no login normal |
 | `calibre` | Calibre `8080` | guest | app |
 | `immich` | Immich `2283` | admin, `admin-ips.caddy` | OIDC do Authelia (client `immich`, 2FA por `admins_2fa`); sem forward_auth |
 | `sonarr` `radarr` `prowlarr` `bazarr` | Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767` (NAS) | admin | Authelia + 2FA |
@@ -174,8 +174,9 @@ tudo para a tailnet, e o DNS da tailnet não responde SOA (NOTIMP), que é justa
 consulta para achar a zona de `apps.<dominio>`.
 
 Authelia: `users.yml` fica em `$VPN_ROOT/authelia/users.yml` (fora do repo). Grupos usados:
-`vpn` (entra na tailnet), `admins` (2FA nas rotas admin), `jellyfin`. Exemplo (não é
-usuário real; hash `argon2id` com `docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate argon2`):
+`vpn` (entra na tailnet), `admins` (2FA nas rotas admin) e `guest` (visitante, um fator nas rotas
+guest, como Calibre e Jellyfin). Exemplo (não é usuário real; hash `argon2id` com
+`docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate argon2`):
 
 ```yaml
 # users:
@@ -236,6 +237,8 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   se houver). Só `at` e as
   *arr usam forward_auth. `immich` (login `oidc`) não usa forward_auth: o app de celular não passa por ele;
   o login é o OIDC do próprio Immich no Authelia, e o gate de IP admin continua na frente.
+  Histórico: o  mudou o `jellyfin` (Authelia one_factor + SSO do plugin Remote Auth) e o
+  `arquivos` saiu.
 - Cabeçalho do IP de origem para o app: `X-VPN-Client-IP`, sobrescrito pelo Caddy (o cliente não
   forja).
 - Imagem do app: `python:3.13.5-slim-bookworm` (tag exata), usuário não-root.
