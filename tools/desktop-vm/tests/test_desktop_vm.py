@@ -383,7 +383,7 @@ class DesktopVmTest(unittest.TestCase):
             text = source.read_text(encoding="utf-8")
             with self.subTest(source=source.name):
                 self.assertNotIn("secrets.enc", text)
-                self.assertNotIn("/home/user", text)
+                self.assertNotIn(str(Path.home()), text)
                 self.assertNotIn(str(REPO), text)
 
     def test_guest_glue_keeps_home_and_links(self):

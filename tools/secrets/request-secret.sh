@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre um popup (zenity) para o Fulano Exemplo digitar segredos e grava cada um em
+# Abre um popup (zenity) para o <usuario> digitar segredos e grava cada um em
 # dotfiles/secrets.enc.yaml (sops+age). O valor nunca passa pela sessão da LLM,
 # nem por argv, nem por arquivo em claro: decifra -> acrescenta -> recifra via pipe.
 #
