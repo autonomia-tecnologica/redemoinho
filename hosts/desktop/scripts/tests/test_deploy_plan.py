@@ -28,7 +28,7 @@ def test_manifest_declares_the_desktop_state() -> None:
         "sunshine.service",
     } <= units
     files = {item.name for item in manifest.files}
-    assert {"nftables", "grub", "polkit-vm-vpn", "sunshine-conf"} <= files
+    assert {"nftables", "grub", "sunshine-conf"} <= files
     stacks = {stack.name: stack for stack in manifest.stacks}
     assert stacks["caddy"].up is False
     assert stacks["beszel"].env_file == "/home/exemplo/.config/beszel/.env"

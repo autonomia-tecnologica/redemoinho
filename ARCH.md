@@ -274,8 +274,8 @@ responde, antes do próximo passo.
 - O Sway usa 5 workspaces por monitor; terminal/pasta à esquerda, Firefox/Thunderbird/VM à direita; app sem regra cai na workspace 1 do monitor focado · 2026-11-30 · redemoinho
 - O Moonlight troca para o VT do gamescope manualmente (Ctrl+Alt+F2) · 2026-11-30 · redemoinho
 - Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
-- Coisas visuais são testadas no guest Arch+Sway do vm-vpn, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
-- Toda VM do vm-vpn nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM · 2026-11-30 · redemoinho
+- Coisas visuais são testadas no guest Arch+Sway, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
+- Toda VM de teste nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
 - Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `qt6ct` ou terminal · 2026-11-30 · redemoinho
 - Backlog segregado por área (Segurança, Serviços, Tema Linux, Tema Android, Identidade, Arquitetura) dentro de `Refinadas`/`A refinar`; `Categoria` continua sendo o freio · 2026-11-30 · redemoinho

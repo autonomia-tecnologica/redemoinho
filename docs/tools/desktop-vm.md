@@ -1,7 +1,7 @@
 # desktop-vm
 
 VM vitrine do desktop Redemoinho para abrir em Windows/macOS. É demonstração:
-não é suporte nativo, não é a máquina da casa e não substitui o `vm-vpn`.
+não é suporte nativo, não é a máquina da casa.
 
 O `build.sh` baixa a cloud image oficial do Arch Linux (x86_64), confere o
 SHA-256 do manifesto, cria um overlay qcow2 e um seed ISO de cloud-init. O

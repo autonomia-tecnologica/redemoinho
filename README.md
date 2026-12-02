@@ -21,12 +21,12 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 | camada | doc | o que é |
 |---|---|---|
-| `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`README`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
+| `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`doc`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
 | `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
 | `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS); a `oracle/` está aposentada e sai do repo |
-| `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`README`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
-| `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`README`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
-| `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`README`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
+| `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`doc`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
+| `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`doc`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
+| `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`doc`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
 | `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base

@@ -56,7 +56,7 @@ O `painel.apk` é o app único da suíte: Início e Alertas são nativos e conso
 `hosts/desktop/`, ambos numa WebView. O desbloqueio passa por `BiometricPrompt` com a chave
 `painel-gate` (`setUserAuthenticationRequired(true)`), e o enrollment gera o CSR PKCS#10 no aparelho
 e instala o certificado emitido em `tools/painel-enroll/`. Detalhe em
-[`painel/README.md`](painel.md).
+[`painel`](painel.md).
 
 ## Tema
 

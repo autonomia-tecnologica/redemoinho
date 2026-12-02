@@ -93,7 +93,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/NOTICE.md` | marcas e licenças dos logos de terceiros |
 | `desktop/symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `desktop/upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
-| `desktop/vm-vpn.svg` | ícone da VM para a barra (viewBox 24, cores da paleta) |
 | `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `make_android_iconpack.py` | gera o pacote ADW do Kvaesitso e o APK separado; `--check` compara sem escrever |
