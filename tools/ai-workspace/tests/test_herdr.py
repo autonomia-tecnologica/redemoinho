@@ -77,7 +77,7 @@ class HerdrAdapterTest(HerdrCase):
         entry = self.entries()[-1]
         names = [entry[index + 1].split("=", 1)[0]
                  for index, item in enumerate(entry) if item == "--token"]
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT.parent.parent / "docs" / "tools" / "ai-workspace" / "README.md").read_text(encoding="utf-8")
         self.assertIn("[ui.sidebar.spaces]", readme)
         for name in names:
             self.assertIn(f'"${name}"', readme)

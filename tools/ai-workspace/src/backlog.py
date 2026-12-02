@@ -10,11 +10,11 @@ AREA = re.compile(r"^###\s+(\S.*?)\s*$")
 # "a validar" is legacy: backlogs written before the section was dropped still carry it. Its items are
 # closed (not listed, their ids count as done), so the panel never shows them and no backlog turns "sem formato".
 SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"}
-# Escala do harness (harness/regras/backlog.md): P0 blocks the current goal or is a safety/data risk,
+# Escala do harness (docs/harness/regras/backlog.md): P0 blocks the current goal or is a safety/data risk,
 # P1 is the plan's next step, P2 is improvement/debt without blocking, P3 is an idea/someday.
 PRIORITIES = ("P0", "P1", "P2", "P3")
 DEFAULT_PRIORITY = "P2"
-# Campo `Status` do harness (harness/regras/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
+# Campo `Status` do harness (docs/harness/regras/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
 HARNESS_STATUS = ("ready", "blocked", "done")
 

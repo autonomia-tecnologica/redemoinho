@@ -276,12 +276,12 @@ class LayerDocs(unittest.TestCase):
 
     def test_layer_docs_exist_with_core_sections(self):
         for layer in LAYER_DOCS:
-            path = ROOT / layer / "ARCH.md"
+            path = ROOT / "docs" / layer / "ARCH.md"
             with self.subTest(layer=layer):
-                self.assertTrue(path.is_file(), f"{layer}/ARCH.md ausente")
+                self.assertTrue(path.is_file(), f"docs/{layer}/ARCH.md ausente")
                 text = path.read_text(encoding="utf-8")
                 for title in LAYER_DOC_SECTIONS:
-                    self.assertIn(title, text, f"{layer}/ARCH.md sem `{title}`")
+                    self.assertIn(title, text, f"docs/{layer}/ARCH.md sem `{title}`")
 
 
 class LayerImports(unittest.TestCase):

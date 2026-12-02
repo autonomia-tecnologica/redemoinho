@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic gate of the forced rules: the Claude Code hook and the settings renderer.
 
-The gate reads the harness text (HARNESS.md and forcado.yaml) but is not the harness: the text lives
+The gate reads the harness text (HARNESS.md and enforced.yaml) but is not the harness: the text lives
 in `harness/` and this mechanism lives in `security/`.
 
 Hook mode (no arguments) reads the hook JSON from stdin and never breaks the session: any error,
@@ -9,7 +9,7 @@ invalid input or missing session id exits 0 with no decision (fail open). Events
 
 - SessionStart: injects the installed harness text (HARNESS.md; the old CLAUDE.md + regras/*.md
   layout is still read when HARNESS.md is absent).
-- UserPromptSubmit: injects a short reminder derived from  of forcado.yaml.
+- UserPromptSubmit: injects a short reminder derived from  of enforced.yaml.
 - PostToolUse (Read): records that a file of the harness was read in this session.
 - PreToolUse (Write, Edit, NotebookEdit): denies the write until the harness was read. With no
   harness entry file (HARNESS.md, or the legacy CLAUDE.md) it does not deny: it fails open.
@@ -19,7 +19,7 @@ invalid input or missing session id exits 0 with no decision (fail open). Events
   mode: warn (default, adds context), block (denies the call with the same message) or off. Any
   internal error leaves the question alone.
 
-`render` writes settings.json from the forcado.yaml of the harness it points at. It registers the
+`render` writes settings.json from the enforced.yaml of the harness it points at. It registers the
 hooks and translates every item with `tipo: deny` into a permissions.deny entry. The hook command
 uses the interpreter exported by the launcher (`WS_PYTHON`) when present, with a plain `python3`
 fallback, and quotes the script path.
@@ -56,11 +56,11 @@ USAGE = """usage: gate.py [--help]
        gate.py render [--harness DIR] [--out FILE]
 
 Without arguments it runs as a Claude Code hook reading JSON from stdin.
-`render` writes the settings.json derived from the harness forcado.yaml."""
+`render` writes the settings.json derived from the harness enforced.yaml."""
 
 
 # --- minimal YAML reader (stdlib only) ---------------------------------------------------------
-# Supports the subset used by forcado.yaml: block mappings and sequences, plain and quoted
+# Supports the subset used by enforced.yaml: block mappings and sequences, plain and quoted
 # scalars, one-line flow sequences of scalars, and # comments.
 
 class YamlError(ValueError):
@@ -313,8 +313,8 @@ def state_dir():
 
 
 def load_rules(directory):
-    """Parsed forcado.yaml of the given harness; empty mapping when it is not there."""
-    document = yaml_loads((Path(directory) / "forcado.yaml").read_text(encoding="utf-8"))
+    """Parsed enforced.yaml of the given harness; empty mapping when it is not there."""
+    document = yaml_loads((Path(directory) / "enforced.yaml").read_text(encoding="utf-8"))
     return document if isinstance(document, dict) else {}
 
 

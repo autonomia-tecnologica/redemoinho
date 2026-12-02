@@ -68,7 +68,7 @@ class InstallerTest(unittest.TestCase):
         (self.source / "regras").mkdir(parents=True)
         (self.source / "HARNESS.md").write_text("# HARNESS\n\nRead the rules.\n", encoding="utf-8")
         (self.source / "CLAUDE.md").write_text("# Harness\n\nRead the rules.\n", encoding="utf-8")
-        (self.source / "forcado.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
+        (self.source / "enforced.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
         (self.source / "ORIGEM.md").write_text("origin\n", encoding="utf-8")
         (self.source / "regras" / "agents.md").write_text("# Agents\n", encoding="utf-8")
         # Deterministic dependency check: required tools exist even on a machine without claude.
@@ -135,7 +135,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(Path(os.readlink(link)), ROOT / "bin" / "workspace")
         self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
         harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
-        for name in ("forcado.yaml", "HARNESS.md", "CLAUDE.md", "regras/agents.md", "source.json"):
+        for name in ("enforced.yaml", "HARNESS.md", "CLAUDE.md", "regras/agents.md", "source.json"):
             self.assertTrue((harness / name).is_file(), f"missing harness file: {name}")
         for name in ("harness.py", "policy.yaml", "opencode-policy.js", "settings.json"):
             self.assertFalse((harness / name).exists(), f"mechanism must not live in harness/: {name}")
@@ -805,10 +805,10 @@ def git(cwd, *args):
                            "-c", "core.hooksPath=/dev/null", *args],
                           cwd=str(cwd), capture_output=True, text=True, check=True)
 
-
 def make_remote(root):
     remote = root / "remote"
     shutil.copytree(ROOT, remote, ignore=shutil.ignore_patterns(".git", "__pycache__", ".claude"))
+    shutil.copytree(ROOT.parent.parent / "docs" / "harness", remote / "harness")
     git(remote, "init", "-q", "-b", "main")
     git(remote, "add", "-A")
     git(remote, "commit", "-q", "-m", "initial")
@@ -831,7 +831,7 @@ class CurlInstallTest(unittest.TestCase):
             directory.mkdir(parents=True)
         (self.source / "HARNESS.md").write_text("# HARNESS\n", encoding="utf-8")
         (self.source / "CLAUDE.md").write_text("# Harness\n", encoding="utf-8")
-        (self.source / "forcado.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
+        (self.source / "enforced.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
         (self.source / "ORIGEM.md").write_text("origin\n", encoding="utf-8")
         (self.source / "regras" / "agents.md").write_text("# Agents\n", encoding="utf-8")
         # tmux and claude are stubs; tmux only logs calls so --help can prove it never opens a session.

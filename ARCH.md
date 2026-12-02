@@ -13,20 +13,20 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
-| Marca | `brand/`: [`brand/ARCH.md`](brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
-| Apps | `apps/`: [`apps/ARCH.md`](apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`); build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
-| Ambiente | `dotfiles/`: [`dotfiles/ARCH.md`](dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
-| Hosts | `hosts/`: [`hosts/ARCH.md`](hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
-| Serviços | `services/`: [`services/ARCH.md`](services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
-| Ferramentas | `tools/`: [`tools/ARCH.md`](tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
+| Marca | `brand/`: [`docs/brand/ARCH.md`](docs/brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
+| Apps | `apps/`: [`docs/apps/ARCH.md`](docs/apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`); build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
+| Ambiente | `dotfiles/`: [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
+| Hosts | `hosts/`: [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
+| Serviços | `services/`: [`docs/services/ARCH.md`](docs/services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
+| Ferramentas | `tools/`: [`docs/tools/ARCH.md`](docs/tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
 | Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
-| Oficina | `workshop/`: [`workshop/ARCH.md`](workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
+| Oficina | `workshop/`: [`docs/workshop/ARCH.md`](docs/workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `ARCH.md` | contrato do repo, backlog, segurança e desenho | virar histórico ou diário |
 
 Cada camada de código tem a ficha própria citada na tabela; `deps/` é um conjunto de arquivos por
 ecossistema e a automação e os documentos vivem na raiz. A lista pública de apps recomendados do
-desktop e do celular mora em [`dotfiles/pkg/apps-recomendados.md`](dotfiles/pkg/apps-recomendados.md);
+desktop e do celular mora em [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md);
 ela declara o conjunto do ambiente e não substitui o alvo de pacotes
 [`dotfiles/pkg/arch-base.txt`](dotfiles/pkg/arch-base.txt).
 
@@ -51,17 +51,17 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 
 | efeito | dono | como se pede |
 |---|---|---|
-| cor e tema | `brand/tokens.json` + `brand/make_theme.py` ([`brand/ARCH.md`](brand/ARCH.md)) | muda o token; roda `redemoinho-theme` |
-| ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`brand/ARCH.md`](brand/ARCH.md)) | edita o SVG; roda o validador |
-| tema aplicado | `dotfiles/home/.local/bin/redemoinho-theme` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | roda o script |
-| ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`dotfiles/ARCH.md`](dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
-| build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/brand_icon.py` ([`apps/ARCH.md`](apps/ARCH.md)) | roda na pasta do app |
-| cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`tools/ARCH.md`](tools/ARCH.md), [`services/ARCH.md`](services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
+| cor e tema | `brand/tokens.json` + `brand/make_theme.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | muda o token; roda `redemoinho-theme` |
+| ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | edita o SVG; roda o validador |
+| tema aplicado | `dotfiles/home/.local/bin/redemoinho-theme` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | roda o script |
+| ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
+| build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
+| cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`docs/tools/ARCH.md`](docs/tools/ARCH.md), [`docs/services/ARCH.md`](docs/services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
 | escrita de arquivo e persistência | a camada dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`hosts/<máquina>/scripts/`) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
 | formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
 | id do backlog | `a lista de pendencias` (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o README | não nasce no meio da lógica |
-| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/ai-workspace` ([`tools/ARCH.md`](tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
+| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/ai-workspace` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
 
 ## Papéis
 
@@ -106,7 +106,7 @@ Nomenclatura canônica de gente, equipamento e servidor, usada por `hosts/`, `se
 Não há barramento nem processo residente. O que existe: units do `systemd` declaradas em
 `hosts/<máquina>/systemd/`, stacks do compose em `services/`, e leitura sob demanda (git, pacman,
 `dotfiles/pkg/`, `a lista de pendencias`). Sinal só acorda; estado vem por releitura do arquivo, não por
-mensagem. Detalhe nas fichas de [`hosts/`](hosts/ARCH.md) e [`services/`](services/ARCH.md).
+mensagem. Detalhe nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
 
 ## Ciclo de vida do agente
 
@@ -123,7 +123,7 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 `tools/ai-workspace` é o adaptador: toda diferença entre agentes (Claude, OpenCode) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
-que leva o harness do repo à cópia instalada. Contrato em [`tools/ARCH.md`](tools/ARCH.md).
+que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/ARCH.md`](docs/tools/ARCH.md).
 
 ## Integração externa
 
@@ -132,7 +132,7 @@ A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público po
 AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
-fora dele. Papéis e endpoints nas fichas de [`hosts/`](hosts/ARCH.md) e [`services/`](services/ARCH.md).
+fora dele. Papéis e endpoints nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
 O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** (); host, serviço ou API nova cita o modelo antes de existir.
 
 ## Config e estado

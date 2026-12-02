@@ -85,7 +85,7 @@ class SettingsTest(unittest.TestCase):
         security = self.root / "security"
         folder.mkdir(exist_ok=True)
         security.mkdir(exist_ok=True)
-        (folder / "forcado.yaml").write_text(textwrap.dedent(rules), encoding="utf-8")
+        (folder / "enforced.yaml").write_text(textwrap.dedent(rules), encoding="utf-8")
         shutil.copy2(ROOT / "security" / "gate.py", security / "gate.py")
         return folder
 
