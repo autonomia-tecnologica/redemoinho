@@ -48,6 +48,8 @@ jobs:
             dir: brand
           - name: dotfiles
             dir: dotfiles/home/.local/bin
+          - name: dotfiles/bin
+            dir: dotfiles/bin
           - name: services
             dir: services/vm-vpn
           - name: services/backup

@@ -9,6 +9,13 @@
 # is ever linked (bin/, env/, pkg/, secrets.enc.yaml, README.md and .sops.yaml
 # are the repo's own machinery).
 #
+# Two payload trees are linked, the public one and the private instance one:
+#   home/                          dotfiles/home/ (público, no repo)
+#   instance/dotfiles/home/        raiz do checkout + instance/dotfiles/home/
+#                                  (privado, gitignored; sem a pasta, é ignorado)
+# When both have the same path, the instance wins: that is how personal files
+# (for example the .zshrc) live only in the instance and still land on $HOME.
+#
 # Files are linked one by one, never a directory as a whole. That is what keeps
 # ~/.config/ghostty/ a real directory instead of a symlink into the repo: Ghostty
 # writes crash/ there, and that must not land inside the repository.
@@ -17,8 +24,9 @@
 # clobbers ~/.zshrc) to restore the links. The repo files are never touched.
 #
 # Usage:
-#   bin/link-configs.sh            # ensure every file under home/ is linked
-#   bin/link-configs.sh --force    # replace targets that diverge (backed up first)
+#   bin/link-configs.sh              # ensure every file under home/ is linked
+#   bin/link-configs.sh --force      # replace targets that diverge (backed up first)
+#   bin/link-configs.sh --dry-run    # show what would be linked, change nothing
 #
 # Moving a file inside home/, or moving dotfiles/ itself, needs this script re-run:
 # the $HOME pointers follow the path, not the file.
@@ -27,18 +35,42 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PAYLOAD_DIR="${REPO_DIR}/home"
+# A instância mora na raiz do checkout (instance/, gitignored); só o dotfiles dela entra.
+CHECKOUT_DIR="$(cd "${REPO_DIR}/.." && pwd)"
+INSTANCE_DIR="${CHECKOUT_DIR}/instance/dotfiles"
+INSTANCE_PAYLOAD_DIR="${INSTANCE_DIR}/home"
 
 FORCE=""
-if [[ "${1:-}" == "--force" ]]; then
-    FORCE=1
-fi
+DRY=""
+for arg in "$@"; do
+    case "${arg}" in
+        --force) FORCE=1 ;;
+        --dry-run) DRY=1 ;;
+        *)
+            echo "usage: link-configs.sh [--force] [--dry-run]" >&2
+            exit 2
+            ;;
+    esac
+done
 
 skipped=0
 
-# True when $1 is a symlink whose target lives inside the repo. Compared on the
-# raw link target, without resolving it: the whole point is the dangling case,
-# where the repo path the link points at has just been moved away and readlink -f
-# fails on it.
+# Shows a path under $HOME as ~/... for the messages. A helper, not a
+# ${var/#$HOME/~} expansion: the tilde in a pattern replacement is expanded by
+# bash, so the expansion depends on the shell version and on HOME.
+tilde() {
+    local path="$1"
+    if [[ "${path}" == "${HOME}"/* ]]; then
+        printf '~%s' "${path#"${HOME}"}"
+    else
+        printf '%s' "${path}"
+    fi
+}
+
+# True when $1 is a symlink whose target lives inside the repo or inside the
+# instance. Compared on the raw link target, without resolving it: the whole
+# point is the dangling case, where the path the link points at has just been
+# moved away and readlink -f fails on it.
 points_into_repo() {
     local link="$1" target abs
     target="$(readlink "${link}" 2>/dev/null)" || return 1
@@ -47,14 +79,16 @@ points_into_repo() {
         /*) abs="${target}" ;;
         *)  abs="$(dirname "${link}")/${target}" ;;
     esac
-    [[ "${abs}" == "${REPO_DIR}" || "${abs}" == "${REPO_DIR}/"* ]]
+    [[ "${abs}" == "${REPO_DIR}" || "${abs}" == "${REPO_DIR}/"* ]] && return 0
+    [[ "${abs}" == "${INSTANCE_DIR}" || "${abs}" == "${INSTANCE_DIR}/"* ]] && return 0
+    return 1
 }
 
-# Turn every ancestor of a target that is a symlink into the repo into a real
-# directory. Without this, linking ~/.config/ghostty/themes/<tema> while
-# ~/.config/ghostty/themes is still a symlink into the repo would write symlinks
-# inside the repository itself. An ancestor that is a symlink anywhere else is
-# left alone: it is not ours to replace.
+# Turn every ancestor of a target that is a symlink into the repo (or the
+# instance) into a real directory. Without this, linking ~/.config/ghostty/themes/<tema>
+# while ~/.config/ghostty/themes is still a symlink into the repo would write
+# symlinks inside the repository itself. An ancestor that is a symlink anywhere
+# else is left alone: it is not ours to replace.
 #
 # Takes the *target* ($HOME/...), never the repo source. Walking a path inside
 # the repo here would be a silent no-op, or worse: the repo lives under $HOME, so
@@ -75,31 +109,55 @@ ensure_real_dirs() {
         prefix="${prefix}/${part}"
         if [[ -L "${prefix}" ]]; then
             if points_into_repo "${prefix}"; then
-                rm "${prefix}"
-                mkdir "${prefix}"
-                echo "unfold: ${prefix/#$HOME/~} pointed into the repo; made it a real directory"
+                if [[ -n "${DRY}" ]]; then
+                    echo "would unfold: $(tilde "${prefix}") (symlink into the repo becomes a real directory)"
+                else
+                    rm "${prefix}"
+                    mkdir "${prefix}"
+                    echo "unfold: $(tilde "${prefix}") pointed into the repo; made it a real directory"
+                fi
             else
-                echo "warn:   ${prefix/#$HOME/~} is a symlink outside the repo; leaving it alone" >&2
+                echo "warn:   $(tilde "${prefix}") is a symlink outside the repo; leaving it alone" >&2
                 return 1
             fi
         elif [[ ! -d "${prefix}" ]]; then
-            mkdir "${prefix}"
+            [[ -n "${DRY}" ]] || mkdir "${prefix}"
         fi
     done
 }
 
+# Collects every file under a payload tree into WINNER[<rel>] = <absolute source>.
+# Called for the public tree first, then the instance tree, so the instance
+# overrides the public file at the same path.
+declare -A WINNER=()
+collect() {
+    local base="$1" src
+    while IFS= read -r -d '' src; do
+        WINNER["${src#"${base}"/}"]="${src}"
+    done < <(find "${base}" -type f ! -path '*__pycache__*' -print0)
+}
+
 if [[ ! -d "${PAYLOAD_DIR}" ]]; then
-    echo "error: ${PAYLOAD_DIR/#$HOME/~} not found (nothing to link)" >&2
+    echo "error: $(tilde "${PAYLOAD_DIR}") not found (nothing to link)" >&2
     exit 1
 fi
+collect "${PAYLOAD_DIR}"
+if [[ -d "${INSTANCE_PAYLOAD_DIR}" ]]; then
+    collect "${INSTANCE_PAYLOAD_DIR}"
+fi
 
-while IFS= read -r -d '' src; do
-    rel="${src#"${PAYLOAD_DIR}"/}"
+while IFS= read -r -d '' rel; do
+    src="${WINNER[${rel}]}"
     link="${HOME}/${rel}"
+    if [[ "${src}" == "${INSTANCE_DIR}/"* ]]; then
+        label="instance/dotfiles/home/${rel}"
+    else
+        label="home/${rel}"
+    fi
 
-    # Already linked to the repo copy? Nothing to do.
+    # Already linked to the winning copy? Nothing to do.
     if [[ -L "${link}" ]] && [[ "$(readlink -f "${link}")" == "$(readlink -f "${src}")" ]]; then
-        echo "ok:     ${link/#$HOME/~} already points to home/${rel}"
+        echo "ok:     $(tilde "${link}") already points to ${label}"
         continue
     fi
 
@@ -110,35 +168,52 @@ while IFS= read -r -d '' src; do
 
     if [[ -e "${link}" ]] || [[ -L "${link}" ]]; then
         if points_into_repo "${link}"; then
-            # Our own link, pointing at a path inside the repo that is not this
-            # file any more: a file was moved. Re-point it, no backup.
-            rm "${link}"
+            # Our own link (repo or instance), pointing at a path that is not this
+            # file any more: a file was moved, or the instance now overrides it.
+            # Re-point it, no backup.
+            if [[ -z "${DRY}" ]]; then
+                rm "${link}"
+            fi
         elif [[ -f "${link}" ]] && cmp -s "${link}" "${src}"; then
             # A plain copy whose content is already versioned: drop it, no backup.
-            rm "${link}"
-            echo "drop:   removed duplicate ${link/#$HOME/~} (content is versioned)"
+            if [[ -n "${DRY}" ]]; then
+                echo "would drop: $(tilde "${link}") (duplicate of ${label})"
+            else
+                rm "${link}"
+                echo "drop:   removed duplicate $(tilde "${link}") (content is versioned)"
+            fi
         elif [[ -z "${FORCE}" ]]; then
-            echo "warn:   ${link/#$HOME/~} exists and is not the repo link." >&2
+            echo "warn:   $(tilde "${link}") exists and is not the repo link." >&2
             echo "        Re-run with --force to back it up and replace it." >&2
             skipped=1
             continue
         else
             backup="${link}.bak.$(date +%Y%m%d_%H%M%S)"
-            mv "${link}" "${backup}"
-            echo "backup: ${backup/#$HOME/~}"
+            if [[ -n "${DRY}" ]]; then
+                echo "would backup: $(tilde "${link}") -> $(tilde "${backup}")"
+            else
+                mv "${link}" "${backup}"
+                echo "backup: $(tilde "${backup}")"
+            fi
         fi
+    fi
+
+    if [[ -n "${DRY}" ]]; then
+        echo "would link: $(tilde "${link}") -> ${label}"
+        continue
     fi
 
     # A failing ln must not abort the run midway: a half-linked $HOME is the one
     # state this script exists to prevent.
     if ln -s "${src}" "${link}"; then
-        echo "link:   ${link/#$HOME/~} -> home/${rel}"
+        echo "link:   $(tilde "${link}") -> ${label}"
     else
-        echo "error:  could not link ${link/#$HOME/~}" >&2
+        echo "error:  could not link $(tilde "${link}")" >&2
         skipped=1
     fi
-# __pycache__ is pruned because it is a build artifact, not material: compiling a
-# script in place would otherwise link its .pyc into ~/.local/bin/.
-done < <(find "${PAYLOAD_DIR}" -type f ! -path '*__pycache__*' -print0 | sort -z)
+done < <(printf '%s\0' "${!WINNER[@]}" | sort -z)
 
+if [[ -n "${DRY}" ]]; then
+    echo "dry-run: nada foi alterado"
+fi
 exit "${skipped}"

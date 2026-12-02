@@ -39,12 +39,13 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 | `env/manifest.yaml` | fonte da verdade declarativa: qual variável vai para qual alvo. Valores simples inline, segredos referenciados como `@<key>` |
 | `secrets.enc.yaml` | valores de segredo, cifrados com [sops] + [age]. Fica na pasta e **é commitado**, ver *Segredos* |
 | `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
-| `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta (idempotente) |
+| `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta e para a instância (idempotente; `--dry-run` só mostra) |
+| `shell/redemoinho.zsh` | o mínimo do shell que o Redemoinho exige; a pessoa o importa no próprio `.zshrc` (seção *O que é pessoal*) |
 | `bin/pkg-snapshot.sh` | regenera `pkg/pkglist.txt` e `pkg/pkglist-aur.txt` a partir do banco local do pacman |
 | `pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado da máquina, não o alvo do desktop |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`pkg/apps-recomendados.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
-| `home/` | **o material**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc`; `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (dicionário, regras desativadas e falsos positivos, por idioma); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`, , instalado em `/usr/local/bin` pelo `hosts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`, , instalado em `/usr/local/bin` pelo `hosts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
@@ -77,11 +78,42 @@ Uma lacuna, ainda aberta: **não há jeito suportado de *escrever* no cofre.** A
 README nomeava, `os/manage_secrets.py`, morava na sandbox `bill` aposentada. Girar ou adicionar um
 valor é problema aberto.
 
+## O que é pessoal (vive na instância)
+
+O repo público é o do ambiente Redemoinho. Gosto e dado da pessoa não entram nele: aliases, caminhos de
+disco, PATH de agente, jogos e Wine, tema do oh-my-zsh, dicionário pessoal. Esses arquivos vivem em
+`instance/dotfiles/home/<mesmo caminho>` (a instância é privada e fica fora do git público) e o
+`bin/link-configs.sh` os linka no `$HOME`. O caso principal é o `.zshrc`, que vive só na instância.
+
+No lugar dele o público oferece `shell/redemoinho.zsh`, com só o que as ferramentas do repo exigem: PATH
+de `~/.local/bin` (`waybar-top`, `sway-*`, `vi`/`vim`, `ai-agent`), `stty -ixon` (o Ctrl+S do micro) e o
+`fpath` das completions do atchi. A pessoa o importa uma vez, no `.zshrc` dela, antes do
+`source $ZSH/oh-my-zsh.sh` (o compinit precisa ver o `fpath`):
+
+```sh
+source ~/Repos/redemoinho/dotfiles/shell/redemoinho.zsh
+```
+
+Com o checkout em outro lugar, use a variante com `REDEMOINHO_ROOT`, que a pessoa exporta apontando para a
+raiz do checkout (o repo não define essa variável):
+
+```sh
+source "$REDEMOINHO_ROOT/dotfiles/shell/redemoinho.zsh"
+```
+
+Depois de mudar algo na instância, rode `bin/link-configs.sh`; `--dry-run` mostra o que seria linkado de
+cada árvore, sem tocar no `$HOME`.
+
 ## Links
 
-O `bin/link-configs.sh` aponta **todo arquivo sob `home/`** para o caminho correspondente no `$HOME`.
+O `bin/link-configs.sh` aponta **todo arquivo sob `home/`** para o caminho correspondente no `$HOME`,
+e também **todo arquivo sob `instance/dotfiles/home/`** da instância privada (a pasta `instance/` na raiz
+do checkout, fora do git público). Se o mesmo caminho existe nas duas, vale a instância: é assim que o
+pessoal chega ao `$HOME` sem entrar no público. Sem a pasta da instância, o script só linka o público.
 A árvore *é* a referência: não há tabela para manter em sincronia, nem lista de ignorados; tudo sob
-`home/` é material, e nada fora dele é linkado.
+`home/` ou sob a `instance/dotfiles/home/` é material, e nada fora dessas duas é linkado.
+
+`bin/link-configs.sh --dry-run` mostra o que faria nas duas árvores e não muda nada.
 
 Os arquivos são linkados um a um, nunca um diretório inteiro. É isso que mantém `~/.config/ghostty/`
 um diretório real em vez de um symlink para o repo, porque o Ghostty escreve `crash/` ali e isso não
