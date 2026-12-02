@@ -1,0 +1,11 @@
+{
+    "apps": [
+        {
+            "name": "Steam Big Picture",
+            "image-path": "steam.png"
+        }
+    ],
+    "env": {
+        "PATH": "$(PATH):$(HOME)/.local/bin"
+    }
+}

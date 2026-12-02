@@ -1,0 +1,25 @@
+# Sunshine do usuário gamer (): unit de usuário, iniciada pelo
+# gamer-session quando o gamescope do VT2 sobe. Roda como gamer, não como desktop.
+#
+# Instalar (como root, na config do gamer; o setup-gamer.sh imprime):
+#   sudo install -m 0644 -o gamer -g gamer ~/Repos/redemoinho/hosts/desktop/systemd/sunshine.service /home/gamer/.config/systemd/user/sunshine.service
+#   sudo ln -sfn /dev/null /home/gamer/.config/systemd/user/app-dev.lizardbyte.app.Sunshine.service
+#
+# Não habilitar: sem o gamescope no VT2 não existe sessão para capturar. O
+# gamer-session faz `systemctl --user start sunshine.service` e para junto.
+# O WAYLAND_DISPLAY é exportado pelo wrapper no user manager (socket gamescope-*);
+# a captura é por KMS, presa ao VT ativo (ver README, seção do ).
+[Unit]
+Description=Sunshine do gamer (Moonlight na sessão do gamescope)
+After=pipewire.service wireplumber.service
+Wants=pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+Environment=XDG_CURRENT_DESKTOP=gamescope
+ExecStart=/usr/bin/sunshine
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
