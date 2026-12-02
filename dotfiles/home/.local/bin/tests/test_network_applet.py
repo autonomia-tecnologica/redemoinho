@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[5]
 SWAY_CONF = ROOT / "dotfiles/home/.config/sway/redemoinho-sway.conf"
 WAYBAR_CONF = ROOT / "dotfiles/home/.config/waybar/config.jsonc"
 ARCH_BASE = ROOT / "dotfiles/pkg/arch-base.txt"
-APPS = ROOT / "dotfiles/pkg/apps-recomendados.md"
-README = ROOT / "dotfiles/README.md"
+APPS = ROOT / "docs/dotfiles/pkg/recommended-apps.md"
+README = ROOT / "docs/dotfiles/README.md"
 
 
 class SwayAutostartTests(unittest.TestCase):

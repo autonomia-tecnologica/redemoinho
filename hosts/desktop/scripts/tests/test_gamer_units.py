@@ -19,7 +19,7 @@ SESSION_UNIT = SYSTEMD / "gamer-session.service"
 SUNSHINE_UNIT = SYSTEMD / "sunshine.service"
 SUNSHINE_CONF = DESKTOP_PC / "etc" / "sunshine" / "sunshine.conf"
 APPS = DESKTOP_PC / "etc" / "sunshine" / "apps.json"
-README = DESKTOP_PC / "README.md"
+README = DESKTOP_PC.parents[1] / "docs" / "hosts" / "desktop" / "README.md"
 
 
 def _lines(path: Path) -> list[str]:

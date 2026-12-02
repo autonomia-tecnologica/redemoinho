@@ -42,7 +42,7 @@ class OverlayHarnessTests(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.write_source({"HARNESS.md": "# Harness\n", "CLAUDE.md": "# Claude\n",
-                           "forcado.yaml": "versao: 1\nitens: []\n", "ORIGEM.md": "origem\n",
+                           "enforced.yaml": "versao: 1\nitens: []\n", "ORIGEM.md": "origem\n",
                            "regras/a.md": "regra a\n", "regras/b.md": "regra b\n"})
 
     def write_source(self, files):
@@ -63,7 +63,7 @@ class OverlayHarnessTests(unittest.TestCase):
 
     def test_record_lists_exactly_what_the_overlay_installed(self):
         self.overlay()
-        self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "forcado.yaml",
+        self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "enforced.yaml",
                                          "regras/a.md", "regras/b.md"])
         self.assertTrue((self.state / "harness-overlay.json").is_file())
         self.assertFalse((self.state / "harness-overlay.json.tmp").exists())
@@ -85,7 +85,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
         (self.target / "estranho.md").write_text("de outra fonte\n", encoding="utf-8")
         (self.target / "regras" / "meu.md").write_text("minha regra\n", encoding="utf-8")
-        # forcado.yaml was installed by the overlay and then left the repo: it is still never removed.
+        # enforced.yaml was installed by the overlay and then left the repo: it is still never removed.
         self.write_source({name: text for name, text in {
             "HARNESS.md": "# Harness\n", "CLAUDE.md": "# Claude\n", "ORIGEM.md": "origem\n",
             "regras/a.md": "regra a\n"}.items()})
@@ -94,10 +94,10 @@ class OverlayHarnessTests(unittest.TestCase):
 
         self.assertEqual((self.target / "estranho.md").read_text(encoding="utf-8"), "de outra fonte\n")
         self.assertEqual((self.target / "regras" / "meu.md").read_text(encoding="utf-8"), "minha regra\n")
-        self.assertEqual((self.target / "forcado.yaml").read_text(encoding="utf-8"), "versao: 1\nitens: []\n")
+        self.assertEqual((self.target / "enforced.yaml").read_text(encoding="utf-8"), "versao: 1\nitens: []\n")
         self.assertTrue((self.target / "source.json").is_file())
-        # The last apply did not install forcado.yaml, so the record no longer lists it.
-        self.assertNotIn("forcado.yaml", self.record())
+        # The last apply did not install enforced.yaml, so the record no longer lists it.
+        self.assertNotIn("enforced.yaml", self.record())
 
     def test_second_apply_changes_nothing(self):
         self.overlay()
@@ -134,7 +134,7 @@ class OverlayHarnessTests(unittest.TestCase):
 
         self.overlay()
 
-        self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "forcado.yaml",
+        self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "enforced.yaml",
                                          "regras/a.md", "regras/c.md"])
         self.assertFalse((self.target / "regras" / "b.md").exists())
         self.assertEqual((self.target / "regras" / "c.md").read_text(encoding="utf-8"), "regra c\n")

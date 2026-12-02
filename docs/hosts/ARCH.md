@@ -1,0 +1,66 @@
+# ARCH.md: hosts
+
+Ficha da camada `hosts/`. O contrato do repo (camadas, direção de dependência, decisões do
+arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detalhe das máquinas.
+
+## Responsabilidade
+
+- Declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado e o README do
+  host.
+- Ser a fronteira operacional: o que roda em cada nó e como se aplica. Nada é aplicado sozinho;
+  cada modo é um comando da pessoa.
+- Referenciar `services/` por caminho e manter cópia dos ícones de `brand/services/own/`,
+  `brand/services/upstream/` e `brand/ui/` que o portal serve.
+
+## Proibido
+
+- Embutir segredo (só caminho, nunca valor).
+- Comandar serviço de outra máquina; cada host declara o que é dele.
+- Importar código de outra camada (a referência é por caminho).
+- Editar `/srv/redemoinho` no NAS à mão: o `hosts/nas/deploy.py --apply` só avança (`pull --ff-only`)
+  e para se houver mudança local.
+
+## Donos de efeito
+
+| efeito | como se pede |
+|---|---|
+| escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina; no NAS, `hosts/nas/deploy.py` guiado por `hosts/nas/deploy.yaml` |
+| catálogo de serviços | `hosts/<máquina>/services.yaml`; o `render.py` do host lê e gera |
+| Caddy da casa | `hosts/desktop/scripts/render.py` e `gates.py`, aplicados por `bin/caddy-sync.sh` |
+| alvo da VPS | `hosts/vps/scripts/render.py` e `deploy.sh` |
+| unit do `systemd` | `hosts/<máquina>/systemd/` e `hosts/nas/etc/systemd/` |
+| texto ao usuário | `hosts/<máquina>/README.md` |
+
+## Config e estado
+
+| arquivo | dono do formato | escritores |
+|---|---|---|
+| `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
+| `hosts/nas/deploy.yaml` | `hosts/nas/deploy.py` | a pessoa (caminhos, units e stacks) |
+| `hosts/desktop/services.yaml` | `hosts/desktop/` | a pessoa (o render da VPS só lê) |
+| `hosts/vps/{vps,people}.yaml` | `hosts/vps/` | a pessoa |
+| `hosts/nas/etc/` | `test-espelho.sh` confere | a pessoa instala com `install`/`visudo` |
+
+## Integração externa
+
+| máquina | papel | ponto de contato |
+|---|---|---|
+| `nas/` | NAS: repo público como remote git, Syncthing, mídia, clones em `/srv/redemoinho*` | deploy key `redemoinho_deploy`; `deploy.py`; `test-espelho.sh` |
+| `vps/` | VPS pública (`vpn.`, `auth.`, `apps.`): Headscale, Authelia, Caddy | `scripts/deploy.sh` por SSH |
+| `desktop/` | desktop: catálogo, Caddy da casa (desligado desde 29/11/2026), backup e alertas | `scripts/caddy-sync.sh` |
+| `oracle/` | aposentada em 30/11/2026 (`infra-01`); a pasta sai do repo | sem contato ativo |
+
+## Caminhos-chave
+
+| caminho | o que é |
+|---|---|
+| `hosts/<máquina>/README.md` | índice e contrato daquela máquina |
+| `hosts/<máquina>/systemd/` | units do host |
+| `hosts/desktop/services.yaml` | catálogo dos serviços da casa |
+| `hosts/desktop/scripts/render.py` | gera o Caddy por nó |
+| `hosts/vps/scripts/render.py` | policy, grants, `extra-records.json`, `apps.json` e `internal.caddy` |
+| `hosts/vps/scripts/deploy.sh` | deploy da VPS |
+| `hosts/nas/deploy.yaml` | manifesto do deploy do NAS (repos, units, drop-ins, symlinks, stacks) |
+| `hosts/nas/deploy.py` | aplica o manifesto com `--check`, `--apply` e `--rollback` |
+| `hosts/nas/test-espelho.sh` | confere os arquivos instalados e o commit do clone (legado) |
+| `hosts/<máquina>/tests/` | suíte do host, quando existe |

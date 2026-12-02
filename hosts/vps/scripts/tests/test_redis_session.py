@@ -209,9 +209,9 @@ def test_no_redis_password_value_in_the_repo():
 
 
 def test_docs_point_to_the_same_secret_files():
-    host_readme = (VPS / "host" / "README.md").read_text(encoding="utf-8")
+    host_readme = (REPO / "docs" / "hosts" / "vps" / "host" / "README.md").read_text(encoding="utf-8")
     assert "authelia_redis_password" in host_readme
     assert "redis/requirepass.conf" in host_readme
-    backup_readme = (REPO / "services" / "backup" / "README.md").read_text(encoding="utf-8")
+    backup_readme = (REPO / "docs" / "services" / "backup" / "README.md").read_text(encoding="utf-8")
     assert "Redis da sessão do Authelia" in backup_readme
     assert "regera a senha" in backup_readme

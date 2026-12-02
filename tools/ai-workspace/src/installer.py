@@ -109,8 +109,8 @@ def find_bash():
 
 BASH = find_bash()
 SOURCE_FILE = "source.json"
-# Installed next to the harness text: the gate and the helpers it imports. The harness text
-# (`harness/`, including `forcado.yaml`) is copied first; these come from this repository.
+LEAN_HARNESS = next((folder / "HARNESS.md" for folder in (ROOT.parent.parent / "docs" / "harness", ROOT / "harness") if (folder / "HARNESS.md").is_file()), ROOT / "harness" / "HARNESS.md")
+# Installed next to the harness text: the gate and the helpers it imports, from this repository.
 POLICY_SOURCES = (
     ("security", "gate.py", "gate.py"),
     ("src", "paths.py", "paths.py"),
@@ -348,14 +348,14 @@ def harness_candidates():
     override = os.environ.get("AT_HARNESS_SOURCE")
     if override:
         return [Path(override).expanduser()]
-    return [ROOT / "harness"]
+    return [ROOT.parent.parent / "docs" / "harness", ROOT / "harness"]
 
 
 def harness_source():
-    """Directory with forcado.yaml, from the first candidate that has it."""
+    """Directory with enforced.yaml, from the first candidate that has it."""
     for candidate in harness_candidates():
         for path in (candidate, candidate / "harness"):
-            if (path / "forcado.yaml").is_file():
+            if (path / "enforced.yaml").is_file():
                 return path
     return None
 
@@ -970,7 +970,7 @@ class Assistant:
         self.ui.line(t("installer.harness.source", path=display(source)))
         files = harness_files(source) + [f"security/{name}" for name in security_files(source)]
         self.ui.line(t("installer.harness.files", files=", ".join(files)))
-        lean = ROOT / "harness" / "HARNESS.md"
+        lean = LEAN_HARNESS
         entry = lean if lean.is_file() else source / "HARNESS.md"
         if not entry.is_file():
             entry = source / "CLAUDE.md"
@@ -1197,7 +1197,7 @@ def source_record(source, target):
 def harness_files(source):
     """Text files of the canonical harness: only rule and declaration, never the mechanism."""
     source = Path(source)
-    names = [name for name in ("HARNESS.md", "CLAUDE.md", "forcado.yaml", "ORIGEM.md")
+    names = [name for name in ("HARNESS.md", "CLAUDE.md", "enforced.yaml", "ORIGEM.md")
              if (source / name).is_file()]
     rules = source / "regras"
     if rules.is_dir():
@@ -1448,13 +1448,13 @@ def apply_shim(on_write=None):
 
 def copy_harness(source, target):
     """Replace `target` with a copy of the canonical harness `source`, as the install does: the text
-    (`HARNESS.md`, `forcado.yaml`, `regras/`, `source.json`) in `target`, and the mechanism (gate,
+    (`HARNESS.md`, `enforced.yaml`, `regras/`, `source.json`) in `target`, and the mechanism (gate,
     policy files and the rendered `settings.json`) in `target.parent/"security"`. Returns the render
     error text when settings.json could not be rendered, else None. Raises OSError when the copy
     itself fails. Shared with `workspace config update`, which refreshes the installed copy."""
     source, target = Path(source), Path(target)
     security = target.parent / "security"
-    lean = ROOT / "harness" / "HARNESS.md"
+    lean = LEAN_HARNESS
     remove_path(target)
     shutil.copytree(source, target, symlinks=True)
     if lean.is_file():
@@ -1468,7 +1468,7 @@ def copy_harness(source, target):
 # (paths.state_dir()), next to update-previous.json. Only the names in it may be removed from the copy.
 OVERLAY_RECORD = "harness-overlay.json"
 # Never removed, whatever the record says: the installed declaration and the source record.
-OVERLAY_KEEP = ("forcado.yaml", SOURCE_FILE)
+OVERLAY_KEEP = ("enforced.yaml", SOURCE_FILE)
 
 
 def overlay_record_path():
@@ -1523,13 +1523,13 @@ def overlay_harness(source, target):
     """Non-destructive refresh of the installed copy (`workspace config update --apply`): every file of the
     canonical `source` is written over `target` (the mechanism too, in place). The names written are recorded
     in state/harness-overlay.json. On the next overlay, a recorded name the source no longer has is removed
-    from `target`; nothing else is removed (forcado.yaml, source.json and files that are not in the record stay).
+    from `target`; nothing else is removed (enforced.yaml, source.json and files that are not in the record stay).
     Order: the record is widened to old+new names before any copy, so a failure keeps every old name; the
     stale files go after the copy; the record becomes exactly the new names only after everything succeeded.
     Returns the render error text or None. Raises OSError when a copy, a removal or the record fails."""
     source, target = Path(source), Path(target)
     security = target.parent / "security"
-    lean = ROOT / "harness" / "HARNESS.md"
+    lean = LEAN_HARNESS
     if not source.is_dir():
         raise OSError(f"fonte do harness ausente: {source}")
     written = _overlay_names(source, lean)
