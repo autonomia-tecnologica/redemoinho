@@ -78,7 +78,7 @@ def test_real_catalog_exceptions_are_explicit_with_note():
         s["name"]: s for s in data["services"]
         if s["exposure"] != "local" and s["login"] != "authelia"
     }
-    assert set(exceptions) == {"streaming", "photos", "vaultwarden", "visualizer", "languagetool"}
+    assert set(exceptions) == {"photos", "vaultwarden", "visualizer", "languagetool"}
     for name, svc in exceptions.items():
         assert svc.get("note", "").strip(), name
 
