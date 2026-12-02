@@ -20,6 +20,7 @@ fica a mecânica que precisa de contexto.
 - `P0`: bloqueia o objetivo atual ou é risco de segurança/dado. `P1`: próximo passo do plano. `P2`:
   melhoria ou dívida sem bloquear. `P3`: ideia, algum dia.
 - Prioridade e ordem são da IA: ela define, reordena quando o plano muda e não pergunta prioridade.
+- Quando a pessoa pede só para cadastrar no backlog, a sessão sugere a prioridade; a pessoa veta.
 - A pessoa pode priorizar algo por cima; o `Decidido` dela vence a prioridade e a ordem da IA.
 - A ordem é estável: `P0` antes de `P1`, `P2`, `P3`; dentro da mesma prioridade vale a ordem atual
   (impacto e posição no arquivo).

@@ -283,3 +283,5 @@ responde, antes do próximo passo.
 - Deploy separa artefato de unidade: a camada produz o pacote (APK, tema, imagem, config), o host declara a unidade (destino, dono, modo, ação, verificação) e o runner aplica; todo runner expõe o plano em JSON para o painel · 2026-12-02 · redemoinho
 - A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
 - Desenvolvimento do Redemoinho usa só branch, nunca worktree: worktree multiplica o custo de merge; sessão paralela é esperada e a fatia isola por caminho · 2026-12-02 · redemoinho
+- O `tools/ai-workspace` vira `harness-manager`: instala e remove regras; o Herdr é usado direto, sem wrapper; o tema do Herdr fica · 2026-12-02 · redemoinho
+- O desktop Linux é uma IDE no SO, não uma IDE: Sway, Waybar, tray, browser e terminal são a superfície; projetos de SO-como-IDE são referência, não cópia · 2026-12-02 · redemoinho
