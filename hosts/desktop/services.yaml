@@ -49,16 +49,16 @@
 #                no IP dele. Local (exposure local) não tem rota, então o nó não importa.
 #   note       texto livre, vai só para o leitor deste arquivo
 
-domain: example.org
-desktop_tailnet_ip: 192.0.2.10     # IP do desktop na tailnet (bind do desktop.caddy; A do curinga); = nodes.desktop
+domain: example.test
+desktop_tailnet_ip: 192.0.2.8     # IP do desktop na tailnet (bind do desktop.caddy; A do curinga); = nodes.desktop
 desktop_pc: desktop               # nome do desktop na tailnet; base_domain é ts.<domain>
 
 nodes:                           # nós com Caddy: nome -> IP na tailnet (o `node` de cada serviço usa este nome)
-  desktop: 192.0.2.10
-  nas: 192.0.2.10                # NAS ()
+  desktop: 192.0.2.8
+  nas: 192.0.2.5                # NAS ()
 
 authelia:
-  upstream: 192.0.2.10:9091      # Authelia da VPS, na tailnet: forward_auth do desktop
+  upstream: 192.0.2.6:9091      # Authelia da VPS, na tailnet: forward_auth do desktop
 
 services:
   - name: streaming
@@ -70,7 +70,7 @@ services:
     exposure: guest
     header_up:
       X-Remote-Auth-Secret: /etc/caddy/streaming-sso-secret
-    note: Streaming no NAS (redemoinho-media/services/streaming, desde 27/11/2026); 8096 também na LAN (a TV não está na tailnet). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:guest). O guest segue no acesso anônimo/`visitante` do Streaming; o admin usa o SSO do plugin Remote Auth em /sso/RemoteAuth/Login e cai na conta `Fulano Exemplo`. O Caddy do NAS copia Remote-User/Remote-Groups do forward_auth e injeta X-Remote-Auth-Secret lido de ~nas/.config/caddy/site/streaming-sso-secret (0600, fora do repo; montado em /etc/caddy). O plugin é pré-requisito e vive fora do repo; sem ele o login normal do Streaming continua. Sem gate de IP; a ACL da tailnet decide.
+    note: Streaming no NAS (redemoinho-media/services/streaming, desde 27/11/2026); 8096 também na LAN (a TV não está na tailnet). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:guest). O guest segue no acesso anônimo/`visitante` do Streaming; o admin usa o SSO do plugin Remote Auth em /sso/RemoteAuth/Login e cai na conta `Fulano`. O Caddy do NAS copia Remote-User/Remote-Groups do forward_auth e injeta X-Remote-Auth-Secret lido de ~nas/.config/caddy/site/streaming-sso-secret (0600, fora do repo; montado em /etc/caddy). O plugin é pré-requisito e vive fora do repo; sem ele o login normal do Streaming continua. Sem gate de IP; a ACL da tailnet decide.
 
   - name: books
     node: nas
@@ -166,7 +166,7 @@ services:
     node: nas
     port: 22000
     exposure: local
-    note: protocolo do Syncthing (services/syncthing), publicado em 192.0.2.10:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.
+    note: protocolo do Syncthing (services/syncthing), publicado em 192.0.2.5:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.
 
   - name: series-manager
     node: nas
@@ -208,7 +208,7 @@ services:
     port: 8092
     exposure: guest
     login: none
-    note: PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo guest ou admins), como no Arquivos. Biblioteca em /home/fulano/Playlists do NAS (fora do Syncthing).
+    note: PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo guest ou admins), como no Arquivos. Biblioteca em /home/exemplo/Playlists do NAS (fora do Syncthing).
 
   - name: torrent-client
     node: nas
@@ -217,7 +217,7 @@ services:
     description: Downloads
     port: 9091
     exposure: admin
-    note: Interface web pelo Caddy do NAS (admin, Authelia), pedido do Fulano Exemplo em 27/11/2026. RPC em loopback (redemoinho-media/services/media), pela rede do vpn-client; consumido pelos *arr localmente. Sem porta de peers publicada, o tráfego P2P sai só pela VPN (Surfshark, sem port forwarding).
+    note: Interface web pelo Caddy do NAS (admin, Authelia), pedido do Fulano em 27/11/2026. RPC em loopback (redemoinho-media/services/media), pela rede do vpn-client; consumido pelos *arr localmente. Sem porta de peers publicada, o tráfego P2P sai só pela VPN (Surfshark, sem port forwarding).
 
   - name: languagetool
     node: nas

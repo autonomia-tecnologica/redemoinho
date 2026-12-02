@@ -1,5 +1,5 @@
 # Agente do Beszel no desktop (): só agente, sem hub. O hub é o do NAS (services/beszel/).
-# Escuta só no IP da tailnet do desktop (192.0.2.10:45876): o hub alcança pela ACL (grant tag:homenas ->
+# Escuta só no IP da tailnet do desktop (192.0.2.8:45876): o hub alcança pela ACL (grant tag:homenas ->
 # tag:homedesktop:45876, em hosts/vps/scripts/render.py). Não responde fora da tailnet.
 #
 # Rede do host (network_mode: host), como o agente do NAS. Sem root: uid 1000 (desktop) e o grupo docker (958)
@@ -22,7 +22,7 @@ services:
     group_add: ["958"]
     environment:
       TZ: "America/Sao_Paulo"
-      LISTEN: "192.0.2.10:45876"
+      LISTEN: "192.0.2.8:45876"
       KEY: "${BESZEL_KEY}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro

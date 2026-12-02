@@ -337,4 +337,4 @@ def test_script_has_no_secret_and_does_not_hardcode_the_admin_home():
 
     for forbidden in ("password", "token", "secret"):
         assert forbidden not in text
-    assert "/home/user" not in text
+    assert "/home/exemplo" not in text

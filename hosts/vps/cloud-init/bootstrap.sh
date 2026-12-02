@@ -30,7 +30,7 @@ SECRETS=/etc/infra/secrets
 NFT_DIR=/etc/infra/nftables
 NFT_REVERT_UNIT=infra-nft-revert
 NFT_REVERT_SECS="${NFT_REVERT_SECS:-120}"
-DOMAIN="${VPN_DOMAIN:-example.org}"
+DOMAIN="${VPN_DOMAIN:-example.test}"
 TS_HOSTNAME="${TS_HOSTNAME:-vps}"
 
 die() { echo "bootstrap: $*" >&2; exit 1; }
@@ -281,8 +281,8 @@ join_tailnet() {
     return 0
   fi
   local uid key keyfile
-  uid="$(hs users list -o json | jq -r '.[] | select(.name=="Fulano Exemplo") | .id')"
-  [[ -n "$uid" ]] || die "user Fulano Exemplo não existe no Headscale: faça o login OIDC em vpn.${DOMAIN} antes"
+  uid="$(hs users list -o json | jq -r '.[] | select(.name=="Fulano") | .id')"
+  [[ -n "$uid" ]] || die "user Fulano não existe no Headscale: faça o login OIDC em vpn.${DOMAIN} antes"
   key="$(hs preauthkeys create --user "$uid" --tags tag:proxy --expiration 1h -o json | jq -r '.key')"
   [[ -n "$key" && "$key" != null ]] || die "Headscale não devolveu chave"
   keyfile="$(umask 077; mktemp /run/vpn-authkey.XXXXXX)"

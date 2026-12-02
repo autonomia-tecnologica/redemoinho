@@ -8,8 +8,8 @@
 # o render desta pasta só LÊ aquele catálogo.
 #
 # `tags`: tag do Headscale -> grupos. Um nó com a tag entra nos grupos como se fosse de uma
-# pessoa. O desktop (`tag:homedesktop`) é a estação do Fulano Exemplo e não pertence a nenhum user:
-# vira `admins`. O NAS (`tag:homenas`, 192.0.2.10) também vira `admins`.
+# pessoa. O desktop (`tag:homedesktop`) é a estação do Fulano e não pertence a nenhum user:
+# vira `admins`. O NAS (`tag:homenas`, 192.0.2.5) também vira `admins`.
 #
 # `people` fica por último: host/bin/guest-add.sh e guest-revoke.sh (via scripts/guests.py)
 # editam esse bloco por texto.
@@ -27,7 +27,7 @@ tags:
   "tag:homenas": [admins]
 
 people:
-  - name: Fulano Exemplo
+  - name: Fulano
     groups: [admins]
   - name: carla
     groups: [guest]

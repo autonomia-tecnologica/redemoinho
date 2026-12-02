@@ -2,7 +2,7 @@
 
 O catálogo deixa de usar `login: app`: `streaming.` passa pelo forward_auth (admins e guests), o
 Caddy copia `Remote-User`/`Remote-Groups` e injeta o segredo do plugin Remote Auth. O guest segue no
-acesso anônimo/`visitante`; o admin entra em `/sso/RemoteAuth/Login` e cai na conta `Fulano Exemplo`.
+acesso anônimo/`visitante`; o admin entra em `/sso/RemoteAuth/Login` e cai na conta `Fulano`.
 
 Rodar: pytest hosts/desktop/scripts/tests
 """
@@ -28,7 +28,7 @@ def _streaming() -> dict:
 def _nas_block() -> str:
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    return text.split("streaming.example.org {", 1)[1].split("\n}\n", 1)[0]
+    return text.split("streaming.example.test {", 1)[1].split("\n}\n", 1)[0]
 
 
 def test_real_catalog_streaming_is_guest_authelia_on_nas():
@@ -54,8 +54,8 @@ def test_real_catalog_streaming_carries_the_plugin_secret_as_a_file_path():
 def test_real_nas_caddy_streaming_has_forward_auth_and_remote_headers():
     """O Caddy do NAS faz forward_auth, copia os Remote-* do Authelia e injeta o segredo."""
     block = _nas_block()
-    assert "bind 192.0.2.10" in block
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "bind 192.0.2.5" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "uri /api/authz/forward-auth" in block
     assert "copy_headers Remote-User Remote-Groups Remote-Name Remote-Email" in block
     assert "header_up X-Remote-Auth-Secret {file./etc/caddy/streaming-sso-secret}" in block

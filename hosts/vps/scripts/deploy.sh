@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy da VPS (VPS, tailnet 192.0.2.10) por SSH; a 22 pública está fechada ().  do  (BACKLOG).
+# Deploy da VPS (VPS, tailnet 192.0.2.6) por SSH; a 22 pública está fechada ().  do  (BACKLOG).
 # Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/; o que roda na VPS
 # é ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
 #
@@ -8,7 +8,7 @@
 #                      Com --json, delega o plano ao deploy_runner.py (JSON puro).
 #   --bootstrap        1.ª vez: entra como root (pede senha) e cria o admin com a chave pública.
 #   (sem flag)         sincroniza, prepara o host, grava segredos, gera o que falta e sobe o stack.
-#   --join-tailnet     registra a VPS na tailnet como tag:proxy (exige o user Fulano Exemplo no Headscale).
+#   --join-tailnet     registra a VPS na tailnet como tag:proxy (exige o user Fulano no Headscale).
 #   --lock-ssh         fecha o sshd e a 22 pública. Só roda se o acesso pela tailnet funcionar.
 #
 # Firewall: o prepare carrega o nftables com um reversor (120 s). O deploy abre um ssh novo
@@ -34,10 +34,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # .../hosts/vps/scri
 vps="$(cd "$here/.." && pwd)"                            # .../hosts/vps
 repo="$(cd "$here/../../.." && pwd)"                         # raiz do checkout (tem dotfiles/)
 
-VPS="${VPS:-192.0.2.10}"
+VPS="${VPS:-192.0.2.6}"
 ADMIN_USER="${ADMIN_USER:-admin}"
 ROOT_USER="${ROOT_USER:-root}"
-DOMAIN="${VPN_DOMAIN:-example.org}"
+DOMAIN="${VPN_DOMAIN:-example.test}"
 TS_HOSTNAME="${TS_HOSTNAME:-vps}"
 PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/id_ed25519.pub}"
 # Todo ssh do script usa só a chave de PUBKEY_FILE (a privada é a pública sem .pub).
@@ -184,7 +184,7 @@ case "$mode" in
     echo "== passos remotos, em ordem (deploy padrão):"
     echo "  sync -> bootstrap.sh prepare -> ssh novo (teste) -> bootstrap.sh confirm-firewall -> segredos -> beszel (agent.env) -> bootstrap.sh gen -> bootstrap.sh up (inclui beszel-agent) -> bootstrap.sh status"
     echo "  (se o ssh novo falhar, o deploy para antes dos segredos e o reversor da VPS desfaz o firewall em 120 s)"
-    echo "  depois, à mão: --join-tailnet (com o user Fulano Exemplo já criado) e --lock-ssh"
+    echo "  depois, à mão: --join-tailnet (com o user Fulano já criado) e --lock-ssh"
     echo
     echo "dry-run: nada enviado à VPS"
     ;;

@@ -10,7 +10,7 @@ package_manager: pacman
 repos:
   - name: core
     local: .
-    path: /home/user/Repos/redemoinho
+    path: /home/exemplo/Repos/redemoinho
     remote: null
     branch: main
     owner: desktop
@@ -33,7 +33,7 @@ units:
   - name: caddy.service
     repo: core
     source: hosts/desktop/systemd/caddy.service
-    dest: /home/user/.config/systemd/user/caddy.service
+    dest: /home/exemplo/.config/systemd/user/caddy.service
     scope: user
     link: true
     owner: desktop
@@ -45,7 +45,7 @@ units:
   - name: caddy-sync.service
     repo: core
     source: hosts/desktop/systemd/caddy-sync.service
-    dest: /home/user/.config/systemd/user/caddy-sync.service
+    dest: /home/exemplo/.config/systemd/user/caddy-sync.service
     scope: user
     link: true
     owner: desktop
@@ -57,7 +57,7 @@ units:
   - name: caddy-sync.timer
     repo: core
     source: hosts/desktop/systemd/caddy-sync.timer
-    dest: /home/user/.config/systemd/user/caddy-sync.timer
+    dest: /home/exemplo/.config/systemd/user/caddy-sync.timer
     scope: user
     link: true
     owner: desktop
@@ -69,7 +69,7 @@ units:
   - name: alerts-daemon.service
     repo: core
     source: hosts/desktop/systemd/alerts-daemon.service
-    dest: /home/user/.config/systemd/user/alerts-daemon.service
+    dest: /home/exemplo/.config/systemd/user/alerts-daemon.service
     scope: user
     link: true
     owner: desktop
@@ -81,7 +81,7 @@ units:
   - name: backup-mount.service
     repo: core
     source: hosts/desktop/systemd/backup-mount.service
-    dest: /home/user/.config/systemd/user/backup-mount.service
+    dest: /home/exemplo/.config/systemd/user/backup-mount.service
     scope: user
     link: true
     owner: desktop
@@ -93,7 +93,7 @@ units:
   - name: spotdl-meta.service
     repo: core
     source: hosts/desktop/systemd/spotdl-meta.service
-    dest: /home/user/.config/systemd/user/spotdl-meta.service
+    dest: /home/exemplo/.config/systemd/user/spotdl-meta.service
     scope: user
     link: true
     owner: desktop
@@ -105,7 +105,7 @@ units:
   - name: torrents-mount.service
     repo: core
     source: hosts/desktop/systemd/torrents-mount.service
-    dest: /home/user/.config/systemd/user/torrents-mount.service
+    dest: /home/exemplo/.config/systemd/user/torrents-mount.service
     scope: user
     link: true
     owner: desktop
@@ -117,7 +117,7 @@ units:
   - name: torrent-client-tunnel.service
     repo: core
     source: hosts/desktop/systemd/torrent-client-tunnel.service
-    dest: /home/user/.config/systemd/user/torrent-client-tunnel.service
+    dest: /home/exemplo/.config/systemd/user/torrent-client-tunnel.service
     scope: user
     link: true
     owner: desktop
@@ -129,7 +129,7 @@ units:
   - name: opencode.service
     repo: core
     source: hosts/desktop/systemd/opencode.service
-    dest: /home/user/.config/systemd/user/opencode.service
+    dest: /home/exemplo/.config/systemd/user/opencode.service
     scope: user
     link: true
     owner: desktop
@@ -223,7 +223,7 @@ stacks:
     repo: core
     file: hosts/desktop/beszel/compose.yaml
     project: beszel-desktop
-    env_file: /home/user/.config/beszel/.env
+    env_file: /home/exemplo/.config/beszel/.env
 
 packages:
   - docker

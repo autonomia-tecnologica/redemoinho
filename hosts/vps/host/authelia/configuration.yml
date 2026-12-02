@@ -109,7 +109,7 @@ access_control:
       policy: one_factor
     # Streaming (streaming., exposure guest, login authelia): um fator, para admins e guests. O guest
     # segue no acesso anônimo/`visitante` do Streaming; o admin usa o SSO do plugin Remote Auth
-    # (/sso/RemoteAuth/Login) e cai na conta `Fulano Exemplo`, sem senha do Streaming. Fora da two_factor.
+    # (/sso/RemoteAuth/Login) e cai na conta `Fulano`, sem senha do Streaming. Fora da two_factor.
     - domain:
         - 'streaming.{{ env "VPN_DOMAIN" }}'
       subject:

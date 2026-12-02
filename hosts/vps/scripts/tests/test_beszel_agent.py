@@ -50,7 +50,7 @@ def test_agent_image_is_exact_tag_same_as_hub_and_other_agents(agent):
 def test_agent_listens_on_vps_tailnet_ip_and_policy_port(agent):
     assert agent["network_mode"] == "host"
     assert agent["environment"]["LISTEN"] == f"{VPS_TAILNET_IP}:{render.BESZEL_AGENT.split(':')[1]}"
-    assert agent["environment"]["LISTEN"] == "192.0.2.10:45876"
+    assert agent["environment"]["LISTEN"] == "192.0.2.6:45876"
 
 
 def test_agent_runs_without_root_and_reads_docker_by_group(agent):

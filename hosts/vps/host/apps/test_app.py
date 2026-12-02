@@ -24,9 +24,9 @@ APPS = {
         {"name": "series-manager", "href": "https://series-manager.x.test", "groups": ["admins"]},
         {"name": "at", "href": "https://at.x.test", "groups": ["admins"]},
     ],
-    "people": {"Fulano Exemplo": ["admins"], "joao": ["guest"], "sem-grupo": []},
+    "people": {"Fulano": ["admins"], "joao": ["guest"], "sem-grupo": []},
 }
-NODES = {"192.0.2.10": "Fulano Exemplo", "192.0.2.10": "joao", "192.0.2.10": "sem-grupo"}
+NODES = {"192.0.2.1": "Fulano", "192.0.2.2": "joao", "192.0.2.3": "sem-grupo"}
 
 # Os 17 serviços do catálogo (hosts/desktop/services.yaml) com SVG em static/icons/.
 SERVICES = (
@@ -43,19 +43,19 @@ def names(client_ip: str) -> set[str]:
 
 
 def test_admin_sees_everything():
-    assert names("192.0.2.10") == {"streaming", "books", "filebrowser", "series-manager", "at"}
+    assert names("192.0.2.1") == {"streaming", "books", "filebrowser", "series-manager", "at"}
 
 
 def test_friend_sees_only_jf_cb_fl():
-    assert names("192.0.2.10") == {"streaming", "books", "filebrowser"}
+    assert names("192.0.2.2") == {"streaming", "books", "filebrowser"}
 
 
 def test_unknown_ip_sees_nothing():
-    assert names("192.0.2.10") == set()
+    assert names("192.0.2.4") == set()
 
 
 def test_user_without_groups_sees_nothing():
-    assert names("192.0.2.10") == set()
+    assert names("192.0.2.3") == set()
 
 
 def test_missing_files_fail_closed(tmp_path):
@@ -99,7 +99,7 @@ def _with_data(tmp_path):
 def test_api_returns_filtered_json(tmp_path):
     server, url = _with_data(tmp_path)
     try:
-        status, headers, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
+        status, headers, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.2"})
         assert status == 200 and headers["Content-Type"].startswith("application/json")
         assert headers["Cache-Control"] == "no-store"
         items = json.loads(body)["apps"]
@@ -111,7 +111,7 @@ def test_api_returns_filtered_json(tmp_path):
         assert {i["name"]: i["icon"] for i in items} == {
             "streaming": "streaming", "books": "books", "filebrowser": None,
         }
-        _, _, stranger = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
+        _, _, stranger = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.4"})
         assert json.loads(stranger) == {"apps": []}
     finally:
         server.shutdown()
@@ -127,7 +127,7 @@ def test_api_label_and_description_blank_count_as_missing():
 
 
 def test_api_icon_is_the_first_host_label():
-    assert app.api_item({"name": "streaming", "href": "https://streaming.example.org"})["icon"] == "streaming"
+    assert app.api_item({"name": "streaming", "href": "https://streaming.example.test"})["icon"] == "streaming"
     assert app.api_item({"name": "filebrowser", "href": "https://files.x.test"})["icon"] is None
     assert app.api_item({"name": "local", "href": "/sem-host"})["icon"] is None
     assert app.api_item({"name": "sem-link"})["icon"] is None
@@ -135,8 +135,8 @@ def test_api_icon_is_the_first_host_label():
 
 def test_api_icon_falls_back_to_the_catalog_name_when_host_differs():
     """vault e status não têm SVG; o name do catálogo (vaultwarden, uptime-kuma) tem."""
-    assert app.api_item({"name": "vaultwarden", "href": "https://vault.example.org"})["icon"] == "vaultwarden"
-    assert app.api_item({"name": "uptime-kuma", "href": "https://status.example.org"})["icon"] == "uptime-kuma"
+    assert app.api_item({"name": "vaultwarden", "href": "https://vault.example.test"})["icon"] == "vaultwarden"
+    assert app.api_item({"name": "uptime-kuma", "href": "https://status.example.test"})["icon"] == "uptime-kuma"
 
 
 def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
@@ -156,7 +156,7 @@ def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
 def test_api_unavailable_without_data(tmp_path):
     server, url = _serve(tmp_path)
     try:
-        status, _, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.10"})
+        status, _, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.1"})
         assert status == 503
         assert json.loads(body)["apps"] == []
     finally:
@@ -171,8 +171,8 @@ def test_front_is_the_same_for_everyone(tmp_path):
     """A página não depende de quem pede: o filtro mora só no /api/apps."""
     server, url = _with_data(tmp_path)
     try:
-        _, h1, admin = _get(url, {"X-VPN-Client-IP": "192.0.2.10"})
-        _, _, stranger = _get(url, {"X-VPN-Client-IP": "192.0.2.10"})
+        _, h1, admin = _get(url, {"X-VPN-Client-IP": "192.0.2.1"})
+        _, _, stranger = _get(url, {"X-VPN-Client-IP": "192.0.2.4"})
         assert admin == stranger
         assert h1["Content-Type"].startswith("text/html") and h1["Cache-Control"] == "no-cache"
         assert "https://" not in admin  # nenhum app no HTML

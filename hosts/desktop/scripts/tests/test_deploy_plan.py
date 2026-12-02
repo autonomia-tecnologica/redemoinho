@@ -31,7 +31,7 @@ def test_manifest_declares_the_desktop_state() -> None:
     assert {"nftables", "grub", "polkit-vm-vpn", "sunshine-conf"} <= files
     stacks = {stack.name: stack for stack in manifest.stacks}
     assert stacks["caddy"].up is False
-    assert stacks["beszel"].env_file == "/home/user/.config/beszel/.env"
+    assert stacks["beszel"].env_file == "/home/exemplo/.config/beszel/.env"
     assert {"syncthing", "gamescope", "steam"} <= {
         package.name for package in manifest.packages
     }

@@ -25,10 +25,10 @@ REAL_VPS = VPS / "vps.yaml"
 
 DESKTOP = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.10
+desktop_tailnet_ip: 192.0.2.8
 desktop_pc: desktop
 authelia:
-  upstream: 192.0.2.10:9091
+  upstream: 192.0.2.6:9091
 services:
   - name: streaming
     host: streaming
@@ -44,12 +44,12 @@ node_tags:
 tags:
   "tag:homedesktop": [admins]
 people:
-  - name: Fulano Exemplo
+  - name: Fulano
     groups: [admins]
 """
 
 VPS = """
-vps_tailnet_ip: 192.0.2.10
+vps_tailnet_ip: 192.0.2.6
 apps:
   - name: apps
     host: apps
@@ -60,7 +60,7 @@ PAINEL = """
 painel:
   host: painel
   port: 8710
-  bind: 192.0.2.10
+  bind: 192.0.2.6
 """
 
 
@@ -80,13 +80,13 @@ def load(tmp_path: Path, vps: str = VPS + PAINEL):
 
 def test_real_vps_declares_the_panel():
     catalog = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
-    assert catalog["painel"] == {"host": "painel", "port": 8710, "bind": "192.0.2.10"}
+    assert catalog["painel"] == {"host": "painel", "port": 8710, "bind": "192.0.2.6"}
 
 
 def test_extra_records_points_the_panel_to_the_vps_tailnet(tmp_path):
     records = {r["name"]: r for r in json.loads(render.render_extra_records(load(tmp_path)))}
     assert records["painel.example.test"] == {
-        "name": "painel.example.test", "type": "A", "value": "192.0.2.10",
+        "name": "painel.example.test", "type": "A", "value": "192.0.2.6",
     }
 
 
@@ -106,7 +106,7 @@ def test_panel_is_optional(tmp_path):
 
 def test_rejects_panel_bind_outside_the_tailnet(tmp_path):
     with pytest.raises(render.CatalogError, match="bind"):
-        load(tmp_path, VPS + PAINEL.replace("192.0.2.10", "127.0.0.1"))
+        load(tmp_path, VPS + PAINEL.replace("192.0.2.6", "127.0.0.1"))
 
 
 def test_rejects_panel_port_invalid(tmp_path):
@@ -128,4 +128,4 @@ def test_main_real_inputs_write_panel_record(tmp_path):
     out = tmp_path / "out"
     assert render.main([str(out), "--date", "2026-12-01"]) == 0
     records = {r["name"]: r["value"] for r in json.loads((out / "extra-records.json").read_text())}
-    assert records["painel.example.org"] == "192.0.2.10"
+    assert records["painel.example.test"] == "192.0.2.6"

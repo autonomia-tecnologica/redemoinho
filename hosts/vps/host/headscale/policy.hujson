@@ -1,7 +1,7 @@
 {
   "groups": {
     "group:admins": [
-      "Fulano Exemplo@"
+      "Fulano@"
     ],
     "group:guest": [
       "carla@",
@@ -118,7 +118,7 @@
   ],
   "tests": [
     {
-      "src": "Fulano Exemplo@",
+      "src": "Fulano@",
       "accept": [
         "tag:proxy:443",
         "tag:proxy:22",

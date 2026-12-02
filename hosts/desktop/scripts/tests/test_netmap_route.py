@@ -23,9 +23,9 @@ def test_real_catalog_netmap_is_admin_authelia_on_nas():
     assert netmap["exposure"] == "admin"
     assert netmap["login"] == "authelia"
     text = render.render_desktop_caddy(data, "nas")
-    assert "map.example.org {" in text
-    block = text.split("map.example.org {", 1)[1].split("\n}\n", 1)[0]
-    assert "bind 192.0.2.10" in block
+    assert "map.example.test {" in text
+    block = text.split("map.example.test {", 1)[1].split("\n}\n", 1)[0]
+    assert "bind 192.0.2.5" in block
     assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.10:9091" in block
+    assert "forward_auth 192.0.2.6:9091" in block
     assert "reverse_proxy 127.0.0.1:8094" in block

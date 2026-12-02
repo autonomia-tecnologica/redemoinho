@@ -2,7 +2,7 @@
 # Todos em rede do host. O Caddy da VPS atende só vpn., auth. e apps.; os serviços do
 # desktop são atendidos pelo Caddy do desktop (fora desta stack). O Headscale escuta só
 # em 127.0.0.1. O Authelia escuta em 0.0.0.0:9091: o loopback é o do auth. (Caddy da VPS) e
-# a tailnet (192.0.2.10:9091, forward_auth do desktop); a internet fica fechada pelo
+# a tailnet (192.0.2.6:9091, forward_auth do desktop); a internet fica fechada pelo
 # nftables (host/nftables/infra.nft). Imagens com tag exata (README.md da raiz).
 #
 # Dados e segredos ficam fora do repo, em VPN_ROOT (padrão /srv/vpn, dono root, 0700):
@@ -20,7 +20,7 @@
 #   $VPN_ROOT/redis/            AOF das sessões do Authelia (descartável) -> /data do redis
 #   $VPN_ROOT/apps/             apps.json (render.py) e node-map.json (bin/node-map.sh)
 #
-# Domínio: VPN_DOMAIN (padrão example.org). Ver ./README.md.
+# Domínio: VPN_DOMAIN (padrão example.test). Ver ./README.md.
 
 services:
   caddy:
@@ -30,7 +30,7 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      VPN_DOMAIN: ${VPN_DOMAIN:-example.org}
+      VPN_DOMAIN: ${VPN_DOMAIN:-example.test}
     volumes:
       - ${VPN_ROOT:-/srv/vpn}/caddy:/etc/caddy:ro
       - ${VPN_ROOT:-/srv/vpn}/caddy-data:/data
@@ -49,7 +49,7 @@ services:
       X_AUTHELIA_CONFIG_FILTERS: template
       # Sobrepõe server.address de configuration.yml (127.0.0.1): ver o cabeçalho.
       AUTHELIA_SERVER_ADDRESS: tcp://0.0.0.0:9091/
-      VPN_DOMAIN: ${VPN_DOMAIN:-example.org}
+      VPN_DOMAIN: ${VPN_DOMAIN:-example.test}
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
       - ./authelia/assets:/config/assets:ro
@@ -69,9 +69,9 @@ services:
     command: ["serve"]
     environment:
       # Sobrepõem config.yaml; o domínio sai daqui.
-      HEADSCALE_SERVER_URL: https://vpn.${VPN_DOMAIN:-example.org}
-      HEADSCALE_DNS_BASE_DOMAIN: ts.${VPN_DOMAIN:-example.org}
-      HEADSCALE_OIDC_ISSUER: https://auth.${VPN_DOMAIN:-example.org}
+      HEADSCALE_SERVER_URL: https://vpn.${VPN_DOMAIN:-example.test}
+      HEADSCALE_DNS_BASE_DOMAIN: ts.${VPN_DOMAIN:-example.test}
+      HEADSCALE_OIDC_ISSUER: https://auth.${VPN_DOMAIN:-example.test}
     volumes:
       - ./headscale/config.yaml:/etc/headscale/config.yaml:ro
       - ./headscale/policy.hujson:/etc/headscale/policy.hujson:ro
@@ -90,7 +90,7 @@ services:
       - ${VPN_ROOT:-/srv/vpn}/apps:/data:ro
 
   # Agente do Beszel (): só o agente; o hub é o do NAS (services/beszel/). Escuta só no IP
-  # da tailnet da VPS (192.0.2.10:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
+  # da tailnet da VPS (192.0.2.6:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
   # Sem root: uid 65534 (nobody) e o grupo docker (988 nesta VPS) só para ler o socket, montado :ro.
   # Chave (BESZEL_KEY, a linha pública do hub): o deploy grava ${SECRETS_ROOT}/beszel/agent.env por pipe.
   beszel-agent:
@@ -104,7 +104,7 @@ services:
     env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/beszel/agent.env
     environment:
       TZ: "America/Sao_Paulo"
-      LISTEN: "192.0.2.10:45876"
+      LISTEN: "192.0.2.6:45876"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 128m

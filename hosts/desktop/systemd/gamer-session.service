@@ -9,7 +9,7 @@
 #   sudo systemctl enable --now gamer-session.service
 #
 # O `setup-gamer.sh` imprime a lista completa, incluindo o wrapper e o Sunshine.
-# Ctrl+Alt+F2 troca para este VT (decisão do Fulano Exemplo, 30/11/2026); o getty do
+# Ctrl+Alt+F2 troca para este VT (decisão do Fulano, 30/11/2026); o getty do
 # tty2 volta quando a unit para e o logind reabre o autovt no próximo acesso.
 [Unit]
 Description=Sessão de jogos do gamer no VT2 (gamescope + Steam Big Picture)

@@ -22,7 +22,7 @@ PEOPLE_YAML = """
 tags:
   "tag:homedesktop": [admins]
 people:
-  - name: Fulano Exemplo
+  - name: Fulano
     groups: [admins]
   - name: joao
     groups: [guest]
@@ -48,21 +48,21 @@ def node(ip: str, *, user_id: int = 0, tags=None) -> dict:
 
 
 def status_fixture() -> dict:
-    """desktop (Self, tag:homedesktop), notebook do Fulano Exemplo (user 1), celular do Fulano Exemplo (1),
+    """desktop (Self, tag:homedesktop), notebook do Fulano (user 1), celular do Fulano (1),
     João (user 2, guest), Ana (user 3, guest) e um nó com tag desconhecida (tag:proxy)."""
     return {
-        "Self": node("192.0.2.10", user_id=99, tags=["tag:homedesktop"]),
+        "Self": node("192.0.2.8", user_id=99, tags=["tag:homedesktop"]),
         "User": {
-            "1": {"LoginName": "Fulano Exemplo@"},
+            "1": {"LoginName": "Fulano@"},
             "2": {"LoginName": "joao@"},
             "3": {"LoginName": "ana@"},
             "99": {"LoginName": "tagged-devices"},
         },
         "Peer": {
-            "a": node("192.0.2.10", user_id=1),
+            "a": node("192.0.2.9", user_id=1),
             "b": node("192.0.2.10", user_id=2),
-            "c": node("192.0.2.10", user_id=3),
-            "d": node("192.0.2.10", user_id=99, tags=["tag:proxy"]),
+            "c": node("192.0.2.1", user_id=3),
+            "d": node("192.0.2.6", user_id=99, tags=["tag:proxy"]),
         },
     }
 
@@ -70,10 +70,10 @@ def status_fixture() -> dict:
 # ---------------------------------------------------------------- grupos
 
 
-def test_admin_gate_has_Fulano Exemplo_devices_and_desktop_pc_only(people_tags):
+def test_admin_gate_has_Fulano_devices_and_desktop_pc_only(people_tags):
     people, tags = people_tags
     ips = gates.gate_members(status_fixture(), people, tags, ("admins",))
-    assert ips == ["192.0.2.10", "192.0.2.10"]
+    assert ips == ["192.0.2.8", "192.0.2.9"]
 
 
 def test_friend_is_not_in_admin_gate(people_tags):
@@ -96,25 +96,25 @@ def test_friend_never_reaches_admin_gate(people_tags):
 
 
 def test_tagged_node_does_not_inherit_user_groups(people_tags):
-    """Nó com tag não herda o usuário: o tag:proxy de user Fulano Exemplo não entra no admin."""
+    """Nó com tag não herda o usuário: o tag:proxy de user Fulano não entra no admin."""
     people, tags = people_tags
     status = status_fixture()
-    status["Peer"]["d"] = node("192.0.2.10", user_id=1, tags=["tag:proxy"])
-    assert "192.0.2.10" not in gates.gate_members(status, people, tags, ("admins",))
+    status["Peer"]["d"] = node("192.0.2.3", user_id=1, tags=["tag:proxy"])
+    assert "192.0.2.3" not in gates.gate_members(status, people, tags, ("admins",))
 
 
 def test_unknown_user_gets_no_group(people_tags):
     people, tags = people_tags
     status = status_fixture()
-    status["Peer"]["a"] = node("192.0.2.10", user_id=42)  # user sem LoginName no mapa
-    assert gates.gate_members(status, people, tags, ("admins",)) == ["192.0.2.10"]
+    status["Peer"]["a"] = node("192.0.2.9", user_id=42)  # user sem LoginName no mapa
+    assert gates.gate_members(status, people, tags, ("admins",)) == ["192.0.2.8"]
 
 
 def test_login_name_domain_suffix_is_ignored(people_tags):
     people, tags = people_tags
     status = status_fixture()
-    status["User"]["1"]["LoginName"] = "fulano@example.org"
-    assert "192.0.2.10" in gates.gate_members(status, people, tags, ("admins",))
+    status["User"]["1"]["LoginName"] = "Fulano@example.test"
+    assert "192.0.2.9" in gates.gate_members(status, people, tags, ("admins",))
 
 
 def test_empty_group_renders_nobody(people_tags):
@@ -126,7 +126,7 @@ def test_empty_group_renders_nobody(people_tags):
 
 
 def test_render_gate_lists_ips_on_one_line():
-    assert gates.render_gate(["192.0.2.10", "192.0.2.10"]) == "remote_ip 192.0.2.10 192.0.2.10\n"
+    assert gates.render_gate(["192.0.2.8", "192.0.2.9"]) == "remote_ip 192.0.2.8 192.0.2.9\n"
 
 
 # ---------------------------------------------------------------- IPs válidos
@@ -135,20 +135,20 @@ def test_render_gate_lists_ips_on_one_line():
 def test_invalid_ip_text_is_dropped_so_config_cannot_be_injected(people_tags):
     people, tags = people_tags
     status = status_fixture()
-    status["Self"]["TailscaleIPs"] = ["192.0.2.10 } respond 200 {", "nao-e-ip", "192.0.2.10"]
-    assert gates.gate_members(status, people, tags, ("admins",)) == ["192.0.2.10", "192.0.2.10"]
+    status["Self"]["TailscaleIPs"] = ["192.0.2.8 } respond 200 {", "nao-e-ip", "192.0.2.8"]
+    assert gates.gate_members(status, people, tags, ("admins",)) == ["192.0.2.8", "192.0.2.9"]
 
 
 def test_ipv6_tailnet_address_is_accepted(people_tags):
     people, tags = people_tags
     status = status_fixture()
-    status["Peer"]["a"]["TailscaleIPs"] = ["192.0.2.10", "fd7a:115c:a1e0::3"]
+    status["Peer"]["a"]["TailscaleIPs"] = ["192.0.2.9", "fd7a:115c:a1e0::3"]
     ips = gates.gate_members(status, people, tags, ("admins",))
     assert "fd7a:115c:a1e0::3" in ips
 
 
 def test_valid_ips_deduplicates_and_sorts():
-    assert gates.valid_ips(["192.0.2.10", "192.0.2.10", "192.0.2.10"]) == ["192.0.2.10", "192.0.2.10"]
+    assert gates.valid_ips(["192.0.2.9", "192.0.2.8", "192.0.2.9"]) == ["192.0.2.8", "192.0.2.9"]
 
 
 # ---------------------------------------------------------------- escrita e instalação
@@ -159,7 +159,7 @@ def test_write_gates_creates_both_files(tmp_path, people_tags):
     out = tmp_path / "stage"
     result = gates.write_gates(status_fixture(), people, tags, out)
     assert sorted(p.name for p in out.iterdir()) == ["admin-ips.caddy"]
-    assert (out / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.10 192.0.2.10\n"
+    assert (out / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.8 192.0.2.9\n"
     assert set(result) == {"admin-ips.caddy"}
 
 
@@ -227,7 +227,7 @@ def test_cli_gates_reads_status_from_stdin(tmp_path, people_file):
         input=json.dumps(status_fixture()), capture_output=True, text=True, check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    assert (out / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.10 192.0.2.10\n"
+    assert (out / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.8 192.0.2.9\n"
 
 
 def test_cli_rejects_non_object_status(tmp_path, people_file):
@@ -256,9 +256,9 @@ def test_cli_install_prints_changed_names(tmp_path):
 
 
 def test_real_people_file_loads_expected_groups():
-    """Lê hosts/vps/people.yaml como dado: Fulano Exemplo é admin, carla é guest."""
+    """Lê hosts/vps/people.yaml como dado: Fulano é admin, carla é guest."""
     real = SCRIPTS.parents[1] / "vps" / "people.yaml"
     people, tags = gates.load_people(real)
-    assert "admins" in people["Fulano Exemplo"]
+    assert "admins" in people["Fulano"]
     assert people["carla"] == {"guest"}
     assert tags["tag:homedesktop"] == {"admins"}

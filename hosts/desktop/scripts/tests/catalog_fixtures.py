@@ -16,10 +16,10 @@ REAL_CATALOG = DESKTOP_PC / "services.yaml"
 
 MINIMAL = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.10
+desktop_tailnet_ip: 192.0.2.8
 desktop_pc: desktop
 authelia:
-  upstream: 192.0.2.10:9091
+  upstream: 192.0.2.6:9091
 services:
   - name: streaming
     host: streaming
@@ -53,7 +53,7 @@ services:
 
 TWO_NODES = MINIMAL.replace(
     "desktop_pc: desktop\n",
-    "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.10\n  nas: 192.0.2.10\n",
+    "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n",
 ) + """  - name: testnas
     host: testnas
     port: 8100
