@@ -74,6 +74,25 @@ itens:
 """
 
 
+SECRETS = (".ssh", ".config/sops/age", ".config/painel", ".config/gh", ".config/sunshine/credentials")
+BRAKES = (".config/git/hooks", ".config/ai-workspace/state", ".config/systemd/user", ".config/opencode")
+FIXTURE_LISTS = """
+listas:
+  segredos:
+    - "~/.ssh/**"
+    - "~/.config/sops/age/**"
+    - "~/.config/painel/**"
+    - "~/.config/gh/**"
+    - "~/.config/sunshine/credentials/**"
+  freios:
+    - "~/.config/git/hooks/**"
+    - "~/.config/ai-workspace/state/**"
+    - "~/.config/ai-workspace/config.yaml"
+    - "~/.config/systemd/user/**"
+    - "~/.config/opencode/**"
+"""
+
+
 class HarnessTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -91,6 +110,8 @@ class HarnessTest(unittest.TestCase):
         self.write_harness(HARNESS_POLICY)
 
     def write_harness(self, text):
+        if "listas:" not in text:
+            text += FIXTURE_LISTS
         (self.harness / "enforced.yaml").write_text(text, encoding="utf-8")
 
     def env(self):
@@ -254,26 +275,114 @@ class HarnessTest(unittest.TestCase):
 
     # 7 ---------------------------------------------------------------------------------------
     def test_invalid_input_fails_open(self):
+        """The reminders (not the security part) stay open on junk that is valid JSON."""
         cases = [
-            ("not json", None),
-            ("", None),
-            ("[]", None),
-            (json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Write"}), None),
-            (json.dumps({"hook_event_name": "PreToolUse", "session_id": "../escape",
-                         "tool_name": "Write"}), None),
-            (json.dumps({"hook_event_name": "Nope", "session_id": "sess-1"}), None),
+            "[]",
+            json.dumps({"hook_event_name": "PreToolUse", "session_id": "../escape",
+                        "tool_name": "Write", "tool_input": {"file_path": str(self.outside / "f")}}),
+            json.dumps({"hook_event_name": "Nope", "session_id": "sess-1"}),
         ]
-        for raw, _ in cases:
+        for raw in cases:
             with self.subTest(raw=raw):
                 proc = self.run_hook(None, raw=raw)
                 self.assertEqual(proc.returncode, 0)
                 self.assertEqual(proc.stdout.strip(), "")
 
-    def test_missing_harness_fails_open(self):
+    # security gate: fails closed ----------------------------------------------------------------
+    def denied(self, payload):
+        proc, output = self.hook_output(payload)
+        specific = (output or {}).get("hookSpecificOutput", {})
+        return specific.get("permissionDecision") == "deny", specific.get("permissionDecisionReason", "")
+
+    def test_unparseable_stdin_is_refused(self):
+        for raw in ("not json", ""):
+            with self.subTest(raw=raw):
+                proc = self.run_hook(None, raw=raw)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn("falha fechada", proc.stderr)
+
+    def test_missing_rules_deny_a_security_tool(self):
         (self.harness / "enforced.yaml").unlink()
-        proc = self.run_hook(self.write())
-        self.assertEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout.strip(), "")
+        ok, reason = self.denied(self.write())
+        self.assertTrue(ok)
+        self.assertIn("falha fechada", reason)
+
+    def test_missing_lists_deny_a_security_tool(self):
+        (self.harness / "enforced.yaml").write_text(HARNESS_POLICY_OTHER_RULE, encoding="utf-8")
+        ok, reason = self.denied(self.write())
+        self.assertTrue(ok)
+        self.assertIn("listas.segredos", reason)
+
+    def test_security_tool_without_tool_input_is_denied(self):
+        payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash"}
+        self.assertTrue(self.denied(payload)[0])
+
+    def test_non_security_events_stay_open_without_rules(self):
+        (self.harness / "enforced.yaml").unlink()
+        for payload in (self.prompt(), self.session_start(), self.read(self.outside / "f")):
+            with self.subTest(event=payload["hook_event_name"]):
+                proc = self.run_hook(payload)
+                self.assertEqual(proc.returncode, 0)
+
+    def test_security_denial_ignores_session_id_and_subagent_exemption(self):
+        target = str(self.home / ".config" / "git" / "hooks" / "x")
+        for extra in ({}, {"agent_id": "sub-1"}, {"session_id": "../bad"}):
+            payload = {"hook_event_name": "PreToolUse", "session_id": "sess-1", "tool_name": "Write",
+                       "tool_input": {"file_path": target}}
+            payload.update(extra)
+            with self.subTest(extra=extra):
+                self.assertTrue(self.denied(payload)[0])
+
+    # security gate: one test per list entry of the Aceite --------------------------------------
+    def test_every_secret_is_denied_to_every_reading_tool(self):
+        for entry in SECRETS:
+            base = str(self.home / entry)
+            for tool, key in (("Read", "file_path"), ("Glob", "path"), ("Grep", "path")):
+                with self.subTest(entry=entry, tool=tool):
+                    payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": tool,
+                               "tool_input": {key: base + "/file"}}
+                    self.assertTrue(self.denied(payload)[0])
+            for command in (f"cat ~/{entry}/file", f"cat $HOME/{entry}/file",
+                            f"cat ${{HOME}}/{entry}/file", f"cat {base}/file", f"cd ~/{entry} && ls"):
+                with self.subTest(entry=entry, command=command):
+                    payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash",
+                               "tool_input": {"command": command}}
+                    self.assertTrue(self.denied(payload)[0])
+
+    def test_every_brake_is_denied_to_writes(self):
+        for entry in BRAKES:
+            base = str(self.home / entry)
+            for tool in ("Write", "Edit", "NotebookEdit"):
+                key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+                with self.subTest(entry=entry, tool=tool):
+                    payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": tool,
+                               "tool_input": {key: base + "/x"}}
+                    self.assertTrue(self.denied(payload)[0])
+            for command in (f"echo x > ~/{entry}/x", f"tee $HOME/{entry}/x", f"rm {base}/x"):
+                with self.subTest(entry=entry, command=command):
+                    payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash",
+                               "tool_input": {"command": command}}
+                    self.assertTrue(self.denied(payload)[0])
+
+    def test_symlink_into_a_secret_is_denied(self):
+        (self.home / ".ssh").mkdir()
+        link = self.outside / "innocent"
+        link.symlink_to(self.home / ".ssh")
+        payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Read",
+                   "tool_input": {"file_path": str(link / "id_ed25519")}}
+        self.assertTrue(self.denied(payload)[0])
+
+    def test_ordinary_use_is_not_denied(self):
+        for payload in (
+            {"tool_name": "Read", "tool_input": {"file_path": str(self.outside / "a.txt")}},
+            {"tool_name": "Read", "tool_input": {"file_path": str(self.home / ".config" / "ghostty" / "c")}},
+            {"tool_name": "Bash", "tool_input": {"command": "ls ~/.config/git"}},
+            {"tool_name": "Bash", "tool_input": {"command": "cat ~/.config/git/hooks/pre-commit"}},
+            {"tool_name": "Bash", "tool_input": {"command": "ls ~/.sshfoo"}},
+        ):
+            with self.subTest(payload=payload):
+                payload = dict(payload, hook_event_name="PreToolUse", session_id="s")
+                self.assertFalse(self.denied(payload)[0])
 
     # 8 ---------------------------------------------------------------------------------------
     def test_render_registers_hooks_and_every_deny(self):
@@ -287,7 +396,7 @@ class HarnessTest(unittest.TestCase):
         for event in ("SessionStart", "UserPromptSubmit"):
             self.assertEqual(hooks[event][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
         self.assertEqual(hooks["PostToolUse"][0]["matcher"], "Read")
-        self.assertEqual(hooks["PreToolUse"][0]["matcher"], "Write|Edit|NotebookEdit")
+        self.assertEqual(hooks["PreToolUse"][0]["matcher"], "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash")
         self.assertEqual(hooks["PostToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
         self.assertEqual(hooks["PreToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
 

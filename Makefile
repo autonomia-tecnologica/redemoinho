@@ -73,7 +73,7 @@ IMPORT_PATH_tools/atchi/atchi := tools/atchi
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
-.PHONY: help test check lint deps secrets apks $(TEST_TARGETS)
+.PHONY: help test check lint deps secrets hooks apks $(TEST_TARGETS)
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
 # uma suíte opcional não falhar por ausência. O runner é `pytest` quando algum
@@ -96,6 +96,7 @@ help:
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
 	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
+	@echo "  hooks                    liga o pre-commit com gitleaks (F01) neste clone"
 	@echo "  lint                     ruff + shellcheck + mypy (pula ferramenta ausente)"
 	@echo "  check                    secrets + test"
 	@echo
@@ -189,6 +190,13 @@ secrets:
 	else \
 		echo "skip gitleaks (binário ausente)"; \
 	fi
+
+# Liga o pre-commit versionado (F01) neste clone. O despachante global do git encadeia em
+# `.git/hooks/pre-commit`, entao o link para `.githooks/pre-commit` basta.
+hooks:
+	@hooks="$$(git -C "$(ROOT)" rev-parse --path-format=absolute --git-common-dir)/hooks"; \
+	mkdir -p "$$hooks" && ln -sf "$(ROOT).githooks/pre-commit" "$$hooks/pre-commit" \
+	&& echo "pre-commit: $$hooks/pre-commit -> $(ROOT).githooks/pre-commit"
 
 check:
 	@status=0; \

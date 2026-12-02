@@ -168,17 +168,18 @@ class AskGateTest(unittest.TestCase):
         out = self.ask([question("Fazer commit?", RECOMMENDED)])
         self.assertIn("additionalContext", out)
 
-    def test_invalid_json_fails_open(self):
+    def test_invalid_json_fails_closed(self):
+        """Unparseable stdin cannot be told apart from a security event: it is refused (exit 2)."""
         proc = subprocess.run([sys.executable, str(HARNESS)], input="{not json", env=self.env(),
                               capture_output=True, text=True, check=False)
-        self.assertEqual(proc.returncode, 0)
-        self.assertEqual(proc.stdout.strip(), "")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("falha fechada", proc.stderr)
 
     # registration ----------------------------------------------------------------------------------
     def test_render_registers_the_ask_matcher_next_to_the_write_gate(self):
         settings = json.loads(REPO_SETTINGS.read_text(encoding="utf-8"))
         pre = settings["hooks"]["PreToolUse"]
-        self.assertEqual([entry["matcher"] for entry in pre], ["Write|Edit|NotebookEdit", "AskUserQuestion"])
+        self.assertEqual([entry["matcher"] for entry in pre], ["Write|Edit|NotebookEdit|Read|Glob|Grep|Bash", "AskUserQuestion"])
         self.assertEqual(pre[1]["hooks"][0]["command"], PRODUCTION_COMMAND)
 
 

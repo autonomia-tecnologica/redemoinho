@@ -19,7 +19,7 @@
             "type": "command"
           }
         ],
-        "matcher": "Write|Edit|NotebookEdit"
+        "matcher": "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash"
       },
       {
         "hooks": [
@@ -60,7 +60,68 @@
       "Bash(pkexec:*)",
       "Edit(./**/.env)",
       "Edit(./**/*.pem)",
-      "Edit(./**/*.key)"
+      "Edit(./**/*.key)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sftp:*)",
+      "Bash(git push:*)",
+      "Read(~/.ssh/**)",
+      "Bash(*~/.ssh/*)",
+      "Bash(*$HOME/.ssh/*)",
+      "Read(~/.config/sops/age/**)",
+      "Bash(*~/.config/sops/age/*)",
+      "Bash(*$HOME/.config/sops/age/*)",
+      "Read(~/.config/painel/**)",
+      "Bash(*~/.config/painel/*)",
+      "Bash(*$HOME/.config/painel/*)",
+      "Read(~/.config/gh/**)",
+      "Bash(*~/.config/gh/*)",
+      "Bash(*$HOME/.config/gh/*)",
+      "Read(~/.config/sunshine/credentials/**)",
+      "Bash(*~/.config/sunshine/credentials/*)",
+      "Bash(*$HOME/.config/sunshine/credentials/*)",
+      "Edit(~/.config/git/hooks/**)",
+      "Edit(~/.config/ai-workspace/state/**)",
+      "Edit(~/.config/ai-workspace/config.yaml)",
+      "Edit(~/.config/systemd/user/**)",
+      "Edit(~/.config/opencode/**)"
     ]
+  },
+  "sandbox": {
+    "allowUnsandboxedCommands": false,
+    "enabled": true,
+    "filesystem": {
+      "allowWrite": [
+        "/tmp",
+        "~/.config"
+      ],
+      "denyRead": [
+        "~/.ssh",
+        "~/.config/sops/age",
+        "~/.config/painel",
+        "~/.config/gh",
+        "~/.config/sunshine/credentials"
+      ],
+      "denyWrite": [
+        "~/.config/git/hooks",
+        "~/.config/ai-workspace/state",
+        "~/.config/ai-workspace/config.yaml",
+        "~/.config/systemd/user",
+        "~/.config/opencode"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "registry.npmjs.org",
+        "archlinux.org",
+        "geo.mirror.pkgbuild.com"
+      ]
+    }
   }
 }

@@ -4,13 +4,18 @@
 The gate reads the harness text (HARNESS.md and enforced.yaml) but is not the harness: the text lives
 in `harness/` and this mechanism lives in `security/`.
 
-Hook mode (no arguments) reads the hook JSON from stdin and never breaks the session: any error,
-invalid input or missing session id exits 0 with no decision (fail open). Events handled:
+Hook mode (no arguments) reads the hook JSON from stdin. The reminders never break the session: any
+error, invalid input or missing session id exits 0 with no decision (fail open). The security part
+(PreToolUse on Read, Bash, Glob, Grep, Write, Edit, NotebookEdit: /F12 lists) fails CLOSED:
+unreadable rules, an internal error or unparseable stdin deny the call. Events handled:
 
 - SessionStart: injects the installed harness text (HARNESS.md; the old CLAUDE.md + regras/*.md
   layout is still read when HARNESS.md is absent).
 - UserPromptSubmit: injects a short reminder derived from  of enforced.yaml.
 - PostToolUse (Read): records that a file of the harness was read in this session.
+- PreToolUse (security, every file tool and Bash): denies a read of `listas.segredos`, a write to
+  `listas.freios` and a Bash command that mentions them (best effort; the sandbox is the OS-level
+  enforcement). Runs before everything else, also for subagents, and does not need a session id.
 - PreToolUse (Write, Edit, NotebookEdit): denies the write until the harness was read. With no
   harness entry file (HARNESS.md, or the legacy CLAUDE.md) it does not deny: it fails open.
 - PreToolUse (AskUserQuestion), the ask gate: a question with a "(Recomendad..." option that is not a
@@ -50,6 +55,9 @@ ASK_MODES = ("warn", "block", "off")
 ASK_DEFAULT_MODE = "warn"
 ASK_RECOMMENDED = "(Recomendad"
 ASK_BIG_HEADER = "Grande:"
+SECURITY_TOOLS = ("Read", "Glob", "Grep", "Bash", "Write", "Edit", "NotebookEdit")
+READ_TOOLS = ("Read", "Glob", "Grep")
+WRITE_TOOLS = ("Write", "Edit", "NotebookEdit")
 HOOK_SCRIPT = '"$HOME/.local/share/ai-workspace/security/gate.py"'
 
 USAGE = """usage: gate.py [--help]
@@ -555,6 +563,113 @@ def handle_ask(data):
         return
 
 
+# --- security gate (fails closed) ---------------------------------------------------------------
+
+_MUTATING = re.compile(
+    r"(>|\btee\b|\bmv\b|\bcp\b|\brm\b|\bln\b|\bsed\s+(-\S*\s+)*-\S*i|\bchmod\b|\bchown\b|"
+    r"\btouch\b|\binstall\b|\bdd\b|\btruncate\b|\brsync\b|\bmkdir\b|\bgit\s+config\b|"
+    r"\bsystemctl\b|\bpython3?\b|\bperl\b|\bruby\b|\bnode\b)")
+
+
+def _home_dir():
+    return os.path.realpath(os.environ.get("HOME") or str(Path.home()))
+
+
+def _base(pattern):
+    """`~/.ssh/**` -> `~/.ssh`: the directory (or file) a list entry protects."""
+    text = pattern.strip()
+    return text[:-3] if text.endswith("/**") else text
+
+
+def _abs(pattern):
+    base = _base(pattern)
+    if base.startswith("~"):
+        base = _home_dir() + base[1:]
+    return os.path.realpath(base)
+
+
+def _list(document, name):
+    values = (document.get("listas") or {}).get(name)
+    if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
+        raise ValueError(f"listas.{name} missing or empty in enforced.yaml")
+    return values
+
+
+def _inside(path, base):
+    return path == base or path.startswith(base.rstrip("/") + "/")
+
+
+def _mention(command, pattern):
+    """True when a shell command text names the protected path: `~`, `$HOME`, `${HOME}` or absolute."""
+    base = _base(pattern)
+    rel = base[2:] if base.startswith("~/") else None
+    forms = []
+    if rel is not None:
+        for prefix in ("~", r"\$HOME", r"\$\{HOME\}", re.escape(_home_dir())):
+            forms.append(prefix + "/" + re.escape(rel))
+    else:
+        forms.append(re.escape(base))
+    return any(re.search(form + r"(?![\w.-])", command) for form in forms)
+
+
+def _target_paths(tool, tool_input):
+    keys = ("file_path", "notebook_path", "path", "pattern") if tool in READ_TOOLS else ("file_path", "notebook_path")
+    found = []
+    for key in keys:
+        value = tool_input.get(key)
+        if isinstance(value, str) and value.strip():
+            if key == "pattern" and tool != "Glob":
+                continue
+            found.append(value.strip())
+    return found
+
+
+def security_check(data, directory):
+    """Reason to deny the tool call, or None. Raises on unreadable rules: the caller fails closed."""
+    tool = data.get("tool_name")
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        raise ValueError("tool_input is not an object")
+    document = load_rules(directory)
+    secrets = _list(document, "segredos")
+    brakes = _list(document, "freios")
+    if tool == "Bash":
+        command = tool_input.get("command")
+        if not isinstance(command, str):
+            raise ValueError("Bash command is not a string")
+        for pattern in secrets:
+            if _mention(command, pattern):
+                return f"leitura de {_base(pattern)} negada: segredo da pessoa (F11); a pessoa roda isso fora da sessão"
+        if _MUTATING.search(command):
+            for pattern in brakes:
+                if _mention(command, pattern):
+                    return f"escrita em {_base(pattern)} negada: é um freio do ambiente (F12); a pessoa altera fora da sessão"
+        return None
+    for raw in _target_paths(tool, tool_input):
+        text = raw
+        if text.startswith("~"):
+            text = _home_dir() + text[1:]
+        if not os.path.isabs(text):
+            text = os.path.join(data.get("cwd") or os.getcwd(), text)
+        path = os.path.realpath(text)
+        if tool in READ_TOOLS:
+            for pattern in secrets:
+                if _inside(path, _abs(pattern)):
+                    return f"leitura de {_base(pattern)} negada: segredo da pessoa (F11)"
+        elif tool in WRITE_TOOLS:
+            for pattern in brakes:
+                if _inside(path, _abs(pattern)):
+                    return f"escrita em {_base(pattern)} negada: é um freio do ambiente (F12)"
+    return None
+
+
+def _deny(event_reason):
+    _emit({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": event_reason}})
+
+
 def handle_hook(data, directory):
     if not isinstance(data, dict):
         return
@@ -600,6 +715,11 @@ def handle_hook(data, directory):
         tool = data.get("tool_name")
         if not isinstance(tool, str):
             return
+        if tool in SECURITY_TOOLS:
+            reason = security_check(data, directory)
+            if reason:
+                _deny(reason)
+                return
         if tool == ASK_TOOL:        # the ask gate has its own matcher; it never touches the harness read
             handle_ask(data)
             return
@@ -624,11 +744,19 @@ def handle_hook(data, directory):
 
 
 def run_hook():
+    """Reminders fail open; the security part fails closed (see the module docstring)."""
     try:
         data = json.load(sys.stdin)
-        handle_hook(data, harness_dir())
     except Exception:
-        return      # fail open: the hook never breaks the session
+        print("gate: entrada do hook ilegivel; negado (falha fechada)", file=sys.stderr)
+        sys.exit(2)
+    closed = (isinstance(data, dict) and data.get("hook_event_name") == "PreToolUse"
+              and data.get("tool_name") in SECURITY_TOOLS)
+    try:
+        handle_hook(data, harness_dir())
+    except Exception as error:
+        if closed:
+            _deny(f"gate de seguranca falhou ({type(error).__name__}: {error}); negado (falha fechada)")
 
 
 # --- render mode -------------------------------------------------------------------------------
@@ -645,6 +773,19 @@ def _option(argv, name):
 def _bash_glob(pattern):
     glob = pattern.strip()
     return glob[:-2] + ":*" if glob.endswith(" *") else glob
+
+
+def _is_path_pattern(pattern):
+    return pattern.strip().startswith(("~", "/"))
+
+
+def _bash_path_entries(pattern):
+    """Bash rules for a protected path: any command that names it, via `~` or `$HOME`."""
+    base = _base(pattern)
+    forms = [base]
+    if base.startswith("~/"):
+        forms.append("$HOME" + base[1:])
+    return [f"Bash(*{form}/*)" for form in forms]
 
 
 def _tool_glob(tool, pattern):
@@ -685,6 +826,24 @@ def deny_entries(document):
                 expanded.extend(_expand_pattern(document, pattern.strip()))
         for pattern in expanded:
             for tool in tools:
+                if _is_path_pattern(pattern):
+                    # Read rules cover Glob and Grep; Edit rules cover Write and NotebookEdit. A Bash
+                    # deny for a path is a text match on the command: the sandbox is the real wall.
+                    # Bash is only denied for reads; writes to a brake are denied by the hook and the
+                    # sandbox, so a plain `ls` of the path keeps working.
+                    if tool == "Bash":
+                        if "Read" in tools:
+                            candidates = _bash_path_entries(pattern)
+                        else:
+                            candidates = []
+                    else:
+                        kind = "Read" if tool in READ_TOOLS else "Edit"
+                        candidates = [f"{kind}({pattern.strip()})"]
+                    for entry in candidates:
+                        if entry not in seen:
+                            seen.add(entry)
+                            entries.append(entry)
+                    continue
                 # Claude Code's Edit deny already covers Write; a Write(...) deny entry is never
                 # matched and only shows a warning, so it is emitted as Edit(...).
                 entry = _tool_glob("Edit" if tool == "Write" else tool, pattern)
@@ -692,6 +851,22 @@ def deny_entries(document):
                     seen.add(entry)
                     entries.append(entry)
     return entries
+
+
+def sandbox_settings(document):
+    """`sandbox` block of the settings from the item `tipo: sandbox` and the lists; None without the item."""
+    if not any(isinstance(item, dict) and item.get("tipo") == "sandbox" for item in document.get("itens") or []):
+        return None
+    return {
+        "enabled": True,
+        "allowUnsandboxedCommands": False,
+        "filesystem": {
+            "allowWrite": [_base(v) for v in _list(document, "escrita")],
+            "denyWrite": [_base(v) for v in _list(document, "freios")],
+            "denyRead": [_base(v) for v in _list(document, "segredos")],
+        },
+        "network": {"allowedDomains": list(_list(document, "rede"))},
+    }
 
 
 def hook_command():
@@ -712,8 +887,10 @@ def hook_command():
 def build_settings(document):
     hook = {"type": "command", "command": hook_command()}
     gate = find_item(document, GATE_ITEM_ID)
-    gate_matcher = "|".join(gate_tools(gate)) if isinstance(gate, dict) else "|".join(DEFAULT_GATE_TOOLS)
-    return {
+    gate_tools_list = gate_tools(gate) if isinstance(gate, dict) else DEFAULT_GATE_TOOLS
+    # One group for the F07 reminder and the security gate: the hook filters by tool itself.
+    gate_matcher = "|".join(dict.fromkeys(list(gate_tools_list) + list(SECURITY_TOOLS)))
+    settings = {
         "permissions": {"deny": deny_entries(document)},
         "hooks": {
             "SessionStart": [{"hooks": [dict(hook)]}],
@@ -723,6 +900,10 @@ def build_settings(document):
                            {"matcher": ASK_TOOL, "hooks": [dict(hook)]}],
         },
     }
+    sandbox = sandbox_settings(document)
+    if sandbox is not None:
+        settings["sandbox"] = sandbox
+    return settings
 
 
 def render(argv):
