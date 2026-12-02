@@ -26,6 +26,8 @@ MYPY_TARGETS ?= tools/cli/redemoinho
 SHELLCHECK_FLAGS ?= --severity=warning
 
 # Pasta de cada suíte. O alvo é `test-<pasta>` e a pasta de testes é `tests`.
+# A matriz de .github/workflows/ci.yml tem que listar as mesmas suítes e pastas:
+# tests/test_ci_parity.py confere.
 SUITES := \
 	root \
 	apps \
