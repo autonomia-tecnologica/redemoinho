@@ -16,7 +16,7 @@
 # --sem-vps: só o lado do repo (passos 1 a 4). Os nós e o login continuam até o próximo deploy.
 # --dry-run: confere e mostra o plano; não grava nem fala com a VPS.
 #
-# Variáveis: VPS_SSH (padrão fulano@example.org.<dominio>), SSH_KEY (padrão ~/.ssh/agent_ed25519),
+# Variáveis: VPS_SSH (padrão fulano@example.org.<dominio>), SSH_KEY (padrão ~/.ssh/id_ed25519),
 #   VPN_DOMAIN, SECRETS, SOPSCFG, CATALOG, DESKTOP_CATALOG, VPS_CONFIG, POLICY_OUT.
 set -euo pipefail
 
@@ -32,7 +32,7 @@ DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
 VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
 POLICY_OUT="${POLICY_OUT:-$vps/host/headscale/policy.hujson}"
 VPS_SSH="${VPS_SSH:fulano@example.org.$DOMAIN}"
-SSH_KEY="${SSH_KEY:-$HOME/.ssh/agent_ed25519}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
 GUESTS_PY="$vps/scripts/guests.py"
 RENDER_PY="$vps/scripts/render.py"
 

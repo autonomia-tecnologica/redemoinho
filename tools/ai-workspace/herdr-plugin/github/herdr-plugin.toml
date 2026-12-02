@@ -2,7 +2,7 @@ id = "redemoinho.github"
 name = "GitHub"
 version = "0.2.0"
 min_herdr_version = "0.9.5"
-description = "Mostra PRs e checks via `gh`; `commit` e `push` explícitos usam a chave do agente."
+description = "Mostra PRs e checks via `gh`; `commit` e `push` explícitos usam `HERDR_GIT_SSH_KEY` ou `~/.ssh/id_ed25519`."
 platforms = ["linux", "macos"]
 
 [[panes]]

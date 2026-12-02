@@ -264,8 +264,9 @@ antes do commit. `-m` repetido vira parágrafo, então a mensagem pode fechar co
 `--dry-run` mostra o comando sem executar, e `--cwd DIR` escolhe o repositório quando o comando roda
 fora dele.
 
-A chave vem de `HERDR_GIT_SSH_KEY` ou, quando existe, de `~/.ssh/agent_ed25519`. É a chave do agente ou
-uma deploy key, autorizada no GitHub pela pessoa; o plugin não lê, copia nem guarda o segredo. O git roda
+A chave vem de `HERDR_GIT_SSH_KEY` ou, quando existe, de `~/.ssh/id_ed25519`. É a chave da pessoa ou
+uma deploy key, autorizada no GitHub pela pessoa; para a sessão commitar sem passphrase, aponte
+`HERDR_GIT_SSH_KEY` para uma chave sem passphrase. O plugin não lê, copia nem guarda o segredo. O git roda
 com `GIT_TERMINAL_PROMPT=0` e o ssh com `BatchMode=yes` e `SSH_ASKPASS_REQUIRE=never`, então credencial
 faltando falha com mensagem curta em vez de abrir prompt ou janela de passphrase. O remote precisa ser
 SSH (`git@github.com:...`) ou usar um credential helper já configurado; remote HTTPS sem credencial

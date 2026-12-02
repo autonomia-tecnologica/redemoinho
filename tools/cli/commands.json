@@ -12,7 +12,7 @@
       "cwd": "tools/atchi"
     },
     "github": {
-      "description": "PRs e checks do GitHub; commit e push sem passphrase com a chave do agente",
+      "description": "PRs e checks do GitHub; commit e push sem prompt de passphrase",
       "path": "tools/ai-workspace/herdr-plugin/github/github.py"
     }
   }

@@ -30,7 +30,7 @@ DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
 VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
 DOMAIN="${VPN_DOMAIN:-example.org}"
 VPS_SSH="${VPS_SSH:fulano@example.org.$DOMAIN}"
-SSH_KEY="${SSH_KEY:-$HOME/.ssh/agent_ed25519}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
 TS_IMAGE="${TS_IMAGE:-tailscale/tailscale:v1.102.5}"   # tag fixa, igual ao tailscale do desktop
 SOCKS_BASE="${SOCKS_BASE:-11055}"
 

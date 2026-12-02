@@ -4,7 +4,7 @@
 Without arguments the popup is read-only: it runs `gh pr list` and `gh pr checks`. The explicit
 `commit` and `push` subcommands let the session finish its work without an interactive passphrase:
 git runs with `GIT_TERMINAL_PROMPT=0` and ssh with `BatchMode=yes` and `SSH_ASKPASS_REQUIRE=never`.
-The key comes from `HERDR_GIT_SSH_KEY` or, when present, `~/.ssh/agent_ed25519`, which the person
+The key comes from `HERDR_GIT_SSH_KEY` or, when present, `~/.ssh/id_ed25519`, which the person
 authorizes on GitHub. This script reads no secret, keeps no credential, never forces a push and
 starts no server or socket.
 """
@@ -21,7 +21,7 @@ PLUGIN_ROOT = Path(os.environ.get("HERDR_PLUGIN_ROOT") or Path(__file__).resolve
 TIMEOUT = 60
 PUSH_TIMEOUT = 300
 KEY_ENV = "HERDR_GIT_SSH_KEY"
-DEFAULT_KEY = Path("~/.ssh/agent_ed25519")
+DEFAULT_KEY = Path("~/.ssh/id_ed25519")
 REMOTE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 

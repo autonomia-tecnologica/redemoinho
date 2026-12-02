@@ -91,7 +91,7 @@ Ordem de uso:
    O gate do desktop não é chave e não vai para a VPS (): é arquivo local do desktop.
    O segredo do cliente OIDC do Headscale não é criado à mão: o `bootstrap.sh gen` o gera na VPS.
 3. `deploy.sh --bootstrap` (só na 1.ª vez): entra como `root` (pede a senha da VPS) e cria o
-   usuário `admin` com a chave de `PUBKEY_FILE` (padrão `~/.ssh/agent_ed25519.pub`). Confira
+   usuário `admin` com a chave de `PUBKEY_FILE` (padrão `~/.ssh/id_ed25519.pub`). Confira
    `ssh admin@192.0.2.10 true` antes do passo seguinte.
 4. `deploy.sh`: sincroniza a árvore (`tar` por SSH); roda `bootstrap.sh prepare` (docker, tailscale,
    sshd só por chave, root sem senha, fail2ban, unattended-upgrades, timer, e por último o nftables);

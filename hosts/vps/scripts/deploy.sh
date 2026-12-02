@@ -38,8 +38,8 @@ ADMIN_USER="${ADMIN_USER:-admin}"
 ROOT_USER="${ROOT_USER:-root}"
 DOMAIN="${VPN_DOMAIN:-example.org}"
 TS_HOSTNAME="${TS_HOSTNAME:-vps}"
-PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/agent_ed25519.pub}"
-# Todo ssh do script usa só a chave dedicada (a privada é a pública sem .pub).
+PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/id_ed25519.pub}"
+# Todo ssh do script usa só a chave de PUBKEY_FILE (a privada é a pública sem .pub).
 ssh() { command ssh -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
 SECRETS_FILE="${SECRETS_FILE:-$repo/dotfiles/secrets.enc.yaml}"
 BESZEL_ENV_FILE="${BESZEL_ENV_FILE:-$HOME/.config/beszel/.env}"
