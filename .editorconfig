@@ -1,0 +1,59 @@
+# Padrão de edição do repositório ().
+# O detalhe por linguagem e a regra de adoção estão em `docs/development.md`.
+# A largura máxima é guia de edição; o `make lint` cobra o que já tem ferramenta.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{py,pyi}]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.{js,mjs,ts,css}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.{json,jsonc}]
+indent_style = space
+indent_size = 2
+
+[*.{yml,yaml,toml,ini,cfg,conf}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.{java,kt,kts,rs}]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+[*.xml]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+[*.lua]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+[*.{md,markdown}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+# Markdown usa dois espaços no fim para quebra de linha dura.
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab

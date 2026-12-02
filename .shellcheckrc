@@ -1,0 +1,12 @@
+# Padrão de shell do repositório ().
+# Shell é bash com `set -euo pipefail`; POSIX `sh` só com motivo declarado no
+# cabeçalho do script. `make lint` roda `shellcheck` nos `.sh` versionados.
+shell=bash
+# O `shellcheck` 0.10 não lê severidade do rcfile; o `make lint` repassa
+# `--severity=warning` na linha de comando (mesmo valor desta linha).
+severity=warning
+
+# Legado anterior ao freio (): estes códigos ainda aparecem nos scripts
+# antigos. Cada um sai daqui quando o script for tocado; a direção está na
+# dívida do `ARCH.md`.
+disable=SC2034,SC2088,SC2209,SC2054

@@ -36,6 +36,8 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
 - [`ARCH.md`](ARCH.md): contrato de desenho do repo.
+- [`docs/development.md`](docs/development.md): padrão por linguagem, `make lint` e adoção de
+  linguagem nova.
 - [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md): lista pública dos apps
   que compõem o desktop e o celular, por categoria e estado.
 - [`docs/brand/RULES.md`](docs/brand/RULES.md), [`docs/brand/ICONS.md`](docs/brand/ICONS.md) e
@@ -92,9 +94,12 @@ make deps
 ```
 
 O alvo instala com `pacman` só se já for root; fora disso, imprime o comando e não eleva privilégio.
-Depois, a mesma sequência que a CI roda:
+As ferramentas de lint (`ruff`, `mypy` e `shellcheck`) estão em
+[`deps/dev.txt`](deps/dev.txt); `make lint` pula a que faltar. Depois, a mesma sequência que a CI
+roda:
 
 ```sh
+make lint      # ruff + shellcheck + mypy (pula ferramenta ausente)
 make test      # todas as suítes (ou make test-<pasta>)
 make check     # make secrets + make test
 make secrets   # gitleaks no histórico, se o binário existir

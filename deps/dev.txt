@@ -1,0 +1,13 @@
+# Ferramentas de desenvolvimento (lint), uma por linha.
+# `make lint` roda cada uma que estiver no PATH e imprime `skip <ferramenta>`
+# quando falta; a CI instala todas. Detalhe em `docs/development.md`.
+#
+# Pacote oficial do Arch (recomendado; a elevação é decisão da pessoa):
+#   pacman -S --needed ruff mypy shellcheck
+#
+# Sem elevar: um venv local resolve ruff e mypy; `shellcheck` é binário do
+# pacote do sistema e não existe no PyPI.
+#   python3 -m venv .venv && .venv/bin/pip install ruff mypy
+ruff
+mypy
+shellcheck
