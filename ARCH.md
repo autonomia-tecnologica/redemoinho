@@ -135,6 +135,16 @@ tem um único ponto de chamada, declarado no README do stack; nada de socket, se
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
 O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** (); host, serviço ou API nova cita o modelo antes de existir.
 
+## Instância e público
+
+- Todo item nasce na instância (`instance/`, privada e fora do git do público); o público é um
+  snapshot dela e só recebe o que o Fulano Exemplo decidir promover, sanitizado.
+- Root de máquina (instalação com root, usuário de sistema, unit, `/etc` e comando privilegiado)
+  nasce e fica na instância; o freio é `tests/test_architecture.py`.
+- Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
+  código fica) ou apagar do repositório (sai do git e do histórico).
+- Mudança no público considera local e remoto juntos: a sessão prepara os dois e o push é do Fulano Exemplo.
+
 ## Config e estado
 
 | arquivo | dono do formato | escritores |
