@@ -280,3 +280,5 @@ responde, antes do próximo passo.
 - Root de máquina não entra no público: instalação com root, usuário de sistema, unit, `/etc` e comando privilegiado nascem e ficam na instância · 2026-12-02 · redemoinho
 - Mudança no repo público considera o remoto: local e remoto (GitHub/NAS) não divergem; a sessão prepara os dois e o push é do Fulano Exemplo · 2026-12-02 · redemoinho
 - Remover tem dois sentidos e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o código fica) ou apagar do repositório (sai do git e do histórico) · 2026-12-02 · redemoinho
+- Deploy separa artefato de unidade: a camada produz o pacote (APK, tema, imagem, config), o host declara a unidade (destino, dono, modo, ação, verificação) e o runner aplica; todo runner expõe o plano em JSON para o painel · 2026-12-02 · redemoinho
+- A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
