@@ -86,7 +86,7 @@ def test_readme_documents_contract_and_deploy():
     assert "docker compose -f /srv/infra/host/painel/compose.yaml up -d --build" in text
     assert "painel_enroll.py sign" in text
     assert "revoked.txt" in text
-    assert "—" not in text and "–" not in text
+    assert "\u2014" not in text and "–" not in text
 
 
 def test_openapi_style_status_and_alert_fields_match_readme():

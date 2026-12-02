@@ -1,4 +1,4 @@
-# /etc/sudoers.d/nas — : sudo estreito do usuário nas.
+# /etc/sudoers.d/nas, : sudo estreito do usuário nas.
 #
 # Regra: o nas pode tudo com a senha dele (sudo interativo). Sem senha, só o que a automação
 # roda sem terminal, em allowlist por comando. Nada de liberar tudo sem senha.

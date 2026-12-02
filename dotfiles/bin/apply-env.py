@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""apply-env — project OS env vars declared in env/manifest.yaml onto live targets.
+"""apply-env: project OS env vars declared in env/manifest.yaml onto live targets.
 
 The dotfiles repo is the single source of truth for OS-level environment:
 plain values live in the manifest, secrets live encrypted in secrets.enc.yaml
@@ -9,13 +9,13 @@ and writes/merges into each declared target (e.g. ~/.claude/settings.json,
 the targets already match the manifest.
 
 Targets implemented:
-  settings_json  — merge `vars` into a JSON document at `merge_into`, drop
+  settings_json:  merge `vars` into a JSON document at `merge_into`, drop
                    keys listed in `remove`, preserve everything else.
-  environmentd   — own a whole ~/.config/environment.d/*.conf file; prune
+  environmentd:  own a whole ~/.config/environment.d/*.conf file; prune
                    legacy files listed in `prune_legacy`.
-  env_file       — own a whole KEY=VALUE file (e.g. a consumer `.env`) at
+  env_file:      own a whole KEY=VALUE file (e.g. a consumer `.env`) at
                    `file`; writes dotenv-safe lines from `vars`.
-  flags_file     — own a whole literal-lines file (e.g. an app's CLI flags
+  flags_file:    own a whole literal-lines file (e.g. an app's CLI flags
                    file) at `path`; content comes verbatim from `lines`.
 
 Usage:

@@ -312,7 +312,7 @@ public class MainActivity extends Activity {
         col.setPadding(0, 0, dp(Luna.SPACE_12), 0);
         col.addView(rotulo(rotulo));
         if (pct == null) {
-            col.addView(texto("—", Luna.METRIC_SIZE, Luna.METRIC_WEIGHT, pal.muted));
+            col.addView(texto("-", Luna.METRIC_SIZE, Luna.METRIC_WEIGHT, pal.muted));
             return col;
         }
         int nivel = Machines.level(pct, alerta, ruim);

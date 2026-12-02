@@ -5,7 +5,7 @@
 # Uso: ai-agent claude|opencode|herdr
 #
 # Os ícones do centro da Waybar chamam este script. O `cd` é explícito porque o
-# Ghostty herda o cwd da janela focada quando já existe uma instância aberta —
+# Ghostty herda o cwd da janela focada quando já existe uma instância aberta,
 # `--working-directory` só vale para a primeira janela do processo.
 set -eu
 

@@ -1,4 +1,4 @@
-# ~/.zprofile — ambiente de login do zsh.
+# ~/.zprofile: ambiente de login do zsh.
 #
 # Por que este arquivo existe: o Sway NÃO é um serviço systemd. O SDDM o inicia
 # por /usr/share/sddm/scripts/wayland-session, que roda o shell de login do

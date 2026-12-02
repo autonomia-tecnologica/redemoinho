@@ -311,7 +311,7 @@ Regras de implantação:
 - **Só na tailnet**, sem port forward e sem exposição pública; o admin do KVM restrito aos aparelhos do `admin`
   (ACL do Headscale), como o resto da casa.
 - **No mesmo nobreak do NAS** e subindo antes do prompt; se o KVM estiver desligado, o NAS fica parado mesmo
-  com a energia de volta — é o modo de falha aceito na decisão de cifrar o disco inteiro.
+  com a energia de volta, é o modo de falha aceito na decisão de cifrar o disco inteiro.
 - **Clipboard desligado** no KVM quando ele oferecer a opção: é por ele que a passphrase trafega.
 - **Nenhuma senha no painel**: a API só faz ponte do console (); a passphrase é digitada por você no
   vídeo do KVM, não passa por rota, log, argv nem variável de ambiente.
