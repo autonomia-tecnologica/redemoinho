@@ -114,7 +114,7 @@ mensagem. Detalhe nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](d
 
 ## Ciclo de vida do agente
 
-A sessão roda na ferramenta da pessoa (Claude Code hoje, OpenCode também) e nunca abre janela. Quem
+A sessão roda na ferramenta da pessoa (Claude Code, OpenCode ou Codex) e nunca abre janela. Quem
 prepara arquivos é `tools/ai-workspace` (configuração, caminhos, backlog, regras); a ferramenta
 externa é dona de id de sessão, retomada e fim. `dotfiles/` entrega o ambiente que a sessão usa; o
 `ARCH.md` e o `a lista de pendencias` entregam o desenho e o trabalho aberto.
@@ -125,7 +125,7 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 ## Adaptadores de agente
 
-`tools/ai-workspace` é o adaptador: toda diferença entre agentes (Claude, OpenCode) passa por ele, não
+`tools/ai-workspace` é o adaptador: toda diferença entre agentes (Claude, OpenCode, Codex) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
 que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/ARCH.md`](docs/tools/ARCH.md).
 
@@ -276,7 +276,6 @@ responde, antes do próximo passo.
 - Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
 - Coisas visuais são testadas no guest Arch+Sway do vm-vpn, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
 - Toda VM do vm-vpn nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM · 2026-11-30 · redemoinho
-- O `a lista de pendencias` é versionado neste repo: é o único backlog do ambiente e o histórico fica no commit; a regra genérica de gitignored não vale aqui · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
 - Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `qt6ct` ou terminal · 2026-11-30 · redemoinho
 - Backlog segregado por área (Segurança, Serviços, Tema Linux, Tema Android, Identidade, Arquitetura) dentro de `Refinadas`/`A refinar`; `Categoria` continua sendo o freio · 2026-11-30 · redemoinho
@@ -328,3 +327,5 @@ responde, antes do próximo passo.
 - Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates, como o `redemoinho`; a instância é única e vive em `instance/` do checkout do `redemoinho`, sempre, e guarda o conteúdo real de mídia e jogo. Os clones de trabalho ficam em `media/` e `games/`, como repos aninhados fora do git do público (não são submodules); o histórico dos templates sobe reescrito/sanitizado, e o histórico real fica na instância · 2026-12-02 · redemoinho
 - Pendência que precisa do acesso da pessoa é arquivo oculto direto na home (`~/.pendencia-<sessao>.sh`), com log em `~/.pendencia.log` e decisões em `~/.pendencia.decisoes`; a home não ganha pasta e o script sai depois da validação · 2026-12-02 · geral
 - Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando (harness, tema, menu, backlog, deploy); não existem as CLIs `workspace` nem `ai-workspace`. O código mora em `tools/redemoinho-cli/` · 2026-12-02 · redemoinho
+- O `a lista de pendencias` não é versionado: fica na raiz do checkout, gitignored, como manda o harness; o histórico do que fechou fica no commit da entrega · 2026-12-02 · redemoinho
+- Codex é o terceiro agente suportado, ao lado de Claude Code e OpenCode: mesmo `HARNESS.md`, mesma política e diferença só no adaptador da CLI `redemoinho` · 2026-12-02 · geral
