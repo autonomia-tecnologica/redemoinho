@@ -27,7 +27,7 @@ histórico; push só quando o mantenedor pedir.
 | Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; chamar o Herdr; importar camada acima; desenhar interface |
 | Serviços | `src/drift.py`, `src/tasks.py` | doctor do harness instalado; resumo/render das tarefas do `a lista de pendencias` | escrever a config; chamar o Herdr; importar camada acima |
 | Integração externa | `src/herdr.py`, `src/worktrees.py` | única fronteira de `src/` com o Herdr, mínima: só o que um comando do workspace usa (abrir workspace, dividir terminal, subir agente, publicar tokens, worktree create/list/remove); `worktrees.py` é o comando de worktree (resolve repo, valida branch, delega ao adaptador e faz o merge git) | abrir socket ou servidor próprio; expor API de controle; guardar estado de sessão; executar o agente ou enviar entrada a ele; embrulhar operação sem chamador; ser chamado por camada abaixo; reimplementar `git worktree` fora do Herdr |
-| Plugins do Herdr | `herdr-plugin/` | popups v1 linkáveis (`redemoinho.tasks`, `redemoinho.repos`, `redemoinho.diff`, `redemoinho.github`, `redemoinho.sessions`); leem `HERDR_PLUGIN_CONTEXT_JSON` e chamam `herdr`, `bin/workspace`, `git` ou `gh` direto; só o `github` commita e empurra, por ação explícita, com a chave da pessoa ou uma deploy key | abrir socket ou servidor próprio; executar agente ou enviar entrada; fechar pane/sessão; forçar push; commitar ou empurrar fora do `github`; criar/remover worktree; duplicar o parser do `a lista de pendencias` ou a lógica de `src/` |
+| Plugins do Herdr | `herdr-plugin/` | popups v1 linkáveis (`redemoinho.tasks`, `redemoinho.repos`, `redemoinho.diff`, `redemoinho.sessions`); leem `HERDR_PLUGIN_CONTEXT_JSON` e chamam `herdr`, `bin/workspace` ou `git` direto; nenhum commita nem empurra (GitHub fica no `gh`, fora do workspace) | abrir socket ou servidor próprio; executar agente ou enviar entrada; fechar pane/sessão; commitar ou empurrar;  criar/remover worktree; duplicar o parser do `a lista de pendencias` ou a lógica de `src/` |
 | Instalação e atualização | `src/installer.py`, `src/installer_tui.py`, `src/config_cmd.py`, `src/updater.py` | instalação/remoção com manifesto e backup; `workspace config update`; atualização e rollback | executar comando administrativo; executar o agente; chamar o Herdr; desenhar interface (a tela cheia de `installer_tui.py` é dívida até o ) |
 | Entrada | `bin/workspace`, `src/cli.py` | launcher e despacho dos comandos | implementar efeito que tem dono; abrir o agente por conta própria; chamar o Herdr fora de `src/herdr.py` |
 | Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
@@ -181,21 +181,14 @@ O Herdr é a ferramenta externa de sessão. A fronteira do workspace com ele é 
   freio é estático e simples; não prova uso em runtime.
 - Quando a operação é natural de um plugin ou ação do Herdr, o próprio plugin chama `herdr` direto, sem
   wrapper Python e sem passar por `src/herdr.py`. O adaptador continua só para o que o workspace executa.
-- Os popups linkáveis vivem em subpastas de `herdr-plugin/` (`repos`, `diff`, `github`, `sessions`, além de
+- Os popups linkáveis vivem em subpastas de `herdr-plugin/` (`repos`, `diff`, `sessions`, além de
   `tasks`). Cada um lê `HERDR_PLUGIN_CONTEXT_JSON` e é dono do próprio efeito de leitura: `repos` pede a
   lista a `src/worktrees.py` (`configured_repos`) e abre o escolhido com `bin/workspace open`; `diff` usa
-  `git -C` somente leitura (`rev-parse`, `status`, `diff`, com `--no-optional-locks`); `github` lista
-  `gh pr list` e `gh pr checks` e, nas ações explícitas `commit` e `push`, usa `git` para commitar e
-  empurrar; `sessions` chama `herdr agent list` direto e filtra o espaço atual. Fora do `github`, nenhum
-  plugin executa agente, envia entrada, fecha pane/sessão, commita, empurra ou cria/remove worktree, e
-  nenhum duplica o parser do `a lista de pendencias` ou a lógica de `src/`.
-- `github commit` e `github push` são o caminho da sessão para fechar a fatia sem digitar passphrase:
-  `GIT_TERMINAL_PROMPT=0`, ssh com `BatchMode=yes` e `SSH_ASKPASS_REQUIRE=never`, chave em
-  `HERDR_GIT_SSH_KEY` ou, quando existe, `~/.ssh/id_ed25519`. A chave é a da pessoa ou uma deploy key,
-  autorizada no GitHub pela pessoa; para a sessão commitar sem passphrase, `HERDR_GIT_SSH_KEY` aponta
-  para uma chave sem passphrase; o plugin não lê, copia nem guarda o segredo. O push é explícito,
-  nunca `--force`, e a sessão só o faz quando a pessoa pede. Acesso ao `redemoinho` público continua
-  dependendo do remote SSH e da chave autorizada, não de credencial em config do repo.
+  `git -C` somente leitura (`rev-parse`, `status`, `diff`, com `--no-optional-locks`); `sessions` chama
+  `herdr agent list` direto e filtra o espaço atual. Nenhum plugin executa agente, envia entrada,
+  fecha pane/sessão, commita, empurra ou cria/remove worktree, e nenhum duplica o parser do
+  `a lista de pendencias` ou a lógica de `src/`. GitHub (PRs, checks, commit e push) é só o `gh` e o `git` da
+  pessoa ou da sessão, fora deste workspace.
 - Sem plugin linkado, o workspace não muda: `src/` e `bin/` não dependem de `herdr-plugin/`.
 - Continuam proibidos em qualquer caminho: `agent prompt`, `pane run`, `pane send-text`, `pane send-keys`,
   `pane close` e qualquer comando que execute o agente, feche ou mate a sessão. `--machine`, sessão

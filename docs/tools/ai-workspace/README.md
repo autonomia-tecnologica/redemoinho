@@ -219,7 +219,6 @@ quatro popups linkáveis em subpastas de [`herdr-plugin/`](../../../tools/ai-wor
 |---|---|---|
 | `repos` | `redemoinho.repos` | lista os repos da config e abre o escolhido com `workspace open` |
 | `diff` | `redemoinho.diff` | mostra status e diff do worktree com `git -C`, somente leitura |
-| `github` | `redemoinho.github` | mostra PRs e checks com `gh`; commita e empurra por ação explícita |
 | `sessions` | `redemoinho.sessions` | lista os agentes vivos do espaço atual com `herdr agent list` |
 
 Linkar cada um (ação da pessoa; o Herdr não vem instalado):
@@ -227,7 +226,6 @@ Linkar cada um (ação da pessoa; o Herdr não vem instalado):
 ```bash
 herdr plugin link tools/ai-workspace/herdr-plugin/repos
 herdr plugin link tools/ai-workspace/herdr-plugin/diff
-herdr plugin link tools/ai-workspace/herdr-plugin/github
 herdr plugin link tools/ai-workspace/herdr-plugin/sessions
 ```
 
@@ -236,41 +234,14 @@ Abrir o popup da janela atual:
 ```bash
 herdr plugin pane open --plugin redemoinho.repos --entrypoint repos
 herdr plugin pane open --plugin redemoinho.diff --entrypoint diff
-herdr plugin pane open --plugin redemoinho.github --entrypoint github
 herdr plugin pane open --plugin redemoinho.sessions --entrypoint sessions
 ```
 
 Como no plugin de tarefas, a tecla aponta para o mesmo `plugin pane open`. No `repos`, `Enter` abre o
 primeiro, um número ou nome abre o escolhido e `q` sai; `workspace open` é quem sobe o agente e o espaço,
 nunca o plugin. `diff` só roda `git rev-parse`, `git status` e `git diff` (com `--no-optional-locks`);
-`github` lista `gh pr list` e `gh pr checks`, avisa curto quando o `gh` não está no `PATH` e, nas ações
-explícitas, commita e empurra com `git`; `sessions` só lê `herdr agent list` e filtra o espaço atual.
-Fora das ações do `github`, nenhum deles executa agente, envia entrada, fecha pane/sessão, commita,
-empurra ou cria/remove worktree. Nos popups de leitura, `Enter` ou `q` fecha.
-
-### Commit e push pela sessão
-
-O popup continua de leitura. Quem fecha a fatia chama as ações pela linha de comando, do diretório do
-worktree:
-
-```bash
-redemoinho github commit -m "mensagem" [caminhos...]
-redemoinho github push [remote]
-```
-
-Sem `caminhos`, o commit usa só o que já está em stage. Com caminhos, o plugin roda `git add -A --` neles
-antes do commit. `-m` repetido vira parágrafo, então a mensagem pode fechar com `-m "AI Generated"`.
-`push` empurra o branch atual para o mesmo nome no remote (padrão `origin`) e nunca usa `--force`.
-`--dry-run` mostra o comando sem executar, e `--cwd DIR` escolhe o repositório quando o comando roda
-fora dele.
-
-A chave vem de `HERDR_GIT_SSH_KEY` ou, quando existe, de `~/.ssh/id_ed25519`. É a chave da pessoa ou
-uma deploy key, autorizada no GitHub pela pessoa; para a sessão commitar sem passphrase, aponte
-`HERDR_GIT_SSH_KEY` para uma chave sem passphrase. O plugin não lê, copia nem guarda o segredo. O git roda
-com `GIT_TERMINAL_PROMPT=0` e o ssh com `BatchMode=yes` e `SSH_ASKPASS_REQUIRE=never`, então credencial
-faltando falha com mensagem curta em vez de abrir prompt ou janela de passphrase. O remote precisa ser
-SSH (`git@github.com:...`) ou usar um credential helper já configurado; remote HTTPS sem credencial
-falha no mesmo caminho.
+`sessions` só lê `herdr agent list` e filtra o espaço atual. Nenhum deles executa agente, envia entrada,
+fecha pane/sessão, commita, empurra ou cria/remove worktree. Nos popups de leitura, `Enter` ou `q` fecha.
 
 Sem plugin linkado, o workspace continua igual: nada em `src/` ou `bin/` depende dele.
 

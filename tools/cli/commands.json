@@ -10,10 +10,6 @@
       "path": "tools/atchi/.venv/bin/atchi",
       "fallback": ["python3", "-m", "atchi"],
       "cwd": "tools/atchi"
-    },
-    "github": {
-      "description": "PRs e checks do GitHub; commit e push sem prompt de passphrase",
-      "path": "tools/ai-workspace/herdr-plugin/github/github.py"
     }
   }
 }
