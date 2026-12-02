@@ -90,7 +90,7 @@ python3 brand/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 - `sudo`, `/usr` ou `/etc` como destino; segredo; URL remota no SVG.
 - Emoji no lugar de ícone.
 
-## Onde isto está no backlog
+## Itens abertos
 
 - **191**: **Kvaesitso** escolhido; pacote em `brand/android/iconpack/` e APK separado
   (`make_android_iconpack.py`), com validação no aparelho pendente.

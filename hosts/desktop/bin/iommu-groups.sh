@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lista os grupos IOMMU e os dispositivos de cada um, para o diagnóstico do passthrough
-# da VL805 ( do BACKLOG). Roda sem root e avisa quando a VL805 não está sozinha.
+# da VL805. Roda sem root e avisa quando a VL805 não está sozinha.
 #
 # Uso: iommu-groups.sh [SYSFS]   (padrão SYSFS=/sys)
 # Lê SYSFS/kernel/iommu_groups; um sysfs falso serve ao teste, sem tocar o kernel.

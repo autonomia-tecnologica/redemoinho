@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap da VPS (VPS, 203.0.113.10):  do  (BACKLOG).
+# Bootstrap da VPS (VPS, 203.0.113.10).
 # Roda NA VPS, como root. O scripts/deploy.sh copia a árvore para /srv/infra/ e
 # chama este arquivo com um comando por vez. Idempotente: pode rodar de novo.
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy da VPS (VPS, tailnet 192.0.2.6) por SSH; a 22 pública está fechada ().  do  (BACKLOG).
+# Deploy da VPS (VPS, tailnet 192.0.2.6) por SSH; a 22 pública está fechada ().
 # Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/; o que roda na VPS
 # é ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
 #

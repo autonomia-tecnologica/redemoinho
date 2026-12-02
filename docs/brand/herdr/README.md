@@ -86,7 +86,7 @@ conhece:
 |---|---|---|
 | 1 | `state_icon`, `workspace` | estado por glifo e nome do space |
 | 2 | `branch`, `git_status` | branch e estado do git |
-| 3 | `$next`, `$tasks` | próximo item e itens abertos do `a lista de pendencias` |
+| 3 | `$next`, `$tasks` | próximo item e itens abertos do backlog local |
 
 `$next` e `$tasks` não são campos do Herdr: são tokens publicados pelo workspace
 (`workspace report-metadata`, `--source redemoinho.tasks`). Sem publicação, ficam vazios e não

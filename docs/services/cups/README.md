@@ -2,7 +2,7 @@
 
 CUPS no NAS (Debian 13, pacote), servindo a <marca-impressora> <modelo-impressora> que está no USB dele para **a rede local**.
 É o único serviço deste repo que não roda em container: precisa do USB, e o pacote do Debian resolve
-isso.  do `a lista de pendencias`.
+isso.
 
 Regra dura: **só local, nada na tailnet.** O `cupsd` escuta no loopback e no IP da LAN. Não há painel
 web, não há mDNS/Avahi e não há descoberta: o cliente é o **Windows** (rede 100 direto; na 68, por NAT),

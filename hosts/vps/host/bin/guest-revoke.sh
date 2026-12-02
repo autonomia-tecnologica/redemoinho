@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tira um guest da rede (,  do BACKLOG). Roda no desktop. A parte da VPS
+# Tira um guest da rede. Roda no desktop. A parte da VPS
 # é feita por SSH, com o mesmo padrão do deploy.sh (sem segredo em argv).
 #
 # Uso: guest-revoke.sh NOME [--sem-vps] [--dry-run]

@@ -1,4 +1,4 @@
-"""guest-add e guest-revoke não reiniciam o Authelia à mão ( /  do BACKLOG).
+"""guest-add e guest-revoke não reiniciam o Authelia à mão.
 
 O reinício fica por conta do `up` da VPS (bootstrap.sh up -> config-restart.sh), que reinicia o
 Authelia só quando o hash do users.yml muda. Estes testes travam isso: nada de `docker restart

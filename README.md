@@ -31,8 +31,6 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Documentos de base
 
-- [`a lista de pendencias`](a lista de pendencias): o único backlog do ambiente: identidade, apps, serviços, hosts,
-  dotfiles, ferramentas e infra. Id global; o próximo está no topo.
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
 - [`ARCH.md`](ARCH.md): contrato de desenho do repo.

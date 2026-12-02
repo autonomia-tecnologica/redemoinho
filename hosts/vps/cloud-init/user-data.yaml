@@ -1,5 +1,5 @@
 #cloud-config
-# Estado-alvo da VPS (203.0.113.10),  do  (BACKLOG).
+# Estado-alvo da VPS (203.0.113.10).
 #
 # Este arquivo só cria a base que o SSH precisa: pacotes e o usuário `admin`.
 # A chave pública do admin NÃO vai aqui (é do Fulano, fica fora do repo): entra

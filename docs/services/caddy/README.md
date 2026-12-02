@@ -1,6 +1,6 @@
 # caddy (desktop e NAS)
 
-Container do Caddy de cada nó com Caddy (,  do BACKLOG; o NAS desde o ). Escuta só
+Container do Caddy de cada nó com Caddy (; o NAS desde o ). Escuta só
 no IP da tailnet do próprio nó, porque usa `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP:
 desktop `<IP-tailnet>` (`desktop.caddy`), NAS `<IP-tailnet>` (`desktop-nas.caddy`). Quem decide o nó de cada
 host é o `node` do `hosts/desktop/services.yaml`.
