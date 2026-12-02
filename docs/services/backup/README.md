@@ -114,14 +114,22 @@ mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD d
 - `bin/backup-syncthing.sh` roda no host (root), não no container: só lê `/home/fulano/Apps/syncthing` e escreve no HD.
 - `systemd/nas-backup.service` (oneshot, de sistema, `RequiresMountsFor=/mnt/Backup /home/fulano`) e
   `systemd/nas-backup.timer` (diário, 03:30, `Persistent=true`). Instalados em `/etc/systemd/system/` no NAS.
+- **Root nunca executa o checkout** (): `/srv/redemoinho` é do `nas` e puxado do GitHub, então a unit
+  (`User=root`) roda só a cópia `root:root` instalada pelo `deploy.py` (`files` do `hosts/nas/deploy.yaml`) em
+  `/usr/local/lib/redemoinho/`: `backup/bin/*.sh` (`0755`), `backup/compose.yaml`, `backup/vps-age-recipient.txt`
+  (a chave age de destino também é confiança do root) e `uptime-kuma/bin/push.sh`. Depois de editar um script
+  no repo, o efeito no NAS só vem com `deploy.py --apply`. O token do Kuma do backup é do root, em
+  `/etc/nas-backup/kuma/push-nas-backup.token` (`root:root`, `0600`; `KUMA_TOKEN_DIR` da unit), copiado uma vez
+  do `nas` (não é versionado). Teste: `hosts/nas/tests/test_root_units.py` reprova unit `User=root` com
+  `ExecStart` dentro de `/srv/redemoinho*`.
 
 ## Subir e checar (no NAS)
 
 ```sh
-sudo bash /srv/redemoinho/services/backup/bin/backup-b2.sh --dry-run          # só lista; não envia
+sudo bash /usr/local/lib/redemoinho/backup/bin/backup-b2.sh --dry-run         # só lista; não envia
 sudo systemctl start nas-backup.service                              # roda já (tar + envio)
 journalctl -u nas-backup -n 80 --no-pager
-docker compose -f /srv/redemoinho/services/backup/compose.yaml config -q
+docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
 ```
 
 ## Restaurar
