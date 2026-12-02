@@ -99,6 +99,20 @@ itens:
     falha: "reprovar"
     status: decidida
 
+  - id: F10
+    regra: "A sessão não tem acesso remoto: não usa ssh, scp, sftp nem git push; ação remota é script para a pessoa"
+    texto: HARNESS.md
+    tipo: deny
+    alvo: Bash
+    padrao:
+      - "ssh *"
+      - "scp *"
+      - "sftp *"
+      - "git push *"
+    acao: "negar e devolver que a ação remota é script para a pessoa; gh por HTTPS é a CLI padrão, mas a sessão não faz push nem deploy por ela"
+    falha: "fechar"
+    status: decidida
+
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
 listas:

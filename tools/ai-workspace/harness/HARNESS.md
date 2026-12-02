@@ -87,6 +87,9 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
   no commit e segue; a pessoa veta no PR.
 - Comando para a pessoa: um comando, numa linha, pronto para colar. O que só ela edita (repo de que a
   sessão não é dona, cofre de segredos) não vira item: a sessão entrega esse comando ou patch e segue.
+- Ação pontual que precisa do acesso da pessoa: a sessão escreve `~/pendencias.sh` com log em
+  `~/pendencias.log` e decisões em `~/pendencias.decisoes`, e para; a pessoa roda, a sessão lê, valida
+  e apaga. A sessão nunca executa o script. Detalhe em `harness/regras/pendencias.md`.
 - Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
@@ -196,6 +199,8 @@ Termo ou motivo: `harness/regras/glossary.md`, quando não estiver claro.
 - Conferir espaço antes de download; dado pesado no disco de dados.
 - Serviço de usuário; job longo com `systemd-run --user -p MemoryMax=...`.
 - Infra versionada por stack; `.env` em `~/.config`; imagem com tag exata de versão.
+- Sem chave SSH de agente nem credencial remota; GitHub é `gh` por HTTPS com o login da pessoa; deploy
+  é manual. Detalhe em `harness/regras/pendencias.md`.
 
 ## Harness adicional
 
