@@ -47,7 +47,7 @@ parte deste índice de leitura.
   - [`regras/commits.md`](regras/commits.md): mensagem, scan de segredos e custo.
   - [`regras/segredos.md`](regras/segredos.md): onde o segredo mora, canal seguro e chave de acesso.
   - [`regras/pendencias.md`](regras/pendencias.md): ação pontual que precisa do acesso da pessoa
-    (`~/pendencias.sh`, log e decisões) e o acesso da sessão sem SSH nem credencial remota; leia ao
+    (`~/pendencias/`, log e decisões) e o acesso da sessão sem SSH nem credencial remota; leia ao
     salvar pendências ou decidir ação remota.
   - [`regras/operacao.md`](regras/operacao.md): operação da máquina, infra versionada e tela
     principal mínima.
