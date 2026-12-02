@@ -203,7 +203,7 @@ class OpticalSizeTests(unittest.TestCase):
 
 class IconConfigTests(unittest.TestCase):
     def _config(self, nome: str) -> dict:
-        return json.loads((APPS / nome / "config.json").read_text(encoding="utf-8"))
+        return json.loads((APPS / nome / "config.example.json").read_text(encoding="utf-8"))
 
     def test_painel_uses_the_brand_navy(self):
         self.assertEqual(self._config("painel")["icon_color"].lower(), "#10304b")

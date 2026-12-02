@@ -5,8 +5,8 @@
   "icon_color": "#10304b",
   "icon_svg": "brand/redemoinho.svg",
   "output": "dist/apps.apk",
-  "sdk_dir": "/home/user/.local/opt/android/Sdk",
+  "sdk_dir": "~/.local/opt/android/Sdk",
   "build_tools": "35.0.0",
   "platform": "android-35",
-  "keystore_dir": "/home/user/.config/apps-launcher"
+  "keystore_dir": "~/.config/apps-launcher"
 }

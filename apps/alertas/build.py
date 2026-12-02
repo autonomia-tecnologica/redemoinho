@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Gera o APK de alertas (Android), sem Gradle e sem AndroidX: aapt2, javac, d8, zipalign, apksigner.
 
-Tudo o que é da demanda (URLs da central, tópicos, cor e SVGs dos ícones, saída, SDK) vem de config.json ao
-lado deste arquivo; os argumentos sobrepõem. Saída relativa (como `dist/alertas.apk`) conta a partir da
-raiz do repo, nunca do diretório de onde o build roda. Não há segredo no repo: a chave de assinatura e o tópico
+Tudo o que é da demanda (URLs da central, tópicos, cor e SVGs dos ícones, saída, SDK) vem da config do
+app: `instance/apps/alertas/config.json` (real, privada), ou o caminho em REDEMOINHO_ALERTAS_CONFIG, ou
+--config. O modelo público, com placeholders, é `config.example.json` ao lado deste arquivo; sem config,
+o build para e diz o que copiar. Os argumentos sobrepõem. Saída relativa (como `dist/alertas.apk`) conta a
+partir da raiz do repo, nunca do diretório de onde o build roda. Não há segredo no repo: a chave de assinatura e o tópico
 do ntfy.sh ficam em ~/.config/alerts-app/ (0700 o diretório, 0600 os arquivos), criados no primeiro
 build se faltarem. Guarde-os: sem a chave, o APK novo não instala por cima do antigo.
 
@@ -11,7 +13,10 @@ Gera o ícone do app (o sino de `icon_svg`, adaptável), o da conta Redemoinho (
 `account_svg`, em `ic_account`) e o sino de notificação, além de Config.java com as URLs, o cliente
 OAuth e o tópico.
 
-Uso: build.py [--config config.json] [--output CAMINHO] [--nas-url URL]
+Passo de aplicação: `make apks` (ou `python3 -I apps/alertas/build.py`). A config real já está em
+`instance/apps/alertas/config.json`; para outro caminho, `REDEMOINHO_ALERTAS_CONFIG=...`.
+
+Uso: build.py [--config CAMINHO] [--output CAMINHO] [--nas-url URL]
 """
 
 from __future__ import annotations
@@ -36,6 +41,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
+from app_config import find as find_config, load as load_config  # noqa: E402
 
 ANDROID = HERE / "android"
 PACKAGE = "stream.redemoinho.alerts"
@@ -255,11 +261,11 @@ def build(cfg: dict, nas_url: str | None) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", type=Path, default=HERE / "config.json")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--output")
     parser.add_argument("--nas-url")
     args = parser.parse_args(argv)
-    cfg = json.loads(args.config.read_text(encoding="utf-8"))
+    cfg = load_config(find_config("alertas", args.config))
     if args.output:
         cfg["output"] = args.output
     out = build(cfg, args.nas_url)

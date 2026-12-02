@@ -2,8 +2,10 @@
 """Gera o APK do painel (Android), sem Gradle e sem AndroidX: aapt2, javac, d8, zipalign, apksigner.
 
 O app único da suíte (Início, Alertas, Apps e OpenCode). Tudo o que é da demanda (URL da API, URLs
-das abas web, nome, cor e SVG do ícone, CA do painel, saída, SDK) vem de config.json ao lado deste
-arquivo; os argumentos sobrepõem. Saída relativa (como `dist/painel.apk`) conta a partir da raiz do
+das abas web, nome, cor e SVG do ícone, CA do painel, saída, SDK) vem da config do app:
+`instance/apps/painel/config.json` (real, privada), ou REDEMOINHO_PAINEL_CONFIG, ou --config. O modelo
+público, com placeholders, é `config.example.json` ao lado deste arquivo; sem config, o build para e
+diz o que copiar. Os argumentos sobrepõem. Saída relativa (como `dist/painel.apk`) conta a partir da raiz do
 repo, nunca do diretório de onde o build roda.
 
 O tema escuro vem do artefato gerado por `brand/make_theme.py` (Luna.java + values/colors.xml). O
@@ -14,7 +16,7 @@ confiança do sistema e o mTLS só passa a valer com a CA embarcada.
 A chave de assinatura fica fora do repo (keystore_dir, 0700), criada na primeira vez. Guarde-a: um
 APK assinado com outra chave não instala por cima do anterior.
 
-Uso: build.py [--config config.json] [--output CAMINHO] [--ca CA.pem]
+Uso: build.py [--config CAMINHO] [--output CAMINHO] [--ca CA.pem]
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))  # módulo comum, irmão deste (build pode rodar com -I)
 from brand_icon import OPTICAL_SCALE, brand_foreground  # noqa: E402
 from android_theme import copy as copy_theme  # noqa: E402
+from app_config import find as find_config, load as load_config  # noqa: E402
 
 ANDROID = HERE / "android"
 PACKAGE = "stream.redemoinho.painel"
@@ -198,11 +201,11 @@ def build(cfg: dict, ca: Path | None) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", type=Path, default=HERE / "config.json")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--output")
     parser.add_argument("--ca", type=Path)
     args = parser.parse_args(argv)
-    cfg = json.loads(args.config.read_text(encoding="utf-8"))
+    cfg = load_config(find_config("painel", args.config))
     if args.output:
         cfg["output"] = args.output
     ca = args.ca if args.ca else Path(cfg["ca_file"]).expanduser()
