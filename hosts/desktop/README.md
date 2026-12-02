@@ -44,6 +44,13 @@ Esta pasta é dona do que roda nesta máquina:
   `systemctl --user link` + `enable --now`, como os outros.
 - `systemd/opencode.service`: sobe o servidor do OpenCode no login se ele não estiver de pé (); a
   `ExecCondition` só deixa rodar quando `opencode service status` falha, então nunca reinicia um servidor vivo.
+- `bin/setup-gamer.sh`: mede o usuário `gamer`, a home do `user`, a biblioteca Steam compartilhada e as
+  units; imprime o plano para a pessoa rodar com sudo (nunca eleva privilégio sozinho, ).
+- `systemd/gamer-session.service`: unit de sistema do VT2, com `PAMName=login` e `User=gamer`, que roda o
+  `gamer-session` (gamescope + Steam Big Picture).
+- `systemd/sunshine.service`: unit de **usuário** do `gamer` (não habilitada), iniciada pelo `gamer-session`
+  quando o gamescope sobe; o Sunshine deixa de rodar como `user`.
+- `etc/sunshine/`: `sunshine.conf` e `apps.json` do gamer (só "Steam Big Picture", sem Desktop, sem shell).
 
 O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README de lá). A VPS só
 **lê** o `services.yaml` daqui (um sentido: `hosts/vps/scripts/render.py` gera a policy, os
@@ -317,6 +324,9 @@ Par do Syncthing do NAS (`services/syncthing/README.md`, que tem a configuraçã
 
 Os testes cobrem o catálogo, o `desktop.caddy`, o lint, os grupos e IPs dos gates, a instalação
 atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify injetados, sem rede).
+O  tem testes próprios: as units e a config do Sunshine são lidas (usuário `gamer`, VT2,
+PAM, só o Steam na lista) e o `bin/setup-gamer.sh` roda com `getent`, `id`, `systemctl` e `sudo` de
+stub no PATH, sem criar usuário nem tocar em `/etc`.
 O backup da VPS tem os seus testes em `services/backup/tests/` ().
 
 O lint ignora `hosts/vps` (VPS). Os demais compose e `.service` são lidos.
@@ -335,7 +345,7 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 | LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026, ) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
 | **Jellyfin `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/jellyfin/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do Fulano Exemplo)**, ver abaixo |
 | Transmission P2P | `redemoinho-media/services/media/compose.yaml` (NAS): **sem porta publicada**; o Transmission usa a rede do `gluetun` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
-| **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | nativo no desktop, escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); ver "Firewall do desktop" |
+| **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2, ), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
 | KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (; KDE Connect não usado, só fechado, não desinstalado) |
 
 ## Firewall do desktop ()
@@ -375,6 +385,140 @@ LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.
 **Transmission P2P.** Deixou de ser exceção pública em 25/11/2026: o Transmission roda na rede do `gluetun`
 (`network_mode: service:gluetun`) e a porta 51413 não é mais publicada nem aberta no roteador. O Surfshark não
 tem port forwarding, então chegam menos peers; em troca nada de P2P entra pela rede de casa.
+
+## Moonlight isolado: gamer em gamescope ()
+
+O Moonlight deixa de servir a sessão do `user` e passa a servir só a sessão do
+usuário `gamer`: Steam Big Picture dentro do gamescope, num VT próprio, com o
+Sunshine rodando como `gamer`. O objetivo é que um defeito no Sunshine (ou no
+jogo) caia como `gamer`, sem leitura da home do `user` e sem comando na sessão
+do Sway.
+
+Como fica:
+
+- `gamer` é um usuário próprio, nos grupos `video`, `render` e `games`; não entra
+  em `wheel`, `docker`, `libvirt` nem `disk`. A home do `user` fica sem
+  permissão para outros (hoje `0700`; `0750` também serve).
+- A biblioteca Steam fica em `/srv/games/steam-library`, fora das duas homes, no
+  grupo `games` com setgid (`2775`), compartilhada entre `user` e `gamer`.
+- `gamer-session.service` (unit de sistema) toma o VT2 com `PAMName=login`
+  (`Conflicts=getty@tty2.service`) e roda `/usr/local/bin/gamer-session`, cuja
+  fonte é `dotfiles/home/.local/bin/gamer-session`. O wrapper sobe
+  `gamescope --backend drm --steam -- steam -gamepadui`, espera o socket
+  Wayland, exporta `WAYLAND_DISPLAY` para o `systemd --user` e inicia
+  `sunshine.service`.
+- `sunshine.service` é uma unit de **usuário** do `gamer` (a do pacote,
+  `app-dev.lizardbyte.app.Sunshine.service`, fica mascarada). Ela roda
+  `/usr/bin/sunshine` com `XDG_CURRENT_DESKTOP=gamescope`; a captura é KMS no VT
+  ativo, e a lista de apps tem uma entrada só, "Steam Big Picture".
+- A troca para o VT do jogo é manual (Ctrl+Alt+F2), decisão do Fulano Exemplo em
+  30/11/2026. O Sway fica no VT1; o VT2 não tem Sway, então Alt+Tab não tem para
+  onde escapar: ele fica preso ao Steam/gamescope.
+
+### Instalar
+
+Pacotes que já estão na máquina e o desenho assume: `gamescope`, `steam` e
+`sunshine-bin` (binário, fora do repositório oficial do Arch; traz a regra udev
+do `/dev/uinput`). A instalação de pacote não é feita pela sessão de IA.
+
+O `bin/setup-gamer.sh` só mede e imprime; ele não chama sudo, não cria usuário e
+não escreve em disco. Rodar de novo mostra apenas o que falta.
+
+    bash ~/Repos/redemoinho/hosts/desktop/bin/setup-gamer.sh          # 1. vê o plano
+    bash ~/Repos/redemoinho/hosts/desktop/bin/setup-gamer.sh --check  # 2. sai 1 enquanto faltar algo
+
+Rode os comandos do plano na ordem. Eles criam o `gamer` (sem senha: a sessão
+PAM é aberta pelo systemd, não por um login no getty), a pasta da biblioteca, a
+config e as units, e habilitam `gamer-session.service`. Se quiser um login de
+console para o gamer, rode `sudo passwd gamer` depois.
+
+O script compara unit e wrapper com o repo: mudou um deles, ele volta no plano.
+Depois de instalar a mudança com a sessão ativa, `sudo systemctl restart
+gamer-session.service`. A config do Sunshine (`apps.json`, `sunshine.conf`) é
+instalada só na primeira vez; depois dela, quem manda é a home do gamer (o painel
+web edita). A sessão sobe no boot; para economizar GPU, `sudo systemctl disable
+gamer-session.service` e `sudo systemctl start gamer-session.service` quando for
+jogar. Depois:
+
+1. Entre no VT2 (Ctrl+Alt+F2). O `gamescope` sobe com o Steam Big Picture.
+2. Na primeira vez, o Sunshine pede a senha do painel web em
+   `https://127.0.0.1:47990` (acessível também pela LAN, coberto pela regra do
+   nftables). O pareamento do Moonlight é feito no mesmo painel. Credencial e
+   pareamento ficam em `~gamer/.config/sunshine/`, nunca no repo.
+3. Se o `user` tinha o Sunshine no usuário dele, desligue a unit antiga:
+   `systemctl --user disable --now app-dev.lizardbyte.app.Sunshine.service`.
+
+### Biblioteca Steam compartilhada
+
+Sem baixar de novo: a pasta `steamapps` sai da home do `user` para a pasta
+compartilhada, e o `user` continua chegando nela por um link. Como root, uma
+vez (ajuste o caminho se o Steam do `user` estiver em outro lugar):
+
+    sudo install -d -m 2775 -o user -g games /srv/games/steam-library
+    sudo rsync -aH --info=progress2 /home/user/.local/share/Steam/steamapps/ /srv/games/steam-library/steamapps/
+    sudo chown -R user:games /srv/games/steam-library/steamapps
+    sudo chmod -R g+rwX /srv/games/steam-library/steamapps
+    sudo find /srv/games/steam-library/steamapps -type d -exec chmod g+s {} +
+
+Com o Steam do `user` fechado, troque a pasta por um link (a biblioteca não
+sai do lugar):
+
+    mv ~/.local/share/Steam/steamapps ~/.local/share/Steam/steamapps.antes-103
+    ln -s /srv/games/steam-library/steamapps ~/.local/share/Steam/steamapps
+
+No Steam do `gamer`, em Configurações > Armazenamento, adicione
+`/srv/games/steam-library` como unidade. O login é com a mesma conta Steam do
+`user` (é o que faz a biblioteca valer sem baixar de novo); o primeiro login é
+feito no VT2. `compatdata` e `shadercache` também são compartilhados (ficam
+dentro de `steamapps`); o `chmod -R g+rwX` cobre o que o Steam criar com máscara
+022. Não rode os dois Steam ao mesmo tempo: a conta é a mesma e a config se cruza.
+
+### Validar
+
+    ls -ld /home/user                         # drwx------ ou drwxr-x---: outros sem acesso
+    sudo -u gamer ls /home/user               # Permission denied
+    id gamer                                   # video, render, games; sem wheel/docker
+    loginctl list-sessions                     # sessão do gamer no tty2
+    sudo -u gamer XDG_RUNTIME_DIR=/run/user/$(id -u gamer) systemctl --user status sunshine
+    journalctl -u gamer-session -b          # se o VT2 cair para o texto
+
+Do Moonlight: a lista mostra só "Steam Big Picture"; conectar e abrir o Steam.
+No VT2: `echo $XDG_CURRENT_DESKTOP` responde `gamescope`, `swaymsg` falha (não há
+Sway naquele VT) e Alt+Tab não traz janela do desktop. Áudio: `wpctl status` e
+`pactl info` na sessão do gamer; `/dev/uinput` e `/dev/uhid` devem ter ACL do
+`gamer` enquanto o VT2 está ativo (`getfacl /dev/uinput /dev/uhid`), sem precisar
+do grupo `input` (o grupo
+`input` deixaria o gamer ler o teclado físico do `user`). Sem o grupo `input`,
+teclado e mouse físicos não chegam ao gamescope; o controle remoto chega pelo
+`uinput` do Sunshine, que é o alvo deste item. Para jogar localmente com
+teclado/mouse, a escolha é adicionar o gamer ao grupo `input` e aceitar a leitura
+do teclado do `user` enquanto o gamer estiver logado.
+
+### Limites conhecidos
+
+- **KMS captura o VT ativo.** Troque para o VT2 antes de conectar do Moonlight.
+  Enquanto o VT1 (Sway) estiver ativo, o KMS pode mostrar o Sway; o cliente
+  pareado é o seu, mas o fluxo combinado é: Ctrl+Alt+F2, depois conectar.
+- O Steam mantém navegador e loja dentro da sessão (limite já registrado).
+- Duas instâncias de PipeWire (a do `user` e a do `gamer`) podem disputar a
+  placa de som. Se a sessão do gamer ficar sem áudio, confira `wpctl status` e,
+  como teste de máquina, pare o PipeWire do `user` enquanto o VT2 estiver ativo.
+- O Sunshine continua escutando nas mesmas portas, e a única entrada para ele
+  continua sendo a regra da LAN no nftables; nada é exposto fora da LAN.
+
+### Desfazer
+
+    sudo systemctl disable --now gamer-session.service
+    sudo rm /etc/systemd/system/gamer-session.service /usr/local/bin/gamer-session
+    sudo rm -r /home/gamer/.config/systemd/user/sunshine.service \
+      /home/gamer/.config/systemd/user/app-dev.lizardbyte.app.Sunshine.service \
+      /home/gamer/.config/sunshine
+    sudo systemctl daemon-reload
+    sudo userdel gamer
+
+`userdel` sem `-r` preserva `/home/gamer` (Steam, pareamento); a biblioteca em
+`/srv/games/steam-library` fica inteira. Para voltar o Steam do `user` à pasta
+antiga, troque o link `steamapps` por `steamapps.antes-103`.
 
 ## Agente do Beszel ()
 

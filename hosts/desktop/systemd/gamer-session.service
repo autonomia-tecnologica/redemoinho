@@ -1,0 +1,40 @@
+# Sessão de jogos do gamer no VT2 (): gamescope + Steam Big Picture.
+# Unit de sistema porque ela é dona do VT e abre a sessão PAM (logind, áudio e
+# uaccess do /dev/uinput). O Sunshine é unit de usuário do gamer, iniciada pelo
+# wrapper /usr/local/bin/gamer-session quando o gamescope sobe.
+#
+# Instalar (root):
+#   sudo install -D -m 0644 ~/Repos/redemoinho/hosts/desktop/systemd/gamer-session.service /etc/systemd/system/gamer-session.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now gamer-session.service
+#
+# O `setup-gamer.sh` imprime a lista completa, incluindo o wrapper e o Sunshine.
+# Ctrl+Alt+F2 troca para este VT (decisão do Fulano Exemplo, 30/11/2026); o getty do
+# tty2 volta quando a unit para e o logind reabre o autovt no próximo acesso.
+[Unit]
+Description=Sessão de jogos do gamer no VT2 (gamescope + Steam Big Picture)
+After=systemd-user-sessions.service
+Conflicts=getty@tty2.service
+
+[Service]
+Type=simple
+User=gamer
+PAMName=login
+TTYPath=/dev/tty2
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=no
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+UtmpIdentifier=tty2
+# Monitor do gamescope; troque se o cabo ou o monitor mudar. O Sunshine do gamer
+# captura o mesmo monitor (output_name em ~gamer/.config/sunshine/sunshine.conf).
+Environment=GAMER_OUTPUT=DP-2
+ExecStart=/usr/local/bin/gamer-session
+# Steam e gamescope podem demorar a sair; o cgroup recebe SIGTERM e depois SIGKILL.
+TimeoutStopSec=20
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

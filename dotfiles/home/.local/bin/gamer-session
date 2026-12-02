@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# gamer-session - sobe o gamescope com o Steam Big Picture para o Moonlight ().
+#
+# Roda como o usuário gamer, dentro da sessão PAM criada pela unit
+# gamer-session.service no VT2. O Sunshine do gamer é uma unit de usuário:
+# este wrapper espera o socket Wayland do gamescope, exporta o nome para o
+# systemd --user e inicia sunshine.service. Quando o gamescope sai, o trap para
+# o Sunshine e a sessão PAM termina.
+#
+# Uso:
+#   gamer-session             sobe a sessão (gamescope + Steam Big Picture)
+#   gamer-session --dry-run   só imprime o plano; não abre janela nem chama nada
+#   gamer-session --check     confere os binários e o runtime; sai 1 se falta
+#   gamer-session --help
+#
+# Variáveis (opcionais):
+#   GAMER_OUTPUT        conector do gamescope (ex.: DP-2); vazio usa o primário
+#   GAMER_WIDTH         largura de saída e do jogo (ex.: 1920)
+#   GAMER_HEIGHT        altura de saída e do jogo (ex.: 1080)
+#   GAMER_REFRESH       taxa do jogo em Hz (ex.: 60)
+#   GAMER_STEAM_ARGS    argumentos do Steam (padrão: -gamepadui)
+#   GAMER_GAMESCOPE     binário do gamescope (padrão: gamescope)
+#   GAMER_STEAM         binário do Steam (padrão: steam)
+#   GAMER_SUNSHINE_UNIT unit de usuário do Sunshine (padrão: sunshine.service)
+#   GAMER_USER          usuário dono da sessão (padrão: gamer)
+#
+# A senha do Steam e o pareamento do Moonlight ficam na home do gamer, nunca aqui.
+set -euo pipefail
+
+usage() {
+  printf '%s\n' \
+    'gamer-session - sessão de jogos do gamer em gamescope ().' \
+    '' \
+    'Uso:' \
+    '  gamer-session             sobe gamescope + Steam Big Picture e o Sunshine' \
+    '  gamer-session --dry-run   imprime o plano; não abre janela' \
+    '  gamer-session --check     confere binários e runtime; 1 se falta' \
+    '  gamer-session --help' \
+    '' \
+    'Variáveis: GAMER_OUTPUT, GAMER_WIDTH, GAMER_HEIGHT, GAMER_REFRESH,' \
+    'GAMER_STEAM_ARGS, GAMER_GAMESCOPE, GAMER_STEAM, GAMER_SUNSHINE_UNIT.'
+}
+
+dry_run=0
+check=0
+case "${1:-}" in
+  "") ;;
+  --dry-run) dry_run=1 ;;
+  --check) check=1 ;;
+  --help|-h) usage; exit 0 ;;
+  *) echo "gamer-session: opção desconhecida: $1" >&2; usage >&2; exit 2 ;;
+esac
+
+output="${GAMER_OUTPUT:-}"
+width="${GAMER_WIDTH:-}"
+height="${GAMER_HEIGHT:-}"
+refresh="${GAMER_REFRESH:-}"
+steam_args="${GAMER_STEAM_ARGS:--gamepadui}"
+gamescope_bin="${GAMER_GAMESCOPE:-gamescope}"
+steam_bin="${GAMER_STEAM:-steam}"
+sunshine_unit="${GAMER_SUNSHINE_UNIT:-sunshine.service}"
+gamer_user="${GAMER_USER:-gamer}"
+
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+steam_argv=()
+if [[ -n "$steam_args" ]]; then
+  read -r -a steam_argv <<< "$steam_args"
+fi
+
+cmd=("$gamescope_bin" --backend drm --steam)
+if [[ -n "$output" ]]; then
+  cmd+=(-O "$output")
+fi
+if [[ -n "$width" ]]; then
+  cmd+=(-W "$width" -w "$width")
+fi
+if [[ -n "$height" ]]; then
+  cmd+=(-H "$height" -h "$height")
+fi
+if [[ -n "$refresh" ]]; then
+  cmd+=(-r "$refresh")
+fi
+cmd+=(-- "$steam_bin" "${steam_argv[@]}")
+
+if (( check )); then
+  status=0
+  for bin in "$gamescope_bin" "$steam_bin"; do
+    if ! command -v "$bin" >/dev/null 2>&1; then
+      echo "falta: $bin no PATH" >&2
+      status=1
+    fi
+  done
+  if ! command -v systemctl >/dev/null 2>&1; then
+    echo "falta: systemctl no PATH" >&2
+    status=1
+  fi
+  if [[ ! -d "$runtime" ]]; then
+    echo "falta: XDG_RUNTIME_DIR ($runtime); a sessão PAM não está montada?" >&2
+    status=1
+  fi
+  exit "$status"
+fi
+
+if (( dry_run )); then
+  echo "gamer-session: dry-run; nada é executado"
+  printf '%q ' "${cmd[@]}"
+  echo "&"
+  echo "# espera $runtime/gamescope-* (até 10 s) e exporta WAYLAND_DISPLAY"
+  echo "systemctl --user start $sunshine_unit"
+  echo "wait"
+  exit 0
+fi
+
+# A unit já roda como gamer; o guarda evita abrir a sessão na mão como desktop
+# (o DRM do VT mostraria o desktop do admin no Moonlight).
+if [[ "$(id -un)" != "$gamer_user" ]]; then
+  echo "gamer-session: rode como $gamer_user (a unit gamer-session.service faz isso)" >&2
+  exit 1
+fi
+
+cleanup() {
+  systemctl --user stop "$sunshine_unit" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT
+
+"${cmd[@]}" &
+gamescope_pid=$!
+
+# O socket do gamescope é a ponte Wayland do Sunshine; a captura é KMS, que não
+# depende do socket, mas exportar o nome evita o erro de descoberta de display.
+shopt -s nullglob
+display=""
+for ((attempt = 0; attempt < 100; attempt++)); do
+  sockets=("$runtime"/gamescope-*)
+  if ((${#sockets[@]})); then
+    display="${sockets[0]##*/}"
+    break
+  fi
+  sleep 0.1
+done
+shopt -u nullglob
+
+if [[ -n "$display" ]]; then
+  systemctl --user set-environment WAYLAND_DISPLAY="$display" >/dev/null 2>&1 || true
+fi
+
+if ! systemctl --user start "$sunshine_unit"; then
+  echo "gamer-session: aviso: Sunshine não subiu ($sunshine_unit); a sessão local segue" >&2
+fi
+
+wait "$gamescope_pid"
