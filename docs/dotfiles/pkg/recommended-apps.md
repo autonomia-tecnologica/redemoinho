@@ -85,15 +85,15 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| VLC | player de mídia | em uso, fora do arch-base | o `redemoinho-theme` mescla `brand/dist/vlc/redemoinho.conf` no `vlcrc` |
+| VLC | player de mídia | em uso, fora do arch-base | o `redemoinho theme` mescla `brand/dist/vlc/redemoinho.conf` no `vlcrc` |
 
 ## Sessão de IA
 
 | app | papel | estado | motivo |
 |---|---|---|---|
 | Herdr | ferramenta de sessão dos agentes | em uso, fora do arch-base | atalho na Waybar (`ai-agent herdr`); o tema mescla o bloco `[theme]` no `config.toml` dele |
-| OpenCode | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/ai-workspace/`; o tema instala o drop-in dele |
-| Claude Code | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/ai-workspace/`; o `claude-settings` só remove `env` e `model` |
+| OpenCode | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/redemoinho-cli/`; o tema instala o drop-in dele |
+| Claude Code | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/redemoinho-cli/`; o `claude-settings` só remove `env` e `model` |
 
 ## Suíte Android
 

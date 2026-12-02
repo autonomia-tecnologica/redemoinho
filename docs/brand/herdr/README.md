@@ -152,7 +152,7 @@ python3 brand/install_herdr.py \
     --target ~/.config/herdr/config.toml --check
 ```
 
-O `redemoinho-theme` dos dotfiles faz a sequência acima. Rodar `install_herdr.py` direto serve para
+O `redemoinho theme` dos dotfiles faz a sequência acima. Rodar `install_herdr.py` direto serve para
 revisar ou para conferir uma máquina sem aplicar o resto do desktop.
 
 O bloco acima aplica só `[theme*]`. O perfil de `ui.toml` é opt-in e não passa por esse comando:

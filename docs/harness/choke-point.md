@@ -30,19 +30,17 @@ grep e vira freio em código.
 | escrita do `config.yaml` | `src/lib.py` | `lib.write_config_text` (com backup) |
 | settings geradas | `src/lib.py` + `src/agents/*` | o adaptador chama `prepare`; o núcleo grava |
 | linha do agente | `src/agents/` | `agents.adapter_for(perfil).launch()`; imprime, não executa |
-| chamada ao Herdr | `src/herdr.py` (alvo, ) | só este módulo fala com o Herdr |
-| obra de worktree | `src/worktrees.py` | funções do módulo |
-| manifesto e backup | `src/installer.py` | instalador e `remove.sh` pedem a ele |
+| tema do desktop | `src/theme_cmd.py` | `redemoinho theme` |
+| manifesto e backup | `src/installer.py` | `redemoinho harness install` e `harness remove` pedem a ele |
 | parser do `a lista de pendencias` | `src/backlog.py` | funções do módulo |
 
 ## Integração externa: Herdr
 
-- O Herdr é a ferramenta de sessão externa. A fronteira é `src/herdr.py` (novo, ): ele traduz
-  "abrir repo" e "subir agente" no comando que o Herdr publica.
-- Nenhum outro módulo chama o Herdr. Nenhum módulo abre socket, servidor ou API de controle própria.
-- Sem o Herdr instalado, `env`, `command`, `install`, `config`, `update`, `worktree` e `backlog` continuam
-  funcionando; só o comando que depende dele falha com mensagem curta e o comando de instalação.
-- A API concreta do Herdr é do ; aqui fica só a fronteira.
+- O Herdr é a ferramenta de sessão externa e é usado direto: a CLI `redemoinho` não tem wrapper nem
+  plugin dele. O único ponto de contato é o tema (`brand/install_herdr.py` mescla o bloco `[theme]` e
+  `redemoinho theme` pede `herdr server reload-config`).
+- Nenhum módulo abre socket, servidor ou API de controle própria.
+- Sem o Herdr instalado, todos os subcomandos de `redemoinho` continuam funcionando.
 
 ## O freio
 

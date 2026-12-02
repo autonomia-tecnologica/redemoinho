@@ -21,10 +21,10 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| tema aplicado no desktop | `home/.local/bin/redemoinho-theme`; gera `brand/dist/` e copia com backup |
+| tema aplicado no desktop | `home/.local/bin/redemoinho theme`; gera `brand/dist/` e copia com backup |
 | ponteiro do `$HOME` | `bin/link-configs.sh`; adiciona o arquivo em `home/` e roda o script |
 | variável de ambiente e segredo | `env/manifest.yaml` + `bin/apply-env.py`; declara o alvo e roda o engine |
-| escrita de arquivo | scripts no domínio do `$HOME` (`redemoinho-theme`, `apply-env.py`) |
+| escrita de arquivo | scripts no domínio do `$HOME` (`redemoinho theme`, `apply-env.py`) |
 | snapshot de pacotes | `bin/pkg-snapshot.sh`; lê o banco do pacman e regrava `pkg/pkglist*.txt` |
 | persistência | `secrets.enc.yaml` (sops + age); nenhum outro arquivo escreve nele |
 | texto ao usuário | `README.md` e o README do script |
@@ -39,7 +39,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | `pkg/pkglist*.txt` | `bin/pkg-snapshot.sh` | `bin/pkg-snapshot.sh` |
 | `pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
 | `pkg/apps-recomendados.md` | declaração do ambiente | a pessoa e a sessão |
-| `home/.config/**` | o app que lê o arquivo | `redemoinho-theme` quando o arquivo é gerado |
+| `home/.config/**` | o app que lê o arquivo | `redemoinho theme` quando o arquivo é gerado |
 
 ## Integração externa
 
@@ -58,6 +58,6 @@ sessão de IA usa; a chave age mora fora do repo, em `~/.config/sops/age/keys.tx
 | `secrets.enc.yaml` | cofre cifrado (sops + age) |
 | `pkg/arch-base.txt` | alvo de pacotes Arch do desktop |
 | `pkg/apps-recomendados.md` | lista pública dos apps recomendados, por categoria e estado |
-| `home/.local/bin/redemoinho-theme` | tema aplicado |
+| `home/.local/bin/redemoinho theme` | tema aplicado |
 | `home/.local/bin/tests/` | suíte da camada |
 | `README.md` | contrato do ambiente e o passo a passo |

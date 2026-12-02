@@ -12,7 +12,7 @@ implementam a mesma decisão, com a mesma política.
   é que dá a garantia.
 - **A separação entre repos é regra de harness na primeira versão.** A LLM pode desobedecer; a trava
   em código entra em degraus, como feature de segurança, sem tirar a autonomia do agente.
-- **O código do ai-workspace é a exceção:** caminho protegido; só a sessão cujo root é o próprio
+- **O código da CLI `redemoinho` é a exceção:** caminho protegido; só a sessão cujo root é o próprio
   código do workspace escreve. Leitura é permitida.
 
 ## Padrão fechado
@@ -31,7 +31,7 @@ implementam a mesma decisão, com a mesma política.
   `~/.pendencia.decisoes`, e só esses, para ação pontual que precisa do acesso da pessoa; apaga o
   script depois do "pronto" e da validação. A home não ganha pasta. Detalhe em `pendencias.md`.
 - Repo irmão é leitura: a sessão não edita repo irmão, pede por mensagem à sessão dele. Código do
-  workspace (`tools/ai-workspace/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
+  workspace (`tools/redemoinho-cli/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
 - A caixa é imposta pelo SO (usuário, ACL, namespace) quando a plataforma permitir; na primeira
   versão, a caixa é a política de harness (pasta do repo + `/tmp` + `~/.config`), declarada como
   atrito. Windows e ambiente corporativo podem não permitir usuário à parte; ali a política de

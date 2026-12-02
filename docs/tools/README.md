@@ -14,12 +14,11 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 
 | pasta | o que é |
 |---|---|
-| `ai-workspace/` | controla o ambiente de trabalho (harness, config, hooks, backlog e worktrees); migrado do repo próprio com histórico; a config mora em `~/.config/ai-workspace/config.yaml` |
 | `waydroid-helper/` | `waydroid-apk.sh`: instala e abre os APKs da suíte no Waydroid do desktop, sem root; `status`, `install`, `list`, `launch` e `test`, com os pacotes lidos do APK ou de `packages.json` |
 | `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
-| `cli/` | `redemoinho`: dispatcher central com allowlist explícita em `commands.json`; nomes desconhecidos não executam nada |
 | `desktop-vm/` | `build.sh` e `run.sh` da VM vitrine do desktop em Windows/macOS (Arch + Sway a partir de `dotfiles/` e `brand/`), sem root no host; não é suporte |
 | `painel-enroll/` | CA local do painel no desktop: `init`, `sign`, `revoke` e `verify` do CSR PKCS#10 do celular, com chave cifrada por passphrase |
+| `redemoinho-cli/` | `redemoinho`, a CLI única do ambiente: harness e hooks, doctor, backlog, tema, status line do Claude e completion, mais a allowlist de comandos externos (`atchi`) em `commands.json`; a config mora em `~/.config/ai-workspace/config.yaml` |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `dotfiles/secrets.enc.yaml` |
 | `web-test/` | `web_test.py`: abre página em Chromium headless com perfil temporário isolado, sem tocar no perfil, cache ou chaveiro do desktop; `--dump-dom` e `--screenshot` |
 

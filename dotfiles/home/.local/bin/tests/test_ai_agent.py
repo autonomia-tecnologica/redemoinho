@@ -57,7 +57,8 @@ class AiAgentTests(unittest.TestCase):
         args = self.ghostty_args()
         self.assertEqual(args[:3], ["-e", "zsh", "-ic"])
         self.assertIn(f"cd {self.home / 'Repos/redemoinho'}", args[3])
-        self.assertIn("&& (herdr-workspace redemoinho &) ; herdr; exec zsh", args[3])
+        self.assertIn("&& herdr; exec zsh", args[3])
+        self.assertNotIn("herdr-workspace", args[3])
 
     def test_claude_e_opencode_continuam(self):
         for agent in ("claude", "opencode"):

@@ -9,7 +9,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 - Android: `build.py` compila, assina e confere; os APKs saem em `dist/` na raiz do repo (saída
   relativa ao repo), que o Syncthing leva ao celular. Java puro, sem AndroidX e sem Gradle.
 - Linux: pacote Python com entry point próprio, rodando como serviço de usuário; a superfície é a
-  Waybar mais o comando do `tools/cli`, sem janela própria.
+  Waybar mais o comando do `tools/redemoinho-cli`, sem janela própria.
 - Ícone do app derivado da marca: `brand_icon.py` rasteriza o SVG-fonte de `brand/` (não `dist/`).
 - O `painel/` (, 286 e 287) é o app único da suíte: Início e Alertas são nativos e Apps e
   OpenCode são WebView dos fronts de `hosts/`; ele substitui o `apps.apk` e o `alertas.apk`. O

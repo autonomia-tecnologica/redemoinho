@@ -162,7 +162,7 @@ vale; a implementação não.
 O que aproveitar:
 
 - **objeto vivo e edição no lugar**: mudar a config ou o tema e ver o efeito sem reiniciar todo o
-  ambiente. O Redemoinho já faz isso no tema (`redemoinho-theme` recarrega Sway e Waybar) e deve
+  ambiente. O Redemoinho já faz isso no tema (`redemoinho theme` recarrega Sway e Waybar) e deve
   tratar recarga como regra, não exceção.
 - **inspeção direta**: um objeto, uma janela ou um estado pode ser examinado no lugar, sem exportar
   para outro formato.
@@ -176,7 +176,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 ### Unix e outros
 
 - **pipe e pequenas ferramentas**: cada comando faz uma coisa, compõe por texto e devolve código de
-  saída; é o mesmo espírito de `tools/cli` e dos scripts de camada.
+  saída; é o mesmo espírito de `tools/redemoinho-cli` e dos scripts de camada.
 - **arquivo como contrato**: config declarativa, `Makefile`, `README` e `ARCH.md` valem mais que uma
   tela de configuração.
 - **leitura sob demanda**: sem barramento nem processo residente; sinal acorda, estado vem por
@@ -210,7 +210,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 - Firefox com tema e papel de parede nativos (sem CSS do Redemoinho); Chromium como secundário e nos testes headless.
 - dunst para notificação, `swaybg`/`swayidle`/`swaylock` para papel de parede, idle e bloqueio.
 - Tema de fonte única em `brand/tokens.json`, gerado por `brand/make_theme.py` e aplicado por
-  `redemoinho-theme`.
+  `redemoinho theme`.
 - Ambiente reproduzível por `dotfiles/bin/link-configs.sh` e `dotfiles/bin/apply-env.py`; apps
   declarados em [`docs/dotfiles/pkg/recommended-apps.md`](dotfiles/pkg/recommended-apps.md).
 - Guest Arch + Sway no vm-vpn para validar o que é visual, sem tocar no desktop da pessoa.

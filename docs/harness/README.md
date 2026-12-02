@@ -12,7 +12,7 @@ projeto.
 **Texto, não motor.** Esta pasta guarda só regra e declaração. O motor e o freio determinístico
 (o gate do Claude, o plugin de estado do OpenCode e as settings renderizadas) moram em
 `../security/` na cópia instalada, e em
-[`tools/ai-workspace/security/`](../../tools/ai-workspace/security/) neste repositório; não fazem
+[`tools/redemoinho-cli/security/`](../../tools/redemoinho-cli/security/) neste repositório; não fazem
 parte deste índice de leitura.
 
 ## Índice
@@ -58,40 +58,7 @@ parte deste índice de leitura.
 - O `HARNESS.md` instalado vence este harness em segurança, isolamento e no que ele já declara. O que
   estiver aqui vale como regra deste projeto.
 
-## Plugin Herdr de tarefas
-
-O popup de tarefas é um plugin v1 do Herdr (pane de terminal, `placement = "popup"`) e não abre
-servidor nem socket próprio. Ele lê o `a lista de pendencias` do repositório da janela pelo
-`HERDR_PLUGIN_CONTEXT_JSON` e chama `bin/workspace tasks`; sem o binário, importa `src/tasks.py`.
-
-Linkar o plugin do checkout (ação da pessoa; o Herdr não vem instalado):
-
-```bash
-herdr plugin link tools/ai-workspace/herdr-plugin
-```
-
-Abrir o popup da janela atual:
-
-```bash
-herdr plugin pane open --plugin redemoinho.tasks --entrypoint tasks
-```
-
-Para uma tecla, aponte o comando para o mesmo `plugin pane open` (o Herdr 0.9.5 não abre pane
-diretamente por tecla sem uma ação):
-
-```toml
-[[keys.command]]
-key = "prefix+alt+t"
-type = "popup"
-command = "herdr plugin pane open --plugin redemoinho.tasks --entrypoint tasks"
-description = "tarefas do repo"
-```
-
-No popup, `Enter` abre o próximo item no `$EDITOR`, um número abre o item escolhido e `q` fecha. A
-lista é a mesma do `workspace tasks`: agrupada por categoria, com `#id prioridade status · título` e a
-descrição em linha quebrada. Os tokens `tasks`, `next`, `task` e `desc` (contagem, próximo id, título e
-descrição curta do próximo) vão para a sidebar do workspace quando `workspace open` ou o próprio popup
-roda dentro de um workspace Herdr.
+## Backlog
 
 O formato do item tem título no cabeçalho, `- Descrição: <uma linha>` e `- Categoria:` obrigatória;
-`workspace backlog check` reprova a falta.
+`redemoinho backlog check` reprova a falta.

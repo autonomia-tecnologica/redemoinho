@@ -102,10 +102,10 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 # Teto congelado dos 7 arquivos que já passavam do limite antes do freio ().
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
-    "tools/ai-workspace/src/installer.py": 1598,
-    "tools/ai-workspace/tests/test_installer.py": 1154,
+    "tools/redemoinho-cli/src/installer.py": 1598,
+    "tools/redemoinho-cli/tests/test_installer.py": 1154,
     "services/vm-vpn/tests/test_vm_vpn_lib.py": 916,
-    "tools/ai-workspace/security/gate.py": 760,
+    "tools/redemoinho-cli/security/gate.py": 760,
     "services/vm-vpn/vm_vpn_lib.py": 706,
     "brand/make_icon_theme.py": 696,
     "hosts/desktop/scripts/tests/test_render.py": 623,

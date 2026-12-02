@@ -7,7 +7,7 @@ fica a mecânica que precisa de contexto.
 
 - Título do item: `### N. Título curto`, em pt-BR.
 - Depois do título, `- Descrição: <uma linha>` e `- Categoria: <Segurança|HARNESS.md|Arquitetura>` são
-  obrigatórios em item novo; `workspace backlog check` reprova a falta de qualquer um.
+  obrigatórios em item novo; `redemoinho backlog check` reprova a falta de qualquer um.
 - Item antigo sem `Descrição:` usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título, sem quebrar.
 - Exemplo: `### 12. Tarefa curta` + `- Descrição: o que falta.` + `- Categoria: Arquitetura`.
 - Em `A refinar`, o item pode trazer `Contexto (data)` e `Falta decidir:`.
@@ -80,8 +80,8 @@ fica a mecânica que precisa de contexto.
 ## Só a pessoa edita
 
 - Repo que a sessão não é dona e o cofre de segredos não viram item de backlog.
-- A sessão entrega um comando ou patch pronto para colar, numa linha quando der, e segue o que não
-  depende dele.
+- A sessão entrega o comando ou patch numa pendência (`~/.pendencia-<sessao>.sh`, ver `pendencias.md`)
+  e segue o que não depende dele.
 
 ## Depende de
 

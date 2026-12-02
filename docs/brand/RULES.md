@@ -138,7 +138,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** `tokens.json` e `redemoinho.svg` são a fonte. O que é gerado mora em `brand/dist/`,
   fica fora do git e é publicado por versão. Consumidor não edita cópia adotada à mão.
-- **Hoje:** `brand/dist/` está no `.gitignore`; `redemoinho-theme` gera e aplica.
+- **Hoje:** `brand/dist/` está no `.gitignore`; `redemoinho theme` gera e aplica.
 - **Cobrança:** `--check` de cada gerador e `tests/test_tokens.py` para as cópias adotadas.
 
 ## R12. Acessibilidade não é opcional

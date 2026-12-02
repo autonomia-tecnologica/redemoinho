@@ -41,6 +41,7 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
     "tools": ("layer", "docs/tools/ARCH.md"),
     "workshop": ("layer", "docs/workshop/ARCH.md"),
     ".github": ("automation", None),
+    ".githooks": ("automation", None),
 }
 
 # Markdown fora de docs/ é exceção declarada, com motivo. O contrato e os
@@ -67,7 +68,7 @@ FIXED_PATH_ALLOWLIST = {
     "services/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
     "services/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
     "hosts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
-    "tools/ai-workspace/src/agents/opencode.py": "entradas de PATH do usuário",
+    "tools/redemoinho-cli/src/agents/opencode.py": "entradas de PATH do usuário",
 }
 
 # Nome de segredo em claro versionado. `.enc.yaml` é o cofre cifrado sops+age;

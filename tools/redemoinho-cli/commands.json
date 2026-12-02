@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "commands": {
+    "harness": {
+      "description": "Instala, remove e atualiza o harness e os hooks do agente",
+      "builtin": true,
+      "subcommands": {
+        "install": "instala o harness, os hooks e o link da CLI",
+        "remove": "desfaz a instalação a partir do manifesto",
+        "update": "leva harness, config, settings e hooks do repo à cópia instalada (--dry-run só mostra)",
+        "config": "mostra a config efetiva"
+      }
+    },
+    "hooks": {
+      "description": "Registra os hooks do gate nas settings do Claude Code",
+      "builtin": true,
+      "subcommands": {
+        "install": "registra os hooks do gate"
+      }
+    },
+    "doctor": {
+      "description": "Confere a cópia instalada contra o repositório",
+      "builtin": true
+    },
+    "backlog": {
+      "description": "Lê o a lista de pendencias: lista, confere e mostra o que roda em paralelo",
+      "builtin": true,
+      "subcommands": {
+        "list": "itens abertos por prioridade",
+        "check": "confere ciclos, dependências e campos",
+        "parallel": "ids que podem rodar em paralelo"
+      }
+    },
+    "theme": {
+      "description": "Gera e adota o tema Redemoinho no desktop",
+      "builtin": true
+    },
+    "claude-statusline": {
+      "description": "Status line do Claude Code (lê o JSON da sessão no stdin)",
+      "builtin": true
+    },
+    "completion": {
+      "description": "Imprime o completion do shell, gerado deste arquivo",
+      "builtin": true,
+      "subcommands": {
+        "bash": "completion para bash",
+        "zsh": "completion para zsh",
+        "fish": "completion para fish"
+      }
+    },
+    "atchi": {
+      "description": "Camada de produtividade para controle de LLMs",
+      "path": "tools/atchi/.venv/bin/atchi",
+      "fallback": ["python3", "-m", "atchi"],
+      "cwd": "tools/atchi"
+    }
+  }
+}

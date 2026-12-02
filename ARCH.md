@@ -18,9 +18,9 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | Ambiente | `dotfiles/`: [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
 | Hosts | `hosts/`: [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
 | Serviços | `services/`: [`docs/services/ARCH.md`](docs/services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
-| Ferramentas | `tools/`: [`docs/tools/ARCH.md`](docs/tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `ai-workspace` e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
+| Ferramentas | `tools/`: [`docs/tools/ARCH.md`](docs/tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `redemoinho-cli` (a CLI `redemoinho`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
-| Automação | `Makefile`, `tests/`, `.github/workflows/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
+| Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
 | Oficina | `workshop/`: [`docs/workshop/ARCH.md`](docs/workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `README.md`, `a lista de pendencias`, `SECURITY.md`, `ARCH.md` | contrato do repo, backlog, segurança e desenho | virar histórico ou diário |
 
@@ -51,9 +51,9 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 
 | efeito | dono | como se pede |
 |---|---|---|
-| cor e tema | `brand/tokens.json` + `brand/make_theme.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | muda o token; roda `redemoinho-theme` |
+| cor e tema | `brand/tokens.json` + `brand/make_theme.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | muda o token; roda `redemoinho theme` |
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | edita o SVG; roda o validador |
-| tema aplicado | `dotfiles/home/.local/bin/redemoinho-theme` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | roda o script |
+| tema aplicado | `tools/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`docs/tools/ARCH.md`](docs/tools/ARCH.md), [`docs/services/ARCH.md`](docs/services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
@@ -61,7 +61,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
 | id do backlog | `a lista de pendencias` (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o README | não nasce no meio da lógica |
-| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/ai-workspace` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
+| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/redemoinho-cli` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
 
 ## Papéis
 
@@ -102,7 +102,7 @@ valendo.
 - O menu de aplicativos do Sway é o **nwg-menu** (decisão do arquiteto, 30/11/2026): componente em
   Go, standalone no Sway, com busca, categorias, fixados e os botões de energia, em vez do script
   Python que montava a lista a cada clique. O tema é o `nwg-menu/menu-start.css` gerado dos tokens e
-  instalado pelo `redemoinho-theme` em `~/.config/nwg-panel/menu-start.css` (diretório que o 0.1.9
+  instalado pelo `redemoinho theme` em `~/.config/nwg-panel/menu-start.css` (diretório que o 0.1.9
   lê). O Rofi continua no repo só para `drun` avulso (`redemoinho.rasi`).
 
 ## Eventos
@@ -115,7 +115,7 @@ mensagem. Detalhe nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](d
 ## Ciclo de vida do agente
 
 A sessão roda na ferramenta da pessoa (Claude Code, OpenCode ou Codex) e nunca abre janela. Quem
-prepara arquivos é `tools/ai-workspace` (configuração, caminhos, backlog, regras); a ferramenta
+prepara arquivos é `tools/redemoinho-cli` (configuração, caminhos, backlog, regras); a ferramenta
 externa é dona de id de sessão, retomada e fim. `dotfiles/` entrega o ambiente que a sessão usa; o
 `ARCH.md` e o `a lista de pendencias` entregam o desenho e o trabalho aberto.
 
@@ -125,7 +125,7 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 ## Adaptadores de agente
 
-`tools/ai-workspace` é o adaptador: toda diferença entre agentes (Claude, OpenCode, Codex) passa por ele, não
+`tools/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude, OpenCode, Codex) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
 que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/ARCH.md`](docs/tools/ARCH.md).
 
@@ -154,13 +154,13 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | arquivo | dono do formato | escritores |
 |---|---|---|
 | `brand/tokens.json` | `brand/` | a pessoa |
-| `brand/dist/` (gerado, fora do git) | `brand/make_*.py` | `redemoinho-theme` e os geradores |
+| `brand/dist/` (gerado, fora do git) | `brand/make_*.py` | `redemoinho theme` e os geradores |
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
-| `~/.config/ai-workspace/config.yaml` | `tools/ai-workspace` | a pessoa |
-| `~/.config/ai-workspace/state/` | `tools/ai-workspace` | a ferramenta |
-| `a lista de pendencias` | `tools/ai-workspace`, ids globais | a sessão principal |
+| `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
+| `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
+| `a lista de pendencias` | `tools/redemoinho-cli`, ids globais | a sessão principal |
 | `ARCH.md` | a pessoa (arquiteta) | a sessão propõe; a pessoa decide |
 | `dotfiles/pkg/pkglist*.txt` | `dotfiles/bin/pkg-snapshot.sh` | `dotfiles/bin/pkg-snapshot.sh` |
 | `dotfiles/pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
@@ -193,7 +193,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 - Item novo entra em uma área só. Se cruzar áreas, vale o dono do efeito e a dependência vai em
   `Depende de`; não se cria área nova por app, stack ou máquina.
 - Dentro da área, a ordem é `P0`–`P3` e id; a ordem das áreas é a de atenção. O parser do
-  `tools/ai-workspace` lê a área da seção e agrupa por ela, com fallback para `Categoria`.
+  `tools/redemoinho-cli` lê a área da seção e agrupa por ela, com fallback para `Categoria`.
 
 ## Dívidas conhecidas
 
@@ -322,7 +322,7 @@ responde, antes do próximo passo.
 - Deploy separa artefato de unidade: a camada produz o pacote (APK, tema, imagem, config), o host declara a unidade (destino, dono, modo, ação, verificação) e o runner aplica; todo runner expõe o plano em JSON para o painel · 2026-12-02 · redemoinho
 - A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
 - Desenvolvimento do Redemoinho usa só branch, nunca worktree: worktree multiplica o custo de merge; sessão paralela é esperada e a fatia isola por caminho · 2026-12-02 · redemoinho
-- O `tools/ai-workspace` vira `harness-manager`: instala e remove regras; o Herdr é usado direto, sem wrapper; o tema do Herdr fica · 2026-12-02 · redemoinho
+- O `tools/redemoinho-cli` vira `harness-manager`: instala e remove regras; o Herdr é usado direto, sem wrapper; o tema do Herdr fica · 2026-12-02 · redemoinho
 - O desktop Linux é uma IDE no SO, não uma IDE: Sway, Waybar, tray, browser e terminal são a superfície; projetos de SO-como-IDE são referência, não cópia · 2026-12-02 · redemoinho
 - Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates, como o `redemoinho`; a instância é única e vive em `instance/` do checkout do `redemoinho`, sempre, e guarda o conteúdo real de mídia e jogo. Os clones de trabalho ficam em `media/` e `games/`, como repos aninhados fora do git do público (não são submodules); o histórico dos templates sobe reescrito/sanitizado, e o histórico real fica na instância · 2026-12-02 · redemoinho
 - Pendência que precisa do acesso da pessoa é arquivo oculto direto na home (`~/.pendencia-<sessao>.sh`), com log em `~/.pendencia.log` e decisões em `~/.pendencia.decisoes`; a home não ganha pasta e o script sai depois da validação · 2026-12-02 · geral

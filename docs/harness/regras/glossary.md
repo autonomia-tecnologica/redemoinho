@@ -31,7 +31,7 @@ não estiver claro; não leia a pasta.
 
 - **Ambiente de trabalho**: o conjunto que a pessoa usa: repositórios, pastas livres, o workspace, o
   `HARNESS.md` e as features de segurança.
-- **Workspace**: a instância do `ai-workspace` que organiza o ambiente: repositórios, sessões e o
+- **Workspace**: a instância do ambiente (a CLI `redemoinho`) que organiza o ambiente: repositórios, sessões e o
   código instalado.
 - **Repositório**: pasta de código versionada, aberta numa janela e numa sessão.
 - **Grupo**: os repos listados na mesma entrada de `groups` no `config.yaml`; repos do mesmo grupo se
