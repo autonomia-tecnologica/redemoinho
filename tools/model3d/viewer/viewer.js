@@ -53,7 +53,7 @@ renderer?.setAnimationLoop(() => { controls.update(); renderer.render(scene, cam
 function partRoots(root) {
   // Walk down single-child wrappers so the parts are the first level that really branches.
   let node = root;
-  while (node.children.length === 1 && !node.children[0].isMesh) node = node.children[0];
+  while (node.children.length === 1 && !node.children[0].isMesh && !node.children[0].userData.group) node = node.children[0];
   return node.children.length ? node.children : [node];
 }
 
@@ -79,7 +79,7 @@ function buildParts(root) {
 }
 
 function applyPart(p) {
-  p.obj.visible = p.visible && (!isolated || isolated === p);
+  p.obj.visible = p.visible && (!isolated || isolated === p || isolated === groupOf(p));
   p.meshes.forEach((m, i) => {
     const b = p.base[i], mat = m.material;
     mat.color.copy(p.color ? new THREE.Color(p.color) : b.color);
@@ -122,6 +122,8 @@ async function loadModel(url) {
 // The glTF loader sanitizes node names (spaces become underscores) but keeps the original in userData.name.
 const label = (p) => p.obj.userData.name || p.name.replace(/_/g, ' ');
 const info = (p) => ({ material: p.obj.userData.material || '', description: p.obj.userData.description || '' });
+const groupOf = (p) => p.obj.userData.group || '';
+const folded = new Set();         // group names folded in the list; kept across reloads
 const expanded = new Set();       // part names whose details are open; kept across reloads
 
 function remember(p) { saved.set(p.name, { visible: p.visible, wire: p.wire, color: p.color, opacity: p.opacity }); }
@@ -166,39 +168,81 @@ function detailsOf(p) {
     row.append(t, document.createTextNode(text)); box.append(row);
   };
   add(S.material, material);
+  const coats = p.obj.userData.coats || [];
+  if (coats.length) {
+    const head = document.createElement('span'); head.className = 'term'; head.textContent = S.finish; box.append(head);
+  }
+  for (const c of coats) {
+    const row = document.createElement('p'); row.className = 'coat';
+    const dot = document.createElement('span'); dot.className = 'swatch';
+    dot.style.background = '#' + new THREE.Color().setRGB(...c.color, THREE.SRGBColorSpace).getHexString();   // the values are sRGB
+    row.append(dot, document.createTextNode(`${c.name}: ${c.material}`)); box.append(row);
+  }
   add(S.description, description);
   add(S.size, fmt('dims', cadSize(new THREE.Box3().setFromObject(p.obj))));
   return box;
 }
 
+function groupHeader(name, members) {
+  const li = document.createElement('li'); li.className = 'group'; li.tabIndex = 0;
+  li.setAttribute('aria-expanded', String(!folded.has(name)));
+  const line = document.createElement('div'); line.className = 'line';
+  const on = members.filter((m) => m.visible).length;
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = on === members.length;
+  cb.indeterminate = on > 0 && on < members.length; cb.setAttribute('aria-label', name);
+  cb.addEventListener('click', (e) => {
+    e.stopPropagation();
+    for (const m of members) { m.visible = cb.checked; remember(m); applyPart(m); }
+    renderParts();
+  });
+  const title = document.createElement('span'); title.className = 'name'; title.textContent = name;
+  const count = document.createElement('span'); count.className = 'count'; count.textContent = String(members.length);
+  const chev = document.createElement('span'); chev.className = 'chev'; chev.setAttribute('aria-hidden', 'true'); chev.textContent = '›';
+  line.append(cb, title, count, chev); li.append(line);
+  const fold = () => { if (folded.has(name)) folded.delete(name); else folded.add(name); renderParts(); };
+  li.addEventListener('click', fold);
+  li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fold(); } });
+  li.addEventListener('dblclick', () => { isolated = isolated === name ? null : name; applyAll(); });
+  return li;
+}
+
 function renderParts() {
   const ul = $('parts'); ul.replaceChildren();
-  for (const p of parts) {
-    const open = expanded.has(p.name);
-    const li = document.createElement('li');
-    li.tabIndex = 0; li.setAttribute('role', 'option');
-    li.setAttribute('aria-selected', String(p === selected)); li.setAttribute('aria-expanded', String(open));
-    li.classList.toggle('off', !p.visible);
-    const line = document.createElement('div'); line.className = 'line';
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = p.visible; cb.setAttribute('aria-label', label(p));
-    cb.addEventListener('click', (e) => { e.stopPropagation(); p.visible = cb.checked; remember(p); applyPart(p); renderParts(); });
-    const sw = document.createElement('span'); sw.className = 'swatch';
-    sw.style.background = '#' + (p.color ? new THREE.Color(p.color) : p.base[0]?.color || new THREE.Color(0x888888)).getHexString();
-    const name = document.createElement('span'); name.className = 'name'; name.textContent = label(p);
-    const chev = document.createElement('span'); chev.className = 'chev'; chev.setAttribute('aria-hidden', 'true'); chev.textContent = '›';
-    line.append(cb, sw, name, chev);
-    li.append(line);
-    if (open) li.append(detailsOf(p));
-    const toggle = () => { if (expanded.has(p.name)) expanded.delete(p.name); else expanded.add(p.name); select(p); };
-    li.addEventListener('click', toggle);
-    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-    li.addEventListener('dblclick', () => { isolated = isolated === p ? null : p; applyAll(); });
-    ul.append(li);
+  const order = [...new Set(parts.map(groupOf))];
+  for (const g of order) {
+    const members = parts.filter((p) => groupOf(p) === g);
+    if (g) ul.append(groupHeader(g, members));
+    if (g && folded.has(g)) continue;
+    for (const p of members) ul.append(partRow(p, Boolean(g)));
   }
   if (!parts.length) { const li = document.createElement('li'); li.textContent = S.no_parts; ul.append(li); }
 }
 
-function select(p, open = false) { selected = p; if (open) expanded.add(p.name); renderParts(); renderInspector(); }
+function partRow(p, inGroup) {
+  const open = expanded.has(p.name);
+  const li = document.createElement('li');
+  li.tabIndex = 0; li.setAttribute('role', 'option');
+  li.setAttribute('aria-selected', String(p === selected)); li.setAttribute('aria-expanded', String(open));
+  li.classList.toggle('off', !p.visible);
+  const line = document.createElement('div'); line.className = 'line';
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = p.visible; cb.setAttribute('aria-label', label(p));
+  cb.addEventListener('click', (e) => { e.stopPropagation(); p.visible = cb.checked; remember(p); applyPart(p); renderParts(); });
+  const sw = document.createElement('span'); sw.className = 'swatch';
+  sw.style.background = '#' + (p.color ? new THREE.Color(p.color) : p.base[0]?.color || new THREE.Color(0x888888)).getHexString();
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = label(p);
+  const chev = document.createElement('span'); chev.className = 'chev'; chev.setAttribute('aria-hidden', 'true'); chev.textContent = '›';
+  line.append(cb, sw, name, chev);
+  li.append(line);
+  if (open) li.append(detailsOf(p));
+  const toggle = () => { if (expanded.has(p.name)) expanded.delete(p.name); else expanded.add(p.name); select(p); };
+  li.addEventListener('click', toggle);
+  li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  li.addEventListener('dblclick', () => { isolated = isolated === p ? null : p; applyAll(); });
+  if (inGroup) li.classList.add('nested');
+  return li;
+}
+
+function select(p, open = false) { selected = p; if (open) { expanded.add(p.name); folded.delete(groupOf(p)); } renderParts(); renderInspector(); }
 
 function renderInspector() {
   const p = selected; $('inspector').hidden = !p;

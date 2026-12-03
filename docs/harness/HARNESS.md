@@ -199,12 +199,13 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 ## Objetos 3D
 
 - Objeto 3D a pedido da pessoa: modelo em build123d (medidas em mm num bloco no topo, Z para cima), uma
-  peça por objeto com nome, cor e material (obrigatório; descrição curta opcional, a pessoa vê na lista do
+  peça por objeto com nome, cor, material e grupo (obrigatórios; o grupo é a pasta da lista, "Junções" para fita, pino e parafuso; descrição curta opcional, a pessoa vê na lista do
   visualizador), exportado em GLB pelo ajudante de exportação do repo; a pessoa vê com
   `redemoinho 3d <arquivo.glb>`.
 - Todo objeto tem um spec em JSON (medidas da pessoa, folgas, o que pode se penetrar) e o modelo roda em
   cima dele: sem spec que passa não há GLB. Peças não se sobrepõem nem dividem plano (z-fighting é
-  colocação errada, o conserto é geometria). A sessão nunca abre o visualizador nem o navegador por conta
+  colocação errada, o conserto é geometria; encosto sem folga é declarado no spec). Tinta e afins são
+  acabamento por face, não peça solta. A sessão nunca abre o visualizador nem o navegador por conta
   própria. Medida que não veio da pessoa vai marcada como estimada no spec.
 - Projeto pessoal em `instance/models/<projeto>/`. Detalhe em `regras/modelo-3d.md`.
 

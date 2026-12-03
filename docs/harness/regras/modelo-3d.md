@@ -13,13 +13,24 @@ está em [`docs/tools/model3d.md`](../../tools/model3d.md).
 - Gera o GLB; a pessoa roda `redemoinho 3d <arquivo.glb>`, vê, e corrige ("o hub está do outro lado").
   A correção é mudar um número ou posição do bloco de medidas, regenerar e a tela recarrega.
 
-## Nome, material e descrição
+## Nome, material, grupo e descrição
 
 - Toda peça sai com nome em palavras da pessoa, material (obrigatório) e, se ajudar, uma descrição curta; o
   viewer mostra os três ao abrir o item. É para a pessoa nunca precisar perguntar "o que é esta peça?".
+- Grupo é obrigatório e agrupa por função, não por forma: "Caixa", "Celular", "Hub e fio" e "Junções"
+  (fita, parafuso, pino, adaptador). O que fixa uma coisa na outra é peça modelada, não detalhe suposto: a pessoa liga e
+  desliga para ver como prende.
 - Material em palavras simples ("Plástico ABS", "Metal", "Silicone"); o que a sessão supôs diz "(suposto)" no
   próprio material e na descrição, e vira pergunta para a pessoa na resposta.
 - Nome sem ponto, barra, dois-pontos nem colchete: o carregador do GLB os remove.
+
+## Acabamento
+
+- Tinta, anodizado e adesivo são acabamentos por face (`Coat`), não peças nem cores soltas: "só por fora" é
+  as faces na superfície do sólido antes de furar; "tudo" é todas as faces. A pessoa troca de uma opção para a
+  outra pedindo; a sessão muda uma variável e regenera.
+- Encosto sem folga (tampa rente à base, peça encaixada justa) é declarado em `allow_contact` no spec, com
+  motivo; face contra face no mesmo sentido continua sendo z-fighting.
 
 ## Spec
 

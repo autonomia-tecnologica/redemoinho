@@ -7,7 +7,8 @@ recarrega sozinho quando o arquivo muda: a IA regenera, a pessoa vê. Contrato e
 
 ## O que a pessoa vê
 
-- Lista de peças com caixa para ligar e desligar; clique abre o item e mostra **material, descrição e medidas**
+- Lista em **grupos** (camadas): a caixa do grupo liga ou desliga todas as peças dele, clicar no nome recolhe, duplo clique isola o grupo.
+  Dentro do grupo, cada peça tem a sua caixa; clique abre o item e mostra **material, descrição e medidas**
   (fechado, a lista só tem o nome); clicar no objeto abre o item dele; duplo clique isola.
 - Por peça: cor, opacidade e wireframe. As medidas (X, Y, Z em cm) ficam no item aberto; no topo, a caixa envolvente do conjunto.
 - Em tudo: wireframe, arestas, grade, vistas (isométrica, frente, topo, lado) e corte por plano em X, Y ou Z.
@@ -20,20 +21,26 @@ recarrega sozinho quando o arquivo muda: a IA regenera, a pessoa vê. Contrato e
    digitado de novo. Medida estimada ganha um comentário `# estimated`.
 2. Eixos do CAD: X comprimento, Y largura, **Z para cima**. O exportador converte para o glTF (Y para cima,
    metros) e o viewer desfaz a conversão, então as medidas na tela são as do script, em cm.
-3. Uma peça por objeto, com **nome, material e cor**, por `export.py`. O nome é palavra comum para a pessoa
+3. Uma peça por objeto, com **nome, material, grupo e cor**, por `export.py`. O nome é palavra comum para a pessoa
    ("Caixa (base)", "Celular"; sem ponto nem barra) e o **material é obrigatório** (do que a peça é
-   feita, em palavras simples: "Plástico ABS", "Metal", "Silicone"); a descrição é opcional e curta. A pessoa
+   feita, em palavras simples: "Plástico ABS", "Metal", "Silicone"); a descrição é opcional e curta. O **grupo** é a pasta da lista, como camadas num programa de desenho ("Caixa",
+   "Celular", "Hub e fio", "Junções"): fita, parafuso, pino e adaptador vão em "Junções". A pessoa
    vê os três ao abrir o item na lista do visualizador, então ela não precisa perguntar o que é cada peça:
 
 ```python
 from export import named, export_glb      # tools/model3d/export.py
 
 base = named(base_shape, "Caixa (base)", (0.91, 0.89, 0.84, 1), material="Plástico ABS",
-             description="Parte de baixo, furada para ventilar.")      # RGBA 0..1; alfa < 1 deixa ver dentro
-phone = named(phone_shape, "Celular", (0.12, 0.13, 0.16, 1), material="Vidro e metal")
+             group="Caixa", description="Parte de baixo, furada para ventilar.")      # RGBA 0..1; alfa < 1 deixa ver dentro
+phone = named(phone_shape, "Celular", (0.12, 0.13, 0.16, 1), material="Vidro e metal", group="Celular")
 export_glb([base, phone], "out/box.glb")
 ```
 
+   **Acabamento por face** (`Coat`): tinta, anodizado, adesivo. `coats=[Coat("Fora", rgba, on_surface_of(solido_antes_de_furar),
+   material="Spray preto fosco")]` pinta só a superfície externa (furos e cortes ficam crus, como pintar antes de furar);
+   `every_face` pinta tudo (furar e depois pintar). `rest="Dentro"` dá nome ao que nenhum acabamento pegou. Um
+   acabamento que não pega nenhuma face é erro. A pessoa vê cada acabamento ao abrir o item. Trocar de "só por fora"
+   para "tudo preto" é mudar uma variável no script.
 4. `export_glb` recusa peça sem nome, nome repetido e sólido inválido (conserte o booleano ou o `fillet`).
    Com `spec="spec.json"`, recusa também o modelo que não cumpre o spec (próxima seção): sem spec que passa,
    não há GLB.
@@ -57,13 +64,15 @@ e o CADCLAW usa JSON), então o esquema é pequeno e do repo, em JSON, em mm, em
 - `within`: a peça tem de ficar dentro de uma região (o interior da caixa, por exemplo).
 - `distance`: menor distância entre duas peças, `equals` ou `min` (o comprimento do fio, as folgas).
 - `align`: uma face da caixa envolvente da peça fica num valor (o hub rente à parede da boca, sem degrau).
+- `allow_contact`: pares que se encostam de propósito, face contra face, sem folga (a tampa rente à base, o hub na boca); só vale quando as faces olham em sentidos opostos, nunca quando olham para o mesmo lado.
 - `allow_overlap`: pares que se penetram de propósito (pilar no piso), com `max_volume` em mm³.
 - **Sempre rodam**, sem precisar escrever: **interferência** (duas peças não dividem volume fora do
   `allow_overlap`) e **coplanar** (duas peças não têm faces planas no mesmo plano com área em comum).
 
 Coplanar é o z-fighting: a tampa piscando no visualizador é uma colocação errada, e o conserto é na
 geometria (folga de pelo menos 0,1 mm ou penetração declarada), nunca no visualizador. Peças que se
-encostam face contra face não passam: ou têm folga, ou uma entra na outra e o par entra no `allow_overlap`.
+encostam face contra face não passam: ou têm folga, ou uma entra na outra (`allow_overlap`), ou o encosto é
+declarado em `allow_contact`.
 Medida nova da pessoa entra primeiro no spec e depois no modelo; o spec que falha diz qual regra e qual par.
 
 ## Ambiente
@@ -75,6 +84,19 @@ Medida nova da pessoa entra primeiro no spec e depois no modelo; o spec que falh
 ```sh
 python3 -m venv ~/.local/share/redemoinho/cad-env && ~/.local/share/redemoinho/cad-env/bin/pip install -r deps/cad.txt
 ```
+
+## O que tem em `tools/model3d/`
+
+| caminho | o que é |
+|---|---|
+| `viewer/` | a página do `redemoinho 3d`: `index.html`, `viewer.js`, `viewer.css`, `i18n/pt-BR.json` e `vendor/three/` (three.js r170 pinado, MIT: `three.module.js`, `GLTFLoader`, `OrbitControls`, `BufferGeometryUtils`, `RoomEnvironment`); o servidor é `tools/redemoinho-cli/src/view3d_cmd.py` |
+| `check.py` | o spec como teste: tamanhos, distâncias, alinhamento, interferência e faces coplanares (z-fighting); `export_glb(..., spec=...)` chama antes de gravar |
+| `export.py` | `named(shape, "nome", rgba, material="...", group="...", description="...")` e `export_glb(parts, "saida.glb")` |
+| `tests/` | testes do spec, do exportador e dos textos do visualizador (pulam sem build123d) |
+
+Atualizar o three.js: trocar os seis arquivos de `viewer/vendor/three/` pelos do mesmo release em `three@<versão>`
+(build/three.module.js, examples/jsm/loaders/GLTFLoader.js, controls/OrbitControls.js, utils/BufferGeometryUtils.js,
+environments/RoomEnvironment.js e LICENSE) e registrar a versão aqui.
 
 ## Segurança do servidor local
 

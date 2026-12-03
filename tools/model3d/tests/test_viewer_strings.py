@@ -20,7 +20,7 @@ class ViewerStringsTest(unittest.TestCase):
 
     def test_part_details_show_material_description_and_size(self):
         script = (VIEWER / "viewer.js").read_text(encoding="utf-8")
-        for needle in ("userData.material", "userData.description", "S.material", "S.description", "S.size"):
+        for needle in ("userData.material", "userData.group", "userData.description", "S.material", "S.description", "S.size"):
             self.assertIn(needle, script)
 
 

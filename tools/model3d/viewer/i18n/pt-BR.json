@@ -1,7 +1,7 @@
 {
   "views": "Vistas",
   "parts": "Peças",
-  "parts_hint": "Clique numa peça para abrir os detalhes. A caixa liga ou desliga; duplo clique isola.",
+  "parts_hint": "Clique numa peça para abrir os detalhes e num grupo para recolher. A caixa liga ou desliga; duplo clique isola.",
   "display": "Exibição",
   "wire_all": "Wireframe em tudo",
   "wire_part": "Wireframe nesta peça",
@@ -28,5 +28,6 @@
   "dims_all": "Caixa envolvente: X {x} · Y {y} · Z {z} cm",
   "material": "Material",
   "description": "Sobre",
-  "size": "Medidas"
+  "size": "Medidas",
+  "finish": "Acabamento"
 }
