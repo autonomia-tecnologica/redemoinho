@@ -1,10 +1,17 @@
+bash
+coreutils
+dbus
 dunst
 firefox
 ghostty
 git
+grep
+grim
 gtk3
 gtk4
 imagemagick
+jq
+libnotify
 librsvg
 lm_sensors
 mesa
@@ -14,6 +21,7 @@ noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
 nwg-menu
+papirus-icon-theme
 pavucontrol
 perl
 pipewire
@@ -21,7 +29,10 @@ pipewire-pulse
 polkit-gnome
 python
 python-gobject
+qt6ct
 rofi
+sed
+slurp
 sway
 swaybg
 swayidle
@@ -33,6 +44,7 @@ ttf-jetbrains-mono-nerd
 udisks2
 waybar
 wireplumber
+wl-clipboard
 xdg-user-dirs
 xdg-utils
 yazi

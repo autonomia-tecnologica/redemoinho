@@ -1,0 +1,36 @@
+# Binario chamado pelo exec/on-click do Sway e da Waybar -> pacote Arch.
+# O teste test_desktop_packages.py le esta tabela (nao o codigo) e reprova binario que nao esta aqui.
+# Cada entrada tem uma de duas formas:
+#   pacote: nome do pacote oficial; ele TEM que estar em dotfiles/pkg/arch-base.txt.
+#   fora: motivo para o binario nao entrar no arch-base; o teste lista a excecao, nao reprova.
+# Script do proprio repo (~/.local/bin, ~/.config) nao entra aqui: o teste confere se o arquivo existe.
+binarios:
+  ghostty: {pacote: ghostty}
+  yazi: {pacote: yazi}
+  firefox: {pacote: firefox}
+  pavucontrol: {pacote: pavucontrol}
+  waybar: {pacote: waybar}
+  swaymsg: {pacote: sway}
+  wpctl: {pacote: wireplumber}
+  nm-applet: {pacote: network-manager-applet}
+  polkit-gnome-authentication-agent-1: {pacote: polkit-gnome}
+  dbus-update-activation-environment: {pacote: dbus}
+  grim: {pacote: grim}
+  slurp: {pacote: slurp}
+  wl-copy: {pacote: wl-clipboard}
+  notify-send: {pacote: libnotify}
+  jq: {pacote: jq}
+  sed: {pacote: sed}
+  sh: {pacote: bash}
+  mkdir: {pacote: coreutils}
+  date: {pacote: coreutils}
+  ls: {pacote: coreutils}
+  head: {pacote: coreutils}
+  thunderbird:
+    fora: "Waybar chama thunderbird, mas o doc de apps diz 'fora do arch-base'; decisao pendente do arquiteto (entrar no arch-base ou sair do botao)."
+# Pacotes que o tema e o ambiente referenciam (nao sao binario de exec/on-click). Mesma regra: o pacote
+# TEM que estar em dotfiles/pkg/arch-base.txt. `usado` diz onde a referencia mora.
+tema:
+  papirus-icon-theme: {pacote: papirus-icon-theme, usado: "gtk-icon-theme-name=Papirus-Dark em gtk-3.0 e gtk-4.0; icon-theme do rofidmenu.rasi"}
+  qt6ct: {pacote: qt6ct, usado: "QT_QPA_PLATFORMTHEME=qt6ct em environment.d/10-qt.conf"}
+  ttf-hack-nerd: {pacote: ttf-hack-nerd, usado: "fonte Hack Nerd Font Mono em settings.ini do GTK e em $luna-font"}

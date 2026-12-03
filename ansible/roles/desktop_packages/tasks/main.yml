@@ -11,16 +11,16 @@
         fail_msg: "`desktop_packages_files` precisa ser lista nao vazia de arquivos (instancia)."
         quiet: true
 
-    - name: Pacotes pedidos (sem comentario nem linha vazia)
+    - name: Pacotes pedidos (sem comentario nem linha vazia; lista da instancia primeiro, sem repetir)
       ansible.builtin.set_fact:
-        desktop_packages_wanted: "{{ _wanted | unique | sort }}"
+        desktop_packages_wanted: "{{ _wanted }}"
       vars:
         _wanted: >-
           {%- set out = [] -%}
-          {%- for f in desktop_packages_files -%}
+          {%- for f in desktop_packages_files + desktop_packages_base_files -%}
           {%- for line in lookup('ansible.builtin.file', f).splitlines() -%}
           {%- set name = line.split('#')[0] | trim -%}
-          {%- if name | length > 0 -%}{%- set _ = out.append(name) -%}{%- endif -%}
+          {%- if name | length > 0 and name not in out -%}{%- set _ = out.append(name) -%}{%- endif -%}
           {%- endfor -%}
           {%- endfor -%}
           {{ out }}
