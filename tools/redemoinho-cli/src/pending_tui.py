@@ -284,7 +284,8 @@ class DetailScreen(Screen):
                             else t("pending.blocked", needs=task.get("needs")), severity="warning")
                 return
             self.app.push_screen(ConfirmScreen(task, self.st),
-                                 lambda ok, name=task["name"]: self._run(name) if ok else None)
+                                 lambda ok, task=task: self._run(task["name"], bool(task.get("admin")))
+                                 if ok else None)
 
     def _answer(self, item, value):
         if not value:
@@ -295,8 +296,8 @@ class DetailScreen(Screen):
             self.notify(t("pending.decide.failed"), severity="error")
         self.reload()
 
-    def _run(self, name):
-        code = self.app.execute(self.entry.path, name)
+    def _run(self, name, admin=False):
+        code = self.app.execute(self.entry.path, name, admin)
         self.notify(t("pending.run.done", name=name, code=code),
                     severity="information" if code == 0 else "error")
         self.reload()
@@ -388,9 +389,9 @@ class PendingApp(App):
     def record(self, path, key, value):
         return pending.record_answer(path, key, value)
 
-    def execute(self, path, name):
+    def execute(self, path, name, admin=False):
         with self.suspend():
-            code = pending.run_task(path, name)
+            code = pending.run_task(path, name, admin=admin)
             try:
                 input("\n" + t("pending.run.back"))
             except EOFError:

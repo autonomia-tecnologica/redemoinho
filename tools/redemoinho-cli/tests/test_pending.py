@@ -6,6 +6,8 @@ so nothing touches /tmp/pendencia.*. The screen test runs only when Textual is i
 import asyncio
 import io
 import os
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -126,9 +128,9 @@ class StateTest(PendingFixture):
     def test_run_task_uses_the_script_and_the_log_closes_it(self):
         pending.record_answer(self.path, "scan", "revisei")
         pending.record_answer(self.path, "modo", "agora")
-        quiet = lambda argv: subprocess.call(argv, stdout=subprocess.DEVNULL)  # noqa: E731
-        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet), 0)
-        self.assertEqual(pending.run_task(self.path, "adm", caller=quiet), 0)
+        quiet = lambda argv, **kw: subprocess.call(argv, stdout=subprocess.DEVNULL)  # noqa: E731
+        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet, pager=[]), 0)
+        self.assertEqual(pending.run_task(self.path, "adm", caller=quiet, pager=[]), 0)
         state = pending.read_state(self.path).state
         self.assertEqual(pending.summary(state)["ok"], 2)
         self.assertTrue(pending.ready_to_close(state))   # the manual task does not hold it open
@@ -170,6 +172,72 @@ p.decision("revisao", "Revisou o scan?", ["revisei, pode seguir", "parar"],
 p.main()
 PY
 """
+
+
+class PagerTest(PendingFixture):
+    """Pager output: argv choice and exit-code preservation, without a terminal."""
+
+    def test_pager_is_pager_env_or_less_when_installed(self):
+        which = lambda name: f"/usr/bin/{name}"  # noqa: E731
+        self.assertEqual(pending.pager_argv({}, which), ["less", "-FRX"])
+        self.assertEqual(pending.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
+        self.assertIsNone(pending.pager_argv({}, lambda name: None))
+        self.assertIsNone(pending.pager_argv({"PAGER": "missing"}, lambda name: None))
+        self.assertIsNone(pending.pager_argv({"PAGER": "'broken"}, which))
+
+    def test_script_command_keeps_the_task_argv_and_exit_code(self):
+        cmd = ["bash", "/tmp/pendencia-demo.sh", "lista"]
+        argv = pending.script_command(cmd, "/tmp/out")
+        self.assertEqual(argv[:3], ["script", "-qfe", "-c"])
+        self.assertEqual(argv[3], shlex.join(cmd))
+        self.assertEqual(argv[4], "/tmp/out")
+
+    def test_exit_code_is_the_tasks_not_the_pagers(self):
+        seen = {}
+
+        def caller(argv, **kwargs):
+            seen["caller"] = (argv, kwargs)
+            Path(argv[-1]).write_text("output\n", encoding="utf-8")
+            return 3
+
+        def page(argv):
+            seen["page"] = argv
+            return 1  # the pager quits with its own code
+
+        code = pending.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-FRX"])
+        self.assertEqual(code, 3)
+        typescript = seen["page"][-1]
+        self.assertEqual(seen["page"][:3], ["less", "-FRX", typescript])
+        self.assertEqual(seen["caller"][1], {"stdout": subprocess.DEVNULL})
+        self.assertFalse(Path(typescript).exists())   # the temporary output is removed
+
+    def test_admin_runs_live_without_pager(self):
+        calls = []
+        caller = lambda argv, **kw: calls.append((argv, kw)) or 0  # noqa: E731
+        page = lambda argv: calls.append(("page", argv)) or 0  # noqa: E731
+        pending.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True)
+        self.assertEqual(calls, [(pending._script(self.path, "adm"), {})])
+
+    def test_no_pager_or_no_script_runs_as_before(self):
+        calls = []
+        caller = lambda argv, **kw: calls.append(argv) or 0  # noqa: E731
+        pending.run_task(self.path, "eco", caller=caller, page=None, pager=[])
+        self.assertEqual(calls, [pending._script(self.path, "eco")])
+
+    @unittest.skipUnless(shutil.which("script"), "util-linux script is not installed")
+    def test_real_task_output_reaches_the_pager_with_its_exit_code(self):
+        # A demo script with one failing task; LOG and DECISOES point into the fixture folder.
+        fail = SCRIPT.replace('p.task("eco", "diz oi", ["true"])',
+                              'p.task("falha", "sai com 3", ["sh", "-c", "echo oi; exit 3"])')
+        self.path.write_text(fail.format(template=str(TEMPLATE_DIR), log=str(self.log),
+                                         answers=str(self.answers)), encoding="utf-8")
+        shown = []
+        code = pending.run_task(self.path, "falha", page=lambda argv: shown.append(Path(argv[-1]).read_text(
+            encoding="utf-8", errors="replace")) or 0, pager=["cat"])
+        self.assertEqual(code, 3)
+        self.assertIn("oi", shown[0])
+        self.assertIn('COMMAND_EXIT_CODE="3"', shown[0])
+        self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
 
 
 class GatedFixture(PendingFixture):
@@ -232,7 +300,7 @@ class ScreenTest(PendingFixture):
         import pending_tui
         app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
         ran = []
-        app.execute = lambda path, name: ran.append(name) or 0
+        app.execute = lambda path, name, admin=False: ran.append(name) or 0
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
