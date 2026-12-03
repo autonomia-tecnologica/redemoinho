@@ -299,7 +299,7 @@
   "config.bin.not_link": "{path} existe e não é um link; não mexi. Remova ou mova e rode de novo.",
   "config.bin.failed": "Não consegui atualizar ~/.local/bin: {error}",
   "config.bin.applied": "~/.local/bin atualizado.",
-  "deploy.help": "uso: {program} <host> [--check] [--tags TAGS]\n\n  host      nas, vps ou desktop (o que a config declarar)\n  --check   só mostra o que mudaria (--check --diff do Ansible), sem escrever e sem push\n  --tags    roda só as tags do playbook\n\nO playbook do host mora na instância: <deploy.root>/<pasta do host>/ansible/site.yml.\nA senha de administrador é pedida uma vez (-K) e fica só em memória. A chave SSH precisa estar no agente (ssh-add).",
+  "deploy.help": "uso: {program} <host> [--check] [--tags TAGS]\n\n  host      nas, vps ou desktop (o que a config declarar)\n  --check   só mostra o que mudaria (--check --diff do Ansible), sem escrever e sem push\n  --tags    roda só as tags do playbook\n\nO playbook do host mora na instância: <deploy.root>/<pasta do host>/ansible/site.yml (o desktop usa o ansible/playbooks/site.yml do core e o inventário da instância).\nA senha de administrador é pedida uma vez (-K) e fica só em memória. A chave SSH precisa estar no agente (ssh-add).",
   "deploy.usage": "uso: {program} <host> [--check] [--tags TAGS]",
   "deploy.unknown_option": "{program}: opção desconhecida ou sem valor: {option}",
   "deploy.unknown_host": "host desconhecido: {host} (conhecidos: {hosts})",

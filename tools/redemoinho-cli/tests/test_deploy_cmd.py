@@ -52,11 +52,16 @@ class DeployCommandTest(unittest.TestCase):
         self.bin = tmp / "bin"
         for folder in (self.log, self.bin):
             folder.mkdir()
-        for host_dir in ("nas", "vps", "desktop"):
+        for host_dir in ("nas", "vps"):
             ansible = self.checkout / "instance" / "hosts" / host_dir / "ansible"
             ansible.mkdir(parents=True)
             (ansible / "site.yml").write_text("- hosts: all\n")
             (ansible / "inventory.yml").write_text("all: {}\n")
+        # Desktop: the playbook is the core's, only the inventory (a folder) is the instance's.
+        (self.checkout / "ansible/playbooks").mkdir(parents=True)
+        (self.checkout / "ansible/playbooks/site.yml").write_text("- hosts: all\n")
+        (self.checkout / "instance/hosts/desktop/ansible/inventory").mkdir(parents=True)
+        (self.checkout / "instance/hosts/desktop/ansible/inventory/hosts.yml").write_text("all: {}\n")
         self.install_fakes(ansible=True)
         self.config = tmp / "config.yaml"
         self.config.write_text("manage: false\n")
@@ -135,6 +140,31 @@ class DeployCommandTest(unittest.TestCase):
         result = self.deploy("desktop", FAKE_AGENT_RC="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("ssh-add", self.calls())
+
+    def test_desktop_uses_the_core_playbook_and_the_instance_inventory(self):
+        result = self.deploy("desktop")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.ansible_argv()
+        self.assertEqual(argv[argv.index("-i") + 1],
+                         str(self.checkout / "instance/hosts/desktop/ansible/inventory"))
+        self.assertIn(str(self.checkout / "ansible/playbooks/site.yml"), argv)
+        self.assertIn("-K", argv)
+        self.assertEqual((self.log / "ansible_cwd").read_text().strip(), str(self.checkout / "ansible"))
+
+    def test_desktop_check_and_tags_reach_ansible_without_any_git_push(self):
+        result = self.deploy("desktop", "--check", "--tags", "zshrc")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.ansible_argv()
+        self.assertIn("--check", argv)
+        self.assertEqual(argv[argv.index("--tags") + 1], "zshrc")
+        self.assertNotIn("git instance push", self.calls())
+
+    def test_desktop_missing_inventory_names_the_path(self):
+        (self.checkout / "instance/hosts/desktop/ansible/inventory/hosts.yml").unlink()
+        (self.checkout / "instance/hosts/desktop/ansible/inventory").rmdir()
+        result = self.deploy("desktop")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("hosts/desktop/ansible/inventory", result.stderr)
 
     # --- aplicar ----------------------------------------------------------------------------
     def test_apply_pushes_the_instance_before_running_the_playbook(self):

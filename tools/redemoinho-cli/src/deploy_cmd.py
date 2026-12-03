@@ -20,6 +20,10 @@ Config (`~/.config/ai-workspace/config.yaml`), all optional:
           repos:                # instance: pushed before apply; core: must already be on GitHub
             - instance
             - core
+          # Optional, for a host whose playbook lives in the public core (the desktop):
+          playbook: ansible/playbooks/site.yml   # relative to the checkout
+          inventory: inventory                   # relative to <root>/<dir>/ansible
+          workdir: ansible                       # cwd of ansible-playbook, relative to the checkout
 
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from).
 """
@@ -39,7 +43,9 @@ DEFAULT_ROOT = "instance"
 DEFAULT_HOSTS = {
     "nas": {"dir": "hosts/nas", "ssh": True, "repos": ["instance", "core"]},
     "vps": {"dir": "hosts/vps", "ssh": True, "repos": []},
-    "desktop": {"dir": "hosts/desktop", "ssh": False, "repos": []},
+    # The desktop playbook is the core's (`ansible/playbooks/site.yml`); only the inventory is the instance's.
+    "desktop": {"dir": "hosts/desktop", "ssh": False, "repos": [], "playbook": "ansible/playbooks/site.yml",
+                "inventory": "inventory", "workdir": "ansible"},
 }
 REPOS = ("instance", "core")
 # Reuse one SSH connection for the whole run (and the next few minutes); not a secret.
@@ -162,9 +168,11 @@ def run(host, check, tags):
         return 2
     spec = hosts[host]
     ansible_dir = root / deploy_root / spec["dir"] / "ansible"
-    playbook, inventory = ansible_dir / "site.yml", ansible_dir / "inventory.yml"
+    playbook = root / spec["playbook"] if spec.get("playbook") else ansible_dir / "site.yml"
+    inventory = ansible_dir / spec.get("inventory", "inventory.yml")
+    workdir = root / spec["workdir"] if spec.get("workdir") else ansible_dir
     for needed in (playbook, inventory):
-        if not needed.is_file():
+        if not needed.exists():
             warn("deploy.no_playbook", path=str(needed))
             return 1
     if shutil.which("ansible-playbook") is None:
@@ -189,7 +197,7 @@ def run(host, check, tags):
     if config.is_file():
         env["ANSIBLE_CONFIG"] = str(config)
     say("deploy.running", host=host, mode=t("deploy.mode_check" if check else "deploy.mode_apply"))
-    return subprocess.run(argv, cwd=str(ansible_dir), env=env, check=False).returncode
+    return subprocess.run(argv, cwd=str(workdir), env=env, check=False).returncode
 
 
 def main(argv=None):
