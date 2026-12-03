@@ -1,0 +1,53 @@
+- name: Stacks de compose do desktop (como o usuario, sem root)
+  when: desktop_stack_enabled | bool
+  tags: [never, desktop_stack]
+  block:
+    - name: Ha stack selecionada
+      ansible.builtin.assert:
+        that: desktop_stack_selected | length > 0
+        fail_msg: "desktop_stack_selected esta vazio: nada a subir (a instancia escolhe o stack)"
+        quiet: true
+
+    - name: Stack declarada existe no catalogo
+      ansible.builtin.assert:
+        that: item in desktop_stack_catalog
+        fail_msg: "stack `{{ item }}` nao existe em desktop_stack_catalog"
+        quiet: true
+      loop: "{{ desktop_stack_selected }}"
+
+    - name: Existencia do .env de cada stack (so a existencia, nunca o conteudo)
+      ansible.builtin.stat:
+        path: "{{ desktop_stack_catalog[item].env_file }}"
+      loop: "{{ desktop_stack_selected }}"
+      register: desktop_stack_env
+      changed_when: false
+
+    - name: Existencia do compose de cada stack
+      ansible.builtin.stat:
+        path: "{{ desktop_checkout }}/{{ desktop_stack_catalog[item].compose }}"
+      loop: "{{ desktop_stack_selected }}"
+      register: desktop_stack_compose
+      changed_when: false
+
+    - name: Nada falta antes do compose up
+      ansible.builtin.assert:
+        that: >-
+          (desktop_stack_env.results + desktop_stack_compose.results)
+          | rejectattr('stat.exists') | list | length == 0
+        fail_msg: >-
+          Falta arquivo do stack (o .env em ~/.config/<stack>/ ou o compose do checkout) para:
+          {{ (desktop_stack_env.results + desktop_stack_compose.results)
+             | rejectattr('stat.exists') | map(attribute='item') | unique | join(', ') }}
+        quiet: true
+
+    - name: Compose up, na ordem declarada (docker do usuario)
+      ansible.builtin.command:
+        argv: >-
+          {{ [desktop_stack_docker_cmd, 'compose',
+              '--env-file', desktop_stack_catalog[item].env_file,
+              '-f', desktop_checkout ~ '/' ~ desktop_stack_catalog[item].compose,
+              'up', '-d'] }}
+      loop: "{{ desktop_stack_selected }}"
+      register: desktop_stack_up
+      changed_when: (desktop_stack_up.stderr ~ desktop_stack_up.stdout) is search('Created|Recreated|Started|Built')
+      when: not ansible_check_mode
