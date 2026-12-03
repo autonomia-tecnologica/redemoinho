@@ -159,6 +159,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
+| `instance/values.yaml` (valores da casa que não são segredo) | `tools/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
 | `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
 | `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
 | backlog local (não versionado) | `tools/redemoinho-cli`, ids globais | a sessão principal |
