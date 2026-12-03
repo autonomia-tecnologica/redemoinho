@@ -10,6 +10,32 @@ casa (`hosts/`, `services/`) não é importada pela identidade e tem modelo pró
 **Modelo de ameaça do ambiente (MITRE ATT&CK)**: ele cobre hosts, serviços, tailnet, celular e a
 API do painel, e é a referência que o desenho de API nova cita antes de existir.
 
+## A proteção está na chave
+
+Premissa de projeto (item 3 do `MANIFESTO.md`, princípio de Kerckhoffs): a definição da rede é pública,
+inclusive o código que usa `sudo`, e o sistema precisa continuar seguro mesmo que um adversário leia
+tudo. Quem protege é a chave, não o sigilo do código. Fora do modelo de ameaça: coação física contra o
+dono (sequestro, tortura, ameaça para obter senha).
+
+O que só o dono sabe ou tem, onde fica e o que acontece se perder. A coluna "se perder" só afirma o que
+os docs do repo já dizem; o que ainda não está definido aparece como "a definir pelo dono".
+
+| o quê | onde fica | se perder |
+|---|---|---|
+| chave privada do cofre (age) | `~/.config/sops/age/keys.txt`, fora de todo repo; é a única coisa que nunca viaja | o `instance/dotfiles/secrets.enc.yaml` fica ilegível; cópia da chave em lugar seguro: a definir pelo dono |
+| chave SSH de acesso às máquinas e a frase-senha | `~/.ssh/id_ed25519`, da pessoa; a sessão de IA não a tem | perde o acesso remoto; o acesso físico ao desktop e ao NAS continua; na VPS o caminho de volta é o console VNC da Contabo, e no pior caso recriar a máquina pelo deploy |
+| senha do `sudo` | só na cabeça do dono; o deploy a pede uma vez e a guarda só em memória | recuperar pelo acesso físico à máquina |
+| senha do disco cifrado do NAS (LUKS) | digitada no console do KVM-over-IP, nunca gravada; segunda frase de recuperação fora do NAS (quando o NVMe cifrado entrar) | sem a frase principal nem a de recuperação o disco não abre; o backup tem cópia do cabeçalho |
+| chave da CA dos aparelhos e a frase-senha | no desktop, cifrada por frase-senha | não emite certificado de aparelho novo; a política de recuperação: a definir pelo dono |
+| senha mestra e TOTP do Vaultwarden | na cabeça do dono e no aparelho do TOTP; nada no repo | sem elas as senhas pessoais ficam inacessíveis; recuperação do TOTP: a definir pelo dono |
+| login do Authelia (senha, 2FA, passkey do `admin`) | usuários e senhas no cofre; 2FA e passkey no aparelho do dono | acesso aos serviços web da casa fica bloqueado até redefinir pelo cofre |
+| chave mestra do B2 (backup na nuvem) | fora do disco | não há como abrir o backup da nuvem sem ela |
+| contas de provedor (VPS, DNS, GitHub) | com o dono; não estão no repo | onde cada acesso e recuperação está registrado: a definir pelo dono |
+
+Regras que decorrem daí: nenhum desses itens entra no repo, nem cifrado, exceto o cofre `sops` (que só
+abre com a chave privada acima); a sessão de IA não os lê; e o dono revisa esta tabela quando trocar
+uma chave.
+
 ## Modelo de ameaça
 
 | ativo | adversário | vetor | mitigação |
