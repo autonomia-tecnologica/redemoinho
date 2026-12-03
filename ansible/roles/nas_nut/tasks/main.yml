@@ -4,7 +4,7 @@
 - name: NUT do nobreak
   when: nas_nut_enabled | bool
   become: true
-  tags: [never, nut]
+  tags: [nut]
   block:
     - name: Revisao do stack nut no clone
       ansible.builtin.command:

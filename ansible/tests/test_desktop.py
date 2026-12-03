@@ -210,7 +210,7 @@ class FirewallStructure(unittest.TestCase):
         self.assertEqual(len(main), 1)
         self.assertIn("desktop_firewall_enabled", main[0]["when"])
 
-    def test_dangerous_block_has_never_and_firewall_tags(self):
+    def test_firewall_block_has_only_firewall_tag(self):
         self.assertEqual(sorted(self.main()[0]["tags"]), ["firewall"])
 
     def test_root_only_per_task_and_only_where_needed(self):

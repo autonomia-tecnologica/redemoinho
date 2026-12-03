@@ -3,8 +3,8 @@
 #   ansible-playbook ../../ansible/playbooks/nas.yml --check --diff
 #   ansible-playbook ../../ansible/playbooks/nas.yml -K --diff               # aplica (da pessoa)
 #   ansible-playbook ../../ansible/playbooks/nas.yml -K --tags units,stacks  # so uma secao
-# Tags: packages, repos, units, dropins, files, system, sudoers, symlinks, stacks. `firewall` e `nut`
-# levam `never`: so rodam pedidas. O NUT ainda exige `nas_nut_enabled: true` na instancia.
+# Tags: packages, repos, units, dropins, files, system, sudoers, symlinks, stacks, firewall, nut. Todas só
+# estreitam: o opt-in é a instancia (firewall: `nas_firewall_src`; NUT: `nas_nut_enabled: true`).
 # Opt-in: o play falha sem a marca da instancia e sem as variaveis obrigatorias (preflight).
 - name: Preflight do inventario
   hosts: localhost
@@ -59,4 +59,4 @@
     - name: NUT do nobreak, desligado por padrao
       ansible.builtin.include_role:
         name: nas_nut
-      tags: [never, nut]
+      tags: [nut]

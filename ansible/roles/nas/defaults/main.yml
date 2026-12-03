@@ -9,7 +9,7 @@ nas_manifest_file: ""
 # false = nao mexe no systemd (daemon-reload, enable, restart): so para teste local sem systemd.
 nas_systemd: true
 nas_docker_cmd: docker
-# Firewall do NAS (tag `firewall`, `never`): arquivo nftables dentro do clone do host, validado com
+# Firewall do NAS (tag `firewall`): arquivo nftables dentro do clone do host, validado com
 # `nft -c` antes de instalar. Vazio = a tarefa nao existe para este host.
 nas_firewall_src: ""
 nas_firewall_dest: /etc/nftables.conf

@@ -22,7 +22,7 @@ ROLES = ANSIBLE / "roles"
 SITE = ANSIBLE / "playbooks" / "site.yml"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 PROBE_ROLES = FIXTURES / "probe_roles"
-DANGEROUS = ("firewall", "bootstrap", "tailnet", "ssh_lock")
+DANGEROUS = ("bootstrap", "tailnet", "ssh_lock")
 FEATURE_ROLES = ("bootstrap", "base", "checkout", "firewall", "stacks", "secrets", "tailnet", "ssh_lock", "vps_host")
 
 HAVE_ANSIBLE = shutil.which("ansible-playbook") is not None
@@ -197,6 +197,10 @@ class Structure(unittest.TestCase):
             main = yaml.safe_load((ROLES / role / "tasks" / "main.yml").read_text(encoding="utf-8"))
             self.assertEqual(len(main), 1, f"{role}: main.yml e um bloco unico guardado")
             self.assertIn(f"{role}_enabled", main[0]["when"], role)
+
+    def test_firewall_has_no_never(self):
+        main = yaml.safe_load((ROLES / "firewall" / "tasks" / "main.yml").read_text(encoding="utf-8"))
+        self.assertNotIn("never", main[0]["tags"])
 
     def test_dangerous_roles_carry_never(self):
         for role in DANGEROUS:

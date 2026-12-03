@@ -1,5 +1,5 @@
 # nftables validado, com REVERSOR: se a conexao nova nao confirmar, a tabela some em
-# `firewall_revert_secs` s. ACAO PERIGOSA: tag `never`, so roda com `--tags firewall`.
+# `firewall_revert_secs` s. ACAO PERIGOSA, com reversor: roda no deploy inteiro quando a instancia lista o role.
 firewall_enabled: false
 firewall_required_vars: [firewall_src]
 # Arquivo infra.nft na maquina (do clone). Nao vem com valor: quem declara e a instancia.

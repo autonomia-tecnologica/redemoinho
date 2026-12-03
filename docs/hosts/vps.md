@@ -15,9 +15,13 @@ Features da VPS, na ordem (`instance/ansible/inventory/host_vars/vps/features.ym
 | `prepare`: pacotes, docker, tailscale, sshd só com chave, fail2ban, timer, pastas | roles `checkout` e `base` (`base_dirs`, `base_files`, `base_units` na instância) |
 | segredos do cofre e gerados (`gen`) | role `secrets` (sops no controlador) |
 | Caddyfile, senha do Redis, `requirepass.conf`, digests OIDC, `agent.env` do Beszel, vigia do NAS, lado da VPS do backup | role **`vps_host`** (tags `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`) |
-| nftables com reversor de 120 s e confirmação por conexão nova | role `firewall` (`--tags firewall`) |
+| nftables com reversor de 120 s e confirmação por conexão nova | role `firewall` (tag `firewall`, sem `never`: roda no deploy inteiro quando a instância lista o role; a tag só estreita) |
 | `up` + `config-restart.sh`; `render.py` (policy, `internal.caddy`, `apps.json`, `extra-records.json`) | role `stacks` (render no controlador por `stacks_render_*`) |
 | `join-tailnet` / `lock-ssh` | roles `tailnet` / `ssh_lock` (`--tags`, com `never`) |
+
+Só `bootstrap`, `tailnet` e `ssh_lock` levam tag `never` (podem tirar o acesso à máquina). O `firewall`
+e o resto rodam no deploy inteiro quando a instância lista o role; as tags usadas nos comandos da ordem
+de aplicação abaixo só estreitam o passo.
 
 O `vps_host` não toca firewall nem sshd, não tem tag `never` e é idempotente: sudoers validados com
 `visudo -cf`, segredos só por `lookup` do sops ou gerados na VPS (`no_log: true`, nada em argv), o

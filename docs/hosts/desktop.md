@@ -311,16 +311,16 @@ Tags: `dotfiles` (com `link`, `zshrc`, `untrack_zshrc` e uma por assunto: `sway`
 `alerts`, `stacks` e `theme`. Segredo nunca entra no playbook: o `.env` do Beszel é só o caminho
 `~/.config/beszel/.env`. A lista do que é aplicado está em [`../deploy.md`](deploy.md).
 
-`redemoinho deploy desktop` sem tags NÃO instala pacote. Para pacotes:
+Pacotes (`desktop_packages`, tag `packages`) rodam no deploy inteiro quando a instância lista o role; a tag
+só estreita. Para ver o que falta sem instalar:
 
 ```sh
-redemoinho deploy desktop --check --tags pkgs_all   # mostra o que falta da lista completa
-redemoinho deploy desktop --tags pkgs               # instala os faltantes da lista curada
-redemoinho deploy desktop --tags pkgs_all           # instala os faltantes da lista completa
+redemoinho deploy desktop --check --tags packages   # mostra o que falta
+redemoinho deploy desktop --tags packages           # instala os faltantes
 ```
 
-`pkgs` usa `dotfiles/pkg/arch-base.txt`; `pkgs_all` usa `pkglist.txt` da instância mais os packages
-do `deploy.yaml`. Rodam no deploy inteiro só se a instância lista o role (o opt-in é a instância, não a tag).
+A lista curada é `dotfiles/pkg/arch-base.txt`; a completa é `pkglist.txt` da instância mais os packages
+do `deploy.yaml`. O opt-in é a instância listar o role, não a tag.
 
 ## Lint e testes
 

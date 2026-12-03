@@ -36,8 +36,8 @@ ansible-playbook -i inventory.yml ../../../../ansible/playbooks/nas.yml -K --tag
 | `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
 | `symlinks` | `backup-mount` etc. |
 | `stacks` | `docker compose up -d` por stack (ver abaixo) |
-| `firewall` (`never`) | `nftables.conf` com `nft -c -f`; só com `--tags firewall` e `nas_firewall_src` declarado |
-| `nut` (`never`) | NUT do nobreak; ver abaixo |
+| `firewall` | `nftables.conf` com `nft -c -f`; roda no deploy inteiro quando a instância lista o role e `nas_firewall_src` está declarado (a tag `firewall` só estreita; sem `never`) |
+| `nut` | NUT do nobreak; desligado por `nas_nut_enabled: false`; ver abaixo |
 
 - **`.env` por stack:** `instance/services/<stack>/site.env` (clone da instância no NAS) vira
   `~/.config/<stack>/.env` (0600) como semente: um `.env` que já existe (pode guardar segredo) não é
@@ -47,8 +47,8 @@ ansible-playbook -i inventory.yml ../../../../ansible/playbooks/nas.yml -K --tag
 - **`--check`/`--diff`:** `--check` não clona nem escreve; sem clone ele avisa e encerra o host. Com clone, mostra
   o `pull` que faria (revisão do remote por `ls-remote`), os diffs das cópias e os stacks fora do ar.
   Segunda rodada sem mudança dá `changed=0` (testado).
-- **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` leva `never`; só roda com
-  `nas_nut_enabled: true` na instância E `--tags nut`. Chama o `services/nut/bin/install.sh` já testado (senhas
+- **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` não leva `never`; o opt-in é
+  `nas_nut_enabled: true` na instância (a tag `--tags nut` só estreita o que roda). Chama o `services/nut/bin/install.sh` já testado (senhas
   nascem no host; token do ntfy por pipe, nunca argv; `no_log`), só se o stack mudou desde a última aplicação.
   Antes de ligar: cabo USB conectado e `ansible-playbook ... --check --tags nut`.
 - **Valores reais:** só em `instance/hosts/nas/`; o público usa `example.test`, `192.0.2.x` e `/CAMINHO/...` (o
