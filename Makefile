@@ -54,7 +54,8 @@ SUITES := \
 	tools/desktop-vm \
 	tools/painel-enroll \
 	tools/web-test \
-	tools/pii-scan
+	tools/pii-scan \
+	tools/bitwarden-helper
 
 SUITE_root := .
 SUITE_apps/shared := apps/shared
@@ -82,6 +83,7 @@ SUITE_tools/desktop-vm := tools/desktop-vm
 SUITE_tools/painel-enroll := tools/painel-enroll
 SUITE_tools/web-test := tools/web-test
 SUITE_tools/pii-scan := tools/pii-scan
+SUITE_tools/bitwarden-helper := tools/bitwarden-helper
 
 # A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
 IMPORT_PATH_tools/atchi/atchi := tools/atchi

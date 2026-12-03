@@ -18,6 +18,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
 | `deploy-kit/` | pacote deploy_kit: schema comum do manifesto e plano --plan --json dos hosts; LEGADO, substituído pelo Ansible |
 | `desktop-vm/` | `build.sh` e `run.sh` da VM vitrine do desktop em Windows/macOS (Arch + Sway a partir de `dotfiles/` e `brand/`), sem root no host; não é suporte |
+| [`bitwarden-helper/`](bitwarden-helper.md) | `bw_duplicates.py` e `bw_normalize.py`: arrumam um cofre Bitwarden pela CLI `bw` (duplicatas, nomes, URL, CPF), a seco por padrão e sem imprimir senha; regras e nomes ficam fora do repo, só os modelos `*.example.*` entram |
 | [`pii-scan/`](pii-scan.md) | `pii_scan.py`: varre repos git (árvore, histórico, mensagens e autores) atrás de dado pessoal e relata `arquivo:linha` por categoria, sem imprimir o valor; padrões num JSON fora do git (`~/.config/pii-scan/patterns.json`), modelo em `config.example.json` |
 | `painel-enroll/` | CA local do painel no desktop: `init`, `sign`, `revoke` e `verify` do CSR PKCS#10 do celular, com chave cifrada por passphrase |
 | `redemoinho-cli/` | `redemoinho`, a CLI única do ambiente: harness e hooks, doctor, backlog, tema, status line do Claude e completion, mais a allowlist de comandos externos (`atchi`) em `commands.json`; a config mora em `~/.config/ai-workspace/config.yaml` |
