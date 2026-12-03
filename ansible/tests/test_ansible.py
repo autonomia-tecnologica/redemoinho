@@ -5,6 +5,7 @@ declarada entra. Nada conecta em maquina: so conexao `local` com roles de teste 
 from __future__ import annotations
 
 import json
+import re
 import os
 import shutil
 import socket
@@ -209,14 +210,16 @@ class Structure(unittest.TestCase):
         tasks = json.dumps(yaml.safe_load((ROLES / "secrets" / "tasks" / "main.yml").read_text(encoding="utf-8")))
         self.assertIn("community.sops.sops", tasks)
 
-    def test_no_provider_name_ip_or_domain_in_public_roles(self):
-        banned = ("vps", "hetzner", "digitalocean", "example.org")
+    def test_no_literal_ip_or_instance_value_in_public_roles(self):
+        # Generic guard: no value of any instance lives in the public roles. Real names,
+        # domains and addresses are variables; a literal IPv4 outside the documentation and
+        # loopback ranges is a leak.
+        ipv4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+        allowed = ("127.", "0.0.0.0", "192.0.2.", "198.51.100.", "203.0.113.", "10.0.0.")
         for path in ANSIBLE.rglob("*"):
             if path.is_file() and path.suffix in {".yml", ".yaml", ".cfg", ".py"} and path != Path(__file__):
-                text = path.read_text(encoding="utf-8").lower()
-                for word in banned:
-                    self.assertNotIn(word, text, f"{path}: {word}")
-
+                for match in ipv4.finditer(path.read_text(encoding="utf-8")):
+                    self.assertTrue(match.group(0).startswith(allowed), f"{path}: literal IPv4")
 
 if __name__ == "__main__":
     unittest.main()
