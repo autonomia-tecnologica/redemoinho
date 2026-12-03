@@ -29,7 +29,7 @@ Android (`/Android/i` no user agent), no desktop os itens nativos somem. O `pain
 `apps.json`: a lista é dos APKs avulsos. O gate segue o do portal: sem login próprio, só os grupos
 do `apps.json` (hoje `admins`).
 
-O `apps.apk` e o `alertas.apk` saíram na : o `painel.apk` substitui os dois (a aba Apps
+O `apps.apk` e o `alertas.apk` saíram: o `painel.apk` substitui os dois (a aba Apps
 abre este portal e a aba Alertas é nativa). Os dois itens saíram do `apps.json` e do `dist/`.
 
 ## Rodar e testar

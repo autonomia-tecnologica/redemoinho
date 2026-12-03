@@ -16,7 +16,7 @@ from atchi.i18n import tr
 ACTIONS = ("list", "view", "create", "edit", "cancel", "delete")
 
 # The two that only READ, and the rest: the actions that change the folder, and
-# the ones a version has to carry (§4, ). It is derived from the six above
+# the ones a version has to carry (§4). It is derived from the six above
 # and not written a second time: who writes is the ENGINE's to say, and a list
 # beside this one would drift the day a seventh action arrives.
 READS = ("list", "view")

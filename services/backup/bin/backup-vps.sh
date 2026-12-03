@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup diário da VPS, puxado pelo NAS (; antes, pelo desktop, /63).
+# Backup diário da VPS, puxado pelo NAS (antes, pelo desktop, /63).
 #
 # Pelo ssh, a VPS roda o lado remoto (/srv/infra/backup/backup-vps-remote.py, instalado pelo
 # deploy.sh) por um comando FORÇADO na chave do NAS (authorized_keys do admin: `command=`, `from=`,

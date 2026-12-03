@@ -8,7 +8,7 @@
 # Não habilitar: sem o gamescope no VT2 não existe sessão para capturar. O
 # gamer-session faz `systemctl --user start sunshine.service` e para junto.
 # O WAYLAND_DISPLAY é exportado pelo wrapper no user manager (socket gamescope-*);
-# a captura é por KMS, presa ao VT ativo (ver README, seção do ).
+# a captura é por KMS, presa ao VT ativo (ver README, seção).
 [Unit]
 Description=Sunshine do gamer (Moonlight na sessão do gamescope)
 After=pipewire.service wireplumber.service

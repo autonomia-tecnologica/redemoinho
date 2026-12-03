@@ -33,5 +33,5 @@ a lista de pendencias
 # Roadmap local: coisa futura, fora do backlog e do git
 ROADMAP.md
 
-# Artefato gerado com dado real (netmap, ): sai do git; o NAS gera com NETMAP_DATA.
+# Artefato gerado com dado real (netmap): sai do git; o NAS gera com NETMAP_DATA.
 services/netmap/app/index.html

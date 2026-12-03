@@ -6,7 +6,7 @@
 #   rclone:       rclone sync do HD de backup para o Backblaze B2 (remote crypt `b2crypt`, do
 #                 /etc/nas-backup/rclone.conf, que é gerado no desktop). Chave sem readFiles nem deleteFiles.
 #
-# Uso (no NAS): bash /usr/local/lib/redemoinho/backup/bin/backup-radicale.sh  e  bin/backup-b2.sh [--dry-run] (cópia root:root do deploy, )
+# Uso (no NAS): bash /usr/local/lib/redemoinho/backup/bin/backup-radicale.sh e bin/backup-b2.sh [--dry-run] (cópia root:root do deploy)
 # Rodar manualmente sem a unit: docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml run -T --rm rclone version
 
 name: backup

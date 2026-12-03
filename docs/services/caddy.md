@@ -1,13 +1,13 @@
 # caddy (desktop e NAS)
 
-Container do Caddy de cada nó com Caddy (; o NAS desde o ). Escuta só
+Container do Caddy de cada nó com Caddy (o NAS). Escuta só
 no IP da tailnet do próprio nó, porque usa `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP:
 desktop `<IP-tailnet>` (`desktop.caddy`), NAS `<IP-tailnet>` (`desktop-nas.caddy`). Quem decide o nó de cada
 host é o `node` do `hosts/desktop/services.yaml`.
 
-- desktop: atende `opencode.` (servidor web do OpenCode, ), com o Basic do próprio servidor
+- desktop: atende `opencode.` (servidor web do OpenCode), com o Basic do próprio servidor
   injetado de `internal-auth.env`. Ficou desligado de 29/11/2026
-  até o .
+  até.
 - NAS atende `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` e os demais do NAS (desde 27/11/2026).
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`). Exceção: `opencode` A `<IP-tailnet>` (desktop, item
   264), sem proxy.
@@ -16,13 +16,13 @@ host é o `node` do `hosts/desktop/services.yaml`.
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 
 - `~/.config/caddy/site/` (montada em `/etc/caddy`): `desktop.caddy` e `admin-ips.caddy` (o único gate de
-  IP; `files-ips.caddy` saiu na ). Gerados por `hosts/desktop/bin/caddy-sync.sh` a partir de
+  IP; `files-ips.caddy` saiu). Gerados por `hosts/desktop/bin/caddy-sync.sh` a partir de
   `hosts/desktop/services.yaml` (render) e do `tailscale status` + grupos de `people.yaml` (gates).
   Não editar à mão.
 - `~/.config/caddy/.env` (0600): `CLOUDFLARE_API_TOKEN`, o token DNS-01 do curinga. Gravado por
   `hosts/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
 - `~/.config/caddy/internal-auth.env` (0600, opcional): senhas internas que o Caddy injeta no serviço. No
-  desktop, `OPENCODE_AUTHZ` (Basic do servidor do OpenCode, ), gravado por
+  desktop, `OPENCODE_AUTHZ` (Basic do servidor do OpenCode), gravado por
   `hosts/desktop/bin/opencode-auth.sh`. No NAS, as do Syncthing e do ntfy.
 - `~/.local/share/caddy` → `/data` (certificados).
 - `~/.local/state/caddy` → `/var/log/caddy` (`access.log`, rotação pelo próprio Caddy). Leitura sem root:
@@ -42,7 +42,7 @@ com `caddy-dns/cloudflare v0.2.4`. Tag: `infra/caddy:2.11.9-cf0.2.4` (fixa, sem 
 
 ## Operação
 
-Primeiro uso, subida e a ordem completa estão em `docs/hosts/desktop.md` (seção da ).
+Primeiro uso, subida e a ordem completa estão em `docs/hosts/desktop.md` (seção).
 Resumo do dia a dia:
 
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d      # sobe

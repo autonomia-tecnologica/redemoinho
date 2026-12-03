@@ -1,6 +1,6 @@
 # painel (API da VPS)
 
-API do painel na VPS, atrás da tailnet (, fatia do 271). É o único ponto que o
+API do painel na VPS, atrás da tailnet (fatia do 271). É o único ponto que o
 app do painel alcança: monitoramento do Beszel, histórico de alertas do ntfy e o estado
 do portal saem daqui. O cliente nunca recebe endpoint, token nem payload cru de outro
 serviço. Python puro (biblioteca padrão), SQLite no disco da VPS e TLS com verificação

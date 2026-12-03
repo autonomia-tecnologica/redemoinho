@@ -1,11 +1,11 @@
 # Beszel no NAS (métricas e alerta de limite)
 
- (fatia do ), desde 29/11/2026. Stack: `compose.yaml` (hub + agente do NAS). Imagens
+ (fatia), desde 29/11/2026. Stack: `compose.yaml` (hub + agente do NAS). Imagens
 `henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova em 29/11/2026).
 
 - Acesso: `https://metrics.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
   NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
-  administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração", ).
+  administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração").
 - Hub em `127.0.0.1:8090` do NAS; agente em `127.0.0.1:45876` (`LISTEN`). Uid `952:944`, dados em
   `~/Apps/beszel`.
 - Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
@@ -23,7 +23,7 @@
 ## Superusuário (no NAS, fora do repo; nunca impresso)
 
 Diretório `~nas/.config/beszel/` (0700) com `superuser.pass` (0600), senha gerada por `openssl rand`. Serve para a
-tela de administração do hub (`/_/`, no loopback ou pelo host com o bypass do ) e para a API de
+tela de administração do hub (`/_/`, no loopback ou pelo host com o bypass) e para a API de
 administração. Criar o arquivo antes do `up`:
 
     umask 077
@@ -35,7 +35,7 @@ e-mail do superusuário é `<email>` (é só identificador; autentica no hub com
 
     docker exec beszel /beszel superuser upsert <email> "$(cat ~/.config/beszel/superuser.pass)"
 
-## Tela de administração (`/_/`, )
+## Tela de administração (`/_/`)
 
 A tela do hub (`https://metrics.<dominio>/_/`) usa a sessão de superusuário. Atrás do
 `forward_auth`, o `Remote-Email` do Authelia virava login de usuário e derrubava a sessão do

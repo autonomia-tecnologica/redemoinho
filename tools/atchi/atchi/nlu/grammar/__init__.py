@@ -1,6 +1,6 @@
 """The date, the time and the number: code, and never a table.
 
-The normalizer of  is three pieces and this is the third. The slang and
+The normalizer of is three pieces and this is the third. The slang and
 jargon map is **data**, and it is the vocabulary packed beside the `i18n` blocks
 (slice 5). The mechanical tolerance is **algorithm** (slice 5). What is left,
 and it is the piece that decides what a word means, is this: the **grammar**,
@@ -172,7 +172,7 @@ def split(
             piece = " ".join(words[start:start + size])
             # A HORA PRECISA DE MARCA DE RELÓGIO (20/10/2026): um número
             # solto no meio do texto não é uma hora: "comprar 2 pães" perdia
-            # o `2` para as duas da manhã, e "revisar o " perdia o `5`.
+            # o `2` para as duas da manhã, e "revisar " perdia o `5`.
             # A hora que a pessoa ESCREVE vem com o relógio junto (`18h`,
             # `18:30`, `meio-dia`) ou logo atrás da partícula que a anuncia
             # (`às 18`, `at 6`); fora disso, é contagem, e contagem é texto.

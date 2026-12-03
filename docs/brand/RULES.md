@@ -84,13 +84,13 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   consomem `tokens.json`.
 - **Cobrança:** `brand/desktop/` é a primeira fatia e fala de Sway/Arch base; o teste de tokens cobra
   paridade das cópias Android/web, não o contrário. Suporte a outro desktop só entra por decisão
-  explícita (ou pelo emulador futuro, ).
+  explícita (ou pelo emulador futuro).
 
 ## R7. Só FOSS, com licença e origem
 
 - **Regra:** dependência, app, fonte e artefato são FOSS. Cada logo de terceiro declara licença e
   origem; a marca continua do dono. Nada de app fechado, fonte paga ou asset sem procedência.
-- **Hoje:** o código do `redemoinho` ainda não tem `LICENSE`; é o bloqueio número um do .
+- **Hoje:** o código do `redemoinho` ainda não tem `LICENSE`; é o bloqueio número um.
   O tema de ícones registra `license`/`upstream` por app, os serviços registram
   licença/origem/sha256 no `manifest.json` e há `docs/brand/desktop/NOTICE.md`.
 - **Cobrança:** manifesto do tema exige os campos; `NOTICE` lista as marcas; o repo de identidade
@@ -176,7 +176,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## O que está aberto
 
-1. **Licença** do código e do conteúdo (bloqueia o ).
+1. **Licença** do código e do conteúdo (bloqueia).
 2. **Monospace** na UI: token e regeneração (sessão de temas).
 3. **Launcher Android** específico; o menu do Sway (Rofi/Fuzzel) é outro assunto.
 4. **Ícones de serviço pendentes**: Bazarr e LanguageTool não publicam logo oficial vetorial; seguem

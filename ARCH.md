@@ -201,7 +201,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 | dívida | motivo | direção da correção |
 |---|---|---|
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
-| 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`, ) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
+| 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 | lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
 
 ## Manutenção
@@ -210,7 +210,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
   detalhe de uma camada, muda o `ARCH.md` daquela pasta.
 - A migração que fecha uma dívida tira a linha daqui e a do freio no mesmo commit.
 - Arquivo-fonte (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) acima de 600 linhas reprova a suíte
-  (`tests/test_architecture.py`, ); a saída é módulo novo com uma responsabilidade, não
+  (`tests/test_architecture.py`); a saída é módulo novo com uma responsabilidade, não
   exceção.
 - Pedido novo do arquiteto que conflite com seção existente: a sessão aponta o conflito e espera a
   decisão; não reescreve a seção por conta própria.
@@ -334,11 +334,11 @@ responde, antes do próximo passo.
 - Unificação visual de app de terceiro tenta primeiro o esquema de cor nativo; se não der, um tema nativo; se nenhum dos dois, o limite fica documentado na superfície · 2026-12-02 · redemoinho
 - O Firefox não recebe CSS do Redemoinho: usa o tema nativo (Blue) e, na nova aba, o mesmo papel de parede do desktop como wallpaper personalizado; a borda do Sway não é desenhada nele · 2026-12-02 · redemoinho
 - Configuração é versionada em git e o backup é só de dado: config alterada direto no servidor é drift e volta para o repo por export, nunca fica só no host · 2026-12-02 · geral
-- Script de administração remota (do servidor, rodado pela pessoa) pode conter `sudo`/`su` e entra no repo; refina a regra de 2026-12-02 sobre root, e o que segue fora do público é dado da máquina (UUID de disco, usuário, caminho, IP); pasta, marcação e teste no  · 2026-12-02 · redemoinho
+- Script de administração remota (do servidor, rodado pela pessoa) pode conter `sudo`/`su` e entra no repo; refina a regra de 2026-12-02 sobre root, e o que segue fora do público é dado da máquina (UUID de disco, usuário, caminho, IP); pasta, marcação e teste · 2026-12-02 · redemoinho
 - Os repos próprios do <usuario> moram em `instance/repos/` (minúsculo), fora do git da instância; só repo próprio entra, por causa de prompt injection (código de terceiro fica de fora); substitui o `~/Repos` da decisão de 2026-11-30 · 2026-12-02 · geral
 - Repo que não é da instância (de terceiro, ou que o <usuario> não migrou) fica em `/mnt/Data/Codes`, só leitura para o agente, fora do `instance/` e fora das pastas XDG da home; em `~/Repos` fica só o checkout `redemoinho` · 2026-12-02 · geral
 - Scripts do <usuario> moram em `instance/scripts/` (minúsculo), junto dos repos; substitui o `~/Scripts` da decisão de 2026-11-30 · 2026-12-02 · geral
-- `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho é o  · 2026-12-02 · geral
+- `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho é · 2026-12-02 · geral
 - `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks por host na instância (root de máquina nasce lá); substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho
 - Acesso do deploy: ssh-agent com ControlMaster (a passphrase da chave uma vez por sessão) e o sudo pedido uma vez por deploy, só em memória (`become` com pergunta); sem `NOPASSWD` no NAS nem na VPS · 2026-12-02 · redemoinho
 - O código chega às máquinas por git: o deploy faz o push da instância e o `pull --ff-only` sozinho; deploy é o que está commitado, com rollback por revisão; sem rsync do checkout · 2026-12-02 · redemoinho

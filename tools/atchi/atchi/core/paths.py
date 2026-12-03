@@ -78,7 +78,7 @@ INSTANCE = "App"
 # instance under its old name, never a new one.
 LEGACY_INSTANCE = (".bill", "app")
 
-# The note whoever starts inside the folder reads (§0, ). NOT localized,
+# The note whoever starts inside the folder reads (§0). NOT localized,
 # and that is the point: it presents the folder to whoever works in it, and both
 # a person and a model look for it by that name, exactly the way `README.md`
 # keeps its spelling in every language. The TEXT is translated; the name is not.

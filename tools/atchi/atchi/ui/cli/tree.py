@@ -85,7 +85,7 @@ WORDS: tuple[Node, ...] = (
     SETTING,
     JEV,
     SCHEMA,
-    # The pair that puts the file where commands are found (§3, ). They
+    # The pair that puts the file where commands are found (§3). They
     # are words like the others here and unlike the others in `cli/main`, which
     # runs them BEFORE the Working Folder is confirmed: what they are about is
     # the file and where it sits, not the folder.
@@ -93,7 +93,7 @@ WORDS: tuple[Node, ...] = (
     Node("uninstall", "cli.uninstall.about"),
     # The last two are about the FILE, like `install` above and unlike everything
     # else here: `version` says which build this is, and `license` says what that
-    # build carries from outside and under which terms (§3, ). Neither is
+    # build carries from outside and under which terms (§3). Neither is
     # about the folder, so neither asks anything, and `license` is the only
     # door the notices have out of a single-file artifact (`atchi/core/licenses.py`).
     Node("license", "cli.license.about"),

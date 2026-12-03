@@ -2,7 +2,7 @@
 
 O SVG do símbolo passa pela mesma validação de grade do `brand/`: viewBox 108, um `rect` de fundo
 navy, só navy e moon e o desenho inteiro dentro da zona segura. Os APKs `apps` e `alertas` saíram do
-build na ; o sino segue como asset de `brand/` e não entra aqui.
+build; o sino segue como asset de `brand/` e não entra aqui.
 Rodar da raiz da worktree (pasta `redemoinho/`): python3 -m unittest apps/shared/tests/test_brand_icon.py
 """
 

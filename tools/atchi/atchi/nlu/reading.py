@@ -49,7 +49,7 @@ class Residue:
 
     The text is the phrase as it came, untouched: the layer hands back what it
     did not read rather than picking a reading out of it. Whoever takes the
-    sentence from here (the matcher of , slice 7) is the one that
+    sentence from here (the matcher of, slice 7) is the one that
     decides what a word the grammar did not spend is worth.
     """
 

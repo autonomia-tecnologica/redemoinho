@@ -1,6 +1,6 @@
 """The mechanical tolerance: the same word, however it was written.
 
-The normalizer of  is three pieces, and this is the one that is
+The normalizer of is three pieces, and this is the one that is
 **algorithm**. The slang and jargon map is data and lives in the vocabulary; the
 date, time and number grammar is code and lives in the grammar. What is left is
 here, and it is the half a person notices first: a word typed off a phone

@@ -85,7 +85,7 @@ HERDR_UI_KEY_PREFIXES = (
 )
 
 # Campos que o Herdr já desenha na linha de espaço. Tokens com `$` vêm do
-# workspace via `workspace report-metadata`; `$task`/`$desc` dependem do .
+# workspace via `workspace report-metadata`; `$task`/`$desc` dependem.
 HERDR_SPACE_BUILTINS = frozenset({
     "state_icon",
     "state_text",

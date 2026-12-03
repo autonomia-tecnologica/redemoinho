@@ -21,7 +21,7 @@ server:
           - name: HeaderAuthorization
             schemes:
               - Basic
-              # Bearer: o app Alertas (alerts-app, ) manda o access token do SSO para o ntfy.
+              # Bearer: o app Alertas (alerts-app) manda o access token do SSO para o ntfy.
               - Bearer
             scheme_basic_cache_lifespan: 0
           - name: CookieSession
@@ -154,7 +154,7 @@ identity_providers:
       # App Alertas: conta "Redemoinho" no Android. Cliente público (sem segredo), código
       # com PKCE S256 e PAR obrigatório; a volta é um form_post, que o Caddy da VPS converte em 303
       # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh e o bearer
-      # para o ntfy e o metrics (audience, ). O 2FA e o admins vêm da policy admins_2fa.
+      # para o ntfy e o metrics (audience). O 2FA e o admins vêm da policy admins_2fa.
       - client_id: alerts-app
         client_name: Alertas
         public: true

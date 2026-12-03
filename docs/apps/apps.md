@@ -21,7 +21,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 Gera `dist/painel.apk` na raiz do repo (a saída relativa do `config.json` é
 resolvida contra o repo, não o cwd) e copia o APK do iconpack de
 `brand/dist/android/redemoinho-iconpack.apk` para `dist/redemoinho-iconpack.apk`. `apps.apk` e
-`alertas.apk` saíram do alvo na ; as pastas ficam só como referência até o deploy do painel.
+`alertas.apk` saíram do alvo; as pastas ficam só como referência até o deploy do painel.
 Os apps leem o SDK do `config.json`; o iconpack usa `ANDROID_SDK`
 (`$(HOME)/.local/opt/android/Sdk` por padrão) e as chaves de
 `~/.config/redemoinho-iconpack.keystore`/`.pass`. Sem SDK ou chave, o alvo falha antes de gerar.
@@ -38,7 +38,7 @@ android:host="<slug>"/>`; ela já é `exported="true"` em todos.
 |---|---|---|
 | painel | `painel` | `redemoinho://painel` |
 
-Os deep links `redemoinho://apps` e `redemoinho://alertas` saíram com os APKs na .
+Os deep links `redemoinho://apps` e `redemoinho://alertas` saíram com os APKs.
 
 O portal (`hosts/vps/host/apps/`) lista os APKs avulsos de `suite_apps` do `vps.yaml`, hoje
 vazio. O antigo `apps.apk`
@@ -64,4 +64,4 @@ O Painel consome o artefato Android gerado por `python3 brand/theme/make_theme.p
 `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O `build.py` copia para o
 diretório temporário (e chama o gerador se o artefato faltar); cor, tipografia, grade e raio não se
 repetem no código do app. Os temas do `apps.apk` e do `alertas.apk` saíram com
-eles na .
+eles.

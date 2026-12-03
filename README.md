@@ -54,7 +54,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 - Todo item nasce na instância (`instance/`), que é privada e fica fora do git do público. O repo
   público `git@github.com:org-exemplo/redemoinho.git` é um snapshot: só recebe o que o
-  <usuario> decidir promover de lá, sanitizado pelo . Ninguém empurra o histórico local (com
+  <usuario> decidir promover de lá, sanitizado. Ninguém empurra o histórico local (com
   `instance/dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
   NAS (`redemoinho-instancia.git`).
 - Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
@@ -66,7 +66,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   em `instance/`, e guarda o conteúdo real dos três. Os clones de trabalho moram em `media/` e
   `games/`, fora do git do público (repos aninhados, não submodules); o histórico dos templates sobe
   reescrito/sanitizado.
-- Depois da migração do , o NAS puxa do repo público por deploy key só de leitura
+- Depois da migração, o NAS puxa do repo público por deploy key só de leitura
   (`/home/exemplo/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`: deploy é
   `python3 hosts/nas/deploy.py --apply` no desktop, que faz o `pull --ff-only` e instala só o que
   difere. A sequência de aplicação e o ponto de volta estão em

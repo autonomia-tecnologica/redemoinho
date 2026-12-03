@@ -27,7 +27,7 @@
 # Agente do Beszel: BESZEL_KEY sai de ~/.config/beszel/.env do desktop (onde roda este
 # script; 0600, fora do repo; a linha pública do hub) e vira /etc/infra/secrets/beszel/agent.env na VPS.
 # Não está no cofre sops de propósito: a chave é pública e o cofre não muda para isso.
-# O Caddy do desktop (desktop.caddy, token DNS e gate) não passa por aqui: é a .
+# O Caddy do desktop (desktop.caddy, token DNS e gate) não passa por aqui: é.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # .../hosts/vps/scripts

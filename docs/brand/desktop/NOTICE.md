@@ -2,7 +2,7 @@
 
 Este repositório é FOSS. O que é original da Redemoinho (o símbolo, o sistema de design, os
 ícones próprios, os geradores e os textos) fica sob a licença que o repo adotar, ainda em aberto,
-bloqueio do .
+bloqueio.
 
 Os logos de terceiros **não são relicenciados por este repo**. Cada um continua sob a licença e a
 marca do seu dono. O tema de ícones lê o SVG oficial que o pacote instalou no sistema e o

@@ -5,7 +5,7 @@
 - Authelia: o client OIDC `immich` bate com o catálogo (host, redirect URIs, policy
   admins_2fa com group:admins, client_secret_post, scopes).
 - Caddy: o vpn. só libera os caminhos do plano; auth. aponta para o Authelia.
-- Authelia: o client `alerts-app` (App Alertas, ) é público, com PKCE S256, PAR obrigatório,
+- Authelia: o client `alerts-app` (App Alertas) é público, com PKCE S256, PAR obrigatório,
   form_post e só os escopos do plano (sem openid); o forward-auth aceita Bearer.
 - Caddy: a ponte `/oauth2/app/alerts` do auth. devolve 303 para stream.redemoinho.alerts.
 Rodar: pytest hosts/vps/scripts/tests

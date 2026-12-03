@@ -4,7 +4,7 @@
 #
 #   - containers: algum container do NAS está unhealthy (o Docker sabe; o Kuma não tem o socket)
 #   - hd:         o HD de backup está montado (/mnt/Backup com Media/, como o nas-backup exige)
-#   - smart-<disco>: SMART de cada disco físico (sudo -n smartctl -H /dev/<disco>; )
+# - smart-<disco>: SMART de cada disco físico (sudo -n smartctl -H /dev/<disco>)
 #
 # Roda a cada 5 min pela unit uptime-kuma-vigia.service (usuário nas). Cada item vai num monitor Push do
 # Kuma com token próprio (bin/push.sh). O SMART usa a regra estreita de /etc/sudoers.d/nas: só

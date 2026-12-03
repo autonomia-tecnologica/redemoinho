@@ -1,9 +1,9 @@
 """Testes dos deep links `redemoinho://<slug>` dos APKs que ficam no build.
 
-Contrato do : a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, continua
+Contrato: a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, continua
 `exported` e ganha um segundo intent-filter `VIEW` + `DEFAULT` + `BROWSABLE` com
 `data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app. `apps` e `alertas`
-saíram do build na  (o painel os substitui); a pasta-fonte fica só como referência.
+saíram do build (o painel os substitui); a pasta-fonte fica só como referência.
 
 Rodar da raiz da worktree (pasta `redemoinho/`):
     python3 -m unittest discover -s apps/shared/tests -v

@@ -6,11 +6,11 @@
 # apps: apps que rodam na VPS (container em host/apps), atendidas pelo Caddy da VPS
 #   (internal.caddy). Não têm grant de porta. audience é derivado: admin vê tudo; guest
 #   vê os de exposure guest.
-# suite_apps: APKs da suíte Android que o app de aplicações lista (o ). `name` é o
+# suite_apps: APKs da suíte Android que o app de aplicações lista. `name` é o
 #   slug da pasta do app em apps/ e o `href` é gerado como `redemoinho://<name>`. `label` e
 #   `description` são opcionais; `groups` é subconjunto de admins/guest (padrão [admins]).
 #   O painel não entra no `apps.json`: a lista é dos APKs avulsos. Só admin: o gate do portal não
-#   muda. O Alertas saiu daqui na : virou aba nativa do painel, que substitui o `apps.apk`
+# muda. O Alertas saiu daqui: virou aba nativa do painel, que substitui o `apps.apk`
 #   e o `alertas.apk`.
 # painel: API do painel. Fala TLS direto na tailnet, sem Caddy na frente: o
 #   certificado de aparelho (CA do tools/painel-enroll) é verificado no próprio serviço.

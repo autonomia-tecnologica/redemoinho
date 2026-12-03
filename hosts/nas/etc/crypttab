@@ -1,4 +1,4 @@
-# /etc/crypttab do NAS (espelho; ). Instalar depois que o LUKS2 do NVMe existir:
+# /etc/crypttab do NAS (espelho). Instalar depois que o LUKS2 do NVMe existir:
 #   sudo install -m 0600 -o root -g root hosts/nas/etc/crypttab /etc/crypttab
 #
 # O terceiro campo é `none`: não há keyfile. A passphrase é digitada no console do KVM-over-IP

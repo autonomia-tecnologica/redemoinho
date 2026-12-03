@@ -4,7 +4,7 @@
 #
 # Uso: guest-add.sh NOME [--grupos guest] [--nome "Nome de exibição"] [--email E] [--dry-run]
 #   NOME       minúsculas, dígitos e hífen (2 a 31). É o usuário no Authelia e no Headscale.
-#   --grupos   grupos em people: (padrão: guest; único grupo de guest desde a ).
+# --grupos grupos em people: (padrão: guest; único grupo de guest).
 #
 # Faz, nesta ordem; qualquer falha antes da gravação não altera nada:
 #   1. confere NOME e que não existe em people: (people.yaml);
