@@ -2,7 +2,8 @@
 
 O `ARCH.md` declara `regra -> freio -> teste -> estado` na seção `## Freios`.
 Este arquivo roda os freios novos (taxonomia de pasta, markdown fora de
-`docs/`, caminho fixo, segredo versionado, tag de imagem e link relativo) e
+`docs/`, caminho fixo, segredo versionado, valor da casa, tag de imagem e link
+relativo) e
 confere o mapa: freio sem teste, teste sem regra e linha `texto` sem motivo
 reprovam. Só `unittest` e stdlib.
 """
@@ -17,6 +18,7 @@ import unittest
 from pathlib import Path
 
 import arch_rules
+import house_values
 import test_architecture
 
 ROOT = test_architecture.ROOT
@@ -223,6 +225,17 @@ class VersionedSecrets(unittest.TestCase):
         )
 
 
+class HouseValues(unittest.TestCase):
+    """Valor da casa (`instance/values.yaml`) não aparece escrito em arquivo público."""
+
+    def test_no_house_value_in_public(self):
+        values = house_values.load_house_values(ROOT / house_values.VALUES_FILE)
+        if not values:
+            self.skipTest("sem instance/values.yaml: nada a comparar (CI ou clone novo)")
+        problems = house_values.house_value_problems(ROOT, _paths(), values)
+        self.assertEqual(problems, [], "\n".join(problems))
+
+
 class WriteOwnership(unittest.TestCase):
     """Código escreve no próprio domínio, não na camada vizinha."""
 
@@ -367,6 +380,28 @@ class BrakeSelfTests(unittest.TestCase):
     def test_secret_detected(self):
         problems = arch_rules.secret_file_problems([".env", "ok.py"], {})
         self.assertTrue(any(".env" in problem for problem in problems))
+
+    def test_house_value_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            values_file = base / "values.yaml"
+            values_file.write_text(
+                "exports: {}\nvalues:\n  NAS_IP: 198.51.100.7  # ip\n"
+                "  SHORT: nas\n  DOMAIN: \"casa.example.org\"\n",
+                encoding="utf-8",
+            )
+            values = house_values.load_house_values(values_file)
+            self.assertEqual(
+                values,
+                {"NAS_IP": "198.51.100.7", "SHORT": "nas", "DOMAIN": "casa.example.org"},
+            )
+            (base / "a.sh").write_text("ssh nas@198.51.100.7\n", encoding="utf-8")
+            (base / "b.md").write_text("o nas fica em casa\n", encoding="utf-8")
+            problems = house_values.house_value_problems(base, ["a.sh", "b.md"], values)
+            self.assertEqual(len(problems), 1, "\n".join(problems))
+            self.assertIn("a.sh:1", problems[0])
+            self.assertIn("NAS_IP", problems[0])
+            self.assertNotIn("198.51.100.7", problems[0])
 
     def test_moving_image_tag_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

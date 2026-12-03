@@ -1,32 +1,82 @@
 # ARCH.md
 
-Contrato de desenho do Redemoinho: camadas, direção das dependências, dono de cada efeito e as
-decisões do arquiteto. O detalhe de cada camada (responsabilidade, proibido, donos e caminhos)
-mora no `ARCH.md` da própria pasta; este arquivo é o denominador comum. Onde código e documentação
-discordarem, vale este arquivo.
+Contrato de desenho do Redemoinho: o princípio, as camadas, a direção das dependências, o dono de
+cada efeito e as decisões do arquiteto. O detalhe de cada camada (responsabilidade, proibido, donos
+e caminhos) mora na ficha `docs/<camada>/ARCH.md`; este arquivo é o denominador comum. Onde código
+e documentação discordarem, a cadeia de custódia do Princípio diz o que fazer.
 
-O usuário do Redemoinho é o arquiteto do próprio ambiente. O que ele pede é encaixado aqui antes de
-virar código; se o pedido conflitar com uma seção deste documento, a sessão **para e avisa** antes de
+Quem usa o Redemoinho aparece em três papéis (decisão de 2026-12-01): **Usuário** (usa sem entender
+os detalhes; é a pessoa atendida), **Arquiteto** (usa com IA ou muda à mão; é o dono das decisões) e
+**Consultor** (implanta com IA para outra pessoa). Este arquivo é o contrato do arquiteto, e a sessão
+trata o arquiteto como leigo por padrão: linguagem simples, e termo técnico com explicação ou com
+link para o [glossário](docs/glossario.md). O que o arquiteto pede é encaixado aqui antes de virar
+código; se o pedido conflitar com uma seção deste documento, a sessão **para e avisa** antes de
 executar, apontando a seção e a decisão em conflito. Conflito não se resolve em silêncio.
+
+## Princípio
+
+A regra mais importante do repositório. O resto deste arquivo deriva dela.
+
+1. **O repositório é o estado da rede.** Ele descreve a rede residencial inteira: máquinas,
+   hardware, regras, lógica, travas de segurança, configuração de sistema operacional, ferramentas,
+   apps, regras de IA, firmware do que nós construímos e identidade visual. A máquina é só o
+   recipiente desse estado: o Ansible aplica a definição e a CLI `redemoinho` gerencia. O que a
+   pessoa mudar à mão na máquina pode se perder na próxima aplicação, e isso é esperado.
+2. **Tudo que define o estado é público**, inclusive o código administrativo que usa `sudo` ou
+   root: não dá para publicar o estado da rede sem publicar o código que o aplica. A única coisa que
+   não entra no repo público é o **dado do dono**: dado pessoal, chave, senha e segredo, e os valores
+   da casa (IP, usuário, UUID de disco, domínio, impressora e afins). Esse dado mora na instância
+   (`instance/`, privada): os valores em `instance/values.yaml` e os segredos cifrados em
+   `instance/dotfiles/secrets.enc.yaml`. O código público lê esses valores; nunca os traz escritos.
+3. **`sudo` é normal; a pessoa decide quando rodar.** A regra não é "não ter `sudo` no repo", é a
+   pessoa saber quando executar. A sessão de IA nunca executa `sudo` ou root e nunca acessa a máquina
+   solta: quem roda é a pessoa. O repo existe para expor o risco, e a pessoa aceita ou recusa: toda
+   ação com efeito mostra, antes de aplicar, o que muda, o risco e como voltar (`--check`, reversor,
+   ficha de risco). Ninguém é obrigado a nada, mas o risco é sempre apresentado. Decisão de segurança
+   é tomada às claras e fica escrita aqui ou no [`SECURITY.md`](SECURITY.md): se não está escrita, não
+   existe.
+4. **Cadeia de custódia.** `MANIFESTO.md` (do dono; ninguém mais edita) → este `ARCH.md` (decisões
+   do arquiteto) → `README.md`, harness e `docs/` → código e testes. Cada elo segue o de cima. Este
+   arquivo nunca se contradiz; se o repo diverge dele, a definição daqui estava errada ou incompleta,
+   e o que se altera primeiro é o `ARCH.md` (com a decisão da pessoa). O código segue o texto novo.
+5. **Tudo integrado e sabido.** O dono usa a tecnologia a partir desta pasta e precisa saber onde
+   estão os dados dele, onde está o login e o que ele precisa fazer. A seção abaixo responde isso.
+
+## Onde fica cada coisa
+
+| o quê | onde | quem mexe |
+|---|---|---|
+| a definição da rede (máquinas, regras, apps, tema, firmware, regras de IA) | este repositório, público; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
+| valores da casa (IP, usuário, domínio, UUID de disco, impressora) | `instance/values.yaml`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
+| senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](docs/glossario.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/secrets/` grava cifrado |
+| login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `hosts/vps/host/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
+| senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](docs/glossario.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
+| chave de acesso às máquinas (ssh) | `~/.ssh/id_ed25519`, da pessoa; a sessão de IA não tem chave nem acesso remoto | a pessoa |
+| o que a pessoa precisa fazer | pendência em `/tmp/pendencia-<sessao>.sh` (log em `/tmp/pendencia.log`); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve a pendência |
+| trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
+| repos e scripts próprios da pessoa | `instance/repos/` e `instance/scripts/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
+| documentos pessoais (compras, garantias, notas) | `~/Documentos`, fora do repo | a pessoa |
 
 ## Camadas
 
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Marca | `brand/`: [`docs/brand/ARCH.md`](docs/brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
-| Apps | `apps/`: [`docs/apps/ARCH.md`](docs/apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`); build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
-| Ambiente | `dotfiles/`: [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | elevar privilégio; gravar segredo em claro |
-| Hosts | `hosts/`: [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado | embutir segredo; comandar serviço de outra máquina |
-| Serviços | `services/`: [`docs/services/ARCH.md`](docs/services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
+| Apps | `apps/`: [`docs/apps/ARCH.md`](docs/apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
+| Ambiente | `dotfiles/`: [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); gravar segredo em claro |
+| Hosts (legado em dissolução) | `hosts/`: [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado; o que é config de máquina vira role em `ansible/` | embutir segredo ou valor da casa; comandar serviço de outra máquina |
+| Serviços (legado em dissolução) | `services/`: [`docs/services/ARCH.md`](docs/services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/`; o stack vira role em `ansible/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/`: [`docs/tools/ARCH.md`](docs/tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `redemoinho-cli` (a CLI `redemoinho`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Ansible | `ansible/`: [`docs/ansible/ARCH.md`](docs/ansible/ARCH.md) | roles genéricos de deploy, cada um opt-in, e o `preflight` que falha sem a lista de features da instância; sem dado de máquina | embutir dado pessoal; rodar sem opt-in declarado na instância; conectar em máquina fora do comando da pessoa |
 | Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `dev.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
-| Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
-| Oficina | `workshop/`: [`docs/workshop/ARCH.md`](docs/workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
-| Documentos | `README.md`, `SECURITY.md`, `ARCH.md` | contrato do repo, segurança e desenho | virar histórico ou diário |
+| Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
+| Oficina | `docs/workshop/` (só documentação, sem pasta de topo): [`docs/workshop/ARCH.md`](docs/workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
+| Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md`, `ARCH.md` | a visão do dono (o `MANIFESTO.md`, que só ele edita), contrato do repo, segurança e desenho | virar histórico ou diário |
 
 Cada camada de código tem a ficha própria citada na tabela; `deps/` é um conjunto de arquivos por
-ecossistema e a automação e os documentos vivem na raiz. A lista pública de apps recomendados do
+ecossistema e a automação e os documentos vivem na raiz. `hosts/` e `services/` são legado em
+dissolução (decisão de 2026-12-02): o que for config de máquina ou stack vira role genérico em
+`ansible/`, e o valor real vai para a instância. A lista pública de apps recomendados do
 desktop e do celular mora em [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md);
 ela declara o conjunto do ambiente e não substitui o alvo de pacotes
 [`dotfiles/pkg/arch-base.txt`](dotfiles/pkg/arch-base.txt).
@@ -95,7 +145,8 @@ valendo.
   Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
   Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
   `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` do `kdeglobals`) e terminal.
-- App novo só entra se consumir uma dessas superfícies: GTK3/GTK4, Qt pelo qt6ct ou pelo esquema
+- App que o repo instala só entra se consumir uma dessas superfícies (app que a pessoa instala à mão,
+  como a Steam, não faz parte do repo e não segue esta regra): GTK3/GTK4, Qt pelo qt6ct ou pelo esquema
   KDE dos apps KF6, ou terminal. Electron/Chromium exige arquivo de tema próprio e motivo
   registrado; a exceção vira dívida.
 - `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
@@ -142,13 +193,25 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 
 ## Instância e público
 
-- Todo item nasce na instância (`instance/`, privada e fora do git do público); o público é um
-  snapshot dela e só recebe o que o <usuario> decidir promover, sanitizado.
-- Root de máquina (instalação com root, usuário de sistema, unit, `/etc` e comando privilegiado)
-  nasce e fica na instância; o freio é `tests/test_architecture.py`.
+- O repo público é o estado da rede por padrão (ver Princípio): toda definição entra nele, inclusive
+  script administrativo com `sudo` ou root, unit de sistema, arquivo de `/etc`, cloud-init e role do
+  Ansible. O que muda de uma casa para outra (o dado do dono) não entra: vira variável lida da
+  instância.
+- A instância (`instance/`) fica fora do git do público (`.gitignore`) e tem repo próprio no NAS
+  (`redemoinho-instancia.git`). Nela fica só o dado do dono: o cofre cifrado, os valores da casa, o
+  dado pessoal e o inventário das máquinas; os repos e scripts próprios da pessoa também moram lá.
+  Config de tema e de app não é dado pessoal e mora no público (decisão de 2026-12-01).
+- Ainda estão na instância, por decisões anteriores ao Princípio que só a pessoa pode rever: os
+  playbooks por host do `redemoinho deploy`, o Lauda e o `visualizer` (decisões de 2026-12-01 e
+  2026-12-02). Até ela decidir, ficam onde estão.
+- Freios: `HouseValues` (valor de `instance/values.yaml` escrito em arquivo público),
+  `VersionedSecrets` (arquivo de segredo versionado), o `gitleaks` no pre-commit e na CI, e o
+  `tools/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
+- Publicar é ato da pessoa: a sessão prepara local e remoto juntos (GitHub e NAS, para não
+  divergirem) e o push é do <usuario>. A instância nunca publica por conta própria, e o histórico
+  local com dado real nunca é empurrado para o público.
 - Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
   código fica) ou apagar do repositório (sai do git e do histórico).
-- Mudança no público considera local e remoto juntos: a sessão prepara os dois e o push é do <usuario>.
 
 ## Config e estado
 
@@ -187,15 +250,14 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 ## Backlog
 
 - Um arquivo local e não versionado, `BACKLOG.md`, com id global e `Próximo id` no topo; entrega concluída sai do arquivo.
-- `## Refinadas` e `## A refinar` são o estado; dentro deles, a área é um `###` e o item é `####`.
-- Áreas fixas, nesta ordem de atenção: Segurança, Serviços, Tema Linux, Tema Android, Identidade,
-  Arquitetura. `## Outros` fica fora do despacho.
-- `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`),
-  independente da área; não usar `Categoria` como área.
-- Item novo entra em uma área só. Se cruzar áreas, vale o dono do efeito e a dependência vai em
-  `Depende de`; não se cria área nova por app, stack ou máquina.
-- Dentro da área, a ordem é `P0`–`P3` e id; a ordem das áreas é a de atenção. O parser do
-  `tools/redemoinho-cli` lê a área da seção e agrupa por ela, com fallback para `Categoria`.
+- `## Refinadas` é dividida por prioridade, de `### P0` a `### P3`; o item é `####` e, dentro de
+  cada prioridade, fica na ordem de ataque.
+- `## A refinar` lista os itens `####` direto, cada um com o campo `Prioridade`.
+- `## Outros` guarda o que não é do repo e fica fora do despacho.
+- `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`); não
+  é seção nem ordem.
+- O parser do `tools/redemoinho-cli` agrupa pelo `###` da seção (hoje, a prioridade), com fallback
+  para `Categoria`.
 
 ## Dívidas conhecidas
 
@@ -203,6 +265,8 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 |---|---|---|
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
+| o que cada pasta XDG da home (`~/Documentos` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | pendência declarada na decisão de 2026-12-02 sobre `~/Documentos` | a pessoa decide; até lá a sessão não grava nada na home |
+| aparelhos de rede (roteador, KVM-over-IP do NAS) não têm casa definida no repo | o roteador entra "quando estiver no escopo" (2026-11-30) e o KVM (2026-12-02) não tem camada | a pessoa decide a camada (role em `ansible/`, firmware em `apps/` ou outra) |
 | lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
 
 ## Manutenção
@@ -233,7 +297,8 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | import de camada na direção proibida | `tests/test_architecture.py::LayerImports` | `test_no_forbidden_cross_layer_imports` | ok |
 | escrita fora do próprio dono | `tests/test_arch_contract.py::WriteOwnership` | `test_no_cross_layer_write` | allowlist: WRITE_ALLOWLIST |
 | arquivo-fonte até 600 linhas | `tests/test_architecture.py::FileSize` | `test_no_source_file_over_limit` | allowlist: SIZE_EXCEPTIONS |
-| root de máquina só na instância | `tests/test_architecture.py::MachineRoot` | `test_no_machine_root_in_public` | allowlist: MACHINE_ROOT_EXCEPTIONS |
+| valor da casa (`instance/values.yaml`) fora do público | `tests/test_arch_contract.py::HouseValues` | `test_no_house_value_in_public` | ok |
+| dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
 | pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
 | raiz de camada só com pastas; `hosts/` só `desktop`, `nas`, `vps` | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
 | markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |
@@ -264,24 +329,23 @@ está só aqui vale para o Redemoinho até ser promovido ao harness pela pessoa 
 comando/patch, nunca escreve na cópia instalada). Decisão nova entra aqui na hora em que a pessoa
 responde, antes do próximo passo.
 
-- A sessão pode ler o log do Caddy do NAS (só leitura; root só para isso enquanto o log não fica legível pelo `nas`) · 2026-11-29 · geral
+- A sessão pode ler o log do Caddy do NAS (só leitura; root só para isso enquanto o log não fica legível pelo `nas`) · 2026-11-29 · geral (em conflito com o Princípio de 2026-12-03, que proíbe root na sessão: pendente da pessoa)
 - Nunca encher o `/tmp`: venv, download, render, build e qualquer saída pesada vão para o disco de dados, com a pasta dita no despacho; o scratchpad só leva arquivo pequeno, e quem cria apaga ao terminar · 2026-11-29 · geral
-- Tom objetivo e técnico em documentação, comentários e texto de UI: sem metáfora, slogan ou texto de marketing · 2026-11-30 · geral
-- Interface só em pt-BR, sem i18n multi-idioma: o texto ao usuário mora no `strings.xml` do app ou no README, nunca na lógica · 2026-11-30 · redemoinho
+- Tom objetivo e simples, para leigo, em documentação, comentários e texto de UI: termo técnico com explicação ou link para o glossário (`docs/glossario.md`), sem metáfora, slogan ou texto de marketing; a frase oficial do projeto ("Uma rede inteira em uma pasta.") é a exceção · 2026-12-03 · geral (substitui a de 2026-11-30 sobre tom objetivo e técnico)
 - Acima de 200k de contexto (sessão principal ou subagente) parar e entregar ao arquiteto para limpar a sessão; o mínimo fica na sessão principal. "Ignore limites de contexto" manda ir ao máximo definido · 2026-11-30 · geral
 - Pacote de repositório oficial é o padrão; AUR só quando não houver alternativa oficial, com o motivo registrado no item · 2026-11-30 · redemoinho
-- A home não tem pasta primária; o layout é `~/Repos` (só repositórios, inclusive o checkout `~/Repos/redemoinho`), `~/Scripts` (scripts e pastas soltas), `~/Apps` e `~/Biblioteca` na raiz; `~/Codes` e `~/Codes/home` não existem; o backlog pessoal foi absorvido no backlog local do Redemoinho · 2026-11-30 · geral
+- A home não tem pasta primária; `~/Repos` guarda só o checkout `~/Repos/redemoinho`, e `~/Apps` e `~/Documentos` ficam na raiz; `~/Codes`, `~/Codes/home` e `~/Scripts` não existem; o backlog pessoal foi absorvido no backlog local do Redemoinho · 2026-11-30 · geral (ajustada em 2026-12-03 pelas decisões de 2026-12-02 sobre repos, scripts e `~/Documentos`)
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness) · 2026-11-30 · redemoinho
-- Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em worktree não disputem o mesmo arquivo · 2026-11-30 · redemoinho
+- Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em branch não disputem o mesmo arquivo · 2026-11-30 · redemoinho
 - A licença é MIT para o código e CC BY 4.0 para o conteúdo · 2026-11-30 · redemoinho
 - O Sway usa 5 workspaces por monitor; terminal/pasta à esquerda, Firefox/Thunderbird/VM à direita; app sem regra cai na workspace 1 do monitor focado · 2026-11-30 · redemoinho
 - O Moonlight troca para o VT do gamescope manualmente (Ctrl+Alt+F2) · 2026-11-30 · redemoinho
-- Compra de hardware e failover (roteador, 4G, caixa do S24) mora na Biblioteca, não no backlog · 2026-11-30 · geral
+- Compra de hardware e failover (roteador, 4G, caixa do S24) mora em `~/Documentos` (antes `~/Biblioteca`), não no backlog · 2026-11-30 · geral
 - Coisas visuais são testadas no guest Arch+Sway, headless; o desktop da pessoa não é ambiente de teste · 2026-11-30 · geral
 - Toda VM de teste nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM · 2026-11-30 · redemoinho
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá · 2026-11-30 · redemoinho
-- Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app novo precisa ser GTK3/GTK4, Qt via `qt6ct` ou terminal · 2026-11-30 · redemoinho
-- Backlog segregado por área (Segurança, Serviços, Tema Linux, Tema Android, Identidade, Arquitetura) dentro de `Refinadas`/`A refinar`; `Categoria` continua sendo o freio · 2026-11-30 · redemoinho
+- Tema: uma fonte em `brand/tokens.json` e um gerador; superfície visual só consome artefato gerado, e app que o repo instala precisa ser GTK3/GTK4, Qt via `qt6ct` ou terminal (app instalado à mão pela pessoa fica fora) · 2026-11-30 · redemoinho
+- Backlog por prioridade: `## Refinadas` dividida em `### P0` a `### P3`, item `####` na ordem de ataque; `## A refinar` com o campo `Prioridade` em cada item; `## Outros` fora do despacho; `Categoria` continua sendo o freio · 2026-12-03 · redemoinho (substitui a de 2026-11-30 sobre backlog por área)
 - O `README.md` e o `ARCH.md` da raiz são divididos em pedaços menores por parte do repo: a raiz vira índice/contrato enxuto e o detalhe de cada camada mora na doc da própria pasta · 2026-11-30 · redemoinho
 - Redemoinho só suporta tema escuro no desktop, portal, apps e visualizador: o gerador não emite variante clara (`gtk-light.css`, `RedemoinhoLight.colors`, modo `light`) e essas superfícies não aplicam claro; o Lauda é a única exceção e mantém tema claro próprio · 2026-11-30 · redemoinho
 - Design: a identidade é azul claro e azul escuro; vermelho e demais cores de estado (verde, âmbar) são permitidos com suavidade, sempre dessaturados (dull), sem extremo de brilho nem branco puro, e nunca como decoração. O design system é definido por completo no repo (tokens, regras, aplicação por superfície); a IA decide onde cada coisa fica e o arquiteto só customiza depois · 2026-12-03 · redemoinho (substitui a decisão de 2026-11-30 sobre erro em azul claro)
@@ -297,10 +361,10 @@ responde, antes do próximo passo.
 - Enrollment de aparelho é aprovado por outro aparelho (o desktop primário), não pela sessão do portal; o celular monta o CSR PKCS#10 e o desktop, com a chave CA local cifrada por passphrase, emite o certificado X.509; a API só verifica · 2026-12-01 · redemoinho
 - O threat model do ambiente em MITRE ATT&CK (Enterprise + Mobile) precede o desenho de API nova · 2026-12-01 · redemoinho
 - `apps/` é multicamada: um aplicativo por pasta e a plataforma vira subpasta (`android/`, `linux/`); `apps/` deixa de significar "um APK por pasta" · 2026-12-01 · redemoinho
-- O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `workshop/`; inventário, compra, preço pago e garantia continuam na `~/Biblioteca` · 2026-12-01 · redemoinho
-- O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (dotfiles + `secrets.enc.yaml`, hosts/services reais, ferramentas pessoais) vive em `instance/` dentro do checkout, fora do git do público (`.gitignore`), com repo próprio `redemoinho-instancia.git` no NAS; a suíte de mídia sai para `redemoinho-media` e o que for de jogo para `redemoinho-games` · 2026-12-01 · redemoinho
+- O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `docs/workshop/` (só documentação, sem pasta de topo); inventário, compra, preço pago e garantia ficam em `~/Documentos` · 2026-12-01 · redemoinho (ajustada em 2026-12-03)
+- O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (só o dado do dono: cofre `secrets.enc.yaml`, valores da casa e dado pessoal; config de tema e de app é pública, decisão de 2026-12-01) vive em `instance/` dentro do checkout, fora do git do público (`.gitignore`), com repo próprio `redemoinho-instancia.git` no NAS; a suíte de mídia sai para `redemoinho-media` e o que for de jogo para `redemoinho-games` · 2026-12-01 · redemoinho (ajustada em 2026-12-03: a instância não guarda dotfiles)
 - O histórico público é reescrito com `git filter-repo`: remove as pastas pessoais do histórico público e substitui dado pessoal (domínio, e-mails, IPs da casa, nomes) em mensagens e arquivos, mantendo a jornada (bill, MANIFESTO, AT) e o autor `redemoinho` como mantenedor · 2026-12-01 · redemoinho
-- Nomes: `Redemoinho` é o projeto aberto; o nome da empresa e do serviço comercial fica na `~/Biblioteca`, não no repo · 2026-12-01 · geral
+- Nomes: `Redemoinho` é o projeto aberto; o nome da empresa e do serviço comercial fica em `~/Documentos` (antes `~/Biblioteca`), não no repo · 2026-12-01 · geral
 - Papéis de gente no acesso: `admin` (dono) e `guest` (visitante, credencial única usuário+senha, acesso restrito); o grupo antigo `amigos` vira `guest` · 2026-12-01 · redemoinho
 - Papéis de equipamento: `desktop`, `mobile` e `nas`; servidores: `gateway` (VPS) e `nas` (local); ser `guest` em outra rede é responsabilidade do `gateway` · 2026-12-01 · redemoinho
 - Perspectivas de uso: `Usuário` (usa sem entender; a pessoa atendida), `Arquiteto` (usa com LLM ou muda na mão; dono das decisões) e `Consultor` (implanta com LLM) · 2026-12-01 · redemoinho
@@ -308,24 +372,20 @@ responde, antes do próximo passo.
 - i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado (`strings.xml` no app, catálogo nas demais superfícies), mas só pt-BR é gerado agora; as traduções entram depois, geradas por IA, sem tocar a lógica · 2026-12-01 · redemoinho
 - IDs de papel e de equipamento são identificadores em inglês e não traduzem: `admin`, `guest`, `desktop`, `mobile`, `nas`, `gateway` · 2026-12-01 · redemoinho
 - Log de script tem formato padrão único (timestamp ISO-8601 UTC + nível + script + mensagem; erro e aviso no stderr, resto no stdout; sem cor fora de TTY); scripts usam um helper compartilhado em vez de `echo` solto · 2026-12-01 · redemoinho
-- Modelos por papel: o padrão é `Flash` (implementação); `Opus`/`Pro` para grandes planejamentos; modelos de topo (ex.: Claude Fable) só para arquiteturas pontuais de segurança, assim, mesmo quem não é arquiteto tem um ponto de partida · 2026-12-01 · geral
+- Modelos por papel: o padrão é `Flash` (implementação); `Opus`/`Pro` só por pedido explícito da pessoa, como manda o `HARNESS.md`; modelos de topo (ex.: Claude Fable) só para arquitetura pontual de segurança, também por pedido; vale igual para Claude Code, OpenCode e Codex, assim mesmo quem não é arquiteto tem um ponto de partida · 2026-12-03 · geral (substitui a de 2026-12-01 sobre modelos)
 - Sem travessão (`U+2014`) no texto do repo: frase que usaria travessão é reescrita com vírgula, dois-pontos, parênteses ou ponto; o travessão de `Depende de:` e de célula vazia de tabela vira `nenhum` · 2026-12-01 · redemoinho
 - Markdown é pt-BR por padrão; para cada arquivo `.md` existe uma pasta `i18n/` irmã com as traduções (por exemplo, `arquivo.en_US.txt`); i18n planejado, ainda não implementado · 2026-12-01 · redemoinho
 - Coisa privada é só dado pessoal (chave, segredo, dado da pessoa); configuração de tema e de app não é privada: config do micro, tema do Sway, tema Android e pacote de ícones vão para o repo público · 2026-12-01 · redemoinho
 - Post-quantum cryptography (PQC) é avaliação geral da arquitetura, não implementação imediata: a criptografia atual (ECDSA/ECDH P-256, AES-GCM, X.509 do enrollment, `sops`+`age`) ganha plano de migração pós-quântica (ML-KEM/ML-DSA do NIST), avaliada no threat model e aplicada quando os algoritmos estiverem maduros e suportados · 2026-12-01 · redemoinho
 - O que sai para o repo público é decisão do <usuario>, que avisa a sessão; `instance/` é privado e nunca publica por conta própria · 2026-12-01 · redemoinho
-- Item novo: a sessão pergunta se vive na instância ou no root; no root entra a estrutura, e os valores reais (IP, host, credencial, dado pessoal) ficam na instância; o que só vive na instância não vai para o root · 2026-12-01 · redemoinho
 - O `crossing` usa dois dongles ESP32-S3, um no Linux com serial para o daemon e um no Mac como HID USB, e o link entre eles é ponto a ponto fora da rede IP; escolhido por segurança · 2026-12-01 · redemoinho
 - O SSD do NAS é cifrado inteiro (sistema e protegida no LVM de dentro) quando o NVMe chegar; o destravamento é a senha digitada no console do KVM-over-IP, não uma senha de rede, e o liga-sozinho depois de queda deixa de valer · 2026-12-02 · redemoinho
 - O console de boot do NAS é um KVM-over-IP só na tailnet; o painel embute o console atrás do mTLS de aparelho, do enrollment, do 2FA e da biometria, sem clipboard, e nenhuma rota do painel escreve no host · 2026-12-02 · redemoinho
-- Todo item nasce na instância (`instance/`); vai para o repo público só o que o <usuario> decidir que vive lá, sanitizado; substitui a regra de 2026-12-01 de perguntar onde o item nasce · 2026-12-02 · redemoinho
-- Root de máquina não entra no público: instalação com root, usuário de sistema, unit, `/etc` e comando privilegiado nascem e ficam na instância · 2026-12-02 · redemoinho
 - Mudança no repo público considera o remoto: local e remoto (GitHub/NAS) não divergem; a sessão prepara os dois e o push é do <usuario> · 2026-12-02 · redemoinho
 - Remover tem dois sentidos e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o código fica) ou apagar do repositório (sai do git e do histórico) · 2026-12-02 · redemoinho
 - Deploy separa artefato de unidade: a camada produz o pacote (APK, tema, imagem, config), o host declara a unidade (destino, dono, modo, ação, verificação) e o runner aplica; todo runner expõe o plano em JSON para o painel · 2026-12-02 · redemoinho
 - A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
 - Desenvolvimento do Redemoinho usa só branch, nunca worktree: worktree multiplica o custo de merge; sessão paralela é esperada e a fatia isola por caminho · 2026-12-02 · redemoinho
-- O `tools/redemoinho-cli` vira `harness-manager`: instala e remove regras; o Herdr é usado direto, sem wrapper; o tema do Herdr fica · 2026-12-02 · redemoinho
 - O desktop Linux é uma IDE no SO, não uma IDE: Sway, Waybar, tray, browser e terminal são a superfície; projetos de SO-como-IDE são referência, não cópia · 2026-12-02 · redemoinho
 - Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates, como o `redemoinho`; a instância é única e vive em `instance/` do checkout do `redemoinho`, sempre, e guarda o conteúdo real de mídia e jogo. Os clones de trabalho ficam em `media/` e `games/`, como repos aninhados fora do git do público (não são submodules); o histórico dos templates sobe reescrito/sanitizado, e o histórico real fica na instância · 2026-12-02 · redemoinho
 - Pendência que precisa do acesso da pessoa é arquivo em `/tmp` (`/tmp/pendencia-<sessao>.sh`), com log em `/tmp/pendencia.log` e decisões em `/tmp/pendencia.decisoes`; a home não recebe nada e o script sai depois da validação · 2026-12-02 · geral
@@ -335,12 +395,12 @@ responde, antes do próximo passo.
 - Unificação visual de app de terceiro tenta primeiro o esquema de cor nativo; se não der, um tema nativo; se nenhum dos dois, o limite fica documentado na superfície · 2026-12-02 · redemoinho
 - O Firefox não recebe CSS do Redemoinho: usa o tema nativo (Blue) e, na nova aba, o mesmo papel de parede do desktop como wallpaper personalizado; a borda do Sway não é desenhada nele · 2026-12-02 · redemoinho
 - Configuração é versionada em git e o backup é só de dado: config alterada direto no servidor é drift e volta para o repo por export, nunca fica só no host · 2026-12-02 · geral
-- Script de administração remota (do servidor, rodado pela pessoa) pode conter `sudo`/`su` e entra no repo; refina a regra de 2026-12-02 sobre root, e o que segue fora do público é dado da máquina (UUID de disco, usuário, caminho, IP); pasta, marcação e teste · 2026-12-02 · redemoinho
+- Dado da máquina usado por script de administração (UUID de disco, usuário, caminho, IP) fica fora do público, na instância; o script lê o valor de lá · 2026-12-02 · redemoinho (ajustada em 2026-12-03: o script com `sudo` é público pelo Princípio)
 - Os repos próprios do <usuario> moram em `instance/repos/` (minúsculo), fora do git da instância; só repo próprio entra, por causa de prompt injection (código de terceiro fica de fora); substitui o `~/Repos` da decisão de 2026-11-30 · 2026-12-02 · geral
 - Repo que não é da instância (de terceiro, ou que o <usuario> não migrou) fica em `/mnt/Data/Codes`, só leitura para o agente, fora do `instance/` e fora das pastas XDG da home; em `~/Repos` fica só o checkout `redemoinho` · 2026-12-02 · geral
 - Scripts do <usuario> moram em `instance/scripts/` (minúsculo), junto dos repos; substitui o `~/Scripts` da decisão de 2026-11-30 · 2026-12-02 · geral
 - `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho fica por decidir · 2026-12-02 · geral
-- `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks por host na instância (root de máquina nasce lá); substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho
+- `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks por host na instância; substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho (ajustada em 2026-12-03: sai a regra de root de máquina na instância)
 - Acesso do deploy: ssh-agent com ControlMaster (a passphrase da chave uma vez por sessão) e o sudo pedido uma vez por deploy, só em memória (`become` com pergunta); sem `NOPASSWD` no NAS nem na VPS · 2026-12-02 · redemoinho
 - O código chega às máquinas por git: o deploy faz o push da instância e o `pull --ff-only` sozinho; deploy é o que está commitado, com rollback por revisão; sem rsync do checkout · 2026-12-02 · redemoinho
 - Os scripts de deploy atuais (`hosts/nas/deploy.py`, `hosts/vps/scripts/deploy.sh`, `deploy_runner.py` e `tools/deploy-kit/`) saem do uso quando o `redemoinho deploy` provar nos três hosts; só então uma fatia própria os apaga do repo · 2026-12-02 · redemoinho
@@ -348,3 +408,5 @@ responde, antes do próximo passo.
 - Estrutura fixa por camada, imposta pelo freio `LayerShape`: a raiz de `apps/`, `brand/`, `hosts/`, `services/` e `tools/` só tem pastas de assunto (arquivo solto reprova, salvo allowlist com motivo); `hosts/` só tem `desktop`, `nas` e `vps`; `apps/<app>/` com a plataforma em `android/` ou `linux/`; código e teste compartilhados entre apps em `apps/shared/`; um stack por pasta em `services/` e uma ferramenta por pasta em `tools/`, cada uma com os próprios `tests/`; o `deploy_kit` legado vira `tools/deploy-kit/` (o Ansible o substitui) · 2026-12-02 · redemoinho
 - Taxonomia alvo de 7 pastas de topo: `ansible/`, `apps/`, `brand/`, `docs/`, `dotfiles/`, `tests/` e `tools/` (mais os arquivos de raiz e `.github/`); pasta nova entra só por decisão aqui. `hosts/` e `services/` são legado em dissolução: o que for config de máquina ou stack vira role genérico em `ansible/` e o dado real vai para a `instance/`; `deps/` passa a fazer parte da automação · 2026-12-02 · redemoinho
 - O opt-in de um role é a instância listá-lo em `redemoinho_features` (ou preencher a variável própria); tag só estreita; `never` fica só nas ações que podem tirar o acesso à máquina (bootstrap, tailnet, ssh_lock da VPS) · 2026-12-03 · redemoinho
+- Princípio: o repositório é o estado da rede residencial inteira (máquinas, hardware, regras, lógica, travas de segurança, configuração de SO, ferramentas, apps, regras de IA, firmware do que nós construímos e identidade visual) e a máquina é só o recipiente (o Ansible aplica; a CLI `redemoinho` gerencia). Tudo que define o estado é público, inclusive código administrativo com `sudo`/root; não entra no público só o dado do dono (dado pessoal, chave, senha e segredo, e os valores da casa: IP, usuário, UUID de disco, domínio, impressora), que fica na instância (`instance/values.yaml` e o cofre `instance/dotfiles/secrets.enc.yaml`). `sudo` é esperado: a regra é a pessoa saber quando executar; a sessão de IA nunca executa sudo/root nem acessa a máquina solta, e cada ação com efeito mostra o que muda, o risco e a volta antes de aplicar; ninguém é obrigado a nada · 2026-12-03 · redemoinho (substitui a de 2026-12-01 sobre perguntar onde o item nasce e as de 2026-12-02 "todo item nasce na instância" e "root de máquina não entra no público")
+- Cadeia de custódia: `MANIFESTO.md` (do dono; ninguém edita) → `ARCH.md` (decisões do arquiteto; nunca se contradiz) → README, harness e docs → código e testes; se o repo diverge, o `ARCH.md` definiu errado e é ele que se altera primeiro. O dono usa a tecnologia a partir da pasta `redemoinho`, tudo integrado e sabido: ele precisa saber onde estão os dados dele, onde está o login e o que precisa fazer (seção Onde fica cada coisa) · 2026-12-03 · redemoinho
