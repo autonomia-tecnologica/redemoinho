@@ -45,6 +45,8 @@ PAIRS=(
   "/etc/docker/daemon.json|hosts/nas/etc/docker/daemon.json"
   "/etc/sudoers.d/nas|instance/hosts/nas/etc/sudoers.d/nas"
   "/etc/nftables.conf|hosts/nas/etc/nftables.conf"
+  "/etc/nftables-lan.nft|instance/hosts/nas/etc/nftables-lan.nft"
+  "/etc/redemoinho/nas-dns-ll.env|instance/hosts/nas/etc/nas-dns-ll.env"
   "/etc/resolv.conf.head|hosts/nas/etc/resolv.conf.head"
   "/etc/systemd/system/nas-dns-ll.service|hosts/nas/etc/systemd/system/nas-dns-ll.service"
   "/etc/systemd/system/nftables.service.d/nas.conf|hosts/nas/etc/systemd/system/nftables.service.d/nas.conf"
@@ -56,8 +58,7 @@ PAIRS=(
   "/etc/systemd/system/watch-vps.service|hosts/nas/systemd/watch-vps.service"
   "/etc/systemd/system/watch-vps.timer|hosts/nas/systemd/watch-vps.timer"
   # Os stacks de mídia (media/immich) saíram para o repo `redemoinho-media` e não são espelhados aqui.
-  "/etc/cups/cupsd.conf|services/cups/etc/cups/cupsd.conf"
-  "/usr/share/cups/drv/<arquivo-driver>.drv|services/cups/etc/cups/drv/<arquivo-driver>.drv"
+  # cupsd.conf é renderizado do .in pelo install.sh (IP e rede da instância): não é cópia, fica fora.
   # usuário nas (systemd --user)
   "/home/exemplo/.config/systemd/user/caddy-sync.service|hosts/desktop/systemd/caddy-sync.service"
   "/home/exemplo/.config/systemd/user/caddy-sync.timer|hosts/desktop/systemd/caddy-sync.timer"

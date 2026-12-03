@@ -334,6 +334,36 @@ files:
     group: root
     mode: "0755"
 
+  # Valores da LAN e da impressora (instância): o nftables.conf inclui o primeiro, a unit
+  # nas-dns-ll lê o segundo e o services/cups/bin/install.sh lê o terceiro. Modelos: *.example.* nas
+  # pastas de origem.
+  - name: nftables-lan
+    repo: instance
+    source: hosts/nas/etc/nftables-lan.nft
+    dest: /etc/nftables-lan.nft
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: nas-dns-ll-env
+    repo: instance
+    source: hosts/nas/etc/nas-dns-ll.env
+    dest: /etc/redemoinho/nas-dns-ll.env
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: cups-env
+    repo: instance
+    source: services/cups/cups.env
+    dest: /etc/redemoinho/cups.env
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
   # Valores da instância, copiados para o home do nas (0600). O subtitle-fix lê
   # REDEMOINHO_MEDIA_DIR de ~/.config/media/site.env (EnvironmentFile da unit).
   - name: media-site-env

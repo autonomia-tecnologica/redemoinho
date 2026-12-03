@@ -155,6 +155,8 @@ dropins: []
 
 symlinks: []
 
+# /etc/nftables-lan.nft (define `lan_net`, incluído pelo nftables.conf) vem da instância: copie
+# `hosts/desktop/examples/nftables-lan.example.nft` e ajuste; não entra no repo.
 files:
   - name: nftables
     repo: core

@@ -590,18 +590,23 @@ confere `stat -c '%i %h'` e o texto desta seção) e `make test-hosts/nas`. No N
 
 ## Impressora (CUPS)
 
-- Fila `<modelo-impressora>`: <marca-impressora> <modelo-impressora> no USB do NAS (`usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>`),
+- Fila `<fila-impressora>`: <marca-impressora> <modelo-impressora> no USB do NAS (`usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>`),
   driver brlaser no modelo <modelo-driver> (`/usr/share/cups/drv/<arquivo-driver>.drv`), compartilhada, A4,
   padrão do servidor. **Não espelhada** de propósito: o PPD e o estado moram em `/etc/cups` e a fila é
   criada/atualizada pelo `install.sh` (rodar de novo não duplica).
-- Serve em `http://<ip-nas-lan>:631/printers/<modelo-impressora>`, sem anunciar nada: **sem painel**
+- Serve em `http://<ip-nas-lan>:631/printers/<fila-impressora>`, sem anunciar nada: **sem painel**
   (`WebInterface No`; GET responde “Interface web está desabilitada” e `/admin` dá 426, não 404) e **sem
-  mDNS/Avahi** (pacote purgado, 5353 fechada). O cliente Windows chega por IP: na rede 100 direto, na 68
+  mDNS/Avahi** (pacote purgado, 5353 fechada). O cliente Windows chega por IP: na rede principal direto, na rede do <roteador-wifi>
   via NAT. O `cupsd` escuta só `127.0.0.1:631` e `<ip-nas-lan>:631`; não responde na tailnet nem em
   IPv6. O nftables repete: só TCP 631 de `<rede-lan>` na `enp3s0`. O `cups-browsed` (que veio com o
   `cups-filters`) fica desligado: a fila é fixa e não se quer fila dinâmica criada por descoberta.
-- O IP vem por DHCP: `<ip-nas-lan>` está reservado na <roteador-principal> (rede 100). Detalhes, cliente novo e desfazer:
+- O IP vem por DHCP: `<ip-nas-lan>` está reservado no <roteador-principal>. Detalhes, cliente novo e desfazer:
   `docs/services/cups.md`.
+- Valores da casa (rede da LAN, IP do NAS, link-local do DNS, dados da impressora) não ficam no repo:
+  `/etc/nftables-lan.nft` (`define lan_net`), `/etc/redemoinho/nas-dns-ll.env` (`DNS_LL`) e
+  `/etc/redemoinho/cups.env` vêm da instância; os modelos são `hosts/nas/examples/nftables-lan.example.nft`,
+  `hosts/nas/examples/nas-dns-ll.env.example` e `services/cups/cups.env.example`. Placeholders `<...>` nos
+  docs (`<ip-nas-lan>`, `<rede-lan>`, `<fila-impressora>` etc.) apontam para esses valores.
 
 ## Dados sincronizados (não são código; instalados à mão)
 

@@ -2,7 +2,7 @@
     "autosave": 5,
     "backup": true,
     "colorscheme": "escrita",
-    "escrita.printer": "<modelo-impressora>",
+    "escrita.printer": "",
     "ruler": false,
     "savecursor": true,
     "softwrap": true,

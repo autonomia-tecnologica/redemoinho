@@ -1,15 +1,16 @@
 #
-# cupsd.conf do NAS. Fonte de verdade: services/cups/etc/cups/cupsd.conf; instalar com
-# services/cups/bin/install.sh. Não usar `cupsctl` no NAS: ele reescreve o arquivo e perde estas linhas.
+# cupsd.conf do NAS (modelo). Fonte: services/cups/etc/cups/cupsd.conf.in. O install.sh troca
+# os marcadores de IP e de rede da LAN pelos valores da instância (cups.env) e grava /etc/cups/cupsd.conf.
+# Não usar `cupsctl` no NAS: ele reescreve o arquivo e perde estas linhas.
 #
 # Só local: o scheduler escuta no loopback, no IP da LAN e no socket. Nada de 0.0.0.0, nada de IPv6 e
 # nada da tailnet (faixa CGNAT da tailnet), nem `Listen`, nem `Allow`. Quem imprime é o Windows da pessoa dona na
-# rede 100, o desktop (<ip-desktop-lan>) e o próprio NAS.
+# rede principal, o desktop da LAN e o próprio NAS.
 #
 # Sem painel web e sem mDNS/Avahi: o CUPS só atende IPP. A administração é `lpadmin` por SSH (`nas` no
 # grupo lpadmin), e o cliente precisa saber o endereço (não há descoberta).
 #
-# O IP da LAN é fixo aqui, mas o Debian o pega por DHCP: a reserva do <ip-nas-lan> na <roteador-principal> (rede 100) é
+# O IP da LAN é fixo aqui, mas o Debian o pega por DHCP: a reserva do @IP_LAN@ no roteador principal é
 # obrigatória. É por esse IP que todo cliente chega; se ele mudar, o cupsd não abre a porta e as filas
 # quebram.
 
@@ -25,7 +26,7 @@ ErrorPolicy retry-job
 
 # Os únicos pontos de escuta: loopback, IP da LAN e o socket local. Ordem explícita, sem curinga.
 Listen 127.0.0.1:631
-Listen <ip-nas-lan>:631
+Listen @IP_LAN@:631
 Listen /run/cups/cups.sock
 
 # Sem descoberta: o CUPS não publica nada (o padrão do CUPS é anunciar por DNS-SD quando há suporte).
@@ -43,7 +44,7 @@ WebInterface No
 # Restringe o servidor à LAN e ao loopback (defesa em profundidade: o nftables repete a porta 631).
 <Location />
   Allow 127.0.0.1
-  Allow <rede-lan>
+  Allow @REDE_LAN@
   Order allow,deny
 </Location>
 
@@ -52,7 +53,7 @@ WebInterface No
   AuthType Default
   Require user @SYSTEM
   Allow 127.0.0.1
-  Allow <rede-lan>
+  Allow @REDE_LAN@
   Order allow,deny
 </Location>
 
@@ -60,7 +61,7 @@ WebInterface No
   AuthType Default
   Require user @SYSTEM
   Allow 127.0.0.1
-  Allow <rede-lan>
+  Allow @REDE_LAN@
   Order allow,deny
 </Location>
 
@@ -68,7 +69,7 @@ WebInterface No
   AuthType Default
   Require user @SYSTEM
   Allow 127.0.0.1
-  Allow <rede-lan>
+  Allow @REDE_LAN@
   Order allow,deny
 </Location>
 

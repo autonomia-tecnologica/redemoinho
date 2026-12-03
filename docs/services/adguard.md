@@ -36,7 +36,7 @@ Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 - `/etc/resolv.conf.head` (`hosts/nas/etc/resolv.conf.head`): o host resolve por `9.9.9.9`, sem o AdGuard.
 - nftables: regra da 53 para `fe80::/10` na LAN.
 - desktop (NetworkManager, "Wired connection 1"): DNS IPv4 `<ip-nas-lan>`, `ignore-auto-dns` nos dois,
-  IPv6 sem DNS (o NM não aceita o `<dns-ipv6-ll>%enp7s0` com zona; o RA entregaria também o `fe80::1` da <roteador-principal>).
+  IPv6 sem DNS (o NM não aceita o `<dns-ipv6-ll>%enp7s0` com zona; o RA entregaria também o `<ll-roteador>` da <roteador-principal>).
 
 ## Validação (29/11/2026)
 

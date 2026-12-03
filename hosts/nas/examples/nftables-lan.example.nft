@@ -1,0 +1,3 @@
+# Valores da LAN para /etc/nftables.conf do NAS (copie para /etc/nftables-lan.nft; o real fica em
+# instance/hosts/nas/etc/nftables-lan.nft e não entra no repo).
+define lan_net = <rede-lan>

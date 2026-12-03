@@ -313,7 +313,7 @@ end
 
 -- Print: `> print` (Ctrl-e, then print) or F9. Asks y/n, saves, then sends the file
 -- as plain text to the printer in the option escrita.printer (settings.json).
-config.RegisterCommonOption("escrita", "printer", "<modelo-impressora>")
+config.RegisterCommonOption("escrita", "printer", "")
 
 local function print_buffer(bp)
     local path = bp.Buf.Path
@@ -322,6 +322,10 @@ local function print_buffer(bp)
         return
     end
     local printer = config.GetGlobalOption("escrita.printer")
+    if printer == nil or printer == "" then
+        micro.InfoBar():Error("Escrita: defina escrita.printer no settings.json (nome da fila)")
+        return
+    end
     local name = path:match("([^/]+)$") or path
     micro.InfoBar():YNPrompt("Imprimir '" .. name .. "' em " .. printer .. "? (y/n)", function(yes, canceled)
         if canceled or not yes then
