@@ -386,7 +386,7 @@ def test_policy_tests_cover_plan_cases(catalog):
     assert tests["tag:homedesktop"]["accept"] == [
         "tag:proxy:443", "tag:proxy:9091", "tag:proxy:22", "tag:homenas:443", "tag:homenas:22"]
     assert tests["tag:homedesktop"]["deny"] == ["tag:proxy:80", "tag:homenas:80", "tag:proxy:45876"]
-    # NAS: 443, Authelia e SSH (backup, ) para o proxy; não alcança o desktop.
+    # NAS: 443, Authelia e SSH (backup) para o proxy; não alcança o desktop.
     assert tests["tag:homenas"]["accept"] == ["tag:proxy:443", "tag:proxy:9091", "tag:proxy:22",
                                               "tag:homedesktop:45876", "tag:proxy:45876"]
     assert {"tag:homedesktop:22", "tag:homedesktop:443"} <= set(tests["tag:homenas"]["deny"])

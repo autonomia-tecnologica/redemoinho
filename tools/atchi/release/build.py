@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     published = sorted((where / "dist").iterdir())
     for built in published:
         shutil.copy2(built, ROOT / "dist" / built.name)
-    # : the SBOM, beside the binaries. Every number it carries is read
+    #: the SBOM, beside the binaries. Every number it carries is read
     # from the checkout at ROOT (`builder.json` and the two requirements
     # files), and none of it depends on the container that just ran, so it is
     # written from the HOST.

@@ -2,7 +2,7 @@
 
 . Página estática que lista os nós, os serviços e as portas do Redemoinho a partir dos três
 YAMLs do repositório. Sem estado em tempo real e sem JavaScript. O desenho isométrico com estado por
-nó (v2, com Kuma e Beszel) fica para depois do .
+nó (v2, com Kuma e Beszel) fica para depois.
 
 - Acesso: `https://map.<dominio>`, só admin pela tailnet, atrás do Authelia
   (`forward_auth`) e do gate de IP admin do Caddy do NAS (`hosts/desktop/services.yaml`, host `map`).
@@ -51,7 +51,7 @@ Alterou serviço, porta, nó ou tag? Rode `build.py` e versione o `app/index.htm
 
 ## Subir no NAS
 
-O clone de produção é `/srv/redemoinho` (Syncthing, ); o diretório `app/` chega versionado. O
+O clone de produção é `/srv/redemoinho` (Syncthing); o diretório `app/` chega versionado. O
 stack está declarado em `hosts/nas/deploy.yaml`; o caminho normal é o `hosts/nas/deploy.py --apply` no
 desktop. Para subir só este stack à mão:
 

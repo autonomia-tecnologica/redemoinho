@@ -1,10 +1,10 @@
 # desktop: serviços, Caddy, backup e alertas
 
-O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Desde o  o Caddy do desktop volta a
+O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. o Caddy do desktop volta a
 servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); ficou desligado de
 29/11/2026 até lá. Para ligar, `systemctl --user link` +
 `enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
-`streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing, ) `photos.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
+`streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing) `photos.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
 `caddy-sync --node nas`) desde 27/11/2026; `map.` desde 01/12/2026. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
@@ -29,7 +29,7 @@ Esta pasta é dona do que roda nesta máquina:
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
 - `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
-  em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026, ).
+  em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026).
 - `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
@@ -44,7 +44,7 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/opencode.service`: sobe o servidor do OpenCode no login se ele não estiver de pé; a
   `ExecCondition` só deixa rodar quando `opencode service status` falha, então nunca reinicia um servidor vivo.
 - `bin/setup-gamer.sh`: mede o usuário `gamer`, a home do `user`, a biblioteca Steam compartilhada e as
-  units; imprime o plano para a pessoa rodar com sudo (nunca eleva privilégio sozinho, ).
+  units; imprime o plano para a pessoa rodar com sudo (nunca eleva privilégio sozinho).
 - `systemd/gamer-session.service`: unit de sistema do VT2, com `PAMName=login` e `User=gamer`, que roda o
   `gamer-session` (gamescope + Steam Big Picture).
 - `systemd/sunshine.service`: unit de **usuário** do `gamer` (não habilitada), iniciada pelo `gamer-session`
@@ -55,7 +55,7 @@ O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README
 **lê** o `services.yaml` daqui (um sentido: `hosts/vps/scripts/render.py` gera a policy, os
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `hosts/vps/`: o único contato é ler `hosts/vps/people.yaml` como dado (grupos e tags), e o
-daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS desde o ).
+daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS).
 
 ## IOMMU e passthrough da VL805
 
@@ -86,7 +86,7 @@ passthrough não está pronto sem isolamento.
 
 ## Caddy do desktop
 
-**Ligado de novo desde o **, servindo só `opencode.`. Ficou desligado de 29/11/2026 até
+**Ligado de novo **, servindo só `opencode.`. Ficou desligado de 29/11/2026 até
 lá.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
@@ -248,7 +248,7 @@ ligar uma vez com `systemctl --user link ~/Repos/redemoinho/hosts/desktop/system
 
 ## Backup da VPS: saiu do desktop
 
-O backup diário da VPS roda no **NAS** desde o  (`services/backup/bin/backup-vps.sh`, na unit
+O backup diário da VPS roda no **NAS** (`services/backup/bin/backup-vps.sh`, na unit
 `nas-backup`, com cópia no HD de backup e no B2). Os arquivos `bin/backup-vps*` e os units
 `vps-backup.{service,timer}` saíram deste repo; nada mais agenda o backup pelo desktop. Para a
 descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção "Backup da VPS".
@@ -256,7 +256,7 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 ## Daemon de alertas
 
 `bin/alerts-daemon.py` (Python stdlib; unit `--user` `alerts-daemon.service`, `Restart=always`) faz no desktop o que o
-APK antigo fazia no A17 (`apps/alertas/`, fora do build desde a ), com as mesmas regras:
+APK antigo fazia no A17 (`apps/alertas/`, fora do build), com as mesmas regras:
 
 - Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
   (usuário `desktop`; `~nas/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
@@ -276,7 +276,7 @@ Instalar (usuário, sem root):
 Ver: `systemctl --user status alerts-daemon.service` e `journalctl --user -u alerts-daemon.service`.
 
 Os checks do antigo `vps-monitor` (health, certificado, nó homedesktop, disco da VPS) saíram com o script; viram
-monitores do Uptime Kuma (, `services/uptime-kuma/`).
+monitores do Uptime Kuma (`services/uptime-kuma/`).
 
 ## Syncthing do desktop
 
@@ -326,7 +326,7 @@ do `deploy.yaml`. Ambas são `never`: só rodam com a tag explícita.
 
 Os testes cobrem o catálogo, o `desktop.caddy`, o lint, os grupos e IPs dos gates, a instalação
 atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify injetados, sem rede).
-O  tem testes próprios: as units e a config do Sunshine são lidas (usuário `gamer`, VT2,
+ tem testes próprios: as units e a config do Sunshine são lidas (usuário `gamer`, VT2,
 PAM, só o Steam na lista) e o `bin/setup-gamer.sh` roda com `getent`, `id`, `systemctl` e `sudo` de
 stub no PATH, sem criar usuário nem tocar em `/etc`.
 O backup da VPS tem os seus testes em `services/backup/tests/`.
@@ -344,11 +344,11 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 | Series-manager `8989`, Movie-manager `7878`, Indexer `9696`, Subtitles `6767`, Torrent-client RPC `9091` | `redemoinho-media/services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado desde 27/11/2026) | em `127.0.0.1` |
 | Books `8080` | `redemoinho-media/services/books/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada desde 27/11/2026) | em `127.0.0.1` |
 | Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
-| LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026, ) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
+| LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
 | **Streaming `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/streaming/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do <usuario>)**, ver abaixo |
 | Torrent-client P2P | `redemoinho-media/services/media/compose.yaml` (NAS): **sem porta publicada**; o Torrent-client usa a rede do `vpn-client` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
-| **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2, ), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
-| KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (; KDE Connect não usado, só fechado, não desinstalado) |
+| **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
+| KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (KDE Connect não usado, só fechado, não desinstalado) |
 
 ## Firewall do desktop
 
@@ -371,7 +371,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
   `oneshot` sem `RemainAfterExit`, então `systemctl is-active` mostra `inactive (dead)` mesmo com as regras
   carregadas: conferir com `nft list table inet desktop`.
 - **UDP 41641 de entrada liberado** em `enp7s0` (IPv4 e IPv6), para o WireGuard do Tailscale (decisão da sessão,
-  mesmo padrão do NAS, ).
+  mesmo padrão do NAS).
 - **Pendência em aberto:** o NAS (`<IP-tailnet>`) ainda não alcança `<IP-tailnet>` (ping, 443 e 22000 sem resposta),
   mesmo com UDP 41641 liberado. Os pacotes WireGuard do NAS chegam à `enp7s0` e nenhum ICMP do NAS aparece no
   `tailscale0`. Suspeita: política de ACL da tailnet, aplicada pelo próprio `tailscaled` depois do nftables (não

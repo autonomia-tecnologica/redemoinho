@@ -15,7 +15,7 @@
 #
 # Ordem: authelia antes de headscale (o configtest do Headscale exige o issuer no ar).
 # Caddy: nunca reiniciado; se o Caddyfile ou o internal.caddy mudou, `caddy reload` (sem queda).
-# O bind mount não muda o container, então sem o reload a config nova não entra (visto no ).
+# O bind mount não muda o container, então sem o reload a config nova não entra (visto).
 #
 # Variáveis (padrões da VPS; os testes apontam para diretórios temporários e para DOCKER/CURL falsos):
 #   INFRA, VPN_ROOT, SECRETS, CONFIG_STATE_DIR, DOCKER, CURL,

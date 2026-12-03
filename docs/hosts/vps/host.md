@@ -5,14 +5,14 @@ sessão do Authelia.
  da rede pessoal. Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `streaming`,
 `series-manager`, `movie-manager`, `indexer`, `subtitles` e `torrent-client` pelo Caddy do NAS (desde 27/11/2026), e `books`,
-`photos` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (, `hosts/desktop/`). O deploy
-(cloud-init, nftables, fail2ban, segredos por pipe) é a .
+`photos` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (`hosts/desktop/`). O deploy
+(cloud-init, nftables, fail2ban, segredos por pipe) é.
 
 ## Mapa
 
 | Caminho | O que é |
 |---|---|
-| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (, `<IP-tailnet>:45876`) e o Redis da sessão `redis:8.12.0-alpine` (, `127.0.0.1:6379`). Rede do host. |
+| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (`<IP-tailnet>:45876`) e o Redis da sessão `redis:8.12.0-alpine` (`127.0.0.1:6379`). Rede do host. |
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/cloudflare@v0.2.4`. |
 | `caddy/Caddyfile` | `vpn.`, `auth.` e `import internal.caddy` (que traz só `apps.`). Sem curinga: o `*.<dominio>` é do desktop. |
 | `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local. Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
@@ -45,7 +45,7 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `hosts/deskt
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
   **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
-  `<IP-tailnet>` (desktop, ); os A antigos de serviços que saíram do desktop (`books`, `photos`,
+  `<IP-tailnet>` (desktop); os A antigos de serviços que saíram do desktop (`books`, `photos`,
   `at`) saem da Cloudflare; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
   tailnet). O `extra-records.json` traz um A por host, na tailnet.
 
@@ -95,7 +95,7 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 - `group:guest`: `tcp:443` para `tag:homedesktop` (serviços do desktop), `tcp:443` para `tag:homenas` (NAS) e `tcp:443` para `tag:proxy` (só `apps`).
 - `tag:homedesktop` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do desktop) e `tcp:22` (SSH do deploy, que roda no desktop). Não há grant
   `tag:proxy` para `tag:homedesktop`: a VPS não alcança as portas do desktop.
-- `tag:homenas` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do NAS) e `tcp:22` (SSH do backup da VPS, que roda no NAS; ). Só a VPS: o NAS não alcança a 22 de mais ninguém.
+- `tag:homenas` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do NAS) e `tcp:22` (SSH do backup da VPS, que roda no NAS). Só a VPS: o NAS não alcança a 22 de mais ninguém.
 - `tag:homedesktop` para `tag:homenas`: `tcp:443` (o desktop abre os apps do NAS) e `tcp:22`.
 - `tagOwners`: `tag:proxy`, `tag:homedesktop` e `tag:homenas` só `group:admins`.
 - `tests`: `<usuario>@` aceita; `carla@` aceita `tag:proxy:443`, `tag:homedesktop:443` e `tag:homenas:443`, e nega `tag:proxy:22`,
@@ -108,7 +108,7 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 O bloco `tests` roda no `policy set` e no boot. Os usuários `<usuario>` e `carla` precisam existir no
 Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
-## Sessão (Redis, )
+## Sessão (Redis)
 
 O Authelia guardava a sessão em memória: qualquer `docker restart authelia` (o `up` faz um quando a
 config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta para
@@ -166,7 +166,7 @@ gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arqui
   é o que o Authelia lê.
 
 O digest do cliente OIDC sai de `authelia crypto hash generate pbkdf2 --variant sha512`. O valor
-em claro não pode ir em argv (Biblioteca/Tecnologia/README.md): a  gera o digest a partir do arquivo.
+em claro não pode ir em argv (Biblioteca/Tecnologia/README.md): gera o digest a partir do arquivo.
 
 O Caddy da VPS monta um `resolv.conf` público próprio (`host/caddy/resolv.conf`, sobre
 `/etc/resolv.conf` do contêiner). O `resolv.conf` do host não serve: o `systemd-resolved` da VPS manda
@@ -195,7 +195,7 @@ Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao vi
   Streaming, não aqui.
 - **Books:** `books-server` precisa de autenticação ou ficar só na tailnet (hoje sem login no
   app; o catálogo marca login `app`).
-- **Photos:** publica só em `127.0.0.1:2283` (redemoinho-media/services/photos, ). Atendido pelo Caddy do desktop, direto (sem o salto pela VPS).
+- **Photos:** publica só em `127.0.0.1:2283` (redemoinho-media/services/photos). Atendido pelo Caddy do desktop, direto (sem o salto pela VPS).
 - **Atualização do `node-map.json`:** o `infra-sync.timer` roda o `node-map.sh` a cada minuto.
   O gate de admin (`admin-ips.caddy`) é do desktop (`caddy-sync.timer`).
 
@@ -205,7 +205,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
 - `docker compose -f compose.yaml config -q`: ok.
 - Build `caddy/Dockerfile`: ok, `caddy list-modules` mostra `dns.providers.cloudflare`.
-- (histórico, antes da ) `caddy validate` com `Caddyfile` + `internal.caddy` + os gates gerados
+- (histórico, antes) `caddy validate` com `Caddyfile` + `internal.caddy` + os gates gerados
   pela VPS na época: `Valid configuration`.
 - `authelia validate-config` (`X_AUTHELIA_CONFIG_FILTERS=template`, segredos de teste): ok.
 - `headscale configtest`: falha sozinho com o bloco `oidc` porque o issuer
@@ -226,7 +226,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   (com o token de teste em `/run/secrets/cloudflare_dns01_token`): `Valid configuration` nos dois.
 - `docker compose -f compose.yaml config -q`: ok.
 - `scripts/acl-probe.sh --dry-run`: 0 FALHA.
-- Não rodado: `headscale policy check`, `authelia validate-config` e o resto da  que depende de
+- Não rodado: `headscale policy check`, `authelia validate-config` e o resto que depende de
   VPS ou desktop real ( e deploy).
 
 ## Decidido (pela sessão, por padrão)
@@ -237,14 +237,14 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   se houver). Só `at` e as
   *arr usam forward_auth. `photos` (login `oidc`) não usa forward_auth: o app de celular não passa por ele;
   o login é o OIDC do próprio Photos no Authelia, e o gate de IP admin continua na frente.
-  Histórico: o  mudou o `streaming` (Authelia one_factor + SSO do plugin Remote Auth) e o
+  Histórico: mudou o `streaming` (Authelia one_factor + SSO do plugin Remote Auth) e o
   `arquivos` saiu.
 - Cabeçalho do IP de origem para o app: `X-VPN-Client-IP`, sobrescrito pelo Caddy (o cliente não
   forja).
 - Imagem do app: `python:3.13.5-slim-bookworm` (tag exata), usuário não-root.
 - `disable_check_updates: true` no Headscale (sem chamada de versão para fora).
 
-##  (só o repo, nada implantado)
+## (só o repo, nada implantado)
 
 - A VPS não gera mais `admin-ips.caddy` nem `files-ips.caddy` (`bin/admin-ips.sh` saiu; o `infra-sync.service`
   só roda o `node-map.sh`). O gate de admin é do desktop (`gates.py`). O grupo `files` saiu de `people.yaml`,
@@ -294,9 +294,9 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   `ssh nas 'sudo systemd-run --on-active=900 --unit=tailscaled-volta systemctl start tailscaled; sudo systemctl stop tailscaled'`
 
   Espera-se um único "NAS fora do ar" no A17 cerca de 15 min depois, e "NAS voltou" depois que o tailscaled
-  voltar. Um blink menor que 15 min não avisa. O A17 depende do APK do .
+  voltar. Um blink menor que 15 min não avisa. O A17 depende do APK.
 
-##  (agente do Beszel na VPS; só o repo, nada implantado)
+## (agente do Beszel na VPS; só o repo, nada implantado)
 
 - `pytest hosts/vps/scripts/tests`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
 - `python3 -I hosts/desktop/scripts/render.py --lint`: ok.
@@ -305,7 +305,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
 - `deploy.sh --dry-run`: lista `BESZEL_KEY [presente]` e o passo `beszel (agent.env)`; nada enviado à VPS.
 
-##  (sessão do Authelia no Redis; só o repo, nada implantado)
+## (sessão do Authelia no Redis; só o repo, nada implantado)
 
 - `pytest hosts/vps/scripts/tests`: 174 passando (148 antes; +25 em `test_redis_session.py` e +1
   caso em `test_config_restart.py`).

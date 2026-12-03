@@ -1,6 +1,6 @@
 # Uptime Kuma no NAS (painel "está de pé")
 
-, fatia da central de monitoramento, com SMART do . Desde 29/11/2026. Stack: `compose.yaml`; `bin/push.sh`
+, fatia da central de monitoramento, com SMART. Desde 29/11/2026. Stack: `compose.yaml`; `bin/push.sh`
 (heartbeat a um monitor Push); `bin/vigia.sh` (containers unhealthy, HD de backup e SMART dos discos, por push); `systemd/` (timer
 do vigia). Imagem `louislam/uptime-kuma:2.5.12` (estável 2.x mais nova em 29/11/2026; a 3.0 ainda é beta).
 
@@ -144,13 +144,13 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon
   - loopback `http://127.0.0.1:3001/` = 302 (redirect de setup/entry page), `/dashboard` = 200;
   - `https://status.<dominio>/` pela tailnet, sem sessão = 302 para `auth.<dominio>` (Authelia);
   - monitores 1 a 6 verdes; certificados `vps` 77 dias e `ntfy-tls` 87 dias;
-  - push manual `push.sh nas-backup up "teste manual (aceite )"` = rc 0;
+  - push manual `push.sh nas-backup up "teste manual (aceite)"` = rc 0;
   - vigia: `vigia.sh` rc 0; timer `uptime-kuma-vigia.timer` linkado e habilitado (a cada 5 min);
   - alerta de teste: monitor de teste "teste-alerta (apagar)" (push, 60 s, sem push) caiu; a mensagem chegou ao tópico
     `alerts` com o título `teste-alerta (apagar) Down [Uptime-Kuma]`; o monitor de teste foi apagado (`successDeleted`).
 - Espelho: `bash hosts/nas/test-espelho.sh` = iguais 64, diferentes 0, erros 0.
 - Em aberto: o refresh do token do A17 na VPS (depois das 20:20 UTC) e a contagem das consultas do A17 ao ntfy no log do
-  Caddy do NAS (agora legível pelo `nas`); não é do Kuma e fica na .
+  Caddy do NAS (agora legível pelo `nas`); não é do Kuma e fica.
 - Decidido: nós da tailnet fora do Kuma (ver Monitores); login do Kuma desligado, conta de admin guardada no NAS.
 
 ## Variáveis no NAS

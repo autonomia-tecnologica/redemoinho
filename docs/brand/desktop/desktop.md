@@ -132,6 +132,6 @@ normalizado.
 
 - aplicar o tema no Sway/Waybar/Rofi (sessão de temas; não nesta rodada);
 - decidir o token monoespaçado e regenerar os temas (sessão de temas);
-- **launcher Android**: escolher e suportar (, `../android/launchers.md`);
+- **launcher Android**: escolher e suportar (`../android/launchers.md`);
 - Android: mesma grade, caixa segura menor e pacote de ícone do **launcher Android**;
 - migrar os ícones de serviço de terceiros para os logos oficiais.

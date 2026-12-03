@@ -49,7 +49,7 @@ A tabela abaixo continua como **referência histórica** do que foi instalado à
 manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não está (ex.: `daemon.json`,
 `sudoers`, `nftables.conf`, `sshd`, CUPS e fstab) segue manual e é o que a tabela registra.
 
-## Aplicar no NAS (, )
+## Aplicar no NAS 
 
 O repo público não traz mais os valores reais deste host (caminho do disco de mídia, domínio do vigia,
 drop-in do Docker, sudoers). Eles vivem na instância (`instance/`) e o deploy copia de lá. Passos, um
@@ -75,19 +75,19 @@ Sem `instance/hosts/nas/deploy.yaml`, `deploy.py` para com `deploy: falta o mani
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
 | `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `hosts/nas/etc/docker/daemon.json` | `sudo install -m 0644 hosts/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
-| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel; ) | `instance/hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f instance/hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root instance/hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-espelho.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo ...`) | sim |
-| `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`; ) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
-| `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker; ) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
-| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS; ) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila; ) | sim |
-| `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7; ) | `services/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
-| `/etc/resolv.conf.head` (DNS do host: Quad9 direto, sem depender do AdGuard; ) | `hosts/nas/etc/resolv.conf.head` | `sudo install -m 0644 -o root -g root hosts/nas/etc/resolv.conf.head /etc/resolv.conf.head`; o dhcpcd põe o bloco na frente no próximo lease; para já, `sudo sh -c '{ cat /etc/resolv.conf.head; cat /etc/resolv.conf; } > /etc/resolv.conf.tmp && mv /etc/resolv.conf.tmp /etc/resolv.conf'` | sim |
-| `/etc/systemd/system/nas-dns-ll.service` (`<dns-ipv6-ll>` no `enp3s0`, DNS IPv6 da casa; ) | `hosts/nas/etc/systemd/system/nas-dns-ll.service` | `sudo install -m 0644 -o root -g root hosts/nas/etc/systemd/system/nas-dns-ll.service /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-dns-ll.service` | sim |
-| `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian; ) | `hosts/nas/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root hosts/nas/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
+| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel) | `instance/hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f instance/hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root instance/hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-espelho.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo...`) | sim |
+| `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
+| `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
+| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila) | sim |
+| `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7) | `services/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
+| `/etc/resolv.conf.head` (DNS do host: Quad9 direto, sem depender do AdGuard) | `hosts/nas/etc/resolv.conf.head` | `sudo install -m 0644 -o root -g root hosts/nas/etc/resolv.conf.head /etc/resolv.conf.head`; o dhcpcd põe o bloco na frente no próximo lease; para já, `sudo sh -c '{ cat /etc/resolv.conf.head; cat /etc/resolv.conf; } > /etc/resolv.conf.tmp && mv /etc/resolv.conf.tmp /etc/resolv.conf'` | sim |
+| `/etc/systemd/system/nas-dns-ll.service` (`<dns-ipv6-ll>` no `enp3s0`, DNS IPv6 da casa) | `hosts/nas/etc/systemd/system/nas-dns-ll.service` | `sudo install -m 0644 -o root -g root hosts/nas/etc/systemd/system/nas-dns-ll.service /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-dns-ll.service` | sim |
+| `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian) | `hosts/nas/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root hosts/nas/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
 | `/etc/systemd/system/nas-backup.service` e `.timer` | `services/backup/systemd/` | `sudo install -m 0644 services/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
-| `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `nas`; ) | `services/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/ntfy/systemd/ntfy-heartbeat.service services/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/ntfy/bin/heartbeat.sh`, espelhado) | sim |
-| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `nas`; ; lê `DOMAIN` de `~nas/.config/watch-vps/site.env`, instalado pelo `deploy.py --apply` a partir de `instance/hosts/nas/watch-vps.env`) | `hosts/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root hosts/nas/systemd/watch-vps.service hosts/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `hosts/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/hosts/nas/bin/`) | sim |
+| `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `nas`) | `services/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/ntfy/systemd/ntfy-heartbeat.service services/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/ntfy/bin/heartbeat.sh`, espelhado) | sim |
+| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `nas`;; lê `DOMAIN` de `~nas/.config/watch-vps/site.env`, instalado pelo `deploy.py --apply` a partir de `instance/hosts/nas/watch-vps.env`) | `hosts/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root hosts/nas/systemd/watch-vps.service hosts/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `hosts/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/hosts/nas/bin/`) | sim |
 | `/etc/systemd/system/docker.service.d/requires-media.conf` | `instance/services/media/systemd/docker-requires-media.conf` (a fonte real; o modelo público é `redemoinho-media/services/media/systemd/docker-requires-media.conf.example`) | `deploy.py --apply` (drop-in `docker-requires-media`; sem reiniciar o Docker) | sim |
-| pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele; ) | não |
+| pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele) | não |
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 | nenhuma | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
 | `/usr/local/sbin/backup-mount` (link simbólico) | `redemoinho-media/services/photos/bin/backup-mount.sh` | no checkout de `redemoinho-media`: `sudo ln -s "$PWD/services/photos/bin/backup-mount.sh" /usr/local/sbin/backup-mount` | sim |
 | `/etc/fstab`, linha do `~` | (sem arquivo; a linha é esta) | `<uuid-disco> ~ ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
@@ -98,7 +98,7 @@ porque a senha é digitada à mão por `backup-mount`. O espelho `hosts/nas/etc/
 para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-branch). As
 demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
 
-## Cifra do NVMe (, 02/12/2026)
+## Cifra do NVMe (/12/2026)
 
 Decisão do arquiteto (02/12/2026): quando o NVMe chegar, o disco inteiro é cifrado. O LUKS2 cobre o sistema e a
 `protegida`, com LVM dentro; o `/boot` fica em claro, porque o GRUB não abre LUKS2 com Argon2id. O destravamento
@@ -347,9 +347,9 @@ Regras de implantação:
 | `~nas/.config/systemd/user/caddy-sync.service` (link) | `hosts/desktop/systemd/caddy-sync.service` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.service` | sim |
 | `~nas/.config/systemd/user/caddy-sync.timer` (link) | `hosts/desktop/systemd/caddy-sync.timer` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.timer`; `systemctl --user enable --now caddy-sync.timer` | sim |
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
-| `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min;  e 145) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
+| `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
-## Remote git do redemoinho (, 01/12/2026)
+## Remote git do redemoinho (/12/2026)
 
 `/srv/redemoinho` é um clone do repo público `git@github.com:org-exemplo/redemoinho.git`
 (branch `main`), por SSH com deploy key só de leitura. O deploy do dia a dia é `python3
@@ -381,7 +381,7 @@ Esta fatia é preparatória: muda `hosts/nas/deploy.yaml`, o `deploy.py`, os scr
 o `test-espelho.sh` e esta documentação. Nada no NAS é tocado por ela; o deploy antigo continua igual
 até a aplicação. A ordem abaixo assume que o `main` público já passou pelo 256 e contém este commit.
 
-A aplicação no NAS depende do : o `main` público precisa estar atualizado com o histórico
+A aplicação no NAS depende: o `main` público precisa estar atualizado com o histórico
 sanitizado. O checkout local é o histórico pré-rewrite (com `instance/dotfiles/secrets.enc.yaml` e dados reais)
 e não é empurrado para o repo público; quem publica o snapshot sanitizado é o 256. Daqui em diante, o
 checkout local serve para rodar o `deploy.py` e mandar os scripts por stdin, não para push no público.
@@ -435,8 +435,8 @@ inclui decidir o que fazer com a cópia no B2.
 ## Stacks Docker Compose
 
 Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um
-clone do repo público, dono `nas`, que o `deploy.py --apply` avança (; antes era um bare local
-com hook `post-receive`, , e antes disso `/srv/home`, link para as pastas do Syncthing). Mudou
+clone do repo público, dono `nas`, que o `deploy.py --apply` avança (antes era um bare local
+com hook `post-receive`,, e antes disso `/srv/home`, link para as pastas do Syncthing). Mudou
 compose ou arquivo montado: depois que o 256 atualizar o `main` público, rode `python3
 hosts/nas/deploy.py --apply` no desktop; ele faz o `pull --ff-only` e sobe só o stack que mudou. Os
 stacks de mídia (`books`, `photos`, `streaming` e `media`) vêm do clone do repo `redemoinho-media`.
@@ -457,7 +457,7 @@ Os containers e os projetos Compose em execução (27/11/2026):
 | `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | nenhum (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa, desde 29/11/2026. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `~/Apps/ntfy`. |
 | `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé", desde 29/11/2026. Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
 | `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente), desde 29/11/2026. Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; dados `~/Apps/beszel` (dono `952:944`). Ver `docs/services/beszel.md`. |
-| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra, desde 28/11/2026 (Harness saiu em 29/11/2026); dist (APKs da suíte + iconpack, ), desde 01/12/2026 (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
+| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra, desde 28/11/2026 (Harness saiu em 29/11/2026); dist (APKs da suíte + iconpack), desde 01/12/2026 (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
 
 ## Hardlink do Movie-manager/Series-manager
@@ -519,7 +519,7 @@ ssh nas "docker logs series-manager 2>&1 | grep -iE 'hardlink|copying|cross-devi
 
 Estado em 01/12/2026 (`~/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
 no HDD do `~`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
-confirmar isso, o aceite do  não está atendido e a saída (mover a raiz de download para o
+confirmar isso, o aceite não está atendido e a saída (mover a raiz de download para o
 mesmo filesystem da mídia, ou aceitar a cópia) é decisão do <usuario>; nenhuma alteração é feita por
 este procedimento.
 
@@ -527,7 +527,7 @@ Validação sem NAS: `bash hosts/nas/tests/test_hardlink.sh` (cria dois nomes em
 confere `stat -c '%i %h'` e o texto desta seção) e `make test-hosts/nas`. No NAS, depois do probe:
 `bash hosts/nas/test-espelho.sh`.
 
-## Impressora (CUPS, )
+## Impressora (CUPS)
 
 - Fila `<modelo-impressora>`: <marca-impressora> <modelo-impressora> no USB do NAS (`usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>`),
   driver brlaser no modelo <modelo-driver> (`/usr/share/cups/drv/<arquivo-driver>.drv`), compartilhada, A4,
@@ -559,7 +559,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
 - `~nas/.config/caddy/internal-auth.env` (`0600`): também `NTFY_AUTHZ` (Bearer do usuário interno `caddy` no ntfy; ver `docs/services/ntfy.md`).
 - `~nas/.config/ntfy/alerts-test.token` (`0600`, dir `0700`): token só de escrita do publicador de teste no ntfy. Ver `docs/services/ntfy.md`.
 - `~nas/.config/ntfy/public-topic` (`0600`): tópico público do ntfy.sh, cópia do desktop (`~/.config/alerts-app/public-topic`); o vigia `watch-vps` lê. Copiado à mão, nunca impresso.
-- `~nas/.config/ntfy/heartbeat.token` (`0600`): token só de escrita em `alerts-heartbeat` (heartbeat da central, , usuário `alerts-heartbeat` do ntfy). Ver `docs/services/ntfy.md`, seção Heartbeat.
+- `~nas/.config/ntfy/heartbeat.token` (`0600`): token só de escrita em `alerts-heartbeat` (heartbeat da central,, usuário `alerts-heartbeat` do ntfy). Ver `docs/services/ntfy.md`, seção Heartbeat.
 - `~nas/.config/uptime-kuma/` (dir `0700`): `ntfy.token` (só escrita em `alerts`) e `push-<nome>.token` (monitores Push), `0600`. Ver `docs/services/uptime-kuma.md`.
 - `~nas/.config/beszel/` (dir `0700`): `superuser.pass` (senha do superusuário do hub) e `.env` (chave pública do hub), `0600`. Ver `docs/services/beszel.md`.
 - `~nas/.config/ntfy/beszel.token` (`0600`): token só de escrita em `alerts` (usuário `beszel`). Ver `docs/services/ntfy.md`.
@@ -573,8 +573,8 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
   pública da VPS, fixada. Ver `docs/services/backup.md`, seção Backup da VPS.
 - `~nas/.docker/.token_seed` (e `buildx/`): estado do Docker buildx, com semente de token. Não é config do repo.
 - `~nas/.ssh/authorized_keys`: chaves públicas de acesso. Não espelhado. Hoje: a `id_ed25519.pub` do
-  <usuario> (, 29/11/2026), que o  adota no deploy e no `ssh nas`. A `nas_ed25519` foi
-  tirada; a chave do agente sai daqui no . Revogar: tirar a linha da chave.
+  <usuario> (/11/2026), que adota no deploy e no `ssh nas`. A `nas_ed25519` foi
+  tirada; a chave do agente sai daqui. Revogar: tirar a linha da chave.
 
 ## Derivados e restos (não são config; não espelhados)
 
@@ -599,12 +599,12 @@ instalados fora do manifesto.
 `sudo cat` + `cmp` e confere o clone: commit, limpeza, `origin` no repo público e `core.sshCommand` da
 deploy key. Só imprime caminhos e veredito. Sai com 1 se algo difere.
 
-Desde o , o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `nas` e,
+, o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `nas` e,
 como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present”. Para rodar, libere `sudo cat` só na hora
 (fora da allowlist permanente) ou adapte o teste para uma sessão com `ssh -t`. A automação do NAS não depende dele.
 
 Desde 29/11/2026 o que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
-o clone do NAS está no mesmo commit que o HEAD local e sem mudança local; desde o  confere também que ele
+o clone do NAS está no mesmo commit que o HEAD local e sem mudança local; confere também que ele
 puxa do repo público e que o `core.sshCommand` aponta para a deploy key. Os pares são só o que está instalado fora do
 clone (`/etc`, `/usr/local`, units do usuário `nas`, `.stignore` da Biblioteca); o hook `post-receive` saiu da lista
 junto com o bare antigo.

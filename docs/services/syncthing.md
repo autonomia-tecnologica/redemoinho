@@ -42,11 +42,11 @@ Recuperar: GUI (`syncthing.`) → pasta Biblioteca → Versões, ou copiar de `.
 `config.xml`, fora do repo). Apagar a pasta raiz num nó não apaga nos outros (o marcador `.stfolder` some e a pasta
 para com erro); apagar subpasta ou arquivo apaga em todos.
 
-## Pastas Códigos, Config e Infra (, 28/11/2026 a 29/11/2026)
+## Pastas Códigos, Config e Infra (/11/2026 a 29/11/2026)
 
 Sincronizaram entre o desktop e o NAS (ids `codigos`, `config`, `infra`) até 29/11/2026, quando viraram o repo
 `redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por deploy key
-(`README.md` da raiz, ). Saíram dos dois nós e do
+(`README.md` da raiz). Saíram dos dois nós e do
 `compose.yaml`. A última cópia ficou só no HD, em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (e no B2);
 a do NAS foi apagada em 29/11/2026 (<usuario>), depois de igualar o HD a ela.
 
@@ -107,18 +107,18 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
 
 ## Pendências
 
-- Pastas além da Biblioteca e o S24 entram em outras fatias (, Obsidian).
+- Pastas além da Biblioteca e o S24 entram em outras fatias (Obsidian).
 
 ## Checagem
 
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
     bash hosts/nas/test-espelho.sh     # da raiz do repo, no desktop
 
-## Pasta dist (, 01/12/2026)
+## Pasta dist (/12/2026)
 
 Os APKs da suíte que vão ao celular: `painel.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
-`apps.apk` e `alertas.apk` saíram do build e do `dist/` na  (o painel os substitui). Cada
+`apps.apk` e `alertas.apk` saíram do build e do `dist/` (o painel os substitui). Cada
 `build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
 A pasta `Apps` antiga (id `temp`, só rótulo e caminhos renomeados em 29/11/2026) saiu do Syncthing, do
 NAS e do celular; a `dist/` entra com id novo.

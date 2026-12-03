@@ -153,7 +153,7 @@ O snapshot já aplicado no A17 fica em `brand/android/kvaesitso/a17.kvaesitso`; 
 exportar de novo, use **Configurações → Backup e Restauração → Restauração** e escolha esse arquivo.
 Privacidade, data, versão, hash e a regra de regravar estão em `kvaesitso/README.md`.
 
-## Aplicar no aparelho (validação do )
+## Aplicar no aparelho (validação)
 
 1. instalar o Kvaesitso pelo F-Droid/IzzyOnDroid;
 2. instalar o APK assinado do pacote Redemoinho;

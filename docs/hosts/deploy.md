@@ -68,7 +68,7 @@ com o host (validacao de schema e painel sem transporte).
     packages do `deploy.yaml`). A lista é um snapshot antigo; confira antes.
   - Para ver a diferença sem instalar: `redemoinho deploy desktop --check --tags pkgs_all` (ou
     `--tags pkgs`). O `--check` só mostra a lista de faltantes.
-- O `deploy_runner.py` do desktop sai do uso quando o  apagar os scripts legados.
+- O `deploy_runner.py` do desktop sai do uso quando apagar os scripts legados.
 
 ## Testes
 

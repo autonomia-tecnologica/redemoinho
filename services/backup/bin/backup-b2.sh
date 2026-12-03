@@ -2,7 +2,7 @@
 #
 # Espelha o HD de backup inteiro (/mnt/Backup) no Backblaze B2, cifrado pelo remote crypt `b2crypt`
 # (mesma senha e salt do antigo `glacier`). Roda no NAS pela unit nas-backup.service, depois do
-# backup-radicale.sh. .
+# backup-radicale.sh..
 #
 # Política:
 #   - `rclone sync`: o remoto fica igual ao HD; o que some do HD some do B2.

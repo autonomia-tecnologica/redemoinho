@@ -222,7 +222,7 @@ class KdeTests(BuildCase):
                     self.assertLess(int(red), int(blue))
 
     def test_other_platforms_and_the_terminal_keep_their_red(self):
-        #  is KDE-only: theme (Claude/OpenCode/yazi/herdr/web), Android
+        # is KDE-only: theme (Claude/OpenCode/yazi/herdr/web), Android
         # and launcher keep their red; the terminal ANSI 1/9 does not change.
         self.assertEqual(TOKENS["theme"]["dark"]["bad"], "#f87171")
         self.assertEqual(TOKENS["platform"]["android"]["dark"]["bad"], "#f87171")

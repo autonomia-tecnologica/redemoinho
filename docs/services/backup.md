@@ -24,7 +24,7 @@ timer diário, 03:30):
    `systemctl --failed`).
 3. **HD inteiro no B2**: `bin/backup-b2.sh` espelha `/mnt/Backup` em `b2crypt:` (inclui `Syncthing/`) (crypt sobre
    `b2:nas-backup-3a8f2417/backup`, Backblaze B2, região eu-central-003). Mesma senha e salt do antigo remote
-   `glacier`. , 28/11/2026 (antes: S3 Deep Archive, ).
+   `glacier`. /11/2026 (antes: S3 Deep Archive).
 
 Ordem e falhas: se o HD não estiver montado (`/mnt/Backup` sem `Media/`), a unit falha antes de gravar ou
 enviar qualquer coisa (o `backup-syncthing.sh` também confere o HD antes do `--delete`) e aparece em `systemctl --failed`. Log no journal (`journalctl -u nas-backup`).
@@ -68,7 +68,7 @@ Quem puxa é o NAS (antes era o desktop, /63). `bin/backup-vps.sh` roda como roo
   `/srv/infra/backup/`) escreve um tar.gz pela saída: os bancos do Headscale e do Authelia (snapshot pela API de backup
   do sqlite), `noise_private.key`, `derp_server_private.key`, o JWK do Authelia, `authelia_storage_key` (sem ela o TOTP
   guardado no banco não abre; decidido pelo <usuario>, 29/11/2026), `users.yml` e `MANIFEST.sha256`.
-  Fica **fora** do tar o Redis da sessão do Authelia (`/srv/vpn/redis`, ): sessão é descartável
+  Fica **fora** do tar o Redis da sessão do Authelia (`/srv/vpn/redis`): sessão é descartável
   e a senha dele é regerada na restauração.
 - cifra com **age** para a chave **pública** de `vps-age-recipient.txt` (a mesma de `dotfiles/.sops.yaml`; não é segredo,
   então cifrar não precisa de segredo no NAS). Grava `/mnt/Backup/VPS/vps-AAAAMMDDTHHMMSSZ.tar.gz.age`, 0600.
@@ -140,7 +140,7 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
 - **Radicale**: tar do dia no HD (`/mnt/Backup/Radicale/`). Extrair em pasta vazia; os `.ics` ficam em
   `collections/collection-root/<usuario>/`. Conferir: 27 VTODO e 28 VEVENT nos `.ics` (o `.Radicale.cache` repete
   os itens e não conta).
-- **HD inteiro** (passo a passo testado em 29/11/2026, ): `rclone copy b2crypt:<pasta> <destino>` com um
+- **HD inteiro** (passo a passo testado em 29/11/2026): `rclone copy b2crypt:<pasta> <destino>` com um
   `rclone.conf` que tem as seções `b2` (chave temporária, só leitura) e `b2crypt` (copiada do NAS). Sem espera nem
   taxa de restauração; baixar é grátis até 3x o guardado por mês. Arquivo apagado há menos de 90 dias:
   `--b2-versions` ou `--b2-version-at`.
@@ -170,12 +170,12 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
 
 ## Status
 
--  (28/11/2026): bucket, regra de 90 dias e chave criados e testados do desktop. `rclone.conf` instalado
+- (28/11/2026): bucket, regra de 90 dias e chave criados e testados do desktop. `rclone.conf` instalado
   no NAS; primeiro envio completo às 16:22 (sucesso, 103 GiB, 46 mil arquivos no bucket). Bucket S3 `backup-rclone-crypt` e usuário IAM `backup-nas` apagados.
--  (28/11/2026): `bin/backup-syncthing.sh` no lugar do envio direto do Syncthing; `Produtividade/` do HD
+- (28/11/2026): `bin/backup-syncthing.sh` no lugar do envio direto do Syncthing; `Produtividade/` do HD
   congelado, marcado "a remover" em `docs/services/backup.md` (não apagado sem confirmação explícita do <usuario>).
--  (28/11/2026): `bin/backup-vaultwarden.sh` na unit `nas-backup`, antes do `backup-syncthing.sh` e do `backup-b2.sh`.
--  (29/11/2026): `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`hosts/desktop/bin/`);
+- (28/11/2026): `bin/backup-vaultwarden.sh` na unit `nas-backup`, antes do `backup-syncthing.sh` e do `backup-b2.sh`.
+- (29/11/2026): `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`hosts/desktop/bin/`);
   os units `vps-backup.{service,timer}` do desktop saíram do repo. ACL: `tag:homenas` -> `tag:proxy:22` (só isso;
   `render.py`, teste `test_policy_homenas_ssh_only_to_proxy`, `policy.hujson` regenerado, deploy com `--com-testes`).
   A `authelia_storage_key` entrou no backup. Rodada completa do `nas-backup` (systemctl start, `Result=success`):

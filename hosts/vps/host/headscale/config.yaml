@@ -63,7 +63,7 @@ policy:
 dns:
   magic_dns: true
   base_domain: ts.example.test
-  # : sem override, cada aparelho usa o próprio DNS (em casa, o NAS/AdGuard). O global é só o
+  #: sem override, cada aparelho usa o próprio DNS (em casa, o NAS/AdGuard). O global é só o
   # que o Tailscale usa onde não consegue ler o DNS do sistema (Android): sem ele, o Android no 4G fica
   # sem DNS. Quad9 (o Tailscale fala DoH com esses IPs).
   override_local_dns: false

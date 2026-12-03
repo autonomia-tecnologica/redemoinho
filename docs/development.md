@@ -24,10 +24,10 @@ depois (`needs: lint`), um `make test-<pasta>` por suíte.
 |---|---|---|---|---|
 | Python | PEP 8, biblioteca padrão antes de dependência; type hint onde ajuda, não em tudo | 4 espaços, 100 colunas, UTF-8 e LF | `unittest` ou `pytest` em `<camada>/tests`, na suíte da pasta | `ruff.toml` (`E4`, `E7`, `E9`, `F`, `W`); `mypy` nos alvos de `MYPY_TARGETS` |
 | Shell | bash com `set -euo pipefail`; POSIX `sh` só com o motivo no cabeçalho do script | 2 espaços, 100 colunas | teste na suíte da pasta quando há lógica; script de cola não ganha teste artificial | `.shellcheckrc` (`shell=bash`, severidade `warning`) |
-| Java (legado) | só `apps/painel` até o ; código novo não nasce em Java | 4 espaços, 100 colunas | `apps/tests/` | dívida de migração para Kotlin; fora do `make lint` |
+| Java (legado) | só `apps/painel` até; código novo não nasce em Java | 4 espaços, 100 colunas | `apps/tests/` | dívida de migração para Kotlin; fora do `make lint` |
 | JavaScript | ES2022, `"use strict"`, sem framework nem bundler; front estático quando basta | 2 espaços, 100 colunas | teste na suíte da pasta quando houver lógica | sem linter no `make lint` hoje; se crescer, entra com o motivo no item |
 | Lua | Lua 5.4; configuração de micro/nvim, script pequeno com uma responsabilidade | 4 espaços, 100 colunas | teste quando houver comportamento; config pura não | sem linter no `make lint` hoje |
-| Kotlin | padrão de todo Android a partir do ; sem Gradle e sem AndroidX | 4 espaços, 100 colunas | `apps/tests/`, build com `kotlinc` + `d8` | ; `kotlinc` em `deps/android.txt` |
+| Kotlin | padrão de todo Android a partir; sem Gradle e sem AndroidX | 4 espaços, 100 colunas | `apps/tests/`, build com `kotlinc` + `d8` |; `kotlinc` em `deps/android.txt` |
 | Rust (futuro) | só entra com motivo declarado no item **e** no `ARCH.md`; até lá não é linguagem do repo | `rustfmt`, 4 espaços, 100 colunas | `cargo test` na suíte da pasta | motivo no item e no `ARCH.md`; `clippy` entra no `make lint` junto |
 | Markdown | GitHub Flavored Markdown, texto objetivo e técnico, sem slogan; uma ideia por parágrafo | 100 colunas (guia), 2 espaços, sem quebra dura desnecessária | link e exemplo conferidos no item ou na suíte quando automatizável | `.editorconfig`; sem lint de Markdown no `make lint` hoje |
 | Config (JSON, YAML, TOML, INI, XML) | chave minúscula, comentário só quando o motivo não é óbvio; sem segredo | 2 espaços (XML: 4), UTF-8 e LF, newline no fim | teste da pasta quando o comportamento depende do arquivo | `.editorconfig`; parser no teste quando há lógica |
@@ -49,7 +49,7 @@ decisão e a fatia entrega, na mesma rodada:
 6. a linha nesta tabela.
 
 Sem os seis itens a linguagem não é adotada. Exceção existente não vira precedente: Java fica só até
-o ; Gradle e AndroidX continuam fora do Android.
+; Gradle e AndroidX continuam fora do Android.
 
 ## Teste
 

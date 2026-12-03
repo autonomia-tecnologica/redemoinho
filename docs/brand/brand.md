@@ -28,7 +28,7 @@ imagem nem script (o script recusa).
 | cores por ícone | só navy e moon. Steel, blue e glow não entram no ícone: ficam na interface (ver Dúvidas) |
 | monocromático | só o traço, com fundo transparente; o sistema pinta pelo alfa |
 
-Os ícones de serviço próprios e os de app (`apps/`, ) usam a mesma grade, o mesmo traço e as mesmas duas cores. O logo de serviço de terceiro mantém a cor oficial e usa a placa navy.
+Os ícones de serviço próprios e os de app (`apps/`) usam a mesma grade, o mesmo traço e as mesmas duas cores. O logo de serviço de terceiro mantém a cor oficial e usa a placa navy.
 
 ## Ícones de interface
 
@@ -39,7 +39,7 @@ A família de interface mora em `ui/` e é outra grade: viewBox 24, traço 2, `s
 
 A fonte é `ui/`; `ui/make_ui_icons.py` valida a família e copia os SVG para
 `hosts/vps/host/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
-do sistema até o .
+do sistema até.
 
 ## Identidade (Luna)
 
@@ -97,7 +97,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `android/make_android_iconpack.py` | gera o pacote ADW do Kvaesitso e o APK separado; `--check` compara sem escrever |
 | `android/README.md` | a porta Android: o launcher Kvaesitso, o contrato da tela principal, o pacote de ícones e a aplicação no aparelho |
-| `android/launchers.md` | a escolha do launcher Android (Kvaesitso, ) e o que ele lê do pacote ADW |
+| `android/launchers.md` | a escolha do launcher Android (Kvaesitso) e o que ele lê do pacote ADW |
 | `android/iconpack/` | pacote ADW gerado: `appfilter.xml`, `drawable.xml`, `iconpack.xml`, `AndroidManifest.xml` e os drawables adaptativos |
 | `apps/tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `services/tests/test_make_services.py` | testes dos serviços: 16 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
@@ -182,7 +182,7 @@ Saída de `ui/make_ui_icons.py`: cópia byte a byte de `brand/ui/*.svg` em
 `hosts/vps/host/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).
 
 O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
-git; o que for adotado de vez entra no `dotfiles/` pelo  ou por um item próprio, sempre a
+git; o que for adotado de vez entra no `dotfiles/` ou por um item próprio, sempre a
 partir dos tokens. Hoje o `dotfiles/` já adotou `sway/redemoinho-colors.conf`, `waybar/style.css`,
 `rofi/redemoinho.rasi`, `ghostty/redemoinho` e `gtk-{3,4}.0/gtk.css`; o `theme/tests/test_tokens.py`
 cobra que essas cópias sejam idênticas ao gerado.

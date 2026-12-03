@@ -24,7 +24,7 @@ arquivo muda de dono, a linha correspondente muda junto.
 - O `gate.py` roda como hook do Claude Code nos eventos `SessionStart`, `UserPromptSubmit`,
   `PostToolUse` (leitura) e `PreToolUse` (escrita e pergunta).
 - `gate.py render` traduz cada item `tipo: deny` do `enforced.yaml` em `permissions.deny` e registra os
-  hooks fixos do gate; o  define o matcher de escrita. O `settings.json` desta pasta é o
+  hooks fixos do gate; define o matcher de escrita. O `settings.json` desta pasta é o
   resultado versionado.
 - A settings gerada do perfil usa o `enforced.yaml` instalado quando ele existe e cai no
   `settings.json` versionado quando não existe.

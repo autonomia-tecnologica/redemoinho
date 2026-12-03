@@ -1,7 +1,7 @@
 """Android: o artefato único dos APKs da suíte, só no tema escuro.
 
 Gera `values/colors.xml` (escuro) e `Luna.java` a partir de `platform.android.dark` e de
-`type`/`space`/`radius`/`bar`. O Redemoinho só suporta tema escuro (ARCH.md, ):
+`type`/`space`/`radius`/`bar`. O Redemoinho só suporta tema escuro (ARCH.md):
 não há `values-night` nem paleta clara. Gerador puro: devolve texto e não escreve arquivo.
 """
 from __future__ import annotations

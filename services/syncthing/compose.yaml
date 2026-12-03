@@ -9,7 +9,7 @@
 # conhecem por endereço fixo (tcp://$TAILNET_IP_NAS:22000 e tcp://$TAILNET_IP_PC:22000).
 # Config (chave de API, ids, senha da GUI): $APPS_ROOT/syncthing/config. Não vai para o repo.
 # Dados: $APPS_ROOT/syncthing/Biblioteca (disco B, sem cifra, como o Radicale).
-# APKs: $APPS_ROOT/syncthing/dist (a pasta `dist/` do repo no desktop; ).
+# APKs: $APPS_ROOT/syncthing/dist (a pasta `dist/` do repo no desktop).
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
 

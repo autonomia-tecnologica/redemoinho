@@ -30,7 +30,7 @@ ls ~/.local/share/icons/Redemoinho/scalable/apps | head
 
 | menu | como consome ícone | como apontar | estado |
 |---|---|---|---|
-| **nwg-menu** (atual) | tema de ícones do sistema | CSS `menu-start.css` gerado dos tokens | escolhido no ; busca, categorias, fixados e energia |
+| **nwg-menu** (atual) | tema de ícones do sistema | CSS `menu-start.css` gerado dos tokens | escolhido; busca, categorias, fixados e energia |
 | **Rofi** | tema de ícones do sistema; `icon-theme` | `rofi -show drun -icon-theme Redemoinho` ou `icon-theme: "Redemoinho";` | `drun` avulso; tema `redemoinho.rasi` |
 | **Fuzzel** | XDG; `icon-theme` no `fuzzel.ini` | `icon-theme=Redemoinho` | candidato Wayland puro |
 | **Wofi** | GTK/tema do sistema | `icon-theme` no `config` | candidato leve |

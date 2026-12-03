@@ -28,7 +28,7 @@ import sys
 ENTRY = "atchi/__main__.py"
 
 # The file this build derives, and it is a rule of the PLATFORM: `.exe` on
-# Windows, `.bin` on Linux and macOS (§3, ). `.app` was refused: on the
+# Windows, `.bin` on Linux and macOS (§3). `.app` was refused: on the
 # Mac it is a BUNDLE, and the product promises one file.
 #
 # Written by hand because a spec runs before the package is importable: the

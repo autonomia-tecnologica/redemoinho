@@ -38,7 +38,7 @@ roda o gerador.
    EndeavourOS e outros derivados são compatibilidade, não dependência. Não introduza pacote ou
    caminho de derivado; as dependências do desktop estão declaradas em `dotfiles/pkg/arch-base.txt`.
    Android e web são portas; serviço/portal vem por último (consome os
-   mesmos SVGs). O **launcher Android** é o  (pacote de ícones + `monochrome`), não o
+   mesmos SVGs). O **launcher Android** é (pacote de ícones + `monochrome`), não o
    Rofi/Fuzzel do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
    backlog.
 3. **Escolha o gancho menos invasivo**, nesta ordem:
@@ -88,7 +88,7 @@ Nada acima pede root. O destino do `install-icons` é
 | Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |
 | Android (apps) | `brand/dist/android/values/colors.xml` e `brand/dist/android/Luna.java` (copiados pelo `build.py`) | consumir o artefato; ícone adaptativo pela grade | cor nova no app |
-| Launcher Android | `brand/android/`, `docs/brand/ICONS.md` | : launcher FOSS + Lawnicons + pacote Redemoinho | criar pacote antes de escolher o launcher |
+| Launcher Android | `brand/android/`, `docs/brand/ICONS.md` |: launcher FOSS + Lawnicons + pacote Redemoinho | criar pacote antes de escolher o launcher |
 | Web/portal | `brand/dist/web/tokens.css`, ícones em `brand/{services,ui}/` | copiar para o estático do portal | CSS com hex solto |
 
 ## Ícones
@@ -131,7 +131,7 @@ Nada acima pede root. O destino do `install-icons` é
 - Precisa escolher o **launcher Android** ou mudar a fonte para monoespaçada (decisão
   de token na sessão de temas).
 - O pedido é para GNOME, KDE/Plasma, X11 ou Windows/macOS nativo; o alvo é Sway + Arch Linux base.
-  Emulador fora do Arch é o , futuro.
+  Emulador fora do Arch é, futuro.
 - Precisa de fork de app de terceiro.
 - A regra e o pedido se contradizem (ex.: "deixa o logo colorido" num ícone próprio, "clareia o
   fundo" na identidade escura).

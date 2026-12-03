@@ -1,6 +1,6 @@
 """O APK do painel consome o mesmo artefato Android gerado, sem repetir valores.
 
-O Redemoinho é dark-only (ARCH.md, ): o artefato, os temas e o portal não têm
+O Redemoinho é dark-only (ARCH.md): o artefato, os temas e o portal não têm
 variante clara. Rodar da raiz da worktree:
     python3 -m unittest discover -s apps/shared/tests -p 'test_*.py'
 """

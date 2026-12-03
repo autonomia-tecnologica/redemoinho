@@ -70,7 +70,7 @@ conta permite.
 - Arquivos de outro dono, fora do alcance do agente.
 
 **Hoje não há essa garantia.** O agente roda com a sua conta, e isso está marcado como não implementado
-(`R-ISO-01`). Usuário dedicado e arquivos de outro dono são o objetivo do  do backlog, que está
+(`R-ISO-01`). Usuário dedicado e arquivos de outro dono são o objetivo do backlog, que está
 pausado e é outra categoria de trabalho.
 
 **Atrito (reduz erro, não é barreira):**

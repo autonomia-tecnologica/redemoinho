@@ -1,6 +1,6 @@
 """Catálogos e helpers de fixture compartilhados pelos testes do render do desktop.
 
-Não é `test_*.py`: o pytest não coleta este arquivo. O  tirou daqui a duplicação
+Não é `test_*.py`: o pytest não coleta este arquivo. tirou daqui a duplicação
 que empurrava `test_render.py` acima do freio de tamanho (`tests/test_architecture.py`).
 """
 

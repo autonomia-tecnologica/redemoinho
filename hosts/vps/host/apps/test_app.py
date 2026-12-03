@@ -149,7 +149,7 @@ def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
         "name": "painel", "label": "Painel", "description": "Painel da casa",
         "href": "redemoinho://painel", "icon": None,
     }
-    # O Alertas saiu do portal na ; o sino virou aba nativa do painel.
+    # O Alertas saiu do portal; o sino virou aba nativa do painel.
     assert app.api_item({"name": "alertas", "href": "redemoinho://alertas"})["icon"] is None
 
 

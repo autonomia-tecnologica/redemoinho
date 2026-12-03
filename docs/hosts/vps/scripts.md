@@ -13,7 +13,7 @@ e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só bibliotec
   - `policy.hujson`: policy completa do Headscale (grupos de `people.yaml`, `tagOwners`, grants e bloco `tests`).
     Grants: admins para tudo; guest para `tag:homedesktop` e `tag:homenas` em 443 (serviços do desktop e do
     NAS) e para `tag:proxy` em 443 (`apps`); `tag:homedesktop` para `tag:proxy` em 443 e 9091 (Authelia,
-    forward_auth do desktop); `tag:homenas` para `tag:proxy` em 443, 9091 e 22 (backup da VPS, ); `tag:homedesktop` para
+    forward_auth do desktop); `tag:homenas` para `tag:proxy` em 443, 9091 e 22 (backup da VPS); `tag:homedesktop` para
     `tag:homenas` em 443 e 22. Não há grant de `tag:proxy` para nenhuma das duas tags. Sem 80. JSON estrito, para o `jq`. A
     cópia versionada em `../host/headscale/` tem de ser igual; o teste `test_committed_policy_matches_render`
     confere. O deploy envia uma versão **sem** `tests` no primeiro deploy (ver "Deploy").
@@ -123,7 +123,7 @@ o conteúdo de um bind mount muda. Por isso o `bootstrap.sh up` chama `restart_c
 
 - Authelia: `host/authelia/configuration.yml`, `users.yml` (em `/srv/vpn/authelia/`) e os segredos e digest
   em `/etc/infra/secrets/authelia/` que ele lê, inclusive `authelia_redis_password` (senha do Redis da
-  sessão, : mudou, o Authelia reinicia e passa a usar a senha nova).
+  sessão,: mudou, o Authelia reinicia e passa a usar a senha nova).
 - Headscale: `host/headscale/config.yaml`, `policy.hujson` e `headscale_oidc_client_secret`.
 - Caddy (`Caddyfile`, `internal.caddy`): nunca reinicia; se mudou, `caddy reload` dentro do container (sem queda).
 
@@ -143,7 +143,7 @@ O Redis da sessão fica fora do `restart_changed`: o `up` recria o container del
 Authelia (`--force-recreate`), o que aplica `redis.conf` e a senha derivada pelo `gen`; o AOF em
 `$VPN_ROOT/redis` preserva as sessões, então recriar não desloga ninguém.
 
-## Firewall (nftables, )
+## Firewall (nftables)
 
 O ruleset é `../host/nftables/infra.nft` (tabela `inet infra`). A regra da porta 22 vem de
 `/etc/infra/nftables/ssh.nft`, incluído dentro da chain `input`: antes do lock, `tcp dport 22 accept`
@@ -184,7 +184,7 @@ do painel da VPS (break-glass). Não precisa de rede nem de chave SSH:
    fora antes de fechar o console.
 
 Se o nftables estiver bloqueando algo, `nft -f /etc/nftables.conf` recarrega o arquivo do repo. Para
-tirar só a tabela do  sem reabrir o resto: `nft delete table inet infra` (a VPS fica sem firewall
+tirar só a tabela sem reabrir o resto: `nft delete table inet infra` (a VPS fica sem firewall
 até o próximo carregamento).
 
 ## Segredos (só nomes; valores fora do repo)
@@ -201,7 +201,7 @@ Ver `../host/README.md`. Exemplo de linha do `users.yml` (não é usuário real;
 #     groups: [vpn, admins]
 ```
 
-## Validação da  (16/11/2026, só o repo)
+## Validação (16/11/2026, só o repo)
 
 - `pytest hosts/desktop/scripts/tests`: 39 passando. `pytest hosts/vps/scripts/tests`: 99 passando.
 - `python3 -I hosts/desktop/scripts/render.py --lint`: ok. `python3 -I hosts/vps/scripts/render.py <dir>`: gera

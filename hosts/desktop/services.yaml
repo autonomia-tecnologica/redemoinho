@@ -108,7 +108,7 @@ services:
     description: DNS Seguro
     port: 3000
     exposure: admin
-    note: AdGuard Home no NAS (services/adguard, container com network_mode host, desde 29/11/2026; ). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
+    note: AdGuard Home no NAS (services/adguard, container com network_mode host, desde 29/11/2026). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
 
   - name: uptime-kuma
     node: nas
@@ -127,7 +127,7 @@ services:
     port: 8090
     exposure: admin
     bypass_paths: ["/_/*"]
-    note: Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026; ). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. `/_/` (tela de administração do hub) vai direto ao hub, sem forward_auth e ainda sob o gate, porque o Remote-Email do Authelia derrubava a sessão do superusuário. Se a tela ainda quebrar nas chamadas /api, a alternativa é a porta separada só na tailnet (services/beszel/README.md). O superusuário fica no NAS, fora do repo.
+    note: Beszel no NAS (services/beszel, hub e agente, desde 29/11/2026). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. `/_/` (tela de administração do hub) vai direto ao hub, sem forward_auth e ainda sob o gate, porque o Remote-Email do Authelia derrubava a sessão do superusuário. Se a tela ainda quebrar nas chamadas /api, a alternativa é a porta separada só na tailnet (services/beszel/README.md). O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
     node: nas
@@ -138,7 +138,7 @@ services:
     exposure: admin
     header_up:
       Authorization: "{env.NTFY_AUTHZ}"
-    note: ntfy no NAS (services/ntfy, container próprio, desde 29/11/2026; ). Serviço de push da casa. Login pelo Authelia (forward_auth, two_factor como o Syncthing; prioridade máxima na rede doméstica). Nenhuma conta humana no ntfy; o Caddy injeta Authorization Bearer de NTFY_AUTHZ (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; token do usuário interno `caddy`, leitura e escrita em alerts*). Gate de IP admin. Publica só em 127.0.0.1:8093 do NAS.
+    note: ntfy no NAS (services/ntfy, container próprio, desde 29/11/2026). Serviço de push da casa. Login pelo Authelia (forward_auth, two_factor como o Syncthing; prioridade máxima na rede doméstica). Nenhuma conta humana no ntfy; o Caddy injeta Authorization Bearer de NTFY_AUTHZ (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; token do usuário interno `caddy`, leitura e escrita em alerts*). Gate de IP admin. Publica só em 127.0.0.1:8093 do NAS.
 
   - name: radicale
     node: nas
@@ -237,5 +237,5 @@ services:
     description: Nós, serviços e portas
     port: 8094
     exposure: admin
-    note: Mapa textual da rede (services/netmap, ). Container caddy:2.11.9-alpine servindo services/netmap/app em 127.0.0.1:8094 do NAS; a página é gerada por build.py a partir deste catálogo, de people.yaml e de vps.yaml. Login pelo Authelia (forward_auth, admins) + gate de IP admin. Sem estado em tempo real; o isométrico (v2) fica para depois do .
+    note: Mapa textual da rede (services/netmap). Container caddy:2.11.9-alpine servindo services/netmap/app em 127.0.0.1:8094 do NAS; a página é gerada por build.py a partir deste catálogo, de people.yaml e de vps.yaml. Login pelo Authelia (forward_auth, admins) + gate de IP admin. Sem estado em tempo real; o isométrico (v2) fica para depois.
 

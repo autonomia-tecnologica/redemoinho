@@ -73,7 +73,7 @@ final class Oauth {
         String state = random(16);
         // A audience só casa com a URL exata; o resource (RFC 8707) casa por prefixo de caminho, e é
         // ele que deixa o Bearer valer em /alerts/json etc. (testado num Authelia 4.39.28 local). Uma
-        // de cada por serviço: ntfy (notificações) e metrics (tela de máquinas, ).
+        // de cada por serviço: ntfy (notificações) e metrics (tela de máquinas).
         java.util.List<String> kv = new java.util.ArrayList<>(java.util.Arrays.asList(
                 "client_id", CLIENT_ID,
                 "response_type", "code",

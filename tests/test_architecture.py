@@ -6,12 +6,12 @@ camadas na direção proibida. Também cobra a ficha `ARCH.md` de cada camada, p
 o detalhe que saiu da raiz não sumir. Só `unittest` e stdlib: sem
 dependência nova.
 
-Desde o , também é o freio de tamanho de arquivo: arquivo-fonte
+, também é o freio de tamanho de arquivo: arquivo-fonte
 (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) com mais de 600 linhas reprova, e a saída
 é quebrar em módulos, não acrescentar exceção. Os 7 arquivos que já passavam do
 limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
 cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
-600) reprova para sair no mesmo commit. Desde o , arquivo sob pasta
+600) reprova para sair no mesmo commit., arquivo sob pasta
 oculta de código (`.local`, `.config`) entra na conta; só pasta gerada, cache ou
 ambiente local fica fora.
 
@@ -20,7 +20,7 @@ módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
 `instance/dotfiles/secrets.enc.yaml`) é acesso por caminho, então não precisa de
 allowlist de import.
 
-Desde o , também é o freio de root de máquina no público: caminho de
+, também é o freio de root de máquina no público: caminho de
 `/etc`, cloud-init, sudoers ou unit de sistema em `hosts/` reprova, e só a
 instância (`instance/`, fora do git do público) pode carregá-lo. O que já
 existia no público fica em `MACHINE_ROOT_EXCEPTIONS`; cada fatia esvazia a
