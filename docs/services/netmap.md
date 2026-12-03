@@ -68,7 +68,7 @@ A rota `map.` é gerada pelo `render.py` do Caddy do NAS a partir do catálogo; 
 
 - A página mostra a topologia declarada nos YAMLs, não o que está no ar.
 - Sem checagem ao vivo, sem alerta e sem estado por nó.
-- A v2 (isométrico e estado via Kuma/Beszel) é item novo, depois do 127.
+- A v2 (isométrico e estado via Kuma/Beszel) é item futuro.
 
 ## Variáveis no NAS
 

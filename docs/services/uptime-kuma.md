@@ -61,9 +61,9 @@ Estado em 29/11/2026, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). N
 | 1 | `nas-backup` | Push (`push-nas-backup.token`) | última linha de `nas-backup.service` | 26 h | sem push em 26 h (backup diário ou B2 parado) |
 | 2 | `containers` | Push (`push-containers.token`) | `bin/vigia.sh` | 10 min | algum container do NAS unhealthy |
 | 3 | `hd` | Push (`push-hd.token`) | `bin/vigia.sh` | 10 min | HD de backup desmontado |
-| 4 | `ntfy` | HTTP | `http://127.0.0.1:8093/v1/health` | 60 s | o ntfy não responde (: filho do grupo `NAS`, sem notificação própria) |
+| 4 | `ntfy` | HTTP | `http://127.0.0.1:8093/v1/health` | 60 s | o ntfy não responde (filho do grupo `NAS`, sem notificação própria) |
 | 5 | `vps` | HTTP + aviso de validade | `https://vpn.<dominio>/health` | 300 s | Headscale/VPS fora, ou certificado com menos de 14 dias |
-| 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.<dominio>/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias (: filho do grupo `NAS`, sem notificação própria) |
+| 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.<dominio>/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias (filho do grupo `NAS`, sem notificação própria) |
 | nenhum | `smart-<disco>` (um por disco físico, ex. `smart-sda`) | Push (`push-smart-<disco>.token`) | `bin/vigia.sh` | 10 min | SMART do disco não PASSED, ou `sudo -n smartctl -H` falhou |
 
 Certificados: o aviso é do próprio monitor HTTPS do Kuma (`tlsExpiryNotifyDays` = [14]). Decidido (sessão, 29/11/2026):

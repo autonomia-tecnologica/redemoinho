@@ -167,7 +167,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Caixa: escrita no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive `config.yaml`); leitura (só leitura) dos repos irmãos declarados no `config.yaml` e do resto do sistema; código do workspace e repo irmão read-only.
 - Sessão principal em `acceptEdits`; `auto` só dentro da caixa; sem caixa, não.
 - `bypassPermissions` só por escolha da pessoa; `deny` vale em todo modo.
-- Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio. Irmão lê irmão (só leitura, ); repo não edita repo irmão: pede por mensagem e quem edita é a sessão do irmão.
+- Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio. Irmão lê irmão (só leitura; repo não edita repo irmão: pede por mensagem e quem edita é a sessão do irmão.
 - A categoria administrativa é negada por padrão; a lista concreta é dado do freio, não regra.
   Detalhe em `regras/permissions.md`.
 - Toda ação deixa rastro; pendência de freio em código vai para `Segurança`.

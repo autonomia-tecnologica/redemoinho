@@ -63,7 +63,7 @@ PY
 ## Decisões
 
 - `bash /tmp/pendencia-<slug>.sh decisoes` lista as decisões pendentes.
-- `bash /tmp/pendencia-<slug>.sh responder` question e grava `key=valor` em `/tmp/pendencia.decisoes`,
+- `bash /tmp/pendencia-<slug>.sh responder` pergunta e grava `key=valor` em `/tmp/pendencia.decisoes`,
   com a sessão.
 - A sessão lê esse arquivo e registra no `ARCH.md` ou no backlog, conforme o caso.
 

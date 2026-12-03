@@ -227,7 +227,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `docker compose -f compose.yaml config -q`: ok.
 - `scripts/acl-probe.sh --dry-run`: 0 FALHA.
 - Não rodado: `headscale policy check`, `authelia validate-config` e o resto que depende de
-  VPS ou desktop real ( e deploy).
+  VPS ou desktop real (e deploy).
 
 ## Decidido (pela sessão, por padrão)
 
@@ -244,7 +244,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - Imagem do app: `python:3.13.5-slim-bookworm` (tag exata), usuário não-root.
 - `disable_check_updates: true` no Headscale (sem chamada de versão para fora).
 
-## (só o repo, nada implantado)
+## Gates e grupos (só o repo, nada implantado)
 
 - A VPS não gera mais `admin-ips.caddy` nem `files-ips.caddy` (`bin/admin-ips.sh` saiu; o `infra-sync.service`
   só roda o `node-map.sh`). O gate de admin é do desktop (`gates.py`). O grupo `files` saiu de `people.yaml`,
@@ -296,7 +296,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Espera-se um único "NAS fora do ar" no A17 cerca de 15 min depois, e "NAS voltou" depois que o tailscaled
   voltar. Um blink menor que 15 min não avisa. O A17 depende do APK.
 
-## (agente do Beszel na VPS; só o repo, nada implantado)
+## Agente do Beszel na VPS (só o repo, nada implantado)
 
 - `pytest hosts/vps/scripts/tests`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
 - `python3 -I hosts/desktop/scripts/render.py --lint`: ok.
@@ -305,7 +305,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
 - `deploy.sh --dry-run`: lista `BESZEL_KEY [presente]` e o passo `beszel (agent.env)`; nada enviado à VPS.
 
-## (sessão do Authelia no Redis; só o repo, nada implantado)
+## Sessão do Authelia no Redis (só o repo, nada implantado)
 
 - `pytest hosts/vps/scripts/tests`: 174 passando (148 antes; +25 em `test_redis_session.py` e +1
   caso em `test_config_restart.py`).

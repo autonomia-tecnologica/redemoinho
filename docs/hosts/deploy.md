@@ -82,6 +82,6 @@ VPS.
 
 ## Fora desta fatia
 
-A API do painel que consome o plano e item separado. Aplicar no VPS
+A API do painel que consome o plano é item separado. Aplicar na VPS
 continua manual pelo `deploy.sh`; o runner novo nao substitui o firewall, os
 segredos nem o `bootstrap.sh`.
