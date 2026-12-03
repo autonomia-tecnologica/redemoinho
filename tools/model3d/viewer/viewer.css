@@ -47,3 +47,9 @@ button:focus-visible, input:focus-visible, li:focus-visible { outline: 2px solid
 .check { display: flex; align-items: center; gap: var(--luna-space-8); padding: var(--luna-space-4) 0; }
 .check input { accent-color: var(--luna-accent); }
 [hidden] { display: none !important; }
+
+#parts li.group { margin-top: var(--luna-space-8); font-size: var(--luna-text-label); font-weight: var(--luna-weight-label); text-transform: uppercase; letter-spacing: var(--luna-tracking-label); color: var(--luna-muted); border-color: var(--luna-line); }
+#parts li.group[aria-expanded="true"] .chev { transform: rotate(90deg); }
+#parts li.group .count { margin-left: auto; font-weight: normal; }
+#parts li.nested { margin-left: var(--luna-space-12); }
+.details .coat { display: flex; align-items: center; gap: var(--luna-space-8); }

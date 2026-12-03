@@ -15,7 +15,8 @@ small and ours. Every key is optional; units are mm.
       "distance": [{"a": "hub", "b": "boot", "equals": 112, "tol": 0.2},                  # nearest points
                    {"a": "hub", "b": "phone", "min": 0.5}],
       "align": [{"part": "hub", "axis": "x", "side": "min", "to": 0, "tol": 0.05}],       # flush with a wall
-      "allow_overlap": [{"a": "pillars", "b": "base", "max_volume": 60}]                  # embedded on purpose
+      "allow_overlap": [{"a": "pillars", "b": "base", "max_volume": 60}],                 # embedded on purpose
+      "allow_contact": [{"a": "base", "b": "lid", "why": "flush seam, no gap"}]           # butted face to face
     }
 
 Rules that always run, because they are what a viewer shows as flicker or a printer as a fused part:
@@ -23,6 +24,8 @@ Rules that always run, because they are what a viewer shows as flicker or a prin
     `max_volume` mm3). Parts that touch must either keep a gap or be embedded on purpose.
   * coplanar: two parts may not have planar faces on the same plane that overlap in area (z-fighting).
     The fix is geometry, never the viewer: add a clearance (>= 0.1 mm) or embed one part into the other.
+    Exception: a seam you want flush (lid on base) is declared in `allow_contact`; it only passes when the
+    two faces look away from each other, never when they face the same way.
 `source` ("measured" or "estimated") is only reported, so the person sees which numbers were guessed.
 """
 import itertools
@@ -65,17 +68,18 @@ def _bbox_overlap(a, b, pad=0.0):
 
 
 def coplanar_overlaps(parts):
-    """Pairs of faces from different parts that lie on the same plane and overlap in area."""
+    """Pairs of faces from different parts on the same plane overlapping in area: (a, b, normal, offset, area,
+    opposite), `opposite` meaning the faces look away from each other (two parts butted together)."""
     planes = {}
     for part in parts:
         for face in part.faces():
             key = _plane_key(face)
             if key:
-                planes.setdefault(key[0], []).append((key[1], _label(part), face))
+                planes.setdefault(key[0], []).append((key[1], _label(part), face, face.normal_at()))
     found = []
     for normal, items in planes.items():
         items.sort(key=lambda it: it[0])
-        for (d1, p1, f1), (d2, p2, f2) in itertools.combinations(items, 2):
+        for (d1, p1, f1, n1), (d2, p2, f2, n2) in itertools.combinations(items, 2):
             if p1 == p2 or abs(d1 - d2) > PLANE_TOL or not _bbox_overlap(f1, f2):
                 continue
             try:
@@ -83,7 +87,8 @@ def coplanar_overlaps(parts):
             except Exception:                                   # noqa: BLE001 - OCC boolean on odd faces
                 area = 0.0
             if area > EPS_AREA:
-                found.append((p1, p2, normal, d1, area))
+                opposite = n1.X * n2.X + n1.Y * n2.Y + n1.Z * n2.Z < 0     # facing away from each other: a contact
+                found.append((p1, p2, normal, d1, area, opposite))
     return found
 
 
@@ -171,7 +176,11 @@ def check(parts, spec, quiet=False):
                             "keep a gap or declare it in allow_overlap)")
         elif volume > limit:
             failures.append(f"interference {a} x {b}: {volume:.2f} mm3 is more than the allowed {limit}")
-    for a, b, normal, d, area in coplanar_overlaps(parts):
+    touching = {frozenset((r["a"], r["b"])) for r in spec.get("allow_contact", [])}
+    for a, b, normal, d, area, opposite in coplanar_overlaps(parts):
+        if opposite and frozenset((a, b)) in touching:
+            notes.append(f"contact {a} | {b}: butted on one plane, {area:.0f} mm2 (declared)")
+            continue
         failures.append(f"coplanar {a} x {b}: faces on the same plane (normal {normal}, offset {d:.2f}) overlap "
                         f"{area:.1f} mm2: this is z-fighting; add a clearance >= 0.1 mm or embed one part")
 

@@ -90,6 +90,15 @@ class SpecCheckTest(unittest.TestCase):
         self.assertIn("align a x-min", self.run_check([a], {"align": [{"part": "a", "axis": "x", "side": "min", "to": 1}]}))
         self.assertIn("align a x-max", self.run_check([a], {"align": [{"part": "a", "axis": "x", "side": "max", "to": 12}]}))
 
+    def test_declared_contact_is_a_flush_seam_but_same_direction_still_fails(self):
+        a = named(Box(10, 10, 10), "a")
+        b = named(Pos(0, 0, 10) * Box(10, 10, 10), "b")          # butted: a's top meets b's bottom
+        self.assertIn("coplanar", self.run_check([a, b], {}))
+        seam = {"allow_contact": [{"a": "a", "b": "b"}]}
+        self.assertEqual(self.run_check([a, b], seam), "")
+        c = named(Pos(0, 0, 0) * Box(10, 10, 10), "c")           # same box on top of a: faces look the same way
+        self.assertNotEqual(self.run_check([a, c], {"allow_contact": [{"a": "a", "b": "c"}]}), "")
+
     def test_unknown_part_in_spec_fails(self):
         a = named(Box(1, 1, 1), "a")
         self.assertIn("does not exist", self.run_check([a], {"parts": {"ghost": {"size": [1, 1, 1]}}}))
