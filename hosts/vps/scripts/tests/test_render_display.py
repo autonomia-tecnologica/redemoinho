@@ -111,7 +111,6 @@ def test_real_labels_match_the_agreed_names():
         "series-manager": ("Series-manager", "Gerência de séries"),
         "vaultwarden": ("Vaultwarden", "Cofre de senhas"),
         "torrent-client": ("Torrent-client", "Downloads"),
-        "visualizer": ("Visualizador", "Visuais para a esteira"),
         "ntfy": ("ntfy", "Notificações push"),
         "adguard": ("AdGuard", "DNS Seguro"),
         "uptime-kuma": ("Status", "Está de pé"),

@@ -119,8 +119,7 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
 Os APKs da suíte que vão ao celular: `painel.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
 `apps.apk` e `alertas.apk` saíram do build e do `dist/` na  (o painel os substitui). Cada
-`build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd). O `visualizer.apk`
-saiu para a instância (`instance/apps/visualizer/`) e é gerado lá.
+`build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
 A pasta `Apps` antiga (id `temp`, só rótulo e caminhos renomeados em 29/11/2026) saiu do Syncthing, do
 NAS e do celular; a `dist/` entra com id novo.
 

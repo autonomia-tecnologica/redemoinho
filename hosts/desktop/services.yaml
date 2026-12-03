@@ -200,16 +200,6 @@ services:
     port: 6767
     exposure: admin
 
-  - name: visualizer
-    node: nas
-    host: visualizer
-    label: Visualizador
-    description: Visuais para a esteira
-    port: 8092
-    exposure: guest
-    login: none
-    note: PWA estático no NAS (instance/services/visualizer, caddy:2.11.9-alpine em 127.0.0.1 do NAS, desde 29/11/2026; saiu do desktop, ), sem dado sensível de conta; sem login próprio e sem gate de IP, a ACL da tailnet decide (grupo guest ou admins), como no Arquivos. Biblioteca em /home/exemplo/Playlists do NAS (fora do Syncthing).
-
   - name: torrent-client
     node: nas
     host: torrent-client

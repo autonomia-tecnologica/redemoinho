@@ -443,9 +443,3 @@ stacks:
     file: services/media/compose.yaml
     project: infra-desktop
     env_file: /home/nas/.config/media/.env
-
-  - name: visualizer
-    repo: instance
-    file: services/visualizer/compose.yaml
-    project: visualizer
-    build: true

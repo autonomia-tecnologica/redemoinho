@@ -23,7 +23,7 @@ from test_deploy import make_env, seed_healthy  # noqa: E402
 class CommonSchemaTests(unittest.TestCase):
     def test_all_host_manifests_load_with_common_schema(self) -> None:
         expected = {
-            "nas": ("ssh", "none", 16, 0),
+            "nas": ("ssh", "none", 15, 0),
             "vps": ("ssh", "apt", 1, 14),
             "desktop": ("local", "pacman", 2, 10),
         }

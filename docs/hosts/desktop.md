@@ -2,10 +2,10 @@
 
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Desde o  o Caddy do desktop volta a
 servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); ficou desligado de
-29/11/2026 até lá, quando o `visualizer.` foi para o NAS. Para ligar, `systemctl --user link` +
+29/11/2026 até lá. Para ligar, `systemctl --user link` +
 `enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
 `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing, ) `photos.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`) desde 27/11/2026, e `visualizer.` desde 29/11/2026; `map.` desde 01/12/2026. O nó de cada host é o `node` do `services.yaml`.
+`caddy-sync --node nas`) desde 27/11/2026; `map.` desde 01/12/2026. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
@@ -87,7 +87,7 @@ passthrough não está pronto sem isolamento.
 ## Caddy do desktop
 
 **Ligado de novo desde o **, servindo só `opencode.`. Ficou desligado de 29/11/2026 até
-lá; o `visualizer` roda no NAS.
+lá.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
 
@@ -98,7 +98,7 @@ Arquivos de `~/.config/caddy/` (fora do repo):
 | `site/desktop.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
 
-Visualizer (NAS) e Books (NAS) não têm gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
+Books (NAS) não tem gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
 `admins`, em `hosts/vps/`) decide quem chega. O gate de admin segue a regra: nó com tag pertence à
 tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao usuário. Sem nó no grupo,
 o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
@@ -106,8 +106,8 @@ o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
 Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia da
 VPS (`<IP-tailnet>:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
 Photos (`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth` (o app de celular não
-atravessa `forward_auth`); Vaultwarden faz login no próprio app (`login: app`); Visualizer e
-LanguageTool não têm login (`login: none`, este atrás do gate de IP admin). Books (`books.`,
+atravessa `forward_auth`); Vaultwarden faz login no próprio app (`login: app`);
+LanguageTool não tem login (`login: none`, este atrás do gate de IP admin). Books (`books.`,
 `exposure: guest`, sem `login` no catálogo) tem regra `one_factor` no Authelia para `group:admins` e
 `group:guest` (um login só, sem `--enable-auth` no Books). Streaming (`streaming.`, `exposure: guest`,
 sem `login` no catálogo) também tem regra `one_factor` para admins e guest, com o SSO do plugin Remote
@@ -363,7 +363,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
   containers (drop é final).
 - Containers que falam com serviços do host pelo gateway da bridge (`docker0`/`br-*`) **são bloqueados** na
   `input` (diferente do NAS, que libera `br-*`). Hoje o único container de serviço do desktop é o `caddy`
-  (voltou com o `opencode.`, ); o `visualizer` saiu em 29/11/2026.
+  (voltou com o `opencode.`).
 - Nomes por `iifname`, não `iif`: `tailscale0` pode não existir no boot quando o arquivo carrega.
 - `waydroid0`: DHCP/DNS do dnsmasq do Waydroid (UDP 53/67, TCP 53) liberados na `input`, porque o `accept` da tabela `inet lxc` é outra chain no mesmo hook e não salva do `policy drop`.
 - Waydroid: `waydroid.cfg` com `binder = anbox-binder` (idem `vnd` e `hw`), `auto_adb = True` e `persist.waydroid.suspend = false` em `[properties]`; depois `waydroid upgrade --offline`.

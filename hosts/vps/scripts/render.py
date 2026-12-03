@@ -414,9 +414,9 @@ def _display(svc: dict) -> dict:
 def render_apps(catalog: dict, generated_on: str) -> str:
     """apps.json: lido pelo app da VPS. Admin vê tudo; guest, só exposure guest.
 
-    Os apps de `suite_apps` (APKs Android, ) entram com o deep link
+    Os apps de `suite_apps` (APKs Android) entram com o deep link
     `redemoinho://<name>`; o front só os aceita no Android e o /api/apps deriva o ícone do host
-    do link (`redemoinho://visualizer` -> `visualizer`). O serviço de mesmo nome sai da lista
+    do link (`redemoinho://alertas` -> `alertas`). O serviço de mesmo nome sai da lista
     para o link web não competir com o APK.
     """
     suite_names = {app["name"] for app in catalog.get("suite_apps") or []}

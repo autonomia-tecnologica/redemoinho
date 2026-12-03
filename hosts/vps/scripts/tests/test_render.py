@@ -81,9 +81,6 @@ suite_apps:
     label: Notas
     description: Anotações
     groups: [admins, guest]
-  - name: visualizer
-    label: Visualizador
-    description: Visuais para a esteira
 """
 
 PEOPLE = """
@@ -144,17 +141,17 @@ def test_real_routed_hosts_are_desktop_services():
     assert hosts == {
         "streaming": "streaming", "books": "books", "photos": "photos",
         "series-manager": "series-manager", "movie-manager": "movie-manager", "indexer": "indexer", "subtitles": "subtitles",
-        "visualizer": "visualizer", "torrent-client": "torrent-client", "radicale": "radicale",
+        "torrent-client": "torrent-client", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status", "metrics": "metrics",
         "opencode": "opencode", "netmap": "map",
     }
 
 
-def test_real_guests_are_streaming_books_visualizer_only():
+def test_real_guests_are_streaming_books_only():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     guests = {s["host"] for s in render.routed(cat) if s["exposure"] == "guest"}
-    assert guests == {"streaming", "books", "visualizer"}
+    assert guests == {"streaming", "books"}
 
 
 def test_real_catalog_metrics_admin_ui_bypass_keeps_the_admin_gate():
@@ -470,10 +467,6 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
     }
     assert by_name["notas"]["href"] == "redemoinho://notas"
     assert by_name["notas"]["groups"] == ["admins", "guest"]
-    # O Visualizador tem serviço e APK: o serviço sai, fica só o deep link.
-    assert by_name["visualizer"]["href"] == "redemoinho://visualizer"
-    assert by_name["visualizer"]["label"] == "Visualizador"
-    assert "https://visualizer" not in by_name["visualizer"]["href"]
     # O app `apps` não lista a si mesmo; os serviços seguem com o link https.
     assert "apps" not in by_name
     assert by_name["streaming"]["href"] == "https://streaming.example.test"
@@ -482,9 +475,8 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
 def test_real_suite_apps_are_admins_with_redemoinho_links():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
-    # O Alertas saiu na  (o painel o substitui); o Lauda saiu do repo.
+    # O Alertas saiu (o painel o substitui); nenhum app removido volta.
     assert "alertas" not in by_name
-    assert "lauda" not in by_name
 
 
 # ---------------------------------------------------------------- escrita e CLI

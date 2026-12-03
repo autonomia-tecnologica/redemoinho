@@ -5,7 +5,7 @@ sessão do Authelia.
  da rede pessoal. Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `streaming`,
 `series-manager`, `movie-manager`, `indexer`, `subtitles` e `torrent-client` pelo Caddy do NAS (desde 27/11/2026), e `books`,
-`photos`, `visualizer` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (, `hosts/desktop/`). O deploy
+`photos` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (, `hosts/desktop/`). O deploy
 (cloud-init, nftables, fail2ban, segredos por pipe) é a .
 
 ## Mapa
@@ -46,7 +46,7 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `hosts/deskt
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
   **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
   `<IP-tailnet>` (desktop, ); os A antigos de serviços que saíram do desktop (`books`, `photos`,
-  `at`, `visualizer`) saem da Cloudflare desde o ; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
+  `at`) saem da Cloudflare; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
   tailnet). O `extra-records.json` traz um A por host, na tailnet.
 
 ## Rotas
@@ -73,7 +73,7 @@ Caddy do desktop escuta no IP da tailnet do próprio desktop.
 
 Gate de IP: só o de admin, `admin-ips.caddy` (nós de `group:admins`), com uma linha `remote_ip ...`. Ele é
 gerado no desktop por `hosts/desktop/scripts/gates.py`, não aqui. Sem nó no grupo, a linha vira `192.0.2.1`
-(fecha por padrão). Streaming, Books e Visualizer não têm gate de IP (; o Visualizer é do NAS desde o ): a porta é a tailnet e a ACL
+(fecha por padrão). Streaming e Books não têm gate de IP: a porta é a tailnet e a ACL
 decide (`group:guest` e `group:admins`). Não há mais grupo `files` nem `files-ips.caddy`.
 
 Tags e grupos: `people.yaml` tem `tags:` (hoje `tag:homedesktop` e `tag:homenas` -> `admins`). O desktop

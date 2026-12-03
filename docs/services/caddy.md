@@ -6,11 +6,11 @@ desktop `<IP-tailnet>` (`desktop.caddy`), NAS `<IP-tailnet>` (`desktop-nas.caddy
 host é o `node` do `hosts/desktop/services.yaml`.
 
 - desktop: atende `opencode.` (servidor web do OpenCode, ), com o Basic do próprio servidor
-  injetado de `internal-auth.env`. O `visualizer.` foi para o NAS; ficou desligado de 29/11/2026
+  injetado de `internal-auth.env`. Ficou desligado de 29/11/2026
   até o .
-- NAS atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.`, `visualizer.` e os demais do NAS (desde 27/11/2026; `visualizer.` desde 29/11/2026).
+- NAS atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` e os demais do NAS (desde 27/11/2026).
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`). Exceção: `opencode` A `<IP-tailnet>` (desktop, item
-  264), sem proxy. O registro `visualizer` A `<IP-tailnet>` (desktop) sai da Cloudflare (ação do <usuario>).
+  264), sem proxy.
 - `vpn.`, `auth.` e `apps.` são da VPS.
 
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:
