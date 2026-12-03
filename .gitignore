@@ -26,8 +26,6 @@ instance/
 # Repo de extras (redemoinho-extras) e os clones antigos de mídia e jogo, até a migração: clones
 # aninhados, repo próprio (não submodule)
 /extras/
-/media/
-/games/
 
 # Pendências da sessão de IA para a pessoa (script, log e decisões): pasta privada (0700), fora do
 # git e nunca em /tmp, que é público (ARCH.md)
