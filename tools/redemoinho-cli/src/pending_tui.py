@@ -180,9 +180,9 @@ class DecideScreen(ModalScreen[str]):
 
 
 class DetailScreen(Screen):
-    BINDINGS = [Binding("tab,right", "tab(1)", "Tab", priority=True, show=False),
-                Binding("shift+tab,left", "tab(-1)", "Tab", priority=True, show=False),
-                Binding("escape,q", "back", "Back")]
+    BINDINGS = [Binding("tab,right", "tab(1)", t("pending.footer.tab"), priority=True, show=False),
+                Binding("shift+tab,left", "tab(-1)", t("pending.footer.tab"), priority=True, show=False),
+                Binding("escape,q", "back", t("pending.footer.back"))]
 
     def __init__(self, entry, st):
         super().__init__()
@@ -304,7 +304,7 @@ class DetailScreen(Screen):
 
 
 class ListScreen(Screen):
-    BINDINGS = [Binding("q,escape", "app.quit", "Quit")]
+    BINDINGS = [Binding("q,escape", "app.quit", t("pending.footer.quit"))]
 
     def compose(self) -> ComposeResult:
         yield Static(id="head")

@@ -69,11 +69,13 @@ values:
 
 `redemoinho pending` abre, no terminal, as pendências que uma sessão de IA deixou em
 `/tmp/pendencia-<slug>.sh` (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
-em inglês por enquanto; o conteúdo que a sessão escreve (resumo, decisões) vem em português.
+em pt-BR, simples, para leigo (decisão do arquiteto: a tela é interface para a pessoa; a CLI em si
+é em inglês, e o nome do comando e as flags (`pending`, `--plain`) seguem em inglês). Os textos
+vêm de `i18n/pt-BR.json`.
 
-- Lista das pendências abertas; Enter abre uma. Dentro dela, quatro abas: **Summary** (resumo da
-  conversa e se a pendência já pode fechar), **Done** (o que a sessão já fez), **Decisions** e
-  **Commands**.
+- Lista das pendências abertas; Enter abre uma. Dentro dela, quatro abas: **Resumo** (resumo da
+  conversa e se a pendência já pode fechar), **Feito** (o que a sessão já fez), **Decisões** e
+  **Comandos**.
 - Decisão de risco de segurança vem primeiro, com a consequência e a opção recomendada; a tela abre
   direto nas decisões quando há uma dessas sem resposta. Enter escolhe e grava a resposta.
 - Comando aparece inteiro, com `ADMIN` em âmbar quando mexe no sistema. Enter pede confirmação;
