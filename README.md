@@ -78,10 +78,10 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   do público por conta própria, e o que sai do público também considera o remoto.
 - Mudança no público considera o local e o remoto juntos: a sessão prepara os dois (GitHub e NAS,
   quando houver) para não divergir, e o push é da pessoa.
-- Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates; a instância é única,
-  em `instance/`, e guarda o conteúdo real dos três. Os clones de trabalho moram em `media/` e
-  `games/`, fora do git do público (repos aninhados, não submodules); o histórico dos templates sobe
-  reescrito/sanitizado.
+- O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
+  `redemoinho-extras`, com o clone de trabalho em `extras/`, fora do git do público (repo aninhado,
+  não submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em histórico
+  e depende do dono.
 - Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o caminho principal, e
   `redemoinho deploy <host> --check` mostra o que muda antes de aplicar. `hosts/nas/deploy.py`,
   `hosts/vps/scripts/deploy.sh` e os `deploy_runner.py` são legado até uma fatia própria apagá-los.

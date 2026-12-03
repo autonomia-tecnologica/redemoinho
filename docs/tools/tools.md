@@ -25,5 +25,5 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `instance/dotfiles/secrets.enc.yaml` |
 | `web-test/` | `web_test.py`: abre página em Chromium headless com perfil temporário isolado, sem tocar no perfil, cache ou chaveiro do desktop; `--dump-dom` e `--screenshot` |
 
-As ferramentas pessoais que saíram do núcleo (mídia, fotos, música, karaokê e afins) moram em
-`redemoinho-media/` e em `instance/tools/`.
+As ferramentas pessoais que saíram do núcleo (mídia, fotos, música, karaokê e afins) moram no
+repo de extras (hoje o clone `media/`, que vai para `redemoinho-extras`) e em `instance/tools/`.

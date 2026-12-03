@@ -1,8 +1,9 @@
 # ansible: Ansible do Redemoinho (parte pública)
 
 O deploy de uma máquina é Ansible, em duas metades: os **roles** genéricos ficam aqui (`ansible/`)
-e os **dados** (inventário, `host_vars`, variáveis reais, cofre, lógica do provedor de nuvem) ficam
-na instância privada (`instance/ansible/`). Nada é aplicado sozinho: o comando é da pessoa e o
+e os **dados** (inventário, `host_vars`, variáveis reais, cofre) ficam na instância privada
+(`instance/ansible/`). A lógica do provedor de nuvem (cloud-init, bootstrap da VPS) e os playbooks
+são públicos; só o nome do provedor, o domínio, o IP e a credencial ficam na instância. Nada é aplicado sozinho: o comando é da pessoa e o
 Ansible só conecta onde ela apontar. Os scripts legados da VPS (`hosts/vps/scripts/deploy.sh`,
 `deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por `ansible/` e saem depois da prova.
 
@@ -108,11 +109,12 @@ vazio (a pessoa declara o que consome); `apply-env.py` (environment.d, settings)
 `redemoinho theme` real não é exercitado nos testes (só com stub); `ansible-lint` não está instalado
 aqui.
 
-## media/ e games/
+## Repo de extras
 
-Os repos `redemoinho-media` e `redemoinho-games` são clones aninhados (fora do git deste repo). Cada
-um pode trazer `ansible/roles/`; o `roles_path` do `ansible.cfg` já inclui `../media/ansible/roles` e
-`../games/ansible/roles`, então o nome de role de lá vira feature como qualquer outro. A mesma regra
+O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
+`redemoinho-extras`, clonado em `extras/` (fora do git deste repo). Até a migração, os clones antigos
+`media/` e `games/` continuam, e o `roles_path` do `ansible.cfg` ainda inclui `../media/ansible/roles`
+e `../games/ansible/roles`, então o nome de role de lá vira feature como qualquer outro. A mesma regra
 vale: defaults desligados e `<role>_required_vars`.
 
 ## Testes

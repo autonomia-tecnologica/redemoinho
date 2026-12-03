@@ -81,6 +81,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Radicale](#radicale)
 - [redemoinho CLI](#redemoinho-cli)
 - [Redis](#redis)
+- [Repo de extras](#repo-de-extras)
 - [Repo público](#repo-público)
 - [Reversor](#reversor)
 - [Role](#role)
@@ -207,6 +208,14 @@ roda; a sessão não executa nada disso sozinha.
 
 Aprofundar: [`harness/regras/glossary.md`](harness/regras/glossary.md).
 
+### Repo de extras
+
+O `redemoinho-extras`: um repo só para o que é útil mas não é a definição da rede (mídia, jogos, o app
+de escrita Lauda e afins). O clone de trabalho fica em `extras/`, dentro do checkout e fora do git do
+repo público. Os clones antigos `media/` e `games/` ficam até a migração, que depende do dono.
+
+Aprofundar: [`../ARCH.md`](../ARCH.md), seção "Instância e público".
+
 ### Repo público
 
 Versão do repositório que vai ao GitHub. É o estado da rede: recebe toda a definição, inclusive o
@@ -237,7 +246,8 @@ Aprofundar: [`../SECURITY.md`](../SECURITY.md).
 
 Mecanismo que o provedor da VPS usa para preparar a máquina na primeira vez, com um script de
 inicialização. No repo ele mora em `hosts/vps/cloud-init/` e, entre outros comandos, cria o usuário
-administrador da VPS; a lógica específica do provedor fica na instância.
+administrador da VPS. A lógica é pública; só o nome do provedor, o domínio, o IP e a credencial ficam
+na instância.
 
 Aprofundar: [`hosts/vps.md`](hosts/vps.md).
 
@@ -568,7 +578,8 @@ Aprofundar: [Docker](https://docs.docker.com/) e [`services/services.md`](servic
 ### Streaming
 
 Servidor de mídia (filmes, séries e músicas) no NAS, acessível pelo Caddy. Ele faz parte dos stacks de
-mídia, que vêm do repo `redemoinho-media`, e não de `services/`.
+mídia, que vêm do repo de extras (hoje o clone `media/`, que vai para `redemoinho-extras`), e não de
+`services/`.
 
 Aprofundar: [`hosts/nas.md`](hosts/nas.md).
 
