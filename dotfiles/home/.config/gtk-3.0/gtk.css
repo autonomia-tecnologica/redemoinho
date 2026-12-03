@@ -31,18 +31,18 @@
 @define-color accent_bg_color #1d5f8a;
 @define-color accent_fg_color #f7fbfd;
 @define-color accent_color #8fd0f0;
-@define-color destructive_bg_color #8fd0f0;
+@define-color destructive_bg_color #d98080;
 @define-color destructive_fg_color #061b31;
-@define-color destructive_color #8fd0f0;
-@define-color success_bg_color #4ade80;
+@define-color destructive_color #d98080;
+@define-color success_bg_color #7fbf7f;
 @define-color success_fg_color #061b31;
-@define-color success_color #4ade80;
-@define-color warning_bg_color #fbbf24;
+@define-color success_color #7fbf7f;
+@define-color warning_bg_color #d9b26a;
 @define-color warning_fg_color #061b31;
-@define-color warning_color #fbbf24;
-@define-color error_bg_color #8fd0f0;
+@define-color warning_color #d9b26a;
+@define-color error_bg_color #d98080;
 @define-color error_fg_color #061b31;
-@define-color error_color #8fd0f0;
+@define-color error_color #d98080;
 @define-color shade_color rgba(6, 27, 49, 0.32);
 
 /* Aliases do GTK 3 e do tema atual (mantidos para os apps antigos). */

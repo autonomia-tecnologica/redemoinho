@@ -9,7 +9,7 @@
     line: #274b60;
     sel-bg: #1d5f8a;
     sel-fg: #f7fbfd;
-    urgent: #f87171;
+    urgent: #d98080;
     font: "Hack Nerd Font Mono 10";
     radius: 8px;
     pad: 8px;

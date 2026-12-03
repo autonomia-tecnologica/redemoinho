@@ -306,16 +306,17 @@ class GtkTests(BuildCase):
         self.assertIn(f"min-height: {geom['controlHeight']}px;", dialog_action)
         self.assertIn(f"padding: {geom['buttonPadding']};", dialog_action)
 
-    def test_destructive_and_error_use_the_accent_not_red(self):
+    def test_destructive_and_error_use_the_dull_state_red(self):
         gtk = TOKENS["platform"]["gtk"]["dark"]
+        dark = TOKENS["theme"]["dark"]
         text = self.read("gtk-3.0/gtk.css")
-        self.assertEqual(gtk["error"], gtk["accent"])
-        self.assertNotEqual(gtk["error"], "#f87171")
+        self.assertEqual(gtk["error"], dark["bad"])
+        self.assertEqual(gtk["success"], dark["ok"])
+        self.assertEqual(gtk["warning"], dark["warn"])
         for name in ("destructive_bg_color", "destructive_color",
                      "error_bg_color", "error_color"):
             with self.subTest(name=name):
-                self.assertIn(f"@define-color {name} {gtk['accent']};", text)
-
+                self.assertIn(f"@define-color {name} {dark['bad']};", text)
 
 if __name__ == "__main__":
     unittest.main()

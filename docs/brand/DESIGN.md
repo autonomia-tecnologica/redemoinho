@@ -4,16 +4,22 @@ Sistema de design da rede Redemoinho. Escopo: portal, apps Android, Sway, termin
 e aplicações futuras.
 
 Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um glow para foco.
+Em uma frase: azul escuro no fundo, azul claro no texto e no acento; verde, âmbar e vermelho
+suaves só quando são estado. O [guia de aplicação por superfície](#guia-de-aplicação-por-superfície)
+diz o que usar em cada lugar, sem precisar decidir.
 
 ## Regras gerais
 
-1. A superfície é navy escuro; o Redemoinho não tem variante clara de identidade.
+1. A superfície é navy escuro; o Redemoinho não tem variante clara de identidade na tela. Papel
+   e tecido claro usam o bloco `print` dos tokens (ver o guia por superfície).
 2. Um acento por tela: azul/glow para ação e foco; navy, steel e moon no resto.
 3. Sem gradiente na interface, sem sombra em cartão, sem borda acima de 1 px, sem cápsula onde
    retângulo arredondado resolve.
 4. Hierarquia por peso e espaço: display 24, corpo 15, apoio 13.
 5. A espiral é a marca: só navy/moon, sem rotação, deformação ou cor extra.
 6. Texto ≥ 4,5:1; foco visível; alvo ≥ 48 dp; estado nunca só por cor.
+7. Verde, âmbar e vermelho são suaves (dessaturados), só para estado e sempre com ícone ou palavra;
+   sem cor no brilho máximo e sem branco puro.
 
 ## Marca
 
@@ -56,9 +62,9 @@ Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um g
 | acento (texto/foco) | `#8fd0f0` |
 | ação (botão) | `#1d5f8a` |
 | texto da ação | `#e6f3fa` |
-| ok | `#4ade80` |
-| aviso | `#fbbf24` |
-| ruim | `#f87171` |
+| ok | `#7fbf7f` |
+| aviso | `#d9b26a` |
+| ruim (erro, destrutivo, crítico, urgente) | `#d98080` |
 
 ### Proporção
 
@@ -74,6 +80,32 @@ vermelho só aparecem quando são dado (estado, barra, alerta), nunca como decor
 | acento no fundo escuro | 10,9:1 |
 | moon no navy da marca | 12,0:1 |
 | glow no navy da marca | 8,1:1 |
+| ok / aviso / ruim no fundo (`#08161f`) | 8,4 / 9,2 / 6,4:1 |
+| ok / aviso / ruim na superfície (`#102a3a`) | 6,8 / 7,4 / 5,2:1 |
+| ok / aviso / ruim no realce (`#143344`) | 6,1 / 6,6 / 4,6:1 |
+| texto `#061b31` sobre ok / aviso / ruim (botão, selo) | 8,0 / 8,7 / 6,1:1 |
+
+### Cores de estado
+
+As três cores de estado são da mesma família do terminal (ANSI 2 e 3, e um vermelho entre ANSI 1
+e 9): saturação de no máximo 60% e luz média, para não gritar na tela escura. O mesmo valor vale em
+toda superfície (GTK, KDE, Waybar, Sway, Rofi, Android, web, OpenCode, Claude Code); não existe
+"vermelho do GTK" e "vermelho da barra".
+
+| estado | na tela (escuro) | no papel/tecido claro (`print`) | quando |
+|---|---|---|---|
+| ok | `#7fbf7f` | `#3a6e4a` | deu certo, está no ar, conectado |
+| aviso | `#d9b26a` | `#7a5c26` | precisa de atenção, mas nada quebrou |
+| ruim | `#d98080` | `#9e4a4a` | erro, ação destrutiva, crítico, urgente |
+
+No papel claro (`#f7fbfd` e `#e6f3fa`), os três dão de 5,3 a 6,0:1. Regras:
+
+- Estado nunca é decoração: não pinta título, borda de cartão, fundo de seção nem ícone de app.
+- Estado nunca é a única pista: vem com ícone ou palavra ("Erro", "Offline", "Apagar").
+- O azul continua sendo a cor de ação e foco. Um botão "Apagar" é botão comum com texto e ícone
+  em `ruim`, ou fundo `ruim` com texto `#061b31`; nunca vermelho como acento da tela.
+- Fundo em cor de estado só em área pequena (selo, ponto, workspace urgente); texto em cima dele é
+  `#061b31`, nunca branco.
 
 ## Tipografia
 
@@ -201,7 +233,7 @@ a tela principal não mostra; ele não vira a tela principal.
 | workspace focado | fundo `#1d5f8a`, texto `#f7fbfd` |
 | workspace ativo | fundo `#143344`, texto `#e6f3fa` |
 | workspace inativo | fundo `#08161f`, texto `#94aebf` |
-| urgente | fundo `#b91c1c`, texto `#ffffff` |
+| urgente | fundo `#d98080`, texto `#061b31` |
 | borda focada | `#8fd0f0` |
 | borda focada inativa | `#2a7fb0` |
 | borda sem foco | `#274b60` |
@@ -210,7 +242,7 @@ Fonte Noto Sans 10, borda 1, gaps 4/2. O `include` do arquivo gerado fica no top
 
 A barra é a Waybar (a swaybar não centraliza). Ela usa os mesmos tokens da tabela acima e o
 `dist/waybar/style.css`: fundo `#08161f`, texto `#e6f3fa`, apoio `#94aebf`, workspace focado
-`#1d5f8a`/`#f7fbfd`, hover `#143344`, urgente `#b91c1c`/`#ffffff`, crítico `#f87171` e os três
+`#1d5f8a`/`#f7fbfd`, hover `#143344`, urgente `#d98080`/`#061b31`, crítico `#d98080` e os três
 lançadores em `#8fd0f0`. Texto em Noto Sans Mono/Hack Nerd Font Mono 12 px e ícones em Hack Nerd
 Font Propo 19 px; barra inferior de 29 px, barra superior de 24 px e paddings de 1–4 px: densidade
 compacta, cara de terminal, posição embaixo. O desktop é compacto de propósito; os apps mantêm a
@@ -258,22 +290,24 @@ linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
 
 `theme_bg` `#08161f`, `theme_base` `#102a3a`, `theme_fg` `#e6f3fa`, `theme_selected_bg`
 `#1d5f8a`, `theme_selected_fg` `#f7fbfd`, `borders` `#274b60`, `accent` `#8fd0f0`, `success`
-`#4ade80`, `warning` `#fbbf24`, `error` `#8fd0f0` (o acento; erro/destrutivo não usa vermelho).
+`#7fbf7f`, `warning` `#d9b26a`, `error` `#d98080` (erro e destrutivo usam o vermelho suave, com
+texto `#061b31` quando ele é fundo).
 Raio 12 em botão/campo, 16 em cartão.
 
 ### KDE / Dolphin
 
 Esquema de cores `Redemoinho`: janela `#08161f`/`#102a3a`, visão `#06141d`/`#0e2431`, seleção
-`#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. O negativo/erro
-(`ForegroundNegative`) é o acento `#8fd0f0`, sem vermelho, o vinho do diálogo de recuperação do
-Kdenlive sai. Dolphin pega o esquema do KDE; não é GTK.
+`#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. Negativo/erro
+(`ForegroundNegative`) `#d98080`, neutro `#d9b26a` e positivo `#7fbf7f`, os mesmos do GTK; o vinho
+saturado do diálogo de recuperação do Kdenlive sai. Dolphin pega o esquema do KDE; não é GTK.
 
 ### VLC
 
 O VLC 3 é Qt via plugin GTK3 e herda o GTK, como Ark, Okular e Kdenlive; não ganha skin `.vlt`. O
 fragmento `brand/dist/vlc/redemoinho.conf` só cobre o que não herda: desliga a paleta escura própria
 (`qt-dark-palette=0`) e pinta o slider de volume com a família azul/glow (`qt-slider-colours`:
-`#1d5f8a`, `#2a7fb0`, `#5fb6e0`, `#8fd0f0` em RGB decimal), sem vermelho. O `brand/desktop/install_vlc.py`
+`#1d5f8a`, `#2a7fb0`, `#5fb6e0`, `#8fd0f0` em RGB decimal): volume não é estado, então não usa
+vermelho. O `brand/desktop/install_vlc.py`
 mescla só essas chaves dentro de `[qt]` do `~/.config/vlc/vlcrc`, preserva comentários e as outras
 seções, faz backup e é idempotente.
 
@@ -291,7 +325,7 @@ unificar por completo.
 ### Rofi / Wofi
 
 Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 8, padding 8; texto `#e6f3fa`,
-apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#f87171`. Fonte Hack Nerd Font Mono 10, janela
+apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#d98080`. Fonte Hack Nerd Font Mono 10, janela
 de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### nwg-menu
@@ -335,12 +369,112 @@ máxima 560, `prefers-reduced-motion`. O portal e a WebView do `painel.apk` usam
 - Caixa alta só em rótulo curto.
 - Espiral só em navy/moon.
 - Fundo navy; não usar `#000` nem `#fff` como superfície grande.
-- Estados verde/âmbar/vermelho sóbrios.
+- Estados verde/âmbar/vermelho suaves (`#7fbf7f`, `#d9b26a`, `#d98080`), sempre com ícone ou
+  palavra; nunca como decoração.
+- Sem branco puro (`#ffffff`) em texto nem em fundo: o mais claro é `#f7fbfd`.
 - O mesmo token no app e no desktop; sem hex "quase igual" por config.
+
+## Guia de aplicação por superfície
+
+Esta seção existe para ninguém precisar decidir de novo. Achou a superfície na tabela, use o que
+está escrito; não achou, use a regra de decisão do fim. Todo valor vem de `tokens.json`; onde há
+gerador, o tema sai dele e ninguém digita hex.
+
+### Claro ou escuro
+
+- **Escuro é o padrão e é a única opção em tela**: desktop, terminal, barra, portal, apps, slides
+  projetados, tela de bloqueio. Não existe tema claro de interface (decisão do `ARCH.md`; o Lauda
+  é a única exceção).
+- **Claro só fora da tela**, quando o material já é claro: papel impresso, PDF para imprimir,
+  camiseta ou adesivo de cor clara. Aí vale o bloco `print` dos tokens: papel `#f7fbfd`, texto
+  `#10304b` (13,0:1), apoio `#45677e` (5,8:1), acento `#1d5f8a` (6,6:1) e estados `#3a6e4a`,
+  `#7a5c26`, `#9e4a4a`.
+- Nunca branco puro nem preto puro: o mais claro é `#f7fbfd`, o mais escuro é `#04121f`.
+
+### Cores por superfície
+
+| superfície | fundo | texto | acento (ação e foco) | estados |
+|---|---|---|---|---|
+| janela de desktop (GTK, Qt, KDE) | `#08161f`; cartão/campo `#102a3a` | `#e6f3fa`; apoio `#94aebf` | seleção `#1d5f8a` com texto `#f7fbfd`; foco `#8fd0f0` | `#7fbf7f` / `#d9b26a` / `#d98080`, já no tema gerado |
+| terminal (Ghostty, Herdr, OpenCode, Claude Code) | `#08161f` | `#e6f3fa` | cursor `#8fd0f0`; seleção `#1d5f8a` | ANSI do terminal (verde 2, âmbar 3, vermelho 1/9) |
+| barra (Waybar, Sway) | `#08161f` | `#e6f3fa`; apoio `#94aebf` | lançadores `#8fd0f0`; workspace focado `#1d5f8a`/`#f7fbfd`; borda de janela focada `#8fd0f0` | urgente e crítico `#d98080` com texto `#061b31` |
+| navegador (Firefox) | tema nativo "Blue" e o papel de parede da nova aba que o `user.js` fixa | do tema nativo | do tema nativo | do tema nativo |
+| site/web (portal, WebView) | `#08161f`; cartão `#102a3a` | `#e6f3fa`; apoio `#94aebf` | botão `#1d5f8a`; link e foco `#8fd0f0` | ponto + palavra em `#7fbf7f` / `#d9b26a` / `#d98080` |
+| app Android | `#08161f`; barras do sistema `#08161f` | `#e6f3fa`; apoio `#94aebf` | botão `#1d5f8a`; foco `#8fd0f0` | iguais à web, pelo `Luna.java` |
+| ícone de app e widget | placa `#10304b` | traço `#e6f3fa` | nenhum (ícone não usa acento) | nenhum |
+| impresso, camiseta, adesivo | tecido/papel escuro: navy; claro: `#f7fbfd` ou a cor do tecido | escuro: `#e6f3fa`; claro: `#10304b` | escuro: `#8fd0f0`; claro: `#1d5f8a` | só em dado impresso, com o bloco `print` |
+| apresentação (slides) | `#08161f`; caixa `#102a3a` | `#e6f3fa`; apoio `#94aebf` | `#8fd0f0` numa palavra ou linha por slide | só em gráfico ou tabela de dado |
+| documento (relatório, PDF, carta) | na tela: `#08161f`; para imprimir: `#f7fbfd` | tela: `#e6f3fa`; papel: `#10304b` | tela: `#8fd0f0`; papel: `#1d5f8a` (links e títulos de seção) | tela: os do escuro; papel: os do `print` |
+| tela de boot, login e bloqueio | papel de parede da marca (`#061b31` com a espiral a 8%) | `#e6f3fa` | anel de digitação `#8fd0f0` | senha errada `#d98080` com a palavra |
+
+### Forma por superfície
+
+| superfície | tipografia | raio e espaço | ícone | nunca fazer |
+|---|---|---|---|---|
+| janela de desktop | pilha mono de `type.linux`, 10 | controle 12, cartão 16, borda 1 px, sem sombra | tema XDG Redemoinho; `-symbolic` onde o GTK pinta | tema claro; CSS à mão; cor fora do gerador |
+| terminal | Hack Nerd Font Mono 11 | padding 12/10 | nenhum | mudar ANSI à mão; fundo `#000` |
+| barra | mono 12; ícones Hack Nerd Font Propo 19 | 24 px em cima, 29 embaixo; padding 1–4; raio 6 | glifo da Nerd Font | painel ou widget fixo (R16); piscar; cor de estado sem motivo |
+| navegador | a do Firefox | a do Firefox | o oficial | `userChrome.css`; forçar a paleta no chrome |
+| site/web | mono no desktop, Google Sans no Android (classe `android`) | raio 12/16; largura máxima 560; margem 16–20 | família `ui/` (24, traço 2, `currentColor`); favicon do `dist/` | hex solto no CSS; modo claro; emoji |
+| app Android | Google Sans → Roboto | margem 20; alvo 48; raio 12/16; folha 24 | adaptativo navy/moon, `monochrome` para o sistema | cor nova no app; tema claro; tamanho fixo de texto |
+| ícone de app e widget | sem texto | grade 108, traço 7, zona segura de raio 33 | o próprio símbolo ou ícone de serviço | acento, estado, gradiente, sombra, contorno; widget fixo na tela principal |
+| impresso, camiseta, adesivo | Noto Sans Mono (FOSS da pilha); título 600, corpo 400 | respiro de 1/4 do lado em volta do símbolo | símbolo em 1 ou 2 cores (abaixo) | girar, esticar, recolorir, pôr sobre foto sem placa |
+| apresentação | pilha mono; título `display`/`hero`, corpo `body` | margem 64 (maior passo da escala); raio 16 nas caixas | símbolo só na capa e no fim, num canto | mais de um acento; foto atrás de texto; sombra; clipart |
+| documento | pilha mono; hierarquia `heading` > `title` > `body` > `caption` | margem 24; espaço entre blocos 16–24 | símbolo pequeno no cabeçalho da primeira página | caixa alta em frase longa; peso 700; cor de estado em título |
+| tela de boot, login e bloqueio | pilha mono | conteúdo centralizado; nada além do campo e do estado | a espiral só no papel de parede | logo animado; texto de boas-vindas; branco |
+
+### Símbolo em uma e duas cores
+
+- **Duas cores (o padrão)**: o ícone como ele é, placa `#10304b` e traço `#e6f3fa`. Serve em
+  qualquer fundo, inclusive foto e tecido colorido, porque leva a própria placa.
+- **Uma cor**: só o traço, sem placa (a camada `monochrome`). Em fundo escuro, traço `#e6f3fa`; em
+  fundo claro, traço `#10304b`. Bordado de uma linha: linha clara em tecido navy, ou linha navy em
+  tecido claro.
+- A espiral nunca vai em azul claro, cor de estado, dourado, metálico ou degradê.
+- Os arquivos prontos para gráfica (1 e 2 cores em vetor) ainda não são gerados; até lá, a de
+  duas cores é o próprio `redemoinho.svg`.
+- Ainda não existe assinatura (símbolo + nome escrito). Use o símbolo sozinho; quando o nome
+  precisar aparecer, ele vai em texto comum da pilha mono, separado pelo respiro.
+
+### Respiro e tamanho mínimo
+
+- Respiro: pelo menos 1/4 do lado do símbolo livre em volta, sem texto ou borda encostando.
+- Tamanho mínimo em tela: 16 px (o favicon); abaixo disso o traço some.
+- Impresso: o traço tem 7/108 do lado. Lado mínimo de 15 mm em impressão e serigrafia (traço de
+  ~1 mm) e de 25 mm em bordado (traço de ~1,6 mm, a espessura que a linha aguenta).
+
+### Símbolo sobre foto
+
+- Use a versão de duas cores: a placa navy separa o símbolo da foto.
+- A versão de uma cor só vai em área lisa da foto que contraste com o traço (pelo menos 3:1, como
+  componente de interface).
+- Nunca sombra, contorno, brilho ou degradê para "salvar" a leitura: troque para a placa.
+
+### Regra de decisão
+
+Na dúvida:
+
+1. Fundo escuro (`#08161f`), texto claro suave (`#e6f3fa`), apoio `#94aebf`.
+2. Acento azul claro (`#8fd0f0`) só no que se clica ou tem foco; um por tela.
+3. Sem sombra, sem gradiente, borda de 1 px, raio 12 (controle) ou 16 (caixa).
+4. Verde, âmbar e vermelho suaves só para estado, sempre com palavra ou ícone.
+5. Símbolo em navy e moon, com respiro de 1/4; se não couber, não use.
+
+## Customização (futuro)
+
+Hoje tudo sai de `brand/tokens.json`. Quando a customização entrar, a pessoa vai trocar o visual
+mexendo num único arquivo de tokens, sem tocar em gerador:
+
+- **Acento**: o azul claro de foco (`accent`/`glow`) e o azul do botão (`primary`).
+- **Fonte**: a pilha do Linux (`type.linux`) e a do Android (`type.android`).
+
+O resto se ajusta sozinho: os geradores refazem os temas e os testes de contraste recusam um valor
+que fique ilegível. Ficam fora da customização o símbolo, o fundo escuro e as regras desta página.
+Nada disso está implementado ainda.
 
 ## Arquivos e aplicação
 
-- `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas).
+- `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas e o bloco `print` para papel e tecido claro).
 - `theme/make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
   VLC, Firefox, Rofi, nwg-menu, Wofi, Herdr, OpenCode, Claude Code, CSS, Android, papéis de parede e a prévia

@@ -42,6 +42,9 @@ CONTRAST_PAIRS = (
     ("ok", "bg"),
     ("warn", "bg"),
     ("bad", "bg"),
+    ("onAccent", "ok"),
+    ("onAccent", "warn"),
+    ("onAccent", "bad"),
 )
 
 

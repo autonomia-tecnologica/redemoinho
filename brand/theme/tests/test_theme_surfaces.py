@@ -7,7 +7,9 @@ Rodar: python3 -m unittest discover -s brand/theme/tests -p 'test_*.py'
 """
 from __future__ import annotations
 
+import colorsys
 import configparser
+import json
 import re
 import tomllib
 import unittest
@@ -15,6 +17,7 @@ import unittest
 from theme_support import (
     TOKENS,
     BuildCase,
+    contrast,
     css_rule,
     ini_section,
     mt,
@@ -197,38 +200,54 @@ class KdeTests(BuildCase):
                 with self.subTest(rel=rel, value=value):
                     self.assertRegex(value, r"^\d{1,3},\d{1,3},\d{1,3}$")
 
-    def test_negative_is_the_accent_and_never_red(self):
+    def test_negative_is_the_dull_state_red(self):
         text = self.read("kde/Redemoinho.colors")
         kde = TOKENS["platform"]["kde"]["dark"]
-        # Architect decision: destructive/error uses the accent (or a tone of
-        # it), never red; red stays only in the terminal ANSI 1/9.
-        red, _green, blue = mt.hex_rgb(kde["bad"])
-        self.assertLess(red, blue)
-        self.assertNotEqual(kde["bad"], TOKENS["theme"]["dark"]["bad"])
-
-        # Window/View/Button come from the new token; no KDE error role is red
-        # (blue stays above red across the whole error palette).
+        # Architect decision (2026-12-03): destructive/error uses the dull state
+        # red of the theme, the same value on every surface.
+        self.assertEqual(kde["bad"], TOKENS["theme"]["dark"]["bad"])
+        self.assertEqual(kde["ok"], TOKENS["theme"]["dark"]["ok"])
+        self.assertEqual(kde["warn"], TOKENS["theme"]["dark"]["warn"])
         for section in ("Window", "View", "Button"):
             with self.subTest(section=section):
                 self.assertIn(
                     f"ForegroundNegative={mt.rgb_decimal(kde['bad'])}",
                     ini_section(text, f"Colors:{section}"),
                 )
-        for role in ("ForegroundNegative", "InactiveForegroundNegative"):
-            values = re.findall(rf"(?m)^{role}=(\d+),(\d+),(\d+)$", text)
-            self.assertTrue(values, role)
-            for red, _green, blue in values:
-                with self.subTest(role=role, value=(red, blue)):
-                    self.assertLess(int(red), int(blue))
 
-    def test_other_platforms_and_the_terminal_keep_their_red(self):
-        # is KDE-only: theme (Claude/OpenCode/yazi/herdr/web), Android
-        # and launcher keep their red; the terminal ANSI 1/9 does not change.
-        self.assertEqual(TOKENS["theme"]["dark"]["bad"], "#f87171")
-        self.assertEqual(TOKENS["platform"]["android"]["dark"]["bad"], "#f87171")
-        self.assertEqual(TOKENS["platform"]["launcher"]["urgent"], "#f87171")
+    def test_state_colors_are_one_value_everywhere(self):
+        dark = TOKENS["theme"]["dark"]
+        platform = TOKENS["platform"]
+        self.assertEqual(platform["android"]["dark"]["bad"], dark["bad"])
+        self.assertEqual(platform["launcher"]["urgent"], dark["bad"])
+        self.assertEqual(platform["waybar"]["critical"], dark["bad"])
+        self.assertEqual(platform["waybar"]["urgent"]["background"], dark["bad"])
+        self.assertEqual(platform["sway"]["bar"]["urgent"]["background"], dark["bad"])
+        self.assertEqual(platform["sway"]["client"]["urgent"]["background"], dark["bad"])
+        # The terminal ANSI 1/9 keeps its own dull red.
         self.assertEqual(TOKENS["terminal"]["ansi"][1], "#d96c6c")
         self.assertEqual(TOKENS["terminal"]["ansi"][9], "#f08a8a")
+
+    def test_state_colors_are_dull_and_never_pure_white(self):
+        # "Dull": HSL saturation at most 60%; no state is pure white or black.
+        dark = TOKENS["theme"]["dark"]
+        printed = TOKENS["print"]
+        for key in ("ok", "warn", "bad"):
+            for source, value in (("dark", dark[key]), ("print", printed[key])):
+                with self.subTest(source=source, key=key):
+                    r, g, b = (c / 255 for c in mt.hex_rgb(value))
+                    _h, light, sat = colorsys.rgb_to_hls(r, g, b)
+                    self.assertLessEqual(sat, 0.60, value)
+                    self.assertGreater(light, 0.05, value)
+                    self.assertLess(light, 0.95, value)
+        self.assertNotIn("#ffffff", json.dumps(TOKENS).lower())
+
+    def test_print_colors_reach_aa_on_paper(self):
+        printed = TOKENS["print"]
+        for key in ("ink", "muted", "accent", "ok", "warn", "bad"):
+            for paper in (printed["paper"], TOKENS["palette"]["moon"]):
+                with self.subTest(key=key, paper=paper):
+                    self.assertGreaterEqual(contrast(printed[key], paper), 4.5)
 
 
 class FirefoxTests(BuildCase):
