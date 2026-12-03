@@ -22,9 +22,9 @@ MOON = "#e6f3fa"
 STEEL = "#5b7c93"
 MUTED = "#94aebf"
 TEAL = "#7fd1d9"
-OK = "#4ade80"
-WARN = "#fbbf24"
-BAD = "#f87171"
+OK = "#7fbf7f"
+WARN = "#d9b26a"
+BAD = "#d98080"
 
 RESET = "\x1b[0m"
 CONTEXT_WARN = 70

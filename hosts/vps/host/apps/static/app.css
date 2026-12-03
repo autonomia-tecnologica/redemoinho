@@ -9,7 +9,7 @@
   --accent: #8fd0f0; --onAccent: #061b31;
   --primary: #1d5f8a; --onPrimary: #e6f3fa;
   --focus: var(--accent);
-  --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  --ok: #7fbf7f; --warn: #d9b26a; --bad: #d98080;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

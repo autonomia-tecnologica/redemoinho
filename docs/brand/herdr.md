@@ -43,9 +43,9 @@ parte, `ui.toml`, e o instalador preserva o `[ui]` que já existe.
 | papel do Herdr | fonte no `tokens.json` | escuro |
 |---|---|---|
 | `accent` | `theme.dark.accent` | `#8fd0f0` |
-| `green` | `theme.dark.ok` | `#4ade80` |
-| `yellow` | `theme.dark.warn` | `#fbbf24` |
-| `red` | `theme.dark.bad` | `#f87171` |
+| `green` | `theme.dark.ok` | `#7fbf7f` |
+| `yellow` | `theme.dark.warn` | `#d9b26a` |
+| `red` | `theme.dark.bad` | `#d98080` |
 | `blue` | `terminal.ansi[4]` | `#6fb3d9` |
 | `teal` | `terminal.ansi[6]` | `#7fd1d9` |
 | `mauve` | `terminal.ansi[13]` | `#d4b0e0` |

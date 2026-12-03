@@ -51,8 +51,7 @@ def kde_colors(tokens: dict) -> str:
         "shadeSortColumn=true",
         "",
     ]
-    # Destructive/error is the accent, not red: the pure accent (#8fd0f0) reads
-    # best over BackgroundNormal (#08161f, 10.9:1) and matches the GTK error.
+    # Destructive/error is the dull state red of the theme (same as GTK).
     common = dict(
         foreground=k["foreground"], muted=k["muted"], accent=k["focus"], link=k["link"],
         ok=k["ok"], warn=k["warn"], bad=k["bad"], focus=k["focus"], hover=k["hover"],

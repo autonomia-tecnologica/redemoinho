@@ -39,8 +39,8 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
    regra #custom-disk.critical para não pintar o pendrive junto. */
 #workspaces button { min-width: 0; color: #94aebf; background: #08161f; }
 #workspaces button.focused { background: #1d5f8a; color: #f7fbfd; }
-#workspaces button.urgent { background: #f87171; color: #061b31; }
-#mode { background: #f87171; color: #061b31; }
+#workspaces button.urgent { background: #d98080; color: #061b31; }
+#mode { background: #d98080; color: #061b31; }
 
 /* Ícones: terminal, Firefox, Thunderbird e arquivos no mesmo glifo da
    barra, na cor de ícone do token. */

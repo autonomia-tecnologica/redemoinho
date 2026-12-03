@@ -97,6 +97,9 @@ class TokensTests(unittest.TestCase):
             ("ok", "bg", "estado ok no fundo"),
             ("warn", "bg", "estado de aviso no fundo"),
             ("bad", "bg", "estado ruim no fundo"),
+            ("onAccent", "ok", "texto sobre o fundo ok"),
+            ("onAccent", "warn", "texto sobre o fundo de aviso"),
+            ("onAccent", "bad", "texto sobre o fundo de erro"),
         ):
             with self.subTest(why=why):
                 self.assertGreaterEqual(contrast(theme[fg], theme[bg]), 4.5,
