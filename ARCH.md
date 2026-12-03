@@ -61,6 +61,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | o que a pessoa precisa fazer | pendência em `/tmp/pendencia-<sessao>.sh` (log em `/tmp/pendencia.log`); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve a pendência |
 | trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
 | repos e scripts próprios da pessoa | `instance/repos/` e `instance/scripts/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
+| o que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` e o Lauda na instância | a pessoa decide a migração |
 | documentos pessoais (compras, garantias, notas) | `~/Documentos`, fora do repo | a pessoa |
 
 ## Camadas
@@ -191,7 +192,8 @@ que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoi
 
 A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público por deploy key, com o
 bare `nas:` até a migração), a VPS e os stacks de `services/` (Caddy como borda,
-AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
+AdGuard); a suíte de mídia vive no repo de extras (hoje o clone `media/`, que vai para
+`redemoinho-extras`). A VPS é a única pública
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no doc do stack (`docs/services/<stack>.md`); nada de socket, servidor ou API própria
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
@@ -207,9 +209,17 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   (`redemoinho-instancia.git`). Nela fica só o dado do dono: o cofre cifrado, os valores da casa, o
   dado pessoal e o inventário das máquinas; os repos e scripts próprios da pessoa também moram lá.
   Config de tema e de app não é dado pessoal e mora no público (decisão de 2026-12-01).
-- Ainda estão na instância, por decisões anteriores ao Princípio que só a pessoa pode rever: os
-  playbooks por host do `redemoinho deploy`, o Lauda e o `visualizer` (decisões de 2026-12-01 e
-  2026-12-02). Até ela decidir, ficam onde estão.
+- Playbooks e lógica de provedor de nuvem (cloud-init, bootstrap da VPS) são definição e ficam no
+  público: os playbooks no `ansible/`; o inventário e os `host_vars` ficam na instância. Só o nome
+  do provedor, o domínio, o IP e a credencial são valores da instância (decisão de 2026-12-03).
+- Ainda estão na instância, à espera de migração: os playbooks por host e o cloud-init da VPS, que
+  hoje trazem valor real escrito (vão para o público separando os valores, item do backlog); o
+  Lauda, que vai para o `redemoinho-extras` quando o dono quiser; e o `visualizer` (decisão de
+  2026-12-01, que só a pessoa pode rever). Até lá, ficam onde estão.
+- O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
+  `redemoinho-extras`, com o clone de trabalho em `extras/`, repo aninhado fora do git do público
+  (não é submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em
+  histórico, é irreversível e depende do dono.
 - Freios: `HouseValues` (valor de `instance/values.yaml` escrito em arquivo público),
   `VersionedSecrets` (arquivo de segredo versionado), o `gitleaks` no pre-commit e na CI, e o
   `tools/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
@@ -272,7 +282,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 | `ARCH.md` derivado do código em 2026-11-30 | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 | o que cada pasta XDG da home (`~/Documentos` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | pendência declarada na decisão de 2026-12-02 sobre `~/Documentos` | a pessoa decide; até lá a sessão não grava nada na home |
-| aparelhos de rede (roteador, KVM-over-IP do NAS) não têm casa definida no repo | o roteador entra "quando estiver no escopo" (2026-11-30) e o KVM (2026-12-02) não tem camada | a pessoa decide a camada (role em `ansible/`, firmware em `apps/` ou outra) |
+| os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do dono, em aberto na fila do [`docs/DECISIONS.md`](docs/DECISIONS.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o dono decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do dono |
 | lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
 
 ## Manutenção
@@ -335,7 +345,11 @@ está só aqui vale para o Redemoinho até ser promovido ao harness pela pessoa 
 comando/patch, nunca escreve na cópia instalada). Decisão nova entra aqui na hora em que a pessoa
 responde, antes do próximo passo.
 
-- A sessão pode ler o log do Caddy do NAS (só leitura; root só para isso enquanto o log não fica legível pelo `nas`) · 2026-11-29 · geral (em conflito com o Princípio de 2026-12-03, que proíbe root na sessão: pendente da pessoa)
+- A sessão nunca usa root, nem para ler log: o log do Caddy do NAS já é `root:nas 0640` e o usuário `nas` lê sem root · 2026-12-03 · geral (substitui a exceção de 2026-11-29 que deixava a sessão ler o log do Caddy do NAS com root)
+- Um repo de extras só: `redemoinho-extras` guarda o que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins), no lugar de um repo por assunto; o clone de trabalho fica em `extras/`, repo aninhado fora do git do público (não é submodule). O Lauda vai para ele quando o dono quiser. Mover o conteúdo atual de `media/`, `games/` e do Lauda mexe em histórico, é irreversível e depende do dono (item do backlog) · 2026-12-03 · redemoinho (substitui a de 2026-12-01 sobre o nome `redemoinho-media` e o `redemoinho-games`, a de 2026-12-02 sobre os repos por assunto como templates e a de 2026-12-02 sobre o Lauda só na instância)
+- Lógica de provedor de nuvem (cloud-init, bootstrap da VPS) e os playbooks por host são definição e ficam públicos: os playbooks no `ansible/`, o inventário e os `host_vars` na instância; só o nome do provedor, o domínio, o IP e a credencial são valores da instância · 2026-12-03 · redemoinho (substitui a parte de 2026-12-02 sobre os playbooks por host na instância)
+- O `MANIFESTO.md` é commitado pelo dono, sozinho; o repo o cita só em texto, sem link, e a sessão não mexe na allowlist de markdown por causa dele · 2026-12-03 · redemoinho
+- Roteador, modem e KVM: uma definição Ansible simples por tipo de aparelho, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do dono. Os tipos de entidade e os nomes deles são decisão do dono (fila do `docs/DECISIONS.md`); até lá nada é renomeado · 2026-12-03 · redemoinho (ajusta a de 2026-11-30 em que o roteador entrava quando estivesse no escopo)
 - Nunca encher o `/tmp`: venv, download, render, build e qualquer saída pesada vão para o disco de dados, com a pasta dita no despacho; o scratchpad só leva arquivo pequeno, e quem cria apaga ao terminar · 2026-11-29 · geral
 - Tom objetivo e simples, para leigo, em documentação, comentários e texto de UI: termo técnico com explicação ou link para o glossário (`docs/glossario.md`), sem metáfora, slogan ou texto de marketing; a frase oficial do projeto ("Uma rede inteira em uma pasta.") é a exceção · 2026-12-03 · geral (substitui a de 2026-11-30 sobre tom objetivo e técnico)
 - Acima de 200k de contexto (sessão principal ou subagente) parar e entregar ao arquiteto para limpar a sessão; o mínimo fica na sessão principal. "Ignore limites de contexto" manda ir ao máximo definido · 2026-11-30 · geral
@@ -358,7 +372,7 @@ responde, antes do próximo passo.
 - Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só, não item a item por widget · 2026-11-30 · redemoinho
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho
 - A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS pública é a única VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
-- A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho
+- A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho (ajustada em 2026-12-03: roteador, modem e KVM ganham definição Ansible simples por tipo, depois que o dono decidir os tipos)
 - As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora, nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
 - O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK · 2026-11-30 · redemoinho
 - O Authelia é o login padrão do catálogo: serviço sem `login` usa `forward_auth`; exceção (`oidc`/`app`/`none`) é explícita e leva o motivo no `note`; app interno atrás do Caddy usa credencial interna gerada · 2026-12-01 · redemoinho
@@ -368,13 +382,12 @@ responde, antes do próximo passo.
 - O threat model do ambiente em MITRE ATT&CK (Enterprise + Mobile) precede o desenho de API nova · 2026-12-01 · redemoinho
 - `apps/` é multicamada: um aplicativo por pasta e a plataforma vira subpasta (`android/`, `linux/`); `apps/` deixa de significar "um APK por pasta" · 2026-12-01 · redemoinho
 - O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `docs/workshop/` (só documentação, sem pasta de topo); inventário, compra, preço pago e garantia ficam em `~/Documentos` · 2026-12-01 · redemoinho (ajustada em 2026-12-03)
-- O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (só o dado do dono: cofre `secrets.enc.yaml`, valores da casa e dado pessoal; config de tema e de app é pública, decisão de 2026-12-01) vive em `instance/` dentro do checkout, fora do git do público (`.gitignore`), com repo próprio `redemoinho-instancia.git` no NAS; a suíte de mídia sai para `redemoinho-media` e o que for de jogo para `redemoinho-games` · 2026-12-01 · redemoinho (ajustada em 2026-12-03: a instância não guarda dotfiles)
+- O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (só o dado do dono: cofre `secrets.enc.yaml`, valores da casa e dado pessoal; config de tema e de app é pública, decisão de 2026-12-01) vive em `instance/` dentro do checkout, fora do git do público (`.gitignore`), com repo próprio `redemoinho-instancia.git` no NAS; o que é útil mas não é a definição da rede (mídia, jogos e afins) sai para o `redemoinho-extras` · 2026-12-01 · redemoinho (ajustada em 2026-12-03: a instância não guarda dotfiles; mídia e jogos vão para um repo de extras só)
 - O histórico público é reescrito com `git filter-repo`: remove as pastas pessoais do histórico público e substitui dado pessoal (domínio, e-mails, IPs da casa, nomes) em mensagens e arquivos, mantendo a jornada (bill, MANIFESTO, AT) e o autor `redemoinho` como mantenedor · 2026-12-01 · redemoinho
 - Nomes: `Redemoinho` é o projeto aberto; o nome da empresa e do serviço comercial fica em `~/Documentos` (antes `~/Biblioteca`), não no repo · 2026-12-01 · geral
 - Papéis de gente no acesso: `admin` (dono) e `guest` (visitante, credencial única usuário+senha, acesso restrito); o grupo antigo `amigos` vira `guest` · 2026-12-01 · redemoinho
 - Papéis de equipamento: `desktop`, `mobile` e `nas`; servidores: `gateway` (VPS) e `nas` (local); ser `guest` em outra rede é responsabilidade do `gateway` · 2026-12-01 · redemoinho
 - Perspectivas de uso: `Usuário` (usa sem entender; a pessoa atendida), `Arquiteto` (usa com LLM ou muda na mão; dono das decisões) e `Consultor` (implanta com LLM) · 2026-12-01 · redemoinho
-- A suíte de mídia se chama `redemoinho-media`, não `redemoinho-arr`: é coisa de mídia, sem atrelar à suíte \*arr; o que for de jogo (Moonlight/Steam/gamescope, ROMs, ferramentas de jogo) sai para `redemoinho-games` · 2026-12-01 · redemoinho
 - i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado (`strings.xml` no app, catálogo nas demais superfícies), mas só pt-BR é gerado agora; as traduções entram depois, geradas por IA, sem tocar a lógica · 2026-12-01 · redemoinho
 - IDs de papel e de equipamento são identificadores em inglês e não traduzem: `admin`, `guest`, `desktop`, `mobile`, `nas`, `gateway` · 2026-12-01 · redemoinho
 - Log de script tem formato padrão único (timestamp ISO-8601 UTC + nível + script + mensagem; erro e aviso no stderr, resto no stdout; sem cor fora de TTY); scripts usam um helper compartilhado em vez de `echo` solto · 2026-12-01 · redemoinho
@@ -393,7 +406,6 @@ responde, antes do próximo passo.
 - A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
 - Desenvolvimento do Redemoinho usa só branch, nunca worktree: worktree multiplica o custo de merge; sessão paralela é esperada e a fatia isola por caminho · 2026-12-02 · redemoinho
 - O desktop Linux é uma IDE no SO, não uma IDE: Sway, Waybar, tray, browser e terminal são a superfície; projetos de SO-como-IDE são referência, não cópia · 2026-12-02 · redemoinho
-- Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates, como o `redemoinho`; a instância é única e vive em `instance/` do checkout do `redemoinho`, sempre, e guarda o conteúdo real de mídia e jogo. Os clones de trabalho ficam em `media/` e `games/`, como repos aninhados fora do git do público (não são submodules); o histórico dos templates sobe reescrito/sanitizado, e o histórico real fica na instância · 2026-12-02 · redemoinho
 - Pendência que precisa do acesso da pessoa é arquivo em `/tmp` (`/tmp/pendencia-<sessao>.sh`), com log em `/tmp/pendencia.log` e decisões em `/tmp/pendencia.decisoes`; a home não recebe nada e o script sai depois da validação · 2026-12-02 · geral
 - Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando (harness, tema, menu, backlog, deploy); não existem as CLIs `workspace` nem `ai-workspace`. O código mora em `tools/redemoinho-cli/` · 2026-12-02 · redemoinho
 - O `BACKLOG.md` não é versionado: fica na raiz do checkout, gitignored, como manda o harness; o histórico do que fechou fica no commit da entrega · 2026-12-02 · redemoinho
@@ -406,11 +418,10 @@ responde, antes do próximo passo.
 - Repo que não é da instância (de terceiro, ou que o <usuario> não migrou) fica em `/mnt/Data/Codes`, só leitura para o agente, fora do `instance/` e fora das pastas XDG da home; em `~/Repos` fica só o checkout `redemoinho` · 2026-12-02 · geral
 - Scripts do <usuario> moram em `instance/scripts/` (minúsculo), junto dos repos; substitui o `~/Scripts` da decisão de 2026-11-30 · 2026-12-02 · geral
 - `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho fica por decidir · 2026-12-02 · geral
-- `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks por host na instância; substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho (ajustada em 2026-12-03: sai a regra de root de máquina na instância)
+- `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks no `ansible/` público e o inventário e os `host_vars` na instância; substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho (ajustada em 2026-12-03: sai a regra de root de máquina na instância, e os playbooks por host passam a ser públicos)
 - Acesso do deploy: ssh-agent com ControlMaster (a passphrase da chave uma vez por sessão) e o sudo pedido uma vez por deploy, só em memória (`become` com pergunta); sem `NOPASSWD` no NAS nem na VPS · 2026-12-02 · redemoinho
 - O código chega às máquinas por git: o deploy faz o push da instância e o `pull --ff-only` sozinho; deploy é o que está commitado, com rollback por revisão; sem rsync do checkout · 2026-12-02 · redemoinho
 - Os scripts de deploy atuais (`hosts/nas/deploy.py`, `hosts/vps/scripts/deploy.sh`, `deploy_runner.py` e `tools/deploy-kit/`) saem do uso quando o `redemoinho deploy` provar nos três hosts; só então uma fatia própria os apaga do repo · 2026-12-02 · redemoinho
-- O Lauda sai do repo público e vive só na `instance/` (privado; nem no redemoinho público nem em outro repo) · 2026-12-02 · redemoinho
 - Estrutura fixa por camada, imposta pelo freio `LayerShape`: a raiz de `apps/`, `brand/`, `hosts/`, `services/` e `tools/` só tem pastas de assunto (arquivo solto reprova, salvo allowlist com motivo); `hosts/` só tem `desktop`, `nas` e `vps`; `apps/<app>/` com a plataforma em `android/` ou `linux/`; código e teste compartilhados entre apps em `apps/shared/`; um stack por pasta em `services/` e uma ferramenta por pasta em `tools/`, cada uma com os próprios `tests/`; o `deploy_kit` legado vira `tools/deploy-kit/` (o Ansible o substitui) · 2026-12-02 · redemoinho
 - Taxonomia alvo de 7 pastas de topo: `ansible/`, `apps/`, `brand/`, `docs/`, `dotfiles/`, `tests/` e `tools/` (mais os arquivos de raiz e `.github/`); pasta nova entra só por decisão aqui. `hosts/` e `services/` são legado em dissolução: o que for config de máquina ou stack vira role genérico em `ansible/` e o dado real vai para a `instance/`; `deps/` passa a fazer parte da automação · 2026-12-02 · redemoinho
 - A proteção está na chave, não no código (Kerckhoffs): a definição da rede é pública inclusive o código administrativo, e a segurança depende só do que o dono sabe ou tem; coação física fora do modelo de ameaça; o dono assume o risco da exposição · 2026-12-03 · redemoinho
