@@ -1,0 +1,57 @@
+# Drop-ins do systemd (secao `dropins`): instalam e recarregam o systemd; so reiniciam o servico pai
+# com `restart: true` e `restart_target` (docker e nftables pedem janela da pessoa).
+- name: Pastas dos drop-ins
+  ansible.builtin.file:
+    path: "{{ d.dest | dirname }}"
+    state: directory
+    owner: "{{ d.owner | default(omit) }}"
+    group: "{{ d.group | default(omit) }}"
+    mode: "0755"
+  become: "{{ d.scope | default('system') == 'system' }}"
+  loop: "{{ nas_m.dropins | default([]) }}"
+  loop_control:
+    loop_var: d
+    label: "{{ d.name }}"
+
+- name: Drop-ins instalados
+  ansible.builtin.copy:
+    src: "{{ nas_repo_path[d.repo] }}/{{ d.source }}"
+    dest: "{{ d.dest }}"
+    remote_src: true
+    owner: "{{ d.owner | default(omit) }}"
+    group: "{{ d.group | default(omit) }}"
+    mode: "{{ d.mode | default('0644') }}"
+  become: "{{ d.scope | default('system') == 'system' }}"
+  register: nas_dropin_res
+  ignore_errors: "{{ ansible_check_mode }}"
+  loop: "{{ nas_m.dropins | default([]) }}"
+  loop_control:
+    loop_var: d
+    label: "{{ d.name }}"
+
+- name: Recarrega o systemd por escopo com drop-in novo
+  ansible.builtin.systemd:
+    daemon_reload: true
+    scope: "{{ scope }}"
+  become: "{{ scope == 'system' }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+  loop: "{{ nas_dropin_res.results | selectattr('changed') | map(attribute='d') | map(attribute='scope') | map('default', 'system') | unique | list }}"
+  loop_control:
+    loop_var: scope
+  when: nas_systemd | bool
+
+- name: Reinicia o servico pai so se o manifesto pede (restart e restart_target)
+  ansible.builtin.systemd:
+    name: "{{ d.restart_target }}"
+    scope: "{{ d.scope | default('system') }}"
+    state: restarted
+  become: "{{ d.scope | default('system') == 'system' }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+  loop: "{{ nas_dropin_res.results | selectattr('changed') | map(attribute='d')
+            | selectattr('restart', 'defined') | selectattr('restart') | selectattr('restart_target', 'defined') | list }}"
+  loop_control:
+    loop_var: d
+    label: "{{ d.restart_target }}"
+  when: nas_systemd | bool

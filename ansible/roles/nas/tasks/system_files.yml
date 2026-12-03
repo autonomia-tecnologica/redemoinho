@@ -1,0 +1,32 @@
+# Arquivos de /etc (secao `system_files`, so do Ansible): daemon.json do Docker, sshd, resolv.conf.head
+# etc. Cada um e copia root:root do clone do host, com `validate` opcional (%s = arquivo temporario).
+# `reload` (nome de servico) so recarrega se o arquivo mudou; sem `reload` nada reinicia (o Docker pede
+# janela da pessoa).
+- name: Arquivos de sistema
+  ansible.builtin.copy:
+    src: "{{ nas_repo_path[f.repo] }}/{{ f.source }}"
+    dest: "{{ f.dest }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "{{ f.mode | default('0644') }}"
+    validate: "{{ f.validate | default(omit) }}"
+  become: true
+  register: nas_sysfile_res
+  ignore_errors: "{{ ansible_check_mode }}"
+  loop: "{{ nas_m.system_files | default([]) }}"
+  loop_control:
+    loop_var: f
+    label: "{{ f.name }}"
+
+- name: Recarrega o servico do arquivo que mudou
+  ansible.builtin.systemd:
+    name: "{{ f.reload }}"
+    state: reloaded
+  become: true
+  loop: "{{ nas_sysfile_res.results | selectattr('changed') | map(attribute='f')
+            | selectattr('reload', 'defined') | list }}"
+  loop_control:
+    loop_var: f
+    label: "{{ f.reload }}"
+  when: nas_systemd | bool

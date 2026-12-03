@@ -1,0 +1,32 @@
+# Arquivos fora do systemd (secao `files`): copia do clone do host, com dono e modo do manifesto.
+# Os de escopo `system` ficam root:root (o root nunca executa nem le o checkout editavel do `nas`).
+- name: Pastas dos arquivos
+  ansible.builtin.file:
+    path: "{{ f.dest | dirname }}"
+    state: directory
+    owner: "{{ f.owner | default(omit) }}"
+    group: "{{ f.group | default(omit) }}"
+    mode: "0755"
+  become: "{{ f.scope | default('system') == 'system' }}"
+  loop: "{{ nas_m.files | default([]) }}"
+  loop_control:
+    loop_var: f
+    label: "{{ f.name }}"
+
+# Valores da instancia (`.env`, `site.env`) usam `mode: "0600"` no manifesto; nada aqui os imprime.
+- name: Arquivos instalados
+  ansible.builtin.copy:
+    src: "{{ nas_repo_path[f.repo] }}/{{ f.source }}"
+    dest: "{{ f.dest }}"
+    remote_src: true
+    owner: "{{ f.owner | default(omit) }}"
+    group: "{{ f.group | default(omit) }}"
+    mode: "{{ f.mode | default('0644') }}"
+  become: "{{ f.scope | default('system') == 'system' }}"
+  loop: "{{ nas_m.files | default([]) }}"
+  loop_control:
+    loop_var: f
+    label: "{{ f.name }}"
+  # `diff: false` nos que carregam valor da instancia (o --diff nao mostra o conteudo do .env).
+  diff: "{{ not (f.sensitive | default(false)) }}"
+  ignore_errors: "{{ ansible_check_mode }}"

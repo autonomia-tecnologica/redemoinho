@@ -1,0 +1,12 @@
+# NUT (nobreak por USB). DESLIGADO: `nas_nut_enabled: false` E tag `never`; so roda com a variavel
+# ligada na instancia E `--tags nut`. Depende do cabo USB ligado e cria o publicador no ntfy.
+nas_nut_enabled: false
+nas_nut_required_vars: [nas_nut_src, nas_nut_name, nas_nut_vendorid, nas_nut_listen]
+# Pasta `services/nut` do clone da instancia, no host (tem bin/install.sh e bin/ntfy-token.sh).
+nas_nut_src: ""
+nas_nut_name: nobreak
+nas_nut_desc: nobreak
+nas_nut_vendorid: ""
+# IP da LAN em que o upsd atende o desktop (o firewall limita a porta a ele). Valor real so na instancia.
+nas_nut_listen: ""
+nas_nut_dir: /etc/nut

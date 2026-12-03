@@ -1,0 +1,61 @@
+# Uma unit do manifesto (`u`). Escopo `system` pede root (become); `user` roda como o usuario da
+# conexao, com o runtime dir do systemd --user. Restart so do que mudou e so se a unit sobe (`start`).
+- name: "{{ u.name }}: pasta"
+  ansible.builtin.file:
+    path: "{{ u.dest | dirname }}"
+    state: directory
+    mode: "0755"
+  become: "{{ u.scope | default('system') == 'system' }}"
+
+- name: "{{ u.name }}: link para o clone"
+  ansible.builtin.file:
+    src: "{{ nas_repo_path[u.repo] }}/{{ u.source }}"
+    dest: "{{ u.dest }}"
+    state: link
+    # Troca o arquivo comum deixado pelo deploy antigo (deploy.py copiava).
+    force: true
+  become: "{{ u.scope | default('system') == 'system' }}"
+  register: nas_unit_link
+  when: u.link | default(false)
+
+- name: "{{ u.name }}: copia do clone"
+  ansible.builtin.copy:
+    src: "{{ nas_repo_path[u.repo] }}/{{ u.source }}"
+    dest: "{{ u.dest }}"
+    remote_src: true
+    owner: "{{ u.owner | default(omit) }}"
+    group: "{{ u.group | default(omit) }}"
+    mode: "{{ u.mode | default('0644') }}"
+  become: "{{ u.scope | default('system') == 'system' }}"
+  register: nas_unit_copy
+  # Em --check a pasta ou a origem (ainda nao clonada) pode faltar; o apply real falha alto.
+  ignore_errors: "{{ ansible_check_mode }}"
+  when: not (u.link | default(false))
+
+- name: "{{ u.name }}: mudou"
+  ansible.builtin.set_fact:
+    nas_unit_changed: "{{ nas_unit_link is changed or nas_unit_copy is changed }}"
+
+- name: "{{ u.name }}: daemon-reload"
+  ansible.builtin.systemd:
+    daemon_reload: true
+    scope: "{{ u.scope | default('system') }}"
+  become: "{{ u.scope | default('system') == 'system' }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+  when: nas_unit_changed and nas_systemd | bool
+
+- name: "{{ u.name }}: habilita e inicia"
+  ansible.builtin.systemd:
+    name: "{{ u.name }}"
+    scope: "{{ u.scope | default('system') }}"
+    enabled: "{{ true if (u.enable | default(false)) else omit }}"
+    state: >-
+      {{ 'restarted' if ((u.restart | default(false)) and (u.start | default(false)) and nas_unit_changed)
+         else ('started' if (u.start | default(false)) else omit) }}
+  become: "{{ u.scope | default('system') == 'system' }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+  when:
+    - nas_systemd | bool
+    - (u.enable | default(false)) or (u.start | default(false))

@@ -1,0 +1,133 @@
+# Um stack Compose (`s`). Arquivo de variaveis (`--env-file`), nesta ordem:
+#   1. `env_file` do manifesto (caminho no host; precisa existir);
+#   2. `~/.config/<stack>/.env`, entregue de `services/<stack>/site.env` do clone da instancia: so
+#      semeia (nunca sobrescreve um .env existente, que pode guardar segredo), a menos que o stack
+#      declare `env_sync: true` (a instancia vira a fonte unica e o --diff mostra a mudanca);
+#   3. nenhum (o compose usa so os defaults dele).
+- name: "{{ s.name }}: .env que ja existe no host"
+  ansible.builtin.stat:
+    path: "{{ (nas_home | default(ansible_facts['user_dir'], true)) }}/.config/{{ s.name }}/.env"
+  register: nas_stack_host_env
+  when: s.env_file is not defined
+
+- name: "{{ s.name }}: valores da instancia"
+  ansible.builtin.stat:
+    path: "{{ nas_repo_path.instance }}/services/{{ s.name }}/site.env"
+  register: nas_stack_site_env
+  when: s.env_file is not defined and nas_repo_path.instance is defined
+
+- name: "{{ s.name }}: define o env_file"
+  ansible.builtin.set_fact:
+    nas_stack_env: >-
+      {{ s.env_file if s.env_file is defined
+         else ((nas_home | default(ansible_facts['user_dir'], true)) ~ '/.config/' ~ s.name ~ '/.env'
+               if ((nas_stack_host_env.stat.exists | default(false)) or (nas_stack_site_env.stat.exists | default(false)))
+               else '') }}
+
+- name: "{{ s.name }}: pasta do .env"
+  ansible.builtin.file:
+    path: "{{ nas_stack_env | dirname }}"
+    state: directory
+    mode: "0700"
+  when: s.env_file is not defined and nas_stack_env | length > 0
+
+- name: "{{ s.name }}: .env a partir da instancia"
+  ansible.builtin.copy:
+    src: "{{ nas_repo_path.instance }}/services/{{ s.name }}/site.env"
+    dest: "{{ nas_stack_env }}"
+    remote_src: true
+    mode: "0600"
+    force: "{{ s.env_sync | default(false) | bool }}"
+  # Nao imprime o conteudo do .env no --diff.
+  diff: false
+  when:
+    - s.env_file is not defined
+    - nas_stack_env | length > 0
+    - nas_stack_site_env.stat.exists | default(false)
+    - (s.env_sync | default(false)) or not (nas_stack_host_env.stat.exists | default(false))
+
+- name: "{{ s.name }}: env_file declarado existe"
+  ansible.builtin.stat:
+    path: "{{ s.env_file }}"
+  register: nas_stack_declared_env
+  when: s.env_file is defined
+
+- name: "{{ s.name }}: env_file declarado legivel"
+  ansible.builtin.assert:
+    that: nas_stack_declared_env.stat.exists
+    fail_msg: "{{ s.env_file }} ausente no host; o stack {{ s.name }} nao sobe sem ele"
+    quiet: true
+  when: s.env_file is defined and not ansible_check_mode
+
+- name: "{{ s.name }}: argumentos do compose"
+  ansible.builtin.set_fact:
+    nas_compose: >-
+      {{ [nas_docker_cmd, 'compose', '-f', nas_repo_path[s.repo] ~ '/' ~ s.file, '-p', s.project]
+         + (['--env-file', nas_stack_env] if nas_stack_env | length > 0 else []) }}
+
+- name: "{{ s.name }}: servicos declarados"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['config', '--services'] }}"
+  register: nas_stack_declared
+  changed_when: false
+  check_mode: false
+  # Em --check o .env ainda pode nao existir: a leitura falha em silencio e o apply (up -d) falha alto.
+  failed_when: false
+
+- name: "{{ s.name }}: servicos rodando"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['ps', '--services', '--status', 'running'] }}"
+  register: nas_stack_running
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: "{{ s.name }}: fora do ar"
+  ansible.builtin.set_fact:
+    nas_stack_down: "{{ nas_stack_declared.stdout_lines | difference(nas_stack_running.stdout_lines) }}"
+
+# Trava antes do `up -d`: variavel sem valor vira string vazia e o Docker monta a pasta do compose
+# onde deveriam estar os dados (ja derrubou o immich). Montagem `:ro` do clone e legitima.
+- name: "{{ s.name }}: configuracao resolvida"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['config', '--format', 'json'] }}"
+  register: nas_stack_cfg
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: "{{ s.name }}: volumes que apontam para o proprio clone"
+  ansible.builtin.set_fact:
+    nas_stack_bad_binds: >-
+      {{ ((nas_stack_cfg.stdout | from_json).services | default({})) | dict2items
+         | map(attribute='value') | map(attribute='volumes', default=[]) | flatten
+         | selectattr('type', 'defined') | selectattr('type', 'equalto', 'bind')
+         | rejectattr('read_only', 'defined')
+         | map(attribute='source')
+         | select('in', [(nas_repo_path[s.repo] ~ '/' ~ s.file) | dirname,
+                         (nas_repo_path[s.repo] ~ '/' ~ s.file) | dirname ~ '/', nas_repo_path[s.repo]])
+         | list
+         if (nas_stack_cfg.rc == 0 and nas_stack_cfg.stdout | length > 0) else [] }}
+
+- name: "{{ s.name }}: sem variavel vazia nem volume no clone"
+  ansible.builtin.assert:
+    that:
+      - "'variable is not set' not in nas_stack_cfg.stderr"
+      - nas_stack_bad_binds | length == 0
+    fail_msg: >-
+      {{ s.name }}: o compose resolveu variavel vazia ou monta o proprio clone ({{ nas_stack_bad_binds | join(', ') }}).
+      Confira o env_file do stack no manifesto. O deploy parou antes do `up -d`.
+    quiet: true
+
+# `up -d` e idempotente: o compose so recria o que mudou. Em `--check` nao roda; o aviso abaixo
+# mostra o que esta fora do ar.
+- name: "{{ s.name }}: up -d"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['up', '-d'] + (['--build'] if (s.build | default(false)) else []) }}"
+  register: nas_stack_up
+  changed_when: (nas_stack_up.stderr ~ nas_stack_up.stdout) is search('(Started|Recreated|Created|Building|Built|Pulled)')
+
+- name: "{{ s.name }}: fora do ar (check)"
+  ansible.builtin.debug:
+    msg: "{{ s.name }}: {{ nas_stack_down | join(', ') }} fora do ar; o apply faz o `up -d`"
+  when: ansible_check_mode and nas_stack_down | length > 0

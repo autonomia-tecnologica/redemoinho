@@ -1,0 +1,12 @@
+# Clones do host (secao `repos`): clona se faltar, para se estiver sujo, volta para o branch e so
+# avanca com `pull --ff-only`. `manage: false` declara o repo sem mexer nele.
+- name: Cada repo gerenciado
+  ansible.builtin.include_tasks:
+    file: repo.yml
+    apply:
+      tags: [repos]
+  loop: "{{ nas_m.repos }}"
+  loop_control:
+    loop_var: repo
+    label: "{{ repo.name }}"
+  when: repo.manage | default(true)

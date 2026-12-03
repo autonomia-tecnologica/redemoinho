@@ -337,6 +337,7 @@ files:
   # Valores da instância, copiados para o home do nas (0600). O subtitle-fix lê
   # REDEMOINHO_MEDIA_DIR de ~/.config/media/site.env (EnvironmentFile da unit).
   - name: media-site-env
+    sensitive: true  # so Ansible: o --diff nao mostra o conteudo
     repo: instance
     source: tools/media/site.env
     dest: /home/exemplo/.config/media/site.env
@@ -347,6 +348,7 @@ files:
 
   # Domínio do vigia da VPS (watch-vps.service lê este arquivo como EnvironmentFile).
   - name: watch-vps-env
+    sensitive: true  # so Ansible: o --diff nao mostra o conteudo
     repo: instance
     source: hosts/nas/watch-vps.env
     dest: /home/exemplo/.config/watch-vps/site.env
@@ -354,6 +356,36 @@ files:
     owner: nas
     group: nas
     mode: "0600"
+
+# Somente Ansible (`ansible/playbooks/nas.yml`; o `deploy.py` ignora estas duas secoes).
+# `system_files`: /etc, copia root:root do clone do host, `validate` opcional (%s = temporario), `reload`
+# = servico recarregado so se o arquivo mudou (sem `reload`, nada reinicia: o Docker pede janela da pessoa).
+system_files:
+  - name: docker-daemon
+    repo: instance
+    source: hosts/nas/etc/docker/daemon.json
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+
+  - name: sshd-sem-senha
+    repo: instance
+    source: hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf
+    dest: /etc/ssh/sshd_config.d/10-sem-senha.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+    reload: ssh
+
+  - name: resolv-head
+    repo: instance
+    source: hosts/nas/etc/resolv.conf.head
+    dest: /etc/resolv.conf.head
+    mode: "0644"
+
+# `sudoers`: /etc/sudoers.d/<name>, 0440, validado por `visudo -cf` antes de entrar.
+sudoers:
+  - name: nas
+    repo: instance
+    source: hosts/nas/etc/sudoers.d/nas
 
 # Symlinks fora do systemd.
 symlinks:

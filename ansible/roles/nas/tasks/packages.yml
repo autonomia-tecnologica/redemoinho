@@ -1,0 +1,17 @@
+# Pacotes apt do manifesto (`package_manager: apt`, `packages`: texto ou mapa com `name`). Os
+# marcados `optional: true` nao sao instalados por aqui.
+- name: Pacotes obrigatorios
+  ansible.builtin.set_fact:
+    nas_pkgs: >-
+      {{ (nas_m.packages | default([]) | select('string') | list)
+         + (nas_m.packages | default([]) | select('mapping') | rejectattr('optional', 'defined')
+            | map(attribute='name') | list) }}
+
+- name: Pacotes apt declarados
+  ansible.builtin.apt:
+    name: "{{ nas_pkgs }}"
+    state: present
+  become: true
+  when:
+    - (nas_m.package_manager | default('none')) == 'apt'
+    - nas_pkgs | length > 0

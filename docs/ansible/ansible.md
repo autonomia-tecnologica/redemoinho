@@ -41,6 +41,15 @@ reversor (`systemd-run`, 120 s), fecha a conexão reaproveitada, exige uma **con
 cancela o reversor e grava para o boot; sem a conexão nova a tabela some sozinha. O `ssh_lock` confere
 a tag na tailnet e o acesso à porta 22 pelo IP da tailnet antes de fechar a 22 pública.
 
+## NAS
+
+O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
+drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
+`instance/services/<stack>/site.env`) e `nas_nut` (nobreak; desligado: `nas_nut_enabled: false` e tag
+`never`). Os dados são o manifesto `instance/hosts/nas/deploy.yaml`; tags `packages`, `repos`, `units`, `dropins`,
+`files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut` (as duas últimas só pedidas). Detalhes,
+comandos e lacunas frente ao `deploy.py` legado: [`docs/hosts/nas.md`](../hosts/nas.md).
+
 ## Variáveis e segredos
 
 | o quê | onde |
@@ -74,6 +83,21 @@ digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do bac
 `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`; sem `never`. Mapa completo,
 ordem de aplicação e pendências em [`../hosts/vps.md`](../hosts/vps.md). Teste:
 `ansible/tests/test_vps_host.py`.
+
+## Desktop
+
+Roles `desktop_packages`, `desktop_dotfiles`, `desktop_theme`, `desktop_services` e `desktop_secrets`,
+com inventário em `instance/hosts/desktop/ansible/` (conexão `local`, papel `desktop`). Tags: `packages`,
+`dotfiles`, `zshrc`, `ui`, `theme`, `services`, `secrets`. Uso e comandos em
+[`docs/hosts/desktop.md`](../hosts/desktop.md). Regras: sem `become` fora do `pacman -S` (tag
+`packages`), `--check` não abre sudo, nada de `--force` nos links, segredo só por sops.
+
+**Lacunas do desktop**: unit de sistema (`gamer-session`, `sunshine`) e `/etc` (grub, nftables) seguem
+fora (root, comando da pessoa); AUR só é reportado; pacote de grupo do pacman reaparece como faltante;
+`dunst` ainda não existe no payload (o prefixo é ignorado até existir); `desktop_secrets_files` vem
+vazio (a pessoa declara o que consome); `apply-env.py` (environment.d, settings) ainda é manual; o
+`redemoinho theme` real não é exercitado nos testes (só com stub); `ansible-lint` não está instalado
+aqui.
 
 ## media/ e games/
 
