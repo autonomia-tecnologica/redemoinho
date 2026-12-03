@@ -23,6 +23,7 @@ redemoinho backlog list|check|parallel
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion bash|zsh|fish
+redemoinho pending                 # tela das pendências que a sessão de IA deixou (--plain só imprime)
 redemoinho atchi ...               # comando externo da allowlist
 ```
 
@@ -63,6 +64,34 @@ values:
 - Os arquivos são gravados de uma vez (sem ficar pela metade) e com acesso só do dono.
 - Nomes que parecem senha, chave ou token (SENHA, TOKEN, KEY...) são recusados: senha a pessoa guarda por
   conta própria no cofre dela; a CLI não mexe nisso.
+
+## Pendências
+
+`redemoinho pending` abre, no terminal, as pendências que uma sessão de IA deixou em
+`/tmp/pendencia-<slug>.sh` (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
+em inglês por enquanto; o conteúdo que a sessão escreve (resumo, decisões) vem em português.
+
+- Lista das pendências abertas; Enter abre uma. Dentro dela, quatro abas: **Summary** (resumo da
+  conversa e se a pendência já pode fechar), **Done** (o que a sessão já fez), **Decisions** e
+  **Commands**.
+- Decisão de risco de segurança vem primeiro, com a consequência e a opção recomendada; a tela abre
+  direto nas decisões quando há uma dessas sem resposta. Enter escolhe e grava a resposta.
+- Comando aparece inteiro, com `ADMIN` em âmbar quando mexe no sistema. Enter pede confirmação;
+  confirmado, a tela sai da frente, o comando roda no seu terminal (pode pedir senha) e o resultado
+  volta como `✔`/`✘`. O log fica em `/tmp/pendencia.log`. Comando marcado "só mostra" (ex.: apagar
+  original) nunca roda pela tela; quem digita é você. Comando que espera uma decisão fica travado até
+  ela ter a resposta pedida.
+- A pendência fica aberta até toda decisão ter resposta e todo comando ter dado certo; aí a tela diz
+  para avisar "pronto" à sessão, que lê o log e as respostas e valida.
+- Teclas: setas, Enter, Tab (ou ←/→) troca de aba, Esc volta, q volta ou sai.
+- Cores só dos tokens da marca (`brand/tokens.json`); com `NO_COLOR` a tela fica sem cor e todo
+  estado continua escrito. Sem terminal (pipe) ou com `--plain`, imprime texto simples e não roda nada.
+- Segurança: a tela só lê arquivo comum que é seu e que ninguém mais pode alterar (o `/tmp` é
+  compartilhado), e só no formato novo (script de formato antigo aparece com o aviso, sem rodar). O
+  estado vem do próprio script com `--json`, que não executa nada; resposta e comando também passam
+  pelo script. A sessão de IA nunca roda nada disso: quem roda é você, pela tela.
+- A tela usa o Textual (`python-textual`, pacote oficial do Arch, em `deps/python.txt`). Sem ele,
+  `redemoinho pending` diz como instalar e imprime o texto simples.
 
 ## Completion
 

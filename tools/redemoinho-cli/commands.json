@@ -35,6 +35,10 @@
         "parallel": "ids que podem rodar em paralelo"
       }
     },
+    "pending": {
+      "description": "Opens the pending items an AI session left for you: summary, done, decisions and commands (--plain prints text)",
+      "builtin": true
+    },
     "deploy": {
       "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra)",
       "builtin": true,

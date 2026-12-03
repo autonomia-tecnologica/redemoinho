@@ -249,7 +249,8 @@ class RealCommandsTest(unittest.TestCase):
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], 1)
         self.assertEqual(set(data["commands"]), {"harness", "install", "hooks", "doctor", "backlog", "deploy", "vars", "set", "get",
-                                                 "unset", "theme", "claude-statusline", "completion", "atchi"})
+                                                 "unset", "theme", "claude-statusline", "completion", "atchi",
+                                                 "pending"})
 
     def test_real_paths_and_cwd_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
