@@ -112,6 +112,18 @@ sem conhecimento completo não se sustentou; o Redemoinho orquestra ferramentas 
 
 **Estado.** Rascunho.
 
+### 8. A lógica de provedor de nuvem e os playbooks são públicos; só os valores ficam na instância
+
+**Decisão.** Cloud-init, bootstrap da VPS e playbooks por máquina ficam no `ansible/` público. O nome do
+provedor, o domínio, o IP e a credencial são valores da instância; inventário e `host_vars` também.
+
+**Motivo da escolha.** O dono concordou em publicar a lógica e deixar o nome do provedor como valor da
+instância: a lógica é parte da definição da rede, e o que a identifica é só o valor.
+
+**Risco aceito.** O repo mostra como a VPS é preparada, sem mostrar qual provedor nem as credenciais.
+
+**Estado.** Rascunho.
+
 ## Fila
 
 Pontos abertos. Cada um traz a pergunta, o que o dono disse e a recomendação da sessão. Só sobem para
