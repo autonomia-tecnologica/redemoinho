@@ -126,3 +126,10 @@ PY
   é hipótese.
 - Dependência entre pendências (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
   script de cada uma, na mensagem à pessoa e no próprio script.
+
+## Gatilho de decisão
+
+- Quando a sessão escreve uma pendência com decisão, ela arma um `Monitor` sobre
+  `/tmp/pendencia.decisoes` (por exemplo `tail -n0 -F`). A resposta gravada na tela acorda a sessão
+  na hora, sem a pessoa precisar dizer "pronto". O monitor expira; a sessão o rearma enquanto houver
+  decisão aberta. Resposta que chega com tarefa ainda travada (`after`) não vale e a sessão avisa.

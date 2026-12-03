@@ -132,8 +132,11 @@ pendências é `redemoinho pending`. Traduzir subcomandos fica para uma revisão
 **Motivo da escolha.** O dono já tinha clareza de que a CLI vai ser em inglês e tinha pensado em traduzir
 subcomandos, mas essa ideia precisa ser revisada depois; por enquanto fica tudo em inglês.
 
-**Risco aceito.** A ajuda da CLI deixa de estar em português; o texto que a sessão escreve para ele nas
-pendências continua em português.
+**Exceção.** A tela de pendências (`redemoinho pending`) é interface para a pessoa e fica em português,
+como o resto do que é feito para ele ler; o dono pediu isso ao ver a tela em inglês.
+
+**Risco aceito.** A ajuda da CLI deixa de estar em português; a tela de pendências e o texto que a sessão
+escreve para ele continuam em português.
 
 **Estado.** Rascunho.
 
