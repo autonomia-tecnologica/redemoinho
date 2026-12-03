@@ -1,6 +1,6 @@
 - name: Stacks de compose do desktop (como o usuario, sem root)
   when: desktop_stack_enabled | bool
-  tags: [never, desktop_stack]
+  tags: [desktop_stack]
   block:
     - name: Ha stack selecionada
       ansible.builtin.assert:

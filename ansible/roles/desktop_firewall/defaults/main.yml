@@ -1,5 +1,5 @@
 # Firewall do desktop (nftables) pelo Ansible. Role proprio, sem reusar `firewall` (molde da VPS, que
-# confirma por conexao ssh nova; numa maquina local nao ha essa conexao). ACAO PERIGOSA: tag `never`
+# confirma por conexao ssh nova; numa maquina local nao ha essa conexao). ACAO PERIGOSA: entra no deploy inteiro quando a instância lista o role em `redemoinho_features`
 # + `firewall`, so roda com `--tags firewall`.
 #
 # Sequencia: valida (`nft -c -f`) antes de trocar; guarda a tabela atual; arma o reversor (systemd-run,

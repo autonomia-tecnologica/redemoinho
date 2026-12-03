@@ -320,7 +320,7 @@ redemoinho deploy desktop --tags pkgs_all           # instala os faltantes da li
 ```
 
 `pkgs` usa `dotfiles/pkg/arch-base.txt`; `pkgs_all` usa `pkglist.txt` da instância mais os packages
-do `deploy.yaml`. Ambas são `never`: só rodam com a tag explícita.
+do `deploy.yaml`. Rodam no deploy inteiro só se a instância lista o role (o opt-in é a instância, não a tag).
 
 ## Lint e testes
 
@@ -371,7 +371,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - `waydroid0`: DHCP/DNS do dnsmasq do Waydroid (UDP 53/67, TCP 53) liberados na `input`, porque o `accept` da tabela `inet lxc` é outra chain no mesmo hook e não salva do `policy drop`.
 - Waydroid: `waydroid.cfg` com `binder = anbox-binder` (idem `vnd` e `hw`), `auto_adb = True` e `persist.waydroid.suspend = false` em `[properties]`; depois `waydroid upgrade --offline`.
 - Aplicar pelo Ansible: `redemoinho deploy desktop --tags firewall --check` (só mostra) e depois sem `--check`.
-  Tag `never`: só roda com ela. O role `desktop_firewall` valida com `nft -c` antes de trocar, arma o reversor
+  Roda no deploy inteiro só se a instância lista o role. O role `desktop_firewall` valida com `nft -c` antes de trocar, arma o reversor
   de 120 s, carrega as regras e espera a confirmação local: em outro terminal, `touch` no arquivo
   `~/.local/state/redemoinho/firewall-confirmar`, em até 60 s. Sem a confirmação, o reversor restaura a tabela
   anterior e nada é gravado para o boot. Como não há conexão ssh para testar, a confirmação é a pessoa que dá.
@@ -539,7 +539,7 @@ NAS, `services/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailne
 fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f ~/Apps/beszel/id_ed25519`
 e nunca é impressa.
 
-Dono no Ansible: role `desktop_stack` (tag `desktop_stack`, `never`). Roda como o usuário da sessão, sem `become`:
+Dono no Ansible: role `desktop_stack` (tag `desktop_stack`; só roda se a instância lista o role). Roda como o usuário da sessão, sem `become`:
 confere que o `.env` e o compose existem (só a existência, nunca o conteúdo) e sobe com `docker compose --env-file
 ... -f ... up -d`. Precisa que o usuário tenha acesso ao socket do Docker (grupo `docker`). A instância escolhe o
 stack em `desktop_stack_selected`; lista vazia falha de propósito. Subir:
@@ -560,7 +560,7 @@ O desktop (papel `desktop`, conexão `local`, sem ssh) é aplicado pelo mesmo `a
 da VPS, com os roles `desktop_*` (opt-in: a instância lista as features em
 `instance/hosts/desktop/ansible/inventory/host_vars/desktop/features.yml`). Nada roda sozinho e a sessão
 não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `packages`) e as do firewall (tag
-`firewall`, `never`, só com a tag pedida).
+`firewall`; só roda se a instância lista o role).
 
 | tag | role | o que faz |
 |---|---|---|
@@ -570,10 +570,10 @@ não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `pac
 | `ui` | `desktop_dotfiles` | Sway, Waybar, dunst, GTK, Rofi e i3blocks (prefixo sem arquivo é ignorado) |
 | `theme` | `desktop_theme` | `redemoinho theme`, só quando `brand/tokens.json` mudou (carimbo em `~/.local/state/redemoinho/`) |
 | `services` | `desktop_services` | link das units de `hosts/desktop/systemd/` em `~/.config/systemd/user` e `enable`/`start` (`systemd --user`) |
-| `firewall` | `desktop_firewall` | nftables com reversor de 120 s e confirmação local (ver "Firewall do desktop"); tag `never`, root por tarefa |
-| `system` | `desktop_system` | units de sistema (`gamer-session`), `/etc/default/grub` (só grava; o `grub-mkconfig` é aviso), o wrapper `gamer-session` e as configs do Sunshine na home do `gamer` (o usuário precisa existir); tag `never`, root por tarefa |
+| `firewall` | `desktop_firewall` | nftables com reversor de 120 s e confirmação local (ver "Firewall do desktop"); só se a instância lista o role, root por tarefa |
+| `system` | `desktop_system` | units de sistema (`gamer-session`), `/etc/default/grub` (só grava; o `grub-mkconfig` é aviso), o wrapper `gamer-session` e as configs do Sunshine na home do `gamer` (o usuário precisa existir); só se a instância lista o role, root por tarefa |
 | `secrets` | `desktop_secrets` | cofre sops+age em arquivo 0600 no `$HOME`, `no_log` |
-| `desktop_stack` | `desktop_stack` | sobe os stacks de `desktop_stack_selected` (hoje o Beszel) como o usuário, sem root; tag `never`, só com a tag pedida |
+| `desktop_stack` | `desktop_stack` | sobe os stacks de `desktop_stack_selected` (hoje o Beszel) como o usuário, sem root; só se a instância lista o role |
 
 ```sh
 cd ~/Repos/redemoinho/ansible
@@ -608,7 +608,7 @@ sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo 
 | stack `caddy` | fora do playbook, de propósito | o `caddy.service` é dono do compose; o stack fica só declarado no manifesto |
 | pacote `steam` | fora do playbook, de propósito | app que a pessoa instala por conta própria (a visão deixa Steam e Flatpak de fora) |
 | pacote `sunshine-bin` (opcional) | fora do playbook, de propósito | pacote do AUR; a pessoa instala e o playbook só avisa |
-| stack `beszel` | `desktop_stack` (tag `desktop_stack`, `never`) | sobe `hosts/desktop/beszel/compose.yaml` como o usuário, sem root; o `.env` fica em `~/.config/beszel/.env` (só a existência é conferida). Não usa o role `stacks`, que é da VPS e roda como root |
+| stack `beszel` | `desktop_stack` (tag `desktop_stack`; só se a instância lista o role) | sobe `hosts/desktop/beszel/compose.yaml` como o usuário, sem root; o `.env` fica em `~/.config/beszel/.env` (só a existência é conferida). Não usa o role `stacks`, que é da VPS e roda como root |
 
 Perguntas abertas (o item 336 segue aberto até elas):
 

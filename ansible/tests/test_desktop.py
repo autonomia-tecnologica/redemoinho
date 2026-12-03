@@ -211,7 +211,7 @@ class FirewallStructure(unittest.TestCase):
         self.assertIn("desktop_firewall_enabled", main[0]["when"])
 
     def test_dangerous_block_has_never_and_firewall_tags(self):
-        self.assertEqual(sorted(self.main()[0]["tags"]), ["firewall", "never"])
+        self.assertEqual(sorted(self.main()[0]["tags"]), ["firewall"])
 
     def test_root_only_per_task_and_only_where_needed(self):
         text = (ROLES / FIREWALL / "tasks" / "main.yml").read_text(encoding="utf-8")
@@ -464,7 +464,7 @@ class SystemStructure(unittest.TestCase):
         self.assertTrue((ROLES / SYSTEM / "tasks" / "required.yml").is_file())
         main = yaml.safe_load((ROLES / SYSTEM / "tasks" / "main.yml").read_text(encoding="utf-8"))
         self.assertEqual(len(main), 1)
-        self.assertEqual(sorted(main[0]["tags"]), ["never", "system"])
+        self.assertEqual(sorted(main[0]["tags"]), ["system"])
         self.assertIn("desktop_system_enabled", main[0]["when"])
 
     def test_become_only_per_task(self):
@@ -587,7 +587,7 @@ class DesktopStackStructure(unittest.TestCase):
     def test_never_tag_and_no_become(self):
         text = (self.STACK / "tasks" / "main.yml").read_text(encoding="utf-8")
         main = yaml.safe_load(text)
-        self.assertEqual(sorted(main[0]["tags"]), ["desktop_stack", "never"])
+        self.assertEqual(sorted(main[0]["tags"]), ["desktop_stack"])
         self.assertNotIn("become", text)
 
     def test_catalog_matches_manifest_and_repo_compose(self):
@@ -653,11 +653,11 @@ class DesktopStackRun(unittest.TestCase):
         result = _play(self.tmp, self.inventory(), "--syntax-check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_without_tag_nothing_runs(self):
+    def test_without_tag_runs_when_instance_opted_in(self):
         self.write_env()
         result = _play(self.tmp, self.inventory())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.calls(), [])
+        self.assertEqual(len(self.calls()), 1)
 
     def test_missing_env_fails_and_starts_nothing(self):
         result = _play(self.tmp, self.inventory(), "--tags", "desktop_stack")

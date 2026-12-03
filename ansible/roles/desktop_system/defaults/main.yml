@@ -1,5 +1,5 @@
 # Sistema do desktop (root): units de sistema, arquivos de /etc e /usr/local/bin, grub (so grava o
-# arquivo) e a parte do Moonlight que fica na home do usuario gamer. ACAO PERIGOSA: tag `never` +
+# arquivo) e a parte do Moonlight que fica na home do usuario gamer. ACAO PERIGOSA: só se a instância lista o role +
 # `system`, so roda com `--tags system`. Root so por tarefa (`become: true`).
 #
 # O usuario `gamer` NAO e criado aqui: criar usuario e decisao da pessoa (HARNESS, comando
