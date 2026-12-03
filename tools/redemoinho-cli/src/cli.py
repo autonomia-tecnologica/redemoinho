@@ -22,6 +22,7 @@ import drift            # noqa: E402
 import installer        # noqa: E402
 import links            # noqa: E402
 import theme_cmd        # noqa: E402
+import values_cmd       # noqa: E402
 from i18n import t      # noqa: E402
 
 PROGRAM = "redemoinho"
@@ -167,6 +168,10 @@ COMMANDS = {
     "doctor": drift.main,
     "backlog": backlog_command,
     "deploy": deploy_cmd.main,
+    "vars": values_cmd.main,
+    "set": lambda rest: values_cmd.main(["set", *rest]),
+    "get": lambda rest: values_cmd.main(["get", *rest]),
+    "unset": lambda rest: values_cmd.main(["unset", *rest]),
     "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,

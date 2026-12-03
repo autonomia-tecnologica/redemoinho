@@ -314,5 +314,22 @@
   "deploy.push_failed": "o push da instância falhou; nada foi aplicado",
   "deploy.running": "deploy {host} ({mode})",
   "deploy.mode_check": "check",
-  "deploy.mode_apply": "aplicando"
+  "deploy.mode_apply": "aplicando",
+  "vars.help": "Valores da casa (nada secreto aqui).\n\n  {program} set <nome> <valor> [--export <arquivo>]   guarda um valor\n  {program} get <nome>                                mostra um valor\n  {program} unset <nome>                              apaga um valor\n  {program} vars list                                 lista todos os valores\n\nO nome usa letras maiúsculas, números e _ (exemplo: DNS_LL). Com --export, o valor também é escrito no arquivo indicado (caminho dentro da instância), pronto para o deploy instalar. Senha e chave não entram aqui: elas ficam no seu cofre, guardadas por você.",
+  "vars.usage_set": "uso: {program} set <nome> <valor> [--export <arquivo>]",
+  "vars.usage_get": "uso: {program} get <nome>",
+  "vars.usage_unset": "uso: {program} unset <nome>",
+  "vars.usage_list": "uso: {program} vars list",
+  "vars.bad_key": "nome inválido: {name}. Use letras maiúsculas, números e _ (exemplo: DNS_LL)",
+  "vars.looks_secret": "{name} parece uma senha, chave ou token. Aqui só entram valores comuns (como um IP); senha você guarda por conta própria no seu cofre",
+  "vars.bad_value": "o valor não pode ter quebra de linha",
+  "vars.bad_export": "arquivo inválido para --export: {path} (use um caminho dentro da instância)",
+  "vars.set_ok": "{name} guardado",
+  "vars.exported": "escrito em {path}",
+  "vars.not_exported": "{name} ainda não vai para nenhum arquivo; para isso repita com --export <arquivo> (`{program} set {name} <valor> --export <arquivo>`)",
+  "vars.unset_ok": "{name} apagado",
+  "vars.not_found": "não existe o valor {name}",
+  "vars.empty": "nenhum valor guardado ainda",
+  "vars.broken_file": "não consegui ler {path}: o arquivo está com erro; corrija ou apague e tente de novo (nada foi alterado)",
+  "vars.write_failed": "não consegui gravar em {path}; confira as permissões da pasta"
 }

@@ -44,6 +44,28 @@
         "desktop": "desktop (desktop, local)"
       }
     },
+    "vars": {
+      "description": "Valores da casa (não secretos): guarda, mostra e apaga",
+      "builtin": true,
+      "subcommands": {
+        "set": "guarda um valor (--export <arquivo> escreve no arquivo do deploy)",
+        "get": "mostra um valor",
+        "unset": "apaga um valor",
+        "list": "lista os valores"
+      }
+    },
+    "set": {
+      "description": "Guarda um valor da casa (atalho de `vars set`)",
+      "builtin": true
+    },
+    "get": {
+      "description": "Mostra um valor da casa (atalho de `vars get`)",
+      "builtin": true
+    },
+    "unset": {
+      "description": "Apaga um valor da casa (atalho de `vars unset`)",
+      "builtin": true
+    },
     "theme": {
       "description": "Gera e adota o tema Redemoinho no desktop",
       "builtin": true
@@ -64,7 +86,11 @@
     "atchi": {
       "description": "Camada de produtividade para controle de LLMs",
       "path": "tools/atchi/.venv/bin/atchi",
-      "fallback": ["python3", "-m", "atchi"],
+      "fallback": [
+        "python3",
+        "-m",
+        "atchi"
+      ],
       "cwd": "tools/atchi"
     }
   }

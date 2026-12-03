@@ -248,8 +248,8 @@ class RealCommandsTest(unittest.TestCase):
     def test_real_allowlist_has_expected_names(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], 1)
-        self.assertEqual(set(data["commands"]), {"harness", "install", "hooks", "doctor", "backlog", "deploy", "theme",
-                                                 "claude-statusline", "completion", "atchi"})
+        self.assertEqual(set(data["commands"]), {"harness", "install", "hooks", "doctor", "backlog", "deploy", "vars", "set", "get",
+                                                 "unset", "theme", "claude-statusline", "completion", "atchi"})
 
     def test_real_paths_and_cwd_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
