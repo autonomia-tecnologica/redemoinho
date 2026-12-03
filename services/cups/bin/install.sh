@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
 #
-# Instala o CUPS do NAS e a fila <modelo-impressora>.
+# Instala o CUPS do NAS e a fila da impressora.
 #
 # Como root, a partir da cópia do repo que o NAS roda:
 #
-#   sudo /srv/redemoinho/services/cups/bin/install.sh
+#   sudo /srv/redemoinho/services/cups/bin/install.sh [arquivo-de-config]
 #
+# Os dados da casa e da impressora (IP, rede, fila, URI, modelo) não moram no repo: vêm de um arquivo
+# `cups.env` da instância (padrão /etc/redemoinho/cups.env; modelo em `services/cups/cups.env.example`).
+
 # Idempotente: pacotes, grupo, os dois arquivos instalados, o serviço e a fila podem rodar de novo
 # sem duplicar nada. A fila NÃO é espelhada (o PPD e o estado moram em /etc/cups): ela é criada aqui.
 #
-# O que fica de fora, de propósito: nada escuta fora do loopback e da LAN (ver etc/cups/cupsd.conf);
+# O que fica de fora, de propósito: nada escuta fora do loopback e da LAN (ver etc/cups/cupsd.conf.in);
 # a impressão pela tailnet não existe.
 set -euo pipefail
 
-FILA="<modelo-impressora>"
-URI="usb://<marca-impressora>/<modelo-impressora>?serial=<serial-impressora>"
 SRC="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+CONF="${1:-${CUPS_ENV:-/etc/redemoinho/cups.env}}"
 
 die() { echo "erro: $*" >&2; exit 1; }
 
+[[ -r $CONF ]] || die "não achei a config da instância $CONF (modelo: $SRC/cups.env.example)"
+# shellcheck disable=SC1090
+source "$CONF"
+for v in FILA URI DESCRICAO IP_LAN REDE_LAN MODELO_PPD; do
+  [[ -n ${!v:-} ]] || die "$v não definido em $CONF"
+done
+DRV_LOCAL="${DRV_LOCAL:-}"            # .drv da instância, se o pacote do Debian não tiver o modelo
+DRV_MODELO="${DRV_MODELO:-}"          # ModelName que o pacote traria (o .drv local sai quando ele existir)
+
 [[ ${EUID} -eq 0 ]] || die "rode como root (sudo $0)"
-[[ -f $SRC/etc/cups/cupsd.conf ]] \
-  || die "não achei $SRC/etc/cups/cupsd.conf (rode de /srv/redemoinho/services/cups)"
+[[ -f $SRC/etc/cups/cupsd.conf.in ]] \
+  || die "não achei $SRC/etc/cups/cupsd.conf.in (rode de /srv/redemoinho/services/cups)"
 
 # 1. Pacotes do Debian 13 (versões fixas): cups 2.4.10 e printer-driver-brlaser 6.2.7. Sem Avahi: não
 # há mDNS/descoberta. O cups traz lpstat/lpadmin/lpinfo; o `ipptool` do diagnóstico é do cups-ipp-utils.
@@ -48,18 +59,23 @@ instalar() {  # origem no repo, destino no NAS
   fi
   install -m 0644 -o root -g root "$orig" "$dest"
 }
-instalar "$SRC/etc/cups/cupsd.conf" /etc/cups/cupsd.conf
-# O brlaser do Debian 6.2.7 não tem o <modelo-driver>; o .drv local supre. Quando o pacote passar a trazer o
-# modelo, o arquivo sai e o modelo do pacote assume (o .drv não pode ficar duplicando o mesmo PPD).
-# Sem backup `.debian-orig` aqui: o cups-driverd lê todo arquivo da pasta e listaria o modelo duas vezes.
-rm -f /usr/share/cups/drv/<arquivo-driver>.drv.debian-orig
-if grep -q 'ModelName "<modelo-driver>"' /usr/share/cups/drv/brlaser.drv; then
-  rm -f /usr/share/cups/drv/<arquivo-driver>.drv
-  MODELO="drv:///brlaser.drv/brl1232.ppd"
-else
-  install -m 0644 -o root -g root "$SRC/etc/cups/drv/<arquivo-driver>.drv" \
-    /usr/share/cups/drv/<arquivo-driver>.drv
-  MODELO="drv:///<arquivo-driver>.drv/brl1232.ppd"
+render="$(mktemp)"
+trap 'rm -f "$render"' EXIT
+sed -e "s#@IP_LAN@#${IP_LAN}#g" -e "s#@REDE_LAN@#${REDE_LAN}#g" "$SRC/etc/cups/cupsd.conf.in" >"$render"
+instalar "$render" /etc/cups/cupsd.conf
+# Modelo sem suporte no pacote do Debian: a instância traz um .drv (DRV_LOCAL). Quando o pacote passar a
+# trazer o modelo (DRV_MODELO em brlaser.drv), o arquivo sai e o modelo do pacote assume (o .drv não
+# pode ficar duplicando o mesmo PPD). Sem backup `.debian-orig`: o cups-driverd lê todo arquivo da pasta.
+MODELO="$MODELO_PPD"
+if [[ -n $DRV_LOCAL ]]; then
+  drv_dest="/usr/share/cups/drv/$(basename -- "$DRV_LOCAL")"
+  rm -f "$drv_dest.debian-orig"
+  if [[ -n $DRV_MODELO ]] && grep -q "ModelName \"$DRV_MODELO\"" /usr/share/cups/drv/brlaser.drv; then
+    rm -f "$drv_dest"
+    MODELO="${MODELO_PPD_PACOTE:-$MODELO_PPD}"
+  else
+    install -m 0644 -o root -g root "$DRV_LOCAL" "$drv_dest"
+  fi
 fi
 
 # 4. Serviço: cups (com o socket). Sem Avahi e sem anúncio; o cups-browsed (vem com o cups-filters)
@@ -92,7 +108,7 @@ else
   echo "fila $FILA: criando"
 fi
 lpadmin -p "$FILA" -E -v "$URI" -m "$MODELO" \
-  -D "<marca-impressora> <modelo-impressora> (USB no NAS)" -L "NAS" \
+  -D "$DESCRICAO" -L "NAS" \
   -o printer-is-shared=true -o PageSize=A4
 cupsenable "$FILA"
 cupsaccept "$FILA"
