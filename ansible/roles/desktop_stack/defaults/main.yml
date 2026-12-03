@@ -1,0 +1,16 @@
+# Stacks de compose do desktop, rodados como o usuario da sessao (sem become, sem root). Sobe
+# container: ACAO COM EFEITO, tag `never` + `desktop_stack`, so roda com `--tags desktop_stack`.
+#
+# A instancia escolhe o que sobe em `desktop_stack_selected` (vazio nao sobe nada e falha com a
+# mensagem). O catalogo e do repo. O `.env` e so um caminho: o conteudo nunca e lido nem impresso.
+desktop_stack_enabled: false
+desktop_stack_required_vars: [desktop_checkout, desktop_home]
+desktop_home: "{{ lookup('env', 'HOME') }}"
+desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
+desktop_stack_docker_cmd: docker
+desktop_stack_selected: []
+# Catalogo: `compose` relativo ao checkout; `env_file` fora do repo (passado com --env-file).
+desktop_stack_catalog:
+  beszel:
+    compose: hosts/desktop/beszel/compose.yaml
+    env_file: "{{ desktop_home }}/.config/beszel/.env"

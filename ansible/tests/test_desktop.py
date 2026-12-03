@@ -22,7 +22,8 @@ import test_ansible as base  # noqa: E402
 
 ROOT = base.ANSIBLE.parent
 ROLES = base.ROLES
-DESKTOP_ROLES = ("desktop_packages", "desktop_dotfiles", "desktop_theme", "desktop_services", "desktop_secrets")
+DESKTOP_ROLES = ("desktop_packages", "desktop_dotfiles", "desktop_theme", "desktop_services", "desktop_secrets",
+                 "desktop_stack")
 
 
 def _inventory(tmp: Path, features: list[str], extra: dict) -> Path:
@@ -83,6 +84,7 @@ class Structure(unittest.TestCase):
         wanted = {
             "desktop_packages": "packages", "desktop_theme": "theme",
             "desktop_services": "services", "desktop_secrets": "secrets",
+            "desktop_stack": "desktop_stack",
         }
         for role, tag in wanted.items():
             main = yaml.safe_load((ROLES / role / "tasks" / "main.yml").read_text(encoding="utf-8"))
@@ -385,11 +387,12 @@ OWNERS = {
     "file:sunshine-apps": SYSTEM,
     **{f"pkg:{n}": "desktop_packages" for n in (
         "docker", "openssh", "tailscale", "sshfs", "fuse3", "python", "syncthing", "gamescope")},
+    "stack:beszel": "desktop_stack",
 }
 # Fora do playbook, de proposito: tem de aparecer no doc numa linha com "fora do playbook, de propósito".
 FORA = {"repo:core", "stack:caddy", "pkg:steam", "pkg:sunshine-bin"}
-# Pendencias abertas (pergunta ao dono): sem dono ainda, listadas para o teste nao esconder.
-PENDENTE = {"stack:beszel"}
+# Pendencias abertas (pergunta ao dono): sem dono ainda, listadas para o teste nao esconder. Vazia agora.
+PENDENTE: set[str] = set()
 
 
 def _manifest_keys() -> set[str]:
@@ -574,6 +577,122 @@ class SystemRun(unittest.TestCase):
         self.assertFalse(self.unit.exists())
         self.assertFalse(self.grub.exists())
         self.assertFalse(self.wrapper.exists())
+
+
+class DesktopStackStructure(unittest.TestCase):
+    """Estatico: o stack do desktop roda como o usuario (sem become), so com tag explicita."""
+
+    STACK = ROLES / "desktop_stack"
+
+    def test_never_tag_and_no_become(self):
+        text = (self.STACK / "tasks" / "main.yml").read_text(encoding="utf-8")
+        main = yaml.safe_load(text)
+        self.assertEqual(sorted(main[0]["tags"]), ["desktop_stack", "never"])
+        self.assertNotIn("become", text)
+
+    def test_catalog_matches_manifest_and_repo_compose(self):
+        data = yaml.safe_load((self.STACK / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        beszel = data["desktop_stack_catalog"]["beszel"]
+        self.assertEqual(beszel["compose"], "hosts/desktop/beszel/compose.yaml")
+        self.assertTrue((ROOT / beszel["compose"]).is_file())
+        self.assertTrue(beszel["env_file"].endswith("/.config/beszel/.env"))
+        manifest = yaml.safe_load(DEPLOY.read_text(encoding="utf-8"))
+        stack = [s for s in manifest["stacks"] if s["name"] == "beszel"][0]
+        self.assertEqual(stack["file"], beszel["compose"])
+        self.assertEqual(stack["env_file"], "~/.config/beszel/.env")
+
+    def test_image_has_exact_tag(self):
+        compose = yaml.safe_load((ROOT / "hosts" / "desktop" / "beszel" / "compose.yaml").read_text(encoding="utf-8"))
+        for name, svc in compose["services"].items():
+            self.assertRegex(svc["image"], r":\d+\.\d+\.\d+$", name)
+
+    def test_never_reads_env_content(self):
+        text = "\n".join(p.read_text(encoding="utf-8") for p in self.STACK.rglob("*.yml"))
+        for banned in ("slurp", "include_vars", "lookup('file'", 'lookup("file"', "lineinfile"):
+            self.assertNotIn(banned, text)
+
+
+@unittest.skipUnless(base.HAVE_ANSIBLE, "ansible-playbook nao instalado")
+class DesktopStackRun(unittest.TestCase):
+    """Execucao com `docker` falso, HOME temporario e conexao local. Nenhum container sobe de verdade."""
+
+    VALOR = "valor-falso-de-teste"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        (self.tmp / "home").mkdir()
+        (self.tmp / "bin").mkdir()
+        self.log = self.tmp / "docker.log"
+        self.stub("docker", f'echo "docker $*" >> "{self.log}"\necho "Container beszel-agent Created" >&2\n')
+        self.env = self.tmp / "home" / ".config" / "beszel" / ".env"
+        self.compose = ROOT / "hosts" / "desktop" / "beszel" / "compose.yaml"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def stub(self, name: str, body: str) -> None:
+        path = self.tmp / "bin" / name
+        path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IXUSR)
+
+    def inventory(self, selected: tuple[str, ...] = ("beszel",)) -> Path:
+        return _inventory(self.tmp, ["desktop_stack"], {
+            "desktop_stack_enabled": True,
+            "desktop_stack_selected": list(selected),
+        })
+
+    def write_env(self) -> None:
+        self.env.parent.mkdir(parents=True, exist_ok=True)
+        self.env.write_text(f"BESZEL_KEY={self.VALOR}\n", encoding="utf-8")
+
+    def calls(self) -> list[str]:
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def test_syntax_check(self):
+        result = _play(self.tmp, self.inventory(), "--syntax-check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_without_tag_nothing_runs(self):
+        self.write_env()
+        result = _play(self.tmp, self.inventory())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_missing_env_fails_and_starts_nothing(self):
+        result = _play(self.tmp, self.inventory(), "--tags", "desktop_stack")
+        out = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, out)
+        self.assertIn("beszel", out)
+        self.assertEqual(self.calls(), [])
+
+    def test_empty_selection_fails(self):
+        self.write_env()
+        result = _play(self.tmp, self.inventory(()), "--tags", "desktop_stack")
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("vazio", result.stdout + result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_unknown_stack_fails(self):
+        self.write_env()
+        result = _play(self.tmp, self.inventory(("inexistente",)), "--tags", "desktop_stack")
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("nao existe", result.stdout + result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_check_mode_starts_nothing(self):
+        self.write_env()
+        result = _play(self.tmp, self.inventory(), "--check", "--tags", "desktop_stack")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_up_passes_env_path_and_compose_and_never_prints_value(self):
+        self.write_env()
+        result = _play(self.tmp, self.inventory(), "--tags", "desktop_stack")
+        out = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, out)
+        self.assertEqual(self.calls(), [f"docker compose --env-file {self.env} -f {self.compose} up -d"])
+        self.assertNotIn(self.VALOR, out)
 
 
 if __name__ == "__main__":

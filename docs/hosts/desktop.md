@@ -537,9 +537,19 @@ antiga, troque o link `steamapps` por `steamapps.antes-103`.
 NAS, `services/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailnet). Uid `1000:1000` e grupo docker
 (`958`) para o socket, que vai `:ro`. Rede do host. A chave pública do hub fica em `~/.config/beszel/.env` (0600,
 fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f ~/Apps/beszel/id_ed25519`
-e nunca é impressa. Subir:
+e nunca é impressa.
 
-    docker compose -f ~/Repos/redemoinho/hosts/desktop/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d
+Dono no Ansible: role `desktop_stack` (tag `desktop_stack`, `never`). Roda como o usuário da sessão, sem `become`:
+confere que o `.env` e o compose existem (só a existência, nunca o conteúdo) e sobe com `docker compose --env-file
+... -f ... up -d`. Precisa que o usuário tenha acesso ao socket do Docker (grupo `docker`). A instância escolhe o
+stack em `desktop_stack_selected`; lista vazia falha de propósito. Subir:
+
+    cd ~/Repos/redemoinho/ansible
+    ansible-playbook -i <instância>/hosts/desktop/ansible/inventory playbooks/site.yml --tags desktop_stack --check
+    ansible-playbook -i <instância>/hosts/desktop/ansible/inventory playbooks/site.yml --tags desktop_stack
+
+À mão, o equivalente é `docker compose -f ~/Repos/redemoinho/hosts/desktop/beszel/compose.yaml --env-file
+~/.config/beszel/.env up -d`.
 
 O hub alcança este agente pelo grant `tag:homenas` -> `tag:homedesktop:45876` (`hosts/vps/scripts/render.py`).
 Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o desktop como `down`.
@@ -563,6 +573,7 @@ não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `pac
 | `firewall` | `desktop_firewall` | nftables com reversor de 120 s e confirmação local (ver "Firewall do desktop"); tag `never`, root por tarefa |
 | `system` | `desktop_system` | units de sistema (`gamer-session`), `/etc/default/grub` (só grava; o `grub-mkconfig` é aviso), o wrapper `gamer-session` e as configs do Sunshine na home do `gamer` (o usuário precisa existir); tag `never`, root por tarefa |
 | `secrets` | `desktop_secrets` | cofre sops+age em arquivo 0600 no `$HOME`, `no_log` |
+| `desktop_stack` | `desktop_stack` | sobe os stacks de `desktop_stack_selected` (hoje o Beszel) como o usuário, sem root; tag `never`, só com a tag pedida |
 
 ```sh
 cd ~/Repos/redemoinho/ansible
@@ -597,11 +608,10 @@ sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo 
 | stack `caddy` | fora do playbook, de propósito | o `caddy.service` é dono do compose; o stack fica só declarado no manifesto |
 | pacote `steam` | fora do playbook, de propósito | app que a pessoa instala por conta própria (a visão deixa Steam e Flatpak de fora) |
 | pacote `sunshine-bin` (opcional) | fora do playbook, de propósito | pacote do AUR; a pessoa instala e o playbook só avisa |
-| stack `beszel` | pendente (pergunta aberta) | o role `stacks` tem catálogo fixo em `host/compose.yaml` e roda tudo como root; o compose do desktop está em `hosts/desktop/beszel/compose.yaml` |
+| stack `beszel` | `desktop_stack` (tag `desktop_stack`, `never`) | sobe `hosts/desktop/beszel/compose.yaml` como o usuário, sem root; o `.env` fica em `~/.config/beszel/.env` (só a existência é conferida). Não usa o role `stacks`, que é da VPS e roda como root |
 
 Perguntas abertas (o item 336 segue aberto até elas):
 
 1. **Usuário `gamer`:** a suposição do item era o playbook criar o usuário. O `setup-gamer.sh` e o HARNESS dizem
    que criar usuário é decisão da pessoa; por isso o role só confere e falha com a mensagem. Decidir.
-2. **Beszel:** qual role aplica o stack do desktop (adaptar o `stacks` ou um role `desktop_stack`).
-3. **Pacotes:** conferir que a pkglist da instância traz os oito pacotes acima.
+2. **Pacotes:** conferir que a pkglist da instância traz os oito pacotes acima.
