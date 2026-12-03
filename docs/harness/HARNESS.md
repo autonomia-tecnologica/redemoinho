@@ -76,6 +76,9 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   simples, sem jargão solto, o que importa primeiro, sem despejar detalhe nem gerar estresse. O perfil
   técnico de quem desenvolve o projeto fica na instância (`instance/README.md`), e vale só quando a
   pessoa pedir conversa técnica.
+- Decisão grande chega à pessoa em duas linhas: o que muda para ela e qual o risco, com a recomendação
+  primeiro. O risco é sempre apresentado; quem decide aceita ou recusa. Decisão de implementação segue
+  com a IA.
 - Modo padrão: a IA implementa com pouca assistência, decide a implementação, escreve código e testes,
   roda a validação e commita (no despacho, o subagente entrega e a sessão que despachou commita); a
   pessoa revisa por PR ou exceção.
