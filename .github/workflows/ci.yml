@@ -93,6 +93,8 @@ jobs:
             dir: tools/web-test
           - name: tools/pii-scan
             dir: tools/pii-scan
+          - name: tools/bitwarden-helper
+            dir: tools/bitwarden-helper
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make
