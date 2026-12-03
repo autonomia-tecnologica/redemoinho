@@ -18,6 +18,7 @@ sem abrir arquivo por arquivo.
 - [`development.md`](development.md): padrão por linguagem, `make lint` e a regra de adoção de linguagem nova.
 - [`linux-ide.md`](linux-ide.md): o desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície).
 - [`SECURITY.md`](../SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa.
+- [`glossario.md`](glossario.md): glossário em linguagem simples de tudo que o repo usa (ferramentas, máquinas, serviços e conceitos).
 
 ## Camadas
 

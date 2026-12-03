@@ -16,7 +16,7 @@ privacidade e autonomia, e tirar da pessoa o peso de cuidar dos meandros.
 > harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. O conteúdo
 > foi gerado com IA e revisado por uma pessoa.
 
-O código do <usuario> num repo só: apps, serviços da casa, máquinas, ferramentas, dotfiles e a marca. O
+O código da pessoa num repo só: apps, serviços da casa, máquinas, ferramentas, dotfiles e a marca. O
 checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de trabalho
 separada. A home é organizada por destino: `~/Repos/` guarda os repositórios, `~/Scripts/` os scripts
 e as pastas soltas e `~/Biblioteca/` os dados e a base de conhecimento, nunca aqui. Os APKs
@@ -63,15 +63,15 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 ## Git, remote e deploy
 
 - Todo item nasce na instância (`instance/`), que é privada e fica fora do git do público. O repo
-  público `https://github.com/org-exemplo/redemoinho.git` é um snapshot: só recebe o que o
-  <usuario> decidir promover de lá, sanitizado. Ninguém empurra o histórico local (com
+  público `https://github.com/org-exemplo/redemoinho.git` é um snapshot: só recebe o que a
+  pessoa decidir promover de lá, sanitizado. Ninguém empurra o histórico local (com
   `instance/dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
   NAS (`redemoinho-instancia.git`).
 - Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
   código fica) ou apagar do repositório (sai do git e do histórico). O que sai da instância não sai
   do público por conta própria, e o que sai do público também considera o remoto.
 - Mudança no público considera o local e o remoto juntos: a sessão prepara os dois (GitHub e NAS,
-  quando houver) para não divergir, e o push é do <usuario>.
+  quando houver) para não divergir, e o push é da pessoa.
 - Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates; a instância é única,
   em `instance/`, e guarda o conteúdo real dos três. Os clones de trabalho moram em `media/` e
   `games/`, fora do git do público (repos aninhados, não submodules); o histórico dos templates sobe

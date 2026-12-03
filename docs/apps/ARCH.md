@@ -48,7 +48,7 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 | app | serviço externo | ponto único |
 |---|---|---|
 | `painel/` | API do painel na VPS, portal de apps e OpenCode | certificado do aparelho emitido por `tools/painel-enroll/` (mTLS); abas Apps e OpenCode abrem os fronts de `hosts/` numa WebView, com o login do Authelia na mesma sessão de cookie |
-| `crossing/` | Pico W na rede local (TCP) | `config.json` (`device_host`, `device_port`) |
+| `crossing/` | nenhum: dois ESP32-S3 ligados direto, fora da rede IP | nenhum endpoint; o link entre os dois é ponto a ponto (ver [`crossing.md`](crossing.md)) |
 
 ## Caminhos-chave
 

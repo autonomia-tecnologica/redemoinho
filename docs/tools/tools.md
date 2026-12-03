@@ -5,8 +5,8 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
-- Código versionado fica neste repo; script ou pasta solta de uso pessoal mora em `~/Scripts`, fora do
-  checkout. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em
+- Código versionado fica neste repo; script ou pasta solta de uso pessoal mora em `instance/scripts/`, privada
+  e fora do git público. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em
   `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui (<usuario>, 29/11/2026).
 - Pastas e nomes de arquivo em inglês, em todos os níveis (texto e comentário podem ser em português).
 - Código genérico: nada de caminho, título ou parâmetro da demanda fixo; entra por argumento ou `config.json`.

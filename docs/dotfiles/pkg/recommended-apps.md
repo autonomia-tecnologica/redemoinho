@@ -103,7 +103,7 @@ Estados usados nas tabelas:
 | alertas | alertas da casa pelo ntfy | em uso, sai com o painel | monitoramento e histórico; o painel assume a aba Alertas |
 | iconpack Redemoinho | pacote de ícones Android | em uso | gerado pela marca e copiado para `dist/` junto com os APKs |
 | Waydroid | Android no desktop | em uso, fora do arch-base | `tools/waydroid-helper` instala e abre os APKs da suíte para teste |
-| crossing | firmware do Pico W | em uso (firmware, não APK) | teclado e mouse compartilhados com o notebook; o daemon Linux é fase 2 |
+| crossing | firmware dos dois ESP32-S3 (CircuitPython) | em uso (firmware, não APK) | teclado e mouse compartilhados com o notebook; o daemon Linux é fase 2 |
 
 ## Binários chamados pelo Sway e pela Waybar
 

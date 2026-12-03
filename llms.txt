@@ -1,6 +1,6 @@
 # Redemoinho
 
-> A personal Linux environment as one monorepo: apps, home services, hosts, tools, dotfiles, brand and
+> A whole network in one folder: apps, home services, hosts, tools, dotfiles, brand and
 > the project documentation. `HARNESS.md` describes how an LLM session should work here.
 
 Nothing here is automatic: `HARNESS.md` is text that guides the LLM, not a policy the LLM enforces on

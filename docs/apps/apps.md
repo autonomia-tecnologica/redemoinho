@@ -11,7 +11,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 |---|---|---|
 | `apps/` | nenhum (fora do build) | página de aplicações da casa, agora na aba Apps do painel; README curto |
 | `alertas/` | nenhum (fora do build) | alertas da casa, agora na aba Alertas do painel; README curto |
-| `crossing/` | `firmware/` (Pico W) | teclado e mouse compartilhados com o MacBook por um Pico W que emula HID absoluto; o daemon Linux é fase 2 |
+| `crossing/` | `firmware/` (CircuitPython, dois ESP32-S3) | teclado e mouse compartilhados com o MacBook por dois ESP32-S3 ligados direto, um no Linux e um no Mac como HID USB; o daemon Linux é fase 2 |
 | `painel/` | `painel.apk` | app único da suíte (Início, Alertas, Apps e OpenCode), gate biométrico e enrollment mTLS |
 
 ## Gerar

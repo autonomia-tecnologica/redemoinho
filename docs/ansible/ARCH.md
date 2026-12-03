@@ -10,7 +10,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.
   (`redemoinho_instance_marker`), a lista `redemoinho_features` e as variáveis obrigatórias de cada
   feature. O role `preflight` falha (nunca sai em silêncio) quando falta qualquer uma.
 - Ser genérico: variáveis no lugar de provedor, IP, domínio e usuário. Todo role vem com
-  `<role>_enabled: false` e `<role>_required_vars`.
+  `<role>_enabled: false` (interruptor interno, que o `site.yml` liga sozinho quando a instância lista
+  o role) e `<role>_required_vars`.
 
 ## Proibido
 
@@ -33,9 +34,12 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.
 | segredo no host | role `secrets` (cofre sops no controlador, arquivo 0400/0600 no host) |
 | stacks de compose | role `stacks`: `.env` em `~/.config/<stack>/`, checagem de existência, `compose up` |
 | clone do repo no host | role `checkout` (clone limpo, na revisão pedida) |
-| pacotes, links de dotfiles, tema, units de usuário e segredos do desktop | roles `desktop_packages` (tag `packages`, único com root), `desktop_dotfiles` (`dotfiles`, `zshrc`, `ui`), `desktop_theme`, `desktop_services`, `desktop_secrets` |
+| pacotes, links de dotfiles, tema, units de usuário e segredos do desktop | roles `desktop_packages` (tag `packages`; root só por tarefa, com `become: true`), `desktop_dotfiles` (`dotfiles`, `zshrc`, `ui`), `desktop_theme`, `desktop_services`, `desktop_secrets` |
+| firewall do desktop (nftables) | role `desktop_firewall` (tag `firewall`, sem `never`; ação perigosa: entra no deploy inteiro quando a instância lista o role; `nft -c -f`, reversor e confirmação local) |
+| sistema do desktop: units e arquivos de `/etc` e `/usr/local/bin`, grub, parte do Moonlight | role `desktop_system` (tag `system`; root por tarefa; ação perigosa: só roda com a instância listando o role e `--tags system`) |
+| stacks de compose do desktop | role `desktop_stack` (sem root, como o usuário da sessão; entra no deploy quando a instância lista o role; sobe só o que `desktop_stack_selected` pede) |
 | VPS: Caddyfile, segredos derivados, vigia e backup | role `vps_host` (tags `vps_*`) |
-| NAS: repos, units, drop-ins, sudoers, `.env` dos stacks; NUT | roles `nas` (playbook `nas.yml`) e `nas_nut` (desligado por `nas_nut_enabled: false`; sem tag `never`) |
+| NAS: repos, units, drop-ins, sudoers, `.env` dos stacks; NUT | roles `nas` (playbook `nas.yml`) e `nas_nut` (opt-in: a instância lista `nas_nut` em `redemoinho_features`; `nas_nut_enabled: false` é só o padrão interno; sem tag `never`) |
 | preflight (opt-in) | role `preflight`, chamado pelo `site.yml` antes de qualquer feature |
 
 ## Caminhos-chave
