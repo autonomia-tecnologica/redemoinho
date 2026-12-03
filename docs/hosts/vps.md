@@ -1,5 +1,9 @@
 # vps: a VPS (Headscale, Authelia, Caddy, apps e o Redis da sessão)
 
+> **LEGADO:** o `deploy.sh`, o `deploy_runner.py` e o `deploy.yaml` desta pasta são substituídos por
+> [`ansible/`](../ansible/ansible.md) (roles públicos; inventário, variáveis e provedor na instância).
+> Continuam no repo até o Ansible provar na VPS; só então uma fatia própria os apaga.
+
 A VPS `<IP-publico-VPS>`, nó `<IP-tailnet>` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
 os serviços da casa ficam no Caddy do nó dono do host (NAS; o do desktop atende só `opencode.`, ). Esta pasta
 é dona do estado-alvo da VPS: stack, policy, pessoas, deploy, firewall e units. Nada é aplicado

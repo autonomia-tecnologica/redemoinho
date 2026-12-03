@@ -1,0 +1,6 @@
+all:
+  hosts:
+    vps:
+      ansible_connection: local
+      redemoinho_features: [probe_a]
+      probe_a_value: x

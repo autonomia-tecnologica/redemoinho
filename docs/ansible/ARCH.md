@@ -1,0 +1,47 @@
+# ARCH.md: ansible
+
+Ficha da camada `ansible/`. O contrato do repo (camadas, direção de dependência, decisões do
+arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.md`](ansible.md).
+
+## Responsabilidade
+
+- Guardar os roles reutilizáveis que aplicam uma máquina (VPS hoje; NAS e desktop seguem o mesmo
+  padrão) e o playbook único `playbooks/site.yml`.
+- Impor o opt-in: o repo não roda nada em máquina nenhuma sem a instância declarar a marca
+  (`redemoinho_instance_marker`), a lista `redemoinho_features` e as variáveis obrigatórias de cada
+  feature. O role `preflight` falha (nunca sai em silêncio) quando falta qualquer uma.
+- Ser genérico: variáveis no lugar de provedor, IP, domínio e usuário. Todo role vem com
+  `<role>_enabled: false` e `<role>_required_vars`.
+
+## Proibido
+
+- Inventário, `host_vars`, `group_vars`, valor real e lógica de provedor de nuvem (cloud-init,
+  user-data, bootstrap do provedor): moram só na instância (`instance/ansible/`).
+- `inventory=` ou `become=True` no `ansible.cfg`; role listado em `roles:` ou `import_role` no
+  `site.yml` (só `include_role` no loop sobre `redemoinho_features`).
+- Segredo em argv, em variável de ambiente de tarefa ou impresso; tarefa que toca segredo sem
+  `no_log: true`; `ansible-vault` (o cofre é sops+age).
+- Ação perigosa (firewall, bootstrap, tailnet, ssh_lock) sem a tag `never`.
+- Imagem de container sem tag exata.
+
+## Donos de efeito
+
+| efeito | como se pede |
+|---|---|
+| firewall (nftables) | role `firewall`, tag `firewall`: `nft -c -f` por `validate`, reversor de 120 s e confirmação por conexão nova |
+| administrador e sshd | roles `bootstrap` (tag `bootstrap`), `base` e `ssh_lock` (tag `ssh_lock`) |
+| entrada na tailnet | role `tailnet`, tag `tailnet` |
+| segredo no host | role `secrets` (cofre sops no controlador, arquivo 0400/0600 no host) |
+| stacks de compose | role `stacks`: `.env` em `~/.config/<stack>/`, checagem de existência, `compose up` |
+| clone do repo no host | role `checkout` (clone limpo, na revisão pedida) |
+| preflight (opt-in) | role `preflight`, chamado pelo `site.yml` antes de qualquer feature |
+
+## Caminhos-chave
+
+| caminho | o que é |
+|---|---|
+| `ansible/ansible.cfg` | configuração pública: sem `inventory`, sem `become`, `roles_path` com os clones aninhados |
+| `ansible/playbooks/site.yml` | preflight e o loop de features |
+| `ansible/roles/` | `preflight`, `bootstrap`, `base`, `checkout`, `firewall`, `stacks`, `secrets`, `tailnet`, `ssh_lock` |
+| `ansible/tests/` | suíte `unittest` (pula sem `ansible-playbook`) e fixtures de inventário |
+| `docs/ansible/ansible.md` | como optar, onde ficam variáveis e segredos, como adicionar role |

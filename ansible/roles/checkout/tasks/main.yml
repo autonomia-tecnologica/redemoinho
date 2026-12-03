@@ -1,0 +1,32 @@
+- name: Clone limpo do repo
+  when: checkout_enabled | bool
+  become: true
+  tags: [checkout]
+  block:
+    - name: Pasta pai do clone
+      ansible.builtin.file:
+        path: "{{ checkout_dest | dirname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Clone na revisao pedida (descarta mudanca local)
+      ansible.builtin.git:
+        repo: "{{ checkout_repo_url }}"
+        dest: "{{ checkout_dest }}"
+        version: "{{ checkout_version }}"
+        force: true
+        key_file: "{{ checkout_key_file | default(omit, true) }}"
+        accept_newhostkey: true
+
+    - name: Remove o que nao e do git
+      ansible.builtin.command:
+        argv: [git, -C, "{{ checkout_dest }}", clean, -fdx]
+      register: checkout_clean
+      changed_when: checkout_clean.stdout | length > 0
+
+    - name: Arvore limpa
+      ansible.builtin.command:
+        argv: [git, -C, "{{ checkout_dest }}", status, --porcelain]
+      register: checkout_status
+      changed_when: false
+      failed_when: checkout_status.stdout | length > 0

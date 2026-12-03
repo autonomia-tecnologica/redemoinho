@@ -1,0 +1,2 @@
+probe_b_enabled: false
+probe_b_required_vars: [probe_b_value]

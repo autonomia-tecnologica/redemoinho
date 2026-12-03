@@ -1,0 +1,2 @@
+probe_a_enabled: false
+probe_a_required_vars: [probe_a_value]

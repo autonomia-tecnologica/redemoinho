@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de bootstrap
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: bootstrap
+    preflight_required: "{{ bootstrap_required_vars }}"

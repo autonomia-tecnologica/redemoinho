@@ -13,3 +13,4 @@ librsvg
 imagemagick
 age
 sops
+ansible-core

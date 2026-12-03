@@ -1,6 +1,8 @@
 # Deploy por host (manifesto comum e plano JSON)
 
-Motor legado: o Ansible (`redemoinho deploy`) o substitui.
+Motor legado: o Ansible (`redemoinho deploy`) o substitui. Na VPS o substituto é o `ansible/` do repo
+([`../ansible/ansible.md`](../ansible/ansible.md)); `deploy.sh`, `deploy_runner.py` e `deploy.yaml` da VPS
+são LEGADO até a prova.
 
 O schema do deploy saiu de `hosts/nas/` e virou comum em `tools/deploy-kit/deploy_kit/`.
 Cada host tem um `deploy.yaml` e um runner que aceita `--plan --json` (o que
@@ -10,7 +12,7 @@ vem do manifesto.
 | host | manifesto | runner | transporte |
 |---|---|---|---|
 | nas | `hosts/nas/deploy.yaml` | `hosts/nas/deploy.py` | `ssh nas` |
-| vps | `hosts/vps/deploy.yaml` | `hosts/vps/scripts/deploy_runner.py` | `ssh vps` |
+| vps | `hosts/vps/deploy.yaml` (LEGADO, `ansible/` o substitui) | `hosts/vps/scripts/deploy_runner.py` (LEGADO) | `ssh vps` |
 | desktop | `instance/hosts/desktop/ansible/` (Ansible) | `redemoinho deploy desktop` | local |
 
 ## Schema (`version: 1`)
