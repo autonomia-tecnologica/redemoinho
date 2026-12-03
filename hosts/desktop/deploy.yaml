@@ -2,7 +2,8 @@
 #
 # `transport: local`: o runner roda na propria maquina. `manage: false` porque o
 # checkout e a fonte (o repo e atualizado pelo git da pessoa, nao por este
-# runner). Segredo so por caminho (`~/.config/...`), nunca valor.
+# runner). Segredo so por caminho (`~/.config/...`), nunca valor. `~/` e a home de quem roda
+# (`$HOME`): o manifesto nao fixa o usuario da maquina.
 version: 1
 transport: local
 package_manager: pacman
@@ -10,7 +11,7 @@ package_manager: pacman
 repos:
   - name: core
     local: .
-    path: /home/exemplo/Repos/redemoinho
+    path: ~/Repos/redemoinho
     remote: null
     branch: main
     owner: desktop
@@ -33,7 +34,7 @@ units:
   - name: caddy.service
     repo: core
     source: hosts/desktop/systemd/caddy.service
-    dest: /home/exemplo/.config/systemd/user/caddy.service
+    dest: ~/.config/systemd/user/caddy.service
     scope: user
     link: true
     owner: desktop
@@ -45,7 +46,7 @@ units:
   - name: caddy-sync.service
     repo: core
     source: hosts/desktop/systemd/caddy-sync.service
-    dest: /home/exemplo/.config/systemd/user/caddy-sync.service
+    dest: ~/.config/systemd/user/caddy-sync.service
     scope: user
     link: true
     owner: desktop
@@ -57,7 +58,7 @@ units:
   - name: caddy-sync.timer
     repo: core
     source: hosts/desktop/systemd/caddy-sync.timer
-    dest: /home/exemplo/.config/systemd/user/caddy-sync.timer
+    dest: ~/.config/systemd/user/caddy-sync.timer
     scope: user
     link: true
     owner: desktop
@@ -69,7 +70,7 @@ units:
   - name: alerts-daemon.service
     repo: core
     source: hosts/desktop/systemd/alerts-daemon.service
-    dest: /home/exemplo/.config/systemd/user/alerts-daemon.service
+    dest: ~/.config/systemd/user/alerts-daemon.service
     scope: user
     link: true
     owner: desktop
@@ -81,7 +82,7 @@ units:
   - name: backup-mount.service
     repo: core
     source: hosts/desktop/systemd/backup-mount.service
-    dest: /home/exemplo/.config/systemd/user/backup-mount.service
+    dest: ~/.config/systemd/user/backup-mount.service
     scope: user
     link: true
     owner: desktop
@@ -93,7 +94,7 @@ units:
   - name: spotdl-meta.service
     repo: core
     source: hosts/desktop/systemd/spotdl-meta.service
-    dest: /home/exemplo/.config/systemd/user/spotdl-meta.service
+    dest: ~/.config/systemd/user/spotdl-meta.service
     scope: user
     link: true
     owner: desktop
@@ -105,7 +106,7 @@ units:
   - name: torrents-mount.service
     repo: core
     source: hosts/desktop/systemd/torrents-mount.service
-    dest: /home/exemplo/.config/systemd/user/torrents-mount.service
+    dest: ~/.config/systemd/user/torrents-mount.service
     scope: user
     link: true
     owner: desktop
@@ -117,7 +118,7 @@ units:
   - name: torrent-client-tunnel.service
     repo: core
     source: hosts/desktop/systemd/torrent-client-tunnel.service
-    dest: /home/exemplo/.config/systemd/user/torrent-client-tunnel.service
+    dest: ~/.config/systemd/user/torrent-client-tunnel.service
     scope: user
     link: true
     owner: desktop
@@ -129,7 +130,7 @@ units:
   - name: opencode.service
     repo: core
     source: hosts/desktop/systemd/opencode.service
-    dest: /home/exemplo/.config/systemd/user/opencode.service
+    dest: ~/.config/systemd/user/opencode.service
     scope: user
     link: true
     owner: desktop
@@ -217,7 +218,7 @@ stacks:
     repo: core
     file: hosts/desktop/beszel/compose.yaml
     project: beszel-desktop
-    env_file: /home/exemplo/.config/beszel/.env
+    env_file: ~/.config/beszel/.env
 
 packages:
   - docker

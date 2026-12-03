@@ -3,7 +3,7 @@
 [Unit]
 Description=Baixa o áudio original até toda década do ranking ter 500 músicas
 After=network-online.target
-RequiresMountsFor=/mnt/Data /home/exemplo
+RequiresMountsFor=/mnt/Data %h
 
 [Service]
 Type=simple

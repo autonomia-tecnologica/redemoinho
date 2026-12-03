@@ -37,6 +37,10 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/torrents-mount.service`: sshfs de `nas:~/Downloads` em `~/Torrents` (27/11/2026), para
   abrir aqui o que o Torrent-client do NAS baixa. No Torrent-remote, pasta montada: remoto `~/Downloads`,
   local `~/Torrents`. Torrent posto à mão (sem categoria do *arr) nunca é apagado sozinho.
+- As três units que falam com o NAS por ssh (`backup-mount`, `torrents-mount`, `torrent-client-tunnel`) param
+  depois de 5 falhas em 10 min (`StartLimitBurst`): chave recusada não vira loop que enche o sshd do NAS.
+  Para voltar: `systemctl --user reset-failed <unit>` e `start`.
+- `deploy.yaml`: caminhos da home escritos como `~/` (a home de quem roda); o manifesto não fixa usuário.
 - `systemd/torrent-client-tunnel.service`: túnel SSH `127.0.0.1:9091` → RPC do Torrent-client do NAS (pela rede do
   `vpn-client`). O Torrent-remote (Flatpak `org.equeim.Torrent-remote`, handler de `magnet:` e `.torrent`) fala com ele; o
   desktop não baixa torrent nenhum (o `torrent-client-gtk` saiu em 27/11/2026). Ligar com

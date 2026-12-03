@@ -3,6 +3,10 @@
 [Unit]
 Description=Túnel SSH para o RPC do Torrent-client do NAS
 After=network-online.target
+# Sem chave aceita no NAS o ssh falha na hora; sem teto, Restart=always repetiria para sempre e
+# encheria o sshd do NAS (kex_exchange_identification). 5 falhas em 10 min e a unit para.
+StartLimitIntervalSec=10min
+StartLimitBurst=5
 
 [Service]
 ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:9091:127.0.0.1:9091 nas
