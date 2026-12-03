@@ -1,0 +1,48 @@
+# Sem become. A aplicacao muda arquivos em $HOME e recarrega Sway/Waybar: e do usuario da sessao.
+- name: Tema da marca
+  when: desktop_theme_enabled | bool
+  tags: [theme]
+  block:
+    - name: Hash atual dos tokens
+      ansible.builtin.stat:
+        path: "{{ desktop_theme_tokens }}"
+        checksum_algorithm: sha256
+        get_checksum: true
+      register: desktop_theme_tokens_stat
+      check_mode: false
+
+    - name: Tokens existem
+      ansible.builtin.assert:
+        that: desktop_theme_tokens_stat.stat.exists
+        fail_msg: "tokens da marca nao encontrados (desktop_theme_tokens)."
+        quiet: true
+
+    - name: Hash aplicado da ultima vez
+      ansible.builtin.slurp:
+        src: "{{ desktop_theme_stamp }}"
+      register: desktop_theme_applied
+      failed_when: false
+      check_mode: false
+
+    - name: Aplica o tema
+      ansible.builtin.command:
+        argv: >-
+          {{ [desktop_theme_command, 'theme']
+             + ([] if desktop_theme_reload | bool else ['--no-reload'])
+             + (['--firefox'] if desktop_theme_firefox | bool else []) }}
+      register: desktop_theme_run
+      when: (desktop_theme_applied.content | default('') | b64decode | trim) != desktop_theme_tokens_stat.stat.checksum
+      changed_when: true
+
+    - name: Pasta do carimbo
+      ansible.builtin.file:
+        path: "{{ desktop_theme_stamp | dirname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Carimbo da aplicacao
+      ansible.builtin.copy:
+        content: "{{ desktop_theme_tokens_stat.stat.checksum }}\n"
+        dest: "{{ desktop_theme_stamp }}"
+        mode: "0644"
+      when: desktop_theme_run is changed or (desktop_theme_applied.content | default('') | b64decode | trim) != desktop_theme_tokens_stat.stat.checksum

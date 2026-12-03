@@ -1,0 +1,35 @@
+- name: Servicos de usuario do desktop
+  when: desktop_services_enabled | bool
+  tags: [services]
+  block:
+    - name: Pasta das units de usuario
+      ansible.builtin.file:
+        path: "{{ desktop_home }}/.config/systemd/user"
+        state: directory
+        mode: "0755"
+
+    - name: Link das units do repo (como systemctl --user link)
+      ansible.builtin.file:
+        src: "{{ desktop_checkout }}/{{ item.src }}"
+        dest: "{{ desktop_home }}/.config/systemd/user/{{ item.name }}"
+        state: link
+      loop: "{{ desktop_services_user | selectattr('src', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: desktop_services_links
+
+    - name: Recarrega o systemd do usuario
+      ansible.builtin.systemd_service:
+        scope: user
+        daemon_reload: true
+      when: desktop_services_links is changed
+
+    - name: Habilita e (se pedido) liga cada unit
+      ansible.builtin.systemd_service:
+        scope: user
+        name: "{{ item.name }}"
+        enabled: "{{ item.enabled | default(true) }}"
+        state: "{{ item.state | default(omit) }}"
+      loop: "{{ desktop_services_user }}"
+      loop_control:
+        label: "{{ item.name }}"

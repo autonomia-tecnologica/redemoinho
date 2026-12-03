@@ -1,0 +1,12 @@
+# Tema da marca: `redemoinho theme` gera o brand/dist/ de brand/tokens.json e aplica. O role so
+# reaplica quando o tokens.json mudou desde a ultima aplicacao (carimbo em ~/.local/state).
+desktop_theme_enabled: false
+desktop_theme_required_vars: []
+desktop_home: "{{ lookup('env', 'HOME') }}"
+desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
+desktop_theme_tokens: "{{ desktop_checkout }}/brand/tokens.json"
+desktop_theme_command: redemoinho
+desktop_theme_stamp: "{{ desktop_home }}/.local/state/redemoinho/theme.sha256"
+# false = `--no-reload` (aplica sem recarregar Sway/Waybar, util fora da sessao grafica).
+desktop_theme_reload: true
+desktop_theme_firefox: false

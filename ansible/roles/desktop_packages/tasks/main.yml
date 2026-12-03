@@ -1,0 +1,68 @@
+- name: Pacotes do desktop
+  when: desktop_packages_enabled | bool
+  tags: [packages]
+  block:
+    - name: Lista nao vazia
+      ansible.builtin.assert:
+        that:
+          - desktop_packages_files is sequence
+          - desktop_packages_files is not string
+          - desktop_packages_files | length > 0
+        fail_msg: "`desktop_packages_files` precisa ser lista nao vazia de arquivos (instancia)."
+        quiet: true
+
+    - name: Pacotes pedidos (sem comentario nem linha vazia)
+      ansible.builtin.set_fact:
+        desktop_packages_wanted: "{{ _wanted | unique | sort }}"
+      vars:
+        _wanted: >-
+          {%- set out = [] -%}
+          {%- for f in desktop_packages_files -%}
+          {%- for line in lookup('ansible.builtin.file', f).splitlines() -%}
+          {%- set name = line.split('#')[0] | trim -%}
+          {%- if name | length > 0 -%}{%- set _ = out.append(name) -%}{%- endif -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Pacotes que nao estao satisfeitos (pacman -T, so leitura)
+      ansible.builtin.command:
+        argv: "{{ ['pacman', '-T'] + desktop_packages_wanted }}"
+      register: desktop_packages_probe
+      changed_when: false
+      failed_when: desktop_packages_probe.rc not in [0, 127]
+      check_mode: false
+
+    - name: Faltantes
+      ansible.builtin.set_fact:
+        desktop_packages_missing: "{{ desktop_packages_probe.stdout_lines | map('trim') | reject('equalto', '') | list }}"
+
+    - name: Mostra o que instalaria
+      ansible.builtin.debug:
+        msg: "{{ desktop_packages_missing | length }} faltando: {{ desktop_packages_missing | join(' ') }}"
+      when: desktop_packages_missing | length > 0
+
+    - name: Instala so os faltantes (root, so esta tarefa)
+      ansible.builtin.command:
+        argv: "{{ ['pacman', '-S', '--needed', '--noconfirm'] + desktop_packages_missing }}"
+      become: true
+      # Em --check so mostra o plano (acima): nao abre sudo.
+      when: desktop_packages_missing | length > 0 and not ansible_check_mode
+      changed_when: true
+
+    - name: Pacotes AUR pedidos que faltam (so aviso)
+      ansible.builtin.command:
+        argv: "{{ ['pacman', '-T'] + (lookup('ansible.builtin.file', item).splitlines() | map('trim') | reject('match', '^(#|$)') | list) }}"
+      register: desktop_packages_aur_probe
+      changed_when: false
+      failed_when: desktop_packages_aur_probe.rc not in [0, 127]
+      check_mode: false
+      loop: "{{ desktop_packages_aur_files }}"
+
+    - name: AUR faltante (instale com o helper da pessoa)
+      ansible.builtin.debug:
+        msg: "AUR faltando em {{ item.item }}: {{ item.stdout_lines | join(' ') }}"
+      loop: "{{ desktop_packages_aur_probe.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stdout_lines | default([]) | length > 0

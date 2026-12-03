@@ -1,0 +1,10 @@
+# Servicos de usuario (systemd --user). A lista e da instancia; o repo traz so as units
+# (hosts/desktop/systemd/). Sem become: unit de sistema e da pessoa (root), nao deste role.
+desktop_services_enabled: false
+desktop_services_required_vars: [desktop_services_user]
+desktop_home: "{{ lookup('env', 'HOME') }}"
+desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
+# [{name: x.service, src: hosts/desktop/systemd/x.service (opcional, relativo ao checkout: vira
+#   link em ~/.config/systemd/user, o que `systemctl --user link` faz), enabled: true,
+#   state: started|stopped (opcional: sem ele o estado atual e mantido)}]
+desktop_services_user: []

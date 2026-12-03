@@ -1,0 +1,33 @@
+# Entrada: link_prefixes (lista de prefixos de --only; '' = tudo). Um prefixo por chamada.
+- name: Confere o que mudaria (--dry-run, so leitura)
+  ansible.builtin.command:
+    argv: "{{ [desktop_dotfiles_script, '--dry-run'] + (['--only=' ~ item] if item | length > 0 else []) }}"
+  register: desktop_dotfiles_dry
+  changed_when: "'would ' in desktop_dotfiles_dry.stdout"
+  # rc 2 com prefixo sem arquivo no payload (ex.: dunst ainda nao existe) nao e erro; rc 1 e
+  # conflito real (arquivo da pessoa no lugar do link) e falha de proposito.
+  failed_when: >-
+    desktop_dotfiles_dry.rc not in [0, 2]
+    or (desktop_dotfiles_dry.rc == 2 and 'nenhum arquivo' not in desktop_dotfiles_dry.stderr)
+  check_mode: false
+  loop: "{{ link_prefixes }}"
+  loop_control:
+    label: "{{ item | default('tudo', true) }}"
+
+- name: Mostra o que mudaria
+  ansible.builtin.debug:
+    msg: "{{ item.stdout_lines | select('match', '^would ') | list }}"
+  loop: "{{ desktop_dotfiles_dry.results }}"
+  loop_control:
+    label: "{{ item.item | default('tudo', true) }}"
+  when: item.changed
+
+- name: Aplica os links (sem --force)
+  ansible.builtin.command:
+    argv: "{{ [desktop_dotfiles_script] + (['--only=' ~ item.item] if item.item | length > 0 else []) }}"
+  register: desktop_dotfiles_apply
+  changed_when: "'link:' in desktop_dotfiles_apply.stdout or 'drop:' in desktop_dotfiles_apply.stdout"
+  loop: "{{ desktop_dotfiles_dry.results }}"
+  loop_control:
+    label: "{{ item.item | default('tudo', true) }}"
+  when: item.changed

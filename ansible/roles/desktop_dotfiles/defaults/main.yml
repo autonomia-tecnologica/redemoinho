@@ -1,0 +1,19 @@
+# Dotfiles do desktop via `dotfiles/bin/link-configs.sh` (dono unico dos links em $HOME; o payload
+# publico e o da instancia, onde a instancia vence: e assim que o .zshrc real chega).
+desktop_dotfiles_enabled: false
+desktop_dotfiles_required_vars: []
+desktop_home: "{{ lookup('env', 'HOME') }}"
+desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
+desktop_dotfiles_script: "{{ desktop_checkout }}/dotfiles/bin/link-configs.sh"
+# Tag `zshrc`: o shell. O .zshrc vem da instancia (instance/dotfiles/home/.zshrc).
+desktop_dotfiles_zshrc: [.zshrc, .zprofile]
+# Tag `ui`: sway, waybar, dunst, gtk e afins. Prefixo sem arquivo no payload e ignorado.
+desktop_dotfiles_ui:
+  - .config/sway
+  - .config/waybar
+  - .config/dunst
+  - .config/gtk-3.0
+  - .config/gtk-4.0
+  - .config/rofi
+  - .config/i3blocks
+# Tudo (tag `dotfiles`): so o que ja e deles; nunca --force (nao troca arquivo divergente da pessoa).
