@@ -7,7 +7,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 ## Contexto
 
 - Contexto separado por repositório, sessão e ferramenta.
-- Este arquivo vence harness de repo; `CLAUDE.md` e config do OpenCode só apontam para cá.
+- Este arquivo é a única fonte de regra; `CLAUDE.md` e config do OpenCode só apontam para cá.
 - A cópia instalada é somente leitura.
 
 ## Filosofia
@@ -25,7 +25,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Dois vocabulários: harness de inferência é texto, que a LLM pode ignorar; harness determinístico é
   hook, política, allowlist, `enforced.yaml`, sandbox, e é o que força.
 - O glossário canônico é `regras/glossary.md`, lido só quando um termo ou o motivo não
-  estiver claro. Harness pessoal de repo é permitido, nos limites deste arquivo.
+  estiver claro.
 - SAST/DAST/SCA não bastam para código gerado por IA quando ninguém lê o PR: o ambiente exige harness
   determinístico, choke points e revisão.
 
@@ -48,12 +48,12 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   `regras/ambiente.md`.
 - A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela.
 - Pasta livre não recebe agente.
-- A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
-  `config.yaml`); o resto do sistema é leitura.
+- Acesso: a sessão não acessa nada fora do repo, salvo leitura das pastas XDG da pessoa (Documents,
+  Media e afins). Dentro do repo lê e escreve qualquer arquivo; o que for crítico (config da máquina,
+  settings, hooks, segredos) ela pergunta antes.
 - Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora na `~/Biblioteca`, na
   pasta do assunto; em dúvida, pergunta. Biblioteca é dado da pessoa: só entra o que ela mandou
   salvar.
-- Repo irmão é leitura; a edição no irmão é pedida por mensagem.
 - Código do workspace é protegido: só a sessão com root nele escreve.
 - Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
   agente, mostra o comando inteiro e espera a autorização dela antes de qualquer execução. A sessão
@@ -164,10 +164,10 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 
 - Política única para Claude e OpenCode; negado por padrão; falha fechada.
 - Permissão por forma de uso, nunca por comando solto.
-- Caixa: escrita no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive `config.yaml`); leitura (só leitura) dos repos irmãos declarados no `config.yaml` e do resto do sistema; código do workspace e repo irmão read-only.
+- Caixa: leitura e escrita no próprio repo; fora dele, só leitura das pastas XDG da pessoa; código do workspace read-only.
 - Sessão principal em `acceptEdits`; `auto` só dentro da caixa; sem caixa, não.
 - `bypassPermissions` só por escolha da pessoa; `deny` vale em todo modo.
-- Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio. Irmão lê irmão (só leitura; repo não edita repo irmão: pede por mensagem e quem edita é a sessão do irmão.
+- Comunicação entre sessões pela função padrão (SendMessage e ferramentas nativas), coberta pelo harness; sem comando próprio.
 - A categoria administrativa é negada por padrão; a lista concreta é dado do freio, não regra.
   Detalhe em `regras/permissions.md`.
 - Toda ação deixa rastro; pendência de freio em código vai para `Segurança`.
@@ -192,12 +192,3 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Infra versionada por stack; `.env` em `~/.config`; imagem com tag exata de versão.
 - Sem chave SSH de agente nem credencial remota; GitHub é `gh` por HTTPS com o login da pessoa; deploy
   é manual. Detalhe em `regras/pendencias.md`.
-
-## Harness adicional
-
-- O projeto pode trazer um harness próprio, numa pasta separada da Pasta de Trabalho (a Pasta de
-  Trabalho é da pessoa, e o projeto não a edita). O índice é o `README.md` dessa pasta (por convenção,
-  `harness/` na raiz do projeto).
-- Leia só o arquivo que a tarefa pede, e só quando ela pedir. O que estiver no harness do projeto vale
-  como regra daquele projeto.
-- Este `HARNESS.md` vence em segurança, isolamento e no que ele já declara.

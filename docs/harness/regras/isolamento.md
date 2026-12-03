@@ -10,29 +10,29 @@ implementam a mesma decisão, com a mesma política.
   e usuário de SO não são harness; são o que faz a regra valer contra a LLM.
 - **O adversário é a própria LLM**, intencional ou não. A regra escrita não substitui o freio; o freio
   é que dá a garantia.
-- **A separação entre repos é regra de harness na primeira versão.** A LLM pode desobedecer; a trava
-  em código entra em degraus, como feature de segurança, sem tirar a autonomia do agente.
+- **O limite do repo é regra de harness na primeira versão.** A LLM pode desobedecer; a trava em
+  código entra em degraus, como feature de segurança, sem tirar a autonomia do agente.
 - **O código da CLI `redemoinho` é a exceção:** caminho protegido; só a sessão cujo root é o próprio
   código do workspace escreve. Leitura é permitida.
 
 ## Padrão fechado
 
-- Tudo negado por padrão. O ambiente declara os repositórios e as pastas livres; o que não está
-  declarado não é acessível. Decisão desconhecida ou ambígua falha fechada.
+- Tudo negado por padrão. O que não está declarado não é acessível. Decisão desconhecida ou ambígua falha fechada.
 - Quando a caixa de SO existir, a LLM roda com usuário próprio, separado da pessoa, e a allowlist vale
   por usuário, sessão e pasta. Na primeira versão, a caixa é a política de harness. Não existe
   permissão implícita.
 
 ## Caixa da sessão
 
-- A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
-  `config.yaml`); o resto do sistema é leitura, e só quando a forma de uso exigir.
+- Dentro do repo a sessão lê e escreve qualquer arquivo; o que for crítico (config da máquina,
+  settings, hooks, segredos) ela pergunta antes. Fora do repo não há acesso, salvo leitura das
+  pastas XDG da pessoa (Documents, Media e afins).
 - Ação pontual que precisa do acesso da pessoa vai para `/tmp/pendencia-<sessao>.sh` (com log e decisões
   também em `/tmp`); a home não recebe nada. Detalhe em `pendencias.md`.
-- Repo irmão é leitura: a sessão não edita repo irmão, pede por mensagem à sessão dele. Código do
+- Código do
   workspace (`tools/redemoinho-cli/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
 - A caixa é imposta pelo SO (usuário, ACL, namespace) quando a plataforma permitir; na primeira
-  versão, a caixa é a política de harness (pasta do repo + `/tmp` + `~/.config`), declarada como
+  versão, a caixa é a política de harness (a pasta do repo), declarada como
   atrito. Windows e ambiente corporativo podem não permitir usuário à parte; ali a política de
   harness continua sendo a caixa disponível.
 
@@ -60,7 +60,6 @@ implementam a mesma decisão, com a mesma política.
 - Toda comunicação entre agentes é autorizada pela pessoa no agente que recebe.
 - Uma sessão manda pedido a outra; a que recebe executa somente depois da autorização da pessoa.
   Recusa, expiração ou ausência de pessoa não executa nem deixa efeito.
-- Repo não edita repo irmão: pede por mensagem, e quem edita é a sessão do irmão.
 
 ## Rastro e degraus
 
