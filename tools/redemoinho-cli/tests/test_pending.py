@@ -115,7 +115,8 @@ class StateTest(PendingFixture):
         self.assertFalse(pending.record_answer(self.path, "scan", "talvez"))
         self.assertTrue(pending.record_answer(self.path, "scan", "revisei"))
         self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
-        self.assertEqual(self.answers.read_text().splitlines(),
+        lines = self.answers.read_text().splitlines()
+        self.assertEqual([line.split("\t")[0] for line in lines],
                          ["demo-1 scan=revisei", "demo-1 modo=agora"])
         state = pending.read_state(self.path).state
         adm = next(t for t in state["tasks"] if t["name"] == "adm")
@@ -154,6 +155,77 @@ class StateTest(PendingFixture):
         self.assertFalse(self.log.exists())
 
 
+GATED = """#!/usr/bin/env bash
+exec python3 - "$@" <<'PY'
+import sys
+sys.path.insert(0, {template!r})
+import pendencia
+pendencia.LOG = pendencia.Path({log!r})
+pendencia.DECISOES = pendencia.Path({answers!r})
+from pendencia import Pending
+p = Pending("Demo", "demo-1")
+p.task("eco", "diz oi", ["true"])
+p.decision("revisao", "Revisou o scan?", ["revisei, pode seguir", "parar"],
+           recommended="revisei, pode seguir", risk="seguranca", after=["eco"])
+p.main()
+PY
+"""
+
+
+class GatedFixture(PendingFixture):
+    def setUp(self):
+        super().setUp()
+        self.path.write_text(GATED.format(template=str(TEMPLATE_DIR), log=str(self.log),
+                                          answers=str(self.answers)), encoding="utf-8")
+
+    def ok_log(self, ts="2000-01-01T00:00:00Z", code=0):
+        with self.log.open("a", encoding="utf-8") as fh:
+            fh.write(f"{ts} {'info' if code == 0 else 'error'} demo-1 eco "
+                     f"{'ok' if code == 0 else 'falhou'} exit={code}\n")
+
+
+class GateTest(GatedFixture):
+    def test_locked_until_the_task_has_ok_result(self):
+        item = pending.read_state(self.path).state["decisions"][0]
+        self.assertEqual((item["locked"], item["waiting"]), (True, ["eco"]))
+        self.assertFalse(pending.record_answer(self.path, "revisao", "revisei, pode seguir"))
+        self.assertFalse(self.answers.exists())           # o script recusou: nada gravado
+        self.ok_log()
+        state = pending.read_state(self.path).state
+        self.assertFalse(state["decisions"][0]["locked"])
+        self.assertTrue(pending.record_answer(self.path, "revisao", "revisei, pode seguir"))
+        self.assertIsNotNone(pending.read_state(self.path).state["decisions"][0]["answer"])
+
+    def test_failed_result_keeps_it_locked(self):
+        self.ok_log(code=1)
+        item = pending.read_state(self.path).state["decisions"][0]
+        self.assertEqual(item["waiting"], ["eco"])
+        self.assertFalse(pending.record_answer(self.path, "revisao", "revisei, pode seguir"))
+
+    def test_locked_decision_counts_as_missing_and_blocks_close(self):
+        state = pending.read_state(self.path).state
+        self.assertEqual(pending.summary(state)["missing_security"], 1)
+        self.assertFalse(pending.ready_to_close(state))
+
+
+@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+class GatedScreenTest(GatedFixture):
+    def test_locked_decision_does_not_open_for_answer(self):
+        import pending_tui
+        app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("enter")                 # list -> detail
+                await pilot.pause(0.2)
+                await pilot.press("enter")                 # locked decision: refused
+                await pilot.pause(0.3)
+                self.assertEqual(type(app.screen).__name__, "DetailScreen")
+
+        asyncio.run(drive())
+        self.assertFalse(self.answers.exists())
+
+
 @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
 class ScreenTest(PendingFixture):
     def test_keyboard_flow(self):
@@ -188,7 +260,8 @@ class ScreenTest(PendingFixture):
                 self.assertEqual(type(app.screen).__name__, "DetailScreen")
 
         asyncio.run(drive())
-        self.assertEqual(self.answers.read_text().splitlines(), ["demo-1 scan=revisei"])
+        self.assertEqual([line.split("\t")[0] for line in self.answers.read_text().splitlines()],
+                         ["demo-1 scan=revisei"])
         self.assertEqual(ran, ["adm"])
 
     def test_theme_comes_from_the_tokens(self):

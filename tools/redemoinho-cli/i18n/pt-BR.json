@@ -359,6 +359,7 @@
   "pending.recommended_mark": "(recommended)",
   "pending.answered": "Answered: {answer}",
   "pending.unanswered": "No answer yet",
+  "pending.waiting": "espera: {tasks}",
   "pending.admin": "ADMIN",
   "pending.admin_warning": "Admin command: it changes the system and may ask your password.",
   "pending.manual": "Shown only: you type it yourself, if you decide to. The screen never runs it.",

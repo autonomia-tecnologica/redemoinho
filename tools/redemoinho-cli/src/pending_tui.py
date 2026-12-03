@@ -82,6 +82,8 @@ def decision_text(item, st):
         parts.append((t("pending.recommended", option=item["recommended"]) + "\n", "accent", False))
     if item.get("answer"):
         parts.append(("✔ " + t("pending.answered", answer=item["answer"]), "ok", False))
+    elif item.get("locked"):
+        parts.append(("● " + t("pending.waiting", tasks=", ".join(item.get("waiting", []))), "warn", False))
     else:
         parts.append(("● " + t("pending.unanswered"), "warn", False))
     return st.text(*parts)
@@ -268,8 +270,13 @@ class DetailScreen(Screen):
         if index is None:
             return
         if event.list_view.id == "decision-list" and index < len(self.decisions):
-            self.app.push_screen(DecideScreen(self.decisions[index], self.st),
-                                 lambda value, item=self.decisions[index]: self._answer(item, value))
+            item = self.decisions[index]
+            if item.get("locked"):
+                self.notify(t("pending.waiting", tasks=", ".join(item.get("waiting", []))),
+                            severity="warning")
+                return
+            self.app.push_screen(DecideScreen(item, self.st),
+                                 lambda value, item=item: self._answer(item, value))
         elif event.list_view.id == "task-list" and index < len(self.tasks):
             task = self.tasks[index]
             if not pending.runnable(task):

@@ -142,8 +142,10 @@ class ExtendedApi(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             self.p.main(["responder", "scan", "revisei"])
         self.assertEqual(cm.exception.code, 0)
-        self.assertEqual(self.mod.DECISOES.read_text().splitlines(),
+        lines = self.mod.DECISOES.read_text().splitlines()
+        self.assertEqual([line.split("\t")[0] for line in lines],
                          ["sess-2 nome=livre texto", "sess-2 scan=revisei"])
+        self.assertTrue(all(line.split("\t")[1].endswith("Z") for line in lines))  # timestamp
         state = self.json_state()
         self.assertEqual({d["key"]: d["answer"] for d in state["decisions"]},
                          {"modo": None, "scan": "revisei", "nome": "livre texto"})
@@ -173,6 +175,126 @@ class ExtendedApi(unittest.TestCase):
             self.p.decision("x", "?", ["a"], recommended="b")
         with self.assertRaises(ValueError):
             self.p.task("x", "?", ["true"], needs="sem-igual")
+
+
+class AfterGate(unittest.TestCase):
+    """decision(after=...): trava até as tarefas terem resultado ok; resposta velha não vale."""
+
+    def setUp(self):
+        self.mod = load()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.mod.LOG = Path(self.tmp.name) / "p.log"
+        self.mod.DECISOES = Path(self.tmp.name) / "p.dec"
+        p = self.mod.Pending("Titulo", "sess-3")
+        p.task("gitleaks", "scan", ["true"], tolerate_failure=True)
+        p.task("pii", "scan", ["true"], tolerate_failure=True)
+        p.task("commit", "grava", ["true"], needs="revisao=revisei, está limpo")
+        p.decision("revisao", "Revisou?", ["revisei, está limpo", "parar"],
+                   recommended="revisei, está limpo", risk="seguranca", after=["gitleaks", "pii"])
+        p.decision("nome", "Que nome?")
+        self.p = p
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def log(self, ts, task, ok=True):
+        with self.mod.LOG.open("a", encoding="utf-8") as fh:
+            fh.write(f"{ts} {'info' if ok else 'error'} sess-3 {task} "
+                     f"{'ok' if ok else 'falhou'} exit={0 if ok else 1}\n")
+
+    def write_answer(self, key, value, ts=None):
+        with self.mod.DECISOES.open("a", encoding="utf-8") as fh:
+            fh.write(f"sess-3 {key}={value}" + (f"\t{ts}" if ts else "") + "\n")
+
+    def dec(self, key):
+        return next(d for d in self.p.state()["decisions"] if d["key"] == key)
+
+    def task(self, name):
+        return next(t for t in self.p.state()["tasks"] if t["name"] == name)
+
+    def quiet(self, fn, *args):
+        buf = io.StringIO()
+        with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+            return fn(*args), buf.getvalue()
+
+    def test_locked_until_every_task_has_ok_result(self):
+        d = self.dec("revisao")
+        self.assertEqual((d["locked"], d["waiting"]), (True, ["gitleaks", "pii"]))
+        self.log("2000-01-01T00:00:00Z", "gitleaks")
+        self.assertEqual(self.dec("revisao")["waiting"], ["pii"])
+        self.assertEqual(self.quiet(self.p.record, "revisao", "revisei, está limpo")[0], 2)
+        self.assertFalse(self.mod.DECISOES.exists())     # responder recusa: nada gravado
+        self.log("2000-01-01T00:00:01Z", "pii")
+        self.assertFalse(self.dec("revisao")["locked"])
+
+    def test_failed_rerun_locks_again(self):
+        self.log("2000-01-01T00:00:00Z", "gitleaks")
+        self.log("2000-01-01T00:00:01Z", "pii")
+        self.log("2000-01-01T00:00:02Z", "gitleaks", ok=False)
+        self.assertEqual(self.dec("revisao")["waiting"], ["gitleaks"])
+
+    def test_answer_is_written_with_timestamp_and_unblocks(self):
+        self.log("2000-01-01T00:00:00Z", "gitleaks")
+        self.log("2000-01-01T00:00:01Z", "pii")
+        self.assertEqual(self.quiet(self.p.record, "revisao", "revisei, está limpo")[0], 0)
+        line = self.mod.DECISOES.read_text(encoding="utf-8").splitlines()[0]
+        self.assertRegex(line, r"^sess-3 revisao=revisei, está limpo\t\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(self.dec("revisao")["answer"], "revisei, está limpo")
+        self.assertEqual(self.task("commit")["blocked"], False)
+
+    def test_answer_without_timestamp_does_not_count(self):
+        self.log("2000-01-01T00:00:00Z", "gitleaks")
+        self.log("2000-01-01T00:00:01Z", "pii")
+        self.write_answer("revisao", "revisei, está limpo")              # linha antiga, sem tab
+        self.assertIsNone(self.dec("revisao")["answer"])
+        self.assertTrue(self.task("commit")["blocked"])                 # needs continua travado
+        self.write_answer("revisao", "revisei, está limpo", "2000-01-01T00:00:02Z")
+        self.assertEqual(self.dec("revisao")["answer"], "revisei, está limpo")
+        self.assertFalse(self.task("commit")["blocked"])
+
+    def test_answer_older_than_last_ok_does_not_count(self):
+        self.log("2000-01-01T00:00:05Z", "gitleaks")
+        self.log("2000-01-01T00:00:07Z", "pii")
+        self.write_answer("revisao", "revisei, está limpo", "2000-01-01T00:00:06Z")
+        self.assertIsNone(self.dec("revisao")["answer"])
+        self.write_answer("revisao", "revisei, está limpo", "2000-01-01T00:00:08Z")
+        self.assertEqual(self.dec("revisao")["answer"], "revisei, está limpo")
+
+    def test_rerun_invalidates_previous_answer(self):
+        self.log("2000-01-01T00:00:00Z", "gitleaks")
+        self.log("2000-01-01T00:00:01Z", "pii")
+        self.write_answer("revisao", "revisei, está limpo", "2000-01-01T00:00:10Z")
+        self.assertEqual(self.dec("revisao")["answer"], "revisei, está limpo")
+        self.log("2000-01-01T00:01:00Z", "gitleaks", ok=False)
+        self.assertTrue(self.dec("revisao")["locked"])
+        self.assertIsNone(self.dec("revisao")["answer"])
+        self.log("2000-01-01T00:02:00Z", "gitleaks")                    # ok de novo, mas depois
+        self.assertFalse(self.dec("revisao")["locked"])
+        self.assertIsNone(self.dec("revisao")["answer"])                # da resposta antiga
+
+    def test_screen_text_says_waiting(self):
+        _, out = self.quiet(self.p.show_list)
+        self.assertIn("espera: gitleaks, pii", out)
+
+    def test_plain_decision_is_never_locked(self):
+        self.assertFalse(self.dec("nome")["locked"])
+        self.assertEqual(self.quiet(self.p.record, "nome", "livre")[0], 0)
+        self.assertEqual(self.dec("nome")["answer"], "livre")
+
+    def test_bad_after_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.p.decision("x", "?", after="gitleaks")
+        with self.assertRaises(ValueError):
+            self.p.decision("x", "?", after=["pii", "pii"])
+
+    def test_unknown_or_manual_after_stops_the_script(self):
+        for bad in (["nada"], ["gitleaks"]):
+            p = self.mod.Pending("T", "sess-3")
+            p.task("gitleaks", "scan", ["true"], manual=True)
+            p.decision("x", "?", after=bad)
+            with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+                p.main(["--json"])
+            self.assertEqual(cm.exception.code, 2)
 
 
 if __name__ == "__main__":
