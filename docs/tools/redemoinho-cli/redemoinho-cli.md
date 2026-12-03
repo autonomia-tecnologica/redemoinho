@@ -80,9 +80,11 @@ vêm de `i18n/pt-BR.json`.
   direto nas decisões quando há uma dessas sem resposta. Enter escolhe e grava a resposta.
 - Comando aparece inteiro, com `ADMIN` em âmbar quando mexe no sistema. Enter pede confirmação;
   confirmado, a tela sai da frente, o comando roda no seu terminal (pode pedir senha) e o resultado
-  volta como `✔`/`✘`. Sem `ADMIN`, a saída vai para um pager depois que o comando termina (`$PAGER`,
-  ou `less -FRX`), com cor, e o código de saída é o do comando, não o do pager. Comando `ADMIN` roda
-  ao vivo, sem pager, por causa da senha. O log fica em `/tmp/pendencia.log`. Comando marcado "só mostra" (ex.: apagar
+  volta como `✔`/`✘`. A saída rola ao vivo e o teclado chega ao comando (o que pergunta algo recebe
+  a sua resposta); no fim, a tela pede Enter para voltar. Sem `ADMIN`, se a saída tiver mais linhas
+  que a altura do terminal, ela abre de novo num pager (`$PAGER`, ou `less -R`), com cor; se couber,
+  não abre. O código de saída é sempre o do comando, não o do pager. Comando `ADMIN` roda ao vivo,
+  sem pager, por causa da senha. O log fica em `/tmp/pendencia.log`. Comando marcado "só mostra" (ex.: apagar
   original) nunca roda pela tela; quem digita é você. Comando que espera uma decisão fica travado até
   ela ter a resposta pedida.
 - A pendência fica aberta até toda decisão ter resposta e todo comando ter dado certo; aí a tela diz

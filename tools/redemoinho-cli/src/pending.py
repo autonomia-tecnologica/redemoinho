@@ -139,45 +139,79 @@ def record_answer(path, key, value, runner=subprocess.run):
 
 
 def pager_argv(env=None, which=shutil.which):
-    """Pager for a task's output: $PAGER when set, else `less -FRX`; None when it is not installed."""
+    """Pager for a long task output: $PAGER when set, else `less -R`; None when it is not installed."""
     env = os.environ if env is None else env
     try:
-        words = shlex.split(env.get("PAGER", "")) or ["less", "-FRX"]
+        words = shlex.split(env.get("PAGER", "")) or ["less", "-R"]
     except ValueError:
         return None
     return words if which(words[0]) else None
 
 
 def script_command(cmd, typescript):
-    """`cmd` under a pty (`script`): the task keeps its TTY, so color stays on, and its output lands
-    in `typescript`. `script -e` returns the task's own exit code. The typescript also carries the
-    `script` header and footer lines, which show the command and its exit code."""
+    """`cmd` under a pty (`script`): the task keeps the terminal (live output, keyboard on stdin,
+    color on) and `script` also copies the output to `typescript`. `script -e` returns the task's own
+    exit code. The typescript also carries the `script` header and footer lines."""
     return ["script", "-qfe", "-c", shlex.join(cmd), str(typescript)]
 
 
-def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=None, admin=False):
+def output_lines(typescript):
+    """Lines the task wrote, without the `script` header and footer."""
+    try:
+        text = Path(typescript).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    lines = [line for line in text.splitlines()
+             if not line.startswith(("Script started on ", "Script done on "))]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return len(lines)
+
+
+def terminal_rows():
+    """Height of the person's terminal (stdout), or of the default size when there is none."""
+    try:
+        return os.get_terminal_size(sys.stdout.fileno()).lines
+    except (OSError, ValueError, AttributeError):
+        return shutil.get_terminal_size().lines
+
+
+def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=None, admin=False,
+             rows=None):
     """Runs one task through the script, in the person's terminal; returns the task's exit code.
 
-    The output goes to a pager once the task ends (`pager` = argv; None picks `pager_argv()`, [] turns
-    it off). Admin tasks run live with no pager: a privileged command needs the real terminal for
-    its password prompt.
-    Without `script` or a pager, the task runs as before. The pager's exit code is never returned.
+    The output scrolls live on the terminal and the keyboard reaches the task (stdin), so a task
+    that asks something gets the answer. Once it ends, a pager opens only when the output is taller
+    than the terminal (`pager` = argv; None picks `pager_argv()`, [] turns it off; `rows` = height,
+    None reads the terminal). Admin tasks run live with no pager. Without `script`, the task runs
+    plain. The exit code is always the task's, never the pager's.
     """
     if not trusted(path):
         return 126
     cmd = _script(path, name)
-    argv = pager_argv() if pager is None else pager
-    if admin or not argv or shutil.which("script") is None:
+    if admin or shutil.which("script") is None:
         return caller(cmd)
     fd, typescript = tempfile.mkstemp(prefix="pendencia-", suffix=".out")
     os.close(fd)
     try:
-        # The task's output goes to the file, not the screen: the pager shows it after the task.
-        code = caller(script_command(cmd, typescript), stdout=subprocess.DEVNULL)
-        page(argv + [typescript])
+        code = caller(script_command(cmd, typescript))
+        argv = pager_argv() if pager is None else pager
+        height = terminal_rows() if rows is None else rows
+        if argv and output_lines(typescript) > height:
+            page(argv + [typescript])
         return code
     finally:
         os.unlink(typescript)
+
+
+def run_and_wait(path, name, admin=False, prompt=None):
+    """`run_task`, then waits for Enter so the person reads the end before the screen comes back."""
+    code = run_task(path, name, admin=admin)
+    try:
+        input("\n" + (t("pending.run.back") if prompt is None else prompt))
+    except EOFError:
+        pass
+    return code
 
 
 def plain_text(entries):

@@ -53,6 +53,17 @@ def _color_on() -> bool:
     return sys.stdout.isatty() and "NO_COLOR" not in os.environ
 
 
+def _keyboard():
+    """Teclado para a tarefa: o invólucro bash entrega o script pelo stdin (heredoc), então a tarefa
+    que lê do teclado recebe o terminal (`/dev/tty`); sem terminal, herda o stdin. None = herda."""
+    if sys.stdin.isatty():
+        return None
+    try:
+        return open("/dev/tty", "rb")
+    except OSError:
+        return None
+
+
 class _Style:
     def __init__(self, on: bool):
         self.on = on
@@ -300,11 +311,16 @@ class Pending:
             print(s.warn("  ! comando privilegiado: confira antes; pode pedir senha"))
         print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
         t0 = time.monotonic()
+        keyboard = _keyboard()
         try:
-            code = subprocess.call(t.argv, cwd=os.path.expanduser(t.cwd) if t.cwd else None)
+            code = subprocess.call(t.argv, cwd=os.path.expanduser(t.cwd) if t.cwd else None,
+                                   stdin=keyboard)
         except FileNotFoundError as e:
             print(s.err(f"  {e}"))
             code = 127
+        finally:
+            if keyboard is not None:
+                keyboard.close()
         dt = time.monotonic() - t0
         if code == 0:
             print(s.ok(f"✔ {t.name} ok") + s.dim(f"  ({dt:.1f}s)"))
