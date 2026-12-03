@@ -24,6 +24,7 @@ BASE = Path("/tmp")
 PATTERN = "pendencia-*.sh"
 MARKER = "from pendencia import Pending"
 SECURITY = "seguranca"
+CONFIRMED_ENV = "PENDENCIA_CONFIRMADA"   # the template's name: the screen confirmed this task
 JSON_TIMEOUT = 15
 
 
@@ -105,14 +106,24 @@ def missing_answers(state):
     return [item for item in state.get("decisions", []) if not item.get("answer")]
 
 
+def is_danger(task):
+    """A danger task runs only after the typed confirmation (`manual` is the template's old name)."""
+    return bool(task.get("danger") or task.get("manual"))
+
+
 def runnable(task):
-    return not task.get("manual") and not task.get("blocked")
+    """Not waiting for a decision. A `manual` task from an older template (no `danger` key) only
+    shows the command, so the screen never runs it."""
+    if task.get("blocked"):
+        return False
+    return not (task.get("manual") and "danger" not in task)
 
 
 def summary(state):
-    """Counters the screens show: decisions left (security among them), tasks ok/failed/left."""
+    """Counters the screens show: decisions left (security among them), tasks ok/failed/left.
+    Danger tasks stay out of the counters: the pending file can close without them."""
     missing = missing_answers(state)
-    tasks = [task for task in state.get("tasks", []) if not task.get("manual")]
+    tasks = [task for task in state.get("tasks", []) if not is_danger(task)]
     ran = [task for task in tasks if task.get("result")]
     return {
         "missing": len(missing),
@@ -177,24 +188,26 @@ def terminal_rows():
 
 
 def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=None, admin=False,
-             rows=None):
+             rows=None, danger=False):
     """Runs one task through the script, in the person's terminal; returns the task's exit code.
 
     The output scrolls live on the terminal and the keyboard reaches the task (stdin), so a task
     that asks something gets the answer. Once it ends, a pager opens only when the output is taller
     than the terminal (`pager` = argv; None picks `pager_argv()`, [] turns it off; `rows` = height,
     None reads the terminal). Admin tasks run live with no pager. Without `script`, the task runs
-    plain. The exit code is always the task's, never the pager's.
+    plain. The exit code is always the task's, never the pager's. `danger=True` tells the script the
+    person already typed the confirmation in the screen's popup.
     """
     if not trusted(path):
         return 126
     cmd = _script(path, name)
+    extra = {"env": {**os.environ, CONFIRMED_ENV: name}} if danger else {}
     if admin or shutil.which("script") is None:
-        return caller(cmd)
+        return caller(cmd, **extra)
     fd, typescript = tempfile.mkstemp(prefix="pendencia-", suffix=".out")
     os.close(fd)
     try:
-        code = caller(script_command(cmd, typescript))
+        code = caller(script_command(cmd, typescript), **extra)
         argv = pager_argv() if pager is None else pager
         height = terminal_rows() if rows is None else rows
         if argv and output_lines(typescript) > height:
@@ -204,9 +217,9 @@ def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=Non
         os.unlink(typescript)
 
 
-def run_and_wait(path, name, admin=False, prompt=None):
+def run_and_wait(path, name, admin=False, prompt=None, danger=False):
     """`run_task`, then waits for Enter so the person reads the end before the screen comes back."""
-    code = run_task(path, name, admin=admin)
+    code = run_task(path, name, admin=admin, danger=danger)
     try:
         input("\n" + (t("pending.run.back") if prompt is None else prompt))
     except EOFError:

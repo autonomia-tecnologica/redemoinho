@@ -55,7 +55,8 @@ p.decision("revisao", "O resultado do scan está limpo?", ["revisei, pode seguir
 p.task("tarefa", "o que faz, em linguagem simples", ["comando", "idempotente"], cwd="~/Repos/repo")
 p.task("aplica", "aplica (pede senha)", ["comando", "admin"], admin=True,
        needs="revisao=revisei, pode seguir")
-p.task("apagar", "irreversível: você digita, se decidir", ["comando", "destrutivo"], manual=True)
+p.task("apagar", "apaga o original (irreversível)", ["comando", "destrutivo"], danger=True,
+       needs="revisao=revisei, pode seguir")
 p.main()
 PY
 ```
@@ -66,10 +67,13 @@ PY
   recomendada entre as opções; sem opções, a resposta é texto livre. Os apelidos `recomendada`,
   `risco` e `consequencia` também valem.
 - `task(nome, descrição, argv, cwd=..., admin=..., tolerate_failure=..., needs="key=valor",
-  manual=...)`: argv sem shell. `admin=True` marca comando administrativo (a tela também marca
+  danger=...)`: argv sem shell. `admin=True` marca comando administrativo (a tela também marca
   sozinha um programa de elevação no argv). `needs` trava a tarefa até a decisão ter aquela
-  resposta. `manual=True` só mostra o comando (irreversível ou que a pessoa digita); nem o script
-  nem a tela o rodam.
+  resposta. `danger=True` marca comando perigoso (destrutivo, irreversível): a tela abre antes um
+  popup vermelho com o comando inteiro e o aviso de irreversível, e só roda depois de a pessoa
+  digitar `confirmar` (Enter sozinho não roda); pelo terminal, o script pede a mesma palavra, e
+  `todas` não roda tarefa de perigo. `needs` e `after` continuam valendo. `manual=True` é o apelido
+  antigo e vale como `danger=True`; a sessão não pede mais para a pessoa copiar comando.
 - Pelo terminal, sem a tela: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem e para na
   primeira falha (a menos de `tolerate_failure=True`); `decisoes` lista; `responder` pergunta e grava
   (`responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada. Script antigo

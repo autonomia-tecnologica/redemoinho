@@ -23,11 +23,15 @@ Exemplo de script (`/tmp/pendencia-assunto-20261202.sh`):
     p.task("check", "lê o que vai mudar", ["python3", "deploy.py", "--check"], cwd="~/Repos/redemoinho")
     p.task("aplica", "aplica (pede senha)", ["sudo", "cp", "a", "/etc/a"], admin=True,
            needs="revisao=revisei, pode seguir")
+    p.task("apaga", "apaga o original (irreversível)", ["rm", "-r", "/caminho/original"],
+           danger=True, needs="revisao=revisei, pode seguir")
     p.main()
     PY
 
 Uso: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem; `decisoes` lista; `responder`
 pergunta e grava (ou `responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada.
+Tarefa de perigo (`danger=True`) só roda depois de a pessoa digitar `confirmar` (a tela pede no popup
+e passa `PENDENCIA_CONFIRMADA=<tarefa>`; pelo terminal, o script pergunta); `todas` não a roda.
 """
 
 from __future__ import annotations
@@ -47,6 +51,8 @@ DECISOES = Path("/tmp/pendencia.decisoes")
 SCHEMA = 1
 RISKS = ("normal", "seguranca")
 _ELEVATION = {"sudo", "doas", "pkexec", "run0", "su"}
+CONFIRM_WORD = "confirmar"
+CONFIRMED_ENV = "PENDENCIA_CONFIRMADA"  # a tela grava o nome da tarefa depois do popup de perigo
 
 
 def _color_on() -> bool:
@@ -62,6 +68,22 @@ def _keyboard():
         return open("/dev/tty", "rb")
     except OSError:
         return None
+
+
+def _read_line(prompt: str) -> str:
+    """Uma linha digitada no terminal (o stdin do script é o heredoc); sem terminal, vazio."""
+    if sys.stdin.isatty():
+        try:
+            return input(prompt)
+        except EOFError:
+            return ""
+    try:
+        with open("/dev/tty", "r+", encoding="utf-8") as tty:
+            tty.write(prompt)
+            tty.flush()
+            return tty.readline()
+    except OSError:
+        return ""
 
 
 class _Style:
@@ -88,7 +110,7 @@ class Task:
     admin: bool = False
     tolerate_failure: bool = False
     needs: str | None = None  # "key=valor": só roda com essa resposta gravada
-    manual: bool = False  # só mostra o comando; nem o script nem a tela rodam
+    danger: bool = False  # perigo (destrutiva, irreversível): só roda com `confirmar` digitado
 
 
 @dataclass
@@ -125,11 +147,12 @@ class Pending:
         self.done_items.append(Done(str(text), str(ref or "")))
 
     def task(self, name, description, argv, cwd=None, admin=False, tolerate_failure=False,
-             needs=None, manual=False):
+             needs=None, manual=False, danger=False):
+        # manual=True é o apelido antigo de danger=True: antes só mostrava, agora roda com confirmação.
         if needs is not None and "=" not in needs:
             raise ValueError(f"needs deve ser 'key=valor': {needs!r}")
         self.tasks.append(Task(name, description, list(argv), cwd, admin, tolerate_failure,
-                               needs, manual))
+                               needs, bool(danger or manual)))
 
     def decision(self, key, question, options=(), recommended=None, risk="normal", consequence="",
                  *, recomendada=None, risco=None, consequencia=None, after=()):
@@ -236,7 +259,8 @@ class Pending:
             "tasks": [
                 {"name": t.name, "description": t.description, "argv": t.argv,
                  "command": shlex.join(t.argv), "cwd": t.cwd, "admin": self._is_admin(t),
-                 "tolerate_failure": t.tolerate_failure, "needs": t.needs, "manual": t.manual,
+                 "tolerate_failure": t.tolerate_failure, "needs": t.needs, "danger": t.danger,
+                 "manual": t.danger,  # compatível: a tela antiga recusa rodar
                  "blocked": self._blocked(t, answers), "result": results.get(t.name)}
                 for t in self.tasks
             ],
@@ -288,7 +312,7 @@ class Pending:
         print(s.bold("\nComandos") + s.dim("  (<este-script> <tarefa> | todas)"))
         for i, t in enumerate(self.tasks, 1):
             flag = s.warn(" [admin]") if self._is_admin(t) else ""
-            flag += s.dim(" [só mostra]") if t.manual else ""
+            flag += s.err(" [PERIGO]") if t.danger else ""
             print(f"  {s.dim(str(i) + '.')} {s.bold(t.name)}{flag}\n     {t.description}")
             print(f"     {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
             if self._blocked(t, answers):
@@ -299,14 +323,13 @@ class Pending:
     def run_task(self, t: Task, step: str = "") -> int:
         s = self.s
         print(s.bold(f"\n▶ {step}{t.name}") + s.dim(f"  {t.description}"))
-        if t.manual:
-            print(s.warn("  ! só mostra: este comando é você quem digita, se decidir"))
-            print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
-            return 0
         if self._blocked(t, self.answers()):
             print(s.warn(f"  ! espera a decisão {t.needs}; responda antes (responder)"))
             self._log("warn", t.name, "bloqueada", 3)
             return 3
+        if t.danger and not self._confirmed(t):
+            print(s.warn("  cancelada: nada rodou"))
+            return 4
         if self._is_admin(t):
             print(s.warn("  ! comando privilegiado: confira antes; pode pedir senha"))
         print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
@@ -330,10 +353,19 @@ class Pending:
             self._log("error", t.name, "falhou", code)
         return code
 
+    def _confirmed(self, t: Task) -> bool:
+        """Perigo: vale a confirmação da tela (variável com o nome da tarefa) ou `confirmar` digitado."""
+        if os.environ.get(CONFIRMED_ENV) == t.name:
+            return True
+        s = self.s
+        print(s.err("  ⚠ PERIGO: irreversível, não tem como desfazer"))
+        print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
+        return _read_line(f"  Digite {CONFIRM_WORD} para rodar: ").strip() == CONFIRM_WORD
+
     def run_all(self) -> int:
         self._banner()
         res: dict[str, int] = {}
-        runnable = [t for t in self.tasks if not t.manual]
+        runnable = [t for t in self.tasks if not t.danger]
         for i, t in enumerate(runnable, 1):
             res[t.name] = self.run_task(t, f"[{i}/{len(runnable)}] ")
             if res[t.name] and not t.tolerate_failure:
@@ -388,10 +420,9 @@ class Pending:
         args = sys.argv[1:] if argv is None else argv
         alvo = args[0] if args else ""
         by = {t.name: t for t in self.tasks}
-        bad = [f"{d.key} -> {n}" for d in self.decisions for n in d.after
-               if n not in by or by[n].manual]
+        bad = [f"{d.key} -> {n}" for d in self.decisions for n in d.after if n not in by]
         if bad:
-            print(self.s.err("after aponta tarefa desconhecida ou só mostra: " + ", ".join(bad)),
+            print(self.s.err("after aponta tarefa desconhecida: " + ", ".join(bad)),
                   file=sys.stderr)
             sys.exit(2)
         if alvo == "":
