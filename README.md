@@ -16,11 +16,15 @@ privacidade e autonomia, e tirar da pessoa o peso de cuidar dos meandros.
 > harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. O conteúdo
 > foi gerado com IA e revisado por uma pessoa.
 
-O código da pessoa num repo só: apps, serviços da casa, máquinas, ferramentas, dotfiles e a marca. O
-checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de trabalho
-separada. A home é organizada por destino: `~/Repos/` guarda os repositórios, `~/Scripts/` os scripts
-e as pastas soltas e `~/Biblioteca/` os dados e a base de conhecimento, nunca aqui. Os APKs
-instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), não em `~/Apps/`.
+Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
+dado do dono fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
+de disco), que moram na instância privada (`instance/`). O princípio completo, e onde fica cada
+coisa (valores, cofre, login, pendências), está no [`ARCH.md`](ARCH.md).
+
+O checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de
+trabalho separada. `~/Repos` guarda só este checkout; os repos e scripts próprios da pessoa ficam em
+`instance/repos/` e `instance/scripts/`, e os documentos pessoais em `~/Documentos`, nunca aqui. Os
+APKs instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), não em `~/Apps/`.
 
 ## Camadas
 
@@ -31,8 +35,8 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 | camada | doc | o que é |
 |---|---|---|
 | `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`doc`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
-| `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts; o doc fica em `docs/services/<stack>.md`) |
-| `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` |
+| `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | legado em dissolução (vira role em `ansible/`): serviços da casa, um stack por pasta (`compose.yaml`, units, scripts; o doc fica em `docs/services/<stack>.md`) |
+| `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | legado em dissolução (vira role em `ansible/`): uma pasta por máquina, `desktop`, `nas`, `vps` |
 | `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`doc`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
 | `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`doc`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
 | `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`doc`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
@@ -40,9 +44,10 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Documentos de base
 
+- `MANIFESTO.md`: a visão do dono, de onde o resto deriva; só ele edita.
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
-- [`ARCH.md`](ARCH.md): contrato de desenho do repo.
+- [`ARCH.md`](ARCH.md): o princípio, onde fica cada coisa e o contrato de desenho do repo.
 - [`docs/glossario.md`](docs/glossario.md): glossário em linguagem simples de tudo que o repo usa (ferramentas, máquinas, serviços e conceitos do projeto).
 - [`docs/development.md`](docs/development.md): padrão por linguagem, `make lint` e adoção de
   linguagem nova.
@@ -55,18 +60,19 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
   `instance/dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
-- A sessão não eleva privilégio; comando administrativo é da pessoa, que recebe o comando inteiro
-  numa linha e aplica.
+- Comando com `sudo` é normal no repo; quem roda é a pessoa, depois de ver o que muda, o risco e
+  como voltar. A sessão de IA nunca executa root nem acessa a máquina solta: entrega o comando inteiro
+  numa linha e a pessoa aplica.
 - Serviço novo segue o `SECURITY.md`: login pelo Authelia quando ele atende o app, credencial interna
   entre Caddy e app, porta fora da rede só com o que a política exige.
 
 ## Git, remote e deploy
 
-- Todo item nasce na instância (`instance/`), que é privada e fica fora do git do público. O repo
-  público `https://github.com/org-exemplo/redemoinho.git` é um snapshot: só recebe o que a
-  pessoa decidir promover de lá, sanitizado. Ninguém empurra o histórico local (com
-  `instance/dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
-  NAS (`redemoinho-instancia.git`).
+- O repo público `https://github.com/org-exemplo/redemoinho.git` é o estado da rede: recebe toda
+  a definição, e o push é da pessoa. A instância (`instance/`) é privada, fica fora do git do público
+  e guarda só o dado do dono (valores da casa, cofre e dado pessoal), no repo próprio no NAS
+  (`redemoinho-instancia.git`). Ninguém empurra o histórico local (com
+  `instance/dotfiles/secrets.enc.yaml` e dados reais) para o público.
 - Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
   código fica) ou apagar do repositório (sai do git e do histórico). O que sai da instância não sai
   do público por conta própria, e o que sai do público também considera o remoto.
@@ -76,9 +82,12 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   em `instance/`, e guarda o conteúdo real dos três. Os clones de trabalho moram em `media/` e
   `games/`, fora do git do público (repos aninhados, não submodules); o histórico dos templates sobe
   reescrito/sanitizado.
+- Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o caminho principal, e
+  `redemoinho deploy <host> --check` mostra o que muda antes de aplicar. `hosts/nas/deploy.py`,
+  `hosts/vps/scripts/deploy.sh` e os `deploy_runner.py` são legado até uma fatia própria apagá-los.
 - Depois da migração, o NAS puxa do repo público por deploy key só de leitura
-  (`/home/exemplo/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`: deploy é
-  `python3 hosts/nas/deploy.py --apply` no desktop, que faz o `pull --ff-only` e instala só o que
+  (`/home/exemplo/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`; o legado
+  `python3 hosts/nas/deploy.py --apply`, no desktop, faz o `pull --ff-only` e instala só o que
   difere. A sequência de aplicação e o ponto de volta estão em
   [`docs/hosts/nas.md`](docs/hosts/nas.md).
 - Enquanto a migração não é aplicada no NAS, o push ainda vai para o bare `nas:.../redemoinho.git` e
@@ -88,7 +97,8 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   sequência do `make test`, numa matriz por suíte, mais o `gitleaks`.
 - Backup: o NAS copia `~/Apps/git` para o HD (`services/backup/bin/backup-git.sh`), que sobe
   ao B2.
-- Conferir o NAS: `python3 hosts/nas/deploy.py --check` (repos, units, drop-ins, symlinks e stacks). O
+- Conferir o NAS: `redemoinho deploy nas --check` é o caminho principal; enquanto o deploy do NAS
+  pelo Ansible não é provado, o legado `python3 hosts/nas/deploy.py --check` confere (repos, units, drop-ins, symlinks e stacks). O
   `bash hosts/nas/test-espelho.sh` segue como conferência histórica dos arquivos instalados fora do
   manifesto (`/etc`, `/usr/local`, units do usuário `nas`).
 

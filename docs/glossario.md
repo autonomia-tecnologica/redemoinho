@@ -194,8 +194,8 @@ Aprofundar: [`harness/harness.md`](harness/harness.md).
 ### Instância
 
 Parte privada do ambiente: valores reais (nomes de máquina, IPs, domínios), inventário, cofre de
-segredos e dados pessoais. Fica em `instance/`, fora do repo público; o repo público traz só o código
-genérico que lê essa instância. Todo item nasce na instância antes de ser promovido.
+segredos e dados pessoais. Fica em `instance/`, fora do repo público; o repo público traz toda a
+definição da rede, que lê os valores dessa instância.
 
 Aprofundar: [`ansible/ansible.md`](ansible/ansible.md).
 
@@ -209,8 +209,9 @@ Aprofundar: [`harness/regras/glossary.md`](harness/regras/glossary.md).
 
 ### Repo público
 
-Versão do repositório que vai ao GitHub. É um snapshot: recebe só o que a pessoa decide promover da
-instância, já sem dados pessoais nem segredos. O histórico local nunca é enviado para ele.
+Versão do repositório que vai ao GitHub. É o estado da rede: recebe toda a definição, inclusive o
+código administrativo com `sudo`, e nunca o dado do dono (dado pessoal, chave, senha e os valores da
+casa, que ficam na instância). O push é da pessoa, e o histórico local nunca é enviado para ele.
 
 Aprofundar: [`../README.md`](../README.md), seção "Git, remote e deploy".
 

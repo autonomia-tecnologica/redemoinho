@@ -3,6 +3,11 @@
 Ficha da camada `hosts/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detalhe das máquinas.
 
+`hosts/` é legado em dissolução (decisão de 2026-12-02): o que for config de máquina vira role
+genérico em `ansible/`, e o valor real vai para a instância. O deploy principal é
+`redemoinho deploy <host>`; `hosts/nas/deploy.py`, `hosts/vps/scripts/deploy.sh` e os
+`deploy_runner.py` são legado até uma fatia própria apagá-los.
+
 ## Responsabilidade
 
 - Declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado e o doc do
@@ -16,7 +21,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 ## Proibido
 
-- Embutir segredo (só caminho, nunca valor).
+- Embutir segredo ou valor da casa (só caminho ou variável lida da instância, nunca o valor).
 - Comandar serviço de outra máquina; cada host declara o que é dele.
 - Importar código de outra camada (a referência é por caminho).
 - Editar `/srv/redemoinho` no NAS à mão: o `hosts/nas/deploy.py --apply` só avança (`pull --ff-only`)
