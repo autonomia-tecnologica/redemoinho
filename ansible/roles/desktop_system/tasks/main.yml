@@ -1,0 +1,101 @@
+- name: Sistema do desktop (units e arquivos de root)
+  when: desktop_system_enabled | bool
+  tags: [never, system]
+  block:
+    # Com `--tags system` o preflight do site nao roda: a checagem do usuario fica aqui.
+    - name: Usuario gamer existe (o playbook nao cria usuario)
+      ansible.builtin.command:
+        argv: [getent, passwd, "{{ desktop_system_gamer_user }}"]
+      register: desktop_system_gamer
+      changed_when: false
+      failed_when: false
+
+    - name: Confere o usuario gamer
+      ansible.builtin.assert:
+        that:
+          - desktop_system_gamer.rc == 0
+        fail_msg: >-
+          Usuario `{{ desktop_system_gamer_user }}` nao existe. Criar usuario e decisao da pessoa:
+          crie-o antes (o playbook so confere).
+        quiet: true
+
+    - name: Unit de sistema copiada (root)
+      become: true
+      ansible.builtin.copy:
+        src: "{{ desktop_checkout }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "0644"
+      loop: "{{ desktop_system_units }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      register: desktop_system_unit_copies
+
+    - name: Systemd recarrega as units de sistema
+      become: true
+      ansible.builtin.command:
+        argv: [systemctl, daemon-reload]
+      when: desktop_system_unit_copies is changed
+      changed_when: true
+
+    - name: Units de sistema habilitadas (sem iniciar)
+      become: true
+      ansible.builtin.command:
+        argv: [systemctl, enable, "{{ item.dest | basename }}"]
+      loop: "{{ desktop_system_units | selectattr('enable', 'defined') | selectattr('enable') | list }}"
+      loop_control:
+        label: "{{ item.dest | basename }}"
+      changed_when: true
+
+    - name: Arquivos de sistema gravados (root, sem valor exibido)
+      become: true
+      ansible.builtin.copy:
+        src: "{{ desktop_checkout }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop: "{{ desktop_system_files }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      register: desktop_system_file_copies
+
+    - name: Lembrete do grub (o playbook so grava o arquivo)
+      ansible.builtin.debug:
+        msg: >-
+          /etc/default/grub foi gravado. Para ele valer no boot, rode a mao:
+          grub-mkconfig -o /boot/grub/grub.cfg
+      when: desktop_system_file_copies.results | selectattr('item.grub', 'defined') | selectattr('changed') | list | length > 0
+
+    - name: Pasta da home do gamer (dona do gamer)
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ desktop_system_gamer_user }}"
+        group: "{{ desktop_system_gamer_group }}"
+        mode: "0755"
+      loop:
+        - "{{ desktop_system_gamer_home }}/.config/systemd/user"
+        - "{{ desktop_system_gamer_home }}/.config/sunshine"
+
+    - name: Unit do usuario gamer copiada (nao habilitada)
+      become: true
+      ansible.builtin.copy:
+        src: "{{ desktop_checkout }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ desktop_system_gamer_user }}"
+        group: "{{ desktop_system_gamer_group }}"
+        mode: "0644"
+      loop: "{{ desktop_system_gamer_units }}"
+      loop_control:
+        label: "{{ item.dest | basename }}"
+
+    - name: Configs do Sunshine do gamer
+      become: true
+      ansible.builtin.copy:
+        src: "{{ desktop_checkout }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ desktop_system_gamer_user }}"
+        group: "{{ desktop_system_gamer_group }}"
+        mode: "0644"
+      loop: "{{ desktop_system_gamer_files }}"
+      loop_control:
+        label: "{{ item.dest | basename }}"

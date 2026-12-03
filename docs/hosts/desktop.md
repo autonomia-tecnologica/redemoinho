@@ -561,6 +561,7 @@ não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `pac
 | `theme` | `desktop_theme` | `redemoinho theme`, só quando `brand/tokens.json` mudou (carimbo em `~/.local/state/redemoinho/`) |
 | `services` | `desktop_services` | link das units de `hosts/desktop/systemd/` em `~/.config/systemd/user` e `enable`/`start` (`systemd --user`) |
 | `firewall` | `desktop_firewall` | nftables com reversor de 120 s e confirmação local (ver "Firewall do desktop"); tag `never`, root por tarefa |
+| `system` | `desktop_system` | units de sistema (`gamer-session`), `/etc/default/grub` (só grava; o `grub-mkconfig` é aviso), o wrapper `gamer-session` e as configs do Sunshine na home do `gamer` (o usuário precisa existir); tag `never`, root por tarefa |
 | `secrets` | `desktop_secrets` | cofre sops+age em arquivo 0600 no `$HOME`, `no_log` |
 
 ```sh
@@ -575,3 +576,32 @@ ansible-playbook -i $INV playbooks/site.yml --tags packages -K           # pacot
 Conflito (arquivo da pessoa no lugar do link) falha de propósito: o role nunca usa `--force`; resolva
 com `dotfiles/bin/link-configs.sh --force`. O `deploy.yaml` do desktop segue para as units de sistema e
 o Caddy até o Ansible cobrir isso (ver lacunas em `docs/ansible/ansible.md`).
+
+## O que o `deploy.yaml` declara
+
+Cada entrada de `hosts/desktop/deploy.yaml` tem dono no Ansible (o role que aplica) ou fica marcada como
+fora do playbook, de propósito. O teste `ansible/tests/test_desktop.py` (`ManifestOwnership`) reprova entrada
+sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo motor antigo até o item 327.
+
+| entrada | dono | nota |
+|---|---|---|
+| units `caddy.service`, `caddy-sync.service`, `caddy-sync.timer`, `alerts-daemon.service`, `backup-mount.service`, `spotdl-meta.service`, `torrents-mount.service`, `transmission-tunnel.service`, `opencode.service` | `desktop_services` | link em `~/.config/systemd/user`; o que liga é a lista da instância (`desktop_services_user`), hoje só o `caddy-sync.timer` |
+| unit `gamer-session.service` | `desktop_system` (tag `system`) | cópia em `/etc/systemd/system`, `enable` sem `start` |
+| unit `sunshine.service` (do usuário gamer) | `desktop_system` | cópia na home do gamer, desligada |
+| arquivo `nftables` | `desktop_firewall` (tag `firewall`) | ver "Firewall do desktop" |
+| arquivo `grub` | `desktop_system` | só grava `/etc/default/grub`; o `grub-mkconfig` fica como aviso para a pessoa |
+| arquivo `gamer-session-wrapper` | `desktop_system` | `/usr/local/bin/gamer-session` |
+| arquivos `sunshine-conf` e `sunshine-apps` | `desktop_system` | configs na home do gamer; o playbook só confere que o usuário existe |
+| pacotes `docker`, `openssh`, `tailscale`, `sshfs`, `fuse3`, `python`, `syncthing`, `gamescope` | `desktop_packages` | o role lê a pkglist da instância: ela precisa trazer os oito (conferir antes de aplicar) |
+| repo `core` | fora do playbook, de propósito | o checkout é a fonte; quem atualiza é o git da pessoa |
+| stack `caddy` | fora do playbook, de propósito | o `caddy.service` é dono do compose; o stack fica só declarado no manifesto |
+| pacote `steam` | fora do playbook, de propósito | app que a pessoa instala por conta própria (a visão deixa Steam e Flatpak de fora) |
+| pacote `sunshine-bin` (opcional) | fora do playbook, de propósito | pacote do AUR; a pessoa instala e o playbook só avisa |
+| stack `beszel` | pendente (pergunta aberta) | o role `stacks` tem catálogo fixo em `host/compose.yaml` e roda tudo como root; o compose do desktop está em `hosts/desktop/beszel/compose.yaml` |
+
+Perguntas abertas (o item 336 segue aberto até elas):
+
+1. **Usuário `gamer`:** a suposição do item era o playbook criar o usuário. O `setup-gamer.sh` e o HARNESS dizem
+   que criar usuário é decisão da pessoa; por isso o role só confere e falha com a mensagem. Decidir.
+2. **Beszel:** qual role aplica o stack do desktop (adaptar o `stacks` ou um role `desktop_stack`).
+3. **Pacotes:** conferir que a pkglist da instância traz os oito pacotes acima.

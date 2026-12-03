@@ -1,4 +1,6 @@
 # Manifesto do desktop. Schema comum em `tools/deploy-kit/deploy_kit/`.
+# Dono de cada entrada (role do Ansible ou "fora do playbook, de proposito"): docs/hosts/desktop.md,
+# secao "O que o deploy.yaml declara". `ansible/tests/test_desktop.py` reprova entrada sem dono.
 #
 # `transport: local`: o runner roda na propria maquina. `manage: false` porque o
 # checkout e a fonte (o repo e atualizado pelo git da pessoa, nao por este

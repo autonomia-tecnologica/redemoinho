@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de desktop_system
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: desktop_system
+    preflight_required: "{{ desktop_system_required_vars }}"
