@@ -1,0 +1,23 @@
+# Symlinks fora do systemd (secao `symlinks`): o destino aponta para o arquivo do clone do host.
+- name: Pastas dos symlinks
+  ansible.builtin.file:
+    path: "{{ l.dest | dirname }}"
+    state: directory
+    mode: "0755"
+  become: "{{ l.scope | default('system') == 'system' }}"
+  loop: "{{ nas_m.symlinks | default([]) }}"
+  loop_control:
+    loop_var: l
+    label: "{{ l.name }}"
+
+- name: Symlinks
+  ansible.builtin.file:
+    src: "{{ nas_repo_path[l.repo] }}/{{ l.source }}"
+    dest: "{{ l.dest }}"
+    state: link
+    force: true
+  become: "{{ l.scope | default('system') == 'system' }}"
+  loop: "{{ nas_m.symlinks | default([]) }}"
+  loop_control:
+    loop_var: l
+    label: "{{ l.name }}"

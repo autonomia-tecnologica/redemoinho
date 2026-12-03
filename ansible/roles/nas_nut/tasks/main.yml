@@ -1,0 +1,74 @@
+# Chama o instalador ja testado (`install.sh`) em vez de reimplementa-lo. As senhas nascem no host e o
+# token do ntfy vai por pipe (nunca argv). So roda quando o stack mudou desde a ultima aplicacao: o
+# marcador guarda a revisao da instancia que tocou `services/nut`.
+- name: NUT do nobreak
+  when: nas_nut_enabled | bool
+  become: true
+  tags: [never, nut]
+  block:
+    - name: Revisao do stack nut no clone
+      ansible.builtin.command:
+        argv: [git, -C, "{{ nas_nut_src }}", log, -1, "--format=%H", --, .]
+      register: nas_nut_rev
+      changed_when: false
+      check_mode: false
+      become: false
+
+    - name: Revisao ja aplicada
+      ansible.builtin.slurp:
+        src: "{{ nas_nut_dir }}/.redemoinho-rev"
+      register: nas_nut_applied
+      failed_when: false
+      check_mode: false
+
+    - name: Token do ntfy ja instalado
+      ansible.builtin.stat:
+        path: "{{ nas_nut_dir }}/ntfy.token"
+      register: nas_nut_token
+
+    - name: NUT desatualizado
+      ansible.builtin.set_fact:
+        nas_nut_stale: "{{ (nas_nut_applied.content | default('') | b64decode | trim) != (nas_nut_rev.stdout | trim) }}"
+
+    - name: NUT fora de dia (check)
+      ansible.builtin.debug:
+        msg: "NUT: o stack mudou desde a ultima aplicacao; o apply roda o install.sh"
+      when: ansible_check_mode and nas_nut_stale
+
+    # O primeiro install cria o publicador no ntfy e entrega o token ao instalador pelo pipe; os
+    # seguintes reaproveitam o token de <nut_dir>/ntfy.token.
+    - name: install.sh (primeira vez, cria o token do ntfy)
+      ansible.builtin.shell: |
+        set -o pipefail
+        S={{ (nas_nut_src ~ '/bin') | quote }}
+        "$S/ntfy-token.sh" | "$S/install.sh" --name {{ nas_nut_name | quote }} --desc {{ nas_nut_desc | quote }} \
+          --vendorid {{ nas_nut_vendorid | quote }} --listen {{ nas_nut_listen | quote }} --ntfy-token-stdin
+      args:
+        executable: /bin/bash
+      no_log: true
+      when: nas_nut_stale and not nas_nut_token.stat.exists
+      changed_when: true
+
+    - name: install.sh (reaplica, mantem o token)
+      ansible.builtin.command:
+        argv:
+          - "{{ nas_nut_src }}/bin/install.sh"
+          - --name
+          - "{{ nas_nut_name }}"
+          - --desc
+          - "{{ nas_nut_desc }}"
+          - --vendorid
+          - "{{ nas_nut_vendorid }}"
+          - --listen
+          - "{{ nas_nut_listen }}"
+      when: nas_nut_stale and nas_nut_token.stat.exists
+      changed_when: true
+
+    - name: Marca a revisao aplicada
+      ansible.builtin.copy:
+        content: "{{ nas_nut_rev.stdout | trim }}\n"
+        dest: "{{ nas_nut_dir }}/.redemoinho-rev"
+        owner: root
+        group: root
+        mode: "0644"
+      when: nas_nut_stale

@@ -1,0 +1,62 @@
+# Deploy do NAS (substitui hosts/nas/deploy.py). Rodar de `instance/ansible` (inventario e host_vars
+# do papel `nas` na instancia):
+#   ansible-playbook ../../ansible/playbooks/nas.yml --check --diff
+#   ansible-playbook ../../ansible/playbooks/nas.yml -K --diff               # aplica (da pessoa)
+#   ansible-playbook ../../ansible/playbooks/nas.yml -K --tags units,stacks  # so uma secao
+# Tags: packages, repos, units, dropins, files, system, sudoers, symlinks, stacks. `firewall` e `nut`
+# levam `never`: so rodam pedidas. O NUT ainda exige `nas_nut_enabled: true` na instancia.
+# Opt-in: o play falha sem a marca da instancia e sem as variaveis obrigatorias (preflight).
+- name: Preflight do inventario
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Inventario com ao menos um host
+      ansible.builtin.include_role:
+        name: preflight
+        tasks_from: inventory.yml
+      tags: [always]
+
+- name: NAS
+  hosts: nas
+  gather_facts: false
+  tasks:
+    - name: Fatos minimos (usuario, uid, home)
+      ansible.builtin.setup:
+        gather_subset: [min]
+      tags: [always]
+
+    - name: Marca da instancia
+      ansible.builtin.assert:
+        that:
+          - redemoinho_instance_marker is defined
+          - redemoinho_instance_marker | string | length > 0
+        fail_msg: "Falta `redemoinho_instance_marker` (group_vars/all.yml da instancia)."
+        quiet: true
+      tags: [always]
+
+    - name: Variaveis obrigatorias do NAS
+      ansible.builtin.include_role:
+        name: nas
+        tasks_from: required.yml
+      tags: [always]
+
+    - name: Variaveis obrigatorias do NUT (so se ligado)
+      ansible.builtin.include_role:
+        name: nas_nut
+        tasks_from: required.yml
+      when: nas_nut_enabled | default(false) | bool
+      tags: [always]
+
+    - name: NAS (repos, units, drop-ins, arquivos, sudoers, symlinks, stacks)
+      ansible.builtin.include_role:
+        name: nas
+      vars:
+        nas_enabled: true
+      tags: [always]
+
+    - name: NUT do nobreak, desligado por padrao
+      ansible.builtin.include_role:
+        name: nas_nut
+      tags: [never, nut]

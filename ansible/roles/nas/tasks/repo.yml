@@ -1,0 +1,99 @@
+# Um repo do manifesto (`repo`). Em --check nada e buscado nem escrito: a revisao do remote vem de
+# `ls-remote` (leitura) e o que avancaria aparece como aviso.
+- name: "{{ repo.name }}: tem remote declarado"
+  ansible.builtin.assert:
+    that: repo.remote is string and repo.remote | length > 0
+    fail_msg: "{{ repo.name }}: remote vazio no manifesto; o apply para aqui"
+    quiet: true
+
+- name: "{{ repo.name }}: clone existe"
+  ansible.builtin.stat:
+    path: "{{ repo.path }}/.git"
+  register: nas_repo_git
+
+- name: "{{ repo.name }}: clona"
+  ansible.builtin.git:
+    repo: "{{ repo.remote }}"
+    dest: "{{ repo.path }}"
+    version: "{{ repo.branch | default('main') }}"
+    update: false
+    key_file: "{{ repo.ssh_key | default(omit) }}"
+    accept_newhostkey: true
+  when: not nas_repo_git.stat.exists
+
+# Deploy key fixada no clone (a chave privada fica fora do repo; aqui so o caminho).
+- name: "{{ repo.name }}: core.sshCommand atual"
+  ansible.builtin.command: git -C {{ repo.path | quote }} config --get core.sshCommand
+  register: nas_repo_ssh
+  changed_when: false
+  failed_when: nas_repo_ssh.rc not in [0, 1]
+  check_mode: false
+  when: repo.ssh_key is defined and nas_repo_git.stat.exists
+
+- name: "{{ repo.name }}: fixa core.sshCommand"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", config, core.sshCommand, "ssh -i {{ repo.ssh_key }} -o IdentitiesOnly=yes"]
+  when:
+    - repo.ssh_key is defined
+    - nas_repo_git.stat.exists
+    - nas_repo_ssh.stdout | trim != 'ssh -i ' ~ repo.ssh_key ~ ' -o IdentitiesOnly=yes'
+  changed_when: true
+
+- name: "{{ repo.name }}: estado do clone"
+  ansible.builtin.command: git -C {{ repo.path | quote }} status --porcelain
+  register: nas_repo_dirty
+  changed_when: false
+  check_mode: false
+  when: nas_repo_git.stat.exists
+
+- name: "{{ repo.name }}: clone sujo"
+  ansible.builtin.fail:
+    msg: "{{ repo.path }}: clone sujo; o deploy so avanca com pull --ff-only (arrume ou descarte as mudancas no host)"
+  when: nas_repo_git.stat.exists and nas_repo_dirty.stdout | trim | length > 0
+
+- name: "{{ repo.name }}: branch atual"
+  ansible.builtin.command: git -C {{ repo.path | quote }} rev-parse --abbrev-ref HEAD
+  register: nas_repo_branch
+  changed_when: false
+  check_mode: false
+  when: nas_repo_git.stat.exists
+
+- name: "{{ repo.name }}: volta para o branch"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", checkout, "{{ repo.branch | default('main') }}"]
+  when:
+    - nas_repo_git.stat.exists
+    - nas_repo_branch.stdout | trim != (repo.branch | default('main'))
+  changed_when: true
+
+- name: "{{ repo.name }}: revisao local"
+  ansible.builtin.command: git -C {{ repo.path | quote }} rev-parse --verify HEAD
+  register: nas_repo_local
+  changed_when: false
+  check_mode: false
+  when: nas_repo_git.stat.exists
+
+- name: "{{ repo.name }}: revisao no remote"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", ls-remote, origin, "refs/heads/{{ repo.branch | default('main') }}"]
+  register: nas_repo_remote
+  changed_when: false
+  check_mode: false
+  when: nas_repo_git.stat.exists
+
+- name: "{{ repo.name }}: atrasado em relacao ao remote"
+  ansible.builtin.set_fact:
+    nas_repo_behind: >-
+      {{ nas_repo_git.stat.exists and (nas_repo_remote.stdout | trim | length > 0)
+         and (nas_repo_remote.stdout.split()[0] != nas_repo_local.stdout | trim) }}
+
+- name: "{{ repo.name }}: avancaria (check)"
+  ansible.builtin.debug:
+    msg: "{{ repo.name }}: o apply faz pull --ff-only ({{ nas_repo_local.stdout | trim | truncate(8, true, '') }} -> {{ nas_repo_remote.stdout.split()[0] | truncate(8, true, '') }})"
+  when: ansible_check_mode and nas_repo_behind | bool
+
+- name: "{{ repo.name }}: avanca (pull --ff-only)"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", pull, --ff-only, origin, "{{ repo.branch | default('main') }}"]
+  when: nas_repo_behind | bool
+  changed_when: true

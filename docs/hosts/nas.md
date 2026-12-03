@@ -11,7 +11,68 @@ instalado nem alterado no NAS.
 Os arquivos marcados como **espelho** estão em `hosts/nas/` ou no repo, e o `test-espelho.sh` compara cada um com o
 NAS. Segredo não é espelhado: aparece só como caminho.
 
-## Deploy (fonte única: `instance/hosts/nas/deploy.yaml` + `deploy.py`)
+## Deploy por Ansible (padrão; `deploy.py` é o legado)
+
+O padrão do repo é Ansible para as três máquinas. O NAS tem o playbook `ansible/playbooks/nas.yml` e os
+roles `nas` (`ansible/roles/nas`) e `nas_nut` (`ansible/roles/nas_nut`). Os dados continuam no mesmo
+manifesto da instância (`instance/hosts/nas/deploy.yaml`, modelo público `hosts/nas/deploy.example.yaml`);
+o inventário, a marca e as variáveis ficam em `instance/hosts/nas/ansible/` (`group_vars/all.yml`).
+Nada é aplicado sozinho: a pessoa roda, de `instance/hosts/nas/ansible`:
+
+```sh
+ansible-playbook -i inventory.yml ../../../../ansible/playbooks/nas.yml --check --diff   # só simula
+ansible-playbook -i inventory.yml ../../../../ansible/playbooks/nas.yml -K --diff        # aplica
+ansible-playbook -i inventory.yml ../../../../ansible/playbooks/nas.yml -K --tags units,stacks
+```
+
+| tag | o que faz |
+|---|---|
+| `packages` | pacotes apt do manifesto (`package_manager: apt`, `packages`) |
+| `repos` | clona se faltar, recusa clone sujo, avança só com `pull --ff-only`; fixa `core.sshCommand` da deploy key |
+| `units` | units systemd (cópia ou link para o clone), `daemon-reload`, enable/start, restart só do que mudou |
+| `dropins` | drop-ins; só reinicia o serviço pai com `restart: true` e `restart_target` |
+| `files` | cópias do clone do host (root:root em `system`); `sensitive: true` esconde o conteúdo do `--diff` |
+| `system` | `/etc` (`daemon.json`, sshd, `resolv.conf.head`): seção `system_files`, `validate` e `reload` opcionais |
+| `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
+| `symlinks` | `backup-mount` etc. |
+| `stacks` | `docker compose up -d` por stack (ver abaixo) |
+| `firewall` (`never`) | `nftables.conf` com `nft -c -f`; só com `--tags firewall` e `nas_firewall_src` declarado |
+| `nut` (`never`) | NUT do nobreak; ver abaixo |
+
+- **`.env` por stack:** `instance/services/<stack>/site.env` (clone da instância no NAS) vira
+  `~/.config/<stack>/.env` (0600) como semente: um `.env` que já existe (pode guardar segredo) não é
+  sobrescrito, a menos que o stack declare `env_sync: true`. `env_file:` no manifesto manda sobre isso.
+  Segredo de verdade vem do cofre (sops) ou do próprio host; nunca do repo público. O role confere, antes do
+  `up -d`, variável vazia do compose e volume montado no próprio clone.
+- **`--check`/`--diff`:** `--check` não clona nem escreve; sem clone ele avisa e encerra o host. Com clone, mostra
+  o `pull` que faria (revisão do remote por `ls-remote`), os diffs das cópias e os stacks fora do ar.
+  Segunda rodada sem mudança dá `changed=0` (testado).
+- **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` leva `never`; só roda com
+  `nas_nut_enabled: true` na instância E `--tags nut`. Chama o `services/nut/bin/install.sh` já testado (senhas
+  nascem no host; token do ntfy por pipe, nunca argv; `no_log`), só se o stack mudou desde a última aplicação.
+  Antes de ligar: cabo USB conectado e `ansible-playbook ... --check --tags nut`.
+- **Valores reais:** só em `instance/hosts/nas/`; o público usa `example.test`, `192.0.2.x` e `/CAMINHO/...` (o
+  role recusa manifesto com `CAMINHO` ou `CHANGEME`).
+- Testes: `make test-ansible` (`ansible/tests/test_nas.py`: roda o role de verdade, local, com repos git e docker
+  falsos).
+
+### Lacunas frente ao `deploy.py` (por isso ele não foi removido)
+
+- `--rollback REV`: o Ansible não tem; o equivalente é fixar a revisão no clone do NAS (`git checkout`) à mão
+  e reaplicar com `-e` (ainda não implementado como variável).
+- Relatório `--json`/`--plan --offline` e o rótulo IGUAL/DIFERE: o Ansible dá `--check --diff` e o resumo
+  `changed=`, sem saída JSON própria.
+- Conferência de dono/modo de arquivos já instalados e de `docker compose ps` por stack: o Ansible confere
+  conteúdo e modo ao copiar, mas não tem um relatório separado; o `test-espelho.sh` segue sendo o espelho.
+- `repos[].local` (clone no desktop) e a checagem de fonte da instância no desktop antes de falar com o NAS: o
+  role só olha o clone do host.
+- Pacotes `optional`: o role não instala os opcionais (o `deploy.py` só os reportava).
+- Ainda manual (fora dos dois): CUPS, fstab, `crypttab`, NUT (preparado, desligado), cifra do NVMe.
+
+Até a pessoa aplicar o playbook uma vez com `--check` e conferir `changed=0` no NAS, o `deploy.py` continua
+válido; a seção abaixo descreve o legado.
+
+## Deploy legado (fonte única: `instance/hosts/nas/deploy.yaml` + `deploy.py`)
 
 O deploy do NAS é declarativo: o manifesto real, `instance/hosts/nas/deploy.yaml` (o público traz só o
 modelo `hosts/nas/deploy.example.yaml`, com placeholders), diz os repos (caminho no NAS e remote), as

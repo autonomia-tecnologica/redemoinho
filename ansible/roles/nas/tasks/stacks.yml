@@ -1,0 +1,11 @@
+# Stacks Compose (secao `stacks`). `up: false` so declara (o backup roda pela unit, nao por `up`).
+- name: Cada stack
+  ansible.builtin.include_tasks:
+    file: stack.yml
+    apply:
+      tags: [stacks]
+  loop: "{{ nas_m.stacks | default([]) }}"
+  loop_control:
+    loop_var: s
+    label: "{{ s.name }}"
+  when: s.up | default(true)

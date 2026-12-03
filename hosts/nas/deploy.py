@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy idempotente do NAS, guiado por `instance/hosts/nas/deploy.yaml`.
+"""LEGADO (o padrao agora e `ansible/playbooks/nas.yml`; lacunas em docs/hosts/nas.md). Deploy idempotente do NAS, guiado por `instance/hosts/nas/deploy.yaml`.
 
 O manifesto real mora na instância (caminhos do disco e fontes privadas); o público traz
 `hosts/nas/deploy.example.yaml` (modelo com placeholders). Sem o real, o deploy para com

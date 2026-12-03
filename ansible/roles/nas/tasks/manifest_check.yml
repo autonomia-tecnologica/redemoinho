@@ -1,0 +1,23 @@
+- name: Manifesto no controlador
+  ansible.builtin.stat:
+    path: "{{ nas_manifest_file }}"
+  delegate_to: localhost
+  become: false
+  register: nas_manifest_stat
+  changed_when: false
+  check_mode: false
+
+- name: Manifesto legivel
+  ansible.builtin.assert:
+    that: nas_manifest_stat.stat.exists
+    fail_msg: "manifesto ausente no controlador (nas_manifest_file); copie hosts/nas/deploy.example.yaml para a instancia e preencha"
+    quiet: true
+
+# Os placeholders do modelo (CAMINHO, CHANGEME) reprovam: valor real so na instancia.
+- name: Manifesto sem placeholder do modelo
+  ansible.builtin.assert:
+    that:
+      - "'CAMINHO' not in lookup('ansible.builtin.file', nas_manifest_file)"
+      - "'CHANGEME' not in lookup('ansible.builtin.file', nas_manifest_file)"
+    fail_msg: "o manifesto ainda tem placeholder (CAMINHO ou CHANGEME); troque pelos valores reais"
+    quiet: true

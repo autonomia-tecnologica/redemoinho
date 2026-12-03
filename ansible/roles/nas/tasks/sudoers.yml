@@ -1,0 +1,18 @@
+# Sudoers (secao `sudoers`): arquivo da instancia (dado do NAS), validado por `visudo -cf` ANTES de
+# entrar em /etc/sudoers.d. 0440 root:root. Pre-requisito (da pessoa): o usuario ter senha, senao o
+# sudo interativo para de funcionar.
+- name: Sudoers validado
+  ansible.builtin.copy:
+    src: "{{ nas_repo_path[s.repo] }}/{{ s.source }}"
+    dest: "/etc/sudoers.d/{{ s.name }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  become: true
+  ignore_errors: "{{ ansible_check_mode }}"
+  loop: "{{ nas_m.sudoers | default([]) }}"
+  loop_control:
+    loop_var: s
+    label: "{{ s.name }}"

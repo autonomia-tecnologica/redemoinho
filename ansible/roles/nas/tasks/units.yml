@@ -1,0 +1,10 @@
+# Units do systemd (secao `units`): copia ou link (`link: true`) do arquivo do clone do host.
+- name: Cada unit
+  ansible.builtin.include_tasks:
+    file: unit.yml
+    apply:
+      tags: [units]
+  loop: "{{ nas_m.units | default([]) }}"
+  loop_control:
+    loop_var: u
+    label: "{{ u.name }}"

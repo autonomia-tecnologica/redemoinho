@@ -1,0 +1,86 @@
+- name: NAS
+  when: nas_enabled | bool
+  tags: [nas]
+  block:
+    - name: Manifesto existe no controlador e sem placeholder
+      ansible.builtin.include_tasks: manifest_check.yml
+      tags: [always]
+
+    - name: Carrega o manifesto
+      ansible.builtin.include_vars:
+        file: "{{ nas_manifest_file }}"
+        name: nas_m
+      tags: [always]
+
+    - name: Caminho de cada repo no host
+      ansible.builtin.set_fact:
+        nas_repo_path: "{{ dict(nas_m.repos | map(attribute='name') | zip(nas_m.repos | map(attribute='path'))) }}"
+      tags: [always]
+
+    - name: Pacotes
+      ansible.builtin.import_tasks: packages.yml
+      tags: [packages]
+
+    - name: Repos
+      ansible.builtin.import_tasks: repos.yml
+      tags: [repos]
+
+    # `--check` nao clona: sem clone nao ha origem para comparar. Avisa e encerra o host aqui; o
+    # apply clona e continua.
+    - name: Clones presentes
+      ansible.builtin.stat:
+        path: "{{ item.path }}/.git"
+      register: nas_clones
+      loop: "{{ nas_m.repos }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: item.manage | default(true)
+      tags: [always]
+
+    - name: Clones ausentes
+      ansible.builtin.set_fact:
+        nas_missing: "{{ nas_clones.results | rejectattr('skipped', 'defined') | rejectattr('stat.exists') | map(attribute='item') | map(attribute='name') | list }}"
+      tags: [always]
+
+    - name: Aviso do check sem clone
+      ansible.builtin.debug:
+        msg: "clone ausente no host ({{ nas_missing | join(', ') }}): o --check para aqui; o apply clona e continua"
+      when: ansible_check_mode and nas_missing | length > 0
+      tags: [always]
+
+    - name: Encerra o check sem clone
+      ansible.builtin.meta: end_host
+      when: ansible_check_mode and nas_missing | length > 0
+      tags: [always]
+
+    - name: Units
+      ansible.builtin.import_tasks: units.yml
+      tags: [units]
+
+    - name: Drop-ins
+      ansible.builtin.import_tasks: dropins.yml
+      tags: [dropins]
+
+    - name: Arquivos
+      ansible.builtin.import_tasks: files.yml
+      tags: [files]
+
+    - name: Arquivos de sistema (etc)
+      ansible.builtin.import_tasks: system_files.yml
+      tags: [system]
+
+    - name: Sudoers
+      ansible.builtin.import_tasks: sudoers.yml
+      tags: [sudoers]
+
+    - name: Symlinks
+      ansible.builtin.import_tasks: symlinks.yml
+      tags: [symlinks]
+
+    - name: Stacks
+      ansible.builtin.import_tasks: stacks.yml
+      tags: [stacks]
+
+    - name: Firewall
+      ansible.builtin.import_tasks: firewall.yml
+      tags: [never, firewall]
