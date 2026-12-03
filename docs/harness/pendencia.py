@@ -35,6 +35,8 @@ Exemplo de script (`pending/pendencia-assunto-20261202.sh`, modo 0600):
 
 Uso: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem; `decisoes` lista; `responder`
 pergunta e grava (ou `responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada.
+Sucesso grava no log só `ok`; falha grava a linha `error` com `saida=<arquivo>` e a saída inteira da
+tarefa em `pending/saida-<sessão>-<tarefa>.txt` (0600), para a sessão ler sem a pessoa colar nada.
 Tarefa de perigo (`danger=True`) só roda depois de a pessoa digitar `confirmar` (a tela pede no popup
 e passa `PENDENCIA_CONFIRMADA=<tarefa>`; pelo terminal, o script pergunta); `todas` não a roda.
 """
@@ -45,8 +47,10 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -68,6 +72,8 @@ RISKS = ("normal", "seguranca")
 _ELEVATION = {"sudo", "doas", "pkexec", "run0", "su"}
 CONFIRM_WORD = "confirmar"
 CONFIRMED_ENV = "PENDENCIA_CONFIRMADA"  # a tela grava o nome da tarefa depois do popup de perigo
+# Escapes de terminal (cor, cursor, título) que não servem num arquivo de texto.
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 
 
 def _color_on() -> bool:
@@ -99,6 +105,15 @@ def _read_line(prompt: str) -> str:
             return tty.readline()
     except OSError:
         return ""
+
+
+def _clean_output(raw: str) -> str:
+    """Texto puro da saída de uma tarefa: sem o cabeçalho/rodapé do `script`, sem cor e, em linha que
+    foi reescrita com retorno de carro (barra de progresso), só a última versão."""
+    lines = [ln for ln in raw.replace("\r\n", "\n").split("\n")
+             if not ln.startswith(("Script started on ", "Script done on "))]
+    text = _ANSI.sub("", "\n".join(lines))
+    return "\n".join(ln.rsplit("\r", 1)[-1] for ln in text.split("\n")).strip("\n")
 
 
 def _append(path: Path, line: str) -> None:
@@ -291,6 +306,35 @@ class Pending:
         }
 
     # -- saída -----------------------------------------------------------------------------
+    def _output_file(self, task: str) -> Path:
+        return LOG.parent / f"saida-{self.session}-{task}.txt"
+
+    def _call(self, t: Task, keyboard) -> tuple[int, str | None]:
+        """Roda a tarefa com a saída ao vivo no terminal e devolve (código, saída em texto puro).
+        A cópia vem de um pty (`script`), então cor, barra de progresso e pedido de senha continuam
+        como sempre; sem `script`, a saída não é copiada (None)."""
+        cwd = os.path.expanduser(t.cwd) if t.cwd else None
+        if shutil.which("script") is None:
+            return subprocess.call(t.argv, cwd=cwd, stdin=keyboard), None
+        fd, tmp = tempfile.mkstemp(prefix=".saida-", suffix=".tmp", dir=LOG.parent)  # 0600
+        os.close(fd)
+        try:
+            code = subprocess.call(["script", "-qfe", "-c", shlex.join(t.argv), tmp], cwd=cwd,
+                                   stdin=keyboard)
+            # bytes, não read_text: o modo texto troca o `\r` solto por `\n` e a limpeza perderia a barra de progresso
+            return code, _clean_output(Path(tmp).read_bytes().decode("utf-8", errors="replace"))
+        finally:
+            os.unlink(tmp)
+
+    def _keep_output(self, task: str, text: str | None) -> str:
+        """Falha: guarda a saída inteira ao lado do log (0600) e devolve a marca para a linha do log."""
+        if text is None:
+            return ""
+        path = self._output_file(task)
+        path.unlink(missing_ok=True)  # o arquivo nasce 0600 mesmo se havia um antigo mais aberto
+        _append(path, (text or "(a tarefa não escreveu nada)") + "\n")
+        return f" saida={path.name}"
+
     def _log(self, level: str, task: str, message: str, code: int) -> None:
         ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         _append(LOG, f"{ts} {level} {self.session} {task} {message} exit={code}\n")
@@ -356,22 +400,23 @@ class Pending:
         print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
         t0 = time.monotonic()
         keyboard = _keyboard()
+        output: str | None = None
         try:
-            code = subprocess.call(t.argv, cwd=os.path.expanduser(t.cwd) if t.cwd else None,
-                                   stdin=keyboard)
-        except FileNotFoundError as e:
+            code, output = self._call(t, keyboard)
+        except OSError as e:  # programa ou pasta que não existe: nada rodou
             print(s.err(f"  {e}"))
-            code = 127
+            code, output = 127, str(e)
         finally:
             if keyboard is not None:
                 keyboard.close()
         dt = time.monotonic() - t0
         if code == 0:
             print(s.ok(f"✔ {t.name} ok") + s.dim(f"  ({dt:.1f}s)"))
+            self._output_file(t.name).unlink(missing_ok=True)  # a saída de uma falha antiga não vale mais
             self._log("info", t.name, "ok", 0)
         else:
             print(s.err(f"✘ {t.name} falhou") + s.dim(f"  exit={code} ({dt:.1f}s)"))
-            self._log("error", t.name, "falhou", code)
+            self._log("error", t.name, "falhou" + self._keep_output(t.name, output), code)
         return code
 
     def _confirmed(self, t: Task) -> bool:

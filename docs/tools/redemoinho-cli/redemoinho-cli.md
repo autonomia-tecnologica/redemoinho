@@ -88,6 +88,10 @@ vêm de `i18n/pt-BR.json`.
   original) abre antes um aviso vermelho com o comando inteiro e o alerta de irreversível, e só roda
   depois de você digitar `confirmar` (Enter sozinho não roda; Esc cancela). Comando que espera uma
   decisão fica travado até ela ter a resposta pedida.
+- A tela se atualiza sozinha: uma vez por segundo ela vê se algo mudou na pasta `pending/` (comando
+  rodado em outro terminal, pendência nova, resposta gravada) e relê o estado, sem você reiniciar. Se um
+  comando falhar, ela volta para a lista, avisa qual foi (em vermelho) e a decisão que depende dele
+  (`after`) continua travada, com `travada: <comando> falhou`, até o comando rodar de novo e dar ok.
 - A pendência fica aberta até toda decisão ter resposta e todo comando ter dado certo; aí a tela diz
   para avisar "pronto" à sessão, que lê o log e as respostas e valida.
 - Teclas: setas, Enter, Tab (ou ←/→) troca de aba, Esc volta, q volta ou sai.

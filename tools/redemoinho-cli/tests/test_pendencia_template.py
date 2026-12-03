@@ -59,7 +59,7 @@ class PendingTemplate(unittest.TestCase):
         log = self.mod.LOG.read_text().splitlines()
         self.assertEqual(len(log), 2)
         self.assertTrue(log[0].endswith("sess-1 boa ok exit=0"))
-        self.assertTrue(log[1].endswith("sess-1 ruim falhou exit=1"))
+        self.assertTrue(log[1].endswith("sess-1 ruim falhou saida=saida-sess-1-ruim.txt exit=1"))
         self.assertNotIn("\033", self.mod.LOG.read_text())
 
     def test_no_color_outside_tty(self):
@@ -204,7 +204,7 @@ class ExtendedApi(unittest.TestCase):
         self.mod._read_line = lambda prompt: "confirmar\n"
         code, _ = self.quiet(self.p.run_task, self.p.tasks[2])
         self.assertEqual(code, 1)                             # `false` rodou
-        self.assertIn("apagar falhou exit=1", self.mod.LOG.read_text())
+        self.assertIn("apagar falhou saida=saida-sess-2-apagar.txt exit=1", self.mod.LOG.read_text())
 
     def test_danger_task_confirmed_by_the_screen_does_not_ask(self):
         self.mod._read_line = lambda prompt: self.fail("não deve perguntar")
@@ -238,6 +238,61 @@ class ExtendedApi(unittest.TestCase):
             self.p.decision("x", "?", ["a"], recommended="b")
         with self.assertRaises(ValueError):
             self.p.task("x", "?", ["true"], needs="sem-igual")
+
+
+class FailureOutput(unittest.TestCase):
+    """Sucesso grava só `ok`; falha guarda a saída inteira num arquivo 0600 e aponta para ele no log."""
+
+    def setUp(self):
+        self.mod = load()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.mod.LOG = self.dir / "p.log"
+        self.mod.DECISOES = self.dir / "p.dec"
+        self.p = self.mod.Pending("Titulo", "sess-3")
+        script = ("printf '\\033[31mvermelho\\033[0m\\n'; echo linha-2; "
+                  "printf 'barra 10%%\\rbarra 100%%\\n'; echo erro-final >&2; exit 2")
+        self.p.task("quebra", "falha com saída", ["sh", "-c", script])
+        self.p.task("passa", "tudo certo", ["sh", "-c", "echo barulho-de-sucesso"])
+        self.p.task("sem-pasta", "pasta inexistente", ["true"], cwd=str(self.dir / "nao-existe"))
+        self.out = self.dir / "saida-sess-3-quebra.txt"
+
+    def run_quiet(self, name):
+        task = next(t for t in self.p.tasks if t.name == name)
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return self.p.run_task(task)
+
+    @unittest.skipUnless(__import__("shutil").which("script"), "needs script(1)")
+    def test_failure_keeps_the_whole_output_in_a_private_file(self):
+        self.assertEqual(self.run_quiet("quebra"), 2)
+        line = self.mod.LOG.read_text().splitlines()[0]
+        self.assertTrue(line.endswith("sess-3 quebra falhou saida=saida-sess-3-quebra.txt exit=2"))
+        text = self.out.read_text()
+        self.assertEqual(text.splitlines(), ["vermelho", "linha-2", "barra 100%", "erro-final"])
+        self.assertEqual(oct(self.out.stat().st_mode & 0o777), "0o600")
+        self.assertNotIn("Script started", text)
+        self.assertNotIn("\x1b", text)
+        self.assertEqual(list(self.dir.glob(".saida-*")), [])      # nenhum temporário sobra
+
+    @unittest.skipUnless(__import__("shutil").which("script"), "needs script(1)")
+    def test_success_logs_only_ok_and_drops_an_old_output(self):
+        self.assertEqual(self.run_quiet("passa"), 0)
+        self.assertTrue(self.mod.LOG.read_text().splitlines()[0].endswith("sess-3 passa ok exit=0"))
+        self.assertEqual(list(self.dir.glob("saida-*")), [])       # sucesso não guarda saída
+        self.out.write_text("falha antiga\n")
+        self.p.tasks.append(self.mod.Task("quebra", "agora passa", ["true"]))
+        self.assertEqual(self.p.run_task(self.p.tasks[-1]), 0)
+        self.assertFalse(self.out.exists())                        # a saída velha não engana a sessão
+
+    def test_missing_directory_is_saved_as_the_failure(self):
+        self.assertEqual(self.run_quiet("sem-pasta"), 127)
+        self.assertIn("saida=saida-sess-3-sem-pasta.txt exit=127", self.mod.LOG.read_text())
+        self.assertIn("nao-existe", (self.dir / "saida-sess-3-sem-pasta.txt").read_text())
+
+    def test_results_still_read_the_failed_line(self):
+        self.run_quiet("sem-pasta")
+        self.assertEqual(self.p.results()["sem-pasta"]["exit"], 127)
 
 
 class AfterGate(unittest.TestCase):

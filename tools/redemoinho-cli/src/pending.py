@@ -144,6 +144,45 @@ def discover(base=None, runner=subprocess.run):
     return [read_state(path, runner) for path in sorted(base.glob(PATTERN))]
 
 
+def fingerprint(base=None):
+    """Cheap change marker for the open pending files: name, mtime and size of every file directly in
+    `base` (the script, the log, the answers, the saved outputs). The screen polls it and reads the
+    state again only when it changes; it never parses what is inside. Empty for an untrusted folder."""
+    base = BASE if base is None else Path(base)
+    if folder_problem(base) or not os.path.isdir(base):
+        return ()
+    marks = []
+    for path in sorted(base.iterdir()):
+        if path.name.startswith("."):          # the typescript of a running task
+            continue
+        try:
+            info = os.lstat(path)
+        except OSError:
+            continue
+        marks.append((path.name, info.st_mtime_ns, info.st_size))
+    return tuple(marks)
+
+
+def failed_tasks(state):
+    """Names of the tasks whose last result failed. A failure the script tolerates does not count."""
+    return [task["name"] for task in state.get("tasks", [])
+            if task.get("result") and not task["result"].get("ok") and not task.get("tolerate_failure")]
+
+
+def failures(entries):
+    """{(session, task, when)} of every failed task in the readable entries; a new item means a new
+    failure (the same task failing again has a new time)."""
+    found = set()
+    for entry in entries:
+        if not entry.readable:
+            continue
+        for task in entry.state.get("tasks", []):
+            result = task.get("result")
+            if result and not result.get("ok") and not task.get("tolerate_failure"):
+                found.add((entry.session, task["name"], result.get("at")))
+    return found
+
+
 def decisions(state):
     """Decisions with security risk first, then in the declared order."""
     return sorted(state.get("decisions", []), key=lambda item: item.get("risk") != SECURITY)

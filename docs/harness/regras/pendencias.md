@@ -9,7 +9,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   apontando `redemoinho pending` (ex.: "Deixei 2 decisões e 3 comandos: abra `redemoinho pending`.").
 - A pessoa abre `redemoinho pending`: uma tela de terminal com a lista das pendências e, em cada uma,
   as abas Summary (resumo), Done (feito), Decisions (decisões) e Commands (comandos). Ali ela decide
-  e roda; a tela roda como ela, depois de confirmar, e a sessão nunca executa.
+  e roda; a tela roda como ela, depois de confirmar, e a sessão nunca executa. A tela se atualiza
+  sozinha enquanto está aberta; quando uma tarefa falha, volta para a lista e avisa qual.
 - Toda decisão com risco de segurança vira `decision(..., risk="seguranca")`, com a consequência e a
   recomendação: a tela mostra essas primeiro, em destaque.
 
@@ -92,8 +93,15 @@ PY
 
 - Cada tarefa anexa em `pending/pendencia.log` uma linha com timestamp ISO-8601 UTC, nível, sessão,
   tarefa, mensagem e `exit=N`.
-- Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok exit=0`.
-- Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso.
+- Sucesso: só diz que deu certo. Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok exit=0`.
+- Falha: a linha é `error` e traz `saida=<arquivo>`, e a saída inteira da tarefa (stdout e stderr, em
+  texto puro, sem cor nem barra de progresso repetida) fica em `pending/saida-<sessão>-<tarefa>.txt`
+  (0600). Exemplo: `... error revamp-20261202 tarefa_exemplo falhou saida=saida-revamp-20261202-tarefa_exemplo.txt exit=2`.
+  A pessoa nunca precisa colar o erro: a sessão lê esse arquivo. A saída é o que o comando imprimiu,
+  então pode ter dado da casa; por isso fica 0600 em `pending/` e sai junto com a pendência. Rodar de
+  novo com sucesso apaga o arquivo da falha antiga.
+- Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso. Ao apagar o
+  `pendencia-<slug>.sh`, apaga também os `saida-<sessão>-*.txt`.
 
 ## Decisões
 
@@ -135,14 +143,19 @@ PY
 - A chave SSH da pessoa tem passphrase e não há ssh-agent: nunca usar `BatchMode=yes` nem teste prévio
   de SSH que proíba pedir senha. O git/ssh pede a passphrase no terminal.
 - Push e qualquer comando que a pessoa precisa rodar vão para a pendência, não para o chat. Falha de
-  tarefa: ler `pending/pendencia.log` e a saída colada antes de diagnosticar; sem a saída, dizer que a causa
-  é hipótese.
+  tarefa: ler `pending/pendencia.log` e o arquivo `saida=` da linha de erro antes de diagnosticar; sem a
+  saída, dizer que a causa é hipótese.
 - Dependência entre pendências (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
   script de cada uma, na mensagem à pessoa e no próprio script.
 
-## Gatilho de decisão
+## Gatilho de decisão e de erro
 
-- Quando a sessão escreve uma pendência com decisão, ela arma um `Monitor` sobre
-  `pending/pendencia.decisoes` (por exemplo `tail -n0 -F pending/pendencia.decisoes`). A resposta gravada na tela acorda a sessão
-  na hora, sem a pessoa precisar dizer "pronto". O monitor expira; a sessão o rearma enquanto houver
-  decisão aberta. Resposta que chega com tarefa ainda travada (`after`) não vale e a sessão avisa.
+- Quando a sessão escreve uma pendência, ela arma um `Monitor` sobre `pending/pendencia.decisoes` e
+  sobre as linhas `error` e `warn` de `pending/pendencia.log`, por exemplo:
+  `{ tail -q -n0 -F pending/pendencia.decisoes & tail -q -n0 -F pending/pendencia.log | grep --line-buffered -E ' (error|warn) ' & wait; }`.
+  A resposta gravada na tela e a tarefa que falha acordam a sessão na hora, sem a pessoa precisar
+  dizer "pronto" nem colar o erro. O monitor expira; a sessão o rearma enquanto houver pendência
+  aberta. Resposta que chega com tarefa ainda travada (`after`) não vale e a sessão avisa.
+- Ao acordar por `error`, a sessão lê o arquivo `saida=` da linha do log antes de diagnosticar; sem
+  ele (copiadora `script` ausente), diz que a causa é hipótese. Tarefa `admin` ela não reexecuta: o
+  conserto vai para a pendência.
