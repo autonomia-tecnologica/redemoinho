@@ -10,7 +10,7 @@ from __future__ import annotations
 # arquivo solto reprova salvo allowlist com motivo. `hosts/` só tem as máquinas
 # declaradas. `tests/` na raiz da camada reprova (a suíte mora na pasta do
 # assunto; código e teste compartilhados vão em `apps/shared/`). Entrada
-# obsoleta reprova. `dotfiles/` e `workshop/` ficam fora: têm forma própria.
+# obsoleta reprova. `dotfiles/` fica fora: tem forma própria.
 SHAPED_LAYERS = ("apps", "brand", "hosts", "services", "tools")
 LAYER_ALLOWED_DIRS: dict[str, set[str]] = {"hosts": {"desktop", "nas", "vps"}}
 LAYER_FORBIDDEN_DIRS = {"tests"}

@@ -36,7 +36,8 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 # Toda pasta de topo versionada precisa de um tipo aqui. `layer` exige ficha
 # `docs/<pasta>/ARCH.md`, `deps` exige `docs/<pasta>/README.md`, `automation`
 # não tem doc própria e `docs` é a raiz da documentação. Pasta fora do mapa
-# reprova: classificar é o que impede a raiz de virar depósito.
+# reprova: classificar é o que impede a raiz de virar depósito. A Oficina não
+# tem pasta de topo: o conteúdo dela é só documentação, em `docs/workshop/`.
 TAXONOMY: dict[str, tuple[str, str | None]] = {
     "ansible": ("layer", "docs/ansible/ARCH.md"),
     "apps": ("layer", "docs/apps/ARCH.md"),
@@ -48,7 +49,6 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
     "services": ("layer", "docs/services/ARCH.md"),
     "tests": ("automation", None),
     "tools": ("layer", "docs/tools/ARCH.md"),
-    "workshop": ("layer", "docs/workshop/ARCH.md"),
     ".github": ("automation", None),
     ".githooks": ("automation", None),
 }
