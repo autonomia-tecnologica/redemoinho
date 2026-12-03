@@ -124,6 +124,19 @@ instância: a lógica é parte da definição da rede, e o que a identifica é s
 
 **Estado.** Rascunho.
 
+### 9. A CLI `redemoinho` é inteira em inglês
+
+**Decisão.** Comandos, subcomandos, ajuda, mensagens e erros da CLI são em inglês. O comando de
+pendências é `redemoinho pending`. Traduzir subcomandos fica para uma revisão futura.
+
+**Motivo da escolha.** O dono já tinha clareza de que a CLI vai ser em inglês e tinha pensado em traduzir
+subcomandos, mas essa ideia precisa ser revisada depois; por enquanto fica tudo em inglês.
+
+**Risco aceito.** A ajuda da CLI deixa de estar em português; o texto que a sessão escreve para ele nas
+pendências continua em português.
+
+**Estado.** Rascunho.
+
 ## Fila
 
 Pontos abertos. Cada um traz a pergunta, o que o dono disse e a recomendação da sessão. Só sobem para
