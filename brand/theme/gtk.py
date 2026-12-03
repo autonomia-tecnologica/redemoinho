@@ -26,7 +26,7 @@ def gtk_settings(tokens: dict, version: int) -> str:
         "gtk-application-prefer-dark-theme=true",
         f"gtk-font-name={font['family'].replace('\"', '')} {font['size']}",
         "gtk-icon-theme-name=Papirus-Dark",
-        "gtk-cursor-theme-name=Adwaita",
+        "gtk-cursor-theme-name=redemoinho-cursors",
         "gtk-cursor-theme-size=24",
         "gtk-decoration-layout=icon:minimize,maximize,close",
         "gtk-enable-animations=true",
