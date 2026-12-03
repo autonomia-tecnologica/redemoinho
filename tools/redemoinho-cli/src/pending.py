@@ -1,10 +1,12 @@
-"""`redemoinho pendencias`: reads the open pending files in /tmp and talks to them.
+"""`redemoinho pending`: reads the open pending files in the checkout's `pending/` and talks to them.
 
-A pending file is `/tmp/pendencia-<slug>.sh`, written by an AI session with the harness template
-(`pendencia.py`). This module never parses the log or the answers file itself: the template owns
-those formats. It asks the script for its state (`--json`, which runs nothing), records an answer
-(`responder <key> <value>`) and runs a task (`<task>`) only through the script, and only for files
-that belong to the person (regular file, same owner, not writable by others). The screen lives in
+A pending file is `pending/pendencia-<slug>.sh` at the checkout root (gitignored, mode 0700, never
+/tmp, which is public), written by an AI session with the harness template (`pendencia.py`). This
+module never parses the log or the answers file itself: the template owns those formats. It asks
+the script for its state (`--json`, which runs nothing), records an answer (`responder <key>
+<value>`) and runs a task (`<task>`) only through the script, and only for files directly inside
+`pending/` that belong to the person: the folder is the person's, mode 0700, no symlink on the way;
+the file is regular, the person's and not writable by group or others. The screen lives in
 `pending_tui.py` and is imported only when it opens, so the CLI works without Textual.
 """
 import json
@@ -20,7 +22,8 @@ from pathlib import Path
 
 from i18n import t
 
-BASE = Path("/tmp")
+BASE = Path(__file__).resolve().parents[3] / "pending"   # checkout root, next to ARCH.md
+FOLDER_MODE = 0o700
 PATTERN = "pendencia-*.sh"
 MARKER = "from pendencia import Pending"
 SECURITY = "seguranca"
@@ -48,8 +51,47 @@ class Entry:
         return not self.problem
 
 
-def trusted(path, uid=None):
-    """True for a regular file of this user that nobody else can write (shared /tmp)."""
+def _has_symlink(path):
+    path = os.path.abspath(path)
+    return os.path.realpath(path) != path
+
+
+def folder_problem(base=None, uid=None):
+    """Why the `pending/` folder cannot be trusted, as a ready message; None when it is fine or
+    does not exist yet (it is created on demand)."""
+    base = BASE if base is None else Path(base)
+    uid = os.getuid() if uid is None else uid
+    if _has_symlink(base):
+        return t("pending.folder.symlink", path=base)
+    try:
+        info = os.lstat(base)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return t("pending.folder.not_dir", path=base)
+    if not stat.S_ISDIR(info.st_mode):
+        return t("pending.folder.not_dir", path=base)
+    if info.st_uid != uid:
+        return t("pending.folder.owner", path=base)
+    if stat.S_IMODE(info.st_mode) != FOLDER_MODE:
+        return t("pending.folder.mode", path=base, mode=f"{stat.S_IMODE(info.st_mode):04o}")
+    return None
+
+
+def inside(path, base=None):
+    """True when `path` sits directly in `base` (default `pending/`), by name, not by link."""
+    base = BASE if base is None else Path(base)
+    return Path(os.path.abspath(path)).parent == Path(os.path.abspath(base))
+
+
+def trusted(path, uid=None, base=None):
+    """True for a regular file directly inside a trusted `pending/`, owned by this user, not
+    writable by group or others, with no symlink anywhere in its path."""
+    base = BASE if base is None else Path(base)
+    if not inside(path, base) or folder_problem(base, uid) or not os.path.isdir(base):
+        return False
+    if _has_symlink(path):
+        return False
     try:
         info = os.lstat(path)
     except OSError:
@@ -73,6 +115,8 @@ def _script(path, *args):
 def read_state(path, runner=subprocess.run):
     """Entry for `path`: asks the script for `--json` after the trust and format checks."""
     path = Path(path)
+    if not inside(path):
+        return Entry(path, problem="pending.problem.outside")
     if not trusted(path):
         return Entry(path, problem="pending.problem.untrusted")
     if not uses_template(path):
@@ -92,8 +136,11 @@ def read_state(path, runner=subprocess.run):
 
 
 def discover(base=None, runner=subprocess.run):
-    """Every open pending file under `base` (default /tmp), sorted by name."""
+    """Every open pending file directly in `base` (default `pending/`), sorted by name; nothing when
+    the folder does not exist or cannot be trusted (`folder_problem` says why)."""
     base = BASE if base is None else Path(base)
+    if folder_problem(base) or not os.path.isdir(base):
+        return []
     return [read_state(path, runner) for path in sorted(base.glob(PATTERN))]
 
 
@@ -204,7 +251,8 @@ def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=Non
     extra = {"env": {**os.environ, CONFIRMED_ENV: name}} if danger else {}
     if admin or shutil.which("script") is None:
         return caller(cmd, **extra)
-    fd, typescript = tempfile.mkstemp(prefix="pendencia-", suffix=".out")
+    # The copy of the output stays next to the script, in the private folder (0600), not in /tmp.
+    fd, typescript = tempfile.mkstemp(prefix=".saida-", suffix=".out", dir=Path(path).parent)
     os.close(fd)
     try:
         code = caller(script_command(cmd, typescript), **extra)
@@ -258,6 +306,10 @@ def main(rest):
     if rest and rest[0] in ("-h", "--help"):
         print(t("pending.usage"))
         return 0
+    problem = folder_problem()
+    if problem:
+        print(problem, file=sys.stderr)
+        return 1
     entries = discover()
     if rest[:1] == ["--plain"] or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print(plain_text(entries))

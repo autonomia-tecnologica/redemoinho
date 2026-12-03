@@ -27,8 +27,8 @@ implementam a mesma decisão, com a mesma política.
 - Dentro do repo a sessão lê e escreve qualquer arquivo; o que for crítico (config da máquina,
   settings, hooks, segredos) ela pergunta antes. Fora do repo não há acesso, salvo leitura das
   pastas XDG da pessoa (Documents, Media e afins).
-- Ação pontual que precisa do acesso da pessoa vai para `/tmp/pendencia-<sessao>.sh` (com log e decisões
-  também em `/tmp`); a home não recebe nada. Detalhe em `pendencias.md`.
+- Ação pontual que precisa do acesso da pessoa vai para `pending/pendencia-<sessao>.sh` na raiz do
+  checkout (com log e decisões ao lado, pasta 0700 gitignorada, nunca `/tmp`); a home não recebe nada. Detalhe em `pendencias.md`.
 - Código do
   workspace (`tools/redemoinho-cli/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
 - A caixa é imposta pelo SO (usuário, ACL, namespace) quando a plataforma permitir; na primeira

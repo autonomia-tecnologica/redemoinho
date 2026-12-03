@@ -80,7 +80,7 @@ fica a mecânica que precisa de contexto.
 ## Só a pessoa edita
 
 - Repo que a sessão não é dona e o cofre de segredos não viram item de backlog.
-- A sessão entrega o comando ou patch numa pendência (`/tmp/pendencia-<sessao>.sh`, ver `pendencias.md`)
+- A sessão entrega o comando ou patch numa pendência (`pending/pendencia-<sessao>.sh`, ver `pendencias.md`)
   e segue o que não depende dele.
 
 ## Depende de

@@ -68,7 +68,7 @@ values:
 ## Pendências
 
 `redemoinho pending` abre, no terminal, as pendências que uma sessão de IA deixou em
-`/tmp/pendencia-<slug>.sh` (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
+`pending/pendencia-<slug>.sh`, na raiz do checkout (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
 em pt-BR, simples, para leigo (decisão do arquiteto: a tela é interface para a pessoa; a CLI em si
 é em inglês, e o nome do comando e as flags (`pending`, `--plain`) seguem em inglês). Os textos
 vêm de `i18n/pt-BR.json`.
@@ -84,7 +84,7 @@ vêm de `i18n/pt-BR.json`.
   a sua resposta); no fim, a tela pede Enter para voltar. Sem `ADMIN`, se a saída tiver mais linhas
   que a altura do terminal, ela abre de novo num pager (`$PAGER`, ou `less -R`), com cor; se couber,
   não abre. O código de saída é sempre o do comando, não o do pager. Comando `ADMIN` roda ao vivo,
-  sem pager, por causa da senha. O log fica em `/tmp/pendencia.log`. Comando de perigo (ex.: apagar o
+  sem pager, por causa da senha. O log fica em `pending/pendencia.log`. Comando de perigo (ex.: apagar o
   original) abre antes um aviso vermelho com o comando inteiro e o alerta de irreversível, e só roda
   depois de você digitar `confirmar` (Enter sozinho não roda; Esc cancela). Comando que espera uma
   decisão fica travado até ela ter a resposta pedida.
@@ -93,10 +93,13 @@ vêm de `i18n/pt-BR.json`.
 - Teclas: setas, Enter, Tab (ou ←/→) troca de aba, Esc volta, q volta ou sai.
 - Cores só dos tokens da marca (`brand/tokens.json`); com `NO_COLOR` a tela fica sem cor e todo
   estado continua escrito. Sem terminal (pipe) ou com `--plain`, imprime texto simples e não roda nada.
-- Segurança: a tela só lê arquivo comum que é seu e que ninguém mais pode alterar (o `/tmp` é
-  compartilhado), e só no formato novo (script de formato antigo aparece com o aviso, sem rodar). O
-  estado vem do próprio script com `--json`, que não executa nada; resposta e comando também passam
-  pelo script. A sessão de IA nunca roda nada disso: quem roda é você, pela tela.
+- Segurança: as pendências moram em `pending/` (gitignorada, só sua: modo 0700, arquivos 0600),
+  nunca no `/tmp`, que é público. A tela só lista e roda o que estiver direto dentro dela e recusa
+  arquivo que não seja comum, que tenha symlink no caminho, que seja de outro dono ou que grupo ou
+  outros possam alterar. Se a própria pasta estiver com modo diferente de 0700, for de outro dono ou
+  for um symlink, a tela não abre nada e diz como corrigir (ex.: `chmod 700 pending`). Só no formato
+  novo (script de formato antigo aparece com o aviso, sem rodar). O estado vem do próprio script
+  com `--json`, que não executa nada; resposta e comando também passam pelo script. A sessão de IA nunca roda nada disso: quem roda é você, pela tela.
 - A tela usa o Textual (`python-textual`, pacote oficial do Arch, em `deps/python.txt`). Sem ele,
   `redemoinho pending` diz como instalar e imprime o texto simples.
 

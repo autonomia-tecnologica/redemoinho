@@ -29,6 +29,10 @@ instance/
 /media/
 /games/
 
+# Pendências da sessão de IA para a pessoa (script, log e decisões): pasta privada (0700), fora do
+# git e nunca em /tmp, que é público (ARCH.md)
+/pending/
+
 # Backlog local: controle do agente, na raiz do checkout e fora do git
 BACKLOG.md
 
