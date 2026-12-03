@@ -1,0 +1,42 @@
+# Lado da VPS que os roles comuns nao cobrem: Caddyfile, segredos derivados (Redis da sessao e
+# digests OIDC), agente do Beszel, vigia do NAS e lado da VPS do backup. Sem acao perigosa: nao
+# toca firewall nem sshd (isso e do `firewall` e do `ssh_lock`). Tags: vps_host (tudo),
+# vps_config, vps_derived, vps_beszel, vps_watch, vps_backup.
+vps_host_enabled: false
+vps_host_required_vars:
+  - vps_host_src_dir
+  - vps_host_repo_dir
+  - vps_host_vpn_root
+  - vps_host_secrets_root
+  - vps_host_admin_user
+  - vps_host_nas_ip
+  - vps_host_backup_pubkey
+  - vps_host_backup_from
+# hosts/vps no clone da maquina (onde ficam host/ e cloud-init/).
+vps_host_src_dir: ""
+# Raiz do clone da maquina (tem services/backup/).
+vps_host_repo_dir: ""
+vps_host_vpn_root: /srv/vpn
+vps_host_secrets_root: /etc/infra/secrets
+vps_host_admin_user: ""
+# IP do NAS na tailnet (o vigia faz ping e o sudoers libera so essa linha).
+vps_host_nas_ip: ""
+# Lado da VPS do backup: chave publica do NAS (so a linha `ssh-... base64 comentario`, nunca a
+# privada) e o IP de onde ela pode entrar (`from=`). Ela so roda o script de backup, sem shell.
+vps_host_backup_pubkey: ""
+vps_host_backup_from: ""
+vps_host_backup_dir: /srv/infra/backup
+# Segredos derivados: o segredo em claro nasce na maquina (se faltar) e o digest pbkdf2 do Authelia
+# e derivado dele. Cada par: {src, dst}; `src` relativo a vps_host_secrets_root.
+vps_host_oidc_pairs:
+  - {src: headscale/headscale_oidc_client_secret, dst: authelia/headscale_oidc_client_secret_digest}
+vps_host_redis_raw: authelia/authelia_redis_password
+vps_host_redis_snippet: redis/requirepass.conf
+# Agente do Beszel: arquivo no CONTROLADOR com a linha `BESZEL_KEY=...` (a chave publica do hub,
+# fora do cofre de proposito). Vazio = nao grava (o stack `beszel` exige o arquivo no host).
+vps_host_beszel_env_file: ""
+# Tema do ntfy do vigia: chave do cofre sops (vazia = nao grava; o timer so liga com o arquivo).
+vps_host_watch_topic_key: ""
+vps_host_watch_topic_sops_file: ""
+vps_host_watch_user: watch-nas
+vps_host_units_dir: /etc/systemd/system

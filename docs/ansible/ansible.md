@@ -67,6 +67,14 @@ sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
 3. Sem nome de provedor, IP, domínio ou usuário real: variável.
 4. Declare a feature na lista do host (instância) e rode `make test-ansible`.
 
+## VPS: role `vps_host`
+
+Além dos roles comuns, a VPS tem o `vps_host` (`ansible/roles/vps_host/`): Caddyfile, Redis da sessão e
+digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do backup. Tags `vps_host`,
+`vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`; sem `never`. Mapa completo,
+ordem de aplicação e pendências em [`../hosts/vps.md`](../hosts/vps.md). Teste:
+`ansible/tests/test_vps_host.py`.
+
 ## media/ e games/
 
 Os repos `redemoinho-media` e `redemoinho-games` são clones aninhados (fora do git deste repo). Cada

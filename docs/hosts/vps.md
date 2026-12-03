@@ -4,6 +4,53 @@
 > [`ansible/`](../ansible/ansible.md) (roles públicos; inventário, variáveis e provedor na instância).
 > Continuam no repo até o Ansible provar na VPS; só então uma fatia própria os apaga.
 
+## Ansible (padrão da VPS)
+
+Features da VPS, na ordem (`instance/ansible/inventory/host_vars/vps/features.yml`): `bootstrap`,
+`checkout`, `base`, `secrets`, `vps_host`, `firewall`, `stacks`, `tailnet`, `ssh_lock`.
+
+| Antes (`bootstrap.sh` / `deploy.sh`) | Agora |
+|---|---|
+| `create-admin` | role `bootstrap` (`--tags bootstrap`, 1.ª vez como root) |
+| `prepare`: pacotes, docker, tailscale, sshd só com chave, fail2ban, timer, pastas | roles `checkout` e `base` (`base_dirs`, `base_files`, `base_units` na instância) |
+| segredos do cofre e gerados (`gen`) | role `secrets` (sops no controlador) |
+| Caddyfile, senha do Redis, `requirepass.conf`, digests OIDC, `agent.env` do Beszel, vigia do NAS, lado da VPS do backup | role **`vps_host`** (tags `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`) |
+| nftables com reversor de 120 s e confirmação por conexão nova | role `firewall` (`--tags firewall`) |
+| `up` + `config-restart.sh`; `render.py` (policy, `internal.caddy`, `apps.json`, `extra-records.json`) | role `stacks` (render no controlador por `stacks_render_*`) |
+| `join-tailnet` / `lock-ssh` | roles `tailnet` / `ssh_lock` (`--tags`, com `never`) |
+
+O `vps_host` não toca firewall nem sshd, não tem tag `never` e é idempotente: sudoers validados com
+`visudo -cf`, segredos só por `lookup` do sops ou gerados na VPS (`no_log: true`, nada em argv), o
+snippet e os digests só refeitos quando faltam ou o segredo é mais novo. O sudoers e o drop-in do
+vigia levam o IP do NAS da instância (`vps_host_nas_ip`); a chave do NAS no `authorized_keys` do admin
+entra com comando forçado e `from=` (`vps_host_backup_pubkey`, `vps_host_backup_from`), com o sudoers
+`91-backup-vps` liberando só aquele comando. O IP público da VPS nunca entra no repo: antes do
+`ssh_lock` passe `-e ansible_host=<ip>` na linha de comando.
+
+Ordem de aplicação (da pessoa, de `instance/ansible`; `-C`/`--check --diff` antes de cada passo):
+
+```sh
+P=../../ansible/playbooks/site.yml
+ansible-playbook $P --check --diff --tags base,checkout,secrets,vps_host
+ansible-playbook $P -e ansible_host=<ip-publico> -e ansible_user=root --tags bootstrap -k
+ansible-playbook $P -K --tags checkout,base,secrets,vps_host
+ansible-playbook $P -K --tags firewall
+ansible-playbook $P -K --tags stacks
+ansible-playbook $P -K --tags tailnet
+ansible-playbook $P -K --tags ssh_lock
+```
+
+Pendências na instância (valores `CHANGEME`, o preflight reprova até preencher):
+`checkout_repo_url`, `vps_host_nas_ip`, `vps_host_backup_pubkey`, `vps_host_backup_from`
+(`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`. Opcionais: `vps_host_watch_topic_key`
+(tópico do ntfy no cofre; vazio = copiar `/etc/infra/secrets/alerts/public-topic` à mão) e
+`vps_host_beszel_env_file` (arquivo local com `BESZEL_KEY=`).
+
+Limites conhecidos: o `render.py` não tem opção de omitir o bloco `tests` da policy (o legado fazia isso
+no primeiro deploy com `jq`); se o Headscale recusar a policy antes dos usuários existirem, aplique a
+primeira vez sem `policy.hujson` em `stacks_render_outputs`. IPs da tailnet continuam literais
+(placeholders `192.0.2.x`) em `host/compose.yaml`, `nftables/infra.nft` e `vps.yaml`.
+
 A VPS `<IP-publico-VPS>`, nó `<IP-tailnet>` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
 os serviços da casa ficam no Caddy do nó dono do host (NAS; o do desktop atende só `opencode.`). Esta pasta
 é dona do estado-alvo da VPS: stack, policy, pessoas, deploy, firewall e units. Nada é aplicado

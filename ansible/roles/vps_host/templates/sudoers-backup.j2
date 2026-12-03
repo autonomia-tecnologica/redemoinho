@@ -1,0 +1,2 @@
+# Gerado pelo Ansible (role vps_host). Lado da VPS do backup: so este comando, sem senha.
+{{ vps_host_admin_user }} ALL=(root) NOPASSWD: /usr/bin/python3 -I {{ vps_host_backup_dir }}/backup-vps-remote.py --vpn-root {{ vps_host_vpn_root }} --secrets {{ vps_host_secrets_root }}

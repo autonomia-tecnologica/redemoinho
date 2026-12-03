@@ -1,0 +1,13 @@
+all:
+  hosts:
+    vps:
+      ansible_connection: local
+      redemoinho_features: [vps_host]
+      vps_host_src_dir: /tmp/unused/hosts/vps
+      vps_host_repo_dir: /tmp/unused
+      vps_host_admin_user: admin
+      vps_host_nas_ip: 192.0.2.5
+      vps_host_backup_pubkey: ssh-ed25519 AAAAexample nas-backup
+      vps_host_backup_from: 192.0.2.5
+  vars:
+    redemoinho_instance_marker: fixture
