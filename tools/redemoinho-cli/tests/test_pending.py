@@ -135,9 +135,36 @@ class StateTest(PendingFixture):
         self.assertEqual(pending.summary(state)["ok"], 2)
         self.assertTrue(pending.ready_to_close(state))   # the manual task does not hold it open
 
-    def test_manual_task_is_not_runnable(self):
+    def test_manual_is_the_danger_alias_and_runs_after_the_popup(self):
         state = pending.read_state(self.path).state
-        self.assertFalse(pending.runnable(next(t for t in state["tasks"] if t["manual"])))
+        task = next(t for t in state["tasks"] if t["name"] == "apagar")
+        self.assertTrue(task["danger"] and pending.is_danger(task) and pending.runnable(task))
+
+    def test_manual_from_an_older_template_is_never_run(self):
+        self.assertFalse(pending.runnable({"name": "x", "manual": True, "blocked": False}))
+
+    def test_danger_run_tells_the_script_it_was_confirmed(self):
+        seen = []
+        caller = lambda argv, **kw: seen.append(kw) or 0  # noqa: E731
+        pending.run_task(self.path, "apagar", caller=caller, pager=[], rows=0, danger=True)
+        self.assertEqual(seen[0]["env"][pending.CONFIRMED_ENV], "apagar")
+        pending.run_task(self.path, "eco", caller=caller, pager=[], rows=0)
+        self.assertNotIn("env", seen[1])
+
+    def test_danger_task_without_confirmation_does_not_run(self):
+        # No terminal (new session): the script cannot ask, so it cancels and logs nothing.
+        result = subprocess.run(["bash", str(self.path), "apagar"], stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, start_new_session=True, timeout=30,
+                                env={k: v for k, v in os.environ.items() if k != pending.CONFIRMED_ENV})
+        self.assertEqual(result.returncode, 4, result.stdout + result.stderr)
+        self.assertIn("PERIGO", result.stdout)
+        self.assertFalse(self.log.exists())
+        env = {**os.environ, pending.CONFIRMED_ENV: "apagar"}
+        result = subprocess.run(["bash", str(self.path), "apagar"], stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, start_new_session=True, timeout=30,
+                                env=env)
+        self.assertEqual(result.returncode, 1)                    # `false` ran
+        self.assertIn("apagar falhou exit=1", self.log.read_text(encoding="utf-8"))
 
     def test_plain_text_lists_open_decisions(self):
         text = pending.plain_text(pending.discover(self.dir))
@@ -443,7 +470,7 @@ class ScreenTest(PendingFixture):
         import pending_tui
         app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
         ran = []
-        app.execute = lambda path, name, admin=False: ran.append(name) or 0
+        app.execute = lambda path, name, admin=False, danger=False: ran.append((name, danger)) or 0
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -466,14 +493,35 @@ class ScreenTest(PendingFixture):
                 self.assertEqual(ran, [])
                 await pilot.press("enter", "enter")                # open again and confirm
                 await pilot.pause(0.3)
-                await pilot.press("down", "enter")                 # manual task: never runs
+                await pilot.press("down", "enter")                 # danger task: red popup
+                await pilot.pause(0.3)
+                self.assertEqual(type(app.screen).__name__, "DangerScreen")
+                popup = app.screen
+                text = " ".join(str(w.render()) for w in popup.query("Label, Static"))
+                self.assertIn("$ false", text)                     # the whole command
+                self.assertIn("Irreversível", text)
+                self.assertEqual(str(popup.query_one("#danger").styles.background.hex).lower(),
+                                 "#d98080")
+                self.assertEqual(str(popup.query_one("#danger").styles.color.hex).lower(), "#061b31")
+                await pilot.press("enter")                         # a single Enter never runs
+                await pilot.pause(0.2)
+                await pilot.press(*"sim", "enter")                 # any other word: nothing runs
+                await pilot.pause(0.2)
+                self.assertEqual(type(app.screen).__name__, "DangerScreen")
+                self.assertEqual(ran, [("adm", False)])
+                await pilot.press("escape")                        # cancel
+                await pilot.pause(0.2)
+                self.assertEqual(type(app.screen).__name__, "DetailScreen")
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                await pilot.press(*"confirmar", "enter")           # deliberate confirmation
                 await pilot.pause(0.3)
                 self.assertEqual(type(app.screen).__name__, "DetailScreen")
 
         asyncio.run(drive())
         self.assertEqual([line.split("\t")[0] for line in self.answers.read_text().splitlines()],
                          ["demo-1 scan=revisei"])
-        self.assertEqual(ran, ["adm"])
+        self.assertEqual(ran, [("adm", False), ("apagar", True)])
 
     def test_theme_comes_from_the_tokens(self):
         import pending_tui

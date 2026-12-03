@@ -84,9 +84,10 @@ vêm de `i18n/pt-BR.json`.
   a sua resposta); no fim, a tela pede Enter para voltar. Sem `ADMIN`, se a saída tiver mais linhas
   que a altura do terminal, ela abre de novo num pager (`$PAGER`, ou `less -R`), com cor; se couber,
   não abre. O código de saída é sempre o do comando, não o do pager. Comando `ADMIN` roda ao vivo,
-  sem pager, por causa da senha. O log fica em `/tmp/pendencia.log`. Comando marcado "só mostra" (ex.: apagar
-  original) nunca roda pela tela; quem digita é você. Comando que espera uma decisão fica travado até
-  ela ter a resposta pedida.
+  sem pager, por causa da senha. O log fica em `/tmp/pendencia.log`. Comando de perigo (ex.: apagar o
+  original) abre antes um aviso vermelho com o comando inteiro e o alerta de irreversível, e só roda
+  depois de você digitar `confirmar` (Enter sozinho não roda; Esc cancela). Comando que espera uma
+  decisão fica travado até ela ter a resposta pedida.
 - A pendência fica aberta até toda decisão ter resposta e todo comando ter dado certo; aí a tela diz
   para avisar "pronto" à sessão, que lê o log e as respostas e valida.
 - Teclas: setas, Enter, Tab (ou ←/→) troca de aba, Esc volta, q volta ou sai.

@@ -126,7 +126,8 @@ class ExtendedApi(unittest.TestCase):
         self.assertEqual(tasks["raiz"]["command"], "sudo true")
         self.assertTrue(tasks["raiz"]["admin"])          # detected even without admin=True
         self.assertTrue(tasks["raiz"]["blocked"])
-        self.assertTrue(tasks["apagar"]["manual"])
+        self.assertTrue(tasks["apagar"]["danger"])       # manual=True é apelido de danger=True
+        self.assertTrue(tasks["apagar"]["manual"])       # e o estado mantém a chave antiga
         self.assertFalse(self.mod.LOG.exists())          # --json logs and runs nothing
         self.assertFalse(self.mod.DECISOES.exists())
 
@@ -157,11 +158,39 @@ class ExtendedApi(unittest.TestCase):
         self.assertIn("espera a decisão", out)
         self.assertIn("bloqueada exit=3", self.mod.LOG.read_text())
 
-    def test_manual_task_is_shown_never_run(self):
-        code, out = self.quiet(self.p.run_task, self.p.tasks[2])
-        self.assertEqual(code, 0)
-        self.assertIn("só mostra", out)
-        self.assertFalse(self.mod.LOG.exists())
+    def test_danger_task_needs_the_typed_word(self):
+        os.environ.pop(self.mod.CONFIRMED_ENV, None)
+        for typed in ("", "sim", "Confirmar!"):
+            self.mod._read_line = lambda prompt, typed=typed: typed + "\n"
+            code, out = self.quiet(self.p.run_task, self.p.tasks[2])
+            self.assertEqual(code, 4)
+            self.assertIn("PERIGO", out)
+            self.assertIn("$ false", out)
+            self.assertFalse(self.mod.LOG.exists())          # nada rodou
+        self.mod._read_line = lambda prompt: "confirmar\n"
+        code, _ = self.quiet(self.p.run_task, self.p.tasks[2])
+        self.assertEqual(code, 1)                             # `false` rodou
+        self.assertIn("apagar falhou exit=1", self.mod.LOG.read_text())
+
+    def test_danger_task_confirmed_by_the_screen_does_not_ask(self):
+        self.mod._read_line = lambda prompt: self.fail("não deve perguntar")
+        os.environ[self.mod.CONFIRMED_ENV] = "apagar"
+        self.addCleanup(os.environ.pop, self.mod.CONFIRMED_ENV, None)
+        self.assertEqual(self.quiet(self.p.run_task, self.p.tasks[2])[0], 1)
+        os.environ[self.mod.CONFIRMED_ENV] = "outra"         # confirmação de outra tarefa não vale
+        self.mod._read_line = lambda prompt: ""
+        self.assertEqual(self.quiet(self.p.run_task, self.p.tasks[2])[0], 4)
+
+    def test_danger_task_still_waits_for_needs_and_is_out_of_run_all(self):
+        self.p.task("zera", "apaga tudo", ["true"], danger=True, needs="scan=revisei")
+        self.mod._read_line = lambda prompt: self.fail("bloqueada não pergunta")
+        self.assertEqual(self.quiet(self.p.run_task, self.p.tasks[3])[0], 3)
+        self.assertIn("[PERIGO]", self.quiet(self.p.show_list)[1])
+        p = self.mod.Pending("T", "sess-2")                  # só tarefas inofensivas
+        p.task("eco", "diz oi", ["true"])
+        p.task("apagar", "irreversivel", ["true"], danger=True)
+        self.quiet(p.run_all)
+        self.assertNotIn("apagar", self.mod.LOG.read_text())
 
     def test_result_comes_from_the_log(self):
         self.quiet(self.p.run_task, self.p.tasks[0])
@@ -287,14 +316,15 @@ class AfterGate(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.p.decision("x", "?", after=["pii", "pii"])
 
-    def test_unknown_or_manual_after_stops_the_script(self):
-        for bad in (["nada"], ["gitleaks"]):
+    def test_unknown_after_stops_the_script(self):
+        for bad, code in ((["nada"], 2), (["gitleaks"], 0)):     # perigo roda e loga: vale
             p = self.mod.Pending("T", "sess-3")
-            p.task("gitleaks", "scan", ["true"], manual=True)
+            p.task("gitleaks", "scan", ["true"], danger=True)
             p.decision("x", "?", after=bad)
-            with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()), \
+                    redirect_stdout(io.StringIO()):
                 p.main(["--json"])
-            self.assertEqual(cm.exception.code, 2)
+            self.assertEqual(cm.exception.code, code)
 
 
 if __name__ == "__main__":

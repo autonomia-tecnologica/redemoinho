@@ -4,7 +4,8 @@ Keyboard only: arrows, Enter, Tab, Esc and q. The screen reads and acts through 
 talks to the pending script; it never parses the log or the answers file. Colors come from
 `brand/tokens.json` (dark theme); `NO_COLOR` turns Textual monochrome and every state also has a word.
 A command runs only after the person confirms it, with the screen suspended so a password prompt
-works, and the script writes the log line.
+works, and the script writes the log line. A danger task opens a red popup first and runs only after
+the person types the confirmation word; a single Enter never runs it.
 """
 import json
 from pathlib import Path
@@ -99,9 +100,10 @@ def task_text(task, st):
     parts.append(("$ " + task["command"], "accent", False))
     if task.get("cwd"):
         parts.append((GAP + "(" + task["cwd"] + ")", "muted", False))
-    if task.get("manual"):
-        parts.append(("\n" + t("pending.manual"), "warn", False))
-    elif task.get("blocked"):
+    if pending.is_danger(task):
+        key = "pending.danger.tag" if "danger" in task else "pending.manual"   # older template
+        parts.append(("\n⚠ " + t(key), "bad", True))
+    if task.get("blocked"):
         parts.append(("\n" + t("pending.blocked", needs=task.get("needs")), "warn", False))
     return st.text(*parts)
 
@@ -133,6 +135,48 @@ class ConfirmScreen(ModalScreen[bool]):
 
     def action_confirm(self):
         self.dismiss(True)
+
+    def action_cancel(self):
+        self.dismiss(False)
+
+
+class DangerScreen(ModalScreen[bool]):
+    """Red popup before a danger task: the whole command, the irreversible warning and a typed
+    confirmation (`pending.danger.word`). Enter on anything else does nothing; Esc cancels."""
+    BINDINGS = [Binding("escape", "cancel", t("pending.confirm.cancel"))]
+
+    def __init__(self, task, colors):
+        super().__init__()
+        self.task_data, self.palette = task, colors
+
+    def compose(self) -> ComposeResult:
+        task = self.task_data
+        with Vertical(id="danger"):
+            yield Label(Text("⚠ " + t("pending.danger.title"), style="bold"))
+            yield Label(Text(t("pending.danger.irreversible"), style="bold"))
+            if task.get("admin"):
+                yield Label(Text(t("pending.admin_warning")))
+            command = "$ " + task["command"] + (GAP + "(" + task["cwd"] + ")" if task.get("cwd") else "")
+            yield Static(Text(command, style="bold"), id="danger-command")
+            yield Label(Text(t("pending.danger.hint", word=t("pending.danger.word"))))
+            yield Input(placeholder=t("pending.danger.word"), id="danger-input")
+
+    def on_mount(self):
+        box = self.query_one("#danger")
+        if self.palette.get("bad"):
+            box.styles.background = self.palette["bad"]
+            box.styles.border = ("heavy", self.palette.get("onAccent", "black"))
+        if self.palette.get("onAccent"):
+            box.styles.color = self.palette["onAccent"]
+        self.query_one("#danger-input", Input).focus()
+
+    def on_input_submitted(self, event):
+        if event.value.strip() == t("pending.danger.word"):
+            self.dismiss(True)
+            return
+        event.input.value = ""
+        if event.value.strip():
+            self.notify(t("pending.danger.wrong", word=t("pending.danger.word")), severity="error")
 
     def action_cancel(self):
         self.dismiss(False)
@@ -280,11 +324,17 @@ class DetailScreen(Screen):
         elif event.list_view.id == "task-list" and index < len(self.tasks):
             task = self.tasks[index]
             if not pending.runnable(task):
-                self.notify(t("pending.manual") if task.get("manual")
-                            else t("pending.blocked", needs=task.get("needs")), severity="warning")
+                self.notify(t("pending.blocked", needs=task.get("needs")) if task.get("blocked")
+                            else t("pending.manual"), severity="warning")
+                return
+            admin = bool(task.get("admin"))
+            if pending.is_danger(task):
+                self.app.push_screen(DangerScreen(task, self.st.c),
+                                     lambda ok, task=task: self._run(task["name"], admin, True)
+                                     if ok else None)
                 return
             self.app.push_screen(ConfirmScreen(task, self.st),
-                                 lambda ok, task=task: self._run(task["name"], bool(task.get("admin")))
+                                 lambda ok, task=task: self._run(task["name"], admin)
                                  if ok else None)
 
     def _answer(self, item, value):
@@ -296,8 +346,8 @@ class DetailScreen(Screen):
             self.notify(t("pending.decide.failed"), severity="error")
         self.reload()
 
-    def _run(self, name, admin=False):
-        code = self.app.execute(self.entry.path, name, admin)
+    def _run(self, name, admin=False, danger=False):
+        code = self.app.execute(self.entry.path, name, admin, danger)
         self.notify(t("pending.run.done", name=name, code=code),
                     severity="information" if code == 0 else "error")
         self.reload()
@@ -369,6 +419,10 @@ class PendingApp(App):
               border: round $border; }
     #dialog > * { margin-bottom: 1; height: auto; }
     #command { padding: 1; background: $background; }
+    #danger { width: 80%; height: auto; max-height: 90%; padding: 1 2; background: $error;
+              color: $background; border: heavy $background; }
+    #danger > * { margin-bottom: 1; height: auto; }
+    #danger-command { padding: 1; text-style: bold; }
     OptionList { height: auto; max-height: 12; background: $background; }
     """
 
@@ -389,9 +443,9 @@ class PendingApp(App):
     def record(self, path, key, value):
         return pending.record_answer(path, key, value)
 
-    def execute(self, path, name, admin=False):
+    def execute(self, path, name, admin=False, danger=False):
         with self.suspend():
-            return pending.run_and_wait(path, name, admin=admin)
+            return pending.run_and_wait(path, name, admin=admin, danger=danger)
 
 
 def run(entries):
