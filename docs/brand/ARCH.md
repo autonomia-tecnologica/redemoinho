@@ -35,7 +35,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | papel de parede | `desktop/make_wallpaper.py` (desktop) e `theme/make_theme.py` (Android, a partir de `tokens.wallpaper.variants`) |
 | tema de ícones XDG e pacote Android | `desktop/make_icon_theme.py` e `android/make_android_iconpack.py`; `--check` compara sem escrever |
 | backup exportado do Kvaesitso | `android/kvaesitso_backup.py` é o dono do patch (`iconsPack`/`iconsPackThemed`/`iconsThemed`); o snapshot aplicado é config versionada da porta Android |
-| texto ao usuário | `README.md`, `DESIGN.md`, `ICONS.md`, `RULES.md`; nunca no meio de gerador |
+| texto ao usuário | `brand.md`, `DESIGN.md`, `ICONS.md`, `RULES.md`; nunca no meio de gerador |
 | escrita de arquivo | cada `make_*.py` escreve só em `brand/dist/` (ou `--out` declarado) |
 
 ## Config e estado
@@ -65,10 +65,10 @@ Nenhuma. A marca não chama serviço; os consumidores chamam o gerador ou leem o
 | `desktop/make_wallpaper.py`, `desktop/make_icon_theme.py`, `android/make_android_iconpack.py` | papel de parede, ícones XDG e pacote Android |
 | `android/kvaesitso_backup.py` | patch do backup exportado do Kvaesitso (três chaves de `settings.json`) |
 | `android/kvaesitso/a17.kvaesitso` | config versionada da porta Android: snapshot do Kvaesitso do A17 (não é estado da máquina nem template) |
-| `android/kvaesitso/README.md` | privacidade, restauração e regra de regravar o snapshot |
-| `android/README.md`, `android/launchers.md` | contrato do launcher e receita de aplicação no aparelho |
+| `docs/brand/android/kvaesitso.md` | privacidade, restauração e regra de regravar o snapshot |
+| `docs/brand/android/android.md`, `docs/brand/android/launchers.md` | contrato do launcher e receita de aplicação no aparelho |
 | `dist/` | artefato de runtime, fora do git |
 | `<pasta>/tests/` | uma suíte por pasta de assunto (`android`, `apps`, `desktop`, `herdr`, `lib`, `services`, `theme`, `ui`); `make -C brand test` roda todas |
 | `lib/` | helpers compartilhados: `svg_raster.py` (único ponto do rsvg) e `upstream_checks.py` (soma dos logos de `desktop/upstream/`) |
 | `desktop/install_vlc.py`, `herdr/install_herdr.py` | instaladores que mesclam o fragmento gerado no config do VLC e do Herdr |
-| `README.md`, `DESIGN.md`, `RULES.md`, `ICONS.md`, `AGENTS.md` | regra e contrato visual |
+| `docs/brand/brand.md`, `DESIGN.md`, `RULES.md`, `ICONS.md`, `AGENTS.md` | regra e contrato visual |

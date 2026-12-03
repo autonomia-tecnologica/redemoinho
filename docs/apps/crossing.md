@@ -18,7 +18,7 @@ que emula o HID.
 |---|---|
 | firmware CircuitPython do Pico W | `firmware/` |
 | daemon Linux (`evdev`, borda, TCP), fase 2 | `linux/` (a criar) |
-| superfície: módulo da Waybar + comando do `tools/cli`, fase 2 | `linux/` (a criar) |
+| superfície: módulo da Waybar + comando do `tools/redemoinho-cli`, fase 2 | `linux/` (a criar) |
 
 ## Fases
 

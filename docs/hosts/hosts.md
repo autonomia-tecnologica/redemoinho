@@ -1,9 +1,9 @@
 # Hosts
 
 Índice das máquinas do Redemoinho. O contrato da camada está em [`ARCH.md`](ARCH.md); o detalhe de
-cada máquina fica no README da pasta dela.
+cada máquina fica no doc dela em `docs/hosts/`.
 
-| host | papel | README |
+| host | papel | doc |
 |---|---|---|
 | `desktop` | desktop principal (Sway sobre Arch) | [`desktop`](desktop.md) |
 | `nas` | servidor local, dados e backup | [`nas`](nas.md) |

@@ -66,7 +66,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `apps/alertas.svg` | ícone do app Alertas (o sino), na mesma grade dos ícones de serviço |
 | `services/own/*.svg` | os ícones de serviço nossos e os placeholders pendentes (grade navy/moon), validados por `services/make_services.py` |
 | `services/upstream/*.svg` | os logos oficiais de terceiro, verbatim, com sha256/licença/origem em `manifest.json` |
-| `services/README.md` | classificação, procedência e receita para adicionar ou trocar um logo |
+| `docs/brand/services.md` | classificação, procedência e receita para adicionar ou trocar um logo |
 | `ui/*.svg` | ícones de interface (viewBox 24, traço 2, `currentColor`): `search`, `external-link`, `chevron-right` |
 | `AGENTS.md` | protocolo para uma LLM orquestrar a identidade: decide o passo e lê o resultado |
 | `ICONS.md` | estrutura unificada de ícones: quatro classes e o contrato por plataforma |
@@ -84,9 +84,9 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/make_icon_theme.py` | gera o tema de ícones XDG e a variante chapada (`symbolic`) a partir de `desktop/icons.json`; `--check` |
 | `Makefile` | sequência determinística da identidade: `generate`, `check`, `test` e `install-icons` |
 | `herdr/install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
-| `herdr/README.md` | contrato visual do Herdr como consumidor da marca: o que consome, o perfil opt-in e como aplicar |
+| `docs/brand/herdr.md` | contrato visual do Herdr como consumidor da marca: o que consome, o perfil opt-in e como aplicar |
 | `herdr/ui.toml` | perfil de tela principal do Herdr, opt-in: sidebar compacta, linhas mínimas, sem barra com uma aba só e sem som |
-| `desktop/README.md` | a fatia Linux desktop (Sway sobre Arch base): o que consome do tema e o contrato do tema XDG |
+| `docs/brand/desktop/desktop.md` | a fatia Linux desktop (Sway sobre Arch base): o que consome do tema e o contrato do tema XDG |
 | `desktop/icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
 | `desktop/install.sh` | instala o tema em `~/.local/share/icons/Redemoinho` como usuário; `--dry-run`, `--no-generate` e `--uninstall` |
 | `desktop/app-menu.md` | menu de apps do Sway (nwg-menu; Rofi/Fuzzel/Wofi como alternativa); não é o launcher Android |
@@ -96,7 +96,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `desktop/make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `android/make_android_iconpack.py` | gera o pacote ADW do Kvaesitso e o APK separado; `--check` compara sem escrever |
-| `android/README.md` | a porta Android: o launcher Kvaesitso, o contrato da tela principal, o pacote de ícones e a aplicação no aparelho |
+| `docs/brand/android/android.md` | a porta Android: o launcher Kvaesitso, o contrato da tela principal, o pacote de ícones e a aplicação no aparelho |
 | `android/launchers.md` | a escolha do launcher Android (Kvaesitso) e o que ele lê do pacote ADW |
 | `android/iconpack/` | pacote ADW gerado: `appfilter.xml`, `drawable.xml`, `iconpack.xml`, `AndroidManifest.xml` e os drawables adaptativos |
 | `apps/tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |

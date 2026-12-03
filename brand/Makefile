@@ -29,7 +29,7 @@ help:
 	@echo
 	@echo "não roda ui/make_ui_icons.py: ele copia para o portal, que é consumidor."
 	@echo "o patch do backup do Kvaesitso não tem alvo: ele recebe um arquivo do aparelho"
-	@echo "  (brand/android/kvaesitso_backup.py; receita em brand/android/README.md)."
+	@echo "  (brand/android/kvaesitso_backup.py; receita em docs/brand/android/kvaesitso.md)."
 
 generate:
 	$(PYTHON) $(BRAND)theme/make_theme.py

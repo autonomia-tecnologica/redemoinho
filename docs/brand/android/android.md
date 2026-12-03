@@ -2,12 +2,12 @@
 
 Android é uma **porta** da identidade, não o desktop de referência. O desktop suportado é Sway +
 Arch Linux; aqui ficam os apps da suíte e o **launcher da tela inicial**, que é o "launcher" do
-pedido, e não o Rofi/Fuzzel do Sway (esse é só o menu de apps, em `../desktop/app-menu.md`).
+pedido, e não o nwg-menu do Sway (esse é só o menu de apps, em `../desktop/app-menu.md`).
 
 A configuração do Redemoinho é centralizada no repositório (desktop (`dotfiles/`), NAS
 (`hosts/nas/`), VPS (`hosts/vps/`) e serviços (`services/`)), e o celular é uma porta dessa
 mesma config. O que é específico do A17 mora em `android/kvaesitso/a17.kvaesitso`, com a receita,
-a privacidade e a regra de regravar em `kvaesitso/README.md`.
+a privacidade e a regra de regravar em `kvaesitso.md`.
 
 ## Launcher escolhido
 
@@ -151,7 +151,7 @@ sobrescrever a entrada terminam com mensagem e código de saída diferente de ze
 
 O snapshot já aplicado no A17 fica em `brand/android/kvaesitso/a17.kvaesitso`; para restaurar sem
 exportar de novo, use **Configurações → Backup e Restauração → Restauração** e escolha esse arquivo.
-Privacidade, data, versão, hash e a regra de regravar estão em `kvaesitso/README.md`.
+Privacidade, data, versão, hash e a regra de regravar estão em `kvaesitso.md`.
 
 ## Aplicar no aparelho (validação)
 

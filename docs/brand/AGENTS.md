@@ -39,7 +39,7 @@ roda o gerador.
    caminho de derivado; as dependências do desktop estão declaradas em `dotfiles/pkg/arch-base.txt`.
    Android e web são portas; serviço/portal vem por último (consome os
    mesmos SVGs). O **launcher Android** é (pacote de ícones + `monochrome`), não o
-   Rofi/Fuzzel do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
+   nwg-menu do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
    backlog.
 3. **Escolha o gancho menos invasivo**, nesta ordem:
    1. gerador da identidade (`theme/make_theme.py`, `desktop/make_icon_theme.py`);

@@ -1,7 +1,7 @@
 # Isolamento e segurança
 
 Detalhe do que o `HARNESS.md` resume na seção **Permissões e isolamento**. Premissa: filosofia do
-ambiente, tópico 4 (`docs/pt_BR/filosofia.md`). A regra operacional é única: o Claude e o OpenCode
+ambiente, tópico 4 (seção Filosofia do `HARNESS.md`). A regra operacional é única: o Claude e o OpenCode
 implementam a mesma decisão, com a mesma política.
 
 ## Harness e segurança

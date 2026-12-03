@@ -6,7 +6,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 ## Responsabilidade
 
 - Catálogo do kit recomendado por atividade: especificação mínima, motivo e o que evitar.
-- Um arquivo por atividade (`soldering.md` e o que vier), indexado no `README.md`.
+- Um arquivo por atividade (`soldering.md` e o que vier), indexado em `docs/workshop/workshop.md`.
 - Recomendação técnica, não inventário: a página diz o que comprar e por quê.
 
 ## Nível
@@ -35,7 +35,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| recomendação de ferramenta ou insumo | o arquivo da atividade (`workshop/<atividade>.md`): spec, motivo, evite e faixa de referência |
+| recomendação de ferramenta ou insumo | o arquivo da atividade (`docs/workshop/<atividade>.md`): spec, motivo, evite e faixa de referência |
 | inventário, compra, garantia e série | `~/Biblioteca`, fora do repo; decisão do arquiteto de 30/11/2026 |
 | texto ao usuário | `docs/workshop/workshop.md` e a página da atividade |
 
@@ -43,7 +43,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | caminho | o que é |
 |---|---|
-| `workshop/<atividade>.md` | kit de uma atividade |
+| `docs/workshop/<atividade>.md` | kit de uma atividade |
 | `docs/workshop/workshop.md` | índice das atividades |
 
 ## Manutenção

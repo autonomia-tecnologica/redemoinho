@@ -21,24 +21,24 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| tema aplicado no desktop | `home/.local/bin/redemoinho theme`; gera `brand/dist/` e copia com backup |
+| tema aplicado no desktop | `redemoinho theme` (`tools/redemoinho-cli/src/theme_cmd.py`); gera `brand/dist/` e copia com backup |
 | ponteiro do `$HOME` | `bin/link-configs.sh`; adiciona o arquivo em `home/` e roda o script |
 | variável de ambiente e segredo | `env/manifest.yaml` + `bin/apply-env.py`; declara o alvo e roda o engine |
 | escrita de arquivo | scripts no domínio do `$HOME` (`redemoinho theme`, `apply-env.py`) |
 | snapshot de pacotes | `bin/pkg-snapshot.sh`; lê o banco do pacman e regrava `instance/dotfiles/pkg/pkglist*.txt` |
-| persistência | `secrets.enc.yaml` (sops + age); nenhum outro arquivo escreve nele |
-| texto ao usuário | `README.md` e o README do script |
-| i18n | não se aplica: pt-BR único; o texto mora no README |
+| persistência | `instance/dotfiles/secrets.enc.yaml` (sops + age); nenhum outro arquivo escreve nele |
+| texto ao usuário | `docs/dotfiles/dotfiles.md` |
+| i18n | não se aplica: pt-BR único; o texto mora em `docs/dotfiles/dotfiles.md` |
 
 ## Config e estado
 
 | arquivo | dono do formato | escritores |
 |---|---|---|
 | `env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
-| `secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
+| `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `instance/dotfiles/pkg/pkglist*.txt` (fora do público) | `bin/pkg-snapshot.sh` | `bin/pkg-snapshot.sh` |
 | `pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
-| `pkg/apps-recomendados.md` | declaração do ambiente | a pessoa e a sessão |
+| `docs/dotfiles/pkg/recommended-apps.md` | declaração do ambiente | a pessoa e a sessão |
 | `home/.config/**` | o app que lê o arquivo | `redemoinho theme` quando o arquivo é gerado |
 
 ## Integração externa
@@ -55,9 +55,9 @@ sessão de IA usa; a chave age mora fora do repo, em `~/.config/sops/age/keys.tx
 | `bin/apply-env.py` | engine de variáveis e segredos |
 | `bin/pkg-snapshot.sh` | snapshot dos pacotes instalados (`instance/dotfiles/pkg/pkglist*.txt`) |
 | `env/manifest.yaml` | fonte declarativa das variáveis do ambiente; o manifesto pessoal vive em `instance/dotfiles/env/manifest.yaml` e é mesclado pelo `apply-env.py` |
-| `secrets.enc.yaml` | cofre cifrado (sops + age) |
+| `instance/dotfiles/secrets.enc.yaml` | cofre cifrado (sops + age) |
 | `pkg/arch-base.txt` | alvo de pacotes Arch do desktop |
-| `pkg/apps-recomendados.md` | lista pública dos apps recomendados, por categoria e estado |
-| `home/.local/bin/redemoinho theme` | tema aplicado |
+| `docs/dotfiles/pkg/recommended-apps.md` | lista pública dos apps recomendados, por categoria e estado |
+| `redemoinho theme` (`tools/redemoinho-cli/src/theme_cmd.py`) | tema aplicado; o dono fica fora da camada |
 | `home/.local/bin/tests/` | suíte da camada |
-| `README.md` | contrato do ambiente e o passo a passo |
+| `docs/dotfiles/dotfiles.md` | contrato do ambiente e o passo a passo |

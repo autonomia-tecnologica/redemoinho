@@ -25,12 +25,12 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| chamada a serviço externo (Jev) | `tools/atchi/atchi/jev.py`; é o único ponto |
+| chamada a serviço externo (Jev) | `tools/atchi/atchi/core/jev.py`; é o único ponto |
 | configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/redemoinho-cli`; a pessoa edita |
 | registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/redemoinho-cli`; a ferramenta escreve |
 | escrita de arquivo | cada ferramenta no próprio domínio (`Arquivos/`, `Tabelas/`, `Biblioteca/` declarada) |
 | segredo | `tools/secrets/request-secret.sh` grava cifrado em `instance/dotfiles/secrets.enc.yaml` (exceção de caminho) |
-| texto ao usuário | `docs/tools/tools.md` e o README da ferramenta |
+| texto ao usuário | `docs/tools/tools.md` e o doc da ferramenta em `docs/tools/` |
 
 ## Config e estado
 
@@ -54,7 +54,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | `tools/<pasta>/` | uma ferramenta por assunto |
 | `docs/tools/tools.md` | índice das ferramentas e a regra "fica × migra" |
 | `tools/redemoinho-cli/` | a CLI única `redemoinho` e o adaptador de agente |
-| `tools/atchi/atchi/jev.py` | único ponto do Jev |
+| `tools/atchi/atchi/core/jev.py` | único ponto do Jev |
 | `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |
 | `tools/secrets/` | escrita do cofre cifrado |
 | `tools/deploy-kit/` | motor de deploy LEGADO (pacote `deploy_kit`) usado por `hosts/`; o Ansible (`redemoinho deploy`) o substitui e a pasta sai do repo depois |

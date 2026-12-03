@@ -33,6 +33,7 @@ and reviewed by a person. Most documents are written in Brazilian Portuguese (pt
 - [Hosts](docs/hosts/hosts.md): one folder per machine (`desktop`, `nas`, `vps`).
 - [Tools](docs/tools/tools.md): standalone tools and scripts, one subject per folder.
 - [Dotfiles](docs/dotfiles/dotfiles.md): the desktop environment; `home/` mirrors `$HOME`.
+- [Ansible](docs/ansible/ansible.md): generic opt-in deploy roles.
 - [Workshop](docs/workshop/workshop.md): recommended kit per activity.
 - [Dependencies](docs/deps.md): system dependencies by subject.
 
@@ -48,5 +49,4 @@ and reviewed by a person. Most documents are written in Brazilian Portuguese (pt
 
 ## i18n
 
-- [HELP.pt-BR](docs/tools/redemoinho-cli/i18n/HELP.pt-BR.md): CLI help.
-- [CLI i18n](docs/tools/redemoinho-cli/i18n/): the translations folder.
+- [CLI i18n](tools/redemoinho-cli/i18n/pt-BR.json): the CLI translations.

@@ -22,8 +22,8 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 | camada | doc | o que é |
 |---|---|---|
 | `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`doc`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
-| `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts, README) |
-| `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` (a VPS); a `oracle/` está aposentada e sai do repo |
+| `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | serviços da casa, um stack por pasta (`compose.yaml`, units, scripts; o doc fica em `docs/services/<stack>.md`) |
+| `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | uma pasta por máquina: `desktop`, `nas`, `vps` |
 | `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`doc`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
 | `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`doc`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
 | `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`doc`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
@@ -53,7 +53,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 ## Git, remote e deploy
 
 - Todo item nasce na instância (`instance/`), que é privada e fica fora do git do público. O repo
-  público `git@github.com:org-exemplo/redemoinho.git` é um snapshot: só recebe o que o
+  público `https://github.com/org-exemplo/redemoinho.git` é um snapshot: só recebe o que o
   <usuario> decidir promover de lá, sanitizado. Ninguém empurra o histórico local (com
   `instance/dotfiles/secrets.enc.yaml` e dados reais) para ele; a instância pessoal segue no repo próprio no
   NAS (`redemoinho-instancia.git`).

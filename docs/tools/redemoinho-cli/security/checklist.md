@@ -3,7 +3,7 @@
 Leia antes de fechar a fatia. Cada item aponta a regra que já existe e a prova que a sustenta; o
 checklist não cria política. A regra canônica está no [`HARNESS.md`](../../../harness/HARNESS.md), os
 bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
-[`SECURITY.md`](../SECURITY.md). O índice do freio está em [`README.md`](security.md).
+[`SECURITY.md`](../SECURITY.md). O índice do freio está em [`security.md`](security.md).
 
 - [ ] **1. Segredo fora do argv, do ambiente e do chat.**
   - Conferir: nenhum valor de chave, token ou senha em comando, variável de ambiente, mensagem de chat

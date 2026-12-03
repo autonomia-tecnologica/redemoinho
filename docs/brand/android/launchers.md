@@ -94,7 +94,7 @@ Samsung grava retrato 1080×2340. A paleta de cores do sistema (navy/azul) é es
 Como parte da config central, o que é versionado é o snapshot
 `brand/android/kvaesitso/a17.kvaesitso` (e o patch que o gerou); o APK, a keystore, o `brand/dist/`
 e a config de outros aparelhos não entram. Depois de mudar o layout, exporte de novo, rode o patch e
-substitua o snapshot, receita em `kvaesitso/README.md`.
+substitua o snapshot, receita em `kvaesitso.md`.
 
 ## O que testar no aparelho
 

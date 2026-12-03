@@ -37,14 +37,14 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 | caminho | papel |
 |---|---|
 | `env/manifest.yaml` | fonte declarativa dos alvos **do ambiente** (`input-method`, `ssh-agent`); os alvos pessoais (`claude-settings`, `code-flags`, `vscode-settings`) vivem em `instance/dotfiles/env/manifest.yaml` e o `apply-env.py` mescla os dois (seção *Manifesto de env*). Valores simples inline, segredos referenciados como `@<key>` |
-| `secrets.enc.yaml` | valores de segredo, cifrados com [sops] + [age]. Fica na pasta e **é commitado**, ver *Segredos* |
+| `instance/dotfiles/secrets.enc.yaml` | cofre sops + age, na instância (fora do git público) |
 | `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
 | `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta e para a instância (idempotente; `--dry-run` só mostra) |
 | `shell/redemoinho.zsh` | o mínimo do shell que o Redemoinho exige; a pessoa o importa no próprio `.zshrc` (seção *O que é pessoal*) |
 | `bin/pkg-snapshot.sh` | regenera `instance/dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` a partir do banco local do pacman (veja [`pkg/listas-de-pacotes.md`](pkg/listas-de-pacotes.md)) |
 | `instance/dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado pessoal, vive só na instância (fora do público) |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
-| [`pkg/apps-recomendados.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
+| [`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
 | `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `hosts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
@@ -67,16 +67,12 @@ JSON (`ccds` → `settings.deepseek.json`, `ccor` → `settings.openrouter.json`
 
 ## Segredos
 
-O `secrets.enc.yaml` é o cofre sops + age. Ele fica nesta pasta (o `bin/apply-env.py` o resolve como
-`REPO_ROOT/secrets.enc.yaml`, então tirá-lo daqui quebra o engine) e **é commitado**, como todo
-outro cifrado daqui. A regra é *cifrado não é sensível*: o que nunca sobe é segredo **em claro**.
+O `instance/dotfiles/secrets.enc.yaml` é o cofre sops + age; mora na instância e nunca no repo público.
 
 A chave privada do age mora em `~/.config/sops/age/keys.txt`, fora de todo repositório. É a única
 coisa que nunca viaja, e nada aqui a toca.
 
-Uma lacuna, ainda aberta: **não há jeito suportado de *escrever* no cofre.** A interface que este
-README nomeava, `os/manage_secrets.py`, morava na sandbox `bill` aposentada. Girar ou adicionar um
-valor é problema aberto.
+Escrever no cofre: `tools/secrets/request-secret.sh <chave>`.
 
 ## O que é pessoal (vive na instância)
 
@@ -234,7 +230,7 @@ seguem congelados na data que carregam até a próxima execução do script.
 
 ## Apps recomendados
 
-[`pkg/apps-recomendados.md`](pkg/recommended-apps.md) é a lista pública dos apps que compõem o
+[`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) é a lista pública dos apps que compõem o
 desktop e o celular, por categoria e estado. Ela não é inventário e não substitui `pkg/arch-base.txt`: o `arch-base.txt` diz
 o que instalar; a lista diz o que é app do ambiente e por quê.
 

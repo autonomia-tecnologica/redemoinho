@@ -19,8 +19,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
   passphrase) e o app recebe só o certificado emitido, nunca a chave da CA. A chave do aparelho e a
   do gate biométrico nascem no AndroidKeyStore e não saem dele; o estado do enrollment fica selado
   no aparelho.
-- `apps/` e `alertas/` ficam fora do build e do `dist/` até o deploy do painel; a pasta-fonte guarda
-  só um README de referência.
+- `apps/` e `alertas/` ficam fora do build e do `dist/` até o deploy do painel; o código fica na
+  pasta como referência.
 
 ## Proibido
 
@@ -36,7 +36,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | build de app | `apps/<nome>/build.py` (Android) ou o entry point de `apps/<nome>/linux/`, rodado na pasta do app |
 | tema Android | `brand/theme/make_theme.py` gera `brand/dist/android/` (`Luna.java` + `values/colors.xml`, só o escuro); os `build.py` copiam via `apps/shared/android_theme.py` |
 | ícone de app | `apps/shared/brand_icon.py`, lendo o SVG de `brand/` (nunca `dist/`) |
-| texto ao usuário | `apps/<nome>/android/res/values/strings.xml` no Android e o README do app no Linux; não nasce na lógica |
+| texto ao usuário | `apps/<nome>/android/res/values/strings.xml` no Android e `docs/apps/apps.md` no Linux; não nasce na lógica |
 | escrita de arquivo | `build.py` do app, só em `dist/` (ou saída declarada) |
 | config do app | `apps/<nome>/config.json`, escrito pela pessoa e lido pelo build e pelo app |
 | persistência | nenhuma no repo; segredo do aparelho fica em `~/.config/<app>/` |
@@ -64,4 +64,4 @@ Cada app declara o próprio endpoint no `config.json`; não há servidor nem API
 | `apps/shared/android_theme.py` | copia o artefato Android gerado para o build |
 | `apps/shared/app_config.py` | carregador da config dos builds |
 | `apps/shared/tests/` | suíte da camada (intents, ícone, tema e o painel: manifesto, CSR, envelope e mTLS) |
-| `README.md` | índice dos apps e o contrato dos intents |
+| `docs/apps/apps.md` | índice dos apps e o contrato dos intents |

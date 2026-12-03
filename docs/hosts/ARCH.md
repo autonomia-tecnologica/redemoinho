@@ -5,8 +5,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 ## Responsabilidade
 
-- Declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado e o README do
-  host.
+- Declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado e o doc do
+  host (`docs/hosts/<máquina>.md`).
 - Ser a fronteira operacional: o que roda em cada nó e como se aplica. Nada é aplicado sozinho;
   cada modo é um comando da pessoa.
 - Estrutura fixa (freio `LayerShape`): `hosts/` só tem `desktop`, `nas` e `vps`; biblioteca não mora
@@ -26,20 +26,20 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina; no NAS, `hosts/nas/deploy.py` guiado por `hosts/nas/deploy.yaml` |
+| escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina; no NAS, `hosts/nas/deploy.py` guiado por `instance/hosts/nas/deploy.yaml` (modelo `hosts/nas/deploy.example.yaml`) |
 | manifesto e plano de deploy | `tools/deploy-kit/deploy_kit/` lê o `hosts/<máquina>/deploy.yaml` e emite `--plan --json`; nenhum comando vem do manifesto |
 | catálogo de serviços | `hosts/<máquina>/services.yaml`; o `render.py` do host lê e gera |
 | Caddy da casa | `hosts/desktop/scripts/render.py` e `gates.py`, aplicados por `bin/caddy-sync.sh` |
 | alvo da VPS | `hosts/vps/scripts/render.py` e `deploy.sh` |
 | unit do `systemd` | `hosts/<máquina>/systemd/` e `hosts/nas/etc/systemd/` |
-| texto ao usuário | `hosts/<máquina>/README.md` |
+| texto ao usuário | `docs/hosts/<máquina>.md` |
 
 ## Config e estado
 
 | arquivo | dono do formato | escritores |
 |---|---|---|
 | `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
-| `hosts/nas/deploy.yaml` | `hosts/nas/deploy.py` | a pessoa (caminhos, units e stacks) |
+| `instance/hosts/nas/deploy.yaml` (modelo `hosts/nas/deploy.example.yaml`) | `hosts/nas/deploy.py` | a pessoa (caminhos, units e stacks) |
 | `hosts/vps/deploy.yaml` | `hosts/vps/scripts/deploy_runner.py` | a pessoa (caminhos, units e stacks) |
 | `hosts/desktop/deploy.yaml` | `hosts/desktop/scripts/deploy_runner.py` | a pessoa (caminhos, units e stacks) |
 | `hosts/desktop/services.yaml` | `hosts/desktop/` | a pessoa (o render da VPS só lê) |
@@ -52,20 +52,19 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 |---|---|---|
 | `nas/` | NAS: repo público como remote git, Syncthing, mídia, clones em `/srv/redemoinho*` | deploy key `redemoinho_deploy`; `deploy.py`; `test-espelho.sh` |
 | `vps/` | VPS pública (`vpn.`, `auth.`, `apps.`): Headscale, Authelia, Caddy | `scripts/deploy.sh` por SSH |
-| `desktop/` | desktop: catálogo, Caddy da casa (desligado desde 29/11/2026), backup e alertas | `scripts/caddy-sync.sh` |
-| `oracle/` | aposentada em 30/11/2026 (`infra-01`); a pasta sai do repo | sem contato ativo |
+| `desktop/` | desktop: catálogo, Caddy do desktop (só `opencode.`), backup e alertas | `scripts/caddy-sync.sh` |
 
 ## Caminhos-chave
 
 | caminho | o que é |
 |---|---|
-| `hosts/<máquina>/README.md` | índice e contrato daquela máquina |
+| `docs/hosts/<máquina>.md` | índice e contrato daquela máquina |
 | `hosts/<máquina>/systemd/` | units do host |
 | `hosts/desktop/services.yaml` | catálogo dos serviços da casa |
 | `hosts/desktop/scripts/render.py` | gera o Caddy por nó |
 | `hosts/vps/scripts/render.py` | policy, grants, `extra-records.json`, `apps.json` e `internal.caddy` |
 | `hosts/vps/scripts/deploy.sh` | deploy da VPS |
-| `hosts/nas/deploy.yaml` | manifesto do deploy do NAS (repos, units, drop-ins, symlinks, stacks) |
+| `instance/hosts/nas/deploy.yaml` | manifesto do deploy do NAS (repos, units, drop-ins, symlinks, stacks) |
 | `hosts/nas/deploy.py` | aplica o manifesto com `--check`, `--apply` e `--rollback` |
 | `tools/deploy-kit/deploy_kit/` | schema comum do manifesto e plano `--plan --json` dos três hosts; motor de deploy LEGADO, que o Ansible (`redemoinho deploy`) substitui |
 | `hosts/vps/scripts/deploy_runner.py` e `hosts/desktop/scripts/deploy_runner.py` | runner do manifesto do host, por transporte |

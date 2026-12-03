@@ -16,7 +16,7 @@ arquivo muda de dono, a linha correspondente muda junto.
 | [`docs/harness/enforced.yaml`](../../../harness/enforced.yaml) | Lista declarativa dos bloqueios (`hook`, `deny`, `check`, `lembrete`) e das listas de dados; a categoria administrativa é a lista `@admin`. | camada Regra (`docs/harness/`) | [`tests/test_admin_rule.py`](../../../../tools/redemoinho-cli/tests/test_admin_rule.py), [`tests/test_harness.py`](../../../../tools/redemoinho-cli/tests/test_harness.py) |
 | [`docs/harness/HARNESS.md`](../../../harness/HARNESS.md) | Texto de regra enxuto que o gate injeta na sessão; vence harness de home e de repo em segurança e isolamento. | camada Regra (`docs/harness/`) | [`tests/test_harness.py`](../../../../tools/redemoinho-cli/tests/test_harness.py) (`test_session_start_injects_installed_harness_texts`) |
 | [`tests/test_architecture.py`](../../../../tools/redemoinho-cli/tests/test_architecture.py) | Freio de desenho: camadas, direção de dependência, dono único, ausência de efeito de terminal e de socket; allowlists vazias. | camada Freios (`tests/`) | `python3 -m unittest tests.test_architecture` |
-| [`README.md`](security.md) | Este índice do freio; não acrescenta regra. | camada Freio (`security/`) | leitura; links conferidos |
+| [`security.md`](security.md) | Este índice do freio; não acrescenta regra. | camada Freio (`security/`) | leitura; links conferidos |
 | [`checklist.md`](checklist.md) | Checklist de uma fatia nova, item a item com a prova; não acrescenta regra. | camada Freio (`security/`) | leitura; links conferidos |
 
 ## O que o freio lê e onde ele entra

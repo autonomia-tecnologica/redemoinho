@@ -35,7 +35,7 @@ fonte revisada em `tokens.json`, `redemoinho.svg` e no manifesto.
 que não importa a identidade. Ler `/usr/share` para achar o SVG oficial é permitido; escrever não.
 
 **S3: Segredo nunca entra.** A identidade não guarda `.env`, chave, token, keystore, senha nem
-dado da casa. Segredo de máquina mora no repo de dotfiles (`sops`/`age`), fora da identidade.
+dado da casa. Segredo de máquina mora no cofre da instância (`instance/dotfiles/secrets.enc.yaml`, sops/age), fora da identidade.
 Relato de vulnerabilidade não leva segredo; redija antes de colar.
 
 **S4: Asset não executa código.** SVG é geometria, cor e texto vetorial. O validador recusa:
@@ -169,7 +169,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 | tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
 | segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, senha do OpenCode, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
 | backup | HD LUKS offline, B2 com crypt, cópia do repo e bancos do Authelia e do Headscale | última linha de recuperação depois de perda ou ransomware | `admin` e `nas` |
-| repositório e deploy | `hosts/`, `services/`, `apps/`, `brand/`, CI e worktrees | muda produção; código de deploy roda com privilégio | `admin` |
+| repositório e deploy | `hosts/`, `services/`, `apps/`, `brand/`, CI | muda produção; código de deploy roda com privilégio | `admin` |
 | alertas e histórico | ntfy, Uptime Kuma, Beszel, daemon do `desktop` e futuro histórico do painel | detecção e resposta; o histórico revela a rotina da casa | `admin` |
 | API do painel (futura) | endpoint na `gateway`, certificado de dispositivo e histórico de alertas | nova superfície de autenticação, de dado e de enrollment | `admin` e `gateway` |
 
@@ -396,7 +396,7 @@ arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusad
 4. Licença do repo e dos assets ainda está em aberto (bloqueio); a política de
    segurança não depende dela, mas a publicação depende.
 5. O **launcher Android** ainda não tem adaptador; quando tiver, herda S2–S10. O menu
-   do Sway (Rofi/Fuzzel) é outro assunto e não é o launcher Android.
+   do Sway (nwg-menu) é outro assunto e não é o launcher Android.
 6. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
    renderizador de cada app.
 7. O modelo do ambiente é o primeiro inventário da casa, da VPS e do `mobile`. As
