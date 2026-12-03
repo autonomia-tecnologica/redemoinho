@@ -1,17 +1,22 @@
-# Monta os downloads do Transmission do NAS (/home/exemplo/Downloads lá) em /home/exemplo/Torrents no
+# Monta os downloads do Transmission do NAS (~/Downloads do usuário do NAS) em ~/Torrents no
 # desktop, por sshfs (sem servidor novo no NAS). É o que o Tremotesf abre: o mapeamento de pastas
-# dele liga /home/exemplo/Downloads (remoto) a /home/exemplo/Torrents (local).
+# dele liga ~/Downloads (remoto) a ~/Torrents (local). `nas:Downloads` é relativo à home remota.
+# ~/Torrents precisa existir (pasta vazia) antes do primeiro start.
 # Instalar (usuário, sem root):
 #   systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/torrents-mount.service
 #   systemctl --user enable --now torrents-mount.service
 [Unit]
-Description=Downloads do Transmission do NAS em /home/exemplo/Torrents (sshfs)
+Description=Downloads do Transmission do NAS em ~/Torrents (sshfs)
 After=network-online.target
 Wants=network-online.target
+# Sem chave aceita no NAS o ssh falha na hora; sem teto, Restart=always repetiria para sempre e
+# encheria o sshd do NAS (kex_exchange_identification). 5 falhas em 10 min e a unit para.
+StartLimitIntervalSec=10min
+StartLimitBurst=5
 
 [Service]
-ExecStart=/usr/bin/sshfs nas:/home/exemplo/Downloads /home/exemplo/Torrents -f -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,BatchMode=yes,idmap=user,default_permissions
-ExecStop=/usr/bin/fusermount3 -u /home/exemplo/Torrents
+ExecStart=/usr/bin/sshfs nas:Downloads %h/Torrents -f -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,BatchMode=yes,idmap=user,default_permissions
+ExecStop=/usr/bin/fusermount3 -u %h/Torrents
 Restart=always
 RestartSec=10
 

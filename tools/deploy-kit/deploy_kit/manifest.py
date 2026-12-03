@@ -3,10 +3,14 @@
 O schema nasceu no NAS e vale para os tres hosts: repos, units, drop-ins,
 symlinks, arquivos, stacks e pacotes. Segredo nao entra no manifesto: so o
 caminho (ex.: `env_file` ou `ssh_key`).
+
+Caminho no host comeca em `/` ou, so com `transport: local`, em `~/`: o `~` vira a home de
+quem roda (`$HOME`), para o manifesto publico nao fixar o usuario da maquina.
 """
 
 from __future__ import annotations
 
+import os
 import posixpath
 import re
 from dataclasses import dataclass
@@ -159,6 +163,15 @@ def _remote_path(value: str, where: str) -> str:
     return posixpath.normpath(value)
 
 
+def _host_path(value: str, where: str, home: str | None) -> str:
+    """Caminho absoluto no host; `~` ou `~/...` so quando ha home (transporte local)."""
+    if value.partition("/")[0] == "~":
+        if home is None:
+            raise _fail(where, f"`~` so vale com transport: local: {value}")
+        value = home + value[1:]
+    return _remote_path(value, where)
+
+
 def _remote(value: object, where: str) -> str | None:
     """Remote local (caminho absoluto no host) ou URL git (pull pela rede)."""
     if value is None:
@@ -207,8 +220,13 @@ def _choice(raw: dict, key: str, allowed: tuple[str, ...], default: str) -> str:
     return value
 
 
-def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
-    """Le e valida o manifesto; nao toca em ssh nem no host de destino."""
+def load_manifest(
+    path: Path, *, base: Path | None = None, home: str | None = None
+) -> Manifest:
+    """Le e valida o manifesto; nao toca em ssh nem no host de destino.
+
+    `home` substitui o `~` dos caminhos (padrao: `$HOME`); so vale com `transport: local`.
+    """
     path = Path(path)
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -226,6 +244,11 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
     else:
         parents = path.resolve().parents
         root = parents[2] if len(parents) > 2 else path.resolve().parent
+    transport = _choice(raw, "transport", TRANSPORTS, "ssh")
+    host_home: str | None = None
+    if transport == "local":
+        host_home = home if home is not None else os.environ.get("HOME") or str(Path.home())
+        host_home = _remote_path(host_home, "home")
     repos: list[RepoSpec] = []
     for index, item in enumerate(raw.get("repos") or []):
         where = f"repos[{index}]"
@@ -243,7 +266,7 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
             RepoSpec(
                 name=name,
                 local=local,
-                path=_remote_path(_text(item, "path", where), where),
+                path=_host_path(_text(item, "path", where), where, host_home),
                 remote=remote,
                 branch=_text(item, "branch", where, "main"),
                 owner=_text(item, "owner", where, "nas"),
@@ -276,7 +299,7 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
             name=name,
             repo=repo(_text(item, "repo", where), where),
             source=_relative(_text(item, "source", where), where),
-            dest=_remote_path(_text(item, "dest", where), where),
+            dest=_host_path(_text(item, "dest", where), where, host_home),
             scope=scope,
             owner=_text(item, "owner", where, "root" if scope == "system" else "nas"),
             group=_text(item, "group", where, "root" if scope == "system" else "nas"),
@@ -307,7 +330,7 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
                 name=_text(item, "name", where),
                 repo=repo(_text(item, "repo", where), where),
                 source=_relative(_text(item, "source", where), where),
-                dest=_remote_path(_text(item, "dest", where), where),
+                dest=_host_path(_text(item, "dest", where), where, host_home),
                 scope=scope,
             )
         )
@@ -319,7 +342,7 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
             raise _fail(where, "precisa ser mapa")
         env_file = item.get("env_file")
         if env_file is not None:
-            env_file = _remote_path(str(env_file), where)
+            env_file = _host_path(str(env_file), where, host_home)
         stacks.append(
             StackSpec(
                 name=_text(item, "name", where),
@@ -355,7 +378,7 @@ def load_manifest(path: Path, *, base: Path | None = None) -> Manifest:
     if len(dests) != len(set(dests)):
         raise ManifestError("destino repetido em units/dropins/files/symlinks")
     return Manifest(
-        transport=_choice(raw, "transport", TRANSPORTS, "ssh"),
+        transport=transport,
         ssh=_text(raw, "ssh", "topo", "nas"),
         package_manager=manager,
         repos=tuple(repos),

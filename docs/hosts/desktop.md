@@ -37,6 +37,10 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/torrents-mount.service`: sshfs de `nas:~/Downloads` em `~/Torrents` (27/11/2026), para
   abrir aqui o que o Transmission do NAS baixa. No Tremotesf, pasta montada: remoto `~/Downloads`,
   local `~/Torrents`. Torrent posto à mão (sem categoria do *arr) nunca é apagado sozinho.
+- As três units que falam com o NAS por ssh (`backup-mount`, `torrents-mount`, `transmission-tunnel`) param
+  depois de 5 falhas em 10 min (`StartLimitBurst`): chave recusada não vira loop que enche o sshd do NAS.
+  Para voltar: `systemctl --user reset-failed <unit>` e `start`.
+- `deploy.yaml`: caminhos da home escritos como `~/` (a home de quem roda); o manifesto não fixa usuário.
 - `systemd/transmission-tunnel.service`: túnel SSH `127.0.0.1:9091` → RPC do Transmission do NAS (pela rede do
   `gluetun`). O Tremotesf (Flatpak `org.equeim.Tremotesf`, handler de `magnet:` e `.torrent`) fala com ele; o
   desktop não baixa torrent nenhum (o `transmission-gtk` saiu em 27/11/2026). Ligar com
