@@ -9,10 +9,11 @@ from .core import header, mono_font
 def dunst_theme(tokens: dict) -> str:
     """Config do dunst 1.13 para os toasts do desktop (substitui o mako).
 
-    As três urgências usam o mesmo timeout de 5 s e o `[experimental]
-    pause_on_mouse_over` congela a contagem com o ponteiro em cima; ao sair,
-    os 5 s recomeçam do zero. A regra final vence o timeout que o app mandar,
-    inclusive 0 (nunca expirar), então o toast sempre some em 5 s.
+    Toda notificação fica presa (timeout 0) até ser fechada: a regra final
+    vence o timeout que o app mandar. São 5 visíveis; as demais viram o
+    indicador "(N more)" no fim da pilha (`indicate_hidden`) e sobem quando
+    uma é fechada. Clique esquerdo abre o app e fecha; clique do meio e
+    direito só fecham.
     """
     bar = tokens["platform"]["waybar"]
     font = mono_font(tokens, tokens["platform"]["dunst"]["fontSize"])
@@ -21,8 +22,8 @@ def dunst_theme(tokens: dict) -> str:
         "# Copie para ~/.config/dunst/dunstrc.",
         "#",
         "# No dunst as regras casam por glob em `summary` (a sintaxe com til é",
-        "# do mako, não do dunst). A regra [timeout-5s] vale para toda notificação e",
-        "# vence o timeout do app, inclusive 0 = nunca expirar.",
+        "# do mako, não do dunst). A regra [timeout-never] vale para toda notificação e",
+        "# vence o timeout do app: a notificação fica até ser fechada.",
         "",
         "[global]",
         "monitor = 0",
@@ -70,38 +71,39 @@ def dunst_theme(tokens: dict) -> str:
         "class = Dunst",
         "corner_radius = 8",
         "ignore_dbusclose = false",
+        "mouse_left_click = do_action, close_current",
+        "mouse_middle_click = close_current",
+        "mouse_right_click = close_current",
         "force_xwayland = false",
         "",
         "[experimental]",
         "per_monitor_dpi = false",
-        "pause_on_mouse_over = true",
         "",
         "[urgency_low]",
         f'background = "{bar["background"]}"',
         f'foreground = "{bar["muted"]}"',
         f'frame_color = "{bar["separator"]}"',
         f'highlight = "{bar["icon"]}"',
-        "timeout = 5s",
+        "timeout = 0",
         "",
         "[urgency_normal]",
         f'background = "{bar["background"]}"',
         f'foreground = "{bar["text"]}"',
         f'frame_color = "{bar["separator"]}"',
         f'highlight = "{bar["icon"]}"',
-        "timeout = 5s",
+        "timeout = 0",
         "",
         "[urgency_critical]",
         f'background = "{bar["background"]}"',
         f'foreground = "{bar["focused"]["text"]}"',
         f'frame_color = "{bar["critical"]}"',
         f'highlight = "{bar["critical"]}"',
-        "timeout = 5s",
+        "timeout = 0",
         "",
-        "# Catch-all: o toast some em 5 s mesmo quando o app manda outro",
-        "# timeout (inclusive 0, que sem esta regra significaria nunca).",
-        "[timeout-5s]",
+        "# Catch-all: o toast fica preso mesmo quando o app manda um timeout.",
+        "[timeout-never]",
         'summary = "*"',
-        "override_dbus_timeout = 5s",
+        "override_dbus_timeout = 0",
         "",
     ]
     return "\n".join(lines)

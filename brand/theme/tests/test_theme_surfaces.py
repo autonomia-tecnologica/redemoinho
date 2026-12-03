@@ -295,19 +295,23 @@ class DunstTests(BuildCase):
         self.assertEqual(cfg.get("global", "font"),
                          mt.mono_font(TOKENS, TOKENS["platform"]["dunst"]["fontSize"]))
         self.assertIn("Hack Nerd Font Mono", cfg.get("global", "font"))
-        self.assertEqual(cfg.get("experimental", "pause_on_mouse_over"), "true")
+        self.assertEqual(cfg.get("global", "notification_limit"), "5")
+        self.assertEqual(cfg.get("global", "indicate_hidden"), "yes")
+        self.assertEqual(cfg.get("global", "mouse_left_click"), "do_action, close_current")
+        self.assertEqual(cfg.get("global", "mouse_middle_click"), "close_current")
+        self.assertEqual(cfg.get("global", "mouse_right_click"), "close_current")
 
-    def test_three_urgencies_expire_in_five_seconds(self):
+    def test_three_urgencies_never_expire(self):
         cfg = self.config()
         for section in ("urgency_low", "urgency_normal", "urgency_critical"):
             with self.subTest(section=section):
-                self.assertEqual(cfg.get(section, "timeout"), "5s")
+                self.assertEqual(cfg.get(section, "timeout"), "0")
 
     def test_app_timeout_is_overridden_by_a_glob_rule(self):
         text = self.read("dunst/dunstrc")
         cfg = self.config()
-        self.assertEqual(cfg.get("timeout-5s", "summary").strip('"'), "*")
-        self.assertEqual(cfg.get("timeout-5s", "override_dbus_timeout"), "5s")
+        self.assertEqual(cfg.get("timeout-never", "summary").strip('"'), "*")
+        self.assertEqual(cfg.get("timeout-never", "override_dbus_timeout"), "0")
         # `summary~` é sintaxe do mako; no dunst a regra é glob em `summary`.
         self.assertNotIn("summary~", text)
 
