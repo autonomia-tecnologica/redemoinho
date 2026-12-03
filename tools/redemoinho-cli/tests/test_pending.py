@@ -142,7 +142,7 @@ class StateTest(PendingFixture):
     def test_plain_text_lists_open_decisions(self):
         text = pending.plain_text(pending.discover(self.dir))
         self.assertIn("Demo", text)
-        self.assertLess(text.index("[SECURITY] Scan limpo?"), text.index("Agora?"))
+        self.assertLess(text.index("[SEGURANÇA] Scan limpo?"), text.index("Agora?"))
         self.assertNotIn("\x1b", text)
         self.assertEqual(pending.plain_text([]), pending.t("pending.none"))
 
