@@ -24,6 +24,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 | Serviços | `src/drift.py`, `src/completion.py` | doctor do harness instalado; completion de bash, zsh e fish gerado do `commands.json` | escrever a config; importar camada acima |
 | Instalação e tema | `src/installer.py`, `src/config_cmd.py`, `src/links.py`, `src/theme_cmd.py` | instalação/remoção com manifesto e backup; `harness update`; link `~/.local/bin/redemoinho` e nomes antigos; geração e adoção do tema | executar comando administrativo; executar o agente |
 | Deploy | `src/deploy_cmd.py` | `redemoinho deploy <host>`: casca sobre o `ansible-playbook` do host (os playbooks moram na instância); confere ssh-agent e core no GitHub, envia a instância e roda o playbook com a senha de administrador pedida uma vez (`-K`) | importar `hosts/`; guardar a senha de administrador (argv, ambiente, log ou arquivo); fazer o push do repo público; executar o agente |
+| Valores | `src/values_cmd.py` | `redemoinho vars list`, `get`, `set`, `unset`: valores da casa que não são segredo (IP, rede, nomes), em `instance/values.yaml`, e os `.env` da instância que o deploy instala | guardar segredo (senha, token, chave); importar `hosts/`; escrever fora de `instance/` |
 | Entrada | `redemoinho`, `commands.json`, `src/cli.py` | dispatcher único, allowlist dos comandos e roteamento dos internos | implementar efeito que tem dono; abrir o agente por conta própria |
 | Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `harness.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
 | Freio | `security/` | motor instalado (`gate.py`, `settings.json`) | importar `src/` ou `tests/`; depender de terceiros |
@@ -67,6 +68,7 @@ Todo efeito tem um dono; o resto pede a ele.
 | hooks do gate nas settings do Claude | `src/installer.py` (`install_claude_hooks`) | `redemoinho hooks install` |
 | parser do `BACKLOG.md` | `src/backlog.py` | funções do módulo; formato do backlog não é reimplementado |
 | deploy de máquina | `src/deploy_cmd.py` | `redemoinho deploy nas`, `vps` ou `desktop` (`--check` só mostra); o Ansible é o motor e os playbooks vivem em `<instância>/hosts/<pasta>/ansible/` |
+| valores da casa (não segredo) e `.env` exportados | `src/values_cmd.py` | `redemoinho set`, `get`, `unset` e `vars list`; o arquivo é `instance/values.yaml` |
 | tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/theme/make_theme.py` e adota em `~/.config` |
 | status line do Claude | `brand/desktop/claude-statusline.py` | `redemoinho claude-statusline` roda o script da camada de marca |
 | completion | `src/completion.py` | `redemoinho completion bash|zsh|fish` |
