@@ -39,7 +39,13 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    do arquiteto) → `README.md`, harness e `docs/` → código e testes. Cada elo segue o de cima. Este
    arquivo nunca se contradiz; se o repo diverge dele, a definição daqui estava errada ou incompleta,
    e o que se altera primeiro é o `ARCH.md` (com a decisão da pessoa). O código segue o texto novo.
-5. **Tudo integrado e sabido.** O dono usa a tecnologia a partir desta pasta e precisa saber onde
+5. **A proteção está na chave, não no código** (princípio de Kerckhoffs, item 3 do `MANIFESTO.md`).
+   Como o estado inteiro é público, o sistema precisa continuar seguro mesmo que todos conheçam
+   como ele funciona; a segurança vem de chaves, senhas e frases-senha que só o dono sabe ou tem, e
+   que ficam fora do repo. O dono assume o risco de expor a definição da própria rede. Coação física
+   contra o dono não faz parte do modelo de ameaça. O mapa do que só o dono sabe ou tem, com a
+   recuperação de cada item, está no [`SECURITY.md`](SECURITY.md) (seção "A proteção está na chave").
+6. **Tudo integrado e sabido.** O dono usa a tecnologia a partir desta pasta e precisa saber onde
    estão os dados dele, onde está o login e o que ele precisa fazer. A seção abaixo responde isso.
 
 ## Onde fica cada coisa
@@ -407,6 +413,7 @@ responde, antes do próximo passo.
 - O Lauda sai do repo público e vive só na `instance/` (privado; nem no redemoinho público nem em outro repo) · 2026-12-02 · redemoinho
 - Estrutura fixa por camada, imposta pelo freio `LayerShape`: a raiz de `apps/`, `brand/`, `hosts/`, `services/` e `tools/` só tem pastas de assunto (arquivo solto reprova, salvo allowlist com motivo); `hosts/` só tem `desktop`, `nas` e `vps`; `apps/<app>/` com a plataforma em `android/` ou `linux/`; código e teste compartilhados entre apps em `apps/shared/`; um stack por pasta em `services/` e uma ferramenta por pasta em `tools/`, cada uma com os próprios `tests/`; o `deploy_kit` legado vira `tools/deploy-kit/` (o Ansible o substitui) · 2026-12-02 · redemoinho
 - Taxonomia alvo de 7 pastas de topo: `ansible/`, `apps/`, `brand/`, `docs/`, `dotfiles/`, `tests/` e `tools/` (mais os arquivos de raiz e `.github/`); pasta nova entra só por decisão aqui. `hosts/` e `services/` são legado em dissolução: o que for config de máquina ou stack vira role genérico em `ansible/` e o dado real vai para a `instance/`; `deps/` passa a fazer parte da automação · 2026-12-02 · redemoinho
+- A proteção está na chave, não no código (Kerckhoffs): a definição da rede é pública inclusive o código administrativo, e a segurança depende só do que o dono sabe ou tem; coação física fora do modelo de ameaça; o dono assume o risco da exposição · 2026-12-03 · redemoinho
 - O opt-in de um role é a instância listá-lo em `redemoinho_features` (ou preencher a variável própria); tag só estreita; `never` fica só nas ações que podem tirar o acesso à máquina (bootstrap, tailnet, ssh_lock da VPS) · 2026-12-03 · redemoinho
 - Princípio: o repositório é o estado da rede residencial inteira (máquinas, hardware, regras, lógica, travas de segurança, configuração de SO, ferramentas, apps, regras de IA, firmware do que nós construímos e identidade visual) e a máquina é só o recipiente (o Ansible aplica; a CLI `redemoinho` gerencia). Tudo que define o estado é público, inclusive código administrativo com `sudo`/root; não entra no público só o dado do dono (dado pessoal, chave, senha e segredo, e os valores da casa: IP, usuário, UUID de disco, domínio, impressora), que fica na instância (`instance/values.yaml` e o cofre `instance/dotfiles/secrets.enc.yaml`). `sudo` é esperado: a regra é a pessoa saber quando executar; a sessão de IA nunca executa sudo/root nem acessa a máquina solta, e cada ação com efeito mostra o que muda, o risco e a volta antes de aplicar; ninguém é obrigado a nada · 2026-12-03 · redemoinho (substitui a de 2026-12-01 sobre perguntar onde o item nasce e as de 2026-12-02 "todo item nasce na instância" e "root de máquina não entra no público")
 - Cadeia de custódia: `MANIFESTO.md` (do dono; ninguém edita) → `ARCH.md` (decisões do arquiteto; nunca se contradiz) → README, harness e docs → código e testes; se o repo diverge, o `ARCH.md` definiu errado e é ele que se altera primeiro. O dono usa a tecnologia a partir da pasta `redemoinho`, tudo integrado e sabido: ele precisa saber onde estão os dados dele, onde está o login e o que precisa fazer (seção Onde fica cada coisa) · 2026-12-03 · redemoinho
