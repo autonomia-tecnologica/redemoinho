@@ -1,0 +1,16 @@
+{
+  "merge": [
+    {
+      "keep_name": "Example Service",
+      "keep_user": "you@example.org",
+      "drop_name": "auth.example.org",
+      "drop_user": "you@example.org"
+    }
+  ],
+  "delete_users": ["old-account@example.org"],
+  "delete_users_conditional": ["your name"],
+  "cpf_digits": "00000000000",
+  "revert": {
+    "000.000.000-00": "(00) 00000-0000"
+  }
+}

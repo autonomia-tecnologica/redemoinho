@@ -1,0 +1,4 @@
+# The curated name of each service in the vault, by registrable domain.
+# One line per domain: <domain><TAB><name>. Lines starting with # are comments.
+# Whatever is missing falls back to an automatic name, and the script lists those.
+example.org	Example Service
