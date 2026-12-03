@@ -1,6 +1,6 @@
 - name: Firewall do desktop (nftables) com reversor
   when: desktop_firewall_enabled | bool
-  tags: [never, firewall]
+  tags: [firewall]
   block:
     # Com `--tags firewall` o preflight do site nao roda (as tarefas dele nao tem tag): a checagem
     # da variavel tem de ficar aqui, antes de qualquer escrita em /etc.

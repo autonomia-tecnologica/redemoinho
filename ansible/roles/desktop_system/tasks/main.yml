@@ -1,6 +1,6 @@
 - name: Sistema do desktop (units e arquivos de root)
   when: desktop_system_enabled | bool
-  tags: [never, system]
+  tags: [system]
   block:
     # Com `--tags system` o preflight do site nao roda: a checagem do usuario fica aqui.
     - name: Usuario gamer existe (o playbook nao cria usuario)

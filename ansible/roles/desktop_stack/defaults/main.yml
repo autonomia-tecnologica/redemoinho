@@ -1,5 +1,5 @@
 # Stacks de compose do desktop, rodados como o usuario da sessao (sem become, sem root). Sobe
-# container: ACAO COM EFEITO, tag `never` + `desktop_stack`, so roda com `--tags desktop_stack`.
+# container: ACAO COM EFEITO, roda no deploy inteiro só se a instância lista o role.
 #
 # A instancia escolhe o que sobe em `desktop_stack_selected` (vazio nao sobe nada e falha com a
 # mensagem). O catalogo e do repo. O `.env` e so um caminho: o conteudo nunca e lido nem impresso.
