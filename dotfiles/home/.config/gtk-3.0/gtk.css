@@ -75,7 +75,7 @@ window headerbar {
     color: @headerbar_fg_color;
     border-bottom: 1px solid @headerbar_border_color;
     box-shadow: none;
-    min-height: 44px;
+    min-height: 34px;
     background-image: none;
 }
 
@@ -94,7 +94,7 @@ dialog headerbar {
     color: @headerbar_fg_color;
     border-bottom: 1px solid @headerbar_border_color;
     box-shadow: none;
-    min-height: 44px;
+    min-height: 34px;
     background-image: none;
 }
 
@@ -113,8 +113,8 @@ button {
     color: @theme_fg_color;
     border: 1px solid @borders;
     border-radius: 12px;
-    padding: 6px 14px;
-    min-height: 36px;
+    padding: 3px 10px;
+    min-height: 26px;
     box-shadow: none;
     background-image: none;
 }
@@ -151,8 +151,8 @@ entry, spinbutton {
     color: @theme_fg_color;
     border: 1px solid @borders;
     border-radius: 12px;
-    padding: 6px 10px;
-    min-height: 36px;
+    padding: 3px 8px;
+    min-height: 26px;
     box-shadow: none;
     background-image: none;
 }
@@ -365,8 +365,8 @@ notebook > header, notebook header {
 notebook tab {
     background-color: transparent;
     color: @luna_muted;
-    padding: 6px 12px;
-    min-height: 36px;
+    padding: 2px 10px;
+    min-height: 26px;
     margin: 0 2px;
     border-radius: 12px;
 }
@@ -389,8 +389,8 @@ dialog .dialog-action-area button, .dialog-action-area button {
     color: @theme_fg_color;
     border: 1px solid @borders;
     border-radius: 12px;
-    padding: 6px 14px;
-    min-height: 36px;
+    padding: 3px 10px;
+    min-height: 26px;
 }
 
 textview, textview > text, textview text {
