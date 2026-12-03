@@ -6,7 +6,7 @@ para quando a tarefa pede aquilo (lint, build de APK, cofre/scan).
 
 | arquivo | quando | pacotes |
 |---|---|---|
-| [`arch.txt`](../deps/arch.txt) | `make test`, `make check` e a CI | python, python-pillow, python-cryptography, python-pytest, python-yaml, git, make, diffutils, librsvg, imagemagick, age, sops |
+| [`arch.txt`](../deps/arch.txt) | `make test`, `make check` e a CI | python, python-pillow, python-cryptography, python-pytest, python-yaml, git, make, diffutils, librsvg, imagemagick, age, sops, ansible-core |
 | [`dev.txt`](../deps/dev.txt) | `make lint` e a CI | ruff, mypy, shellcheck |
 | [`python.txt`](../deps/python.txt) | scripts e ferramentas em Python | python-yaml, python-pillow, python-cryptography, python-pytest |
 | [`android.txt`](../deps/android.txt) | `make apks` | jdk-openjdk e o Android SDK (platforms/android-35, build-tools/35.0.0) |

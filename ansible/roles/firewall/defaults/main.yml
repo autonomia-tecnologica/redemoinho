@@ -1,0 +1,15 @@
+# nftables validado, com REVERSOR: se a conexao nova nao confirmar, a tabela some em
+# `firewall_revert_secs` s. ACAO PERIGOSA: tag `never`, so roda com `--tags firewall`.
+firewall_enabled: false
+firewall_required_vars: [firewall_src]
+# Arquivo infra.nft na maquina (do clone). Nao vem com valor: quem declara e a instancia.
+firewall_src: ""
+firewall_dir: /etc/infra/nftables
+firewall_table: inet infra
+firewall_conf: /etc/nftables.conf
+firewall_revert_unit: infra-nft-revert
+firewall_revert_secs: 120
+# Quanto esperar pela conexao nova (precisa ser bem menor que firewall_revert_secs).
+firewall_confirm_timeout: 60
+# Regra inicial da 22 (so se o ssh.nft ainda nao existe).
+firewall_ssh_rule: tcp dport 22 accept

@@ -1,0 +1,9 @@
+# `hosts: all` num inventario vazio nao roda nada e sai com sucesso: por isso esta checagem vive
+# num play de localhost, que sempre existe.
+- name: Inventario vazio
+  ansible.builtin.assert:
+    that: groups['all'] | length > 0
+    fail_msg: >-
+      Inventario sem host: nada seria aplicado. Aponte o inventario da instancia
+      (instance/ansible/inventory) e declare o papel da maquina.
+    quiet: true

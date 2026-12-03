@@ -1,0 +1,9 @@
+all:
+  hosts:
+    vps:
+      ansible_connection: local
+      redemoinho_features: [probe_a]
+      probe_a_value: x
+      probe_b_value: y
+  vars:
+    redemoinho_instance_marker: fixture

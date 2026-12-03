@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de firewall
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: firewall
+    preflight_required: "{{ firewall_required_vars }}"

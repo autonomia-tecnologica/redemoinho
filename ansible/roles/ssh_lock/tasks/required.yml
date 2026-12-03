@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de ssh_lock
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: ssh_lock
+    preflight_required: "{{ ssh_lock_required_vars }}"

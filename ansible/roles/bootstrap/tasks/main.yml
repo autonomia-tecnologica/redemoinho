@@ -1,0 +1,48 @@
+- name: Bootstrap do administrador
+  when: bootstrap_enabled | bool
+  become: true
+  tags: [never, bootstrap]
+  block:
+    - name: Chave publica no formato esperado
+      ansible.builtin.assert:
+        that: lookup('ansible.builtin.file', bootstrap_pubkey_file) is match('^(ssh-|ecdsa-|sk-)')
+        fail_msg: "bootstrap_pubkey_file nao e uma chave publica"
+        quiet: true
+
+    - name: Grupo de mesmo nome ja existe (o Ubuntu traz um grupo admin)
+      ansible.builtin.getent:
+        database: group
+        key: "{{ bootstrap_admin_user }}"
+        fail_key: false
+
+    - name: Usuario administrador
+      ansible.builtin.user:
+        name: "{{ bootstrap_admin_user }}"
+        shell: /bin/bash
+        groups: "{{ bootstrap_admin_groups }}"
+        append: true
+        create_home: true
+        group: "{{ bootstrap_admin_user if getent_group[bootstrap_admin_user] is not none else omit }}"
+
+    - name: Pasta .ssh
+      ansible.builtin.file:
+        path: "/home/{{ bootstrap_admin_user }}/.ssh"
+        state: directory
+        owner: "{{ bootstrap_admin_user }}"
+        mode: "0700"
+
+    - name: authorized_keys com a chave publica
+      ansible.builtin.copy:
+        content: "{{ lookup('ansible.builtin.file', bootstrap_pubkey_file) | trim }}\n"
+        dest: "/home/{{ bootstrap_admin_user }}/.ssh/authorized_keys"
+        owner: "{{ bootstrap_admin_user }}"
+        mode: "0600"
+
+    - name: sudo sem senha (so se a pessoa pediu)
+      ansible.builtin.copy:
+        content: "{{ bootstrap_admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        dest: /etc/sudoers.d/90-infra-admin
+        owner: root
+        mode: "0440"
+        validate: visudo -cf %s
+      when: bootstrap_sudo_nopasswd | bool

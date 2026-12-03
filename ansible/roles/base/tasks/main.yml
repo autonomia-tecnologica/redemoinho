@@ -1,0 +1,185 @@
+- name: Base da maquina
+  when: base_enabled | bool
+  become: true
+  tags: [base]
+  block:
+    - name: Trava de lockout (o admin precisa ter chave antes de fechar a senha do ssh)
+      ansible.builtin.stat:
+        path: "/home/{{ base_admin_user }}/.ssh/authorized_keys"
+      register: base_keys
+      failed_when: not (base_keys.stat.exists and base_keys.stat.size > 0)
+
+    - name: Pacotes
+      ansible.builtin.apt:
+        name: "{{ base_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Docker presente
+      ansible.builtin.command: docker compose version
+      register: base_docker_probe
+      changed_when: false
+      failed_when: false
+      when: base_docker | bool
+
+    - name: Arquitetura do dpkg
+      ansible.builtin.command: dpkg --print-architecture
+      register: base_arch
+      changed_when: false
+      check_mode: false
+
+    - name: Docker (repo oficial)
+      when: base_docker | bool and base_docker_probe.rc != 0
+      block:
+        - name: Pasta de chaves do apt
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: "0755"
+        - name: Chave do repo do docker
+          ansible.builtin.get_url:
+            url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+            dest: /etc/apt/keyrings/docker.asc
+            mode: "0644"
+        - name: Repo do docker
+          ansible.builtin.copy:
+            content: >-
+              deb [arch={{ base_arch.stdout }} signed-by=/etc/apt/keyrings/docker.asc]
+              https://download.docker.com/linux/{{ ansible_distribution | lower }}
+              {{ ansible_distribution_release }} stable
+            dest: /etc/apt/sources.list.d/docker.list
+            mode: "0644"
+        - name: Pacotes do docker
+          ansible.builtin.apt:
+            name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+            state: present
+            update_cache: true
+
+    - name: Docker habilitado
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+      when: base_docker | bool
+
+    - name: Tailscale presente
+      ansible.builtin.command: tailscale version
+      register: base_ts_probe
+      changed_when: false
+      failed_when: false
+      when: base_tailscale | bool
+
+    - name: Tailscale (repo oficial)
+      when: base_tailscale | bool and base_ts_probe.rc != 0
+      block:
+        - name: Chave do repo do tailscale
+          ansible.builtin.get_url:
+            url: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.noarmor.gpg"
+            dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+            mode: "0644"
+        - name: Lista do repo do tailscale
+          ansible.builtin.get_url:
+            url: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.tailscale-keyring.list"
+            dest: /etc/apt/sources.list.d/tailscale.list
+            mode: "0644"
+        - name: Pacote do tailscale
+          ansible.builtin.apt:
+            name: tailscale
+            state: present
+            update_cache: true
+
+    - name: Tailscale habilitado
+      ansible.builtin.systemd:
+        name: tailscaled
+        enabled: true
+        state: started
+      when: base_tailscale | bool
+
+    - name: Atualizacoes de seguranca sem reinicio automatico
+      ansible.builtin.copy:
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        mode: "0644"
+
+    - name: sshd so com chave (drop-in 10- vem antes do 50-cloud-init)
+      ansible.builtin.copy:
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin prohibit-password
+          PubkeyAuthentication yes
+        dest: "{{ base_sshd_dropin }}"
+        mode: "0644"
+        validate: sshd -t -f %s
+      register: base_sshd
+
+    - name: sshd recarregado
+      ansible.builtin.systemd:
+        name: "{{ base_sshd_service }}"
+        state: reloaded
+      when: base_sshd is changed
+
+    - name: Pastas
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        mode: "{{ item.mode | default('0755') }}"
+        owner: "{{ item.owner | default('root') }}"
+        group: "{{ item.group | default('root') }}"
+      loop: "{{ base_dirs }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Arquivos do clone
+      ansible.builtin.copy:
+        src: "{{ base_src_dir }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "{{ item.mode | default('0644') }}"
+      loop: "{{ base_files }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      register: base_copied
+
+    - name: Units
+      ansible.builtin.copy:
+        src: "{{ base_src_dir }}/{{ item.src }}"
+        dest: "{{ base_units_dir }}/{{ item.name }}"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ base_units }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: base_unit_files
+
+    - name: systemd relido
+      ansible.builtin.systemd:
+        daemon_reload: true
+      when: base_unit_files is changed
+
+    - name: Units habilitadas
+      ansible.builtin.systemd:
+        name: "{{ item.name }}"
+        enabled: true
+        state: started
+      loop: "{{ base_units | selectattr('enable', 'defined') | selectattr('enable') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: fail2ban ativo
+      ansible.builtin.systemd:
+        name: fail2ban
+        enabled: true
+        state: started
+
+    - name: fail2ban relê jails e filtros quando mudaram
+      ansible.builtin.command: fail2ban-client reload
+      when: base_copied is changed
+      changed_when: true
