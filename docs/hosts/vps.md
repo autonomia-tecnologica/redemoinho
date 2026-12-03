@@ -42,7 +42,10 @@ ansible-playbook $P -K --tags ssh_lock
 
 Pendências na instância (valores `CHANGEME`, o preflight reprova até preencher):
 `checkout_repo_url`, `vps_host_nas_ip`, `vps_host_backup_pubkey`, `vps_host_backup_from`
-(`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`. Opcionais: `vps_host_watch_topic_key`
+(`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`. Antes do `ssh_lock`: `vps_recovery_path`
+(texto do caminho de volta pelo console do provedor, com a data do teste; sem ele o preflight recusa).
+A conexão de confirmação do `ssh_lock` usa o que o inventário declara: aponte para o IP da tailnet.
+Opcionais: `vps_host_watch_topic_key`
 (tópico do ntfy no cofre; vazio = copiar `/etc/infra/secrets/alerts/public-topic` à mão) e
 `vps_host_beszel_env_file` (arquivo local com `BESZEL_KEY=`).
 

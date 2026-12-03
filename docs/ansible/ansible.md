@@ -39,7 +39,12 @@ Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `checkout`, `base`, `secrets`
 `stacks` -> `tailnet` -> `ssh_lock`. O `firewall` carrega o nftables depois de `nft -c -f`, arma um
 reversor (`systemd-run`, 120 s), fecha a conexão reaproveitada, exige uma **conexão nova** e só então
 cancela o reversor e grava para o boot; sem a conexão nova a tabela some sozinha. O `ssh_lock` confere
-a tag na tailnet e o acesso à porta 22 pelo IP da tailnet antes de fechar a 22 pública.
+a tag na tailnet e o acesso à porta 22 pelo IP da tailnet antes de fechar a 22 pública. Antes de trocar
+qualquer coisa ele guarda a regra da 22, o drop-in do `ListenAddress` e o estado do `ssh.socket` em
+`/etc/infra/ssh-lock` e arma um reversor (`infra-ssh-lock-revert`, 120 s) que volta a esse estado. A
+troca só fica de pé depois de uma conexão nova confirmar o acesso; se qualquer passo falhar, o reversor
+roda na hora. O preflight exige `vps_recovery_path` (texto da instância: o caminho de volta pelo console
+do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 
 ## NAS
 

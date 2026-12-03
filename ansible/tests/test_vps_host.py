@@ -3,6 +3,7 @@ e preflight reprovando variavel faltante. Nada conecta em maquina."""
 
 from __future__ import annotations
 
+import subprocess
 import unittest
 
 import yaml
@@ -72,6 +73,157 @@ class Playbook(unittest.TestCase):
         out = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, out)
         self.assertIn("vps_host_backup_pubkey", out)
+
+
+class SshLock(unittest.TestCase):
+    """Trava de acesso: armar -> trocar -> confirmar -> desarmar, com volta ao estado guardado.
+    Estatico e `--list-tasks`; nada conecta em maquina e nada e aplicado."""
+
+    main = yaml.safe_load((base.ROLES / "ssh_lock" / "tasks" / "main.yml").read_text(encoding="utf-8"))
+    tasks = main[0]["block"]
+    inv = base.FIXTURES / "inv_ssh_lock.yml"
+
+    def _ordered_names(self):
+        """Nomes das tarefas do role na ordem de `--list-tasks` (playbook estatico de teste)."""
+        with base.tempfile.TemporaryDirectory() as tmp:
+            play = base.Path(tmp) / "one.yml"
+            play.write_text(
+                yaml.safe_dump([{"hosts": "all", "gather_facts": False,
+                                 "tasks": [{"ansible.builtin.import_role": {"name": "ssh_lock"}}]}]),
+                encoding="utf-8",
+            )
+            out = base.list_tasks(play, self.inv, "--tags", "ssh_lock")
+        names = []
+        for line in out.splitlines():
+            line = line.strip()
+            if "TAGS:" in line and not line.startswith("play #") and line != "tasks:":
+                names.append(line.split("\tTAGS:")[0].strip().split(" : ", 1)[-1])
+        return names
+
+    def _find(self, tasks, name):
+        for index, task in enumerate(tasks):
+            if task.get("name") == name:
+                return index, task
+        self.fail(f"tarefa nao achada: {name}")
+
+    def test_defaults_require_recovery_path_without_default_value(self):
+        data = yaml.safe_load((base.ROLES / "ssh_lock" / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        self.assertIn("vps_recovery_path", data["ssh_lock_required_vars"])
+        self.assertNotIn("vps_recovery_path", data, "o valor vem da instancia, nunca do role")
+        self.assertIs(data["ssh_lock_enabled"], False)
+
+    def test_change_block_only_runs_out_of_check_mode(self):
+        _, guarded = self._find(self.tasks, "Troca guardada por reversor (--check so mostra o plano)")
+        self.assertEqual(guarded["when"], "not ansible_check_mode")
+        _, change = self._find(guarded["block"], "Troca, com o reversor armado")
+        self.assertNotIn("when", change)
+
+    def test_probes_are_read_only_and_run_in_check_mode(self):
+        for name in ("Estado na tailnet", "IP da tailnet"):
+            _, task = self._find(self.tasks, name)
+            self.assertIs(task.get("check_mode"), False, name)
+
+    def test_order_arm_change_confirm_disarm(self):
+        guarded = self._find(self.tasks, "Troca guardada por reversor (--check so mostra o plano)")[1]["block"]
+        names = [t.get("name", "") for t in guarded]
+        order = [
+            "Estado anterior guardado, regra da 22",
+            "Script que volta ao estado anterior",
+            "Reversor armado ANTES de trocar",
+            "Troca, com o reversor armado",
+        ]
+        positions = [names.index(n) for n in order]
+        self.assertEqual(positions, sorted(positions), order)
+        _, change = self._find(guarded, "Troca, com o reversor armado")
+        inner = [t.get("name", "") for t in change["block"]]
+        self.assertLess(inner.index("Regras carregadas"), inner.index("Acesso confirmado por conexao nova"))
+        self.assertLess(inner.index("Acesso confirmado por conexao nova"), inner.index("Reversor cancelado (acesso confirmado)"))
+        self.assertEqual(inner[-1], "Reversor cancelado (acesso confirmado)")
+        # A confirmacao e por conexao nova: reset antes do wait_for_connection.
+        self.assertLess(inner.index("Fecha a conexao reaproveitada (ControlMaster)"), inner.index("Acesso confirmado por conexao nova"))
+        self.assertIn("ansible.builtin.wait_for_connection", change["block"][inner.index("Acesso confirmado por conexao nova")])
+
+    def test_rescue_restarts_revert_service_and_stops_timer(self):
+        _, change = self._find(self._find(self.tasks, "Troca guardada por reversor (--check so mostra o plano)")[1]["block"], "Troca, com o reversor armado")
+        rescue = [t.get("name", "") for t in change["rescue"]]
+        self.assertIn("Desfaz agora, pelo servico do reversor", rescue)
+        self.assertLess(rescue.index("Desfaz agora, pelo servico do reversor"), rescue.index("Reversor do timer desarmado (o servico ja roda)"))
+
+    def test_revert_script_renders_and_passes_sh_syntax(self):
+        from jinja2 import Environment, StrictUndefined
+
+        guarded = self._find(self.tasks, "Troca guardada por reversor (--check so mostra o plano)")[1]["block"]
+        script_task = self._find(guarded, "Script que volta ao estado anterior")[1]
+        template = script_task["ansible.builtin.copy"]["content"]
+        defaults = yaml.safe_load((base.ROLES / "ssh_lock" / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        rendered = {}
+        for label, (dropin, active, enabled) in {
+            "com drop-in e socket ativo": ({"stat": {"exists": True}}, "active", "enabled"),
+            "sem drop-in e socket inativo": ({"stat": {"exists": False}}, "inactive", "disabled"),
+        }.items():
+            env = Environment(undefined=StrictUndefined, keep_trailing_newline=True)
+            text = env.from_string(template).render(
+                **{k: v for k, v in defaults.items()},
+                ssh_lock_dropin_before=dropin,
+                ssh_lock_socket_active={"stdout": active},
+                ssh_lock_socket_enabled={"stdout": enabled},
+            )
+            rendered[label] = text
+            with base.tempfile.TemporaryDirectory() as tmp:
+                path = base.Path(tmp) / "revert.sh"
+                path.write_text(text, encoding="utf-8")
+                check = subprocess.run(["sh", "-n", str(path)], capture_output=True, text=True)
+            self.assertEqual(check.returncode, 0, f"{label}: {check.stderr}")
+            lines = text.splitlines()
+            self.assertIn("set -eu", lines)
+            # Primeiro restaura a regra da 22, depois recarrega as regras, depois o sshd.
+            self.assertLess(text.index("ssh.nft"), text.index("nft -f"))
+            self.assertLess(text.index("nft -f"), text.index("systemctl"))
+            self.assertNotIn("{{", text)
+            self.assertNotIn("{%", text)
+        self.assertIn("rm -f", rendered["sem drop-in e socket inativo"])
+        self.assertNotIn("rm -f", rendered["com drop-in e socket ativo"])
+        self.assertIn('systemctl start "ssh.socket"', rendered["com drop-in e socket ativo"])
+        self.assertNotIn('systemctl start "ssh.socket"', rendered["sem drop-in e socket inativo"])
+        self.assertIn('systemctl restart "ssh"', rendered["sem drop-in e socket inativo"])
+
+    def test_arm_uses_systemd_run_on_active_with_configured_secs(self):
+        _, change_group = self._find(self.tasks, "Troca guardada por reversor (--check so mostra o plano)")
+        _, arm = self._find(change_group["block"], "Reversor armado ANTES de trocar")
+        argv = arm["ansible.builtin.command"]["argv"]
+        self.assertEqual(argv[0], "systemd-run")
+        self.assertIn("--on-active={{ ssh_lock_revert_secs }}", argv)
+        self.assertEqual(argv[-1], "{{ ssh_lock_state_dir }}/revert.sh")
+
+    @unittest.skipUnless(base.HAVE_ANSIBLE, "ansible-playbook nao instalado")
+    def test_syntax_and_list_tasks_follow_the_order(self):
+        result = base.run(base.SITE, self.inv, "--syntax-check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        names = self._ordered_names()
+        arm = names.index("Reversor armado ANTES de trocar")
+        change = names.index("Regra da 22 so pela interface da tailnet")
+        confirm = names.index("Acesso confirmado por conexao nova")
+        disarm = names.index("Reversor cancelado (acesso confirmado)")
+        self.assertLess(arm, change)
+        self.assertLess(change, confirm)
+        self.assertLess(confirm, disarm)
+
+    @unittest.skipUnless(base.HAVE_ANSIBLE, "ansible-playbook nao instalado")
+    def test_missing_or_placeholder_recovery_path_fails_preflight_without_value(self):
+        text = self.inv.read_text(encoding="utf-8")
+        cases = {
+            "ausente": "\n".join(l for l in text.splitlines() if "vps_recovery_path" not in l) + "\n",
+            "CHANGEME": text.replace("console do provedor, testado em 01/01/2026 (valor de teste)", "CHANGEME"),
+        }
+        for label, body in cases.items():
+            with self.subTest(label), base.tempfile.TemporaryDirectory() as tmp:
+                inv = base.Path(tmp) / "inv.yml"
+                inv.write_text(body, encoding="utf-8")
+                result = base.run(base.SITE, inv)
+            out = result.stdout + result.stderr
+            self.assertNotEqual(result.returncode, 0, out)
+            self.assertIn("vps_recovery_path", out)
+            self.assertNotIn("valor de teste", out)
 
 
 if __name__ == "__main__":

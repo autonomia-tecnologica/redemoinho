@@ -1,6 +1,11 @@
 # Fecha o sshd e a 22 publica: so pela tailnet. ACAO PERIGOSA: tag `never`, `--tags ssh_lock`.
+# Troca guardada por REVERSOR (como o `firewall`): antes de mexer em qualquer coisa, guarda o estado
+# anterior e arma um timer que o restaura em `ssh_lock_revert_secs` s. So desarma depois de uma
+# conexao NOVA confirmar o acesso. Nunca volta para "tudo aberto": volta para o estado guardado.
 ssh_lock_enabled: false
-ssh_lock_required_vars: [ssh_lock_tag]
+# vps_recovery_path: caminho de volta fora da rede (texto da instancia: console do provedor, com a
+# data do teste). Sem ele o preflight recusa rodar o ssh_lock.
+ssh_lock_required_vars: [ssh_lock_tag, vps_recovery_path]
 # Tag que a maquina tem de ter na tailnet antes de fechar.
 ssh_lock_tag: ""
 ssh_lock_firewall_dir: /etc/infra/nftables
@@ -9,3 +14,10 @@ ssh_lock_interface: tailscale0
 ssh_lock_tailnet_prefix: "100."
 ssh_lock_listen_dropin: /etc/ssh/sshd_config.d/10-infra-listen.conf
 ssh_lock_sshd_service: ssh
+ssh_lock_socket: ssh.socket
+# Estado anterior guardado e script do reversor (root, 0700).
+ssh_lock_state_dir: /etc/infra/ssh-lock
+ssh_lock_revert_unit: infra-ssh-lock-revert
+ssh_lock_revert_secs: 120
+# Quanto esperar pela conexao nova (precisa ser menor que ssh_lock_revert_secs).
+ssh_lock_confirm_timeout: 60
