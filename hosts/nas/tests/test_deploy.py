@@ -261,9 +261,6 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(media.repo.name, "media")
         self.assertEqual(media.project, "infra-desktop")
         self.assertEqual(media.env_file, "/home/exemplo/.config/media/.env")
-        visualizer = next(stack for stack in manifest.stacks if stack.name == "visualizer")
-        self.assertEqual(visualizer.repo.name, "instance")
-        self.assertTrue(visualizer.build)
 
     def test_manifest_rejects_bad_values(self) -> None:
         base = textwrap.dedent(MANIFEST)

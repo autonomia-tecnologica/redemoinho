@@ -27,7 +27,7 @@ roda o gerador.
 
 ## Tema
 
-- Só escuro no desktop, portal, apps e visualizador (ARCH.md, 207).
+- Só escuro no desktop, portal, apps (ARCH.md, 207).
 
 ## Fluxo
 

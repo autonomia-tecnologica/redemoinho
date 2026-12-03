@@ -28,11 +28,11 @@ APPS = {
 }
 NODES = {"192.0.2.1": "Fulano", "192.0.2.2": "joao", "192.0.2.3": "sem-grupo"}
 
-# Os 17 serviços do catálogo (hosts/desktop/services.yaml) com SVG em static/icons/.
+# Os 16 serviços do catálogo (hosts/desktop/services.yaml) com SVG em static/icons/.
 SERVICES = (
     "jellyfin", "calibre", "immich", "vaultwarden", "adguard", "uptime-kuma", "metrics",
     "ntfy", "radicale", "syncthing", "sonarr", "radarr", "prowlarr", "bazarr",
-    "visualizer", "transmission", "languagetool",
+    "transmission", "languagetool",
 )
 # Interface: a mesma família em brand/ui/ e no fim das linhas do portal.
 UI_ICONS = ("search", "external-link", "chevron-right")
@@ -241,7 +241,7 @@ def test_static_files_are_served_without_data(tmp_path):
 
 def test_service_icons_are_the_brand_svgs_in_static_files():
     expected = {f"/icons/{name}.svg" for name in SERVICES}
-    assert len(expected) == 17
+    assert len(expected) == 16
     assert expected <= set(app.STATIC_FILES)
     for path in expected:
         filename, ctype, cache = app.STATIC_FILES[path]

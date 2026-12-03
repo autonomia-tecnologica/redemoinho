@@ -52,10 +52,10 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R4. Escuro é a identidade
 
-- **Regra:** a superfície é o navy escuro. Desktop, portal, apps e visualizador não têm tema claro
+- **Regra:** a superfície é o navy escuro. Desktop, portal e apps não têm tema claro
   (ARCH.md, 207).
-- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, nwg-menu, Wofi, o portal, os APKs Android e o
-  visualizador usam o escuro como única superfície.
+- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, nwg-menu, Wofi, o portal e os APKs Android
+  usam o escuro como única superfície.
 - **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
   portal ou aos apps falha o teste.
 

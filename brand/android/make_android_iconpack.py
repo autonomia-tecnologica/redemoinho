@@ -53,8 +53,7 @@ VERSION_CODE = 1
 VERSION_NAME = "1.0"
 PACKAGE_ID = "stream.redemoinho.iconpack"
 
-# Os apps da suíte: o mesmo ComponentInfo que o MAIN/LAUNCHER declara no APK (inclui o Visualizador,
-# que já tem APK próprio nesta rodada).
+# Os apps da suíte: o mesmo ComponentInfo que o MAIN/LAUNCHER declara no APK.
 SUITE = (
     {
         "drawable": "alertas",
@@ -92,7 +91,7 @@ def drawable_name(stem: str) -> str:
 
 
 def services() -> list[dict]:
-    # O Visualizador já está no SUITE (entra no `appfilter.xml`); não repete no drawable.
+    # Os apps do SUITE entram no `appfilter.xml`; não repete no drawable.
     covered = {entry["path"] for entry in SUITE}
     return [
         {

@@ -33,7 +33,7 @@ def test_real_catalog_has_full_hosts():
     assert hosts == {
         "jellyfin": "jellyfin", "calibre": "calibre", "immich": "immich",
         "sonarr": "sonarr", "radarr": "radarr", "prowlarr": "prowlarr", "bazarr": "bazarr",
-        "visualizer": "visualizer", "transmission": "transmission", "radicale": "radicale",
+        "transmission": "transmission", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status",
         "metrics": "metrics", "opencode": "opencode", "netmap": "map",
@@ -83,14 +83,14 @@ def test_real_catalog_opencode_is_admin_authelia_on_desktop_pc():
     assert "reverse_proxy 127.0.0.1:49374" in block
 
 
-def test_real_catalog_guest_are_jellyfin_calibre_visualizer_only():
+def test_real_catalog_guest_are_jellyfin_calibre_only():
     data = render.load_catalog(REAL_CATALOG)
     guest = {s["host"] for s in data["services"] if s["exposure"] == "guest"}
-    assert guest == {"jellyfin", "calibre", "visualizer"}
+    assert guest == {"jellyfin", "calibre"}
 
 
 def test_real_catalog_guest_have_no_ip_gate():
-    """: jellyfin, calibre e visualizer não têm gate de IP (a ACL da tailnet decide)."""
+    """Jellyfin e calibre não têm gate de IP (a ACL da tailnet decide)."""
     data = render.load_catalog(REAL_CATALOG)
     for svc in data["services"]:
         if svc["exposure"] == "guest":
@@ -503,13 +503,13 @@ def test_main_unknown_node_is_refused(tmp_path):
 
 
 def test_real_catalog_nodes_hold_the_agreed_services():
-    """Quais serviços rodam em cada nó (fixado em 27/11/2026: *arr, Jellyfin, Transmission, Calibre, Immich e Radicale no nas; Vaultwarden em 28/11/2026; LanguageTool em 29/11/2026; Visualizador em 29/11/2026, : o desktop ficou sem rota; ntfy em 29/11/2026, ; AdGuard em 29/11/2026, ; Uptime Kuma em 29/11/2026, ; OpenCode, : o desktop volta a servir `opencode.`)."""
+    """Quais serviços rodam em cada nó (fixado em 27/11/2026: *arr, Jellyfin, Transmission, Calibre, Immich e Radicale no nas; Vaultwarden em 28/11/2026; LanguageTool em 29/11/2026; ntfy em 29/11/2026, ; AdGuard em 29/11/2026, ; Uptime Kuma em 29/11/2026, ; OpenCode, : o desktop volta a servir `opencode.`)."""
     data = render.load_catalog(REAL_CATALOG)
     assert set(data["nodes"]) == {"desktop", "nas"}
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
-    assert by_node["nas"] == {"jellyfin", "sonarr", "radarr", "prowlarr", "bazarr", "transmission", "calibre", "radicale", "immich", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "visualizer", "ntfy", "adguard", "uptime-kuma", "metrics", "netmap"}
+    assert by_node["nas"] == {"jellyfin", "sonarr", "radarr", "prowlarr", "bazarr", "transmission", "calibre", "radicale", "immich", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "ntfy", "adguard", "uptime-kuma", "metrics", "netmap"}
     assert by_node["desktop"] == {"opencode"}
 
 
