@@ -1,4 +1,4 @@
-"""`install`: the artifact put where commands are found (§3, ).
+"""`install`: the artifact put where commands are found (§3, item 28).
 
 The install writes OUTSIDE the Working Folder, and that is exactly why this
 suite proves what it WOULD do and never installs on the machine running the
@@ -226,7 +226,7 @@ class TheObstacle(Scratch):
 
 
 class TheName(Scratch):
-    """The name is `atchi` so that `at` stays the machine's (§3, ).
+    """The name is `atchi` so that `at` stays the machine's (§3, item 28).
 
     What the rename settles is the NAME and not the DIRECTORY: a link can still
     land where another command of its own name already answers (a file of the

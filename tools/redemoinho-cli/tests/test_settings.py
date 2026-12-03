@@ -3,7 +3,7 @@ profile's own settings, the `--settings` launch flag, and the refusal to write a
 
 Each test runs `src/lib.py` or the adapters in a child process with temporary HOME, WS_STATE,
 AT_WS_CONFIG and AT_HARNESS_DIR, so the real config, cache and installed harness are never read or
-written. The committed security/settings.json is the explicit fallback until  installs the
+written. The committed security/settings.json is the explicit fallback until item 33 installs the
 harness."""
 import json
 import os
@@ -260,7 +260,7 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.run_lib("agent-harness", "oc").stdout.strip(), "opencode")
         self.assertEqual(self.run_lib("agent-harness", "claude").stdout.strip(), "claude")
 
-    # --- manage () -------------------------------------------------------------------
+    # --- manage (item 93) -------------------------------------------------------------------
     def test_manage_false_launches_pure_claude_and_generates_no_settings(self):
         self.configure({"manage": False, "agent": "claude", "profiles": {"claude": "claude"}})
         proc = self.run_launch("claude")

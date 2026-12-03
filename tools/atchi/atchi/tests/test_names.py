@@ -121,7 +121,7 @@ class TheFileEachArtifactIs(unittest.TestCase):
 
 
 class TheRetiredNameDoesNotAnswer(unittest.TestCase):
-    """: no alias, no second spelling, and nothing preserved."""
+    """Item 29: no alias, no second spelling, and nothing preserved."""
 
     def test_the_old_spelling_is_never_named(self):
         for path in sources():

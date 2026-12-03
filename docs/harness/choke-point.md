@@ -32,7 +32,7 @@ grep e vira freio em código.
 | linha do agente | `src/agents/` | `agents.adapter_for(perfil).launch()`; imprime, não executa |
 | tema do desktop | `src/theme_cmd.py` | `redemoinho theme` |
 | manifesto e backup | `src/installer.py` | `redemoinho harness install` e `harness remove` pedem a ele |
-| parser do `a lista de pendencias` | `src/backlog.py` | funções do módulo |
+| parser do `BACKLOG.md` | `src/backlog.py` | funções do módulo |
 
 ## Integração externa: Herdr
 

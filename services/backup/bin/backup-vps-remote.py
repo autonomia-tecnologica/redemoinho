@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lado da VPS do backup diário (/63 e 126). Roda NA VPS, não no NAS.
+"""Lado da VPS do backup diário (itens 56/63 e 126). Roda NA VPS, não no NAS.
 
 O deploy.sh copia este arquivo para /srv/infra/backup/backup-vps-remote.py. A chave do NAS em
 /home/admin/.ssh/authorized_keys força o comando (só este; sem shell):

@@ -27,7 +27,7 @@
       "builtin": true
     },
     "backlog": {
-      "description": "Lê o a lista de pendencias: lista, confere e mostra o que roda em paralelo",
+      "description": "Lê o BACKLOG.md: lista, confere e mostra o que roda em paralelo",
       "builtin": true,
       "subcommands": {
         "list": "itens abertos por prioridade",

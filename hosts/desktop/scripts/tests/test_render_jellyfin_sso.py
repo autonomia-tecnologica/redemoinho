@@ -32,7 +32,7 @@ def _nas_block() -> str:
 
 
 def test_real_catalog_jellyfin_is_guest_authelia_on_nas():
-    """: saiu o `login: app`; o Jellyfin é guest com o Authelia (um fator), no NAS."""
+    """Item 252: saiu o `login: app`; o Jellyfin é guest com o Authelia (um fator), no NAS."""
     jellyfin = _jellyfin()
     assert jellyfin["host"] == "jellyfin"
     assert jellyfin["node"] == "nas"

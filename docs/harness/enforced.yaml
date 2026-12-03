@@ -50,11 +50,11 @@ itens:
     aplicacao: "pendente: deny e hook gerados; o settings global só os recebe com `redemoinho harness update`"
 
   - id: F04
-    regra: "a lista de pendencias ignorado pelo git"
+    regra: "BACKLOG.md ignorado pelo git"
     texto: HARNESS.md
     tipo: check
     alvo: ".gitignore do repo"
-    padrao: "linha /a lista de pendencias"
+    padrao: "linha /BACKLOG.md"
     evento: "criação do repo e antes de commit"
     falha: "reprovar se a linha faltar"
     aplicacao: "pendente: nenhuma conferência automática roda hoje (a linha existe no .gitignore)"

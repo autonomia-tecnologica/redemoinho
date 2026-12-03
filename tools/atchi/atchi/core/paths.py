@@ -284,7 +284,7 @@ def shared_dir() -> Path:
 
 
 def harness_dir() -> Path:
-    """`Harness/`: where what the agent loads lives (§2, ).
+    """`Harness/`: where what the agent loads lives (§2, item 25).
 
     Nobody's material and not Atchi's own state: it is what governs whoever works
     in the folder: the skill that guides a project's work, the rule that

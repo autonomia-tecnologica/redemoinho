@@ -247,7 +247,7 @@ def render_vps_caddy(catalog: dict) -> str:
         "# Gerado por hosts/vps/scripts/render.py a partir de vps.yaml. Não editar à mão.",
         "# Importado pelo Caddyfile da VPS. Só os apps da VPS (apps.<dominio>); os serviços do",
         "# desktop são atendidos pelo Caddy do desktop (desktop.caddy, hosts/desktop/).",
-        "# O painel (painel.<dominio>, ) não entra aqui: o serviço fala TLS direto na",
+        "# O painel (painel.<dominio>, item 285) não entra aqui: o serviço fala TLS direto na",
         "# tailnet e verifica o certificado de aparelho.",
         "",
     ]

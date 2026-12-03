@@ -118,10 +118,10 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 
 ## Backlog
 
-- `a lista de pendencias` na raiz, pt-BR, gitignored; só o que está aberto.
+- `BACKLOG.md` na raiz, pt-BR, gitignored; só o que está aberto.
 - Topo `Próximo id: N`; ids inteiros, incrementais, nunca reusados.
 - Seções: `## Refinadas`, `## A refinar`.
-- Entrega concluída sai do `a lista de pendencias` na hora de fechar; fica no commit/PR. Validação humana é
+- Entrega concluída sai do `BACKLOG.md` na hora de fechar; fica no commit/PR. Validação humana é
   opcional e acontece por PR, nunca por seção do backlog.
 - Item: título no cabeçalho, `Descrição` (uma linha) e `Categoria` obrigatórios; `Caminhos`, `Depende de`, `Prioridade`, `Aceite`, `Validação`, `Suposições`.
 - `Descrição` é uma linha curta do que está pendente, editada pela pessoa/sessão; item antigo sem ela usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título.
@@ -133,7 +133,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - `blocked: decisão X` quando a decisão é grande; a sessão pergunta e, respondida, volta para `ready`.
 - Refinada = despachável, não concluída; item que depende de decisão grande fica em `A refinar`, com a
   pergunta.
-- Regra dura de desenho mora em `ARCH.md`; `a lista de pendencias` é controle do agente. Decisão que não conflita
+- Regra dura de desenho mora em `ARCH.md`; `BACKLOG.md` é controle do agente. Decisão que não conflita
   com `ARCH.md` nem com o harness, a sessão toma sozinha.
 - Tarefa que a pessoa pede entra já refinada (`Caminhos`, `Depende de`, `Aceite`, `Validação`); o leve
   se decide sozinho.

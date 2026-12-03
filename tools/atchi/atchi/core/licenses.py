@@ -1,4 +1,4 @@
-"""O que o artefato carrega de fora, e sob quais termos (§3, ).
+"""O que o artefato carrega de fora, e sob quais termos (§3, item 27).
 
 A regra que este módulo responde é uma do §3: um terceiro só viaja dentro de um
 artefato se a licença permitir, e **o que a licença exigir viaja junto**. O

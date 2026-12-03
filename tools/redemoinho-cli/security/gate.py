@@ -6,12 +6,12 @@ in `harness/` and this mechanism lives in `security/`.
 
 Hook mode (no arguments) reads the hook JSON from stdin. The reminders never break the session: any
 error, invalid input or missing session id exits 0 with no decision (fail open). The security part
-(PreToolUse on Read, Bash, Glob, Grep, Write, Edit, NotebookEdit: /F12 lists) fails CLOSED:
+(PreToolUse on Read, Bash, Glob, Grep, Write, Edit, NotebookEdit: item F11/F12 lists) fails CLOSED:
 unreadable rules, an internal error or unparseable stdin deny the call. Events handled:
 
 - SessionStart: injects the installed harness text (HARNESS.md; the old CLAUDE.md + regras/*.md
   layout is still read when HARNESS.md is absent).
-- UserPromptSubmit: injects a short reminder derived from  of enforced.yaml.
+- UserPromptSubmit: injects a short reminder derived from item F07 of enforced.yaml.
 - PostToolUse (Read): records that a file of the harness was read in this session.
 - PreToolUse (security, every file tool and Bash): denies a read of `listas.segredos`, a write to
   `listas.freios` and a Bash command that mentions them (best effort; the sandbox is the OS-level

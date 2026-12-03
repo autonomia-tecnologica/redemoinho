@@ -79,13 +79,13 @@ class JsonOut(unittest.TestCase):
         _, made = self.say("item", "create", "--set", "name=comprar pão", "--json")
         code, body = self.say("--json", "item", "view", "1")
         self.assertEqual(code, 0)
-        self.assertEqual(body["record"]["shown_id"], "branch")
+        self.assertEqual(body["record"]["shown_id"], "ITEM-1")
         self.assertEqual(body["record"]["title"], made["record"]["title"])
 
     def test_a_write_says_the_message_and_the_row(self):
         code, body = self.say("item", "create", "--set", "name=comprar pão", "--json")
         self.assertEqual(code, 0)
-        self.assertEqual(body["message"], "branch criado.")
+        self.assertEqual(body["message"], "ITEM-1 criado.")
         self.assertEqual(body["record"]["title"], "comprar pão")
 
     def test_a_refusal_keeps_code_1_and_names_the_row(self):
@@ -100,15 +100,15 @@ class JsonOut(unittest.TestCase):
         self.say("item", "create", "--set", "name=de-beta", "--set", "type=agent", "--json")
         code, body = self.say("--json", "ask", "lista item tipo pessoa")
         self.assertEqual(code, 0)
-        self.assertIn("branch", body["message"])
-        self.assertNotIn("branch", body["message"])
+        self.assertIn("ITEM-1", body["message"])
+        self.assertNotIn("ITEM-2", body["message"])
 
     def test_a_listing_sentence_reaches_the_door_in_json(self):
         self.say("item", "create", "--set", "name=comprar pão", "--json")
         code, body = self.say("--json", "ask", "lista item")
         self.assertEqual(code, 0)
         self.assertTrue(body["ok"])
-        self.assertIn("branch", body["message"])
+        self.assertIn("ITEM-1", body["message"])
 
     def test_a_table_nobody_declares_is_a_refusal_without_a_table(self):
         code, body = self.say("--json", "ask", "lista teste")

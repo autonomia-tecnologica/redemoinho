@@ -204,22 +204,22 @@ class TheVerbs(MatcherCase):
         self.assertIsNone(getattr(proposal, "row", None))
 
     def test_view_names_the_row_by_its_number(self):
-        proposal = self.propose("ver ")
+        proposal = self.propose("ver item 1")
         self.assertEqual((proposal.action, proposal.row), ("view", 1))
 
     def test_edit_names_the_row_and_the_value_it_sets(self):
-        proposal = self.propose("edita  valor 5")
+        proposal = self.propose("edita item 1 valor 5")
         self.assertEqual(proposal.action, "edit")
         self.assertEqual(proposal.row, 1)
         self.assertEqual(proposal.values, {"value": 5})
 
     def test_cancel_names_the_row_and_its_reason(self):
-        proposal = self.propose("cancela  motivo sumiu")
+        proposal = self.propose("cancela item 1 motivo sumiu")
         self.assertEqual((proposal.action, proposal.row), ("cancel", 1))
         self.assertEqual(proposal.values, {"reason": "sumiu"})
 
     def test_delete_names_the_row(self):
-        proposal = self.propose("apaga ")
+        proposal = self.propose("apaga item 1")
         self.assertEqual((proposal.action, proposal.row), ("delete", 1))
         self.assertEqual(proposal.values, {})
 
@@ -264,7 +264,7 @@ class TheRowByTitle(MatcherCase):
         self.assertEqual(proposal.values, {"reason": "caiu"})
 
     def test_a_number_still_names_the_row_before_any_title(self):
-        self.assertEqual(self.propose("edita  valor 9").row, 2)
+        self.assertEqual(self.propose("edita item 2 valor 9").row, 2)
 
     def test_edit_with_title_and_no_value_asks_what_changes(self):
         asked = self.propose("edita item comprar pão")
@@ -282,7 +282,7 @@ class TheNumberedRow(MatcherCase):
             tables.create("item", {"name": "Macro"})
 
     def test_a_number_tied_to_a_field_is_its_value_never_the_row(self):
-        proposal = self.propose("edita : valor 56")
+        proposal = self.propose("edita item 3: valor 56")
         self.assertEqual((proposal.action, proposal.row), ("edit", 3))
         self.assertEqual(proposal.values, {"value": 56})
 
@@ -291,7 +291,7 @@ class TheNumberedRow(MatcherCase):
         self.assertEqual(self.propose("cria item Fase 1:").values["name"], "Fase 1")
 
     def test_a_trailing_mark_is_not_part_of_the_number(self):
-        for sentence in ("edita , valor 4", "edita . valor 4"):
+        for sentence in ("edita item 2, valor 4", "edita item 2. valor 4"):
             with self.subTest(sentence=sentence):
                 self.assertEqual(self.propose(sentence).row, 2)
 
@@ -300,7 +300,7 @@ class TheNumberedRow(MatcherCase):
         self.assertEqual(asked.key, "nlu.ask.no_row")
 
     def test_a_row_that_does_not_exist_is_still_a_refusal(self):
-        result = self.ask("edita  valor 4")
+        result = self.ask("edita item 56 valor 4")
         self.assertNotEqual(result.kind, "question")
         self.assertIn("56", result.text)
         self.assertEqual(store.load("item")[-1]["name"], "Macro")
@@ -346,7 +346,7 @@ class TheRefusal(MatcherCase):
         # vocabulary reads it as the verb `criar` and the sentence is refused as
         # two actions ("Editar e Criar"). When the product is fixed this starts
         # passing, and the decorator goes.
-        proposal = self.propose("edita  nome Novo")
+        proposal = self.propose("edita item 1 nome Novo")
         self.assertEqual(proposal.action, "edit")
         self.assertEqual(proposal.values, {"name": "Novo"})
 
@@ -426,7 +426,7 @@ class TheDoor(MatcherCase):
         result = self.ask("cria item comprar pão sexta", confirmed=True)
         self.assertEqual(result.kind, "answer")
         self.assertEqual(result.code, 0)
-        self.assertIn("branch", result.text)
+        self.assertIn("ITEM-1", result.text)
         self.assertEqual(store.load("item")[0]["when"], FRIDAY)
 
     def test_the_proposal_comes_before_the_answer(self):
@@ -441,8 +441,8 @@ class TheDoor(MatcherCase):
     def test_ask_is_the_same_door_as_pedir(self):
         _, by_ask = self.run_words("ask", "--yes", "cria item comprar pão")
         _, by_pedir = self.run_words("pedir", "--yes", "cria item comprar leite")
-        self.assertIn("branch criado", by_ask)
-        self.assertIn("branch criado", by_pedir)
+        self.assertIn("ITEM-1 criado", by_ask)
+        self.assertIn("ITEM-2 criado", by_pedir)
 
     def test_a_sentence_outside_the_catalogue_is_refused_by_name(self):
         result = self.ask("banana")
@@ -458,14 +458,14 @@ class TheDoor(MatcherCase):
 
     def test_an_edit_shows_what_changes_and_waits_for_the_yes(self):
         self.ask("cria item comprar pão", confirmed=True)
-        result = self.ask("edita  valor 5")
+        result = self.ask("edita item 1 valor 5")
         self.assertEqual(result.kind, "question")
         self.assertIn("valor", result.text)
         self.assertEqual(store.load("item")[0].get("value"), None)
 
     def test_a_confirmed_edit_writes_the_value(self):
         self.ask("cria item comprar pão", confirmed=True)
-        self.ask("edita  valor 5", confirmed=True)
+        self.ask("edita item 1 valor 5", confirmed=True)
         self.assertEqual(store.load("item")[0]["value"], 5)
 
     def test_a_list_sentence_reaches_the_listing(self):
@@ -478,7 +478,7 @@ class TheDoor(MatcherCase):
 
     def test_the_row_is_named_the_way_a_person_names_one(self):
         self.ask("cria item comprar pão", confirmed=True)
-        self.assertIn("branch", self.ask("ver ").text)
+        self.assertIn("ITEM-1", self.ask("ver item 1").text)
 
     def test_a_bare_number_does_not_answer_a_previous_question(self):
         # Uma invocação é uma frase: a pergunta lista os números para a pessoa
@@ -502,7 +502,7 @@ class TheDoor(MatcherCase):
     def test_an_edit_through_the_word_waits_for_yes(self):
         self.ask("cria item comprar pão", confirmed=True)
         with declared.wording():
-            code, text = self.run_words("ask", "edita  valor 5")
+            code, text = self.run_words("ask", "edita item 1 valor 5")
         self.assertEqual(code, 1)
         self.assertIn("--yes", text)
         self.assertIsNone(store.load("item")[0].get("value"))
@@ -510,13 +510,13 @@ class TheDoor(MatcherCase):
     def test_yes_applies_the_edit_through_the_word(self):
         self.ask("cria item comprar pão", confirmed=True)
         with declared.wording():
-            code, text = self.run_words("ask", "--yes", "edita  valor 5")
+            code, text = self.run_words("ask", "--yes", "edita item 1 valor 5")
         self.assertEqual(code, 0)
         self.assertEqual(store.load("item")[0]["value"], 5)
 
     def test_cancel_closes_the_row_with_history(self):
         self.ask("cria item comprar pão", confirmed=True)
-        result = self.ask("cancela  motivo sumiu", confirmed=True)
+        result = self.ask("cancela item 1 motivo sumiu", confirmed=True)
         self.assertEqual(result.kind, "answer")
         row = store.load("item")[0]
         self.assertEqual(row["status"], "cancelled")
@@ -524,7 +524,7 @@ class TheDoor(MatcherCase):
 
     def test_delete_takes_the_row_out(self):
         self.ask("cria item comprar pão", confirmed=True)
-        self.ask("apaga ", confirmed=True)
+        self.ask("apaga item 1", confirmed=True)
         self.assertEqual(store.load("item"), [])
 
     def test_a_row_that_another_row_names_is_not_deleted(self):
@@ -532,7 +532,7 @@ class TheDoor(MatcherCase):
         self.ask("cria item comprar pão projeto TR4", confirmed=True)
         result = self.ask("apaga projeto 1", confirmed=True)
         self.assertEqual(result.code, 1)
-        self.assertIn("branch", result.text)
+        self.assertIn("ITEM-1", result.text)
         self.assertEqual(len(store.load("projeto")), 1)
 
     def test_the_door_takes_one_sentence_and_no_more(self):

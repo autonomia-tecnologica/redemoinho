@@ -1,5 +1,5 @@
 """Atchi's door into Jev, TypeSafe's System One model: the slang layer's one
-external call (§5's interpreter vocabulary, ; TASK-180, /3).
+external call (§5's interpreter vocabulary, item 11; TASK-180, fatia 1/3).
 
 **This is a SERVICE and not an SDK.** TypeSafe ships a Python SDK, and this
 module uses none of it: o Atchi não tem dependência de runtime, e o contrato

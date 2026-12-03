@@ -41,7 +41,7 @@ def test_real_catalog_has_full_hosts():
 
 
 def test_real_catalog_uptime_kuma_is_admin_authelia_on_nas():
-    """: o painel do Kuma é admin, atrás do Authelia, no NAS, em 127.0.0.1:3001."""
+    """Item 141: o painel do Kuma é admin, atrás do Authelia, no NAS, em 127.0.0.1:3001."""
     data = render.load_catalog(REAL_CATALOG)
     kuma = next(s for s in data["services"] if s["name"] == "uptime-kuma")
     assert kuma["host"] == "status"
@@ -52,7 +52,7 @@ def test_real_catalog_uptime_kuma_is_admin_authelia_on_nas():
 
 
 def test_real_catalog_metrics_is_admin_authelia_on_nas():
-    """: o painel do Beszel é admin, atrás do Authelia, no NAS, em 127.0.0.1:8090."""
+    """Item 142: o painel do Beszel é admin, atrás do Authelia, no NAS, em 127.0.0.1:8090."""
     data = render.load_catalog(REAL_CATALOG)
     metrics = next(s for s in data["services"] if s["name"] == "metrics")
     assert metrics["host"] == "metrics"
@@ -63,7 +63,7 @@ def test_real_catalog_metrics_is_admin_authelia_on_nas():
 
 
 def test_real_catalog_opencode_is_admin_authelia_on_desktop_pc():
-    """: o servidor web do OpenCode é admin, atrás do Authelia, no desktop, em 127.0.0.1:49374,
+    """Item 264: o servidor web do OpenCode é admin, atrás do Authelia, no desktop, em 127.0.0.1:49374,
     com o Basic do próprio servidor injetado pelo Caddy a partir de OPENCODE_AUTHZ."""
     data = render.load_catalog(REAL_CATALOG)
     opencode = next(s for s in data["services"] if s["name"] == "opencode")
@@ -377,7 +377,7 @@ def test_desktop_caddy_local_services_have_no_route(catalog):
 
 
 def test_real_caddy_immich_has_gate_and_no_forward_auth():
-    """Immich está no NAS (, eceff7d6): a rota é do Caddy do NAS, não do desktop.caddy."""
+    """Immich está no NAS (item 102, eceff7d6): a rota é do Caddy do NAS, não do desktop.caddy."""
     text = render.render_desktop_caddy(render.load_catalog(REAL_CATALOG), "nas")
     block = text.split("immich.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
@@ -503,7 +503,7 @@ def test_main_unknown_node_is_refused(tmp_path):
 
 
 def test_real_catalog_nodes_hold_the_agreed_services():
-    """Quais serviços rodam em cada nó (fixado em 27/11/2026: *arr, Jellyfin, Transmission, Calibre, Immich e Radicale no nas; Vaultwarden em 28/11/2026; LanguageTool em 29/11/2026; ntfy em 29/11/2026, ; AdGuard em 29/11/2026, ; Uptime Kuma em 29/11/2026, ; OpenCode, : o desktop volta a servir `opencode.`)."""
+    """Quais serviços rodam em cada nó (fixado em 27/11/2026: *arr, Jellyfin, Transmission, Calibre, Immich e Radicale no nas; Vaultwarden em 28/11/2026; LanguageTool em 29/11/2026; ntfy em 29/11/2026, item 134; AdGuard em 29/11/2026, item 95; Uptime Kuma em 29/11/2026, item 141; OpenCode, item 264: o desktop volta a servir `opencode.`)."""
     data = render.load_catalog(REAL_CATALOG)
     assert set(data["nodes"]) == {"desktop", "nas"}
     by_node: dict[str, set[str]] = {}

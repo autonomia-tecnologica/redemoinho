@@ -6,7 +6,7 @@ installed copy, the canonical source or a path cited in the HARNESS.md drifted.
 
 The roots used to resolve paths cited in the HARNESS.md are the canonical source (when it
 still exists), the installed harness and the running code (WS_DIR, falling back to this
-checkout). The full installed-code layout (backlog ) is out of scope here.
+checkout). The full installed-code layout (backlog item 75) is out of scope here.
 
 Stdlib only. All end-user text comes from i18n/pt-BR.json (`doctor.*` keys).
 """
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE_FILE = "source.json"
 
 # Only code/config paths are checked: the HARNESS.md quotes prose, commands and anti-examples
-# (e.g. `docs/a lista de pendencias`) that must not turn into a false drift.
+# (e.g. `docs/BACKLOG.md`) that must not turn into a false drift.
 CODE_EXTENSIONS = {".py", ".js", ".yaml", ".yml", ".json", ".sh", ".conf", ".toml", ".ini",
                    ".cfg", ".bash", ".zsh"}
 # `harness` is the installed/packaged folder; in this monorepo the text lives in `docs/harness`,

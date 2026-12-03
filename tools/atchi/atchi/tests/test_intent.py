@@ -178,12 +178,12 @@ class TheActs(IntentCase):
 
     def test_create_answers_the_create_message_with_the_id(self):
         result = door.ask("cria item comprar pão", now=NOW, confirmed=True)
-        self.assertEqual(result.lead, "Pronto, criei branch. Ficou assim:")
+        self.assertEqual(result.lead, "Pronto, criei ITEM-1. Ficou assim:")
         self.assertEqual((result.intent, result.subintent), ("act", "item.create"))
 
     def test_without_its_own_message_the_action_one_answers(self):
-        self.assertEqual(door.say("item", "view", id="branch"),
-                         i18n.tr("intent.act.view", id="branch"))
+        self.assertEqual(door.say("item", "view", id="ITEM-1"),
+                         i18n.tr("intent.act.view", id="ITEM-1"))
         self.assertEqual(door.say("item", "list.empty"), i18n.tr("intent.act.list.empty"))
 
 

@@ -1,4 +1,4 @@
-"""Testes de bin/setup-gamer.sh (hosts/desktop, ).
+"""Testes de bin/setup-gamer.sh (hosts/desktop, item 103).
 
 O script só mede o estado e imprime comandos: nenhum sudo roda, nenhum usuário
 nasce e nada é escrito. O teste monta um mundo falso com `getent`, `id`,

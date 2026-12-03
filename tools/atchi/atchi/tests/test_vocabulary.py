@@ -67,7 +67,7 @@ class ThePairs(unittest.TestCase):
                     declared,
                     f"the vocabulary names {canonical!r} for {expression!r}, and no "
                     f"table, field, closed value or action of the product has that "
-                    f"name; , slice 5",
+                    f"name; item 15, slice 5",
                 )
 
     def test_an_expression_never_names_two_canonicals(self):

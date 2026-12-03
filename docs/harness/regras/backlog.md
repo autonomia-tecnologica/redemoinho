@@ -58,7 +58,7 @@ fica a mecânica que precisa de contexto.
 - Pela divisão arquiteta × IA: grande é da pessoa (arquiteta); implementação é da IA.
 - Grande (pergunta à pessoa, em enquete): o que toca `ARCH.md` (regra dura de desenho, que mora lá) ou
   quebra o harness; irreversível ou externo: push, apagar dado, ação em repo alheio.
-- `a lista de pendencias` é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
+- `BACKLOG.md` é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
   nem com o harness é da sessão.
 - Pequena: a sessão escolhe o padrão recomendado e registra no item ou no commit:
   `Decidido (pela sessão, por padrão): <decisão>, <motivo curto>`. A pessoa veta no PR.
@@ -68,7 +68,7 @@ fica a mecânica que precisa de contexto.
 - Campo `Status` do item: `ready`, `blocked` ou `done`. Só `ready` despacha.
 - `blocked: decisão X` quando depende de decisão grande; a sessão pergunta em enquete. Respondida a
   decisão, o item vai para `ready` (o `Decidido` registra a resposta).
-- `done` é transitório: o item sai do `a lista de pendencias` na hora de fechar.
+- `done` é transitório: o item sai do `BACKLOG.md` na hora de fechar.
 
 ## Refinamento em lote
 

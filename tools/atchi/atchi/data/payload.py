@@ -147,7 +147,7 @@ def record(table: str, row: dict) -> dict:
 
 
 def says(table: str, row: dict) -> dict:
-    """What the row has to be TOLD, over what the fields already say (§4, ).
+    """What the row has to be TOLD, over what the fields already say (§4, item 11).
 
     The generic shape carries the fields and nothing more.
     """

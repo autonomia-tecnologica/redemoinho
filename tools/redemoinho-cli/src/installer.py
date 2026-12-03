@@ -123,7 +123,7 @@ REQUIRED = ("python3", "git", "claude")
 OPTIONAL = ("gh", "nvim", "micro")
 MANIFEST_VERSION = 1
 
-# : the provider list is exactly these two, in this canonical order (the first one marked
+# Item 129: the provider list is exactly these two, in this canonical order (the first one marked
 # is the suggested default). `claude` runs the Claude Code harness; `opencode` runs the OpenCode
 # one. The OpenCode profile declares no `config` and no `model`: the server reads the person's
 # global OpenCode config, and the model/provider is chosen inside OpenCode.
@@ -136,7 +136,7 @@ PROVIDER_PROFILES = {
     },
 }
 
-# : names from the earlier catalog, migrated once in an existing config. A legacy name is
+# Item 129: names from the earlier catalog, migrated once in an existing config. A legacy name is
 # touched only when its value is a profile of the OpenCode harness: the first one in this canonical
 # order keeps its value under `opencode` (when that key is absent), the others are removed. A
 # same-named profile of another harness is preserved.
@@ -431,7 +431,7 @@ class UI:
             raise Aborted()
 
     def yes_no(self, key, **kw):
-        """A yes/no choice where "no" is a valid answer, not an abort ( management)."""
+        """A yes/no choice where "no" is a valid answer, not an abort (item 93 management)."""
         self.out.write(t(key, **kw) + t("installer.answer.hint"))
         return self._answer().lower() in t("installer.answer.yes").split()
 
@@ -859,7 +859,7 @@ class Assistant:
                            dir=display(target_dir)))
 
     def install_config(self):
-        """Ask the /107 questions and seed/update only what was chosen.
+        """Ask the item 93/107 questions and seed/update only what was chosen.
 
         Before writing anything: whether the workspace manages the agent options (`manage`), which
         providers to include, and which marked profile is the default. An existing config keeps

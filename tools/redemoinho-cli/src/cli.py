@@ -25,7 +25,7 @@ import theme_cmd        # noqa: E402
 from i18n import t      # noqa: E402
 
 PROGRAM = "redemoinho"
-BACKLOG_NAME = "a lista de pendencias"
+BACKLOG_NAME = "BACKLOG.md"
 STATUSLINE_SCRIPT = Path("brand", "desktop", "claude-statusline.py")
 
 
@@ -45,7 +45,7 @@ def repo_root(root=None):
 
 
 def backlog_path(root=None):
-    """The monorepo a lista de pendencias; `root` is the CLI folder, two levels below the repo root."""
+    """The monorepo BACKLOG.md; `root` is the CLI folder, two levels below the repo root."""
     return repo_root(root) / BACKLOG_NAME
 
 

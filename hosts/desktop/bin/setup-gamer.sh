@@ -247,4 +247,4 @@ for line in "${plan[@]}"; do
 done
 echo
 echo "depois: entre no VT2 (Ctrl+Alt+F2) e, na primeira vez, defina a senha do Sunshine em https://127.0.0.1:47990"
-echo "a biblioteca Steam e o pareamento do Moonlight estão no README do desktop, seção do "
+echo "a biblioteca Steam e o pareamento do Moonlight estão no README do desktop, seção do item 103"

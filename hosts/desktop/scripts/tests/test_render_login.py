@@ -23,7 +23,7 @@ from catalog_fixtures import MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
 
 
 def test_missing_login_defaults_to_authelia(tmp_path):
-    """: `login` ausente é authelia; o Caddy gera o forward_auth."""
+    """Item 270: `login` ausente é authelia; o Caddy gera o forward_auth."""
     text = MINIMAL.replace("    exposure: admin\n    login: authelia\n", "    exposure: admin\n", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
     sonarr = next(s for s in data["services"] if s["name"] == "sonarr")
@@ -35,7 +35,7 @@ def test_missing_login_defaults_to_authelia(tmp_path):
 
 @pytest.mark.parametrize("login", ["oidc", "app", "none"])
 def test_login_exception_without_note_is_rejected(tmp_path, login):
-    """: exceção ao padrão authelia sem `note` é erro de catálogo."""
+    """Item 270: exceção ao padrão authelia sem `note` é erro de catálogo."""
     text = MINIMAL.replace(
         "    port: 8989\n    exposure: admin\n    login: authelia",
         f"    port: 8989\n    exposure: admin\n    login: {login}",
@@ -65,14 +65,14 @@ def test_rejects_login_on_local_service(tmp_path):
 
 
 def test_real_catalog_has_no_explicit_authelia_login():
-    """: o catálogo só escreve as exceções; authelia é o padrão."""
+    """Item 270: o catálogo só escreve as exceções; authelia é o padrão."""
     text = REAL_CATALOG.read_text(encoding="utf-8")
     entries = [l.strip() for l in text.splitlines() if l.strip().startswith("login:")]
     assert "login: authelia" not in entries
 
 
 def test_real_catalog_exceptions_are_explicit_with_note():
-    """: toda exceção ao padrão tem `note` com o motivo."""
+    """Item 270: toda exceção ao padrão tem `note` com o motivo."""
     data = render.load_catalog(REAL_CATALOG)
     exceptions = {
         s["name"]: s for s in data["services"]
@@ -84,7 +84,7 @@ def test_real_catalog_exceptions_are_explicit_with_note():
 
 
 def test_real_catalog_every_route_has_resolved_login():
-    """: rota sempre tem um login resolvido (o default conta)."""
+    """Item 270: rota sempre tem um login resolvido (o default conta)."""
     data = render.load_catalog(REAL_CATALOG)
     for svc in render.desktop_services(data):
         assert svc["login"] in render.LOGINS, svc["name"]

@@ -94,7 +94,7 @@ desktop.ini
 !/atchi/vendor/authelia/manifest.json
 /atchi/vendor/spelling-checker/*
 !/atchi/vendor/spelling-checker/manifest.json
-/a lista de pendencias
+/BACKLOG.md
 **/.claude/scheduled_tasks.lock
 **/.claude/scheduled_tasks.json
 **/.claude/routines/.state/

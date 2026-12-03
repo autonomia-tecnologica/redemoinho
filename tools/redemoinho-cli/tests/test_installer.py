@@ -371,7 +371,7 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(keys)
         self.assertEqual(sorted(key for key in keys if key not in strings), [])
 
-    # 17 () ----------------------------------------------------------------------------
+    # 17 (item 93) ----------------------------------------------------------------------------
     def test_install_without_management_writes_pure_claude_and_no_settings_or_hooks(self):
         before = snapshot(self.home)
         # install, cli, completion, manage (no), harness_managed (yes), providers (only claude),
@@ -413,7 +413,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertEqual(snapshot(self.home), before)
 
-    # 20 () ---------------------------------------------------------------------------
+    # 20 (item 129) ---------------------------------------------------------------------------
     def test_install_with_all_providers_writes_the_two_profiles_without_bypass(self):
         # install, cli, completion, manage (yes), both providers, default (claude), config,
         # harness x2, hooks
@@ -447,7 +447,7 @@ class InstallerTest(unittest.TestCase):
         settings = json.loads((self.state / "settings" / "claude.json").read_text())
         self.assertNotIn("bypassPermissions", json.dumps(settings))
 
-    # 20b () --------------------------------------------------------------------------
+    # 20b (item 129) --------------------------------------------------------------------------
     def test_the_opencode_profile_launches_under_the_generated_config_over_the_global_one(self):
         installed = self.install("s\ns\ns\ns\ns\n1 2\n2\ns\ns\ns\ns\n")
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
@@ -468,7 +468,7 @@ class InstallerTest(unittest.TestCase):
                         "the installed HARNESS.md is the config's instructions")
         self.assertNotIn("model", generated, "the model is chosen inside OpenCode, not by the profile")
 
-    # 21 () ---------------------------------------------------------------------------
+    # 21 (item 129) ---------------------------------------------------------------------------
     def test_default_profile_is_the_first_marked_when_the_answer_is_empty(self):
         # install, cli, completion, manage, providers (opencode then claude),
         # default (empty), config, harness x2, hooks
@@ -478,7 +478,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(cfg["agent"], "claude", "the answer comes back in canonical order")
         self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
 
-    # 22 () ---------------------------------------------------------------------------
+    # 22 (item 129) ---------------------------------------------------------------------------
     def test_default_profile_accepts_an_explicit_choice(self):
         # install, cli, completion, manage, providers (claude then opencode), default (2), config,
         # harness x2, hooks
@@ -488,11 +488,11 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(cfg["agent"], "opencode")
         self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
 
-    # 23 () ----------------------------------------------------------------------------
+    # 23 (item 93) ----------------------------------------------------------------------------
     def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
         path = self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
 
-    # 23 () ----------------------------------------------------------------------------
+    # 23 (item 93) ----------------------------------------------------------------------------
     def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
@@ -524,7 +524,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertEqual(snapshot(self.home), before)
 
-    # 24 () ----------------------------------------------------------------------------
+    # 24 (item 95) ----------------------------------------------------------------------------
     def test_installing_twice_with_harness_managed_does_not_duplicate_the_shim(self):
         # install, cli, completion, manage (no), harness_managed (yes), providers, default,
         # config, harness x2
@@ -539,7 +539,7 @@ class InstallerTest(unittest.TestCase):
         cfg, _path = self.config()
         self.assertIs(cfg["harness_managed"], True)
 
-    # 25 () ----------------------------------------------------------------------------
+    # 25 (item 95) ----------------------------------------------------------------------------
     def test_install_without_harness_management_installs_nothing(self):
         before = snapshot(self.home)
         # install, cli, completion, manage (no), harness_managed (no), providers, default, config
@@ -556,7 +556,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertEqual(snapshot(self.home), before)
 
-    # 26 () ---------------------------------------------------------------------------
+    # 26 (item 129) ---------------------------------------------------------------------------
     def test_existing_config_migrates_the_known_legacy_profile_names(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
@@ -613,7 +613,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(migrated["profiles"], cfg["profiles"])
         self.assertEqual(migrated["agent"], "opencode")
 
-    # 26b () --------------------------------------------------------------------------
+    # 26b (item 129) --------------------------------------------------------------------------
     def test_the_old_claude_deepseek_command_line_is_removed(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
@@ -630,7 +630,7 @@ class InstallerTest(unittest.TestCase):
                          "the removed deepseek leaves the canonical profile for the agent")
         self.assertEqual(cfg["agent"], "opencode")
 
-    # 26c () --------------------------------------------------------------------------
+    # 26c (item 129) --------------------------------------------------------------------------
     def test_an_existing_opencode_profile_is_left_as_it_is(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
@@ -651,7 +651,7 @@ class InstallerTest(unittest.TestCase):
                          "the canonical key is the person's config and stays untouched")
         self.assertEqual(cfg["agent"], "opencode")
 
-    # 27 () ---------------------------------------------------------------------------
+    # 27 (item 129) ---------------------------------------------------------------------------
     def test_a_deepseek_profile_from_another_harness_is_preserved(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
@@ -668,7 +668,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(cfg["profiles"], {"deepseek": profile})
         self.assertEqual(cfg["agent"], "deepseek")
 
-    # 27b () --------------------------------------------------------------------------
+    # 27b (item 129) --------------------------------------------------------------------------
     def test_a_legacy_opencode_name_from_another_harness_is_preserved(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
@@ -859,7 +859,7 @@ class ShimRefreshTest(unittest.TestCase):
         self.assertFalse(self.claude.exists())
 
 
-# --- Claude Code hooks cleanup () ------------------------------------------------------
+# --- Claude Code hooks cleanup (item 180) ------------------------------------------------------
 
 class ClaudeHooksCleanupTest(unittest.TestCase):
     """`install_claude_hooks` removes stale hooks/statusLine before registering the gate.

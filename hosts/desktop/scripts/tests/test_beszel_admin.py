@@ -13,7 +13,7 @@ from catalog_fixtures import REAL_CATALOG  # noqa: E402
 
 
 def test_real_catalog_metrics_admin_ui_bypasses_authelia_under_gate():
-    """: `/_/` vai direto ao hub, sob o gate de IP.
+    """Item 179: `/_/` vai direto ao hub, sob o gate de IP.
 
     O `Remote-Email` do Authelia derrubava a sessão do superusuário; o bypass tira o forward_auth,
     mas o gate de IP continua no handle de `/_/*` e a rota normal (`/`) segue com Authelia.

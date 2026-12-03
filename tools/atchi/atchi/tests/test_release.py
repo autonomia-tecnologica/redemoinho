@@ -265,7 +265,7 @@ class TheDeclaration(unittest.TestCase):
 
 
 class TheSbom(unittest.TestCase):
-    """: the composition published as one CycloneDX artifact.
+    """Item 46: the composition published as one CycloneDX artifact.
 
     Every number here is read off a REAL file this checkout already carries:
     `builder.json`, the two requirements files, so the

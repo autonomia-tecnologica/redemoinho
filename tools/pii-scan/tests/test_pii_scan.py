@@ -157,30 +157,30 @@ class ScanTest(unittest.TestCase):
         return cfg
 
     def test_allow_ignora_so_a_excecao_listada(self):
-        (self.repo / "a.txt").write_text("dns 192.0.2.10\n", encoding="utf-8")
+        (self.repo / "a.txt").write_text("dns 100.100.100.100\n", encoding="utf-8")
         commit(self.repo, "dns")
-        cfg = self.write_allow_config({"ip-tailnet": ["192.0.2.10"]})
+        cfg = self.write_allow_config({"ip-tailnet": ["100.100.100.100"]})
         code, out, err = self.run_scan("--no-history", config=cfg)
         self.assertEqual(code, 0, err)
         self.assertIn("sem ocorrência", out)
 
     def test_allow_nao_esconde_outro_ip_na_mesma_linha(self):
-        (self.repo / "a.txt").write_text(f"dns 192.0.2.10 e {IP}\n", encoding="utf-8")
+        (self.repo / "a.txt").write_text(f"dns 100.100.100.100 e {IP}\n", encoding="utf-8")
         commit(self.repo, "dois ips")
-        cfg = self.write_allow_config({"ip-tailnet": ["192.0.2.10"]})
+        cfg = self.write_allow_config({"ip-tailnet": ["100.100.100.100"]})
         code, out, err = self.run_scan("--no-history", config=cfg)
         self.assertEqual(code, 1, err)
         self.assertIn("arvore    a.txt:1  [ip-tailnet]", out)
         self.assert_no_value(out, err)
 
     def test_allow_vale_por_categoria_e_no_historico(self):
-        (self.repo / "a.txt").write_text("dns 192.0.2.10\n", encoding="utf-8")
+        (self.repo / "a.txt").write_text("dns 100.100.100.100\n", encoding="utf-8")
         commit(self.repo, "dns")
-        cfg = self.write_allow_config({"dominio": ["192.0.2.10"]})
+        cfg = self.write_allow_config({"dominio": ["100.100.100.100"]})
         code, out, err = self.run_scan(config=cfg)
         self.assertEqual(code, 1, err)
         self.assertIn("[ip-tailnet]", out)
-        cfg = self.write_allow_config({"ip-tailnet": ["192.0.2.10"]})
+        cfg = self.write_allow_config({"ip-tailnet": ["100.100.100.100"]})
         code, out, err = self.run_scan(config=cfg)
         self.assertEqual(code, 0, err)
         self.assertNotIn("historico", out)

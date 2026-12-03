@@ -92,7 +92,7 @@ def test_node_map_without_apps_json_falls_back_to_user(tmp_path):
 
 
 def test_node_map_real_apps_json_has_no_files_group(tmp_path):
-    """: o apps.json real não tem o grupo files; o app só vê admins e guest."""
+    """Fatia 68: o apps.json real não tem o grupo files; o app só vê admins e guest."""
     apps = _apps_dir(tmp_path)
     data = json.loads((apps / "apps.json").read_text(encoding="utf-8"))
     assert all("files" not in a["groups"] for a in data["apps"])

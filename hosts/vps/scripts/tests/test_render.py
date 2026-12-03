@@ -155,7 +155,7 @@ def test_real_guests_are_jellyfin_calibre_only():
 
 
 def test_real_catalog_metrics_admin_ui_bypass_keeps_the_admin_gate():
-    """: a leitura da VPS carrega o bypass de `/_/` do Beszel com o gate de IP admin.
+    """Item 179: a leitura da VPS carrega o bypass de `/_/` do Beszel com o gate de IP admin.
 
     O Caddy que aplica é o do NAS (hosts/desktop/scripts/render.py, testado lá); aqui só se
     confere que o catálogo lido pela VPS não descarta o caminho nem o gate.
@@ -299,7 +299,7 @@ def test_policy_guest_443_to_desktop_and_to_apps_only(catalog):
 
 
 def test_policy_no_desktop_443_for_guest_when_desktop_serves_nothing(catalog):
-    """: sem rota no desktop, não há grant de guest (nem accept no teste) para o 443 dele."""
+    """Item 123: sem rota no desktop, não há grant de guest (nem accept no teste) para o 443 dele."""
     catalog["node_tags"]["nas"] = "tag:homenas"
     for svc in catalog["services"]:
         svc["node"] = "nas"
@@ -345,14 +345,14 @@ def test_policy_homenas_grants(catalog):
 
 
 def test_policy_beszel_agents_only_from_homenas(catalog):
-    """: só o hub do NAS alcança os agentes do Beszel (45876) do desktop e da VPS."""
+    """Item 144: só o hub do NAS alcança os agentes do Beszel (45876) do desktop e da VPS."""
     data = json.loads(render.render_policy(catalog))
     beszel = [g for g in data["grants"] if g["ip"] == ["tcp:45876"]]
     assert beszel == [{"src": ["tag:homenas"], "dst": ["tag:homedesktop", "tag:proxy"], "ip": ["tcp:45876"]}]
 
 
 def test_policy_homenas_ssh_only_to_proxy(catalog):
-    """O NAS abre a 22 só para a VPS (backup, ); não para o desktop nem para guests."""
+    """O NAS abre a 22 só para a VPS (backup, item 126); não para o desktop nem para guests."""
     data = json.loads(render.render_policy(catalog))
     ssh = [g for g in data["grants"] if any(p == "tcp:22" for p in g["ip"]) and g["src"] == ["tag:homenas"]]
     assert ssh == [{"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": ["tcp:443", "tcp:9091", "tcp:22"]}]

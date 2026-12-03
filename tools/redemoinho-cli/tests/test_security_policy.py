@@ -1,4 +1,4 @@
-""": the deterministic harness of the Claude side, tested without a model in the loop.
+"""Item 307: the deterministic harness of the Claude side, tested without a model in the loop.
 
 Covers the rendered settings of the real `docs/harness/enforced.yaml` (deny for every path of the
 Aceite, sandbox on), the honest `aplicacao` marks, the merge into the global settings, and the

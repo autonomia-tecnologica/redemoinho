@@ -1,4 +1,4 @@
-"""`installer.overlay_harness` removes only what the overlay itself installed and the repo no longer has ().
+"""`installer.overlay_harness` removes only what the overlay itself installed and the repo no longer has (item 149).
 
 Every test runs under a temporary HOME and a temporary WS_STATE: the record lives in that state dir, the copy
 lives in a temporary installed-harness folder. Nothing touches ~/.local/share/ai-workspace or the real state.
