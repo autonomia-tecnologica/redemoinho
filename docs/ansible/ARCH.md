@@ -5,8 +5,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.
 
 ## Responsabilidade
 
-- Guardar os roles reutilizáveis que aplicam uma máquina (VPS hoje; NAS e desktop seguem o mesmo
-  padrão) e o playbook único `playbooks/site.yml`.
+- Guardar os roles reutilizáveis que aplicam uma máquina (VPS, NAS e desktop, o mesmo padrão) e o playbook único `playbooks/site.yml`.
 - Impor o opt-in: o repo não roda nada em máquina nenhuma sem a instância declarar a marca
   (`redemoinho_instance_marker`), a lista `redemoinho_features` e as variáveis obrigatórias de cada
   feature. O role `preflight` falha (nunca sai em silêncio) quando falta qualquer uma.
@@ -34,6 +33,9 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.
 | segredo no host | role `secrets` (cofre sops no controlador, arquivo 0400/0600 no host) |
 | stacks de compose | role `stacks`: `.env` em `~/.config/<stack>/`, checagem de existência, `compose up` |
 | clone do repo no host | role `checkout` (clone limpo, na revisão pedida) |
+| pacotes, links de dotfiles, tema, units de usuário e segredos do desktop | roles `desktop_packages` (tag `packages`, único com root), `desktop_dotfiles` (`dotfiles`, `zshrc`, `ui`), `desktop_theme`, `desktop_services`, `desktop_secrets` |
+| VPS: Caddyfile, segredos derivados, vigia e backup | role `vps_host` (tags `vps_*`) |
+| NAS: repos, units, drop-ins, sudoers, `.env` dos stacks; NUT | roles `nas` (playbook `nas.yml`) e `nas_nut` (desligado, tag `never`) |
 | preflight (opt-in) | role `preflight`, chamado pelo `site.yml` antes de qualquer feature |
 
 ## Caminhos-chave
@@ -42,6 +44,6 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.
 |---|---|
 | `ansible/ansible.cfg` | configuração pública: sem `inventory`, sem `become`, `roles_path` com os clones aninhados |
 | `ansible/playbooks/site.yml` | preflight e o loop de features |
-| `ansible/roles/` | `preflight`, `bootstrap`, `base`, `checkout`, `firewall`, `stacks`, `secrets`, `tailnet`, `ssh_lock` |
+| `ansible/roles/` | `desktop_*`, `nas`, `nas_nut`, `vps_host`, `preflight`, `bootstrap`, `base`, `checkout`, `firewall`, `stacks`, `secrets`, `tailnet`, `ssh_lock` |
 | `ansible/tests/` | suíte `unittest` (pula sem `ansible-playbook`) e fixtures de inventário |
 | `docs/ansible/ansible.md` | como optar, onde ficam variáveis e segredos, como adicionar role |
