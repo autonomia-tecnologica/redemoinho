@@ -2,6 +2,17 @@
 
 Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Operação**.
 
+## Interface com a pessoa
+
+- A pendência é a interface formal entre a sessão e a pessoa. Decisão, comando e risco nunca vão
+  soltos no meio do texto do chat: vão para a pendência estruturada, e o chat leva só uma linha
+  apontando `redemoinho pending` (ex.: "Deixei 2 decisões e 3 comandos: abra `redemoinho pending`.").
+- A pessoa abre `redemoinho pending`: uma tela de terminal com a lista das pendências e, em cada uma,
+  as abas Summary (resumo), Done (feito), Decisions (decisões) e Commands (comandos). Ali ela decide
+  e roda; a tela roda como ela, depois de confirmar, e a sessão nunca executa.
+- Toda decisão com risco de segurança vira `decision(..., risk="seguranca")`, com a consequência e a
+  recomendação: a tela mostra essas primeiro, em destaque.
+
 ## Estrutura
 
 - A home é da pessoa e não recebe nada. A pendência é um arquivo em `/tmp`:
@@ -9,28 +20,24 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   termina.
 - Log único: `/tmp/pendencia.log`, com a sessão em cada linha. Decisões: `/tmp/pendencia.decisoes`.
 - Tudo em `/tmp`, sem subpasta nem arquivo permanente; o script é temporário e sai na validação. `/tmp`
-  é compartilhado e esvazia no reboot: a pessoa confere com `ls -l` que o arquivo é dela antes de rodar,
-  e o log só vale para a validação logo após o "pronto".
-- Cada script declara no topo `TITULO="..."` e `SESSAO="<slug>"`, e imprime os dois em toda execução.
-- Para listar as pendências abertas:
-  `for f in /tmp/pendencia-*.sh; do bash "$f"; done`
+  é compartilhado e esvazia no reboot: a tela só lê arquivo comum da pessoa que ninguém mais pode
+  alterar, e o log só vale para a validação logo após o "pronto".
+- Para ver as pendências abertas: `redemoinho pending` (ou `redemoinho pending --plain`, só texto).
 
 ## Ação pontual
 
 - Quando uma ação precisa do acesso da pessoa (root, remoto, externo), a sessão não executa. Escreve
-  `/tmp/pendencia-<slug>.sh`, com `TITULO` e `SESSAO`, e para.
-- Gatilho: a pessoa pede "salva as pendências" (ou equivalente). A sessão escreve o script e nunca o
-  executa.
-- Sem argumento, o script lista as tarefas. `bash /tmp/pendencia-<slug>.sh <alvo>` roda uma tarefa.
-- Cada tarefa é uma função nomeada e idempotente: rodar de novo não duplica efeito.
+  `/tmp/pendencia-<slug>.sh` e para.
+- Gatilho: a pessoa pede "salva as pendências" (ou equivalente), ou a sessão tem decisão ou comando
+  para ela. A sessão escreve o script e nunca o executa.
+- Cada tarefa é idempotente: rodar de novo não duplica efeito.
 - Sem segredo no script, sem elevação pela sessão, sem rede escondida.
 
 ## Formato do script
 
-- O script `/tmp/pendencia-<slug>.sh` é fino: um invólucro `bash` que passa para o template Python
-  padrão `pendencia.py` (instalado junto do `HARNESS.md`, só biblioteca padrão). A saída de toda
-  pendência tem a cara de uma CLI: banner, tarefas numeradas, comando em ciano numa linha, `[admin]`
-  em amarelo, `✔`/`✘` com tempo, resumo no fim. É temporária: o script sai no "pronto".
+- O script é fino: um invólucro `bash` que passa para o template Python padrão `pendencia.py`
+  (instalado junto do `HARNESS.md`, só biblioteca padrão). Script bash à mão, fora do template, não
+  vale: a tela não o lê.
 
 ```bash
 #!/usr/bin/env bash
@@ -40,16 +47,33 @@ sys.path.insert(0, os.path.expanduser("~/.local/share/ai-workspace/harness"))
 from pendencia import Pending
 
 p = Pending("Assunto da sessão", "assunto-20261202")
-p.task("tarefa_exemplo", "o que faz", ["comando", "idempotente"], cwd="~/Repos/repo", admin=False)
-p.decision("key", "Pergunta objetiva?", ["recomendada", "outra"])
+p.summary("Uma ou duas frases: o que a conversa decidiu e o que falta.")
+p.done("o que a sessão já fez", ref="abc1234 ou caminho do arquivo")
+p.decision("revisao", "O resultado do scan está limpo?", ["revisei, pode seguir", "parar"],
+           recommended="revisei, pode seguir", risk="seguranca",
+           consequence="O que muda e o risco, em até duas linhas.")
+p.task("tarefa", "o que faz, em linguagem simples", ["comando", "idempotente"], cwd="~/Repos/repo")
+p.task("aplica", "aplica (pede senha)", ["comando", "admin"], admin=True,
+       needs="revisao=revisei, pode seguir")
+p.task("apagar", "irreversível: você digita, se decidir", ["comando", "destrutivo"], manual=True)
 p.main()
 PY
 ```
 
-- Sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem e para na primeira falha (a menos
-  de `tolerate_failure=True`); `decisoes` e `responder` cuidam das decisões.
-- Cada tarefa é um argv (sem shell), idempotente; sem segredo, sem elevação pela sessão, sem rede
-  escondida. O comando administrativo vai com `admin=True` e aparece inteiro antes de rodar.
+- `summary(texto)`: resumo curto da conversa que gerou a pendência.
+- `done(texto, ref=...)`: o que a sessão já fez, com o commit ou o arquivo.
+- `decision(key, pergunta, opções, recommended=..., risk="normal"|"seguranca", consequence=...)`:
+  recomendada entre as opções; sem opções, a resposta é texto livre. Os apelidos `recomendada`,
+  `risco` e `consequencia` também valem.
+- `task(nome, descrição, argv, cwd=..., admin=..., tolerate_failure=..., needs="key=valor",
+  manual=...)`: argv sem shell. `admin=True` marca comando administrativo (a tela também marca
+  sozinha um programa de elevação no argv). `needs` trava a tarefa até a decisão ter aquela
+  resposta. `manual=True` só mostra o comando (irreversível ou que a pessoa digita); nem o script
+  nem a tela o rodam.
+- Pelo terminal, sem a tela: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem e para na
+  primeira falha (a menos de `tolerate_failure=True`); `decisoes` lista; `responder` pergunta e grava
+  (`responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada. Script antigo
+  (sem `summary`, `done`, `risk`) continua funcionando.
 - Cor só com TTY e sem `NO_COLOR`; o log é sempre puro. A cor não substitui a palavra.
 - O script é dado da pessoa: a sessão não o executa nem o apaga antes do "pronto".
 
@@ -62,20 +86,21 @@ PY
 
 ## Decisões
 
-- `bash /tmp/pendencia-<slug>.sh decisoes` lista as decisões pendentes.
-- `bash /tmp/pendencia-<slug>.sh responder` pergunta e grava `key=valor` em `/tmp/pendencia.decisoes`,
-  com a sessão.
-- A sessão lê esse arquivo e registra no `ARCH.md` ou no backlog, conforme o caso.
+- A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor` em
+  `/tmp/pendencia.decisoes`; vale a última de cada key.
+- A sessão lê esse arquivo e registra no `ARCH.md`, no arquivo de decisões ou no backlog, conforme o
+  caso.
 
 ## Ciclo
 
-1. A pessoa pede "salva as pendências".
-2. A sessão escreve `/tmp/pendencia-<slug>.sh` com as tarefas e as decisões, e para.
-3. A pessoa roda com o acesso dela.
-4. A pessoa diz "pronto".
-5. A sessão lê `/tmp/pendencia.log` e `/tmp/pendencia.decisoes`, valida o que rodou e registra as
-   decisões.
-6. A sessão apaga `/tmp/pendencia-<slug>.sh` depois da validação. O log fica como histórico; a pessoa
+1. A sessão escreve `/tmp/pendencia-<slug>.sh` (resumo, feito, decisões, comandos), diz numa linha
+   "abra `redemoinho pending`" e para.
+2. A pessoa abre a tela, lê o resumo, responde as decisões (segurança primeiro) e roda os comandos
+   que quiser, com confirmação.
+3. Quando a tela mostra que tudo foi respondido e rodou, a pessoa diz "pronto".
+4. A sessão lê `/tmp/pendencia.log` e `/tmp/pendencia.decisoes`, valida o que rodou e registra as
+   decisões. Sem resposta para toda decisão, a pendência não fecha.
+5. A sessão apaga `/tmp/pendencia-<slug>.sh` depois da validação. O log fica como histórico; a pessoa
    manda limpar quando quiser.
 
 ## Acesso

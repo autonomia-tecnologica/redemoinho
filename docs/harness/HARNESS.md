@@ -95,12 +95,15 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Todo comando que a pessoa precisa rodar (push, acesso remoto, root, o que só ela edita) vai para
   `/tmp/pendencia-<sessao>.sh`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
   que a sessão não é dona, cofre de segredos) não vira item: a sessão escreve a pendência e segue.
-- Pendência (ação pontual com o acesso da pessoa): a sessão escreve um arquivo em `/tmp`,
-  `/tmp/pendencia-<sessao>.sh`, com `TITULO` e `SESSAO`, log em `/tmp/pendencia.log` e decisões em
-  `/tmp/pendencia.decisoes`, e para; a pessoa roda, a sessão lê, valida e apaga. A home não recebe
-  nada; `/tmp` some no reboot e é o esperado. Para listar, um laço
-  `for f in /tmp/pendencia-*.sh; do bash "$f"; done`. A sessão nunca executa o script. Detalhe em
+- Pendência (ação pontual com o acesso da pessoa, ou decisão dela): a sessão escreve
+  `/tmp/pendencia-<sessao>.sh` pelo template `pendencia.py` (resumo, feito, decisões, comandos), log
+  em `/tmp/pendencia.log` e decisões em `/tmp/pendencia.decisoes`, e para; a pessoa abre
+  `redemoinho pending`, decide e roda; a sessão lê o log e as decisões, valida e apaga. A home não
+  recebe nada; `/tmp` some no reboot e é o esperado. A sessão nunca executa o script. Detalhe em
   `regras/pendencias.md`.
+- Resposta ao arquiteto não despeja decisão, comando nem risco no meio do texto: vai para a pendência
+  estruturada, e o chat leva só uma linha apontando `redemoinho pending`. Decisão com risco de
+  segurança sempre vira `decision(risk="seguranca")`, com consequência e recomendação.
 - Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".

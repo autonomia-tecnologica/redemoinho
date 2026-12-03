@@ -1,28 +1,40 @@
 #!/usr/bin/env python3
 """Template padrão dos scripts de pendência (`/tmp/pendencia-<slug>.sh`).
 
-Só biblioteca padrão. O script da sessão é fino: declara título, sessão e tarefas, e chama `main`.
-A saída é de CLI de verdade (banner, steps numerados, comando destacado, status colorido, resumo),
-temporária: o script é apagado depois do "pronto". Cor só com TTY e sem `NO_COLOR`; o log é sempre puro.
+Só biblioteca padrão. O script da sessão é fino: declara título, sessão, resumo, o que já foi feito,
+decisões e comandos, e chama `main`. A pessoa abre tudo com `redemoinho pending` (a tela lê o
+estado com `--json`, que não roda nada); o script sozinho também funciona como CLI. Cor só com TTY e
+sem `NO_COLOR`; o log é sempre puro.
 
-Exemplo de script (primeira linha do arquivo: `#!/usr/bin/env python3`):
+Exemplo de script (`/tmp/pendencia-assunto-20261202.sh`):
 
-    import sys, os
+    #!/usr/bin/env bash
+    exec python3 - "$@" <<'PY'
+    import os, sys
     sys.path.insert(0, os.path.expanduser("~/.local/share/ai-workspace/harness"))
     from pendencia import Pending
 
     p = Pending("Assunto da sessão", "assunto-20261202")
-    p.task("deploy_check", "lê o que vai mudar no NAS", ["python3", "hosts/nas/deploy.py", "--check"], cwd="~/Repos/redemoinho")
-    p.task("kuma", "copia o token (pede senha)", ["ssh", "-t", "nas", "sudo install ..."], admin=True)
-    p.decision("modo", "Aplicar agora ou depois?", ["agora", "depois"])
+    p.summary("Uma ou duas frases do que a conversa decidiu.")
+    p.done("o que a sessão já fez", ref="abc1234")
+    p.decision("revisao", "O scan está limpo?", ["revisei, pode seguir", "parar"],
+               recommended="revisei, pode seguir", risk="seguranca",
+               consequence="Sem revisar, um segredo pode entrar no histórico.")
+    p.task("check", "lê o que vai mudar", ["python3", "deploy.py", "--check"], cwd="~/Repos/redemoinho")
+    p.task("aplica", "aplica (pede senha)", ["sudo", "cp", "a", "/etc/a"], admin=True,
+           needs="revisao=revisei, pode seguir")
     p.main()
+    PY
 
-Uso: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem; `decisoes` lista; `responder` grava.
+Uso: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem; `decisoes` lista; `responder`
+pergunta e grava (ou `responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada.
 """
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -32,6 +44,9 @@ from pathlib import Path
 
 LOG = Path("/tmp/pendencia.log")
 DECISOES = Path("/tmp/pendencia.decisoes")
+SCHEMA = 1
+RISKS = ("normal", "seguranca")
+_ELEVATION = {"sudo", "doas", "pkexec", "run0", "su"}
 
 
 def _color_on() -> bool:
@@ -61,6 +76,8 @@ class Task:
     cwd: str | None = None
     admin: bool = False
     tolerate_failure: bool = False
+    needs: str | None = None  # "key=valor": só roda com essa resposta gravada
+    manual: bool = False  # só mostra o comando; nem o script nem a tela rodam
 
 
 @dataclass
@@ -68,20 +85,123 @@ class Decision:
     key: str
     question: str
     options: list[str] = field(default_factory=list)
+    recommended: str | None = None
+    risk: str = "normal"
+    consequence: str = ""
+
+
+@dataclass
+class Done:
+    text: str
+    ref: str = ""
 
 
 class Pending:
     def __init__(self, title: str, session: str):
         self.title, self.session = title, session
+        self.summaries: list[str] = []
+        self.done_items: list[Done] = []
         self.tasks: list[Task] = []
         self.decisions: list[Decision] = []
         self.s = _Style(_color_on())
 
-    def task(self, name, description, argv, cwd=None, admin=False, tolerate_failure=False):
-        self.tasks.append(Task(name, description, list(argv), cwd, admin, tolerate_failure))
+    # -- declaração ------------------------------------------------------------------------
+    def summary(self, text):
+        self.summaries.append(str(text).strip())
 
-    def decision(self, key, question, options=()):
-        self.decisions.append(Decision(key, question, list(options)))
+    def done(self, text, ref=""):
+        self.done_items.append(Done(str(text), str(ref or "")))
+
+    def task(self, name, description, argv, cwd=None, admin=False, tolerate_failure=False,
+             needs=None, manual=False):
+        if needs is not None and "=" not in needs:
+            raise ValueError(f"needs deve ser 'key=valor': {needs!r}")
+        self.tasks.append(Task(name, description, list(argv), cwd, admin, tolerate_failure,
+                               needs, manual))
+
+    def decision(self, key, question, options=(), recommended=None, risk="normal", consequence="",
+                 *, recomendada=None, risco=None, consequencia=None):
+        # Os nomes em pt-BR (recomendada, risco, consequencia) são apelidos aceitos.
+        recommended = recomendada if recomendada is not None else recommended
+        risk = risco if risco is not None else risk
+        consequence = consequencia if consequencia is not None else consequence
+        if risk not in RISKS:
+            raise ValueError(f"risk deve ser um de {RISKS}: {risk!r}")
+        options = list(options)
+        if recommended is not None and options and recommended not in options:
+            raise ValueError(f"recomendada {recommended!r} não está nas opções de {key}")
+        self.decisions.append(Decision(key, question, options, recommended, risk, consequence))
+
+    # -- estado (log e decisões) -----------------------------------------------------------
+    def answers(self) -> dict[str, str]:
+        """Última resposta gravada por key, desta sessão."""
+        found: dict[str, str] = {}
+        if not DECISOES.is_file():
+            return found
+        for line in DECISOES.read_text(encoding="utf-8", errors="replace").splitlines():
+            session, _, rest = line.partition(" ")
+            if session != self.session or "=" not in rest:
+                continue
+            key, _, value = rest.partition("=")
+            found[key] = value
+        return found
+
+    def results(self) -> dict[str, dict]:
+        """Último resultado no log por tarefa, desta sessão."""
+        found: dict[str, dict] = {}
+        if not LOG.is_file():
+            return found
+        for line in LOG.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.split(" ")
+            if len(parts) < 6 or parts[2] != self.session or not parts[-1].startswith("exit="):
+                continue
+            try:
+                code = int(parts[-1][5:])
+            except ValueError:
+                continue
+            found[parts[3]] = {"at": parts[0], "exit": code, "ok": code == 0}
+        return found
+
+    @staticmethod
+    def _is_admin(t: Task) -> bool:
+        """admin=True, ou um programa de elevação no comando (a sessão pode esquecer a marca)."""
+        words = set(re.split(r"[\s;&|()'\"]+", " ".join(t.argv)))
+        return t.admin or bool(words & _ELEVATION)
+
+    def _blocked(self, t: Task, answers: dict[str, str]) -> bool:
+        if not t.needs:
+            return False
+        key, _, value = t.needs.partition("=")
+        return answers.get(key) != value
+
+    def ordered_decisions(self) -> list[Decision]:
+        """Risco de segurança primeiro; o resto na ordem em que foi declarado."""
+        return sorted(self.decisions, key=lambda d: d.risk != "seguranca")
+
+    def state(self) -> dict:
+        answers, results = self.answers(), self.results()
+        return {
+            "schema": SCHEMA,
+            "title": self.title,
+            "session": self.session,
+            "summary": "\n\n".join(self.summaries),
+            "done": [{"text": d.text, "ref": d.ref} for d in self.done_items],
+            "decisions": [
+                {"key": d.key, "question": d.question, "options": d.options,
+                 "recommended": d.recommended, "risk": d.risk, "consequence": d.consequence,
+                 "answer": answers.get(d.key)}
+                for d in self.decisions
+            ],
+            "tasks": [
+                {"name": t.name, "description": t.description, "argv": t.argv,
+                 "command": shlex.join(t.argv), "cwd": t.cwd, "admin": self._is_admin(t),
+                 "tolerate_failure": t.tolerate_failure, "needs": t.needs, "manual": t.manual,
+                 "blocked": self._blocked(t, answers), "result": results.get(t.name)}
+                for t in self.tasks
+            ],
+            "log": str(LOG),
+            "decisions_file": str(DECISOES),
+        }
 
     # -- saída -----------------------------------------------------------------------------
     def _log(self, level: str, task: str, message: str, code: int) -> None:
@@ -100,22 +220,50 @@ class Pending:
     def show_list(self) -> int:
         s = self.s
         self._banner()
-        print(s.bold("\nTarefas") + s.dim("  (<este-script> <tarefa> | todas)"))
-        for i, t in enumerate(self.tasks, 1):
-            flag = s.warn(" [admin]") if t.admin else ""
-            print(f"  {s.dim(str(i) + '.')} {s.bold(t.name)}{flag}\n     {t.description}")
-            print(f"     {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
+        print(s.dim("\nMais fácil: redemoinho pending"))
+        if self.summaries:
+            print(s.bold("\nResumo"))
+            for text in self.summaries:
+                print(f"  {text}")
+        if self.done_items:
+            print(s.bold("\nJá feito"))
+            for d in self.done_items:
+                print(f"  {s.ok('✔')} {d.text}" + (s.dim(f"  ({d.ref})") if d.ref else ""))
+        answers = self.answers()
         if self.decisions:
             print(s.bold("\nDecisões") + s.dim("  (decisoes | responder)"))
-            for d in self.decisions:
-                print(f"  • {d.key}: {d.question}")
+            for d in self.ordered_decisions():
+                tag = s.err(" [SEGURANÇA]") if d.risk == "seguranca" else ""
+                print(f"  • {s.bold(d.key)}{tag}: {d.question}")
+                if d.consequence:
+                    print(f"    {s.dim(d.consequence)}")
+                if d.recommended:
+                    print(f"    recomendada: {d.recommended}")
+                if d.key in answers:
+                    print(f"    {s.ok('respondida:')} {answers[d.key]}")
+        print(s.bold("\nComandos") + s.dim("  (<este-script> <tarefa> | todas)"))
+        for i, t in enumerate(self.tasks, 1):
+            flag = s.warn(" [admin]") if self._is_admin(t) else ""
+            flag += s.dim(" [só mostra]") if t.manual else ""
+            print(f"  {s.dim(str(i) + '.')} {s.bold(t.name)}{flag}\n     {t.description}")
+            print(f"     {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
+            if self._blocked(t, answers):
+                print(f"     {s.warn('espera a decisão')} {t.needs}")
         print()
         return 0
 
-    def run_task(self, t: Tarefa, step: str = "") -> int:
+    def run_task(self, t: Task, step: str = "") -> int:
         s = self.s
         print(s.bold(f"\n▶ {step}{t.name}") + s.dim(f"  {t.description}"))
-        if t.admin:
+        if t.manual:
+            print(s.warn("  ! só mostra: este comando é você quem digita, se decidir"))
+            print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
+            return 0
+        if self._blocked(t, self.answers()):
+            print(s.warn(f"  ! espera a decisão {t.needs}; responda antes (responder)"))
+            self._log("warn", t.name, "bloqueada", 3)
+            return 3
+        if self._is_admin(t):
             print(s.warn("  ! comando privilegiado: confira antes; pode pedir senha"))
         print(f"  {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
         t0 = time.monotonic()
@@ -136,8 +284,9 @@ class Pending:
     def run_all(self) -> int:
         self._banner()
         res: dict[str, int] = {}
-        for i, t in enumerate(self.tasks, 1):
-            res[t.name] = self.run_task(t, f"[{i}/{len(self.tasks)}] ")
+        runnable = [t for t in self.tasks if not t.manual]
+        for i, t in enumerate(runnable, 1):
+            res[t.name] = self.run_task(t, f"[{i}/{len(runnable)}] ")
             if res[t.name] and not t.tolerate_failure:
                 break
         self._summary(res)
@@ -154,17 +303,31 @@ class Pending:
         print(s.dim(f"\nDiga \"pronto\" à sessão: ela lê {LOG} e valida.\n"))
 
     def list_decisions(self) -> int:
-        for d in self.decisions:
-            print(f"{d.key}: {d.question}" + (f"  [{'/'.join(d.options)}]" if d.options else ""))
+        for d in self.ordered_decisions():
+            tag = " [SEGURANÇA]" if d.risk == "seguranca" else ""
+            print(f"{d.key}{tag}: {d.question}" + (f"  [{'/'.join(d.options)}]" if d.options else ""))
+        return 0
+
+    def record(self, key: str, value: str) -> int:
+        """Grava uma resposta; com opções, só aceita uma delas."""
+        by = {d.key: d for d in self.decisions}
+        value = " ".join(str(value).split())
+        if key not in by:
+            print(self.s.err(f"decisão desconhecida: {key}"), file=sys.stderr)
+            return 2
+        if not value or (by[key].options and value not in by[key].options):
+            print(self.s.err(f"resposta inválida para {key}: {value!r}"), file=sys.stderr)
+            return 2
+        with DECISOES.open("a", encoding="utf-8") as fh:
+            fh.write(f"{self.session} {key}={value}\n")
         return 0
 
     def answer(self) -> int:
-        for d in self.decisions:
+        for d in self.ordered_decisions():
             op = f" [{'/'.join(d.options)}]" if d.options else ""
             val = input(f"{self.s.bold(d.key)}: {d.question}{op} ").strip()
             if val:
-                with DECISOES.open("a", encoding="utf-8") as fh:
-                    fh.write(f"{self.session} {d.key}={val}\n")
+                self.record(d.key, val)
         return 0
 
     def main(self, argv: list[str] | None = None) -> None:
@@ -173,10 +336,15 @@ class Pending:
         by = {t.name: t for t in self.tasks}
         if alvo == "":
             code = self.show_list()
+        elif alvo == "--json":
+            print(json.dumps(self.state(), ensure_ascii=False))
+            code = 0
         elif alvo == "todas":
             code = self.run_all()
         elif alvo == "decisoes":
             code = self.list_decisions()
+        elif alvo == "responder" and len(args) >= 3:
+            code = self.record(args[1], " ".join(args[2:]))
         elif alvo == "responder":
             code = self.answer()
         elif alvo in by:
