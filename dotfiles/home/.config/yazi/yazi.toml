@@ -4,10 +4,10 @@
 # gg/G, /, Enter, etc.), que já é todo de teclado.
 
 [mgr]
-# Arquivos ocultos aparecem desde a abertura; a coluna é o tamanho e a ordem
-# é por nome, com pastas antes dos arquivos. O yazi mostra um linemode por vez:
+# Arquivos ocultos ficam escondidos; `.` alterna (padrão do yazi). A coluna é
+# o tamanho e a ordem é por nome, com pastas antes dos arquivos. O yazi mostra um linemode por vez:
 # a data fica no atalho ", m" (mtime), sem mexer nesta config.
-show_hidden = true
+show_hidden = false
 linemode = "size"
 sort_by = "alphabetical"
 sort_dir_first = true
@@ -16,6 +16,24 @@ show_symlink = true
 # Sem mouse: clique, roda e arrasto não disparam nada. Toda navegação é pelo
 # teclado, inclusive dentro dos menus do yazi.
 mouse_events = []
+
+[opener]
+# Como abrir cada tipo. Enter usa o primeiro da regra; `O` pergunta entre todos.
+micro   = [{ run = 'micro "$@"',   block = true,  desc = "micro",   for = "unix" }]
+nvim    = [{ run = 'nvim "$@"',    block = true,  desc = "nvim",    for = "unix" }]
+zathura = [{ run = 'zathura "$@"', orphan = true, desc = "zathura", for = "unix" }]
+mpv     = [{ run = 'mpv "$@"',     orphan = true, desc = "mpv",     for = "unix" }]
+
+[open]
+# Markdown e texto: micro ou nvim. PDF: zathura (ou o programa padrão do
+# sistema). Vídeo e áudio: mpv. O resto cai no padrão do yazi.
+prepend_rules = [
+  { url = "*.md",             use = ["micro", "nvim"] },
+  { mime = "text/*",          use = ["micro", "nvim"] },
+  { mime = "application/pdf", use = ["zathura", "open"] },
+  { mime = "video/*",         use = ["mpv", "open"] },
+  { mime = "audio/*",         use = ["mpv", "open"] },
+]
 
 [preview]
 # Preview grande o bastante para a janela do Ghostty, sem decodificar imagem
