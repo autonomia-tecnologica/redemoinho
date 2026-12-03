@@ -274,7 +274,7 @@ class StateTest(PendingFixture):
                                 capture_output=True, text=True, start_new_session=True, timeout=30,
                                 env=env)
         self.assertEqual(result.returncode, 1)                    # `false` ran
-        self.assertIn("apagar falhou exit=1", self.log.read_text(encoding="utf-8"))
+        self.assertIn("apagar falhou saida=saida-demo-1-apagar.txt exit=1", self.log.read_text(encoding="utf-8"))
 
     def test_plain_text_lists_open_decisions(self):
         text = pending.plain_text(pending.discover(self.dir))
@@ -443,6 +443,96 @@ class GatedScreenTest(GatedFixture):
 
         asyncio.run(drive())
         self.assertFalse(self.answers.exists())
+
+
+class FollowTest(GatedFixture):
+    def test_fingerprint_changes_with_the_log_and_skips_the_running_typescript(self):
+        before = pending.fingerprint(self.dir)
+        self.assertEqual(pending.fingerprint(self.dir), before)
+        (self.dir / ".saida-x.out").write_text("tmp")
+        self.assertEqual(pending.fingerprint(self.dir), before)
+        self.ok_log()
+        self.assertNotEqual(pending.fingerprint(self.dir), before)
+        self.assertEqual(pending.fingerprint(self.dir / "nao-existe"), ())
+
+    def test_failures_name_the_failed_task_with_its_time(self):
+        self.assertEqual(pending.failures(pending.discover(self.dir)), set())
+        self.ok_log(ts="2000-01-01T00:00:00Z", code=1)
+        entries = pending.discover(self.dir)
+        self.assertEqual(pending.failures(entries), {("demo-1", "eco", "2000-01-01T00:00:00Z")})
+        self.assertEqual(pending.failed_tasks(entries[0].state), ["eco"])
+        self.ok_log(ts="2000-01-01T00:00:05Z", code=0)                 # ran again and passed
+        self.assertEqual(pending.failures(pending.discover(self.dir)), set())
+
+
+@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+class FollowScreenTest(GatedFixture):
+    def setUp(self):
+        super().setUp()
+        import pending_tui
+        self.tui = pending_tui
+        self.addCleanup(setattr, pending_tui, "POLL_SECONDS", pending_tui.POLL_SECONDS)
+        pending_tui.POLL_SECONDS = 0.1
+        self.notes = []
+
+    def make_app(self):
+        app = self.tui.PendingApp(pending.discover(self.dir), colors=self.tui.palette())
+        app.notify = lambda message, **kw: self.notes.append((str(message), kw.get("severity")))
+        return app
+
+    def test_a_failure_goes_back_to_the_list_and_keeps_the_decision_locked(self):
+        app = self.make_app()
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                self.assertEqual(type(app.screen).__name__, "DetailScreen")
+                self.ok_log(code=1)                                # a task failed in another terminal
+                await pilot.pause(0.8)
+                self.assertEqual(type(app.screen).__name__, "ListScreen")
+                self.assertTrue(any("eco" in m and sev == "error" for m, sev in self.notes))
+                row = str(app.screen.query_one("#entries").children[0].query_one("Static").render())
+                self.assertIn("Falhou: eco", row)
+                await pilot.press("enter")                         # open again: still locked
+                await pilot.pause(0.3)
+                text = str(app.screen.query_one("#decision-list").children[0].query_one("Static").render())
+                self.assertIn("travada: eco falhou", text)
+                await pilot.press("enter")
+                await pilot.pause(0.2)
+                self.assertEqual(type(app.screen).__name__, "DetailScreen")   # refused to open
+
+        asyncio.run(drive())
+        self.assertFalse(self.answers.exists())
+
+    def test_a_success_refreshes_the_open_screen_without_leaving_it(self):
+        app = self.make_app()
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                self.assertTrue(app.screen.state["decisions"][0]["locked"])
+                self.ok_log(code=0)
+                await pilot.pause(0.8)
+                self.assertEqual(type(app.screen).__name__, "DetailScreen")
+                self.assertFalse(app.screen.state["decisions"][0]["locked"])
+                self.assertEqual(self.notes, [])
+
+        asyncio.run(drive())
+
+    def test_an_old_failure_does_not_bounce_the_screen_on_start(self):
+        self.ok_log(code=1)
+        app = self.make_app()
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("enter")
+                await pilot.pause(0.8)
+                self.assertEqual(type(app.screen).__name__, "DetailScreen")
+                self.assertEqual(self.notes, [])
+
+        asyncio.run(drive())
 
 
 @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")

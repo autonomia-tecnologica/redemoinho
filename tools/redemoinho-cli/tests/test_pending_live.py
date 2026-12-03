@@ -124,7 +124,8 @@ class LiveTerminalTest(PendingFixture):
         self.expect("vai-falhar")
         self.finish(3)
         self.assertNotIn(b"PAGER_RAN", self.seen)
-        self.assertIn("falha falhou exit=3", self.log.read_text(encoding="utf-8"))
+        self.assertIn("falha falhou saida=saida-live-1-falha.txt exit=3", self.log.read_text(encoding="utf-8"))
+        self.assertIn("vai-falhar", (self.dir / "saida-live-1-falha.txt").read_text(encoding="utf-8"))
 
     def test_task_reads_the_keyboard(self):
         self.spawn("pergunta")

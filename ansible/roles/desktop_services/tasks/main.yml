@@ -24,6 +24,8 @@
         daemon_reload: true
       when: desktop_services_links is changed
 
+    # Em --check o link acima so e simulado, entao o systemd ainda nao conhece a unit e habilitar
+    # falharia com "Could not find the requested service". Pula so as units cujo link seria criado.
     - name: Habilita e (se pedido) liga cada unit
       ansible.builtin.systemd_service:
         scope: user
@@ -33,3 +35,8 @@
       loop: "{{ desktop_services_user }}"
       loop_control:
         label: "{{ item.name }}"
+      when: >-
+        not (ansible_check_mode
+             and (desktop_services_links.results | default([])
+                  | selectattr('item.name', 'equalto', item.name)
+                  | selectattr('changed') | list | length > 0))

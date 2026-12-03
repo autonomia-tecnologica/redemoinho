@@ -6,6 +6,11 @@ talks to the pending script; it never parses the log or the answers file. Colors
 A command runs only after the person confirms it, with the screen suspended so a password prompt
 works, and the script writes the log line. A danger task opens a red popup first and runs only after
 the person types the confirmation word; a single Enter never runs it.
+
+The screen follows the files while it is open: once a second it compares `pending.fingerprint()` and,
+when something changed (a task ran in another terminal, a new pending file, an answer), reads the state
+again. When a task fails it goes back to the list and says which one; a decision that waits for that
+task stays locked until the task runs ok.
 """
 import json
 from pathlib import Path
@@ -26,6 +31,7 @@ from i18n import t
 TOKENS = Path(__file__).resolve().parents[3] / "brand" / "tokens.json"
 TABS = ("summary", "done", "decisions", "commands")
 GAP = "  "
+POLL_SECONDS = 1.0
 
 
 def palette(path=TOKENS):
@@ -72,7 +78,7 @@ def task_status(task):
     return t("pending.result.failed", code=result.get("exit")), "bad"
 
 
-def decision_text(item, st):
+def decision_text(item, st, failed=()):
     parts = []
     if item.get("risk") == pending.SECURITY:
         parts.append(("⚠ " + t("pending.security") + "\n", "bad", True))
@@ -84,7 +90,12 @@ def decision_text(item, st):
     if item.get("answer"):
         parts.append(("✔ " + t("pending.answered", answer=item["answer"]), "ok", False))
     elif item.get("locked"):
-        parts.append(("● " + t("pending.waiting", tasks=", ".join(item.get("waiting", []))), "warn", False))
+        broke = [name for name in item.get("waiting", []) if name in failed]
+        if broke:
+            parts.append(("✘ " + t("pending.waiting_failed", tasks=", ".join(broke)), "bad", True))
+        else:
+            parts.append(("● " + t("pending.waiting", tasks=", ".join(item.get("waiting", []))),
+                          "warn", False))
     else:
         parts.append(("● " + t("pending.unanswered"), "warn", False))
     return st.text(*parts)
@@ -109,6 +120,9 @@ def task_text(task, st):
 
 
 def state_line(state):
+    broken = pending.failed_tasks(state)
+    if broken:
+        return t("pending.state.failed", tasks=", ".join(broken)), "bad"
     counts = pending.summary(state)
     if pending.ready_to_close(state):
         return t("pending.state.ready"), "ok"
@@ -270,7 +284,8 @@ class DetailScreen(Screen):
                                            "muted", False))
                                   for d in state.get("done", [])], "pending.done.empty")
         self.decisions = pending.decisions(state)
-        self._fill("#decision-list", [decision_text(i, st) for i in self.decisions],
+        failed = set(pending.failed_tasks(state))
+        self._fill("#decision-list", [decision_text(i, st, failed) for i in self.decisions],
                    "pending.decisions.empty", classes=[
                        "security" if i.get("risk") == pending.SECURITY else "" for i in self.decisions])
         self.tasks = state.get("tasks", [])
@@ -304,10 +319,14 @@ class DetailScreen(Screen):
     def action_back(self):
         self.app.pop_screen()
 
-    def reload(self):
-        self.entry = pending.read_state(self.entry.path)
-        if self.entry.readable:
-            self.refresh_state()
+    def on_entries(self):
+        """The app read the files again: show this entry's new state, or go back when it is gone."""
+        match = next((e for e in self.app.entries if e.path == self.entry.path), None)
+        if match is None or not match.readable:
+            self.app.back_to_list()
+            return
+        self.entry = match
+        self.refresh_state()
 
     def on_list_view_selected(self, event):
         index = event.list_view.index
@@ -344,13 +363,13 @@ class DetailScreen(Screen):
             self.notify(t("pending.decide.saved", name=item["key"], value=value))
         else:
             self.notify(t("pending.decide.failed"), severity="error")
-        self.reload()
+        self.app.sync()
 
     def _run(self, name, admin=False, danger=False):
         code = self.app.execute(self.entry.path, name, admin, danger)
         self.notify(t("pending.run.done", name=name, code=code),
                     severity="information" if code == 0 else "error")
-        self.reload()
+        self.app.sync()
 
 
 class ListScreen(Screen):
@@ -365,22 +384,25 @@ class ListScreen(Screen):
         self.fill()
 
     def on_screen_resume(self):
-        self.app.entries = [pending.read_state(e.path) if e.path.exists() else e
-                            for e in self.app.entries]
+        self.fill()
+
+    def on_entries(self):
         self.fill()
 
     def fill(self):
         st = self.app.st
         self.query_one("#head", Static).update(st.text((t("pending.list.title"), "accent", True)))
         view = self.query_one("#entries", ListView)
+        index = view.index or 0
         view.clear()
         entries = self.app.entries
         if not entries:
             view.append(ListItem(Static(st.text((t("pending.none"), "ok", False))), disabled=True))
         for entry in entries:
             view.append(ListItem(Static(self._entry_text(entry, st)), disabled=not entry.readable))
-        view.index = 0
-        view.focus()
+        view.index = min(index, max(len(entries) - 1, 0))
+        if self.is_current:
+            view.focus()
 
     @staticmethod
     def _entry_text(entry, st):
@@ -437,15 +459,46 @@ class PendingApp(App):
             self.theme = "redemoinho"
 
     def on_mount(self):
+        self.busy = False                    # a task owns the terminal: do not touch the screen
+        self.seen = pending.failures(self.entries)
+        self.mark = pending.fingerprint()
         self.push_screen(ListScreen())
+        self.set_interval(POLL_SECONDS, self.poll)
+
+    def poll(self):
+        if not self.busy and pending.fingerprint() != self.mark:
+            self.sync()
+
+    def sync(self):
+        """Read every pending file again, redraw the open screens and, when a task failed since the last
+        look, go back to the list and say which one."""
+        self.mark = pending.fingerprint()
+        self.entries = pending.discover()
+        failed = pending.failures(self.entries)
+        new, self.seen = failed - self.seen, failed
+        for screen in list(self.screen_stack):
+            if hasattr(screen, "on_entries"):
+                screen.on_entries()
+        if new:
+            self.back_to_list()
+            self.notify(t("pending.failed", tasks=", ".join(sorted({task for _, task, _ in new}))),
+                        severity="error", timeout=20)
+
+    def back_to_list(self):
+        while len(self.screen_stack) > 1 and not isinstance(self.screen, ListScreen):
+            self.pop_screen()
 
     # Effects go through these two methods, so tests replace them without a terminal.
     def record(self, path, key, value):
         return pending.record_answer(path, key, value)
 
     def execute(self, path, name, admin=False, danger=False):
-        with self.suspend():
-            return pending.run_and_wait(path, name, admin=admin, danger=danger)
+        self.busy = True
+        try:
+            with self.suspend():
+                return pending.run_and_wait(path, name, admin=admin, danger=danger)
+        finally:
+            self.busy = False
 
 
 def run(entries):
