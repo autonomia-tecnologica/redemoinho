@@ -33,6 +33,37 @@ quando são links. Sem alias de compatibilidade.
 O Herdr é usado direto; a CLI não o embrulha. O tema do Herdr (`brand/herdr/`) segue sendo gerado e
 mesclado por `redemoinho theme`.
 
+## Valores da casa
+
+Para IP, nomes e outras variáveis que **não são segredo**, a CLI guarda tudo num arquivo só da instância,
+`instance/values.yaml`; ninguém precisa editar arquivo à mão.
+
+```sh
+redemoinho set DNS_LL fe80::1 --export hosts/nas/etc/nas-dns-ll.env   # guarda e escreve o arquivo do deploy
+redemoinho set DNS_LL fe80::2        # troca o valor; o arquivo exportado é refeito
+redemoinho get DNS_LL                # mostra o valor
+redemoinho vars list                 # lista todos
+redemoinho unset DNS_LL              # apaga
+```
+
+Depois de mudar um valor que vai para uma máquina, rode o deploy (`redemoinho deploy nas --tags files`).
+
+O formato do `instance/values.yaml`:
+
+```yaml
+exports:                                   # opcional: arquivos .env gerados a partir dos valores
+  hosts/nas/etc/nas-dns-ll.env: [DNS_LL]   # caminho dentro da instância -> nomes que entram nele
+values:
+  DNS_LL: fe80::1
+```
+
+- O nome usa letras maiúsculas, números e `_`. O valor fica numa linha só.
+- Cada arquivo exportado fica com linhas `NOME=valor`, o formato que o deploy e as units já leem.
+- `--export` aceita só caminho dentro da instância e fica lembrado nas próximas vezes.
+- Os arquivos são gravados de uma vez (sem ficar pela metade) e com acesso só do dono.
+- Nomes que parecem senha, chave ou token (SENHA, TOKEN, KEY...) são recusados: senha a pessoa guarda por
+  conta própria no cofre dela; a CLI não mexe nisso.
+
 ## Completion
 
 ```sh
