@@ -23,7 +23,9 @@ brand/dist/
 # Instância privada: repo próprio dentro do checkout, não commitado
 instance/
 
-# Templates de mídia e jogo: clones aninhados, repo próprio (não submodule)
+# Repo de extras (redemoinho-extras) e os clones antigos de mídia e jogo, até a migração: clones
+# aninhados, repo próprio (não submodule)
+/extras/
 /media/
 /games/
 

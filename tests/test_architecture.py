@@ -87,6 +87,7 @@ IGNORED_PARTS = {
     "instance",
     "media",
     "games",
+    "extras",
 }
 
 # Freio de tamanho: limite por arquivo-fonte, acima disso quebra em módulo.
