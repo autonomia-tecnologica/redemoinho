@@ -54,6 +54,7 @@ SUITES := \
 	tools/desktop-vm \
 	tools/painel-enroll \
 	tools/web-test \
+	tools/model3d \
 	tools/pii-scan \
 	tools/bitwarden-helper
 
@@ -82,6 +83,7 @@ SUITE_tools/waydroid-helper := tools/waydroid-helper
 SUITE_tools/desktop-vm := tools/desktop-vm
 SUITE_tools/painel-enroll := tools/painel-enroll
 SUITE_tools/web-test := tools/web-test
+SUITE_tools/model3d := tools/model3d
 SUITE_tools/pii-scan := tools/pii-scan
 SUITE_tools/bitwarden-helper := tools/bitwarden-helper
 

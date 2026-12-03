@@ -24,6 +24,7 @@ import links            # noqa: E402
 import pending          # noqa: E402
 import theme_cmd        # noqa: E402
 import values_cmd       # noqa: E402
+import view3d_cmd       # noqa: E402
 from i18n import t      # noqa: E402
 
 PROGRAM = "redemoinho"
@@ -177,6 +178,7 @@ COMMANDS = {
     "claude-statusline": statusline_command,
     "completion": completion.main,
     "pending": pending.main,
+    "3d": view3d_cmd.main,
 }
 
 

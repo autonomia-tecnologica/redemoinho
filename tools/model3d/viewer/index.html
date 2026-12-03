@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redemoinho 3D</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/viewer.css">
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="stage"><canvas id="canvas"></canvas><p id="status" role="status"></p></div>
+<aside id="panel" aria-label="Controles">
+  <header>
+    <h1 id="title"></h1>
+    <p id="size" class="muted"></p>
+  </header>
+
+  <section>
+    <h2 data-t="views"></h2>
+    <div class="row" id="views"></div>
+  </section>
+
+  <section>
+    <h2 data-t="parts"></h2>
+    <ul id="parts"></ul>
+    <p class="muted hint" data-t="parts_hint"></p>
+  </section>
+
+  <section id="inspector" hidden>
+    <h2 id="sel-name"></h2>
+    <label class="field"><span data-t="color"></span><input type="color" id="sel-color"></label>
+    <label class="field"><span data-t="opacity"></span><input type="range" id="sel-opacity" min="5" max="100" value="100"></label>
+    <label class="check"><input type="checkbox" id="sel-wire"><span data-t="wire_part"></span></label>
+    <div class="row"><button type="button" id="sel-reset" data-t="reset_part"></button></div>
+  </section>
+
+  <section>
+    <h2 data-t="display"></h2>
+    <label class="check"><input type="checkbox" id="g-wire"><span data-t="wire_all"></span></label>
+    <label class="check"><input type="checkbox" id="g-edges" checked><span data-t="edges"></span></label>
+    <label class="check"><input type="checkbox" id="g-grid" checked><span data-t="grid"></span></label>
+  </section>
+
+  <section>
+    <h2 data-t="cut"></h2>
+    <div class="row" id="cut-axis"></div>
+    <label class="field"><span data-t="cut_pos"></span><input type="range" id="cut-pos" min="0" max="1000" value="500"></label>
+    <label class="check"><input type="checkbox" id="cut-flip"><span data-t="cut_flip"></span></label>
+  </section>
+</aside>
+<script type="module" src="/viewer.js"></script>
+</body>
+</html>

@@ -10,7 +10,9 @@ para quando a tarefa pede aquilo (lint, build de APK, cofre/scan).
 | [`dev.txt`](../deps/dev.txt) | `make lint` e a CI | ruff, mypy, shellcheck |
 | [`python.txt`](../deps/python.txt) | scripts e ferramentas em Python | python-yaml, python-pillow, python-cryptography, python-pytest, python-textual (a tela de `redemoinho pending`; os testes da tela pulam sem ele) |
 | [`android.txt`](../deps/android.txt) | `make apks` | jdk-openjdk e o Android SDK (platforms/android-35, build-tools/35.0.0) |
+| [`cad.txt`](../deps/cad.txt) | gerar objetos 3D (`tools/model3d/export.py`) | build123d, do **pip**, num ambiente isolado em `~/.local/share/redemoinho/cad-env` (não é `make deps`) |
 | [`secrets.txt`](../deps/secrets.txt) | cofre sops/age, `make secrets`, popup de segredo | sops, age, gitleaks, zenity |
 
-Só pacote do repositório oficial do Arch entra nas listas de pacote. O Android SDK
+Só pacote do repositório oficial do Arch entra nas listas de pacote (pacman). Pacote de pip entra em lista
+próprio (`cad.txt`), com versão exata e ambiente isolado, nunca no Python do sistema. O Android SDK
 não é pacote oficial: as instruções ficam em comentário no `android.txt`.

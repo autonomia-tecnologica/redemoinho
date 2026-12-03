@@ -6,7 +6,9 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 ## Responsabilidade
 
 - Ferramentas e scripts avulsos, um assunto por pasta. Inclui `redemoinho-cli` (a CLI única `redemoinho`:
-  harness, hooks, config, backlog, tema) e `atchi` (assistente de linha de comando).
+  harness, hooks, config, backlog, tema, visualizador de GLB) e `atchi` (assistente de linha de comando).
+  `model3d` guarda o visualizador 3D (página estática, three.js vendorizado) e o ajudante de exportação
+  que a IA usa para gerar objetos em GLB.
 - Estrutura fixa (freio `LayerShape`): a raiz de `tools/` só tem pastas, uma por assunto, nunca
   arquivo solto.
 - Ser folha: não importa código de `apps/`, `brand/`, `dotfiles/` nem `services/`.
@@ -55,6 +57,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | `docs/tools/tools.md` | índice das ferramentas e a regra "fica × migra" |
 | `tools/redemoinho-cli/` | a CLI única `redemoinho` e o adaptador de agente |
 | `tools/atchi/atchi/core/jev.py` | único ponto do Jev |
+| `tools/model3d/` | objetos 3D: `viewer/` (página do `redemoinho 3d`, `vendor/three` pinado, tokens da marca por CSS) `export.py` (nome, cor, metal e GLB a partir de build123d) e `check.py` (o spec JSON como teste: tamanhos, distâncias, interferência e z-fighting); guia em `docs/tools/model3d.md` |
 | `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |
 | `tools/secrets/` | escrita do cofre cifrado |
 | `tools/deploy-kit/` | motor de deploy LEGADO (pacote `deploy_kit`) usado por `hosts/`; o Ansible (`redemoinho deploy`) o substitui e a pasta sai do repo depois |

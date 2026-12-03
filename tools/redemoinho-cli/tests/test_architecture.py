@@ -48,6 +48,12 @@ HEADLESS_DOCS = (
 ALLOWED = {}
 EXPECTED_ALLOWED = frozenset()
 
+# The one declared server: the local read-only GLB viewer (architect decision, 2026-12-03; ARCH.md,
+# "Visualizador 3D"). It may only listen on the loopback address and serve files.
+SERVER_EXCEPTIONS = {
+    "view3d_cmd.py": "redemoinho 3d: read-only viewer on 127.0.0.1 for one GLB (architect decision, 2026-12-03)",
+}
+
 # Escape literals as they appear in the source text (`\\x1b` is the two characters backslash-x1b).
 CLEAR_SCREEN = re.compile(r"\\x1b\[2J")
 CURSOR_HOME = re.compile(r"\\x1b\[H")
@@ -163,6 +169,8 @@ class ArchitectureTest(unittest.TestCase):
     def test_no_src_module_opens_a_socket_or_server(self):
         bad = {}
         for path in sorted(SRC.glob("*.py")):
+            if path.name in SERVER_EXCEPTIONS:
+                continue
             if SOCKET_SERVER.search(path.read_text(encoding="utf-8")):
                 bad[path.name] = "socket/server"
         self.assertEqual(
@@ -462,6 +470,14 @@ class TmuxOwnerTest(unittest.TestCase):
 
     def test_subprocess_running_other_commands_is_not_an_effect(self):
         self.assertEqual(tmux_calls('subprocess.run(["git", "status"])\n'), [])
+
+
+    def test_the_server_exception_is_exactly_the_loopback_viewer(self):
+        self.assertEqual(set(SERVER_EXCEPTIONS), {"view3d_cmd.py"})
+        text = (SRC / "view3d_cmd.py").read_text(encoding="utf-8")
+        self.assertIn('HOST = "127.0.0.1"', text)
+        for forbidden in ("0.0.0.0", "do_POST", "do_PUT", "do_DELETE", "directory="):
+            self.assertNotIn(forbidden, text, forbidden)
 
 
 if __name__ == "__main__":

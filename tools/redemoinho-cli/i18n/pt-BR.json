@@ -387,5 +387,15 @@
   "pending.run.back": "Tecle Enter para voltar à tela.",
   "pending.run.done": "{name}: saiu com código {code}",
   "pending.ref": "referência: {ref}",
-  "pending.list.item": "{title}\n  {counts}"
+  "pending.list.item": "{title}\n  {counts}",
+  "view3d.description": "Opens a GLB on a local viewer (127.0.0.1 only) in the default browser. The page reloads when the file changes.",
+  "view3d.arg_file": "the .glb file to show",
+  "view3d.arg_port": "port to listen on (default: any free port)",
+  "view3d.arg_no_open": "do not open the browser; only print the address",
+  "view3d.not_glb": "Not a .glb file: {file}. Export the model as GLB (tools/model3d/export.py).",
+  "view3d.missing": "File not found: {file}",
+  "view3d.no_viewer": "Viewer files not found in {path}.",
+  "view3d.port": "Could not start the server: {reason}",
+  "view3d.serving": "Showing {file} at {url} (Ctrl+C stops)",
+  "view3d.stopped": "Stopped."
 }
