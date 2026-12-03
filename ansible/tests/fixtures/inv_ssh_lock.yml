@@ -1,0 +1,9 @@
+all:
+  hosts:
+    vps:
+      ansible_connection: local
+      redemoinho_features: [ssh_lock]
+      ssh_lock_tag: tag:servidor
+      vps_recovery_path: console do provedor, testado em 01/01/2026 (valor de teste)
+  vars:
+    redemoinho_instance_marker: fixture
