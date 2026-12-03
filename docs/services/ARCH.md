@@ -3,6 +3,9 @@
 Ficha da camada `services/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detalhe dos stacks.
 
+`services/` é legado em dissolução (decisão de 2026-12-02): cada stack vira role genérico em
+`ansible/`, e o valor real vai para a instância.
+
 ## Responsabilidade
 
 - Um stack por pasta (`compose.yaml`, units, scripts; o doc em `docs/services/<stack>.md`), rodando na máquina declarada em
@@ -12,8 +15,9 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 - Estrutura fixa (freio `LayerShape`): a raiz de `services/` só tem pastas, um stack por pasta, nunca
   arquivo solto.
 - Imagem sempre com tag exata; sem imagem oficial, `Dockerfile` no stack com versão fixa.
-- Deploy no NAS pelo clone `/srv/redemoinho`, que o `hosts/nas/deploy.py --apply` avança com
-  `pull --ff-only`; sem bare e sem hook `post-receive` no caminho.
+- Deploy no NAS pelo clone `/srv/redemoinho`, com `pull --ff-only`: o caminho principal é
+  `redemoinho deploy nas`, e o `hosts/nas/deploy.py --apply` é legado até ser apagado; sem bare e
+  sem hook `post-receive` no caminho.
 
 ## Proibido
 

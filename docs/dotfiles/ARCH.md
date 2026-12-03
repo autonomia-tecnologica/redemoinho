@@ -12,7 +12,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 ## Proibido
 
-- Elevar privilégio.
+- O código ou a sessão elevar privilégio por conta própria: comando com `sudo` pode existir, mas quem
+  aplica é a pessoa, depois de ver o que muda, o risco e a volta.
 - Gravar segredo em claro; o cofre é sempre cifrado.
 - Abrir janela, diálogo, som ou notificação no desktop da pessoa.
 - Importar `apps/`; o tema vem de `brand/dist/`, não de código de outra camada.
