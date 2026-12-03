@@ -43,6 +43,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
 - [`ARCH.md`](ARCH.md): contrato de desenho do repo.
+- [`docs/glossario.md`](docs/glossario.md): glossário em linguagem simples de tudo que o repo usa (ferramentas, máquinas, serviços e conceitos do projeto).
 - [`docs/development.md`](docs/development.md): padrão por linguagem, `make lint` e adoção de
   linguagem nova.
 - [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md): lista pública dos apps
