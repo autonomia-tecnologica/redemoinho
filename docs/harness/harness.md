@@ -1,13 +1,8 @@
-# Harness adicional do projeto
+# Harness
 
-Este é o harness do projeto: os documentos de trabalho que valem para quem mantém este repositório.
-Ele não é o `HARNESS.md` do workspace, o arquivo instalado em
-`~/.local/share/ai-workspace/harness/HARNESS.md`, que vence em segurança, isolamento e no que ele
-já declara.
-
-**Não confunda com a pasta pessoal de regras.** Aquela pasta é da pessoa, com os documentos dela, e o
-projeto não a lê nem a edita. A pasta do harness adicional é outra coisa, e é versionada junto com o
-projeto.
+Os documentos de regra do ambiente. O texto que entra em toda sessão é o `HARNESS.md`, instalado em
+`~/.local/share/ai-workspace/harness/HARNESS.md`; esta pasta é a fonte dele e é versionada junto com o
+repositório. Não existe harness de repo à parte: a regra é uma só.
 
 **Texto, não motor.** Esta pasta guarda só regra e declaração. O motor e o freio determinístico
 (o gate do Claude, o plugin de estado do OpenCode e as settings renderizadas) moram em

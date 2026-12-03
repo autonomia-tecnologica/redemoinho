@@ -107,7 +107,7 @@ itens:
 
   - id: F09
     regra: "Todo efeito tem um dono único; código novo não abre um segundo dono"
-    texto: "harness adicional do projeto (harness/choke-point.md)"
+    texto: "choke-point.md"
     tipo: check
     alvo: "tests/test_architecture.py (allowlist por efeito)"
     acao: "reprovar arquivo novo que emita o efeito fora da allowlist; a lista só encolhe"

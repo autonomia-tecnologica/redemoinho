@@ -34,10 +34,6 @@ não estiver claro; não leia a pasta.
 - **Workspace**: a instância do ambiente (a CLI `redemoinho`) que organiza o ambiente: repositórios, sessões e o
   código instalado.
 - **Repositório**: pasta de código versionada, aberta numa janela e numa sessão.
-- **Grupo**: os repos listados na mesma entrada de `groups` no `config.yaml`; repos do mesmo grupo se
-  leem (só leitura), e grupo é a única relação entre repos. A relação é declarada, nunca inferida.
-  **Repositório irmão** é o mesmo vínculo visto de um repo: o outro membro do grupo. Irmão não é
-  permissão de escrita; cada sessão edita o próprio repo e pede a edição ao irmão.
 - **Pasta livre**: pasta que não é repositório; entra na navegação, mas não vira repo.
 - **Pasta de Trabalho**: a pasta principal da pessoa.
 - **Sessão**: instância de agente com papel e raiz, relativa a um repositório.
@@ -55,14 +51,9 @@ não estiver claro; não leia a pasta.
 - **Choke point**: o dono único por efeito: o único ponto que desenha, chama `tmux`, escreve arquivo
   ou formata caminho; o resto pede a ele. Limita o espalhamento da mudança. Detalhe em
   `choke-point.md`.
-- **Harness adicional**: o harness próprio do repo (por convenção, `harness/`), inclusive o harness
-  pessoal de repo. É permitido; vale como regra daquele repo, lido só sob demanda, sem se sobrepor ao
-  `HARNESS.md` em segurança, isolamento e no que ele já declara.
 - **Allowlist**: a lista de exceções fixada por teste (as allowlists de
   `tests/arch_rules.py` e `tests/layer_shape.py`); só encolhe.
 - **Rastro**: o registro do que foi feito.
-- **Conferência**: conversa entre o repo da janela e os repos do grupo, cada um respondendo pelo próprio
-  repo.
 - **Fatia**: uma entrega de backlog.
 - **Refinada**: item com escopo, caminhos, aceite e validação fechados.
 - **Fio da meada**: o que já foi decidido e o que falta, guardados no item.

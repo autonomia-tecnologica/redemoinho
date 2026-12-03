@@ -23,11 +23,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 
 ## Sessões
 
-- A sessão é relativa a um repo. O que cruza repos, configuração e navegação também roda na sessão de
-  repo, com a leitura dos irmãos e a escrita em `~/.config`.
-- A sessão escreve no próprio repo, em `/tmp` e na config da máquina (`~/.config`, inclusive
-  `config.yaml`). Para mexer em outro repo, ela manda mensagem ao repo irmão; não edita. O repo irmão
-  recebe o pedido e decide na própria sessão.
+- A sessão é relativa a um repo e não acessa nada fora dele, salvo leitura das pastas XDG da pessoa
+  (Documents, Media e afins). Dentro do repo lê e escreve qualquer arquivo; o que for crítico (config da
+  máquina, settings, hooks, segredos) ela pergunta antes.
 - O harness vale em qualquer sessão. A cópia instalada do `HARNESS.md` é somente leitura; a regra muda
   no canônico, neste repositório.
 
