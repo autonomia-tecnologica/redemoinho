@@ -58,7 +58,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `hosts/vps/host/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
 | senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](docs/glossario.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
 | chave de acesso às máquinas (ssh) | `~/.ssh/id_ed25519`, da pessoa; a sessão de IA não tem chave nem acesso remoto | a pessoa |
-| o que a pessoa precisa fazer | pendência em `/tmp/pendencia-<sessao>.sh` (log em `/tmp/pendencia.log`); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve a pendência |
+| o que a pessoa precisa fazer | pendência em `pending/pendencia-<sessao>.sh` na raiz do checkout (gitignorada, criada sob demanda; `redemoinho pending` abre); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve a pendência |
 | trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
 | repos e scripts próprios da pessoa | `instance/repos/` e `instance/scripts/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
 | o que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` e o Lauda na instância | a pessoa decide a migração |
@@ -410,7 +410,7 @@ responde, antes do próximo passo.
 - A chave de deploy é da pessoa (`~/.ssh/id_ed25519`); a sessão não tem chave nem acesso remoto, e o deploy é manual · 2026-12-02 · redemoinho
 - Desenvolvimento do Redemoinho usa só branch, nunca worktree: worktree multiplica o custo de merge; sessão paralela é esperada e a fatia isola por caminho · 2026-12-02 · redemoinho
 - O desktop Linux é uma IDE no SO, não uma IDE: Sway, Waybar, tray, browser e terminal são a superfície; projetos de SO-como-IDE são referência, não cópia · 2026-12-02 · redemoinho
-- Pendência que precisa do acesso da pessoa é arquivo em `/tmp` (`/tmp/pendencia-<sessao>.sh`), com log em `/tmp/pendencia.log` e decisões em `/tmp/pendencia.decisoes`; a home não recebe nada e o script sai depois da validação · 2026-12-02 · geral
+- Pendência que precisa do acesso da pessoa é arquivo em `pending/` na raiz do checkout (`pending/pendencia-<sessao>.sh`, com log e decisões ao lado), gitignorada, com modo 0700, criada sob demanda; `redemoinho pending` só lista e roda o que estiver dentro dela, e recusa arquivo que não seja do usuário, seja gravável por outros ou tenha symlink; `/tmp` não é usado porque é público (quem invade injetaria uma pendência); o script sai depois da validação · 2026-12-03 · geral (substitui a decisão de 2026-12-02 sobre `/tmp`)
 - Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando (harness, tema, menu, backlog, deploy); não existem as CLIs `workspace` nem `ai-workspace`. O código mora em `tools/redemoinho-cli/` · 2026-12-02 · redemoinho
 - O `BACKLOG.md` não é versionado: fica na raiz do checkout, gitignored, como manda o harness; o histórico do que fechou fica no commit da entrega · 2026-12-02 · redemoinho
 - Codex é o terceiro agente suportado, ao lado de Claude Code e OpenCode: mesmo `HARNESS.md`, mesma política e diferença só no adaptador da CLI `redemoinho` · 2026-12-02 · geral
