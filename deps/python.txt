@@ -4,3 +4,4 @@ python-yaml
 python-pillow
 python-cryptography
 python-pytest
+python-textual
