@@ -88,6 +88,7 @@ class Decision:
     recommended: str | None = None
     risk: str = "normal"
     consequence: str = ""
+    after: list[str] = field(default_factory=list)  # tarefas que precisam de resultado ok antes
 
 
 @dataclass
@@ -120,8 +121,9 @@ class Pending:
                                needs, manual))
 
     def decision(self, key, question, options=(), recommended=None, risk="normal", consequence="",
-                 *, recomendada=None, risco=None, consequencia=None):
+                 *, recomendada=None, risco=None, consequencia=None, after=()):
         # Os nomes em pt-BR (recomendada, risco, consequencia) são apelidos aceitos.
+        # after: nomes de tarefas que precisam ter resultado ok no log antes da decisão valer.
         recommended = recomendada if recomendada is not None else recommended
         risk = risco if risco is not None else risk
         consequence = consequencia if consequencia is not None else consequence
@@ -130,21 +132,48 @@ class Pending:
         options = list(options)
         if recommended is not None and options and recommended not in options:
             raise ValueError(f"recomendada {recommended!r} não está nas opções de {key}")
-        self.decisions.append(Decision(key, question, options, recommended, risk, consequence))
+        if isinstance(after, str):
+            raise ValueError(f"after é uma lista de nomes de tarefas, não um texto: {key}")
+        after = [str(name) for name in after]
+        if len(set(after)) != len(after):
+            raise ValueError(f"after repete tarefa em {key}: {after}")
+        self.decisions.append(Decision(key, question, options, recommended, risk, consequence, after))
 
     # -- estado (log e decisões) -----------------------------------------------------------
-    def answers(self) -> dict[str, str]:
-        """Última resposta gravada por key, desta sessão."""
-        found: dict[str, str] = {}
+    def _raw_answers(self) -> dict[str, tuple[str, str | None]]:
+        """Última linha de cada key desta sessão: (valor, timestamp; None em linha sem timestamp)."""
+        found: dict[str, tuple[str, str | None]] = {}
         if not DECISOES.is_file():
             return found
         for line in DECISOES.read_text(encoding="utf-8", errors="replace").splitlines():
             session, _, rest = line.partition(" ")
             if session != self.session or "=" not in rest:
                 continue
+            rest, _, ts = rest.partition("\t")
             key, _, value = rest.partition("=")
-            found[key] = value
+            found[key] = (value, ts or None)
         return found
+
+    @staticmethod
+    def _waiting(d: Decision, results: dict[str, dict]) -> list[str]:
+        """Tarefas de `after` sem resultado ok no log: a decisão fica travada enquanto houver."""
+        return [name for name in d.after if not results.get(name, {}).get("ok")]
+
+    @staticmethod
+    def _valid(d: Decision, ts: str | None, results: dict[str, dict]) -> bool:
+        """Sem `after`, qualquer resposta vale. Com `after`, só vale a gravada depois (timestamp
+        estrito) do último resultado ok de cada tarefa; resposta sem timestamp não vale."""
+        if not d.after:
+            return True
+        if Pending._waiting(d, results) or ts is None:
+            return False
+        return all(ts > results[name]["at"] for name in d.after)
+
+    def answers(self) -> dict[str, str]:
+        """Resposta válida por key, desta sessão (a que está travada ou velha não conta)."""
+        raw, results, by = self._raw_answers(), self.results(), {d.key: d for d in self.decisions}
+        return {key: value for key, (value, ts) in raw.items()
+                if key not in by or self._valid(by[key], ts, results)}
 
     def results(self) -> dict[str, dict]:
         """Último resultado no log por tarefa, desta sessão."""
@@ -189,7 +218,8 @@ class Pending:
             "decisions": [
                 {"key": d.key, "question": d.question, "options": d.options,
                  "recommended": d.recommended, "risk": d.risk, "consequence": d.consequence,
-                 "answer": answers.get(d.key)}
+                 "answer": answers.get(d.key), "after": d.after,
+                 "waiting": self._waiting(d, results), "locked": bool(self._waiting(d, results))}
                 for d in self.decisions
             ],
             "tasks": [
@@ -229,7 +259,7 @@ class Pending:
             print(s.bold("\nJá feito"))
             for d in self.done_items:
                 print(f"  {s.ok('✔')} {d.text}" + (s.dim(f"  ({d.ref})") if d.ref else ""))
-        answers = self.answers()
+        answers, results = self.answers(), self.results()
         if self.decisions:
             print(s.bold("\nDecisões") + s.dim("  (decisoes | responder)"))
             for d in self.ordered_decisions():
@@ -239,7 +269,10 @@ class Pending:
                     print(f"    {s.dim(d.consequence)}")
                 if d.recommended:
                     print(f"    recomendada: {d.recommended}")
-                if d.key in answers:
+                waiting = self._waiting(d, results)
+                if waiting:
+                    print(f"    {s.warn('espera:')} {', '.join(waiting)}")
+                elif d.key in answers:
                     print(f"    {s.ok('respondida:')} {answers[d.key]}")
         print(s.bold("\nComandos") + s.dim("  (<este-script> <tarefa> | todas)"))
         for i, t in enumerate(self.tasks, 1):
@@ -318,8 +351,13 @@ class Pending:
         if not value or (by[key].options and value not in by[key].options):
             print(self.s.err(f"resposta inválida para {key}: {value!r}"), file=sys.stderr)
             return 2
+        waiting = self._waiting(by[key], self.results())
+        if waiting:
+            print(self.s.err(f"decisão {key} travada, espera: {', '.join(waiting)}"), file=sys.stderr)
+            return 2
+        ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         with DECISOES.open("a", encoding="utf-8") as fh:
-            fh.write(f"{self.session} {key}={value}\n")
+            fh.write(f"{self.session} {key}={value}\t{ts}\n")
         return 0
 
     def answer(self) -> int:
@@ -334,6 +372,12 @@ class Pending:
         args = sys.argv[1:] if argv is None else argv
         alvo = args[0] if args else ""
         by = {t.name: t for t in self.tasks}
+        bad = [f"{d.key} -> {n}" for d in self.decisions for n in d.after
+               if n not in by or by[n].manual]
+        if bad:
+            print(self.s.err("after aponta tarefa desconhecida ou só mostra: " + ", ".join(bad)),
+                  file=sys.stderr)
+            sys.exit(2)
         if alvo == "":
             code = self.show_list()
         elif alvo == "--json":

@@ -86,8 +86,11 @@ PY
 
 ## Decisões
 
-- A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor` em
+- A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor<TAB><timestamp>` em
   `/tmp/pendencia.decisoes`; vale a última de cada key.
+- Decisão que julga um resultado declara `after=["tarefa", ...]`: fica travada (a tela mostra
+  `espera: <tarefa>`, `responder` recusa) até todas essas tarefas terem resultado ok no log, e a
+  resposta só vale se foi gravada depois desse resultado. Sem `after`, a decisão não trava.
 - A sessão lê esse arquivo e registra no `ARCH.md`, no arquivo de decisões ou no backlog, conforme o
   caso.
 
