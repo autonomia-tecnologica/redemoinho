@@ -182,7 +182,7 @@ desta fatia. O usuário e o token de leitura estão descritos em
 ## Validação
 
 ```sh
-PYTHON=~/Repos/.worktrees/.venv/bin/python
+PYTHON=.venv/bin/python   # venv na raiz do repo (python3 -m venv .venv), como em deps/dev.txt
 $PYTHON -m pytest -q hosts/vps/host/painel
 $PYTHON -m pytest -q hosts/vps/scripts/tests
 $PYTHON hosts/vps/scripts/render.py /tmp/saida-painel

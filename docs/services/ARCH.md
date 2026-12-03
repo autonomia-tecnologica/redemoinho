@@ -56,7 +56,7 @@ serviço vai ponto a ponto entre o aparelho e o nó dono do host, sem passar pel
 | caminho | o que é |
 |---|---|
 | `services/<stack>/compose.yaml` | stack e tag exata da imagem |
-| `services/<stack>/README.md` | contrato, endpoint e como operar |
+| `docs/services/<stack>.md` | contrato, endpoint e como operar |
 | `services/<stack>/systemd/`, `bin/` | units e scripts do stack |
 | `services/caddy/` | borda: compose, Dockerfile e o Caddy da casa |
 | `services/backup/` | backup diário do NAS, com subida ao B2 |

@@ -11,7 +11,7 @@ a privacidade e a regra de regravar em `kvaesitso.md`.
 
 ## Launcher escolhido
 
-O launcher oficial é o **Kvaesitso** (decisão do <usuario>, 30/11/2026; é o que ele usa no A17).
+O launcher oficial é o **Kvaesitso** (decisão da pessoa, 30/11/2026; é o que ele usa no A17).
 É FOSS, instala como app normal, lê o formato ADW de pacote de ícones e aceita o filtro
 `app.lawnchair.icons.THEMED_ICON` para o modo temático. Não pede root nem Shizuku.
 

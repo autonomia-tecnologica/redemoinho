@@ -10,8 +10,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 - Estrutura fixa (freio `LayerShape`): a raiz de `tools/` só tem pastas, uma por assunto, nunca
   arquivo solto.
 - Ser folha: não importa código de `apps/`, `brand/`, `dotfiles/` nem `services/`.
-- Guardar script reutilizável do repo; script ou pasta solta de uso pessoal mora em `~/Scripts`,
-  fora do checkout.
+- Guardar script reutilizável do repo; script ou pasta solta de uso pessoal mora em `instance/scripts/`,
+  privada e fora do git público.
 
 ## Proibido
 
@@ -43,7 +43,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 ## Integração externa
 
 - `tools/atchi` chama o Jev, seu único serviço externo.
-- `tools/redemoinho-cli` fala com a ferramenta de sessão (Claude Code, OpenCode) pelo adaptador; toda
+- `tools/redemoinho-cli` fala com a ferramenta de sessão (Claude Code, OpenCode ou Codex) pelo adaptador; toda
   diferença entre agentes passa por ele.
 - `tools/secrets` lê e escreve o cofre cifrado do `dotfiles/`; é a exceção de caminho declarada.
 
