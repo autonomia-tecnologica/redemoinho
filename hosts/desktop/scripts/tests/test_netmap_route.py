@@ -14,7 +14,7 @@ from catalog_fixtures import REAL_CATALOG  # noqa: E402
 
 
 def test_real_catalog_netmap_is_admin_authelia_on_nas():
-    """: mapa textual da rede no NAS, em 127.0.0.1:8094, atrás do Authelia e do gate admin."""
+    """Item 138: mapa textual da rede no NAS, em 127.0.0.1:8094, atrás do Authelia e do gate admin."""
     data = render.load_catalog(REAL_CATALOG)
     netmap = next(s for s in data["services"] if s["name"] == "netmap")
     assert netmap["host"] == "map"

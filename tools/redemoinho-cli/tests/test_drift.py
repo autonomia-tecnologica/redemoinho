@@ -105,7 +105,7 @@ class DriftTest(unittest.TestCase):
 
     # 6 ---------------------------------------------------------------------------------------
     def test_prose_and_anti_example_paths_are_ignored(self):
-        text = HARNESS + "\nIgnore `docs/a lista de pendencias`, `TODO.md` or `script_2.py`.\n"
+        text = HARNESS + "\nIgnore `docs/BACKLOG.md`, `TODO.md` or `script_2.py`.\n"
         (self.source / "HARNESS.md").write_text(text, encoding="utf-8")
         (self.installed / "HARNESS.md").write_text(text, encoding="utf-8")
         self.write_record()
@@ -154,7 +154,7 @@ class DriftTest(unittest.TestCase):
         self.assertTrue(keys)
         self.assertEqual(sorted(key for key in keys if key not in strings), [])
 
-    # 12 () ---------------------------------------------------------------------------
+    # 12 (item 95) ---------------------------------------------------------------------------
     def test_install_dir_override_at_the_clone_resolves_the_harness_outside_app(self):
         """AT_WS_INSTALL_DIR=.../app (install.sh's clone) must not send drift into .../app/harness."""
         layout = self.home / ".local" / "share" / "ai-workspace"

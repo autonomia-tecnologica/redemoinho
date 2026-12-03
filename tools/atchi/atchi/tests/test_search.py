@@ -1,4 +1,4 @@
-"""The global search (B-21, /3): the engine and `atchi search`.
+"""The global search (B-21, fatia 1/3): the engine and `atchi search`.
 
 No network and no model. Each test has its own Working Folder in a scratch
 directory, so what one writes is never what another finds.
@@ -104,7 +104,7 @@ class TheEngine(Search):
         hits = [h for h in search.search("guarda-chuva") if h["kind"] == "row"]
         self.assertEqual(len(hits), 1)
         self.assertEqual((hits[0]["where"], hits[0]["field"]), ("item", "name"))
-        self.assertEqual(hits[0]["id"], "branch")
+        self.assertEqual(hits[0]["id"], "ITEM-1")
 
     def test_a_field_that_is_not_searchable_is_not_read(self):
         # `desc` is declared without `searchable`: a word that lives only there

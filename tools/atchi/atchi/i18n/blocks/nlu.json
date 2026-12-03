@@ -13,7 +13,7 @@
     "error.no_title": "Não achei {table} com \"{text}\" no título.",
     "ask.which_hour": "Meia de qual hora? Diga a hora junto, como em `duas e meia`.",
     "ask.which_field": "Em que campo fica {text}? Esta tabela não declara um campo de dia em aberto.",
-    "ask.which_row": "Mais de um registro bate com o que você disse. Qual deles?\n{text}\nRepita o pedido com o identificador (por exemplo, ``).",
+    "ask.which_row": "Mais de um registro bate com o que você disse. Qual deles?\n{text}\nRepita o pedido com o identificador (por exemplo, `item 3`).",
     "ask.which_number": "Mais de um número solto na frase ({text}): qual deles é o registro? Repita o pedido com o identificador (por exemplo, `tarefa 3`) e deixe os outros presos ao campo deles (`projeto 2`).",
     "ask.edit_what": "O que você quer mudar em {text}? Diga o campo e o valor novo, como `prazo sexta`.",
     "ask.edit_confirm": "Editar {id}?\n\nO que muda:\n\n{changes}\n\nConfirma?",

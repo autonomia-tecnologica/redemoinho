@@ -1,4 +1,4 @@
-"""Parser for the unified a lista de pendencias format (see ~/.claude/CLAUDE.md, section Backlog)."""
+"""Parser for the unified BACKLOG.md format (see ~/.claude/CLAUDE.md, section Backlog)."""
 import re
 from pathlib import Path
 

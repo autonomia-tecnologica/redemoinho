@@ -49,8 +49,8 @@ Situações:
 | R22 | Harness/como-conduzir | comando administrativo é decisão da pessoa: a sessão pede fora do painel do agente, mostra o comando inteiro e espera a autorização; nunca executa por conta própria, nem por caminho indireto | mantida | `HARNESS.md` (Ambiente); `regras/permissions.md`; forçada em `enforced.yaml` (F03, por categoria) | a lista de comandos da categoria é dado do freio |
 | R23 | Harness/commit-e-backup | git local é histórico; backup é HD e nuvem, com script próprio; o remoto foi deletado | pessoal | fica fora | infra de backup da pessoa |
 | R24 | Harness/commit-e-backup | scan de segredos antes de todo commit; achado diz onde, nunca o valor; arquivo ignorado não viaja mas segredo em claro fica fora | mantida | `HARNESS.md` (Commits); `regras/commits.md`; forçada (F01) | o comando de scan da ferramenta da pessoa não entra |
-| R25 | Harness/regras-de-agente | backlog é `a lista de pendencias` na raiz, sem outro caminho; repo sem ele não tem tarefas; não criar vazio | mantida | `regras/backlog.md` (Arquivo) | |
-| R26 | Harness/regras-de-agente | `a lista de pendencias` nunca commitado: `/a lista de pendencias` no `.gitignore` | mantida | `regras/backlog.md`; forçada (F04) | |
+| R25 | Harness/regras-de-agente | backlog é `BACKLOG.md` na raiz, sem outro caminho; repo sem ele não tem tarefas; não criar vazio | mantida | `regras/backlog.md` (Arquivo) | |
+| R26 | Harness/regras-de-agente | `BACKLOG.md` nunca commitado: `/BACKLOG.md` no `.gitignore` | mantida | `regras/backlog.md`; forçada (F04) | |
 | R27 | Harness/regras-de-agente | backlog escrito em pt-BR, em todo repo | mantida | `regras/backlog.md` (Arquivo) | |
 | R28 | Harness/regras-de-agente | só o que está aberto; item feito sai ao fechar a fatia | mantida | `regras/backlog.md` (Arquivo) | |
 | R29 | Harness/regras-de-agente | id inteiro, incremental, sem prefixo; topo guarda o próximo id; id nunca se reusa | mantida | `regras/backlog.md` (Arquivo) | |

@@ -140,7 +140,7 @@ def test_api_icon_falls_back_to_the_catalog_name_when_host_differs():
 
 
 def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
-    """: redemoinho://<slug>; o host do link é o próprio slug."""
+    """Item 184: redemoinho://<slug>; o host do link é o próprio slug."""
     painel = app.api_item({
         "name": "painel", "href": "redemoinho://painel", "groups": ["admins"],
         "label": "Painel", "description": "Painel da casa",
@@ -182,7 +182,7 @@ def test_front_is_the_same_for_everyone(tmp_path):
 
 
 def test_front_uses_linux_mono_and_switches_to_google_sans_on_android():
-    """: o mesmo front; mono no desktop, Google Sans quando app.js vê Android."""
+    """Item 229: o mesmo front; mono no desktop, Google Sans quando app.js vê Android."""
     js = (app.STATIC_DIR / "app.js").read_text(encoding="utf-8")
     css = (app.STATIC_DIR / "app.css").read_text(encoding="utf-8")
     assert 'if (IS_ANDROID) {' in js

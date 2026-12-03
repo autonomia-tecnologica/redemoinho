@@ -70,6 +70,6 @@ def test_invalid_input_exits_2(tmp_path, capsys):
     reason="app/index.html é gerado no NAS; precisa de NETMAP_DATA",
 )
 def test_versioned_page_is_up_to_date():
-    """O app/index.html do repo tem de refletir os YAMLs atuais (aceite do )."""
+    """O app/index.html do repo tem de refletir os YAMLs atuais (aceite do item 138)."""
     assert VERSIONED.is_file(), "rode python3 services/netmap/build.py"
     assert build.main(["--check", "--data", os.environ["NETMAP_DATA"], "--out", str(VERSIONED.parent)]) == 0

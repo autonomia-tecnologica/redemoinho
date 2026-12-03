@@ -83,9 +83,9 @@ class TheReadsApply(ConfirmCase):
 
     def test_view_runs_without_confirmation(self):
         self.seed()
-        result = self.ask("ver ")
+        result = self.ask("ver item 1")
         self.assertEqual(result.kind, "answer")
-        self.assertIn("branch", result.text)
+        self.assertIn("ITEM-1", result.text)
 
 
 class TheWritesAsk(ConfirmCase):
@@ -105,44 +105,44 @@ class TheWritesAsk(ConfirmCase):
 
     def test_edit_asks_with_the_field_diff(self):
         self.seed()
-        result = self.ask("edita  valor 5")
+        result = self.ask("edita item 1 valor 5")
         self.assertEqual(result.kind, "question")
         self.assertIn("valor", result.text)
         self.assertIsNone(store.load("item")[0].get("value"))
 
     def test_edit_applies_when_confirmed(self):
         self.seed()
-        result = self.ask("edita  valor 5", confirmed=True)
+        result = self.ask("edita item 1 valor 5", confirmed=True)
         self.assertEqual(result.kind, "answer")
         self.assertEqual(store.load("item")[0]["value"], 5)
 
     def test_cancel_asks_and_keeps_the_row_open(self):
         self.seed()
-        result = self.ask("cancela  motivo sumiu")
+        result = self.ask("cancela item 1 motivo sumiu")
         self.assertEqual(result.kind, "question")
         self.assertNotEqual(store.load("item")[0].get("status"), "cancelled")
 
     def test_cancel_applies_when_confirmed(self):
         self.seed()
-        self.ask("cancela  motivo sumiu", confirmed=True)
+        self.ask("cancela item 1 motivo sumiu", confirmed=True)
         row = store.load("item")[0]
         self.assertEqual(row["status"], "cancelled")
         self.assertIn("sumiu", row.get("desc", ""))
 
     def test_delete_asks_and_keeps_the_row(self):
         self.seed()
-        result = self.ask("apaga ")
+        result = self.ask("apaga item 1")
         self.assertEqual(result.kind, "question")
         self.assertEqual(len(store.load("item")), 1)
 
     def test_delete_applies_when_confirmed(self):
         self.seed()
-        result = self.ask("apaga ", confirmed=True)
+        result = self.ask("apaga item 1", confirmed=True)
         self.assertEqual(result.kind, "answer")
         self.assertEqual(store.load("item"), [])
 
     def test_an_edit_of_a_row_that_does_not_exist_is_refused_not_asked(self):
-        result = self.ask("edita  valor 4")
+        result = self.ask("edita item 56 valor 4")
         self.assertNotEqual(result.kind, "question")
         self.assertIn("56", result.text)
         self.assertEqual(store.load("item"), [])
@@ -160,12 +160,12 @@ class TheWordTakesYes(ConfirmCase):
     def test_a_write_with_yes_applies(self):
         code, text = self.words("ask", "--yes", "cria item comprar pão")
         self.assertEqual(code, 0)
-        self.assertIn("branch", text)
+        self.assertIn("ITEM-1", text)
         self.assertEqual(store.load("item")[0]["name"], "comprar pão")
 
     def test_a_delete_with_yes_applies(self):
         self.words("ask", "--yes", "cria item comprar pão")
-        code, _ = self.words("ask", "--yes", "apaga ")
+        code, _ = self.words("ask", "--yes", "apaga item 1")
         self.assertEqual(code, 0)
         self.assertEqual(store.load("item"), [])
 

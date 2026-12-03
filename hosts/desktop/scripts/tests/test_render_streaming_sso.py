@@ -32,7 +32,7 @@ def _nas_block() -> str:
 
 
 def test_real_catalog_streaming_is_guest_authelia_on_nas():
-    """: saiu o `login: app`; o Streaming é guest com o Authelia (um fator), no NAS."""
+    """Item 252: saiu o `login: app`; o Streaming é guest com o Authelia (um fator), no NAS."""
     streaming = _streaming()
     assert streaming["host"] == "streaming"
     assert streaming["node"] == "nas"

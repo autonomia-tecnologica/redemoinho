@@ -1,4 +1,4 @@
-"""Tests for the generic administrative-command rule (backlog ).
+"""Tests for the generic administrative-command rule (backlog item 176).
 
 The rule is a category, not a tool: the written harness never names an elevation program, and the
 deterministic brake denies the category through the `admin` list in `harness/enforced.yaml`.

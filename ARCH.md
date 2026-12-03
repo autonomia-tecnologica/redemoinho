@@ -185,7 +185,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 
 ## Backlog
 
-- Um arquivo local e não versionado, `a lista de pendencias`, com id global e `Próximo id` no topo; entrega concluída sai do arquivo.
+- Um arquivo local e não versionado, `BACKLOG.md`, com id global e `Próximo id` no topo; entrega concluída sai do arquivo.
 - `## Refinadas` e `## A refinar` são o estado; dentro deles, a área é um `###` e o item é `####`.
 - Áreas fixas, nesta ordem de atenção: Segurança, Serviços, Tema Linux, Tema Android, Identidade,
   Arquitetura. `## Outros` fica fora do despacho.
@@ -329,7 +329,7 @@ responde, antes do próximo passo.
 - Os repos por assunto `redemoinho-media` e `redemoinho-games` são templates, como o `redemoinho`; a instância é única e vive em `instance/` do checkout do `redemoinho`, sempre, e guarda o conteúdo real de mídia e jogo. Os clones de trabalho ficam em `media/` e `games/`, como repos aninhados fora do git do público (não são submodules); o histórico dos templates sobe reescrito/sanitizado, e o histórico real fica na instância · 2026-12-02 · redemoinho
 - Pendência que precisa do acesso da pessoa é arquivo em `/tmp` (`/tmp/pendencia-<sessao>.sh`), com log em `/tmp/pendencia.log` e decisões em `/tmp/pendencia.decisoes`; a home não recebe nada e o script sai depois da validação · 2026-12-02 · geral
 - Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando (harness, tema, menu, backlog, deploy); não existem as CLIs `workspace` nem `ai-workspace`. O código mora em `tools/redemoinho-cli/` · 2026-12-02 · redemoinho
-- O `a lista de pendencias` não é versionado: fica na raiz do checkout, gitignored, como manda o harness; o histórico do que fechou fica no commit da entrega · 2026-12-02 · redemoinho
+- O `BACKLOG.md` não é versionado: fica na raiz do checkout, gitignored, como manda o harness; o histórico do que fechou fica no commit da entrega · 2026-12-02 · redemoinho
 - Codex é o terceiro agente suportado, ao lado de Claude Code e OpenCode: mesmo `HARNESS.md`, mesma política e diferença só no adaptador da CLI `redemoinho` · 2026-12-02 · geral
 - Unificação visual de app de terceiro tenta primeiro o esquema de cor nativo; se não der, um tema nativo; se nenhum dos dois, o limite fica documentado na superfície · 2026-12-02 · redemoinho
 - O Firefox não recebe CSS do Redemoinho: usa o tema nativo (Blue) e, na nova aba, o mesmo papel de parede do desktop como wallpaper personalizado; a borda do Sway não é desenhada nele · 2026-12-02 · redemoinho

@@ -5,7 +5,7 @@ because translating vocabulary and translating text are the same job (§5). One
 file per subject under `atchi/i18n/vocabulary/`, na língua do produto, como os
 blocos de texto.
 
-Where the line between data and code runs is 's own decision, and this
+Where the line between data and code runs is item 15's own decision, and this
 module is one half of it: the slang and jargon map is data (here), the mechanical
 tolerance is algorithm (the normalizer), and the date, time and number grammar is
 code (the grammar). So nothing in these files is conditional: a word whose

@@ -19,7 +19,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
-| Fundação | `src/paths.py`, `src/yaml_min.py`, `src/i18n.py`, `src/colors.py`, `src/backlog.py`, `i18n/` | dono único dos caminhos da config, do estado e da cópia instalada; leitor/escritor do subconjunto YAML; texto ao usuário; sequências ANSI para saída de texto; parser do `a lista de pendencias` | importar camada acima; abrir processo; chamar serviço externo; escrever conteúdo de estado |
+| Fundação | `src/paths.py`, `src/yaml_min.py`, `src/i18n.py`, `src/colors.py`, `src/backlog.py`, `i18n/` | dono único dos caminhos da config, do estado e da cópia instalada; leitor/escritor do subconjunto YAML; texto ao usuário; sequências ANSI para saída de texto; parser do `BACKLOG.md` | importar camada acima; abrir processo; chamar serviço externo; escrever conteúdo de estado |
 | Núcleo | `src/lib.py`, `src/agents/` | config, perfis e settings geradas; adaptadores que traduzem um perfil em arquivos de harness e linha de comando | executar o agente; importar camada acima; desenhar interface |
 | Serviços | `src/drift.py`, `src/completion.py` | doctor do harness instalado; completion de bash, zsh e fish gerado do `commands.json` | escrever a config; importar camada acima |
 | Instalação e tema | `src/installer.py`, `src/config_cmd.py`, `src/links.py`, `src/theme_cmd.py` | instalação/remoção com manifesto e backup; `harness update`; link `~/.local/bin/redemoinho` e nomes antigos; geração e adoção do tema | executar comando administrativo; executar o agente |
@@ -65,7 +65,7 @@ Todo efeito tem um dono; o resto pede a ele.
 | registro do que a config já ofereceu | `src/config_cmd.py` | `load_offered`/`save_offered` em `$WS_STATE/config-offered.json` |
 | link `~/.local/bin/redemoinho` e nomes antigos | `src/links.py` (`step`) | `redemoinho harness update` |
 | hooks do gate nas settings do Claude | `src/installer.py` (`install_claude_hooks`) | `redemoinho hooks install` |
-| parser do `a lista de pendencias` | `src/backlog.py` | funções do módulo; formato do backlog não é reimplementado |
+| parser do `BACKLOG.md` | `src/backlog.py` | funções do módulo; formato do backlog não é reimplementado |
 | deploy de máquina | `src/deploy_cmd.py` | `redemoinho deploy nas`, `vps` ou `desktop` (`--check` só mostra); o Ansible é o motor e os playbooks vivem em `<instância>/hosts/<pasta>/ansible/` |
 | tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/theme/make_theme.py` e adota em `~/.config` |
 | status line do Claude | `brand/desktop/claude-statusline.py` | `redemoinho claude-statusline` roda o script da camada de marca |
@@ -128,9 +128,9 @@ decisão de renomeá-los (ver dívidas).
 - Código em inglês: identificadores, comentários e docstrings; `tests/test_code_language.py` é o freio.
 - Texto ao usuário por i18n, em `i18n/pt-BR.json`; pt-BR é o locale principal. Outro locale entra como
   arquivo novo em `i18n/`, sem texto no código. As descrições de `commands.json` são dado da allowlist.
-- Este `ARCH.md` é escrito em pt-BR, como o `a lista de pendencias`.
+- Este `ARCH.md` é escrito em pt-BR, como o `BACKLOG.md`.
 - Contratos externos continuam strings e não seguem a regra de identificador: os campos de
-  `enforced.yaml`, os rótulos do `a lista de pendencias` e as chaves de config.
+  `enforced.yaml`, os rótulos do `BACKLOG.md` e as chaves de config.
 
 ## Dívidas conhecidas
 

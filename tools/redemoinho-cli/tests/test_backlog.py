@@ -1,6 +1,6 @@
 """Tests for src/backlog.py.
 
-Every a lista de pendencias is synthetic and written to a temporary directory; no real backlog is read.
+Every BACKLOG.md is synthetic and written to a temporary directory; no real backlog is read.
 """
 import os
 import sys
@@ -21,7 +21,7 @@ class BacklogTest(unittest.TestCase):
         self.root = Path(self._tmp.name)
 
     def parse(self, text):
-        path = self.root / "a lista de pendencias"
+        path = self.root / "BACKLOG.md"
         path.write_text(text, encoding="utf-8")
         items = backlog.parse(path)
         self.assertIsNotNone(items)
@@ -484,7 +484,7 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual(items[0]["status"], "ready")
 
     def _write(self, text):
-        path = self.root / "a lista de pendencias"
+        path = self.root / "BACKLOG.md"
         path.write_text(text, encoding="utf-8")
         return path
 

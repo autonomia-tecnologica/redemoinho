@@ -117,7 +117,7 @@ services:
     description: Está de pé
     port: 3001
     exposure: admin
-    note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host, desde 29/11/2026; ). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Login pelo Authelia (forward_auth, admins), gate de IP admin; sem login próprio no Kuma se o 2.x deixar (ver services/uptime-kuma/README.md).
+    note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host, desde 29/11/2026; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Login pelo Authelia (forward_auth, admins), gate de IP admin; sem login próprio no Kuma se o 2.x deixar (ver services/uptime-kuma/README.md).
 
   - name: metrics
     node: nas

@@ -87,7 +87,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_backlog_runs_against_the_monorepo_backlog(self):
-        if not (ROOT.parent.parent / "a lista de pendencias").is_file():
+        if not (ROOT.parent.parent / "BACKLOG.md").is_file():
             self.skipTest("checkout without the monorepo backlog")
         listing = self.run_cli("backlog", "list")
         self.assertEqual(listing.returncode, 0, listing.stderr)
@@ -115,7 +115,7 @@ class CliTest(unittest.TestCase):
 class BacklogPathTest(unittest.TestCase):
     def test_backlog_is_the_monorepo_root_file(self):
         root = Path("/repo/tools/redemoinho-cli")
-        self.assertEqual(cli.backlog_path(root), Path("/repo/a lista de pendencias"))
+        self.assertEqual(cli.backlog_path(root), Path("/repo/BACKLOG.md"))
 
 
 class CompletionTest(unittest.TestCase):

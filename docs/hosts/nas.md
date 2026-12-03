@@ -43,7 +43,7 @@ em produção. O clone da instância (`redemoinho-instancia.git`) já existe e e
 
 O `core` (`/srv/redemoinho`) já declara o repo público e a deploy key no manifesto; enquanto
 a aplicação no NAS não for feita, o bare antigo ainda é o que atualiza produção. A ordem e o ponto de
-volta estão em [Remote git do redemoinho](#remote-git-do-redemoinho-branch).
+volta estão em [Remote git do redemoinho](#remote-git-do-redemoinho-item-273-01122026).
 
 A tabela abaixo continua como **referência histórica** do que foi instalado à mão. O que está no
 manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não está (ex.: `daemon.json`,
@@ -95,7 +95,7 @@ Sem `instance/hosts/nas/deploy.yaml`, `deploy.py` para com `deploy: falta o mani
 
 Hoje o `/etc/crypttab` do NAS está vazio: o NVMe ainda não chegou e o HD de backup (LUKS) não abre no boot,
 porque a senha é digitada à mão por `backup-mount`. O espelho `hosts/nas/etc/crypttab` já traz a linha do NVMe
-para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-branch). As
+para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-item-293-02122026). As
 demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
 
 ## Cifra do NVMe (02/12/2026)

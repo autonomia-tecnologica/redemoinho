@@ -83,7 +83,7 @@ def luna_java(tokens: dict) -> str:
         " * <p>",
         " * Único artefato Android dos APKs da suíte: o app de aplicações (WebView) e o Alertas",
         f" * consomem esta classe e o `colors.xml` gerado na mesma rodada. O tema é só o escuro",
-        f" * (ARCH.md, ); a fonte é {android['family']} e, sem ela, o sans do aparelho",
+        f" * (ARCH.md, item 207); a fonte é {android['family']} e, sem ela, o sans do aparelho",
         " * (sem TTF embarcado).",
         " */",
         "public final class Luna {",

@@ -116,7 +116,7 @@ def load_config(path: Path) -> list[Pattern]:
 def load_allow(path: Path) -> dict[str, list[re.Pattern[str]]]:
     """Exceções por categoria (`"allow"`): literal ou regex removido da linha antes do casamento.
 
-    Só vale para a categoria indicada. Ex.: o DNS do Tailscale (192.0.2.10) não é
+    Só vale para a categoria indicada. Ex.: o DNS do Tailscale (100.100.100.100) não é
     dado pessoal, mas casa a regex de `ip-tailnet`. Valida o mesmo arquivo que `load_config`.
     """
     data = json.loads(path.read_text(encoding="utf-8"))

@@ -47,7 +47,7 @@ class DocsTests(unittest.TestCase):
     def test_apps_recomendados_nao_deixa_decisao_aberta(self):
         text = APPS.read_text(encoding="utf-8")
 
-        self.assertNotIn("o  decide", text)
+        self.assertNotIn("o item 277 decide", text)
         self.assertIn("nm-applet", text)
 
     def test_readme_explica_applet_e_autoconnect(self):

@@ -28,7 +28,7 @@ instance/
 /games/
 
 # Backlog local: controle do agente, na raiz do checkout e fora do git
-a lista de pendencias
+BACKLOG.md
 
 # Roadmap local: coisa futura, fora do backlog e do git
 ROADMAP.md

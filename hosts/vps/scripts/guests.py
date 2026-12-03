@@ -33,7 +33,7 @@ KEY = "vpn_authelia_users_yml"
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
 TOP_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*:")
 ENTRY_RE = re.compile(r"^  - name:\s*(\S+)\s*$")
-GROUPS_OK = ("guest",)  # guest nunca entra em admins por este caminho (o grupo files saiu na )
+GROUPS_OK = ("guest",)  # guest nunca entra em admins por este caminho (o grupo files saiu na fatia 68)
 DIGEST_PREFIX = "$argon2id$"
 
 

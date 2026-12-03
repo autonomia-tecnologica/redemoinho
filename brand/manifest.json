@@ -9,7 +9,7 @@
     "compatible": ["endeavouros", "manjaro"],
     "out_of_scope": ["gnome", "kde", "x11", "windows", "macos"],
     "ports": ["android", "web"],
-    "android_launcher": "kvaesitso (; porta Android, não o Sway + Arch do desktop)"
+    "android_launcher": "kvaesitso (item 191; porta Android, não o Sway + Arch do desktop)"
   },
   "security": {
     "policy": "SECURITY.md",

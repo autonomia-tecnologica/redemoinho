@@ -313,7 +313,7 @@ def test_sync_first_run_installs_and_reloads(sync_env):
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert (sync_env["site"] / "desktop.caddy").is_file()
     assert (sync_env["site"] / "admin-ips.caddy").read_text() == "remote_ip 192.0.2.8 192.0.2.9\n"
-    assert not (sync_env["site"] / "files-ips.caddy").exists()   # : sem gate de arquivos
+    assert not (sync_env["site"] / "files-ips.caddy").exists()   # fatia 68: sem gate de arquivos
     assert _docker_calls(sync_env, "run") == 1          # validação com a imagem
     assert _docker_calls(sync_env, "exec") == 1         # reload
 

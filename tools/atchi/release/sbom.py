@@ -1,6 +1,6 @@
 """release.sbom: the composition of Atchi, published as one CycloneDX artifact.
 
-**'s whole reason.** `release.build` already reads where every number of
+**Item 46's whole reason.** `release.build` already reads where every number of
 this release comes from: `builder.json` (the pinned interpreter) and the two
 `requirements*.txt` (runtime and build/dev dependencies, hash and all), but
 publishes none of it. A scanner

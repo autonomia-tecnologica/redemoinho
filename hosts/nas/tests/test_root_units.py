@@ -1,4 +1,4 @@
-""": unit que roda como root nunca executa o checkout do `nas` (`/srv/redemoinho*`).
+"""Item 309: unit que roda como root nunca executa o checkout do `nas` (`/srv/redemoinho*`).
 
 O checkout e do usuario `nas` e e puxado do GitHub: root executando script de la e root sem senha
 para quem edita o script. O root so executa copia `root:root` instalada pelo deploy.

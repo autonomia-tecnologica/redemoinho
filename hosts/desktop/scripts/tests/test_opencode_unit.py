@@ -1,4 +1,4 @@
-"""Testes da unit do servidor do OpenCode (hosts/desktop/systemd/opencode.service, ).
+"""Testes da unit do servidor do OpenCode (hosts/desktop/systemd/opencode.service, item 268).
 
 Só leitura do arquivo: a unit sobe o servidor no login quando ele não estiver de pé. Nada aqui
 reinicia nem derruba o servidor que a sessão atual está usando.

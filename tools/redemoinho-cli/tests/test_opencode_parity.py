@@ -1,4 +1,4 @@
-""": the OpenCode `permission` carries the same deny policy as the Claude settings."""
+"""Item 308: the OpenCode `permission` carries the same deny policy as the Claude settings."""
 import json
 import os
 import re

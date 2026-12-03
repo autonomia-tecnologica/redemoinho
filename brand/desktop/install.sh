@@ -85,4 +85,4 @@ fi
 echo "install.sh: tema $THEME em $THEME_DIR"
 echo "  Rofi:  rofi -show drun -icon-theme $THEME"
 echo "  GTK:   gtk-icon-theme-name=$THEME em ~/.config/gtk-3.0/settings.ini"
-echo "  Sway:  o menu de apps (Rofi/Fuzzel) consome o tema; o launcher Android é o "
+echo "  Sway:  o menu de apps (Rofi/Fuzzel) consome o tema; o launcher Android é o item 191"

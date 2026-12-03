@@ -1,12 +1,12 @@
 """Guard: code identifiers stay in English.
 
-The CLI keeps user-facing text in i18n/ and the a lista de pendencias labels as they are, but every
+The CLI keeps user-facing text in i18n/ and the BACKLOG.md labels as they are, but every
 identifier (function, class, method, argument, variable, attribute, constant, exception) in
 src/, security/, demo/ and tests/, and the `redemoinho` dispatcher, must be English. This test
 splits each identifier on `_` and camelCase and rejects a Portuguese segment.
 
 Deliberate external contracts are strings, not identifiers (enforced.yaml keys such as `tipo` and
-`texto`, a lista de pendencias labels), so they are outside this check. The harness text lives in docs/harness
+`texto`, BACKLOG.md labels), so they are outside this check. The harness text lives in docs/harness
 and holds no Python code.
 """
 import ast

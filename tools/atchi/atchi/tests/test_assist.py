@@ -291,7 +291,7 @@ class ThePropose(AssistCase):
 
 class ThePreview(AssistCase):
     """`assist.preview`: the raw guess and its tier, never applied,
-    rewritten or handed to the matcher (TASK-180, /3)."""
+    rewritten or handed to the matcher (TASK-180, fatia 2/3)."""
 
     def setUp(self):
         super().setUp()

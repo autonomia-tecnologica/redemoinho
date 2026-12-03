@@ -1,4 +1,4 @@
-"""`install`: the artifact puts itself where commands are found (§3, ).
+"""`install`: the artifact puts itself where commands are found (§3, item 28).
 
 Using the artifact means keeping the file somewhere and typing its path, or a
 shim written by hand to avoid that, which is what the machine this was written

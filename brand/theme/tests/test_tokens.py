@@ -282,7 +282,7 @@ class SharedAndroidThemeTests(unittest.TestCase):
 
 
 class PlatformFontTests(unittest.TestCase):
-    """: Linux mono, Android Google Sans nas três portas."""
+    """Item 229: Linux mono, Android Google Sans nas três portas."""
 
     def test_apps_offline_page_uses_google_sans_from_luna(self):
         text = APPS_MAIN.read_text(encoding="utf-8")

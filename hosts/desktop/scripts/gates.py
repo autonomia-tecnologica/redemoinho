@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate de IP de admin do Caddy do desktop (, reduzida na 68): admin-ips.caddy.
+"""Gate de IP de admin do Caddy do desktop (fatia 67, reduzida na 68): admin-ips.caddy.
 
 Uso:
     tailscale status --json | gates.py gates --status - --people PESSOAS --out PASTA
