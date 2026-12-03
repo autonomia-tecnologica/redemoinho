@@ -1,0 +1,84 @@
+# model3d: objetos 3D gerados pela IA, vistos no navegador
+
+A pessoa passa as medidas; a IA escreve o modelo em Python (build123d), exporta um GLB e a pessoa abre
+com `redemoinho 3d <arquivo.glb>`. O visualizador sobe em `127.0.0.1`, abre o navegador padrão e
+recarrega sozinho quando o arquivo muda: a IA regenera, a pessoa vê. Contrato e exceção da CLI: [`ARCH.md`](redemoinho-cli/ARCH.md)
+(visualizador 3D) e a decisão de 2026-12-03 no [`ARCH.md`](../../ARCH.md) da raiz.
+
+## O que a pessoa vê
+
+- Lista de peças com caixa para ligar e desligar; clique abre o item e mostra **material, descrição e medidas**
+  (fechado, a lista só tem o nome); clicar no objeto abre o item dele; duplo clique isola.
+- Por peça: cor, opacidade e wireframe. As medidas (X, Y, Z em cm) ficam no item aberto; no topo, a caixa envolvente do conjunto.
+- Em tudo: wireframe, arestas, grade, vistas (isométrica, frente, topo, lado) e corte por plano em X, Y ou Z.
+- Textura que vier no GLB aparece; o build123d não gera textura (cor e transparência sim).
+- Cores e fonte vêm de `brand/dist/web/tokens.css`; o viewer não tem valor de cor próprio.
+
+## Como a IA gera o objeto
+
+1. Medidas num bloco só, no topo do script, em **mm**; tudo que dá para calcular é derivado dali, nunca
+   digitado de novo. Medida estimada ganha um comentário `# estimated`.
+2. Eixos do CAD: X comprimento, Y largura, **Z para cima**. O exportador converte para o glTF (Y para cima,
+   metros) e o viewer desfaz a conversão, então as medidas na tela são as do script, em cm.
+3. Uma peça por objeto, com **nome, material e cor**, por `export.py`. O nome é palavra comum para a pessoa
+   ("Caixa (base)", "Celular"; sem ponto nem barra) e o **material é obrigatório** (do que a peça é
+   feita, em palavras simples: "Plástico ABS", "Metal", "Silicone"); a descrição é opcional e curta. A pessoa
+   vê os três ao abrir o item na lista do visualizador, então ela não precisa perguntar o que é cada peça:
+
+```python
+from export import named, export_glb      # tools/model3d/export.py
+
+base = named(base_shape, "Caixa (base)", (0.91, 0.89, 0.84, 1), material="Plástico ABS",
+             description="Parte de baixo, furada para ventilar.")      # RGBA 0..1; alfa < 1 deixa ver dentro
+phone = named(phone_shape, "Celular", (0.12, 0.13, 0.16, 1), material="Vidro e metal")
+export_glb([base, phone], "out/box.glb")
+```
+
+4. `export_glb` recusa peça sem nome, nome repetido e sólido inválido (conserte o booleano ou o `fillet`).
+   Com `spec="spec.json"`, recusa também o modelo que não cumpre o spec (próxima seção): sem spec que passa,
+   não há GLB.
+5. Raio, chanfro e furo são sólidos de verdade (`fillet`, cilindros subtraídos), não aproximação.
+6. A IA confere sem navegador, pelo spec (próxima seção): é o teste do objeto. Quem abre o visualizador é a pessoa; a sessão não roda `redemoinho 3d` no desktop dela.
+7. O que a pessoa corrige ("o hub está do outro lado") vira mudança de um número ou de uma posição no
+   bloco de medidas; regenera o GLB e a tela atualiza.
+
+Projeto pessoal (medidas de uma casa, de um móvel) mora em `instance/models/<projeto>/`; só o que serve a
+qualquer projeto entra aqui.
+
+## O spec é o teste
+
+Todo objeto tem um `spec.json` ao lado do script, e `export_glb(..., spec=...)` roda o modelo contra ele
+antes de gravar. Não existe padrão para isso (cada ferramenta de CAD tem o seu formato; o Loupe usa YAML
+e o CADCLAW usa JSON), então o esquema é pequeno e do repo, em JSON, em mm, em `tools/model3d/check.py`:
+
+- `overall` (um grupo ou uma lista de grupos de peças, como "tudo ligado") e `parts`: tamanho esperado da caixa envolvente, com `tol` e `source` (`measured` quando
+  a pessoa mediu, `estimated` quando a sessão supôs; o relatório conta quantos são estimados); `null`
+  num eixo é "tanto faz".
+- `within`: a peça tem de ficar dentro de uma região (o interior da caixa, por exemplo).
+- `distance`: menor distância entre duas peças, `equals` ou `min` (o comprimento do fio, as folgas).
+- `align`: uma face da caixa envolvente da peça fica num valor (o hub rente à parede da boca, sem degrau).
+- `allow_overlap`: pares que se penetram de propósito (pilar no piso), com `max_volume` em mm³.
+- **Sempre rodam**, sem precisar escrever: **interferência** (duas peças não dividem volume fora do
+  `allow_overlap`) e **coplanar** (duas peças não têm faces planas no mesmo plano com área em comum).
+
+Coplanar é o z-fighting: a tampa piscando no visualizador é uma colocação errada, e o conserto é na
+geometria (folga de pelo menos 0,1 mm ou penetração declarada), nunca no visualizador. Peças que se
+encostam face contra face não passam: ou têm folga, ou uma entra na outra e o par entra no `allow_overlap`.
+Medida nova da pessoa entra primeiro no spec e depois no modelo; o spec que falha diz qual regra e qual par.
+
+## Ambiente
+
+- Ver um GLB não precisa de nada além do Python do sistema.
+- Gerar precisa do build123d, que é pacote de **pip**: [`deps/cad.txt`](../../deps/cad.txt), num ambiente
+  isolado fora do repo (~1 GB, sem root):
+
+```sh
+python3 -m venv ~/.local/share/redemoinho/cad-env && ~/.local/share/redemoinho/cad-env/bin/pip install -r deps/cad.txt
+```
+
+## Segurança do servidor local
+
+Escuta só em `127.0.0.1`, somente leitura; serve o viewer, os tokens e o único GLB nomeado (nenhum
+outro arquivo, nenhuma listagem); recusa `Host` que não seja o loopback (DNS rebinding). Não executa o
+modelo nem o script, só mostra o arquivo. O three.js está vendorizado e pinado (`tools/model3d/viewer/vendor/three`,
+r170, licença MIT ao lado): a página não carrega nada de CDN. Testes: `tools/redemoinho-cli/tests/test_view3d_cmd.py`.

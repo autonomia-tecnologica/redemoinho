@@ -13,7 +13,8 @@ segurança e isolamento.
 Só existe uma CLI, `redemoinho`, e ela faz tudo do ambiente em linha de comando: harness, hooks, doctor,
 backlog, tema, status line do Claude, completion e a tela de pendências. Não existem as CLIs `workspace` nem `ai-workspace`, e
 o Herdr é usado direto, sem wrapper. O alvo é headless: a CLI configura e prepara o ambiente; não abre
-janela, não é dona da sessão do agente e não mantém processo residente, servidor nem socket próprio.
+janela, não é dona da sessão do agente e não mantém processo residente, servidor nem socket próprio, salvo `redemoinho 3d`
+(exceção declarada abaixo e em `## Decisões do arquiteto` do `ARCH.md` da raiz).
 
 ## Camadas
 
@@ -26,6 +27,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 | Deploy | `src/deploy_cmd.py` | `redemoinho deploy <host>`: casca sobre o `ansible-playbook` do host (os playbooks moram na instância); confere ssh-agent e core no GitHub, envia a instância e roda o playbook com a senha de administrador pedida uma vez (`-K`) | importar `hosts/`; guardar a senha de administrador (argv, ambiente, log ou arquivo); fazer o push do repo público; executar o agente |
 | Valores | `src/values_cmd.py` | `redemoinho vars list`, `get`, `set`, `unset`: valores da casa que não são segredo (IP, rede, nomes), em `instance/values.yaml`, e os `.env` da instância que o deploy instala | guardar segredo (senha, token, chave); importar `hosts/`; escrever fora de `instance/` |
 | Pendências | `src/pending.py`, `src/pending_tui.py` | `redemoinho pending`: lê as pendências abertas em `/tmp/pendencia-*.sh` pelo próprio script (`--json`, que não roda nada), grava resposta e roda comando só pelo script, depois da confirmação da pessoa; `pending_tui.py` é a tela de terminal (Textual, opcional e importado só quando abre), com as cores de `brand/tokens.json` | ler o log ou o arquivo de respostas por conta própria (o formato é do `pendencia.py` do harness); rodar script que não é da pessoa (dono, arquivo comum, sem escrita de outros) ou de formato antigo; rodar comando sem confirmação ou o que é só para mostrar; abrir janela; executar o agente |
+| Visualizador 3D | `src/view3d_cmd.py` | `redemoinho 3d <arquivo.glb>`: servidor HTTP só em `127.0.0.1`, somente leitura, que serve a página da pasta `tools/model3d/`, `brand/dist/web/tokens.css` (lido como dado) e o único GLB nomeado; abre o navegador padrão e para no Ctrl+C | servir outro arquivo, listar diretório ou aceitar `Host` que não seja o loopback; escutar fora de `127.0.0.1`; escrever arquivo; importar `tools/model3d/` ou `brand/` (lê só como dado); executar o agente; rodar código do modelo |
 | Entrada | `redemoinho`, `commands.json`, `src/cli.py` | dispatcher único, allowlist dos comandos e roteamento dos internos | implementar efeito que tem dono; abrir o agente por conta própria |
 | Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `harness.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
 | Freio | `security/` | motor instalado (`gate.py`, `settings.json`) | importar `src/` ou `tests/`; depender de terceiros |
@@ -35,7 +37,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 
 `A → B` significa "A pode importar B". A direção permitida, de cima para baixo:
 
-`redemoinho` e `src/cli.py` → pendências → instalação e tema → serviços → núcleo → fundação
+`redemoinho` e `src/cli.py` → pendências e visualizador 3D → instalação e tema → serviços → núcleo → fundação
 
 Permitido:
 
@@ -48,7 +50,7 @@ Proibido:
 - camada de baixo importar camada de cima;
 - ciclo entre camadas diferentes; ciclo dentro da mesma camada sem import local e motivo;
 - `src/` importar `security/`, `tests/` ou `docs/harness/`;
-- qualquer módulo abrir socket, servidor ou API de controle própria;
+- qualquer módulo abrir socket, servidor ou API de controle própria, salvo `src/view3d_cmd.py` (decisão do arquiteto, 2026-12-03: o visualizador local de GLB, só em `127.0.0.1` e somente leitura);
 - qualquer módulo executar o agente ou desenhar interface, salvo a tela de terminal de `src/pending_tui.py`
   (decisão do arquiteto, 2026-12-03: a pendência é a interface entre a IA e ele), que não abre janela.
 
@@ -74,6 +76,7 @@ Todo efeito tem um dono; o resto pede a ele.
 | tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/theme/make_theme.py` e adota em `~/.config` |
 | status line do Claude | `brand/desktop/claude-statusline.py` | `redemoinho claude-statusline` roda o script da camada de marca |
 | leitura e ação sobre pendências (`/tmp/pendencia-*.sh`) | `src/pending.py`; formato, log e respostas são do `docs/harness/pendencia.py` | `redemoinho pending` (`--plain` só imprime); a tela pede a `pending.py`, que pede ao script |
+| visualizador de GLB e o servidor local dele | `src/view3d_cmd.py`; a página mora em `tools/model3d/` | `redemoinho 3d <arquivo.glb>` (`--no-open` só imprime o endereço); o servidor serve só a página, os tokens e o GLB nomeado |
 | completion | `src/completion.py` | `redemoinho completion bash|zsh|fish` |
 
 ## Eventos
@@ -106,7 +109,7 @@ que sobe o agente). O adaptador nunca executa o agente.
 
 - O Herdr é usado direto pela pessoa; a CLI não tem wrapper, plugin nem chamada a ele além de
   `herdr server reload-config` ao aplicar o tema e do merge do bloco `[theme]` por `brand/herdr/install_herdr.py`.
-- A CLI não expõe API de controle, não abre socket e não sobe servidor.
+- A CLI não expõe API de controle, não abre socket e não sobe servidor, salvo o visualizador `redemoinho 3d`: servidor efêmero só em `127.0.0.1`, somente leitura, que vive enquanto a pessoa não interrompe.
 - `commands.json` só aceita caminhos relativos à raiz do repo; o nome do subcomando nunca vira busca no
   `PATH`, shell ou glob.
 

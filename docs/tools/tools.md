@@ -22,6 +22,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | [`pii-scan/`](pii-scan.md) | `pii_scan.py`: varre repos git (árvore, histórico, mensagens e autores) atrás de dado pessoal e relata `arquivo:linha` por categoria, sem imprimir o valor; padrões num JSON fora do git (`~/.config/pii-scan/patterns.json`), modelo em `config.example.json` |
 | `painel-enroll/` | CA local do painel no desktop: `init`, `sign`, `revoke` e `verify` do CSR PKCS#10 do celular, com chave cifrada por passphrase |
 | `redemoinho-cli/` | `redemoinho`, a CLI única do ambiente: harness e hooks, doctor, backlog, tema, status line do Claude e completion, mais a allowlist de comandos externos (`atchi`) em `commands.json`; a config mora em `~/.config/ai-workspace/config.yaml` |
+| [`model3d/`](model3d.md) | objetos 3D: o visualizador do `redemoinho 3d <arquivo.glb>` (peças ligáveis, cor, wireframe, corte, medida em cm; recarrega sozinho) `export.py` e `check.py`: a IA gera o GLB em build123d e o `spec.json` do objeto é o teste (tamanho, folga, interferência e z-fighting) |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `instance/dotfiles/secrets.enc.yaml` |
 | `web-test/` | `web_test.py`: abre página em Chromium headless com perfil temporário isolado, sem tocar no perfil, cache ou chaveiro do desktop; `--dump-dom` e `--screenshot` |
 

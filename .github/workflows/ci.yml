@@ -91,6 +91,8 @@ jobs:
             dir: tools/painel-enroll
           - name: tools/web-test
             dir: tools/web-test
+          - name: tools/model3d
+            dir: tools/model3d
           - name: tools/pii-scan
             dir: tools/pii-scan
           - name: tools/bitwarden-helper

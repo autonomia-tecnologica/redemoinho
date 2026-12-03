@@ -46,7 +46,8 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Alvo: Arch Linux base; derivado é compatibilidade, não dependência. Cada projeto declara as
   dependências de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
   `regras/ambiente.md`.
-- A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela.
+- A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela (exceção: `redemoinho 3d`,
+  que a pessoa roda para abrir o GLB no navegador dela).
 - Pasta livre não recebe agente.
 - Acesso: a sessão não acessa nada fora do repo, salvo leitura das pastas XDG da pessoa (Documents,
   Media e afins). Dentro do repo lê e escreve qualquer arquivo; o que for crítico (config da máquina,
@@ -93,13 +94,14 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
   no commit e segue; a pessoa veta no PR.
 - Todo comando que a pessoa precisa rodar (push, acesso remoto, root, o que só ela edita) vai para
-  `/tmp/pendencia-<sessao>.sh`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
+  `pending/pendencia-<sessao>.sh`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
   que a sessão não é dona, cofre de segredos) não vira item: a sessão escreve a pendência e segue.
 - Pendência (ação pontual com o acesso da pessoa, ou decisão dela): a sessão escreve
-  `/tmp/pendencia-<sessao>.sh` pelo template `pendencia.py` (resumo, feito, decisões, comandos), log
-  em `/tmp/pendencia.log` e decisões em `/tmp/pendencia.decisoes`, e para; a pessoa abre
-  `redemoinho pending`, decide e roda; a sessão lê o log e as decisões, valida e apaga. A home não
-  recebe nada; `/tmp` some no reboot e é o esperado. A sessão nunca executa o script. Detalhe em
+  `pending/pendencia-<sessao>.sh` (na raiz do checkout, gitignorada; pasta 0700 criada sob demanda,
+  arquivo 0600) pelo template `pendencia.py` (resumo, feito, decisões, comandos), log em
+  `pending/pendencia.log` e decisões em `pending/pendencia.decisoes`, e para; a pessoa abre
+  `redemoinho pending`, decide e roda; a sessão lê o log e as decisões, valida e apaga. Nunca `/tmp`
+  (é público) e a home não recebe nada. A sessão nunca executa o script. Detalhe em
   `regras/pendencias.md`.
 - Resposta ao arquiteto não despeja decisão, comando nem risco no meio do texto: vai para a pendência
   estruturada, e o chat leva só uma linha apontando `redemoinho pending`. Decisão com risco de
@@ -193,6 +195,18 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Segredo em claro fora da pasta de trabalho: cifrado no repo ou em config do usuário.
 - Nunca no chat, em argv, em variável de ambiente ou em arquivo claro.
 - Chave nunca nas settings geradas; a settings só aponta para o cofre.
+
+## Objetos 3D
+
+- Objeto 3D a pedido da pessoa: modelo em build123d (medidas em mm num bloco no topo, Z para cima), uma
+  peça por objeto com nome, cor e material (obrigatório; descrição curta opcional, a pessoa vê na lista do
+  visualizador), exportado em GLB pelo ajudante de exportação do repo; a pessoa vê com
+  `redemoinho 3d <arquivo.glb>`.
+- Todo objeto tem um spec em JSON (medidas da pessoa, folgas, o que pode se penetrar) e o modelo roda em
+  cima dele: sem spec que passa não há GLB. Peças não se sobrepõem nem dividem plano (z-fighting é
+  colocação errada, o conserto é geometria). A sessão nunca abre o visualizador nem o navegador por conta
+  própria. Medida que não veio da pessoa vai marcada como estimada no spec.
+- Projeto pessoal em `instance/models/<projeto>/`. Detalhe em `regras/modelo-3d.md`.
 
 ## Operação
 
