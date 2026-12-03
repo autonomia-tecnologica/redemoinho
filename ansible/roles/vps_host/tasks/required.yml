@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de vps_host
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: vps_host
+    preflight_required: "{{ vps_host_required_vars }}"

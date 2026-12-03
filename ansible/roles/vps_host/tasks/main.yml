@@ -1,0 +1,234 @@
+- name: VPS (config do Caddy, derivados, Beszel, vigia do NAS e backup)
+  when: vps_host_enabled | bool
+  become: true
+  tags: [vps_host]
+  block:
+    - name: Caddyfile do repo na pasta montada pelo Caddy
+      tags: [vps_config]
+      ansible.builtin.copy:
+        src: "{{ vps_host_src_dir }}/host/caddy/Caddyfile"
+        dest: "{{ vps_host_vpn_root }}/caddy/Caddyfile"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Segredos derivados do Authelia (Redis da sessao e digests OIDC)
+      tags: [vps_derived]
+      block:
+        - name: Pastas dos segredos
+          ansible.builtin.file:
+            path: "{{ vps_host_secrets_root }}/{{ item }}"
+            state: directory
+            mode: "0700"
+          loop: [authelia, headscale, redis]
+        - name: Senha do Redis da sessao (gerada so se faltar; valor nao exibido)
+          ansible.builtin.shell:
+            cmd: umask 077 && openssl rand -hex 32 > {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_raw) | quote }}
+            creates: "{{ vps_host_secrets_root }}/{{ vps_host_redis_raw }}"
+          no_log: true
+        - name: Segredo em claro de cada cliente OIDC (gerado so se faltar)
+          ansible.builtin.shell:
+            cmd: umask 077 && openssl rand -hex 32 | tr -d '\n' > {{ (vps_host_secrets_root ~ '/' ~ item.src) | quote }}
+            creates: "{{ vps_host_secrets_root }}/{{ item.src }}"
+          loop: "{{ vps_host_oidc_pairs }}"
+          loop_control:
+            label: "{{ item.src }}"
+          no_log: true
+        - name: Estado do snippet requirepass
+          ansible.builtin.stat:
+            path: "{{ vps_host_secrets_root }}/{{ vps_host_redis_snippet }}"
+          register: vps_host_snippet
+        - name: Estado da senha do Redis
+          ansible.builtin.stat:
+            path: "{{ vps_host_secrets_root }}/{{ vps_host_redis_raw }}"
+          register: vps_host_redis_stat
+        - name: Snippet requirepass derivado da senha (so se faltar ou a senha for mais nova)
+          when: >-
+            not vps_host_snippet.stat.exists or
+            (vps_host_redis_stat.stat.exists and vps_host_redis_stat.stat.mtime > vps_host_snippet.stat.mtime)
+          ansible.builtin.shell:
+            cmd: >-
+              umask 077 && { printf 'requirepass '; tr -d '\n' < {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_raw) | quote }}; printf '\n'; }
+              > {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_snippet) | quote }}.tmp
+              && mv -f {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_snippet) | quote }}.tmp
+              {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_snippet) | quote }}
+          no_log: true
+          changed_when: true
+        - name: Snippet legivel pelo container do Redis (so ele e montado; a pasta segue 0700)
+          ansible.builtin.file:
+            path: "{{ vps_host_secrets_root }}/{{ vps_host_redis_snippet }}"
+            mode: "0444"
+          when: not ansible_check_mode or vps_host_snippet.stat.exists
+        - name: Estado de cada digest OIDC
+          ansible.builtin.stat:
+            path: "{{ vps_host_secrets_root }}/{{ item.dst }}"
+          loop: "{{ vps_host_oidc_pairs }}"
+          loop_control:
+            label: "{{ item.dst }}"
+          register: vps_host_digest_stat
+        - name: Estado de cada segredo OIDC em claro
+          ansible.builtin.stat:
+            path: "{{ vps_host_secrets_root }}/{{ item.src }}"
+          loop: "{{ vps_host_oidc_pairs }}"
+          loop_control:
+            label: "{{ item.src }}"
+          register: vps_host_oidc_src_stat
+        - name: Digest pbkdf2-sha512 (formato do Authelia; so se faltar ou o segredo for mais novo)
+          when: >-
+            not vps_host_digest_stat.results[idx].stat.exists or
+            (vps_host_oidc_src_stat.results[idx].stat.exists and
+             vps_host_oidc_src_stat.results[idx].stat.mtime > vps_host_digest_stat.results[idx].stat.mtime)
+          ansible.builtin.command:
+            argv:
+              - python3
+              - -I
+              - -c
+              - |
+                import base64, hashlib, os, sys
+                src, dst = sys.argv[1], sys.argv[2]
+                pw = open(src, "rb").read().rstrip(b"\n")
+                salt = os.urandom(16)
+                iters = 310000
+                h = hashlib.pbkdf2_hmac("sha512", pw, salt, iters)
+                b64 = lambda b: base64.b64encode(b).decode().rstrip("=").replace("+", ".")
+                tmp = dst + ".tmp"
+                with open(tmp, "w") as f:
+                    f.write(f"$pbkdf2-sha512${iters}${b64(salt)}${b64(h)}\n")
+                os.chmod(tmp, 0o400)
+                os.replace(tmp, dst)
+              - "{{ vps_host_secrets_root }}/{{ item.src }}"
+              - "{{ vps_host_secrets_root }}/{{ item.dst }}"
+          loop: "{{ vps_host_oidc_pairs }}"
+          loop_control:
+            label: "{{ item.dst }}"
+            index_var: idx
+          changed_when: true
+          no_log: true
+
+    - name: Agente do Beszel (agent.env a partir de arquivo local; valor nao exibido)
+      tags: [vps_beszel]
+      when: vps_host_beszel_env_file | length > 0
+      block:
+        - name: Pasta do agente
+          ansible.builtin.file:
+            path: "{{ vps_host_secrets_root }}/beszel"
+            state: directory
+            mode: "0700"
+        - name: agent.env com KEY= (a linha BESZEL_KEY do arquivo local)
+          ansible.builtin.copy:
+            content: "KEY={{ lookup('ansible.builtin.file', vps_host_beszel_env_file) | regex_search('(?m)^BESZEL_KEY=(.+)$', '\\1') | first }}\n"
+            dest: "{{ vps_host_secrets_root }}/beszel/agent.env"
+            owner: root
+            group: root
+            mode: "0400"
+          no_log: true
+
+    - name: Vigia do NAS (usuario sem privilegio, sudoers, units e timer)
+      tags: [vps_watch]
+      block:
+        - name: Usuario do vigia
+          ansible.builtin.user:
+            name: "{{ vps_host_watch_user }}"
+            system: true
+            create_home: false
+            shell: /usr/sbin/nologin
+        - name: Pasta do topico
+          ansible.builtin.file:
+            path: "{{ vps_host_secrets_root }}/alerts"
+            state: directory
+            mode: "0700"
+        - name: Topico do ntfy do cofre (valor nao exibido)
+          when: vps_host_watch_topic_key | length > 0
+          ansible.builtin.copy:
+            content: "{{ lookup('community.sops.sops', vps_host_watch_topic_sops_file, extract='[\"' ~ vps_host_watch_topic_key ~ '\"]') }}"
+            dest: "{{ vps_host_secrets_root }}/alerts/public-topic"
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
+        - name: sudoers do vigia (validado com visudo antes de instalar)
+          ansible.builtin.template:
+            src: sudoers-watch.j2
+            dest: /etc/sudoers.d/90-watch-nas
+            owner: root
+            group: root
+            mode: "0440"
+            validate: visudo -cf %s
+        - name: Units do vigia
+          ansible.builtin.copy:
+            src: "{{ vps_host_src_dir }}/cloud-init/units/{{ item }}"
+            dest: "{{ vps_host_units_dir }}/{{ item }}"
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0644"
+          loop: [watch-nas.service, watch-nas.timer]
+          register: vps_host_watch_units
+        - name: Pasta do drop-in
+          ansible.builtin.file:
+            path: "{{ vps_host_units_dir }}/watch-nas.service.d"
+            state: directory
+            mode: "0755"
+        - name: IP do NAS no ambiente da unit (drop-in)
+          ansible.builtin.template:
+            src: watch-nas-env.conf.j2
+            dest: "{{ vps_host_units_dir }}/watch-nas.service.d/10-nas.conf"
+            owner: root
+            group: root
+            mode: "0644"
+          register: vps_host_watch_dropin
+        - name: systemd relido
+          ansible.builtin.systemd:
+            daemon_reload: true
+          when: vps_host_watch_units is changed or vps_host_watch_dropin is changed
+        - name: Topico presente (so liga o timer com ele)
+          ansible.builtin.stat:
+            path: "{{ vps_host_secrets_root }}/alerts/public-topic"
+          register: vps_host_topic
+        - name: Timer do vigia ligado
+          ansible.builtin.systemd:
+            name: watch-nas.timer
+            enabled: true
+            state: started
+          when: vps_host_topic.stat.exists
+        - name: Sem topico, o timer nao liga
+          ansible.builtin.debug:
+            msg: "Sem {{ vps_host_secrets_root }}/alerts/public-topic: watch-nas.timer nao ligado."
+          when: not vps_host_topic.stat.exists
+
+    - name: Lado da VPS do backup (script, sudoers e chave do NAS so com comando forcado)
+      tags: [vps_backup]
+      block:
+        - name: Pasta do script
+          ansible.builtin.file:
+            path: "{{ vps_host_backup_dir }}"
+            state: directory
+            mode: "0755"
+        - name: Script do backup (do clone)
+          ansible.builtin.copy:
+            src: "{{ vps_host_repo_dir }}/services/backup/bin/backup-vps-remote.py"
+            dest: "{{ vps_host_backup_dir }}/backup-vps-remote.py"
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0644"
+        - name: sudoers do backup (validado com visudo antes de instalar)
+          ansible.builtin.template:
+            src: sudoers-backup.j2
+            dest: /etc/sudoers.d/91-backup-vps
+            owner: root
+            group: root
+            mode: "0440"
+            validate: visudo -cf %s
+        - name: Chave do NAS no authorized_keys do admin (comando forcado, sem shell)
+          ansible.builtin.lineinfile:
+            path: "/home/{{ vps_host_admin_user }}/.ssh/authorized_keys"
+            regexp: '^command="sudo -n /usr/bin/python3 -I {{ vps_host_backup_dir }}/backup-vps-remote\.py'
+            line: >-
+              command="sudo -n /usr/bin/python3 -I {{ vps_host_backup_dir }}/backup-vps-remote.py
+              --vpn-root {{ vps_host_vpn_root }} --secrets {{ vps_host_secrets_root }}",from="{{ vps_host_backup_from }}",restrict
+              {{ vps_host_backup_pubkey }}
+            create: false
+            owner: "{{ vps_host_admin_user }}"
+            mode: "0600"
