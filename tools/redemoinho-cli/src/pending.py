@@ -9,9 +9,12 @@ that belong to the person (regular file, same owner, not writable by others). Th
 """
 import json
 import os
+import shlex
+import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -135,11 +138,46 @@ def record_answer(path, key, value, runner=subprocess.run):
     return result.returncode == 0
 
 
-def run_task(path, name, caller=subprocess.call):
-    """Runs one task through the script, in the person's terminal; returns the exit code."""
+def pager_argv(env=None, which=shutil.which):
+    """Pager for a task's output: $PAGER when set, else `less -FRX`; None when it is not installed."""
+    env = os.environ if env is None else env
+    try:
+        words = shlex.split(env.get("PAGER", "")) or ["less", "-FRX"]
+    except ValueError:
+        return None
+    return words if which(words[0]) else None
+
+
+def script_command(cmd, typescript):
+    """`cmd` under a pty (`script`): the task keeps its TTY, so color stays on, and its output lands
+    in `typescript`. `script -e` returns the task's own exit code. The typescript also carries the
+    `script` header and footer lines, which show the command and its exit code."""
+    return ["script", "-qfe", "-c", shlex.join(cmd), str(typescript)]
+
+
+def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=None, admin=False):
+    """Runs one task through the script, in the person's terminal; returns the task's exit code.
+
+    The output goes to a pager once the task ends (`pager` = argv; None picks `pager_argv()`, [] turns
+    it off). Admin tasks run live with no pager: a privileged command needs the real terminal for
+    its password prompt.
+    Without `script` or a pager, the task runs as before. The pager's exit code is never returned.
+    """
     if not trusted(path):
         return 126
-    return caller(_script(path, name))
+    cmd = _script(path, name)
+    argv = pager_argv() if pager is None else pager
+    if admin or not argv or shutil.which("script") is None:
+        return caller(cmd)
+    fd, typescript = tempfile.mkstemp(prefix="pendencia-", suffix=".out")
+    os.close(fd)
+    try:
+        # The task's output goes to the file, not the screen: the pager shows it after the task.
+        code = caller(script_command(cmd, typescript), stdout=subprocess.DEVNULL)
+        page(argv + [typescript])
+        return code
+    finally:
+        os.unlink(typescript)
 
 
 def plain_text(entries):
