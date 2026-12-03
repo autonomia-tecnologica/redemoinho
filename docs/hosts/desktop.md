@@ -370,9 +370,15 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Nomes por `iifname`, não `iif`: `tailscale0` pode não existir no boot quando o arquivo carrega.
 - `waydroid0`: DHCP/DNS do dnsmasq do Waydroid (UDP 53/67, TCP 53) liberados na `input`, porque o `accept` da tabela `inet lxc` é outra chain no mesmo hook e não salva do `policy drop`.
 - Waydroid: `waydroid.cfg` com `binder = anbox-binder` (idem `vnd` e `hw`), `auto_adb = True` e `persist.waydroid.suspend = false` em `[properties]`; depois `waydroid upgrade --offline`.
-- Aplicar: `pkexec` com `nft -c -f` antes; `nft -f /etc/nftables.conf`; `systemctl enable nftables`. A unit é
-  `oneshot` sem `RemainAfterExit`, então `systemctl is-active` mostra `inactive (dead)` mesmo com as regras
-  carregadas: conferir com `nft list table inet desktop`.
+- Aplicar pelo Ansible: `redemoinho deploy desktop --tags firewall --check` (só mostra) e depois sem `--check`.
+  Tag `never`: só roda com ela. O role `desktop_firewall` valida com `nft -c` antes de trocar, arma o reversor
+  de 120 s, carrega as regras e espera a confirmação local: em outro terminal, `touch` no arquivo
+  `~/.local/state/redemoinho/firewall-confirmar`, em até 60 s. Sem a confirmação, o reversor restaura a tabela
+  anterior e nada é gravado para o boot. Como não há conexão ssh para testar, a confirmação é a pessoa que dá.
+  O valor da LAN (`desktop_firewall_lan_net`) é da instância e vira `define lan_net` em `/etc/nftables-lan.nft`.
+- Aplicar à mão (sem Ansible, só em emergência): `pkexec` com `nft -c -f` antes; `nft -f /etc/nftables.conf`;
+  `systemctl enable nftables`. A unit é `oneshot` sem `RemainAfterExit`, então `systemctl is-active` mostra
+  `inactive (dead)` mesmo com as regras carregadas: conferir com `nft list table inet desktop`.
 - **UDP 41641 de entrada liberado** em `enp7s0` (IPv4 e IPv6), para o WireGuard do Tailscale (decisão da sessão,
   mesmo padrão do NAS).
 - **Pendência em aberto:** o NAS (`<IP-tailnet>`) ainda não alcança `<IP-tailnet>` (ping, 443 e 22000 sem resposta),
@@ -543,7 +549,8 @@ Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o deskt
 O desktop (papel `desktop`, conexão `local`, sem ssh) é aplicado pelo mesmo `ansible/playbooks/site.yml`
 da VPS, com os roles `desktop_*` (opt-in: a instância lista as features em
 `instance/hosts/desktop/ansible/inventory/host_vars/desktop/features.yml`). Nada roda sozinho e a sessão
-não executa nada privilegiado: a única tarefa com root é o `pacman -S`, só na tag `packages`.
+não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `packages`) e as do firewall (tag
+`firewall`, `never`, só com a tag pedida).
 
 | tag | role | o que faz |
 |---|---|---|
@@ -553,6 +560,7 @@ não executa nada privilegiado: a única tarefa com root é o `pacman -S`, só n
 | `ui` | `desktop_dotfiles` | Sway, Waybar, dunst, GTK, Rofi e i3blocks (prefixo sem arquivo é ignorado) |
 | `theme` | `desktop_theme` | `redemoinho theme`, só quando `brand/tokens.json` mudou (carimbo em `~/.local/state/redemoinho/`) |
 | `services` | `desktop_services` | link das units de `hosts/desktop/systemd/` em `~/.config/systemd/user` e `enable`/`start` (`systemd --user`) |
+| `firewall` | `desktop_firewall` | nftables com reversor de 120 s e confirmação local (ver "Firewall do desktop"); tag `never`, root por tarefa |
 | `secrets` | `desktop_secrets` | cofre sops+age em arquivo 0600 no `$HOME`, `no_log` |
 
 ```sh

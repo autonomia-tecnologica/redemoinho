@@ -1,0 +1,145 @@
+- name: Firewall do desktop (nftables) com reversor
+  when: desktop_firewall_enabled | bool
+  tags: [never, firewall]
+  block:
+    # Com `--tags firewall` o preflight do site nao roda (as tarefas dele nao tem tag): a checagem
+    # da variavel tem de ficar aqui, antes de qualquer escrita em /etc.
+    - name: Variaveis obrigatorias do firewall
+      ansible.builtin.include_tasks: required.yml
+
+    - name: Prazo da confirmacao menor que o reversor
+      ansible.builtin.assert:
+        that:
+          - desktop_firewall_confirm_timeout | int < desktop_firewall_revert_secs | int
+        fail_msg: >-
+          desktop_firewall_confirm_timeout ({{ desktop_firewall_confirm_timeout }} s) tem de ser menor
+          que desktop_firewall_revert_secs ({{ desktop_firewall_revert_secs }} s), senao o reversor
+          desfaz antes da confirmacao.
+        quiet: true
+
+    - name: Pasta do estado do firewall (root)
+      become: true
+      ansible.builtin.file:
+        path: "{{ desktop_firewall_state_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Valor da LAN em /etc (validado com nft -c antes de trocar)
+      become: true
+      ansible.builtin.copy:
+        content: "define lan_net = {{ desktop_firewall_lan_net }}\n"
+        dest: "{{ desktop_firewall_lan_file }}"
+        mode: "0644"
+        validate: nft -c -f %s
+
+    - name: Regras do repo em /etc (validadas com nft -c antes de trocar)
+      become: true
+      ansible.builtin.copy:
+        src: "{{ desktop_firewall_src }}"
+        dest: "{{ desktop_firewall_conf }}"
+        mode: "0644"
+        validate: nft -c -f %s
+
+    - name: Pasta da sentinela de confirmacao (do usuario)
+      ansible.builtin.file:
+        path: "{{ desktop_firewall_confirm_file | dirname }}"
+        state: directory
+        mode: "0700"
+
+    - name: Sentinela de confirmacao da rodada anterior sai
+      ansible.builtin.file:
+        path: "{{ desktop_firewall_confirm_file }}"
+        state: absent
+
+    - name: Carga com reversor (o --check so valida e mostra)
+      when: not ansible_check_mode
+      block:
+        - name: Reversor parado e limpo (rodada anterior)
+          become: true
+          ansible.builtin.command:
+            argv: [systemctl, stop, "{{ desktop_firewall_revert_unit }}.timer", "{{ desktop_firewall_revert_unit }}.service"]
+          changed_when: false
+          failed_when: false
+
+        - name: Tabela atual guardada para o reversor restaurar
+          become: true
+          ansible.builtin.command:
+            argv: [nft, list, table, "{{ desktop_firewall_table }}"]
+          register: desktop_firewall_before
+          changed_when: false
+          failed_when: false
+
+        - name: Tabela anterior (ausente ou nova rodada)
+          become: true
+          ansible.builtin.file:
+            path: "{{ desktop_firewall_prev }}"
+            state: absent
+
+        - name: Tabela anterior gravada (so se existia)
+          become: true
+          ansible.builtin.copy:
+            content: "{{ desktop_firewall_before.stdout }}\n"
+            dest: "{{ desktop_firewall_prev }}"
+            mode: "0600"
+          when: desktop_firewall_before.rc == 0
+
+        - name: Reversor armado ANTES de carregar
+          become: true
+          ansible.builtin.command:
+            argv:
+              - systemd-run
+              - --quiet
+              - "--unit={{ desktop_firewall_revert_unit }}"
+              - "--on-active={{ desktop_firewall_revert_secs }}"
+              - --description=desfaz o firewall do desktop sem confirmacao
+              - /bin/sh
+              - -c
+              - "nft delete table {{ desktop_firewall_table }} 2>/dev/null; if [ -f {{ desktop_firewall_prev }} ]; then nft -f {{ desktop_firewall_prev }}; fi; true"
+          changed_when: true
+
+        - name: Regras carregadas
+          become: true
+          ansible.builtin.command:
+            argv: [nft, -f, "{{ desktop_firewall_conf }}"]
+          changed_when: true
+
+        - name: Espera a confirmacao local
+          ansible.builtin.debug:
+            msg: >-
+              Firewall carregado. Para manter, rode em OUTRO terminal:
+              touch {{ desktop_firewall_confirm_file }}
+              Em {{ desktop_firewall_confirm_timeout }} s sem confirmacao, o reversor desfaz
+              (ate {{ desktop_firewall_revert_secs }} s depois da carga).
+
+        - name: Confirmacao recebida ou prazo vencido
+          block:
+            - name: Sentinela de confirmacao
+              ansible.builtin.wait_for:
+                path: "{{ desktop_firewall_confirm_file }}"
+                state: present
+                timeout: "{{ desktop_firewall_confirm_timeout | int }}"
+                sleep: 1
+          rescue:
+            - name: Sem confirmacao, nada gravado para o boot
+              ansible.builtin.fail:
+                msg: >-
+                  Sem confirmacao em {{ desktop_firewall_confirm_timeout }} s. O reversor desfaz a
+                  tabela {{ desktop_firewall_table }} (restaura a anterior) em ate
+                  {{ desktop_firewall_revert_secs }} s da carga. Nada foi gravado para o boot.
+
+        - name: Reversor cancelado (confirmado)
+          become: true
+          ansible.builtin.command:
+            argv: [systemctl, stop, "{{ desktop_firewall_revert_unit }}.timer", "{{ desktop_firewall_revert_unit }}.service"]
+          changed_when: true
+
+        - name: nftables gravado para o boot
+          become: true
+          ansible.builtin.command:
+            argv: [systemctl, enable, nftables]
+          changed_when: true
+
+        - name: Sentinela consumida
+          ansible.builtin.file:
+            path: "{{ desktop_firewall_confirm_file }}"
+            state: absent

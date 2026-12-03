@@ -1,0 +1,27 @@
+# Firewall do desktop (nftables) pelo Ansible. Role proprio, sem reusar `firewall` (molde da VPS, que
+# confirma por conexao ssh nova; numa maquina local nao ha essa conexao). ACAO PERIGOSA: tag `never`
+# + `firewall`, so roda com `--tags firewall`.
+#
+# Sequencia: valida (`nft -c -f`) antes de trocar; guarda a tabela atual; arma o reversor (systemd-run,
+# `desktop_firewall_revert_secs`); carrega; espera a confirmacao local (arquivo-sentinela, sem root);
+# so com a confirmacao desarma o reversor e grava o nftables para o boot. Sem confirmacao, o reversor
+# restaura a tabela anterior (ou remove a nova).
+desktop_firewall_enabled: false
+desktop_firewall_required_vars: [desktop_firewall_lan_net]
+# Valor da instancia (nunca no publico): a rede da LAN, gravada como `define lan_net` em
+# `desktop_firewall_lan_file`, incluido pelo nftables.conf do repo.
+desktop_firewall_lan_net: ""
+desktop_firewall_lan_file: /etc/nftables-lan.nft
+desktop_firewall_conf: /etc/nftables.conf
+desktop_firewall_table: inet desktop
+desktop_home: "{{ lookup('env', 'HOME') }}"
+desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
+desktop_firewall_src: "{{ desktop_checkout }}/hosts/desktop/etc/nftables.conf"
+desktop_firewall_state_dir: /var/lib/redemoinho-firewall
+desktop_firewall_prev: "{{ desktop_firewall_state_dir }}/anterior.nft"
+desktop_firewall_revert_unit: desktop-firewall-revert
+desktop_firewall_revert_secs: 120
+# Confirmacao local: a pessoa cria este arquivo (sem root) em outro terminal enquanto o playbook espera.
+desktop_firewall_confirm_file: "{{ desktop_home }}/.local/state/redemoinho/firewall-confirmar"
+# Tem de ser menor que `desktop_firewall_revert_secs` (conferido na primeira tarefa).
+desktop_firewall_confirm_timeout: 60
