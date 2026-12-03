@@ -1,7 +1,11 @@
-# Pacotes do desktop (Arch). A lista e da instancia (ex.: instance/dotfiles/pkg/pkglist.txt): o repo
-# publico nao traz pacote da pessoa. Opt-in: so roda com a feature declarada.
+# Pacotes do desktop (Arch). A base publica (dotfiles/pkg/arch-base.txt) sempre entra; a lista da
+# instancia (ex.: instance/dotfiles/pkg/pkglist.txt) e um acrescimo. Opt-in: so roda com a feature declarada.
 desktop_packages_enabled: false
 desktop_packages_required_vars: [desktop_packages_files]
+desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
+# Alvo minimo do desktop, do checkout publico: entra sempre, antes da lista da instancia.
+desktop_packages_base_files:
+  - "{{ desktop_checkout }}/dotfiles/pkg/arch-base.txt"
 # Arquivos de lista no controlador (== desktop, conexao local): um pacote por linha, `#` comenta.
 desktop_packages_files: []
 # Lista AUR: so reportada (o role nao instala AUR; nao ha helper nem root para isso).

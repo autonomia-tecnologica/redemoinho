@@ -105,6 +105,24 @@ Estados usados nas tabelas:
 | Waydroid | Android no desktop | em uso, fora do arch-base | `tools/waydroid-helper` instala e abre os APKs da suíte para teste |
 | crossing | firmware do Pico W | em uso (firmware, não APK) | teclado e mouse compartilhados com o notebook; o daemon Linux é fase 2 |
 
+## Binários chamados pelo Sway e pela Waybar
+
+Todo binário que aparece em `exec`, `on-click` e `swaybar_command` do Sway e da Waybar tem pacote
+declarado em [`ansible/tests/fixtures/desktop_binaries.yml`](../../../ansible/tests/fixtures/desktop_binaries.yml).
+O teste `ansible/tests/test_desktop_packages.py` reprova binário sem entrada e pacote fora do
+`arch-base.txt`. Os pacotes de apoio das capturas e das notificações (`grim`, `slurp`, `wl-clipboard`,
+`libnotify`, `jq`) entram no `arch-base.txt`, junto dos pacotes que o tema referencia (`papirus-icon-theme`,
+`qt6ct`, `ttf-hack-nerd`); a seção `tema` da mesma tabela lista onde cada um é usado.
+
+Exceção aberta (a lista da tabela, campo `fora`):
+
+- `thunderbird`: o botão de e-mail da Waybar chama o binário, mas o app está `fora do arch-base`.
+  Decisão do arquiteto: entrar no `arch-base.txt` ou sair do botão.
+
+Fora da varredura (pendente): binários chamados pelos scripts de `dotfiles/home/.local/bin/`
+e de `dotfiles/home/.config/i3blocks/scripts/`, como `pkill`, `free`, `awk`, `sensors`, `udisksctl`,
+`lsblk`, `nwg-menu`, `python3`, `herdr`, `claude` e `opencode`. Ainda não estão mapeados.
+
 ## Recomendações futuras e decisões abertas
 
 - App novo entra aqui antes de virar dependência do `arch-base.txt`; app que sair do ambiente sai
