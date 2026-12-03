@@ -21,6 +21,7 @@ import deploy_cmd       # noqa: E402
 import drift            # noqa: E402
 import installer        # noqa: E402
 import links            # noqa: E402
+import pending          # noqa: E402
 import theme_cmd        # noqa: E402
 import values_cmd       # noqa: E402
 from i18n import t      # noqa: E402
@@ -175,6 +176,7 @@ COMMANDS = {
     "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
+    "pending": pending.main,
 }
 
 
