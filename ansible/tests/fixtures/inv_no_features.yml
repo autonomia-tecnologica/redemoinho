@@ -1,0 +1,7 @@
+all:
+  hosts:
+    vps:
+      ansible_connection: local
+      redemoinho_features: []
+  vars:
+    redemoinho_instance_marker: fixture

@@ -70,6 +70,8 @@ jobs:
             dir: services/netmap
           - name: services/uptime-kuma
             dir: services/uptime-kuma
+          - name: ansible
+            dir: ansible
           - name: hosts/vps/scripts
             dir: hosts/vps/scripts
           - name: hosts/desktop/scripts

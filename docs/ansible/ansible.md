@@ -1,0 +1,82 @@
+# ansible: Ansible do Redemoinho (parte pública)
+
+O deploy de uma máquina é Ansible, em duas metades: os **roles** genéricos ficam aqui (`ansible/`)
+e os **dados** (inventário, `host_vars`, variáveis reais, cofre, lógica do provedor de nuvem) ficam
+na instância privada (`instance/ansible/`). Nada é aplicado sozinho: o comando é da pessoa e o
+Ansible só conecta onde ela apontar. Os scripts legados da VPS (`hosts/vps/scripts/deploy.sh`,
+`deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por `ansible/` e saem depois da prova.
+
+## Como optar (opt-in)
+
+O repo não roda nada sem a instância declarar:
+
+1. `redemoinho_instance_marker` em `group_vars/all.yml` da instância (identifica a instância).
+2. `redemoinho_features` em `host_vars/<papel>/features.yml`: a lista dos roles que aquele host usa.
+3. As variáveis obrigatórias de cada feature (`<role>_required_vars`, nos defaults do role), em
+   `host_vars/<papel>/vars.yml`.
+
+O play `preflight` (`hosts: all`, `gather_facts: false`) usa `assert` e **falha** se faltar a marca,
+se a lista estiver vazia ou repetida, ou se faltar (ou continuar `CHANGEME`) uma variável
+obrigatória; só o nome da variável aparece na mensagem, nunca o valor. Inventário vazio também
+falha (um play em `localhost` confere, porque `hosts: all` sem host não rodaria nem avisaria).
+
+O `site.yml` liga cada feature (`<role>_enabled: true` por `set_fact`) e inclui o role por
+`include_role` num loop sobre `redemoinho_features`; nenhum role entra por `roles:`. Todo role vem
+com `<role>_enabled: false`. Tags só estreitam o que roda.
+
+## Ações perigosas: tag `never`
+
+`firewall`, `bootstrap`, `tailnet` e `ssh_lock` só rodam com a tag pedida:
+
+```sh
+cd instance/ansible
+ansible-playbook ../../ansible/playbooks/site.yml --list-tasks --tags firewall   # só lista
+ansible-playbook ../../ansible/playbooks/site.yml --check --tags base,checkout   # simula
+ansible-playbook ../../ansible/playbooks/site.yml --tags firewall -K            # aplica (da pessoa)
+```
+
+Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `checkout`, `base`, `secrets` -> `firewall` ->
+`stacks` -> `tailnet` -> `ssh_lock`. O `firewall` carrega o nftables depois de `nft -c -f`, arma um
+reversor (`systemd-run`, 120 s), fecha a conexão reaproveitada, exige uma **conexão nova** e só então
+cancela o reversor e grava para o boot; sem a conexão nova a tabela some sozinha. O `ssh_lock` confere
+a tag na tailnet e o acesso à porta 22 pelo IP da tailnet antes de fechar a 22 pública.
+
+## Variáveis e segredos
+
+| o quê | onde |
+|---|---|
+| marca, features, domínio, usuário, IP, caminhos | instância: `instance/ansible/inventory/{group_vars,host_vars}` |
+| versões e revisões travadas | instância: `instance/ansible/versions.lock.yml` |
+| segredo | cofre `instance/dotfiles/secrets.enc.yaml` (sops+age), nunca em `vars.yml` |
+| nome do host | o papel (`vps`), nunca o nome da máquina |
+
+O role `secrets` lê o cofre no controlador com `lookup('community.sops.sops', ...)` (coleção em
+`instance/ansible/requirements.yml`, com faixa de versão) e grava arquivo 0400 (ou `.env` 0600) no
+host. Valor nunca vai em argv nem em variável de ambiente de tarefa, e toda tarefa que toca segredo
+tem `no_log: true`. Não há `ansible-vault`. As stacks leem `.env` em `~/.config/<stack>/` e o role
+`stacks` confere a existência dos arquivos antes do `compose up`. O role `stacks` não instala imagem
+sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
+
+## Como adicionar um role
+
+1. `ansible/roles/<role>/` com `defaults/main.yml` (`<role>_enabled: false`, `<role>_required_vars`
+   e os valores neutros), `tasks/required.yml` (inclui `preflight` com `check_required.yml`) e
+   `tasks/main.yml` com **um bloco** guardado por `when: <role>_enabled | bool` e `become: true`
+   quando precisar de root.
+2. Ação destrutiva leva `never` nas tags do bloco. Tarefa com segredo leva `no_log: true`.
+3. Sem nome de provedor, IP, domínio ou usuário real: variável.
+4. Declare a feature na lista do host (instância) e rode `make test-ansible`.
+
+## media/ e games/
+
+Os repos `redemoinho-media` e `redemoinho-games` são clones aninhados (fora do git deste repo). Cada
+um pode trazer `ansible/roles/`; o `roles_path` do `ansible.cfg` já inclui `../media/ansible/roles` e
+`../games/ansible/roles`, então o nome de role de lá vira feature como qualquer outro. A mesma regra
+vale: defaults desligados e `<role>_required_vars`.
+
+## Testes
+
+`make test-ansible` (`ansible/tests/`, `unittest`; pula sem `ansible-playbook`). Provam: inventário
+vazio ou sem marca reprova o preflight; com `features: [firewall]` só as tarefas do firewall existem;
+nenhuma tarefa de role fora da lista aparece; roles de teste (`debug`, conexão `local`) mostram que só
+a feature declarada roda; a ação perigosa não lista tarefa sem a tag.

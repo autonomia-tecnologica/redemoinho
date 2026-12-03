@@ -1,0 +1,11 @@
+# Registra a maquina na tailnet (Headscale). ACAO com tag `never`: `--tags tailnet`.
+tailnet_enabled: false
+tailnet_required_vars: [tailnet_domain, tailnet_user, tailnet_hostname]
+tailnet_domain: ""
+# Usuario do Headscale dono da chave de uso unico.
+tailnet_user: ""
+tailnet_hostname: ""
+tailnet_tag: "tag:proxy"
+tailnet_login_subdomain: vpn
+tailnet_headscale_container: headscale
+tailnet_key_expiration: 1h

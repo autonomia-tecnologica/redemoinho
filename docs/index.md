@@ -28,6 +28,7 @@ sem abrir arquivo por arquivo.
 | `services/` | [`docs/services/ARCH.md`](services/ARCH.md) | [`docs/services/services.md`](services/services.md) |
 | `hosts/` | [`docs/hosts/ARCH.md`](hosts/ARCH.md) | [`docs/hosts/hosts.md`](hosts/hosts.md) |
 | `tools/` | [`docs/tools/ARCH.md`](tools/ARCH.md) | [`docs/tools/tools.md`](tools/tools.md) |
+| `ansible/` | [`docs/ansible/ARCH.md`](ansible/ARCH.md) | [`docs/ansible/ansible.md`](ansible/ansible.md) |
 | `dotfiles/` | [`docs/dotfiles/ARCH.md`](dotfiles/ARCH.md) | [`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md) |
 | `workshop/` | [`docs/workshop/ARCH.md`](workshop/ARCH.md) | [`docs/workshop/workshop.md`](workshop/workshop.md) |
 | `deps/` | (sem ficha) | [`docs/deps.md`](deps.md) |

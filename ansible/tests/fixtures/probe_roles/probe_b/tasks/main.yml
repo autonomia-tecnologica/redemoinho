@@ -1,0 +1,5 @@
+- name: probe b
+  when: probe_b_enabled | bool
+  block:
+    - ansible.builtin.debug:
+        msg: PROBE-B-RAN

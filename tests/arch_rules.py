@@ -38,6 +38,7 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 # não tem doc própria e `docs` é a raiz da documentação. Pasta fora do mapa
 # reprova: classificar é o que impede a raiz de virar depósito.
 TAXONOMY: dict[str, tuple[str, str | None]] = {
+    "ansible": ("layer", "docs/ansible/ARCH.md"),
     "apps": ("layer", "docs/apps/ARCH.md"),
     "brand": ("layer", "docs/brand/ARCH.md"),
     "deps": ("deps", "docs/deps.md"),

@@ -1,0 +1,11 @@
+# Cria o usuario administrador (1.a vez). Conecte como root da maquina: `-e ansible_user=root --tags bootstrap -k`
+# (a conexao inicial e da pessoa; o repo nao guarda usuario nem senha).
+bootstrap_enabled: false
+bootstrap_required_vars: [bootstrap_admin_user, bootstrap_pubkey_file]
+# Nome do usuario administrador.
+bootstrap_admin_user: ""
+# Chave publica no controlador (arquivo .pub). Nunca a privada.
+bootstrap_pubkey_file: ""
+bootstrap_admin_groups: [sudo]
+# Sem NOPASSWD por padrao: o sudo e pedido uma vez por deploy (become com pergunta).
+bootstrap_sudo_nopasswd: false

@@ -1,0 +1,6 @@
+- ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: probe_b
+    preflight_required: "{{ probe_b_required_vars }}"

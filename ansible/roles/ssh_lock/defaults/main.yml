@@ -1,0 +1,11 @@
+# Fecha o sshd e a 22 publica: so pela tailnet. ACAO PERIGOSA: tag `never`, `--tags ssh_lock`.
+ssh_lock_enabled: false
+ssh_lock_required_vars: [ssh_lock_tag]
+# Tag que a maquina tem de ter na tailnet antes de fechar.
+ssh_lock_tag: ""
+ssh_lock_firewall_dir: /etc/infra/nftables
+ssh_lock_firewall_conf: /etc/nftables.conf
+ssh_lock_interface: tailscale0
+ssh_lock_tailnet_prefix: "100."
+ssh_lock_listen_dropin: /etc/ssh/sshd_config.d/10-infra-listen.conf
+ssh_lock_sshd_service: ssh

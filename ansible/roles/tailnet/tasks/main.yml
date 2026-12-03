@@ -1,0 +1,94 @@
+- name: Entrada na tailnet
+  when: tailnet_enabled | bool
+  become: true
+  tags: [never, tailnet]
+  block:
+    - name: Tailscale em execucao
+      ansible.builtin.systemd:
+        name: tailscaled
+        state: started
+
+    - name: Estado atual na tailnet
+      ansible.builtin.command: tailscale status --json
+      register: tailnet_status
+      changed_when: false
+      failed_when: false
+
+    - name: Entra so se ainda nao tem a tag
+      when: tailnet_tag not in ((tailnet_status.stdout | from_json).Self.Tags | default([]) if tailnet_status.rc == 0 else [])
+      block:
+        - name: Usuarios do Headscale
+          ansible.builtin.command:
+            argv: [docker, exec, "{{ tailnet_headscale_container }}", headscale, users, list, -o, json]
+          register: tailnet_users
+          changed_when: false
+
+        - name: Usuario existe
+          ansible.builtin.assert:
+            that: tailnet_users.stdout | from_json | selectattr('name', 'equalto', tailnet_user) | list | length > 0
+            fail_msg: "usuario `{{ tailnet_user }}` nao existe no Headscale: faca o login OIDC antes"
+            quiet: true
+
+        - name: Chave de uso unico (valor nao exibido)
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - "{{ tailnet_headscale_container }}"
+              - headscale
+              - preauthkeys
+              - create
+              - --user
+              - "{{ tailnet_users.stdout | from_json | selectattr('name', 'equalto', tailnet_user) | map(attribute='id') | first }}"
+              - --tags
+              - "{{ tailnet_tag }}"
+              - --expiration
+              - "{{ tailnet_key_expiration }}"
+              - -o
+              - json
+          register: tailnet_key
+          changed_when: true
+          no_log: true
+
+        - name: Arquivo temporario da chave
+          ansible.builtin.tempfile:
+            state: file
+            path: /run
+            prefix: vpn-authkey.
+          register: tailnet_keyfile
+
+        - name: Chave no arquivo 0600
+          ansible.builtin.copy:
+            content: "{{ (tailnet_key.stdout | from_json).key }}"
+            dest: "{{ tailnet_keyfile.path }}"
+            mode: "0600"
+          no_log: true
+
+        - name: tailscale up (chave por arquivo, nao por argv)
+          ansible.builtin.command:
+            argv:
+              - tailscale
+              - up
+              - --login-server
+              - "https://{{ tailnet_login_subdomain }}.{{ tailnet_domain }}"
+              - --auth-key
+              - "file:{{ tailnet_keyfile.path }}"
+              - --accept-dns=true
+              - --hostname
+              - "{{ tailnet_hostname }}"
+          changed_when: true
+
+        - name: Aparece com a tag
+          ansible.builtin.command: tailscale status --json
+          register: tailnet_after
+          changed_when: false
+          until: tailnet_tag in ((tailnet_after.stdout | from_json).Self.Tags | default([]))
+          retries: 30
+          delay: 2
+      always:
+        - name: Chave temporaria removida
+          ansible.builtin.file:
+            path: "{{ tailnet_keyfile.path }}"
+            state: absent
+          when: tailnet_keyfile.path is defined
+          no_log: true

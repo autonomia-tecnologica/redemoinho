@@ -1,0 +1,30 @@
+# Falha (nunca sai em silencio) se a instancia nao optou. Roda por host, antes de qualquer feature.
+- name: Marca da instancia
+  ansible.builtin.assert:
+    that:
+      - redemoinho_instance_marker is defined
+      - redemoinho_instance_marker | string | length > 0
+      - preflight_placeholder not in (redemoinho_instance_marker | string)
+    fail_msg: >-
+      Falta `redemoinho_instance_marker` (group_vars/all.yml da instancia). Este repo nao roda
+      em maquina sem a marca da instancia.
+    quiet: true
+
+- name: Lista de features
+  ansible.builtin.assert:
+    that:
+      - redemoinho_features is defined
+      - redemoinho_features is sequence
+      - redemoinho_features is not string
+      - redemoinho_features | length > 0
+      - redemoinho_features | unique | length == redemoinho_features | length
+    fail_msg: >-
+      `redemoinho_features` precisa ser uma lista nao vazia e sem repeticao, declarada em
+      host_vars do host (na instancia). Lista vazia nao roda nada.
+    quiet: true
+
+- name: Variaveis obrigatorias de cada feature
+  ansible.builtin.include_role:
+    name: "{{ item }}"
+    tasks_from: required.yml
+  loop: "{{ redemoinho_features }}"

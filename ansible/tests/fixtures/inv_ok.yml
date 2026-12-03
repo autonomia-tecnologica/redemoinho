@@ -1,0 +1,8 @@
+all:
+  hosts:
+    vps:
+      ansible_connection: local
+      redemoinho_features: [firewall]
+      firewall_src: /tmp/unused/infra.nft
+  vars:
+    redemoinho_instance_marker: fixture
