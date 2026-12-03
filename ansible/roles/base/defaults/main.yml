@@ -1,0 +1,18 @@
+# Base da maquina: pacotes, docker, tailscale, sshd so com chave, fail2ban, units e pastas.
+base_enabled: false
+base_required_vars: [base_src_dir, base_admin_user]
+# Pasta, na maquina, com os arquivos do repo (clone do role `checkout`).
+base_src_dir: ""
+# Usuario administrador: o sshd so fecha senha se ele ja tiver chave (trava de lockout).
+base_admin_user: ""
+base_packages: [ca-certificates, curl, gnupg, jq, nftables, fail2ban, unattended-upgrades, openssl, git]
+base_docker: true
+base_tailscale: true
+base_sshd_dropin: /etc/ssh/sshd_config.d/10-infra.conf
+base_sshd_service: ssh
+base_dirs: []            # [{path, mode, owner, group}]
+# Arquivos copiados do clone da maquina: [{src (relativo a base_src_dir), dest, mode}]
+base_files: []
+# Units do systemd: [{src, name, enable (bool)}]
+base_units: []
+base_units_dir: /etc/systemd/system

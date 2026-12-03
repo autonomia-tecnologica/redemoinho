@@ -1,0 +1,15 @@
+# Entrada: preflight_feature (nome) e preflight_required (lista de nomes de variavel). Imprime so
+# o nome da variavel que falta, nunca o valor.
+- name: "Variaveis obrigatorias de {{ preflight_feature }}"
+  ansible.builtin.assert:
+    that:
+      - item in vars
+      - vars[item] | default('') | string | length > 0
+      - preflight_placeholder not in (vars[item] | default('') | string)
+    fail_msg: >-
+      Feature {{ preflight_feature }}: a variavel `{{ item }}` falta, esta vazia ou ainda e
+      CHANGEME (host_vars da instancia).
+    quiet: true
+  loop: "{{ preflight_required }}"
+  loop_control:
+    label: "{{ item }}"

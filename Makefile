@@ -37,6 +37,7 @@ SUITES := \
 	services/backup \
 	services/netmap \
 	services/uptime-kuma \
+	ansible \
 	hosts/vps/scripts \
 	hosts/desktop/scripts \
 	hosts/nas \
@@ -56,6 +57,7 @@ SUITE_dotfiles/bin := dotfiles/bin
 SUITE_services/backup := services/backup
 SUITE_services/netmap := services/netmap
 SUITE_services/uptime-kuma := services/uptime-kuma
+SUITE_ansible := ansible
 SUITE_hosts/vps/scripts := hosts/vps/scripts
 SUITE_hosts/desktop/scripts := hosts/desktop/scripts
 SUITE_hosts/nas := hosts/nas

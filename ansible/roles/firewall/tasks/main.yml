@@ -1,0 +1,102 @@
+- name: Firewall com reversor
+  when: firewall_enabled | bool
+  become: true
+  tags: [never, firewall]
+  block:
+    - name: Pasta do nftables
+      ansible.builtin.file:
+        path: "{{ firewall_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Regra da 22 (so cria; o ssh_lock a troca depois)
+      ansible.builtin.copy:
+        content: "{{ firewall_ssh_rule }}\n"
+        dest: "{{ firewall_dir }}/ssh.nft"
+        mode: "0644"
+        force: false
+
+    - name: Regras instaladas, validadas com nft -c antes de trocar
+      ansible.builtin.copy:
+        src: "{{ firewall_src }}"
+        dest: "{{ firewall_dir }}/infra.nft"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"
+        validate: nft -c -f %s
+
+    - name: nftables.conf (so inclui as regras; nao grava para o boot ainda)
+      ansible.builtin.copy:
+        content: |
+          #!/usr/sbin/nft -f
+          include "{{ firewall_dir }}/infra.nft"
+        dest: "{{ firewall_conf }}"
+        owner: root
+        group: root
+        mode: "0644"
+        validate: nft -c -f %s
+
+    - name: Carga com reversor (o --check so valida, nao carrega)
+      when: not ansible_check_mode
+      block:
+        - name: Reversor parado (rodada anterior)
+          ansible.builtin.command:
+            argv: [systemctl, stop, "{{ firewall_revert_unit }}.timer", "{{ firewall_revert_unit }}.service"]
+          changed_when: false
+          failed_when: false
+
+        - name: Reversor limpo
+          ansible.builtin.command:
+            argv: [systemctl, reset-failed, "{{ firewall_revert_unit }}.service"]
+          changed_when: false
+          failed_when: false
+
+        - name: Reversor armado ANTES de carregar
+          ansible.builtin.command:
+            argv:
+              - systemd-run
+              - --quiet
+              - "--unit={{ firewall_revert_unit }}"
+              - "--on-active={{ firewall_revert_secs }}"
+              - --description=reverte o firewall sem confirmacao
+              - /bin/sh
+              - -c
+              - "nft delete table {{ firewall_table }} 2>/dev/null; true"
+          changed_when: true
+
+        - name: Regras carregadas
+          ansible.builtin.command:
+            argv: [nft, -f, "{{ firewall_conf }}"]
+          changed_when: true
+
+        - name: Tabela presente
+          ansible.builtin.command:
+            argv: [nft, list, table, "{{ firewall_table }}"]
+          changed_when: false
+
+        - name: Conexao nova com o firewall ativo
+          block:
+            - name: Fecha a conexao reaproveitada (ControlMaster)
+              ansible.builtin.meta: reset_connection
+
+            - name: Acesso confirmado por conexao nova
+              ansible.builtin.wait_for_connection:
+                timeout: "{{ firewall_confirm_timeout }}"
+                connect_timeout: 10
+          rescue:
+            - name: Sem conexao nova, nada confirmado
+              ansible.builtin.fail:
+                msg: >-
+                  Sem conexao nova depois de carregar o firewall. Nada foi confirmado: o reversor
+                  desfaz a tabela {{ firewall_table }} em ate {{ firewall_revert_secs }} s.
+
+        - name: Reversor cancelado (acesso confirmado)
+          ansible.builtin.command:
+            argv: [systemctl, stop, "{{ firewall_revert_unit }}.timer"]
+          changed_when: true
+
+        - name: nftables gravado para o boot
+          ansible.builtin.systemd:
+            name: nftables
+            enabled: true

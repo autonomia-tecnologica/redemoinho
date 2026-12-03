@@ -1,0 +1,86 @@
+- name: sshd e firewall so pela tailnet
+  when: ssh_lock_enabled | bool
+  become: true
+  tags: [never, ssh_lock]
+  block:
+    - name: Estado na tailnet
+      ansible.builtin.command: tailscale status --json
+      register: ssh_lock_status
+      changed_when: false
+
+    - name: Maquina tem a tag da tailnet
+      ansible.builtin.assert:
+        that: ssh_lock_tag in ((ssh_lock_status.stdout | from_json).Self.Tags | default([]))
+        fail_msg: "a maquina nao tem a tag {{ ssh_lock_tag }}: rode a feature tailnet antes"
+        quiet: true
+
+    - name: IP da tailnet
+      ansible.builtin.command: tailscale ip -4
+      register: ssh_lock_ip
+      changed_when: false
+
+    - name: IP inesperado
+      ansible.builtin.assert:
+        that: ssh_lock_ip.stdout_lines[0] is match('^' ~ ssh_lock_tailnet_prefix | regex_escape)
+        quiet: true
+
+    - name: Acesso pela tailnet funciona (porta 22 do IP da tailnet, do controlador)
+      ansible.builtin.wait_for:
+        host: "{{ ssh_lock_ip.stdout_lines[0] }}"
+        port: 22
+        timeout: 10
+      delegate_to: localhost
+      become: false
+
+    - name: Troca da regra da 22, com volta se o nft recusar
+      when: not ansible_check_mode
+      block:
+        - name: Regra da 22 so pela interface da tailnet
+          ansible.builtin.copy:
+            content: "iifname \"{{ ssh_lock_interface }}\" tcp dport 22 accept\n"
+            dest: "{{ ssh_lock_firewall_dir }}/ssh.nft"
+            mode: "0644"
+            backup: true
+          register: ssh_lock_rule
+
+        - name: Conjunto de regras valido
+          ansible.builtin.command:
+            argv: [nft, -c, -f, "{{ ssh_lock_firewall_conf }}"]
+          changed_when: false
+
+        - name: Regras carregadas
+          ansible.builtin.command:
+            argv: [nft, -f, "{{ ssh_lock_firewall_conf }}"]
+          changed_when: true
+      rescue:
+        - name: Volta a regra anterior
+          ansible.builtin.copy:
+            src: "{{ ssh_lock_rule.backup_file }}"
+            dest: "{{ ssh_lock_firewall_dir }}/ssh.nft"
+            remote_src: true
+            mode: "0644"
+          when: ssh_lock_rule.backup_file is defined
+        - name: Falhou, regra anterior restaurada
+          ansible.builtin.fail:
+            msg: "nft recusou a regra nova; ssh.nft anterior restaurado"
+
+    - name: sshd escuta so no IP da tailnet (sshd -t antes de gravar)
+      ansible.builtin.copy:
+        content: "ListenAddress {{ ssh_lock_ip.stdout_lines[0] }}\n"
+        dest: "{{ ssh_lock_listen_dropin }}"
+        mode: "0644"
+        validate: sshd -t -f %s
+      register: ssh_lock_listen
+
+    - name: ssh.socket desligado (ignora ListenAddress)
+      ansible.builtin.systemd:
+        name: ssh.socket
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: sshd reiniciado
+      ansible.builtin.systemd:
+        name: "{{ ssh_lock_sshd_service }}"
+        state: restarted
+      when: ssh_lock_listen is changed and not ansible_check_mode

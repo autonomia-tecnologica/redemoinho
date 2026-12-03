@@ -1,0 +1,46 @@
+# Playbook único, opt-in. Nada roda sem a instância declarar a marca, as features e as variáveis
+# obrigatórias de cada uma (host_vars do host). Roles nunca entram por `roles:`: só por
+# `include_role` dentro do loop sobre `redemoinho_features`. Tags só estreitam; as ações perigosas
+# (firewall, bootstrap, tailnet, ssh_lock) levam `never` e só rodam com a tag pedida.
+- name: Preflight do inventario
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Inventario com ao menos um host
+      ansible.builtin.include_role:
+        name: preflight
+        tasks_from: inventory.yml
+      tags: [always]
+
+- name: Preflight
+  hosts: all
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Marca da instancia, features e variaveis obrigatorias
+      ansible.builtin.include_role:
+        name: preflight
+      tags: [always]
+
+- name: Features
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Fatos minimos (distribuicao)
+      ansible.builtin.setup:
+        gather_subset: [min]
+      tags: [always]
+
+    - name: Liga cada feature declarada
+      ansible.builtin.set_fact:
+        "{{ item }}_enabled": true
+      loop: "{{ redemoinho_features }}"
+      tags: [always]
+
+    - name: Roda cada feature, na ordem declarada
+      ansible.builtin.include_role:
+        name: "{{ item }}"
+      loop: "{{ redemoinho_features }}"
+      tags: [always]

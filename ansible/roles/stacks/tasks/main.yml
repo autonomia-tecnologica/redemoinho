@@ -1,0 +1,97 @@
+- name: Stacks de compose
+  when: stacks_enabled | bool
+  become: true
+  tags: [stacks]
+  block:
+    - name: Stack declarada existe no catalogo
+      ansible.builtin.assert:
+        that: item in stacks_catalog
+        fail_msg: "stack `{{ item }}` nao existe em stacks_catalog"
+        quiet: true
+      loop: "{{ stacks_selected }}"
+
+    - name: Render dos artefatos (no controlador, sem valor de segredo)
+      when: stacks_render_script | length > 0
+      tags: [render]
+      block:
+        - name: Pasta temporaria do render
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: redemoinho-render-
+          delegate_to: localhost
+          become: false
+          register: stacks_render_dir
+          changed_when: false
+          check_mode: false
+
+        - name: Render
+          ansible.builtin.command:
+            argv: "{{ ['python3', '-I', stacks_render_script, stacks_render_dir.path] + stacks_render_args }}"
+          delegate_to: localhost
+          become: false
+          changed_when: false
+          check_mode: false
+
+        - name: Saidas do render na maquina
+          ansible.builtin.copy:
+            src: "{{ stacks_render_dir.path }}/{{ item.src }}"
+            dest: "{{ item.dest }}"
+            owner: root
+            group: root
+            mode: "{{ item.mode | default('0644') }}"
+          loop: "{{ stacks_render_outputs }}"
+          loop_control:
+            label: "{{ item.dest }}"
+      always:
+        - name: Pasta temporaria do render removida
+          ansible.builtin.file:
+            path: "{{ stacks_render_dir.path }}"
+            state: absent
+          delegate_to: localhost
+          become: false
+          changed_when: false
+          check_mode: false
+          when: stacks_render_dir.path is defined
+
+    - name: Caminhos a conferir (.env de cada stack e os arquivos que ela exige)
+      ansible.builtin.set_fact:
+        stacks_check_paths: >-
+          {% set out = [] %}{% for s in stacks_selected %}{% set _ = out.append(stacks_env_root ~ '/' ~ s ~ '/.env') %}{% for r in stacks_catalog[s].requires | default([]) %}{% set _ = out.append(stacks_secrets_root ~ '/' ~ r) %}{% endfor %}{% endfor %}{{ out }}
+
+    - name: Existencia dos arquivos (so a existencia, nunca o conteudo)
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ stacks_check_paths }}"
+      register: stacks_files
+      changed_when: false
+
+    - name: Nada falta antes do compose up
+      ansible.builtin.assert:
+        that: stacks_files.results | rejectattr('stat.exists') | list | length == 0
+        fail_msg: >-
+          Faltam arquivos antes do compose up:
+          {{ stacks_files.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}
+        quiet: true
+      when: not ansible_check_mode
+
+    - name: Compose up, na ordem declarada
+      ansible.builtin.command:
+        argv: >-
+          {{ [stacks_docker_cmd, 'compose',
+              '--env-file', stacks_env_root ~ '/' ~ item ~ '/.env',
+              '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item].compose,
+              'up', '-d']
+             + (['--build'] if stacks_catalog[item].build | default(false) else [])
+             + (['--force-recreate'] if stacks_catalog[item].force_recreate | default(false) else [])
+             + stacks_catalog[item].services }}
+      loop: "{{ stacks_selected }}"
+      register: stacks_up
+      changed_when: (stacks_up.stderr ~ stacks_up.stdout) is search('Created|Recreated|Started|Built')
+      when: not ansible_check_mode
+
+    - name: Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)
+      ansible.builtin.command:
+        argv: [bash, -c, '. "$1" && restart_changed', _, "{{ stacks_config_restart_script }}"]
+      when: stacks_config_restart_script | length > 0 and not ansible_check_mode
+      changed_when: false
+      tags: [restart]

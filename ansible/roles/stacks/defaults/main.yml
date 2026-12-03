@@ -1,0 +1,50 @@
+# Stacks de compose. Cada uma sobe so se a pessoa a listar em `stacks_selected`.
+stacks_enabled: false
+stacks_required_vars: [stacks_src_dir, stacks_selected, stacks_env_root, stacks_secrets_root]
+# Pasta, na maquina, com host/compose.yaml etc. (clone).
+stacks_src_dir: ""
+# Nomes do catalogo, na ordem de subida. Vazio nao sobe nada.
+stacks_selected: []
+# `.env` de cada stack: <stacks_env_root>/<stack>/.env (ex.: ~/.config).
+stacks_env_root: ""
+stacks_secrets_root: ""
+stacks_docker_cmd: docker
+# Catalogo: `compose` relativo a stacks_src_dir; `requires` sao arquivos que precisam existir
+# (relativos a stacks_secrets_root) antes do `compose up`; so a existencia e conferida.
+stacks_catalog:
+  redis:
+    compose: host/compose.yaml
+    services: [redis]
+    force_recreate: true
+    requires: [redis/requirepass.conf]
+  authelia:
+    compose: host/compose.yaml
+    services: [authelia]
+    build: true
+    requires: [authelia/authelia_session_secret, authelia/authelia_storage_key]
+  caddy:
+    compose: host/compose.yaml
+    services: [caddy]
+    build: true
+    requires: [caddy/cloudflare_dns01_token]
+  headscale:
+    compose: host/compose.yaml
+    services: [headscale, apps]
+    build: true
+    requires: [headscale/headscale_oidc_client_secret]
+  beszel:
+    compose: host/compose.yaml
+    services: [beszel-agent]
+    requires: [beszel/agent.env]
+  painel:
+    compose: host/painel/compose.yaml
+    services: []
+    build: true
+    requires: [painel/upstream.env]
+# Script (no controlador) que renderiza policy, extra-records etc. Vazio = nao renderiza.
+stacks_render_script: ""
+stacks_render_args: []
+# Saidas do render: [{src (relativa a pasta de saida), dest, mode}]
+stacks_render_outputs: []
+# Script de reinicio por mudanca de config (na maquina); vazio = pula.
+stacks_config_restart_script: ""
