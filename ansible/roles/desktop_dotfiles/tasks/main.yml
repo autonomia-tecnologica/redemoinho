@@ -1,0 +1,31 @@
+# Sem become: tudo em $HOME. Cada grupo e uma tag (`zshrc`, `ui`, `dotfiles`), cada um com
+# --dry-run antes (so aplica se algo mudaria: idempotente, e `--check` so mostra).
+- name: Dotfiles do desktop
+  when: desktop_dotfiles_enabled | bool
+  block:
+    - name: Shell (.zshrc da instancia e .zprofile)
+      ansible.builtin.include_tasks:
+        file: link.yml
+        apply:
+          tags: [zshrc]
+      vars:
+        link_prefixes: "{{ desktop_dotfiles_zshrc }}"
+      tags: [zshrc]
+
+    - name: Sway, Waybar, dunst, GTK e afins
+      ansible.builtin.include_tasks:
+        file: link.yml
+        apply:
+          tags: [ui]
+      vars:
+        link_prefixes: "{{ desktop_dotfiles_ui }}"
+      tags: [ui]
+
+    - name: Todos os dotfiles
+      ansible.builtin.include_tasks:
+        file: link.yml
+        apply:
+          tags: [dotfiles]
+      vars:
+        link_prefixes: ['']
+      tags: [dotfiles]

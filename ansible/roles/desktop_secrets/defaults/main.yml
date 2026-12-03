@@ -1,0 +1,11 @@
+# Segredos do desktop: cofre sops+age (instance/dotfiles/secrets.enc.yaml) lido no controlador (aqui
+# mesmo) por `lookup('community.sops.sops')` e gravado 0600 no $HOME. Sem become, sem argv, sem env
+# de tarefa, `no_log: true`. Nada de ansible-vault.
+desktop_secrets_enabled: false
+desktop_secrets_required_vars: [desktop_secrets_sops_file]
+desktop_home: "{{ lookup('env', 'HOME') }}"
+desktop_secrets_sops_file: ""
+# [{key (chave do sops), dest (absoluto, em $HOME), mode (padrao 0600), newline (padrao false)}]
+desktop_secrets_files: []
+# [{dest, mode (padrao 0600), plain: {NOME: valor nao secreto}, vars: {NOME: chave_do_sops}}]
+desktop_secrets_env_files: []

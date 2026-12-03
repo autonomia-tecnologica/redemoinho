@@ -1,0 +1,36 @@
+- name: Segredos do desktop
+  when: desktop_secrets_enabled | bool
+  tags: [secrets]
+  block:
+    - name: Pasta dos arquivos de segredo
+      ansible.builtin.file:
+        path: "{{ item | dirname }}"
+        state: directory
+        mode: "0700"
+      loop: "{{ (desktop_secrets_files | map(attribute='dest') | list) + (desktop_secrets_env_files | map(attribute='dest') | list) }}"
+
+    - name: Segredos do cofre em arquivo (valor nao exibido)
+      ansible.builtin.copy:
+        content: "{{ lookup('community.sops.sops', desktop_secrets_sops_file, extract='[\"' ~ item.key ~ '\"]') }}{{ '\n' if item.newline | default(false) else '' }}"
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode | default('0600') }}"
+      loop: "{{ desktop_secrets_files }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      no_log: true
+
+    - name: .env do cofre (valor nao exibido)
+      ansible.builtin.copy:
+        content: |
+          {% for name, value in (item.plain | default({})).items() %}
+          {{ name }}={{ value }}
+          {% endfor %}
+          {% for name, key in (item.vars | default({})).items() %}
+          {{ name }}={{ lookup('community.sops.sops', desktop_secrets_sops_file, extract='["' ~ key ~ '"]') }}
+          {% endfor %}
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode | default('0600') }}"
+      loop: "{{ desktop_secrets_env_files }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      no_log: true

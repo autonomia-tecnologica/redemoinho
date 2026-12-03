@@ -533,3 +533,33 @@ e nunca é impressa. Subir:
 
 O hub alcança este agente pelo grant `tag:homenas` -> `tag:homedesktop:45876` (`hosts/vps/scripts/render.py`).
 Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o desktop como `down`.
+
+## Deploy do desktop por Ansible
+
+O desktop (papel `desktop`, conexão `local`, sem ssh) é aplicado pelo mesmo `ansible/playbooks/site.yml`
+da VPS, com os roles `desktop_*` (opt-in: a instância lista as features em
+`instance/hosts/desktop/ansible/inventory/host_vars/desktop/features.yml`). Nada roda sozinho e a sessão
+não executa nada privilegiado: a única tarefa com root é o `pacman -S`, só na tag `packages`.
+
+| tag | role | o que faz |
+|---|---|---|
+| `packages` | `desktop_packages` | lê `instance/dotfiles/pkg/pkglist.txt`, descobre o que falta (`pacman -T`) e instala só isso (`-S --needed`, root); a lista AUR só avisa |
+| `dotfiles` | `desktop_dotfiles` | `dotfiles/bin/link-configs.sh` inteiro (público + instância; a instância vence) |
+| `zshrc` | `desktop_dotfiles` | só `.zshrc` (o real, em `instance/dotfiles/home/`) e `.zprofile` |
+| `ui` | `desktop_dotfiles` | Sway, Waybar, dunst, GTK, Rofi e i3blocks (prefixo sem arquivo é ignorado) |
+| `theme` | `desktop_theme` | `redemoinho theme`, só quando `brand/tokens.json` mudou (carimbo em `~/.local/state/redemoinho/`) |
+| `services` | `desktop_services` | link das units de `hosts/desktop/systemd/` em `~/.config/systemd/user` e `enable`/`start` (`systemd --user`) |
+| `secrets` | `desktop_secrets` | cofre sops+age em arquivo 0600 no `$HOME`, `no_log` |
+
+```sh
+cd ~/Repos/redemoinho/ansible
+INV=../instance/hosts/desktop/ansible/inventory
+ansible-playbook -i $INV playbooks/site.yml --check --diff               # simula tudo, sem sudo
+ansible-playbook -i $INV playbooks/site.yml --tags zshrc                 # só o shell
+ansible-playbook -i $INV playbooks/site.yml --tags dotfiles,ui,theme     # dotfiles e tema
+ansible-playbook -i $INV playbooks/site.yml --tags packages -K           # pacotes (pede a senha do sudo)
+```
+
+Conflito (arquivo da pessoa no lugar do link) falha de propósito: o role nunca usa `--force`; resolva
+com `dotfiles/bin/link-configs.sh --force`. O `deploy.yaml` do desktop segue para as units de sistema e
+o Caddy até o Ansible cobrir isso (ver lacunas em `docs/ansible/ansible.md`).
