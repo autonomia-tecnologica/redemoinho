@@ -3,11 +3,16 @@
 # intacto: o `prepend` só acrescenta entradas na frente dele. `M` estava livre
 # no padrão do 26.9.1.
 
-# Enter, O e "." ficam no padrão do yazi: Enter entra na pasta ou abre o
-# arquivo com o primeiro opener da regra; `O` abre a janelinha para escolher
+# Enter usa o plugin smart-enter (entra na pasta, ou abre o arquivo com o primeiro opener da regra);
+# O e "." ficam no padrão do yazi: `O` abre a janelinha para escolher
 # entre os openers do tipo (ver [open] no yazi.toml); `.` mostra/esconde ocultos.
 
 [[mgr.prepend_keymap]]
 on  = "M"
 run = "plugin mount"
 desc = "Discos: montar, desmontar, ejetar e entrar"
+
+[[mgr.prepend_keymap]]
+on  = "<Enter>"
+run = "plugin smart-enter"
+desc = "Entrar na pasta ou abrir o arquivo"
