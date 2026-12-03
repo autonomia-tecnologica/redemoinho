@@ -73,10 +73,10 @@ Nomenclatura canônica de gente, equipamento e servidor, usada por `hosts/`, `se
 |---|---|---|
 | gente (acesso) | `admin` | dono do Redemoinho: controle total do ambiente e das decisões |
 | gente (acesso) | `guest` (visitante) | pessoa na rede com acesso restrito ao ambiente; uma credencial única (usuário + senha) |
-| equipamento | `desktop` | estação principal (o `desktop` hoje) |
+| equipamento | `desktop` | estação principal |
 | equipamento | `mobile` | celular (o A17 hoje) |
 | equipamento | `nas` | servidor local da casa (discos, mídia, backup) |
-| servidor | `gateway` | VPS pública (o VPS hoje): borda, Headscale, Authelia; dona de permitir ser `guest` numa rede alheia |
+| servidor | `gateway` | VPS pública: borda, Headscale, Authelia; dona de permitir ser `guest` numa rede alheia |
 | servidor | `nas` | servidor local |
 
 - O grupo antigo `amigos` vira `guest` (visitante); não há papel de gente além de `admin` e `guest`.
@@ -132,8 +132,8 @@ que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/ARCH.md
 
 ## Integração externa
 
-A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público por deploy key depois do
-273, com o bare `nas:` até a migração), VPS (VPS) e os stacks de `services/` (Caddy como borda,
+A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público por deploy key, com o
+bare `nas:` até a migração), a VPS e os stacks de `services/` (Caddy como borda,
 AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
 tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
@@ -286,7 +286,7 @@ responde, antes do próximo passo.
 - Ação destrutiva/erro na UI usa o accent (azul claro) para chamar atenção, não vermelho; vermelho não faz parte do design system · 2026-11-30 · redemoinho
 - Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só, não item a item por widget · 2026-11-30 · redemoinho
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão · 2026-11-30 · redemoinho
-- A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS é o VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
+- A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS pública é a única VPS e o LanguageTool é stack do `services/` · 2026-11-30 · redemoinho
 - A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador entra quando estiver no escopo · 2026-11-30 · redemoinho
 - As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora, nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE · 2026-11-30 · redemoinho
 - O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK · 2026-11-30 · redemoinho
@@ -298,7 +298,7 @@ responde, antes do próximo passo.
 - `apps/` é multicamada: um aplicativo por pasta e a plataforma vira subpasta (`android/`, `linux/`); `apps/` deixa de significar "um APK por pasta" · 2026-12-01 · redemoinho
 - O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `workshop/`; inventário, compra, preço pago e garantia continuam na `~/Biblioteca` · 2026-12-01 · redemoinho
 - O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (dotfiles + `secrets.enc.yaml`, hosts/services reais, ferramentas pessoais) vive em `instance/` dentro do checkout, fora do git do público (`.gitignore`), com repo próprio `redemoinho-instancia.git` no NAS; a suíte de mídia sai para `redemoinho-media` e o que for de jogo para `redemoinho-games` · 2026-12-01 · redemoinho
-- O histórico público é reescrito com `git filter-repo`: remove as pastas pessoais do histórico público e substitui dado pessoal (domínio, e-mails, IPs da casa, nomes) em mensagens e arquivos, mantendo a jornada (bill, MANIFESTO, AT) e o autor `<usuario>` como mantenedor · 2026-12-01 · redemoinho
+- O histórico público é reescrito com `git filter-repo`: remove as pastas pessoais do histórico público e substitui dado pessoal (domínio, e-mails, IPs da casa, nomes) em mensagens e arquivos, mantendo a jornada (bill, MANIFESTO, AT) e o autor `redemoinho` como mantenedor · 2026-12-01 · redemoinho
 - Nomes: `Redemoinho` é o projeto aberto; o nome da empresa e do serviço comercial fica na `~/Biblioteca`, não no repo · 2026-12-01 · geral
 - Papéis de gente no acesso: `admin` (dono) e `guest` (visitante, credencial única usuário+senha, acesso restrito); o grupo antigo `amigos` vira `guest` · 2026-12-01 · redemoinho
 - Papéis de equipamento: `desktop`, `mobile` e `nas`; servidores: `gateway` (VPS) e `nas` (local); ser `guest` em outra rede é responsabilidade do `gateway` · 2026-12-01 · redemoinho
@@ -338,7 +338,7 @@ responde, antes do próximo passo.
 - Os repos próprios do <usuario> moram em `instance/repos/` (minúsculo), fora do git da instância; só repo próprio entra, por causa de prompt injection (código de terceiro fica de fora); substitui o `~/Repos` da decisão de 2026-11-30 · 2026-12-02 · geral
 - Repo que não é da instância (de terceiro, ou que o <usuario> não migrou) fica em `/mnt/Data/Codes`, só leitura para o agente, fora do `instance/` e fora das pastas XDG da home; em `~/Repos` fica só o checkout `redemoinho` · 2026-12-02 · geral
 - Scripts do <usuario> moram em `instance/scripts/` (minúsculo), junto dos repos; substitui o `~/Scripts` da decisão de 2026-11-30 · 2026-12-02 · geral
-- `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho é · 2026-12-02 · geral
+- `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho fica por decidir · 2026-12-02 · geral
 - `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks por host na instância (root de máquina nasce lá); substitui o `deploy_kit` próprio · 2026-12-02 · redemoinho
 - Acesso do deploy: ssh-agent com ControlMaster (a passphrase da chave uma vez por sessão) e o sudo pedido uma vez por deploy, só em memória (`become` com pergunta); sem `NOPASSWD` no NAS nem na VPS · 2026-12-02 · redemoinho
 - O código chega às máquinas por git: o deploy faz o push da instância e o `pull --ff-only` sozinho; deploy é o que está commitado, com rollback por revisão; sem rsync do checkout · 2026-12-02 · redemoinho

@@ -8,7 +8,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 
 ## Regra (<usuario>)
 
-- A identidade do Redemoinho é separada da do organizacao-anterior: nada do site ou da marca dela entra aqui.
+- A identidade do Redemoinho é separada da de qualquer organização: nada de site ou marca de terceiros entra aqui.
 - Todo ícone nasce vetorial (SVG), quadrado, com o desenho dentro da zona segura do ícone adaptativo do Android.
 - PNG e mipmap saem sempre do SVG, pelo `apps/make_icons.py`; nunca desenhados à parte.
 
@@ -39,7 +39,7 @@ A família de interface mora em `ui/` e é outra grade: viewBox 24, traço 2, `s
 
 A fonte é `ui/`; `ui/make_ui_icons.py` valida a família e copia os SVG para
 `hosts/vps/host/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
-do sistema até.
+do sistema.
 
 ## Identidade (Luna)
 

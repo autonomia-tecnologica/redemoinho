@@ -86,8 +86,7 @@ passthrough não está pronto sem isolamento.
 
 ## Caddy do desktop
 
-**Ligado de novo **, servindo só `opencode.`. Ficou desligado de 29/11/2026 até
-lá.
+**Ligado de novo**, servindo só `opencode.`. Ficou desligado a partir de 29/11/2026.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
 

@@ -1,6 +1,6 @@
 # scripts
 
-Ferramentas da VPS (VPS) e o deploy por SSH. Leem três entradas, cada uma com dono próprio:
+Ferramentas da VPS e o deploy por SSH. Leem três entradas, cada uma com dono próprio:
 `../../desktop/services.yaml` (serviços do desktop; só leitura), `../people.yaml` (pessoas, grupos, tags)
 e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só biblioteca padrão e PyYAML;
 `deploy.sh` usa `ssh`, `tar`, `sops`, `jq` e `python3`.

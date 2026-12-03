@@ -49,7 +49,7 @@ A tabela abaixo continua como **referência histórica** do que foi instalado à
 manifesto passa a ser conferido/aplicado pelo `deploy.py`; o que ainda não está (ex.: `daemon.json`,
 `sudoers`, `nftables.conf`, `sshd`, CUPS e fstab) segue manual e é o que a tabela registra.
 
-## Aplicar no NAS 
+## Aplicar no NAS
 
 O repo público não traz mais os valores reais deste host (caminho do disco de mídia, domínio do vigia,
 drop-in do Docker, sudoers). Eles vivem na instância (`instance/`) e o deploy copia de lá. Passos, um
@@ -98,7 +98,7 @@ porque a senha é digitada à mão por `backup-mount`. O espelho `hosts/nas/etc/
 para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-branch). As
 demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
 
-## Cifra do NVMe (/12/2026)
+## Cifra do NVMe (02/12/2026)
 
 Decisão do arquiteto (02/12/2026): quando o NVMe chegar, o disco inteiro é cifrado. O LUKS2 cobre o sistema e a
 `protegida`, com LVM dentro; o `/boot` fica em claro, porque o GRUB não abre LUKS2 com Argon2id. O destravamento
@@ -309,7 +309,7 @@ com a passphrase de recuperação.
 
 O prompt do LUKS aparece antes de sistema, rede e VNC: num PC comum (a placa do NAS não tem IPMI), só um
 KVM-over-IP vê e digita ali. Ele é HDMI + teclado/mouse USB HID + rede, independente do SO, e é o equivalente
-ao console do VPS. Requisitos que importam para este desenho:
+ao console da VPS. Requisitos que importam para este desenho:
 
 | requisito | motivo |
 |---|---|
@@ -349,7 +349,7 @@ Regras de implantação:
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
 | `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
-## Remote git do redemoinho (/12/2026)
+## Remote git do redemoinho (02/12/2026)
 
 `/srv/redemoinho` é um clone do repo público `git@github.com:org-exemplo/redemoinho.git`
 (branch `main`), por SSH com deploy key só de leitura. O deploy do dia a dia é `python3
@@ -379,11 +379,11 @@ Autenticação:
 
 Esta fatia é preparatória: muda `hosts/nas/deploy.yaml`, o `deploy.py`, os scripts de chave e migração,
 o `test-espelho.sh` e esta documentação. Nada no NAS é tocado por ela; o deploy antigo continua igual
-até a aplicação. A ordem abaixo assume que o `main` público já passou pelo 256 e contém este commit.
+até a aplicação. A ordem abaixo assume que o `main` público já recebeu o snapshot sanitizado e contém este commit.
 
-A aplicação no NAS depende: o `main` público precisa estar atualizado com o histórico
+A aplicação no NAS depende disto: o `main` público precisa estar atualizado com o histórico
 sanitizado. O checkout local é o histórico pré-rewrite (com `instance/dotfiles/secrets.enc.yaml` e dados reais)
-e não é empurrado para o repo público; quem publica o snapshot sanitizado é o 256. Daqui em diante, o
+e não é empurrado para o repo público; quem publica o snapshot sanitizado é a publicação do snapshot sanitizado. Daqui em diante, o
 checkout local serve para rodar o `deploy.py` e mandar os scripts por stdin, não para push no público.
 
 No NAS, em quatro passos (o primeiro gera a chave, o segundo imprime a pública para o GitHub, o
@@ -437,7 +437,7 @@ inclui decidir o que fazer com a cópia no B2.
 Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um
 clone do repo público, dono `nas`, que o `deploy.py --apply` avança (antes era um bare local
 com hook `post-receive`,, e antes disso `/srv/home`, link para as pastas do Syncthing). Mudou
-compose ou arquivo montado: depois que o 256 atualizar o `main` público, rode `python3
+compose ou arquivo montado: depois que a publicação do snapshot sanitizado atualizar o `main` público, rode `python3
 hosts/nas/deploy.py --apply` no desktop; ele faz o `pull --ff-only` e sobe só o stack que mudou. Os
 stacks de mídia (`calibre`, `immich`, `jellyfin` e `media`) vêm do clone do repo `redemoinho-media`.
 Os containers e os projetos Compose em execução (27/11/2026):
@@ -559,7 +559,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
 - `~nas/.config/caddy/internal-auth.env` (`0600`): também `NTFY_AUTHZ` (Bearer do usuário interno `caddy` no ntfy; ver `docs/services/ntfy.md`).
 - `~nas/.config/ntfy/alerts-test.token` (`0600`, dir `0700`): token só de escrita do publicador de teste no ntfy. Ver `docs/services/ntfy.md`.
 - `~nas/.config/ntfy/public-topic` (`0600`): tópico público do ntfy.sh, cópia do desktop (`~/.config/alerts-app/public-topic`); o vigia `watch-vps` lê. Copiado à mão, nunca impresso.
-- `~nas/.config/ntfy/heartbeat.token` (`0600`): token só de escrita em `alerts-heartbeat` (heartbeat da central,, usuário `alerts-heartbeat` do ntfy). Ver `docs/services/ntfy.md`, seção Heartbeat.
+- `~nas/.config/ntfy/heartbeat.token` (`0600`): token só de escrita em `alerts-heartbeat` (heartbeat da central, usuário `alerts-heartbeat` do ntfy). Ver `docs/services/ntfy.md`, seção Heartbeat.
 - `~nas/.config/uptime-kuma/` (dir `0700`): `ntfy.token` (só escrita em `alerts`) e `push-<nome>.token` (monitores Push), `0600`. Ver `docs/services/uptime-kuma.md`.
 - `~nas/.config/beszel/` (dir `0700`): `superuser.pass` (senha do superusuário do hub) e `.env` (chave pública do hub), `0600`. Ver `docs/services/beszel.md`.
 - `~nas/.config/ntfy/beszel.token` (`0600`): token só de escrita em `alerts` (usuário `beszel`). Ver `docs/services/ntfy.md`.
