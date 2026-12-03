@@ -51,8 +51,8 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Acesso: a sessão não acessa nada fora do repo, salvo leitura das pastas XDG da pessoa (Documents,
   Media e afins). Dentro do repo lê e escreve qualquer arquivo; o que for crítico (config da máquina,
   settings, hooks, segredos) ela pergunta antes.
-- Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora na `~/Biblioteca`, na
-  pasta do assunto; em dúvida, pergunta. Biblioteca é dado da pessoa: só entra o que ela mandou
+- Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora em `~/Documentos`, na
+  pasta do assunto; em dúvida, pergunta. `~/Documentos` é dado da pessoa: só entra o que ela mandou
   salvar.
 - Código do workspace é protegido: só a sessão com root nele escreve.
 - Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
