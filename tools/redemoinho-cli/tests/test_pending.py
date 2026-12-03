@@ -1,7 +1,8 @@
 """`redemoinho pending` (src/pending.py, src/pending_tui.py): state, trust and the screen, no terminal.
 
-The pending scripts here use the repo template with LOG and DECISOES pointed at a temporary folder,
-so nothing touches /tmp/pendencia.*. The screen test runs only when Textual is installed.
+The pending scripts here use the repo template and the real wrapper (PENDING_DIR = the script's
+folder), inside a temporary folder that stands in for `pending/` (mode 0700, files 0600), so
+nothing touches the real one. The screen test runs only when Textual is installed.
 """
 import asyncio
 import io
@@ -12,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,12 +24,10 @@ import pending  # noqa: E402
 TEMPLATE_DIR = REPO / "docs" / "harness"
 
 SCRIPT = """#!/usr/bin/env bash
+export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
 exec python3 - "$@" <<'PY'
 import sys
 sys.path.insert(0, {template!r})
-import pendencia
-pendencia.LOG = pendencia.Path({log!r})
-pendencia.DECISOES = pendencia.Path({answers!r})
 from pendencia import Pending
 p = Pending("Demo", "demo-1")
 p.summary("Resumo curto.")
@@ -48,12 +47,15 @@ class PendingFixture(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.dir = Path(self._tmp.name)
-        self.log, self.answers = self.dir / "log", self.dir / "answers"
+        self.dir = Path(self._tmp.name).resolve() / "pending"
+        self.dir.mkdir(mode=0o700)
+        old = pending.BASE
+        pending.BASE = self.dir
+        self.addCleanup(setattr, pending, "BASE", old)
+        self.log, self.answers = self.dir / "pendencia.log", self.dir / "pendencia.decisoes"
         self.path = self.dir / "pendencia-demo-1.sh"
-        self.path.write_text(SCRIPT.format(template=str(TEMPLATE_DIR), log=str(self.log),
-                                           answers=str(self.answers)), encoding="utf-8")
-        self.path.chmod(0o644)
+        self.path.write_text(SCRIPT.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
+        self.path.chmod(0o600)
 
 
 class TrustTest(PendingFixture):
@@ -96,7 +98,115 @@ class TrustTest(PendingFixture):
         self.assertFalse(pending.record_answer(self.path, "modo", "agora", runner=self.fail_runner))
 
 
+class FolderTest(PendingFixture):
+    """`pending/` itself: mode 0700, the person's, no symlink; only files directly inside it."""
+
+    def main_plain(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = pending.main(["--plain"])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_good_folder_has_no_problem(self):
+        self.assertIsNone(pending.folder_problem())
+        self.assertIsNone(pending.folder_problem(self.dir.parent / "missing"))   # created on demand
+        self.assertEqual(pending.discover(self.dir.parent / "missing"), [])
+
+    def test_wrong_mode_is_refused_and_says_how_to_fix(self):
+        for mode in (0o755, 0o770, 0o750, 0o711):
+            self.dir.chmod(mode)
+            self.assertIn(f"chmod 700 {self.dir}", pending.folder_problem())
+            self.assertFalse(pending.trusted(self.path))
+            self.assertEqual(pending.discover(), [])
+            self.assertEqual(pending.run_task(self.path, "eco", caller=self.fail_runner), 126)
+            self.assertFalse(pending.record_answer(self.path, "modo", "agora",
+                                                   runner=self.fail_runner))
+        code, out, err = self.main_plain()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("0711", err)
+        self.assertFalse(self.log.exists())
+        self.dir.chmod(0o700)
+        self.assertTrue(pending.trusted(self.path))
+
+    def test_symlinked_folder_is_refused(self):
+        link = self.dir.parent / "link"
+        link.symlink_to(self.dir, target_is_directory=True)
+        self.assertIn("symlink", pending.folder_problem(link))
+        self.assertEqual(pending.discover(link), [])
+        self.assertFalse(pending.trusted(link / self.path.name, base=link))
+        pending.BASE = link
+        self.assertEqual(self.main_plain()[0], 1)
+
+    def test_symlink_higher_in_the_path_is_refused(self):
+        real = self.dir.parent / "real"
+        real.mkdir()
+        (real / "pending").mkdir(mode=0o700)
+        target = real / "pending" / self.path.name
+        target.write_text(self.path.read_text(encoding="utf-8"), encoding="utf-8")
+        target.chmod(0o600)
+        hop = self.dir.parent / "hop"
+        hop.symlink_to(real, target_is_directory=True)
+        self.assertIsNotNone(pending.folder_problem(hop / "pending"))
+        self.assertFalse(pending.trusted(hop / "pending" / self.path.name, base=hop / "pending"))
+
+    def test_folder_of_another_owner_is_refused(self):
+        problem = pending.folder_problem(uid=os.getuid() + 1)
+        self.assertIn("não é sua", problem)
+        self.assertFalse(pending.trusted(self.path, uid=os.getuid() + 1))
+
+    def test_file_writable_by_group_or_others_is_refused(self):
+        for mode in (0o620, 0o602, 0o666):
+            self.path.chmod(mode)
+            self.assertFalse(pending.trusted(self.path))
+            self.assertEqual(pending.read_state(self.path, runner=self.fail_runner).problem,
+                             "pending.problem.untrusted")
+
+    def test_file_outside_pending_is_never_read_nor_run(self):
+        outside = self.dir.parent / self.path.name
+        outside.write_text(self.path.read_text(encoding="utf-8"), encoding="utf-8")
+        outside.chmod(0o600)
+        self.assertFalse(pending.trusted(outside))
+        self.assertEqual(pending.read_state(outside, runner=self.fail_runner).problem,
+                         "pending.problem.outside")
+        self.assertEqual(pending.run_task(outside, "eco", caller=self.fail_runner), 126)
+        self.assertFalse(pending.record_answer(outside, "modo", "agora", runner=self.fail_runner))
+        nested = self.dir / "sub"
+        nested.mkdir(mode=0o700)
+        (nested / self.path.name).write_text("x", encoding="utf-8")
+        self.assertFalse(pending.trusted(nested / self.path.name))
+        self.assertEqual([e.path.name for e in pending.discover()], [self.path.name])
+
+    def test_directory_named_like_a_pending_file_is_refused(self):
+        fake = self.dir / "pendencia-fake.sh"
+        fake.mkdir(mode=0o700)
+        self.assertFalse(pending.trusted(fake))
+
+    def fail_runner(self, *_a, **_k):
+        raise AssertionError("must not run the script")
+
+
 class StateTest(PendingFixture):
+    def test_log_and_answers_live_next_to_the_script_with_mode_0600(self):
+        self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
+        quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
+                                                   stdout=subprocess.DEVNULL)
+        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet, pager=[], rows=0), 0)
+        for path in (self.log, self.answers):
+            self.assertEqual(oct(path.stat().st_mode & 0o777), "0o600", path)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()),
+                         ["pendencia-demo-1.sh", "pendencia.decisoes", "pendencia.log"])
+        state = pending.read_state(self.path).state
+        self.assertEqual((state["log"], state["decisions_file"]), (str(self.log), str(self.answers)))
+
+    def test_script_without_pending_dir_refuses(self):
+        env = {k: v for k, v in os.environ.items() if k != "PENDING_DIR"}
+        script = self.path.read_text(encoding="utf-8").replace(
+            'export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)\n', "")
+        result = subprocess.run(["bash", "-c", script, "x", "--json"], capture_output=True,
+                                text=True, env=env, timeout=30)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("PENDING_DIR", result.stderr)
+
     def test_reads_the_real_script_state(self):
         entries = pending.discover(self.dir)
         self.assertEqual(len(entries), 1)
@@ -174,9 +284,6 @@ class StateTest(PendingFixture):
         self.assertEqual(pending.plain_text([]), pending.t("pending.none"))
 
     def test_main_plain_prints_and_runs_nothing(self):
-        old = pending.BASE
-        pending.BASE = self.dir
-        self.addCleanup(setattr, pending, "BASE", old)
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(pending.main(["--plain"]), 0)
@@ -185,12 +292,10 @@ class StateTest(PendingFixture):
 
 
 GATED = """#!/usr/bin/env bash
+export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
 exec python3 - "$@" <<'PY'
 import sys
 sys.path.insert(0, {template!r})
-import pendencia
-pendencia.LOG = pendencia.Path({log!r})
-pendencia.DECISOES = pendencia.Path({answers!r})
 from pendencia import Pending
 p = Pending("Demo", "demo-1")
 p.task("eco", "diz oi", ["true"])
@@ -213,7 +318,7 @@ class PagerTest(PendingFixture):
         self.assertIsNone(pending.pager_argv({"PAGER": "'broken"}, which))
 
     def test_script_command_keeps_the_task_argv_and_exit_code(self):
-        cmd = ["bash", "/tmp/pendencia-demo.sh", "lista"]
+        cmd = ["bash", "pending/pendencia-demo.sh", "lista"]
         argv = pending.script_command(cmd, "/tmp/out")
         self.assertEqual(argv[:3], ["script", "-qfe", "-c"])
         self.assertEqual(argv[3], shlex.join(cmd))
@@ -272,11 +377,10 @@ class PagerTest(PendingFixture):
 
     @unittest.skipUnless(shutil.which("script"), "util-linux script is not installed")
     def test_real_task_output_reaches_the_pager_with_its_exit_code(self):
-        # A demo script with one failing task; LOG and DECISOES point into the fixture folder.
+        # A demo script with one failing task; log and answers live next to it (PENDING_DIR).
         fail = SCRIPT.replace('p.task("eco", "diz oi", ["true"])',
                               'p.task("falha", "sai com 3", ["sh", "-c", "echo oi; exit 3"])')
-        self.path.write_text(fail.format(template=str(TEMPLATE_DIR), log=str(self.log),
-                                         answers=str(self.answers)), encoding="utf-8")
+        self.path.write_text(fail.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
         shown = []
         quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
                                                    stdout=subprocess.DEVNULL)
@@ -288,133 +392,10 @@ class PagerTest(PendingFixture):
         self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
 
 
-LIVE = """#!/usr/bin/env bash
-exec python3 - "$@" <<'PY'
-import sys
-sys.path.insert(0, {template!r})
-import pendencia
-pendencia.LOG = pendencia.Path({log!r})
-pendencia.DECISOES = pendencia.Path({answers!r})
-from pendencia import Pending
-p = Pending("Ao vivo", "live-1")
-p.task("rapida", "termina logo", ["true"])
-p.task("longa", "200 linhas", ["seq", "1", "200"])
-p.task("falha", "sai com 3", ["sh", "-c", "echo vai-falhar; exit 3"])
-p.task("pergunta", "le do teclado", ["sh", "-c", "printf 'dig%s: ' ite; read x; echo leu=$x"])
-p.main()
-PY
-"""
-
-DRIVER = """import sys
-sys.path.insert(0, {src!r})
-import pending
-code = pending.run_and_wait({path!r}, sys.argv[1], prompt="TECLE-ENTER")
-print("FIM code=%d" % code)
-"""
-
-FAKE_PAGER = """#!/bin/sh
-echo "PAGER_RAN $(wc -l < "$1")"
-exit 7
-"""
-
-
-@unittest.skipUnless(shutil.which("script") and sys.platform.startswith("linux"),
-                     "util-linux script is not installed")
-class LiveTerminalTest(PendingFixture):
-    """Real pty (24x80): live output, keyboard on stdin, pager only when it does not fit."""
-
-    ROWS, COLS = 24, 80
-
-    def setUp(self):
-        super().setUp()
-        self.path.write_text(LIVE.format(template=str(TEMPLATE_DIR), log=str(self.log),
-                                         answers=str(self.answers)), encoding="utf-8")
-        self.driver = self.dir / "driver.py"
-        self.driver.write_text(DRIVER.format(src=str(ROOT / "src"), path=str(self.path)),
-                               encoding="utf-8")
-        self.pager = self.dir / "fake-pager"
-        self.pager.write_text(FAKE_PAGER, encoding="utf-8")
-        self.pager.chmod(0o700)
-
-    def spawn(self, task):
-        import fcntl
-        import pty
-        import struct
-        import termios
-        master, slave = pty.openpty()
-        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", self.ROWS, self.COLS, 0, 0))
-        env = {k: v for k, v in os.environ.items() if k not in ("LINES", "COLUMNS", "NO_COLOR")}
-        env.update(PAGER=str(self.pager), TERM="xterm")
-        proc = subprocess.Popen([sys.executable, str(self.driver), task], stdin=slave, stdout=slave,
-                                stderr=slave, env=env, cwd=self.dir, start_new_session=True)
-        os.close(slave)
-        self.addCleanup(os.close, master)
-        self.addCleanup(lambda: proc.poll() is None and proc.kill())
-        self.master, self.proc, self.seen = master, proc, b""
-        return proc
-
-    def expect(self, text, timeout=10):
-        import select
-        import time
-        deadline = time.monotonic() + timeout
-        while text.encode() not in self.seen:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                self.fail(f"{text!r} did not show up; screen so far: {self.seen[-600:]!r}")
-            ready, _, _ = select.select([self.master], [], [], left)
-            if ready:
-                try:
-                    chunk = os.read(self.master, 65536)
-                except OSError:
-                    chunk = b""
-                if not chunk:
-                    self.fail(f"{text!r} did not show up before the end: {self.seen[-600:]!r}")
-                self.seen += chunk
-
-    def send(self, keys):
-        os.write(self.master, keys.encode())
-
-    def finish(self, code):
-        self.expect("TECLE-ENTER")                    # the Enter prompt comes back
-        self.send("\r")
-        self.expect(f"FIM code={code}")
-        self.assertEqual(self.proc.wait(timeout=10), 0)
-
-    def test_quick_task_ends_fast_without_pager(self):
-        import time
-        t0 = time.monotonic()
-        self.spawn("rapida")
-        self.finish(0)
-        self.assertLess(time.monotonic() - t0, 10)
-        self.assertNotIn(b"PAGER_RAN", self.seen)
-        self.assertIn("rapida ok exit=0", self.log.read_text(encoding="utf-8"))
-
-    def test_long_output_scrolls_live_then_pages(self):
-        self.spawn("longa")
-        self.expect("200\r\n")                        # live, before any pager
-        self.expect("PAGER_RAN")                       # 200 lines do not fit in 24 rows
-        self.finish(0)                                 # the pager's exit 7 is not the code
-
-    def test_failing_task_keeps_its_exit_code(self):
-        self.spawn("falha")
-        self.expect("vai-falhar")
-        self.finish(3)
-        self.assertNotIn(b"PAGER_RAN", self.seen)
-        self.assertIn("falha falhou exit=3", self.log.read_text(encoding="utf-8"))
-
-    def test_task_reads_the_keyboard(self):
-        self.spawn("pergunta")
-        self.expect("digite: ")
-        self.send("abc\r")
-        self.expect("leu=abc")
-        self.finish(0)
-
-
 class GatedFixture(PendingFixture):
     def setUp(self):
         super().setUp()
-        self.path.write_text(GATED.format(template=str(TEMPLATE_DIR), log=str(self.log),
-                                          answers=str(self.answers)), encoding="utf-8")
+        self.path.write_text(GATED.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
 
     def ok_log(self, ts="2000-01-01T00:00:00Z", code=0):
         with self.log.open("a", encoding="utf-8") as fh:

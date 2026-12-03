@@ -80,6 +80,40 @@ class PendingTemplate(unittest.TestCase):
         self.assertEqual(cm.exception.code, 2)
 
 
+class PendingDir(unittest.TestCase):
+    """Log e decisões ao lado do script (PENDING_DIR), nunca em /tmp, com modo 0600."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(os.environ.pop, "PENDING_DIR", None)
+
+    def test_paths_come_from_pending_dir(self):
+        os.environ["PENDING_DIR"] = self.tmp.name
+        mod = load()
+        self.assertEqual(mod.LOG, Path(self.tmp.name) / "pendencia.log")
+        self.assertEqual(mod.DECISOES, Path(self.tmp.name) / "pendencia.decisoes")
+        p = mod.Pending("T", "s")
+        p.task("eco", "ok", ["true"])
+        p.decision("d", "?")
+        with redirect_stdout(io.StringIO()):
+            p.run_task(p.tasks[0])
+        p.record("d", "x")
+        for path in (mod.LOG, mod.DECISOES):
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_without_pending_dir_main_refuses(self):
+        for value in (None, "relativo/pasta"):
+            os.environ.pop("PENDING_DIR", None)
+            if value:
+                os.environ["PENDING_DIR"] = value
+            mod = load()
+            self.assertNotIn("/tmp", str(mod.LOG))
+            with self.assertRaises(SystemExit) as cm, redirect_stderr(io.StringIO()):
+                mod.Pending("T", "s").main(["--json"])
+            self.assertEqual(cm.exception.code, 2)
+
+
 class ExtendedApi(unittest.TestCase):
     def setUp(self):
         self.mod = load()

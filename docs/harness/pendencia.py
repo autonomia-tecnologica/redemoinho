@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Template padrão dos scripts de pendência (`/tmp/pendencia-<slug>.sh`).
+"""Template padrão dos scripts de pendência (`pending/pendencia-<slug>.sh` na raiz do checkout).
 
 Só biblioteca padrão. O script da sessão é fino: declara título, sessão, resumo, o que já foi feito,
 decisões e comandos, e chama `main`. A pessoa abre tudo com `redemoinho pending` (a tela lê o
 estado com `--json`, que não roda nada); o script sozinho também funciona como CLI. Cor só com TTY e
 sem `NO_COLOR`; o log é sempre puro.
 
-Exemplo de script (`/tmp/pendencia-assunto-20261202.sh`):
+A pasta `pending/` (gitignorada, modo 0700) guarda o script, o log (`pendencia.log`) e as decisões
+(`pendencia.decisoes`), nunca `/tmp`, que é público. O invólucro passa a pasta do script em
+`PENDING_DIR`; sem ela, o script recusa. Log e decisões nascem com modo 0600.
+
+Exemplo de script (`pending/pendencia-assunto-20261202.sh`, modo 0600):
 
     #!/usr/bin/env bash
+    export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
     exec python3 - "$@" <<'PY'
     import os, sys
     sys.path.insert(0, os.path.expanduser("~/.local/share/ai-workspace/harness"))
@@ -46,8 +51,18 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-LOG = Path("/tmp/pendencia.log")
-DECISOES = Path("/tmp/pendencia.decisoes")
+
+
+def _pending_dir() -> Path | None:
+    """A pasta do script (`PENDING_DIR`, caminho absoluto), onde ficam log e decisões."""
+    raw = os.environ.get("PENDING_DIR", "")
+    return Path(raw) if raw and os.path.isabs(raw) else None
+
+
+_DIR = _pending_dir()
+# Sem PENDING_DIR (invólucro antigo) os caminhos ficam vazios e main() recusa: nunca /tmp.
+LOG = _DIR / "pendencia.log" if _DIR else Path()
+DECISOES = _DIR / "pendencia.decisoes" if _DIR else Path()
 SCHEMA = 1
 RISKS = ("normal", "seguranca")
 _ELEVATION = {"sudo", "doas", "pkexec", "run0", "su"}
@@ -84,6 +99,13 @@ def _read_line(prompt: str) -> str:
             return tty.readline()
     except OSError:
         return ""
+
+
+def _append(path: Path, line: str) -> None:
+    """Anexa uma linha; o arquivo nasce só para o dono (0600)."""
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
+        fh.write(line)
 
 
 class _Style:
@@ -271,8 +293,7 @@ class Pending:
     # -- saída -----------------------------------------------------------------------------
     def _log(self, level: str, task: str, message: str, code: int) -> None:
         ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with LOG.open("a", encoding="utf-8") as fh:
-            fh.write(f"{ts} {level} {self.session} {task} {message} exit={code}\n")
+        _append(LOG, f"{ts} {level} {self.session} {task} {message} exit={code}\n")
 
     def _banner(self) -> None:
         s = self.s
@@ -404,8 +425,7 @@ class Pending:
             print(self.s.err(f"decisão {key} travada, espera: {', '.join(waiting)}"), file=sys.stderr)
             return 2
         ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with DECISOES.open("a", encoding="utf-8") as fh:
-            fh.write(f"{self.session} {key}={value}\t{ts}\n")
+        _append(DECISOES, f"{self.session} {key}={value}\t{ts}\n")
         return 0
 
     def answer(self) -> int:
@@ -419,6 +439,10 @@ class Pending:
     def main(self, argv: list[str] | None = None) -> None:
         args = sys.argv[1:] if argv is None else argv
         alvo = args[0] if args else ""
+        if Path() in (LOG, DECISOES):
+            print(self.s.err("PENDING_DIR ausente: o invólucro deve exportar a pasta do script "
+                             "(export PENDING_DIR=$(cd \"$(dirname \"$0\")\" && pwd))"), file=sys.stderr)
+            sys.exit(2)
         by = {t.name: t for t in self.tasks}
         bad = [f"{d.key} -> {n}" for d in self.decisions for n in d.after if n not in by]
         if bad:

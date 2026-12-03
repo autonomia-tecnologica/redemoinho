@@ -15,19 +15,24 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 ## Estrutura
 
-- A home é da pessoa e não recebe nada. A pendência é um arquivo em `/tmp`:
-  `/tmp/pendencia-<slug>.sh`. Arquivo presente significa pendência aberta; a sessão apaga quando
-  termina.
-- Log único: `/tmp/pendencia.log`, com a sessão em cada linha. Decisões: `/tmp/pendencia.decisoes`.
-- Tudo em `/tmp`, sem subpasta nem arquivo permanente; o script é temporário e sai na validação. `/tmp`
-  é compartilhado e esvazia no reboot: a tela só lê arquivo comum da pessoa que ninguém mais pode
-  alterar, e o log só vale para a validação logo após o "pronto".
+- A home é da pessoa e não recebe nada. A pendência é um arquivo na pasta `pending/` da raiz do
+  checkout: `pending/pendencia-<slug>.sh`. Arquivo presente significa pendência aberta; a sessão apaga
+  quando termina.
+- Log único ao lado do script: `pending/pendencia.log`, com a sessão em cada linha. Decisões:
+  `pending/pendencia.decisoes`.
+- Nunca `/tmp`: é público, e quem invadisse a máquina poderia injetar uma pendência. `pending/` é
+  gitignorada (`/pending/`), criada sob demanda pela sessão com `mkdir -m 0700 pending`; script, log
+  e decisões têm modo 0600 (o template cria log e decisões assim; a sessão grava o script com
+  `umask 077` ou `chmod 600`). O script é temporário e sai na validação.
+- A tela só lista e roda o que estiver direto dentro de `pending/` e recusa: pasta com modo diferente
+  de 0700 ou de outro dono, symlink em qualquer ponto do caminho, arquivo que não seja comum, de outro
+  dono ou gravável por grupo ou outros. Pasta errada aparece com o comando para corrigir.
 - Para ver as pendências abertas: `redemoinho pending` (ou `redemoinho pending --plain`, só texto).
 
 ## Ação pontual
 
 - Quando uma ação precisa do acesso da pessoa (root, remoto, externo), a sessão não executa. Escreve
-  `/tmp/pendencia-<slug>.sh` e para.
+  `pending/pendencia-<slug>.sh` e para.
 - Gatilho: a pessoa pede "salva as pendências" (ou equivalente), ou a sessão tem decisão ou comando
   para ela. A sessão escreve o script e nunca o executa.
 - Cada tarefa é idempotente: rodar de novo não duplica efeito.
@@ -37,10 +42,12 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 - O script é fino: um invólucro `bash` que passa para o template Python padrão `pendencia.py`
   (instalado junto do `HARNESS.md`, só biblioteca padrão). Script bash à mão, fora do template, não
-  vale: a tela não o lê.
+  vale: a tela não o lê. O invólucro exporta `PENDING_DIR` (a pasta do script), onde o template grava
+  log e decisões; sem ela, o script recusa.
 
 ```bash
 #!/usr/bin/env bash
+export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
 exec python3 - "$@" <<'PY'
 import os, sys
 sys.path.insert(0, os.path.expanduser("~/.local/share/ai-workspace/harness"))
@@ -83,7 +90,7 @@ PY
 
 ## Log
 
-- Cada tarefa anexa em `/tmp/pendencia.log` uma linha com timestamp ISO-8601 UTC, nível, sessão,
+- Cada tarefa anexa em `pending/pendencia.log` uma linha com timestamp ISO-8601 UTC, nível, sessão,
   tarefa, mensagem e `exit=N`.
 - Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok exit=0`.
 - Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso.
@@ -91,7 +98,7 @@ PY
 ## Decisões
 
 - A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor<TAB><timestamp>` em
-  `/tmp/pendencia.decisoes`; vale a última de cada key.
+  `pending/pendencia.decisoes`; vale a última de cada key.
 - Decisão que julga um resultado declara `after=["tarefa", ...]`: fica travada (a tela mostra
   `espera: <tarefa>`, `responder` recusa) até todas essas tarefas terem resultado ok no log, e a
   resposta só vale se foi gravada depois desse resultado. Sem `after`, a decisão não trava.
@@ -100,15 +107,16 @@ PY
 
 ## Ciclo
 
-1. A sessão escreve `/tmp/pendencia-<slug>.sh` (resumo, feito, decisões, comandos), diz numa linha
+1. A sessão cria `pending/` se faltar (`mkdir -m 0700 pending`), escreve
+   `pending/pendencia-<slug>.sh` com modo 0600 (resumo, feito, decisões, comandos), diz numa linha
    "abra `redemoinho pending`" e para.
 2. A pessoa abre a tela, lê o resumo, responde as decisões (segurança primeiro) e roda os comandos
    que quiser, com confirmação.
 3. Quando a tela mostra que tudo foi respondido e rodou, a pessoa diz "pronto".
-4. A sessão lê `/tmp/pendencia.log` e `/tmp/pendencia.decisoes`, valida o que rodou e registra as
-   decisões. Sem resposta para toda decisão, a pendência não fecha.
-5. A sessão apaga `/tmp/pendencia-<slug>.sh` depois da validação. O log fica como histórico; a pessoa
-   manda limpar quando quiser.
+4. A sessão lê `pending/pendencia.log` e `pending/pendencia.decisoes`, valida o que rodou e
+   registra as decisões. Sem resposta para toda decisão, a pendência não fecha.
+5. A sessão apaga `pending/pendencia-<slug>.sh` depois da validação. O log fica como histórico; a
+   pessoa manda limpar quando quiser.
 
 ## Acesso
 
@@ -116,7 +124,8 @@ PY
 - GitHub é a CLI `gh` por HTTPS, com o login da pessoa. A sessão não faz push, deploy nem ação remota
   por conta própria, nem por `gh`.
 - Deploy é manual, da pessoa.
-- A sessão age só nesta máquina: repo, `/tmp` (inclusive os arquivos de pendência) e `~/.config`.
+- A sessão age só nesta máquina: repo (inclusive `pending/`, com os arquivos de pendência), `/tmp`
+  e `~/.config`.
 
 ## Pendência de push e remoto
 
@@ -126,7 +135,7 @@ PY
 - A chave SSH da pessoa tem passphrase e não há ssh-agent: nunca usar `BatchMode=yes` nem teste prévio
   de SSH que proíba pedir senha. O git/ssh pede a passphrase no terminal.
 - Push e qualquer comando que a pessoa precisa rodar vão para a pendência, não para o chat. Falha de
-  tarefa: ler `/tmp/pendencia.log` e a saída colada antes de diagnosticar; sem a saída, dizer que a causa
+  tarefa: ler `pending/pendencia.log` e a saída colada antes de diagnosticar; sem a saída, dizer que a causa
   é hipótese.
 - Dependência entre pendências (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
   script de cada uma, na mensagem à pessoa e no próprio script.
@@ -134,6 +143,6 @@ PY
 ## Gatilho de decisão
 
 - Quando a sessão escreve uma pendência com decisão, ela arma um `Monitor` sobre
-  `/tmp/pendencia.decisoes` (por exemplo `tail -n0 -F`). A resposta gravada na tela acorda a sessão
+  `pending/pendencia.decisoes` (por exemplo `tail -n0 -F pending/pendencia.decisoes`). A resposta gravada na tela acorda a sessão
   na hora, sem a pessoa precisar dizer "pronto". O monitor expira; a sessão o rearma enquanto houver
   decisão aberta. Resposta que chega com tarefa ainda travada (`after`) não vale e a sessão avisa.
