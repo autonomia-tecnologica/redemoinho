@@ -175,11 +175,11 @@ PY
 
 
 class PagerTest(PendingFixture):
-    """Pager output: argv choice and exit-code preservation, without a terminal."""
+    """Live output and pager choice, without a terminal (the pty test is LiveTerminalTest)."""
 
     def test_pager_is_pager_env_or_less_when_installed(self):
         which = lambda name: f"/usr/bin/{name}"  # noqa: E731
-        self.assertEqual(pending.pager_argv({}, which), ["less", "-FRX"])
+        self.assertEqual(pending.pager_argv({}, which), ["less", "-R"])
         self.assertEqual(pending.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
         self.assertIsNone(pending.pager_argv({}, lambda name: None))
         self.assertIsNone(pending.pager_argv({"PAGER": "missing"}, lambda name: None))
@@ -192,37 +192,56 @@ class PagerTest(PendingFixture):
         self.assertEqual(argv[3], shlex.join(cmd))
         self.assertEqual(argv[4], "/tmp/out")
 
-    def test_exit_code_is_the_tasks_not_the_pagers(self):
-        seen = {}
+    def run_with_output(self, lines, rows, code=3):
+        seen = {"page": []}
 
         def caller(argv, **kwargs):
             seen["caller"] = (argv, kwargs)
-            Path(argv[-1]).write_text("output\n", encoding="utf-8")
-            return 3
+            body = "".join(f"linha {i}\r\n" for i in range(lines))
+            Path(argv[-1]).write_text(f"Script started on x [COMMAND=\"y\"]\n{body}\n"
+                                      f"Script done on x [COMMAND_EXIT_CODE=\"{code}\"]\n",
+                                      encoding="utf-8")
+            return code
 
         def page(argv):
-            seen["page"] = argv
+            seen["page"].append(argv)
             return 1  # the pager quits with its own code
 
-        code = pending.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-FRX"])
+        result = pending.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-R"],
+                                  rows=rows)
+        return result, seen
+
+    def test_long_output_opens_the_pager_and_keeps_the_tasks_code(self):
+        code, seen = self.run_with_output(lines=200, rows=24)
         self.assertEqual(code, 3)
-        typescript = seen["page"][-1]
-        self.assertEqual(seen["page"][:3], ["less", "-FRX", typescript])
-        self.assertEqual(seen["caller"][1], {"stdout": subprocess.DEVNULL})
-        self.assertFalse(Path(typescript).exists())   # the temporary output is removed
+        typescript = seen["page"][0][-1]
+        self.assertEqual(seen["page"], [["less", "-R", typescript]])
+        self.assertEqual(seen["caller"][1], {})          # stdin and stdout stay on the terminal
+        self.assertFalse(Path(typescript).exists())      # the temporary output is removed
+
+    def test_output_that_fits_opens_no_pager(self):
+        code, seen = self.run_with_output(lines=24, rows=24, code=0)
+        self.assertEqual((code, seen["page"]), (0, []))
+
+    def test_output_lines_skip_the_script_header_and_footer(self):
+        typescript = self.dir / "ts"
+        typescript.write_text("Script started on a\noi\r\n\nScript done on b\n", encoding="utf-8")
+        self.assertEqual(pending.output_lines(typescript), 1)
+        self.assertEqual(pending.output_lines(self.dir / "missing"), 0)
 
     def test_admin_runs_live_without_pager(self):
         calls = []
         caller = lambda argv, **kw: calls.append((argv, kw)) or 0  # noqa: E731
         page = lambda argv: calls.append(("page", argv)) or 0  # noqa: E731
-        pending.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True)
+        pending.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True,
+                         rows=0)
         self.assertEqual(calls, [(pending._script(self.path, "adm"), {})])
 
-    def test_no_pager_or_no_script_runs_as_before(self):
+    def test_no_pager_still_runs_live_under_script(self):
         calls = []
         caller = lambda argv, **kw: calls.append(argv) or 0  # noqa: E731
-        pending.run_task(self.path, "eco", caller=caller, page=None, pager=[])
-        self.assertEqual(calls, [pending._script(self.path, "eco")])
+        pending.run_task(self.path, "eco", caller=caller, page=None, pager=[], rows=0)
+        self.assertEqual(calls[0][:3], ["script", "-qfe", "-c"])
 
     @unittest.skipUnless(shutil.which("script"), "util-linux script is not installed")
     def test_real_task_output_reaches_the_pager_with_its_exit_code(self):
@@ -232,12 +251,136 @@ class PagerTest(PendingFixture):
         self.path.write_text(fail.format(template=str(TEMPLATE_DIR), log=str(self.log),
                                          answers=str(self.answers)), encoding="utf-8")
         shown = []
-        code = pending.run_task(self.path, "falha", page=lambda argv: shown.append(Path(argv[-1]).read_text(
-            encoding="utf-8", errors="replace")) or 0, pager=["cat"])
+        quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
+                                                   stdout=subprocess.DEVNULL)
+        code = pending.run_task(self.path, "falha", caller=quiet, page=lambda argv: shown.append(
+            Path(argv[-1]).read_text(encoding="utf-8", errors="replace")) or 0, pager=["cat"], rows=0)
         self.assertEqual(code, 3)
         self.assertIn("oi", shown[0])
         self.assertIn('COMMAND_EXIT_CODE="3"', shown[0])
         self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
+
+
+LIVE = """#!/usr/bin/env bash
+exec python3 - "$@" <<'PY'
+import sys
+sys.path.insert(0, {template!r})
+import pendencia
+pendencia.LOG = pendencia.Path({log!r})
+pendencia.DECISOES = pendencia.Path({answers!r})
+from pendencia import Pending
+p = Pending("Ao vivo", "live-1")
+p.task("rapida", "termina logo", ["true"])
+p.task("longa", "200 linhas", ["seq", "1", "200"])
+p.task("falha", "sai com 3", ["sh", "-c", "echo vai-falhar; exit 3"])
+p.task("pergunta", "le do teclado", ["sh", "-c", "printf 'dig%s: ' ite; read x; echo leu=$x"])
+p.main()
+PY
+"""
+
+DRIVER = """import sys
+sys.path.insert(0, {src!r})
+import pending
+code = pending.run_and_wait({path!r}, sys.argv[1], prompt="TECLE-ENTER")
+print("FIM code=%d" % code)
+"""
+
+FAKE_PAGER = """#!/bin/sh
+echo "PAGER_RAN $(wc -l < "$1")"
+exit 7
+"""
+
+
+@unittest.skipUnless(shutil.which("script") and sys.platform.startswith("linux"),
+                     "util-linux script is not installed")
+class LiveTerminalTest(PendingFixture):
+    """Real pty (24x80): live output, keyboard on stdin, pager only when it does not fit."""
+
+    ROWS, COLS = 24, 80
+
+    def setUp(self):
+        super().setUp()
+        self.path.write_text(LIVE.format(template=str(TEMPLATE_DIR), log=str(self.log),
+                                         answers=str(self.answers)), encoding="utf-8")
+        self.driver = self.dir / "driver.py"
+        self.driver.write_text(DRIVER.format(src=str(ROOT / "src"), path=str(self.path)),
+                               encoding="utf-8")
+        self.pager = self.dir / "fake-pager"
+        self.pager.write_text(FAKE_PAGER, encoding="utf-8")
+        self.pager.chmod(0o700)
+
+    def spawn(self, task):
+        import fcntl
+        import pty
+        import struct
+        import termios
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", self.ROWS, self.COLS, 0, 0))
+        env = {k: v for k, v in os.environ.items() if k not in ("LINES", "COLUMNS", "NO_COLOR")}
+        env.update(PAGER=str(self.pager), TERM="xterm")
+        proc = subprocess.Popen([sys.executable, str(self.driver), task], stdin=slave, stdout=slave,
+                                stderr=slave, env=env, cwd=self.dir, start_new_session=True)
+        os.close(slave)
+        self.addCleanup(os.close, master)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        self.master, self.proc, self.seen = master, proc, b""
+        return proc
+
+    def expect(self, text, timeout=10):
+        import select
+        import time
+        deadline = time.monotonic() + timeout
+        while text.encode() not in self.seen:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                self.fail(f"{text!r} did not show up; screen so far: {self.seen[-600:]!r}")
+            ready, _, _ = select.select([self.master], [], [], left)
+            if ready:
+                try:
+                    chunk = os.read(self.master, 65536)
+                except OSError:
+                    chunk = b""
+                if not chunk:
+                    self.fail(f"{text!r} did not show up before the end: {self.seen[-600:]!r}")
+                self.seen += chunk
+
+    def send(self, keys):
+        os.write(self.master, keys.encode())
+
+    def finish(self, code):
+        self.expect("TECLE-ENTER")                    # the Enter prompt comes back
+        self.send("\r")
+        self.expect(f"FIM code={code}")
+        self.assertEqual(self.proc.wait(timeout=10), 0)
+
+    def test_quick_task_ends_fast_without_pager(self):
+        import time
+        t0 = time.monotonic()
+        self.spawn("rapida")
+        self.finish(0)
+        self.assertLess(time.monotonic() - t0, 10)
+        self.assertNotIn(b"PAGER_RAN", self.seen)
+        self.assertIn("rapida ok exit=0", self.log.read_text(encoding="utf-8"))
+
+    def test_long_output_scrolls_live_then_pages(self):
+        self.spawn("longa")
+        self.expect("200\r\n")                        # live, before any pager
+        self.expect("PAGER_RAN")                       # 200 lines do not fit in 24 rows
+        self.finish(0)                                 # the pager's exit 7 is not the code
+
+    def test_failing_task_keeps_its_exit_code(self):
+        self.spawn("falha")
+        self.expect("vai-falhar")
+        self.finish(3)
+        self.assertNotIn(b"PAGER_RAN", self.seen)
+        self.assertIn("falha falhou exit=3", self.log.read_text(encoding="utf-8"))
+
+    def test_task_reads_the_keyboard(self):
+        self.spawn("pergunta")
+        self.expect("digite: ")
+        self.send("abc\r")
+        self.expect("leu=abc")
+        self.finish(0)
 
 
 class GatedFixture(PendingFixture):

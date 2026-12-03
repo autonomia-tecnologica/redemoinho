@@ -391,12 +391,7 @@ class PendingApp(App):
 
     def execute(self, path, name, admin=False):
         with self.suspend():
-            code = pending.run_task(path, name, admin=admin)
-            try:
-                input("\n" + t("pending.run.back"))
-            except EOFError:
-                pass
-        return code
+            return pending.run_and_wait(path, name, admin=admin)
 
 
 def run(entries):
