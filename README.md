@@ -1,5 +1,14 @@
 # redemoinho
 
+**Uma rede inteira em uma pasta.**
+
+O redemoinho é a definição de estado de uma rede residencial: máquinas, hardware, regras e lógica,
+tudo declarado aqui. A máquina é só o recipiente desse estado. O Ansible aplica a definição (e a CLI
+`redemoinho` é o gerenciador), e a pessoa instala só o Arch Linux base: o mínimo do ambiente vem daqui
+e o resto é dela. O que ela mudar depois pode se perder na próxima aplicação, e isso é esperado.
+A IA ajuda a construir e manter a definição, sem acesso solto ao ambiente: o objetivo é dar segurança,
+privacidade e autonomia, e tirar da pessoa o peso de cuidar dos meandros.
+
 > **Nada aqui é automático.**
 >
 > Este repositório é documentação e código de um ambiente; o `HARNESS.md` é texto para orientar a

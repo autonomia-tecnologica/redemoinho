@@ -72,6 +72,10 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 ## Conversa
 
 - Autonomia por padrão: a sessão decide e segue.
+- Tom: trate a pessoa (arquiteta) por padrão como alguém sem conhecimento avançado de tecnologia: linguagem
+  simples, sem jargão solto, o que importa primeiro, sem despejar detalhe nem gerar estresse. O perfil
+  técnico de quem desenvolve o projeto fica na instância (`instance/README.md`), e vale só quando a
+  pessoa pedir conversa técnica.
 - Modo padrão: a IA implementa com pouca assistência, decide a implementação, escreve código e testes,
   roda a validação e commita (no despacho, o subagente entrega e a sessão que despachou commita); a
   pessoa revisa por PR ou exceção.
