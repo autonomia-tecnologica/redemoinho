@@ -1,7 +1,7 @@
 # Playbook único, opt-in. Nada roda sem a instância declarar a marca, as features e as variáveis
 # obrigatórias de cada uma (host_vars do host). Roles nunca entram por `roles:`: só por
 # `include_role` dentro do loop sobre `redemoinho_features`. Tags só estreitam; as ações perigosas
-# (firewall, bootstrap, tailnet, ssh_lock) levam `never` e só rodam com a tag pedida.
+# (bootstrap, tailnet, ssh_lock) levam `never` e só rodam com a tag pedida; o resto roda quando a instância lista o role.
 - name: Preflight do inventario
   hosts: localhost
   connection: local

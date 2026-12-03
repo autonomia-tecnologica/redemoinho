@@ -1,7 +1,7 @@
 - name: Firewall com reversor
   when: firewall_enabled | bool
   become: true
-  tags: [never, firewall]
+  tags: [firewall]
   block:
     - name: Pasta do nftables
       ansible.builtin.file:

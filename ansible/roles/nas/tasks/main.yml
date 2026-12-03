@@ -84,4 +84,4 @@
 
     - name: Firewall
       ansible.builtin.import_tasks: firewall.yml
-      tags: [never, firewall]
+      tags: [firewall]

@@ -235,22 +235,25 @@ class Structure(unittest.TestCase):
             self.assertEqual(len(main), 1, f"{role}: bloco unico guardado")
             self.assertIn(f"{role}_enabled", main[0]["when"], role)
 
-    def test_nut_is_never_tagged_and_hides_secrets(self):
+    def test_nut_opt_in_is_the_instance_and_hides_secrets(self):
         main = self.load("nas_nut", "tasks", "main.yml")
-        self.assertIn("never", main[0]["tags"])
+        self.assertNotIn("never", main[0]["tags"])
+        self.assertIn("nas_nut_enabled", main[0]["when"])
         text = (ROLES / "nas_nut" / "tasks" / "main.yml").read_text(encoding="utf-8")
         self.assertIn("no_log: true", text)
         self.assertNotIn("--ntfy-token ", text)
 
-    def test_firewall_section_is_never_tagged(self):
+    def test_firewall_section_opt_in_is_the_instance_file(self):
         main = self.load("nas", "tasks", "main.yml")
         firewall = [t for t in main[0]["block"] if t["name"] == "Firewall"][0]
-        self.assertIn("never", firewall["tags"])
+        self.assertNotIn("never", firewall["tags"])
+        text = (ROLES / "nas" / "tasks" / "firewall.yml").read_text(encoding="utf-8")
+        self.assertIn("nas_firewall_src | length > 0", text)
 
-    def test_playbook_never_tags_nut(self):
+    def test_playbook_does_not_never_tag_nut(self):
         plays = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
         nut = [t for t in plays[1]["tasks"] if "NUT do nobreak" in t["name"]][0]
-        self.assertIn("never", nut["tags"])
+        self.assertNotIn("never", nut["tags"])
 
     def test_sudoers_validated_and_0440(self):
         tasks = self.load("nas", "tasks", "sudoers.yml")

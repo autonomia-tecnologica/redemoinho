@@ -61,13 +61,10 @@ com o host (validacao de schema e painel sem transporte).
   `waybar`, `yazi`, `rofi`, `ghostty`, `nvim`, `micro`, `gtk`, `shell`, `session`), `env`, `files`,
   `nftables`, `units`, `alerts`, `stacks`, `theme` (`redemoinho theme --no-reload`, depois recarrega
   o que estiver rodando).
-- **Pacotes do desktop não entram no deploy comum.** `redemoinho deploy desktop` (sem tags) NÃO
-  instala pacote. São duas tags, ambas `never`:
-  - `--tags pkgs`: instala os faltantes da lista curada, `dotfiles/pkg/arch-base.txt` do checkout.
-  - `--tags pkgs_all`: instala os faltantes da lista completa da instância (`pkglist.txt` mais os
-    packages do `deploy.yaml`). A lista é um snapshot antigo; confira antes.
-  - Para ver a diferença sem instalar: `redemoinho deploy desktop --check --tags pkgs_all` (ou
-    `--tags pkgs`). O `--check` só mostra a lista de faltantes.
+- **Pacotes do desktop** (role `desktop_packages`, tag `packages`, sem `never`): rodam no deploy inteiro
+  quando a instância lista o role; a tag só estreita. Lista curada: `dotfiles/pkg/arch-base.txt` do checkout;
+  lista completa: `pkglist.txt` da instância mais os packages do `deploy.yaml`. A lista é um snapshot antigo;
+  confira antes com `--check`, que só mostra a lista de faltantes.
 - O `deploy_runner.py` do desktop sai do uso quando apagar os scripts legados.
 
 ## Testes

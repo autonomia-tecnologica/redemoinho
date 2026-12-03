@@ -26,13 +26,16 @@ com `<role>_enabled: false`. Tags só estreitam o que roda.
 
 ## Ações perigosas: tag `never`
 
-`firewall`, `bootstrap`, `tailnet` e `ssh_lock` só rodam com a tag pedida:
+`bootstrap`, `tailnet` e `ssh_lock` são as únicas ações que podem tirar o acesso à máquina; elas levam
+`never` e só rodam com a tag pedida. Nas demais ações o opt-in é a instância listar o role em
+`redemoinho_features` (ou preencher a variável própria); a tag só estreita o que roda, e o `firewall`,
+por exemplo, roda no deploy inteiro quando a instância lista o role, sem tag `never`.
 
 ```sh
 cd instance/ansible
-ansible-playbook ../../ansible/playbooks/site.yml --list-tasks --tags firewall   # só lista
+ansible-playbook ../../ansible/playbooks/site.yml --list-tasks --tags tailnet   # só lista
 ansible-playbook ../../ansible/playbooks/site.yml --check --tags base,checkout   # simula
-ansible-playbook ../../ansible/playbooks/site.yml --tags firewall -K            # aplica (da pessoa)
+ansible-playbook ../../ansible/playbooks/site.yml --tags tailnet -K            # aplica (da pessoa)
 ```
 
 Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `checkout`, `base`, `secrets` -> `firewall` ->
@@ -50,9 +53,10 @@ do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 
 O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
-`instance/services/<stack>/site.env`) e `nas_nut` (nobreak; desligado: `nas_nut_enabled: false` e tag
-`never`). Os dados são o manifesto `instance/hosts/nas/deploy.yaml`; tags `packages`, `repos`, `units`, `dropins`,
-`files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut` (as duas últimas só pedidas). Detalhes,
+`instance/services/<stack>/site.env`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
+Os dados são o manifesto `instance/hosts/nas/deploy.yaml`; tags `packages`, `repos`, `units`, `dropins`,
+`files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut`. O `firewall` só age com `nas_firewall_src`
+declarado; o `nut` só roda com `nas_nut_enabled: true` na instância. As tags só estreitam. Detalhes,
 comandos e lacunas frente ao `deploy.py` legado: [`docs/hosts/nas.md`](../hosts/nas.md).
 
 ## Variáveis e segredos
@@ -77,7 +81,7 @@ sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
    e os valores neutros), `tasks/required.yml` (inclui `preflight` com `check_required.yml`) e
    `tasks/main.yml` com **um bloco** guardado por `when: <role>_enabled | bool` e `become: true`
    quando precisar de root.
-2. Ação destrutiva leva `never` nas tags do bloco. Tarefa com segredo leva `no_log: true`.
+2. Ação que pode tirar o acesso à máquina (bootstrap, tailnet, ssh_lock) leva `never` nas tags do bloco; as demais não. Tarefa com segredo leva `no_log: true`.
 3. Sem nome de provedor, IP, domínio ou usuário real: variável.
 4. Declare a feature na lista do host (instância) e rode `make test-ansible`.
 

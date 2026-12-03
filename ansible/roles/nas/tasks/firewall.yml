@@ -1,5 +1,5 @@
 # nftables do NAS (tabela propria `inet nas`, sem `flush ruleset`: apagaria as regras do Docker).
-# ACAO PERIGOSA: tag `never`, so com `--tags firewall`. Valida com `nft -c` antes de substituir e so
+# ACAO PERIGOSA: roda no deploy quando `nas_firewall_src` esta preenchido. Valida com `nft -c` antes de substituir e so
 # reinicia o servico se o arquivo mudou. O acesso do deploy entra pelo `tailscale0`, que a politica aceita.
 - name: nftables.conf validado e instalado
   ansible.builtin.copy:
