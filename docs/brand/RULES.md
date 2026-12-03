@@ -42,7 +42,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   mecanismo nativo. O ícone colorido oficial continua sendo o principal. App de terceiro usa o
   `-symbolic` oficial quando existe; o desenho nosso (`symbolic_path`) cobre o que falta; derivar
   silhueta do logo cheio é opt-in (`"derive"`) e nunca o padrão. Onde o menu do Sway não pinta SVG
-  (Rofi/Fuzzel), fica o colorido; não se inventa tinta que a plataforma não aplica. O launcher
+  (nwg-menu), fica o colorido; não se inventa tinta que a plataforma não aplica. O launcher
   Android é outra fatia, com pacote de ícones e camada `monochrome`.
 - **Hoje:** `desktop/make_icon_theme.py` gera `symbolic/apps` para os ícones nossos e para os `-symbolic`
   oficiais; `apps/make_icons.py` gera a camada `monochrome` do Android dos nossos; a web usa máscara
@@ -78,7 +78,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   do desktop e de cada fatia (pacotes Arch) ficam descritas em arquivo legível do próprio projeto,
   nunca presas a um derivado. Android e web são portas que herdam os tokens; não inventam valor
   próprio nem viram a fonte. O **launcher Android** é uma porta Android; o menu do Sway
-  (Rofi/Fuzzel) não é esse launcher.
+  (nwg-menu) não é esse launcher.
 - **Hoje:** o desktop usa Sway, Waybar, Ghostty, GTK, Firefox, Rofi e o tema de ícones XDG; o gerador
   de PNG usa `librsvg`; o esquema KDE/Dolphin continua gerado como compatibilidade. Android e web
   consomem `tokens.json`.
@@ -178,11 +178,9 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 1. **Licença** do código e do conteúdo (bloqueia).
 2. **Monospace** na UI: token e regeneração (sessão de temas).
-3. **Launcher Android** específico; o menu do Sway (Rofi/Fuzzel) é outro assunto.
-4. **Ícones de serviço pendentes**: Bazarr e LanguageTool não publicam logo oficial vetorial; seguem
+3. **Ícones de serviço pendentes**: Bazarr e LanguageTool não publicam logo oficial vetorial; seguem
    com placeholder nosso até existir SVG com licença clara.
-5. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
+4. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
    no aparelho.
-6. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
+5. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
    (193), não suporte nativo.
-7. **Fuzzing/checksums/CI** do parser de SVG e dos logos versionados.

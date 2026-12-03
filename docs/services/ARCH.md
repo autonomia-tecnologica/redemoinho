@@ -5,7 +5,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 ## Responsabilidade
 
-- Um stack por pasta (`compose.yaml`, units, scripts, README), rodando na máquina declarada em
+- Um stack por pasta (`compose.yaml`, units, scripts; o doc em `docs/services/<stack>.md`), rodando na máquina declarada em
   `hosts/`.
 - Ser a borda e o serviço da casa: notas, backup, alertas e o Caddy que os expõe;
   o login (Authelia) e o Headscale são da VPS, declarados em `hosts/vps/`.
@@ -29,12 +29,12 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 
 | efeito | como se pede |
 |---|---|
-| chamada a serviço externo | o README do stack é o único ponto de chamada; nada de socket, servidor ou API própria fora dele |
+| chamada a serviço externo | o doc do stack (`docs/services/<stack>.md`) é o único ponto de chamada; nada de socket, servidor ou API própria fora dele |
 | escrita de arquivo | scripts do stack, só no próprio domínio (`/mnt/...` do serviço) |
-| configuração do stack | `services/<stack>/compose.yaml` e o README; o segredo fica fora do repo |
+| configuração do stack | `services/<stack>/compose.yaml` e o doc do stack; o segredo fica fora do repo |
 | segredo do stack | `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o cofre é `instance/dotfiles/secrets.enc.yaml` |
-| texto ao usuário | `services/<stack>/README.md` |
-| i18n | não se aplica: pt-BR único; o texto mora no README |
+| texto ao usuário | `docs/services/<stack>.md` |
+| i18n | não se aplica: pt-BR único; o texto mora em `docs/services/<stack>.md` |
 
 ## Config e estado
 
@@ -47,7 +47,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 ## Integração externa
 
 A fronteira é o Caddy: a VPS é a única pública (Headscale, Authelia, Caddy) e os serviços da casa
-atendem pelo Caddy do NAS na tailnet. Cada stack declara o endpoint e o dono no README; o tráfego de
+atendem pelo Caddy do NAS na tailnet. Cada stack declara o endpoint e o dono no doc do stack; o tráfego de
 serviço vai ponto a ponto entre o aparelho e o nó dono do host, sem passar pela VPS. Sem
 `tailscale serve`/`funnel`.
 

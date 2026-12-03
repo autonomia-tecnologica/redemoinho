@@ -20,7 +20,7 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 | Serviços | `services/`: [`docs/services/ARCH.md`](docs/services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/`: [`docs/tools/ARCH.md`](docs/tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `redemoinho-cli` (a CLI `redemoinho`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Ansible | `ansible/`: [`docs/ansible/ARCH.md`](docs/ansible/ARCH.md) | roles genéricos de deploy, cada um opt-in, e o `preflight` que falha sem a lista de features da instância; sem dado de máquina | embutir dado pessoal; rodar sem opt-in declarado na instância; conectar em máquina fora do comando da pessoa |
-| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
+| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `dev.txt`, `python.txt`, `android.txt`, `secrets.txt`) para testes/CI, Python, APK e cofre | pacote de AUR ou de derivado |
 | Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | elevar privilégio; guardar segredo |
 | Oficina | `workshop/`: [`docs/workshop/ARCH.md`](docs/workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `README.md`, `SECURITY.md`, `ARCH.md` | contrato do repo, segurança e desenho | virar histórico ou diário |
@@ -57,11 +57,11 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | tema aplicado | `tools/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
-| cada chamada a serviço externo | `tools/atchi/atchi/jev.py` (Jev) e o README de cada stack ([`docs/tools/ARCH.md`](docs/tools/ARCH.md), [`docs/services/ARCH.md`](docs/services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
+| cada chamada a serviço externo | `tools/atchi/atchi/core/jev.py` (Jev) e o doc de cada stack em `docs/services/<stack>.md` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md), [`docs/services/ARCH.md`](docs/services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
 | escrita de arquivo e persistência | a camada dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`hosts/<máquina>/scripts/`) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
 | formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
 | id do backlog | backlog local, não versionado (próximo id no topo) | a sessão principal escreve |
-| texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o README | não nasce no meio da lógica |
+| texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o doc da camada em `docs/` | não nasce no meio da lógica |
 | configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/redemoinho-cli` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
 
 ## Papéis
@@ -128,7 +128,7 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 `tools/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude, OpenCode, Codex) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
-que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/ARCH.md`](docs/tools/ARCH.md).
+que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoinho-cli/ARCH.md`](docs/tools/redemoinho-cli/ARCH.md).
 
 ## Integração externa
 
@@ -136,7 +136,7 @@ A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público po
 bare `nas:` até a migração), a VPS e os stacks de `services/` (Caddy como borda,
 AdGuard); a suíte de mídia vive em `redemoinho-media`. A VPS é a única pública
 (Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
-tem um único ponto de chamada, declarado no README do stack; nada de socket, servidor ou API própria
+tem um único ponto de chamada, declarado no doc do stack (`docs/services/<stack>.md`); nada de socket, servidor ou API própria
 fora dele. Papéis e endpoints nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
 O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**; host, serviço ou API nova cita o modelo antes de existir.
 
@@ -172,7 +172,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 
 ## Idioma e contratos
 
-- Código em inglês: pastas, arquivos, identificadores. Texto para gente, comentário e README em pt-BR.
+- Código em inglês: pastas, arquivos, identificadores. Texto para gente, comentário e docs em pt-BR.
 - i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado (`strings.xml` no
   app Android, catálogo (JSON ou gettext) nas demais superfícies), mas só pt-BR é gerado agora.
   Tradução entra depois, gerada por IA, sem tocar a lógica; até lá, nenhuma superfície lê outro

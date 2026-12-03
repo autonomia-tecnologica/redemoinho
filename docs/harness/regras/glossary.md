@@ -58,8 +58,8 @@ não estiver claro; não leia a pasta.
 - **Harness adicional**: o harness próprio do repo (por convenção, `harness/`), inclusive o harness
   pessoal de repo. É permitido; vale como regra daquele repo, lido só sob demanda, sem se sobrepor ao
   `HARNESS.md` em segurança, isolamento e no que ele já declara.
-- **Allowlist**: a lista de exceções fixada por teste (`EXPECTED_ALLOWED` em
-  `tests/test_architecture.py`); só encolhe.
+- **Allowlist**: a lista de exceções fixada por teste (as allowlists de
+  `tests/arch_rules.py` e `tests/layer_shape.py`); só encolhe.
 - **Rastro**: o registro do que foi feito.
 - **Conferência**: conversa entre o repo da janela e os repos do grupo, cada um respondendo pelo próprio
   repo.

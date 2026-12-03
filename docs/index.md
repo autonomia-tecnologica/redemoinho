@@ -65,7 +65,7 @@ O harness é texto e declaração. O motor determinístico (gate, settings, allo
 `tools/redemoinho-cli/security/`.
 
 - [`HARNESS.md`](harness/HARNESS.md): o texto de regra enxuto, canônico, que entra em toda sessão.
-- [`README.md`](harness/harness.md): índice da pasta e o gatilho de leitura de cada regra.
+- [`harness.md`](harness/harness.md): índice da pasta e o gatilho de leitura de cada regra.
 - [`arch-format.md`](harness/arch-format.md): o piso do `ARCH.md`.
 - [`choke-point.md`](harness/choke-point.md): dono único por efeito.
 - [`enforced.yaml`](harness/enforced.yaml): a lista declarativa do que vira bloqueio de hook ou `deny`.

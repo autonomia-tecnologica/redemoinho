@@ -17,7 +17,7 @@ como IDE no SO, com a superfície e o que fica de fora, está em
 |---|---|
 | `icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
 | `install.sh` | instala o tema em `${XDG_DATA_HOME:-$HOME/.local/share}/icons/Redemoinho` (userland) |
-| `app-menu.md` | menu de apps do Sway (Rofi/Fuzzel/Wofi); não é o launcher Android |
+| `app-menu.md` | menu de apps do Sway (nwg-menu); não é o launcher Android |
 | `NOTICE.md` | marcas e licenças dos logos de terceiros |
 | `symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
@@ -57,7 +57,7 @@ com `currentColor`:
 
 - **GTK/desktop:** ícone `-symbolic`; o tema pinta conforme o `color` do widget;
 - **Android:** camada `monochrome` do ícone adaptativo (a mesma ideia, no pacote do launcher,
-  ver `../android/README.md`);
+  ver `../android/android.md`);
 - **Web/PWA:** `mask-image` + `background: currentColor` (a família de interface já usa isso).
 
 O ícone colorido oficial continua sendo o principal; o chapado é o modo secundário. A origem:

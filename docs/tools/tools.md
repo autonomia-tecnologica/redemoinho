@@ -16,6 +16,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 |---|---|
 | `waydroid-helper/` | `waydroid-apk.sh`: instala e abre os APKs da suíte no Waydroid do desktop, sem root; `status`, `install`, `list`, `launch` e `test`, com os pacotes lidos do APK ou de `packages.json` |
 | `atchi/` | assistente de linha de comando: organiza arquivos (`Arquivos/`) e tabelas JSON (`Tabelas/`), com o Jev como único serviço e schema opcional |
+| `deploy-kit/` | pacote deploy_kit: schema comum do manifesto e plano --plan --json dos hosts; LEGADO, substituído pelo Ansible |
 | `desktop-vm/` | `build.sh` e `run.sh` da VM vitrine do desktop em Windows/macOS (Arch + Sway a partir de `dotfiles/` e `brand/`), sem root no host; não é suporte |
 | [`pii-scan/`](pii-scan.md) | `pii_scan.py`: varre repos git (árvore, histórico, mensagens e autores) atrás de dado pessoal e relata `arquivo:linha` por categoria, sem imprimir o valor; padrões num JSON fora do git (`~/.config/pii-scan/patterns.json`), modelo em `config.example.json` |
 | `painel-enroll/` | CA local do painel no desktop: `init`, `sign`, `revoke` e `verify` do CSR PKCS#10 do celular, com chave cifrada por passphrase |

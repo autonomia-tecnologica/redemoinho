@@ -189,7 +189,7 @@ até o próximo carregamento).
 
 ## Segredos (só nomes; valores fora do repo)
 
-Ver `../host/README.md`. Exemplo de linha do `users.yml` (não é usuário real; hash com
+Ver `host.md`. Exemplo de linha do `users.yml` (não é usuário real; hash com
 `docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate argon2`):
 
 ```yaml

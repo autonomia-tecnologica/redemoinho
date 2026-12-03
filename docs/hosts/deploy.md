@@ -11,7 +11,7 @@ vem do manifesto.
 
 | host | manifesto | runner | transporte |
 |---|---|---|---|
-| nas | `hosts/nas/deploy.yaml` | `hosts/nas/deploy.py` | `ssh nas` |
+| nas | `instance/hosts/nas/deploy.yaml` (modelo `hosts/nas/deploy.example.yaml`) | `hosts/nas/deploy.py` | `ssh nas` |
 | vps | `hosts/vps/deploy.yaml` (LEGADO, `ansible/` o substitui) | `hosts/vps/scripts/deploy_runner.py` (LEGADO) | `ssh vps` |
 | desktop | `instance/hosts/desktop/ansible/` (Ansible) | `redemoinho deploy desktop` | local |
 

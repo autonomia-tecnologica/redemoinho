@@ -43,7 +43,7 @@ No aparelho, com o snapshot disponível (por `adb push` ou cópia local) em
 3. escolher `a17.kvaesitso` e confirmar.
 
 O Kvaesitso relê `settings.json`, `meta`, favoritos, widgets e temas. Se o pacote de ícones não
-estiver instalado, instale antes o APK assinado (ver `../README.md`) para os ícones aparecerem.
+estiver instalado, instale antes o APK assinado (ver `android.md`) para os ícones aparecerem.
 
 ## Regravar depois de mudar o layout
 
@@ -65,7 +65,7 @@ sha256sum brand/android/kvaesitso/a17.kvaesitso
 python3 -m unittest brand.tests.test_kvaesitso_snapshot
 ```
 
-Atualize neste README a data, a versão do Kvaesitso/aparelho (se mudarem) e o `sha256`. O teste
+Atualize neste documento a data, a versão do Kvaesitso/aparelho (se mudarem) e o `sha256`. O teste
 `brand/android/tests/test_kvaesitso_snapshot.py` cobre a estrutura e as três chaves, sem aparelho nem rede.
 
 ## Proibido

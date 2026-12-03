@@ -1,9 +1,9 @@
 # Serviços
 
 Índice dos serviços da casa. O contrato da camada está em [`ARCH.md`](ARCH.md); cada stack tem o
-próprio README com subida, credencial, backup e verificação.
+próprio doc em `docs/services/` com subida, credencial, backup e verificação.
 
-| serviço | README |
+| serviço | doc |
 |---|---|
 | `adguard` | [`adguard`](adguard.md) |
 | `backup` | [`backup`](backup.md) |

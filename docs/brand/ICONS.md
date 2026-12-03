@@ -20,13 +20,13 @@ themed icon, CSS mask).
 
 | plataforma | ícone colorido | chapado/tinta | como |
 |---|---|---|---|
-| Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; Rofi/Fuzzel não pintam SVG | `desktop/make_icon_theme.py`; o menu do Sway é `desktop/app-menu.md` |
+| Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; nwg-menu não pinta SVG | `desktop/make_icon_theme.py`; o menu do Sway é `desktop/app-menu.md` |
 | GTK 3/4 | `scalable/apps` | `-symbolic` + `currentColor` | `symbolic/apps/<id>-symbolic.svg` |
 | Android | ícone adaptativo 108 (fundo, frente, monochrome) | camada `monochrome` que o **Kvaesitso** pinta | `apps/make_icons.py` para os apps; `android/make_android_iconpack.py` gera o pacote (Lawnicons para terceiros) |
 | Web/PWA/portal | SVG estático | `mask-image` + `background: currentColor` | `brand/ui/` e CSS |
 | Papel de parede | SVG da marca, glow/opacidade | não se aplica | `desktop/make_wallpaper.py` |
 
-Onde não há mecanismo (Rofi/Fuzzel mostram o SVG colorido; um launcher Android sem tema mostra o
+Onde não há mecanismo (nwg-menu mostra o SVG colorido; um launcher Android sem tema mostra o
 colorido), fica o colorido. Não se cria um "chapado" que o menu ou o launcher não aplica.
 
 ## Pacote Android (Kvaesitso)
@@ -98,4 +98,4 @@ python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
   (origem/licença/sha256 no `manifest.json`), próprio em `services/own/` e pendente com placeholder.
 - **193**: emulador Windows/macOS (futuro).
 - **194**: fuzzing/checksums do parser e dos logos.
-- O menu do Sway (Rofi/Fuzzel) não é o launcher Android; ele já consome o tema XDG.
+- O menu do Sway (nwg-menu) não é o launcher Android; ele já consome o tema XDG.

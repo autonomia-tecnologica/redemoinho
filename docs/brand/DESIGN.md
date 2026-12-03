@@ -18,7 +18,7 @@ Base: paleta navy/moon, tipografia do sistema, grade de 4, um acento azul e um g
 ## Marca
 
 - Símbolo: dois braços de espiral de Arquimedes, um girado 180° do outro, enganchados sem se tocar.
-  Fonte: `redemoinho.svg`. Regra de grade, zona segura e traço: `README.md` desta pasta.
+  Fonte: `redemoinho.svg`. Regra de grade, zona segura e traço: `docs/brand/brand.md`.
 - Cores do ícone: só `navy` e `moon`. O ícone não usa acento.
 - Área de respiro: pelo menos 1/4 do lado do símbolo em volta, sem texto encostado.
 - Usos: ícone de app, conta Android, favicon, marca d'água de papel de parede, cabeçalho de login.

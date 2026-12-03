@@ -25,7 +25,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 | Instalação e tema | `src/installer.py`, `src/config_cmd.py`, `src/links.py`, `src/theme_cmd.py` | instalação/remoção com manifesto e backup; `harness update`; link `~/.local/bin/redemoinho` e nomes antigos; geração e adoção do tema | executar comando administrativo; executar o agente |
 | Deploy | `src/deploy_cmd.py` | `redemoinho deploy <host>`: casca sobre o `ansible-playbook` do host (os playbooks moram na instância); confere ssh-agent e core no GitHub, envia a instância e roda o playbook com a senha de administrador pedida uma vez (`-K`) | importar `hosts/`; guardar a senha de administrador (argv, ambiente, log ou arquivo); fazer o push do repo público; executar o agente |
 | Entrada | `redemoinho`, `commands.json`, `src/cli.py` | dispatcher único, allowlist dos comandos e roteamento dos internos | implementar efeito que tem dono; abrir o agente por conta própria |
-| Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `README.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
+| Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `harness.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
 | Freio | `security/` | motor instalado (`gate.py`, `settings.json`) | importar `src/` ou `tests/`; depender de terceiros |
 | Freios | `tests/` | provas executáveis: camadas, efeitos proibidos, idioma, config e este arquivo | ser importado por `src/` |
 
