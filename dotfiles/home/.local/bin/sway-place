@@ -28,6 +28,8 @@ Regras de janela:
   - window_type declarado diferente de normal (dialog, popup, tooltip, ...) -> não move.
   - floating user_on/auto_on (janelas flutuantes do usuário/automáticas) -> não move.
   - o resto -> slot padrão (1) do monitor focado.
+  - Depois de mover, a janela ganha o foco e o workspace dela vira o visível
+    (`focus_placed`); sem isso ela fica escondida e urgente.
 
 Também é a CLI dos atalhos do Sway:
   sway-place workspace N   troca para o slot N do monitor focado
@@ -343,6 +345,16 @@ def place(con_id, workspace, side, sides):
     return False
 
 
+def focus_placed(con_id, workspace):
+    """Leva o foco junto com a janela: o workspace dela vira o visível e ela ganha o foco.
+
+    Sem isso, `move container to workspace` deixa a janela num workspace escondido,
+    marcada como urgente (a barra da Waybar pisca) e a pessoa não a vê.
+    """
+    swaymsg(["workspace", workspace])
+    swaymsg([f"[con_id={con_id}] focus"])
+
+
 def is_firefox(con):
     app_id = (con.get("app_id") or "").strip()
     if app_id.lower() == "firefox":
@@ -416,6 +428,7 @@ def handle_window(event, sides, layout=None):
 
     label = con.get("app_id") or (con.get("window_properties") or {}).get("class") or "?"
     if place(con_id, workspace, side, sides):
+        focus_placed(con_id, workspace)
         log(f"con {con_id} ({label}) -> workspace {workspace} ({side})")
     else:
         log(f"con {con_id} ({label}): falhou ir para workspace {workspace} ({side})")
