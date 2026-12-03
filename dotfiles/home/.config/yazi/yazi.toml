@@ -18,11 +18,12 @@ show_symlink = true
 mouse_events = []
 
 [opener]
-# Como abrir cada tipo. Enter usa o primeiro da regra; `O` pergunta entre todos.
-micro   = [{ run = 'micro "$@"',   block = true,  desc = "micro",   for = "unix" }]
-nvim    = [{ run = 'nvim "$@"',    block = true,  desc = "nvim",    for = "unix" }]
-zathura = [{ run = 'zathura "$@"', orphan = true, desc = "zathura", for = "unix" }]
-mpv     = [{ run = 'mpv "$@"',     orphan = true, desc = "mpv",     for = "unix" }]
+# Como abrir cada tipo. Enter usa o primeiro da regra; `O` pergunta entre todos. `%s` é o arquivo
+# (no yazi 26.9.1 o `$@` chega vazio e o editor abre sem arquivo).
+micro   = [{ run = 'micro "%s"',   block = true,  desc = "micro",   for = "unix" }]
+nvim    = [{ run = 'nvim "%s"',    block = true,  desc = "nvim",    for = "unix" }]
+zathura = [{ run = 'zathura "%s"', orphan = true, desc = "zathura", for = "unix" }]
+mpv     = [{ run = 'mpv "%s"',     orphan = true, desc = "mpv",     for = "unix" }]
 
 [open]
 # Markdown e texto: micro ou nvim. PDF: zathura (ou o programa padrão do
