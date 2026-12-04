@@ -94,3 +94,36 @@ class TypedAheadTest(Folder):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConditionalDependencyTest(Folder):
+    """A command released only by one answer can vanish; nothing may wait forever for it."""
+
+    DECISION = {"key": "d", "question": "q?", "options": ["sim", "nao"], "recommended": "sim"}
+
+    def parsed(self, *tasks, decisions=()):
+        return core.parse(spec_of(decisions=[dict(self.DECISION)] if decisions == () else list(decisions),
+                                  tasks=list(tasks)))
+
+    def test_command_requiring_a_conditional_one_must_carry_the_same_needs(self):
+        with self.assertRaises(core.SpecError) as cm:
+            self.parsed(task("a", needs="d=sim"), task("b", requires=["a"]))
+        self.assertIn("b", str(cm.exception))
+        self.assertIn("a", str(cm.exception))
+
+    def test_command_with_another_answer_is_refused_too(self):
+        with self.assertRaises(core.SpecError):
+            self.parsed(task("a", needs="d=sim"), task("b", requires=["a"], needs="d=nao"))
+
+    def test_decision_waiting_for_a_conditional_command_is_refused(self):
+        waiting = {"key": "e", "question": "q?", "options": ["sim", "nao"], "recommended": "sim", "after": ["a"]}
+        with self.assertRaises(core.SpecError):
+            self.parsed(task("a", needs="d=sim"), decisions=[dict(self.DECISION), waiting])
+
+    def test_same_needs_on_both_is_accepted(self):
+        spec = self.parsed(task("a", needs="d=sim"), task("b", requires=["a"], needs="d=sim"))
+        self.assertEqual([t["name"] for t in spec["tasks"]], ["a", "b"])
+
+    def test_unconditional_requirement_is_still_accepted(self):
+        spec = self.parsed(task("a"), task("b", requires=["a"], needs="d=sim"))
+        self.assertEqual(len(spec["tasks"]), 2)
