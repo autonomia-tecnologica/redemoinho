@@ -3,4 +3,5 @@
 # Instale num ambiente isolado, sem root (~1 GB):
 #   python3 -m venv ~/.local/share/redemoinho/cad-env && ~/.local/share/redemoinho/cad-env/bin/pip install -r deps/cad.txt
 # O visualizador (`redemoinho 3d`) não precisa disto: abre qualquer GLB só com o Python do sistema.
+# Modelagem 3D (CAD) por código: o modelo em build123d e a exportação para GLB.
 build123d==0.13.0

@@ -1,7 +1,7 @@
 # kvaesitso: snapshot do A17
 
-`a17.kvaesitso` é o backup exportado do **Kvaesitso já aplicado** no Galaxy A17 do <usuario>, em
-30/11/2026. Ele é a **config versionada da porta Android** no Redemoinho (ao lado do desktop
+`a17.kvaesitso` é o backup exportado do **Kvaesitso já aplicado** no Galaxy A17, e
+ele é a **config versionada da porta Android** no Redemoinho (ao lado do desktop
 (`dotfiles/`), do NAS (`hosts/nas/`), da VPS (`hosts/vps/`) e dos serviços (`services/`)), e um
 **snapshot do aparelho**, não um template: serve para restaurar o mesmo launcher, com o mesmo
 layout, no mesmo aparelho. Outro aparelho ou outra versão do Kvaesitso pode importar com perdas;
@@ -10,7 +10,6 @@ não conte com isso. Quando outro aparelho entrar, ganha o próprio snapshot.
 | campo | valor |
 |---|---|
 | arquivo | `brand/android/kvaesitso/a17.kvaesitso` |
-| data da exportação | 30/11/2026 |
 | aparelho | Samsung Galaxy A17 (SM-A175F), 1080×2340, Android 16/One UI |
 | Kvaesitso | 1.41.0-fdroid (backup `format` 1.9, `schemaVersion` 6) |
 | pacote de ícones | `stream.redemoinho.iconpack` (`iconsPackThemed` e `iconsThemed` ligados) |

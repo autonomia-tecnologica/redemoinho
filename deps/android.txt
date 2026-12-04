@@ -1,5 +1,7 @@
 # Dependências de `make apks` (apps Android e iconpack).
 # Uma por linha; instaladas com `pacman -S --needed`.
+# Cada pacote tem, na linha de cima, a finalidade.
+# JDK: `javac` do código legado, `keytool` para assinar e as ferramentas do build.
 jdk-openjdk
 # Kotlin: `kotlinc` e a kotlin-stdlib, que o build dexa com o d8. Sem AndroidX e sem Gradle.
 kotlin

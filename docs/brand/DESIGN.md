@@ -317,7 +317,7 @@ Configuração nativa, sem CSS: o `user.js` só fixa o papel de parede da nova a
 (`browser.newtabpage.activity-stream.newtabWallpapers.wallpaper`; padrão `dark-blue` = `#031A3E`, o
 mais próximo do navy da marca). O tema do chrome é escolhido em `about:addons` → Temas (ex.: Blue,
 que já vem instalado); o Firefox guarda o estado em `extensions.json`, não numa pref, então o
-`user.js` não o ativa. O `userChrome.css` e o `userContent.css` foram descartados em 02/12/2026
+`user.js` não o ativa. O `userChrome.css` e o `userContent.css` foram descartados
 porque sobrescreviam o tema e o papel de parede que a pessoa escolhia na interface. O chrome segue
 a paleta do tema nativo, não a do Redemoinho: é a superfície que tem interface, mas não dá para
 unificar por completo.
@@ -330,7 +330,7 @@ de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### nwg-menu
 
-O menu de aplicativos do Sway é o nwg-menu (decisão do arquiteto, 30/11/2026). O tema é o
+O menu de aplicativos do Sway é o nwg-menu (decisão do arquiteto). O tema é o
 `nwg-menu/menu-start.css` gerado dos mesmos tokens: fundo `#08161f` a 96%, borda `#274b60`, raio 8,
 texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte Hack Nerd
 Font Mono 10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu

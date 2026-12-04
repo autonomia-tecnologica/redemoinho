@@ -20,7 +20,7 @@ LANGUAGES = (
     "JavaScript",
     "Lua",
     "Kotlin",
-    "Rust (futuro)",
+    "Rust",
     "Markdown",
     "Config (JSON, YAML, TOML, INI, XML)",
 )
@@ -50,6 +50,19 @@ class DevelopmentStandard(unittest.TestCase):
             if line.strip() and not line.lstrip().startswith("#")
         }
         self.assertEqual(tools, {"ruff", "mypy", "shellcheck"})
+
+    def test_every_dependency_says_what_it_is_for(self):
+        """Owner's rule: external code enters only approved and declared with its purpose, so every
+        package line in deps/ has a comment line right above it."""
+        missing = []
+        for path in sorted((ROOT / "deps").glob("*.txt")):
+            previous = ""
+            for line in path.read_text(encoding="utf-8").splitlines():
+                text = line.strip()
+                if text and not text.startswith("#") and not previous.startswith("#"):
+                    missing.append(f"{path.name}: {text}")
+                previous = text
+        self.assertEqual(missing, [], "package without a purpose comment above it")
 
     def test_make_has_lint_target(self):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

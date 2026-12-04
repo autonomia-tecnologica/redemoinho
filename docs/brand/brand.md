@@ -6,7 +6,7 @@ aqui.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
 
-## Regra (<usuario>)
+## Regra
 
 - A identidade do Redemoinho é separada da de qualquer organização: nada de site ou marca de terceiros entra aqui.
 - Todo ícone nasce vetorial (SVG), quadrado, com o desenho dentro da zona segura do ícone adaptativo do Android.
@@ -22,7 +22,7 @@ imagem nem script (o script recusa).
 | zona segura | círculo de 66/108 (diâmetro) no centro (54, 54), raio 33. O traço inteiro, com a espessura, fica dentro dele. É limite máximo, não tamanho alvo |
 | tamanho óptico | no ícone adaptativo (APK e pacote do Kvaesitso), o desenho é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma fração da janela visível (72 de 108) que ocupa no tile de 108 do portal |
 | espessura do traço | 7 (em 108): em 16 px dá ~1 px, legível |
-| desenho | símbolo: dois braços em espiral de Arquimedes (raio cai em ritmo constante de 27 a 7 em 7/8 de volta), um girado 180° do outro, enganchados no centro sem se tocar (folga mínima 3,8 entre os traços). Escolhido pelo <usuario> (30/11/2026) depois de comparar espiral única, espirais abertas, braços encostados, inclinação e ponta entortada: fica o reto. Gerado por amostragem (polilinha), não à mão. Em ícone de serviço, folga mínima de 3 entre traços e raio de curva de pelo menos 4 |
+| desenho | símbolo: dois braços em espiral de Arquimedes (raio cai em ritmo constante de 27 a 7 em 7/8 de volta), um girado 180° do outro, enganchados no centro sem se tocar (folga mínima 3,8 entre os traços). Escolhido pelo <usuario> depois de comparar espiral única, espirais abertas, braços encostados, inclinação e ponta entortada: fica o reto. Gerado por amostragem (polilinha), não à mão. Em ícone de serviço, folga mínima de 3 entre traços e raio de curva de pelo menos 4 |
 | fundo | quadrado cheio, sem cantos arredondados (o Android e o iOS arredondam). Cor `#10304b` (navy) |
 | traço | `#e6f3fa` (moon), `stroke-linecap` e `stroke-linejoin` redondos |
 | cores por ícone | só navy e moon. Steel, blue e glow não entram no ícone: ficam na interface (ver Dúvidas) |

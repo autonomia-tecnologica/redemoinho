@@ -1,16 +1,30 @@
 # Dependências de sistema do núcleo, no Arch Linux base.
 # Uma por linha; `make deps` instala com `pacman -S --needed`.
 # Este arquivo cobre `make test` e a CI; o resto está nos arquivos por assunto.
+# Cada pacote tem, na linha de cima, a finalidade (para que serve aqui).
+# Interpretador dos scripts, da CLI `redemoinho` e das suítes de teste.
 python
+# Imagens: gerar e conferir ícones e prévias da marca (`brand/`) e dos apps.
 python-pillow
+# Criptografia do enrollment de aparelho (CSR, certificado X.509) e dos testes do painel.
 python-cryptography
+# Executor de testes usado por parte das suítes (o resto usa unittest, da biblioteca padrão).
 python-pytest
+# Leitura de YAML (valores da instância, manifestos, inventário do Ansible).
 python-yaml
+# Controle de versão: o repo é o estado da rede; deploy e testes leem o git.
 git
+# Os alvos `make test`, `make lint`, `make check` e afins.
 make
+# `diff`/`cmp` usados pelos testes e pelos scripts de conferência.
 diffutils
+# Rasteriza SVG em PNG (ícones da marca).
 librsvg
+# Conversão e composição de imagem nos geradores da marca.
 imagemagick
+# Cifra do cofre de segredos (com sops).
 age
+# Edita o cofre cifrado `secrets.enc.yaml` sem deixar segredo em claro.
 sops
+# Motor do `redemoinho deploy` (playbooks em `ansible/`).
 ansible-core
