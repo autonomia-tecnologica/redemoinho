@@ -160,7 +160,7 @@ def test_authelia_portal_port_matches_catalog():
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     upstream = CATALOG["authelia"]["upstream"]
     assert upstream.endswith(":9091")
-    assert 'address: "tcp://127.0.0.1:9091/"' in text
+    assert f'address: "tcp://{CATALOG["vps_tailnet_ip"]}:9091/"' in text
 
 
 def test_authelia_assets_are_mounted_and_configured():
@@ -183,14 +183,26 @@ def test_authelia_forward_auth_is_on_vps_tailnet_ip():
     assert CATALOG["desktop_tailnet_ip"] == "192.0.2.8"
 
 
-def test_authelia_listens_on_all_interfaces_for_tailnet_and_loopback():
-    """Authelia escuta em 0.0.0.0:9091 (compose): loopback (auth.) e tailnet; a internet fica
-    fechada pelo nftables (input policy drop, 9091 fora das regras públicas)."""
+def test_authelia_listens_only_on_tailnet_ip():
+    """Authelia escuta só no IP da tailnet (compose e configuration.yml), nunca em 0.0.0.0 nem
+    loopback; a internet fica fechada pelo nftables (9091 fora das regras públicas)."""
     text = (HOST / "compose.yaml").read_text(encoding="utf-8")
-    assert "AUTHELIA_SERVER_ADDRESS: tcp://0.0.0.0:9091/" in text
+    tailnet = CATALOG["vps_tailnet_ip"]
+    assert f"AUTHELIA_SERVER_ADDRESS: tcp://{tailnet}:9091/" in text
+    authelia = text.split("  authelia:", 1)[1].split("\n  headscale:", 1)[0]
+    assert "0.0.0.0" not in authelia
+    config = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    assert f'address: "tcp://{tailnet}:9091/"' in config
     nft = (HOST / "nftables" / "infra.nft").read_text(encoding="utf-8")
     public = [l for l in nft.splitlines() if "9091" in l]
     assert all("tailscale0" in l or l.strip().startswith("#") for l in public)
+
+
+def test_caddy_vps_auth_upstream_is_authelia_tailnet_ip():
+    """O Caddy da VPS (auth.) chama o Authelia pelo mesmo IP da tailnet que o forward_auth usa."""
+    text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
+    assert f"reverse_proxy {CATALOG['authelia']['upstream']}" in text
+    assert "127.0.0.1:9091" not in text
 
 
 def test_caddy_vps_has_no_wildcard_and_no_desktop_secret():
@@ -281,5 +293,5 @@ def test_caddy_auth_bridge_turns_form_post_into_app_redirect():
     assert "respond 303" in bridge
     assert "stream.redemoinho.alerts:/oauth2redirect?" in bridge
     assert "no-store" in bridge
-    assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy 127.0.0.1:9091")
+    assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy 192.0.2.6:9091")
 

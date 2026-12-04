@@ -63,7 +63,7 @@ auth.{$VPN_DOMAIN:example.test} {
 		}
 	}
 	handle {
-		reverse_proxy 127.0.0.1:9091
+		reverse_proxy 192.0.2.6:9091
 	}
 }
 

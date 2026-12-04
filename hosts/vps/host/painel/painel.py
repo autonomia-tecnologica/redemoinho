@@ -38,6 +38,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from csr import PEM_CSR_RE, csr_common_names
+from limite import RateLimiter
 from store import EnrollmentExists, Store
 from upstream import AlertSource, MetricsSource, UpstreamError
 
@@ -49,7 +50,6 @@ PEM_CERT_RE = re.compile(r"-----BEGIN CERTIFICATE-----\s*(.+?)\s*-----END CERTIF
 REVOKED_RE = re.compile(r"^[0-9A-Fa-f]+$")
 ALERT_LIMIT_DEFAULT = 50
 ALERT_LIMIT_MAX = 200
-ENROLL_WINDOW = 60.0
 
 
 def log(message: str) -> None:
@@ -78,6 +78,7 @@ class Config:
     ntfy_since: str = "24h"
     alert_retention_days: int = 30
     enroll_per_minute: int = 10
+    enroll_pending_max: int = 100
     poll_seconds: int = 60
     timeout: float = 5.0
 
@@ -115,6 +116,7 @@ class Config:
             ntfy_since=text("PAINEL_NTFY_SINCE", "24h"),
             alert_retention_days=number("PAINEL_ALERT_RETENTION_DAYS", 30, int),
             enroll_per_minute=number("PAINEL_ENROLL_PER_MINUTE", 10, int),
+            enroll_pending_max=number("PAINEL_ENROLL_PENDING_MAX", 100, int),
             poll_seconds=number("PAINEL_POLL_SECONDS", 60, int),
             timeout=number("PAINEL_TIMEOUT", 5.0, float),
         )
@@ -168,33 +170,6 @@ class Revocations:
             return serial in self.serials()
         except RevocationError as exc:
             log(str(exc))
-            return True
-
-
-# ------------------------------------------------------------------ limite de enrollment
-
-
-class RateLimiter:
-    """Janela fixa por IP: o enrollment é anônimo, então tem teto."""
-
-    def __init__(self, limit: int, window: float = ENROLL_WINDOW):
-        self.limit = limit
-        self.window = window
-        self._seen: dict[str, tuple[float, int]] = {}
-        self._lock = threading.Lock()
-
-    def allow(self, key: str) -> bool:
-        if self.limit <= 0:
-            return True
-        now = time.monotonic()
-        with self._lock:
-            start, count = self._seen.get(key, (now, 0))
-            if now - start >= self.window:
-                start, count = now, 0
-            if count >= self.limit:
-                self._seen[key] = (start, count)
-                return False
-            self._seen[key] = (start, count + 1)
             return True
 
 
@@ -303,6 +278,23 @@ def make_handler(app: App):
         server_version = "painel/0.1"
         sys_version = ""
         protocol_version = "HTTP/1.1"
+        _handshake_ok = False
+
+        def setup(self) -> None:  # handshake na thread desta conexão, não no accept
+            super().setup()
+            self.connection.settimeout(config.timeout)
+            try:
+                self.connection.do_handshake()
+            except (ssl.SSLError, OSError) as exc:
+                log(f"handshake recusado: {type(exc).__name__}")
+                self.close_connection = True
+                return
+            self.connection.settimeout(self.timeout)
+            self._handshake_ok = True
+
+        def handle(self) -> None:
+            if self._handshake_ok:
+                super().handle()
 
         # ---------------------------------------------------------- rotas
 
@@ -451,6 +443,9 @@ def make_handler(app: App):
                 self._send(400, {"error": "csr não pode pedir o CN de admin"})
                 return
             app.store.prune_enrollments()
+            if app.store.count_pending() >= config.enroll_pending_max:
+                self._send(429, {"error": "muitos pedidos de enrollment pendentes"})
+                return
             try:
                 app.store.create_enrollment(nonce, device.strip(), csr)
             except EnrollmentExists:
@@ -522,7 +517,8 @@ def build_server(config: Config) -> tuple[ThreadingHTTPServer, App]:
     context.verify_mode = ssl.CERT_OPTIONAL
     server = ThreadingHTTPServer((config.bind, config.port), make_handler(app))
     server.daemon_threads = True
-    server.socket = context.wrap_socket(server.socket, server_side=True)
+    server.socket = context.wrap_socket(server.socket, server_side=True,
+                                        do_handshake_on_connect=False)
     return server, app
 
 

@@ -1,9 +1,9 @@
 # Stack da VPS (VPS): Caddy, Authelia, Headscale, o app de aplicações e o Redis da sessão.
 # Todos em rede do host. O Caddy da VPS atende só vpn., auth. e apps.; os serviços do
 # desktop são atendidos pelo Caddy do desktop (fora desta stack). O Headscale escuta só
-# em 127.0.0.1. O Authelia escuta em 0.0.0.0:9091: o loopback é o do auth. (Caddy da VPS) e
-# a tailnet (192.0.2.6:9091, forward_auth do desktop); a internet fica fechada pelo
-# nftables (host/nftables/infra.nft). Imagens com tag exata (README.md da raiz).
+# em 127.0.0.1. O Authelia escuta só no IP da tailnet (192.0.2.6:9091): o Caddy da VPS (auth.)
+# e o forward_auth do desktop chamam esse IP; a internet fica fechada pelo nftables
+# (host/nftables/infra.nft). Imagens com tag exata (README.md da raiz).
 #
 # Dados e segredos ficam fora do repo, em VPN_ROOT (padrão /srv/vpn, dono root, 0700):
 #   $VPN_ROOT/caddy/            montada em /etc/caddy (Caddyfile copiado do repo + internal.caddy)
@@ -47,8 +47,8 @@ services:
     command: ["--config", "/config/configuration.yml"]
     environment:
       X_AUTHELIA_CONFIG_FILTERS: template
-      # Sobrepõe server.address de configuration.yml (127.0.0.1): ver o cabeçalho.
-      AUTHELIA_SERVER_ADDRESS: tcp://0.0.0.0:9091/
+      # Mesmo valor de server.address em configuration.yml: só o IP da tailnet, sem todas as interfaces.
+      AUTHELIA_SERVER_ADDRESS: tcp://192.0.2.6:9091/
       VPN_DOMAIN: ${VPN_DOMAIN:-example.test}
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
@@ -89,9 +89,29 @@ services:
     volumes:
       - ${VPN_ROOT:-/srv/vpn}/apps:/data:ro
 
+  # Proxy do socket do Docker, só leitura (containers e info), para o beszel-agent. Sem socket
+  # montado no agente. POST=0 bloqueia escrita mesmo com o socket aberto. Rede de bridge com a
+  # porta publicada só em 127.0.0.1: o agente (rede do host) fala com 127.0.0.1:2375.
+  docker-socket-proxy:
+    # Tag exata (README.md da raiz).
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: docker-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      INFO: "1"
+      POST: "0"
+    ports:
+      - "127.0.0.1:2375:2375"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
   # Agente do Beszel: só o agente; o hub é o do NAS (services/beszel/). Escuta só no IP
   # da tailnet da VPS (192.0.2.6:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
-  # Sem root: uid 65534 (nobody) e o grupo docker (988 nesta VPS) só para ler o socket, montado :ro.
+  # Sem root: uid 65534 (nobody). Sem socket: os containers vêm do docker-socket-proxy (DOCKER_HOST).
   # Chave (BESZEL_KEY, a linha pública do hub): o deploy grava ${SECRETS_ROOT}/beszel/agent.env por pipe.
   beszel-agent:
     # Mesma versão do hub e dos agentes do NAS e do desktop (tag exata, README.md da raiz).
@@ -100,13 +120,13 @@ services:
     restart: unless-stopped
     network_mode: host
     user: "65534:65534"
-    group_add: ["988"]
     env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/beszel/agent.env
     environment:
       TZ: "America/Sao_Paulo"
       LISTEN: "192.0.2.6:45876"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      DOCKER_HOST: "tcp://127.0.0.1:2375"
+    depends_on:
+      - docker-socket-proxy
     mem_limit: 128m
     security_opt: [no-new-privileges:true]
 

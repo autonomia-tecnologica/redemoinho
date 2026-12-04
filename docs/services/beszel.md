@@ -1,13 +1,16 @@
 # Beszel no NAS (métricas e alerta de limite)
 
-Stack: `compose.yaml` (hub + agente do NAS). Imagens
-`henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova).
+Stack: `compose.yaml` (hub, agente e proxy do NAS). Imagens
+`henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova) e
+`tecnativa/docker-socket-proxy:v0.5.0` (tag exata).
 
 - Acesso: `https://metrics.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
   NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
   administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração").
 - Hub em `127.0.0.1:8090` do NAS; agente em `127.0.0.1:45876` (`LISTEN`). Uid `952:944`, dados em
   `~/Apps/beszel`.
+- Proxy `docker-socket-proxy` em `127.0.0.1:2375`: só `CONTAINERS` e `INFO`, `POST=0` (sem escrita). O
+  agente lê containers por ele (`DOCKER_HOST`); o agente não monta o socket.
 - Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
   (`TRUSTED_PROXY_IPS`). `DISABLE_PASSWORD_AUTH=true`: ninguém entra com senha de usuário.
 - Usuário do Beszel: `<usuario>@<dominio>`, o usuário `<usuario>` do Authelia (e-mail fixo, ver
@@ -123,8 +126,9 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 
 ## Riscos anotados
 
-- Socket do Docker montado `:ro` no agente: a leitura de containers passa pelo socket, que dá acesso amplo ao
-  daemon mesmo em leitura. Aceito pela sessão; o agente roda sem root.
+- O socket do Docker fica só no `docker-socket-proxy`, montado `:ro`, com `POST=0` e só `containers`/`info`. O
+  proxy ainda lê o socket, que dá acesso amplo ao daemon; a redução é o agente não ter socket nem grupo docker,
+  e a escrita bloqueada. Aceito pela sessão; o agente roda sem root.
 - O hub confia no `Remote-Email` vindo só do loopback. Se o Caddy deixar de ser a única porta de entrada, isso vira
   bypass de login: manter o hub em `127.0.0.1`.
 
@@ -152,8 +156,8 @@ o hub nem com o ntfy. O contrato está em `docs/hosts/vps/host/painel.md`.
 - desktop: `hosts/desktop/beszel/compose.yaml`, agente em `<IP-tailnet>:45876`. Cadastrado no hub como sistema
   `desktop` (`host` <IP-tailnet>, porta 45876, `users` = `<usuario>@<dominio>`), com os mesmos alertas do `nas`
   (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
-- VPS: `hosts/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, grupo
-  docker 988 (socket `:ro`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo `deploy.sh`, a partir de
+- VPS: `hosts/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, sem grupo
+  docker; os containers vêm do `docker-socket-proxy` (`DOCKER_HOST=tcp://127.0.0.1:2375`, `:ro`, `POST=0`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo `deploy.sh`, a partir de
   `~/.config/beszel/.env` do desktop. Grants da policy (`hosts/vps/scripts/render.py`): só `tag:homenas`
   alcança `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Guest e os demais nós não alcançam essa porta.
 - Pendente depois do deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) confirmar o agente no ar

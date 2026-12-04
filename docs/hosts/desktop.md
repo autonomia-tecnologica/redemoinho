@@ -528,8 +528,8 @@ antiga, troque o link `steamapps` por `steamapps.antes-103`.
 ## Agente do Beszel
 
 `beszel/compose.yaml`: agente `henrygd/beszel-agent:0.21.2` (tag exata), o mesmo do NAS, só agente (o hub é o do
-NAS, `services/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailnet). Uid `1000:1000` e grupo docker
-(`958`) para o socket, que vai `:ro`. Rede do host. A chave pública do hub fica em `~/.config/beszel/.env` (0600,
+NAS, `services/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailnet). Uid `1000:1000`, sem grupo docker:
+os containers vêm do `docker-socket-proxy` (`127.0.0.1:2375`, só leitura, `POST=0`, socket `:ro` só no proxy). Rede do host. A chave pública do hub fica em `~/.config/beszel/.env` (0600,
 fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f ~/Apps/beszel/id_ed25519`
 e nunca é impressa.
 

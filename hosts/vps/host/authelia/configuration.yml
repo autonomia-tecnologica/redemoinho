@@ -1,4 +1,5 @@
-# Authelia da VPS. Portal em 127.0.0.1:9091 (rede do host), atrás do Caddy em auth.<dominio>.
+# Authelia da VPS. Portal só no IP da tailnet (192.0.2.6:9091): o Caddy da VPS (auth.<dominio>)
+# e o forward_auth do desktop chamam esse IP. Nada escuta em loopback nem em 0.0.0.0.
 # Arquivos sensíveis e o domínio entram por template (X_AUTHELIA_CONFIG_FILTERS=template
 # no compose): o caminho do arquivo montado vai na função de leitura do template, e o
 # domínio sai da variável VPN_DOMAIN. Nenhum valor real neste arquivo (ver ../README.md).
@@ -8,7 +9,7 @@
 theme: dark
 
 server:
-  address: "tcp://127.0.0.1:9091/"
+  address: "tcp://192.0.2.6:9091/"
   asset_path: '/config/assets/'
   # forward-auth aceita Basic (HeaderAuthorization) além do cookie: o DAVx⁵ do Radicale
   # sincroniza com a senha do Authelia (regra one_factor só do Radicale, abaixo). Cache de Basic
