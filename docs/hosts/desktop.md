@@ -119,6 +119,27 @@ Auth para o admin; ver "Streaming: SSO pelo Authelia". Radicale (`radicale.`, se
 tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth aceita Basic
 (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
 
+`auth_strip_headers` (opcional, lista de cabeçalhos HTTP, só com `login` authelia): o render põe
+`header_up -<cabeçalho>` dentro do `forward_auth` desse serviço, e só nele; o `reverse_proxy` ao app
+segue com o cabeçalho. Motivo (item 395): o Authelia 4.39 trata `Authorization` como credencial e
+responde 401 `text/plain` com `WWW-Authenticate` em vez de usar o cookie de sessão. O hub do Beszel
+(`metrics.`) manda o token dele nesse cabeçalho nas chamadas `/api`; sem o campo, o `forward_auth` repassa
+o cabeçalho e o Authelia recusa essas chamadas (no access log do Caddy do NAS, 401 só nas com
+`Authorization`; as sem ele dão 200). Com o campo, o Authelia só vê o cookie, e o hub continua recebendo o
+`Authorization` pelo `reverse_proxy`. Hoje só `metrics` declara o campo. Bloco gerado do `metrics`:
+
+    forward_auth 192.0.2.6:9091 {
+        uri /api/authz/forward-auth
+        copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+        header_up -Authorization
+    }
+    reverse_proxy 127.0.0.1:8090
+
+`header_up` dentro de `forward_auth` é aceito pela doc do Caddy (o `forward_auth` aceita os
+subdiretivos do `reverse_proxy`; o exemplo oficial usa `header_up`); a versão exata em que passou a valer
+não está na doc. Validação com `caddy validate` não foi feita nesta fatia (sem imagem local e sem acesso
+ao docker). Confirmar no NAS com `diag5_401_origem` (sem 401 nas chamadas `/api` do hub).
+
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4

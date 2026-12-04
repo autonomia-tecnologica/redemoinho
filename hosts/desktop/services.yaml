@@ -44,7 +44,12 @@
 #   basic_challenge (opcional) `true` põe `WWW-Authenticate: Basic realm="authelia"` no handle,
 #                antes do forward_auth (cliente que só manda credencial depois do desafio,
 #                como o Thunderbird). Só com login authelia.
-#   label      (opcional) nome de exibição no app de aplicações, com a grafia do produto
+#   auth_strip_headers (opcional) lista de cabeçalhos HTTP que NÃO vão ao Authelia: o render põe
+#                `header_up -<cabeçalho>` dentro do forward_auth desse serviço, e só nele (o
+#                reverse_proxy ao app segue com o cabeçalho). Motivo: o Authelia trata `Authorization`
+#                como credencial e responde 401 (text/plain, WWW-Authenticate) em vez de usar a
+#                sessão; o hub do Beszel manda seu token nesse cabeçalho. Só com login authelia.
+#   label     (opcional) nome de exibição no app de aplicações, com a grafia do produto
 #                (ausente: o app mostra `name`)
 #   description (opcional) texto curto em pt-BR no app (~4 palavras); ausente: sem descrição
 #   node       (opcional) nó que serve a rota: um nome de `nodes`. Padrão: desktop (legado; declare o nó dono,
@@ -139,6 +144,7 @@ services:
     port: 8090
     exposure: admin
     bypass_paths: ["/_/*"]
+    auth_strip_headers: [Authorization]
     note: Beszel no NAS (services/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. `/_/` (tela de administração do hub) vai direto ao hub, sem forward_auth e ainda sob o gate, porque o Remote-Email do Authelia derrubava a sessão do superusuário. Se a tela ainda quebrar nas chamadas /api, a alternativa é a porta separada só na tailnet (services/beszel/README.md). O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
