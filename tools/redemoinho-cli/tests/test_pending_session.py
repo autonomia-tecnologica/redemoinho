@@ -156,6 +156,36 @@ class SessionScreenTest(PendingFixture):
 
         asyncio.run(drive())
 
+    def test_a_single_item_is_highlighted_and_stays_so_after_a_refresh(self):
+        app = self.make_app()
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause(0.3)
+                box = app.screen.query_one("#sessions")
+                self.assertEqual(len(box), 1)
+                self.assertTrue(box.children[0].has_class("-highlight"))
+                app.screen.fill()
+                await pilot.pause(0.3)
+                self.assertTrue(box.children[0].has_class("-highlight"))   # the refresh keeps it selected
+
+        asyncio.run(drive())
+
+    def test_refresh_keeps_the_selected_row_of_a_longer_list(self):
+        self.add_second_session()
+        app = self.make_app()
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("down")
+                app.screen.fill()
+                await pilot.pause(0.3)
+                box = app.screen.query_one("#sessions")
+                self.assertEqual(box.index, 1)
+                self.assertTrue(box.children[1].has_class("-highlight"))
+
+        asyncio.run(drive())
+
     def test_several_sessions_are_listed_in_the_main_menu(self):
         self.add_second_session()
         app = self.make_app()

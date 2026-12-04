@@ -208,6 +208,32 @@ class DecideScreen(ModalScreen[str]):
             self.on_diff(self.item["key"])
 
 
+def refill(box, items, empty=None):
+    """The one way to (re)fill a ListView of any screen, keeping the selection. Textual leaves the new
+    items without the highlight when the index does not change (always so with a single item), so the
+    index is released and set again, once the items are mounted, when the highlight is missing. `empty` is the placeholder item shown
+    (and not selectable) when there are no `items`."""
+    index = box.index
+    box.clear()
+    if not items:
+        if empty is not None:
+            box.append(empty)
+        box.index = None
+        return
+    for item in items:
+        box.append(item)
+    target = min(index or 0, len(items) - 1)
+    box.index = target          # at once, so a key pressed right now already acts on the right row
+
+    def highlight():
+        rows = box.children
+        current = box.index      # whoever moved the selection meanwhile (`focus_item`) wins over `target`
+        if current is not None and current < len(rows) and not rows[current].has_class("-highlight"):
+            box.index = None
+            box.index = current
+    box.call_after_refresh(highlight)
+
+
 # The one way to move between the tabs of any screen: Tab or right goes forward, Shift+Tab or left goes back.
 TAB_BINDINGS = [Binding("tab,right", "tab(1)", t("pending.footer.tab"), priority=True, show=False),
                 Binding("shift+tab,left", "tab(-1)", t("pending.footer.tab"), priority=True, show=False)]
@@ -279,15 +305,10 @@ class DetailScreen(TabNavigation, Screen):
                        "security" if e["item"].get("risk") == pending.SECURITY else "" for e in self.queue])
 
     def _fill(self, selector, texts, empty_key, classes=None):
-        view = self.query_one(selector, ListView)
-        index = view.index
-        view.clear()
-        if not texts:
-            view.append(ListItem(Static(self.st.text((t(empty_key), "muted", False))), disabled=True))
-            return
-        for i, content in enumerate(texts):
-            view.append(ListItem(Static(content), classes=(classes or [""] * len(texts))[i]))
-        view.index = min(index or 0, len(texts) - 1)
+        items = [ListItem(Static(content), classes=(classes or [""] * len(texts))[i])
+                 for i, content in enumerate(texts)]
+        refill(self.query_one(selector, ListView), items,
+               ListItem(Static(self.st.text((t(empty_key), "muted", False))), disabled=True))
 
     def focus_tab(self):
         active = self.query_one(TabbedContent).active
