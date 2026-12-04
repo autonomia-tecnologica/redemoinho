@@ -226,7 +226,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
         self.assertIn(t("config.security.applied", path=str(security)), applied.stdout)
         self.assertNotIn(t("config.harness.applied", path=str(self.harness)), applied.stdout)
-        repo_paths = ROOT / "src" / "paths.py"
+        repo_paths = ROOT / "redemoinho_cli" / "base" / "paths.py"
         self.assertEqual(paths_copy.read_bytes(), repo_paths.read_bytes())
         self.assertTrue((security / "gate.py").is_file())
 
