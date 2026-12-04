@@ -42,6 +42,8 @@ DEFAULT_LOGIN = "authelia"
 GATES = {"admin": "admin-ips.caddy"}
 AUTHELIA_COPY_HEADERS = "Remote-User Remote-Groups Remote-Name Remote-Email"
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
+# Nome de cabeçalho HTTP (token simples), para `auth_strip_headers`.
+HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 # Variável de ambiente do token DNS-01 no desktop (vem de ~/.config/caddy/.env).
 CLOUDFLARE_ENV = "CLOUDFLARE_API_TOKEN"
 
@@ -147,6 +149,8 @@ def load_catalog(path: Path) -> dict:
             # Local não tem rota nem grant: não há login a aplicar (nem default).
             if "login" in svc:
                 raise CatalogError(f"{name}: `login` não se aplica a exposure local")
+            if "auth_strip_headers" in svc:
+                raise CatalogError(f"{name}: `auth_strip_headers` não se aplica a exposure local")
             continue
 
         # `login` ausente é authelia (o padrão). A exceção é explícita e diz o motivo no `note`.
@@ -199,6 +203,15 @@ def load_catalog(path: Path) -> dict:
         if basic_challenge and login != "authelia":
             raise CatalogError(f"{name}: `basic_challenge` só faz sentido com login authelia")
         svc["basic_challenge"] = basic_challenge
+
+        strip = svc.get("auth_strip_headers", [])
+        if not isinstance(strip, list) or not all(
+            isinstance(h, str) and HEADER_NAME_RE.match(h) for h in strip
+        ) or len(set(strip)) != len(strip):
+            raise CatalogError(f"{name}: `auth_strip_headers` precisa ser lista de nomes de cabeçalho HTTP, sem repetir")
+        if strip and login != "authelia":
+            raise CatalogError(f"{name}: `auth_strip_headers` só faz sentido com login authelia (forward_auth)")
+        svc["auth_strip_headers"] = strip
 
     data["internal_ports"] = _load_internal_ports(data.get("internal_ports"), ports)
     return data
@@ -294,6 +307,10 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
         out.append(f"\t\tforward_auth {catalog['authelia']['upstream']} {{")
         out.append("\t\t\turi /api/authz/forward-auth")
         out.append(f"\t\t\tcopy_headers {AUTHELIA_COPY_HEADERS}")
+        # Cabeçalhos que não podem chegar ao Authelia (ex.: Authorization do hub): só no forward_auth;
+        # o reverse_proxy ao app continua com eles.
+        for header in svc.get("auth_strip_headers", []):
+            out.append(f"\t\t\theader_up -{header}")
         out.append("\t\t}")
     if svc["header_up"]:
         out.append(f"\t\treverse_proxy {upstream(svc)} {{")
