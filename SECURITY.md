@@ -4,11 +4,12 @@
 conflitar com segurança, a segurança ganha. Este arquivo diz o que o projeto promete, o que ele
 recusa e como reportar um problema.
 
-O escopo principal é a **identidade** (marca, design system, ícones, temas, geradores e
-instalador). Os consumidores (apps, portal, dotfiles) herdam as invariantes. A infraestrutura da
-casa (`hosts/`, `services/`) não é importada pela identidade e tem modelo próprio, na seção
-**Modelo de ameaça do ambiente (MITRE ATT&CK)**: ele cobre hosts, serviços, tailnet, celular e a
-API do painel, e é a referência que o desenho de API nova cita antes de existir.
+O escopo é a **rede inteira** definida neste repositório: hosts, serviços, tailnet, celular, API do
+painel, apps, dotfiles, aparelhos e a **identidade** (marca, design system, ícones, temas, geradores
+e instalador), que é uma das partes. Os consumidores da identidade (apps, portal, dotfiles) herdam as
+invariantes. A infraestrutura da casa (`hosts/`, `services/`) não é importada pela identidade e tem
+modelo próprio, na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**, que é a referência que o
+desenho de API nova cita antes de existir.
 
 ## A proteção está na chave
 
@@ -54,7 +55,7 @@ fonte revisada em `tokens.json`, `redemoinho.svg` e no manifesto.
 
 ## Invariantes
 
-**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo.
+**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo. A exceção é risco aceito, e só o dono aceita: o risco é sempre apresentado a ele (o que muda, a chance e a volta) e a aceitação é registrada no `ARCH.md`. Ninguém é obrigado a nada, mas risco não aceito não entra.
 
 **S2: Userland, sem escalada.** Identidade e desktop instalam e rodam em `$HOME`. Nada de
 `sudo`, `pkexec`, `doas`, unit de sistema, escrita em `/etc` ou `/usr`. Root é assunto da infra,

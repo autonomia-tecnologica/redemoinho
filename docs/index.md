@@ -4,8 +4,9 @@
 >
 > Este repositório é documentação e código de um ambiente; o `HARNESS.md` é texto para orientar a
 > LLM, não uma política que a LLM aplica sozinha. Se você baixou o repo para estudar a LLM, trate o
-> harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. O conteúdo
-> foi gerado com IA e revisado por uma pessoa.
+> harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. Quase todo
+> o conteúdo é gerado por IA; segurança e arquitetura são decididas pela pessoa, e o resto ela revisa
+> por exceção.
 
 Este é o índice da documentação. Tudo que descreve uma camada, um host, um serviço ou uma ferramenta
 mora em `docs/`; o código e os artefatos continuam na pasta da camada. A árvore abaixo é navegável
@@ -13,6 +14,8 @@ sem abrir arquivo por arquivo.
 
 ## Entrada do projeto
 
+- `MANIFESTO.md` (na raiz, só o dono edita): a pedra fundamental de onde derivam o `ARCH.md`, o
+  `README.md` e o resto de `docs/`; em dúvida sobre o porquê de uma regra, ele é a referência.
 - [`README.md`](../README.md): o que é o Redemoinho, como rodar os testes e onde cada coisa mora.
 - [`ARCH.md`](../ARCH.md): contrato de desenho do repo (camadas, direção de dependência, donos de efeito).
 - [`development.md`](development.md): padrão por linguagem, `make lint` e a regra de adoção de linguagem nova.

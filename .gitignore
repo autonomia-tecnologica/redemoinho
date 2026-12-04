@@ -39,3 +39,6 @@ ROADMAP.md
 
 # Artefato gerado com dado real (netmap): sai do git; o NAS gera com NETMAP_DATA.
 services/netmap/app/index.html
+
+# Cópia pessoal solta: o ~/.zshrc vem de instance/dotfiles/home/.zshrc (item 344)
+/dotfiles/home/.zshrc

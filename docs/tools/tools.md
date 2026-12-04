@@ -7,7 +7,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 
 - Código versionado fica neste repo; script ou pasta solta de uso pessoal mora em `instance/scripts/`, privada
   e fora do git público. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em
-  `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui (<usuario>, 29/11/2026).
+  `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui.
 - Pastas e nomes de arquivo em inglês, em todos os níveis (texto e comentário podem ser em português).
 - Código genérico: nada de caminho, título ou parâmetro da demanda fixo; entra por argumento ou `config.json`.
 - Pasta nova, renomeada ou removida atualiza esta tabela no mesmo passo.

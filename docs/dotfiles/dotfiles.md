@@ -8,26 +8,20 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície, sem app
 único de IDE) está em [`../linux-ide.md`](../linux-ide.md).
 
-> **Onde esta pasta mora (30/11/2026):** em `~/Repos/redemoinho/dotfiles/`, versionada no repo
+> **Onde esta pasta mora:** em `~/Repos/redemoinho/dotfiles/`, versionada no repo
 > `redemoinho` (o remote de produção é o repo público no GitHub; o NAS puxa por deploy key).
-> Até 29/11/2026 era `Config/` da pasta de trabalho, e antes disso
-> (2026-09-27) morava dentro da instância antiga. Ela nasceu como `dotfiles/`; morou na raiz do
-> `~/Infraestrutura`, virou repo próprio (`<usuario>/dotfiles`), virou pasta comum dentro da
-> sandbox `bill` (`infra/dotfiles/`, 2026-09-18), e quando a sandbox foi aposentada, em 25/09, foi
-> para `~/Infraestrutura/dotfiles/`. Em 2026-09-27 veio para cá junto com a config do Ghostty, e
-> **o nome `dotfiles` morreu**: o que vivia dentro dele viveu dentro de `Config/` até voltar a se
-> chamar `dotfiles/` (29/11/2026).
+> O histórico de onde ela já morou é o do git.
 >
 > O versionamento é o do repo `redemoinho`; o checkout é a pasta primária do ambiente.
 >
 > Os ponteiros do `$HOME` para cá são feitos por `bin/link-configs.sh`. Mover esta pasta sem
-> re-rodar o script deixa o shell **e** o terminal pendurados, foi o que a mudança de 2026-09-27
-> exigiu, como a de 25/09 antes dela.
+> re-rodar o script deixa o shell **e** o terminal pendurados, foi o que qualquer
+> mudança de pasta exigiu.
 >
-> **O layout mudou em 2026-09-29:** a pasta passou a espelhar o `$HOME` em `home/`, sem nome de
+> **O layout mudou:** a pasta passou a espelhar o `$HOME` em `home/`, sem nome de
 > usuário no caminho (`home/.zshrc` é `~/.zshrc`; `home/user/.zshrc` amarraria o repo ao nome do
-> usuário e quebraria num clone novo). O que antes era `ghostty/`, `applications/` e
-> `bin/ghostty-atividade` virou o caminho de destino inteiro: `home/.config/ghostty/…`,
+> usuário e quebraria num clone novo). Os antigos `ghostty/`, `applications/` e
+> `bin/ghostty-atividade` viraram o caminho de destino inteiro: `home/.config/ghostty/…`,
 > `home/.local/share/applications/…`, `home/.local/bin/…`. Com isso o destino de um arquivo
 > passou a ser o caminho dele, e a tabela de links, que era declarada no script **e** repetida
 > aqui, morreu.
@@ -61,8 +55,7 @@ O alvo `claude-settings` (manifesto da instância) só **remove** `env` e `model
 o `claude` puro precisa usar a assinatura Claude (OAuth), sem variável de provedor no shell nem no
 JSON padrão. DeepSeek e OpenRouter são escolhidos por chamada pelo alias com o próprio
 JSON (`ccds` → `settings.deepseek.json`, `ccor` → `settings.openrouter.json`). `environmentd` e
-`env_file` estão sem uso hoje: o `env_file` perdeu seu único alvo (`~/bill/scripts/.env`) em
-2026-09-27, e o `claude.conf` sob `environment.d` foi removido em 2026-11-04 para que nenhum
+`env_file` estão sem uso hoje: o `env_file` perdeu seu único alvo (`~/bill/scripts/.env`), e o `claude.conf` sob `environment.d` foi removido para que nenhum
 `ANTHROPIC_*` vaze para a sessão gráfica. Alvos futuros (shell/zsh) entram como handlers novos.
 
 ## Segredos
