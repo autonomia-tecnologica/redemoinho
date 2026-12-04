@@ -27,16 +27,26 @@
       "builtin": true
     },
     "backlog": {
-      "description": "Lê o BACKLOG.md: lista, confere e mostra o que roda em paralelo",
+      "description": "Tela única de tarefas (BACKLOG.md) e sessões (pendências) de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo)",
       "builtin": true,
       "subcommands": {
-        "list": "itens abertos por prioridade",
+        "spaces": "repos próprios com tarefas, sessões e falhas",
+        "list": "itens abertos por prioridade e pilar",
         "check": "confere ciclos, dependências e campos",
-        "parallel": "ids que podem rodar em paralelo"
+        "parallel": "ids que podem rodar em paralelo",
+        "show": "todos os campos de um item",
+        "dir": "onde ficam o BACKLOG.md e a pasta de pendências do repo",
+        "add": "cria um item com o próximo id (trava o arquivo)",
+        "set": "muda um campo de um item (trava o arquivo)",
+        "take": "reserva um item para a sessão (--session ou REDEMOINHO_SESSION)",
+        "release": "libera a reserva",
+        "done": "fecha o item (sai do arquivo)",
+        "discard": "descarta uma sessão de pendência, ou as paradas (--stale), com confirmação digitada",
+        "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
       }
     },
     "pending": {
-      "description": "Opens the pending items an AI session left for you: summary, done, decisions and commands (--plain prints text)",
+      "description": "Alias de `redemoinho backlog` durante a transição: mesmos argumentos e mesmos códigos de saída",
       "builtin": true
     },
     "deploy": {

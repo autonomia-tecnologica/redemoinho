@@ -3,13 +3,16 @@
 A pending file (`pending/pendencia-<slug>.json`) is data written by an AI session: texts, decisions and
 commands as argv lists, plus the dependencies between them. It carries no code. Everything that
 behaves (validation, locking, the log, the answers, running a task, keeping the output of a failure)
-lives here, so improving it improves every pending file, and the session only fills in text.
+lives here, so improving it improves every pending file, and the session only fills in text. What the
+file may say (schema 3, the single queue, and schema 2) is read by `pending_spec.py`; the order of the
+queue comes from `pending_queue.py`.
 
 Formats kept from the script era, because the log is history and a Monitor watches both files:
 - `pendencia.log`: `<ISO-8601 UTC> <level> <session> <task> <message> exit=<N>`, one line per task run.
   A failure line also carries `saida=<file>`, and the whole output sits in `saida-<session>-<task>.txt`.
 - `pendencia.decisoes`: `<session> <key>=<value>\t<ISO-8601 UTC>`; the last line of a key wins.
 """
+import calendar
 import os
 import re
 import shlex
@@ -20,162 +23,48 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = 2
-RISKS = ("normal", "seguranca")
+from pending_spec import (  # noqa: F401  (the format lives there; re-exported for the engine's callers)
+    ELEVATION, LEGACY_SCHEMA, REVIEW_OPTIONS, RISKS, SCHEMA, SpecError, is_admin, parse, runs_redemoinho,
+)
+
 LOG_NAME = "pendencia.log"
 ANSWERS_NAME = "pendencia.decisoes"
 BLOCKED_CODE = 3        # the task waits for a decision
 CANCELLED_CODE = 4      # a danger task without the typed confirmation
 NO_PROGRAM_CODE = 127
-# Built from parts on purpose: the written rules never name an elevation tool (test_admin_rule).
-ELEVATION = {"su" + "do", "do" + "as", "pk" + "exec", "run0", "su"}
-
-_NAME = re.compile(r"^[a-z0-9][a-z0-9_]*$")
-_SESSION = re.compile(r"^[a-z0-9][a-z0-9._-]*$")      # no space: the log is split on spaces
-_TOP = {"schema", "title", "session", "summary", "done", "decisions", "tasks"}
-_DONE = {"text", "ref"}
-_DECISION = {"key", "question", "options", "recommended", "risk", "consequence", "after"}
-_TASK = {"name", "label", "description", "argv", "cwd", "admin", "tolerate_failure", "needs", "danger"}
+# Read-only git, whatever the repository's config says: no external diff, no textconv, no fsmonitor hook.
+GIT_SAFE = ["git", "-c", "core.fsmonitor=false", "--no-pager"]
 
 _OSC = r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"
 _ANY_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|" + _OSC + r"|\x1b[@-Z\\-_]")
 _NOT_COLOR = re.compile(r"\x1b\[[0-?]*[ -/]*[@-ln-~]|" + _OSC)   # `less -R` shows these as text
 
 
-class SpecError(ValueError):
-    """The pending file is not valid; the message says where, for the session that wrote it."""
+def elevated_argv(task):
+    """argv to run: an admin task with no elevation program in it gets the person's, unless already root.
 
-
-# -- reading the file ---------------------------------------------------------------------------
-def _keys(obj, allowed, where):
-    if not isinstance(obj, dict):
-        raise SpecError(f"{where}: expected an object")
-    extra = sorted(set(obj) - allowed)
-    if extra:
-        raise SpecError(f"{where}: unknown field {extra[0]!r} (allowed: {', '.join(sorted(allowed))})")
-
-
-def _str(obj, key, where, required=False):
-    value = obj.get(key, "")
-    if not isinstance(value, str) or (required and not value.strip()):
-        raise SpecError(f"{where}.{key}: expected a non-empty text" if required else f"{where}.{key}: expected text")
-    return value.strip()
-
-
-def _flag(obj, key, where):
-    value = obj.get(key, False)
-    if not isinstance(value, bool):
-        raise SpecError(f"{where}.{key}: expected true or false")
-    return value
-
-
-def _list(obj, key, where):
-    value = obj.get(key, [])
-    if not isinstance(value, list):
-        raise SpecError(f"{where}.{key}: expected a list")
-    return value
-
-
-def _names(value, where, known, what):
-    if not isinstance(value, list) or not all(isinstance(n, str) for n in value):
-        raise SpecError(f"{where}: expected a list of {what} names")
-    if len(set(value)) != len(value):
-        raise SpecError(f"{where}: repeated name in {value}")
-    for name in value:
-        if name not in known:
-            raise SpecError(f"{where}: unknown {what} {name!r}")
-    return list(value)
-
-
-def parse(data):
-    """Validates the decoded JSON and returns the normalized spec; raises SpecError. Strict on
-    purpose: a typo in a field name or a dependency on something that does not exist is an error the
-    session sees before the person opens the screen, not a silent gap."""
-    _keys(data, _TOP, "file")
-    if data.get("schema") != SCHEMA:
-        raise SpecError(f"schema must be {SCHEMA}")
-    session = _str(data, "session", "file", required=True)
-    if not _SESSION.match(session):
-        raise SpecError("session: lowercase letters, digits, '.', '_' and '-' only (no spaces)")
-    summary = data.get("summary", "")
-    if isinstance(summary, list) and all(isinstance(p, str) for p in summary):
-        summary = "\n\n".join(p.strip() for p in summary)
-    if not isinstance(summary, str):
-        raise SpecError("summary: expected text or a list of paragraphs")
-
-    done = []
-    for i, item in enumerate(_list(data, "done", "file")):
-        where = f"done[{i}]"
-        _keys(item, _DONE, where)
-        done.append({"text": _str(item, "text", where, True), "ref": _str(item, "ref", where)})
-
-    raw_tasks = _list(data, "tasks", "file")
-    task_names = [t.get("name") for t in raw_tasks if isinstance(t, dict)]
-    raw_decisions = _list(data, "decisions", "file")
-    decision_keys = [d.get("key") for d in raw_decisions if isinstance(d, dict)]
-
-    decisions, seen = [], set()
-    for i, item in enumerate(raw_decisions):
-        where = f"decisions[{i}]"
-        _keys(item, _DECISION, where)
-        key = _str(item, "key", where, True)
-        if not _NAME.match(key) or key in seen:
-            raise SpecError(f"{where}.key: {key!r} must be unique, lowercase letters, digits and '_'")
-        seen.add(key)
-        options = item.get("options", [])
-        if not isinstance(options, list) or not all(isinstance(o, str) and o.strip() for o in options):
-            raise SpecError(f"{where}.options: expected a list of texts")
-        recommended = item.get("recommended")
-        if recommended is not None and (not isinstance(recommended, str)
-                                        or (options and recommended not in options)):
-            raise SpecError(f"{where}.recommended: must be one of the options")
-        risk = item.get("risk", "normal")
-        if risk not in RISKS:
-            raise SpecError(f"{where}.risk: one of {RISKS}")
-        decisions.append({
-            "key": key, "question": _str(item, "question", where, True), "options": list(options),
-            "recommended": recommended, "risk": risk, "consequence": _str(item, "consequence", where),
-            "after": _names(item.get("after", []), f"{where}.after", set(task_names), "task")})
-
-    tasks, seen = [], set()
-    for i, item in enumerate(raw_tasks):
-        where = f"tasks[{i}]"
-        _keys(item, _TASK, where)
-        name = _str(item, "name", where, True)
-        if not _NAME.match(name) or name in seen:
-            raise SpecError(f"{where}.name: {name!r} must be unique, lowercase letters, digits and '_'")
-        seen.add(name)
-        argv = item.get("argv")
-        if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv) or not argv[0]:
-            raise SpecError(f"{where}.argv: expected a non-empty list of texts (no shell string)")
-        needs = item.get("needs")
-        if needs is not None:
-            key, sep, value = str(needs).partition("=")
-            if not sep or key not in decision_keys:
-                raise SpecError(f"{where}.needs: expected 'decision_key=value' with an existing decision")
-            options = next(d["options"] for d in decisions if d["key"] == key)
-            if options and value not in options:
-                raise SpecError(f"{where}.needs: {value!r} is not an option of {key}")
-        cwd = item.get("cwd")
-        if cwd is not None and not isinstance(cwd, str):
-            raise SpecError(f"{where}.cwd: expected text")
-        tasks.append({
-            "name": name, "label": _str(item, "label", where), "description": _str(item, "description", where),
-            "argv": list(argv), "cwd": cwd, "admin": _flag(item, "admin", where),
-            "tolerate_failure": _flag(item, "tolerate_failure", where), "needs": needs,
-            "danger": _flag(item, "danger", where)})
-
-    return {"schema": SCHEMA, "title": _str(data, "title", "file", True), "session": session,
-            "summary": summary.strip(), "done": done, "decisions": decisions, "tasks": tasks}
-
-
-def is_admin(task):
-    """admin=true, or an elevation program anywhere in the command (the session may forget the mark)."""
-    words = set(re.split(r"[\s;&|()'\"]+", " ".join(task["argv"])))
-    return bool(task.get("admin")) or bool(words & ELEVATION)
+    The session never writes the elevation program (the written harness does not name it), so the
+    screen adds it; the person sees the full command in the confirmation and types the password.
+    """
+    argv = list(task["argv"])
+    words = set(re.split(r"[\s;&|()'\"]+", " ".join(argv)))
+    if task.get("admin") and not words & ELEVATION and os.geteuid() != 0:
+        return ["su" + "do"] + argv
+    return argv
 
 
 # -- log and answers (formats above) ---------------------------------------------------------------
+def drop_typed_ahead():
+    """Throws away keys typed before the task starts (the Enter that confirmed it, for one), so a password
+    prompt does not read them as an empty password. Only on a terminal; never raises."""
+    try:
+        if os.isatty(0):
+            import termios
+            termios.tcflush(0, termios.TCIFLUSH)
+    except (OSError, ImportError, ValueError):
+        pass
+
+
 def _now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -204,8 +93,91 @@ def results(directory, session):
             code = int(parts[-1][5:])
         except ValueError:
             continue
-        found[parts[3]] = {"at": parts[0], "exit": code, "ok": code == 0}
+        message = parts[4:-1]
+        verify = (message[1] == "ok") if message[:1] == ["verify"] and len(message) > 1 else None
+        found[parts[3]] = {"at": parts[0], "exit": code, "ok": code == 0, "verify": verify}
     return found
+
+
+# -- discard and activity (the person drops a session; nothing is dated in a document) -----------------
+DISCARD_TASK = "-"            # not a valid task name, so it never mixes with a task's result
+DISCARD_WORD = "descartada"
+
+
+def outputs(directory, session):
+    """The saved outputs of the session's failed tasks (`saida-<session>-*.txt`)."""
+    return sorted(Path(directory).glob(f"saida-{session}-*.txt"))
+
+
+def discard(directory, session, files):
+    """Writes the `descartada` line, then removes `files` (the session's JSON and its saved outputs).
+    The log and the answers stay as history. The line comes first, so a `--wait` that sees the file gone
+    also sees why."""
+    log(directory, session, "info", DISCARD_TASK, DISCARD_WORD, 0)
+    removed = []
+    for path in files:
+        try:
+            os.unlink(path)
+            removed.append(Path(path))
+        except FileNotFoundError:
+            continue
+    return removed
+
+
+def _stamp(text):
+    """Epoch seconds of a log timestamp (`2026-12-02T14:03:11Z`), or None when it is not one."""
+    try:
+        return float(calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%SZ")))
+    except ValueError:
+        return None
+
+
+def discarded_since(directory, session, since=0.0):
+    """True when the log says the person discarded `session` at or after `since` (epoch seconds)."""
+    path = Path(directory) / LOG_NAME
+    if not path.is_file():
+        return False
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = line.split(" ")
+        if len(parts) > 4 and parts[2] == session and parts[3] == DISCARD_TASK and parts[4] == DISCARD_WORD:
+            when = _stamp(parts[0])
+            if when is not None and when >= int(since):
+                return True
+    return False
+
+
+def last_activity(directory, session, path):
+    """Epoch seconds of the last sign of life of a session: the JSON's mtime, its last log line or its
+    last answer, whichever is newest. Computed when asked; nothing is written."""
+    marks = []
+    try:
+        marks.append(os.stat(path).st_mtime)
+    except OSError:
+        pass
+    for name, column in ((LOG_NAME, 2), (ANSWERS_NAME, None)):
+        file = Path(directory) / name
+        if not file.is_file():
+            continue
+        for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
+            if column is not None:
+                parts = line.split(" ")
+                if len(parts) > column and parts[column] == session:
+                    marks.append(_stamp(parts[0]) or 0.0)
+            elif line.split(" ", 1)[0] == session and "\t" in line:
+                marks.append(_stamp(line.rsplit("\t", 1)[1].strip()) or 0.0)
+    return max(marks) if marks else 0.0
+
+
+def failure_mark(directory, session, task):
+    """The `saida=<file>` token of the task's last failure in the log ('' when there is none)."""
+    path = Path(directory) / LOG_NAME
+    if not path.is_file():
+        return ""
+    for line in reversed(path.read_text(encoding="utf-8", errors="replace").splitlines()):
+        parts = line.split(" ")
+        if len(parts) > 3 and parts[1] == "error" and parts[2] == session and parts[3] == task:
+            return next((p[len("saida="):] for p in parts if p.startswith("saida=")), "")
+    return ""
 
 
 def _raw_answers(directory, session):
@@ -251,18 +223,28 @@ def state(spec, directory):
     given, done = answers(spec, directory), results(directory, spec["session"])
     labels = {t["name"]: t["label"] or t["name"] for t in spec["tasks"]}
 
+    def satisfied(name):
+        result = done.get(name)
+        return bool(result) and (result["ok"] or by_name[name]["tolerate_failure"])
+
+    by_name = {t["name"]: t for t in spec["tasks"]}
+
     def blocked(task):
         key, _, value = (task["needs"] or "").partition("=")
-        return bool(key) and given.get(key) != value
+        return (bool(key) and given.get(key) != value) or bool(first_open(task))
+
+    def first_open(task):
+        return [n for n in task["requires"] if not satisfied(n)]
 
     return {
         "schema": SCHEMA, "title": spec["title"], "session": spec["session"], "summary": spec["summary"],
         "done": spec["done"],
+        "queue": [dict(q) for q in spec.get("queue", [])],
         "decisions": [dict(d, answer=given.get(d["key"]), waiting=waiting(d, done),
                            locked=bool(waiting(d, done)), waiting_labels=[labels[n] for n in waiting(d, done)])
                       for d in spec["decisions"]],
         "tasks": [dict(t, label=labels[t["name"]], command=shlex.join(t["argv"]), admin=is_admin(t),
-                       blocked=blocked(t), result=done.get(t["name"]))
+                       blocked=blocked(t), waiting_tasks=first_open(t), result=done.get(t["name"]))
                   for t in spec["tasks"]],
         "log": str(Path(directory) / LOG_NAME), "decisions_file": str(Path(directory) / ANSWERS_NAME),
     }
@@ -279,6 +261,45 @@ def record(spec, directory, key, value):
         return False
     append(Path(directory) / ANSWERS_NAME, f"{spec['session']} {key}={value}\t{_now()}\n")
     return True
+
+
+# -- reviewing a diff --------------------------------------------------------------------------------
+def review_folder(review, directory):
+    """Where the review's git runs: its `cwd`, or the checkout root (the folder above `pending/`)."""
+    return os.path.expanduser(review["cwd"]) if review.get("cwd") else str(Path(directory).resolve().parent)
+
+
+def review_commands(review):
+    """The read-only git commands that show a review: the diff of `paths` against `ref` (or, without a
+    ref, the uncommitted changes against HEAD). Built here from validated fields, never argv from the file."""
+    diff = GIT_SAFE + ["diff", "--no-ext-diff", "--no-textconv"]
+    return [diff + [review.get("ref") or "HEAD", "--", *review["paths"]]]
+
+
+def review_diff(spec, directory, key, runner=subprocess.run):
+    """Text of the review `key`: its diff and, without a ref, the new files not yet in git (shown whole).
+    Read-only and captured; returns (text, folder). '' when nothing changed."""
+    review = next(d for d in spec["decisions"] if d["key"] == key and d.get("kind") == "review")
+    folder = review_folder(review, directory)
+    chunks = [_capture(argv, folder, runner) for argv in review_commands(review)]
+    if not review.get("ref"):
+        listing = _capture(GIT_SAFE + ["ls-files", "--others", "--exclude-standard", "--", *review["paths"]],
+                           folder, runner)
+        for name in [line for line in listing.splitlines() if line.strip()]:
+            chunks.append(_capture(GIT_SAFE + ["diff", "--no-ext-diff", "--no-textconv", "--no-index", "--",
+                                               os.devnull, name], folder, runner))
+    return "\n".join(chunk for chunk in chunks if chunk.strip()), folder
+
+
+def _capture(argv, folder, runner):
+    try:
+        proc = runner(argv, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, check=False, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"{shlex.join(argv)}: {error}"
+    text = proc.stdout.decode("utf-8", errors="replace")
+    if proc.returncode not in (0, 1):          # `diff --no-index` exits 1 when the files differ
+        text += proc.stderr.decode("utf-8", errors="replace")
+    return text
 
 
 # -- running a task ---------------------------------------------------------------------------------
@@ -346,7 +367,7 @@ def run(spec, directory, name, confirmed=False, caller=subprocess.call):
     shown = task["label"] or name
     print(s.bold(f"\n▶ {shown}") + s.dim(f"  {task['description']}"))
     if state(spec, directory)["tasks"][spec["tasks"].index(task)]["blocked"]:
-        print(s.warn(f"  ! waits for the decision {task['needs']}"))
+        print(s.warn(f"  ! waits for {task['needs'] or ', '.join(task['requires'])}"))
         log(directory, spec["session"], "warn", name, "bloqueada", BLOCKED_CODE)
         return Result(BLOCKED_CODE)
     if task["danger"] and not confirmed:
@@ -354,7 +375,7 @@ def run(spec, directory, name, confirmed=False, caller=subprocess.call):
         return Result(CANCELLED_CODE)
     if is_admin(task):
         print(s.warn("  ! privileged command: check it first; it may ask for your password"))
-    print(f"  {s.dim('$')} {shlex.join(task['argv'])}")
+    print(f"  {s.dim('$')} {shlex.join(elevated_argv(task))}")
 
     cwd = os.path.expanduser(task["cwd"]) if task["cwd"] else None
     started, typescript, text = time.monotonic(), "", None
@@ -362,11 +383,12 @@ def run(spec, directory, name, confirmed=False, caller=subprocess.call):
         print(s.err(f"  no such folder: {cwd}"))
         code, text = NO_PROGRAM_CODE, f"no such folder: {cwd}"
     else:
-        argv = task["argv"]
+        argv = elevated_argv(task)
         if shutil.which("script"):
             fd, typescript = tempfile.mkstemp(prefix=".saida-", suffix=".out", dir=directory)   # 0600
             os.close(fd)
             argv = ["script", "-qfe", "-c", shlex.join(argv), typescript]
+        drop_typed_ahead()
         try:
             code = caller(argv, cwd=cwd)
         except OSError as error:
@@ -377,10 +399,35 @@ def run(spec, directory, name, confirmed=False, caller=subprocess.call):
     seconds = time.monotonic() - started
     if code == 0:
         print(s.ok(f"✔ {shown} ok") + s.dim(f"  ({seconds:.1f}s)"))
-        (directory / f"saida-{spec['session']}-{name}.txt").unlink(missing_ok=True)   # an old failure no longer counts
         log(directory, spec["session"], "info", name, "ok", 0)
-    else:
-        print(s.err(f"✘ {shown} falhou") + s.dim(f"  exit={code} ({seconds:.1f}s)"))
-        mark = _keep_output(directory, spec["session"], name, text) if text is not None else ""
-        log(directory, spec["session"], "error", name, "falhou" + mark, code)
+        if task.get("verify"):
+            vcode, vtext = _verify(s, task, cwd)
+            if vcode != 0:
+                mark = _keep_output(directory, spec["session"], name, vtext)
+                log(directory, spec["session"], "error", name, "verify falhou" + mark, vcode)
+                return Result(vcode, typescript)
+            log(directory, spec["session"], "info", name, "verify ok", 0)
+        (directory / f"saida-{spec['session']}-{name}.txt").unlink(missing_ok=True)   # an old failure no longer counts
+        return Result(0, typescript)
+    print(s.err(f"✘ {shown} falhou") + s.dim(f"  exit={code} ({seconds:.1f}s)"))
+    mark = _keep_output(directory, spec["session"], name, text) if text is not None else ""
+    log(directory, spec["session"], "error", name, "falhou" + mark, code)
     return Result(code, typescript)
+
+
+def _verify(s, task, cwd):
+    """The task's `verify` after it exited 0: a read-only check in the same folder, output captured (it
+    goes to the saved file, not the terminal). Returns (exit code, output)."""
+    argv = list(task["verify"])
+    print(f"  {s.dim('verify $')} {shlex.join(argv)}")
+    try:
+        proc = subprocess.run(argv, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, check=False)
+    except OSError as error:
+        print(s.err(f"  verify: {error}"))
+        return NO_PROGRAM_CODE, str(error)
+    text = (proc.stdout + proc.stderr).decode("utf-8", errors="replace")
+    if proc.returncode == 0:
+        print(s.ok("  ✔ verify ok"))
+    else:
+        print(s.err(f"  ✘ verify falhou exit={proc.returncode}"))
+    return proc.returncode, text

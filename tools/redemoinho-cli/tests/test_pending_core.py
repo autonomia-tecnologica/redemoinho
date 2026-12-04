@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -43,8 +44,8 @@ class ParseTest(unittest.TestCase):
         spec = core.parse(spec_of(summary=["Um.", "Dois."], tasks=[task("eco")]))
         self.assertEqual(spec["summary"], "Um.\n\nDois.")
         self.assertEqual(spec["tasks"][0], {
-            "name": "eco", "label": "", "description": "", "argv": ["true"], "cwd": None, "admin": False,
-            "tolerate_failure": False, "needs": None, "danger": False})
+            "kind": "command", "why": "", "name": "eco", "label": "", "description": "", "argv": ["true"], "cwd": None, "admin": False,
+            "tolerate_failure": False, "needs": None, "danger": False, "verify": None, "requires": []})
         self.assertEqual(spec["decisions"], [])
 
     def test_a_full_file_is_valid(self):
@@ -60,7 +61,7 @@ class ParseTest(unittest.TestCase):
     def test_refusals(self):
         self.bad([], "expected an object")
         self.bad(spec_of(decisoes=[]), "unknown field 'decisoes'")
-        self.bad(spec_of(schema=1), "schema must be 2")
+        self.bad(spec_of(schema=1), "schema must be 3 (or 2")
         self.bad(spec_of(session="a b"), "no spaces")
         self.bad(spec_of(session=""), "session")
         self.bad(spec_of(title=""), "title")
@@ -75,7 +76,7 @@ class ParseTest(unittest.TestCase):
         self.bad(spec_of(tasks=[task("a", cwd=3)]), "cwd")
         self.bad(spec_of(tasks=[task("a", admin="yes")]), "admin")
         self.bad(spec_of(tasks=[task("a", needs="semigual")]), "needs")
-        self.bad(spec_of(tasks=[task("a", needs="nada=sim")]), "existing decision")
+        self.bad(spec_of(tasks=[task("a", needs="nada=sim")]), "existing decision or review")
         self.bad(spec_of(tasks=[task("a", nome="x")]), "unknown field 'nome'")
 
     def test_decision_refusals(self):
@@ -89,6 +90,28 @@ class ParseTest(unittest.TestCase):
         self.bad(spec_of(decisions=[dict(ok, after=["nada"])], tasks=[task("t")]), "unknown task 'nada'")
         self.bad(spec_of(decisions=[dict(ok, after=["t", "t"])], tasks=[task("t")]), "repeated")
         self.bad(spec_of(decisions=[ok], tasks=[task("t", needs="d=c")]), "not an option of d")
+
+    def test_admin_task_gets_the_elevation_unless_root_or_already_there(self):
+        with unittest.mock.patch("os.geteuid", return_value=1000):
+            self.assertEqual(core.elevated_argv({"argv": ["pacman", "-S", "x"], "admin": True})[1:], ["pacman", "-S", "x"])
+            self.assertEqual(len(core.elevated_argv({"argv": ["pacman"], "admin": True})), 2)
+            self.assertEqual(core.elevated_argv({"argv": ["pacman"], "admin": False}), ["pacman"])
+            already = {"argv": ["sh", "-c", "x && su" + "do y"], "admin": True}
+            self.assertEqual(core.elevated_argv(already), already["argv"])
+        with unittest.mock.patch("os.geteuid", return_value=0):
+            self.assertEqual(core.elevated_argv({"argv": ["pacman"], "admin": True}), ["pacman"])
+
+    def test_redemoinho_never_runs_as_root(self):
+        sudo = "su" + "do"
+        for argv, admin in ((["redemoinho", "deploy", "desktop"], True),
+                            ([sudo, "redemoinho", "pending"], False),
+                            (["sh", "-c", "cd x && redemoinho deploy nas"], True)):
+            with self.subTest(argv=argv), self.assertRaises(core.SpecError) as cm:
+                core.parse(spec_of(tasks=[task("a", argv=argv, admin=admin)]))
+            self.assertIn("never runs as root", str(cm.exception))
+        self.assertFalse(core.runs_redemoinho(["git", "-C", "/home/u/Repos/redemoinho", "status"]))
+        core.parse(spec_of(tasks=[task("a", argv=["redemoinho", "deploy", "desktop"])]))
+        core.parse(spec_of(tasks=[task("a", argv=["pacman", "-Syu"], admin=True)]))
 
     def test_admin_is_detected_without_the_mark(self):
         self.assertTrue(core.is_admin({"argv": ["sudo", "true"], "admin": False}))
@@ -309,7 +332,7 @@ class RunTest(Folder):
         calls = []
         result, out = self.run_task("trava", caller=lambda *a, **k: calls.append(a) or 0)
         self.assertEqual((result.code, calls), (3, []))
-        self.assertIn("waits for the decision ok=sim", out)
+        self.assertIn("waits for ok=sim", out)
         self.assertIn("trava bloqueada exit=3", self.log.read_text())
         core.record(self.spec, self.dir, "ok", "sim")
         self.assertEqual(self.run_task("trava")[0].code, 0)

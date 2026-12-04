@@ -1,0 +1,184 @@
+"""What `redemoinho backlog` shows, as data and plain words: the spaces, a space's tasks and sessions.
+
+`load` reads one space (its BACKLOG.md through `backlog.py`, its sessions through `pending.py`); the
+rest are pure functions that turn that into counts and lines. The screen (`backlog_tui.py`) and the
+plain text (`backlog_cmd.py`) both use them, so the words are the same in both.
+"""
+import time
+from dataclasses import dataclass, field
+
+import backlog
+import pending
+import pending_core as core
+import pending_queue as queue
+from i18n import t
+
+STALE_HOURS = 72      # default; `--stale-hours` changes it
+
+
+@dataclass
+class SpaceView:
+    space: object
+    doc: dict = None                       # None when the space has no readable BACKLOG.md
+    entries: list = field(default_factory=list)
+    problem: str = ""                      # the pending folder cannot be trusted
+
+    @property
+    def items(self):
+        return [] if self.doc is None else backlog.ordered(self.doc["items"])
+
+
+def load(space):
+    problem = pending.folder_problem(space.pending) or ""
+    entries = [] if problem else pending.discover(space.pending)
+    return SpaceView(space, backlog.document(space.backlog), entries, problem)
+
+
+def fingerprint(space):
+    """Change marker of a space: its pending folder and its BACKLOG.md (name, mtime, size)."""
+    marks = list(pending.fingerprint(space.pending))
+    try:
+        info = space.backlog.stat()
+        marks.append(("BACKLOG.md", info.st_mtime_ns, info.st_size))
+    except OSError:
+        pass
+    return tuple(marks)
+
+
+def idle_text(seconds):
+    """Time without activity, in the largest unit that fits (`5 min`, `3 h`, `2 dias`)."""
+    minutes = int(seconds // 60)
+    if minutes < 60:
+        return t("backlog.idle.minutes", n=max(minutes, 1))
+    hours = minutes // 60
+    return t("backlog.idle.hours", n=hours) if hours < 48 else t("backlog.idle.days", n=hours // 24)
+
+
+def counts(view, hours=STALE_HOURS, now=None):
+    """Numbers for the spaces menu and the space header."""
+    items = view.items
+    readable = [e for e in view.entries if e.readable]
+    return {
+        "tasks": len(items),
+        "ready": sum(1 for i in items if i["status"] == "ready" and not i["blocked"] and not i["session"]),
+        "doing": sum(1 for i in items if i["session"]),
+        "sessions": len(view.entries),
+        "open": sum(pending.summary(e.state)["missing"] for e in readable),
+        "failed": sum(len(pending.failed_tasks(e.state)) for e in readable),
+        "stale": sum(1 for e in view.entries if pending.stale(e, hours, now)),
+    }
+
+
+def space_line(view, hours=STALE_HOURS, now=None):
+    c = counts(view, hours, now)
+    line = t("backlog.space.line", **c)
+    if view.doc is None:
+        line += " · " + t("backlog.space.no_backlog")
+    if c["failed"]:
+        line += " · " + t("backlog.space.failed", n=c["failed"])
+    if c["stale"]:
+        line += " · " + t("backlog.space.stale", n=c["stale"])
+    return line
+
+
+def task_line(item):
+    """`#12 P0 segurança · Título` and, below, type, size, status, who holds it and what blocks it."""
+    pillar = item.get("pillar")
+    head = f"#{item['id']} {item['priority']}" + (f" {pillar}" if pillar and pillar != "nenhum" else "")
+    bits = [b for b in (item.get("type"), item.get("size") and t("backlog.task.size", size=item["size"]),
+                        item.get("category")) if b]
+    if item.get("session"):
+        bits.append(t("backlog.task.doing", session=item["session"]))
+    elif item.get("blocked"):
+        bits.append(t("backlog.task.blocked", deps=", ".join(map(str, item["deps"])) or "-"))
+    elif item["status"] == "blocked":
+        bits.append(t("backlog.task.waiting", reason=item.get("status_reason") or "-"))
+    elif item["status"] == "refine":
+        bits.append(t("backlog.task.refine"))
+    else:
+        bits.append(t("backlog.task.ready"))
+    return f"{head} · {item['title']}", " · ".join(bits)
+
+
+def session_line(entry, hours=STALE_HOURS, now=None):
+    """The title, then the counts (or why it cannot be read) and how long it has been idle."""
+    if not entry.readable:
+        return entry.title, entry.why
+    c = pending.summary(entry.state)
+    parts = [t("backlog.session.ok")] if pending.ready_to_close(entry.state) else \
+        [t("backlog.session.counts", open=c["missing"], tasks=c["tasks"] - c["ok"])]
+    failed = pending.failed_labels(entry.state)
+    if failed:
+        parts.append(t("backlog.session.failed", tasks=", ".join(failed)))
+    idle = pending.idle_seconds(entry, now)
+    word = "backlog.session.stale" if idle >= hours * 3600 else "backlog.session.idle"
+    parts.append(t(word, idle=idle_text(idle)))
+    return entry.title, " · ".join(parts)
+
+
+def task_detail(item):
+    """Every field line of an item, in the file's words, for the detail screen and `show`."""
+    lines = [f"#{item['id']} {item['title']}"]
+    lines += [f"{name}: {value}" for name, value in item.get("fields", {}).items()]
+    return lines
+
+
+def plain(view, hours=STALE_HOURS, now=None):
+    """The whole space as text: the sessions (the old `pending --plain`), then the tasks."""
+    now = time.time() if now is None else now
+    out = [pending.plain_text(view.entries)]
+    if view.problem:
+        out = [view.problem]
+    for entry in view.entries:
+        if pending.stale(entry, hours, now):
+            out.append(t("backlog.plain.stale", session=pending.session_of(entry),
+                         idle=idle_text(pending.idle_seconds(entry, now))))
+    if view.doc is not None:
+        out.append("")
+        out.append(t("backlog.plain.tasks", count=len(view.items)))
+        for item in view.items:
+            title, detail = task_line(item)
+            out.append(f"  {title}\n    {detail}")
+    return "\n".join(out)
+
+
+def handoff(view, hours=STALE_HOURS, now=None):
+    """Plain text for the next agent tool, from the repo's files only (never a tool's transcript): every
+    open session with its summary, what it holds in the backlog, the next queue item, failures and the
+    answers already given; then the tasks in progress."""
+    now = time.time() if now is None else now
+    held = {}
+    for item in view.items:
+        if item.get("session"):
+            held.setdefault(item["session"], []).append(f"#{item['id']} {item['title']}")
+    out = [t("backlog.handoff.title", space=view.space.name, sessions=len(view.entries))]
+    for entry in view.entries:
+        session = pending.session_of(entry)
+        out.append("")
+        out.append(f"## {session} · {entry.title}")
+        if not entry.readable:
+            out.append("  " + entry.why)
+            continue
+        summary = entry.state.get("summary") or ""
+        for paragraph in summary if isinstance(summary, list) else [summary]:
+            if paragraph:
+                out.append("  " + paragraph.replace("\n", "\n  "))
+        out.append("  " + session_line(entry, hours, now)[1])
+        following = queue.next_entry(entry.state)
+        if following:
+            out.append("  " + t("backlog.handoff.next", item=queue.title(entry.state, following["node"])))
+        for task in pending.failed_tasks(entry.state):
+            mark = core.failure_mark(entry.path.parent, session, task)
+            out.append("  " + t("backlog.handoff.failed", task=task, saida=mark or "-"))
+        for decision in entry.state.get("decisions", []):
+            if decision.get("answer") is not None:
+                out.append("  " + t("backlog.handoff.answer", decision=decision["key"], value=decision["answer"]))
+        for line in held.pop(session, []):
+            out.append("  " + t("backlog.handoff.holds", item=line))
+    for session, lines in held.items():
+        out.append("")
+        out.append(t("backlog.handoff.holder", session=session))
+        out.extend("  " + line for line in lines)
+    out.append("")
+    out.append(t("backlog.handoff.files", pending=str(view.space.pending), backlog=str(view.space.backlog)))
+    return "\n".join(out)

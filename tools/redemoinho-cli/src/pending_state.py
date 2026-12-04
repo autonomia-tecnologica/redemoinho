@@ -1,0 +1,95 @@
+"""Pure rules of a pending file's state (src/pending_state.py): no file, no terminal, no clock.
+
+They read the state dict that `pending_core.state` builds and the screens and `--wait` share them, so the
+person and the session see the same "closed", "failed" and "discarded". The file reads stay in pending.py.
+"""
+
+SECURITY = "seguranca"
+
+
+def failed_tasks(state):
+    """Names of the tasks whose last result failed. A failure the script tolerates does not count."""
+    return [task["name"] for task in state.get("tasks", [])
+            if task.get("result") and not task["result"].get("ok") and not task.get("tolerate_failure")]
+
+
+def missing_answers(state):
+    return [item for item in state.get("decisions", []) if not item.get("answer")]
+
+
+def is_danger(task):
+    """A danger task runs only after the typed confirmation."""
+    return bool(task.get("danger"))
+
+
+def runnable(task):
+    """Not waiting for a decision."""
+    return not task.get("blocked")
+
+
+def discarded(state, task):
+    """True for a task that waits for a decision already answered with another value: an alternative the
+    person did not pick. It never runs, so the screen hides it and the counters leave it out."""
+    key, _, value = (task.get("needs") or "").partition("=")
+    if not key:
+        return False
+    answers = {item["key"]: item.get("answer") for item in state.get("decisions", [])}
+    return answers.get(key) is not None and answers[key] != value
+
+
+def live_tasks(state):
+    """The tasks the person can still act on: everything except the discarded alternatives."""
+    return [task for task in state.get("tasks", []) if not discarded(state, task)]
+
+
+def summary(state):
+    """Counters the screens show: decisions left (security among them), tasks ok/failed/left.
+    Danger tasks stay out of the counters: the pending file can close without them. A discarded
+    alternative is not a task left."""
+    missing = missing_answers(state)
+    tasks = [task for task in live_tasks(state) if not is_danger(task)]
+    ran = [task for task in tasks if task.get("result")]
+    return {
+        "missing": len(missing),
+        "missing_security": sum(1 for item in missing if item.get("risk") == SECURITY),
+        "tasks": len(tasks),
+        "ok": sum(1 for task in ran if task["result"].get("ok")),
+        "failed": sum(1 for task in ran if not task["result"].get("ok")),
+    }
+
+
+def ready_to_close(state):
+    """No decision left and every runnable task ran ok: the person can say "pronto"."""
+    counts = summary(state)
+    return counts["missing"] == 0 and counts["ok"] == counts["tasks"]
+
+
+def task_result_at(state, name):
+    """Timestamp of the last log result of a task, or None."""
+    for task in state.get("tasks", []):
+        if task["name"] == name and task.get("result"):
+            return task["result"].get("at")
+    return None
+
+
+def session_event(state, before, seen=None):
+    """The first thing `--wait` reports for this state, or None while nothing happened.
+
+    Order: a failed task (its name), then a decision answered with a value it did not have in `before`
+    (the answers when the wait began), then everything closed. A failure already there at the start is
+    reported at once; so is a state that is already closed.
+
+    `seen` ({task: timestamp of the failure the waiter already knew}) makes a failure count only when it is
+    newer than that one: the same task failing AGAIN is a new event even though the state looks the same.
+    """
+    live = {task["name"] for task in live_tasks(state)}
+    failed = [name for name in failed_tasks(state) if name in live
+              and (seen is None or seen.get(name) != (task_result_at(state, name)))]
+    if failed:
+        return ("failed", failed[0])
+    for item in state.get("decisions", []):
+        if item.get("answer") is not None and before.get(item["key"]) != item["answer"]:
+            return ("answered", (item["key"], item["answer"]))
+    if ready_to_close(state):
+        return ("closed", None)
+    return None

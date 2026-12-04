@@ -19,11 +19,11 @@ redemoinho harness update --dry-run   # só mostra o que mudaria
 redemoinho harness config          # mostra a config efetiva
 redemoinho hooks install           # registra os hooks do gate em ~/.claude/settings.json
 redemoinho doctor [--warn]         # confere a cópia instalada contra o repo
-redemoinho backlog list|check|parallel
+redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard]
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion bash|zsh|fish
-redemoinho pending                 # tela das pendências que a sessão de IA deixou (--plain só imprime)
+redemoinho pending ...             # apelido de `redemoinho backlog` na transição
 redemoinho atchi ...               # comando externo da allowlist
 ```
 
@@ -65,47 +65,60 @@ values:
 - Nomes que parecem senha, chave ou token (SENHA, TOKEN, KEY...) são recusados: senha a pessoa guarda por
   conta própria no cofre dela; a CLI não mexe nisso.
 
-## Pendências
+## Backlog e pendências
 
-`redemoinho pending` abre, no terminal, as pendências que uma sessão de IA deixou em
-`pending/pendencia-<slug>.json`, na raiz do checkout (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
-em pt-BR, simples, para leigo (decisão do arquiteto: a tela é interface para a pessoa; a CLI em si
-é em inglês, e o nome do comando e as flags (`pending`, `--plain`) seguem em inglês). Os textos
-vêm de `i18n/pt-BR.json`.
+`redemoinho backlog` é a tela que a pessoa deixa aberta o tempo todo: as tarefas (`BACKLOG.md`) e as
+sessões (pendências que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
+se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
+e diff para avaliar chegam aqui, numa fila. `redemoinho pending` é o mesmo comando, como apelido na
+transição. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
+textos de `i18n/pt-BR.json`. Formato da pendência e do backlog: `docs/harness/regras/pendencias.md` e
+`docs/harness/regras/backlog.md`.
 
-- Lista das pendências abertas; Enter abre uma. Dentro dela, quatro abas: **Resumo** (resumo da
-  conversa e se a pendência já pode fechar), **Feito** (o que a sessão já fez), **Decisões** e
-  **Comandos**.
-- Decisão de risco de segurança vem primeiro, com a consequência e a opção recomendada; a tela abre
-  direto nas decisões quando há uma dessas sem resposta. Enter escolhe e grava a resposta.
-- Comando aparece inteiro, com `ADMIN` em âmbar quando mexe no sistema. Enter pede confirmação;
-  confirmado, a tela sai da frente, o comando roda no seu terminal (pode pedir senha) e o resultado
-  volta como `✔`/`✘`. A saída rola ao vivo e o teclado chega ao comando (o que pergunta algo recebe
-  a sua resposta); no fim, a tela pede Enter para voltar. Sem `ADMIN`, se a saída tiver mais linhas
-  que a altura do terminal, ela abre de novo num pager (`$PAGER`, ou `less -R`), com cor; se couber,
-  não abre. O código de saída é sempre o do comando, não o do pager. Comando `ADMIN` roda ao vivo,
-  sem pager, por causa da senha. O log fica em `pending/pendencia.log`. Comando de perigo (ex.: apagar o
-  original) abre antes um aviso vermelho com o comando inteiro e o alerta de irreversível, e só roda
-  depois de você digitar `confirmar` (Enter sozinho não roda; Esc cancela). Comando que espera uma
-  decisão fica travado até ela ter a resposta pedida.
-- A tela se atualiza sozinha: uma vez por segundo ela vê se algo mudou na pasta `pending/` (comando
-  rodado em outro terminal, pendência nova, resposta gravada) e relê o estado, sem você reiniciar. Se um
-  comando falhar, ela volta para a lista, avisa qual foi (em vermelho) e a decisão que depende dele
-  (`after`) continua travada, com `travada: <comando> falhou`, até o comando rodar de novo e dar ok.
-- A pendência fica aberta até toda decisão ter resposta e todo comando ter dado certo; aí a tela diz
-  para avisar "pronto" à sessão, que lê o log e as respostas e valida.
-- Teclas: setas, Enter, Tab (ou ←/→) troca de aba, Esc volta, q volta ou sai.
-- Cores só dos tokens da marca (`brand/tokens.json`); com `NO_COLOR` a tela fica sem cor e todo
-  estado continua escrito. Sem terminal (pipe) ou com `--plain`, imprime texto simples e não roda nada.
-- Segurança: as pendências moram em `pending/` (gitignorada, só sua: modo 0700, arquivos 0600),
-  nunca no `/tmp`, que é público. A tela só lista e roda o que estiver direto dentro dela e recusa
-  arquivo que não seja comum, que tenha symlink no caminho, que seja de outro dono ou que grupo ou
-  outros possam alterar. Se a própria pasta estiver com modo diferente de 0700, for de outro dono ou
-  for um symlink, a tela não abre nada e diz como corrigir (ex.: `chmod 700 pending`). Só no formato
-  novo (script de formato antigo aparece com o aviso, sem rodar). O estado vem do próprio script
-  com `--json`, que não executa nada; resposta e comando também passam pelo script. A sessão de IA nunca roda nada disso: quem roda é você, pela tela.
-- A tela usa o Textual (`python-textual`, pacote oficial do Arch, em `deps/python.txt`). Sem ele,
-  `redemoinho pending` diz como instalar e imprime o texto simples.
+```text
+redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)
+redemoinho backlog --plain                   # texto: sessões, sessões paradas e tarefas
+redemoinho backlog --check <arquivo.json>    # valida uma pendência e mostra a ordem da fila
+redemoinho backlog --wait [<sessão>] [--timeout SEG]
+redemoinho backlog spaces | list | check | parallel | show N | dir
+redemoinho backlog add "Título" Campo=valor ... [--refine] | set N Campo valor
+redemoinho backlog take N | release N | done N   # --session <slug> ou REDEMOINHO_SESSION; --force
+redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
+```
+
+- Três níveis, Enter desce e Esc sobe. **Repos**: o núcleo e cada repo próprio em
+  `instance/repos/<nome>/`, com tarefas, sessões, decisões abertas, falhas e sessões paradas. **Menu do
+  repo** (sempre o início dele, mesmo com uma sessão só): Sessões em cima (o que falta decidir e rodar,
+  falhas e "sem atividade há X") e Tarefas embaixo (por prioridade e pilar, com tipo, tamanho, quem
+  está com o item e o que o bloqueia); Tab troca de lista. **Sessão** (Resumo, Fila e Feito) ou
+  **tarefa** (todos os campos). Com um repo só, ou com `--repo`, a tela começa no menu do repo.
+- Sem `--repo`, vale o repo da pasta atual (ou o núcleo). A pendência de outro repo mora em
+  `pending/repos/<nome>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.
+- Na sessão: decisão de segurança vem primeiro, com consequência e opção recomendada; Enter responde.
+  Comando aparece inteiro (`ADMIN` em âmbar quando mexe no sistema); Enter pede confirmação e roda no
+  seu terminal, com a saída ao vivo e o teclado chegando ao comando; saída maior que a tela abre no
+  pager (`$PAGER` ou `less -R`), salvo `ADMIN`. Comando de perigo abre um aviso vermelho e só roda
+  depois de você digitar `confirmar`. `d` numa revisão mostra o diff (git só de leitura).
+- `x` descarta a sessão escolhida (no menu ou dentro dela): o aviso vermelho lista o que sai (o JSON e
+  as saídas guardadas) e pede `confirmar`; o log e as decisões ficam, e a sessão que esperava é
+  avisada. Sessão sem atividade há mais de 72 h (`--stale-hours`) aparece como parada, com a sugestão
+  de descartar; `discard --stale` lista as paradas e pede a mesma confirmação. Nada é apagado sozinho,
+  e sem terminal o `discard` recusa.
+- A tela se atualiza sozinha: uma vez por segundo vê se algo mudou na pasta de pendências ou no
+  `BACKLOG.md` de cada repo e relê. Falha de comando aparece em vermelho e a sessão fica marcada no
+  menu, sem tirar você da tela.
+- O `BACKLOG.md` só muda pelos subcomandos `add`, `set`, `take`, `release` e `done`: trava o arquivo,
+  relê, grava de uma vez e anota em `backlog.log`; o id novo vem do `Próximo id`. Item reservado por
+  outra sessão (`Sessão:`) é recusado sem `--force`.
+- `--wait` sai com `0` tudo fechado, `10` decisão respondida, `20` tarefa falhou, `30` `--timeout`
+  acabou, `40` sessão descartada pela pessoa, `2` uso errado, `1` arquivo ilegível.
+- Cores só dos tokens da marca (`brand/tokens.json`); com `NO_COLOR` fica sem cor e todo estado segue
+  escrito. Teclas: setas, Enter, Tab, Esc, `x`, `?` e `q`.
+- Segurança: toda pasta de pendências é sua, modo 0700, sem symlink; os arquivos são comuns, seus,
+  0600 e sem escrita de grupo ou outros; o resto é recusado com o comando para corrigir. Nunca `/tmp`.
+  A pendência é só dado JSON: a sessão de IA nunca roda nada dela, quem roda é você, pela tela.
+- A tela usa o Textual (`python-textual`, em `deps/python.txt`). Sem ele, o comando diz como instalar e
+  imprime o texto simples.
 
 ## Completion
 

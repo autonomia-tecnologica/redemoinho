@@ -1,0 +1,335 @@
+"""The `redemoinho backlog` screen (Textual, in the person's terminal): spaces, then a space, then a session.
+
+Three levels, Enter goes down and Esc goes up:
+
+1. Spaces: one row per own repo (`spaces.py`) with its open tasks, open sessions, failures and idle
+   sessions. With a single space, or with `--repo`, the app starts one level below (Esc still goes up
+   when there is more than one space).
+2. A space's main menu: Sessions (pending files, with what is left to decide and run, failures and how
+   long each has been idle) and Tasks (BACKLOG.md items by priority and pillar, with type, size, who
+   holds the item and what blocks it). Tab moves between the two lists. Enter on a session opens it;
+   Enter on a task opens its fields. `x` on a session asks to discard it.
+3. The session (summary and queue) and the task detail.
+
+The app follows the files: once a second it compares each space's fingerprint (pending folder and
+BACKLOG.md) and reads again only what changed. A new failure is said in red and the screen stays where
+it is. Discarding asks for the typed word in a red popup listing the files that go (the log and the
+answers stay). `o` on a space calls the optional opener (an extension point: none is wired by default,
+so the core depends on no session tool). Session screens live in `pending_tui.py`; words in i18n.
+"""
+from rich.text import Text
+from textual.app import App, ComposeResult
+from textual.binding import Binding
+from textual.containers import Vertical, VerticalScroll
+from textual.screen import Screen
+from textual.widgets import Input, Label, ListItem, ListView, Static, TabbedContent, TabPane
+
+import backlog_view as view
+import pending
+import pending_tui as session_ui
+from i18n import t
+
+POLL_SECONDS = 1.0
+
+
+def _row(st, title, detail, color="text", detail_color="muted"):
+    return ListItem(Static(st.text((title + "\n", color, True), ("  " + detail, detail_color, False))))
+
+
+def _empty(st, key):
+    return ListItem(Static(st.text((t(key), "muted", False))), disabled=True)
+
+
+class DiscardScreen(session_ui.DangerScreen):
+    """Red popup before discarding a session: what goes, what stays, and the typed word."""
+
+    def __init__(self, entry, colors):
+        super().__init__({"command": ""}, colors)
+        self.entry = entry
+
+    def compose(self) -> ComposeResult:
+        files = ", ".join(p.name for p in pending.discard_files(self.entry))
+        with Vertical(id="danger"):
+            yield Label(Text("⚠ " + t("backlog.discard.title", session=pending.session_of(self.entry)),
+                             style="bold"))
+            yield Static(Text(t("backlog.discard.files", files=files), style="bold"), id="danger-command")
+            yield Label(Text(t("backlog.discard.keeps")))
+            yield Label(Text(t("pending.danger.hint", word=t("pending.danger.word"))))
+            yield Input(placeholder=t("pending.danger.word"), id="danger-input")
+
+
+class SpacesScreen(Screen):
+    BINDINGS = [Binding("o", "open_space", t("backlog.footer.open")),
+                Binding("q,escape", "app.quit", t("pending.footer.quit"))]
+
+    def compose(self) -> ComposeResult:
+        yield Static(id="head")
+        yield ListView(id="spaces")
+        yield Static(self.app.st.text((t("backlog.spaces.hint"), "muted", False)), id="hint")
+
+    def on_mount(self):
+        self.fill()
+
+    def on_screen_resume(self):
+        self.fill()
+
+    def on_entries(self):
+        self.fill()
+
+    def fill(self):
+        st, app = self.app.st, self.app
+        self.query_one("#head", Static).update(st.text((t("backlog.spaces.title"), "accent", True)))
+        box = self.query_one("#spaces", ListView)
+        index = box.index or 0
+        box.clear()
+        for space in app.spaces:
+            current = app.views[space.name]
+            counts = view.counts(current, app.hours)
+            color = "bad" if counts["failed"] else ("warn" if counts["open"] or counts["stale"] else "text")
+            box.append(_row(st, space.name, view.space_line(current, app.hours), color))
+        box.index = min(index, max(len(app.spaces) - 1, 0))
+        if self.is_current:
+            box.focus()
+
+    def on_list_view_selected(self, event):
+        index = event.list_view.index
+        if index is not None and index < len(self.app.spaces):
+            self.app.push_screen(HomeScreen(self.app.spaces[index]))
+
+    def action_open_space(self):
+        index = self.query_one("#spaces", ListView).index
+        if index is not None and index < len(self.app.spaces):
+            self.app.open_space(self.app.spaces[index])
+
+
+class HomeScreen(session_ui.TabNavigation, Screen):
+    """A space's main menu: the Sessions tab and the Tasks tab (the same tab navigation as a session)."""
+    BINDINGS = [*session_ui.TAB_BINDINGS,
+                Binding("x", "discard", t("backlog.footer.discard")),
+                Binding("escape,q", "back", t("pending.footer.back"))]
+
+    def __init__(self, space):
+        super().__init__()
+        self.space = space
+        self.sessions, self.tasks = [], []
+
+    def compose(self) -> ComposeResult:
+        yield Static(id="head")
+        with TabbedContent(id="home-tabs"):
+            with TabPane(t("backlog.home.sessions", n=0), id="sessions-tab"):
+                yield ListView(id="sessions")
+            with TabPane(t("backlog.home.tasks", n=0), id="tasks-tab"):
+                yield ListView(id="tasks")
+        yield Static(self.app.st.text((t("backlog.home.hint"), "muted", False)), id="hint")
+
+    def on_mount(self):
+        self.fill()
+        self.call_after_refresh(self._first_focus)
+
+    def _first_focus(self):
+        tabs = self.query_one(TabbedContent)
+        tabs.active = "sessions-tab" if self.sessions else "tasks-tab"
+        self.focus_tab()
+
+    def focus_tab(self):
+        active = self.query_one(TabbedContent).active
+        self.query_one("#sessions" if active == "sessions-tab" else "#tasks", ListView).focus()
+
+    def on_screen_resume(self):
+        self.fill()
+
+    def on_entries(self):
+        self.fill()
+
+    def fill(self):
+        st, app = self.app.st, self.app
+        current = app.views[self.space.name]
+        self.query_one("#head", Static).update(st.text(
+            (self.space.name + "\n", "accent", True), (view.space_line(current, app.hours), "muted", False)))
+        self.sessions = list(current.entries)
+        self.tasks = current.items
+        tabs = self.query_one(TabbedContent)
+        for pane, key, count in (("sessions-tab", "backlog.home.sessions", len(self.sessions)),
+                                 ("tasks-tab", "backlog.home.tasks", len(self.tasks))):
+            tabs.get_tab(pane).label = t(key, n=count)
+        rows = []
+        for entry in self.sessions:
+            title, detail = view.session_line(entry, app.hours)
+            failed = entry.readable and pending.failed_tasks(entry.state)
+            stale = pending.stale(entry, app.hours)
+            done = entry.readable and not failed and pending.ready_to_close(entry.state)
+            rows.append(_row(st, title, detail, "bad" if failed else "ok" if done else "text",
+                             "warn" if stale else "muted"))
+        self._fill("#sessions", rows, current.problem and "backlog.home.folder" or "backlog.home.no_sessions")
+        rows = []
+        for item in self.tasks:
+            title, detail = view.task_line(item)
+            rows.append(_row(st, title, detail, "bad" if item.get("pillar") == "segurança" else "text"))
+        self._fill("#tasks", rows, "backlog.home.no_tasks" if current.doc is not None
+                   else "backlog.space.no_backlog")
+
+    def _fill(self, selector, rows, empty_key):
+        box = self.query_one(selector, ListView)
+        index = box.index
+        box.clear()
+        if not rows:
+            box.append(_empty(self.app.st, empty_key))
+            return
+        for row in rows:
+            box.append(row)
+        box.index = min(index or 0, len(rows) - 1)
+
+    def _selected_session(self):
+        box = self.query_one("#sessions", ListView)
+        if box.index is not None and box.index < len(self.sessions):
+            return self.sessions[box.index]
+        return None
+
+    def action_discard(self):
+        entry = self._selected_session()
+        if entry is not None and self.focused is self.query_one("#sessions", ListView):
+            self.app.ask_discard(entry)
+
+    def action_back(self):
+        if len(self.app.screen_stack) <= session_ui.FLOOR:
+            self.app.exit()
+        else:
+            self.app.pop_screen()
+
+    def on_list_view_selected(self, event):
+        index = event.list_view.index
+        if index is None:
+            return
+        if event.list_view.id == "sessions" and index < len(self.sessions):
+            entry = self.sessions[index]
+            if entry.readable:
+                self.app.push_screen(session_ui.DetailScreen(entry, self.app.st))
+        elif event.list_view.id == "tasks" and index < len(self.tasks):
+            self.app.push_screen(TaskScreen(self.space, self.tasks[index]["id"]))
+
+
+class TaskScreen(Screen):
+    """Every field of one task, as the file says it."""
+    BINDINGS = [Binding("escape,q", "app.pop_screen", t("pending.footer.back"))]
+
+    def __init__(self, space, item_id):
+        super().__init__()
+        self.space, self.item_id = space, item_id
+
+    def compose(self) -> ComposeResult:
+        yield VerticalScroll(Static(id="task-text"))
+        yield Static(self.app.st.text((t("backlog.task.hint"), "muted", False)), id="hint")
+
+    def on_mount(self):
+        self.on_entries()
+
+    def on_entries(self):
+        current = self.app.views[self.space.name]
+        item = next((i for i in current.items if i["id"] == self.item_id), None)
+        lines = view.task_detail(item) if item else [t("backlog.task.gone", id=self.item_id)]
+        st = self.app.st
+        self.query_one("#task-text", Static).update(st.text(
+            (lines[0] + "\n\n", "accent", True), ("\n".join(lines[1:]), "text", False)))
+
+
+class BacklogApp(App):
+    TITLE = "redemoinho backlog"
+    CSS = session_ui.CSS + """
+    #home-tabs { height: 1fr; }
+    .section { padding: 0 2; height: 1; }
+    #task-text { padding: 1 2; }
+    """
+
+    def __init__(self, spaces, colors=None, start=None, hours=view.STALE_HOURS, opener=None):
+        super().__init__()
+        self.spaces, self.start, self.hours, self.opener = list(spaces), start, hours, opener
+        colors = session_ui.palette() if colors is None else colors
+        self.st = session_ui.Styles(colors)
+        theme = session_ui.brand_theme(colors)
+        if theme:
+            self.register_theme(theme)
+            self.theme = "redemoinho"
+        self.views, self.marks, self.entries = {}, {}, []
+        self._read_all()
+
+    def _read_all(self):
+        for space in self.spaces:
+            self.views[space.name] = view.load(space)
+            self.marks[space.name] = view.fingerprint(space)
+        self.entries = [e for v in self.views.values() for e in v.entries]
+
+    def on_mount(self):
+        self.busy = False                    # a task owns the terminal: do not touch the screen
+        self.seen = pending.failures(self.entries)
+        if len(self.spaces) > 1:
+            self.push_screen(SpacesScreen())
+        if self.start is not None or len(self.spaces) == 1:
+            self.push_screen(HomeScreen(self.start or self.spaces[0]))
+        self.set_interval(POLL_SECONDS, self.poll)
+
+    def poll(self):
+        if not self.busy and any(view.fingerprint(s) != self.marks[s.name] for s in self.spaces):
+            self.sync()
+
+    def sync(self):
+        """Read every space again, redraw the open screens and say which task failed since the last look."""
+        self._read_all()
+        failed = pending.failures(self.entries)
+        new, self.seen = failed - self.seen, failed
+        for screen in list(self.screen_stack):
+            if hasattr(screen, "on_entries"):
+                screen.on_entries()
+        if new:
+            labels = pending.label_map(self.entries)
+            names = sorted({labels.get((session, task), task) for session, task, _ in new})
+            self.notify(t("pending.failed", tasks=", ".join(names)), severity="error", timeout=20)
+
+    def back_to_list(self):
+        """A session is gone: go back to the menu it was opened from."""
+        while len(self.screen_stack) > session_ui.FLOOR and isinstance(self.screen, session_ui.DetailScreen):
+            self.pop_screen()
+
+    def ask_discard(self, entry):
+        self.push_screen(DiscardScreen(entry, self.st.c),
+                         lambda ok, entry=entry: self.discard(entry) if ok else None)
+
+    # Effects go through these methods, so tests replace them without a terminal.
+    def discard(self, entry):
+        removed = pending.discard(entry)
+        if removed is None:
+            self.notify(t("backlog.discard.refused"), severity="error")
+        else:
+            self.notify(t("backlog.discard.done", count=1))
+        self.back_to_list()
+        self.sync()
+
+    def open_space(self, space):
+        if self.opener is None:
+            self.notify(t("backlog.open.none"), severity="warning")
+            return
+        self.opener(space)
+
+    def record(self, path, key, value):
+        return pending.record_answer(path, key, value)
+
+    def execute(self, path, name, admin=False, danger=False):
+        self.busy = True
+        try:
+            with self.suspend():
+                return pending.run_and_wait(path, name, admin=admin, danger=danger)
+        finally:
+            self.busy = False
+
+    def show_diff(self, path, key):
+        """A review's diff in the pager, with the screen suspended; nothing is written or run but git reads."""
+        self.busy = True
+        try:
+            with self.suspend():
+                pending.show_diff(path, key)
+        finally:
+            self.busy = False
+
+
+def run(spaces, start=None, hours=view.STALE_HOURS):
+    BacklogApp(spaces, start=start, hours=hours).run()
+    return 0
