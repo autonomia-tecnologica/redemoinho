@@ -195,32 +195,55 @@ def _raw_answers(directory, session):
     return found
 
 
-def waiting(decision, done):
-    """Tasks in `after` with no ok result in the log: the decision stays locked while there are any."""
-    return [name for name in decision["after"] if not done.get(name, {}).get("ok")]
+def dead_tasks(spec, given):
+    """Names of commands that can never run: `needs` an answer other than the one given, or `requires` a
+    command that cannot run. Nothing waits for them (the screen hides them, see pending_state.discarded)."""
+    dead = {t["name"] for t in spec["tasks"]
+            if t["needs"] and given.get(t["needs"].partition("=")[0]) not in (None, t["needs"].partition("=")[2])}
+    while True:
+        more = {t["name"] for t in spec["tasks"] if t["name"] not in dead and dead & set(t["requires"])}
+        if not more:
+            return dead
+        dead |= more
 
 
-def _valid(decision, stamp, done):
+def waiting(decision, done, dead=()):
+    """Tasks in `after` with no ok result in the log: the decision stays locked while there are any.
+    A command in `dead` is not waited for: it will never have a result."""
+    return [name for name in decision["after"] if name not in dead and not done.get(name, {}).get("ok")]
+
+
+def _valid(decision, stamp, done, dead=()):
     """Without `after` any answer counts. With it, only an answer written after (strictly) the last ok
     result of each task counts; an answer with no timestamp does not."""
     if not decision["after"]:
         return True
-    if waiting(decision, done) or stamp is None:
+    if waiting(decision, done, dead) or stamp is None:
         return False
-    return all(stamp > done[name]["at"] for name in decision["after"])
+    return all(stamp > done[name]["at"] for name in decision["after"] if name not in dead)
 
 
 def answers(spec, directory):
-    """Valid answer by key, for this session (a locked or stale one does not count)."""
+    """Valid answer by key, for this session (a locked or stale one does not count). Which commands are
+    dead depends on the answers and which answers count depends on the dead ones, so it settles by
+    repeating until nothing changes."""
     raw, done = _raw_answers(directory, spec["session"]), results(directory, spec["session"])
     by = {d["key"]: d for d in spec["decisions"]}
-    return {key: value for key, (value, stamp) in raw.items()
-            if key not in by or _valid(by[key], stamp, done)}
+    dead, given = set(), {}
+    for _ in range(len(spec["tasks"]) + 2):
+        given = {key: value for key, (value, stamp) in raw.items()
+                 if key not in by or _valid(by[key], stamp, done, dead)}
+        now = dead_tasks(spec, given)
+        if now == dead:
+            break
+        dead = now
+    return given
 
 
 def state(spec, directory):
     """Everything the screen shows: the spec plus answers, results, locks and blocks."""
     given, done = answers(spec, directory), results(directory, spec["session"])
+    dead = dead_tasks(spec, given)
     labels = {t["name"]: t["label"] or t["name"] for t in spec["tasks"]}
 
     def satisfied(name):
@@ -240,8 +263,9 @@ def state(spec, directory):
         "schema": SCHEMA, "title": spec["title"], "session": spec["session"], "summary": spec["summary"],
         "done": spec["done"],
         "queue": [dict(q) for q in spec.get("queue", [])],
-        "decisions": [dict(d, answer=given.get(d["key"]), waiting=waiting(d, done),
-                           locked=bool(waiting(d, done)), waiting_labels=[labels[n] for n in waiting(d, done)])
+        "decisions": [dict(d, answer=given.get(d["key"]), waiting=waiting(d, done, dead),
+                           locked=bool(waiting(d, done, dead)),
+                           waiting_labels=[labels[n] for n in waiting(d, done, dead)])
                       for d in spec["decisions"]],
         "tasks": [dict(t, label=labels[t["name"]], command=shlex.join(t["argv"]), admin=is_admin(t),
                        blocked=blocked(t), waiting_tasks=first_open(t), result=done.get(t["name"]))
@@ -257,7 +281,7 @@ def record(spec, directory, key, value):
     value = " ".join(str(value).split())
     if key not in by or not value or (by[key]["options"] and value not in by[key]["options"]):
         return False
-    if waiting(by[key], results(directory, spec["session"])):
+    if waiting(by[key], results(directory, spec["session"]), dead_tasks(spec, answers(spec, directory))):
         return False
     append(Path(directory) / ANSWERS_NAME, f"{spec['session']} {key}={value}\t{_now()}\n")
     return True

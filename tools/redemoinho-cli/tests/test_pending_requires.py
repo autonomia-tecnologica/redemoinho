@@ -94,3 +94,35 @@ class TypedAheadTest(Folder):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DiscardedCommandTest(Folder):
+    """A command released by one answer disappears with another; what waited for it must not stay stuck."""
+
+    D = {"key": "d", "question": "q?", "options": ["sim", "nao"], "recommended": "sim"}
+
+    def parsed(self, tasks, extra=()):
+        return core.parse(spec_of(decisions=[dict(self.D), *extra], tasks=tasks))
+
+    def test_decision_does_not_wait_for_a_discarded_command(self):
+        waiting = {"key": "e", "question": "q?", "options": ["a", "b"], "recommended": "a", "after": ["x"]}
+        spec = self.parsed([task("x", needs="d=sim")], [waiting])
+        self.assertFalse(core.record(spec, self.dir, "e", "a"), "locked while x may still run")
+        self.assertTrue(core.record(spec, self.dir, "d", "nao"))
+        self.assertTrue(core.record(spec, self.dir, "e", "a"), "x was discarded, nothing to wait for")
+        self.assertEqual(core.answers(spec, self.dir)["e"], "a")
+
+    def test_command_requiring_a_discarded_one_is_discarded_too(self):
+        spec = self.parsed([task("x", needs="d=sim"), task("y", requires=["x"]), task("z", requires=["y"])])
+        core.record(spec, self.dir, "d", "nao")
+        import pending_state
+        state = core.state(spec, self.dir)
+        names = [t["name"] for t in pending_state.live_tasks(state)]
+        self.assertEqual(names, [])
+        self.assertEqual(core.dead_tasks(spec, core.answers(spec, self.dir)), {"x", "y", "z"})
+
+    def test_everything_stays_live_with_the_matching_answer(self):
+        spec = self.parsed([task("x", needs="d=sim"), task("y", requires=["x"])])
+        core.record(spec, self.dir, "d", "sim")
+        import pending_state
+        self.assertEqual([t["name"] for t in pending_state.live_tasks(core.state(spec, self.dir))], ["x", "y"])
