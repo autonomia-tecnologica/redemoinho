@@ -64,6 +64,14 @@ nodes:                           # nós com Caddy: nome -> IP na tailnet (o `nod
 authelia:
   upstream: 192.0.2.6:9091      # Authelia da VPS, na tailnet: forward_auth do desktop
 
+# Portas internas: publicadas por uma stack, sem serviço e sem rota no Caddy. O lint (render.py --lint)
+# aceita a porta SÓ quando o compose a publica em 127.0.0.1. Em 0.0.0.0 ou outro IP reprova, mesmo
+# declarada aqui. Porta de serviço não entra nesta lista; o lint das demais portas não muda.
+internal_ports:
+  - name: docker-socket-proxy
+    port: 2375
+    reason: proxy de socket só leitura do beszel-agent (rede do host); publicado só em 127.0.0.1, sem rota.
+
 services:
   - name: jellyfin
     node: nas
