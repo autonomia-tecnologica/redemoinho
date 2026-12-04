@@ -4,10 +4,9 @@ fallback (TASK-180, invertido a pedido da pessoa, 03/10/2026).
 **O Jev lê toda frase, e o matcher determinístico é o apoio.**
 `atchi.nlu.propose` pergunta ao Jev PRIMEIRO (`decide`); o matcher responde
 quando o Jev não tem o que dizer: sem chave, switch desligado, Jev fora do ar,
-um palpite abaixo do piso, ou um rewrite que o matcher não resolve. Antes era o
-contrário: o matcher era o portão e o Jev só via as frases que o matcher já
-tinha RECUSADO (`no_action`/`no_table`), o que fazia das frases "entendidas"
-uma leitura 100% NLU, que é a queixa que motivou a inversão.
+um palpite abaixo do piso, ou um rewrite que o matcher não resolve. Não é o contrário: com o
+matcher como portão, o Jev só veria as frases que o matcher já tinha RECUSADO
+(`no_action`/`no_table`), e as frases "entendidas" ficariam numa leitura 100% NLU.
 
 **O Jev é remoto e SEMPRE opcional** (normativo: `interfaces.md`, "A camada de
 interpretação"): o Atchi funciona inteiro sem ele. Sem rede, sem chave, com o

@@ -65,7 +65,7 @@ def _acted(
         code, answer, table_rows, bullets = _listing(table, args, values, ranges or {}, full_table)
         return code, answer, None, table_rows, bullets
     if action == "view":
-        # THE ROW TRAVELS BACK for a `view` (20/10/2026): the card a
+        # THE ROW TRAVELS BACK for a `view`: the card a
         # conversation draws is the very record the `cli` prints, and the
         # second element is still the engine's own listing of it, unchanged.
         code, answer, found = _viewing(table, args)

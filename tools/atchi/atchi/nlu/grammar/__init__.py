@@ -152,7 +152,7 @@ def split(
     moment = now if now is not None else datetime.now()
     words = text.split()
     folded = [fold(word) for word in words]
-    # A EXPRESSÃO COMPOSTA QUE A FRASE PARTE (20/10/2026): `depois de amanhã`
+    # A EXPRESSÃO COMPOSTA QUE A FRASE PARTE: `depois de amanhã`
     # são três palavras, e o matcher já gastou o `amanhã` delas como a data:
     # o que sobra aqui é `depois de`, e a expressão inteira vence. As frases
     # que a linguagem declara em `PHRASES` são lidas JUNTAS primeiro; a janela
@@ -170,7 +170,7 @@ def split(
             if (start, size) in kept:
                 continue
             piece = " ".join(words[start:start + size])
-            # A HORA PRECISA DE MARCA DE RELÓGIO (20/10/2026): um número
+            # A HORA PRECISA DE MARCA DE RELÓGIO: um número
             # solto no meio do texto não é uma hora: "comprar 2 pães" perdia
             # o `2` para as duas da manhã, e "revisar " perdia o `5`.
             # A hora que a pessoa ESCREVE vem com o relógio junto (`18h`,

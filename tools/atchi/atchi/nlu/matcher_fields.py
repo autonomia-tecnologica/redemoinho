@@ -216,7 +216,7 @@ def temporal(
     hours = list_field(table, "time")
     rest = chunk
     found = False
-    # A HORA É GASTA MESMO SEM CAMPO PARA ELA (20/10/2026): "cria uma tarefa
+    # A HORA É GASTA MESMO SEM CAMPO PARA ELA: "cria uma tarefa
     # comprar pão às 18h" não tem onde guardar as 18h, a tarefa não declara
     # hora, e a hora ficava DENTRO do texto ("comprar pão 18h"). Uma hora
     # dita não é parte do título; é quando, e o quando sem campo é descartado,

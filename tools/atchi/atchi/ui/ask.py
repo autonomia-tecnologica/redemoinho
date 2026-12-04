@@ -104,8 +104,8 @@ class Result:
     # reads `text`, which carries the same rows as the `cli`'s own ASCII.
     table: tuple[list[str], list[list[str]]] | None = None
     # A `list`'s own bullets, one line per row, its TITLE and nothing else,
-    # when the sentence did NOT say "tabela"/"table" (the person's own default,
-    # 03/10/2026). Mutually exclusive with `table`: a `list` fills exactly one
+    # when the sentence did NOT say "tabela"/"table" (the person's own default).
+    # Mutually exclusive with `table`: a `list` fills exactly one
     # of the two, never both and never neither when it found rows.
     bullets: list[str] | None = None
     # The ACTION a bare verb named with nothing to act on, "listar" alone,
@@ -116,7 +116,7 @@ class Result:
     awaiting: str | None = None
     # THE RECORD an action about ONE row left behind (`create`, `edit`,
     # `cancel`, `delete` and `view`) as a CARD a surface draws (the person's
-    # own ask, 20/10/2026: "mostra o objeto inteiro"). `None` for `list` (its
+    # own ask: "mostra o objeto inteiro"). `None` for `list` (its
     # own `table`/`bullets` are the shape), for a demand that
     # WAITED, and for a sentence that answered nothing but a refusal.
     #
@@ -202,7 +202,7 @@ def ask(
         )
 
     written = proposed_text(proposed)
-    # O PRINCIPAL É OBRIGATÓRIO (03/11/2026): um `create` que não o disse (`cria uma
+    # O PRINCIPAL É OBRIGATÓRIO: um `create` que não o disse (`cria uma
     # tarefa pra hoje`) pergunta o que falta, pela pergunta que o matcher já tem, e
     # não grava nada.
     primary = schema.primary(proposed.table)
@@ -212,8 +212,8 @@ def ask(
             tr("nlu.ask.what", text=tables.label(proposed.table, primary)),
             REFUSED,
         )
-    # TODA escrita confirma antes de gravar, em toda porta (03/11/2026; o
-    # `--yes` da cli, 30/11/2026). O "Confirmar" reenvia a frase com
+    # TODA escrita confirma antes de gravar, em toda porta (o
+    # `--yes` da cli). O "Confirmar" reenvia a frase com
     # `confirmed`; a linha que não existe segue o caminho de sempre, que a recusa
     # pelo motor. Uma `edit` de registro existente mostra o diff campo a campo;
     # as outras escritas mostram a proposta que vão executar.

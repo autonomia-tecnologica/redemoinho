@@ -70,7 +70,7 @@ def canonical(text: str, language: str | None = None, *, tolerant: bool = True) 
             return found
     if not tolerant:
         return None
-    # A TOLERÂNCIA É DE UMA PALAVRA (20/10/2026): uma expressão de duas
+    # A TOLERÂNCIA É DE UMA PALAVRA: uma expressão de duas
     # palavras (`me lembra de`, `em andamento`) só se lê INTEIRA, como foi
     # escrita. A distância de uma letra sobre uma frase junta palavras que não
     # são a mesma (`conclui a` está a duas edições de `concluída`, e uma janela
@@ -80,7 +80,7 @@ def canonical(text: str, language: str | None = None, *, tolerant: bool = True) 
     # palavra.
     if " " in spoken:
         return None
-    # A PALAVRA CURTA É CONTEÚDO, E NÃO UM ERRO DE DIGITAÇÃO (20/10/2026):
+    # A PALAVRA CURTA É CONTEÚDO, E NÃO UM ERRO DE DIGITAÇÃO:
     # `vem` está a uma letra de `sem` e virava partícula: a tolerância apagava
     # o texto que a pessoa escreveu. O erro de digitação é de quem digitou uma
     # palavra LONGA; abaixo do piso, a distância de uma letra é a distância
@@ -105,7 +105,7 @@ def nearest(word: str, pairs: dict[str, str]) -> str | None:
     for expression, canonical in pairs.items():
         if abs(len(expression) - len(word)) > TYPO_DISTANCE:
             continue
-        # A LETRA QUE NÃO SE PERDE NA FRENTE (20/10/2026): `pagar` está a uma
+        # A LETRA QUE NÃO SE PERDE NA FRENTE: `pagar` está a uma
         # letra de `apagar`, e não é o dedo que escorregou: é uma palavra
         # corrente da língua, que o vocabulário passou a conhecer ao ganhar a
         # vizinha. O erro de digitação troca, come ou repete uma letra DENTRO

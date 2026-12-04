@@ -101,7 +101,7 @@ def _require(table: str, row: dict) -> None:
     fields = declared.get("fields")
     if not isinstance(fields, dict):
         return
-    # O CAMPO PRINCIPAL é obrigatório em toda tabela que o declara (03/11/2026): uma
+    # O CAMPO PRINCIPAL é obrigatório em toda tabela que o declara: uma
     # linha sem o título que a nomeia não nasce, em nenhuma porta.
     main = schema.primary(table)
     for name, field in fields.items():
