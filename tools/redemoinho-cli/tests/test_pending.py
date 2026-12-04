@@ -306,6 +306,67 @@ PY
 """
 
 
+ALTERNATIVES = """#!/usr/bin/env bash
+export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
+exec python3 - "$@" <<'PY'
+import sys
+sys.path.insert(0, {template!r})
+from pendencia import Pending
+p = Pending("Alternativas", "alt-1")
+p.decision("destino", "Onde fica?", ["nas", "github"], recommended="nas")
+p.task("para_nas", "vai para o NAS", ["true"], needs="destino=nas", label="Envia ao NAS")
+p.task("para_github", "vai para o GitHub", ["true"], needs="destino=github", label="Envia ao GitHub")
+p.main()
+PY
+"""
+
+
+class DiscardedTest(PendingFixture):
+    """A task that waits for an option the person did not pick is hidden and does not block closing."""
+
+    def setUp(self):
+        super().setUp()
+        self.path.write_text(ALTERNATIVES.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
+
+    def names(self, tasks):
+        return [task["name"] for task in tasks]
+
+    def test_both_alternatives_stay_until_the_decision_is_answered(self):
+        state = pending.read_state(self.path).state
+        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas", "para_github"])
+        self.assertEqual(pending.summary(state)["tasks"], 2)
+        self.assertFalse(pending.ready_to_close(state))
+
+    def test_the_other_alternative_is_discarded_and_the_pending_can_close(self):
+        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
+        state = pending.read_state(self.path).state
+        github = next(t for t in state["tasks"] if t["name"] == "para_github")
+        self.assertTrue(pending.discarded(state, github))
+        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas"])
+        self.assertEqual(pending.summary(state)["tasks"], 1)          # the discarded one is not a task left
+        self.assertFalse(pending.ready_to_close(state))               # the picked one still has to run
+        subprocess.run(["bash", str(self.path), "para_nas"], capture_output=True, check=True)
+        self.assertTrue(pending.ready_to_close(pending.read_state(self.path).state))
+
+    @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+    def test_screen_lists_only_the_picked_alternative(self):
+        import pending_tui
+        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
+        app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                await pilot.press("tab", "tab")                       # decisions -> commands
+                await pilot.pause(0.3)
+                items = [str(c.query_one("Static").render()) for c in app.screen.query_one("#task-list").children]
+                self.assertEqual(len(items), 1)
+                self.assertTrue(items[0].startswith("Envia ao NAS"), items)
+
+        asyncio.run(drive())
+
+
 class PagerTest(PendingFixture):
     """Live output and pager choice, without a terminal (the pty test is LiveTerminalTest)."""
 
@@ -346,10 +407,11 @@ class PagerTest(PendingFixture):
     def test_long_output_opens_the_pager_and_keeps_the_tasks_code(self):
         code, seen = self.run_with_output(lines=200, rows=24)
         self.assertEqual(code, 3)
-        typescript = seen["page"][0][-1]
-        self.assertEqual(seen["page"], [["less", "-R", typescript]])
+        shown = seen["page"][0][-1]
+        self.assertEqual(seen["page"], [["less", "-R", shown]])
         self.assertEqual(seen["caller"][1], {})          # stdin and stdout stay on the terminal
-        self.assertFalse(Path(typescript).exists())      # the temporary output is removed
+        self.assertFalse(Path(shown).exists())           # the cleaned copy is removed
+        self.assertEqual(list(self.dir.glob(".saida-*")), [])   # and so is the typescript
 
     def test_output_that_fits_opens_no_pager(self):
         code, seen = self.run_with_output(lines=24, rows=24, code=0)
@@ -360,6 +422,46 @@ class PagerTest(PendingFixture):
         typescript.write_text("Script started on a\noi\r\n\nScript done on b\n", encoding="utf-8")
         self.assertEqual(pending.output_lines(typescript), 1)
         self.assertEqual(pending.output_lines(self.dir / "missing"), 0)
+
+    def test_pager_text_keeps_only_the_last_version_of_a_progress_line(self):
+        raw = ("Script started on x\n"
+               "Counting objects:   1% (4/321)\rCounting objects:  50% (161/321)\r"
+               "Counting objects: 100% (321/321), done.\r\nWriting objects: done\r\n"
+               "Script done on y\n")
+        self.assertEqual(pending.pager_text(raw),
+                         "Counting objects: 100% (321/321), done.\nWriting objects: done")
+        self.assertNotIn("\r", pending.pager_text(raw))
+
+    def test_pager_text_drops_escapes_that_are_not_colors_and_keeps_colors(self):
+        raw = "\x1b[31mvermelho\x1b[0m\r\n\x1b[Kremote: pronto\x1b[K\r\n\x1b]0;titulo\x07fim\r\n"
+        self.assertEqual(pending.pager_text(raw), "\x1b[31mvermelho\x1b[0m\nremote: pronto\nfim")
+
+    def test_progress_updates_do_not_count_as_lines_nor_open_the_pager(self):
+        typescript = self.dir / "ts"
+        body = "".join(f"Counting objects: {i}% ({i}/100)\r" for i in range(100))
+        typescript.write_bytes(f"Script started on a\n{body}done\r\n\nScript done on b\n".encode())
+        self.assertEqual(pending.output_lines(typescript), 1)          # one line, not 100
+        self.assertEqual(pending.read_typescript(self.dir / "missing"), "")
+
+    def test_a_push_like_output_that_fits_after_cleaning_opens_no_pager(self):
+        seen = {"page": []}
+
+        def caller(argv, **kwargs):
+            progress = "".join(f"Counting objects: {i}% ({i}/321)\r" for i in range(321))
+            Path(argv[-1]).write_bytes(f"Script started on x\n{progress}done\r\n\nScript done on y\n".encode())
+            return 0
+
+        pending.run_task(self.path, "eco", caller=caller, page=lambda a: seen["page"].append(a) or 0,
+                         pager=["less", "-R"], rows=24)
+        self.assertEqual(seen["page"], [])               # 321 updates are one line: it fits
+
+    def test_task_label_falls_back_to_the_id(self):
+        self.assertEqual(pending.task_label({"name": "eco", "label": "Diz oi"}), "Diz oi")
+        self.assertEqual(pending.task_label({"name": "eco"}), "eco")
+        state = {"tasks": [{"name": "a", "label": "Roda a", "result": {"ok": False}},
+                           {"name": "b", "result": {"ok": False}},
+                           {"name": "c", "label": "Roda c", "tolerate_failure": True, "result": {"ok": False}}]}
+        self.assertEqual(pending.failed_labels(state), ["Roda a", "b"])    # tolerated failure does not count
 
     def test_admin_runs_live_without_pager(self):
         calls = []
@@ -388,7 +490,8 @@ class PagerTest(PendingFixture):
             Path(argv[-1]).read_text(encoding="utf-8", errors="replace")) or 0, pager=["cat"], rows=0)
         self.assertEqual(code, 3)
         self.assertIn("oi", shown[0])
-        self.assertIn('COMMAND_EXIT_CODE="3"', shown[0])
+        self.assertNotIn("COMMAND_EXIT_CODE", shown[0])      # the script footer stays out of the pager
+        self.assertNotIn("Script started", shown[0])
         self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
 
 
@@ -533,6 +636,43 @@ class FollowScreenTest(GatedFixture):
                 self.assertEqual(self.notes, [])
 
         asyncio.run(drive())
+
+
+@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+class LabelScreenTest(PendingFixture):
+    """The screen shows the label (verb first) and never the session id or the task id alone."""
+
+    def setUp(self):
+        super().setUp()
+        text = SCRIPT.replace('p.task("eco", "diz oi", ["true"])',
+                              'p.task("eco", "diz oi", ["true"], label="Diz oi ao mundo")')
+        self.path.write_text(text.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
+
+    def test_list_hides_the_session_id_and_commands_show_the_label(self):
+        import pending_tui
+        app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                row = str(app.screen.query_one("#entries").children[0].query_one("Static").render())
+                self.assertIn("Demo", row)
+                self.assertNotIn("demo-1", row)                      # the session id is internal
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                await pilot.press("tab")
+                await pilot.pause(0.3)
+                item = str(app.screen.query_one("#task-list").children[0].query_one("Static").render())
+                self.assertTrue(item.startswith("Diz oi ao mundo"), item)
+
+        asyncio.run(drive())
+
+    def test_state_carries_label_and_waiting_labels(self):
+        state = pending.read_state(self.path).state
+        eco = next(t for t in state["tasks"] if t["name"] == "eco")
+        adm = next(t for t in state["tasks"] if t["name"] == "adm")
+        self.assertEqual((eco["label"], adm["label"]), ("Diz oi ao mundo", "adm"))   # no label: the id
+        labels = pending.label_map(pending.discover(self.dir))
+        self.assertEqual(labels[("demo-1", "eco")], "Diz oi ao mundo")
 
 
 @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
