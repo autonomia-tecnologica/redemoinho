@@ -234,7 +234,6 @@ def parse(data):
     written, base = _queue_items(data) if schema == SCHEMA else _legacy_items(data)
     decisions = [item for item in written if item["kind"] != "command"]
     tasks = [item for item in written if item["kind"] == "command"]
-    _refuse_dead_links(decisions, tasks)
     try:
         ordered = pending_queue.order([pending_queue.node(item) for item in base],
                                       pending_queue.prerequisites(decisions, tasks))
@@ -246,22 +245,6 @@ def parse(data):
             "summary": summary.strip(), "done": done, "decisions": decisions,
             "tasks": [by[node] for node in ordered if by[node]["kind"] == "command"],
             "queue": [{"kind": by[node]["kind"], "id": node[1]} for node in ordered]}
-
-
-def _refuse_dead_links(decisions, tasks):
-    """A command with `needs` is discarded when the decision is answered with another option, so it never
-    runs ok. Whatever waits for it (`requires` or `after`) would wait for something that is gone."""
-    conditional = {t["name"]: t["needs"] for t in tasks if t["needs"]}
-    for task in tasks:
-        for name in task["requires"]:
-            if name in conditional and task["needs"] != conditional[name]:
-                raise SpecError(f"{task['name']}.requires: {name} runs only with needs {conditional[name]!r}; "
-                                f"{task['name']} must carry the same needs, or it waits for a command that may be discarded")
-    for item in decisions:
-        for name in item.get("after") or []:
-            if name in conditional:
-                raise SpecError(f"{item['key']}.after: {name} runs only with needs {conditional[name]!r}; "
-                                "a decision cannot wait for a command that may be discarded")
 
 
 def _queue_items(data):
