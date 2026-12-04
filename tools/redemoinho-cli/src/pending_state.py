@@ -31,10 +31,13 @@ def discarded(state, task):
     """True for a task that waits for a decision already answered with another value: an alternative the
     person did not pick. It never runs, so the screen hides it and the counters leave it out."""
     key, _, value = (task.get("needs") or "").partition("=")
-    if not key:
-        return False
     answers = {item["key"]: item.get("answer") for item in state.get("decisions", [])}
-    return answers.get(key) is not None and answers[key] != value
+    if key and answers.get(key) is not None and answers[key] != value:
+        return True
+    # A command that requires a discarded one can never run either.
+    by_name = {t["name"]: t for t in state.get("tasks", [])}
+    return any(name in by_name and name != task.get("name") and discarded(state, by_name[name])
+               for name in task.get("requires") or [])
 
 
 def live_tasks(state):
