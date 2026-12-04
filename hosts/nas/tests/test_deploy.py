@@ -221,7 +221,7 @@ class ManifestTests(unittest.TestCase):
     def test_real_manifest_declares_nas_layers(self) -> None:
         manifest = load_manifest(HOSTS_NAS / "deploy.example.yaml")
         self.assertEqual(manifest.ssh, "nas")
-        self.assertEqual([repo.name for repo in manifest.repos], ["core", "media", "instance"])
+        self.assertEqual([repo.name for repo in manifest.repos], ["core", "media", "extras", "instance"])
         self.assertEqual(manifest.repo("core").path, "/srv/redemoinho")
         self.assertEqual(
             manifest.repo("core").remote,
@@ -235,7 +235,17 @@ class ManifestTests(unittest.TestCase):
             "/CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git",
         )
         self.assertEqual(manifest.repo("instance").path, "/srv/redemoinho-instancia")
+        self.assertEqual(manifest.repo("extras").path, "/srv/redemoinho-extras")
         self.assertEqual(manifest.repo("core").local, HOSTS_NAS.parents[1])
+
+        for kind in ("service", "timer"):
+            worker = next(
+                unit for unit in manifest.units if unit.name == f"subtitle-fix-worker.{kind}"
+            )
+            self.assertEqual(worker.repo.name, "extras")
+            self.assertEqual(
+                worker.source, f"media/services/media/systemd/subtitle-fix-worker.{kind}"
+            )
 
         gluetun = next(unit for unit in manifest.units if unit.name == "gluetun-watch.service")
         self.assertEqual(gluetun.repo.name, "media")
