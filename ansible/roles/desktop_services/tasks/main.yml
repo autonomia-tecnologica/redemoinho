@@ -22,7 +22,9 @@
       ansible.builtin.systemd_service:
         scope: user
         daemon_reload: true
-      when: desktop_services_links is changed
+      # Sempre (nao so quando o link muda): a unit e symlink para o repo, e editar o arquivo sem trocar
+      # o link deixaria o systemd com a versao antiga.
+      when: not ansible_check_mode
 
     # Unit que estourou o StartLimit (ex.: mount por ssh sem chave no agente) recusa novo start com
     # "attempted too often" mesmo depois da causa corrigida. Zera o contador so das que se pede ligar;

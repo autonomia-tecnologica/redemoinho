@@ -80,14 +80,13 @@ class SpacesScreen(Screen):
         st, app = self.app.st, self.app
         self.query_one("#head", Static).update(st.text((t("backlog.spaces.title"), "accent", True)))
         box = self.query_one("#spaces", ListView)
-        index = box.index or 0
-        box.clear()
+        rows = []
         for space in app.spaces:
             current = app.views[space.name]
             counts = view.counts(current, app.hours)
             color = "bad" if counts["failed"] else ("warn" if counts["open"] or counts["stale"] else "text")
-            box.append(_row(st, space.name, view.space_line(current, app.hours), color))
-        box.index = min(index, max(len(app.spaces) - 1, 0))
+            rows.append(_row(st, space.name, view.space_line(current, app.hours), color))
+        session_ui.refill(box, rows)
         if self.is_current:
             box.focus()
 
@@ -169,15 +168,7 @@ class HomeScreen(session_ui.TabNavigation, Screen):
                    else "backlog.space.no_backlog")
 
     def _fill(self, selector, rows, empty_key):
-        box = self.query_one(selector, ListView)
-        index = box.index
-        box.clear()
-        if not rows:
-            box.append(_empty(self.app.st, empty_key))
-            return
-        for row in rows:
-            box.append(row)
-        box.index = min(index or 0, len(rows) - 1)
+        session_ui.refill(self.query_one(selector, ListView), rows, _empty(self.app.st, empty_key))
 
     def _selected_session(self):
         box = self.query_one("#sessions", ListView)
