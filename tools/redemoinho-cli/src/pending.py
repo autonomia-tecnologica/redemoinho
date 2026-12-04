@@ -23,8 +23,8 @@ from pathlib import Path
 import pending_core as core
 import pending_queue as queue
 from pending_state import (  # noqa: F401  (the pure state rules; the screen reads them through here)
-    SECURITY, decision_failed, discarded, failed_decisions, failed_tasks, is_danger, live_tasks, missing_answers,
-    ready_to_close, runnable, summary,
+    SECURITY, decision_failed, discarded, failed_decisions, failed_tasks, finished, is_danger, live_tasks,
+    missing_answers, ready_to_close, runnable, summary,
 )
 from i18n import t
 

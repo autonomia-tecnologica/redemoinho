@@ -163,11 +163,12 @@ class SessionScreenTest(PendingFixture):
             async with app.run_test(size=(100, 36)) as pilot:
                 await pilot.pause(0.3)
                 box = app.screen.query_one("#sessions")
-                self.assertEqual(len(box), 1)
-                self.assertTrue(box.children[0].has_class("-highlight"))
+                self.assertEqual(len(box), 2)                 # the section title, then the one session
+                self.assertEqual(box.index, 1)                # the cursor skips the title
+                self.assertTrue(box.children[1].has_class("-highlight"))
                 app.screen.fill()
                 await pilot.pause(0.3)
-                self.assertTrue(box.children[0].has_class("-highlight"))   # the refresh keeps it selected
+                self.assertTrue(box.children[1].has_class("-highlight"))   # the refresh keeps it selected
 
         asyncio.run(drive())
 
@@ -177,12 +178,12 @@ class SessionScreenTest(PendingFixture):
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
-                await pilot.press("down")
+                await pilot.press("down")                      # rows: title, first session, second session
                 app.screen.fill()
                 await pilot.pause(0.3)
                 box = app.screen.query_one("#sessions")
-                self.assertEqual(box.index, 1)
-                self.assertTrue(box.children[1].has_class("-highlight"))
+                self.assertEqual(box.index, 2)
+                self.assertTrue(box.children[2].has_class("-highlight"))
 
         asyncio.run(drive())
 
