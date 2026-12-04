@@ -38,6 +38,16 @@ def failed_session(entry):
     return entry.readable and bool(pending.failed_tasks(entry.state) or pending.failed_decisions(entry.state))
 
 
+def merits_attention(view):
+    """The one rule of "worth a look" for a space, pure over its view: it has an open task, or a session that
+    is not finished (open, failed, idle, with a decision or a command left, or unreadable). A finished
+    session does not count (item 394: it only shows under Sessões). A pending folder that cannot be trusted
+    counts too, since its sessions cannot be seen. The core is judged by this same rule as any own repo."""
+    if view.items or view.problem:
+        return True
+    return any(not is_finished(entry) for entry in view.entries)
+
+
 def load(space):
     problem = pending.folder_problem(space.pending) or ""
     entries = [] if problem else pending.discover(space.pending)

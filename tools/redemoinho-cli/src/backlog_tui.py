@@ -2,9 +2,10 @@
 
 Three levels, Enter goes down and Esc goes up:
 
-1. Spaces: one row per own repo (`spaces.py`) with its open tasks, open sessions, failures and idle
-   sessions. With a single space, or with `--repo`, the app starts one level below (Esc still goes up
-   when there is more than one space).
+1. Spaces: one row per own repo (`spaces.py`) that merits a look (`backlog_view.merits_attention`: an open
+   task or a session not finished), with its open tasks, open sessions, failures and idle sessions. `a`
+   shows every space too, and the head says how many are hidden. With one space that merits a look, or
+   with `--repo`, the app starts one level below (Esc still goes up when there is more than one space).
 2. A space's main menu: Sessions (pending files, with what is left to decide and run, failures and how
    long each has been idle) and Tasks (BACKLOG.md items by priority and pillar, with type, size, who
    holds the item and what blocks it). Tab moves between the two lists. Enter on a session opens it;
@@ -64,8 +65,15 @@ class DiscardScreen(session_ui.DangerScreen):
 
 
 class SpacesScreen(Screen):
+    """The first level: one row per space that merits a look (`backlog_view.merits_attention`), or every space
+    after `a`. The head says how many are hidden; with none to look at, it says so and shows the key."""
     BINDINGS = [Binding("o", "open_space", t("backlog.footer.open")),
+                Binding("a", "toggle_all", t("backlog.footer.all")),
                 Binding("q,escape", "app.quit", t("pending.footer.quit"))]
+
+    def __init__(self):
+        super().__init__()
+        self.listed = []            # the spaces in the rows, in order; the cursor indexes this list
 
     def compose(self) -> ComposeResult:
         yield Static(id="head")
@@ -83,27 +91,34 @@ class SpacesScreen(Screen):
 
     def fill(self):
         st, app = self.app.st, self.app
-        self.query_one("#head", Static).update(st.text((t("backlog.spaces.title"), "accent", True)))
+        self.listed = app.shown_spaces()
+        status = t("backlog.spaces.all") if app.show_all else t("backlog.spaces.hidden", n=len(app.hidden_spaces()))
+        self.query_one("#head", Static).update(st.text((t("backlog.spaces.title"), "accent", True),
+                                                       ("\n" + status, "muted", False)))
         box = self.query_one("#spaces", ListView)
         rows = []
-        for space in app.spaces:
+        for space in self.listed:
             current = app.views[space.name]
             counts = view.counts(current, app.hours)
             color = "bad" if counts["failed"] else ("warn" if counts["open"] or counts["stale"] else "text")
             rows.append(_row(st, space.name, view.space_line(current, app.hours), color))
-        session_ui.refill(box, rows)
+        session_ui.refill(box, rows, None if rows else _empty(st, "backlog.spaces.nothing"))
         if self.is_current:
             box.focus()
 
     def on_list_view_selected(self, event):
         index = event.list_view.index
-        if index is not None and index < len(self.app.spaces):
-            self.app.push_screen(HomeScreen(self.app.spaces[index]))
+        if index is not None and index < len(self.listed):
+            self.app.push_screen(HomeScreen(self.listed[index]))
 
     def action_open_space(self):
         index = self.query_one("#spaces", ListView).index
-        if index is not None and index < len(self.app.spaces):
-            self.app.open_space(self.app.spaces[index])
+        if index is not None and index < len(self.listed):
+            self.app.open_space(self.listed[index])
+
+    def action_toggle_all(self):
+        self.app.show_all = not self.app.show_all
+        self.fill()
 
 
 class HomeScreen(session_ui.TabNavigation, Screen):
@@ -270,7 +285,7 @@ class BacklogApp(App):
     #task-text { padding: 1 2; }
     """
 
-    def __init__(self, spaces, colors=None, start=None, hours=view.STALE_HOURS, opener=None):
+    def __init__(self, spaces, colors=None, start=None, hours=view.STALE_HOURS, opener=None, show_all=False):
         super().__init__()
         self.spaces, self.start, self.hours, self.opener = list(spaces), start, hours, opener
         colors = session_ui.palette() if colors is None else colors
@@ -280,6 +295,7 @@ class BacklogApp(App):
             self.register_theme(theme)
             self.theme = "redemoinho"
         self.views, self.marks, self.entries = {}, {}, []
+        self.show_all = show_all             # `a` on the spaces screen (or `--all`): every space, not only those to look at
         self._read_all()
 
     def _read_all(self):
@@ -288,12 +304,21 @@ class BacklogApp(App):
             self.marks[space.name] = view.fingerprint(space)
         self.entries = [e for v in self.views.values() for e in v.entries]
 
+    def shown_spaces(self):
+        """The spaces the first level lists: those that merit a look, or all of them after `a`."""
+        return [s for s in self.spaces if self.show_all or view.merits_attention(self.views[s.name])]
+
+    def hidden_spaces(self):
+        return [s for s in self.spaces if not view.merits_attention(self.views[s.name])]
+
     def on_mount(self):
         self.busy = False                    # a task owns the terminal: do not touch the screen
         self.seen = pending.failures(self.entries)
-        if len(self.spaces) > 1:
+        # One space that merits a look opens straight on its menu, as before; otherwise the first level shows
+        # (also for a single space that is empty: the core is not special, it says "nada para olhar").
+        if len(self.spaces) > 1 or (self.start is None and not self.shown_spaces()):
             self.push_screen(SpacesScreen())
-        if self.start is not None or len(self.spaces) == 1:
+        if self.start is not None or (len(self.spaces) == 1 and self.shown_spaces()):
             self.push_screen(HomeScreen(self.start or self.spaces[0]))
         self.set_interval(POLL_SECONDS, self.poll)
 
@@ -360,6 +385,6 @@ class BacklogApp(App):
             self.busy = False
 
 
-def run(spaces, start=None, hours=view.STALE_HOURS):
-    BacklogApp(spaces, start=start, hours=hours).run()
+def run(spaces, start=None, hours=view.STALE_HOURS, show_all=False):
+    BacklogApp(spaces, start=start, hours=hours, show_all=show_all).run()
     return 0

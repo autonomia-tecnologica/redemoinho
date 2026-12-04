@@ -6,7 +6,7 @@ with the same arguments, so `--plain`, `--check` and `--wait` keep their exit co
 
     [--repo NOME] [--stale-hours H]   space and idle limit; without --repo, the repo of the current folder
     --plain | --check <arquivo> | --wait [<sessão>] [--timeout SEG]
-    spaces | list | check | parallel | show N | dir | handoff
+    spaces [--all] | list | check | parallel | show N | dir | handoff
     add "Título" Campo=valor ... [--refine] | set N Campo valor | take N | release N | done N
     discard <sessão> | discard --stale     (the person only: needs a terminal and the typed word)
 
@@ -74,6 +74,7 @@ def main(rest, cwd=None, reader=input, interactive=None):
         hours = float(_take_option(args, "--stale-hours", view.STALE_HOURS))
         session = _take_option(args, "--session") or os.environ.get(SESSION_ENV, "")
         force = _take_option(args, "--force", flag=True)
+        show_all = _take_option(args, "--all", flag=True)
     except ValueError:
         return _usage()
     if args[:1] == ["--check"]:
@@ -88,8 +89,9 @@ def main(rest, cwd=None, reader=input, interactive=None):
     try:
         if handler is not None:
             return handler(space, more, session=session, force=force, hours=hours, known=known,
-                           reader=reader, interactive=sys.stdin.isatty() if interactive is None else interactive)
-        return _sessions(space, args, hours=hours, known=known, explicit=bool(repo))
+                           reader=reader, show_all=show_all,
+                           interactive=sys.stdin.isatty() if interactive is None else interactive)
+        return _sessions(space, args, hours=hours, known=known, explicit=bool(repo), show_all=show_all)
     except ValueError:
         return _usage()
     except store.StoreError as refused:
@@ -97,7 +99,7 @@ def main(rest, cwd=None, reader=input, interactive=None):
         return 1
 
 
-def _sessions(space, args, hours, known, explicit):
+def _sessions(space, args, hours, known, explicit, show_all=False):
     """The pending flags and the screen."""
     problem = pending.folder_problem(space.pending)
     if problem:
@@ -117,7 +119,8 @@ def _sessions(space, args, hours, known, explicit):
         print(view.plain(view.load(space), hours))
         return 1
     import backlog_tui  # local: Textual is optional and loads only when the screen opens
-    return backlog_tui.run(known, start=space if explicit or len(known) == 1 else None, hours=hours)
+    return backlog_tui.run(known, start=space if explicit or len(known) == 1 else None, hours=hours,
+                           show_all=show_all)
 
 
 def _doc(space):
@@ -180,10 +183,18 @@ def cmd_show(space, more, **_):
     return 0
 
 
-def cmd_spaces(space, more, known, hours, **_):
-    for each in known:
+def cmd_spaces(space, more, known, hours, show_all=False, **_):
+    """The first level as text, by the screen's rule: only the repos that merit a look, `--all` for every one."""
+    loaded = [(each, view.load(each)) for each in known]
+    hidden = sum(1 for _each, current in loaded if not view.merits_attention(current))
+    shown = [(each, current) for each, current in loaded if show_all or view.merits_attention(current)]
+    for each, current in shown:
         mark = "*" if each == space else " "
-        print(f"{mark} {each.name}\t{view.space_line(view.load(each), hours)}")
+        print(f"{mark} {each.name}\t{view.space_line(current, hours)}")
+    if not shown:
+        print(t("backlog.spaces.plain_nothing"))
+    elif hidden and not show_all:
+        print(t("backlog.spaces.plain_hidden", n=hidden))
     return 0
 
 

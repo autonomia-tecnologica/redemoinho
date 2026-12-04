@@ -80,7 +80,7 @@ redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que
 redemoinho backlog --plain                   # texto: sessões, sessões paradas e tarefas
 redemoinho backlog --check <arquivo.json>    # valida uma pendência e mostra a ordem da fila
 redemoinho backlog --wait [<sessão>] [--timeout SEG]
-redemoinho backlog spaces | list | check | parallel | show N | dir
+redemoinho backlog spaces [--all] | list | check | parallel | show N | dir
 redemoinho backlog add "Título" Campo=valor ... [--refine] | set N Campo valor
 redemoinho backlog take N | release N | done N   # --session <slug> ou REDEMOINHO_SESSION; --force
 redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
