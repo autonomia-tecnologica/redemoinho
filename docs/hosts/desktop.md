@@ -1,8 +1,10 @@
-# desktop: serviços, Caddy, backup e alertas
+# desktop: serviços, Caddy (legado), backup e alertas
 
-O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. o Caddy do desktop volta a
-servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); fica desligado até lá. Para ligar, `systemctl --user link` +
-`enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
+O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`ARCH.md`), o
+desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O Caddy deste
+desktop (`caddy.service` e `caddy-sync.timer`) ainda existe só para a rota `opencode.` (servidor web do
+OpenCode, seção "OpenCode remoto"); o dono dessa rota é pergunta aberta (item 393), e a seção "Caddy do
+desktop" diz o estado. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
 `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` (Radicale), `syncthing.` (Syncthing) `immich.` e `languagetool.` pelo próprio Caddy (`desktop-nas.caddy`,
 `caddy-sync --node nas`); `map.`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
@@ -26,7 +28,8 @@ Esta pasta é dona do que roda nesta máquina:
   e avisa (saída 1) quando a VL805 não está sozinha no grupo; diagnóstico do passthrough.
 - `etc/default/grub`: fonte versionada do `/etc/default/grub`, com `amd_iommu=on iommu=pt` e a VL805
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
-- `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
+- `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário. No desktop é legado
+  (só o `opencode.`); no NAS o mesmo unit roda com `--node nas` (drop-in `hosts/nas/`), e esse uso fica.
 - `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
   em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`).
 - `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
@@ -85,7 +88,10 @@ passthrough não está pronto sem isolamento.
 
 ## Caddy do desktop
 
-**Ligado de novo**, servindo só `opencode.`.
+**Legado, em saída.** Pela decisão do arquiteto (`ARCH.md`) o desktop não roda Caddy. Este Caddy serve hoje
+só `opencode.`, e o estado de ligado ou desligado diverge entre os docs (aqui e em `docs/glossario.md`); não
+foi verificado no host. Nada foi desligado nem apagado: o dono novo da rota `opencode.` é a pergunta do
+item 393. Enquanto isso, o texto abaixo descreve como ele funciona.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
 

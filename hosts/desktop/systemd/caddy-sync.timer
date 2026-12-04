@@ -1,6 +1,6 @@
 # Dispara caddy-sync.service a cada 2 min (e 2 min após o login). Ver caddy-sync.service.
 [Unit]
-Description=Recalcula gates de IP do Caddy do desktop a cada 2 min
+Description=Recalcula gates de IP do Caddy de nó a cada 2 min (desktop: legado)
 
 [Timer]
 OnBootSec=2min

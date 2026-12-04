@@ -334,7 +334,7 @@ Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
 ### Desktop (máquina)
 
 O computador principal da pessoa, com Arch Linux e Sway. Ele é o nó `tag:homedesktop` da tailnet e tem
-o próprio Caddy, que hoje não atende rota ativa (o acesso remoto ao OpenCode está desligado). Fica em `hosts/desktop/`.
+pela decisão do arquiteto, não roda Caddy: a entrada da rede é o Caddy do NAS. Sobra um Caddy legado nele, só para o OpenCode (dono pendente). Fica em `hosts/desktop/`.
 
 Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
 
@@ -626,7 +626,7 @@ Aprofundar: [`services/beszel.md`](services/beszel.md).
 ### Caddy
 
 Servidor web e proxy reverso: recebe o pedido de `nome.dominio`, confere o login e o gate de IP admin,
-e repassa para o serviço certo. Cada nó tem o seu, em `services/caddy/`, e os hosts são declarados em
+e repassa para o serviço certo. A entrada da rede é o do NAS (alternativa: a VPS); o compose é `services/caddy/`, e os hosts são declarados em
 `hosts/desktop/services.yaml`.
 
 Aprofundar: [`services/caddy.md`](services/caddy.md).

@@ -189,7 +189,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 |---|---|---|---|
 | identidade `admin` | Authelia, tailnet, provedores de DNS e backup, chaves SSH, CA do painel | acesso total ao ambiente; comprometer a identidade é takeover | `admin` |
 | credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
-| `desktop` | estação principal, chaves SSH e CA, config do Caddy e do OpenCode, agente de IA, dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
+| `desktop` | estação principal, chaves SSH e CA, config do Caddy legado (só opencode; o desktop não roda Caddy, o NAS é a entrada) e do OpenCode, agente de IA, dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
 | `mobile` | Android da casa, apps de alerta e painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
 | `nas` | discos, stacks, Biblioteca, Immich, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
 | `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |

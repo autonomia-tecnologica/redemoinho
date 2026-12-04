@@ -1,22 +1,25 @@
 # Catálogo dos serviços do desktop (dono: hosts/desktop/). Só os serviços que rodam
 # nesta máquina; as apps da VPS, pessoas, grupos e tags são da hosts/vps/.
 #
-# Fonte única dos serviços: `scripts/render.py` (desta pasta) gera daqui o desktop.caddy,
-# o Caddy do desktop. hosts/vps/scripts/render.py LÊ este arquivo (um sentido só,
+# Fonte única dos serviços: `scripts/render.py` (desta pasta) gera daqui o Caddyfile de cada nó
+# (`--node nas` gera desktop-nas.caddy, a entrada única da rede; sem --node sai desktop.caddy, legado).
+# Decisão do arquiteto (ARCH.md): o Caddy do NAS é a entrada; a alternativa cai na VPS; o desktop não
+# roda Caddy. Hoje todo serviço declara `node: nas`, salvo o opencode (legado do desktop, dono pendente).
+# hosts/vps/scripts/render.py LÊ este arquivo (um sentido só,
 # nunca o contrário) para a policy, os grants, o extra-records.json e o apps.json.
 # Nada da demanda fica fixo no código; mudou um serviço, muda aqui e roda o render.
 #
 # Cada serviço tem host próprio sob `domain` (jellyfin.<dominio>, sonarr.<dominio>...).
 # Não há rota por path. DNS (à mão na Cloudflare, e extra-records na tailnet):
-# `*.<dominio>` aponta para `desktop_tailnet_ip` (este Caddy); `apps.` e vpn./auth. são da VPS.
+# `*.<dominio>` aponta para o nó dono, o NAS (`nodes.nas`); `apps.` e vpn./auth. são da VPS.
 #
 # Campos de `services`:
 #   name       nome curto, único (identificador de matcher no Caddy)
 #   host       rótulo DNS sob `domain`, único (jellyfin, sonarr, at, arquivos...)
 #   port       porta do serviço no loopback do desktop (única entre os serviços)
 #   exposure   admin | guest | local
-#                admin:  rota no Caddy do desktop, com gate de IP de admin (admin-ips.caddy)
-#                guest: rota no Caddy do desktop, sem gate de IP: quem chega é decidido
+#                admin:  rota no Caddy do nó (`node`), com gate de IP de admin (admin-ips.caddy)
+#                guest: rota no Caddy do nó, sem gate de IP: quem chega é decidido
 #                        pela ACL da tailnet (grupo guest ou admins; ver hosts/vps)
 #                local:  sem rota, sem grant (loopback ou P2P)
 #   login      authelia | oidc | app | none  (ausente = authelia; só para quem tem rota)
@@ -44,13 +47,14 @@
 #   label      (opcional) nome de exibição no app de aplicações, com a grafia do produto
 #                (ausente: o app mostra `name`)
 #   description (opcional) texto curto em pt-BR no app (~4 palavras); ausente: sem descrição
-#   node       (opcional) nó que serve a rota: um nome de `nodes`. Padrão: desktop.
+#   node       (opcional) nó que serve a rota: um nome de `nodes`. Padrão: desktop (legado; declare o nó dono,
+#                hoje `nas`, em todo serviço novo).
 #                `render.py --node <nome>` gera o Caddyfile só com os serviços desse nó, com bind
 #                no IP dele. Local (exposure local) não tem rota, então o nó não importa.
 #   note       texto livre, vai só para o leitor deste arquivo
 
 domain: example.test
-desktop_tailnet_ip: 192.0.2.8     # IP do desktop na tailnet (bind do desktop.caddy; A do curinga); = nodes.desktop
+desktop_tailnet_ip: 192.0.2.8     # IP do desktop na tailnet (bind do desktop.caddy, legado; = nodes.desktop)
 desktop_pc: desktop               # nome do desktop na tailnet; base_domain é ts.<domain>
 
 nodes:                           # nós com Caddy: nome -> IP na tailnet (o `node` de cada serviço usa este nome)
