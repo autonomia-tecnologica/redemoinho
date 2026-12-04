@@ -74,6 +74,27 @@ Exposição do catálogo do desktop: `admin` (Authelia ou OIDC do próprio app, 
   com o resultado esperado. `--ao-vivo` cria um usuário efêmero (sem grupo) e um nó efêmero por `--como`, e confere
   cada `test` de usuário e cada rota por curl (2xx/3xx ou 403/404). Limites no cabeçalho do script.
 
+## Sudo do admin
+
+- O `admin` pede a senha do sudo. O sudoers (`/etc/sudoers.d/90-infra-admin`, gravado por
+  `bootstrap.sh create-admin` ou `sudoers-admin`) tem uma regra com senha para tudo e uma única
+  exceção sem senha: `bootstrap.sh status`, a leitura que o deploy roda por último. Não há `NOPASSWD` amplo.
+- Senha do admin: definida à mão, como root na VPS (`passwd admin`). Sem ela o sudo do admin não funciona
+  e o deploy para na conferência inicial, sem gravar nada.
+- O deploy pede essa senha uma vez, no terminal, sem eco. Ela fica só em memória e vai ao remoto pelo
+  stdin do `ssh`, como primeira linha do `sudo -S -p ''`; nos passos com dados por pipe (árvore, segredos)
+  ela vem antes dos dados. Nunca vai em argv nem em variável de ambiente. Antes de qualquer passo, o deploy
+  confere a senha com `sudo -v`; se a VPS recusar, para sem tocar em nada. Sem terminal (cron, pipe), ele recusa.
+- Trocar o sudoers de uma VPS que já tem o `admin` (feito uma vez, antes do deploy novo; a ordem importa):
+  1. como root na VPS, `passwd admin` (defina a senha do admin);
+  2. reaplicar o sudoers sem recriar o usuário, pela chave do root e o script do repo:
+     `ssh root@192.0.2.6 "bash -s -- sudoers-admin" < hosts/vps/cloud-init/bootstrap.sh`
+  3. conferir: `ssh admin@192.0.2.6 'sudo -v'` deve pedir a senha;
+  4. só então rodar `deploy.sh`.
+  Com o `NOPASSWD:ALL` antigo ainda ativo, o `sudo -S` manda a senha para o stdin do comando (o tar
+  da árvore viraria lixo). Por isso o passo 2 vem antes do deploy novo. Se o deploy falhar no tar, o
+  sudoers ainda é o antigo: volte ao passo 2.
+
 ## Deploy (`deploy.sh`)
 
 Estado-alvo: `../cloud-init/` (`user-data.yaml`, `bootstrap.sh`, `units/`) e `../host/`
@@ -92,8 +113,9 @@ Ordem de uso:
    O segredo do cliente OIDC do Headscale não é criado à mão: o `bootstrap.sh gen` o gera na VPS.
 3. `deploy.sh --bootstrap` (só na 1.ª vez): entra como `root` (pede a senha da VPS) e cria o
    usuário `admin` com a chave de `PUBKEY_FILE` (padrão `~/.ssh/id_ed25519.pub`). Confira
-   `ssh admin@<IP-tailnet> true` antes do passo seguinte.
-4. `deploy.sh`: sincroniza a árvore (`tar` por SSH); roda `bootstrap.sh prepare` (docker, tailscale,
+   `ssh admin@<IP-tailnet> true` antes do passo seguinte. O `admin` não tem sudo sem senha: antes do
+   passo 4, defina a senha dele na VPS (ver "Sudo do admin" abaixo).
+4. `deploy.sh`: pede a senha do sudo do `admin` (ver "Sudo do admin"), sincroniza a árvore (`tar` por SSH); roda `bootstrap.sh prepare` (docker, tailscale,
    sshd só por chave, root sem senha, fail2ban, unattended-upgrades, timer, e por último o nftables);
    abre um ssh NOVO de fora e só então roda `bootstrap.sh confirm-firewall`; grava os segredos por pipe
    (o valor vai pelo stdin do `ssh`, nunca por argv); roda `bootstrap.sh gen` (gera o que

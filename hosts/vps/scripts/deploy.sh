@@ -15,8 +15,14 @@
 # e só então roda confirm-firewall (cancela o reversor e grava para o boot). Sem o ssh novo,
 # o deploy para antes de gravar segredos.
 #
+# Sudo: o admin pede a senha do sudo (sudoers com senha; só `bootstrap.sh status` roda sem ela).
+# O deploy pede a senha UMA vez, no terminal (sem eco), confere com `sudo -v` antes de qualquer
+# passo e a guarda só em memória. Ela vai ao remoto pelo stdin do ssh, como primeira linha do
+# `sudo -S -p ''`; nunca em argv, variável de ambiente ou arquivo. Nos passos com dados por pipe
+# (tar da árvore, segredos), a senha vai antes dos dados no mesmo stdin.
+#
 # Opções:
-#   --com-testes       (com o modo padrão) envia a policy com o bloco `tests`. Sem a flag,
+#   --com-testes      (com o modo padrão) envia a policy com o bloco `tests`. Sem a flag,
 #                      o primeiro deploy sobe sem `tests`: eles citam users e nós que ainda não existem.
 #
 # Variáveis (opcionais): VPS, ADMIN_USER, ROOT_USER, VPN_DOMAIN, PUBKEY_FILE, SECRETS_FILE, BESZEL_ENV_FILE.
@@ -60,6 +66,28 @@ GENERATED=(authelia_session_secret authelia_storage_key authelia_reset_jwt_secre
 
 die() { echo "deploy: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
+
+# Senha do sudo do admin: pedida uma vez, só em memória (ver cabeçalho).
+SUDO_PW=""
+ask_sudo_password() {
+  [[ -t 0 ]] || die "a senha do sudo é pedida no terminal: rode o deploy num terminal interativo"
+  local pw
+  read -rsp "senha do sudo de $ADMIN_USER na VPS (sem eco): " pw
+  echo
+  [[ -n "$pw" ]] || die "senha vazia"
+  SUDO_PW="$pw"
+  unset pw
+}
+# Confere a senha antes de qualquer passo: senha errada para aqui, sem tocar na VPS.
+check_sudo_password() {
+  [[ -n "$SUDO_PW" ]] || die "senha do sudo não informada"
+  printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -S -p '' -v" >/dev/null 2>&1 \
+    || die "senha do sudo de $ADMIN_USER recusada pela VPS (nada gravado)"
+}
+# Comando remoto com sudo, sem dados no stdin: a senha é a primeira linha.
+sudo_cmd() { printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -S -p '' $1"; }
+# Comando remoto com sudo que recebe dados no stdin (stdin de cat): a senha vem antes dos dados.
+sudo_pipe() { { printf '%s\n' "$SUDO_PW"; cat; } | ssh_admin "sudo -S -p '' $1"; }
 
 mode=deploy
 com_testes=0
@@ -135,7 +163,7 @@ put_beszel_key() {
   # O valor sai do .env local e entra no ssh por pipe; a linha KEY= é montada aqui, sem eco.
   local val
   val="$(sed -n 's/^BESZEL_KEY=//p' "$BESZEL_ENV_FILE" | head -n 1)"
-  printf 'KEY=%s\n' "$val" | ssh_admin "sudo sh -c 'umask 077; mkdir -p /etc/infra/secrets/beszel && cat > $BESZEL_DEST && chmod 0400 $BESZEL_DEST'"
+  printf 'KEY=%s\n' "$val" | sudo_pipe "sh -c 'umask 077; mkdir -p /etc/infra/secrets/beszel && cat > $BESZEL_DEST && chmod 0400 $BESZEL_DEST'"
   unset val
   echo "segredo gravado: beszel (BESZEL_KEY) -> $BESZEL_DEST (valor não exibido)"
 }
@@ -147,15 +175,17 @@ put_secrets() {
     val="$(sops --decrypt --extract "[\"$key\"]" "$SECRETS_FILE")"
     # Valor em pipe: printf -> stdin do ssh -> cat remoto. Só o caminho vai em argv.
     if [[ "$dest" == /srv/vpn/authelia/users.yml ]]; then
-      printf '%s\n' "$val" | ssh_admin "sudo sh -c 'umask 077; cat > $dest && chmod 0400 $dest'"
+      printf '%s\n' "$val" | sudo_pipe "sh -c 'umask 077; cat > $dest && chmod 0400 $dest'"
     else
-      printf '%s' "$val" | ssh_admin "sudo sh -c 'umask 077; cat > $dest && chmod 0400 $dest'"
+      printf '%s' "$val" | sudo_pipe "sh -c 'umask 077; cat > $dest && chmod 0400 $dest'"
     fi
     unset val
     echo "segredo gravado: $key -> $dest (valor não exibido)"
   done
 }
 
+# DEPLOY_SOURCE_ONLY=1 (usado pelo teste): só define as funções, sem executar modo algum.
+if [[ "${DEPLOY_SOURCE_ONLY:-0}" != 1 ]]; then
 case "$mode" in
   dry)
     if (( json )); then
@@ -198,15 +228,17 @@ case "$mode" in
     ;;
 
   deploy)
+    ask_sudo_password
+    check_sudo_password
     missing="$(check_secret_keys | awk -F'\t' '$2=="AUSENTE"{print $1}')"
     [[ -z "$missing" ]] || die "segredo ausente em $SECRETS_FILE: $missing (crie com request-secret.sh <chave>, ~/Biblioteca/Tecnologia/README.md)"
     [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver services/beszel/README.md, passo 3)"
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     stage_tree "$tmp"
     echo "== sincronizando árvore"
-    tar -C "$tmp" --owner=0 --group=0 -cf - srv | ssh_admin "sudo tar -C / --no-same-owner -xf -"
+    tar -C "$tmp" --owner=0 --group=0 -cf - srv | sudo_pipe "tar -C / --no-same-owner -xf -"
     echo "== preparando o host (firewall ativo, com reversor de 120 s)"
-    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh prepare"
+    sudo_cmd "$INFRA/cloud-init/bootstrap.sh prepare"
     # Conexão NOVA, de fora, com o firewall já carregado. Só com ela confirmamos: sem ela, o
     # reversor da VPS desfaz a tabela inet infra sozinho em até 120 s.
     echo "== conferindo ssh novo com o firewall ativo"
@@ -214,20 +246,23 @@ case "$mode" in
       die "sem ssh novo depois do prepare: o firewall não deixou a 22 entrar. Nada foi confirmado; o reversor desfaz a tabela inet infra em até ${NFT_REVERT_SECS:-120} s. Segredos não gravados. Ver scripts/README.md (roteiro de volta)."
     fi
     echo "== ssh novo ok: confirmando o firewall (cancela o reversor e grava para o boot)"
-    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh confirm-firewall"
+    sudo_cmd "$INFRA/cloud-init/bootstrap.sh confirm-firewall"
     echo "== gravando segredos"
     put_secrets
     echo "== gravando chave do agente do Beszel"
     put_beszel_key
     echo "== gerando o que falta"
-    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh gen"
+    sudo_cmd "$INFRA/cloud-init/bootstrap.sh gen"
     echo "== subindo o stack"
-    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh up"
-    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh status"
+    sudo_cmd "$INFRA/cloud-init/bootstrap.sh up"
+    # status é o único comando com NOPASSWD no sudoers do admin; a senha no stdin é ignorada.
+    sudo_cmd "$INFRA/cloud-init/bootstrap.sh status"
     ;;
 
   join)
-    ssh_admin "sudo $INFRA/cloud-init/bootstrap.sh join-tailnet"
+    ask_sudo_password
+    check_sudo_password
+    sudo_cmd "$INFRA/cloud-init/bootstrap.sh join-tailnet"
     ;;
 
   lock)
@@ -235,6 +270,8 @@ case "$mode" in
     # é conferido antes, pelo nome da tailnet.
     ssh "$ADMIN_USER@$(ts_host)" true >/dev/null 2>&1 \
       || die "sem SSH pela tailnet ($(ts_host)); não feche a 22 pública. Ver scripts/README.md"
-    ssh "$ADMIN_USER@$(ts_host)" "sudo $INFRA/cloud-init/bootstrap.sh lock-ssh"
+    ask_sudo_password
+    printf '%s\n' "$SUDO_PW" | ssh "$ADMIN_USER@$(ts_host)" "sudo -S -p '' $INFRA/cloud-init/bootstrap.sh lock-ssh"
     ;;
 esac
+fi

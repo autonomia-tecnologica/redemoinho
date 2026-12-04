@@ -53,6 +53,31 @@ nft_arm_revert() {
     /bin/sh -c 'nft delete table inet infra 2>/dev/null; true'
 }
 
+# sudoers do admin (SECURITY.md, S1: segurança ganha). Tudo pede a senha do admin; a única
+# exceção sem senha é o status de leitura, que o deploy roda sem terminal. Ordem importa: o
+# sudo usa a última regra que casa, então a NOPASSWD fica depois da regra geral.
+ADMIN_SUDOERS="${ADMIN_SUDOERS:-/etc/sudoers.d/90-infra-admin}"
+admin_sudoers_content() {
+  cat <<'EOF'
+# admin: sudo pede a senha do admin. Sem NOPASSWD amplo (SECURITY.md, S1).
+admin ALL=(ALL) ALL
+admin ALL=(root) NOPASSWD: /srv/infra/cloud-init/bootstrap.sh status
+EOF
+}
+
+# Grava o sudoers do admin de forma atômica: escreve ao lado, confere com visudo e só então troca.
+write_admin_sudoers() {
+  local dst="${1:-$ADMIN_SUDOERS}" tmp
+  tmp="$dst.tmp"
+  admin_sudoers_content > "$tmp"
+  chmod 0440 "$tmp"
+  if ! visudo -cf "$tmp" >/dev/null; then
+    rm -f "$tmp"
+    die "sudoers do admin inválido: nada gravado"
+  fi
+  mv -f "$tmp" "$dst"
+}
+
 create_admin() {
   need_root
   local key="${1:-}"
@@ -69,10 +94,18 @@ create_admin() {
   printf '%s\n' "$key" > /home/admin/.ssh/authorized_keys
   chown admin:admin /home/admin/.ssh/authorized_keys
   chmod 0600 /home/admin/.ssh/authorized_keys
-  printf 'admin ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/90-infra-admin
-  chmod 0440 /etc/sudoers.d/90-infra-admin
-  visudo -cf /etc/sudoers.d/90-infra-admin >/dev/null
-  echo "admin criado com chave. Teste 'ssh admin@<vps> true' antes de rodar o deploy."
+  write_admin_sudoers
+  echo "admin criado com chave e sudo com senha. Antes do deploy, defina a senha do admin na VPS (passwd admin): sem ela o sudo não funciona."
+  echo "Teste 'ssh admin@<vps> true' antes de rodar o deploy."
+}
+
+# Reaplica o sudoers do admin sem mexer em usuário ou chave (usado para trocar o sudo sem senha
+# amplo de uma VPS que já foi criada com a versão antiga).
+sudoers_admin() {
+  need_root
+  id admin >/dev/null 2>&1 || die "usuário admin não existe: rode create-admin"
+  write_admin_sudoers
+  echo "sudoers do admin atualizado: sudo pede senha; só 'bootstrap.sh status' sem senha."
 }
 
 prepare() {
@@ -330,15 +363,20 @@ status() {
   curl -fsS --max-time 10 -o /dev/null -w 'vpn health: %{http_code}\n' "https://vpn.${DOMAIN}/health" || echo "vpn health: falhou"
 }
 
-cmd="${1:-}"; shift || true
-case "$cmd" in
-  create-admin) create_admin "$@" ;;
-  prepare) prepare ;;
-  confirm-firewall) confirm_firewall ;;
-  gen) gen ;;
-  up) up ;;
-  join-tailnet) join_tailnet ;;
-  lock-ssh) lock_ssh ;;
-  status) status ;;
-  *) die "uso: bootstrap.sh {create-admin CHAVE|prepare|confirm-firewall|gen|up|join-tailnet|lock-ssh|status}" ;;
-esac
+# BOOTSTRAP_SOURCE_ONLY=1 (usado pelo teste): só define as funções. Não usa BASH_SOURCE, que
+# fica vazio quando o script vem por `bash -s` (é assim que o deploy o roda).
+if [[ "${BOOTSTRAP_SOURCE_ONLY:-0}" != 1 ]]; then
+  cmd="${1:-}"; shift || true
+  case "$cmd" in
+    create-admin) create_admin "$@" ;;
+    sudoers-admin) sudoers_admin ;;
+    prepare) prepare ;;
+    confirm-firewall) confirm_firewall ;;
+    gen) gen ;;
+    up) up ;;
+    join-tailnet) join_tailnet ;;
+    lock-ssh) lock_ssh ;;
+    status) status ;;
+    *) die "uso: bootstrap.sh {create-admin CHAVE|sudoers-admin|prepare|confirm-firewall|gen|up|join-tailnet|lock-ssh|status}" ;;
+  esac
+fi
