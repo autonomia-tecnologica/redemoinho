@@ -11,6 +11,7 @@ the file is regular, the person's and not writable by group or others. The scree
 """
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -29,6 +30,8 @@ MARKER = "from pendencia import Pending"
 SECURITY = "seguranca"
 CONFIRMED_ENV = "PENDENCIA_CONFIRMADA"   # the template's name: the screen confirmed this task
 JSON_TIMEOUT = 15
+# Terminal escapes that are not colors (erase line, cursor moves, title): `less -R` shows them as text.
+_NOT_COLOR = re.compile(r"\x1b\[[0-?]*[ -/]*[@-ln-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 
 
 @dataclass
@@ -169,6 +172,23 @@ def failed_tasks(state):
             if task.get("result") and not task["result"].get("ok") and not task.get("tolerate_failure")]
 
 
+def task_label(task):
+    """The name the person reads (verb first); the task id when the script gave no label."""
+    return task.get("label") or task.get("name", "")
+
+
+def failed_labels(state):
+    """`failed_tasks`, by the name the person reads."""
+    by = {task["name"]: task_label(task) for task in state.get("tasks", [])}
+    return [by.get(name, name) for name in failed_tasks(state)]
+
+
+def label_map(entries):
+    """{(session, task id): label} for the readable entries."""
+    return {(entry.session, task["name"]): task_label(task)
+            for entry in entries if entry.readable for task in entry.state.get("tasks", [])}
+
+
 def failures(entries):
     """{(session, task, when)} of every failed task in the readable entries; a new item means a new
     failure (the same task failing again has a new time)."""
@@ -205,11 +225,27 @@ def runnable(task):
     return not (task.get("manual") and "danger" not in task)
 
 
+def discarded(state, task):
+    """True for a task that waits for a decision already answered with another value: an alternative the
+    person did not pick. It never runs, so the screen hides it and the counters leave it out."""
+    key, _, value = (task.get("needs") or "").partition("=")
+    if not key:
+        return False
+    answers = {item["key"]: item.get("answer") for item in state.get("decisions", [])}
+    return answers.get(key) is not None and answers[key] != value
+
+
+def live_tasks(state):
+    """The tasks the person can still act on: everything except the discarded alternatives."""
+    return [task for task in state.get("tasks", []) if not discarded(state, task)]
+
+
 def summary(state):
     """Counters the screens show: decisions left (security among them), tasks ok/failed/left.
-    Danger tasks stay out of the counters: the pending file can close without them."""
+    Danger tasks stay out of the counters: the pending file can close without them. A discarded
+    alternative is not a task left."""
     missing = missing_answers(state)
-    tasks = [task for task in state.get("tasks", []) if not is_danger(task)]
+    tasks = [task for task in live_tasks(state) if not is_danger(task)]
     ran = [task for task in tasks if task.get("result")]
     return {
         "missing": len(missing),
@@ -252,17 +288,36 @@ def script_command(cmd, typescript):
     return ["script", "-qfe", "-c", shlex.join(cmd), str(typescript)]
 
 
-def output_lines(typescript):
-    """Lines the task wrote, without the `script` header and footer."""
-    try:
-        text = Path(typescript).read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return 0
-    lines = [line for line in text.splitlines()
+def pager_text(raw):
+    """What the pager shows from a `script` typescript: no header or footer, no escape that is not a
+    color, and a line rewritten with carriage returns (git's progress, a download bar) only once, in
+    its last version. Colors stay (`less -R`)."""
+    lines = [line for line in raw.replace("\r\n", "\n").split("\n")
              if not line.startswith(("Script started on ", "Script done on "))]
-    while lines and not lines[-1].strip():
-        lines.pop()
-    return len(lines)
+    text = _NOT_COLOR.sub("", "\n".join(lines))
+    return "\n".join(line.rsplit("\r", 1)[-1] for line in text.split("\n")).strip("\n")
+
+
+def read_typescript(typescript):
+    """The typescript as text, bytes first: text mode would turn a lone `\\r` into a line break."""
+    try:
+        return Path(typescript).read_bytes().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def output_lines(typescript):
+    """Lines the task wrote, after the cleaning the pager shows."""
+    text = pager_text(read_typescript(typescript))
+    return len(text.split("\n")) if text else 0
+
+
+def clean_copy(typescript):
+    """Writes the cleaned text next to the typescript (the private folder, 0600) and returns its path."""
+    fd, path = tempfile.mkstemp(prefix=".saida-", suffix=".txt", dir=Path(typescript).parent)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(pager_text(read_typescript(typescript)) + "\n")
+    return path
 
 
 def terminal_rows():
@@ -298,7 +353,11 @@ def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=Non
         argv = pager_argv() if pager is None else pager
         height = terminal_rows() if rows is None else rows
         if argv and output_lines(typescript) > height:
-            page(argv + [typescript])
+            shown = clean_copy(typescript)
+            try:
+                page(argv + [shown])
+            finally:
+                os.unlink(shown)
         return code
     finally:
         os.unlink(typescript)

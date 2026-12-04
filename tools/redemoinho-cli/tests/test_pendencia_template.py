@@ -295,6 +295,55 @@ class FailureOutput(unittest.TestCase):
         self.assertEqual(self.p.results()["sem-pasta"]["exit"], 127)
 
 
+class Labels(unittest.TestCase):
+    """`label` é o nome da tela; o `name` segue como id do log e do comando."""
+
+    def setUp(self):
+        self.mod = load()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.mod.LOG = Path(self.tmp.name) / "p.log"
+        self.mod.DECISOES = Path(self.tmp.name) / "p.dec"
+        self.p = self.mod.Pending("Titulo", "sess-4")
+        self.p.task("cria_nas", "cria o repo", ["true"], label="Cria repositório de extras no NAS")
+        self.p.task("sem_nome", "sem label", ["true"])
+        self.p.decision("ok", "Pode?", ["sim", "não"], after=["cria_nas"])
+
+    def quiet(self, fn, *args):
+        buf = io.StringIO()
+        with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+            return fn(*args), buf.getvalue()
+
+    def state(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf), self.assertRaises(SystemExit):
+            self.p.main(["--json"])
+        return json.loads(buf.getvalue())
+
+    def test_state_has_label_and_the_id_when_there_is_none(self):
+        tasks = {t["name"]: t for t in self.state()["tasks"]}
+        self.assertEqual(tasks["cria_nas"]["label"], "Cria repositório de extras no NAS")
+        self.assertEqual(tasks["sem_nome"]["label"], "sem_nome")
+        self.assertEqual(self.state()["decisions"][0]["waiting_labels"], ["Cria repositório de extras no NAS"])
+
+    def test_screen_text_uses_the_label_and_the_log_keeps_the_id(self):
+        _, listing = self.quiet(self.p.show_list)
+        self.assertIn("Cria repositório de extras no NAS", listing)
+        self.assertIn("[cria_nas]", listing)                      # no terminal o id é o que se digita
+        self.assertIn("espera: Cria repositório de extras no NAS", listing)
+        _, out = self.quiet(self.p.run_task, self.p.tasks[0])
+        self.assertIn("▶ Cria repositório de extras no NAS", out)
+        self.assertIn("✔ Cria repositório de extras no NAS ok", out)
+        line = self.mod.LOG.read_text().splitlines()[0]
+        self.assertTrue(line.endswith("sess-4 cria_nas ok exit=0"))   # id sem espaço: o parser do log
+        self.assertEqual(self.p.results()["cria_nas"]["ok"], True)
+
+    def test_run_by_id_still_works(self):
+        with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as cm:
+            self.p.main(["cria_nas"])
+        self.assertEqual(cm.exception.code, 0)
+
+
 class AfterGate(unittest.TestCase):
     """decision(after=...): trava até as tarefas terem resultado ok; resposta velha não vale."""
 

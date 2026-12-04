@@ -79,6 +79,7 @@ def task_status(task):
 
 
 def decision_text(item, st, failed=()):
+    """`failed`: ids of failed tasks; a locked decision names its tasks by label (`waiting_labels`)."""
     parts = []
     if item.get("risk") == pending.SECURITY:
         parts.append(("⚠ " + t("pending.security") + "\n", "bad", True))
@@ -90,12 +91,13 @@ def decision_text(item, st, failed=()):
     if item.get("answer"):
         parts.append(("✔ " + t("pending.answered", answer=item["answer"]), "ok", False))
     elif item.get("locked"):
-        broke = [name for name in item.get("waiting", []) if name in failed]
+        names = item.get("waiting", [])
+        shown = item.get("waiting_labels") or names
+        broke = [label for name, label in zip(names, shown) if name in failed]
         if broke:
             parts.append(("✘ " + t("pending.waiting_failed", tasks=", ".join(broke)), "bad", True))
         else:
-            parts.append(("● " + t("pending.waiting", tasks=", ".join(item.get("waiting", []))),
-                          "warn", False))
+            parts.append(("● " + t("pending.waiting", tasks=", ".join(shown)), "warn", False))
     else:
         parts.append(("● " + t("pending.unanswered"), "warn", False))
     return st.text(*parts)
@@ -103,7 +105,7 @@ def decision_text(item, st, failed=()):
 
 def task_text(task, st):
     status, color = task_status(task)
-    parts = [(task["name"], "text", True)]
+    parts = [(pending.task_label(task), "text", True)]
     if task.get("admin"):
         parts.append((GAP + t("pending.admin"), "warn", True))
     parts.append((GAP + status + "\n", color, False))
@@ -120,7 +122,7 @@ def task_text(task, st):
 
 
 def state_line(state):
-    broken = pending.failed_tasks(state)
+    broken = pending.failed_labels(state)
     if broken:
         return t("pending.state.failed", tasks=", ".join(broken)), "bad"
     counts = pending.summary(state)
@@ -288,7 +290,7 @@ class DetailScreen(Screen):
         self._fill("#decision-list", [decision_text(i, st, failed) for i in self.decisions],
                    "pending.decisions.empty", classes=[
                        "security" if i.get("risk") == pending.SECURITY else "" for i in self.decisions])
-        self.tasks = state.get("tasks", [])
+        self.tasks = pending.live_tasks(state)     # a discarded alternative is not shown
         self._fill("#task-list", [task_text(task, st) for task in self.tasks],
                    "pending.commands.empty")
 
@@ -335,7 +337,8 @@ class DetailScreen(Screen):
         if event.list_view.id == "decision-list" and index < len(self.decisions):
             item = self.decisions[index]
             if item.get("locked"):
-                self.notify(t("pending.waiting", tasks=", ".join(item.get("waiting", []))),
+                self.notify(t("pending.waiting", tasks=", ".join(item.get("waiting_labels")
+                                                              or item.get("waiting", []))),
                             severity="warning")
                 return
             self.app.push_screen(DecideScreen(item, self.st),
@@ -367,7 +370,8 @@ class DetailScreen(Screen):
 
     def _run(self, name, admin=False, danger=False):
         code = self.app.execute(self.entry.path, name, admin, danger)
-        self.notify(t("pending.run.done", name=name, code=code),
+        label = next((pending.task_label(x) for x in self.state.get("tasks", []) if x["name"] == name), name)
+        self.notify(t("pending.run.done", name=label, code=code),
                     severity="information" if code == 0 else "error")
         self.app.sync()
 
@@ -410,7 +414,7 @@ class ListScreen(Screen):
             return st.text((entry.title + "\n", "muted", True), ("  " + t(entry.problem), "muted", False))
         counts = pending.summary(entry.state)
         line, color = state_line(entry.state)
-        parts = [(entry.title, "text", True), (GAP + entry.session + "\n", "muted", False)]
+        parts = [(entry.title + "\n", "text", True)]
         if counts["missing_security"]:
             parts.append(("⚠ " + t("pending.security") + GAP, "bad", True))
         parts.append((line, color, False))
@@ -481,8 +485,9 @@ class PendingApp(App):
                 screen.on_entries()
         if new:
             self.back_to_list()
-            self.notify(t("pending.failed", tasks=", ".join(sorted({task for _, task, _ in new}))),
-                        severity="error", timeout=20)
+            labels = pending.label_map(self.entries)
+            names = sorted({labels.get((session, task), task) for session, task, _ in new})
+            self.notify(t("pending.failed", tasks=", ".join(names)), severity="error", timeout=20)
 
     def back_to_list(self):
         while len(self.screen_stack) > 1 and not isinstance(self.screen, ListScreen):

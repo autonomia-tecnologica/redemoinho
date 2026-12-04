@@ -25,7 +25,8 @@ Exemplo de script (`pending/pendencia-assunto-20261202.sh`, modo 0600):
     p.decision("revisao", "O scan está limpo?", ["revisei, pode seguir", "parar"],
                recommended="revisei, pode seguir", risk="seguranca",
                consequence="Sem revisar, um segredo pode entrar no histórico.")
-    p.task("check", "lê o que vai mudar", ["python3", "deploy.py", "--check"], cwd="~/Repos/redemoinho")
+    p.task("check", "lê o que vai mudar", ["python3", "deploy.py", "--check"], cwd="~/Repos/redemoinho",
+           label="Confere o que o deploy muda")
     p.task("aplica", "aplica (pede senha)", ["sudo", "cp", "a", "/etc/a"], admin=True,
            needs="revisao=revisei, pode seguir")
     p.task("apaga", "apaga o original (irreversível)", ["rm", "-r", "/caminho/original"],
@@ -35,7 +36,8 @@ Exemplo de script (`pending/pendencia-assunto-20261202.sh`, modo 0600):
 
 Uso: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem; `decisoes` lista; `responder`
 pergunta e grava (ou `responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada.
-Sucesso grava no log só `ok`; falha grava a linha `error` com `saida=<arquivo>` e a saída inteira da
+`label` é o nome que a pessoa lê na tela (curto, com verbo no começo: "Cria repositório de extras no NAS");
+o `name` é o id estável do log e do comando e nunca aparece sozinho na tela. Sucesso grava no log só `ok`; falha grava a linha `error` com `saida=<arquivo>` e a saída inteira da
 tarefa em `pending/saida-<sessão>-<tarefa>.txt` (0600), para a sessão ler sem a pessoa colar nada.
 Tarefa de perigo (`danger=True`) só roda depois de a pessoa digitar `confirmar` (a tela pede no popup
 e passa `PENDENCIA_CONFIRMADA=<tarefa>`; pelo terminal, o script pergunta); `todas` não a roda.
@@ -148,6 +150,7 @@ class Task:
     tolerate_failure: bool = False
     needs: str | None = None  # "key=valor": só roda com essa resposta gravada
     danger: bool = False  # perigo (destrutiva, irreversível): só roda com `confirmar` digitado
+    label: str = ""  # nome para a pessoa (verbo no começo); o `name` é o id usado no log e no comando
 
 
 @dataclass
@@ -184,12 +187,12 @@ class Pending:
         self.done_items.append(Done(str(text), str(ref or "")))
 
     def task(self, name, description, argv, cwd=None, admin=False, tolerate_failure=False,
-             needs=None, manual=False, danger=False):
+             needs=None, manual=False, danger=False, label=None):
         # manual=True é o apelido antigo de danger=True: antes só mostrava, agora roda com confirmação.
         if needs is not None and "=" not in needs:
             raise ValueError(f"needs deve ser 'key=valor': {needs!r}")
         self.tasks.append(Task(name, description, list(argv), cwd, admin, tolerate_failure,
-                               needs, bool(danger or manual)))
+                               needs, bool(danger or manual), str(label or "").strip()))
 
     def decision(self, key, question, options=(), recommended=None, risk="normal", consequence="",
                  *, recomendada=None, risco=None, consequencia=None, after=()):
@@ -263,6 +266,15 @@ class Pending:
         return found
 
     @staticmethod
+    def _label(t: Task) -> str:
+        """Nome para a pessoa; sem `label`, o próprio id da tarefa."""
+        return t.label or t.name
+
+    def _labels(self, names: list[str]) -> list[str]:
+        by = {t.name: self._label(t) for t in self.tasks}
+        return [by.get(n, n) for n in names]
+
+    @staticmethod
     def _is_admin(t: Task) -> bool:
         """admin=True, ou um programa de elevação no comando (a sessão pode esquecer a marca)."""
         words = set(re.split(r"[\s;&|()'\"]+", " ".join(t.argv)))
@@ -290,11 +302,12 @@ class Pending:
                 {"key": d.key, "question": d.question, "options": d.options,
                  "recommended": d.recommended, "risk": d.risk, "consequence": d.consequence,
                  "answer": answers.get(d.key), "after": d.after,
-                 "waiting": self._waiting(d, results), "locked": bool(self._waiting(d, results))}
+                 "waiting": self._waiting(d, results), "locked": bool(self._waiting(d, results)),
+                 "waiting_labels": self._labels(self._waiting(d, results))}
                 for d in self.decisions
             ],
             "tasks": [
-                {"name": t.name, "description": t.description, "argv": t.argv,
+                {"name": t.name, "label": self._label(t), "description": t.description, "argv": t.argv,
                  "command": shlex.join(t.argv), "cwd": t.cwd, "admin": self._is_admin(t),
                  "tolerate_failure": t.tolerate_failure, "needs": t.needs, "danger": t.danger,
                  "manual": t.danger,  # compatível: a tela antiga recusa rodar
@@ -371,14 +384,16 @@ class Pending:
                     print(f"    recomendada: {d.recommended}")
                 waiting = self._waiting(d, results)
                 if waiting:
-                    print(f"    {s.warn('espera:')} {', '.join(waiting)}")
+                    print(f"    {s.warn('espera:')} {', '.join(self._labels(waiting))}")
                 elif d.key in answers:
                     print(f"    {s.ok('respondida:')} {answers[d.key]}")
         print(s.bold("\nComandos") + s.dim("  (<este-script> <tarefa> | todas)"))
         for i, t in enumerate(self.tasks, 1):
             flag = s.warn(" [admin]") if self._is_admin(t) else ""
             flag += s.err(" [PERIGO]") if t.danger else ""
-            print(f"  {s.dim(str(i) + '.')} {s.bold(t.name)}{flag}\n     {t.description}")
+            shown = self._label(t)
+            tag = s.dim(f"  [{t.name}]") if shown != t.name else ""
+            print(f"  {s.dim(str(i) + '.')} {s.bold(shown)}{flag}{tag}\n     {t.description}")
             print(f"     {s.dim('$')} {s.cmd(shlex.join(t.argv))}")
             if self._blocked(t, answers):
                 print(f"     {s.warn('espera a decisão')} {t.needs}")
@@ -387,7 +402,7 @@ class Pending:
 
     def run_task(self, t: Task, step: str = "") -> int:
         s = self.s
-        print(s.bold(f"\n▶ {step}{t.name}") + s.dim(f"  {t.description}"))
+        print(s.bold(f"\n▶ {step}{self._label(t)}") + s.dim(f"  {t.description}"))
         if self._blocked(t, self.answers()):
             print(s.warn(f"  ! espera a decisão {t.needs}; responda antes (responder)"))
             self._log("warn", t.name, "bloqueada", 3)
@@ -411,11 +426,11 @@ class Pending:
                 keyboard.close()
         dt = time.monotonic() - t0
         if code == 0:
-            print(s.ok(f"✔ {t.name} ok") + s.dim(f"  ({dt:.1f}s)"))
+            print(s.ok(f"✔ {self._label(t)} ok") + s.dim(f"  ({dt:.1f}s)"))
             self._output_file(t.name).unlink(missing_ok=True)  # a saída de uma falha antiga não vale mais
             self._log("info", t.name, "ok", 0)
         else:
-            print(s.err(f"✘ {t.name} falhou") + s.dim(f"  exit={code} ({dt:.1f}s)"))
+            print(s.err(f"✘ {self._label(t)} falhou") + s.dim(f"  exit={code} ({dt:.1f}s)"))
             self._log("error", t.name, "falhou" + self._keep_output(t.name, output), code)
         return code
 
@@ -443,10 +458,10 @@ class Pending:
         s = self.s
         print(s.bold("\nResumo"))
         for name, code in res.items():
-            print(f"  {s.ok('✔') if code == 0 else s.err('✘')} {name}")
-        pend = [t.name for t in self.tasks if t.name not in res]
-        for name in pend:
-            print(f"  {s.dim('·')} {name} {s.dim('(não rodou)')}")
+            print(f"  {s.ok('✔') if code == 0 else s.err('✘')} {self._labels([name])[0]}")
+        pend = [t for t in self.tasks if t.name not in res]
+        for t in pend:
+            print(f"  {s.dim('·')} {self._label(t)} {s.dim('(não rodou)')}")
         print(s.dim(f"\nDiga \"pronto\" à sessão: ela lê {LOG} e valida.\n"))
 
     def list_decisions(self) -> int:
