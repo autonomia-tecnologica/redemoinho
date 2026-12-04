@@ -19,6 +19,7 @@ from desktop_helpers import _inventory, _play  # noqa: E402
 
 UNIT = "caddy-sync.timer"
 STUB = r"""
+echo "$*" >> "$HOME/calls.log"
 unit=""
 for arg in "$@"; do unit="$arg"; done
 case "$*" in
@@ -68,6 +69,20 @@ class ServicesCheck(unittest.TestCase):
         result = _play(self.tmp, self.inventory(), "--check", "--tags", "services")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("skipping: [desktop] => (item=" + UNIT, result.stdout)   # ja linkada: nao pula
+
+    def test_started_unit_gets_its_start_limit_reset(self):
+        inv = _inventory(self.tmp, ["desktop_services"], {
+            "desktop_services_enabled": True,
+            "desktop_services_user": [{"name": UNIT, "src": f"hosts/desktop/systemd/{UNIT}", "state": "started"}],
+        })
+        _play(self.tmp, inv, "--tags", "services")
+        calls = (self.tmp / "home" / "calls.log").read_text(encoding="utf-8").splitlines()
+        self.assertTrue([c for c in calls if f"reset-failed {UNIT}" in c], calls)
+
+    def test_check_does_not_reset_anything(self):
+        _play(self.tmp, self.inventory(), "--check", "--tags", "services")
+        log = self.tmp / "home" / "calls.log"
+        self.assertNotIn("reset-failed", log.read_text(encoding="utf-8") if log.exists() else "")
 
 
 if __name__ == "__main__":

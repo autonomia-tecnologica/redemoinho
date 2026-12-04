@@ -24,6 +24,18 @@
         daemon_reload: true
       when: desktop_services_links is changed
 
+    # Unit que estourou o StartLimit (ex.: mount por ssh sem chave no agente) recusa novo start com
+    # "attempted too often" mesmo depois da causa corrigida. Zera o contador so das que se pede ligar;
+    # a falha real, se continuar, volta na tarefa seguinte com a mensagem certa.
+    - name: Zera o limite de tentativas das units que serao ligadas
+      ansible.builtin.command: "systemctl --user reset-failed {{ item.name }}"
+      loop: "{{ desktop_services_user | selectattr('state', 'defined') | selectattr('state', 'equalto', 'started') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
     # Em --check o link acima so e simulado, entao o systemd ainda nao conhece a unit e habilitar
     # falharia com "Could not find the requested service". Pula so as units cujo link seria criado.
     - name: Habilita e (se pedido) liga cada unit

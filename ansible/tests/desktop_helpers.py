@@ -20,6 +20,7 @@ ROLES = base.ROLES
 DESKTOP_ROLES = ("desktop_packages", "desktop_dotfiles", "desktop_theme", "desktop_services", "desktop_secrets",
                  "desktop_stack")
 SYSTEM = "desktop_system"
+LOGIN = "desktop_login"
 DEPLOY = ROOT / "hosts" / "desktop" / "deploy.yaml"
 
 

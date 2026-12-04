@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Sway (redemoinho)
+Comment=Sway com o ambiente do shell de login (~/.zprofile)
+Exec=/usr/local/bin/redemoinho-sway
+Type=Application
+DesktopNames=sway

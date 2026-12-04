@@ -1,0 +1,5 @@
+#!/bin/sh
+# redemoinho-sway: entrada da sessão Sway pelo greetd. O greetd executa o comando da sessão sem shell
+# de login, e o ~/.zprofile (que importa ~/.config/environment.d/*.conf) só roda em login shell:
+# por isso o zsh --login antes do `exec sway`, como o wayland-session do SDDM fazia.
+exec zsh --login -c 'exec sway'

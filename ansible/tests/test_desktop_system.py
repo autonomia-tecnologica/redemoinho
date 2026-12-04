@@ -17,7 +17,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_ansible as base  # noqa: E402
-from desktop_helpers import ROLES, SYSTEM, _inventory, _play  # noqa: E402
+from desktop_helpers import ROLES, ROOT, SYSTEM, _inventory, _play  # noqa: E402
 
 
 class SystemStructure(unittest.TestCase):
@@ -80,6 +80,7 @@ class SystemRun(unittest.TestCase):
     def inventory(self, user: str | None = None) -> Path:
         return _inventory(self.tmp, [SYSTEM], {
             "desktop_system_enabled": True,
+            "desktop_system_login_manager": "",
             "desktop_system_gamer_user": user or self.user,
             "desktop_system_gamer_group": self.group,
             "desktop_system_gamer_home": str(self.gamer),
