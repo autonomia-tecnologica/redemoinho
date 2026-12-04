@@ -28,6 +28,16 @@ class SpaceView:
         return [] if self.doc is None else backlog.ordered(self.doc["items"])
 
 
+def is_finished(entry):
+    """Everything closed and nothing failed: the session goes in the finished section and Del may delete it."""
+    return entry.readable and pending.finished(entry.state)
+
+
+def failed_session(entry):
+    """A failed task or a decision answered with a `bad` option: shown in red as failed."""
+    return entry.readable and bool(pending.failed_tasks(entry.state) or pending.failed_decisions(entry.state))
+
+
 def load(space):
     problem = pending.folder_problem(space.pending) or ""
     entries = [] if problem else pending.discover(space.pending)
@@ -64,7 +74,7 @@ def counts(view, hours=STALE_HOURS, now=None):
         "doing": sum(1 for i in items if i["session"]),
         "sessions": len(view.entries),
         "open": sum(pending.summary(e.state)["missing"] for e in readable),
-        "failed": sum(len(pending.failed_tasks(e.state)) for e in readable),
+        "failed": sum(len(pending.failed_tasks(e.state)) + len(pending.failed_decisions(e.state)) for e in readable),
         "stale": sum(1 for e in view.entries if pending.stale(e, hours, now)),
     }
 
@@ -110,6 +120,8 @@ def session_line(entry, hours=STALE_HOURS, now=None):
     failed = pending.failed_labels(entry.state)
     if failed:
         parts.append(t("backlog.session.failed", tasks=", ".join(failed)))
+    for item in pending.failed_decisions(entry.state):
+        parts.append(t("backlog.session.decision_failed", decision=item["question"]))
     idle = pending.idle_seconds(entry, now)
     word = "backlog.session.stale" if idle >= hours * 3600 else "backlog.session.idle"
     parts.append(t(word, idle=idle_text(idle)))
@@ -126,13 +138,18 @@ def task_detail(item):
 def plain(view, hours=STALE_HOURS, now=None):
     """The whole space as text: the sessions (the old `pending --plain`), then the tasks."""
     now = time.time() if now is None else now
-    out = [pending.plain_text(view.entries)]
+    opened = [e for e in view.entries if not is_finished(e)]
+    finished = [e for e in view.entries if is_finished(e)]
+    out = [t("backlog.plain.open", count=len(opened)), pending.plain_text(opened)]
     if view.problem:
         out = [view.problem]
     for entry in view.entries:
         if pending.stale(entry, hours, now):
             out.append(t("backlog.plain.stale", session=pending.session_of(entry),
                          idle=idle_text(pending.idle_seconds(entry, now))))
+    if finished and not view.problem:
+        out.append(t("backlog.plain.finished", count=len(finished)))
+        out.extend(f"  {entry.title}  ({entry.path})" for entry in finished)
     if view.doc is not None:
         out.append("")
         out.append(t("backlog.plain.tasks", count=len(view.items)))

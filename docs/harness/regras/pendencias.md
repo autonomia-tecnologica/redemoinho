@@ -222,6 +222,10 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   com `redemoinho backlog discard <sessão>`. Um aviso vermelho lista o que sai (o JSON e os
   `saida-<sessão>-*.txt`) e só apaga depois de ela digitar `confirmar`. O log e as decisões ficam como
   histórico, e o log ganha a linha `<UTC> info <sessão> - descartada exit=0`.
+- A tela separa as sessões em Abertas e Finalizadas (tudo fechado e nada falhou, `pending_state.finished`).
+  Em Finalizadas, Del apaga a sessão escolhida pelo mesmo descarte (a palavra digitada, o aviso do que sai).
+  Del em sessão aberta ou com falha não apaga: vale o `x`. Decisão com opção de `bad` conta como falha e a
+  sessão aparece em vermelho, nunca em Finalizadas. O `--plain` lista as duas seções, Finalizadas por último.
 - Descartar é da pessoa: sem terminal (o shell de um agente), o comando recusa.
 - Cada sessão mostra "sem atividade há X", medido na hora pelo mtime do arquivo e pela última linha do
   log ou das decisões (nada de data gravada). Passado o limite (`--stale-hours`, padrão 72), a sessão

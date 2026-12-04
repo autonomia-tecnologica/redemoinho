@@ -78,6 +78,15 @@ def ready_to_close(state):
     return counts["missing"] == 0 and counts["ok"] == counts["tasks"]
 
 
+def finished(state):
+    """A session the person can delete with Del: everything closed (`ready_to_close`) and nothing failed, a
+    failed decision or task included. An open or failed session is never finished, so Del never takes it.
+    A danger command that never ran keeps the session open too: Del would throw that command away."""
+    unrun_danger = [t for t in live_tasks(state) if is_danger(t) and not (t.get("result") or {}).get("ok")]
+    return (ready_to_close(state) and not failed_decisions(state) and not failed_tasks(state)
+            and not unrun_danger)
+
+
 def task_result_at(state, name):
     """Timestamp of the last log result of a task, or None."""
     for task in state.get("tasks", []):

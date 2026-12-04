@@ -40,6 +40,11 @@ def _empty(st, key):
     return ListItem(Static(st.text((t(key), "muted", False))), disabled=True)
 
 
+def _section(st, title):
+    """A section title in a list: disabled, so the cursor skips it."""
+    return ListItem(Static(st.text((title, "accent", True))), disabled=True)
+
+
 class DiscardScreen(session_ui.DangerScreen):
     """Red popup before discarding a session: what goes, what stays, and the typed word."""
 
@@ -105,12 +110,14 @@ class HomeScreen(session_ui.TabNavigation, Screen):
     """A space's main menu: the Sessions tab and the Tasks tab (the same tab navigation as a session)."""
     BINDINGS = [*session_ui.TAB_BINDINGS,
                 Binding("x", "discard", t("backlog.footer.discard")),
+                Binding("delete", "delete_finished", t("backlog.footer.delete")),
                 Binding("escape,q", "back", t("pending.footer.back"))]
 
     def __init__(self, space):
         super().__init__()
         self.space = space
         self.sessions, self.tasks = [], []
+        self.session_rows = []      # one per row of the sessions list: its entry, or None for a section title
 
     def compose(self) -> ComposeResult:
         yield Static(id="head")
@@ -145,21 +152,26 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         current = app.views[self.space.name]
         self.query_one("#head", Static).update(st.text(
             (self.space.name + "\n", "accent", True), (view.space_line(current, app.hours), "muted", False)))
-        self.sessions = list(current.entries)
         self.tasks = current.items
+        opened = [e for e in current.entries if not view.is_finished(e)]
+        finished = [e for e in current.entries if view.is_finished(e)]
+        self.sessions = opened + finished
         tabs = self.query_one(TabbedContent)
         for pane, key, count in (("sessions-tab", "backlog.home.sessions", len(self.sessions)),
                                  ("tasks-tab", "backlog.home.tasks", len(self.tasks))):
             tabs.get_tab(pane).label = t(key, n=count)
-        rows = []
-        for entry in self.sessions:
-            title, detail = view.session_line(entry, app.hours)
-            failed = entry.readable and pending.failed_tasks(entry.state)
-            stale = pending.stale(entry, app.hours)
-            done = entry.readable and not failed and pending.ready_to_close(entry.state)
-            rows.append(_row(st, title, detail, "bad" if failed else "ok" if done else "text",
-                             "warn" if stale else "muted"))
-        self._fill("#sessions", rows, current.problem and "backlog.home.folder" or "backlog.home.no_sessions")
+        rows, self.session_rows = [], []
+        for key, group in (("backlog.home.open", opened), ("backlog.home.finished", finished)):
+            if group:
+                rows.append(_section(st, t(key, n=len(group))))
+                self.session_rows.append(None)
+            for entry in group:
+                rows.append(self._session_row(entry))
+                self.session_rows.append(entry)
+        box = self.query_one("#sessions", ListView)
+        empty = None if rows else _empty(st, current.problem and "backlog.home.folder" or "backlog.home.no_sessions")
+        session_ui.refill(box, rows, empty)
+        box.index = self._valid_row(box.index)     # the cursor never starts on a section title
         rows = []
         for item in self.tasks:
             title, detail = view.task_line(item)
@@ -167,19 +179,46 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         self._fill("#tasks", rows, "backlog.home.no_tasks" if current.doc is not None
                    else "backlog.space.no_backlog")
 
+    def _session_row(self, entry):
+        st, app = self.app.st, self.app
+        title, detail = view.session_line(entry, app.hours)
+        failed = view.failed_session(entry)
+        stale = pending.stale(entry, app.hours)
+        done = entry.readable and not failed and pending.ready_to_close(entry.state)
+        return _row(st, title, detail, "bad" if failed else "ok" if done else "text",
+                    "warn" if stale else "muted")
+
+    def _valid_row(self, index):
+        """The row to highlight: the one asked for when it is an entry, else the first entry (None if none)."""
+        rows = self.session_rows
+        if index is not None and 0 <= index < len(rows) and rows[index] is not None:
+            return index
+        return next((i for i, entry in enumerate(rows) if entry is not None), None)
+
     def _fill(self, selector, rows, empty_key):
         session_ui.refill(self.query_one(selector, ListView), rows, _empty(self.app.st, empty_key))
 
     def _selected_session(self):
         box = self.query_one("#sessions", ListView)
-        if box.index is not None and box.index < len(self.sessions):
-            return self.sessions[box.index]
+        if box.index is not None and 0 <= box.index < len(self.session_rows):
+            return self.session_rows[box.index]
         return None
 
     def action_discard(self):
         entry = self._selected_session()
         if entry is not None and self.focused is self.query_one("#sessions", ListView):
             self.app.ask_discard(entry)
+
+    def action_delete_finished(self):
+        """Del deletes a finished session, through the same discard (the typed word, what goes). Any other
+        session is not deleted by Del: open or failed ones stay for `x`, which is the discard that existed."""
+        entry = self._selected_session()
+        if entry is None or self.focused is not self.query_one("#sessions", ListView):
+            return
+        if view.is_finished(entry):
+            self.app.ask_discard(entry)
+        else:
+            self.app.notify(t("backlog.delete.not_finished"), severity="warning")
 
     def action_back(self):
         if len(self.app.screen_stack) <= session_ui.FLOOR:
@@ -191,9 +230,9 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         index = event.list_view.index
         if index is None:
             return
-        if event.list_view.id == "sessions" and index < len(self.sessions):
-            entry = self.sessions[index]
-            if entry.readable:
+        if event.list_view.id == "sessions" and index < len(self.session_rows):
+            entry = self.session_rows[index]
+            if entry is not None and entry.readable:
                 self.app.push_screen(session_ui.DetailScreen(entry, self.app.st))
         elif event.list_view.id == "tasks" and index < len(self.tasks):
             self.app.push_screen(TaskScreen(self.space, self.tasks[index]["id"]))
