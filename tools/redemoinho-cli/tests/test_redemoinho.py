@@ -39,6 +39,10 @@ class Fixture:
         self.script = self.cli / "redemoinho"
         shutil.copy2(DISPATCHER, self.script)
         self.script.chmod(0o755)
+        # The dispatcher lives in redemoinho_cli/app/: the copy brings the package with it, so the
+        # allowlist resolves the fixture's own root (ROOT is computed from the package's location).
+        shutil.copytree(REPO / "tools" / "redemoinho-cli" / "redemoinho_cli", self.cli / "redemoinho_cli",
+                        ignore=shutil.ignore_patterns("__pycache__"))
 
     def write_commands(self, commands: dict, schema: int = 1) -> None:
         payload = {"schema": schema, "commands": commands}

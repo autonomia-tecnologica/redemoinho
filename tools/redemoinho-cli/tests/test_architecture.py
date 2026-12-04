@@ -647,3 +647,107 @@ class BaseAliasTest(unittest.TestCase):
                 self.assertIs(alias, real, name)
         finally:
             sys.path.remove(str(SRC))
+
+
+# Fatia 2: the dispatcher is thin and loads an internal command only when it runs. `app/main.py` and
+# `app/allowlist.py` import at module level only the stdlib and `redemoinho_cli.base`; the entry script
+# imports only the dispatcher. `src/cli.py` is the same module object as `redemoinho_cli/app/builtins.py`.
+import sys  # noqa: E402
+
+APP = PACKAGE / "app"
+DISPATCHER_FILES = (APP / "main.py", APP / "allowlist.py")
+ENTRY = ROOT / "redemoinho"
+EAGER_PACKAGE = frozenset({"redemoinho_cli.base", "redemoinho_cli.app.allowlist"})
+ENTRY_PACKAGE = EAGER_PACKAGE | {"redemoinho_cli.app.main"}
+
+
+def eager_imports(text):
+    """Dotted names imported at module level by `text`: stdlib, package and third-party alike."""
+    names = set()
+    for node in _module_level_nodes(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            if node.module == PACKAGE_NAME:
+                names.update(f"{PACKAGE_NAME}.{alias.name}" for alias in node.names)
+            else:
+                names.add(node.module)
+    return names
+
+
+def lazy_violations(text, allowed=EAGER_PACKAGE):
+    """Module-level imports that are neither stdlib nor one of the `allowed` package modules."""
+    bad = []
+    for name in sorted(eager_imports(text)):
+        if name.split(".")[0] in sys.stdlib_module_names:
+            continue
+        if any(name == ok or name.startswith(ok + ".") for ok in allowed):
+            continue
+        bad.append(name)
+    return bad
+
+
+def function_local_imports(text):
+    """Dotted names imported inside a function body of `text`."""
+    names = set()
+    for func in ast.walk(ast.parse(text)):
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for node in ast.walk(func):
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names.update(f"{node.module}.{alias.name}" for alias in node.names)
+    return names
+
+
+class LazyBuiltinTest(unittest.TestCase):
+    def test_dispatcher_imports_no_builtin_or_feature_at_module_level(self):
+        bad = {path.name: lazy_violations(path.read_text(encoding="utf-8"))
+               for path in DISPATCHER_FILES}
+        bad = {name: found for name, found in bad.items() if found}
+        self.assertEqual(bad, {}, "the dispatcher must import internal commands lazily: " + repr(bad))
+
+    def test_entry_script_imports_only_the_dispatcher(self):
+        found = lazy_violations(ENTRY.read_text(encoding="utf-8"), allowed=ENTRY_PACKAGE)
+        self.assertEqual(found, [], "the `redemoinho` script is a launcher: " + repr(found))
+
+    def test_entry_script_is_a_launcher(self):
+        text = ENTRY.read_text(encoding="utf-8")
+        self.assertLess(len(text.splitlines()), 40, "the `redemoinho` script grew beyond a launcher")
+        self.assertNotIn("def ", text, "the dispatcher lives in redemoinho_cli/app/")
+
+    def test_builtins_are_imported_inside_run_builtin(self):
+        text = (APP / "main.py").read_text(encoding="utf-8")
+        self.assertIn(f"{PACKAGE_NAME}.app.builtins", function_local_imports(text))
+
+    def test_lazy_import_is_reproved(self):
+        self.assertEqual(lazy_violations("from redemoinho_cli.app import builtins\n"),
+                         ["redemoinho_cli.app"])
+        self.assertEqual(lazy_violations("import backlog_cmd\n"), ["backlog_cmd"])
+        self.assertEqual(lazy_violations("def run():\n    import backlog_cmd\n"), [])
+
+    def test_help_does_not_load_builtins(self):
+        import subprocess
+        code = (f"import sys; sys.path.insert(0, {str(ROOT)!r}); "
+                "from redemoinho_cli.app import main as m; m.main(['--help']); "
+                "print('builtins-loaded:', 'redemoinho_cli.app.builtins' in sys.modules)")
+        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                                check=False, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-1], "builtins-loaded: False")
+
+
+class AppAliasTest(unittest.TestCase):
+    def test_src_cli_is_only_an_alias_of_builtins(self):
+        text = (SRC / "cli.py").read_text(encoding="utf-8")
+        self.assertIn(ALIAS_LINE, text, "src/cli.py must be an alias of redemoinho_cli.app.builtins")
+        self.assertLess(len(text.splitlines()), 15, "src/cli.py grew beyond an alias")
+
+    def test_src_cli_is_the_same_object(self):
+        import importlib
+        sys.path.insert(0, str(SRC))
+        try:
+            alias = importlib.import_module("cli")
+            real = importlib.import_module(f"{PACKAGE_NAME}.app.builtins")
+            self.assertIs(alias, real)
+        finally:
+            sys.path.remove(str(SRC))
