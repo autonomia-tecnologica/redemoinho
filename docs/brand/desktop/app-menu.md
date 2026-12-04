@@ -1,6 +1,6 @@
 # Menu de apps do Sway (não é o launcher Android)
 
-O nwg-menu é o **menu de aplicativos do desktop** (decisão do arquiteto, 30/11/2026). O Rofi
+O nwg-menu é o **menu de aplicativos do desktop** (decisão do arquiteto). O Rofi
 continua no repo para `drun` avulso. O "launcher" que o <usuario> quer
 suportar é o da **tela inicial do Android**; esse fica em `../android/launchers.md`. Não misturar
 os dois: o menu do Sway lê tema de ícones XDG; o launcher Android usa pacote de ícones e a camada

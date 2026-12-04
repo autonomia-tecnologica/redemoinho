@@ -1,7 +1,7 @@
 # Launcher Android: a escolha
 
 O launcher é o da **tela inicial do Android**, não o menu do Sway. A escolha está fechada: o
-launcher oficial é o **Kvaesitso** (decisão da pessoa, 30/11/2026; é o que ele usa no A17).
+launcher oficial é o **Kvaesitso** (decisão da pessoa; é o que ele usa no A17).
 
 ## Decisão
 
@@ -60,7 +60,7 @@ faltar e para os apps nossos.
 ## Receita reprodutível (snapshot versionado em `kvaesitso/a17.kvaesitso`)
 
 O que mora no repositório é o gerador, o patch e o snapshot já aplicado; a config viva continua no
-aparelho. Para repetir o que foi aplicado no A17 em 30/11/2026:
+aparelho. Para repetir o que foi aplicado no A17:
 
 ```sh
 # pacote de ícones: gerar, assinar e instalar

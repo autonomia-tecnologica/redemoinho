@@ -203,7 +203,7 @@ class KdeTests(BuildCase):
     def test_negative_is_the_dull_state_red(self):
         text = self.read("kde/Redemoinho.colors")
         kde = TOKENS["platform"]["kde"]["dark"]
-        # Architect decision (2026-12-03): destructive/error uses the dull state
+        # Architect decision: destructive/error uses the dull state
         # red of the theme, the same value on every surface.
         self.assertEqual(kde["bad"], TOKENS["theme"]["dark"]["bad"])
         self.assertEqual(kde["ok"], TOKENS["theme"]["dark"]["ok"])

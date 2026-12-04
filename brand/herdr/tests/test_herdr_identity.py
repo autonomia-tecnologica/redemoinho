@@ -84,8 +84,7 @@ HERDR_UI_KEY_PREFIXES = (
     "ui.sound.agents.",
 )
 
-# Campos que o Herdr já desenha na linha de espaço. Tokens com `$` vêm do
-# workspace via `workspace report-metadata`; `$task`/`$desc` dependem.
+# Campos que o Herdr já desenha na linha de espaço.
 HERDR_SPACE_BUILTINS = frozenset({
     "state_icon",
     "state_text",
@@ -93,7 +92,6 @@ HERDR_SPACE_BUILTINS = frozenset({
     "branch",
     "git_status",
 })
-WORKSPACE_SPACE_TOKENS = frozenset({"next", "tasks", "task", "desc"})
 
 
 def leaf_paths(node: dict, prefix: str = "ui"):
@@ -246,30 +244,22 @@ class MainScreenProfileTests(unittest.TestCase):
             [
                 ["state_icon", "workspace"],
                 ["branch", "git_status"],
-                ["$next", "$tasks"],
             ],
         )
         self.assertIs(ui["sound"]["enabled"], False)
 
-    def test_space_rows_use_known_herdr_fields_and_workspace_tokens(self):
+    def test_space_rows_use_known_herdr_fields(self):
         rows = self.data["ui"]["sidebar"]["spaces"]["rows"]
         self.assertTrue(rows)
         for row in rows:
             with self.subTest(row=row):
                 self.assertTrue(row)
                 for token in row:
-                    if token.startswith("$"):
-                        self.assertIn(
-                            token[1:],
-                            WORKSPACE_SPACE_TOKENS,
-                            f"{token} não é token publicado pelo workspace",
-                        )
-                    else:
-                        self.assertIn(
-                            token,
-                            HERDR_SPACE_BUILTINS,
-                            f"{token} não é campo conhecido da linha de space",
-                        )
+                    self.assertIn(
+                        token,
+                        HERDR_SPACE_BUILTINS,
+                        f"{token} não é campo conhecido da linha de space",
+                    )
 
     def test_profile_has_no_color_or_theme(self):
         self.assertIsNone(HEX.search(self.text))
@@ -418,17 +408,13 @@ class DocumentationTests(unittest.TestCase):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, self.text)
 
-    def test_readme_documents_spaces_tasks_and_the_center_right_convention(self):
+    def test_readme_documents_spaces_and_the_center_right_convention(self):
         for chunk in (
             "[ui.sidebar.spaces]",
             "`state_icon`",
             "`workspace`",
             "`branch`",
             "`git_status`",
-            "`$next`",
-            "`$tasks`",
-            "`$task`",
-            "`$desc`",
             "subagentes",
             "centro",
             "à direita",

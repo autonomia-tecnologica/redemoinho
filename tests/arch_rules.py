@@ -53,8 +53,9 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
     ".githooks": ("automation", None),
 }
 
-# Markdown só na raiz (README, ARCH, SECURITY) e em docs/. Entrada obsoleta reprova.
+# Markdown só na raiz (MANIFESTO, README, ARCH, SECURITY) e em docs/. Entrada obsoleta reprova.
 MARKDOWN_ALLOWLIST = {
+    "MANIFESTO.md": "visão do dono, de onde o resto deriva",
     "ARCH.md": "contrato de desenho da raiz",
     "README.md": "índice e entrada do projeto",
     "SECURITY.md": "modelo de ameaça do ambiente",
