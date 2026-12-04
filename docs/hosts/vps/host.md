@@ -189,6 +189,16 @@ guest, como Calibre e Jellyfin). Exemplo (não é usuário real; hash `argon2id`
 
 Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao visitante por fora.
 
+## Sudo do admin
+
+- O sudoers do `admin` é gerado pelo `cloud-init/bootstrap.sh` (`create-admin`, `sudoers-admin`), não por um
+  arquivo em `host/`. Tudo pede a senha do admin; a única regra sem senha é `bootstrap.sh status`, por
+  caminho absoluto, e fica depois da regra geral (o sudo usa a última que casa). `visudo -c` roda antes de trocar o arquivo.
+- O deploy pede a senha uma vez e a usa por `sudo -S`; o passo a passo, a ordem de aplicação numa VPS que já
+  tem o `NOPASSWD:ALL` antigo e o comando de reaplicação estão em [`scripts.md`](scripts.md), "Sudo do admin".
+- Teste: `hosts/vps/scripts/tests/test_bootstrap_sudoers.py` (sudoers gerado) e `test_deploy_sudo.py` (o deploy não
+  usa `sudo` fora do `-S`, a senha nunca vai em argv e vem antes dos dados no stdin).
+
 ## Pendências fora desta fatia
 
 - **Jellyfin (NAS):** o usuário compartilhado `visitante` (10 Mbit/s por stream, 10% do upload) é configurado no próprio
