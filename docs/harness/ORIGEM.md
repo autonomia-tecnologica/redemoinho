@@ -54,12 +54,12 @@ Situações:
 | R27 | Harness/regras-de-agente | backlog escrito em pt-BR, em todo repo | mantida | `regras/backlog.md` (Arquivo) | |
 | R28 | Harness/regras-de-agente | só o que está aberto; item feito sai ao fechar a fatia | mantida | `regras/backlog.md` (Arquivo) | |
 | R29 | Harness/regras-de-agente | id inteiro, incremental, sem prefixo; topo guarda o próximo id; id nunca se reusa | mantida | `regras/backlog.md` (Arquivo) | |
-| R30 | Harness/regras-de-agente | três seções na ordem `Refinadas`, `A refinar` e `A validar` | substituída | `HARNESS.md` (Backlog) | `A validar` saiu em 30/11/2026: o backlog tem `## Refinadas` e `## A refinar`; o item fechado sai do arquivo |
+| R30 | Harness/regras-de-agente | três seções na ordem `Refinadas`, `A refinar` e `A validar` | substituída | `HARNESS.md` (Backlog) | `A validar` saiu: o backlog tem `## Refinadas` e `## A refinar`; o item fechado sai do arquivo |
 | R31 | Harness/regras-de-agente | `Categoria` obrigatória, reaproveitada dentro do repo; o painel agrupa | mantida | `regras/backlog.md` (Categoria e dependência) | |
 | R32 | Harness/regras-de-agente | `Depende de` só entre ids da mesma categoria; ciclo é erro de formato | mantida | `regras/backlog.md` (Categoria e dependência) | |
 | R33 | Harness/regras-de-agente | formato dos itens de `Refinadas` e `A refinar` (quatro campos) | mantida | `regras/backlog.md` (blocos de formato) | o bloco de `A validar` saiu junto com a seção |
 | R34 | Harness/regras-de-agente | refinada é item com categoria, quatro campos e nenhuma pergunta aberta; só refinado é despachado | mantida | `regras/backlog.md` (Refinada e despacho) | |
-| R35 | Harness/regras-de-agente | tarefa nova: não refinar nem perguntar antes de salvar; dúvida vai para `A refinar` sem enquete; só refina quando avisado | substituída | `HARNESS.md` (Backlog) | substituída em 29/11/2026: a IA refina qualquer demanda sem autorização; só a grande decisão espera a pessoa (filosofia, tópico 8) |
+| R35 | Harness/regras-de-agente | tarefa nova: não refinar nem perguntar antes de salvar; dúvida vai para `A refinar` sem enquete; só refina quando avisado | substituída | `HARNESS.md` (Backlog) | substituída: a IA refina qualquer demanda sem autorização; só a grande decisão espera a pessoa (filosofia, tópico 8) |
 | R36 | Harness/regras-de-agente | `A validar` é só o que a pessoa confere; nunca despachado; entra com a entrega e sai quando validado | substituída | fica fora | validação humana é opcional e acontece por PR, não por seção do backlog |
 | R37 | Harness/regras-de-agente | fatia de no máximo 65k de contexto; se não cabe, quebra em itens com id novo | mantida | `regras/backlog.md` (Tamanho) | |
 | R38 | Harness/regras-de-agente | item curto, em torno de 15 linhas; decisão e histórico não moram nele | mantida | `regras/backlog.md` (Tamanho) | |
@@ -121,7 +121,7 @@ Situações:
 | R94 | hook, leitura | o hook marca que um arquivo do harness foi lido na sessão | mecanismo | fica fora (item de mecanismo) | |
 | R95 | hook, escrita | o hook nega escrita na pasta até o harness ser lido na sessão; isento para subagentes | movida | `enforced.yaml` (F07, como lembrete) | ver D1 |
 | R96 | hook, geral | qualquer erro no hook libera a ação (falha aberta) | movida | `enforced.yaml` (F07, campo `falha`) | ver D1 |
-| R97 | Harness/Documentos | arquivo geral sem relação direta com o projeto (nota, imagem, dado) vai para a `~/Documentos`, na pasta do assunto; em dúvida, pergunta | mantida | `HARNESS.md` (Ambiente), `regras/ambiente.md` | decisão da pessoa em 2026-12-01; ver D14 |
+| R97 | Harness/Documentos | arquivo geral sem relação direta com o projeto (nota, imagem, dado) vai para a `~/Documentos`, na pasta do assunto; em dúvida, pergunta | mantida | `HARNESS.md` (Ambiente), `regras/ambiente.md` | decisão da pessoa; ver D14 |
 
 ## Decisões registradas
 

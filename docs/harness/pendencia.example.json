@@ -1,9 +1,9 @@
 {
-  "schema": 2,
+  "schema": 3,
   "title": "Exemplo de pendência",
   "session": "exemplo-20261203",
   "summary": [
-    "Exemplo completo do formato: copie, troque os textos e valide com redemoinho pending --check."
+    "Exemplo completo do formato: copie, troque os textos e valide com redemoinho backlog --check."
   ],
   "done": [
     {
@@ -11,8 +11,42 @@
       "ref": "abc1234"
     }
   ],
-  "decisions": [
+  "queue": [
     {
+      "kind": "review",
+      "key": "diff_role",
+      "question": "O role novo está como você quer?",
+      "paths": [
+        "ansible/roles/exemplo/"
+      ],
+      "cwd": "~/Repos/repo",
+      "recommended": "aprovar",
+      "risk": "seguranca",
+      "consequence": "O role mexe no login da máquina; aprovar libera a aplicação.",
+      "why": "Vem primeiro: o resto da fila só faz sentido se o código estiver aprovado."
+    },
+    {
+      "kind": "command",
+      "name": "scan",
+      "label": "Roda o scan de segredos",
+      "description": "gitleaks no histórico",
+      "argv": [
+        "gitleaks",
+        "git",
+        "--redact",
+        "--no-banner",
+        "."
+      ],
+      "cwd": "~/Repos/repo",
+      "verify": [
+        "test",
+        "-d",
+        ".git"
+      ],
+      "why": "Só leitura; o resultado alimenta a decisão seguinte."
+    },
+    {
+      "kind": "decision",
       "key": "revisao",
       "question": "O resultado do scan está limpo?",
       "options": [
@@ -25,23 +59,9 @@
       "after": [
         "scan"
       ]
-    }
-  ],
-  "tasks": [
-    {
-      "name": "scan",
-      "label": "Roda o scan de segredos",
-      "description": "gitleaks no histórico",
-      "argv": [
-        "gitleaks",
-        "git",
-        "--redact",
-        "--no-banner",
-        "."
-      ],
-      "cwd": "~/Repos/repo"
     },
     {
+      "kind": "command",
       "name": "aplica",
       "label": "Aplica a mudança",
       "description": "aplica (pede senha)",
@@ -50,9 +70,13 @@
         "true"
       ],
       "admin": true,
+      "requires": [
+        "scan"
+      ],
       "needs": "revisao=revisei, pode seguir"
     },
     {
+      "kind": "command",
       "name": "apaga",
       "label": "Apaga o original",
       "description": "irreversível",
@@ -62,7 +86,8 @@
         "/caminho/antigo"
       ],
       "danger": true,
-      "needs": "revisao=revisei, pode seguir"
+      "needs": "diff_role=aprovar",
+      "why": "Por último: irreversível, e só depois de tudo aplicado."
     }
   ]
 }

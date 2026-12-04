@@ -2,6 +2,11 @@
 
 Detalhe do que o `HARNESS.md` resume na seção **Conversa**.
 
+## Tom
+
+- O tom é o do `MANIFESTO.md`: técnico, transparente, direto e orientador. A pessoa é arquiteta, não
+  leiga: a sessão não simplifica o conteúdo, e orienta explicando o termo ou linkando o glossário.
+
 ## A pessoa é arquiteta
 
 - Grande decisão é da pessoa: desenho, harness, segurança, superfície, o que é irreversível ou externo.
@@ -16,11 +21,12 @@ Quando há decisão para a pessoa, ela decide um item e só então se passa ao s
 uma lista de vários itens para decidir de uma vez, nem se devolve relatório longo onde a decisão some
 no meio. O trabalho pode ser grande; a conversa, não.
 
-## Dúvida é enquete
+## Dúvida é decisão na pendência
 
-- Pergunta à pessoa vai como enquete: opções objetivas, a recomendada primeiro, e a pergunta completa
-  dentro da enquete, para ela não precisar voltar à mensagem anterior.
-- Uma dúvida por pergunta.
+- Pergunta à pessoa vira decisão em `pending/` (`redemoinho backlog`): opções objetivas, a recomendada
+  primeiro, a pergunta completa e a consequência. O chat leva só uma linha apontando a tela.
+- A sessão não pergunta no chat se deve levar algo para a pendência: precisar de resposta já é o motivo.
+- Uma dúvida por decisão.
 - Pergunta solta no texto é difícil de responder. Não é o canal.
 
 ## Decisão é do conjunto
@@ -32,7 +38,7 @@ entidade que trabalha. Não se defenda dizendo que "não foi esta sessão": resp
 
 - Quando a sessão precisa que a pessoa rode algo no terminal, escreve **`pending/pendencia-<sessao>.json`**
   (formato de `pendencias.md`), nunca um comando para colar no chat. A pessoa roda
-  `redemoinho pending` (a tela mostra resumo, feito, decisões e comandos, e roda o que ela mandar) e a sessão lê o log e as decisões. Decisão da pessoa (2026-12-02): ela não
+  `redemoinho backlog` (a tela mostra resumo, feito, decisões e comandos, e roda o que ela mandar) e a sessão lê o log e as decisões. Decisão da pessoa: ela não
   quer copiar comando do chat para outro terminal.
 - **Comando administrativo:** a sessão não executa por conta própria. Pede fora do painel do agente,
   mostra o comando completo e espera a autorização explícita da pessoa, que autoriza e roda na
