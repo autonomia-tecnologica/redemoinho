@@ -1,11 +1,11 @@
-"""sway-place: a arvore do Sway (outputs ativos e varredura de janelas)."""
+"""sway-place: os outputs ativos do Sway (lados esquerdo e direito)."""
 
 from __future__ import annotations
 
 import unittest
 from unittest import mock
 
-from sway_place_helpers import mod, output, tree, window
+from sway_place_helpers import mod, output
 
 
 class ResolveSidesTests(unittest.TestCase):
@@ -31,34 +31,3 @@ class ResolveSidesTests(unittest.TestCase):
         ]
         with mock.patch.object(mod, "get_json", return_value=outputs):
             self.assertEqual(mod.resolve_sides(), ("esquerda", "direita"))
-
-
-class WalkTests(unittest.TestCase):
-    def test_output_workspace_e_floating_nodes(self):
-        con = window(id=1, pid=100)
-        floating = window(id=2, pid=200, app_id="firefox")
-        root = {
-            "type": "root",
-            "nodes": [
-                {
-                    "type": "output",
-                    "name": "DP-1",
-                    "nodes": [
-                        {
-                            "type": "workspace",
-                            "name": "6",
-                            "nodes": [con],
-                            "floating_nodes": [floating],
-                        }
-                    ],
-                }
-            ],
-        }
-
-        triples = list(mod.walk(root))
-
-        self.assertEqual(triples, [(con, "DP-1", "6"), (floating, "DP-1", "6")])
-
-    def test_con_sem_pid_e_ignorado(self):
-        root = tree("DP-1", nodes=[{"type": "con", "id": 3}])
-        self.assertEqual(list(mod.walk(root)), [])

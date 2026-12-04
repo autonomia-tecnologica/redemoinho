@@ -1,10 +1,14 @@
 bash
+cage
 coreutils
 dbus
 dunst
 firefox
 ghostty
 git
+gnome-keyring
+greetd
+greetd-regreet
 grep
 grim
 gtk3

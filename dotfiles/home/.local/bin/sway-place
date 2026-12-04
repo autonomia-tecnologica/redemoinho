@@ -1,88 +1,31 @@
 #!/usr/bin/env python3
-"""Posiciona janelas novas por WORKSPACE, com o lado vindo da geometria dos outputs.
+"""Atalhos de workspace do Sway: 5 por monitor, número puro.
 
-Desenho (dono do ambiente, 30/11/2026): 5 workspaces por monitor, número puro. No monitor
-esquerdo os nomes são 1..5; no direito, 6..10. Com um monitor só (o guest QEMU),
-valem 1..5. O terminal e a pasta ficam à esquerda; Firefox, o viewer SPICE e
-o e-mail ficam à direita. O app sem regra cai no slot 1 do monitor focado.
+Desenho (dono do ambiente): no monitor esquerdo os nomes são 1..5; no direito, 6..10. Com um
+monitor só (o guest QEMU), valem 1..5. A janela nova abre onde a pessoa está, e ela mesma
+organiza: não há regra de app para workspace.
 
-A tabela app→workspace mora no `redemoinho-sway.conf` (linhas `# workspace-map:`)
-e é lida no start; o daemon não tem mapa próprio. Formato de cada entrada:
-`app=left:slot` ou `app=right:slot`, comparando sem caixa por app_id ou class.
-A linha `# workspace-default: slot=1` define o slot de quem não tem regra.
-
-Por que um daemon: no Sway 1.12, `assign ... workspace` e
-`for_window ... move container to workspace` são aceitos pelo parser mas não
-movem a janela no mapa (ela ainda não está ancorada num output). Mover logo
-depois do window::new funciona. Só reagimos a window::new: movimento manual do
-usuário nunca é desfeito.
-
-Regras de janela:
-  - Firefox (inclusive diálogos dele, que herdam o app_id/class) -> workspace
-    da regra (right:1).
-  - Thunderbird normal (app_id "thunderbird"/"org.mozilla.Thunderbird", class
-    "thunderbird") -> right:3. Diálogos e flutuantes do Thunderbird não são
-    forçados: seguem o pai/foco.
-  - Viewer SPICE (remote-viewer/virt-viewer, por app_id ou class) ->
-    right:2, mesmo com window_type declarado e mesmo flutuante.
-  - window_type declarado diferente de normal (dialog, popup, tooltip, ...) -> não move.
-  - floating user_on/auto_on (janelas flutuantes do usuário/automáticas) -> não move.
-  - o resto -> slot padrão (1) do monitor focado.
-  - Depois de mover, a janela ganha o foco e o workspace dela vira o visível
-    (`focus_placed`); sem isso ela fica escondida e urgente.
-
-Também é a CLI dos atalhos do Sway:
+CLI dos atalhos do Sway (o lado vem do rect.x dos outputs ativos, não do nome do conector):
   sway-place workspace N   troca para o slot N do monitor focado
   sway-place move N        move a janela focada para o slot N do monitor focado
-Sem argumento, roda o daemon (use setsid/nohup no exec).
 
 Requer apenas Python 3 (stdlib) e swaymsg.
 """
 
-import fcntl
 import glob
 import json
 import os
-import re
-import signal
 import subprocess
 import sys
-import time
-from pathlib import Path
 
 SIDES_LEFT = "left"
 SIDES_RIGHT = "right"
 WORKSPACES_PER_OUTPUT = 5
-CONFIG_PATH = "~/.config/sway/redemoinho-sway.conf"
-MAP_PREFIX = "# workspace-map:"
-DEFAULT_PREFIX = "# workspace-default:"
-DEFAULT_APP_RULES = {
-    "com.mitchellh.ghostty": (SIDES_LEFT, 1),
-    "ghostty": (SIDES_LEFT, 1),
-    "nautilus": (SIDES_LEFT, 2),
-    "org.gnome.nautilus": (SIDES_LEFT, 2),
-    "firefox": (SIDES_RIGHT, 1),
-    "remote-viewer": (SIDES_RIGHT, 2),
-    "virt-viewer": (SIDES_RIGHT, 2),
-    "thunderbird": (SIDES_RIGHT, 3),
-    "org.mozilla.thunderbird": (SIDES_RIGHT, 3),
-}
 DEFAULT_SLOT = 1
-DEFAULT_LAYOUT = (dict(DEFAULT_APP_RULES), DEFAULT_SLOT)
-FIREFOX_CLASS = re.compile(r"[Ff]irefox")
-# app_id/class aceitos do Thunderbird; comparação exata sem caixa. Em Wayland
-# o app_id é "org.mozilla.Thunderbird"; em X11 (e em janelas Wayland antigas) é
-# a StartupWMClass "thunderbird".
-THUNDERBIRD_NAMES = frozenset({"thunderbird", "org.mozilla.thunderbird"})
-# Nomes conhecidos do viewer SPICE (pacote virt-viewer); comparação exata.
-VM_VIEWER_NAMES = frozenset({"remote-viewer", "virt-viewer"})
-MOVE_ATTEMPTS = 3
-MOVE_RETRY_DELAY = 0.15
-STOP = False
 
 
 def log(message):
-    """Log curto no stderr; nunca derruba o daemon."""
+    """Log curto no stderr; nunca levanta."""
     try:
         print(f"sway-place: {message}", file=sys.stderr, flush=True)
     except Exception:
@@ -170,57 +113,6 @@ def focused_side(sides):
     return SIDES_RIGHT if focused_output_name() == sides[1] else SIDES_LEFT
 
 
-def parse_layout(text):
-    """Lê as linhas `# workspace-map:`/`# workspace-default:` do conf.
-
-    Devolve (mapa app -> (lado, slot), slot padrão). Entrada inválida é
-    ignorada, para um config velho ou comentário solto não derrubar o daemon.
-    O mapa começa no padrão do código e é sobrescrito pelo config.
-    """
-    apps = dict(DEFAULT_APP_RULES)
-    default_slot = DEFAULT_SLOT
-
-    for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith(MAP_PREFIX):
-            for token in line[len(MAP_PREFIX):].split():
-                app, sep, target = token.partition("=")
-                side, sep_side, slot = target.partition(":")
-                if not app or not sep or not sep_side:
-                    continue
-                if side not in (SIDES_LEFT, SIDES_RIGHT):
-                    continue
-                try:
-                    number = int(slot)
-                except ValueError:
-                    continue
-                if 1 <= number <= WORKSPACES_PER_OUTPUT:
-                    apps[app.lower()] = (side, number)
-        elif line.startswith(DEFAULT_PREFIX):
-            for token in line[len(DEFAULT_PREFIX):].split():
-                key, sep, value = token.partition("=")
-                if not sep or key != "slot":
-                    continue
-                try:
-                    number = int(value)
-                except ValueError:
-                    continue
-                if 1 <= number <= WORKSPACES_PER_OUTPUT:
-                    default_slot = number
-    return apps, default_slot
-
-
-def load_layout(path=None):
-    """Carrega o mapa do arquivo de config; sem arquivo, usa o padrão."""
-    target = path or os.environ.get("SWAY_PLACE_CONFIG") or CONFIG_PATH
-    try:
-        text = Path(target).expanduser().read_text(encoding="utf-8")
-    except OSError as exc:
-        log(f"não li {target} ({exc}); usando o mapa padrão")
-        return DEFAULT_LAYOUT
-    return parse_layout(text)
-
-
 def workspace_name(side, slot, sides):
     """Nome do workspace do slot no lado pedido.
 
@@ -235,233 +127,6 @@ def workspace_name(side, slot, sides):
     if sides is None or side == SIDES_LEFT:
         return str(number)
     return str(number + WORKSPACES_PER_OUTPUT)
-
-
-def target_for(con, sides, layout):
-    """(workspace, lado) para a janela; sem regra, slot padrão do foco."""
-    apps, default_slot = layout
-    candidates = []
-    app_id = (con.get("app_id") or "").strip().lower()
-    if app_id:
-        candidates.append(app_id)
-    props = con.get("window_properties") or {}
-    klass = (props.get("class") or con.get("class") or "").strip().lower()
-    if klass:
-        candidates.append(klass)
-
-    rule = next((apps[name] for name in candidates if name in apps), None)
-    if rule is None:
-        side = focused_side(sides)
-        slot = default_slot
-    else:
-        side, slot = rule
-    return workspace_name(side, slot, sides), side
-
-
-def output_for_side(side, sides):
-    if sides is None:
-        return None
-    return sides[0] if side == SIDES_LEFT else sides[1]
-
-
-def walk(node, output=None, workspace=None):
-    """Gera (container, nome do output, nome do workspace) para cada janela."""
-    node_type = node.get("type")
-    if node_type == "output":
-        output = node.get("name")
-    elif node_type == "workspace":
-        workspace = node.get("name")
-    elif node_type == "con" and node.get("pid"):
-        yield node, output, workspace
-    for child in node.get("nodes") or ():
-        yield from walk(child, output, workspace)
-    for child in node.get("floating_nodes") or ():
-        yield from walk(child, output, workspace)
-
-
-def find_location(con_id):
-    """(workspace, output) da janela, ou (None, None) se ela sumiu."""
-    tree = get_json(["get_tree"])
-    if not tree:
-        return None, None
-    for con, output, workspace in walk(tree):
-        if con.get("id") == con_id:
-            return workspace, output
-    return None, None
-
-
-def workspace_output(name):
-    """Output onde o workspace existe; None se ele ainda não foi criado."""
-    for workspace in get_json(["get_workspaces"]) or []:
-        if workspace.get("name") == name:
-            return workspace.get("output")
-    return None
-
-
-def relocate_workspace(workspace, target_output):
-    """Move o workspace inteiro para o output, devolvendo o foco depois.
-
-    Caminho raro (workspace existente no monitor errado). `move workspace to
-    output` age no workspace focado, por isso a troca e a volta.
-    """
-    previous = focused_workspace()
-    previous_name = previous.get("name") if previous else None
-    if previous_name == workspace:
-        previous_name = None
-    swaymsg(["workspace", workspace])
-    swaymsg(["move", "workspace", "to", "output", target_output])
-    if previous_name:
-        swaymsg(["workspace", previous_name])
-
-
-def place(con_id, workspace, side, sides):
-    """Leva a janela ao workspace/lado e confirma na árvore, repetindo se preciso."""
-    target_output = output_for_side(side, sides)
-
-    for attempt in range(MOVE_ATTEMPTS):
-        current_workspace, current_output = find_location(con_id)
-        if current_workspace == workspace:
-            if target_output is None or current_output == target_output:
-                return True
-        if attempt:
-            time.sleep(MOVE_RETRY_DELAY)
-
-        existing_output = workspace_output(workspace)
-        if existing_output is not None and target_output and existing_output != target_output:
-            relocate_workspace(workspace, target_output)
-        elif existing_output is None and target_output:
-            # A janela ancora no monitor antes de criar o workspace, para o
-            # workspace novo nascer no lado certo.
-            swaymsg([f"[con_id={con_id}] move container to output {target_output}"])
-        swaymsg([f"[con_id={con_id}] move container to workspace {workspace}"])
-
-    current_workspace, current_output = find_location(con_id)
-    if current_workspace == workspace:
-        return True
-    log(
-        f"con {con_id}: não chegou em {workspace} ({current_workspace!r} em "
-        f"{current_output!r})"
-    )
-    return False
-
-
-def focus_placed(con_id, workspace):
-    """Leva o foco junto com a janela: o workspace dela vira o visível e ela ganha o foco.
-
-    Sem isso, `move container to workspace` deixa a janela num workspace escondido,
-    marcada como urgente (a barra da Waybar pisca) e a pessoa não a vê.
-    """
-    swaymsg(["workspace", workspace])
-    swaymsg([f"[con_id={con_id}] focus"])
-
-
-def is_firefox(con):
-    app_id = (con.get("app_id") or "").strip()
-    if app_id.lower() == "firefox":
-        return True
-    props = con.get("window_properties") or {}
-    cls = (props.get("class") or con.get("class") or "").strip()
-    return bool(FIREFOX_CLASS.fullmatch(cls))
-
-
-def is_vm_viewer(con):
-    """True para o remote-viewer/virt-viewer SPICE, por app_id ou class."""
-    app_id = (con.get("app_id") or "").strip().lower()
-    if app_id in VM_VIEWER_NAMES:
-        return True
-    props = con.get("window_properties") or {}
-    cls = (props.get("class") or con.get("class") or "").strip().lower()
-    return cls in VM_VIEWER_NAMES
-
-
-def is_thunderbird(con):
-    """True para o Thunderbird, por app_id ou class.
-
-    Em Wayland o app_id é "org.mozilla.Thunderbird"; em X11 (e em janelas
-    Wayland antigas) é a StartupWMClass "thunderbird". Comparação exata sem caixa.
-    """
-    app_id = (con.get("app_id") or "").strip().lower()
-    if app_id in THUNDERBIRD_NAMES:
-        return True
-    props = con.get("window_properties") or {}
-    cls = (props.get("class") or con.get("class") or "").strip().lower()
-    return cls in THUNDERBIRD_NAMES
-
-
-def should_place(con):
-    """False para janelas transientes/flutuantes que devem ficar junto do pai.
-
-    Firefox e o viewer SPICE são movidos mesmo assim; o Thunderbird não, para
-    que seus diálogos e flutuantes sigam o pai/foco.
-    """
-    if is_firefox(con) or is_vm_viewer(con):
-        return True
-    window_type = con.get("window_type")
-    if window_type not in (None, "", "normal"):
-        return False
-    if con.get("floating") in ("user_on", "auto_on"):
-        return False
-    return True
-
-
-def handle_window(event, sides, layout=None):
-    change = event.get("change")
-    if change != "new":
-        return
-    con = event.get("container") or {}
-    con_id = con.get("id")
-    if not con_id:
-        return
-    if not should_place(con):
-        return
-
-    layout = layout or DEFAULT_LAYOUT
-    workspace, side = target_for(con, sides, layout)
-    if workspace is None:
-        return
-
-    target_output = output_for_side(side, sides)
-    current_workspace, current_output = find_location(con_id)
-    if current_workspace == workspace:
-        if target_output is None or current_output == target_output:
-            return
-
-    label = con.get("app_id") or (con.get("window_properties") or {}).get("class") or "?"
-    if place(con_id, workspace, side, sides):
-        focus_placed(con_id, workspace)
-        log(f"con {con_id} ({label}) -> workspace {workspace} ({side})")
-    else:
-        log(f"con {con_id} ({label}): falhou ir para workspace {workspace} ({side})")
-
-
-def handle_output(event, sides):
-    """Recalcula os lados; devolve o novo cache (ou o antigo se veio vazio)."""
-    new_sides = resolve_sides()
-    if new_sides is None:
-        log("menos de dois outputs ativos: sem movimento automático")
-        return sides
-    if new_sides != sides:
-        log(f"lados: esquerda={new_sides[0]} direita={new_sides[1]}")
-    return new_sides
-
-
-def stop(signum, frame):
-    global STOP
-    STOP = True
-
-
-def take_lock():
-    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
-    path = os.path.join(runtime, "sway-place.lock")
-    try:
-        handle = open(path, "w")
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        handle.write(str(os.getpid()))
-        handle.flush()
-        return handle
-    except (OSError, ValueError):
-        log("já existe outro sway-place rodando; saindo")
-        return None
 
 
 def parse_slot(args):
@@ -496,75 +161,19 @@ def command_move(args):
     return 0 if swaymsg(["move", "container", "to", "workspace", name]) is not None else 1
 
 
-def run_daemon():
-    layout = load_layout()
-    sides = resolve_sides()
-    if sides is None:
-        log("menos de dois outputs ativos no start: mapa usa os slots 1..5")
-    else:
-        log(f"lados: esquerda={sides[0]} direita={sides[1]}")
-
-    try:
-        proc = subprocess.Popen(
-            ["swaymsg", "-t", "subscribe", "-m", '["window","output"]'],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-        )
-    except OSError as exc:
-        log(f"não consegui assinar eventos: {exc}")
-        return 1
-
-    try:
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            if STOP:
-                break
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                log(f"evento ilegível: {line[:120]}")
-                continue
-            if "container" in event:
-                handle_window(event, sides, layout)
-            elif "output" in event:
-                sides = handle_output(event, sides)
-    except Exception as exc:  # nunca morrer por um evento estranho
-        log(f"erro inesperado: {exc}")
-        return 1
-    finally:
-        try:
-            proc.terminate()
-            proc.wait(timeout=2)
-        except Exception:
-            pass
-    return 0
-
-
 def main(argv=None):
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
+    args = sys.argv[1:] if argv is None else list(argv)
+    if not args or args[0] not in ("workspace", "move"):
+        log("uso: sway-place workspace N | move N")
+        return 2
 
     if discover_socket() is None:
         log("SWAYSOCK não definido e nenhum sway-ipc.*.sock encontrado; saindo")
         return 1
 
-    args = sys.argv[1:] if argv is None else list(argv)
-    if not args:
-        lock = take_lock()
-        if lock is None:
-            return 0
-        return run_daemon()
     if args[0] == "workspace":
         return command_workspace(args[1:])
-    if args[0] == "move":
-        return command_move(args[1:])
-    log(f"comando desconhecido: {args[0]}")
-    return 2
+    return command_move(args[1:])
 
 
 if __name__ == "__main__":

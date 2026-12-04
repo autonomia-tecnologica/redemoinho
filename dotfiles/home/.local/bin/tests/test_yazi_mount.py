@@ -85,5 +85,23 @@ class YaziKeymapTest(unittest.TestCase):
             self.assertTrue(str(run).strip(), "run vazio no keymap.toml")
 
 
+class YaziOpenTest(unittest.TestCase):
+    """Enter abre texto no micro (com block) e o plugin smart-enter roda sincrono."""
+
+    def test_texto_abre_no_micro_com_block(self):
+        data = load(YAZI / "yazi.toml")
+        rules = data["open"]["prepend_rules"]
+        rule = next(r for r in rules if r.get("mime") == "text/*")
+        self.assertEqual(rule["use"][0], "micro")
+        opener = data["opener"]["micro"][0]
+        self.assertTrue(opener.get("block"))
+        self.assertIn("%s", opener["run"])
+
+    def test_smart_enter_e_sync_na_primeira_linha(self):
+        # Fora da primeira linha a anotacao e ignorada, `cx` some e o Enter nao faz nada.
+        lua = (YAZI / "plugins/smart-enter.yazi/main.lua").read_text().splitlines()
+        self.assertEqual(lua[0].strip(), "--- @sync entry")
+
+
 if __name__ == "__main__":
     unittest.main()
