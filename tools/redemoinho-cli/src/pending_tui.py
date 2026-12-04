@@ -183,6 +183,8 @@ class DecideScreen(ModalScreen[str]):
         self.query_one("#rel", Static).update(self.st.text(*text.relation_parts(self.state, self.item, option)))
 
     def _label(self, option, rec):
+        if option in (self.item.get("bad") or []):      # an option that means failure is shown in red
+            return self.st.text((option, "bad", True), (GAP + t("pending.failure_mark"), "bad", False))
         if option == rec:
             return self.st.text((option, "text", True), (GAP + t("pending.recommended_mark"), "accent", False))
         return Text(option)

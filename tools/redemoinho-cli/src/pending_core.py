@@ -374,6 +374,11 @@ class _Style:
         return self._w("31", text)
 
 
+def err_text(text):
+    """`text` in red on a terminal; plain otherwise (a pipe, NO_COLOR)."""
+    return _Style().err(text)
+
+
 def _keep_output(directory, session, task, text):
     """A failure keeps the whole output next to the log (0600); returns the mark for the log line."""
     path = Path(directory) / f"saida-{session}-{task}.txt"

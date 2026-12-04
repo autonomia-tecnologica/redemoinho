@@ -13,8 +13,19 @@ def failed_tasks(state):
             if task.get("result") and not task["result"].get("ok") and not task.get("tolerate_failure")]
 
 
+def decision_failed(item):
+    """A decision answered with one of its `bad` options: the answer means the check failed."""
+    answer = item.get("answer")
+    return answer is not None and answer in (item.get("bad") or [])
+
+
+def failed_decisions(state):
+    return [item for item in state.get("decisions", []) if decision_failed(item)]
+
+
 def missing_answers(state):
-    return [item for item in state.get("decisions", []) if not item.get("answer")]
+    """Decisions the person still has to decide: unanswered, and failed ones (their answer does not count)."""
+    return [item for item in state.get("decisions", []) if not item.get("answer") or decision_failed(item)]
 
 
 def is_danger(task):
@@ -46,9 +57,9 @@ def live_tasks(state):
 
 
 def summary(state):
-    """Counters the screens show: decisions left (security among them), tasks ok/failed/left.
-    Danger tasks stay out of the counters: the pending file can close without them. A discarded
-    alternative is not a task left."""
+    """Counters the screens show: decisions left (security among them; a failed decision is left too),
+    tasks ok/failed/left. Danger tasks stay out of the counters: the pending file can close without them.
+    A discarded alternative is not a task left."""
     missing = missing_answers(state)
     tasks = [task for task in live_tasks(state) if not is_danger(task)]
     ran = [task for task in tasks if task.get("result")]
@@ -62,7 +73,7 @@ def summary(state):
 
 
 def ready_to_close(state):
-    """No decision left and every runnable task ran ok: the person can say "pronto"."""
+    """No decision left (a failed one is left) and every runnable task ran ok: the person can say "pronto"."""
     counts = summary(state)
     return counts["missing"] == 0 and counts["ok"] == counts["tasks"]
 
@@ -78,9 +89,10 @@ def task_result_at(state, name):
 def session_event(state, before, seen=None):
     """The first thing `--wait` reports for this state, or None while nothing happened.
 
-    Order: a failed task (its name), then a decision answered with a value it did not have in `before`
-    (the answers when the wait began), then everything closed. A failure already there at the start is
-    reported at once; so is a state that is already closed.
+    Order: a failed task (its name), then a failed decision (answered with one of its `bad` options: reported
+    for as long as it stays failed, even if it was already so when the wait began), then a decision answered
+    with a value it did not have in `before` (the answers when the wait began), then everything closed. A
+    task failure already there at the start is reported at once too; so is a state that is already closed.
 
     `seen` ({task: timestamp of the failure the waiter already knew}) makes a failure count only when it is
     newer than that one: the same task failing AGAIN is a new event even though the state looks the same.
@@ -90,6 +102,9 @@ def session_event(state, before, seen=None):
               and (seen is None or seen.get(name) != (task_result_at(state, name)))]
     if failed:
         return ("failed", failed[0])
+    wrong = failed_decisions(state)
+    if wrong:
+        return ("decision_failed", (wrong[0]["key"], wrong[0]["answer"]))
     for item in state.get("decisions", []):
         if item.get("answer") is not None and before.get(item["key"]) != item["answer"]:
             return ("answered", (item["key"], item["answer"]))

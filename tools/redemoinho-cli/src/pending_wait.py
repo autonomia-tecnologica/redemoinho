@@ -6,7 +6,8 @@ second (the folder's fingerprint, then the file's state only when the fingerprin
 with the session and the reason, and exits with a code the session can read:
 
     20  a task failed after the wait began, the same task failing again included (the log's `saida=` is printed);
-        a failure already there when the wait starts is known to the session and is not reported
+        a failure already there when the wait starts is known to the session and is not reported; or a decision
+        answered with one of its `bad` options (failed), for as long as it stays so
     10  a decision was answered after the wait began (key=value is printed)
     0   everything closed: every decision answered, every live task ok (verify included)
     30  --timeout ran out (only with --timeout; without it the wait never expires)
@@ -83,6 +84,10 @@ def _report(event, entry, directory, out):
         mark = core.failure_mark(directory, session, detail)
         out(t("pending.wait.failed", session=session, task=detail, exit=task["result"]["exit"],
               saida=mark or "-"))
+        return EXIT_FAILED
+    if kind == "decision_failed":
+        key, value = detail
+        out(t("pending.wait.decision_failed", session=session, decision=key, value=value))
         return EXIT_FAILED
     if kind == "answered":
         key, value = detail

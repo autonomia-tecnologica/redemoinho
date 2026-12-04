@@ -12,6 +12,9 @@ The queue is ordered topologically over the three links, keeping the written ord
 a change (pending_queue.py); a cycle across any of them refuses the file. Schema 2 (separate `decisions`
 and `tasks` lists, LEGACY_SCHEMA) is still read, so a file written before the queue stays valid.
 
+A decision may name in `bad` the options that mean failure (a subset of `options`): answering with one
+of them is a failed check, not a done one (pending_state.py).
+
 The normalized spec keeps `decisions` (reviews included, with `kind`), `tasks` and `queue` (the order),
 so the log, the answers and `--wait` work the same for every kind.
 """
@@ -35,7 +38,7 @@ _REF = re.compile(r"^(?!-)[A-Za-z0-9._/~^@{}+-]+$")    # a git revision or range
 _TOP = {"schema", "title", "session", "summary", "done", "decisions", "tasks"}
 _TOP_QUEUE = {"schema", "title", "session", "summary", "done", "queue"}
 _DONE = {"text", "ref"}
-_DECISION = {"key", "question", "options", "recommended", "risk", "consequence", "after"}
+_DECISION = {"key", "question", "options", "recommended", "risk", "consequence", "after", "bad"}
 _REVIEW = {"key", "question", "paths", "ref", "cwd", "recommended", "risk", "consequence", "after"}
 _TASK = {"name", "label", "description", "argv", "cwd", "admin", "tolerate_failure", "needs", "danger",
          "verify", "requires"}
@@ -130,7 +133,12 @@ def _decision(item, where, seen, task_names):
     options = item.get("options", [])
     if not isinstance(options, list) or not all(isinstance(o, str) and o.strip() for o in options):
         raise SpecError(f"{where}.options: expected a list of texts")
-    return _answerable(item, where, key, list(options), task_names, kind="decision")
+    bad = item.get("bad", [])
+    if not isinstance(bad, list) or not all(isinstance(o, str) for o in bad) or not set(bad) <= set(options):
+        raise SpecError(f"{where}.bad: expected a list of options (each one of options), the ones that mean failure")
+    out = _answerable(item, where, key, list(options), task_names, kind="decision")
+    out["bad"] = list(bad)
+    return out
 
 
 def _review(item, where, seen, task_names):
