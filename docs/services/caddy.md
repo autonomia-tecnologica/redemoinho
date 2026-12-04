@@ -1,12 +1,16 @@
-# caddy (desktop e NAS)
+# caddy (NAS, entrada única da rede)
 
-Container do Caddy de cada nó com Caddy (o NAS). Escuta só
-no IP da tailnet do próprio nó, porque usa `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP:
-desktop `<IP-tailnet>` (`desktop.caddy`), NAS `<IP-tailnet>` (`desktop-nas.caddy`). Quem decide o nó de cada
+Pela decisão do arquiteto (`ARCH.md`, última linha de "Decisões do arquiteto"), o ponto único de entrada
+da rede é o Caddy do NAS; a alternativa, quando o NAS não atende, cai na VPS; o desktop não roda Caddy.
+Este doc descreve o container do Caddy de cada nó que ainda o roda. Escuta só no IP da tailnet do próprio
+nó, porque usa `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP: NAS `<IP-tailnet>`
+(`desktop-nas.caddy`); o `desktop.caddy` é legado do desktop (abaixo). Quem decide o nó de cada
 host é o `node` do `hosts/desktop/services.yaml`.
 
-- desktop: atende `opencode.` (servidor web do OpenCode), com o Basic do próprio servidor
-  injetado de `internal-auth.env`. Fica desligado até ser religado.
+- NAS: o nó dono. Atende os serviços da casa (lista abaixo).
+- desktop (legado, em saída): ainda atende `opencode.` (servidor web do OpenCode), com o Basic do próprio
+  servidor injetado de `internal-auth.env`. O dono novo dessa rota é pergunta aberta (item 393); nada foi
+  desligado.
 - NAS atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` e os demais do NAS.
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`). Exceção: `opencode` A `<IP-tailnet>` (desktop, item
   264), sem proxy.

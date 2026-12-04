@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Gera o desktop.caddy (Caddy do desktop) a partir de services.yaml, ou checa portas (--lint).
+"""Gera o Caddyfile de um nó a partir de services.yaml, ou checa portas (--lint).
 
 Uso:
     render.py OUT_DIR [--node NOME] [--catalog CAMINHO] [--domain DOMINIO]
     render.py --lint [--catalog CAMINHO] [--infra-dir CAMINHO]
 
-OUT_DIR recebe: desktop.caddy (nó desktop, ou sem --node) ou desktop-<NOME>.caddy (outro nó). O Caddy
-roda no desktop (container, network_mode host) e escuta só no IP da tailnet do desktop. --node
+OUT_DIR recebe: desktop.caddy (sem --node, nó desktop: legado) ou desktop-<NOME>.caddy (ex.: nas, a entrada
+única da rede). O Caddy de cada nó roda no próprio nó (container, network_mode host) e escuta só no IP da
+tailnet desse nó. --node
 gera só os serviços com `node: NOME` do catálogo, com bind no IP desse nó. Não gera nada da VPS: isso
 é hosts/vps/scripts/render.py, que LÊ este catálogo (um sentido só; este script não importa nada de
 hosts/vps/).
@@ -291,7 +292,7 @@ def config_file_name(catalog: dict, node: str) -> str:
 
 
 def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
-    """desktop.caddy: Caddyfile do Caddy do desktop (container, network_mode host).
+    """Caddyfile de um nó (desktop.caddy é o do desktop, legado; o NAS usa --node nas; container, network_mode host).
 
     Escuta só no IP da tailnet do nó (padrão: desktop). Certificado curinga por DNS-01, com o token
     em CLOUDFLARE_API_TOKEN (ambiente do container). Ao lado, no nó: admin-ips.caddy e

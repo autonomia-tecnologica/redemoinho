@@ -34,7 +34,7 @@ genérico em `ansible/`, e o valor real vai para a instância. O deploy principa
 | escrita de arquivo na máquina | `hosts/<máquina>/scripts/` (ou `bin/`), no domínio da máquina; no NAS, `hosts/nas/deploy.py` guiado por `instance/hosts/nas/deploy.yaml` (modelo `hosts/nas/deploy.example.yaml`) |
 | manifesto e plano de deploy | `tools/deploy-kit/deploy_kit/` lê o `hosts/<máquina>/deploy.yaml` e emite `--plan --json`; nenhum comando vem do manifesto |
 | catálogo de serviços | `hosts/<máquina>/services.yaml`; o `render.py` do host lê e gera |
-| Caddy da casa | `hosts/desktop/scripts/render.py` e `gates.py`, aplicados por `bin/caddy-sync.sh` |
+| Caddy da casa (NAS, entrada única) | `hosts/desktop/scripts/render.py` e `gates.py`, aplicados por `bin/caddy-sync.sh --node nas` |
 | alvo da VPS | `hosts/vps/scripts/render.py` e `deploy.sh` |
 | unit do `systemd` | `hosts/<máquina>/systemd/` e `hosts/nas/etc/systemd/` |
 | texto ao usuário | `docs/hosts/<máquina>.md` |
@@ -57,7 +57,7 @@ genérico em `ansible/`, e o valor real vai para a instância. O deploy principa
 |---|---|---|
 | `nas/` | NAS: repo público como remote git, Syncthing, mídia, clones em `/srv/redemoinho*` | deploy key `redemoinho_deploy`; `deploy.py`; `test-espelho.sh` |
 | `vps/` | VPS pública (`vpn.`, `auth.`, `apps.`): Headscale, Authelia, Caddy | `scripts/deploy.sh` por SSH |
-| `desktop/` | desktop: catálogo, Caddy do desktop (só `opencode.`), backup e alertas | `scripts/caddy-sync.sh` |
+| `desktop/` | desktop: catálogo, backup e alertas; sem Caddy (decisão do arquiteto). O `caddy-sync.sh` da pasta é o do NAS; o Caddy legado do desktop (só `opencode.`, dono pendente) | `bin/caddy-sync.sh` |
 
 ## Caminhos-chave
 
