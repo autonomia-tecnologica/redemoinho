@@ -21,7 +21,7 @@ PARTICLE = ""
 
 
 # The word the person's own convention gives a `list` to ask for the GRID
-# instead of the one-line-per-row default (the person's own words, 03/10/2026):
+# instead of the one-line-per-row default (the person's own words):
 # "listar tarefas" reads as a short line each, "listar tabela tarefa" as every
 # declared column. It is neither an action, a table, a field nor a closed
 # value (the four shapes `vocabulary.of` names), so it is read here, by the
@@ -49,13 +49,13 @@ def segmented(words: list[str], language: str, now: datetime) -> list[str | None
     pairs = vocabulary.of(language)
     widest = max((len(expression.split()) for expression in pairs), default=1)
     particles = {fold(particle) for particle in vocabulary.particles(language)}
-    # A CORTESIA QUE ABRE UM PEDIDO (20/10/2026): `quero criar uma tarefa` é o
+    # A CORTESIA QUE ABRE UM PEDIDO: `quero criar uma tarefa` é o
     # pedido sem o `quero`, e a palavra não é o objeto de nada. Ela é gasta como
     # uma partícula: a diferença é que ela vem num bloco próprio, porque vale
     # para toda tabela e não aponta nenhuma. A mais longa vence.
     openers = {fold(opener) for opener in vocabulary.openers(language)}
     folded = [fold(word) for word in words]
-    # AS FRASES DE DATA QUE SÓ SE LEEM INTEIRAS (20/10/2026): `depois de amanhã`
+    # AS FRASES DE DATA QUE SÓ SE LEEM INTEIRAS: `depois de amanhã`
     # era picada (`amanhã` virava a data e `depois` o texto), e `semana que
     # vem` virava a frequência `semanal` mais sobra. Estas palavras ficam
     # juntas, sem marca nenhuma, e chegam inteiras ao trilho da data.
@@ -81,7 +81,7 @@ def segmented(words: list[str], language: str, now: datetime) -> list[str | None
         else:
             marks.append(machine_word(words[position]))
         position += size or 1
-    # A PARTÍCULA QUE ANUNCIA A HORA FICA COM ELA (20/10/2026): `às 18` só é
+    # A PARTÍCULA QUE ANUNCIA A HORA FICA COM ELA: `às 18` só é
     # uma hora porque o `às` está na frente, e gastá-la antes de a hora ser
     # lida deixava `18` sozinho no texto: a data sem a palavra que a
     # apresentava. A partícula volta a ser sem marca quando o número que ela

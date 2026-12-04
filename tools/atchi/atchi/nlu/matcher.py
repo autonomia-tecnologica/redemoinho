@@ -157,7 +157,7 @@ def match(
     leftover = _read_pieces(table, action, words, marks, runs, values, ranges, language, now)
     if isinstance(leftover, Question):
         return leftover
-    # EDITAR SEM DIZER O QUE MUDA (20/10/2026): "edita tarefa comprar pão", com a
+    # EDITAR SEM DIZER O QUE MUDA: "edita tarefa comprar pão", com a
     # linha nomeada pelo título e nenhum valor depois dele, pergunta o que
     # mudar; a confirmação com "O que muda:" vazio não diz nada à pessoa.
     if action == "edit" and titled and not values:
@@ -168,13 +168,13 @@ def match(
     primary = schema.primary(table)
     if residue and primary:
         values[primary] = polish_text(table, primary, residue, language) if action == "create" else residue
-    # UM PEDIDO QUE NÃO DIZ O QUE CRIAR (20/10/2026): "cria uma tarefa", sozinha,
+    # UM PEDIDO QUE NÃO DIZ O QUE CRIAR: "cria uma tarefa", sozinha,
     # não é uma linha vazia: é uma pergunta. O campo que a pessoa não disse é o
     # PRINCIPAL da tabela, e é o que ela ainda tem de escrever; a resposta vai
     # como a pergunta do matcher (`nlu.ask.what`), e nada é escrito. Um pedido
     # que preencheu outro campo (`cria uma tarefa pra hoje`) sai daqui como
     # proposta, e é a PORTA (`ui.ask`) que pergunta o principal que falta: ele é
-    # obrigatório em toda tabela (03/11/2026), e o motor não grava a linha sem ele.
+    # obrigatório em toda tabela, e o motor não grava a linha sem ele.
     if action == "create" and primary and not values.get(primary) and not values:
         return Question("nlu.ask.what", tables.label(table, primary))
 
@@ -199,7 +199,7 @@ def _name_the_row(
         return row
     titled = False
     if row is None and action in TITLED_ACTIONS:
-        # NOMEAR POR TÍTULO (23/10/2026): sem número, o que sobra da frase
+        # NOMEAR POR TÍTULO: sem número, o que sobra da frase
         # é buscado no título da tabela. `edit` e `cancel` leem o título ANTES
         # do valor novo ou do motivo (`cut`), e o resto da frase fica nas `runs`.
         windowed = action in {"edit", "cancel"}
@@ -222,7 +222,7 @@ def _read_pieces(
 ) -> _Leftover | Question:
     """Lê cada trecho que o vocabulário não gastou e devolve o que fica de texto.
 
-    A DATA OU A HORA DENTRO DO TEXTO LIVRE (20/10/2026): a ordem em que o
+    A DATA OU A HORA DENTRO DO TEXTO LIVRE: a ordem em que o
     valor entra. O trilho abaixo é o caso EXATO (a frase diz "prazo sexta" e
     a data é a frase inteira); o que sobra depois dele é texto, e uma data
     escrita no meio dele não é mais uma frase de data: é a data que a
@@ -237,7 +237,7 @@ def _read_pieces(
     for start, end in runs:
         chunk = " ".join(words[start:end])
         named = field_before(table, marks, start)
-        # O MOTIVO DE UM ENCERRAMENTO (20/10/2026): "cancela a tarefa 2 motivo
+        # O MOTIVO DE UM ENCERRAMENTO: "cancela a tarefa 2 motivo
         # desisti" escreve o motivo, e o motivo NÃO é um campo da tabela: é o
         # que o `lifecycle` dela manda para um campo (`table.cancel`). O
         # matcher não lê a vida da tabela; ele entrega o texto sob a chave
@@ -245,7 +245,7 @@ def _read_pieces(
         # declara campo nenhum com esse nome). Sem isto, o motivo virava o
         # título da linha, que é o oposto do que a pessoa escreveu.
         if named is None and action == "cancel" and start > 0:
-            # O MOTIVO ANUNCIADO POR UMA PALAVRA DA LÍNGUA (20/10/2026):
+            # O MOTIVO ANUNCIADO POR UMA PALAVRA DA LÍNGUA:
             # `cancela a tarefa 3 porque desisti` diz o motivo, e o `porque` não
             # é o motivo: é a palavra que o apresenta. Ela é gasta, e o trecho
             # inteiro vai para a chave `reason`. A palavra do CAMPO (`motivo`,
@@ -256,7 +256,7 @@ def _read_pieces(
             if field_word(table, marks, start) == REASON:
                 values[REASON] = chunk
                 continue
-        # A REFERÊNCIA DITA PELO NOME (24/10/2026): `projeto tr4` é o campo
+        # A REFERÊNCIA DITA PELO NOME: `projeto tr4` é o campo
         # `project` da tarefa, e o valor dele é a LINHA que o nome acha, não o
         # texto. O nome que não acha, ou que acha mais de uma, volta como
         # recusa ou pergunta: o que não resolve é resíduo, nunca palpite.

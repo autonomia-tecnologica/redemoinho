@@ -283,7 +283,7 @@ def escreve(item: dict) -> None:
     """bw edit item <id>, com o item (base64) pela entrada padrão.
 
     O payload **não** vai no argumento: ele carrega a senha do item, e argv é
-    visível no `ps`. Foi assim que uma senha vazou em 2026-09-28.
+    visível no `ps`. Foi assim que uma senha vazou.
     """
     carga = base64.b64encode(json.dumps(item).encode()).decode()
     bw("edit", "item", item["id"], entrada=carga)

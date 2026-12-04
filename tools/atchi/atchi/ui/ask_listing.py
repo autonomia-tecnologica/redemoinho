@@ -23,7 +23,7 @@ def _listing(
     """A table's listing, and the one narrowing the `cli` adds to it: `--all`
     puts back what the declaration hides.
 
-    **`full_table` is the person's own convention (03/10/2026):** the GRID,
+    **`full_table` is the person's own convention:** the GRID,
     every declared column, only when the sentence said "tabela"/"table"
     (`nlu.matcher`'s own reading): the `cli`, which never carries that word at
     all, keeps asking for it by never passing `False` here. Everything else,
@@ -46,7 +46,7 @@ def _listing(
     if full_table:
         header, cells = _table_rows(table, rows)
         return OK, words.table([header, *cells]), (header, cells), None
-    # O IDENTIFICADOR VAI JUNTO DO TÍTULO (23/10/2026): é o que a pessoa diz para
+    # O IDENTIFICADOR VAI JUNTO DO TÍTULO: é o que a pessoa diz para
     # nomear a linha (`apagar nota 5`), então a lista o mostra.
     bullets = [
         f"{tables.format_id(table, row['id'])} · {tables.title(table, row)}"
@@ -158,7 +158,7 @@ def card(table: str, row: dict) -> dict:
     """ONE row as a card a surface draws: the fields the table declares as its
     `columns`, and nothing else.
 
-    It is the person's own rule (20/10/2026): the card is the table's MAIN
+    It is the person's own rule: the card is the table's MAIN
     fields, and which ones those are is the DECLARATION's to say, never the
     surface's: `schema.columns` is the very list a listing shows, so the card
     and the grid agree about what a table's main fields are.

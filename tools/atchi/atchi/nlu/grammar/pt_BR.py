@@ -45,7 +45,7 @@ WEEKDAYS = folded({
 # lives here and not in the assist's vocabulary because a spoken day is read by
 # the GRAMMAR: the assist plants the field word and hands the span over as it
 # was written, so a `once` reminder made from "…passagens hj 19h" only lands a
-# date if `read_day` knows the abbreviation (2026-10-05, the defect).
+# date if `read_day` knows the abbreviation.
 RELATIVE = folded({"hoje": 0, "hj": 0, "amanhã": 1})
 
 # As frases de data que só se leem INTEIRAS: o matcher as mantém juntas
@@ -201,7 +201,7 @@ COMPOSED = folded({
     "sexta que vem": ("weekday-next", 4),
     "sábado que vem": ("weekday-next", 5),
     "domingo que vem": ("weekday-next", 6),
-    # O PERÍODO DO DIA nomeia o DIA, e não a hora (20/10/2026): um campo de dia
+    # O PERÍODO DO DIA nomeia o DIA, e não a hora: um campo de dia
     # guarda um dia, e `hoje de manhã` é hoje. A hora que o período sugere
     # (nove da manhã?) é a que esta camada não inventa: o dia é o que a frase
     # diz sem dúvida, e é só ele que sai. Sozinho, um período sem dia é hoje.
