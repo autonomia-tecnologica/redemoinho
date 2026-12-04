@@ -48,10 +48,10 @@ HEADLESS_DOCS = (
 ALLOWED = {}
 EXPECTED_ALLOWED = frozenset()
 
-# The one declared server: the local read-only GLB viewer (architect decision, 2026-12-03; ARCH.md,
+# The one declared server: the local read-only GLB viewer (architect decision; ARCH.md,
 # "Visualizador 3D"). It may only listen on the loopback address and serve files.
 SERVER_EXCEPTIONS = {
-    "view3d_cmd.py": "redemoinho 3d: read-only viewer on 127.0.0.1 for one GLB (architect decision, 2026-12-03)",
+    "view3d_cmd.py": "redemoinho 3d: read-only viewer on 127.0.0.1 for one GLB (architect decision)",
 }
 
 # Escape literals as they appear in the source text (`\\x1b` is the two characters backslash-x1b).

@@ -14,21 +14,19 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import backlog          # noqa: E402
+import backlog_cmd      # noqa: E402
 import completion       # noqa: E402
 import config_cmd       # noqa: E402
 import deploy_cmd       # noqa: E402
 import drift            # noqa: E402
 import installer        # noqa: E402
 import links            # noqa: E402
-import pending          # noqa: E402
 import theme_cmd        # noqa: E402
 import values_cmd       # noqa: E402
 import view3d_cmd       # noqa: E402
 from i18n import t      # noqa: E402
 
 PROGRAM = "redemoinho"
-BACKLOG_NAME = "BACKLOG.md"
 STATUSLINE_SCRIPT = Path("brand", "desktop", "claude-statusline.py")
 
 
@@ -49,65 +47,7 @@ def repo_root(root=None):
 
 def backlog_path(root=None):
     """The monorepo BACKLOG.md; `root` is the CLI folder, two levels below the repo root."""
-    return repo_root(root) / BACKLOG_NAME
-
-
-def _backlog_items():
-    path = backlog_path()
-    doc = backlog.document(path)
-    if doc is None:
-        print(t("cli.backlog.missing", path=str(path)), file=sys.stderr)
-        return None
-    return doc["items"]
-
-
-def _status(item):
-    reason = item.get("status_reason") or ""
-    return f"{item.get('status', '')}: {reason}" if reason else item.get("status", "")
-
-
-def backlog_command(rest):
-    sub = rest[0] if rest else "list"
-    if sub not in ("list", "check", "parallel"):
-        print(t("cli.backlog.usage", program=PROGRAM), file=sys.stderr)
-        return 2
-    items = _backlog_items()
-    if items is None:
-        return 1
-    if sub == "list":
-        if not items:
-            print(t("cli.backlog.empty"))
-            return 0
-        for item in backlog.ordered(items):
-            print(t("cli.backlog.item", id=item["id"], priority=item.get("priority", ""),
-                    status=_status(item), title=item.get("title", "")))
-        return 0
-    if sub == "parallel":
-        ids = backlog.parallel_ids(items)
-        print("\n".join(str(i) for i in ids) if ids else t("cli.backlog.parallel_empty"))
-        return 0
-    issues = 0
-    for item in items:
-        if item.get("cycle"):
-            print(t("cli.backlog.issue.cycle", id=item["id"]))
-            issues += 1
-        if item.get("typo"):
-            print(t("cli.backlog.issue.typo", id=item["id"],
-                    deps=", ".join(str(d) for d in item["typo"])))
-            issues += 1
-        if item.get("cross"):
-            print(t("cli.backlog.issue.cross", id=item["id"],
-                    deps=", ".join(str(d) for d in item["cross"])))
-            issues += 1
-        if item.get("missing_category"):
-            print(t("cli.backlog.issue.missing_category", id=item["id"]))
-            issues += 1
-        if item.get("missing_description"):
-            print(t("cli.backlog.issue.missing_description", id=item["id"]))
-            issues += 1
-    if not issues:
-        print(t("cli.backlog.check_ok", count=len(items)))
-    return 1 if issues else 0
+    return repo_root(root) / "BACKLOG.md"
 
 
 def install_hooks_command(rest):
@@ -168,7 +108,7 @@ COMMANDS = {
     "harness": harness_command,
     "hooks": hooks_command,
     "doctor": drift.main,
-    "backlog": backlog_command,
+    "backlog": backlog_cmd.main,
     "deploy": deploy_cmd.main,
     "vars": values_cmd.main,
     "set": lambda rest: values_cmd.main(["set", *rest]),
@@ -177,7 +117,7 @@ COMMANDS = {
     "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
-    "pending": pending.main,
+    "pending": backlog_cmd.main,          # alias of `backlog` during the transition: same code, same exits
     "3d": view3d_cmd.main,
 }
 

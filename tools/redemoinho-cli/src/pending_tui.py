@@ -1,37 +1,46 @@
 """The `redemoinho pending` screen, drawn with Textual in the person's terminal.
 
-Keyboard only: arrows, Enter, Tab, Esc and q. The screen reads and acts through `pending.py`, which
+Keyboard only: arrows, Enter, Tab, Esc, q and ?. The screen reads and acts through `pending.py`, which
 talks to the pending script; it never parses the log or the answers file. Colors come from
 `brand/tokens.json` (dark theme); `NO_COLOR` turns Textual monochrome and every state also has a word.
 A command runs only after the person confirms it, with the screen suspended so a password prompt
 works, and the script writes the log line. A danger task opens a red popup first and runs only after
 the person types the confirmation word; a single Enter never runs it.
 
-The screen follows the files while it is open: once a second it compares `pending.fingerprint()` and,
-when something changed (a task ran in another terminal, a new pending file, an answer), reads the state
-again. When a task fails it goes back to the list and says which one; a decision that waits for that
-task stays locked until the task runs ok.
+These are the session screens: `backlog_tui.py` owns the app, the spaces menu and a space's main menu
+(tasks and sessions) and opens a session here on Enter; Esc goes back up. The session starts on its summary (what
+happened, what to decide, what is left, the next item) and then the single queue: decisions, commands and
+reviews in the order the session recommends, sorted by their links (`pending_queue.py`), each with its
+position, its status, why it sits there and what it unlocks (`pending_tui_text.py` holds the words).
+Answering moves the focus to the first command the answer releases, or to the next item of the queue. A
+review shows its diff on `d` (read-only git, built by `pending_core.py`, through the pager).
+
+The app follows the files while it is open (`backlog_tui.py`) and calls `on_entries` here when they
+change. `x` asks to discard the session (red popup, typed word; the app does it).
 """
 import json
 from pathlib import Path
 
 from rich.text import Text
-from textual.app import App, ComposeResult
+from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical, VerticalScroll
 from textual.screen import ModalScreen, Screen
 from textual.theme import Theme
-from textual.widgets import (Footer, Input, Label, ListItem, ListView, OptionList, Static,
+from textual.widgets import (Input, Label, ListItem, ListView, OptionList, Static,
                              TabbedContent, TabPane)
 from textual.widgets.option_list import Option
 
 import pending
+import pending_queue as queue
+import pending_relations as rel
+import pending_tui_text as text
 from i18n import t
 
 TOKENS = Path(__file__).resolve().parents[3] / "brand" / "tokens.json"
-TABS = ("summary", "done", "decisions", "commands")
 GAP = "  "
 POLL_SECONDS = 1.0
+FLOOR = 2          # the default screen and the first screen of the app: Esc there leaves the app
 
 
 def palette(path=TOKENS):
@@ -67,68 +76,6 @@ class Styles:
         for content, name, bold in parts:
             out.append(content, style=self._style(name, bold) if name or bold else None)
         return out
-
-
-def task_status(task):
-    result = task.get("result")
-    if not result:
-        return t("pending.result.none"), "muted"
-    if result.get("ok"):
-        return t("pending.result.ok"), "ok"
-    return t("pending.result.failed", code=result.get("exit")), "bad"
-
-
-def decision_text(item, st, failed=()):
-    """`failed`: ids of failed tasks; a locked decision names its tasks by label (`waiting_labels`)."""
-    parts = []
-    if item.get("risk") == pending.SECURITY:
-        parts.append(("⚠ " + t("pending.security") + "\n", "bad", True))
-    parts.append((item["question"] + "\n", "text", True))
-    if item.get("consequence"):
-        parts.append((item["consequence"] + "\n", "muted", False))
-    if item.get("recommended"):
-        parts.append((t("pending.recommended", option=item["recommended"]) + "\n", "accent", False))
-    if item.get("answer"):
-        parts.append(("✔ " + t("pending.answered", answer=item["answer"]), "ok", False))
-    elif item.get("locked"):
-        names = item.get("waiting", [])
-        shown = item.get("waiting_labels") or names
-        broke = [label for name, label in zip(names, shown) if name in failed]
-        if broke:
-            parts.append(("✘ " + t("pending.waiting_failed", tasks=", ".join(broke)), "bad", True))
-        else:
-            parts.append(("● " + t("pending.waiting", tasks=", ".join(shown)), "warn", False))
-    else:
-        parts.append(("● " + t("pending.unanswered"), "warn", False))
-    return st.text(*parts)
-
-
-def task_text(task, st):
-    status, color = task_status(task)
-    parts = [(pending.task_label(task), "text", True)]
-    if task.get("admin"):
-        parts.append((GAP + t("pending.admin"), "warn", True))
-    parts.append((GAP + status + "\n", color, False))
-    parts.append((task["description"] + "\n", "muted", False))
-    parts.append(("$ " + task["command"], "accent", False))
-    if task.get("cwd"):
-        parts.append((GAP + "(" + task["cwd"] + ")", "muted", False))
-    if pending.is_danger(task):
-        parts.append(("\n⚠ " + t("pending.danger.tag"), "bad", True))
-    if task.get("blocked"):
-        parts.append(("\n" + t("pending.blocked", needs=task.get("needs")), "warn", False))
-    return st.text(*parts)
-
-
-def state_line(state):
-    broken = pending.failed_labels(state)
-    if broken:
-        return t("pending.state.failed", tasks=", ".join(broken)), "bad"
-    counts = pending.summary(state)
-    if pending.ready_to_close(state):
-        return t("pending.state.ready"), "ok"
-    left = counts["tasks"] - counts["ok"]
-    return t("pending.state.open", missing=counts["missing"], left=left), "warn"
 
 
 class ConfirmScreen(ModalScreen[bool]):
@@ -198,16 +145,21 @@ class DangerScreen(ModalScreen[bool]):
 
 
 class DecideScreen(ModalScreen[str]):
-    BINDINGS = [Binding("escape", "cancel", t("pending.confirm.cancel"))]
+    """The decision (or review) with its options; the recommended one first. Moving over an option shows
+    what that option releases (`libera`); the rest of the links are on the queue line behind it. On a
+    review, `d` shows the diff (`on_diff`)."""
+    BINDINGS = [Binding("escape", "cancel", t("pending.confirm.cancel")),
+                Binding("d", "diff", t("pending.review.key"))]
 
-    def __init__(self, item, st):
+    def __init__(self, item, st, state, on_diff=None):
         super().__init__()
-        self.item, self.st = item, st
+        self.item, self.st, self.state, self.on_diff = item, st, state, on_diff
+        self.choices = []
 
     def compose(self) -> ComposeResult:
         item = self.item
         with Vertical(id="dialog"):
-            yield Static(decision_text(item, self.st))
+            yield Static(self.st.text(*text.decision_parts(item, self.state)))
             options = list(item.get("options") or [])
             if options:
                 rec = item.get("recommended")
@@ -219,12 +171,26 @@ class DecideScreen(ModalScreen[str]):
                 self.choices = options
             else:
                 yield Input(placeholder=t("pending.decide.input"), id="answer")
-            yield Label(self.st.text((t("pending.decide.hint"), "muted", False)))
+            yield Static(id="rel")
+            hint = "pending.decide.hint_review" if item.get("kind") == "review" else "pending.decide.hint"
+            yield Label(self.st.text((t(hint), "muted", False)))
+
+    def on_mount(self):
+        if self.choices:
+            self.show_releases(self.choices[0])
+
+    def show_releases(self, option):
+        self.query_one("#rel", Static).update(self.st.text(*text.relation_parts(self.state, self.item, option)))
 
     def _label(self, option, rec):
         if option == rec:
             return self.st.text((option, "text", True), (GAP + t("pending.recommended_mark"), "accent", False))
         return Text(option)
+
+    def on_option_list_option_highlighted(self, event):
+        index = event.option_index
+        if index is not None and index < len(self.choices):
+            self.show_releases(self.choices[index])
 
     def on_option_list_option_selected(self, event):
         self.dismiss(self.choices[int(event.option.id)])
@@ -237,10 +203,31 @@ class DecideScreen(ModalScreen[str]):
     def action_cancel(self):
         self.dismiss("")
 
+    def action_diff(self):
+        if self.item.get("kind") == "review" and self.on_diff:
+            self.on_diff(self.item["key"])
 
-class DetailScreen(Screen):
-    BINDINGS = [Binding("tab,right", "tab(1)", t("pending.footer.tab"), priority=True, show=False),
-                Binding("shift+tab,left", "tab(-1)", t("pending.footer.tab"), priority=True, show=False),
+
+# The one way to move between the tabs of any screen: Tab or right goes forward, Shift+Tab or left goes back.
+TAB_BINDINGS = [Binding("tab,right", "tab(1)", t("pending.footer.tab"), priority=True, show=False),
+                Binding("shift+tab,left", "tab(-1)", t("pending.footer.tab"), priority=True, show=False)]
+
+
+class TabNavigation:
+    """Mixin for a Screen with one TabbedContent: `action_tab` is the single tab navigation. The screen
+    lists `*TAB_BINDINGS` in its BINDINGS and defines `focus_tab` (what takes the focus on the new tab)."""
+
+    def action_tab(self, step):
+        tabs = self.query_one(TabbedContent)
+        ids = [pane.id for pane in tabs.query(TabPane)]
+        tabs.active = ids[(ids.index(tabs.active) + step) % len(ids)]
+        self.call_after_refresh(self.focus_tab)
+
+
+class DetailScreen(TabNavigation, Screen):
+    BINDINGS = [*TAB_BINDINGS,
+                Binding("question_mark", "help", t("pending.footer.help")),
+                Binding("x", "discard", t("backlog.footer.discard")),
                 Binding("escape,q", "back", t("pending.footer.back"))]
 
     def __init__(self, entry, st):
@@ -256,42 +243,40 @@ class DetailScreen(Screen):
         with TabbedContent(id="tabs"):
             with TabPane(t("pending.tab.summary"), id="summary"):
                 yield VerticalScroll(Static(id="summary-text"))
+            with TabPane(t("pending.tab.queue"), id="queue"):
+                yield ListView(id="queue-list")
             with TabPane(t("pending.tab.done"), id="done"):
                 yield ListView(id="done-list")
-            with TabPane(t("pending.tab.decisions"), id="decisions"):
-                yield ListView(id="decision-list")
-            with TabPane(t("pending.tab.commands"), id="commands"):
-                yield ListView(id="task-list")
         yield Static(self.st.text((t("pending.detail.hint"), "muted", False)), id="hint")
 
     def on_mount(self):
         self.refresh_state()
-        # Decisions first when one is a security risk and still open.
-        if any(i.get("risk") == pending.SECURITY and not i.get("answer")
-               for i in self.state.get("decisions", [])):
-            self.query_one(TabbedContent).active = "decisions"
-            self.call_after_refresh(self._focus_pane)
+        self.call_after_refresh(self.focus_tab)
 
     def refresh_state(self):
         st, state = self.st, self.state
-        line, color = state_line(state)
+        line, color = text.state_line(state)
         self.query_one("#head", Static).update(st.text(
             (t("pending.title") + " · ", "muted", False), (self.entry.title + "\n", "accent", True),
             (line, color, False)))
         summary = state.get("summary") or t("pending.summary.empty")
-        self.query_one("#summary-text", Static).update(st.text((summary, "text", False)))
+        self.query_one("#summary-text", Static).update(st.text(
+            (summary + "\n\n", "text", False), *text.session_parts(state)))
+        entries = queue.entries(state)             # a discarded alternative is not listed; its decision says so
+        finished = [e for e in entries if e["status"] == "done"]
         self._fill("#done-list", [st.text(("✔ " + d["text"], "ok", False),
                                           (("\n  " + t("pending.ref", ref=d["ref"])) if d.get("ref") else "",
                                            "muted", False))
-                                  for d in state.get("done", [])], "pending.done.empty")
-        self.decisions = pending.decisions(state)
+                                  for d in state.get("done", [])]
+                   + [st.text(("✔ " + queue.title(state, e["node"]), "ok", False),
+                              ("\n  " + t("pending.done.from_queue", kind=t("pending.kind." + e["kind"])),
+                               "muted", False))
+                      for e in finished], "pending.done.empty")
         failed = set(pending.failed_tasks(state))
-        self._fill("#decision-list", [decision_text(i, st, failed) for i in self.decisions],
-                   "pending.decisions.empty", classes=[
-                       "security" if i.get("risk") == pending.SECURITY else "" for i in self.decisions])
-        self.tasks = pending.live_tasks(state)     # a discarded alternative is not shown
-        self._fill("#task-list", [task_text(task, st) for task in self.tasks],
-                   "pending.commands.empty")
+        self.queue = [e for e in entries if e["status"] != "done"]   # what is done lives in the Done tab
+        self._fill("#queue-list", [st.text(*text.queue_parts(e, state, failed)) for e in self.queue],
+                   "pending.queue.empty", classes=[
+                       "security" if e["item"].get("risk") == pending.SECURITY else "" for e in self.queue])
 
     def _fill(self, selector, texts, empty_key, classes=None):
         view = self.query_one(selector, ListView)
@@ -300,25 +285,32 @@ class DetailScreen(Screen):
         if not texts:
             view.append(ListItem(Static(self.st.text((t(empty_key), "muted", False))), disabled=True))
             return
-        for i, text in enumerate(texts):
-            view.append(ListItem(Static(text), classes=(classes or [""] * len(texts))[i]))
+        for i, content in enumerate(texts):
+            view.append(ListItem(Static(content), classes=(classes or [""] * len(texts))[i]))
         view.index = min(index or 0, len(texts) - 1)
 
-    def _focus_pane(self):
+    def focus_tab(self):
         active = self.query_one(TabbedContent).active
-        views = {"done": "#done-list", "decisions": "#decision-list", "commands": "#task-list"}
+        views = {"done": "#done-list", "queue": "#queue-list"}
         if active in views:
             self.query_one(views[active], ListView).focus()
         else:
             self.query_one("#summary-text").parent.focus()
 
-    def action_tab(self, step):
-        tabs = self.query_one(TabbedContent)
-        tabs.active = TABS[(TABS.index(tabs.active) + step) % len(TABS)]
-        self.call_after_refresh(self._focus_pane)
+    def action_help(self):
+        self.notify(t("pending.help.relations"), timeout=20)
 
     def action_back(self):
-        self.app.pop_screen()
+        if len(self.app.screen_stack) <= FLOOR:       # the session is the first screen: leave the app
+            self.app.exit()
+        else:
+            self.app.pop_screen()
+
+    def action_discard(self):
+        self.app.ask_discard(self.entry)
+
+    def alive(self):
+        return any(e.path == self.entry.path and e.readable for e in self.app.entries)
 
     def on_entries(self):
         """The app read the files again: show this entry's new state, or go back when it is gone."""
@@ -331,21 +323,24 @@ class DetailScreen(Screen):
 
     def on_list_view_selected(self, event):
         index = event.list_view.index
-        if index is None:
+        if index is None or event.list_view.id != "queue-list" or index >= len(self.queue):
             return
-        if event.list_view.id == "decision-list" and index < len(self.decisions):
-            item = self.decisions[index]
+        entry = self.queue[index]
+        if entry["kind"] != "command":
+            item = entry["item"]
             if item.get("locked"):
                 self.notify(t("pending.waiting", tasks=", ".join(item.get("waiting_labels")
                                                               or item.get("waiting", []))),
                             severity="warning")
                 return
-            self.app.push_screen(DecideScreen(item, self.st),
+            self.app.push_screen(DecideScreen(item, self.st, self.state,
+                                              on_diff=lambda key: self.app.show_diff(self.entry.path, key)),
                                  lambda value, item=item: self._answer(item, value))
-        elif event.list_view.id == "task-list" and index < len(self.tasks):
-            task = self.tasks[index]
+        else:
+            task = entry["item"]
             if not pending.runnable(task):
-                self.notify(t("pending.blocked", needs=task.get("needs")), severity="warning")
+                self.notify(t("pending.blocked", needs=task.get("needs") or ", ".join(
+                    text._labels(self.state, task.get("waiting_tasks", [])))), severity="warning")
                 return
             admin = bool(task.get("admin"))
             if pending.is_danger(task):
@@ -360,11 +355,26 @@ class DetailScreen(Screen):
     def _answer(self, item, value):
         if not value:
             return
-        if self.app.record(self.entry.path, item["key"], value):
-            self.notify(t("pending.decide.saved", name=item["key"], value=value))
-        else:
+        if not self.app.record(self.entry.path, item["key"], value):
             self.notify(t("pending.decide.failed"), severity="error")
+            self.app.sync()
+            return
+        self.notify(t("pending.decide.saved", name=item["key"], value=value))
         self.app.sync()
+        released = rel.releases(self.state, item["key"], value)
+        live = [e["id"] for e in self.queue if e["kind"] == "command"]
+        target = next((("c", name) for name in released if name in live), None)
+        following = queue.next_entry(self.state)
+        self.focus_item(target or (following["node"] if following else None))
+
+    def focus_item(self, which):
+        """Selects the queue entry `which` (a node: the first command an answer released, or the next item)."""
+        tabs = self.query_one(TabbedContent)
+        tabs.active = "queue"
+        nodes = [e["node"] for e in self.queue]
+        if which in nodes:
+            self.query_one("#queue-list", ListView).index = nodes.index(which)
+        self.call_after_refresh(self.focus_tab)
 
     def _run(self, name, admin=False, danger=False):
         code = self.app.execute(self.entry.path, name, admin, danger)
@@ -374,59 +384,7 @@ class DetailScreen(Screen):
         self.app.sync()
 
 
-class ListScreen(Screen):
-    BINDINGS = [Binding("q,escape", "app.quit", t("pending.footer.quit"))]
-
-    def compose(self) -> ComposeResult:
-        yield Static(id="head")
-        yield ListView(id="entries")
-        yield Static(self.app.st.text((t("pending.list.hint"), "muted", False)), id="hint")
-
-    def on_mount(self):
-        self.fill()
-
-    def on_screen_resume(self):
-        self.fill()
-
-    def on_entries(self):
-        self.fill()
-
-    def fill(self):
-        st = self.app.st
-        self.query_one("#head", Static).update(st.text((t("pending.list.title"), "accent", True)))
-        view = self.query_one("#entries", ListView)
-        index = view.index or 0
-        view.clear()
-        entries = self.app.entries
-        if not entries:
-            view.append(ListItem(Static(st.text((t("pending.none"), "ok", False))), disabled=True))
-        for entry in entries:
-            view.append(ListItem(Static(self._entry_text(entry, st)), disabled=not entry.readable))
-        view.index = min(index, max(len(entries) - 1, 0))
-        if self.is_current:
-            view.focus()
-
-    @staticmethod
-    def _entry_text(entry, st):
-        if not entry.readable:
-            return st.text((entry.title + "\n", "muted", True), ("  " + entry.why, "muted", False))
-        counts = pending.summary(entry.state)
-        line, color = state_line(entry.state)
-        parts = [(entry.title + "\n", "text", True)]
-        if counts["missing_security"]:
-            parts.append(("⚠ " + t("pending.security") + GAP, "bad", True))
-        parts.append((line, color, False))
-        return st.text(*parts)
-
-    def on_list_view_selected(self, event):
-        index = event.list_view.index
-        if index is not None and index < len(self.app.entries) and self.app.entries[index].readable:
-            self.app.push_screen(DetailScreen(self.app.entries[index], self.app.st))
-
-
-class PendingApp(App):
-    TITLE = "redemoinho pending"
-    CSS = """
+CSS = """
     Screen { background: $background; color: $foreground; }
     #head { padding: 1 2; height: auto; }
     #hint { dock: bottom; padding: 0 2; height: 1; }
@@ -443,67 +401,10 @@ class PendingApp(App):
               border: round $border; }
     #dialog > * { margin-bottom: 1; height: auto; }
     #command { padding: 1; background: $background; }
+    #rel { padding: 0 1; }
     #danger { width: 80%; height: auto; max-height: 90%; padding: 1 2; background: $error;
               color: $background; border: heavy $background; }
     #danger > * { margin-bottom: 1; height: auto; }
     #danger-command { padding: 1; text-style: bold; }
     OptionList { height: auto; max-height: 12; background: $background; }
     """
-
-    def __init__(self, entries, colors=None):
-        super().__init__()
-        self.entries = list(entries)
-        colors = palette() if colors is None else colors
-        self.st = Styles(colors)
-        theme = brand_theme(colors)
-        if theme:
-            self.register_theme(theme)
-            self.theme = "redemoinho"
-
-    def on_mount(self):
-        self.busy = False                    # a task owns the terminal: do not touch the screen
-        self.seen = pending.failures(self.entries)
-        self.mark = pending.fingerprint()
-        self.push_screen(ListScreen())
-        self.set_interval(POLL_SECONDS, self.poll)
-
-    def poll(self):
-        if not self.busy and pending.fingerprint() != self.mark:
-            self.sync()
-
-    def sync(self):
-        """Read every pending file again, redraw the open screens and, when a task failed since the last
-        look, go back to the list and say which one."""
-        self.mark = pending.fingerprint()
-        self.entries = pending.discover()
-        failed = pending.failures(self.entries)
-        new, self.seen = failed - self.seen, failed
-        for screen in list(self.screen_stack):
-            if hasattr(screen, "on_entries"):
-                screen.on_entries()
-        if new:
-            self.back_to_list()
-            labels = pending.label_map(self.entries)
-            names = sorted({labels.get((session, task), task) for session, task, _ in new})
-            self.notify(t("pending.failed", tasks=", ".join(names)), severity="error", timeout=20)
-
-    def back_to_list(self):
-        while len(self.screen_stack) > 1 and not isinstance(self.screen, ListScreen):
-            self.pop_screen()
-
-    # Effects go through these two methods, so tests replace them without a terminal.
-    def record(self, path, key, value):
-        return pending.record_answer(path, key, value)
-
-    def execute(self, path, name, admin=False, danger=False):
-        self.busy = True
-        try:
-            with self.suspend():
-                return pending.run_and_wait(path, name, admin=admin, danger=danger)
-        finally:
-            self.busy = False
-
-
-def run(entries):
-    PendingApp(entries).run()
-    return 0

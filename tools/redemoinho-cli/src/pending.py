@@ -6,7 +6,7 @@ shows it, records answers and runs tasks through `pending_core.py`, which owns t
 and the answers; nothing here executes a script. It only touches files directly inside `pending/`
 that belong to the person: the folder is the person's, mode 0700, no symlink on the way; the file is
 regular, the person's and not writable by group or others. The screen lives in `pending_tui.py` and
-is imported only when it opens, so the CLI works without Textual.
+is imported only when it opens, so the CLI works without Textual; the command line is `backlog_cmd.py`.
 """
 import json
 import os
@@ -16,17 +16,22 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pending_core as core
+import pending_queue as queue
+from pending_state import (  # noqa: F401  (the pure state rules; the screen reads them through here)
+    SECURITY, discarded, failed_tasks, is_danger, live_tasks, missing_answers, ready_to_close, runnable, summary,
+)
 from i18n import t
 
 BASE = Path(__file__).resolve().parents[3] / "pending"   # checkout root, next to ARCH.md
+REPOS = "repos"       # pending/repos/<name>/: the private folder of another own repo (spaces.py)
 FOLDER_MODE = 0o700
 PATTERN = "pendencia-*.json"
 LEGACY_PATTERN = "pendencia-*.sh"     # the script era: shown as a problem, never run
-SECURITY = "seguranca"
 
 
 @dataclass
@@ -59,10 +64,31 @@ def _has_symlink(path):
     return os.path.realpath(path) != path
 
 
+def base_of(path):
+    """The trusted folder a pending file belongs to: `pending/` or `pending/repos/<name>/` (another own
+    repo's space); `BASE` for anything else, so the `inside` check refuses it."""
+    parent = Path(os.path.abspath(path)).parent
+    root = Path(os.path.abspath(BASE))
+    if parent == root or (parent.parent == root / REPOS and not parent.name.startswith(".")):
+        return parent
+    return BASE
+
+
 def folder_problem(base=None, uid=None):
-    """Why the `pending/` folder cannot be trusted, as a ready message; None when it is fine or
-    does not exist yet (it is created on demand)."""
+    """Why the `pending/` folder (or a space's `pending/repos/<name>/`, with every folder above it up to
+    `pending/`) cannot be trusted, as a ready message; None when it is fine or does not exist yet (it is
+    created on demand)."""
     base = BASE if base is None else Path(base)
+    root = Path(os.path.abspath(BASE))
+    if Path(os.path.abspath(base)).parent.parent == root and Path(os.path.abspath(base)).parent.name == REPOS:
+        for folder in (root, root / REPOS):
+            problem = _one_folder(folder, uid)
+            if problem or not folder.is_dir():
+                return problem
+    return _one_folder(base, uid)
+
+
+def _one_folder(base, uid=None):
     uid = os.getuid() if uid is None else uid
     if _has_symlink(base):
         return t("pending.folder.symlink", path=base)
@@ -88,9 +114,9 @@ def inside(path, base=None):
 
 
 def trusted(path, uid=None, base=None):
-    """True for a regular file directly inside a trusted `pending/`, owned by this user, not
-    writable by group or others, with no symlink anywhere in its path."""
-    base = BASE if base is None else Path(base)
+    """True for a regular file directly inside a trusted `pending/` (or a space's folder, see `base_of`),
+    owned by this user, not writable by group or others, with no symlink anywhere in its path."""
+    base = base_of(path) if base is None else Path(base)
     if not inside(path, base) or folder_problem(base, uid) or not os.path.isdir(base):
         return False
     if _has_symlink(path):
@@ -116,7 +142,7 @@ def load(path):
 def read_state(path):
     """Entry for `path`: after the trust checks, the validated file and its state."""
     path = Path(path)
-    if not inside(path):
+    if not inside(path, base_of(path)):
         return Entry(path, problem="pending.problem.outside")
     if not trusted(path):
         return Entry(path, problem="pending.problem.untrusted")
@@ -157,12 +183,6 @@ def fingerprint(base=None):
     return tuple(marks)
 
 
-def failed_tasks(state):
-    """Names of the tasks whose last result failed. A failure the script tolerates does not count."""
-    return [task["name"] for task in state.get("tasks", [])
-            if task.get("result") and not task["result"].get("ok") and not task.get("tolerate_failure")]
-
-
 def task_label(task):
     """The name the person reads (verb first); the task id when the script gave no label."""
     return task.get("label") or task.get("name", "")
@@ -199,57 +219,6 @@ def decisions(state):
     return sorted(state.get("decisions", []), key=lambda item: item.get("risk") != SECURITY)
 
 
-def missing_answers(state):
-    return [item for item in state.get("decisions", []) if not item.get("answer")]
-
-
-def is_danger(task):
-    """A danger task runs only after the typed confirmation."""
-    return bool(task.get("danger"))
-
-
-def runnable(task):
-    """Not waiting for a decision."""
-    return not task.get("blocked")
-
-
-def discarded(state, task):
-    """True for a task that waits for a decision already answered with another value: an alternative the
-    person did not pick. It never runs, so the screen hides it and the counters leave it out."""
-    key, _, value = (task.get("needs") or "").partition("=")
-    if not key:
-        return False
-    answers = {item["key"]: item.get("answer") for item in state.get("decisions", [])}
-    return answers.get(key) is not None and answers[key] != value
-
-
-def live_tasks(state):
-    """The tasks the person can still act on: everything except the discarded alternatives."""
-    return [task for task in state.get("tasks", []) if not discarded(state, task)]
-
-
-def summary(state):
-    """Counters the screens show: decisions left (security among them), tasks ok/failed/left.
-    Danger tasks stay out of the counters: the pending file can close without them. A discarded
-    alternative is not a task left."""
-    missing = missing_answers(state)
-    tasks = [task for task in live_tasks(state) if not is_danger(task)]
-    ran = [task for task in tasks if task.get("result")]
-    return {
-        "missing": len(missing),
-        "missing_security": sum(1 for item in missing if item.get("risk") == SECURITY),
-        "tasks": len(tasks),
-        "ok": sum(1 for task in ran if task["result"].get("ok")),
-        "failed": sum(1 for task in ran if not task["result"].get("ok")),
-    }
-
-
-def ready_to_close(state):
-    """No decision left and every runnable task ran ok: the person can say "pronto"."""
-    counts = summary(state)
-    return counts["missing"] == 0 and counts["ok"] == counts["tasks"]
-
-
 def record_answer(path, key, value):
     """Records `key=value`; True when the answer was accepted."""
     if not trusted(path) or Path(path).suffix != ".json":
@@ -260,11 +229,46 @@ def record_answer(path, key, value):
         return False
 
 
-def pager_argv(env=None, which=shutil.which):
-    """Pager for a long task output: $PAGER when set, else `less -R`; None when it is not installed."""
+def session_of(entry):
+    """The session an entry belongs to: from its state, or from the file name when it cannot be read."""
+    if entry.session:
+        return entry.session
+    stem = entry.path.stem
+    return stem[len("pendencia-"):] if stem.startswith("pendencia-") else stem
+
+
+def discard_files(entry):
+    """What discarding the entry removes: its file and the saved outputs of its failed tasks."""
+    return [entry.path, *core.outputs(entry.path.parent, session_of(entry))]
+
+
+def discard(entry):
+    """The person drops a session: the `descartada` log line, then its file and saved outputs go; the log
+    and the answers stay. Refuses (returns None) a file outside the trusted folders."""
+    path = Path(entry.path)
+    if not trusted(path):
+        return None
+    return core.discard(path.parent, session_of(entry), discard_files(entry))
+
+
+def idle_seconds(entry, now=None):
+    """Seconds since the session's last sign of life (`core.last_activity`), measured now."""
+    now = time.time() if now is None else now
+    return max(0.0, now - core.last_activity(entry.path.parent, session_of(entry), entry.path))
+
+
+def stale(entry, hours, now=None):
+    return idle_seconds(entry, now) >= hours * 3600
+
+
+def pager_argv(env=None, which=shutil.which, at_end=True):
+    """Pager for a long text: $PAGER when set, else `less -R`; None when it is not installed.
+
+    A task output opens at its END (`+G`, where the result is; Home goes to the start). A diff
+    (`at_end=False`) opens at the top, which is where it starts to read."""
     env = os.environ if env is None else env
     try:
-        words = shlex.split(env.get("PAGER", "")) or ["less", "-R"]
+        words = shlex.split(env.get("PAGER", "")) or (["less", "-R", "+G"] if at_end else ["less", "-R"])
     except ValueError:
         return None
     return words if which(words[0]) else None
@@ -335,14 +339,85 @@ def run_task(path, name, caller=subprocess.call, page=subprocess.call, pager=Non
             os.unlink(result.typescript)
 
 
+def press_key(prompt, stdin=None):
+    """Prints `prompt` and returns on the first key (q, Esc and Enter included), so leaving a pager with q
+    does not ask for an Enter too. Without a terminal it reads a line, as before."""
+    stdin = stdin or sys.stdin
+    print(prompt, end="", flush=True)
+    try:
+        import termios
+        import tty
+        fd = stdin.fileno()
+        old = termios.tcgetattr(fd)
+    except (ImportError, OSError, ValueError, AttributeError):
+        stdin.readline()
+        return
+    try:
+        tty.setraw(fd, termios.TCSADRAIN)   # not TCSAFLUSH: a key already typed must not be dropped
+        os.read(fd, 1)
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        print()
+
+
+def show_diff(path, key, page=subprocess.call, pager=None, runner=subprocess.run, prompt=None):
+    """Shows the diff of the review `key` (read-only git, built by the engine from the validated paths and
+    ref) in the pager, or on the terminal when there is no pager; then waits for Enter. Returns 0, or 2
+    when the file or the review cannot be read. Nothing is written but a 0600 copy in `pending/`, removed
+    at once."""
+    path = Path(path)
+    if not trusted(path) or path.suffix != ".json":
+        return 126
+    try:
+        spec = load(path)
+    except core.SpecError:
+        return 2
+    if not any(d["key"] == key and d.get("kind") == "review" for d in spec["decisions"]):
+        return 2
+    body, _ = core.review_diff(spec, path.parent, key, runner=runner)
+    body = body or t("pending.review.empty")
+    argv = pager_argv(at_end=False) if pager is None else pager
+    if argv:
+        fd, shown = tempfile.mkstemp(prefix=".diff-", suffix=".txt", dir=path.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(body + "\n")
+        try:
+            page(argv + [shown])
+        finally:
+            os.unlink(shown)
+    else:
+        print(body)
+        try:
+            press_key("\n" + (t("pending.run.back") if prompt is None else prompt))
+        except EOFError:
+            pass
+    return 0
+
+
 def run_and_wait(path, name, admin=False, prompt=None, danger=False):
     """`run_task`, then waits for Enter so the person reads the end before the screen comes back."""
     code = run_task(path, name, admin=admin, danger=danger)
     try:
-        input("\n" + (t("pending.run.back") if prompt is None else prompt))
+        press_key("\n" + (t("pending.run.back") if prompt is None else prompt))
     except EOFError:
         pass
     return code
+
+
+def _status(task):
+    """One task's result for the plain text, with its `verify` when the task declares one."""
+    result = task.get("result")
+    if not result:
+        status = t("pending.result.none")
+    elif result["ok"]:
+        status = t("pending.result.ok")
+    else:
+        status = t("pending.result.failed", code=result["exit"])
+    if task.get("verify"):
+        verify = result.get("verify") if result else None
+        state = "pending.verify.none" if verify is None else ("pending.verify.ok" if verify else "pending.verify.failed")
+        status += " · " + t("pending.plain.verify", state=t(state))
+    return status
 
 
 def plain_text(entries):
@@ -357,11 +432,26 @@ def plain_text(entries):
             continue
         counts = summary(entry.state)
         lines.append("  " + t("pending.counts", **counts))
-        for item in decisions(entry.state):
-            if not item.get("answer"):
-                tag = t("pending.security_tag") + " " if item.get("risk") == SECURITY else ""
-                lines.append(f"  - {tag}{item['question']}")
+        for line in queue_lines(entry):
+            lines.append("  " + line)
     return "\n".join(lines)
+
+
+def queue_lines(entry):
+    """The single queue as text, in order: position, kind, title, status; the next item marked, the diff
+    command of a review shown so the person can read it in any terminal."""
+    lines = []
+    for item in queue.entries(entry.state):
+        data = item["item"]
+        tag = t("pending.security_tag") + " " if data.get("risk") == SECURITY else ""
+        status = _status(data) if item["kind"] == "command" else t("pending.status." + item["status"])
+        line = t("pending.plain.item", position=item["position"], kind=t("pending.kind." + item["kind"]),
+                 title=tag + queue.title(entry.state, item["node"]), status=status)
+        lines.append(line + ("  " + t("pending.queue.next") if item["next"] else ""))
+        if item["kind"] == "review":
+            for argv in core.review_commands(data):
+                lines.append(t("pending.plain.review", command=shlex.join(argv)))
+    return lines
 
 
 def textual_available():
@@ -380,30 +470,12 @@ def check(file):
     except core.SpecError as error:
         print(t("pending.check.invalid", detail=error), file=sys.stderr)
         return 1
-    print(t("pending.check.ok", decisions=len(spec["decisions"]), tasks=len(spec["tasks"])))
+    reviews = sum(1 for d in spec["decisions"] if d.get("kind") == "review")
+    print(t("pending.check.ok", decisions=len(spec["decisions"]) - reviews, reviews=reviews,
+            tasks=len(spec["tasks"])))
+    names = [f"{i}. {queue.title(spec, node)}" for i, node in enumerate(queue.queue_nodes(spec), start=1)]
+    print(t("pending.check.order", items=" · ".join(names)))
+    for item in spec["tasks"]:
+        if item["verify"]:
+            print(t("pending.check.verify", name=item["name"], command=shlex.join(item["verify"])))
     return 0
-
-
-def main(rest):
-    if rest and rest[0] in ("-h", "--help"):
-        print(t("pending.usage"))
-        return 0
-    if rest[:1] == ["--check"]:
-        if len(rest) != 2:
-            print(t("pending.usage"), file=sys.stderr)
-            return 2
-        return check(rest[1])
-    problem = folder_problem()
-    if problem:
-        print(problem, file=sys.stderr)
-        return 1
-    entries = discover()
-    if rest[:1] == ["--plain"] or not (sys.stdin.isatty() and sys.stdout.isatty()):
-        print(plain_text(entries))
-        return 0
-    if not textual_available():
-        print(t("pending.no_textual"), file=sys.stderr)
-        print(plain_text(entries))
-        return 1
-    import pending_tui  # local: Textual is optional and loads only when the screen opens
-    return pending_tui.run(entries)

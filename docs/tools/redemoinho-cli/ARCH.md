@@ -26,7 +26,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 | Instalação e tema | `src/installer.py`, `src/config_cmd.py`, `src/links.py`, `src/theme_cmd.py` | instalação/remoção com manifesto e backup; `harness update`; link `~/.local/bin/redemoinho` e nomes antigos; geração e adoção do tema | executar comando administrativo; executar o agente |
 | Deploy | `src/deploy_cmd.py` | `redemoinho deploy <host>`: casca sobre o `ansible-playbook` do host (os playbooks moram na instância); confere ssh-agent e core no GitHub, envia a instância e roda o playbook com a senha de administrador pedida uma vez (`-K`) | importar `hosts/`; guardar a senha de administrador (argv, ambiente, log ou arquivo); fazer o push do repo público; executar o agente |
 | Valores | `src/values_cmd.py` | `redemoinho vars list`, `get`, `set`, `unset`: valores da casa que não são segredo (IP, rede, nomes), em `instance/values.yaml`, e os `.env` da instância que o deploy instala | guardar segredo (senha, token, chave); importar `hosts/`; escrever fora de `instance/` |
-| Pendências | `src/pending.py`, `src/pending_core.py`, `src/pending_tui.py` | `redemoinho pending`: lê as pendências abertas em `pending/pendencia-*.json` na raiz do checkout como dado JSON, validado por `pending_core.py` (dono do formato, do log, das respostas e da execução; `--check <arquivo>` só valida), e roda comando só depois da confirmação da pessoa; `pending_tui.py` é a tela de terminal (Textual, opcional e importado só quando abre), com as cores de `brand/tokens.json` | ler o log ou o arquivo de respostas fora de `pending_core.py`; executar script de pendência (nunca: só JSON); ler arquivo que não é da pessoa (dono, arquivo comum, sem escrita de outros); rodar comando sem confirmação; abrir janela; executar o agente |
+| Backlog e pendências | `src/backlog_cmd.py`, `src/backlog_store.py`, `src/backlog_view.py`, `src/backlog_tui.py`, `src/spaces.py`, `src/pending.py`, `src/pending_core.py`, `src/pending_spec.py`, `src/pending_queue.py`, `src/pending_state.py`, `src/pending_relations.py`, `src/pending_tui_text.py`, `src/pending_wait.py`, `src/pending_tui.py` | `redemoinho backlog` (e o alias `redemoinho pending`), a tela única da pessoa: repos próprios (spaces), tarefas do `BACKLOG.md` e sessões (`pending/pendencia-*.json`) de cada um. `backlog_cmd.py` é a linha de comando (subcomandos, `--repo`, `--plain`, `--check`, `--wait`, `discard`); `spaces.py` descobre os repos próprios (o núcleo e `instance/repos/<nome>/`) e diz onde mora o backlog e a pasta de pendências de cada um; `backlog_store.py` é o único escritor do `BACKLOG.md` (flock, releitura sob a trava, id do `Próximo id`, reserva por sessão, troca atômica e `backlog.log`); `backlog_view.py` são as contagens e as linhas que a tela e o texto mostram; `backlog_tui.py` é o app (Spaces, menu do repo com Sessões e Tarefas, detalhe da tarefa, descarte de sessão); `pending_spec.py` é o dono do formato da pendência (schema 3 e o 2 antigo; recusa ciclo entre `requires`, `needs` e `after`); `pending_queue.py`, `pending_state.py` e `pending_relations.py` são regras puras (ordem da fila; travada, falha, descartada, fechada; libera e espera); `pending_core.py` é o dono do log, das respostas, da execução, do `verify`, do diff da revisão (git só de leitura montado no código), do descarte e da última atividade; `pending.py` é a confiança nas pastas e a API da tela; `pending_wait.py` é o `--wait`; `pending_tui.py` são as telas da sessão (Resumo, Fila, Feito) e `pending_tui_text.py` os textos puros delas | ler o log ou o arquivo de respostas fora de `pending_core.py`; escrever o `BACKLOG.md` fora de `backlog_store.py`; ler repo que não seja próprio; criar pasta dentro de outro repo; executar script de pendência (só JSON); rodar argv da pendência para mostrar diff; ler arquivo que não é da pessoa; rodar comando sem confirmação; descartar sessão sem a palavra digitada no terminal da pessoa; executar tarefa no `--wait`; abrir janela; executar o agente |
 | Visualizador 3D | `src/view3d_cmd.py` | `redemoinho 3d <arquivo.glb>`: servidor HTTP só em `127.0.0.1`, somente leitura, que serve a página da pasta `tools/model3d/`, `brand/dist/web/tokens.css` (lido como dado) e o único GLB nomeado; abre o navegador padrão e para no Ctrl+C | servir outro arquivo, listar diretório ou aceitar `Host` que não seja o loopback; escutar fora de `127.0.0.1`; escrever arquivo; importar `tools/model3d/` ou `brand/` (lê só como dado); executar o agente; rodar código do modelo |
 | Entrada | `redemoinho`, `commands.json`, `src/cli.py` | dispatcher único, allowlist dos comandos e roteamento dos internos | implementar efeito que tem dono; abrir o agente por conta própria |
 | Regra | `docs/harness/` | texto de regra e declaração (`HARNESS.md`, `arch-format.md`, `choke-point.md`, `harness.md`, `regras/`, `enforced.yaml`) | importar `src/` ou `tests/`; virar dependência de runtime |
@@ -37,7 +37,7 @@ janela, não é dona da sessão do agente e não mantém processo residente, ser
 
 `A → B` significa "A pode importar B". A direção permitida, de cima para baixo:
 
-`redemoinho` e `src/cli.py` → pendências e visualizador 3D → instalação e tema → serviços → núcleo → fundação
+`redemoinho` e `src/cli.py` → backlog e pendências e visualizador 3D → instalação e tema → serviços → núcleo → fundação
 
 Permitido:
 
@@ -50,9 +50,9 @@ Proibido:
 - camada de baixo importar camada de cima;
 - ciclo entre camadas diferentes; ciclo dentro da mesma camada sem import local e motivo;
 - `src/` importar `security/`, `tests/` ou `docs/harness/`;
-- qualquer módulo abrir socket, servidor ou API de controle própria, salvo `src/view3d_cmd.py` (decisão do arquiteto, 2026-12-03: o visualizador local de GLB, só em `127.0.0.1` e somente leitura);
-- qualquer módulo executar o agente ou desenhar interface, salvo a tela de terminal de `src/pending_tui.py`
-  (decisão do arquiteto, 2026-12-03: a pendência é a interface entre a IA e ele), que não abre janela.
+- qualquer módulo abrir socket, servidor ou API de controle própria, salvo `src/view3d_cmd.py` (decisão do arquiteto: o visualizador local de GLB, só em `127.0.0.1` e somente leitura);
+- qualquer módulo executar o agente ou desenhar interface, salvo as telas de terminal de `src/backlog_tui.py` e `src/pending_tui.py`
+  (decisão do arquiteto: o `redemoinho backlog` é a interface entre a IA e ele), que não abrem janela.
 
 ## Dono único por efeito
 
@@ -71,11 +71,13 @@ Todo efeito tem um dono; o resto pede a ele.
 | link `~/.local/bin/redemoinho` e nomes antigos | `src/links.py` (`step`) | `redemoinho harness update` |
 | hooks do gate nas settings do Claude | `src/installer.py` (`install_claude_hooks`) | `redemoinho hooks install` |
 | parser do `BACKLOG.md` | `src/backlog.py` | funções do módulo; formato do backlog não é reimplementado |
+| escrita do `BACKLOG.md` (de qualquer repo próprio) | `src/backlog_store.py` | `redemoinho backlog add`, `set`, `take`, `release`, `done`; nenhuma sessão edita o arquivo à mão |
+| repos próprios (spaces) e onde mora o backlog e a pasta de pendências de cada um | `src/spaces.py` | `redemoinho backlog spaces`, `dir` e `--repo <nome>` |
 | deploy de máquina | `src/deploy_cmd.py` | `redemoinho deploy nas`, `vps` ou `desktop` (`--check` só mostra); o Ansible é o motor e os playbooks vivem em `<instância>/hosts/<pasta>/ansible/` |
 | valores da casa (não segredo) e `.env` exportados | `src/values_cmd.py` | `redemoinho set`, `get`, `unset` e `vars list`; o arquivo é `instance/values.yaml` |
 | tema do desktop | `src/theme_cmd.py` | `redemoinho theme`; gera com `brand/theme/make_theme.py` e adota em `~/.config` |
 | status line do Claude | `brand/desktop/claude-statusline.py` | `redemoinho claude-statusline` roda o script da camada de marca |
-| leitura e ação sobre pendências (`pending/pendencia-*.json`) | `src/pending_core.py` (formato, log, respostas e execução); `src/pending.py` (confiança e API da tela) | `redemoinho pending` (`--plain` só imprime, `--check` só valida); a tela pede a `pending.py`, que pede a `pending_core.py` |
+| leitura e ação sobre pendências (`pending/pendencia-*.json`) | `src/pending_spec.py` (formato); `src/pending_core.py` (log, respostas, execução e diff da revisão); `src/pending_queue.py` (ordem da fila); `src/pending_state.py` (regras puras do estado); `src/pending.py` (confiança e API da tela); `src/pending_wait.py` (espera da sessão) | `redemoinho backlog` (alias `redemoinho pending`; `--plain` só imprime, `--check` só valida e mostra a ordem, `--wait` espera e sai com um código, `discard` descarta com a palavra digitada); a tela e o `--wait` pedem a `pending.py`, que pede a `pending_core.py`, `pending_queue.py` e `pending_state.py` |
 | visualizador de GLB e o servidor local dele | `src/view3d_cmd.py`; a página mora em `tools/model3d/` | `redemoinho 3d <arquivo.glb>` (`--no-open` só imprime o endereço); o servidor serve só a página, os tokens e o GLB nomeado |
 | completion | `src/completion.py` | `redemoinho completion bash|zsh|fish` |
 
@@ -89,6 +91,8 @@ estado no momento em que roda.
 | config editada | a pessoa ou `redemoinho harness update` | arquivo `config.yaml` | o próximo comando que a lê | `src/lib.py` |
 | harness instalado mudou | instalador ou `harness update` | árvore `~/.local/share/ai-workspace/harness` | `redemoinho doctor` (`src/drift.py`) | `src/drift.py` |
 | hooks do gate | `redemoinho hooks install` | `~/.claude/settings.json` | o Claude Code | `src/installer.py` |
+| pendência, resposta, resultado de tarefa ou descarte | a sessão de IA (arquivo), a tela (resposta, tarefa, descarte) | arquivos em `pending/` (ou `pending/repos/<nome>/`) e `pendencia.log` | a tela (polling da impressão digital) e o `--wait` da sessão (código de saída) | `src/pending_core.py` |
+| item do backlog criado, mudado, reservado ou fechado | `redemoinho backlog add|set|take|release|done` | `BACKLOG.md` e `backlog.log` na pasta de pendências do repo | a tela (polling) e as outras sessões, que releem sob a trava | `src/backlog_store.py` |
 
 Sem evento, sem cópia: quem precisa do estado relê o arquivo do dono.
 
@@ -134,7 +138,7 @@ decisão de renomeá-los (ver dívidas).
 ## Idioma e contratos
 
 - Código em inglês: identificadores, comentários e docstrings; `tests/test_code_language.py` é o freio.
-- Texto ao usuário por i18n, em `i18n/pt-BR.json`; pt-BR é o locale principal. Outro locale entra como
+- Nomes de comando, subcomando e flag em inglês. Todo texto exibido (ajuda, mensagens, erros) é pt-BR, por i18n, em `i18n/pt-BR.json`; pt-BR é o locale principal. Texto ainda fixo no código é dívida de retrofit (item de backlog). Outro locale entra como
   arquivo novo em `i18n/`, sem texto no código. As descrições de `commands.json` são dado da allowlist.
 - Este `ARCH.md` é escrito em pt-BR, como o `BACKLOG.md`.
 - Contratos externos continuam strings e não seguem a regra de identificador: os campos de

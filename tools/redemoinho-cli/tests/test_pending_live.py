@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_pending import ROOT, PendingFixture, write_spec  # noqa: E402
+from pending_fixtures import ROOT, PendingFixture, write_spec  # noqa: E402
 
 
 LIVE = {

@@ -1,4 +1,9 @@
-"""Parser for the unified BACKLOG.md format (see ~/.claude/CLAUDE.md, section Backlog)."""
+"""Parser for the BACKLOG.md format (docs/harness/regras/backlog.md): pure, it never writes.
+
+Format 1 is the old one (title, `Descrição`, `Categoria`, the optional fields). Format 2 is declared by a
+`Formato: 2` line at the top and makes `Tipo` and `Pilar` mandatory too, with the tracker fields
+(`Tamanho`, `Sessão`, `Rótulos`, `Épico`) checked when present. Writing the file is `backlog_store.py`.
+"""
 import re
 from pathlib import Path
 
@@ -17,6 +22,15 @@ DEFAULT_PRIORITY = "P2"
 # Campo `Status` do harness (docs/harness/regras/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
 HARNESS_STATUS = ("ready", "blocked", "done")
+# Tracker fields of format 2 (docs/harness/regras/backlog.md). Values are pt-BR labels of the file.
+TYPES = ("bug", "feature", "chore", "arquitetura", "segurança", "doc")
+PILLARS = ("segurança", "arquitetura", "harness", "documentação", "nenhum")
+SIZES = ("P", "M", "G")
+FORMAT = re.compile(r"^Formato:\s*(\d+)\s*$")
+FIELD = re.compile(r"^-\s*([^:]{1,40}?):\s*(.*?)\s*$")
+SESSION_SLUG = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
+FREE = ("", "-", "—", "nenhum", "nenhuma", "livre")
+CURRENT_FORMAT = 2
 
 
 def _paths(text):
@@ -85,9 +99,14 @@ def document(path):
         lines = Path(path).read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
-    items, section, area, cur, seen, next_id = [], None, "", None, False, None
+    return document_lines(lines)
+
+
+def document_lines(lines):
+    """`document` for text already read (a list of lines); `backlog_store.py` parses under its lock."""
+    items, section, area, cur, seen, next_id, fmt = [], None, "", None, False, None, 1
     listed, legacy, done = set(), [], []
-    for line in lines:
+    for number, line in enumerate(lines):
         if line.startswith("## "):
             section = SECTIONS.get(line[3:].strip().lower())
             seen = seen or section is not None
@@ -102,13 +121,16 @@ def document(path):
                 continue
             cur = {"id": int(m.group(1)), "title": m.group(2), "status": section, "status_reason": "",
                    "deps": [], "paths": [], "priority": DEFAULT_PRIORITY, "accept": "",
-                   "category": "", "area": area, "description": "", "_explicit": "", "_fallback": {}}
+                   "category": "", "area": area, "description": "", "_explicit": "", "_fallback": {},
+                   "type": "", "pillar": "", "size": "", "session": "", "labels": [], "epic": None,
+                   "fields": {}, "line": number}
             items.append(cur)
             listed.add(cur["id"])
         elif section and AREA.match(line):
             area = AREA.match(line).group(1)    # `### Área`: next items inherit it until reset
             cur = None
         elif cur is not None:
+            _tracker(cur, line)
             s = re.match(r"^-\s*Status:\s*(.*)$", line)
             if s:
                 kind, reason = _harness_status(s.group(1))
@@ -147,6 +169,9 @@ def document(path):
         nxt = re.match(r"^Próximo id:\s*(\d+)", line)
         if nxt:
             next_id = int(nxt.group(1))
+        version = FORMAT.match(line)
+        if version and section is None:
+            fmt = int(version.group(1))
     if not seen:
         return None
     done = [i["id"] for i in items if i.get("done")]     # `done` leaves the file; not an open item
@@ -161,7 +186,91 @@ def document(path):
     resolve(items, next_id)
     present = listed | set(legacy) | set(done)
     gone = [n for n in range(1, next_id or 0) if n not in present]
-    return {"items": items, "gone": gone, "legacy": legacy, "done": done, "next_id": next_id}
+    return {"items": items, "gone": gone, "legacy": legacy, "done": done, "next_id": next_id,
+            "format": fmt}
+
+
+def _tracker(cur, line):
+    """Fills the generic field map (first occurrence wins, for `show`) and the format 2 tracker fields."""
+    match = FIELD.match(line)
+    if not match:
+        return
+    name, value = match.group(1).strip(), match.group(2)
+    cur["fields"].setdefault(name, value)
+    key = name.lower()
+    if key == "tipo":
+        cur["type"] = value.strip().lower()
+    elif key == "pilar":
+        cur["pillar"] = value.strip().lower()
+    elif key == "tamanho":
+        cur["size"] = value.strip().upper()
+    elif key == "sessão":
+        cur["session"] = "" if value.strip().lower() in FREE else value.strip()
+    elif key == "rótulos":
+        cur["labels"] = [w.strip() for w in value.split(",") if w.strip().lower() not in FREE]
+    elif key == "épico":
+        found = re.match(r"^\s*(\d+)\s*$", value)
+        cur["epic"] = int(found.group(1)) if found else (None if value.strip().lower() in FREE else -1)
+
+
+def issues(doc):
+    """Every format problem of a parsed document, as (i18n key, values); empty when the file is in order.
+    Format 1 checks what it always did; format 2 adds the tracker fields."""
+    found = []
+    ids = {i["id"] for i in doc["items"]}
+    for item in doc["items"]:
+        n = item["id"]
+        if item.get("cycle"):
+            found.append(("cli.backlog.issue.cycle", {"id": n}))
+        if item.get("typo"):
+            found.append(("cli.backlog.issue.typo", {"id": n, "deps": ", ".join(map(str, item["typo"]))}))
+        if item.get("cross"):
+            found.append(("cli.backlog.issue.cross", {"id": n, "deps": ", ".join(map(str, item["cross"]))}))
+        if item.get("missing_category"):
+            found.append(("cli.backlog.issue.missing_category", {"id": n}))
+        if item.get("missing_description"):
+            found.append(("cli.backlog.issue.missing_description", {"id": n}))
+        if doc.get("format", 1) >= 2:
+            found.extend(_tracker_issues(item, ids, doc.get("next_id")))
+    return found
+
+
+def _tracker_issues(item, ids, next_id):
+    n, out = item["id"], []
+    if item["type"] not in TYPES:
+        out.append(("cli.backlog.issue.type", {"id": n, "allowed": ", ".join(TYPES)}))
+    if item["pillar"] not in PILLARS:
+        out.append(("cli.backlog.issue.pillar", {"id": n, "allowed": ", ".join(PILLARS)}))
+    elif (item["pillar"] != "nenhum") != (item["priority"] == "P0"):
+        out.append(("cli.backlog.issue.pillar_priority", {"id": n}))
+    if item["size"] and item["size"] not in SIZES:
+        out.append(("cli.backlog.issue.size", {"id": n}))
+    if item["session"] and not SESSION_SLUG.match(item["session"]):
+        out.append(("cli.backlog.issue.session", {"id": n}))
+    epic = item["epic"]
+    if epic is not None and (epic < 0 or epic == n or (next_id is not None and epic >= next_id)):
+        out.append(("cli.backlog.issue.epic", {"id": n}))
+    return out
+
+
+def blocks(lines):
+    """{id: (start, end)} line ranges of every item block (header included, `end` exclusive), in any
+    section; `backlog_store.py` edits the file through them."""
+    out, current = {}, None
+    for number, line in enumerate(lines):
+        match = ITEM.match(line)
+        if match or line.startswith("## ") or (AREA.match(line) and not match):
+            if current is not None:
+                out[current[0]] = (current[1], number)
+                current = None
+        if match:
+            current = (int(match.group(1)), number)
+    if current is not None:
+        out[current[0]] = (current[1], len(lines))
+    return out
+
+
+PILLAR_RANK = {p: n for n, p in enumerate(PILLARS)}
 
 
 def resolve(items, next_id):
@@ -233,7 +342,8 @@ def _priority_rank(i):
 
 def ordered(items):
     """Priority-aware topological order: an item only comes after what it depends on; among the
-    items whose dependencies are already placed, explicit priority (P0 before P1, P2 and P3), then
+    items whose dependencies are already placed, explicit priority (P0 before P1, P2 and P3), then the
+    pillar (segurança, arquitetura, harness, documentação; an item without one after them), then
     `unblocks` (larger first), then file order choose the next one. So the order is stable within
     the same priority: the existing impact/file order is kept. Cycle members go at the end."""
     by_id = {i["id"]: i for i in items}
@@ -246,7 +356,8 @@ def ordered(items):
         candidates = [i for i in active if i["id"] not in placed and pending[i["id"]] <= placed]
         if not candidates:                       # defensive: never loop on an unforeseen cycle
             candidates = [i for i in active if i["id"] not in placed]
-        chosen = min(candidates, key=lambda i: (_priority_rank(i), -i.get("unblocks", 0), pos[i["id"]]))
+        chosen = min(candidates, key=lambda i: (_priority_rank(i), PILLAR_RANK.get(i.get("pillar"), len(PILLARS)),
+                                                -i.get("unblocks", 0), pos[i["id"]]))
         placed.add(chosen["id"])
         out.append(chosen)
     out.extend(i for i in items if i.get("cycle"))
