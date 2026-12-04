@@ -85,7 +85,7 @@ class SettingsTest(unittest.TestCase):
         security.mkdir(exist_ok=True)
         (folder / "enforced.yaml").write_text(textwrap.dedent(rules), encoding="utf-8")
         shutil.copy2(ROOT / "security" / "gate.py", security / "gate.py")
-        shutil.copy2(ROOT / "src" / "yaml_min.py", security / "yaml_min.py")
+        shutil.copy2(ROOT / "redemoinho_cli" / "base" / "yaml_min.py", security / "yaml_min.py")
         return folder
 
     def mapping_profile(self, settings, agent="deepseek", name="deepseek"):
@@ -148,7 +148,7 @@ class SettingsTest(unittest.TestCase):
         custom = self.root / "custom-security"
         custom.mkdir()
         shutil.copy2(ROOT / "security" / "gate.py", custom / "gate.py")
-        shutil.copy2(ROOT / "src" / "yaml_min.py", custom / "yaml_min.py")
+        shutil.copy2(ROOT / "redemoinho_cli" / "base" / "yaml_min.py", custom / "yaml_min.py")
         self.mapping_profile({})
         proc = self.ensure("deepseek", harness=folder, security=custom)
         self.assertEqual(proc.returncode, 0, proc.stderr)

@@ -114,8 +114,8 @@ LEAN_HARNESS = next((folder / "HARNESS.md" for folder in (ROOT.parent.parent / "
 # Installed next to the harness text: the gate and the helpers it imports, from this repository.
 POLICY_SOURCES = (
     ("security", "gate.py", "gate.py"),
-    ("src", "paths.py", "paths.py"),
-    ("src", "yaml_min.py", "yaml_min.py"),
+    ("redemoinho_cli/base", "paths.py", "paths.py"),
+    ("redemoinho_cli/base", "yaml_min.py", "yaml_min.py"),
     ("i18n", "pt-BR.json", "i18n/pt-BR.json"),
 )
 CLI_DIR = Path(".local", "bin")

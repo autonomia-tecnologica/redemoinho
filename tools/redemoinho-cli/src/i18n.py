@@ -1,19 +1,8 @@
-"""Texts shown to the end user live in i18n/<locale>.json, never in code.
-
-pt-BR is the only locale; another one is added by dropping a new file in i18n/ and changing LOCALE.
-"""
-import json
+"""Alias of redemoinho_cli.base.i18n: the same module object under the old name, so patch.object works on either."""
+import sys
 from pathlib import Path
 
-LOCALE = "pt-BR"
-_BASE = Path(__file__).resolve().parent.parent          # repo root
-_STRINGS = json.loads((_BASE / "i18n" / f"{LOCALE}.json").read_text(encoding="utf-8"))
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from redemoinho_cli.base import i18n as _module  # noqa: E402
 
-
-def t(key, **kw):
-    return _STRINGS[key].format(**kw) if kw else _STRINGS[key]
-
-
-if __name__ == "__main__":
-    import sys
-    print(t(sys.argv[1], **dict(a.split("=", 1) for a in sys.argv[2:])))
+sys.modules[__name__] = _module

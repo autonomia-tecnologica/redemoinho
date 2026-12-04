@@ -439,6 +439,141 @@ class LayerRuleTest(unittest.TestCase):
         self.assertEqual(upward_imports(text, "lib.py", self.ranks, self.known), [])
 
 
+# The package layers (`redemoinho_cli/`, docs/tools/redemoinho-cli/arquitetura-alvo.md, `Direção de
+# dependência`). A module-level import may only reach the layers listed for its own layer; `app/` is
+# the one place that knows every feature, and a feature never imports another feature.
+PACKAGE = ROOT / "redemoinho_cli"
+PACKAGE_NAME = "redemoinho_cli"
+PACKAGE_ALLOWED = {
+    "base": frozenset({"base"}),
+    "core": frozenset({"base", "core"}),
+    "ui": frozenset({"base", "ui"}),
+    "features": frozenset({"base", "core", "ui", "features"}),
+    "ext": frozenset({"base", "core", "ui", "ext"}),
+    "app": frozenset({"base", "core", "ui", "features", "ext", "app"}),
+}
+
+
+def package_layer(relative):
+    """(layer, feature) of a module given relative to redemoinho_cli/, or None outside the layers.
+
+    `features/pending/tui/app.py` is ('features', 'pending'); `base/paths.py` is ('base', None).
+    """
+    parts = PurePosixPath(relative).parts
+    if len(parts) < 2 or parts[0] not in PACKAGE_ALLOWED:
+        return None
+    feature = parts[1] if parts[0] == "features" and len(parts) > 2 else None
+    return parts[0], feature
+
+
+def package_imports(text):
+    """Dotted names of `redemoinho_cli` modules imported at module level by `text`."""
+    names = set()
+    for node in _module_level_nodes(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            if node.module == PACKAGE_NAME:
+                names.update(f"{PACKAGE_NAME}.{alias.name}" for alias in node.names)
+            else:
+                names.add(node.module)
+    return {name for name in names if name.split(".")[0] == PACKAGE_NAME}
+
+
+def package_violations(text, importer):
+    """Imports that `importer` (relative to redemoinho_cli/) makes at module level against the table."""
+    own = package_layer(importer)
+    if own is None:
+        return []
+    layer, feature = own
+    found = []
+    for name in sorted(package_imports(text)):
+        pieces = name.split(".")
+        if len(pieces) < 2:
+            continue
+        target = pieces[1]
+        if target not in PACKAGE_ALLOWED or target not in PACKAGE_ALLOWED[layer]:
+            found.append(name)
+        elif (layer == "features" and target == "features" and len(pieces) > 2
+              and pieces[2] != feature):
+            found.append(name)
+    return found
+
+
+class PackageLayerTest(unittest.TestCase):
+    """Freio das camadas do pacote. Sem `redemoinho_cli/` no checkout, os testes do repositório
+    passam vazios; os casos planted abaixo provam a regra antes da migração começar."""
+
+    def test_base_imports_no_other_layer(self):
+        self.assertEqual(
+            package_violations("from redemoinho_cli.core import config\n", "base/paths.py"),
+            ["redemoinho_cli.core"],
+        )
+
+    def test_core_does_not_import_ui_or_features(self):
+        text = "import redemoinho_cli.ui.prompt\nfrom redemoinho_cli.features import pending\n"
+        self.assertEqual(
+            package_violations(text, "core/config/store.py"),
+            ["redemoinho_cli.features", "redemoinho_cli.ui.prompt"],
+        )
+
+    def test_ui_does_not_import_core(self):
+        self.assertEqual(
+            package_violations("from redemoinho_cli.core.config import store\n", "ui/output.py"),
+            ["redemoinho_cli.core.config"],
+        )
+
+    def test_feature_does_not_import_another_feature(self):
+        text = "from redemoinho_cli.features.backlog import view\n"
+        self.assertEqual(
+            package_violations(text, "features/pending/queue.py"),
+            ["redemoinho_cli.features.backlog"],
+        )
+
+    def test_feature_may_import_its_own_feature_and_base_core_ui(self):
+        text = ("from redemoinho_cli.base import paths\n"
+                "from redemoinho_cli.core import config\n"
+                "from redemoinho_cli.ui import output\n"
+                "from redemoinho_cli.features.pending import spec\n")
+        self.assertEqual(package_violations(text, "features/pending/runner.py"), [])
+
+    def test_ext_does_not_import_features_or_app(self):
+        text = "from redemoinho_cli.features.pending import spec\nimport redemoinho_cli.app.main\n"
+        self.assertEqual(
+            package_violations(text, "ext/loader.py"),
+            ["redemoinho_cli.app.main", "redemoinho_cli.features.pending"],
+        )
+
+    def test_app_may_import_every_layer(self):
+        text = ("from redemoinho_cli.features.pending import spec\n"
+                "from redemoinho_cli.ext import loader\n"
+                "from redemoinho_cli import base\n")
+        self.assertEqual(package_violations(text, "app/main.py"), [])
+
+    def test_function_local_import_is_not_checked(self):
+        text = "def run():\n    from redemoinho_cli.features.backlog import view\n"
+        self.assertEqual(package_violations(text, "base/paths.py"), [])
+
+    def test_package_has_only_known_layers(self):
+        if not PACKAGE.is_dir():
+            return
+        unknown = [path.relative_to(PACKAGE).as_posix() for path in sorted(PACKAGE.rglob("*.py"))
+                   if package_layer(path.relative_to(PACKAGE).as_posix()) is None
+                   and path.relative_to(PACKAGE).as_posix() != "__init__.py"]
+        self.assertEqual(unknown, [], "every redemoinho_cli module must sit in a layer folder")
+
+    def test_package_obeys_the_layer_table(self):
+        if not PACKAGE.is_dir():
+            return
+        bad = {}
+        for path in sorted(PACKAGE.rglob("*.py")):
+            relative = path.relative_to(PACKAGE).as_posix()
+            found = package_violations(path.read_text(encoding="utf-8"), relative)
+            if found:
+                bad[relative] = found
+        self.assertEqual(bad, {}, "package import against arquitetura-alvo.md: " + repr(bad))
+
+
 class TmuxOwnerTest(unittest.TestCase):
     def setUp(self):
         self.known = known_src_modules()
@@ -482,3 +617,33 @@ class TmuxOwnerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Fatia 1: the foundation modules live in redemoinho_cli/base/; each old src/<name>.py is only an
+# alias, the same module object, so `import paths` and `patch.object(paths, ...)` keep working.
+MOVED_TO_BASE = ("paths", "yaml_min", "i18n", "colors")
+ALIAS_LINE = "sys.modules[__name__] = _module"
+
+
+class BaseAliasTest(unittest.TestCase):
+    def test_moved_modules_exist_in_base(self):
+        for name in MOVED_TO_BASE:
+            self.assertTrue((PACKAGE / "base" / f"{name}.py").is_file(), name)
+
+    def test_src_file_is_only_an_alias(self):
+        for name in MOVED_TO_BASE:
+            text = (SRC / f"{name}.py").read_text(encoding="utf-8")
+            self.assertIn(ALIAS_LINE, text, f"src/{name}.py must be an alias of redemoinho_cli.base")
+            self.assertLess(len(text.splitlines()), 15, f"src/{name}.py grew beyond an alias")
+
+    def test_alias_is_the_same_object(self):
+        import importlib
+        import sys
+        sys.path.insert(0, str(SRC))
+        try:
+            for name in MOVED_TO_BASE:
+                alias = importlib.import_module(name)
+                real = importlib.import_module(f"{PACKAGE_NAME}.base.{name}")
+                self.assertIs(alias, real, name)
+        finally:
+            sys.path.remove(str(SRC))
