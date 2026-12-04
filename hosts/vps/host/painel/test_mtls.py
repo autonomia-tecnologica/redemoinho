@@ -152,3 +152,22 @@ def test_device_with_serial_goes_through_revocation_check(api):
     assert device is not None and device.serial == 0x1A
     assert checked == [0x1A]
     assert probe.sent == []
+
+
+def test_stalled_handshake_does_not_block_accept(pki, tmp_path, ntfy_stub, beszel_stub):
+    import socket
+
+    server, _, thread = start_api(
+        pki,
+        tmp_path / "data",
+        ntfy_url=ntfy_stub[0].url,
+        beszel_url=beszel_stub[0].url,
+    )
+    stalled = socket.create_connection(("127.0.0.1", server.server_address[1]))
+    try:
+        # Conexão que abre TCP e não fala TLS: não pode segurar o accept dos outros.
+        client = ApiClient(server.server_address[1], pki)
+        assert client.get("/api/status", cert=None)[0] == 401
+    finally:
+        stalled.close()
+        stop_api(server, thread)

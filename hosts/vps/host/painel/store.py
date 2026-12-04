@@ -147,6 +147,14 @@ class Store:
             )
             return cur.rowcount == 1
 
+    def count_pending(self) -> int:
+        """Pedidos ainda pendentes: base do teto global de enrollment."""
+        with self._session() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM enrollments WHERE state = 'pending'"
+            ).fetchone()
+        return int(row[0])
+
     def prune_enrollments(self, hours: int = 24) -> int:
         """Apaga pedido pendente velho: nonce esquecido não vira fila eterna."""
         if hours <= 0:

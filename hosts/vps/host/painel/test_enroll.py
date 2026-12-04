@@ -153,6 +153,26 @@ def test_enroll_is_rate_limited(pki, tmp_path, ntfy_stub, beszel_stub):
         stop_api(server, thread)
 
 
+def test_pending_enrollments_have_global_cap(pki, tmp_path, ntfy_stub, beszel_stub):
+    server, _, thread = start_api(
+        pki,
+        tmp_path / "data",
+        ntfy_url=ntfy_stub[0].url,
+        beszel_url=beszel_stub[0].url,
+        enroll_per_minute=0,
+        enroll_pending_max=2,
+    )
+    client = ApiClient(server.server_address[1], pki)
+    try:
+        statuses = [
+            client.post("/api/enroll", _body(pki, f"nonce-{letter * 16}"), cert=None)[0]
+            for letter in "abc"
+        ]
+        assert statuses == [201, 201, 429]
+    finally:
+        stop_api(server, thread)
+
+
 def _csr_with_names(*common_names: str, cn_type=None) -> str:
     """CSR PEM com um ou mais CN; `cn_type` escolhe a codificação ASN.1 do valor."""
     from cryptography import x509

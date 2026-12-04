@@ -1,8 +1,8 @@
 """Agente do Beszel na VPS: compose, bootstrap e deploy batem com o combinado.
 
 - compose.yaml (hosts/vps/host): só o agente; LISTEN no IP da tailnet da VPS (vps.yaml), porta
-  45876 (a mesma da policy, render.BESZEL_AGENT); uid sem root; grupo docker 988 (só leitura do socket);
-  socket :ro; mem_limit; no-new-privileges; chave por env_file fora do repo (nenhum valor no arquivo).
+  45876 (a mesma da policy, render.BESZEL_AGENT); uid sem root; sem socket nem grupo docker
+  (docker-socket-proxy só leitura, POST=0, em 127.0.0.1:2375); mem_limit; no-new-privileges; chave por env_file fora do repo (nenhum valor no arquivo).
 - bootstrap.sh: o `up` sobe o beszel-agent e o `prepare` cria a pasta do segredo.
 - deploy.sh: grava a chave por pipe em /etc/infra/secrets/beszel/agent.env, sem valor na saída, e o
   --dry-run mostra o passo (test_deploy_dry_run_lists_beszel_step roda o dry-run de verdade).
@@ -53,14 +53,19 @@ def test_agent_listens_on_vps_tailnet_ip_and_policy_port(agent):
     assert agent["environment"]["LISTEN"] == "192.0.2.6:45876"
 
 
-def test_agent_runs_without_root_and_reads_docker_by_group(agent):
+def test_agent_runs_without_root_and_without_docker_group(agent):
     uid, gid = agent["user"].split(":")
     assert uid != "0" and gid != "0"
-    assert agent["group_add"] == ["988"]
+    assert "group_add" not in agent
 
 
-def test_agent_docker_socket_is_read_only_and_only_volume(agent):
-    assert agent["volumes"] == ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+def test_agent_has_no_docker_socket_and_reads_through_read_only_proxy(agent):
+    assert "volumes" not in agent
+    assert agent["environment"]["DOCKER_HOST"] == "tcp://127.0.0.1:2375"
+    proxy = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))["services"]["docker-socket-proxy"]
+    assert proxy["environment"]["POST"] == "0"
+    assert proxy["ports"] == ["127.0.0.1:2375:2375"]
+    assert proxy["volumes"] == ["/var/run/docker.sock:/var/run/docker.sock:ro"]
 
 
 def test_agent_limits_and_no_new_privileges(agent):
