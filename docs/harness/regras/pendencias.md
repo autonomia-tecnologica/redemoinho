@@ -17,14 +17,14 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 ## Estrutura
 
 - A home é da pessoa e não recebe nada. A pendência é um arquivo na pasta `pending/` da raiz do
-  checkout: `pending/pendencia-<slug>.sh`. Arquivo presente significa pendência aberta; a sessão apaga
+  checkout: `pending/pendencia-<slug>.json`. Arquivo presente significa pendência aberta; a sessão apaga
   quando termina.
-- Log único ao lado do script: `pending/pendencia.log`, com a sessão em cada linha. Decisões:
+- Log único ao lado do arquivo da pendência: `pending/pendencia.log`, com a sessão em cada linha. Decisões:
   `pending/pendencia.decisoes`.
 - Nunca `/tmp`: é público, e quem invadisse a máquina poderia injetar uma pendência. `pending/` é
-  gitignorada (`/pending/`), criada sob demanda pela sessão com `mkdir -m 0700 pending`; script, log
-  e decisões têm modo 0600 (o template cria log e decisões assim; a sessão grava o script com
-  `umask 077` ou `chmod 600`). O script é temporário e sai na validação.
+  gitignorada (`/pending/`), criada sob demanda pela sessão com `mkdir -m 0700 pending`; o arquivo, o log
+  e as decisões têm modo 0600 (o código da tela cria log e decisões assim; a sessão grava o arquivo
+  com `umask 077` ou `chmod 600`). O arquivo é temporário e sai na validação.
 - A tela só lista e roda o que estiver direto dentro de `pending/` e recusa: pasta com modo diferente
   de 0700 ou de outro dono, symlink em qualquer ponto do caminho, arquivo que não seja comum, de outro
   dono ou gravável por grupo ou outros. Pasta errada aparece com o comando para corrigir.
@@ -33,61 +33,60 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 ## Ação pontual
 
 - Quando uma ação precisa do acesso da pessoa (root, remoto, externo), a sessão não executa. Escreve
-  `pending/pendencia-<slug>.sh` e para.
+  `pending/pendencia-<slug>.json` e para.
 - Gatilho: a pessoa pede "salva as pendências" (ou equivalente), ou a sessão tem decisão ou comando
-  para ela. A sessão escreve o script e nunca o executa.
+  para ela. A sessão escreve o arquivo e nunca executa os comandos dele.
 - Cada tarefa é idempotente: rodar de novo não duplica efeito.
 - Sem segredo no script, sem elevação pela sessão, sem rede escondida.
 
-## Formato do script
+## Formato do arquivo
 
-- O script é fino: um invólucro `bash` que passa para o template Python padrão `pendencia.py`
-  (instalado junto do `HARNESS.md`, só biblioteca padrão). Script bash à mão, fora do template, não
-  vale: a tela não o lê. O invólucro exporta `PENDING_DIR` (a pasta do script), onde o template grava
-  log e decisões; sem ela, o script recusa.
+- A pendência é **dado**, não código: um JSON em `pending/pendencia-<slug>.json`. A sessão só preenche
+  textos e dependências; a lógica (validação, travas, log, respostas, execução) é do código da tela
+  (`src/pending_core.py`). A tela nunca roda script. Arquivo `.sh` antigo aparece como problema e não
+  é executado. Campo desconhecido ou erro de formato recusa o arquivo inteiro e diz onde está o erro.
+- Antes de mandar a pessoa abrir a tela, a sessão valida: `redemoinho pending --check <arquivo>`.
+- Exemplo completo em `pendencia.example.json` (ao lado do `HARNESS.md`).
 
-```bash
-#!/usr/bin/env bash
-export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
-exec python3 - "$@" <<'PY'
-import os, sys
-sys.path.insert(0, os.path.expanduser("~/.local/share/ai-workspace/harness"))
-from pendencia import Pending
-
-p = Pending("Assunto da sessão", "assunto-20261202")
-p.summary("Uma ou duas frases: o que a conversa decidiu e o que falta.")
-p.done("o que a sessão já fez", ref="abc1234 ou caminho do arquivo")
-p.decision("revisao", "O resultado do scan está limpo?", ["revisei, pode seguir", "parar"],
-           recommended="revisei, pode seguir", risk="seguranca",
-           consequence="O que muda e o risco, em até duas linhas.")
-p.task("tarefa", "o que faz, em linguagem simples", ["comando", "idempotente"], cwd="~/Repos/repo")
-p.task("aplica", "aplica (pede senha)", ["comando", "admin"], admin=True,
-       needs="revisao=revisei, pode seguir")
-p.task("apagar", "apaga o original (irreversível)", ["comando", "destrutivo"], danger=True,
-       needs="revisao=revisei, pode seguir")
-p.main()
-PY
+```json
+{
+  "schema": 2,
+  "title": "Assunto da sessão",
+  "session": "assunto-20261202",
+  "summary": ["Uma ou duas frases: o que a conversa decidiu e o que falta."],
+  "done": [{"text": "o que a sessão já fez", "ref": "abc1234 ou caminho do arquivo"}],
+  "decisions": [
+    {"key": "revisao", "question": "O resultado do scan está limpo?",
+     "options": ["revisei, pode seguir", "parar"], "recommended": "revisei, pode seguir",
+     "risk": "seguranca", "consequence": "O que muda e o risco, em até duas linhas.",
+     "after": ["tarefa"]}
+  ],
+  "tasks": [
+    {"name": "tarefa", "label": "Roda a tarefa", "description": "o que faz, em linguagem simples",
+     "argv": ["comando", "idempotente"], "cwd": "~/Repos/repo"},
+    {"name": "aplica", "label": "Aplica a mudança", "description": "aplica (pede senha)",
+     "argv": ["comando", "admin"], "admin": true, "needs": "revisao=revisei, pode seguir"},
+    {"name": "apagar", "label": "Apaga o original", "description": "irreversível",
+     "argv": ["comando", "destrutivo"], "danger": true, "needs": "revisao=revisei, pode seguir"}
+  ]
+}
 ```
 
-- `summary(texto)`: resumo curto da conversa que gerou a pendência.
-- `done(texto, ref=...)`: o que a sessão já fez, com o commit ou o arquivo.
-- `decision(key, pergunta, opções, recommended=..., risk="normal"|"seguranca", consequence=...)`:
-  recomendada entre as opções; sem opções, a resposta é texto livre. Os apelidos `recomendada`,
-  `risco` e `consequencia` também valem.
-- `task(nome, descrição, argv, cwd=..., admin=..., tolerate_failure=..., needs="key=valor",
-  danger=...)`: argv sem shell. `admin=True` marca comando administrativo (a tela também marca
-  sozinha um programa de elevação no argv). `needs` trava a tarefa até a decisão ter aquela
-  resposta. `danger=True` marca comando perigoso (destrutivo, irreversível): a tela abre antes um
-  popup vermelho com o comando inteiro e o aviso de irreversível, e só roda depois de a pessoa
-  digitar `confirmar` (Enter sozinho não roda); pelo terminal, o script pede a mesma palavra, e
-  `todas` não roda tarefa de perigo. `needs` e `after` continuam valendo. `manual=True` é o apelido
-  antigo e vale como `danger=True`; a sessão não pede mais para a pessoa copiar comando.
-- Pelo terminal, sem a tela: sem argumento lista; `<tarefa>` roda uma; `todas` roda na ordem e para na
-  primeira falha (a menos de `tolerate_failure=True`); `decisoes` lista; `responder` pergunta e grava
-  (`responder <key> <valor>` grava direto); `--json` imprime o estado e não roda nada. Script antigo
-  (sem `summary`, `done`, `risk`) continua funcionando.
+- Topo: `schema` (2), `title`, `session` (minúsculas, dígitos, `.` `_` `-`, sem espaço),
+  `summary` (texto ou lista de parágrafos), `done`, `decisions`, `tasks`.
+- `done[]`: `text`, `ref`.
+- `decisions[]`: `key`, `question`, `options`, `recommended` (uma das opções), `risk`
+  (`normal`|`seguranca`), `consequence`, `after`. Sem `options`, a resposta é texto livre.
+  `after` trava a decisão até as tarefas citadas terem resultado ok no log.
+- `tasks[]`: `name` (id estável, `a-z0-9_`), `label` (texto da tela, verbo primeiro, curto),
+  `description`, `argv` (lista, sem shell; para pipe ou `&&`, `["sh","-c","..."]`), `cwd`, `admin`,
+  `tolerate_failure`, `needs` (`"key=valor"`, trava até a decisão ter aquela resposta; resposta
+  diferente descarta a tarefa da tela), `danger`. A tela também marca sozinha um programa de
+  elevação no argv.
+- `danger: true` (destrutivo, irreversível): a tela abre antes um popup vermelho com o comando inteiro
+  e só roda depois de a pessoa digitar `confirmar`. A tarefa de perigo não fecha a pendência sozinha.
 - Cor só com TTY e sem `NO_COLOR`; o log é sempre puro. A cor não substitui a palavra.
-- O script é dado da pessoa: a sessão não o executa nem o apaga antes do "pronto".
+- O arquivo é dado da pessoa: a sessão não o apaga antes do "pronto".
 
 ## Log
 
@@ -101,14 +100,14 @@ PY
   então pode ter dado da casa; por isso fica 0600 em `pending/` e sai junto com a pendência. Rodar de
   novo com sucesso apaga o arquivo da falha antiga.
 - Depois do "pronto", a sessão lê o log e valida o que rodou. Não presume sucesso. Ao apagar o
-  `pendencia-<slug>.sh`, apaga também os `saida-<sessão>-*.txt`.
+  `pendencia-<slug>.json`, apaga também os `saida-<sessão>-*.txt`.
 
 ## Decisões
 
 - A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor<TAB><timestamp>` em
   `pending/pendencia.decisoes`; vale a última de cada key.
-- Decisão que julga um resultado declara `after=["tarefa", ...]`: fica travada (a tela mostra
-  `espera: <tarefa>`, `responder` recusa) até todas essas tarefas terem resultado ok no log, e a
+- Decisão que julga um resultado declara `after: ["tarefa", ...]`: fica travada (a tela mostra
+  `espera: <tarefa>`, a resposta é recusada) até todas essas tarefas terem resultado ok no log, e a
   resposta só vale se foi gravada depois desse resultado. Sem `after`, a decisão não trava.
 - A sessão lê esse arquivo e registra no `ARCH.md`, no arquivo de decisões ou no backlog, conforme o
   caso.
@@ -116,14 +115,14 @@ PY
 ## Ciclo
 
 1. A sessão cria `pending/` se faltar (`mkdir -m 0700 pending`), escreve
-   `pending/pendencia-<slug>.sh` com modo 0600 (resumo, feito, decisões, comandos), diz numa linha
+   `pending/pendencia-<slug>.json` com modo 0600 (resumo, feito, decisões, comandos), diz numa linha
    "abra `redemoinho pending`" e para.
 2. A pessoa abre a tela, lê o resumo, responde as decisões (segurança primeiro) e roda os comandos
    que quiser, com confirmação.
 3. Quando a tela mostra que tudo foi respondido e rodou, a pessoa diz "pronto".
 4. A sessão lê `pending/pendencia.log` e `pending/pendencia.decisoes`, valida o que rodou e
    registra as decisões. Sem resposta para toda decisão, a pendência não fecha.
-5. A sessão apaga `pending/pendencia-<slug>.sh` depois da validação. O log fica como histórico; a
+5. A sessão apaga `pending/pendencia-<slug>.json` depois da validação. O log fica como histórico; a
    pessoa manda limpar quando quiser.
 
 ## Acesso
@@ -146,7 +145,7 @@ PY
   tarefa: ler `pending/pendencia.log` e o arquivo `saida=` da linha de erro antes de diagnosticar; sem a
   saída, dizer que a causa é hipótese.
 - Dependência entre pendências (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
-  script de cada uma, na mensagem à pessoa e no próprio script.
+  arquivo de cada uma, na mensagem à pessoa e no próprio arquivo.
 
 ## Gatilho de decisão e de erro
 

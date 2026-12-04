@@ -30,7 +30,7 @@ entidade que trabalha. Não se defenda dizendo que "não foi esta sessão": resp
 
 ## Comando para a pessoa
 
-- Quando a sessão precisa que a pessoa rode algo no terminal, escreve **`pending/pendencia-<sessao>.sh`**
+- Quando a sessão precisa que a pessoa rode algo no terminal, escreve **`pending/pendencia-<sessao>.json`**
   (formato de `pendencias.md`), nunca um comando para colar no chat. A pessoa roda
   `redemoinho pending` (a tela mostra resumo, feito, decisões e comandos, e roda o que ela mandar) e a sessão lê o log e as decisões. Decisão da pessoa (2026-12-02): ela não
   quer copiar comando do chat para outro terminal.
@@ -38,7 +38,7 @@ entidade que trabalha. Não se defenda dizendo que "não foi esta sessão": resp
   mostra o comando completo e espera a autorização explícita da pessoa, que autoriza e roda na
   máquina dela. Detalhe em `permissions.md`.
 - **Ação pontual com acesso da pessoa:** a sessão escreve um arquivo na pasta `pending/` da raiz do
-  checkout (gitignorada, 0700), `pending/pendencia-<sessao>.sh`, com título e sessão, e para; a pessoa
+  checkout (gitignorada, 0700), `pending/pendencia-<sessao>.json`, com título e sessão, e para; a pessoa
   roda. O log `pending/pendencia.log` é o que permite a sessão validar depois, e
   `pending/pendencia.decisoes` guarda as respostas. Nunca `/tmp` (é público); a home não recebe nada. Formato e ciclo em `pendencias.md`.
 - O que só a pessoa edita (repo de que a sessão não é dona, cofre de segredos) não vira item: a

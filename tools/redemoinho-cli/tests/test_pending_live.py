@@ -10,23 +10,18 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_pending import ROOT, TEMPLATE_DIR, PendingFixture  # noqa: E402
+from test_pending import ROOT, PendingFixture, write_spec  # noqa: E402
 
 
-LIVE = """#!/usr/bin/env bash
-export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
-exec python3 - "$@" <<'PY'
-import sys
-sys.path.insert(0, {template!r})
-from pendencia import Pending
-p = Pending("Ao vivo", "live-1")
-p.task("rapida", "termina logo", ["true"])
-p.task("longa", "200 linhas", ["seq", "1", "200"])
-p.task("falha", "sai com 3", ["sh", "-c", "echo vai-falhar; exit 3"])
-p.task("pergunta", "le do teclado", ["sh", "-c", "printf 'dig%s: ' ite; read x; echo leu=$x"])
-p.main()
-PY
-"""
+LIVE = {
+    "schema": 2, "title": "Ao vivo", "session": "live-1",
+    "tasks": [
+        {"name": "rapida", "description": "termina logo", "argv": ["true"]},
+        {"name": "longa", "description": "200 linhas", "argv": ["seq", "1", "200"]},
+        {"name": "falha", "description": "sai com 3", "argv": ["sh", "-c", "echo vai-falhar; exit 3"]},
+        {"name": "pergunta", "description": "le do teclado",
+         "argv": ["sh", "-c", "printf 'dig%s: ' ite; read x; echo leu=$x"]}],
+}
 
 DRIVER = """import sys
 sys.path.insert(0, {src!r})
@@ -51,7 +46,7 @@ class LiveTerminalTest(PendingFixture):
 
     def setUp(self):
         super().setUp()
-        self.path.write_text(LIVE.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
+        write_spec(self.path, LIVE)
         self.driver = self.dir / "driver.py"
         self.driver.write_text(DRIVER.format(src=str(ROOT / "src"), path=str(self.path),
                                              base=str(self.dir)),
