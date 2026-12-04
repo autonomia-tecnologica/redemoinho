@@ -79,7 +79,7 @@ class SpacesTest(Checkout):
         self.assertFalse(pending.trusted(path))
 
     def test_spaces_and_plain_show_each_repo(self):
-        code, out, _ = self.run_cmd("spaces")
+        code, out, _ = self.run_cmd("spaces", "--all")      # without --all the empty core is hidden (its own test)
         self.assertEqual(code, 0)
         self.assertIn("site", out)
         self.assertIn("sem BACKLOG.md", out)        # the core has none in this checkout

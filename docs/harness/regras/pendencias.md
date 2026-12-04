@@ -62,6 +62,11 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   faltar e imprime os dois caminhos). Sem `--repo`, todo comando vale para o repo da pasta atual (ou o
   núcleo, fora de qualquer repo próprio). `--wait <sessão>` sem `--repo` também procura a sessão nos
   outros repos, então quem já espera continua achando o arquivo.
+- O primeiro nível (a lista de repos da tela, e `redemoinho backlog spaces`) mostra só o que merece olhar:
+  repo com tarefa aberta ou com sessão que não está finalizada (aberta, com decisão ou comando pendente,
+  com falha, com decisão em `bad`, parada ou ilegível). Sessão finalizada não conta; ela só aparece em
+  Sessões. Repo sem nada fica oculto, e a tela diz quantos estão ocultos; `a` (ou `--all`) mostra todos.
+  A regra é uma função só, `backlog_view.merits_attention`; núcleo e repo próprio seguem a mesma regra.
 
 ## Ação pontual
 

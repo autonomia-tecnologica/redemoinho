@@ -90,11 +90,14 @@ class GatedFixture(PendingFixture):
 
 
 def pending_app(colors=None):
-    """The `redemoinho backlog` app over the temporary `pending/` (the only space in the test)."""
+    """The `redemoinho backlog` app over the temporary `pending/` (the only space in the test). It starts on the
+    core's menu, as an explicit `--repo` does: the first level would hide a core with nothing to look at."""
     import backlog_tui
     import pending_tui
     import spaces
-    return backlog_tui.BacklogApp(spaces.discover(), colors=pending_tui.palette() if colors is None else colors)
+    found = spaces.discover()
+    return backlog_tui.BacklogApp(found, colors=pending_tui.palette() if colors is None else colors,
+                                  start=found[0])
 
 
 async def open_session(pilot, app):
