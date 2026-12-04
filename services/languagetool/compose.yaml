@@ -1,4 +1,4 @@
-# LanguageTool do NAS (desde 29/11/2026; antes no desktop). Container só dele (regra do NAS:
+# LanguageTool do NAS (saiu do desktop). Container só dele (regra do NAS:
 # um serviço por container). Imagem fixada em tag exata (README.md da raiz). 6.6 desta imagem está quebrada
 # (JRE 11 contra classe 61).
 #

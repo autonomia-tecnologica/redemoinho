@@ -1,9 +1,9 @@
 # ntfy no NAS (serviço de push da casa)
 
-ntfy (push por HTTP) no NAS, em container próprio, desde 29/11/2026. Stack desta pasta:
+ntfy (push por HTTP) no NAS, em container próprio. Stack desta pasta:
 `compose.yaml` e `server.yml`, imagem oficial com tag fixa, sem Dockerfile.
 
-- Imagem: `binwiederhier/ntfy:v2.38.3` (estável mais nova em 29/11/2026). Versão nova: troque a tag, leia as notas
+- Imagem: `binwiederhier/ntfy:v2.38.3` (estável mais nova). Versão nova: troque a tag, leia as notas
   de versão e suba de novo.
 - Dados: `~/Apps/ntfy` (`auth.db`, `cache.db`; dono `949:944`). Cache de 24 h (`cache-duration`). Sem backup
   do `auth.db`: as contas e tokens se refazem em minutos pela seção abaixo.
@@ -154,13 +154,13 @@ arquivo do token.
 
 Usuário `uptime-kuma`, só escrita em `alerts` (`ntfy access uptime-kuma alerts wo`). O token vai para o Kuma
 (notificação ntfy, autenticação por token) e fica em `~nas/.config/uptime-kuma/ntfy.token` (0600). Passo a passo,
-revogar e o uso no Kuma: `docs/services/uptime-kuma.md`. Criado em 29/11/2026; nenhum outro serviço usa esse token.
+revogar e o uso no Kuma: `docs/services/uptime-kuma.md`. Criado; nenhum outro serviço usa esse token.
 
 ## Beszel
 
 Usuário `beszel`, só escrita em `alerts` (`ntfy access beszel alerts wo`): publica o alerta de limite do hub
 (`docs/services/beszel.md`). Token em `~nas/.config/ntfy/beszel.token` (0600); o hub o lê de lá e nunca o imprime.
-Criado em 29/11/2026; nenhum outro serviço usa esse token.
+Criado; nenhum outro serviço usa esse token.
 
     C="docker compose -f /srv/redemoinho/services/ntfy/compose.yaml run --rm -T"
     export NTFY_PASSWORD="$(openssl rand -hex 24)"

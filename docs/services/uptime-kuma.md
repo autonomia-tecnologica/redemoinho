@@ -1,8 +1,8 @@
 # Uptime Kuma no NAS (painel "está de pé")
 
-, fatia da central de monitoramento, com SMART. Desde 29/11/2026. Stack: `compose.yaml`; `bin/push.sh`
+Central de monitoramento, com SMART. Stack: `compose.yaml`; `bin/push.sh`
 (heartbeat a um monitor Push); `bin/vigia.sh` (containers unhealthy, HD de backup e SMART dos discos, por push); `systemd/` (timer
-do vigia). Imagem `louislam/uptime-kuma:2.5.12` (estável 2.x mais nova em 29/11/2026; a 3.0 ainda é beta).
+do vigia). Imagem `louislam/uptime-kuma:2.5.12` (estável 2.x mais nova; a 3.0 ainda é beta).
 
 - Acesso: `https://status.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do NAS;
   `hosts/desktop/services.yaml`, host `status`). Sem sessão, o Authelia responde 302.
@@ -25,7 +25,7 @@ Depois:
 
 ## Login
 
-O Authelia fica na frente. Decidido (sessão, 29/11/2026): o login próprio do Kuma fica desligado (`disableAuth`, que o 2.5.12
+O Authelia fica na frente. Decidido: o login próprio do Kuma fica desligado (`disableAuth`, que o 2.5.12
 deixa). A conta `admin` existe por exigência do primeiro acesso; a senha fica em `~nas/.config/uptime-kuma/admin.pass`
 (0600, nunca impressa) e só serve para mudar configuração (o Kuma pede a senha atual). Acesso ao painel: só pelo
 Authelia (admin pela tailnet).
@@ -37,7 +37,7 @@ URL de push que o Kuma mostra. O `bin/push.sh` lê `push-<nome>.token`. O SMART 
 (`smart-<disco>`, com os nomes do `lsblk -dn -o NAME,TYPE`: `sda`, `nvme0n1`...), logo um `push-smart-<disco>.token`
 para cada disco.
 
-Usuário do ntfy para a notificação (feito em 29/11/2026): só escrita em `alerts`, token em `~nas/.config/uptime-kuma/ntfy.token`
+Usuário do ntfy para a notificação (feito): só escrita em `alerts`, token em `~nas/.config/uptime-kuma/ntfy.token`
 (0600). Mesmo passo do `alerts-heartbeat` (`docs/services/ntfy.md`):
 
     C="docker compose -f /srv/redemoinho/services/ntfy/compose.yaml run --rm -T"
@@ -53,7 +53,7 @@ No Kuma, a notificação é do tipo ntfy: servidor `http://127.0.0.1:8093`, tóp
 
 ## Monitores (lista para recriar)
 
-Estado em 29/11/2026, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). Notificação padrão: `ntfy alerts`
+Estado, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). Notificação padrão: `ntfy alerts`
 (id 1, isDefault), token write-only do usuário `uptime-kuma`.
 
 | id | monitor | tipo | alvo | intervalo | avisa quando |
@@ -66,7 +66,7 @@ Estado em 29/11/2026, todos verdes (`/metrics` do Kuma, `monitor_status` = 1). N
 | 6 | `ntfy-tls` | HTTP + aviso de validade | `https://ntfy.<dominio>/` (aceita 2xx, 3xx e 401) | 300 s | host do NAS fora, ou certificado com menos de 14 dias (filho do grupo `NAS`, sem notificação própria) |
 | nenhum | `smart-<disco>` (um por disco físico, ex. `smart-sda`) | Push (`push-smart-<disco>.token`) | `bin/vigia.sh` | 10 min | SMART do disco não PASSED, ou `sudo -n smartctl -H` falhou |
 
-Certificados: o aviso é do próprio monitor HTTPS do Kuma (`tlsExpiryNotifyDays` = [14]). Decidido (sessão, 29/11/2026):
+Certificados: o aviso é do próprio monitor HTTPS do Kuma (`tlsExpiryNotifyDays` = [14]). Decidido:
 sem monitor de nó da tailnet no Kuma e sem mexer na ACL agora. O NAS não alcança o desktop (`<IP-tailnet>`) pela ACL
 atual (`tag:homenas` só fala com `tag:proxy:22`); o "nó fora" do desktop vem do Beszel. A VPS fica pelo `/health`.
 
@@ -127,12 +127,12 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon
 
 ## Estado
 
-- Repo (29/11/2026): `compose.yaml`, scripts, units, catálogo (`services.yaml`, host `status`), testes do `render.py` e do
+- Repo: `compose.yaml`, scripts, units, catálogo (`services.yaml`, host `status`), testes do `render.py` e do
   vps, este README. Política da VPS regenerada (`hosts/vps/host/headscale/policy.hujson`): acrescenta
   `tag:homenas:3001` em duas listas de negação (`carla@` e `tag:proxy`). Sem deploy na VPS: a porta 3001 só escuta no
   loopback do NAS, então a mudança não alcança nada na tailnet hoje; o deploy da policy fica para a próxima vez que a
   VPS for implantada.
-- NAS (29/11/2026, sem `sudo` pelo Claude): pasta `~/Apps/uptime-kuma` (951:media, 2750) e `nas-backup.service`
+- NAS (sem `sudo` pelo Claude): pasta `~/Apps/uptime-kuma` (951:media, 2750) e `nas-backup.service`
   reinstalada pelo <usuario>/sessão principal; `daemon-reload` ok. Container `uptime-kuma-uptime-kuma-1` no ar, versão 2.5.12,
   `Custom hostname: 127.0.0.1` (confirma `UPTIME_KUMA_HOST`).
 - Login (decidido, pelo padrão da sessão): `disableAuth` = True no Kuma (confirmado no `getSettings`), atrás do Authelia.
@@ -140,7 +140,7 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon
   para mudar configuração.
 - Tokens no NAS (0600, em `~nas/.config/uptime-kuma/`): `ntfy.token`, `push-nas-backup.token`, `push-containers.token`,
   `push-hd.token` e um `push-smart-<disco>.token` por disco físico.
-- Aceite (29/11/2026):
+- Aceite:
   - loopback `http://127.0.0.1:3001/` = 302 (redirect de setup/entry page), `/dashboard` = 200;
   - `https://status.<dominio>/` pela tailnet, sem sessão = 302 para `auth.<dominio>` (Authelia);
   - monitores 1 a 6 verdes; certificados `vps` 77 dias e `ntfy-tls` 87 dias;

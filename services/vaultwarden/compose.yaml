@@ -1,4 +1,4 @@
-# Vaultwarden do NAS (cofre de senhas compatível com Bitwarden), desde 28/11/2026. Container só dele
+# Vaultwarden do NAS (cofre de senhas compatível com Bitwarden). Container só dele
 # (regra do NAS: um serviço por container).
 #
 # Acesso: só admin pela tailnet. O Caddy do NAS atende vault.<dominio> com o gate de IP admin
@@ -17,7 +17,7 @@ name: vaultwarden
 
 services:
   vaultwarden:
-    # Tag fixa (README.md da raiz: nunca latest). 1.37.5 é a estável mais nova em 28/11/2026.
+    # Tag fixa (README.md da raiz: nunca latest). 1.37.5 é a estável mais nova.
     image: vaultwarden/server:1.37.5
     restart: unless-stopped
     # uid 948 (dono dos dados, conta própria do Vaultwarden) e grupo media 944 (regra de grupo do NAS).

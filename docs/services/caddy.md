@@ -6,9 +6,8 @@ desktop `<IP-tailnet>` (`desktop.caddy`), NAS `<IP-tailnet>` (`desktop-nas.caddy
 host é o `node` do `hosts/desktop/services.yaml`.
 
 - desktop: atende `opencode.` (servidor web do OpenCode), com o Basic do próprio servidor
-  injetado de `internal-auth.env`. Ficou desligado de 29/11/2026
-  até.
-- NAS atende `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` e os demais do NAS (desde 27/11/2026).
+  injetado de `internal-auth.env`. Fica desligado até ser religado.
+- NAS atende `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` e os demais do NAS.
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`). Exceção: `opencode` A `<IP-tailnet>` (desktop, item
   264), sem proxy.
 - `vpn.`, `auth.` e `apps.` são da VPS.

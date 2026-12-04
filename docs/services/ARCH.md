@@ -3,7 +3,7 @@
 Ficha da camada `services/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detalhe dos stacks.
 
-`services/` é legado em dissolução (decisão de 2026-12-02): cada stack vira role genérico em
+`services/` é legado em dissolução (decisão): cada stack vira role genérico em
 `ansible/`, e o valor real vai para a instância.
 
 ## Responsabilidade

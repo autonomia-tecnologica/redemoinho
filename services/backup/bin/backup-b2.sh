@@ -44,7 +44,7 @@ EXCL=(--exclude ".Trash-1000/**" --exclude "lost+found/**" --exclude "Media/take
 
 echo "==> HD inteiro -> $REMOTE (sync; o apagado fica escondido 90 dias)"
 # Memória: o container tem 2 GB (com 1 GB oscilou entre 600 e 800 MB). Com crypt, o B2 bufferiza cada arquivo até o cutoff e cada parte de
-# arquivo grande; 4 envios x 2 partes x 32M ficam em ~256 MB (o padrão, 200M/96M, estourou 512 MB em 28/11).
+# arquivo grande; 4 envios x 2 partes x 32M ficam em ~256 MB (o padrão, 200M/96M, estourou 512 MB).
 "${RC[@]}" sync /hd "$REMOTE" "${EXCL[@]}" --fast-list --transfers 4 --checkers 8 \
   --b2-upload-cutoff 32M --b2-chunk-size 32M --b2-upload-concurrency 2 \
   --stats 10m --log-level INFO "${DRY[@]}"

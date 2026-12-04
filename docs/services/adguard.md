@@ -1,7 +1,7 @@
 # AdGuard Home (DNS da casa)
 
 Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
-`adguard/adguardhome:v1.0.0` (tag exata; estável mais nova em 29/11/2026).
+`adguard/adguardhome:v1.0.0` (tag exata; estável mais nova).
 
 ## O que faz
 
@@ -38,7 +38,7 @@ Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 - desktop (NetworkManager, "Wired connection 1"): DNS IPv4 `<ip-nas-lan>`, `ignore-auto-dns` nos dois,
   IPv6 sem DNS (o NM não aceita o `<dns-ipv6-ll>%enp7s0` com zona; o RA entregaria também o `<ll-roteador>` da <roteador-principal>).
 
-## Validação (29/11/2026)
+## Validação
 
 Resumo: `dig` IPv4 e IPv6 do desktop responde;
 `doubleclick.net` e `log-config.samsungacr.com` voltam `0.0.0.0` e aparecem no querylog; `ss` mostra o
