@@ -1,0 +1,18 @@
+# ReGreet: tela de login. Instalado em /etc/greetd/regreet.toml. O CSS (cores da marca) vem do
+# brand/dist/gtk-4.0/gtk.css gerado por `redemoinho theme` e vira /etc/greetd/regreet.css; o papel de
+# parede é o da marca (wallpaper.png, ao lado).
+[background]
+path = "/etc/greetd/wallpaper.png"
+fit = "Cover"
+
+[GTK]
+application_prefer_dark_theme = true
+theme_name = "Adwaita"
+font_name = "Hack Nerd Font Mono 12"
+
+[appearance]
+greeting_msg = "redemoinho"
+
+[commands]
+reboot = ["systemctl", "reboot"]
+poweroff = ["systemctl", "poweroff"]

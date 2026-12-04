@@ -1,0 +1,87 @@
+- name: Login do desktop (greetd, PAM do keyring e sessao do Sway)
+  when: desktop_login_enabled | bool
+  tags: [login]
+  block:
+    # Sem os pacotes, ligar o greetd deixaria o proximo boot sem tela de login: confere antes de gravar.
+    - name: Pacotes do login instalados
+      ansible.builtin.command:
+        argv: "{{ ['pacman', '-Q'] + desktop_login_packages }}"
+      register: desktop_login_pkgs
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Confere os pacotes do login
+      ansible.builtin.assert:
+        that: desktop_login_pkgs.rc == 0
+        fail_msg: >-
+          Faltam pacotes do login ({{ desktop_login_packages | join(' ') }}). Instale-os antes
+          (role desktop_packages, tag packages): sem eles o proximo boot nao teria tela de login.
+        quiet: true
+
+    - name: Arquivos de origem do login existem (o tema gera o CSS e o papel de parede)
+      ansible.builtin.stat:
+        path: "{{ desktop_checkout }}/{{ item.src }}"
+      loop: "{{ desktop_login_files }}"
+      loop_control:
+        label: "{{ item.src }}"
+      register: desktop_login_sources
+      check_mode: false
+
+    - name: Confere os arquivos de origem
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: >-
+          Falta {{ item.item.src }} no checkout. O CSS e o papel de parede vem de `redemoinho theme`
+          (tag `theme`): rode-a antes, senao o login subiria sem tema.
+        quiet: true
+      loop: "{{ desktop_login_sources.results }}"
+      loop_control:
+        label: "{{ item.item.src }}"
+
+    - name: Arquivos do login gravados (root, sem valor exibido)
+      become: true
+      ansible.builtin.copy:
+        src: "{{ desktop_checkout }}/{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop: "{{ desktop_login_files }}"
+      loop_control:
+        label: "{{ item.dest }}"
+
+    - name: Login antigo ligado (so os que estao habilitados)
+      become: true
+      ansible.builtin.command:
+        argv: [systemctl, is-enabled, "{{ item }}"]
+      loop: "{{ desktop_login_replaces }}"
+      register: desktop_login_old
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Login antigo desabilitado (sem parar, a sessao aberta continua)
+      become: true
+      ansible.builtin.command:
+        argv: [systemctl, disable, "{{ item.item }}"]
+      loop: "{{ desktop_login_old.results | selectattr('stdout', 'defined') | selectattr('stdout', 'equalto', 'enabled') | list }}"
+      loop_control:
+        label: "{{ item.item }}"
+      changed_when: true
+
+    - name: Novo login habilitado para o proximo boot (sem iniciar)
+      become: true
+      ansible.builtin.command:
+        argv: [systemctl, enable, --force, "{{ desktop_login_manager }}"]
+      changed_when: true
+
+    - name: Confere que o login ficou habilitado
+      become: true
+      ansible.builtin.command:
+        argv: [systemctl, is-enabled, "{{ desktop_login_manager }}"]
+      register: desktop_login_check
+      changed_when: false
+      failed_when: desktop_login_check.stdout | trim != 'enabled'
+      check_mode: false
+      # Em --check o `enable` acima e pulado, entao o login ainda nao esta habilitado: conferir aqui
+      # daria falha falsa. So confere de verdade quando o role grava.
+      when: not ansible_check_mode

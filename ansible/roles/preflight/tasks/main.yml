@@ -28,3 +28,54 @@
     name: "{{ item }}"
     tasks_from: required.yml
   loop: "{{ redemoinho_features }}"
+
+# `--tags X` com o role de X fora de `redemoinho_features` rodaria sem fazer nada e sairia "ok". O mapa
+# tag -> role vem do proprio role (as `tags: [...]` do tasks/main.yml), sem tabela nova. Sem `--tags`, nada muda.
+- name: Tags pedidas pertencem a features da instancia
+  tags: [always]
+  vars:
+    preflight_special_tags: [all, always, never, tagged, untagged]
+    preflight_roles_dir: "{{ playbook_dir }}/../roles"
+    preflight_requested: "{{ ansible_run_tags | default(['all']) | difference(preflight_special_tags) }}"
+  when: preflight_requested | length > 0
+  block:
+    - name: Tags dos roles listados
+      ansible.builtin.set_fact:
+        preflight_listed_tags: >-
+          {{ preflight_listed_tags | default([]) + (lookup('ansible.builtin.file', preflight_roles_dir ~ '/' ~ item ~ '/tasks/main.yml')
+          | regex_findall('tags:\s*\[([^\]]*)\]') | map('split', ',') | flatten | map('trim') | list) }}
+      loop: "{{ redemoinho_features }}"
+      tags: [always]
+
+    - name: Roles do repo (so para dizer qual feature falta)
+      ansible.builtin.find:
+        paths: "{{ preflight_roles_dir }}"
+        patterns: main.yml
+        recurse: true
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      register: preflight_role_files
+      tags: [always]
+
+    - name: Roles do repo que declaram a tag pedida
+      ansible.builtin.set_fact:
+        preflight_owners: >-
+          {{ preflight_owners | default([]) + ([item.path | dirname | dirname | basename]
+          if (preflight_requested | intersect(lookup('ansible.builtin.file', item.path) | regex_findall('tags:\s*\[([^\]]*)\]')
+          | map('split', ',') | flatten | map('trim') | list)) | length > 0 else []) }}
+      loop: "{{ preflight_role_files.files | selectattr('path', 'search', '/tasks/main[.]yml$') | list }}"
+      loop_control:
+        label: "{{ item.path | dirname | dirname | basename }}"
+      tags: [always]
+
+    - name: Confere que cada tag pedida existe nas features
+      ansible.builtin.assert:
+        that: (preflight_requested | difference(preflight_listed_tags | default([]))) | length == 0
+        fail_msg: >-
+          A tag `{{ preflight_requested | difference(preflight_listed_tags | default([])) | join(', ') }}` nao pertence a nenhum role
+          de `redemoinho_features`: nada rodaria. {{ ('Ela e do role ' ~ (preflight_owners | default([]) | unique | join(', '))
+          ~ ': liste-o em redemoinho_features (host_vars da instancia).') if (preflight_owners | default([])) | length > 0
+          else 'Nenhum role do repo declara essa tag.' }}
+        quiet: true
+      tags: [always]

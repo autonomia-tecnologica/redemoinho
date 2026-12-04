@@ -1,0 +1,11 @@
+#%PAM-1.0
+# PAM do greetd: o padrao do pacote mais o destrave do keyring (gnome-keyring) pela senha do login.
+# Instalado em /etc/pam.d/greetd pelo role desktop_login. O keyring precisa ter a mesma senha do login.
+# Volta: apagar as duas linhas pam_gnome_keyring (ou reinstalar o pacote greetd).
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+auth       optional     pam_gnome_keyring.so
+account    include      system-local-login
+session    include      system-local-login
+session    optional     pam_gnome_keyring.so auto_start

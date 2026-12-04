@@ -20,8 +20,8 @@ DOC = ROOT / "docs" / "hosts" / "desktop.md"
 OWNERS = {
     **{f"unit:{n}": "desktop_services" for n in (
         "caddy.service", "caddy-sync.service", "caddy-sync.timer", "alerts-daemon.service",
-        "backup-mount.service", "spotdl-meta.service", "torrents-mount.service",
-        "torrent-client-tunnel.service", "opencode.service")},
+        "backup-mount.service", "spotdl-meta.service",
+        "opencode.service")},
     "unit:gamer-session.service": SYSTEM,
     "unit:sunshine.service": SYSTEM,
     "file:nftables": "desktop_firewall",
