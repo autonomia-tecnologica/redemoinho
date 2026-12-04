@@ -17,10 +17,12 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [APK](#apk)
 - [Arch Linux](#arch-linux)
 - [ARCH.md](#archmd)
+- [Arquiteto](#arquiteto)
 - [Arquivo .env](#arquivo-env)
 - [atchi](#atchi)
 - [AUR](#aur)
 - [Authelia](#authelia)
+- [Autonomia Tecnológica](#autonomia-tecnológica)
 - [Backblaze B2](#backblaze-b2)
 - [Backlog](#backlog)
 - [Backup](#backup)
@@ -43,6 +45,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Dotfiles](#dotfiles)
 - [Entry point](#entry-point)
 - [Fatia](#fatia)
+- [Fila de pendências](#fila-de-pendências)
 - [Flatpak](#flatpak)
 - [Freio](#freio)
 - [Gancho](#gancho)
@@ -60,6 +63,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [LanguageTool](#languagetool)
 - [LUKS](#luks)
 - [Make](#make)
+- [MANIFESTO.md](#manifestomd)
 - [Mapa da rede](#mapa-da-rede)
 - [Modelo de ameaça](#modelo-de-ameaça)
 - [mypy](#mypy)
@@ -76,14 +80,17 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [pii-scan](#pii-scan)
 - [Playbook](#playbook)
 - [Preflight](#preflight)
+- [Princípio de Kerckhoffs](#princípio-de-kerckhoffs)
 - [pytest e unittest](#pytest-e-unittest)
 - [Python](#python)
+- [Quatro pilares](#quatro-pilares)
 - [Radicale](#radicale)
 - [redemoinho CLI](#redemoinho-cli)
 - [Redis](#redis)
 - [Repo de extras](#repo-de-extras)
 - [Repo público](#repo-público)
 - [Reversor](#reversor)
+- [Revisão de diff](#revisão-de-diff)
 - [Role](#role)
 - [ruff](#ruff)
 - [Sessão](#sessão)
@@ -128,11 +135,33 @@ Mudança que toca o desenho é decisão da pessoa arquiteta, e um teste confere 
 
 Aprofundar: [`../ARCH.md`](../ARCH.md) e [`harness/arch-format.md`](harness/arch-format.md).
 
+### Arquiteto
+
+A pessoa que usa e é dona do Redemoinho. Decide segurança e arquitetura, sempre, e diz em cada assunto
+quanto de abstração aceita deixar para a IA; a IA responde pelo código (implementa, testa, pesquisa e
+propõe) e o arquiteto decide se usa. Decisões, comandos e diffs chegam a ele pela fila do
+`redemoinho backlog`.
+
+Aprofundar: `MANIFESTO.md` (itens 4, 5 e 7) e [`../ARCH.md`](../ARCH.md), seção "Decisões do
+arquiteto".
+
+### Autonomia Tecnológica
+
+A teoria de que o Redemoinho é a prática: uma pessoa pode ter a própria tecnologia sob controle,
+sabendo onde estão os dados dela, quem tem a chave, o que roda nas máquinas e por quê, sem virar
+especialista em tudo. Autonomia não é fazer tudo sozinho: é entender o risco, escolher o que delegar
+(inclusive para uma IA) e conseguir retroceder. A segurança vem antes.
+
+Aprofundar: `MANIFESTO.md`, seção "Autonomia Tecnológica".
+
 ### Backlog
 
 Arquivo com as tarefas abertas do repo, dividido em fatias (entregas pequenas e fechadas). Mora em
-`BACKLOG.md`, na raiz; cada item diz o escopo, o critério de aceite e a validação. Quem fecha uma fatia
-é a sessão que a despachou, depois de conferir o resultado.
+`BACKLOG.md`, na raiz; cada item diz o escopo, o critério de aceite e a validação, mais tipo, pilar,
+prioridade, tamanho e qual sessão está com ele (a reserva), como num quadro de tarefas, mas num arquivo
+só. A pessoa vê as tarefas na tela `redemoinho backlog`, e as sessões só mudam o arquivo por ela
+(`add`, `set`, `take`, `release`, `done`), para duas sessões não pisarem uma na outra. Quem fecha uma
+fatia é a sessão que a despachou, depois de conferir o resultado.
 
 Aprofundar: [`../BACKLOG.md`](../BACKLOG.md).
 
@@ -169,6 +198,14 @@ perguntas. É a unidade que um agente de implementação recebe de cada vez.
 
 Aprofundar: [`../BACKLOG.md`](../BACKLOG.md).
 
+### Fila de pendências
+
+A forma da pendência: uma lista só, com decisões, comandos e revisões de diff, já na ordem que a sessão
+recomenda. Cada item diz a posição, por que está ali, o que precisa vir antes e o que ele destrava; o
+primeiro item pronto aparece como "próximo". A tela nunca põe um item antes do que ele espera.
+
+Aprofundar: [`harness/regras/pendencias.md`](harness/regras/pendencias.md).
+
 ### Freio
 
 Mecanismo em código que faz uma regra valer, em vez de depender de a IA lembrar o texto. Exemplos no
@@ -200,13 +237,40 @@ definição da rede, que lê os valores dessa instância.
 
 Aprofundar: [`ansible/ansible.md`](ansible/ansible.md).
 
+### MANIFESTO.md
+
+O texto do dono na raiz do repo, a pedra fundamental de onde derivam o `ARCH.md`, o `README.md` e o
+resto da documentação. Só o dono edita; o repo o cita em texto, sem link. Em dúvida sobre o porquê de
+uma regra, ele é a referência.
+
+Aprofundar: [`../ARCH.md`](../ARCH.md), seção "Princípio" (cadeia de custódia).
+
 ### Pendência
 
 Ação que só a pessoa pode fazer, por exigir acesso que a sessão não tem, como um push ou um comando de
 root. A sessão escreve um arquivo JSON em `pending/pendencia-<sessao>.json` (pasta privada na raiz do repo)
-com textos, decisões e comandos (dado, sem código); a tela da pessoa roda cada comando, e a sessão não executa nada disso sozinha.
+com textos e uma fila de decisões, comandos e revisões de diff (dado, sem código); a tela da pessoa
+(`redemoinho backlog`) roda cada comando, e a sessão não executa nada disso sozinha. Cada repo próprio
+tem as suas; a pessoa pode descartar uma sessão que não faz mais sentido, e a tela mostra há quanto
+tempo cada uma está parada.
 
 Aprofundar: [`harness/regras/glossary.md`](harness/regras/glossary.md).
+
+### Princípio de Kerckhoffs
+
+O sistema continua seguro mesmo que todos saibam como ele funciona, desde que ninguém tenha a chave.
+Como a definição da rede é pública, inclusive o código administrativo, a proteção do Redemoinho está
+nas chaves, senhas e frases-senha que só o dono sabe ou tem, fora do repo. Coação física contra o dono
+fica fora do modelo de ameaça.
+
+Aprofundar: [`../SECURITY.md`](../SECURITY.md), seção "A proteção está na chave".
+
+### Quatro pilares
+
+A ordem permanente de prioridade do trabalho, definida no `MANIFESTO.md` (item 6): segurança,
+arquitetura, harness e documentação, nessa ordem. Item do backlog que toca um deles é `P0` e vem antes; o resto vem depois.
+
+Aprofundar: [`harness/regras/backlog.md`](harness/regras/backlog.md).
 
 ### Repo de extras
 
@@ -215,6 +279,14 @@ de escrita Lauda e afins). O clone de trabalho fica em `extras/`, dentro do chec
 repo público. Os clones antigos `media/` e `games/` ficam até a migração, que depende do dono.
 
 Aprofundar: [`../ARCH.md`](../ARCH.md), seção "Instância e público".
+
+### Revisão de diff
+
+Item da fila de pendências em que a pessoa lê uma mudança de código (o diff) e responde "aprovar" ou
+"pedir mudança". Só entra o que é relevante (segurança, arquitetura, o que muda a máquina). A tela mostra
+o diff com o git, só lendo; um comando pode esperar a aprovação para rodar.
+
+Aprofundar: [`harness/regras/pendencias.md`](harness/regras/pendencias.md).
 
 ### Repo público
 
@@ -262,8 +334,7 @@ Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
 ### Desktop (máquina)
 
 O computador principal da pessoa, com Arch Linux e Sway. Ele é o nó `tag:homedesktop` da tailnet e tem
-o próprio Caddy, que hoje não atende rota ativa (o acesso remoto ao OpenCode está desligado desde
-29/11/2026). Fica em `hosts/desktop/`.
+o próprio Caddy, que hoje não atende rota ativa (o acesso remoto ao OpenCode está desligado). Fica em `hosts/desktop/`.
 
 Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
 
@@ -696,7 +767,7 @@ Aprofundar: [Sway](https://swaywm.org/) e [`linux-ide.md`](linux-ide.md).
 
 ### sway-place
 
-Script próprio do repo que cuida do posicionamento de janelas no Sway. Fica em
+Script próprio do repo com os atalhos de workspace do Sway (5 por monitor; Super+N troca, Super+Shift+N move). Não posiciona janela por app. Fica em
 `dotfiles/home/.local/bin/sway-place`, com testes em `dotfiles/home/.local/bin/tests/`.
 
 Aprofundar: [`linux-ide.md`](linux-ide.md).

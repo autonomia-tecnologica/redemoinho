@@ -7,14 +7,20 @@ tudo declarado aqui. A máquina é só o recipiente desse estado. O Ansible apli
 `redemoinho` é o gerenciador), e a pessoa instala só o Arch Linux base: o mínimo do ambiente vem daqui
 e o resto é dela. O que ela mudar depois pode se perder na próxima aplicação, e isso é esperado.
 A IA ajuda a construir e manter a definição, sem acesso solto ao ambiente: o objetivo é dar segurança,
-privacidade e autonomia, e tirar da pessoa o peso de cuidar dos meandros.
+privacidade e autonomia, e tirar da pessoa o peso de cuidar dos meandros. O redemoinho é a prática
+da teoria do Autonomia Tecnológica; a ligação entre as duas está no `MANIFESTO.md`.
+
+Quem decide é a pessoa, e o canal é o `redemoinho backlog`: a IA trabalha e deixa ali uma fila única,
+na ordem recomendada, com o que a pessoa precisa decidir, rodar e avaliar. Segurança e arquitetura são
+sempre dela; o código é da IA.
 
 > **Nada aqui é automático.**
 >
 > Este repositório é documentação e código de um ambiente; o `HARNESS.md` é texto para orientar a
 > LLM, não uma política que a LLM aplica sozinha. Se você baixou o repo para estudar a LLM, trate o
-> harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. O conteúdo
-> foi gerado com IA e revisado por uma pessoa.
+> harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. Quase todo
+> o conteúdo é gerado por IA; segurança e arquitetura são decididas pela pessoa, e o resto ela revisa
+> por exceção.
 
 Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
 dado do dono fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
@@ -44,7 +50,8 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Documentos de base
 
-- `MANIFESTO.md`: a visão do dono, de onde o resto deriva; só ele edita.
+- `MANIFESTO.md`: a visão do dono, de onde o resto deriva; só ele edita. Em dúvida sobre o porquê
+  de uma regra, ele é a referência.
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
 - [`ARCH.md`](ARCH.md): o princípio, onde fica cada coisa e o contrato de desenho do repo.
@@ -127,3 +134,9 @@ make apks      # os APKs da suíte + iconpack em dist/ (SDK e chaves em $HOME)
 `make -n test` mostra o que rodaria, sem executar. Várias sessões podem trabalhar no repo ao mesmo
 tempo desde que mexam em caminhos disjuntos; se duas precisarem do mesmo arquivo, uma combina com a
 outra em vez de sobrescrever.
+
+## Parecer da IA sobre o projeto
+
+Este parecer foi escrito por uma IA, medido contra os documentos fundadores (`MANIFESTO.md`, `ARCH.md` e este `README.md`), e não pelo olhar de quem desenvolve. A IA que o escreve também ajudou a construir parte do projeto, então não é uma avaliadora neutra; vale o que um teste, um freio ou uma fonte confirmam, não a opinião.
+
+O desenho é coerente com o manifesto no que mais importa: segurança e arquitetura ficam com a pessoa, a definição da rede é pública e a proteção está na chave, e a interação passa por uma fila estruturada em vez de texto solto. Existem freios determinísticos reais (limite de tamanho por arquivo, testes de arquitetura e de metadados, a CLI que nunca roda como root, o scan de segredos), e a divisão de camadas está escrita e testada. O estado atual, porém, ainda não sustenta o que o nome promete. A maior parte do harness é texto que a IA pode ignorar, e poucas regras viraram teste. Os documentos fundadores chegaram a divergir entre si (tom, idioma, escopo de segurança, papéis) sem que nenhum teste pegasse. O Ansible descreve o estado de cada máquina, mas não as relações entre elas, então a rede inteira ainda não é descrita em código, e o modelo de ameaça não está amarrado a essa descrição. A CLI ainda tem estrutura de transição, e o repositório carrega muito trabalho recente que ainda não foi revisado por quem decide. O projeto tem uma base boa e uma direção clara, e está mais perto de uma pasta que descreve a rede do que de uma pasta que a aplica e a confere.

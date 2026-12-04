@@ -1,6 +1,7 @@
 # Avaliação: o Redemoinho já é "uma rede inteira em uma pasta"?
 
-Data: 03/12/2026. Régua: o `MANIFESTO.md` da raiz (em escrita pela pessoa) e a descrição do README.
+Régua: o `MANIFESTO.md` da raiz, que fica acima do `ARCH.md` na cadeia de custódia, e a descrição do
+README.
 Este documento é uma foto do dia; o que está em aberto mora no `BACKLOG.md` (fora do git), com os
 números citados abaixo.
 
@@ -130,8 +131,7 @@ permissão foi negada) e mexer nas units instaladas (é da pessoa). Os dois est�
    `deploy.yaml`. Isso destrava o desktop como "distro" (336, 337, 326) e a CLI `set`/`secret` (339).
 4. **Aplicar o que já está pronto e só espera você:** sudoers do NAS (210), freios da IA (307, 308),
    unit root do backup (309).
-5. **MANIFESTO:** dizer se ele fica acima do `ARCH.md` e como o MANIFESTO do Autonomia Tecnológica
-   entra (346); e o modelo do Ctrl+Alt+setas (341). Conflitos achados entre o MANIFESTO e o resto:
-   o freio de markdown reprova `MANIFESTO.md` na raiz até entrar na allowlist; o MANIFESTO põe
-   firmware de aparelhos no escopo e o `ARCH.md`/`hosts/` só aceitam desktop, NAS e VPS (345); o
-   README ainda abre com "o código do `<usuario>`", que soa pessoal perto do "sem dados pessoais".
+5. **MANIFESTO:** o lugar dele está decidido (topo da cadeia de custódia do `ARCH.md`, citado em
+   texto, sem link; a allowlist de markdown entra depois do commit do dono, item 346). Segue em
+   aberto o modelo do Ctrl+Alt+setas (341) e o conflito de escopo: o MANIFESTO põe firmware de
+   dispositivos eletrônicos na pasta, e o `ARCH.md` diz só "firmware do que nós construímos" (345).

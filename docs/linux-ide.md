@@ -1,6 +1,6 @@
 # Linux como IDE no SO, não uma IDE
 
-Decisão do arquiteto (02/12/2026): o desktop Linux do Redemoinho é uma **IDE no SO**, não uma IDE.
+Decisão do arquiteto: o desktop Linux do Redemoinho é uma **IDE no SO**, não uma IDE.
 O ambiente inteiro é a superfície: Sway, Waybar, bandeja, navegador e terminal. Não existe um app
 único de IDE no centro, e o alvo continua Sway sobre Arch Linux base.
 
@@ -72,7 +72,7 @@ virou IDE.
 Regras da superfície:
 
 - Sway é o dono do layout e dos atalhos de janela; Waybar e menu não duplicam essa função.
-- O menu de apps é o `nwg-menu` (decisão de 30/11/2026); o Rofi fica no `drun` avulso.
+- O menu de apps é o `nwg-menu` (decisão); o Rofi fica no `drun` avulso.
 - O tema é um só, gerado de `brand/tokens.json`; cada superfície consome o artefato gerado, sem
   estilo próprio. A lista de superfícies e o que cada uma lê está em `ARCH.md`, seção **Tema e
   superfícies**.
@@ -83,7 +83,7 @@ Regras da superfície:
 
 O Firefox é a superfície que tem interface, mas não dá para unificar por completo: o chrome (abas,
 barra de ferramentas, menus) segue a paleta do tema nativo escolhido, não a paleta Redemoinho.
-Unificar exigiria `userChrome.css`, descartado por decisão de 02/12/2026 porque sobrescrevia o tema
+Unificar exigiria `userChrome.css`, descartado por decisão porque sobrescrevia o tema
 e o papel de parede que a pessoa escolhia na interface. O Redemoinho não estiliza o Firefox. O `user.js` do perfil só fixa o papel de parede da nova aba
 (`browser.newtabpage.activity-stream.newtabWallpapers.wallpaper`; ex.: `dark-blue` = `#031A3E`,
 `blue`, `custom`), que também se troca na engrenagem da nova aba. O tema do chrome é escolhido em
@@ -240,7 +240,7 @@ Lacunas declaradas, candidatas a item; nenhuma delas é pré-requisito para o pr
 ## Limites
 
 - O desktop da pessoa não é ambiente de teste; o que é visual se valida no guest Arch + Sway do
-  VM, headless. A decisão de 30/11/2026 continua valendo.
+  VM, headless. A decisão continua valendo.
 - Este documento não instala pacote, não cria unit, não eleva privilégio e não substitui
   `dotfiles/` nem `hosts/`. Root de máquina nasce na instância.
 - O alvo é Sway + Arch Linux base; Manjaro, EndeavourOS, X11, GNOME e KDE/Plasma são
