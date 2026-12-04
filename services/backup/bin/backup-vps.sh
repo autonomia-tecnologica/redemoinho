@@ -8,7 +8,7 @@
 # vps-age-recipient.txt (a mesma de dotfiles/.sops.yaml). O arquivo intermediário é só o stream cifrado.
 #
 # Bancos do Headscale e do Authelia, chaves Noise e DERP, JWK do Authelia, users.yml e a
-# authelia_storage_key (sem ela o TOTP guardado no banco não abre; decidido em 29/11/2026).
+# authelia_storage_key (sem ela o TOTP guardado no banco não abre).
 #
 # Chamado pela unit nas-backup.service, depois do backup-syncthing.sh e antes do backup-b2.sh, para
 # o arquivo subir ao B2 junto com o resto do HD. Se a VPS estiver fora, a unit falha antes do B2.

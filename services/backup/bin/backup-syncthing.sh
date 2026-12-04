@@ -14,7 +14,7 @@ set -euo pipefail
 
 SRC="${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/syncthing"
 DST=/mnt/Backup/Syncthing
-# Códigos, Config e Infra saíram do Syncthing em 29/11/2026 (viraram o repo redemoinho, bin/backup-git.sh);
+# Códigos, Config e Infra saíram do Syncthing (viraram o repo redemoinho, bin/backup-git.sh);
 # a última cópia delas fica em /mnt/Backup/Syncthing/<Nome>/, sem --delete, como arquivo.
 PASTAS=(Biblioteca config)
 

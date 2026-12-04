@@ -1,4 +1,4 @@
-# Radicale do NAS (agenda, contatos e tarefas), desde 27/11/2026. Container só dele (regra do NAS:
+# Radicale do NAS (agenda, contatos e tarefas). Container só dele (regra do NAS:
 # um serviço por container).
 #
 # Login: o Authelia da VPS (forward_auth do Caddy do NAS, login: authelia no catálogo). O Radicale

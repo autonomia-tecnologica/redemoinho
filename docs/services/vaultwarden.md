@@ -1,9 +1,9 @@
 # Vaultwarden do NAS (cofre de senhas)
 
-Vaultwarden (servidor compatível com o Bitwarden) no NAS, em container próprio, desde 28/11/2026 (`compose.yaml`
+Vaultwarden (servidor compatível com o Bitwarden) no NAS, em container próprio (`compose.yaml`
 desta pasta). Sem Dockerfile: a imagem oficial, com tag fixa.
 
-- Imagem: `vaultwarden/server:1.37.5` (a estável mais nova em 28/11/2026). Versão nova: troque a tag no `compose.yaml`
+- Imagem: `vaultwarden/server:1.37.5` (a estável mais nova). Versão nova: troque a tag no `compose.yaml`
   e suba de novo; antes, leia as notas de versão (mudança de banco ou de variável).
 - Dados: `~/Apps/vaultwarden` (SQLite, dono `948:944`, grupo `media`). Sem cifra no disco, como o Radicale,
   até o NVMe protegido chegar.

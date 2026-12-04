@@ -1,7 +1,7 @@
 # Beszel no NAS (métricas e alerta de limite)
 
- (fatia), desde 29/11/2026. Stack: `compose.yaml` (hub + agente do NAS). Imagens
-`henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova em 29/11/2026).
+Stack: `compose.yaml` (hub + agente do NAS). Imagens
+`henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova).
 
 - Acesso: `https://metrics.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
   NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
@@ -17,7 +17,7 @@
   senha aleatória descartada, já que o login é só pelo cabeçalho). Criar de novo se o registro sumir.
   Papel `admin` (campo `role`): sem ele o hub recusa enviar alerta para endereço interno ("Only admins can send to
   internal destinations", no log interno `/api/logs`, não no `docker logs`), e o ntfy do loopback é interno.
-  Achado de 30/11/2026: o `webhooks` do `user_settings` também sumiu uma vez (registro regravado só com
+  Achado: o `webhooks` do `user_settings` também sumiu uma vez (registro regravado só com
   `chartTime` e `emails`); se os alertas pararem, confira os dois.
 
 ## Superusuário (no NAS, fora do repo; nunca impresso)

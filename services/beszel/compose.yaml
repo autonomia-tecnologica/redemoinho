@@ -1,4 +1,4 @@
-# Beszel no NAS (painel de CPU, RAM, disco, temperatura e containers, e alerta de limite), desde 29/11/2026
+# Beszel no NAS (painel de CPU, RAM, disco, temperatura e containers, e alerta de limite)
 #. Dois containers, um por função (regra do NAS):
 #   beszel        o hub (painel e alertas), escuta só em 127.0.0.1:8090 do NAS;
 #   beszel-agent  o agente do NAS, escuta só em 127.0.0.1:45876; o hub o alcança por SSH (chave pública).
@@ -17,7 +17,7 @@ name: beszel
 
 services:
   beszel:
-    # Tag exata (README.md da raiz). 0.21.2 é a mais nova em 29/11/2026 (Docker Hub, 2026-11-12).
+    # Tag exata (README.md da raiz). 0.21.2 é a mais nova (Docker Hub).
     image: henrygd/beszel:0.21.2
     restart: unless-stopped
     network_mode: host

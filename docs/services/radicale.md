@@ -1,10 +1,10 @@
 # Radicale do NAS (agenda, contatos e tarefas)
 
-Roda **no NAS**, em container próprio, desde 27/11/2026 (`compose.yaml` e `Dockerfile` desta pasta).
+Roda **no NAS**, em container próprio (`compose.yaml` e `Dockerfile` desta pasta).
 Servidor CalDAV/CardDAV para a agenda, os contatos e as tarefas. Os alertas são do app de cada
 aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 
-- Imagem: `infra/radicale:3.9.2`, pacote `radicale==3.9.2` do PyPI (última estável em 27/11/2026).
+- Imagem: `infra/radicale:3.9.2`, pacote `radicale==3.9.2` do PyPI (última estável).
   Versão nova: troque `RADICALE_VERSION` no `Dockerfile` e a tag `image` no `compose.yaml`.
 - Dados: `~/Apps/radicale` (disco B, sem cifra) até o NVMe protegido chegar; depois mudam
   para a partição protegida. Dono `946:944` (grupo `media`).
