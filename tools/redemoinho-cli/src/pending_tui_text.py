@@ -34,11 +34,17 @@ def task_status(task):
     return t("pending.result.failed", code=result.get("exit")), "bad"
 
 
+def _failed_questions(state):
+    return ", ".join(f"“{item['question']}”" for item in pending.failed_decisions(state))
+
+
 def state_line(state):
     """The one line under the title: failed, closed with success, or what is still open."""
     broken = pending.failed_labels(state)
     if broken:
         return t("pending.state.failed", tasks=", ".join(broken)), "bad"
+    if pending.failed_decisions(state):
+        return t("pending.decision.failed_summary", decisions=_failed_questions(state)), "bad"
     counts = pending.summary(state)
     if pending.ready_to_close(state):
         return t("pending.session.banner"), "ok"
@@ -66,6 +72,8 @@ def session_parts(state):
     broken = pending.failed_labels(state)
     if broken:
         lines.append([(t("pending.session.failed", tasks=", ".join(broken)), "bad", True)])
+    if pending.failed_decisions(state):
+        lines.append([(t("pending.decision.failed_summary", decisions=_failed_questions(state)), "bad", True)])
     first = queue.next_entry(state)
     lines.append([(t("pending.session.next", item=queue.title(state, first["node"])), "accent", True)] if first
                  else [(t("pending.session.next_none"), "muted", False)])
@@ -91,8 +99,12 @@ def decision_parts(item, state, failed=(), option=None, with_links=True):
         parts.extend(review_parts(item))
     if item.get("recommended"):
         parts.append((t("pending.recommended", option=item["recommended"]) + "\n", "accent", False))
-    if item.get("answer"):
+    if pending.decision_failed(item):
+        parts.append(("✘ " + t("pending.decision.failed", answer=item["answer"]) + "\n", "bad", True))
+        parts.append((t("pending.decision.failed_hint"), "warn", False))
+    elif item.get("answer"):
         parts.append(("✔ " + t("pending.answered", answer=item["answer"]), "ok", False))
+    if item.get("answer"):
         dropped = _labels(state, rel.discards(state, item["key"], item["answer"]))
         if dropped:
             parts.append(("\n" + t("pending.rel.discards", tasks=", ".join(dropped)), "muted", False))

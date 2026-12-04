@@ -121,7 +121,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   usa o schema 3.
 - `done[]`: `text`, `ref`.
 - `decision`: `key`, `question`, `options`, `recommended` (uma das opções), `risk`
-  (`normal`|`seguranca`), `consequence`, `after`. Sem `options`, a resposta é texto livre.
+  (`normal`|`seguranca`), `consequence`, `after`, `bad` (opcional: as opções que significam falha, subconjunto
+  de `options`; sem ele tudo segue como antes). Sem `options`, a resposta é texto livre e não há `bad`.
   `after` trava a decisão até as tarefas citadas terem resultado ok no log.
 - `review` (diff relevante para a pessoa avaliar): `key`, `question` (o que avaliar), `paths` (lista de
   caminhos relativos ao repo, sem `..`), `ref` (opcional: revisão ou intervalo do git, como
@@ -178,6 +179,10 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - Decisão que julga um resultado declara `after: ["tarefa", ...]`: fica travada (a tela mostra
   `espera: <tarefa>`, a resposta é recusada) até todas essas tarefas terem resultado ok no log, e a
   resposta só vale se foi gravada depois desse resultado. Sem `after`, a decisão não trava.
+- Toda decisão de conferência (a pessoa confere um resultado e pode reprovar) marca a opção negativa em
+  `bad`. Resposta em `bad` é falha, não conclusão: a decisão aparece como "✘ falhou" em vermelho (na tela e no
+  `--plain`), não conta como feita, impede "Tudo concluído com sucesso" e o `ready_to_close`, e o `--wait` sai
+  com `20` enquanto ela estiver assim. Responder de novo com outra opção limpa a falha.
 - A sessão lê esse arquivo e registra no `ARCH.md`, no arquivo de decisões ou no backlog, conforme o
   caso.
 
@@ -266,7 +271,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   colar o erro.
 - Códigos de saída: `20` uma tarefa falhou depois do início da espera, inclusive a mesma tarefa falhando
   de novo (cada resultado novo no log é um evento; a falha que já existia ao armar é conhecida da sessão e
-  não conta) (a linha traz o nome e o `saida=` do log); `10` uma decisão
+  não conta) (a linha traz o nome e o `saida=` do log), ou uma decisão respondida com uma opção de `bad`,
+  enquanto ela estiver assim (a linha traz `key=valor`); `10` uma decisão
   foi respondida depois do início da espera (a linha traz `key=valor`); `0` tudo fechado: toda decisão
   respondida e toda tarefa não descartada com ok mais recente no log, verify incluído (tarefa
   `danger` não entra, como na tela); `30` o `--timeout` acabou (só existe se a sessão passou

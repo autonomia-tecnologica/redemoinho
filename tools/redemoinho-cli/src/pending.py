@@ -23,7 +23,8 @@ from pathlib import Path
 import pending_core as core
 import pending_queue as queue
 from pending_state import (  # noqa: F401  (the pure state rules; the screen reads them through here)
-    SECURITY, discarded, failed_tasks, is_danger, live_tasks, missing_answers, ready_to_close, runnable, summary,
+    SECURITY, decision_failed, discarded, failed_decisions, failed_tasks, is_danger, live_tasks, missing_answers,
+    ready_to_close, runnable, summary,
 )
 from i18n import t
 
@@ -444,10 +445,18 @@ def queue_lines(entry):
     for item in queue.entries(entry.state):
         data = item["item"]
         tag = t("pending.security_tag") + " " if data.get("risk") == SECURITY else ""
-        status = _status(data) if item["kind"] == "command" else t("pending.status." + item["status"])
+        failed = item["kind"] == "decision" and decision_failed(data)
+        if item["kind"] == "command":
+            status = _status(data)
+        elif failed:
+            status = core.err_text(t("pending.result.decision_failed"))
+        else:
+            status = t("pending.status." + item["status"])
         line = t("pending.plain.item", position=item["position"], kind=t("pending.kind." + item["kind"]),
                  title=tag + queue.title(entry.state, item["node"]), status=status)
         lines.append(line + ("  " + t("pending.queue.next") if item["next"] else ""))
+        if failed:
+            lines.append(t("pending.plain.decision_failed"))
         if item["kind"] == "review":
             for argv in core.review_commands(data):
                 lines.append(t("pending.plain.review", command=shlex.join(argv)))

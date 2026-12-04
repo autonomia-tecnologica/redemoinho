@@ -13,6 +13,8 @@ A node is `(group, id)`: group "c" for a command, "a" for something answered (de
 schema 2 file, which kept one namespace per list, never mixes a command and a decision with the same name.
 """
 
+from pending_state import decision_failed
+
 SECURITY = "seguranca"
 
 
@@ -103,12 +105,15 @@ def _discarded(item, answers):
 
 
 def status(item, gated=()):
-    """`done`, `failed`, `waiting` or `ready` for one decision, review or command of the state.
+    """`done`, `failed`, `waiting` or `ready` for one decision, review or command of the state. A decision
+    answered with one of its `bad` options is `failed` (its answer does not count as done).
 
     A command that tolerates failure counts as done after any exit, except one a decision waits on
     (`gated`, the names in some `after`): that decision only opens on an ok result, so the command
     stays `failed` and the screen does not show it done while the decision is still locked."""
     if "name" not in item:
+        if decision_failed(item):
+            return "failed"
         if item.get("answer"):
             return "done"
         return "waiting" if item.get("locked") else "ready"
