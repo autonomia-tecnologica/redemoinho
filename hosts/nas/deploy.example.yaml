@@ -37,6 +37,14 @@ repos:
     owner: nas
     group: nas
 
+  - name: extras
+    local: extras
+    path: /srv/redemoinho-extras
+    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-extras.git
+    branch: main
+    owner: nas
+    group: nas
+
   - name: instance
     local: instance
     path: /srv/redemoinho-instancia
@@ -145,11 +153,11 @@ units:
     start: true
     restart: true
 
-  # subtitle-fix (media/tools): fila de legendas no NAS, usuário nas. Só o link para o clone;
+  # subtitle-fix (extras/media/tools): fila de legendas no NAS, usuário nas. Só o link para o clone;
   # enable/start ficam à mão (docs/hosts/nas.md).
   - name: subtitle-fix-worker.service
-    repo: media
-    source: services/media/systemd/subtitle-fix-worker.service
+    repo: extras
+    source: media/services/media/systemd/subtitle-fix-worker.service
     dest: /home/nas/.config/systemd/user/subtitle-fix-worker.service
     scope: user
     link: true
@@ -158,8 +166,8 @@ units:
     restart: false
 
   - name: subtitle-fix-worker.timer
-    repo: media
-    source: services/media/systemd/subtitle-fix-worker.timer
+    repo: extras
+    source: media/services/media/systemd/subtitle-fix-worker.timer
     dest: /home/nas/.config/systemd/user/subtitle-fix-worker.timer
     scope: user
     link: true
