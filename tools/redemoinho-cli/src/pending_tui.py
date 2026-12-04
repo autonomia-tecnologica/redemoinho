@@ -114,8 +114,7 @@ def task_text(task, st):
     if task.get("cwd"):
         parts.append((GAP + "(" + task["cwd"] + ")", "muted", False))
     if pending.is_danger(task):
-        key = "pending.danger.tag" if "danger" in task else "pending.manual"   # older template
-        parts.append(("\n⚠ " + t(key), "bad", True))
+        parts.append(("\n⚠ " + t("pending.danger.tag"), "bad", True))
     if task.get("blocked"):
         parts.append(("\n" + t("pending.blocked", needs=task.get("needs")), "warn", False))
     return st.text(*parts)
@@ -346,8 +345,7 @@ class DetailScreen(Screen):
         elif event.list_view.id == "task-list" and index < len(self.tasks):
             task = self.tasks[index]
             if not pending.runnable(task):
-                self.notify(t("pending.blocked", needs=task.get("needs")) if task.get("blocked")
-                            else t("pending.manual"), severity="warning")
+                self.notify(t("pending.blocked", needs=task.get("needs")), severity="warning")
                 return
             admin = bool(task.get("admin"))
             if pending.is_danger(task):
@@ -411,7 +409,7 @@ class ListScreen(Screen):
     @staticmethod
     def _entry_text(entry, st):
         if not entry.readable:
-            return st.text((entry.title + "\n", "muted", True), ("  " + t(entry.problem), "muted", False))
+            return st.text((entry.title + "\n", "muted", True), ("  " + entry.why, "muted", False))
         counts = pending.summary(entry.state)
         line, color = state_line(entry.state)
         parts = [(entry.title + "\n", "text", True)]

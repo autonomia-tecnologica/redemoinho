@@ -1,13 +1,14 @@
-"""`redemoinho pending` (src/pending.py, src/pending_tui.py): state, trust and the screen, no terminal.
+"""`redemoinho pending` (src/pending.py, src/pending_tui.py): trust, state and the screen, no terminal.
 
-The pending scripts here use the repo template and the real wrapper (PENDING_DIR = the script's
-folder), inside a temporary folder that stands in for `pending/` (mode 0700, files 0600), so
-nothing touches the real one. The screen test runs only when Textual is installed.
+The pending files here are `.json` data in a temporary folder that stands in for `pending/` (mode
+0700, files 0600), so nothing touches the real one. The engine's own rules are in test_pending_core.py.
+The screen tests run only when Textual is installed.
 """
 import asyncio
+import copy
 import io
+import json
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -20,27 +21,48 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 import pending  # noqa: E402
+import pending_core as core  # noqa: E402
 
-TEMPLATE_DIR = REPO / "docs" / "harness"
+DEMO = {
+    "schema": 2, "title": "Demo", "session": "demo-1", "summary": "Resumo curto.",
+    "done": [{"text": "criou o arquivo", "ref": "abc123"}],
+    "decisions": [
+        {"key": "modo", "question": "Agora?", "options": ["agora", "depois"], "recommended": "agora"},
+        {"key": "scan", "question": "Scan limpo?", "options": ["revisei", "parar"], "recommended": "revisei",
+         "risk": "seguranca", "consequence": "Sem revisar, segredo entra."}],
+    "tasks": [
+        {"name": "eco", "description": "diz oi", "argv": ["true"]},
+        {"name": "adm", "description": "precisa admin", "argv": ["true"], "admin": True, "needs": "scan=revisei"},
+        {"name": "apagar", "description": "irreversivel", "argv": ["false"], "danger": True}],
+}
 
-SCRIPT = """#!/usr/bin/env bash
-export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
-exec python3 - "$@" <<'PY'
-import sys
-sys.path.insert(0, {template!r})
-from pendencia import Pending
-p = Pending("Demo", "demo-1")
-p.summary("Resumo curto.")
-p.done("criou o arquivo", ref="abc123")
-p.decision("modo", "Agora?", ["agora", "depois"], recommended="agora")
-p.decision("scan", "Scan limpo?", ["revisei", "parar"], recommended="revisei", risk="seguranca",
-           consequence="Sem revisar, segredo entra.")
-p.task("eco", "diz oi", ["true"])
-p.task("adm", "precisa admin", ["true"], admin=True, needs="scan=revisei")
-p.task("apagar", "irreversivel", ["false"], manual=True)
-p.main()
-PY
-"""
+GATED = {
+    "schema": 2, "title": "Demo", "session": "demo-1",
+    "decisions": [{"key": "revisao", "question": "Revisou o scan?", "options": ["revisei, pode seguir", "parar"],
+                   "recommended": "revisei, pode seguir", "risk": "seguranca", "after": ["eco"]}],
+    "tasks": [{"name": "eco", "description": "diz oi", "argv": ["true"]}],
+}
+
+ALTERNATIVES = {
+    "schema": 2, "title": "Alternativas", "session": "alt-1",
+    "decisions": [{"key": "destino", "question": "Onde fica?", "options": ["nas", "github"], "recommended": "nas"}],
+    "tasks": [{"name": "para_nas", "description": "vai para o NAS", "argv": ["true"], "needs": "destino=nas",
+               "label": "Envia ao NAS"},
+              {"name": "para_github", "description": "vai para o GitHub", "argv": ["true"],
+               "needs": "destino=github", "label": "Envia ao GitHub"}],
+}
+
+
+def write_spec(path, spec):
+    """A pending file as the session writes it: data only, mode 0600."""
+    path = Path(path)
+    path.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.chmod(0o600)
+
+
+def quiet_call(argv, **kw):
+    """Runs the task without touching the test terminal."""
+    return subprocess.call(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, **kw)
 
 
 class PendingFixture(unittest.TestCase):
@@ -53,9 +75,11 @@ class PendingFixture(unittest.TestCase):
         pending.BASE = self.dir
         self.addCleanup(setattr, pending, "BASE", old)
         self.log, self.answers = self.dir / "pendencia.log", self.dir / "pendencia.decisoes"
-        self.path = self.dir / "pendencia-demo-1.sh"
-        self.path.write_text(SCRIPT.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
-        self.path.chmod(0o600)
+        self.path = self.dir / "pendencia-demo-1.json"
+        write_spec(self.path, DEMO)
+
+    def fail_runner(self, *_a, **_k):
+        raise AssertionError("must not run anything")
 
 
 class TrustTest(PendingFixture):
@@ -65,37 +89,44 @@ class TrustTest(PendingFixture):
     def test_writable_by_others_is_not_trusted(self):
         self.path.chmod(0o666)
         self.assertFalse(pending.trusted(self.path))
-        entry = pending.read_state(self.path, runner=self.fail_runner)
-        self.assertEqual(entry.problem, "pending.problem.untrusted")
+        self.assertEqual(pending.read_state(self.path).problem, "pending.problem.untrusted")
 
     def test_other_owner_is_not_trusted(self):
         self.assertFalse(pending.trusted(self.path, uid=os.getuid() + 1))
 
     def test_symlink_is_not_trusted(self):
-        link = self.dir / "pendencia-link.sh"
+        link = self.dir / "pendencia-link.json"
         link.symlink_to(self.path)
         self.assertFalse(pending.trusted(link))
 
-    def test_legacy_script_is_never_run(self):
+    def test_a_script_from_the_old_format_is_shown_as_a_problem_and_never_run(self):
         legacy = self.dir / "pendencia-old.sh"
-        legacy.write_text("#!/usr/bin/env bash\necho old\n")
-        legacy.chmod(0o644)
-        entry = pending.read_state(legacy, runner=self.fail_runner)
+        legacy.write_text("#!/usr/bin/env bash\ntouch " + str(self.dir / "RAN") + "\n")
+        legacy.chmod(0o600)
+        entry = pending.read_state(legacy)
         self.assertEqual(entry.problem, "pending.problem.legacy")
+        self.assertIn(".json", entry.why)
+        self.assertEqual(pending.run_task(legacy, "x", caller=self.fail_runner), 126)
+        self.assertEqual([e.path.name for e in pending.discover(self.dir)],
+                         ["pendencia-demo-1.json", "pendencia-old.sh"])
+        self.assertFalse((self.dir / "RAN").exists())
 
-    def test_bad_json_is_unreadable(self):
-        def runner(*_a, **_k):
-            return subprocess.CompletedProcess([], 0, stdout="not json", stderr="")
-        self.assertEqual(pending.read_state(self.path, runner=runner).problem,
-                         "pending.problem.unreadable")
-
-    def fail_runner(self, *_a, **_k):
-        raise AssertionError("must not run the script")
+    def test_a_file_that_is_not_valid_says_what_is_wrong(self):
+        bad = self.dir / "pendencia-bad.json"
+        bad.write_text('{"schema": 2, "title": "x", "session": "a b", "tasks": []}')
+        bad.chmod(0o600)
+        entry = pending.read_state(bad)
+        self.assertEqual(entry.problem, "pending.problem.invalid")
+        self.assertIn("no spaces", entry.why)
+        notjson = self.dir / "pendencia-notjson.json"
+        notjson.write_text("isso não é json")
+        notjson.chmod(0o600)
+        self.assertIn("JSON", pending.read_state(notjson).why)
 
     def test_untrusted_file_is_not_run_nor_answered(self):
         self.path.chmod(0o666)
         self.assertEqual(pending.run_task(self.path, "eco", caller=self.fail_runner), 126)
-        self.assertFalse(pending.record_answer(self.path, "modo", "agora", runner=self.fail_runner))
+        self.assertFalse(pending.record_answer(self.path, "modo", "agora"))
 
 
 class FolderTest(PendingFixture):
@@ -119,8 +150,7 @@ class FolderTest(PendingFixture):
             self.assertFalse(pending.trusted(self.path))
             self.assertEqual(pending.discover(), [])
             self.assertEqual(pending.run_task(self.path, "eco", caller=self.fail_runner), 126)
-            self.assertFalse(pending.record_answer(self.path, "modo", "agora",
-                                                   runner=self.fail_runner))
+            self.assertFalse(pending.record_answer(self.path, "modo", "agora"))
         code, out, err = self.main_plain()
         self.assertEqual((code, out), (1, ""))
         self.assertIn("0711", err)
@@ -158,7 +188,7 @@ class FolderTest(PendingFixture):
         for mode in (0o620, 0o602, 0o666):
             self.path.chmod(mode)
             self.assertFalse(pending.trusted(self.path))
-            self.assertEqual(pending.read_state(self.path, runner=self.fail_runner).problem,
+            self.assertEqual(pending.read_state(self.path).problem,
                              "pending.problem.untrusted")
 
     def test_file_outside_pending_is_never_read_nor_run(self):
@@ -166,10 +196,10 @@ class FolderTest(PendingFixture):
         outside.write_text(self.path.read_text(encoding="utf-8"), encoding="utf-8")
         outside.chmod(0o600)
         self.assertFalse(pending.trusted(outside))
-        self.assertEqual(pending.read_state(outside, runner=self.fail_runner).problem,
+        self.assertEqual(pending.read_state(outside).problem,
                          "pending.problem.outside")
         self.assertEqual(pending.run_task(outside, "eco", caller=self.fail_runner), 126)
-        self.assertFalse(pending.record_answer(outside, "modo", "agora", runner=self.fail_runner))
+        self.assertFalse(pending.record_answer(outside, "modo", "agora"))
         nested = self.dir / "sub"
         nested.mkdir(mode=0o700)
         (nested / self.path.name).write_text("x", encoding="utf-8")
@@ -177,7 +207,7 @@ class FolderTest(PendingFixture):
         self.assertEqual([e.path.name for e in pending.discover()], [self.path.name])
 
     def test_directory_named_like_a_pending_file_is_refused(self):
-        fake = self.dir / "pendencia-fake.sh"
+        fake = self.dir / "pendencia-fake.json"
         fake.mkdir(mode=0o700)
         self.assertFalse(pending.trusted(fake))
 
@@ -186,35 +216,24 @@ class FolderTest(PendingFixture):
 
 
 class StateTest(PendingFixture):
-    def test_log_and_answers_live_next_to_the_script_with_mode_0600(self):
+    def test_log_and_answers_live_next_to_the_file_with_mode_0600(self):
         self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
-        quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
-                                                   stdout=subprocess.DEVNULL)
-        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet, pager=[], rows=0), 0)
+        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet_call, pager=[], rows=0), 0)
         for path in (self.log, self.answers):
             self.assertEqual(oct(path.stat().st_mode & 0o777), "0o600", path)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()),
-                         ["pendencia-demo-1.sh", "pendencia.decisoes", "pendencia.log"])
+                         ["pendencia-demo-1.json", "pendencia.decisoes", "pendencia.log"])
         state = pending.read_state(self.path).state
         self.assertEqual((state["log"], state["decisions_file"]), (str(self.log), str(self.answers)))
 
-    def test_script_without_pending_dir_refuses(self):
-        env = {k: v for k, v in os.environ.items() if k != "PENDING_DIR"}
-        script = self.path.read_text(encoding="utf-8").replace(
-            'export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)\n', "")
-        result = subprocess.run(["bash", "-c", script, "x", "--json"], capture_output=True,
-                                text=True, env=env, timeout=30)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("PENDING_DIR", result.stderr)
-
-    def test_reads_the_real_script_state(self):
+    def test_reads_the_real_file_state(self):
         entries = pending.discover(self.dir)
         self.assertEqual(len(entries), 1)
         entry = entries[0]
         self.assertTrue(entry.readable, entry.problem)
         self.assertEqual((entry.title, entry.session), ("Demo", "demo-1"))
         self.assertEqual(entry.state["summary"], "Resumo curto.")
-        self.assertFalse(self.log.exists())        # reading runs nothing
+        self.assertFalse(self.log.exists())        # reading runs nothing and writes nothing
 
     def test_security_first_and_counters(self):
         state = pending.read_state(self.path).state
@@ -223,7 +242,7 @@ class StateTest(PendingFixture):
                          {"missing": 2, "missing_security": 1, "tasks": 2, "ok": 0, "failed": 0})
         self.assertFalse(pending.ready_to_close(state))
 
-    def test_answer_goes_through_the_script_and_unblocks(self):
+    def test_answer_goes_through_the_engine_and_unblocks(self):
         self.assertFalse(pending.record_answer(self.path, "scan", "talvez"))
         self.assertTrue(pending.record_answer(self.path, "scan", "revisei"))
         self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
@@ -235,45 +254,30 @@ class StateTest(PendingFixture):
         self.assertTrue(pending.runnable(adm))
         self.assertEqual(pending.summary(state)["missing"], 0)
 
-    def test_run_task_uses_the_script_and_the_log_closes_it(self):
+    def test_run_task_runs_the_engine_and_the_log_closes_it(self):
         pending.record_answer(self.path, "scan", "revisei")
         pending.record_answer(self.path, "modo", "agora")
-        quiet = lambda argv, **kw: subprocess.call(argv, stdout=subprocess.DEVNULL)  # noqa: E731
-        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet, pager=[]), 0)
-        self.assertEqual(pending.run_task(self.path, "adm", caller=quiet, pager=[]), 0)
+        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet_call, pager=[]), 0)
+        self.assertEqual(pending.run_task(self.path, "adm", caller=quiet_call, pager=[]), 0)
         state = pending.read_state(self.path).state
         self.assertEqual(pending.summary(state)["ok"], 2)
-        self.assertTrue(pending.ready_to_close(state))   # the manual task does not hold it open
+        self.assertTrue(pending.ready_to_close(state))   # the danger task does not hold it open
 
-    def test_manual_is_the_danger_alias_and_runs_after_the_popup(self):
+    def test_a_blocked_task_does_not_run_through_run_task(self):
+        self.assertEqual(pending.run_task(self.path, "adm", caller=self.fail_runner, pager=[]), 3)
+        self.assertIn("adm bloqueada exit=3", self.log.read_text())
+
+    def test_an_unknown_task_runs_nothing(self):
+        self.assertEqual(pending.run_task(self.path, "nada", caller=self.fail_runner), 2)
+
+    def test_danger_task_runs_only_after_the_confirmation(self):
         state = pending.read_state(self.path).state
         task = next(t for t in state["tasks"] if t["name"] == "apagar")
-        self.assertTrue(task["danger"] and pending.is_danger(task) and pending.runnable(task))
-
-    def test_manual_from_an_older_template_is_never_run(self):
-        self.assertFalse(pending.runnable({"name": "x", "manual": True, "blocked": False}))
-
-    def test_danger_run_tells_the_script_it_was_confirmed(self):
-        seen = []
-        caller = lambda argv, **kw: seen.append(kw) or 0  # noqa: E731
-        pending.run_task(self.path, "apagar", caller=caller, pager=[], rows=0, danger=True)
-        self.assertEqual(seen[0]["env"][pending.CONFIRMED_ENV], "apagar")
-        pending.run_task(self.path, "eco", caller=caller, pager=[], rows=0)
-        self.assertNotIn("env", seen[1])
-
-    def test_danger_task_without_confirmation_does_not_run(self):
-        # No terminal (new session): the script cannot ask, so it cancels and logs nothing.
-        result = subprocess.run(["bash", str(self.path), "apagar"], stdin=subprocess.DEVNULL,
-                                capture_output=True, text=True, start_new_session=True, timeout=30,
-                                env={k: v for k, v in os.environ.items() if k != pending.CONFIRMED_ENV})
-        self.assertEqual(result.returncode, 4, result.stdout + result.stderr)
-        self.assertIn("PERIGO", result.stdout)
-        self.assertFalse(self.log.exists())
-        env = {**os.environ, pending.CONFIRMED_ENV: "apagar"}
-        result = subprocess.run(["bash", str(self.path), "apagar"], stdin=subprocess.DEVNULL,
-                                capture_output=True, text=True, start_new_session=True, timeout=30,
-                                env=env)
-        self.assertEqual(result.returncode, 1)                    # `false` ran
+        self.assertTrue(pending.is_danger(task) and pending.runnable(task))
+        self.assertEqual(pending.run_task(self.path, "apagar", caller=self.fail_runner, pager=[], rows=0), 4)
+        self.assertFalse(self.log.exists())                       # nothing ran, nothing logged
+        code = pending.run_task(self.path, "apagar", caller=quiet_call, pager=[], rows=0, danger=True)
+        self.assertEqual(code, 1)                                 # `false` ran
         self.assertIn("apagar falhou saida=saida-demo-1-apagar.txt exit=1", self.log.read_text(encoding="utf-8"))
 
     def test_plain_text_lists_open_decisions(self):
@@ -290,215 +294,24 @@ class StateTest(PendingFixture):
         self.assertIn("Demo", buf.getvalue())
         self.assertFalse(self.log.exists())
 
-
-GATED = """#!/usr/bin/env bash
-export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
-exec python3 - "$@" <<'PY'
-import sys
-sys.path.insert(0, {template!r})
-from pendencia import Pending
-p = Pending("Demo", "demo-1")
-p.task("eco", "diz oi", ["true"])
-p.decision("revisao", "Revisou o scan?", ["revisei, pode seguir", "parar"],
-           recommended="revisei, pode seguir", risk="seguranca", after=["eco"])
-p.main()
-PY
-"""
-
-
-ALTERNATIVES = """#!/usr/bin/env bash
-export PENDING_DIR=$(cd "$(dirname "$0")" && pwd)
-exec python3 - "$@" <<'PY'
-import sys
-sys.path.insert(0, {template!r})
-from pendencia import Pending
-p = Pending("Alternativas", "alt-1")
-p.decision("destino", "Onde fica?", ["nas", "github"], recommended="nas")
-p.task("para_nas", "vai para o NAS", ["true"], needs="destino=nas", label="Envia ao NAS")
-p.task("para_github", "vai para o GitHub", ["true"], needs="destino=github", label="Envia ao GitHub")
-p.main()
-PY
-"""
-
-
-class DiscardedTest(PendingFixture):
-    """A task that waits for an option the person did not pick is hidden and does not block closing."""
-
-    def setUp(self):
-        super().setUp()
-        self.path.write_text(ALTERNATIVES.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
-
-    def names(self, tasks):
-        return [task["name"] for task in tasks]
-
-    def test_both_alternatives_stay_until_the_decision_is_answered(self):
-        state = pending.read_state(self.path).state
-        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas", "para_github"])
-        self.assertEqual(pending.summary(state)["tasks"], 2)
-        self.assertFalse(pending.ready_to_close(state))
-
-    def test_the_other_alternative_is_discarded_and_the_pending_can_close(self):
-        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
-        state = pending.read_state(self.path).state
-        github = next(t for t in state["tasks"] if t["name"] == "para_github")
-        self.assertTrue(pending.discarded(state, github))
-        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas"])
-        self.assertEqual(pending.summary(state)["tasks"], 1)          # the discarded one is not a task left
-        self.assertFalse(pending.ready_to_close(state))               # the picked one still has to run
-        subprocess.run(["bash", str(self.path), "para_nas"], capture_output=True, check=True)
-        self.assertTrue(pending.ready_to_close(pending.read_state(self.path).state))
-
-    @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
-    def test_screen_lists_only_the_picked_alternative(self):
-        import pending_tui
-        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
-        app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
-
-        async def drive():
-            async with app.run_test(size=(100, 36)) as pilot:
-                await pilot.press("enter")
-                await pilot.pause(0.3)
-                await pilot.press("tab", "tab")                       # decisions -> commands
-                await pilot.pause(0.3)
-                items = [str(c.query_one("Static").render()) for c in app.screen.query_one("#task-list").children]
-                self.assertEqual(len(items), 1)
-                self.assertTrue(items[0].startswith("Envia ao NAS"), items)
-
-        asyncio.run(drive())
-
-
-class PagerTest(PendingFixture):
-    """Live output and pager choice, without a terminal (the pty test is LiveTerminalTest)."""
-
-    def test_pager_is_pager_env_or_less_when_installed(self):
-        which = lambda name: f"/usr/bin/{name}"  # noqa: E731
-        self.assertEqual(pending.pager_argv({}, which), ["less", "-R"])
-        self.assertEqual(pending.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
-        self.assertIsNone(pending.pager_argv({}, lambda name: None))
-        self.assertIsNone(pending.pager_argv({"PAGER": "missing"}, lambda name: None))
-        self.assertIsNone(pending.pager_argv({"PAGER": "'broken"}, which))
-
-    def test_script_command_keeps_the_task_argv_and_exit_code(self):
-        cmd = ["bash", "pending/pendencia-demo.sh", "lista"]
-        argv = pending.script_command(cmd, "/tmp/out")
-        self.assertEqual(argv[:3], ["script", "-qfe", "-c"])
-        self.assertEqual(argv[3], shlex.join(cmd))
-        self.assertEqual(argv[4], "/tmp/out")
-
-    def run_with_output(self, lines, rows, code=3):
-        seen = {"page": []}
-
-        def caller(argv, **kwargs):
-            seen["caller"] = (argv, kwargs)
-            body = "".join(f"linha {i}\r\n" for i in range(lines))
-            Path(argv[-1]).write_text(f"Script started on x [COMMAND=\"y\"]\n{body}\n"
-                                      f"Script done on x [COMMAND_EXIT_CODE=\"{code}\"]\n",
-                                      encoding="utf-8")
-            return code
-
-        def page(argv):
-            seen["page"].append(argv)
-            return 1  # the pager quits with its own code
-
-        result = pending.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-R"],
-                                  rows=rows)
-        return result, seen
-
-    def test_long_output_opens_the_pager_and_keeps_the_tasks_code(self):
-        code, seen = self.run_with_output(lines=200, rows=24)
-        self.assertEqual(code, 3)
-        shown = seen["page"][0][-1]
-        self.assertEqual(seen["page"], [["less", "-R", shown]])
-        self.assertEqual(seen["caller"][1], {})          # stdin and stdout stay on the terminal
-        self.assertFalse(Path(shown).exists())           # the cleaned copy is removed
-        self.assertEqual(list(self.dir.glob(".saida-*")), [])   # and so is the typescript
-
-    def test_output_that_fits_opens_no_pager(self):
-        code, seen = self.run_with_output(lines=24, rows=24, code=0)
-        self.assertEqual((code, seen["page"]), (0, []))
-
-    def test_output_lines_skip_the_script_header_and_footer(self):
-        typescript = self.dir / "ts"
-        typescript.write_text("Script started on a\noi\r\n\nScript done on b\n", encoding="utf-8")
-        self.assertEqual(pending.output_lines(typescript), 1)
-        self.assertEqual(pending.output_lines(self.dir / "missing"), 0)
-
-    def test_pager_text_keeps_only_the_last_version_of_a_progress_line(self):
-        raw = ("Script started on x\n"
-               "Counting objects:   1% (4/321)\rCounting objects:  50% (161/321)\r"
-               "Counting objects: 100% (321/321), done.\r\nWriting objects: done\r\n"
-               "Script done on y\n")
-        self.assertEqual(pending.pager_text(raw),
-                         "Counting objects: 100% (321/321), done.\nWriting objects: done")
-        self.assertNotIn("\r", pending.pager_text(raw))
-
-    def test_pager_text_drops_escapes_that_are_not_colors_and_keeps_colors(self):
-        raw = "\x1b[31mvermelho\x1b[0m\r\n\x1b[Kremote: pronto\x1b[K\r\n\x1b]0;titulo\x07fim\r\n"
-        self.assertEqual(pending.pager_text(raw), "\x1b[31mvermelho\x1b[0m\nremote: pronto\nfim")
-
-    def test_progress_updates_do_not_count_as_lines_nor_open_the_pager(self):
-        typescript = self.dir / "ts"
-        body = "".join(f"Counting objects: {i}% ({i}/100)\r" for i in range(100))
-        typescript.write_bytes(f"Script started on a\n{body}done\r\n\nScript done on b\n".encode())
-        self.assertEqual(pending.output_lines(typescript), 1)          # one line, not 100
-        self.assertEqual(pending.read_typescript(self.dir / "missing"), "")
-
-    def test_a_push_like_output_that_fits_after_cleaning_opens_no_pager(self):
-        seen = {"page": []}
-
-        def caller(argv, **kwargs):
-            progress = "".join(f"Counting objects: {i}% ({i}/321)\r" for i in range(321))
-            Path(argv[-1]).write_bytes(f"Script started on x\n{progress}done\r\n\nScript done on y\n".encode())
-            return 0
-
-        pending.run_task(self.path, "eco", caller=caller, page=lambda a: seen["page"].append(a) or 0,
-                         pager=["less", "-R"], rows=24)
-        self.assertEqual(seen["page"], [])               # 321 updates are one line: it fits
-
-    def test_task_label_falls_back_to_the_id(self):
-        self.assertEqual(pending.task_label({"name": "eco", "label": "Diz oi"}), "Diz oi")
-        self.assertEqual(pending.task_label({"name": "eco"}), "eco")
-        state = {"tasks": [{"name": "a", "label": "Roda a", "result": {"ok": False}},
-                           {"name": "b", "result": {"ok": False}},
-                           {"name": "c", "label": "Roda c", "tolerate_failure": True, "result": {"ok": False}}]}
-        self.assertEqual(pending.failed_labels(state), ["Roda a", "b"])    # tolerated failure does not count
-
-    def test_admin_runs_live_without_pager(self):
-        calls = []
-        caller = lambda argv, **kw: calls.append((argv, kw)) or 0  # noqa: E731
-        page = lambda argv: calls.append(("page", argv)) or 0  # noqa: E731
-        pending.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True,
-                         rows=0)
-        self.assertEqual(calls, [(pending._script(self.path, "adm"), {})])
-
-    def test_no_pager_still_runs_live_under_script(self):
-        calls = []
-        caller = lambda argv, **kw: calls.append(argv) or 0  # noqa: E731
-        pending.run_task(self.path, "eco", caller=caller, page=None, pager=[], rows=0)
-        self.assertEqual(calls[0][:3], ["script", "-qfe", "-c"])
-
-    @unittest.skipUnless(shutil.which("script"), "util-linux script is not installed")
-    def test_real_task_output_reaches_the_pager_with_its_exit_code(self):
-        # A demo script with one failing task; log and answers live next to it (PENDING_DIR).
-        fail = SCRIPT.replace('p.task("eco", "diz oi", ["true"])',
-                              'p.task("falha", "sai com 3", ["sh", "-c", "echo oi; exit 3"])')
-        self.path.write_text(fail.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
-        shown = []
-        quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
-                                                   stdout=subprocess.DEVNULL)
-        code = pending.run_task(self.path, "falha", caller=quiet, page=lambda argv: shown.append(
-            Path(argv[-1]).read_text(encoding="utf-8", errors="replace")) or 0, pager=["cat"], rows=0)
-        self.assertEqual(code, 3)
-        self.assertIn("oi", shown[0])
-        self.assertNotIn("COMMAND_EXIT_CODE", shown[0])      # the script footer stays out of the pager
-        self.assertNotIn("Script started", shown[0])
-        self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
+    def test_check_validates_a_file_and_says_what_is_wrong(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(pending.main(["--check", str(self.path)]), 0)
+        self.assertIn("2 decisão(ões), 3 comando(s)", out.getvalue())
+        bad = self.dir / "x.json"
+        bad.write_text('{"schema": 2, "title": "x", "session": "a", "tasks": [{"name": "t", "argv": "ls -l"}]}')
+        with redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(pending.main(["--check", str(bad)]), 1)
+            self.assertEqual(pending.main(["--check"]), 2)
+        self.assertIn("no shell string", err.getvalue())
+        self.assertFalse(self.log.exists())
 
 
 class GatedFixture(PendingFixture):
     def setUp(self):
         super().setUp()
-        self.path.write_text(GATED.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
+        write_spec(self.path, GATED)
 
     def ok_log(self, ts="2000-01-01T00:00:00Z", code=0):
         with self.log.open("a", encoding="utf-8") as fh:
@@ -639,14 +452,15 @@ class FollowScreenTest(GatedFixture):
 
 
 @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
 class LabelScreenTest(PendingFixture):
     """The screen shows the label (verb first) and never the session id or the task id alone."""
 
     def setUp(self):
         super().setUp()
-        text = SCRIPT.replace('p.task("eco", "diz oi", ["true"])',
-                              'p.task("eco", "diz oi", ["true"], label="Diz oi ao mundo")')
-        self.path.write_text(text.format(template=str(TEMPLATE_DIR)), encoding="utf-8")
+        spec = copy.deepcopy(DEMO)
+        spec["tasks"][0]["label"] = "Diz oi ao mundo"
+        write_spec(self.path, spec)
 
     def test_list_hides_the_session_id_and_commands_show_the_label(self):
         import pending_tui
@@ -673,6 +487,174 @@ class LabelScreenTest(PendingFixture):
         self.assertEqual((eco["label"], adm["label"]), ("Diz oi ao mundo", "adm"))   # no label: the id
         labels = pending.label_map(pending.discover(self.dir))
         self.assertEqual(labels[("demo-1", "eco")], "Diz oi ao mundo")
+
+
+class DiscardedTest(PendingFixture):
+    """A task that waits for an option the person did not pick is hidden and does not block closing."""
+
+    def setUp(self):
+        super().setUp()
+        write_spec(self.path, ALTERNATIVES)
+
+    def names(self, tasks):
+        return [task["name"] for task in tasks]
+
+    def test_both_alternatives_stay_until_the_decision_is_answered(self):
+        state = pending.read_state(self.path).state
+        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas", "para_github"])
+        self.assertEqual(pending.summary(state)["tasks"], 2)
+        self.assertFalse(pending.ready_to_close(state))
+
+    def test_the_other_alternative_is_discarded_and_the_pending_can_close(self):
+        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
+        state = pending.read_state(self.path).state
+        github = next(t for t in state["tasks"] if t["name"] == "para_github")
+        self.assertTrue(pending.discarded(state, github))
+        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas"])
+        self.assertEqual(pending.summary(state)["tasks"], 1)          # the discarded one is not a task left
+        self.assertFalse(pending.ready_to_close(state))               # the picked one still has to run
+        self.assertEqual(pending.run_task(self.path, "para_nas", caller=quiet_call, pager=[], rows=0), 0)
+        self.assertTrue(pending.ready_to_close(pending.read_state(self.path).state))
+
+    @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+    def test_screen_lists_only_the_picked_alternative(self):
+        import pending_tui
+        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
+        app = pending_tui.PendingApp(pending.discover(self.dir), colors=pending_tui.palette())
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.press("enter")
+                await pilot.pause(0.3)
+                await pilot.press("tab", "tab")                       # decisions -> commands
+                await pilot.pause(0.3)
+                items = [str(c.query_one("Static").render()) for c in app.screen.query_one("#task-list").children]
+                self.assertEqual(len(items), 1)
+                self.assertTrue(items[0].startswith("Envia ao NAS"), items)
+
+        asyncio.run(drive())
+
+
+class PagerTest(PendingFixture):
+    """Live output and pager choice, without a terminal (the pty test is LiveTerminalTest)."""
+
+    def test_pager_is_pager_env_or_less_when_installed(self):
+        which = lambda name: f"/usr/bin/{name}"  # noqa: E731
+        self.assertEqual(pending.pager_argv({}, which), ["less", "-R"])
+        self.assertEqual(pending.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
+        self.assertIsNone(pending.pager_argv({}, lambda name: None))
+        self.assertIsNone(pending.pager_argv({"PAGER": "missing"}, lambda name: None))
+        self.assertIsNone(pending.pager_argv({"PAGER": "'broken"}, which))
+
+    def run_with_output(self, lines, rows, code=3):
+        seen = {"page": []}
+
+        def caller(argv, **kwargs):
+            seen["caller"] = (argv, kwargs)
+            body = "".join(f"linha {i}\r\n" for i in range(lines))
+            Path(argv[-1]).write_text(f"Script started on x [COMMAND=\"y\"]\n{body}\n"
+                                      f"Script done on x [COMMAND_EXIT_CODE=\"{code}\"]\n",
+                                      encoding="utf-8")
+            return code
+
+        def page(argv):
+            seen["page"].append(argv)
+            return 1  # the pager quits with its own code
+
+        result = pending.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-R"],
+                                  rows=rows)
+        return result, seen
+
+    def test_long_output_opens_the_pager_and_keeps_the_tasks_code(self):
+        code, seen = self.run_with_output(lines=200, rows=24)
+        self.assertEqual(code, 3)
+        shown = seen["page"][0][-1]
+        self.assertEqual(seen["page"], [["less", "-R", shown]])
+        self.assertEqual(seen["caller"][1], {"cwd": None})   # stdin and stdout stay on the terminal
+        self.assertFalse(Path(shown).exists())           # the cleaned copy is removed
+        self.assertEqual(list(self.dir.glob(".saida-*")), [])   # and so is the typescript
+
+    def test_output_that_fits_opens_no_pager(self):
+        code, seen = self.run_with_output(lines=24, rows=24, code=0)
+        self.assertEqual((code, seen["page"]), (0, []))
+
+    def test_output_lines_skip_the_script_header_and_footer(self):
+        typescript = self.dir / "ts"
+        typescript.write_text("Script started on a\noi\r\n\nScript done on b\n", encoding="utf-8")
+        self.assertEqual(pending.output_lines(typescript), 1)
+        self.assertEqual(pending.output_lines(self.dir / "missing"), 0)
+
+    def test_pager_text_keeps_only_the_last_version_of_a_progress_line(self):
+        raw = ("Script started on x\n"
+               "Counting objects:   1% (4/321)\rCounting objects:  50% (161/321)\r"
+               "Counting objects: 100% (321/321), done.\r\nWriting objects: done\r\n"
+               "Script done on y\n")
+        self.assertEqual(pending.pager_text(raw),
+                         "Counting objects: 100% (321/321), done.\nWriting objects: done")
+        self.assertNotIn("\r", pending.pager_text(raw))
+
+    def test_pager_text_drops_escapes_that_are_not_colors_and_keeps_colors(self):
+        raw = "\x1b[31mvermelho\x1b[0m\r\n\x1b[Kremote: pronto\x1b[K\r\n\x1b]0;titulo\x07fim\r\n"
+        self.assertEqual(pending.pager_text(raw), "\x1b[31mvermelho\x1b[0m\nremote: pronto\nfim")
+
+    def test_progress_updates_do_not_count_as_lines_nor_open_the_pager(self):
+        typescript = self.dir / "ts"
+        body = "".join(f"Counting objects: {i}% ({i}/100)\r" for i in range(100))
+        typescript.write_bytes(f"Script started on a\n{body}done\r\n\nScript done on b\n".encode())
+        self.assertEqual(pending.output_lines(typescript), 1)          # one line, not 100
+        self.assertEqual(core.read_typescript(self.dir / "missing"), "")
+
+    def test_a_push_like_output_that_fits_after_cleaning_opens_no_pager(self):
+        seen = {"page": []}
+
+        def caller(argv, **kwargs):
+            progress = "".join(f"Counting objects: {i}% ({i}/321)\r" for i in range(321))
+            Path(argv[-1]).write_bytes(f"Script started on x\n{progress}done\r\n\nScript done on y\n".encode())
+            return 0
+
+        pending.run_task(self.path, "eco", caller=caller, page=lambda a: seen["page"].append(a) or 0,
+                         pager=["less", "-R"], rows=24)
+        self.assertEqual(seen["page"], [])               # 321 updates are one line: it fits
+
+    def test_task_label_falls_back_to_the_id(self):
+        self.assertEqual(pending.task_label({"name": "eco", "label": "Diz oi"}), "Diz oi")
+        self.assertEqual(pending.task_label({"name": "eco"}), "eco")
+        state = {"tasks": [{"name": "a", "label": "Roda a", "result": {"ok": False}},
+                           {"name": "b", "result": {"ok": False}},
+                           {"name": "c", "label": "Roda c", "tolerate_failure": True, "result": {"ok": False}}]}
+        self.assertEqual(pending.failed_labels(state), ["Roda a", "b"])    # tolerated failure does not count
+
+    def test_admin_runs_live_without_pager(self):
+        calls = []
+        caller = lambda argv, **kw: calls.append((argv, kw)) or 0  # noqa: E731
+        page = lambda argv: calls.append(("page", argv)) or 0  # noqa: E731
+        pending.record_answer(self.path, "scan", "revisei")
+        pending.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True,
+                         rows=0)
+        self.assertEqual([c[0][:3] for c in calls], [["script", "-qfe", "-c"]])   # live, never paged
+
+    def test_no_pager_still_runs_live_under_script(self):
+        calls = []
+        caller = lambda argv, **kw: calls.append(argv) or 0  # noqa: E731
+        pending.run_task(self.path, "eco", caller=caller, page=None, pager=[], rows=0)
+        self.assertEqual(calls[0][:3], ["script", "-qfe", "-c"])
+
+    @unittest.skipUnless(shutil.which("script"), "util-linux script is not installed")
+    def test_real_task_output_reaches_the_pager_with_its_exit_code(self):
+        # A demo file with one failing task; log and answers live next to it.
+        spec = json.loads(self.path.read_text(encoding="utf-8"))
+        spec["tasks"][0] = {"name": "falha", "description": "sai com 3", "argv": ["sh", "-c", "echo oi; exit 3"]}
+        write_spec(self.path, spec)
+        shown = []
+        quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
+                                                   stdout=subprocess.DEVNULL, **kw)
+        code = pending.run_task(self.path, "falha", caller=quiet, page=lambda argv: shown.append(
+            Path(argv[-1]).read_text(encoding="utf-8", errors="replace")) or 0, pager=["cat"], rows=0)
+        self.assertEqual(code, 3)
+        self.assertIn("oi", shown[0])
+        self.assertNotIn("COMMAND_EXIT_CODE", shown[0])      # the script footer stays out of the pager
+        self.assertNotIn("Script started", shown[0])
+        self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
 
 
 @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")

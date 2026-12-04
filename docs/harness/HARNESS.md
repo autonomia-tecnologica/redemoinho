@@ -94,14 +94,14 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
   no commit e segue; a pessoa veta no PR.
 - Todo comando que a pessoa precisa rodar (push, acesso remoto, root, o que só ela edita) vai para
-  `pending/pendencia-<sessao>.sh`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
+  `pending/pendencia-<sessao>.json`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
   que a sessão não é dona, cofre de segredos) não vira item: a sessão escreve a pendência e segue.
 - Pendência (ação pontual com o acesso da pessoa, ou decisão dela): a sessão escreve
-  `pending/pendencia-<sessao>.sh` (na raiz do checkout, gitignorada; pasta 0700 criada sob demanda,
-  arquivo 0600) pelo template `pendencia.py` (resumo, feito, decisões, comandos), log em
+  `pending/pendencia-<sessao>.json` (na raiz do checkout, gitignorada; pasta 0700 criada sob demanda,
+  arquivo 0600) como dado JSON, sem código (resumo, feito, decisões, comandos; validado por `redemoinho pending --check`), log em
   `pending/pendencia.log` e decisões em `pending/pendencia.decisoes`, e para; a pessoa abre
   `redemoinho pending`, decide e roda; a sessão lê o log e as decisões, valida e apaga. Nunca `/tmp`
-  (é público) e a home não recebe nada. A sessão nunca executa o script. Detalhe em
+  (é público) e a home não recebe nada. A sessão nunca executa os comandos dele. Detalhe em
   `regras/pendencias.md`.
 - Resposta ao arquiteto não despeja decisão, comando nem risco no meio do texto: vai para a pendência
   estruturada, e o chat leva só uma linha apontando `redemoinho pending`. Decisão com risco de

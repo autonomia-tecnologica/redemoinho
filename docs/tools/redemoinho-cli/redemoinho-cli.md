@@ -68,7 +68,7 @@ values:
 ## Pendências
 
 `redemoinho pending` abre, no terminal, as pendências que uma sessão de IA deixou em
-`pending/pendencia-<slug>.sh`, na raiz do checkout (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
+`pending/pendencia-<slug>.json`, na raiz do checkout (formato em `docs/harness/regras/pendencias.md`). Os textos da CLI estão
 em pt-BR, simples, para leigo (decisão do arquiteto: a tela é interface para a pessoa; a CLI em si
 é em inglês, e o nome do comando e as flags (`pending`, `--plain`) seguem em inglês). Os textos
 vêm de `i18n/pt-BR.json`.

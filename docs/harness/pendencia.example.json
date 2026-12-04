@@ -1,0 +1,68 @@
+{
+  "schema": 2,
+  "title": "Exemplo de pendência",
+  "session": "exemplo-20261203",
+  "summary": [
+    "Exemplo completo do formato: copie, troque os textos e valide com redemoinho pending --check."
+  ],
+  "done": [
+    {
+      "text": "o que a sessão já fez",
+      "ref": "abc1234"
+    }
+  ],
+  "decisions": [
+    {
+      "key": "revisao",
+      "question": "O resultado do scan está limpo?",
+      "options": [
+        "revisei, pode seguir",
+        "parar"
+      ],
+      "recommended": "revisei, pode seguir",
+      "risk": "seguranca",
+      "consequence": "Sem revisar, um segredo pode entrar no repositório.",
+      "after": [
+        "scan"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "name": "scan",
+      "label": "Roda o scan de segredos",
+      "description": "gitleaks no histórico",
+      "argv": [
+        "gitleaks",
+        "git",
+        "--redact",
+        "--no-banner",
+        "."
+      ],
+      "cwd": "~/Repos/repo"
+    },
+    {
+      "name": "aplica",
+      "label": "Aplica a mudança",
+      "description": "aplica (pede senha)",
+      "argv": [
+        "sudo",
+        "true"
+      ],
+      "admin": true,
+      "needs": "revisao=revisei, pode seguir"
+    },
+    {
+      "name": "apaga",
+      "label": "Apaga o original",
+      "description": "irreversível",
+      "argv": [
+        "rm",
+        "-rf",
+        "/caminho/antigo"
+      ],
+      "danger": true,
+      "needs": "revisao=revisei, pode seguir"
+    }
+  ]
+}

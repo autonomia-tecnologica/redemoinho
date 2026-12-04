@@ -203,8 +203,8 @@ Aprofundar: [`ansible/ansible.md`](ansible/ansible.md).
 ### Pendência
 
 Ação que só a pessoa pode fazer, por exigir acesso que a sessão não tem, como um push ou um comando de
-root. A sessão escreve um script em `pending/pendencia-<sessao>.sh` (pasta privada na raiz do repo)
-com o comando inteiro e a pessoa o roda; a sessão não executa nada disso sozinha.
+root. A sessão escreve um arquivo JSON em `pending/pendencia-<sessao>.json` (pasta privada na raiz do repo)
+com textos, decisões e comandos (dado, sem código); a tela da pessoa roda cada comando, e a sessão não executa nada disso sozinha.
 
 Aprofundar: [`harness/regras/glossary.md`](harness/regras/glossary.md).
 
