@@ -159,7 +159,7 @@ check_beszel_key() {
 }
 
 put_beszel_key() {
-  [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver services/beszel/README.md, passo 3)"
+  [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver docs/services/beszel.md)"
   # O valor sai do .env local e entra no ssh por pipe; a linha KEY= é montada aqui, sem eco.
   local val
   val="$(sed -n 's/^BESZEL_KEY=//p' "$BESZEL_ENV_FILE" | head -n 1)"
@@ -232,7 +232,7 @@ case "$mode" in
     check_sudo_password
     missing="$(check_secret_keys | awk -F'\t' '$2=="AUSENTE"{print $1}')"
     [[ -z "$missing" ]] || die "segredo ausente em $SECRETS_FILE: $missing (crie com request-secret.sh <chave>, ~/Biblioteca/Tecnologia/README.md)"
-    [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver services/beszel/README.md, passo 3)"
+    [[ "$(check_beszel_key)" == presente ]] || die "BESZEL_KEY ausente em $BESZEL_ENV_FILE (ver docs/services/beszel.md)"
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     stage_tree "$tmp"
     echo "== sincronizando árvore"
