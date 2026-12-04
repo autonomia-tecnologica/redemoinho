@@ -29,6 +29,9 @@ não estiver claro; não leia a pasta.
 
 ## Termos
 
+- **Arquiteto**: a pessoa dona do ambiente. Decide segurança e arquitetura, sempre, e diz em cada
+  assunto quanto de abstração aceita deixar para a IA; a IA responde pelo código e propõe, e ela
+  decide se usa (`MANIFESTO.md`, itens 4 e 5).
 - **Ambiente de trabalho**: o conjunto que a pessoa usa: repositórios, pastas livres, o workspace, o
   `HARNESS.md` e as features de segurança.
 - **Workspace**: a instância do ambiente (a CLI `redemoinho`) que organiza o ambiente: repositórios, sessões e o
@@ -58,7 +61,11 @@ não estiver claro; não leia a pasta.
 - **Refinada**: item com escopo, caminhos, aceite e validação fechados.
 - **Fio da meada**: o que já foi decidido e o que falta, guardados no item.
 - **Dono único**: quem pode produzir um efeito no código; o resto pede a ele.
-- **Backlog**: o arquivo de tarefas abertas de cada repo.
+- **Backlog**: o arquivo de tarefas abertas de cada repo; muda só por `redemoinho backlog add|set|take|release|done`.
+- **Espaço**: um repo próprio na tela `redemoinho backlog` (o núcleo ou `instance/repos/<nome>/`), com
+  backlog e sessões dele.
+- **Reserva**: o campo `Sessão:` de um item: a sessão que está com ele; outra não o pega.
+- **Descartar sessão**: a pessoa apaga uma pendência que não faz mais sentido; log e decisões ficam.
 - **Entry point**: arquivo que existe por causa de uma ferramenta (`CLAUDE.md`, configuração do
   OpenCode) e só aponta para o `HARNESS.md`; não carrega regra.
 - **Política**: a política central de capacidades: um motor, dois adaptadores (Claude e OpenCode);

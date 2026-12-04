@@ -2,6 +2,10 @@
 
 Detalhe do que o `HARNESS.md` resume na seção **Segredos**.
 
+O porquê: a definição do ambiente é pública, e a proteção está na chave, não no código (princípio de
+_Kerckhoffs_, item 3 do `MANIFESTO.md`). O que só a pessoa sabe ou tem fica fora do repositório, e ela
+precisa saber onde cada item está; o mapa, quando o repo o tem, mora no `SECURITY.md` dele.
+
 - **Segredo em claro não mora na pasta de trabalho, nem ignorado pelo git.** Ele vai para um de dois
   lugares: cifrado dentro do repo (por exemplo com sops), ou em claro fora dele, em diretório de
   configuração do usuário.

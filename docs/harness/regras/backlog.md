@@ -5,21 +5,53 @@ fica a mecânica que precisa de contexto.
 
 ## Formato
 
-- Título do item: `### N. Título curto`, em pt-BR.
-- Depois do título, `- Descrição: <uma linha>` e `- Categoria: <Segurança|HARNESS.md|Arquitetura>` são
-  obrigatórios em item novo; `redemoinho backlog check` reprova a falta de qualquer um.
-- Item antigo sem `Descrição:` usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título, sem quebrar.
-- Exemplo: `### 12. Tarefa curta` + `- Descrição: o que falta.` + `- Categoria: Arquitetura`.
-- Em `A refinar`, o item pode trazer `Contexto (data)` e `Falta decidir:`.
+- Título do item: `### N. Título curto` (ou `#### N.` dentro de um grupo `### P0`), em pt-BR.
+- O topo do arquivo declara `Formato: 2` e `Próximo id: N`. No formato 2, todo item leva:
+  - `Descrição:` uma linha do que está pendente;
+  - `Categoria:` o freio do harness (`Segurança`, `HARNESS.md` ou `Arquitetura`);
+  - `Tipo:` `bug`, `feature`, `chore`, `arquitetura`, `segurança` ou `doc`;
+  - `Pilar:` `segurança`, `arquitetura`, `harness`, `documentação` ou `nenhum`; item de pilar é `P0`
+    e todo `P0` tem pilar;
+  - `Prioridade:` `P0` a `P3`.
+- Opcionais: `Tamanho:` (`P`, `M` ou `G`), `Sessão:` (o slug da sessão que está com o item; ausente é
+  livre), `Épico:` (id do item que agrupa este), `Rótulos:` (lista curta separada por vírgula),
+  `Status`, `Depende de`, `Caminhos`, `Aceite`, `Validação`, `Suposições`, `Decidido`, `Falta decidir`,
+  `Estado`.
+- Nada de data no item: quando e por quê é o commit.
+- `redemoinho backlog check` reprova campo obrigatório ausente ou valor fora da lista. Backlog sem
+  `Formato: 2` (o de outro repo, por exemplo) é conferido só pelo formato antigo: título, `Descrição` e
+  `Categoria`; item antigo sem `Descrição:` usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título.
 - `Suposições:` (item refinado): o que a sessão assumiu no refinamento e por quê, uma linha por
   suposição; `nenhuma` se não assumiu nada. A pessoa veta por exceção; o veto vira `Decidido` do item.
+
+## Escrita pela CLI e coordenação entre sessões
+
+- Várias sessões, de qualquer ferramenta, mexem no mesmo backlog ao mesmo tempo. Por isso a sessão
+  não edita o `BACKLOG.md` à mão: usa `redemoinho backlog add "Título" Campo=valor ...` (o id vem do
+  `Próximo id`, atribuído pelo código), `set N Campo valor`, `take N`, `release N` e `done N`.
+- Cada escrita trava o arquivo (flock na pasta de pendências do repo), relê sob a trava, grava por
+  troca atômica e anota uma linha em `backlog.log` na mesma pasta. Se o arquivo mudou à mão no meio,
+  nada é gravado e a sessão roda de novo.
+- A sessão diz quem é com `--session <slug>` (ou `REDEMOINHO_SESSION`), o mesmo slug da pendência.
+- Antes de começar um item, a sessão o reserva com `take N`; item com `Sessão:` de outra sessão não é
+  pego, mudado nem fechado sem combinar (`--force` só quando a outra sessão acabou de vez). Ao parar
+  sem terminar, `release N`; ao entregar, `done N`.
+- Edição grande de texto (refinamento de várias linhas) segue pela CLI, campo a campo; o que não cabe
+  em um campo vira item novo.
 
 ## Prioridade
 
 - Campo `Prioridade: P0|P1|P2|P3`; item sem o campo, ou com valor inválido, vale `P2`.
-- `P0`: bloqueia o objetivo atual ou é risco de segurança/dado. `P1`: próximo passo do plano. `P2`:
-  melhoria ou dívida sem bloquear. `P3`: ideia, algum dia.
-- Prioridade e ordem são da IA: ela define, reordena quando o plano muda e não pergunta prioridade.
+- Quatro pilares, prioridade permanente do dono, nessa ordem: 1) segurança, 2) arquitetura,
+  3) harness, 4) documentação. O resto vem depois, sempre.
+- `P0`: o objetivo do item é um dos quatro pilares (inclusive risco de dado, que é segurança); tocar um pilar de passagem não basta. `P1`:
+  próximo passo do plano ou bloqueia o objetivo atual, fora dos pilares. `P2`: melhoria ou dívida sem
+  bloquear. `P3`: ideia, algum dia.
+- Dentro de `P0`, a ordem segue o pilar: primeiro os itens de segurança, depois arquitetura, harness e
+  documentação. Item que toca mais de um pilar fica na posição do pilar mais alto. Dentro do mesmo
+  pilar vale a ordem de ataque da IA.
+- Prioridade e ordem são da IA: ela define, reordena quando o plano muda e não pergunta prioridade;
+  a regra dos pilares não é ela que muda.
 - Quando a pessoa pede só para cadastrar no backlog, a sessão sugere a prioridade; a pessoa veta.
 - A pessoa pode priorizar algo por cima; o `Decidido` dela vence a prioridade e a ordem da IA.
 - A ordem é estável: `P0` antes de `P1`, `P2`, `P3`; dentro da mesma prioridade vale a ordem atual
@@ -30,12 +62,12 @@ fica a mecânica que precisa de contexto.
 
 - Entra só o que a pessoa sabe e a sessão não sabe (fato do domínio, não escolha de desenho). Escolha
   que a sessão pode tomar vai para `Suposições:`.
-- Uma enquete só, na abertura do refinamento, com até 4 perguntas; cada uma com opções objetivas,
+- Um conjunto só de decisões na pendência, na abertura do refinamento, com até 4 perguntas; cada uma com opções objetivas,
   recomendada primeiro.
 - Nunca gotejado: nenhuma pergunta depois da abertura, nem em lote posterior.
-- Mais de 4 fatos: as 4 de maior custo de errar vão na enquete; o resto vai para `Suposições:` com o
-  padrão recomendado.
-- A resposta vai para o `Decidido` do item antes do próximo passo; o item não espera a enquete para
+- Mais de 4 fatos: as 4 de maior custo de errar vão para a pendência; o resto vai para `Suposições:`
+  com o padrão recomendado.
+- A resposta vai para o `Decidido` do item antes do próximo passo; o item não espera a resposta para
   ser salvo com o que se sabe.
 
 ## Arquivo de decisões da pessoa
@@ -43,8 +75,8 @@ fica a mecânica que precisa de contexto.
 - Decisão da pessoa mora no `ARCH.md` do repo, seção `## Decisões do arquiteto`: é versionada e vale
   como regra do repo. Fora dele fica só atalho: `decisions` no `config.yaml` aponta para o `ARCH.md`,
   ou um symlink para ele.
-- Uma linha por decisão, nesta ordem: `- <regra> · <AAAA-MM-DD> · <escopo>`, em que o escopo é `geral`
-  ou o nome do repo. Exemplo: `- Usar o padrão recomendado em nome de branch · 2026-11-23 · geral`.
+- Uma linha por decisão, nesta ordem: `- <regra> · <escopo>`, em que o escopo é `geral` ou o nome do
+  repo, sem data (quando e por quê é o commit). Exemplo: `- Usar o padrão recomendado em nome de branch · geral`.
 - Só entra decisão da pessoa que valha além do item; o que vale só para o item fica no `Decidido` dele.
 - Pedido novo do arquiteto que conflite com seção do `ARCH.md` é avisado antes de executar.
 
@@ -56,8 +88,8 @@ fica a mecânica que precisa de contexto.
 ## Decisão grande ou pequena
 
 - Pela divisão arquiteta × IA: grande é da pessoa (arquiteta); implementação é da IA.
-- Grande (pergunta à pessoa, em enquete): o que toca `ARCH.md` (regra dura de desenho, que mora lá) ou
-  quebra o harness; irreversível ou externo: push, apagar dado, ação em repo alheio.
+- Grande (pergunta à pessoa, como decisão na pendência): segurança; o que toca `ARCH.md` (regra dura de
+  desenho, que mora lá) ou quebra o harness; irreversível ou externo: push, apagar dado, ação em repo alheio.
 - `BACKLOG.md` é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
   nem com o harness é da sessão.
 - Pequena: a sessão escolhe o padrão recomendado e registra no item ou no commit:
@@ -66,9 +98,10 @@ fica a mecânica que precisa de contexto.
 ## Status
 
 - Campo `Status` do item: `ready`, `blocked` ou `done`. Só `ready` despacha.
-- `blocked: decisão X` quando depende de decisão grande; a sessão pergunta em enquete. Respondida a
+- `blocked: decisão X` quando depende de decisão grande; a sessão escreve a decisão na pendência. Respondida a
   decisão, o item vai para `ready` (o `Decidido` registra a resposta).
-- `done` é transitório: o item sai do `BACKLOG.md` na hora de fechar.
+- `done` é transitório: o item sai do `BACKLOG.md` na hora de fechar (`redemoinho backlog done N`).
+- Em andamento não é status: é a reserva `Sessão:` (`take`), que a tela mostra como "em andamento".
 
 ## Refinamento em lote
 
