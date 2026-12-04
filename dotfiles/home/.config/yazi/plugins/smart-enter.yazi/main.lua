@@ -1,6 +1,7 @@
--- Enter inteligente: entra na pasta ou abre o arquivo. No yazi 26.x o `open` numa pasta cai na
--- regra `*/` do padrão (editor); aqui a pasta sempre entra.
 --- @sync entry
+-- Smart Enter: enters the folder, or opens the file. In yazi 26.x `open` on a folder falls into the
+-- default `*/` rule (editor), so a folder always enters here. The `@sync` annotation must be the
+-- first line of the file, or the entry runs async and `cx` is unavailable.
 return {
 	entry = function()
 		local h = cx.active.current.hovered

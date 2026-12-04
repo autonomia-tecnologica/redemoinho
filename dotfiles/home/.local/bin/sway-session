@@ -18,11 +18,7 @@ Limitações conhecidas:
   * O estado interno dos apps (abas, buffers, posição de reprodução) não é
     capturado: só o comando, o workspace e o lado.
   * Janelas flutuantes voltam tileadas; o retângulo é salvo para diagnóstico,
-    mas o mapa app→workspace do `sway-place` define a colocação inicial de cada
-    janela nova. O restore espera esse posicionamento e move a janela para o
-    workspace salvo logo depois, para a sessão vencer o mapa.
-  * Por isso, o workspace salvo manda no restore; o mapa do `sway-place` vale
-    para janelas abertas fora do restore.
+    o restore move cada janela para o workspace salvo.
 """
 
 from __future__ import annotations
@@ -48,10 +44,6 @@ STATE_VERSION = 1
 
 RESTORE_TIMEOUT = 8.0
 RESTORE_POLL = 0.15
-# Depois que a janela mapeia, o daemon do sway-place pode posicioná-la pelo mapa.
-# Esperar um instante antes de mover deixa o restore vencer a corrida e voltar ao
-# workspace salvo.
-RESTORE_SETTLE = 0.4
 DAEMON_START_DELAY = 8.0
 DEBOUNCE = 3.0
 
@@ -582,9 +574,6 @@ def launch(entry: dict, argv: list[str], dry_run: bool, workspace: str | None = 
         False,
     )
     if workspace:
-        # O daemon do sway-place também posiciona janela nova; esperar ele agir e
-        # mover aqui garante o workspace que a sessão salvou.
-        time.sleep(RESTORE_SETTLE)
         print_action(f"  move container -> workspace {workspace}", False)
         proc = run_swaymsg(
             [f"[con_id={node.get('id')}] move container to workspace {workspace}"]

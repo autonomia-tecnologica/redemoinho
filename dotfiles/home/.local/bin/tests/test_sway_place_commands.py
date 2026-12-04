@@ -1,4 +1,4 @@
-"""sway-place: os comandos do usuario (workspace e move por slot) e a validacao do slot."""
+"""sway-place: os comandos do usuario (workspace e move por slot), o nome do workspace e a validacao do slot."""
 
 from __future__ import annotations
 
@@ -18,6 +18,23 @@ class ParseSlotTests(unittest.TestCase):
         for args in ([], ["0"], ["6"], ["x"], ["1", "2"]):
             with self.subTest(args=args):
                 self.assertIsNone(mod.parse_slot(args))
+
+
+class WorkspaceNameTests(unittest.TestCase):
+    def test_esquerda_e_direita_com_dois_outputs(self):
+        self.assertEqual(mod.workspace_name("left", 1, SIDES), "1")
+        self.assertEqual(mod.workspace_name("left", 5, SIDES), "5")
+        self.assertEqual(mod.workspace_name("right", 1, SIDES), "6")
+        self.assertEqual(mod.workspace_name("right", 5, SIDES), "10")
+
+    def test_um_output_so_usa_um_a_cinco(self):
+        self.assertEqual(mod.workspace_name("left", 1, None), "1")
+        self.assertEqual(mod.workspace_name("right", 5, None), "5")
+
+    def test_slot_fora_da_faixa_e_limitado(self):
+        self.assertEqual(mod.workspace_name("left", 0, SIDES), "1")
+        self.assertEqual(mod.workspace_name("left", 9, SIDES), "5")
+        self.assertEqual(mod.workspace_name("right", 9, SIDES), "10")
 
 
 class CommandTests(unittest.TestCase):

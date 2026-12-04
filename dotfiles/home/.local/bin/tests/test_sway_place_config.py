@@ -1,11 +1,11 @@
-"""sway-place: o que o config do Sway e da Waybar declara (atalhos, mapa de apps, saida da barra)."""
+"""sway-place: o que o config do Sway e da Waybar declara (atalhos e saida da barra); sem regra de app para workspace."""
 
 from __future__ import annotations
 
 import re
 import unittest
 
-from sway_place_helpers import SWAY_CONF, WAYBAR_CONF, mod
+from sway_place_helpers import SWAY_CONF, WAYBAR_CONF
 
 
 class ConfigTests(unittest.TestCase):
@@ -26,14 +26,11 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(workspace, ["1", "2", "3", "4", "5"])
         self.assertEqual(move, ["1", "2", "3", "4", "5"])
 
-    def test_mapa_app_para_workspace_esta_no_config(self):
-        apps, slot = mod.parse_layout(SWAY_CONF.read_text(encoding="utf-8"))
+    def test_conf_nao_tem_regra_de_app_para_workspace(self):
+        text = SWAY_CONF.read_text(encoding="utf-8")
 
-        self.assertEqual(slot, 1)
-        self.assertEqual(apps["firefox"], ("right", 1))
-        self.assertEqual(apps["com.mitchellh.ghostty"], ("left", 1))
-        self.assertEqual(apps["remote-viewer"], ("right", 2))
-        self.assertEqual(apps["org.mozilla.thunderbird"], ("right", 3))
+        self.assertNotIn("workspace-map", text)
+        self.assertNotIn("exec --no-startup-id ~/.local/bin/sway-place", text)
 
     def test_waybar_mostra_so_a_workspace_do_output(self):
         text = WAYBAR_CONF.read_text(encoding="utf-8")
