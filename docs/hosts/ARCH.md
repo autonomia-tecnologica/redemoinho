@@ -3,7 +3,7 @@
 Ficha da camada `hosts/`. O contrato do repo (camadas, direção de dependência, decisões do
 arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detalhe das máquinas.
 
-`hosts/` é legado em dissolução (decisão de 2026-12-02): o que for config de máquina vira role
+`hosts/` é legado em dissolução (decisão): o que for config de máquina vira role
 genérico em `ansible/`, e o valor real vai para a instância. O deploy principal é
 `redemoinho deploy <host>`; `hosts/nas/deploy.py`, `hosts/vps/scripts/deploy.sh` e os
 `deploy_runner.py` são legado até uma fatia própria apagá-los.

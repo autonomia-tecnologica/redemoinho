@@ -201,7 +201,7 @@ Ver `host.md`. Exemplo de linha do `users.yml` (não é usuário real; hash com
 #     groups: [vpn, admins]
 ```
 
-## Validação (16/11/2026, só o repo)
+## Validação (só o repo)
 
 - `pytest hosts/desktop/scripts/tests`: 39 passando. `pytest hosts/vps/scripts/tests`: 99 passando.
 - `python3 -I hosts/desktop/scripts/render.py --lint`: ok. `python3 -I hosts/vps/scripts/render.py <dir>`: gera

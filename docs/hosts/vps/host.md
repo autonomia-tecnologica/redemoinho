@@ -2,9 +2,9 @@
 
 Stack que roda na VPS `<IP-publico-VPS>`: Caddy, Authelia, Headscale, o app de aplicações e o Redis da
 sessão do Authelia.
- da rede pessoal. Desde a 6.ª rodada (16/11/2026) o Caddy da VPS
+ da rede pessoal. Desde a 6.ª rodada o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `jellyfin`,
-`sonarr`, `radarr`, `prowlarr`, `bazarr` e `transmission` pelo Caddy do NAS (desde 27/11/2026), e `calibre`,
+`sonarr`, `radarr`, `prowlarr`, `bazarr` e `transmission` pelo Caddy do NAS, e `calibre`,
 `immich` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (`hosts/desktop/`). O deploy
 (cloud-init, nftables, fail2ban, segredos por pipe) é.
 
@@ -214,9 +214,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   os grupos passam; os testes falham por falta de usuários `<usuario>`/`carla` e de nós com tag. Isso
   é esperado antes do deploy e precisa ser refeito depois de registrar o `desktop` e a VPS.
 - `pytest scripts/tests` e `pytest host/apps`: 90 testes verdes (incluindo os de node-map e admin-ips com tag) (filtro do app, render, policy
-  versionada igual ao render, drift Authelia/Caddy/Headscale).
-
- (16/11/2026, só o repo; nada implantado):
+  versionada igual ao render, drift Authelia/Caddy/Headscale). (só o repo; nada implantado):
 
 - `pytest hosts/desktop/scripts/tests`: 39 passando. `pytest hosts/vps/scripts/tests`: 99 passando.
   `pytest hosts/vps/host/apps`: 21 passando.
@@ -231,7 +229,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
 ## Decidido (pela sessão, por padrão)
 
-- Serviços no Caddy do desktop (6.ª rodada, 16/11/2026): o tráfego de serviço não passa pela VPS (~200 ms
+- Serviços no Caddy do desktop (6.ª rodada): o tráfego de serviço não passa pela VPS (~200 ms
   por trecho). O desktop chama o Authelia por IP da tailnet (`<IP-tailnet>:9091`), não por MagicDNS.
 - `jellyfin`, `calibre` e `arquivos` sem Authelia e sem gate de IP (a ACL da tailnet e o login do próprio app,
   se houver). Só `at` e as
@@ -251,7 +249,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   do render, da policy e do `guest-add.sh`. `guest` continua com `tcp:443` para `tag:homedesktop` e `tag:proxy`.
 - Host `files` virou `arquivos` (`arquivos.<dominio>`, rótulo "Arquivos"). Jellyfin, Calibre e Arquivos sem gate
   de IP. O `apps.json` mostra Arquivos (`https://arquivos.<dominio>`) para `admins` e `guest`.
-- Validação (16/11/2026):
+- Validação:
   - `pytest` em `hosts/vps` (scripts/tests e host/apps): 120 passando. Antes: 120.
   - `pytest` em `hosts/desktop`: 78 passando. Antes: 75.
   - `python3 -I hosts/desktop/scripts/render.py --lint`: ok.

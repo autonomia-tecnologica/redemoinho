@@ -105,30 +105,6 @@ units:
     start: false
     restart: false
 
-  - name: torrents-mount.service
-    repo: core
-    source: hosts/desktop/systemd/torrents-mount.service
-    dest: ~/.config/systemd/user/torrents-mount.service
-    scope: user
-    link: true
-    owner: desktop
-    group: desktop
-    enable: true
-    start: true
-    restart: true
-
-  - name: transmission-tunnel.service
-    repo: core
-    source: hosts/desktop/systemd/transmission-tunnel.service
-    dest: ~/.config/systemd/user/transmission-tunnel.service
-    scope: user
-    link: true
-    owner: desktop
-    group: desktop
-    enable: true
-    start: true
-    restart: true
-
   - name: opencode.service
     repo: core
     source: hosts/desktop/systemd/opencode.service
