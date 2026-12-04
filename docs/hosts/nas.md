@@ -4,7 +4,7 @@
 (`README.md` da raiz): cada arquivo tem fonte no repo; nada mora só no NAS. Arquivo novo instalado no NAS
 entra aqui no mesmo passo.
 
-Varredura de leitura feita em 27/11/2026 (`/etc/systemd/system`, `~nas/.config/systemd/user`, `/usr/local/{bin,sbin}`,
+Varredura de leitura feita (`/etc/systemd/system`, `~nas/.config/systemd/user`, `/usr/local/{bin,sbin}`,
 `/etc/docker`, `/etc/sudoers.d`, cron, `/etc/modprobe.d`, `/etc/sysctl.d`, fstab, crypttab, containers). Nada foi
 instalado nem alterado no NAS.
 
@@ -97,7 +97,7 @@ python3 hosts/nas/deploy.py --rollback REV # checkout do rev em cada repo e reap
   o `sudoers` tem `timestamp_type=global`. Nenhum segredo entra no manifesto, em argv ou na saída.
 - Suíte: `make test-hosts/nas` (unittest, com runner falso; sem ssh, root ou Docker).
 
-Estado em 01/12/2026: o bare de `redemoinho-media` ainda não existe e o repo local não tem remote,
+Estado: o bare de `redemoinho-media` ainda não existe e o repo local não tem remote,
 por isso `remote: null` no manifesto; o `--apply` aborta antes de qualquer escrita enquanto esse
 remote não existir (preflight de todos os repos). Decisão do <usuario>: nome do bare antes de clonar
 em produção. O clone da instância (`redemoinho-instancia.git`) já existe e está no manifesto.
@@ -159,15 +159,15 @@ porque a senha é digitada à mão por `backup-mount`. O espelho `hosts/nas/etc/
 para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-item-293-02122026). As
 demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
 
-## Cifra do NVMe (02/12/2026)
+## Cifra do NVMe
 
-Decisão do arquiteto (02/12/2026): quando o NVMe chegar, o disco inteiro é cifrado. O LUKS2 cobre o sistema e a
+Decisão do arquiteto: quando o NVMe chegar, o disco inteiro é cifrado. O LUKS2 cobre o sistema e a
 `protegida`, com LVM dentro; o `/boot` fica em claro, porque o GRUB não abre LUKS2 com Argon2id. O destravamento
 é a senha digitada no console do KVM-over-IP (HDMI + teclado USB HID na tailnet), não uma senha de rede.
 Tang/Clevis saiu do plano. O liga-sozinho depois de queda deixa de valer: o boot para no prompt até alguém
 digitar. O HD de backup continua com a senha à mão por `backup-mount` e não entra no `crypttab`.
 
-Estado em 02/12/2026: o NVMe ainda não chegou e o Debian roda no disco A (500 GB), sem cifra. Nada aqui é
+Estado: o NVMe ainda não chegou e o Debian roda no disco A (500 GB), sem cifra. Nada aqui é
 aplicado pela sessão; o runbook é para o <usuario>, com o KVM ligado no nobreak e testado antes. Os comandos
 destrutivos (`sgdisk --zap-all`, `luksFormat`, `mkfs.ext4`) só rodam depois de backup e com o disco certo
 confirmado por `lsblk`.
@@ -410,7 +410,7 @@ Regras de implantação:
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
 | `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
 
-## Remote git do redemoinho (02/12/2026)
+## Remote git do redemoinho
 
 `/srv/redemoinho` é um clone do repo público `git@github.com:org-exemplo/redemoinho.git`
 (branch `main`), por SSH com deploy key só de leitura. O deploy do dia a dia é `python3
@@ -483,7 +483,7 @@ Só depois de `remote -v` e `test-espelho.sh` limpos, o bare antigo pode ser arq
 <usuario>; ele contém dado pessoal e o backup em B2 segue a política do `services/backup`):
 
 ```sh
-ssh nas 'mv ~/Apps/git/redemoinho.git ~/Apps/git/redemoinho.git.arquivado-20261201'
+ssh nas 'mv ~/Apps/git/redemoinho.git ~/Apps/git/redemoinho.git.arquivado'
 ```
 
 Depois do arquivamento, o remote `nas` do checkout do desktop não serve mais para push; a atualização
@@ -496,12 +496,11 @@ inclui decidir o que fazer com a cópia no B2.
 ## Stacks Docker Compose
 
 Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `hosts/<host>/`): `/srv/redemoinho` é um
-clone do repo público, dono `nas`, que o `deploy.py --apply` avança (antes era um bare local
-com hook `post-receive`,, e antes disso `/srv/home`, link para as pastas do Syncthing). Mudou
+clone do repo público, dono `nas`, que o `deploy.py --apply` avança. Mudou
 compose ou arquivo montado: depois que a publicação do snapshot sanitizado atualizar o `main` público, rode `python3
 hosts/nas/deploy.py --apply` no desktop; ele faz o `pull --ff-only` e sobe só o stack que mudou. Os
 stacks de mídia (`books`, `photos`, `streaming` e `media`) vêm do clone do repo `redemoinho-media`.
-Os containers e os projetos Compose em execução (27/11/2026):
+Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
@@ -510,15 +509,15 @@ Os containers e os projetos Compose em execução (27/11/2026):
 | `photos` | `redemoinho-media/services/photos/docker-compose.yml`, `README.md` | `~nas/.config/photos/.env`, `~nas/.config/photos/photos.json` | `photos.json` é gerado por `redemoinho-media/services/photos/render-config.sh` no desktop. |
 | `infra-desktop` (stack `services/media`) | `redemoinho-media/services/media/compose.yaml`, `media-env.sh`, `subtitles-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
 | `streaming` | `redemoinho-media/services/streaming/compose.yaml` | nenhum | nenhuma |
-| `languagetool` (projeto Compose `infra-languagetool`) | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8), desde 29/11/2026. Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
-| `netmap` | `services/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede, desde 01/12/2026. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`; o Caddy do NAS atende `map.<dominio>` (`exposure: admin`, Authelia e gate de IP). A página é gerada por `services/netmap/build.py` a partir dos YAMLs. |
+| `languagetool` (projeto Compose `infra-languagetool`) | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
+| `netmap` | `services/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`; o Caddy do NAS atende `map.<dominio>` (`exposure: admin`, Authelia e gate de IP). A página é gerada por `services/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
-| `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas, desde 28/11/2026. Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
-| `adguard` | `services/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa, desde 29/11/2026. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
-| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | nenhum (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa, desde 29/11/2026. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `~/Apps/ntfy`. |
-| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé", desde 29/11/2026. Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
-| `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente), desde 29/11/2026. Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; dados `~/Apps/beszel` (dono `952:944`). Ver `docs/services/beszel.md`. |
-| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra, desde 28/11/2026 (Harness saiu em 29/11/2026); dist (APKs da suíte + iconpack), desde 01/12/2026 (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
+| `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas. Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
+| `adguard` | `services/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
+| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | nenhum (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `~/Apps/ntfy`. |
+| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
+| `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; dados `~/Apps/beszel` (dono `952:944`). Ver `docs/services/beszel.md`. |
+| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack) (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
 
 ## Hardlink do Movie-manager/Series-manager
@@ -578,7 +577,7 @@ ssh nas "docker logs series-manager 2>&1 | grep -iE 'hardlink|copying|cross-devi
 `Hardlinking` confirma o modo; `Copying`, `cross-device link` ou nada de import apontam cópia. O log
 `Debug` do *arr é curto e some na rotação, então o `stat` vale mais que ele.
 
-Estado em 01/12/2026 (`~/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
+Estado (`~/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
 no HDD do `~`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
 confirmar isso, o aceite não está atendido e a saída (mover a raiz de download para o
 mesmo filesystem da mídia, ou aceitar a cópia) é decisão do <usuario>; nenhuma alteração é feita por
@@ -639,14 +638,14 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
   pública da VPS, fixada. Ver `docs/services/backup.md`, seção Backup da VPS.
 - `~nas/.docker/.token_seed` (e `buildx/`): estado do Docker buildx, com semente de token. Não é config do repo.
 - `~nas/.ssh/authorized_keys`: chaves públicas de acesso. Não espelhado. Hoje: a `id_ed25519.pub` do
-  <usuario> (/11/2026), que adota no deploy e no `ssh nas`. A `nas_ed25519` foi
+  <usuario>, que adota no deploy e no `ssh nas`. A `nas_ed25519` foi
   tirada; a chave do agente sai daqui. Revogar: tirar a linha da chave.
 
 ## Derivados e restos (não são config; não espelhados)
 
 - `~nas/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:nas 0640` (o Caddy roda com grupo 1000, `services/caddy/compose.yaml`; o usuário `nas` lê sem sudo, rotação incluída; ver `docs/services/caddy.md`).
-- `~nas/dryrun2.log`, `~nas/dryrun3.log`, `~nas/send1.log`: logs de rodadas de teste do backup, de 27/11/2026, fora do
-  repo. Apagar é decisão do <usuario>.
+- `~nas/dryrun2.log`, `~nas/dryrun3.log`, `~nas/send1.log`: logs de rodadas de teste do backup, fora do
+  repo. Apagar é decisão da pessoa.
 - Volumes e redes Docker (`photos_model-cache`, `backup_default` etc.): estado do Docker, não config.
 
 ## Padrão do Debian (não é config própria; sem espelho)
@@ -669,7 +668,7 @@ deploy key. Só imprime caminhos e veredito. Sai com 1 se algo difere.
 como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present”. Para rodar, libere `sudo cat` só na hora
 (fora da allowlist permanente) ou adapte o teste para uma sessão com `ssh -t`. A automação do NAS não depende dele.
 
-Desde 29/11/2026 o que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
+O que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
 o clone do NAS está no mesmo commit que o HEAD local e sem mudança local; confere também que ele
 puxa do repo público e que o `core.sshCommand` aponta para a deploy key. Os pares são só o que está instalado fora do
 clone (`/etc`, `/usr/local`, units do usuário `nas`, `.stignore` da Biblioteca); o hook `post-receive` saiu da lista

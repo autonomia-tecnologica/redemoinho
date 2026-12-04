@@ -20,7 +20,7 @@ from deploy_kit.manifest import ManifestError, load_manifest  # noqa: E402
 
 SYSTEMD = DESKTOP / "systemd"
 # Units que falam com o NAS por ssh/sshfs: com a chave recusada, falham na hora.
-SSH_UNITS = ("backup-mount.service", "torrents-mount.service", "torrent-client-tunnel.service")
+SSH_UNITS = ("backup-mount.service",)
 
 
 def test_manifest_declares_the_desktop_state() -> None:

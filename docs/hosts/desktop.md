@@ -1,11 +1,10 @@
 # desktop: serviços, Caddy, backup e alertas
 
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. o Caddy do desktop volta a
-servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); ficou desligado de
-29/11/2026 até lá. Para ligar, `systemctl --user link` +
+servir uma rota, o `opencode.` (servidor web do OpenCode, seção "OpenCode remoto"); fica desligado até lá. Para ligar, `systemctl --user link` +
 `enable --now` no `caddy.service` e no `caddy-sync.timer`. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
-`streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing) `photos.` e `languagetool.` (desde 29/11/2026) pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`) desde 27/11/2026; `map.` desde 01/12/2026. O nó de cada host é o `node` do `services.yaml`.
+`streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing) `photos.` e `languagetool.` pelo próprio Caddy (`desktop-nas.caddy`,
+`caddy-sync --node nas`); `map.`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
@@ -29,22 +28,18 @@ Esta pasta é dona do que roda nesta máquina:
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário.
 - `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
-  em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`, 29/11/2026).
+  em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`).
 - `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
-- `systemd/torrents-mount.service`: sshfs de `nas:~/Downloads` em `~/Torrents` (27/11/2026), para
-  abrir aqui o que o Torrent-client do NAS baixa. No Torrent-remote, pasta montada: remoto `~/Downloads`,
-  local `~/Torrents`. Torrent posto à mão (sem categoria do *arr) nunca é apagado sozinho.
-- As três units que falam com o NAS por ssh (`backup-mount`, `torrents-mount`, `torrent-client-tunnel`) param
-  depois de 5 falhas em 10 min (`StartLimitBurst`): chave recusada não vira loop que enche o sshd do NAS.
-  Para voltar: `systemctl --user reset-failed <unit>` e `start`.
+- `torrents-mount` (sshfs dos downloads do NAS em `/mnt/Media/Torrents`) e `torrent-client-tunnel` (túnel SSH
+  `127.0.0.1:9091` até o RPC do Torrent-client do NAS, que o Torrent-remote usa) saíram daqui: são mídia e moram no repo de
+  extras, em `extras/media/services/media/systemd/`. O ansible liga pela lista `desktop_services_user` da instância.
+  O desktop não baixa torrent nenhum. As duas e a `backup-mount` param depois de 5 falhas em 10 min
+  (`StartLimitBurst`): chave recusada não vira loop que enche o sshd do NAS. Para voltar:
+  `systemctl --user reset-failed <unit>` e `start`.
 - `deploy.yaml`: caminhos da home escritos como `~/` (a home de quem roda); o manifesto não fixa usuário.
-- `systemd/torrent-client-tunnel.service`: túnel SSH `127.0.0.1:9091` → RPC do Torrent-client do NAS (pela rede do
-  `vpn-client`). O Torrent-remote (Flatpak `org.equeim.Torrent-remote`, handler de `magnet:` e `.torrent`) fala com ele; o
-  desktop não baixa torrent nenhum (o `torrent-client-gtk` saiu em 27/11/2026). Ligar com
-  `systemctl --user link` + `enable --now`, como os outros.
 - `systemd/opencode.service`: sobe o servidor do OpenCode no login se ele não estiver de pé; a
   `ExecCondition` só deixa rodar quando `opencode service status` falha, então nunca reinicia um servidor vivo.
 - `bin/setup-gamer.sh`: mede o usuário `gamer`, a home do `user`, a biblioteca Steam compartilhada e as
@@ -74,7 +69,7 @@ A VL805 é a controladora USB 3.0 PCIe de 4 portas: `06:00.0`, ID PCI `1106:3483
 VL805 no boot e o host perde as 4 portas USB dela; se o grupo IOMMU não for só dela, a VM também não
 abre o grupo. O comando fica registrado para quando a topologia permitir.
 
-Diagnóstico de 01/12/2026, com `iommu=pt` já ativo: 25 grupos IOMMU. A VL805 (`06:00.0`) está no
+Diagnóstico, com `iommu=pt` já ativo: 25 grupos IOMMU. A VL805 (`06:00.0`) está no
 **grupo 15 com 10 dispositivos**, não sozinha: `02:00.0`, `02:00.1`, `02:00.2`, `03:00.0`, `03:04.0`,
 `03:08.0`, `03:09.0`, `05:00.0`, `06:00.0` e `07:00.0`. O `bin/iommu-groups.sh` lista os grupos e sai
 1 quando a VL805 não está sozinha. O que pode resolver: ACS no BIOS (se a placa expuser), outro slot,
@@ -85,12 +80,12 @@ Validar depois do boot: `dmesg | grep -i iommu`, `lspci -nnk -s 06:00.0` (driver
 pendrive na VL805.
 
 **Anotar em `~/Biblioteca/Tecnologia/Desktop.md`** (pasta de leitura para a sessão): a VL805 é
-`1106:3483`, ocupa `06:00.0` e, em 01/12/2026, ficou no grupo IOMMU 15 com 10 dispositivos; o
+`1106:3483`, ocupa `06:00.0` e ficou no grupo IOMMU 15 com 10 dispositivos; o
 passthrough não está pronto sem isolamento.
 
 ## Caddy do desktop
 
-**Ligado de novo**, servindo só `opencode.`. Ficou desligado a partir de 29/11/2026.
+**Ligado de novo**, servindo só `opencode.`.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
 
@@ -285,7 +280,7 @@ monitores do Uptime Kuma (`services/uptime-kuma/`).
 
 Par do Syncthing do NAS (`docs/services/syncthing.md`, que tem a configuração e a regra do `.stignore`).
 
-- Pacote `syncthing` 2.1.7 do Manjaro (`pacman`, instalado com `pkexec` em 28/11/2026). Serviço de **usuário**, o
+- Pacote `syncthing` 2.1.7 do Manjaro (`pacman`, instalado com `pkexec`). Serviço de **usuário**, o
   unit que o pacote traz: `systemctl --user enable --now syncthing.service`. Sem unit no repo (é o do pacote).
 - Estado e config: `~/.local/state/syncthing/` (chave de API no `config.xml`, fora do repo).
 - GUI em `127.0.0.1:8384` (padrão do Syncthing, só loopback).
@@ -344,10 +339,10 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 | serviço | onde está o bind | estado |
 |---|---|---|
 | Photos `2283` | `redemoinho-media/services/photos/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do desktop faz o proxy direto |
-| Series-manager `8989`, Movie-manager `7878`, Indexer `9696`, Subtitles `6767`, Torrent-client RPC `9091` | `redemoinho-media/services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado desde 27/11/2026) | em `127.0.0.1` |
-| Books `8080` | `redemoinho-media/services/books/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada desde 27/11/2026) | em `127.0.0.1` |
+| Series-manager `8989`, Movie-manager `7878`, Indexer `9696`, Subtitles `6767`, Torrent-client RPC `9091` | `redemoinho-media/services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado) | em `127.0.0.1` |
+| Books `8080` | `redemoinho-media/services/books/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada) | em `127.0.0.1` |
 | Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
-| LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop em 29/11/2026) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
+| LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
 | **Streaming `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/streaming/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do <usuario>)**, ver abaixo |
 | Torrent-client P2P | `redemoinho-media/services/media/compose.yaml` (NAS): **sem porta publicada**; o Torrent-client usa a rede do `vpn-client` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
 | **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
@@ -388,12 +383,12 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Desfazer: `pkexec sh -c 'nft delete table inet desktop; systemctl disable nftables'`. Backup do estado antes do
    em `/var/backups/desktop-119/` (`nftables.conf.antes`, `ruleset.antes.txt`).
 
-**Streaming em `0.0.0.0:8096`, agora no NAS.** Desde 27/11/2026 o Streaming roda no NAS (`redemoinho-media/services/streaming/`),
-e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão do <usuario>: ele
+**Streaming em `0.0.0.0:8096`, agora no NAS.** O Streaming roda no NAS (`redemoinho-media/services/streaming/`),
+e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão: ele
 fecha o bind no próprio Streaming (Painel > Rede > endereços de bind), sem regra de nftables nova. Até lá, a
 LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.
 
-**Torrent-client P2P.** Deixou de ser exceção pública em 25/11/2026: o Torrent-client roda na rede do `vpn-client`
+**Torrent-client P2P.** Deixou de ser exceção pública: o Torrent-client roda na rede do `vpn-client`
 (`network_mode: service:vpn-client`) e a porta 51413 não é mais publicada nem aberta no roteador. O Surfshark não
 tem port forwarding, então chegam menos peers; em troca nada de P2P entra pela rede de casa.
 
@@ -422,8 +417,7 @@ Como fica:
   `app-dev.lizardbyte.app.Sunshine.service`, fica mascarada). Ela roda
   `/usr/bin/sunshine` com `XDG_CURRENT_DESKTOP=gamescope`; a captura é KMS no VT
   ativo, e a lista de apps tem uma entrada só, "Steam Big Picture".
-- A troca para o VT do jogo é manual (Ctrl+Alt+F2), decisão do <usuario> em
-  30/11/2026. O Sway fica no VT1; o VT2 não tem Sway, então Alt+Tab não tem para
+- A troca para o VT do jogo é manual (Ctrl+Alt+F2), decisão da pessoa. O Sway fica no VT1; o VT2 não tem Sway, então Alt+Tab não tem para
   onde escapar: ele fica preso ao Steam/gamescope.
 
 ### Instalar
@@ -571,6 +565,7 @@ não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `pac
 | `theme` | `desktop_theme` | `redemoinho theme`, só quando `brand/tokens.json` mudou (carimbo em `~/.local/state/redemoinho/`) |
 | `services` | `desktop_services` | link das units de `hosts/desktop/systemd/` em `~/.config/systemd/user` e `enable`/`start` (`systemd --user`) |
 | `firewall` | `desktop_firewall` | nftables com reversor de 120 s e confirmação local (ver "Firewall do desktop"); só se a instância lista o role, root por tarefa |
+| `login` | `desktop_login` | greetd + ReGreet (no `cage`), PAM do greetd com `pam_gnome_keyring` (destrava o keyring pela senha do login), sessão `redemoinho-sway`; confere pacotes e o tema gerado, troca o login do próximo boot (`enable`, sem `start`) e confere que ficou habilitado; não precisa do `gamer`; só se a instância lista o role, root por tarefa |
 | `system` | `desktop_system` | units de sistema (`gamer-session`), `/etc/default/grub` (só grava; o `grub-mkconfig` é aviso), o wrapper `gamer-session` e as configs do Sunshine na home do `gamer` (o usuário precisa existir); só se a instância lista o role, root por tarefa |
 | `secrets` | `desktop_secrets` | cofre sops+age em arquivo 0600 no `$HOME`, `no_log` |
 | `desktop_stack` | `desktop_stack` | sobe os stacks de `desktop_stack_selected` (hoje o Beszel) como o usuário, sem root; só se a instância lista o role |
@@ -596,7 +591,7 @@ sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo 
 
 | entrada | dono | nota |
 |---|---|---|
-| units `caddy.service`, `caddy-sync.service`, `caddy-sync.timer`, `alerts-daemon.service`, `backup-mount.service`, `spotdl-meta.service`, `torrents-mount.service`, `torrent-client-tunnel.service`, `opencode.service` | `desktop_services` | link em `~/.config/systemd/user`; o que liga é a lista da instância (`desktop_services_user`), hoje só o `caddy-sync.timer` |
+| units `caddy.service`, `caddy-sync.service`, `caddy-sync.timer`, `alerts-daemon.service`, `backup-mount.service`, `spotdl-meta.service`, `opencode.service` | `desktop_services` | link em `~/.config/systemd/user`; o que liga é a lista da instância (`desktop_services_user`), hoje só o `caddy-sync.timer` |
 | unit `gamer-session.service` | `desktop_system` (tag `system`) | cópia em `/etc/systemd/system`, `enable` sem `start` |
 | unit `sunshine.service` (do usuário gamer) | `desktop_system` | cópia na home do gamer, desligada |
 | arquivo `nftables` | `desktop_firewall` (tag `firewall`) | ver "Firewall do desktop" |
