@@ -10,7 +10,8 @@ queue comes from `pending_queue.py`.
 Formats kept from the script era, because the log is history and a Monitor watches both files:
 - `pendencia.log`: `<ISO-8601 UTC> <level> <session> <task> <message> exit=<N>`, one line per task run.
   A failure line also carries `saida=<file>`, and the whole output sits in `saida-<session>-<task>.txt`.
-- `pendencia.decisoes`: `<session> <key>=<value>\t<ISO-8601 UTC>`; the last line of a key wins.
+- `pendencia.decisoes`: `<session> <key>=<value>\t<ISO-8601 UTC>`; the last line of a key wins. An open
+  answer (a text that is not one of the options, see `record`) adds a third column: `\taberta`.
 """
 import calendar
 import os
@@ -32,6 +33,8 @@ ANSWERS_NAME = "pendencia.decisoes"
 BLOCKED_CODE = 3        # the task waits for a decision
 CANCELLED_CODE = 4      # a danger task without the typed confirmation
 NO_PROGRAM_CODE = 127
+OPEN_ANSWER_MAX = 500   # characters of an open answer (a text typed instead of an option)
+OPEN_MARK = "aberta"    # third column of an open answer in pendencia.decisoes
 # Read-only git, whatever the repository's config says: no external diff, no textconv, no fsmonitor hook.
 GIT_SAFE = ["git", "-c", "core.fsmonitor=false", "--no-pager"]
 
@@ -164,7 +167,7 @@ def last_activity(directory, session, path):
                 if len(parts) > column and parts[column] == session:
                     marks.append(_stamp(parts[0]) or 0.0)
             elif line.split(" ", 1)[0] == session and "\t" in line:
-                marks.append(_stamp(line.rsplit("\t", 1)[1].strip()) or 0.0)
+                marks.append(_stamp(line.split("\t")[1].strip()) or 0.0)
     return max(marks) if marks else 0.0
 
 
@@ -181,7 +184,7 @@ def failure_mark(directory, session, task):
 
 
 def _raw_answers(directory, session):
-    """Last line of each key for this session: (value, timestamp; None when the line has none)."""
+    """Last line of each key for this session: (value, timestamp; None when the line has none, open?)."""
     found, path = {}, Path(directory) / ANSWERS_NAME
     if not path.is_file():
         return found
@@ -189,9 +192,10 @@ def _raw_answers(directory, session):
         who, _, rest = line.partition(" ")
         if who != session or "=" not in rest:
             continue
-        rest, _, stamp = rest.partition("\t")
+        rest, _, tail = rest.partition("\t")
+        stamp, _, mark = tail.partition("\t")
         key, _, value = rest.partition("=")
-        found[key] = (value, stamp or None)
+        found[key] = (value, stamp or None, mark.strip() == OPEN_MARK)
     return found
 
 
@@ -223,26 +227,32 @@ def _valid(decision, stamp, done, dead=()):
     return all(stamp > done[name]["at"] for name in decision["after"] if name not in dead)
 
 
-def answers(spec, directory):
-    """Valid answer by key, for this session (a locked or stale one does not count). Which commands are
-    dead depends on the answers and which answers count depends on the dead ones, so it settles by
-    repeating until nothing changes."""
+def _settle(spec, directory):
+    """(valid answers by key, the keys whose valid answer is open). Which commands are dead depends on the
+    answers and which answers count depends on the dead ones, so it settles by repeating until nothing
+    changes."""
     raw, done = _raw_answers(directory, spec["session"]), results(directory, spec["session"])
     by = {d["key"]: d for d in spec["decisions"]}
-    dead, given = set(), {}
+    dead, valid = set(), {}
     for _ in range(len(spec["tasks"]) + 2):
-        given = {key: value for key, (value, stamp) in raw.items()
+        valid = {key: (value, opened) for key, (value, stamp, opened) in raw.items()
                  if key not in by or _valid(by[key], stamp, done, dead)}
-        now = dead_tasks(spec, given)
+        now = dead_tasks(spec, {key: value for key, (value, _) in valid.items()})
         if now == dead:
             break
         dead = now
-    return given
+    return {key: value for key, (value, _) in valid.items()}, {key for key, (_, opened) in valid.items() if opened}
+
+
+def answers(spec, directory):
+    """Valid answer by key, for this session (a locked or stale one does not count)."""
+    return _settle(spec, directory)[0]
 
 
 def state(spec, directory):
     """Everything the screen shows: the spec plus answers, results, locks and blocks."""
-    given, done = answers(spec, directory), results(directory, spec["session"])
+    given, opened = _settle(spec, directory)
+    done = results(directory, spec["session"])
     dead = dead_tasks(spec, given)
     labels = {t["name"]: t["label"] or t["name"] for t in spec["tasks"]}
 
@@ -263,7 +273,8 @@ def state(spec, directory):
         "schema": SCHEMA, "title": spec["title"], "session": spec["session"], "summary": spec["summary"],
         "done": spec["done"],
         "queue": [dict(q) for q in spec.get("queue", [])],
-        "decisions": [dict(d, answer=given.get(d["key"]), waiting=waiting(d, done, dead),
+        "decisions": [dict(d, answer=given.get(d["key"]), answer_open=d["key"] in opened,
+                           waiting=waiting(d, done, dead),
                            locked=bool(waiting(d, done, dead)),
                            waiting_labels=[labels[n] for n in waiting(d, done, dead)])
                       for d in spec["decisions"]],
@@ -275,15 +286,20 @@ def state(spec, directory):
 
 
 def record(spec, directory, key, value):
-    """Writes an answer; True when accepted. With options only one of them is accepted, and a decision
-    that waits for a task refuses."""
+    """Writes an answer; True when accepted. A decision with options takes one of them, or any other text
+    as an open answer (at most OPEN_ANSWER_MAX characters), marked `aberta` in the file. A decision that
+    waits for a task refuses."""
     by = {d["key"]: d for d in spec["decisions"]}
     value = " ".join(str(value).split())
-    if key not in by or not value or (by[key]["options"] and value not in by[key]["options"]):
+    if key not in by or not value:
+        return False
+    opened = bool(by[key]["options"]) and value not in by[key]["options"]
+    if opened and len(value) > OPEN_ANSWER_MAX:
         return False
     if waiting(by[key], results(directory, spec["session"]), dead_tasks(spec, answers(spec, directory))):
         return False
-    append(Path(directory) / ANSWERS_NAME, f"{spec['session']} {key}={value}\t{_now()}\n")
+    mark = f"\t{OPEN_MARK}" if opened else ""
+    append(Path(directory) / ANSWERS_NAME, f"{spec['session']} {key}={value}\t{_now()}{mark}\n")
     return True
 
 

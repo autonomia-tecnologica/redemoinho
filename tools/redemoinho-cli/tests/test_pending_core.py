@@ -234,8 +234,26 @@ class AfterGate(Folder):
         self.assertFalse(core.record(self.spec, self.dir, "nome", "   "))
         self.line("2000-01-01T00:00:00Z", "gitleaks")
         self.line("2000-01-01T00:00:01Z", "pii")
-        self.assertFalse(core.record(self.spec, self.dir, "revisao", "talvez"))
+        self.assertFalse(core.record(self.spec, self.dir, "revisao", "x" * (core.OPEN_ANSWER_MAX + 1)))
         self.assertFalse(self.answers.exists())
+        self.assertTrue(core.record(self.spec, self.dir, "revisao", "talvez"))      # an open answer, see OpenAnswer
+        self.assertTrue(self.answers.read_text(encoding="utf-8").endswith("\taberta\n"))
+
+    def test_open_answer_is_marked_and_listed_by_its_own_flag(self):
+        spec = {"session": "sess-3", "tasks": [], "decisions": [
+            {"key": "cor", "options": ["azul", "verde"], "after": [], "bad": []}]}
+        self.assertTrue(core.record(spec, self.dir, "cor", "amarelo queimado"))
+        self.assertTrue(core.record(spec, self.dir, "cor", "verde"))
+        lines = self.answers.read_text(encoding="utf-8").splitlines()
+        self.assertRegex(lines[0], r"^sess-3 cor=amarelo queimado\t\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\taberta$")
+        self.assertRegex(lines[1], r"^sess-3 cor=verde\t\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        given, opened = core._settle(spec, self.dir)
+        self.assertEqual((given, opened), ({"cor": "verde"}, set()))       # the last line wins, an option
+        self.assertTrue(core.record(spec, self.dir, "cor", "amarelo queimado"))
+        self.assertEqual(core._settle(spec, self.dir), ({"cor": "amarelo queimado"}, {"cor"}))
+        self.assertFalse(core.record(spec, self.dir, "cor", "   "))
+        self.assertFalse(core.record(spec, self.dir, "cor", "x" * (core.OPEN_ANSWER_MAX + 1)))
+        self.assertGreater(core.last_activity(self.dir, "sess-3", self.dir / "none.json"), 0)   # stamp read
 
     def test_files_are_born_private(self):
         core.record(self.spec, self.dir, "nome", "x")

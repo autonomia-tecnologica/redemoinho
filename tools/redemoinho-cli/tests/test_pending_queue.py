@@ -156,9 +156,10 @@ class EntriesTest(QueueFixture):
         state = pending.read_state(self.path).state
         self.assertFalse(ready_to_close(state))
         self.assertTrue(pending.record_answer(self.path, "diff", "pedir mudança"))
-        self.assertFalse(pending.record_answer(self.path, "diff", "talvez"))
+        self.assertTrue(pending.record_answer(self.path, "diff", "talvez"))       # an open answer counts too
+        self.assertTrue(pending.read_state(self.path).state["decisions"][0]["answer_open"])
         event = session_event(pending.read_state(self.path).state, {})
-        self.assertEqual(event, ("answered", ("diff", "pedir mudança")))
+        self.assertEqual(event, ("answered", ("diff", "talvez")))
 
     def test_texts_show_position_kind_why_and_order(self):
         state = pending.read_state(self.path).state

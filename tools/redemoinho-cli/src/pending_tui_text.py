@@ -103,7 +103,8 @@ def decision_parts(item, state, failed=(), option=None, with_links=True):
         parts.append(("✘ " + t("pending.decision.failed", answer=item["answer"]) + "\n", "bad", True))
         parts.append((t("pending.decision.failed_hint"), "warn", False))
     elif item.get("answer"):
-        parts.append(("✔ " + t("pending.answered", answer=item["answer"]), "ok", False))
+        shown = "pending.answered_open" if item.get("answer_open") else "pending.answered"
+        parts.append(("✔ " + t(shown, answer=item["answer"]), "ok", False))
     if item.get("answer"):
         dropped = _labels(state, rel.discards(state, item["key"], item["answer"]))
         if dropped:
