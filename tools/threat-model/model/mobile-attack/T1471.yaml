@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1471
   applicability: applicable
-  reason: ransomware cifra dados do celular

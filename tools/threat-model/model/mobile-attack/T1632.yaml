@@ -4,7 +4,5 @@ domain: mobile-attack
 entries:
 - id: T1632
   applicability: applicable
-  reason: subverter controles de confiança no Android (CA de usuário, assinatura)
 - id: T1632.001
   applicability: applicable
-  reason: alterar política de assinatura de código em Android adulterado

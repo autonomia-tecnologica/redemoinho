@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1195
   applicability: applicable
-  reason: pacotes Arch/AUR, imagens Docker, Actions e dependências entram no ambiente
 - id: T1195.001
   applicability: applicable
-  reason: dependências de desenvolvimento (pip, Gradle, AUR, Actions) e o agente de IA rodam no desktop
 - id: T1195.002
   applicability: applicable
-  reason: software de terceiros (pacman, imagens com tag) pode vir adulterado do upstream
 - id: T1195.003
   applicability: applicable
-  reason: hardware do desktop, NAS e aparelhos de rede pode vir adulterado; pouco controlável pelo estado (dúvida)

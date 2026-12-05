@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1102
   applicability: applicable
-  reason: C2 por serviço web legítimo (GitHub, ntfy público) dos hosts
 - id: T1102.001
   applicability: applicable
-  reason: resolvedor de dead drop em serviço web
 - id: T1102.002
   applicability: applicable
-  reason: comunicação bidirecional por serviço web
 - id: T1102.003
   applicability: applicable
-  reason: comunicação de mão única por serviço web

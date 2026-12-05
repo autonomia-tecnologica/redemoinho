@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1495
   applicability: applicable
-  reason: corromper firmware dos hosts ou do roteador; firmware sem estado (lacuna)

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1603
   applicability: applicable
-  reason: tarefas agendadas (WorkManager, AlarmManager) no Android; o painel usa trabalho em segundo plano

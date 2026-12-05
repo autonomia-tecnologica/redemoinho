@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1528
   applicability: applicable
-  reason: roubar token de app (OAuth do app de alertas, token do GitHub, Cloudflare, ntfy)

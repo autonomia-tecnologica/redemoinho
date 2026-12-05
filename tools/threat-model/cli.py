@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Command line of the threat model: `fetch`, `import` and `validate`.
+"""Command line of the threat model: `fetch`, `import`, `validate`, `triage`, `evaluate`, `report`.
 
     python3 tools/threat-model/cli.py fetch      # download the pinned STIX (idempotent)
     python3 tools/threat-model/cli.py import     # STIX -> catalog/<domain>/ (or --check)
     python3 tools/threat-model/cli.py validate   # state sources and model files
     python3 tools/threat-model/cli.py validate --complete   # also every catalog entry triaged
     python3 tools/threat-model/cli.py triage     # count of catalog entries per applicability
+    python3 tools/threat-model/cli.py evaluate   # JSON of the state evaluator, per technique
+    python3 tools/threat-model/cli.py report     # pt-BR report from state and translations
 
-Paths default to this repository (deps file, `frameworks/`, `catalog/`, `model/`) and can be
-overridden by argument; nothing of the demand is fixed in code.
+Paths default to this repository (deps file, `frameworks/`, `catalog/`, `model/`, `i18n/`) and
+can be overridden by argument; nothing of the demand is fixed in code.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -22,7 +25,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from threatmodel import fetch, importer  # noqa: E402
+from threatmodel import fetch, i18n, importer, indicators, report  # noqa: E402
 from threatmodel.coverage import triage_counts, triage_problems  # noqa: E402
 from threatmodel.pins import PinError, load_pins  # noqa: E402
 from threatmodel.schema import CatalogIndex, model_problems, sources_used  # noqa: E402
@@ -54,6 +57,19 @@ def _parser() -> argparse.ArgumentParser:
     tri = sub.add_parser("triage", help="contagem das entradas do catálogo por aplicabilidade")
     tri.add_argument("--catalog", type=Path, default=HERE / "catalog")
     tri.add_argument("--model", type=Path, default=HERE / "model")
+    ev = sub.add_parser("evaluate", help="JSON do levantador determinístico, por técnica")
+    ev.add_argument("--root", type=Path, default=ROOT)
+    ev.add_argument("--sources", type=Path, default=HERE / "state-sources.yaml")
+    ev.add_argument("--catalog", type=Path, default=HERE / "catalog")
+    ev.add_argument("--model", type=Path, default=HERE / "model")
+    ev.add_argument("--out", type=Path, default=None)
+    rep = sub.add_parser("report", help="relatório em pt-BR gerado do estado e das traduções")
+    rep.add_argument("--root", type=Path, default=ROOT)
+    rep.add_argument("--sources", type=Path, default=HERE / "state-sources.yaml")
+    rep.add_argument("--catalog", type=Path, default=HERE / "catalog")
+    rep.add_argument("--model", type=Path, default=HERE / "model")
+    rep.add_argument("--i18n", type=Path, default=HERE / "i18n" / "pt-BR.yaml")
+    rep.add_argument("--out", type=Path, default=None)
     return parser
 
 
@@ -90,6 +106,43 @@ def _triage(args: argparse.Namespace) -> list[str]:
     return lines
 
 
+def _evaluate(args: argparse.Namespace) -> str:
+    built = report.build(args.root, args.catalog, args.model, args.sources)
+    payload = {
+        "domains": {
+            domain: {
+                "entries": {
+                    ident: {
+                        **result,
+                        "counted": indicators.is_counted(ident, data["catalog"]),
+                    }
+                    for ident, result in data["entries"].items()
+                },
+                "summary": built["summaries"][domain],
+            }
+            for domain, data in built["domains"].items()
+        },
+        "summary": built["total"],
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def _report(args: argparse.Namespace) -> list[str]:
+    raw = yaml.safe_load(args.i18n.read_text(encoding="utf-8"))
+    problems = i18n.shape_problems(raw)
+    if problems:
+        return problems
+    translations = i18n.load(args.i18n)
+    missing = i18n.translation_problems(args.catalog, args.model, translations)
+    if missing:
+        return [f"{args.i18n.name}: {problem}" for problem in missing]
+    text = report.render(args.root, args.catalog, args.model, args.sources, translations)
+    if args.out is not None:
+        args.out.write_text(text, encoding="utf-8")
+        return [f"relatório em {args.out}"]
+    return text.rstrip("\n").splitlines()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -105,6 +158,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "triage":
             lines = _triage(args)
             status = 0
+        elif args.command == "evaluate":
+            lines = _evaluate(args).rstrip("\n").splitlines()
+            status = 0
+        elif args.command == "report":
+            lines = _report(args)
+            status = 1 if any(
+                "sem tradução" in line or line.startswith("i18n:") for line in lines
+            ) else 0
         else:
             lines = _validate(args)
             status = 1 if lines else 0

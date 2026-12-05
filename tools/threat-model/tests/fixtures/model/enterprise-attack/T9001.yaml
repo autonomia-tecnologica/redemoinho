@@ -4,12 +4,9 @@ domain: enterprise-attack
 entries:
   - id: T9001
     applicability: applicable
-    reason: o serviço exposto pela VPS é alcançável da internet
-    procedures: o adversário usa uma credencial vazada no login exposto
     protectable: true
     mitigations:
       - id: M9001
-        how: todo serviço com rota pede login no Authelia
         rule:
           all:
             - check: yaml_value
@@ -23,16 +20,13 @@ entries:
               expect: present
     detection:
       data_components: [DC9001]
-      how: o log de acesso do Caddy alimenta o fail2ban
       rule:
         check: file_exists
         path: hosts/vps/host/fail2ban/jail.local
   - id: T9001.001
     applicability: uncontrollable
-    reason: a varredura vem de fora e não depende do estado
     reduce:
-      - how: não publicar registro DNS por serviço
-        rule:
+      - rule:
           check: source
           id: cloudflare-dns
     gaps:

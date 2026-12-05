@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1661
   applicability: applicable
-  reason: app legítimo que vira malicioso numa atualização (versionamento)

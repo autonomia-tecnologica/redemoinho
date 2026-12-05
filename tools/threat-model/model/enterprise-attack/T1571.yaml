@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1571
   applicability: applicable
-  reason: porta não padrão para C2 a partir dos hosts

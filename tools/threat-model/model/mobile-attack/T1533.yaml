@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1533
   applicability: applicable
-  reason: dados locais do Android

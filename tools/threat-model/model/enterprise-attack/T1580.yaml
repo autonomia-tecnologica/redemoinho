@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1580
   applicability: applicable
-  reason: 'análogo: descobrir a infra pelo painel da VPS; dúvida: ATT&CK mira AWS/Azure/GCP'

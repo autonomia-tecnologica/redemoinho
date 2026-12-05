@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1074
   applicability: applicable
-  reason: preparar dados coletados antes de sair nos hosts
 - id: T1074.001
   applicability: applicable
-  reason: preparação local de dados em Linux
 - id: T1074.002
   applicability: applicable
-  reason: preparação remota de dados no NAS a partir de outro host

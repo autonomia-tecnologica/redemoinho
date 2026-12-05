@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1530
   applicability: applicable
-  reason: dados no B2 (backup) lidos com a chave roubada; o lado do B2 não é estado (parcial)

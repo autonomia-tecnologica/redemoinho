@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1509
   applicability: applicable
-  reason: porta não padrão para C2 no celular

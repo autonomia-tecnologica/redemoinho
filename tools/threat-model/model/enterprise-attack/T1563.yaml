@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1563
   applicability: applicable
-  reason: sequestro de sessão remota (SSH ControlMaster) entre hosts
 - id: T1563.001
   applicability: applicable
-  reason: sequestro do socket do ControlMaster e do agente SSH no desktop
 - id: T1563.002
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)

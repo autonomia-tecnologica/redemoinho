@@ -4,25 +4,17 @@ domain: enterprise-attack
 entries:
 - id: T1608
   applicability: uncontrollable
-  reason: preparação de capacidade em infra do adversário é externa
 - id: T1608.001
   applicability: uncontrollable
-  reason: 'upload de malware em infra externa; reduzível: dependência só com pin e hash (deps/)'
 - id: T1608.002
   applicability: uncontrollable
-  reason: upload de ferramenta em infra externa
 - id: T1608.003
   applicability: uncontrollable
-  reason: certificado instalado em infra do adversário é externo
 - id: T1608.004
   applicability: uncontrollable
-  reason: 'site de drive-by é externo; reduzível: AdGuard e navegador atualizado no desktop'
 - id: T1608.005
   applicability: uncontrollable
-  reason: 'link de destino é externo; reduzível: passkey do admin contra página falsa'
 - id: T1608.006
   applicability: uncontrollable
-  reason: envenenamento de SEO é externo
 - id: T1608.007
   applicability: uncontrollable
-  reason: 'envenenamento de resultado de IA é externo; reduzível: harness com allowlist e dependência só aprovada em deps/'

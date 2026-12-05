@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1407
   applicability: applicable
-  reason: baixar código em tempo de execução no Android; os APKs da suíte não carregam código dinâmico

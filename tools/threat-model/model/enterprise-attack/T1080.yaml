@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1080
   applicability: applicable
-  reason: conteúdo compartilhado (pasta Biblioteca do Syncthing, repo git no NAS) contaminado

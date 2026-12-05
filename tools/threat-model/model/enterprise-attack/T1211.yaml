@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1211
   applicability: applicable
-  reason: exploit para fugir de defesas (fail2ban, firewall, AppArmor) em Linux

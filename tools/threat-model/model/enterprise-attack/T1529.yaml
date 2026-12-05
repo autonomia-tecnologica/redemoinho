@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1529
   applicability: applicable
-  reason: desligar ou reiniciar hosts; o NAS pede senha do LUKS no boot

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1453
   applicability: applicable
-  reason: abuso de acessibilidade no Android

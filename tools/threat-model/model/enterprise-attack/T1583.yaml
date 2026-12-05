@@ -4,28 +4,19 @@ domain: enterprise-attack
 entries:
 - id: T1583
   applicability: uncontrollable
-  reason: infraestrutura do adversário, fora do ambiente
 - id: T1583.001
   applicability: uncontrollable
-  reason: 'domínio do adversário (typosquat) é externo; reduzível: passkey no Authelia contra página falsa'
 - id: T1583.002
   applicability: uncontrollable
-  reason: 'DNS do adversário é externo; reduzível: AdGuard com upstream fixo (Quad9 com DoT)'
 - id: T1583.003
   applicability: uncontrollable
-  reason: VPS do adversário é externa
 - id: T1583.004
   applicability: uncontrollable
-  reason: servidor do adversário é externo
 - id: T1583.005
   applicability: uncontrollable
-  reason: 'botnet do adversário é externa; reduzível: rate limit e fail2ban na borda'
 - id: T1583.006
   applicability: uncontrollable
-  reason: serviço web do adversário é externo
 - id: T1583.007
   applicability: uncontrollable
-  reason: serverless do adversário é externo
 - id: T1583.008
   applicability: uncontrollable
-  reason: 'malvertising é externo; reduzível: AdGuard bloqueia anúncios na LAN'

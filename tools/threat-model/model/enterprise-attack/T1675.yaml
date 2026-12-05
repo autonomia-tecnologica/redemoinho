@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1675
   applicability: not_applicable
-  reason: sem ESXi no ambiente

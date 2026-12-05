@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1513
   applicability: applicable
-  reason: captura de tela no Android (MediaProjection)

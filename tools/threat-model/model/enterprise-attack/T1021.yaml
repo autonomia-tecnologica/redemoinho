@@ -4,28 +4,19 @@ domain: enterprise-attack
 entries:
 - id: T1021
   applicability: applicable
-  reason: serviços remotos (SSH, VNC, Sunshine) entre os hosts da casa
 - id: T1021.001
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1021.002
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1021.003
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1021.004
   applicability: applicable
-  reason: SSH entre desktop, NAS e VPS pela tailnet
 - id: T1021.005
   applicability: applicable
-  reason: 'VNC e desktop remoto: Sunshine na LAN e console VNC da VPS'
 - id: T1021.006
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1021.007
   applicability: applicable
-  reason: 'serviços de nuvem do dono acessados com credencial roubada; dúvida: contas indefinidas'
 - id: T1021.008
   applicability: applicable
-  reason: 'console direto da VPS pelo painel do provedor; dúvida: conta do provedor indefinida'

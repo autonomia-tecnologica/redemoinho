@@ -4,16 +4,11 @@ domain: enterprise-attack
 entries:
 - id: T1557
   applicability: applicable
-  reason: adversário no meio na LAN, na rede Wi-Fi ou fora de casa
 - id: T1557.001
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1557.002
   applicability: applicable
-  reason: envenenamento ARP na LAN da casa
 - id: T1557.003
   applicability: applicable
-  reason: DHCP falso na LAN da casa
 - id: T1557.004
   applicability: applicable
-  reason: Wi-Fi gêmeo malicioso contra a rede da casa ou o celular fora dela

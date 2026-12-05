@@ -4,7 +4,5 @@ domain: mobile-attack
 entries:
 - id: T1626
   applicability: applicable
-  reason: abuso de mecanismo de elevação no Android
 - id: T1626.001
   applicability: applicable
-  reason: permissão de administrador de dispositivo concedida a app malicioso

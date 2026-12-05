@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1105
   applicability: applicable
-  reason: baixar ferramenta para os hosts; a saída não é filtrada

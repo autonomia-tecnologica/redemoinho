@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1125
   applicability: applicable
-  reason: 'captura de vídeo pela webcam do desktop; suposição: há webcam'

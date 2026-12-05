@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1616
   applicability: applicable
-  reason: controle de chamadas no Android

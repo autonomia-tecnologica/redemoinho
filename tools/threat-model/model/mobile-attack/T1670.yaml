@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1670
   applicability: applicable
-  reason: solução de virtualização (app que roda apps em contêiner virtual) no Android

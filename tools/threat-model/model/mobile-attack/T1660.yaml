@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1660
   applicability: applicable
-  reason: phishing por SMS, mensageiro ou e-mail no celular

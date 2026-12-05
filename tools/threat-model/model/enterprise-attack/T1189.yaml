@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1189
   applicability: applicable
-  reason: navegador do desktop e WebView do celular visitam sites; drive-by atinge o usuário Linux

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1535
   applicability: not_applicable
-  reason: sem nuvem IaaS com regiões (AWS/Azure/GCP); a VPS é uma máquina só

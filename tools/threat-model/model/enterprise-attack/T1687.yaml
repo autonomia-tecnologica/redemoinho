@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1687
   applicability: applicable
-  reason: exploit para desligar defesa em Linux

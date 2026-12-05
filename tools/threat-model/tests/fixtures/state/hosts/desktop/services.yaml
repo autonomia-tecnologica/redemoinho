@@ -1,0 +1,5 @@
+services:
+  - name: painel
+    login: authelia
+  - name: metrics
+    login: authelia

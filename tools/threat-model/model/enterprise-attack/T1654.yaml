@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1654
   applicability: applicable
-  reason: ler logs (journald, Caddy, Authelia) para mapear o ambiente

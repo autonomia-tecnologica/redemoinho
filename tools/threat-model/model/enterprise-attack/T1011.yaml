@@ -4,7 +4,5 @@ domain: enterprise-attack
 entries:
 - id: T1011
   applicability: applicable
-  reason: exfiltração por outro meio de rede (Wi-Fi, Bluetooth) a partir do desktop ou NAS
 - id: T1011.001
   applicability: applicable
-  reason: 'exfiltração por Bluetooth do desktop; suposição: o desktop tem Bluetooth'

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -66,6 +67,20 @@ class RepoTriage(unittest.TestCase):
             self.skipTest("catálogo ainda não importado")
         problems = triage_problems(catalog, model)
         self.assertFalse(problems, f"{len(problems)} entradas sem triagem: {problems[:5]}")
+
+    def test_triage_counts_are_preserved_after_the_state_migration(self):
+        catalog, model = TOOL / "catalog", TOOL / "model"
+        if not catalog.is_dir():
+            self.skipTest("catálogo ainda não importado")
+        counts = triage_counts(catalog, model)
+        combined = Counter()
+        for domain in counts.values():
+            combined.update(domain)
+        self.assertEqual(
+            {state: combined[state] for state in ("applicable", "not_applicable", "uncontrollable")},
+            {"applicable": 529, "not_applicable": 202, "uncontrollable": 100},
+        )
+        self.assertEqual(sum(combined.values()), 831)
 
 
 if __name__ == "__main__":

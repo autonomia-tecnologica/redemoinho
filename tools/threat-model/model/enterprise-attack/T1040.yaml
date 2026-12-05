@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1040
   applicability: applicable
-  reason: captura de tráfego na LAN, no host ou no roteador

@@ -4,46 +4,31 @@ domain: enterprise-attack
 entries:
 - id: T1564
   applicability: applicable
-  reason: esconder artefatos em Linux
 - id: T1564.001
   applicability: applicable
-  reason: arquivos e pastas ocultos (ponto) em Linux
 - id: T1564.002
   applicability: applicable
-  reason: usuário oculto (UID baixo, sem shell listado) em Linux
 - id: T1564.003
   applicability: applicable
-  reason: 'janela oculta no desktop Sway; dúvida: pouco relevante em Wayland'
 - id: T1564.004
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1564.005
   applicability: applicable
-  reason: sistema de arquivos oculto (loop, partição) em Linux
 - id: T1564.006
   applicability: applicable
-  reason: VM ou container escondido (QEMU, Docker) nos hosts
 - id: T1564.007
   applicability: not_applicable
-  reason: sem Office/VBA no ambiente
 - id: T1564.008
   applicability: applicable
-  reason: 'filtro do Thunderbird ou do provedor pode esconder e-mail de alerta; dúvida: provedor fora do repo'
 - id: T1564.009
   applicability: not_applicable
-  reason: só macOS no ATT&CK; não há macOS no ambiente
 - id: T1564.010
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1564.011
   applicability: applicable
-  reason: ignorar interrupções (nohup, trap) em Linux
 - id: T1564.012
   applicability: applicable
-  reason: exclusão de caminho em ferramenta de defesa (scan, monitor) em Linux
 - id: T1564.013
   applicability: applicable
-  reason: bind mount para esconder processo em Linux
 - id: T1564.014
   applicability: applicable
-  reason: atributos estendidos para esconder dado em Linux

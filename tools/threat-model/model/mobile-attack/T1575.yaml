@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1575
   applicability: applicable
-  reason: API nativa (JNI) disponível a apps Android

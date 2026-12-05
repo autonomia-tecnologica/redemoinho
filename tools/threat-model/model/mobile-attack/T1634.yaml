@@ -4,7 +4,5 @@ domain: mobile-attack
 entries:
 - id: T1634
   applicability: not_applicable
-  reason: só iOS no ATT&CK; o celular da casa é Android
 - id: T1634.001
   applicability: not_applicable
-  reason: só iOS no ATT&CK; o celular da casa é Android

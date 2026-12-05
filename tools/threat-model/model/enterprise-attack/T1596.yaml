@@ -4,19 +4,13 @@ domain: enterprise-attack
 entries:
 - id: T1596
   applicability: uncontrollable
-  reason: 'bases técnicas públicas ficam fora do ambiente; reduzível: valores da casa só na instância'
 - id: T1596.001
   applicability: uncontrollable
-  reason: 'DNS passivo é externo; reduzível: menos registros públicos (zonas da Cloudflare indefinidas, item 416)'
 - id: T1596.002
   applicability: uncontrollable
-  reason: 'WHOIS é externo; reduzível: privacidade no registrador (suposição, conta fora do repo)'
 - id: T1596.003
   applicability: uncontrollable
-  reason: 'Certificate Transparency expõe os nomes dos certificados; reduzível: certificado curinga em vez de um por serviço'
 - id: T1596.004
   applicability: uncontrollable
-  reason: dados de CDN são externos; o repo diz que a Cloudflare é usada sem proxy, só como DNS
 - id: T1596.005
   applicability: uncontrollable
-  reason: 'bases de varredura (Shodan e afins) são externas; reduzível: superfície mínima da borda'

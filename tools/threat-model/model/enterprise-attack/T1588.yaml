@@ -4,25 +4,17 @@ domain: enterprise-attack
 entries:
 - id: T1588
   applicability: uncontrollable
-  reason: obtenção de capacidade é do adversário
 - id: T1588.001
   applicability: uncontrollable
-  reason: malware obtido pelo adversário é externo
 - id: T1588.002
   applicability: uncontrollable
-  reason: ferramenta obtida pelo adversário é externa
 - id: T1588.003
   applicability: uncontrollable
-  reason: 'certificado de assinatura obtido é externo; reduzível: package id fixo e assinatura própria no APK'
 - id: T1588.004
   applicability: uncontrollable
-  reason: 'certificado obtido pelo adversário é externo; reduzível: Let''s Encrypt via DNS-01 com token restrito'
 - id: T1588.005
   applicability: uncontrollable
-  reason: 'exploit obtido é externo; reduzível: versões fixas e atualização automática na VPS'
 - id: T1588.006
   applicability: uncontrollable
-  reason: 'conhecimento de vulnerabilidade é externo; reduzível: acompanhar CVE das versões fixadas'
 - id: T1588.007
   applicability: uncontrollable
-  reason: IA usada pelo adversário é externa

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1609
   applicability: applicable
-  reason: comando administrativo em containers (docker exec) no NAS e na VPS

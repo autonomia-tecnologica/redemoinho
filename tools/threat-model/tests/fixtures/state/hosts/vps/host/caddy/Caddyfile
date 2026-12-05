@@ -1,0 +1,5 @@
+painel.example {
+	handle /api/* {
+		forward_auth 127.0.0.1:9091
+	}
+}

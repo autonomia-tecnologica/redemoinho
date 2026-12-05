@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1426
   applicability: applicable
-  reason: informação do sistema do Android

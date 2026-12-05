@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1006
   applicability: not_applicable
-  reason: acesso direto a volume no ATT&CK só para Windows e aparelhos de rede; nos hosts Linux o equivalente exige root e cai em outras técnicas

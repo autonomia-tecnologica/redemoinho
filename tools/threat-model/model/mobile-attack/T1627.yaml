@@ -4,7 +4,5 @@ domain: mobile-attack
 entries:
 - id: T1627
   applicability: applicable
-  reason: guardrails de execução em malware Android
 - id: T1627.001
   applicability: applicable
-  reason: geofencing em malware Android

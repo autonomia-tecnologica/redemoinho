@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1489
   applicability: applicable
-  reason: parar serviços (Docker, Caddy, Authelia) nos hosts

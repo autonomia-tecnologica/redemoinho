@@ -4,13 +4,9 @@ domain: mobile-attack
 entries:
 - id: T1481
   applicability: applicable
-  reason: C2 por serviço web legítimo a partir do celular
 - id: T1481.001
   applicability: applicable
-  reason: dead drop resolver a partir do celular
 - id: T1481.002
   applicability: applicable
-  reason: comunicação bidirecional por serviço web no celular
 - id: T1481.003
   applicability: applicable
-  reason: comunicação de mão única por serviço web no celular

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1464
   applicability: uncontrollable
-  reason: 'interferência de rádio e negação de rede de celular vêm de fora; reduzível: alerta por mais de um canal (desktop e celular)'

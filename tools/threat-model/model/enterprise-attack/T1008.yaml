@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1008
   applicability: applicable
-  reason: canais de reserva de C2 a partir dos hosts

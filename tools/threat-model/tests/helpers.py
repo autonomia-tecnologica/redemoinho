@@ -11,6 +11,8 @@ REPO = TOOL.parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 STIX = FIXTURES / "stix" / "minimal-attack.json"
 MODEL = FIXTURES / "model"
+STATE = FIXTURES / "state"
+I18N = FIXTURES / "i18n" / "pt-BR.yaml"
 
 if str(TOOL) not in sys.path:
     sys.path.insert(0, str(TOOL))

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1414
   applicability: applicable
-  reason: área de transferência do Android

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1651
   applicability: applicable
-  reason: 'console da VPS (VNC do provedor) executa comando na máquina; dúvida: conta do provedor indefinida no repo'

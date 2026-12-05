@@ -4,16 +4,11 @@ domain: enterprise-attack
 entries:
 - id: T1566
   applicability: applicable
-  reason: phishing mira o dono, que tem acesso admin a tudo
 - id: T1566.001
   applicability: applicable
-  reason: anexo malicioso aberto no desktop Linux (documento, script)
 - id: T1566.002
   applicability: applicable
-  reason: link de phishing para página falsa do Authelia ou de provedor
 - id: T1566.003
   applicability: applicable
-  reason: 'phishing por mensageiro/rede social atinge o dono; suposição: há mensageiros no desktop e celular'
 - id: T1566.004
   applicability: applicable
-  reason: phishing por voz para obter código de 2FA ou recuperação de conta de provedor

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1531
   applicability: applicable
-  reason: remover acesso às contas (Authelia, provedores, tailnet)

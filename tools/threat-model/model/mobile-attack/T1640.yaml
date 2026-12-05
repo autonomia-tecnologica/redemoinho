@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1640
   applicability: applicable
-  reason: remover acesso às contas do celular (trocar senha, PIN)

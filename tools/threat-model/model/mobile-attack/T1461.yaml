@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1461
   applicability: applicable
-  reason: celular perdido ou roubado com desbloqueio burlado; configuração do celular indefinida (lacuna)

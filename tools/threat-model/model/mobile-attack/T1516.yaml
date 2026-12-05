@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1516
   applicability: applicable
-  reason: injeção de entrada por acessibilidade no Android

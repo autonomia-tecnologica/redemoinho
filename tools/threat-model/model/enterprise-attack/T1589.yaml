@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1589
   applicability: uncontrollable
-  reason: 'coleta externa de identidade, feita fora do ambiente; reduzível: repo público sem nome, e-mail nem usuário real (pii-scan, instância privada)'
 - id: T1589.001
   applicability: uncontrollable
-  reason: 'vazamento de credencial ocorre fora do ambiente; reduzível: senha única no Vaultwarden, 2FA no Authelia, gitleaks no repo'
 - id: T1589.002
   applicability: uncontrollable
-  reason: 'coleta externa de e-mail; reduzível: repo público sem e-mail do dono (pii-scan)'
 - id: T1589.003
   applicability: uncontrollable
-  reason: 'coleta externa de nomes; reduzível: repo e docs sem nome de pessoa'

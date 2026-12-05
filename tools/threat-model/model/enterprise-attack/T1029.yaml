@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1029
   applicability: applicable
-  reason: transferência agendada (timer) a partir dos hosts

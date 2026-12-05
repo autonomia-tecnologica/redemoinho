@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1199
   applicability: applicable
-  reason: relação de confiança com provedores (VPS, Cloudflare, B2, GitHub) e com o grupo guest da tailnet

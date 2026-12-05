@@ -4,22 +4,15 @@ domain: enterprise-attack
 entries:
 - id: T1553
   applicability: applicable
-  reason: subverter controles de confiança em Linux (CA raiz, assinatura de pacote)
 - id: T1553.001
   applicability: not_applicable
-  reason: só macOS no ATT&CK; não há macOS no ambiente
 - id: T1553.002
   applicability: not_applicable
-  reason: só Windows e macOS no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1553.003
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1553.004
   applicability: applicable
-  reason: instalar CA raiz no desktop, nos hosts ou no celular; o ambiente já tem CA própria de aparelhos
 - id: T1553.005
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1553.006
   applicability: not_applicable
-  reason: só Windows e macOS no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1646
   applicability: applicable
-  reason: exfiltração pelo canal de C2 no celular

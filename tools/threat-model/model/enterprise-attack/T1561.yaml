@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1561
   applicability: applicable
-  reason: apagar discos do NAS e do desktop
 - id: T1561.001
   applicability: applicable
-  reason: apagar conteúdo do disco
 - id: T1561.002
   applicability: applicable
-  reason: apagar estrutura do disco (cabeçalho LUKS, tabela de partição)

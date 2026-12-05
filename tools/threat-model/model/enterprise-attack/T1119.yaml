@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1119
   applicability: applicable
-  reason: coleta automatizada nos hosts Linux

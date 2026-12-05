@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1537
   applicability: applicable
-  reason: 'copiar dados para conta de nuvem do adversário (B2, rclone); dúvida: conta indefinida'

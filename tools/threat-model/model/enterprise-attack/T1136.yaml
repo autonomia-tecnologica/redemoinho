@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1136
   applicability: applicable
-  reason: criar conta local, no Authelia ou na tailnet dá persistência
 - id: T1136.001
   applicability: applicable
-  reason: contas locais nos hosts Linux (cloud-init cria o admin da VPS)
 - id: T1136.002
   applicability: not_applicable
-  reason: sem domínio Active Directory/LDAP; o Authelia usa arquivo de usuários
 - id: T1136.003
   applicability: applicable
-  reason: 'conta nova em provedor de nuvem/SaaS (Cloudflare, GitHub, B2, VPS); dúvida: contas indefinidas no repo'

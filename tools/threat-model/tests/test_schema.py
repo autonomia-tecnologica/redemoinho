@@ -61,16 +61,16 @@ class ModelSchema(unittest.TestCase):
         doc["entries"].pop()
         self.assertIn("falta T9001.001", " ".join(model_problems(doc, CATALOG)))
 
-    def test_reason_is_required_after_triage(self):
-        problems = model_problems(with_entry(1, reason=""), CATALOG)
-        self.assertIn("entries[1].reason: texto vazio", problems)
+    def test_reason_is_state_of_the_translation_catalog(self):
+        problems = model_problems(with_entry(0, reason="texto em prosa"), CATALOG)
+        self.assertIn("campo desconhecido 'reason'", " ".join(problems))
 
-    def test_pending_needs_no_reason_and_takes_no_analysis(self):
+    def test_pending_takes_no_analysis(self):
         pending = {"id": "T9001.001", "applicability": "pending"}
         doc = copy.deepcopy(EXAMPLE)
         doc["entries"][1] = pending
         self.assertEqual(model_problems(doc, CATALOG), [])
-        doc["entries"][1] = {**pending, "procedures": "x"}
+        doc["entries"][1] = {**pending, "mitigations": []}
         self.assertIn("não leva análise", " ".join(model_problems(doc, CATALOG)))
 
     def test_uncontrollable_stays_out_of_the_count(self):
@@ -82,15 +82,34 @@ class ModelSchema(unittest.TestCase):
         doc = with_entry(0, reduce=EXAMPLE["entries"][1]["reduce"])
         self.assertIn("só para uncontrollable", " ".join(model_problems(doc, CATALOG)))
 
-    def test_not_adopted_mitigation_has_reason_and_no_rule(self):
+    def test_not_adopted_mitigation_is_boolean_and_has_no_rule(self):
         doc = copy.deepcopy(EXAMPLE)
-        doc["entries"][0]["mitigations"][0]["not_adopted"] = "custo maior que o risco"
+        doc["entries"][0]["mitigations"][0]["not_adopted"] = True
         self.assertIn("não adotada não tem regra", " ".join(model_problems(doc, CATALOG)))
+        doc = copy.deepcopy(EXAMPLE)
+        doc["entries"][0]["mitigations"][0] = {"id": "M9001", "not_adopted": "custo alto"}
+        self.assertIn("not_adopted: true", " ".join(model_problems(doc, CATALOG)))
 
     def test_gap_points_to_a_backlog_item(self):
         doc = copy.deepcopy(EXAMPLE)
         doc["entries"][1]["gaps"][0]["backlog"] = "depois"
         self.assertIn("número do item", " ".join(model_problems(doc, CATALOG)))
+
+    def test_decision_is_architect_state_with_reason(self):
+        doc = with_entry(0, decision="mitigated", decision_reason="mitigação suficiente")
+        self.assertEqual(model_problems(doc), [])
+        doc = with_entry(0, decision="talvez", decision_reason="x")
+        self.assertIn("decision", " ".join(model_problems(doc)))
+        doc = with_entry(0, decision="mitigated", decision_reason="")
+        self.assertIn("decision_reason: texto vazio", " ".join(model_problems(doc)))
+        doc = with_entry(0, decision_reason="sem decisão")
+        self.assertIn("sem 'decision'", " ".join(model_problems(doc)))
+
+    def test_decision_only_on_counted_applicable_entry(self):
+        doc = with_entry(0, decision="mitigated", decision_reason="x")
+        self.assertIn("decisão é da subtécnica", " ".join(model_problems(doc, CATALOG)))
+        doc = with_entry(1, decision="mitigated", decision_reason="x")
+        self.assertIn("só de entrada aplicável", " ".join(model_problems(doc, CATALOG)))
 
     def test_unknown_field_and_foreign_id(self):
         doc = with_entry(0, severity="alta")

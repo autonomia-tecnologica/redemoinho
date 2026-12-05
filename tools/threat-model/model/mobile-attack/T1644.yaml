@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1644
   applicability: applicable
-  reason: dados fora de banda (SMS) como canal de C2 no celular

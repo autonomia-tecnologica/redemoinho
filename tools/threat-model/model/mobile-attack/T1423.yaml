@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1423
   applicability: applicable
-  reason: varredura de serviços da LAN e da tailnet a partir do celular

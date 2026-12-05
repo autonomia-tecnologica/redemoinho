@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1697
   applicability: applicable
-  reason: 'senha de app (token de app do GitHub, senha de app de e-mail) do dono; dúvida: contas indefinidas'

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1577
   applicability: applicable
-  reason: APK de app legítimo reempacotado com código malicioso

@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1484
   applicability: applicable
-  reason: 'análogo: alterar a política do Authelia ou a ACL da tailnet; dúvida: ATT&CK mira AD/Entra'
 - id: T1484.001
   applicability: not_applicable
-  reason: sem Group Policy (Active Directory) no ambiente
 - id: T1484.002
   applicability: applicable
-  reason: 'análogo: confiança do Headscale no OIDC do Authelia; dúvida: ATT&CK mira federação de domínio'

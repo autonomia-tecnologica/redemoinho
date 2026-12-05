@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1030
   applicability: applicable
-  reason: limite de tamanho por transferência para fugir de alerta

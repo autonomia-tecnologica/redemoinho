@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1534
   applicability: applicable
-  reason: 'phishing interno a partir de conta comprometida (ntfy, guest); dúvida: casa com poucas pessoas'

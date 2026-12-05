@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1662
   applicability: applicable
-  reason: destruir dados do celular (wipe)

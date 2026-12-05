@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1611
   applicability: applicable
-  reason: escape de container para o host no NAS e na VPS (grupo docker, socket)

@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1565
   applicability: applicable
-  reason: manipulação de dados nos hosts
 - id: T1565.001
   applicability: applicable
-  reason: alterar dado guardado (backup, repo, cofre)
 - id: T1565.002
   applicability: applicable
-  reason: alterar dado em trânsito (LAN, Wi-Fi)
 - id: T1565.003
   applicability: applicable
-  reason: alterar dado em execução (memória de processo)

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1420
   applicability: applicable
-  reason: listar arquivos no armazenamento do Android

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1456
   applicability: applicable
-  reason: navegador e WebView do celular Android visitam sites
