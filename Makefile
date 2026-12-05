@@ -95,7 +95,7 @@ IMPORT_PATH_tools/atchi/atchi := tools/atchi
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
-.PHONY: help test check lint deps secrets hooks apks $(TEST_TARGETS) \
+.PHONY: help test check lint deps secrets pii hooks apks $(TEST_TARGETS) \
 	test-threat-model threat-model-fetch threat-model-catalog
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
@@ -123,6 +123,7 @@ help:
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
 	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
+	@echo "  pii                      pii-scan estrito: dado pessoal no histórico e na árvore (lento; entra em secrets depois do filtro do histórico)"
 	@echo "  hooks                    liga o pre-commit com gitleaks (F01) neste clone"
 	@echo "  lint                     ruff + shellcheck + mypy (pula ferramenta ausente)"
 	@echo "  check                    secrets + test"
@@ -227,6 +228,11 @@ secrets:
 	else \
 		echo "skip gitleaks (binário ausente)"; \
 	fi
+
+# pii-scan em modo estrito (aviso também barra), com os padrões da pessoa e os embutidos.
+pii:
+	@echo "== pii-scan"
+	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --strict "$(ROOT)"
 
 # Liga o pre-commit versionado (F01) neste clone. O despachante global do git encadeia em
 # `.git/hooks/pre-commit`, entao o link para `.githooks/pre-commit` basta.
