@@ -38,3 +38,11 @@ targets:
     path: ~/.config/environment.d/ssh-agent.conf
     vars:
       SSH_AUTH_SOCK: "${XDG_RUNTIME_DIR}/ssh-agent.socket"
+
+  # Tema do Claude Code. O arquivo ~/.claude/themes/redemoinho.json vem do `redemoinho theme`
+  # (brand/dist/claude); este alvo só seleciona o tema. Não mexe em mais nada do settings.json.
+  - name: claude-theme
+    type: settings_json
+    path: ~/.claude/settings.json
+    vars:
+      theme: "custom:redemoinho"

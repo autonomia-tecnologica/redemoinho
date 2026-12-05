@@ -172,6 +172,15 @@ def load_secrets(manifest: dict) -> dict:
     return yaml.safe_load(proc.stdout) or {}
 
 
+def needs_secrets(pairs) -> bool:
+    """True when any selected target has a var that references the secrets file (`@key`)."""
+    return any(
+        isinstance(raw, str) and raw.startswith("@")
+        for target, _origin in pairs
+        for raw in (target.get("vars") or {}).values()
+    )
+
+
 def resolve_values(raw_vars: dict, secrets: dict) -> dict[str, tuple[object, bool]]:
     """Map var name -> (value, is_secret). '@key' pulls the value from secrets.
 
@@ -376,7 +385,9 @@ def main(argv: list[str]) -> int:
     secrets_manifest = {
         "secrets_file": (instance or {}).get("secrets_file") or public.get("secrets_file", "secrets.enc.yaml")
     }
-    secrets = load_secrets(secrets_manifest)
+    # Decrypt only when a selected target references a secret (`@key`): targets with plain values,
+    # such as the Claude Code settings, must restore on a machine that has no age key yet.
+    secrets = load_secrets(secrets_manifest) if needs_secrets(pairs) else {}
 
     if args.show:
         for t, origin in pairs:

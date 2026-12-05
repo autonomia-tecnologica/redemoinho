@@ -141,6 +141,51 @@ Reinstalar o oh-my-zsh sobrescreve `~/.zshrc`; restaure o link rodando o script 
 arquivo dentro de `home/`, ou mover o próprio `dotfiles/`, exige a mesma re-execução: os ponteiros
 seguem o caminho, não o arquivo.
 
+## Claude Code (`~/.claude`)
+
+Apagar a `~/.claude` e recomeçar é um teste de idempotência do harness. O que volta, e por quem:
+
+| o que | quem recria |
+|---|---|
+| hooks do gate, `permissions.deny` e `sandbox` no `settings.json` | `redemoinho harness update` (passo "Hooks do Claude Code": `redemoinho hooks install`); cria o arquivo se faltar, junta com o que existe e guarda `settings.json.bak-workspace` |
+| harness instalado, `security/`, settings por perfil e o link `~/.local/bin/redemoinho` | `redemoinho harness update` (fora da `~/.claude`) |
+| `CLAUDE.md` global (aponta para o `HARNESS.md`) e os hooks `block-godot-window.py` e `godot-capture-sandbox.sh` | kit público: `home/.claude/`, ligado por `bin/link-configs.sh` |
+| seleção do tema (`theme`) | kit público: alvo `claude-theme` do `env/manifest.yaml`, via `bin/apply-env.py` |
+| arquivo do tema `~/.claude/themes/redemoinho.json` | `redemoinho theme` (gera `brand/dist/` e copia); o update não o cria |
+| preferências, plugins habilitados, marketplaces extras, atribuição de commit e `autoMode` | kit da instância: alvo `claude-settings-prefs` de `instance/dotfiles/env/manifest.yaml` |
+
+O `harness update` com o gate ligado **não** escreve o `CLAUDE.md` (o shim só existe com `manage: false`)
+e **não** instala tema nem hooks próprios. Ele nunca guarda credencial.
+
+Ordem de restauração, numa linha (a pessoa roda; nada disso exige root nem `sops`):
+
+```sh
+bash dotfiles/bin/link-configs.sh --only .claude && python3 dotfiles/bin/apply-env.py --target claude-theme && python3 dotfiles/bin/apply-env.py --target claude-settings-prefs && redemoinho harness update
+```
+
+O arquivo do tema é do `redemoinho theme`, que aplica o tema do desktop inteiro; rode-o à parte se quiser
+o tema do Claude Code de volta. Os dois `apply-env` só trocam as chaves que declaram; `hooks`, `permissions` e `sandbox` do gate ficam
+como estão, e rodar de novo não muda nenhum byte. `--dry-run` mostra o que mudaria. O `apply-env` só
+decifra o cofre quando um alvo escolhido usa `@chave`, então a restauração dispensa a chave age.
+
+Pendente (backlog #435): o hook de bloqueio do Godot não é registrado de novo no `settings.json`
+(o registro é um item de array junto com os do gate; falta uma etapa declarativa de hooks de usuário).
+Até lá, ele volta como arquivo mas fica sem efeito.
+
+### O que não se recupera
+
+Estes itens não vão para o repo (credencial, histórico ou dado de sessão); só voltam do backup em tar:
+
+- login: `.credentials.json` (entre de novo com `claude`, ou restaure do tar);
+- histórico de prompts (`history.jsonl`), transcrições e memória por projeto (`projects/`), `sessions/`,
+  `plans/`, `paste-cache/`, `file-history/`, `session-env/`, `shell-snapshots/` e `tasks/`;
+- cache e dado de plugins (`plugins/`): o Claude Code baixa de novo na primeira sessão, a partir de
+  `enabledPlugins` e dos marketplaces; a versão exata instalada não é fixada;
+- perfis antigos `settings.*.json` e os `settings.json.bak-*`: o perfil novo é gerado pelo update; os
+  antigos podem ter token de provedor e por isso não entram em nenhum repo;
+- `skills/synced`, `ssh/`, `uploads/`, `downloads/`, `jobs/`, `rm-guard/`, `telemetry/` e `daemon*`: estado
+  da ferramenta, recriado ou descartável.
+
 ## Uso
 
 ```sh

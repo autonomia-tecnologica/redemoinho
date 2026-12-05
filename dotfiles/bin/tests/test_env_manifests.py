@@ -225,3 +225,96 @@ class MainTests(TempCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CLAUDE_YAML = """\
+targets:
+  - name: claude-prefs
+    type: settings_json
+    path: ~/.claude/settings.json
+    vars:
+      tui: fullscreen
+      enabledPlugins:
+        demo@market: true
+"""
+
+SECRET_YAML = """\
+targets:
+  - name: with-secret
+    type: env_file
+    file: ~/.config/demo/.env
+    vars:
+      TOKEN: "@demo_token"
+"""
+
+
+class SecretsOnDemandTests(TempCase):
+    def run_counting(self, *argv: str) -> tuple[int, int]:
+        calls = []
+        out = io.StringIO()
+        with mock.patch.object(apply_env, "load_secrets", side_effect=lambda m: calls.append(m) or {"demo_token": "x"}):
+            with contextlib.redirect_stdout(out):
+                code = apply_env.main(list(argv))
+        return code, len(calls)
+
+    def test_plain_targets_do_not_decrypt_the_secrets_file(self):
+        public = self.write("public.yaml", PUBLIC_YAML)
+        instance = self.write("instance.yaml", CLAUDE_YAML)
+        code, calls = self.run_counting("--manifest", str(public), "--instance", str(instance),
+                                        "--dry-run", "--target", "claude-prefs")
+        self.assertEqual((code, calls), (0, 0))
+
+    def test_a_secret_reference_decrypts_once(self):
+        public = self.write("public.yaml", PUBLIC_YAML)
+        instance = self.write("instance.yaml", SECRET_YAML)
+        code, calls = self.run_counting("--manifest", str(public), "--instance", str(instance),
+                                        "--dry-run", "--target", "with-secret")
+        self.assertEqual((code, calls), (0, 1))
+
+
+class ClaudeSettingsRestoreTests(TempCase):
+    def settings(self) -> pathlib.Path:
+        return self.home / ".claude" / "settings.json"
+
+    def apply(self):
+        public = self.write("public.yaml", PUBLIC_YAML)
+        instance = self.write("instance.yaml", CLAUDE_YAML)
+        return self.run_main("--manifest", str(public), "--instance", str(instance), "--target", "claude-prefs")
+
+    def test_restore_keeps_gate_keys_and_is_idempotent(self):
+        import json
+        self.settings().parent.mkdir(parents=True)
+        gate = {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "gate"}]}]},
+                "permissions": {"deny": ["Bash(sudo:*)"]}}
+        self.settings().write_text(json.dumps(gate), encoding="utf-8")
+        self.assertEqual(self.apply()[0], 0)
+        first = self.settings().read_text(encoding="utf-8")
+        data = json.loads(first)
+        self.assertEqual(data["hooks"], gate["hooks"])
+        self.assertEqual(data["permissions"], gate["permissions"])
+        self.assertEqual(data["tui"], "fullscreen")
+        self.assertEqual(data["enabledPlugins"], {"demo@market": True})
+        self.apply()
+        self.assertEqual(self.settings().read_text(encoding="utf-8"), first)
+
+    def test_restore_creates_the_file_on_a_clean_home(self):
+        import json
+        self.assertEqual(self.apply()[0], 0)
+        self.assertEqual(json.loads(self.settings().read_text(encoding="utf-8"))["tui"], "fullscreen")
+
+
+class RealManifestsTests(unittest.TestCase):
+    def test_public_claude_theme_target_only_selects_the_theme(self):
+        import yaml
+        data = yaml.safe_load((BIN.parent / "env" / "manifest.yaml").read_text(encoding="utf-8"))
+        target = next(t for t in data["targets"] if t["name"] == "claude-theme")
+        self.assertEqual(target["vars"], {"theme": "custom:redemoinho"})
+
+    def test_prefs_target_leaves_gate_keys_alone(self):
+        import yaml
+        path = BIN.parent.parent / "instance" / "dotfiles" / "env" / "manifest.yaml"
+        if not path.is_file():
+            self.skipTest("instance manifest absent (public-only checkout)")
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        target = next(t for t in data["targets"] if t["name"] == "claude-settings-prefs")
+        self.assertFalse({"hooks", "permissions", "sandbox", "env"} & set(target["vars"]))

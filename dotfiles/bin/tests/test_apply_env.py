@@ -60,7 +60,7 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual(out["a"], (f"prefixo ${{{VAR}}}", False))
 
 
-PERSONAL_IDS = {"claude-settings", "code-flags", "vscode-settings"}
+PERSONAL_IDS = {"claude-settings", "claude-settings-prefs", "code-flags", "vscode-settings"}
 INSTANCE_MANIFEST = ROOT / "instance" / "dotfiles" / "env" / "manifest.yaml"
 
 
