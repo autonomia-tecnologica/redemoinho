@@ -291,6 +291,17 @@ class JavaProbeTests(unittest.TestCase):
         sealed = output.split("SEALED:")[1].splitlines()[0]
         self.assertNotIn("nonce", sealed)
 
+    def test_watch_reports_only_unseen_alert_ids(self):
+        out = self.compile("watch", [SOURCE / "AlertWatch.java",
+                                     PROBES / "AlertWatchProbe.java"])
+        lines = dict(line.split(":", 1) for line in self.run_java(out, "AlertWatchProbe")
+                     .splitlines() if ":" in line)
+        self.assertEqual(lines["NEW"], "[c, a]")
+        self.assertEqual(lines["EMPTY"], "[]")
+        self.assertEqual(lines["DUP"], "[a, b]")
+        self.assertEqual(lines["NULL"], "[a]")
+        self.assertEqual(lines["SEEN_UNCHANGED"], "[]")
+
 
 @unittest.skipIf(not (JAVAC and JAVA and OPENSSL and HAVE_CRYPTO), "javac/openssl ausentes")
 class MutualTlsTests(unittest.TestCase):
