@@ -40,6 +40,9 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
 | `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `hosts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `home/.local/bin/xclip` · `home/.local/bin/xsel` | pontes do uso comum de xclip/xsel no X11 para o clipboard Wayland (seção *Clipboard*) |
+| `home/.local/bin/clipboard-menu` | seletor do histórico do clipboard no Rofi, em `Super+Shift+V` (seção *Clipboard*) |
+| `home/.config/systemd/user/cliphist.service` · `home/.config/systemd/user/wl-clip-persist.service` | histórico e persistência do clipboard Wayland, iniciados pelo Sway (seção *Clipboard*) |
 
 A divisória é uma só: **`home/` é o que o sistema executa e lê; `bin/` é o que escreve.** Por isso
 `apply-env.py` e `link-configs.sh` moram em `bin/` e nunca são linkados, enquanto scripts do
@@ -218,6 +221,61 @@ Mudar um alvo ou valor é uma edição em dois passos:
 Se um alvo `environmentd` for adicionado de novo, os valores dele só alcançam apps gráficos no
 próximo login (logout/login).
 
+## Clipboard
+
+O clipboard do desktop é um só: o do Wayland, servido por `wl-clipboard`
+(`wl-copy`/`wl-paste`). Não existe clipboard manager de X11 nem Klipper; o que chega por outro
+caminho é traduzido para esse clipboard.
+
+| peça | papel |
+|---|---|
+| `wl-clipboard` (`wl-copy`/`wl-paste`) | dono do clipboard Wayland; é o que os apps nativos e o Ghostty usam |
+| `cliphist` (`home/.config/systemd/user/cliphist.service`) | grava cada mudança da seleção regular num banco local (`$XDG_CACHE_HOME/cliphist/db`), texto e imagem; `cliphist list`/`cliphist decode` alimentam o seletor |
+| `wl-clip-persist` (`home/.config/systemd/user/wl-clip-persist.service`) | relê e reexpõe o conteúdo copiado para ele sobreviver ao fechamento do app de origem; só o clipboard regular |
+| `home/.local/bin/xclip` · `xsel` | pontes do uso comum de xclip/xsel: traduzem `-selection clipboard`, `-o`, `-in`, `-l`, `-t`, stdin/stdout e arquivos para `wl-copy`/`wl-paste`; sem `WAYLAND_DISPLAY` caem no binário real `/usr/bin/xclip`/`/usr/bin/xsel` |
+| `home/.local/bin/clipboard-menu` | `cliphist list` no `rofi -dmenu`; escolhe, `cliphist decode` e `wl-copy`. Texto e imagem; sem `cliphist` mostra o erro no Rofi |
+
+As duas units não são habilitadas no login: quem as inicia é o `redemoinho-sway.conf`, depois de
+importar o `WAYLAND_DISPLAY` da sessão no gerenciador do systemd. Isso evita subir antes de existir
+socket Wayland; sem a sessão, elas não têm o que observar. Cada uma tem `Restart=on-failure`. Os
+pacotes `cliphist` e `wl-clip-persist` estão em `pkg/arch-base.txt`.
+
+O Ghostty permite OSC 52 (`clipboard-write = allow` e `clipboard-read = allow`): é o caminho nativo
+do OpenCode e de parte do Claude Code. O Claude Code dentro do `herdr` também copia por `xclip`; o
+wrapper em `~/.local/bin` tem precedência no PATH dos agentes e leva essa cópia ao mesmo clipboard
+Wayland. Assim os dois agentes leem e escrevem o mesmo clipboard, e o resto do desktop vê o mesmo
+conteúdo.
+
+### Aplicar e validar
+
+Depois de `bin/link-configs.sh` (que linka os wrappers e as units), a sessão atual ainda não conhece
+as units novas; numa sessão nova o Sway já as sobe. Para aplicar agora, sem esperar logout:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user start wl-clip-persist.service cliphist.service
+systemctl --user status wl-clip-persist.service cliphist.service
+```
+
+Conferir o clipboard e a ponte:
+
+```sh
+printf 'teste wayland\n' | wl-copy
+wl-paste
+printf 'teste xclip\n' | xclip -selection clipboard
+xclip -selection clipboard -o
+```
+
+Na interface: `Super+Shift+V` abre o histórico; copie um texto e uma imagem e veja os dois no
+seletor. Copie no Claude Code (dentro do `herdr`) e cole no OpenCode, e o contrário; feche o app de
+origem depois de copiar e confira que o conteúdo continua no clipboard.
+
+Limitações da ponte: `xclip`/`xsel` só traduzem o uso comum. Opções avançadas do X11
+(transferência incremental, múltiplos alvos, `-filter`), a seleção `secondary` e o `-l` do xclip não
+têm equivalente e são aceitas/ignoradas ou mapeadas para o clipboard regular. Apps XWayland que
+guardam a seleção no X11 não são sincronizados; a ponte é do comando `xclip`/`xsel`, não do
+protocolo.
+
 ## Listas de pacotes
 
 `instance/dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` são **snapshots desta máquina**, e saíram do
@@ -227,8 +285,8 @@ servem para reconstruir esta instalação, não para descrever o desktop Redemoi
 snapshot carrega pacotes de derivado, KDE, jogos e hardware desta máquina.
 
 O alvo do desktop é `pkg/arch-base.txt`: uma lista curada de **pacotes Arch** necessários ao Sway,
-Waybar, Ghostty, Rofi, nwg-menu (o menu de apps), GTK, Firefox, fontes, `librsvg`, `imagemagick`
-e o apoio do tema e da barra.
+Waybar, Ghostty, Rofi, nwg-menu (o menu de apps), GTK, Firefox, fontes, `librsvg`, `imagemagick`,
+o clipboard Wayland (`wl-clipboard`, `cliphist`, `wl-clip-persist`) e o apoio do tema e da barra.
 Ela não tem `manjaro-*`, `endeavouros-*` nem qualquer pacote de derivado; Manjaro e EndeavourOS são
 compatibilidade, não dependência. Numa instalação Arch Linux base:
 

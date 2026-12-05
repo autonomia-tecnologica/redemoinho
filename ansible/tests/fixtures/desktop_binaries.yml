@@ -15,6 +15,7 @@ binarios:
   nm-applet: {pacote: network-manager-applet}
   polkit-gnome-authentication-agent-1: {pacote: polkit-gnome}
   dbus-update-activation-environment: {pacote: dbus}
+  systemctl: {fora: "systemd já faz parte da base Arch; sobe as units do clipboard no start do Sway."}
   grim: {pacote: grim}
   slurp: {pacote: slurp}
   wl-copy: {pacote: wl-clipboard}

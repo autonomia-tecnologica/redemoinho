@@ -1,0 +1,16 @@
+# Persistência do clipboard Wayland: relê o conteúdo copiado e o reexpõe, para
+# que ele sobreviva ao fechamento do app de origem. Opera só o clipboard regular
+# (o primary tem efeitos colaterais conhecidos em apps GTK; ver README do
+# wl-clip-persist).
+#
+# Não habilitar: o start é do Sway (redemoinho-sway.conf), que já tem o
+# WAYLAND_DISPLAY da sessão. `Restart=on-failure` cobre a queda do processo;
+# as tentativas de reconexão são limitadas para não girar depois do logout.
+[Unit]
+Description=Persistência do clipboard Wayland (wl-clip-persist)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/wl-clip-persist --clipboard regular --disable-timestamps --reconnect-tries 5
+Restart=on-failure
+RestartSec=2

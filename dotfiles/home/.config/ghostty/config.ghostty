@@ -22,12 +22,10 @@ confirm-close-surface = false
 theme = redemoinho
 
 # Copiar de dentro de um TUI. O Claude Code em fullscreen escreve o clipboard
-# por dois caminhos: xclip (X11/XWayland) e OSC 52. No Sway não há clipboard
-# manager fazendo a ponte X11→Wayland: o xclip até guarda o texto, mas um
-# leitor Wayland nativo (GTK3, o OpenCode) lê vazio. Então o caminho nativo do
-# Claude Code e do OpenCode aqui é o OSC 52, e ele precisa de `allow`: com
-# `deny` o Ghostty descarta a escrita e sobra só o xclip, que não chega ao
-# Wayland.
+# por dois caminhos: xclip (X11/XWayland) e OSC 52. O xclip é traduzido para o
+# clipboard Wayland pelo wrapper ~/.local/bin/xclip; o OSC 52 segue
+# como caminho nativo do Claude Code e do OpenCode e precisa de `allow`: com
+# `deny` o Ghostty descarta a escrita e sobra só o wrapper.
 #
 # `clipboard-read = allow` fecha o outro lado: o OpenCode lê o clipboard por
 # OSC 52, e o default (`ask`) abriria um pedido de permissão a cada cola.

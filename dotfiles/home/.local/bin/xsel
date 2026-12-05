@@ -1,0 +1,156 @@
+#!/bin/sh
+# xsel: ponte do uso comum de xsel no X11 para o clipboard do Wayland.
+#
+# Mesmo papel do wrapper xclip: traduz -b/-p/-i/-o/-c para wl-copy/wl-paste.
+# O binário real continua em /usr/bin/xsel e é usado quando não há sessão
+# Wayland (WAYLAND_DISPLAY ausente).
+#
+# Traduzido: -b/--clipboard, -p/--primary, -s/--secondary (vira clipboard),
+# -i/--input, -o/--output, -c|-d/--clear|--delete, -a/--append, e as formas
+# agrupadas (-ob, -bi, -pc). -k, -n, -x e -l são aceitos e ignorados.
+#
+# Limitação: opções avançadas do X11 (seleção incremental, log em arquivo) não
+# são emuladas; o alvo é copiar/colar texto e imagem.
+set -eu
+
+real="${XSEL_REAL:-/usr/bin/xsel}"
+
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    if [ -x "$real" ]; then
+        exec "$real" "$@"
+    fi
+    echo "xsel: sem WAYLAND_DISPLAY e sem $real" >&2
+    exit 1
+fi
+
+usage() {
+    cat <<'EOF'
+uso: xsel [-b|-p] [-i|-o] [-c|-d] [-a] [--clipboard|--primary]
+          [--input|--output]
+       xsel --clipboard --output
+       printf texto | xsel --clipboard --input
+EOF
+}
+
+primary=0
+mode=
+clear=0
+append=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0 ;;
+        -v|--version)
+            echo "xsel (ponte Wayland do Redemoinho)"
+            exit 0 ;;
+        --clipboard)
+            primary=0
+            shift ;;
+        --primary)
+            primary=1
+            shift ;;
+        --secondary)
+            primary=0
+            shift ;;
+        --input)
+            mode=input
+            shift ;;
+        --output)
+            mode=output
+            shift ;;
+        --clear|--delete)
+            clear=1
+            shift ;;
+        --append)
+            append=1
+            shift ;;
+        --keep|--nodetach)
+            shift ;;
+        --selectionTimeout|--display|--logfile)
+            [ $# -ge 2 ] || { echo "xsel: $1 exige um valor" >&2; exit 2; }
+            shift 2 ;;
+        --selectionTimeout=*|--display=*|--logfile=*)
+            shift ;;
+        --)
+            shift
+            break ;;
+        --*)
+            echo "xsel: opção não traduzida ignorada: $1" >&2
+            shift ;;
+        -*)
+            cluster=${1#-}
+            shift
+            while [ -n "$cluster" ]; do
+                c=${cluster%"${cluster#?}"}
+                cluster=${cluster#?}
+                case "$c" in
+                    b) primary=0 ;;
+                    p) primary=1 ;;
+                    s) primary=0 ;;
+                    i) mode=input ;;
+                    o) mode=output ;;
+                    c|d) clear=1 ;;
+                    a) append=1 ;;
+                    k|n) ;;
+                    x|l)
+                        if [ -n "$cluster" ]; then
+                            cluster=
+                        else
+                            [ $# -ge 1 ] || { echo "xsel: -$c exige um valor" >&2; exit 2; }
+                            shift
+                        fi ;;
+                    v) echo "xsel (ponte Wayland do Redemoinho)"; exit 0 ;;
+                    h) usage; exit 0 ;;
+                    *) echo "xsel: opção não traduzida ignorada: -$c" >&2 ;;
+                esac
+            done ;;
+        *)
+            break ;;
+    esac
+done
+
+if [ -z "$mode" ]; then
+    mode=input
+fi
+
+if [ "$clear" -eq 1 ]; then
+    if [ "$primary" -eq 1 ]; then
+        exec wl-copy --primary --clear
+    fi
+    exec wl-copy --clear
+fi
+
+if [ "$mode" = output ]; then
+    set -- wl-paste -n
+    if [ "$primary" -eq 1 ]; then set -- "$@" --primary; fi
+    exec "$@"
+fi
+
+copy_stdin() {
+    set -- wl-copy
+    if [ "$primary" -eq 1 ]; then set -- "$@" --primary; fi
+    exec "$@"
+}
+
+append_input() {
+    if [ "$primary" -eq 1 ]; then
+        wl-paste -n --primary 2>/dev/null || true
+    else
+        wl-paste -n 2>/dev/null || true
+    fi
+    if [ $# -gt 0 ]; then
+        cat -- "$@"
+    else
+        cat
+    fi
+}
+
+if [ "$append" -eq 1 ]; then
+    append_input "$@" | copy_stdin
+elif [ $# -gt 0 ]; then
+    cat -- "$@" | copy_stdin
+else
+    copy_stdin
+fi

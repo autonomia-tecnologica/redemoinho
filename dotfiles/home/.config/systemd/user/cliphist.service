@@ -1,0 +1,14 @@
+# Histórico do clipboard Wayland: grava cada mudança da seleção regular no banco
+# local do cliphist (texto e imagem). O `wl-paste --watch` passa o MIME type pelo
+# CLIPBOARD_TYPE; o cliphist guarda o conteúdo byte a byte.
+#
+# Não habilitar: o start é do Sway (redemoinho-sway.conf), que já tem o
+# WAYLAND_DISPLAY da sessão. `Restart=on-failure` cobre a queda do processo.
+[Unit]
+Description=Histórico do clipboard Wayland (cliphist)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/wl-paste --watch /usr/bin/cliphist store
+Restart=on-failure
+RestartSec=2
