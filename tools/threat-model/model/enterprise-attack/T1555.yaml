@@ -4,22 +4,15 @@ domain: enterprise-attack
 entries:
 - id: T1555
   applicability: applicable
-  reason: lojas de senha no desktop (navegador, Vaultwarden, keyring)
 - id: T1555.001
   applicability: not_applicable
-  reason: só macOS no ATT&CK; não há macOS no ambiente
 - id: T1555.002
   applicability: not_applicable
-  reason: securityd é do macOS; o equivalente Linux (keyring) cai em T1555
 - id: T1555.003
   applicability: applicable
-  reason: senhas salvas no navegador do desktop
 - id: T1555.004
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1555.005
   applicability: applicable
-  reason: gerenciador de senhas (Vaultwarden, bitwarden-helper, rbw) no desktop e no NAS
 - id: T1555.006
   applicability: not_applicable
-  reason: sem cofre de segredos de nuvem (AWS Secrets Manager e afins); o cofre é sops/age local

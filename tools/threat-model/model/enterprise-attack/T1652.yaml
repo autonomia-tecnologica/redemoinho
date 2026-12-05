@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1652
   applicability: applicable
-  reason: listar drivers e módulos do kernel nos hosts

@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1604
   applicability: applicable
-  reason: celular usado como proxy pelo adversário

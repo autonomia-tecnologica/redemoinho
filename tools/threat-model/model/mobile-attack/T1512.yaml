@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1512
   applicability: applicable
-  reason: captura de vídeo pela câmera do celular

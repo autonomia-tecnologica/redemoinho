@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1480
   applicability: applicable
-  reason: guardrails de execução em payload Linux
 - id: T1480.001
   applicability: applicable
-  reason: chaveamento por ambiente em payload Linux
 - id: T1480.002
   applicability: applicable
-  reason: mutex/lock file em payload Linux

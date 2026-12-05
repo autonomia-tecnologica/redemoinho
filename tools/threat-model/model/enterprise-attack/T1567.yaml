@@ -4,16 +4,11 @@ domain: enterprise-attack
 entries:
 - id: T1567
   applicability: applicable
-  reason: exfiltração por serviço web a partir dos hosts
 - id: T1567.001
   applicability: applicable
-  reason: exfiltração para repositório de código (GitHub) a partir do desktop
 - id: T1567.002
   applicability: applicable
-  reason: exfiltração para armazenamento em nuvem (rclone para B2 de terceiro)
 - id: T1567.003
   applicability: applicable
-  reason: exfiltração para site de texto (pastebin) a partir dos hosts
 - id: T1567.004
   applicability: applicable
-  reason: exfiltração por webhook a partir dos hosts

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1092
   applicability: applicable
-  reason: 'C2 por mídia removível no NAS ou desktop; dúvida: pouco provável numa casa'

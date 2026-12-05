@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1095
   applicability: applicable
-  reason: C2 por protocolo não aplicativo (ICMP, UDP cru) dos hosts

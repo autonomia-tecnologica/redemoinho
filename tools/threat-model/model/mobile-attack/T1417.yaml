@@ -4,10 +4,7 @@ domain: mobile-attack
 entries:
 - id: T1417
   applicability: applicable
-  reason: captura de entrada no Android
 - id: T1417.001
   applicability: applicable
-  reason: keylogger por teclado ou acessibilidade no Android
 - id: T1417.002
   applicability: applicable
-  reason: tela falsa (overlay) por cima do app no Android

@@ -4,7 +4,5 @@ domain: mobile-attack
 entries:
 - id: T1633
   applicability: applicable
-  reason: evasão de sandbox e emulador em malware Android
 - id: T1633.001
   applicability: applicable
-  reason: checagem de sistema para detectar emulador

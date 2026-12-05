@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1203
   applicability: applicable
-  reason: exploit de cliente (navegador, leitor de documento) no desktop Linux

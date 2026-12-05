@@ -4,40 +4,27 @@ domain: enterprise-attack
 entries:
 - id: T1574
   applicability: applicable
-  reason: sequestro de fluxo de execução por linker e PATH em Linux
 - id: T1574.001
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.004
   applicability: not_applicable
-  reason: só macOS no ATT&CK; não há macOS no ambiente
 - id: T1574.005
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.006
   applicability: applicable
-  reason: LD_PRELOAD e ld.so.preload nos hosts Linux
 - id: T1574.007
   applicability: applicable
-  reason: 'PATH do usuário no desktop inclui pastas graváveis (ex.: ~/.local/bin)'
 - id: T1574.008
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.009
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.010
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.011
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.012
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.013
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1574.014
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)

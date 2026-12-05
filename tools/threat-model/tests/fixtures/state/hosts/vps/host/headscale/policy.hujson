@@ -1,0 +1,9 @@
+{
+  // HUJSON de teste: comentário e vírgula final.
+  "tagOwners": {
+    "tag:proxy": ["group:admins"]
+  },
+  "grants": [
+    {"src": ["group:admins"], "dst": ["*"]},
+  ]
+}

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1570
   applicability: applicable
-  reason: transferência de ferramenta entre hosts da LAN e da tailnet

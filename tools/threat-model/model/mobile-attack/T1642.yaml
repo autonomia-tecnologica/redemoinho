@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1642
   applicability: applicable
-  reason: negação de serviço no celular (travar, gastar bateria)

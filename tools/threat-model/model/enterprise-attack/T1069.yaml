@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1069
   applicability: applicable
-  reason: descobrir grupos locais, do Authelia e da tailnet
 - id: T1069.001
   applicability: applicable
-  reason: grupos locais (wheel, docker) nos hosts Linux
 - id: T1069.002
   applicability: not_applicable
-  reason: sem grupos de domínio (sem AD/LDAP)
 - id: T1069.003
   applicability: applicable
-  reason: 'grupos em conta de nuvem/SaaS (organização do GitHub, membros da Cloudflare); dúvida: contas indefinidas'

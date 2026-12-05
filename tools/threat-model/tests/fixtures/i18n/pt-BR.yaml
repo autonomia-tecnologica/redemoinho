@@ -1,0 +1,13 @@
+# Traduções da fixture de teste (T900x); não é conteúdo real.
+domains:
+  enterprise-attack: Empresarial
+  mobile-attack: Móvel
+tactics:
+  TA9001: Acesso inicial de teste
+  TA9002: Execução de teste
+techniques: {}
+mitigations:
+  M9001: Mitigação de teste
+entries:
+  T9001: o serviço exposto pela VPS é alcançável da internet
+  T9001.001: a varredura vem de fora e não depende do estado

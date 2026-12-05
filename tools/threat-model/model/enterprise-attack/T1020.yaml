@@ -4,7 +4,5 @@ domain: enterprise-attack
 entries:
 - id: T1020
   applicability: applicable
-  reason: exfiltração automatizada a partir dos hosts
 - id: T1020.001
   applicability: applicable
-  reason: espelhamento de tráfego no roteador da casa; estado do roteador indefinido (dúvida)

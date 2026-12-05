@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1700
   applicability: applicable
-  reason: 'o agente de IA do desktop envia contexto a provedor de LLM; dúvida: ATT&CK mira SaaS corporativo'

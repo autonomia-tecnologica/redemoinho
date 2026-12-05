@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1541
   applicability: applicable
-  reason: serviço em primeiro plano para persistir; o painel usa foreground service specialUse

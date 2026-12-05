@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1476
   applicability: applicable
-  reason: APK instalado fora da loja (sideload, dist/ pelo Syncthing)

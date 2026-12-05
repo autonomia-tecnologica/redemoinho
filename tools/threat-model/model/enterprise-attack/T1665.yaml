@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1665
   applicability: applicable
-  reason: 'esconder infraestrutura de C2; dúvida: a ação é do adversário, o ambiente só vê o destino'

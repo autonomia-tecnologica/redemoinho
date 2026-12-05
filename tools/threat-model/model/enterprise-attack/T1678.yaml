@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1678
   applicability: applicable
-  reason: atraso de execução em payload Linux

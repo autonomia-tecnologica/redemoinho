@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1658
   applicability: applicable
-  reason: exploit de cliente (navegador, mídia) no celular

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1083
   applicability: applicable
-  reason: listar arquivos e pastas nos hosts

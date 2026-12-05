@@ -4,19 +4,13 @@ domain: enterprise-attack
 entries:
 - id: T1204
   applicability: applicable
-  reason: o dono executa arquivos, links e imagens no desktop e nos hosts
 - id: T1204.001
   applicability: applicable
-  reason: link malicioso clicado no desktop ou no celular
 - id: T1204.002
   applicability: applicable
-  reason: arquivo malicioso aberto ou executado no desktop
 - id: T1204.003
   applicability: applicable
-  reason: imagem Docker maliciosa puxada para o NAS ou a VPS
 - id: T1204.004
   applicability: applicable
-  reason: colar comando malicioso no terminal (ClickFix) no desktop
 - id: T1204.005
   applicability: applicable
-  reason: biblioteca maliciosa instalada por pip, npm ou AUR no desktop

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1653
   applicability: applicable
-  reason: config de energia (suspender, desligar) nos hosts Linux; NUT no NAS

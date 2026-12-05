@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1648
   applicability: not_applicable
-  reason: sem funções serverless (Lambda e afins) no ambiente

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1129
   applicability: applicable
-  reason: carregamento de bibliotecas compartilhadas (.so) nos hosts Linux

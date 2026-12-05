@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1005
   applicability: applicable
-  reason: dados locais nos hosts (Biblioteca, Photos, Vaultwarden, chaves do desktop)

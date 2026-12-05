@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1217
   applicability: applicable
-  reason: histórico e favoritos do navegador do desktop

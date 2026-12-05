@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1586
   applicability: uncontrollable
-  reason: 'tomada de conta acontece no provedor, fora do repo; reduzível: 2FA e senha única (contas dos provedores indefinidas)'
 - id: T1586.001
   applicability: uncontrollable
-  reason: conta de rede social do dono fica fora do ambiente
 - id: T1586.002
   applicability: uncontrollable
-  reason: 'conta de e-mail do dono fica fora do repo; reduzível: 2FA e senha do Vaultwarden (suposição: e-mail é de provedor externo)'
 - id: T1586.003
   applicability: uncontrollable
-  reason: 'contas de nuvem (VPS, Cloudflare, B2, GitHub) ficam fora do repo; reduzível: 2FA e escopo de token (contas dos provedores indefinidas)'

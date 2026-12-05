@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1674
   applicability: applicable
-  reason: injeção de entrada (teclado virtual, ydotool, wtype) no desktop Wayland

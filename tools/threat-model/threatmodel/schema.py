@@ -1,8 +1,10 @@
-"""Schema of a model file: one file per parent technique, `model/<domain>/<Txxxx>.yaml`.
+"""Schema of a state file: one file per parent technique, `model/<domain>/<Txxxx>.yaml`.
 
-The file holds the triage and the analysis of the technique and of each of its subtechniques.
-Name, tactics and platforms are not repeated: they come from the catalog by id. Messages are
-pt-BR because the person reads them; an empty list means the file is valid.
+The file holds state, not prose: the triage, the analysis ids and rules and the architect decision
+(`mitigated` or `risk_accepted`, with the recorded reason). The pt-BR text the architect reads is
+rendered from `i18n/<language>.yaml` by id. Name, tactics and platforms are not repeated: they
+come from the catalog by id. Messages are pt-BR because the person reads them; an empty list
+means the file is valid.
 """
 
 from __future__ import annotations
@@ -21,13 +23,14 @@ COMPONENT = re.compile(r"^DC\d{4}$")
 
 TOP_KEYS = {"technique", "domain", "entries"}
 ENTRY_KEYS = {
-    "id", "applicability", "reason", "procedures", "protectable",
+    "id", "applicability", "decision", "decision_reason", "protectable",
     "mitigations", "detection", "reduce", "gaps",
 }
-MITIGATION_KEYS = {"id", "how", "rule", "not_adopted"}
-DETECTION_KEYS = {"data_components", "how", "rule"}
-REDUCE_KEYS = {"how", "rule"}
+MITIGATION_KEYS = {"id", "rule", "not_adopted"}
+DETECTION_KEYS = {"data_components", "rule"}
+REDUCE_KEYS = {"rule"}
 GAP_KEYS = {"source", "backlog"}
+DECISIONS = {"mitigated", "risk_accepted"}
 
 # Catalog view the validator needs: entry id -> {"mitigations": [...], "data_components": [...]}.
 CatalogIndex = dict[str, dict[str, Any]]
@@ -57,11 +60,11 @@ def _mitigations(where: str, items: Any, known: set[str] | None) -> list[str]:
         elif known is not None and ident not in known:
             problems.append(f"{at}: {ident} não é mitigação desta técnica no ATT&CK")
         if "not_adopted" in item:
-            problems += _text(f"{at}.not_adopted", item["not_adopted"])
+            if item["not_adopted"] is not True:
+                problems.append(f"{at}.not_adopted: true")
             if "rule" in item:
                 problems.append(f"{at}: mitigação não adotada não tem regra")
         else:
-            problems += _text(f"{at}.how", item.get("how"))
             problems += rule_problems(item.get("rule"), f"{at}.rule")
     return problems
 
@@ -79,7 +82,6 @@ def _detection(where: str, item: Any, known: set[str] | None) -> list[str]:
                 problems.append(f"{where}.data_components: {comp!r} fora do formato DC1234")
             elif known is not None and comp not in known:
                 problems.append(f"{where}.data_components: {comp} não detecta esta técnica")
-    problems += _text(f"{where}.how", item.get("how"))
     problems += rule_problems(item.get("rule"), f"{where}.rule")
     return problems
 
@@ -110,9 +112,7 @@ def entry_problems(where: str, entry: dict, catalog: CatalogIndex | None) -> lis
     state = entry.get("applicability")
     if state not in APPLICABILITY:
         return problems + [f"{where}.applicability: {', '.join(sorted(APPLICABILITY))}"]
-    if state != "pending":
-        problems += _text(f"{where}.reason", entry.get("reason"))
-    analysed = {"mitigations", "detection", "procedures", "protectable", "gaps"} & set(entry)
+    analysed = {"mitigations", "detection", "protectable", "gaps"} & set(entry)
     if state in {"not_applicable", "pending"} and (analysed or "reduce" in entry):
         problems.append(f"{where}: {state} não leva análise nem regra")
     if state == "applicable" and "reduce" in entry:
@@ -121,8 +121,19 @@ def entry_problems(where: str, entry: dict, catalog: CatalogIndex | None) -> lis
         problems.append(f"{where}: uncontrollable não entra na conta; use 'reduce'")
     if "protectable" in entry and not isinstance(entry["protectable"], bool):
         problems.append(f"{where}.protectable: true ou false")
-    if "procedures" in entry:
-        problems += _text(f"{where}.procedures", entry["procedures"])
+    decision = entry.get("decision")
+    if decision is not None:
+        if decision not in DECISIONS:
+            problems.append(f"{where}.decision: {', '.join(sorted(DECISIONS))}")
+        if state != "applicable":
+            problems.append(f"{where}: decisão é só de entrada aplicável")
+        problems += _text(f"{where}.decision_reason", entry.get("decision_reason"))
+        if catalog is not None and isinstance(ident, str) and any(
+            other.startswith(ident + ".") for other in catalog
+        ):
+            problems.append(f"{where}: decisão é da subtécnica, não da técnica-mãe")
+    elif "decision_reason" in entry:
+        problems.append(f"{where}.decision_reason: sem 'decision'")
     if "mitigations" in entry:
         known = set(info["mitigations"]) if info else None
         problems += _mitigations(f"{where}.mitigations", entry["mitigations"], known)
@@ -140,7 +151,6 @@ def entry_problems(where: str, entry: dict, catalog: CatalogIndex | None) -> lis
                     problems.append(f"{at}: mapa")
                     continue
                 problems += _unknown(at, item, REDUCE_KEYS)
-                problems += _text(f"{at}.how", item.get("how"))
                 problems += rule_problems(item.get("rule"), f"{at}.rule")
     if "gaps" in entry:
         problems += _gaps(f"{where}.gaps", entry["gaps"])

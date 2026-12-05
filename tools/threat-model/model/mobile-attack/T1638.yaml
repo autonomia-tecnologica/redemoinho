@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1638
   applicability: applicable
-  reason: adversário no meio contra o celular (Wi-Fi público, CA instalada)

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1123
   applicability: applicable
-  reason: captura de áudio pelo microfone do desktop

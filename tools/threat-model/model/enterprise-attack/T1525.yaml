@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1525
   applicability: applicable
-  reason: imagem de container implantada com backdoor no registro local ou do NAS/VPS

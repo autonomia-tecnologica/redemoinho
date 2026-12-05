@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1657
   applicability: applicable
-  reason: 'roubo financeiro por conta paga de provedor ou golpe contra o dono; dúvida: pouco ligado ao estado'

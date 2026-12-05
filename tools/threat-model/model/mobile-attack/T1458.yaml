@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1458
   applicability: applicable
-  reason: USB ligado ao celular (carregador, depuração ADB) é vetor no Android

@@ -4,13 +4,9 @@ domain: mobile-attack
 entries:
 - id: T1628
   applicability: applicable
-  reason: esconder artefatos no Android
 - id: T1628.001
   applicability: applicable
-  reason: esconder ícone do app no launcher
 - id: T1628.002
   applicability: applicable
-  reason: evitar o usuário (agir com tela apagada) no Android
 - id: T1628.003
   applicability: applicable
-  reason: esconder arquivos de mídia no Android

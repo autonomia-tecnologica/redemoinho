@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1111
   applicability: applicable
-  reason: interceptar 2FA (TOTP, push) do dono

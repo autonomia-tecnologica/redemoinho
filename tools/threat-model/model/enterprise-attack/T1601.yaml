@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1601
   applicability: applicable
-  reason: trocar a imagem do sistema do roteador da casa; firmware sem estado no repo (dúvida)
 - id: T1601.001
   applicability: applicable
-  reason: patch na imagem do roteador; firmware sem estado no repo (dúvida)
 - id: T1601.002
   applicability: applicable
-  reason: downgrade do firmware do roteador; firmware sem estado no repo (dúvida)

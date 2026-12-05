@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1645
   applicability: applicable
-  reason: binário de app cliente adulterado no celular

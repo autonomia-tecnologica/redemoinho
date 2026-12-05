@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1082
   applicability: applicable
-  reason: informação do sistema nos hosts e no roteador

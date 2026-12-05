@@ -4,13 +4,9 @@ domain: mobile-attack
 entries:
 - id: T1521
   applicability: applicable
-  reason: canal cifrado de C2 no celular
 - id: T1521.001
   applicability: applicable
-  reason: cifra simétrica no C2 do celular
 - id: T1521.002
   applicability: applicable
-  reason: cifra assimétrica no C2 do celular
 - id: T1521.003
   applicability: applicable
-  reason: 'SSL pinning no malware para esconder o C2; dúvida: a ação é do adversário'

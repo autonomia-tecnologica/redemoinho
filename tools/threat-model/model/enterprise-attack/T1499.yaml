@@ -4,16 +4,11 @@ domain: enterprise-attack
 entries:
 - id: T1499
   applicability: applicable
-  reason: negação de serviço no host (Caddy, Authelia, Headscale)
 - id: T1499.001
   applicability: applicable
-  reason: esgotamento do SO da VPS
 - id: T1499.002
   applicability: applicable
-  reason: esgotamento do serviço (TLS, conexões) na VPS
 - id: T1499.003
   applicability: applicable
-  reason: esgotamento da aplicação (Authelia, Headscale) na VPS
 - id: T1499.004
   applicability: applicable
-  reason: exploit que derruba serviço ou host

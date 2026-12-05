@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1595
   applicability: uncontrollable
-  reason: 'varredura ativa vem da internet; reduzível: nftables com drop, só 80/443, 3478 e 41641 públicos, fail2ban'
 - id: T1595.001
   applicability: uncontrollable
-  reason: 'varredura de blocos de IP é externa; reduzível: superfície mínima da VPS e LAN sem porta encaminhada (roteador indefinido)'
 - id: T1595.002
   applicability: uncontrollable
-  reason: 'varredura de vulnerabilidade é externa; reduzível: versões fixas, atualização automática na VPS, rotas mínimas'
 - id: T1595.003
   applicability: uncontrollable
-  reason: 'força de nomes/caminhos é externa; reduzível: rotas fixas no Caddy, 404 sem detalhe, rate limit'

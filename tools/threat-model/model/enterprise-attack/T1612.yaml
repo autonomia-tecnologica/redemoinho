@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1612
   applicability: applicable
-  reason: construir imagem no host Docker do NAS ou da VPS

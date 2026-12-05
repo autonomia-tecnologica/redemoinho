@@ -4,31 +4,21 @@ domain: enterprise-attack
 entries:
 - id: T1556
   applicability: applicable
-  reason: 'alterar autenticação: PAM, Authelia, SSH e 2FA'
 - id: T1556.001
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1556.002
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1556.003
   applicability: applicable
-  reason: PAM no desktop (greetd), NAS e VPS
 - id: T1556.004
   applicability: applicable
-  reason: autenticação do roteador/aparelhos de rede; estado do roteador indefinido (dúvida)
 - id: T1556.005
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1556.006
   applicability: applicable
-  reason: 2FA do Authelia (TOTP, passkey) pode ser alterado ou contornado
 - id: T1556.007
   applicability: not_applicable
-  reason: sem identidade híbrida (AD sincronizado com nuvem) no ambiente
 - id: T1556.008
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1556.009
   applicability: applicable
-  reason: 'análogo: regras de access_control do Authelia e ACL da tailnet; dúvida: ATT&CK mira Entra ID'

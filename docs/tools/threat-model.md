@@ -17,13 +17,13 @@ poucos, por tática.
 
 ```
 deps/mitre-attack.txt ──fetch──▶ frameworks/mitre-attack/<versão>/*.json   (não versionado)
-                                         │ import (confere sha256 e versão)
-                                         ▼
-                        tools/threat-model/catalog/<domínio>/*.yaml      (gerado, versionado)
-tools/threat-model/state-sources.yaml ─┐
-tools/threat-model/model/<domínio>/T*.yaml ─┼─▶ validate (fase 1) ─▶ levantador (item 414)
-estado do repo (ansible/, hosts/, ...) ─┘                                    │
-                                                         percentuais e lacunas (item 417)
+                                        │ import (confere sha256 e versão)
+                                        ▼
+                       tools/threat-model/catalog/<domínio>/*.yaml      (gerado, versionado)
+
+model/<domínio>/T*.yaml ─┐
+state-sources.yaml ──────┼─▶ validate ─▶ levantador ─▶ JSON por técnica
+i18n/pt-BR.yaml ─────────┘                           └─▶ relatório pt-BR
 ```
 
 | peça | o que é | quem escreve |
@@ -32,7 +32,8 @@ estado do repo (ansible/, hosts/, ...) ─┘                                   
 | `frameworks/mitre-attack/<versão>/` | o STIX 2.1 baixado e o `SHA256SUMS`; não versionado (o Enterprise tem 55 MB) | `make threat-model-fetch` |
 | `tools/threat-model/catalog/` | catálogo derivado e compacto, um arquivo por tática | `make threat-model-catalog`; nunca à mão |
 | `tools/threat-model/state-sources.yaml` | inventário das fontes de estado que as regras podem ler | a sessão, revisado pelo arquiteto |
-| `tools/threat-model/model/<domínio>/T*.yaml` | triagem, análise e regras, um arquivo por técnica-mãe | a sessão (itens 413 e 415), aprovado pelo arquiteto |
+| `tools/threat-model/model/<domínio>/T*.yaml` | estado da modelagem: triagem, ids de mitigação e detecção, regras e decisão do arquiteto; sem prosa | a sessão (itens 413 e 415), aprovado pelo arquiteto |
+| `tools/threat-model/i18n/pt-BR.yaml` | traduções pt-BR por id (domínio, tática, técnica, mitigação e texto curto da entrada) | a IA uma vez, revisada pelo arquiteto por exceção |
 | `tools/threat-model/attack-terms.txt` | licença do ATT&CK como a MITRE publica, copiada em todo arquivo do catálogo | fixo |
 
 ## Comandos
@@ -45,6 +46,8 @@ python3 tools/threat-model/cli.py import --check   # sai 1 se o catálogo versio
 python3 tools/threat-model/cli.py validate         # inventário de estado e arquivos do modelo
 python3 tools/threat-model/cli.py validate --complete   # e exige triagem de toda entrada do catálogo
 python3 tools/threat-model/cli.py triage           # contagem das entradas por aplicabilidade
+python3 tools/threat-model/cli.py evaluate         # JSON do levantador, por técnica
+python3 tools/threat-model/cli.py report           # relatório pt-BR do estado e das traduções
 ```
 
 O `fetch` é o único passo com rede. Abre só as URLs do `deps/mitre-attack.txt` (HTTPS) e grava em
@@ -57,6 +60,10 @@ o asset da release para lá). Outra pasta entra por `--frameworks` (fetch) e `--
 O `import` lê os JSON, confere o sha256 de cada um contra o pin, confere que a coleção do bundle é
 a versão fixada e STIX 2.1, e gera o catálogo. Mesma entrada, mesmos bytes: listas ordenadas, sem
 data nem caminho de máquina, e arquivo velho na pasta do domínio é apagado.
+
+O `evaluate` e o `report` são o levantador e o relatório: os dois leem só o estado versionado e o
+catálogo de traduções, sem rede e sem LLM, e dão o mesmo resultado em duas execuções. O `report`
+falha se faltar tradução, para o texto em inglês do ATT&CK nunca aparecer no documento.
 
 Atualizar a versão do ATT&CK é decisão do arquiteto: troca a tag e os hashes no `deps/`, roda o
 `fetch` e o `import`, e o diff do catálogo mostra o que mudou.
@@ -86,20 +93,22 @@ STIX e ficam fora.
 Na v20.1 o catálogo tem 227 técnicas e 479 subtécnicas no Enterprise (15 táticas) e 78 técnicas e
 47 subtécnicas no Mobile.
 
-## Modelo: um arquivo por técnica-mãe
+## Estado: um arquivo por técnica-mãe
 
-`tools/threat-model/model/<domínio>/T1234.yaml` guarda a técnica e todas as subtécnicas dela.
+`tools/threat-model/model/<domínio>/T1234.yaml` guarda o estado da técnica e de todas as
+subtécnicas dela. A modelagem é salva como estado (ids, enums, regras e a decisão do arquiteto),
+nunca como prosa; o texto pt-BR que o arquiteto lê é gerado do estado e do catálogo de traduções.
 Por que por técnica-mãe e não por tática nem por subtécnica:
 
-- por tática repetiria a análise da técnica que está em várias táticas, e duas cópias divergem;
-- por subtécnica seriam quase mil arquivos pequenos, e a análise da mãe e das filhas anda junta
+- por tática repetiria o estado da técnica que está em várias táticas, e duas cópias divergem;
+- por subtécnica seriam quase mil arquivos pequenos, e o estado da mãe e das filhas anda junto
   (as mitigações se repetem);
 - um arquivo por técnica dá diff pequeno, revisão por arquivo e sessões em paralelo sem conflito.
 
 O lote de uma tática lê a lista de técnicas no arquivo da tática e abre o arquivo de cada uma; a
 técnica já analisada em outra tática é pulada.
 
-Nome, táticas e plataformas não se repetem no modelo: vêm do catálogo pelo id. O validador confere
+Nome, táticas e plataformas não se repetem no estado: vêm do catálogo pelo id. O validador confere
 que o id existe, que toda subtécnica do catálogo tem entrada e que mitigação e componente citados
 são do ATT&CK para aquela técnica.
 
@@ -109,44 +118,53 @@ domain: enterprise-attack   # igual à pasta
 entries:                    # a mãe e cada subtécnica, um id por entrada
   - id: T1234
     applicability: applicable      # applicable | not_applicable | uncontrollable | pending
-    reason: uma linha em pt-BR com o motivo da triagem
-    procedures: como atacam, em pt-BR, a partir dos procedure examples do ATT&CK
     protectable: true              # se o ambiente consegue proteger
     mitigations:
       - id: M1035                  # mitigação do ATT&CK para esta técnica
-        how: como o ambiente aplica, em pt-BR
         rule: {...}                # regra que confere o estado
       - id: M1032
-        not_adopted: por que não adota (sem regra)
+        not_adopted: true          # não adotada, sem regra; o motivo fica nas traduções
     detection:
       data_components: [DC0067]    # componentes do ATT&CK para esta técnica
-      how: onde o estado define a coleta
       rule: {...}
     gaps:
       - source: cloudflare-dns     # fonte de estado indefinida
         backlog: 416               # item que vai definir o estado
   - id: T1234.001
     applicability: uncontrollable
-    reason: ...
     reduce:                        # o que o repo ainda reduz, sem entrar na conta
-      - how: não publicar DNS por serviço
-        rule: {...}
+      - rule: {...}
+  - id: T1234.002
+    applicability: applicable
+    decision: mitigated            # mitigated | risk_accepted (decisão do arquiteto)
+    decision_reason: o que o arquiteto considerou suficiente
+    detection:
+      data_components: [DC0067]
+      rule: {...}
 ```
+
+O texto que explica a triagem (o antigo `reason`), os procedimentos e o "como" de cada mitigação
+não ficam no estado: ficam no catálogo de traduções, na seção `entries` (ou `mitigations`), pelo
+id. Assim a modelagem é determinística e o relatório é sempre gerado, nunca editado à mão.
 
 Regras do esquema (o freio é `tools/threat-model/threatmodel/schema.py`): `pending` e
 `not_applicable` não levam análise nem regra; `uncontrollable` não leva `mitigations` nem
-`detection`, só `reduce`; `reduce` é só de `uncontrollable`; mitigação não adotada tem motivo e
-não tem regra; lacuna aponta um item do backlog; campo desconhecido reprova. O exemplo completo e
-fictício (T9001) está em
+`detection`, só `reduce`; `reduce` é só de `uncontrollable`; mitigação não adotada é
+`not_adopted: true` e não tem regra; `decision` é só de entrada aplicável e contada (subtécnica,
+ou técnica-mãe sem subtécnica), exige `decision_reason` e nunca é escrita pelo código; lacuna
+aponta um item do backlog; campo desconhecido reprova. O exemplo completo e fictício (T9001) está
+em
 [`tests/fixtures/model/`](../../tools/threat-model/tests/fixtures/model/enterprise-attack/T9001.yaml).
 
 ### Triagem (fase 2)
 
 Os valores de `applicability` ficam em inglês, como o esquema define: `applicable` (aplicável),
 `not_applicable` (não aplicável) e `uncontrollable` (não controlável). A triagem de toda entrada
-está nos arquivos do modelo, com `reason` em uma linha. O freio é
+está nos arquivos do estado, só com o valor; o motivo de uma linha fica em
+`tools/threat-model/i18n/pt-BR.yaml`, na seção `entries`, pelo id. O freio é
 `tools/threat-model/tests/test_coverage.py`: entrada do catálogo sem arquivo no modelo, ou com
-`pending`, reprova a suíte (a mesma conferência sai em `validate --complete`).
+`pending`, reprova a suíte (a mesma conferência sai em `validate --complete`); entrada sem
+tradução reprova `tests/test_i18n.py` e o comando `report`.
 
 Critérios usados na primeira passada:
 
@@ -167,8 +185,27 @@ Critérios usados na primeira passada:
   repo não afirma aparece como "suposição".
 
 Para revisar por exceção: `grep -rl "applicability: applicable" tools/threat-model/model/` lista os
-arquivos com aplicáveis, e `grep -rn "dúvida\|suposição" tools/threat-model/model/` lista as
-entradas incertas.
+arquivos com aplicáveis, e `grep -n "dúvida\|suposição" tools/threat-model/i18n/pt-BR.yaml` lista
+as entradas incertas.
+
+## Traduções e relatório
+
+O catálogo de traduções [`i18n/pt-BR.yaml`](../../tools/threat-model/i18n/pt-BR.yaml) tem as
+seções `domains`, `tactics`, `techniques`, `mitigations` e `entries`, todas por id. O relatório
+(`cli.py report`) junta o estado, o catálogo do ATT&CK e as traduções, e mostra, por tática,
+técnica e subtécnica, a triagem, o que o levantador encontrou (estado definido, detecção,
+mitigações com evidência), as lacunas e a decisão do arquiteto. O mesmo estado e as mesmas
+traduções dão o mesmo Markdown: duas execuções são idênticas, sem data e sem caminho de máquina.
+
+Id do estado ou do catálogo sem tradução reprova em teste e faz o `report` sair com erro; é assim
+que o conteúdo em inglês do ATT&CK não aparece no documento. As traduções dos nomes e das
+descrições curtas são geradas uma vez por IA e revisadas pelo arquiteto por exceção; o relatório
+nunca é editado à mão.
+
+O estado já entregue pela triagem migra para esse formato sem perder nada: o valor de
+`applicability` continua no `model/`, e o motivo de uma linha de cada entrada (831 no total) foi
+movido para `i18n/pt-BR.yaml`, pelo id. `tests/test_report.py` e `tests/test_i18n.py` cobrem a
+migração e a cobertura das traduções.
 
 ## Linguagem das regras
 
@@ -186,19 +223,25 @@ chave ou o padrão que lê, e isso é a evidência que o levantador mostra.
 
 Caminho é relativo à raiz do repo, sem `..`, e nunca dentro de `instance/` (a instância entra só
 pela forma), de `frameworks/` ou do próprio `tools/threat-model/`. A gramática é validada em
-`tools/threat-model/threatmodel/rules.py`; o avaliador é o item 414 e usa a mesma gramática.
+`tools/threat-model/threatmodel/rules.py`; o avaliador (`threatmodel/evaluator.py`, item 414) usa a
+mesma gramática.
 
 ## Definições
 
 - **Estado definido** (de uma entrada aplicável): a entrada tem ao menos uma regra (de mitigação
-  ou de detecção) e toda regra dela é avaliável: os arquivos e as chaves que ela lê existem no
-  repo e nenhuma fonte de que depende está `undefined`. Quer dizer que o repo descreve o bastante
-  para responder sobre a técnica, seja a resposta boa ou ruim.
-- **Mitigada**: tem estado definido, tem ao menos uma mitigação adotada (com regra) e toda
-  mitigação adotada passa. O critério exato está em "Decisões do arquiteto pendentes" (D1).
+  ou de detecção), toda regra dela é avaliável e toda regra deixa evidência: os arquivos e as
+  chaves que ela lê existem no repo e nenhuma fonte de que depende está `undefined`. Quer dizer
+  que o repo descreve o bastante para responder sobre a técnica, seja a resposta boa ou ruim.
+  Regra sem evidência não conta.
+- **Mitigada**: é decisão final do arquiteto, registrada no estado da entrada (`decision:
+  mitigated` e `decision_reason`). O código só levanta a evidência (mitigações do ATT&CK aplicadas
+  e o estado que as sustenta); não existe gradiente e o código nunca marca mitigado. A entrada que
+  o arquiteto ainda não revisou aparece como **a revisar**; `decision: risk_accepted` é risco
+  aceito e não entra no percentual de mitigado.
 - **Lacuna**: a análise diz que a técnica depende de estado que o repo não define (fonte
   `undefined` no inventário). A entrada leva `gaps` com o item do backlog que vai definir o estado,
-  e não conta como estado definido enquanto a fonte não mudar de status.
+  e não conta como estado definido enquanto a fonte não mudar de status. O levantador também
+  aponta como lacuna o arquivo ou a chave que a regra lê e não existe.
 - **Não analisada**: aplicável sem regra ainda. Não é lacuna: é trabalho dos lotes. Não conta como
   estado definido.
 - **Não controlável** (`uncontrollable`): o que vem de fora e não depende do estado, como
@@ -207,25 +250,42 @@ pela forma), de `frameworks/` ou do próprio `tools/threat-model/`. A gramática
 - **Não aplicável**: a técnica não tem alvo no ambiente (ex.: plataforma que a casa não usa).
 
 Fonte gerada por código não é estado: o Caddyfile do NAS sai do `render.py` e não é versionado, então
-a regra lê o catálogo de serviços, que é a fonte declarativa (ver D5).
+a regra lê o catálogo de serviços, que é a fonte declarativa. O levantador nunca executa código.
+
+## Levantador (item 414)
+
+`cli.py evaluate` lê o estado, o inventário e o repo, e gera JSON por técnica e subtécnica com:
+
+- `applicability` e `counted` (a técnica-mãe com subtécnica não conta; a decisão é da subtécnica);
+- `defined`: se o estado definido responde à técnica (regra avaliável e com evidência);
+- `detectable`: se a regra de detecção passa;
+- `mitigation_evidence`: ids das mitigações cujo estado confere (evidência, não decisão);
+- `gaps`: fonte indefinida, arquivo ausente ou chave ausente, com `file` e `key`;
+- `evidence`: a linha que o check leu;
+- `decision`: a decisão do arquiteto lida do estado (`mitigated`, `risk_accepted` ou `to_review`).
+
+O levantador nunca grava `mitigated` por conta própria, não usa rede, não usa LLM e não executa
+código; o valor da instância nunca é lido, só a forma da variável obrigatória. Duas execuções dão o
+mesmo JSON. O resumo (`summary`) usa a contagem por subtécnica e é o mesmo número que o relatório
+mostra.
 
 ## Indicadores
 
-Denominador dos dois percentuais: entradas com `applicability: applicable`, contando técnica e
-subtécnica como um id cada. Não controláveis e não aplicáveis ficam fora; não controláveis são
-listadas à parte.
+Denominador dos dois percentuais: as unidades de contagem aplicáveis. A unidade é a subtécnica; a
+técnica-mãe só conta quando não tem subtécnica, porque a técnica é tomada como o conjunto das
+subtécnicas. Não controláveis e não aplicáveis ficam fora; não controláveis são listadas à parte.
 
-- **% de estado definido** = entradas aplicáveis com estado definido ÷ entradas aplicáveis.
-- **% mitigado** = entradas aplicáveis mitigadas ÷ entradas aplicáveis.
+- **% de estado definido** = unidades aplicáveis com estado definido ÷ unidades aplicáveis.
+- **% mitigado** = unidades aplicáveis com `decision: mitigated` ÷ unidades aplicáveis.
 
-O levantador (item 414) gera os dois números e a lista por técnica (estado definido, mitigada,
-lacuna, evidência). Os números só valem com a triagem completa: enquanto houver entrada `pending`,
-o levantador informa quantas faltam e não publica percentual (D4).
+O levantador gera os dois números e a lista por técnica (estado definido, evidência, lacuna,
+decisão). Os números só valem com a triagem completa: enquanto houver unidade `pending` (ou
+ausente do estado), o levantador não publica percentual e o relatório diz por quê.
 
 ### Razão estado/código
 
-O terceiro indicador do `README.md` mede se o repo é mais estado do que código. Desenho proposto
-(o número é do item 417; os limites estão em D3):
+O terceiro indicador do `README.md` mede se o repo é mais estado do que código (o número e a
+publicação são do item 417). Os limites são a decisão do arquiteto:
 
 - conta linhas não vazias que não são comentário;
 - **estado**: `yaml`, `yml`, `json`, `toml`, `ini`, `conf`, `hujson`, `nft`, `j2`, `Caddyfile`,
@@ -284,9 +344,9 @@ terminar numa sessão continua na próxima a partir desta seção.
 
 | fase | item | entrega | o que o arquiteto revisa |
 |---|---|---|---|
-| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | as decisões pendentes abaixo |
+| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | as decisões abaixo |
 | 2 | 413 | um arquivo por técnica-mãe com a triagem de todas as entradas (feita) | a lista das `applicable` e das `uncontrollable`, por exceção |
-| 3 | 414 | avaliador das regras e levantador (JSON e texto pt-BR, evidência por regra) | a saída de exemplo |
+| 3 | 414 | avaliador das regras e levantador (JSON, evidência por regra) | a saída de exemplo |
 | 4 | 415 | análise e regras, um lote por tática, na ordem: acesso inicial, credenciais, persistência, escalada de privilégio, depois o resto | cada lote; a regra é o que conta |
 | 5 | 416 | estado que falta (primeiro o DNS da Cloudflare) | o desenho de cada estado novo |
 | 6 | 417 | indicadores no `README.md` e conferência na CI | os números antes de publicar |
@@ -295,10 +355,12 @@ terminar numa sessão continua na próxima a partir desta seção.
 Ao fim de cada lote, esta seção registra a tática feita, quantas entradas ficaram com regra, as
 lacunas abertas e o próximo lote.
 
-Situação: fase 1 entregue; fase 2 (triagem, item 413) completa nas 15 táticas do Enterprise e nas
-12 do Mobile: 831 entradas triadas, 529 `applicable`, 202 `not_applicable` e 100 `uncontrollable`
-(Enterprise 409, 200 e 97; Mobile 120, 2 e 3). Falta a revisão do arquiteto por exceção; nenhum
-lote analisado (fase 4).
+Situação: fases 1 e 2 entregues; fase 3 (levantador e relatório) entregue com o formato de estado
+por id e o catálogo de traduções. A triagem cobre as 15 táticas do Enterprise e as 12 do Mobile:
+831 entradas triadas, 529 `applicable`, 202 `not_applicable` e 100 `uncontrollable` (Enterprise
+409, 200 e 97; Mobile 120, 2 e 3). Pela contagem por subtécnica, são 702 unidades: 424 aplicáveis,
+195 não aplicáveis e 83 não controláveis. Falta a revisão do arquiteto por exceção; nenhum lote
+analisado (fase 4), então o estado definido e o mitigado estão em 0%.
 
 ## Licença e atribuição
 
@@ -306,52 +368,21 @@ Os termos de uso do ATT&CK permitem uso livre (pesquisa, desenvolvimento, uso co
 toda cópia reproduza o aviso de copyright da MITRE e a licença. Por isso todo arquivo do catálogo
 leva `notice` (o aviso do próprio STIX, tirado da `marking-definition` do bundle) e `license` (o
 texto de [`attack-terms.txt`](../../tools/threat-model/attack-terms.txt), copiado da página de termos
-de uso do ATT&CK). O aviso traz o ano porque é o texto exigido pela licença (ver D6).
+de uso do ATT&CK). O aviso traz o ano porque é o texto exigido pela licença; ano de licença ou
+copyright exigido por terceiro é dado válido em arquivo versionado, e a proibição do harness vale
+para metadado de autoria ou de quando algo foi feito, que é papel do commit.
 
-## Decisões do arquiteto pendentes
+## Decisões do arquiteto
 
-Decisões grandes que os documentos fundadores não resolvem. A sessão não as tomou; o desenho acima
-usa a opção marcada como provisória até a resposta.
+As decisões que antes estavam em aberto (D1 a D6) foram respondidas e valem no código e nos testes:
 
-**D1. Critério de "mitigada".**
-A) todas as mitigações adotadas passam, com ao menos uma adotada (provisória);
-B) ao menos uma mitigação adotada passa;
-C) fração ponderada das mitigações do ATT&CK.
-Recomendada: A, por ser a mais conservadora; o `MANIFESTO.md` (item 9) pede o que um teste confirma,
-não a melhor leitura. Risco de A: adotar poucas mitigações facilita o "mitigada"; o freio é o
-arquiteto revisar as `not_adopted` de cada lote.
+| tema | decisão vigente |
+|---|---|
+| unidade da contagem | só a subtécnica; a técnica-mãe só conta quando não tem subtécnica, porque a técnica é o conjunto das subtécnicas |
+| critério de mitigada | não há gradiente: o código levanta a evidência e a decisão final é do arquiteto, por unidade, como estado (`decision: mitigated` ou `risk_accepted`, com `decision_reason`); técnica não revisada aparece como "a revisar" |
+| razão estado/código | a lista da seção "Razão estado/código": template `j2` e unit são configuração; comentário não conta |
+| publicação parcial | não publica percentual enquanto houver unidade pendente de triagem ou ausente do estado |
+| fonte do levantador | só a fonte declarativa; o levantador nunca executa código |
+| ano no aviso de licença | o ano do aviso exigido pela licença é dado válido e fica; a proibição de data vale para autoria e histórico |
 
-**D2. Unidade da contagem.**
-A) cada id aplicável conta um, técnica-mãe e subtécnica (provisória);
-B) só folhas: a subtécnica, e a mãe só quando não tem subtécnica.
-Recomendada: A, porque a decisão do `ARCH.md` fala em "técnicas e subtécnicas aplicáveis". Risco: a
-mãe e as filhas medem a mesma superfície duas vezes, e o percentual pesa mais as técnicas com muitas
-subtécnicas.
-
-**D3. Limites da razão estado/código.**
-A) a lista da seção "Razão estado/código" (provisória);
-B) contar também comentário;
-C) contar `j2` e units como código.
-Recomendada: A, porque o `ARCH.md` define estado como "YAML, JSON e configuração" e código como
-"sh, py e afins"; template e unit são configuração. O ponto em aberto é se comentário conta: o
-catálogo de serviços tem muito comentário, e contá-lo inflaria o estado.
-
-**D4. Publicar percentual antes da triagem completa.**
-A) não publica enquanto houver entrada `pending` (provisória);
-B) publica sobre as triadas, com o total de pendentes ao lado.
-Recomendada: A, pelo `ARCH.md` ("a publicação é a aprovação do arquiteto") e pelo `MANIFESTO.md`
-(item 9): número parcial lido como total é modelagem falsa.
-
-**D5. Estado gerado por código (Caddy do NAS, ACL renderizada).**
-A) a regra lê só a fonte declarativa (o catálogo), e o levantador nunca executa código (provisória);
-B) o levantador roda o render em modo puro e lê o resultado.
-Recomendada: A, pela decisão do `ARCH.md` "mais estado e menos código". Risco: um defeito do render
-passa despercebido pela regra; o freio dele são os testes do próprio render.
-
-**D6. Ano no aviso de copyright de arquivo versionado.**
-O harness proíbe data em arquivo versionado, sem exceção, e os termos do ATT&CK exigem reproduzir o
-aviso, que traz o ano ("© 2026", "Copyright 2015-2026").
-A) manter o aviso como a MITRE publica e registrar a exceção (provisória);
-B) tirar o catálogo do git e gerar na hora.
-Sem recomendada: os documentos fundadores não tratam do caso. Consequência de B: o catálogo deixa de
-ser versionado, o que contraria a decisão do `ARCH.md` de versioná-lo.
+O `ARCH.md` guarda a decisão de desenho; este documento mostra como o código e os testes a aplicam.

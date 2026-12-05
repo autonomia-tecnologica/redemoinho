@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1041
   applicability: applicable
-  reason: exfiltração pelo canal de C2; a saída não é filtrada

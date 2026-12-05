@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1573
   applicability: applicable
-  reason: canal cifrado de C2 a partir dos hosts
 - id: T1573.001
   applicability: applicable
-  reason: cifra simétrica no C2
 - id: T1573.002
   applicability: applicable
-  reason: cifra assimétrica (TLS) no C2

@@ -4,7 +4,5 @@ domain: enterprise-attack
 entries:
 - id: T1614
   applicability: applicable
-  reason: localização do sistema (fuso, IP) nos hosts
 - id: T1614.001
   applicability: applicable
-  reason: idioma do sistema (pt-BR) nos hosts

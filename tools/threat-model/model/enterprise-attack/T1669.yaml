@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1669
   applicability: applicable
-  reason: Wi-Fi da casa dá acesso à LAN; roteador e Wi-Fi sem estado no repo (lacuna)

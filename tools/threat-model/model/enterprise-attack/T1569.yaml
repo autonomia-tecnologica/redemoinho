@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1569
   applicability: applicable
-  reason: serviços do sistema executam código nos hosts Linux
 - id: T1569.001
   applicability: not_applicable
-  reason: só macOS no ATT&CK; não há macOS no ambiente
 - id: T1569.002
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1569.003
   applicability: applicable
-  reason: systemctl controla units do systemd em todos os hosts

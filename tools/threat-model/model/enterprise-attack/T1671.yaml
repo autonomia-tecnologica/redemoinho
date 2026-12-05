@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1671
   applicability: applicable
-  reason: 'integração de app OAuth em SaaS (GitHub Apps, OAuth na conta Google do celular); dúvida: contas indefinidas'

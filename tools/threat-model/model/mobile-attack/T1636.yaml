@@ -4,19 +4,13 @@ domain: mobile-attack
 entries:
 - id: T1636
   applicability: applicable
-  reason: dados protegidos do usuário no Android
 - id: T1636.001
   applicability: applicable
-  reason: agenda no Android (sincronizada com o Radicale)
 - id: T1636.002
   applicability: applicable
-  reason: registro de chamadas no Android
 - id: T1636.003
   applicability: applicable
-  reason: contatos no Android (sincronizados com o Radicale)
 - id: T1636.004
   applicability: applicable
-  reason: SMS no Android (códigos de verificação)
 - id: T1636.005
   applicability: applicable
-  reason: contas registradas no Android (AccountManager; o app usa conta gerida)

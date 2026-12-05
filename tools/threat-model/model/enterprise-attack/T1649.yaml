@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1649
   applicability: applicable
-  reason: roubar ou forjar certificado (CA dos aparelhos, certificado do painel, chaves do Caddy)

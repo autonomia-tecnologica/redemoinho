@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1424
   applicability: applicable
-  reason: listar processos no Android

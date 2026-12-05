@@ -59,6 +59,15 @@ class VersionedCatalog(unittest.TestCase):
                 self.assertEqual(source["sha256"], pin.sha256)
                 self.assertEqual(source["url"], pin.url)
 
+    def test_notice_keeps_the_year_required_by_the_license(self):
+        index = TOOL / "catalog" / PINS[0].domain / "index.yaml"
+        if not index.is_file():
+            self.skipTest("catálogo ainda não importado")
+        catalog = yaml.safe_load(index.read_text(encoding="utf-8"))
+        self.assertRegex(catalog["notice"], r"(?:19|20)\d{2}")
+        self.assertIn("MITRE", catalog["notice"])
+        self.assertIn("copyright designation", catalog["license"])
+
     def test_downloaded_sums_agree_with_the_pin_when_present(self):
         sums = version_dir(REPO / "frameworks", PINS[0].version) / SUMS
         if not sums.is_file():

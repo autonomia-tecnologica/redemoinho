@@ -4,7 +4,5 @@ domain: mobile-attack
 entries:
 - id: T1635
   applicability: applicable
-  reason: roubo de token de app (OAuth do app de alertas) no Android
 - id: T1635.001
   applicability: applicable
-  reason: sequestro de URI (redemoinho:// e retorno OAuth) no Android

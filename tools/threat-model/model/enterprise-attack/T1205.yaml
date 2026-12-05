@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1205
   applicability: applicable
-  reason: sinalização de tráfego para abrir porta ou ativar backdoor em host Linux ou roteador
 - id: T1205.001
   applicability: applicable
-  reason: port knocking em host Linux ou roteador; nftables é estado definido
 - id: T1205.002
   applicability: applicable
-  reason: filtro de socket (BPF) em host Linux comprometido

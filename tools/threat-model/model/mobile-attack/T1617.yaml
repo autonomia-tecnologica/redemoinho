@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1617
   applicability: applicable
-  reason: hooking em app Android (Frida, Xposed)

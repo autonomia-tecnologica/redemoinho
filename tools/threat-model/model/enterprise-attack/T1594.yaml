@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1594
   applicability: uncontrollable
-  reason: 'páginas próprias expostas (login do Authelia, launcher) são lidas de fora; reduzível: mínimo de rota pública na VPS'

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1620
   applicability: applicable
-  reason: carregamento reflexivo de código (memfd_create, Python) em Linux

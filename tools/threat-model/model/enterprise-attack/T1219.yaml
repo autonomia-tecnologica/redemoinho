@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1219
   applicability: applicable
-  reason: ferramentas de acesso remoto no desktop e nos hosts
 - id: T1219.001
   applicability: applicable
-  reason: túnel de IDE (VS Code tunnels, extensões remotas) no desktop
 - id: T1219.002
   applicability: applicable
-  reason: software de desktop remoto (Sunshine) no desktop
 - id: T1219.003
   applicability: applicable
-  reason: 'hardware de acesso remoto: KVM-over-IP usado no console do NAS'

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1682
   applicability: uncontrollable
-  reason: 'consulta a IA pública pelo adversário é externa; reduzível: repo público sem dado da casa'

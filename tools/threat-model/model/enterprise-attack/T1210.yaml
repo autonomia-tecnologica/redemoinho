@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1210
   applicability: applicable
-  reason: exploit de serviço remoto entre hosts da LAN e da tailnet

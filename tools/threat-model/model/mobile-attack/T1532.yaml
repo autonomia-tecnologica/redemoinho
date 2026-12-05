@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1532
   applicability: applicable
-  reason: compactar dados coletados no Android

@@ -4,13 +4,9 @@ domain: enterprise-attack
 entries:
 - id: T1559
   applicability: applicable
-  reason: IPC nos hosts Linux (D-Bus, sockets Unix, socket do Docker)
 - id: T1559.001
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1559.002
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1559.003
   applicability: not_applicable
-  reason: só macOS no ATT&CK; não há macOS no ambiente

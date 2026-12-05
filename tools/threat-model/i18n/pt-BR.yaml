@@ -1,0 +1,912 @@
+# Traduções pt-BR do modelo de ameaça, por id do ATT&CK. Estado versionado: o relatório
+# é gerado por código a partir daqui e dos arquivos de model/; não edite o relatório.
+# Nomes e descrições curtas gerados uma vez por IA e revisados pelo arquiteto por exceção.
+domains:
+  enterprise-attack: Empresarial
+  mobile-attack: Móvel
+entries:
+  T1001: ofuscação de dados de C2 a partir dos hosts; a saída não é filtrada
+  T1001.001: dados lixo no canal de C2 dos hosts
+  T1001.002: esteganografia no canal de C2 dos hosts
+  T1001.003: C2 disfarçado de protocolo legítimo (HTTPS, DNS) dos hosts
+  T1003: despejo de credenciais do SO em Linux (/proc, shadow)
+  T1003.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1003.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1003.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1003.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1003.005: 'sem credenciais de domínio em cache (sem AD/SSSD); suposição: SSSD não instalado'
+  T1003.006: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1003.007: ler memória de processo pelo /proc nos hosts Linux
+  T1003.008: /etc/shadow nos hosts Linux
+  T1005: dados locais nos hosts (Biblioteca, Photos, Vaultwarden, chaves do desktop)
+  T1006: acesso direto a volume no ATT&CK só para Windows e aparelhos de rede; nos hosts Linux o equivalente exige root e cai em outras técnicas
+  T1007: listar serviços (systemctl, docker ps) nos hosts Linux
+  T1008: canais de reserva de C2 a partir dos hosts
+  T1010: listar janelas (swaymsg) no desktop
+  T1011: exfiltração por outro meio de rede (Wi-Fi, Bluetooth) a partir do desktop ou NAS
+  T1011.001: 'exfiltração por Bluetooth do desktop; suposição: o desktop tem Bluetooth'
+  T1012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1014: rootkit (módulo de kernel, LD_PRELOAD) nos hosts Linux
+  T1016: configuração de rede (ip, tailscale status) nos hosts e no roteador
+  T1016.001: checar saída para a internet nos hosts
+  T1016.002: perfis Wi-Fi salvos no desktop e no NAS (NetworkManager/iwd)
+  T1018: descobrir outros sistemas na LAN e na tailnet
+  T1020: exfiltração automatizada a partir dos hosts
+  T1020.001: espelhamento de tráfego no roteador da casa; estado do roteador indefinido (dúvida)
+  T1021: serviços remotos (SSH, VNC, Sunshine) entre os hosts da casa
+  T1021.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1021.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1021.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1021.004: SSH entre desktop, NAS e VPS pela tailnet
+  T1021.005: 'VNC e desktop remoto: Sunshine na LAN e console VNC da VPS'
+  T1021.006: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1021.007: 'serviços de nuvem do dono acessados com credencial roubada; dúvida: contas indefinidas'
+  T1021.008: 'console direto da VPS pelo painel do provedor; dúvida: conta do provedor indefinida'
+  T1025: mídia removível (HD de backup, USB) no NAS e no desktop
+  T1027: ofuscação de arquivos e comandos nos hosts Linux
+  T1027.001: preenchimento de binário para fugir de hash em Linux
+  T1027.002: empacotamento de binário (UPX) em Linux
+  T1027.003: esteganografia em arquivo que chega ao desktop ou ao NAS
+  T1027.004: compilar depois da entrega (gcc, toolchains do desktop)
+  T1027.005: remover indicadores da ferramenta em Linux
+  T1027.006: HTML smuggling atinge o navegador do desktop
+  T1027.007: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1027.008: payload sem símbolos em Linux
+  T1027.009: payload embutido em arquivo legítimo em Linux
+  T1027.010: comando ofuscado em shell Linux
+  T1027.011: armazenamento sem arquivo (memfd, /dev/shm) em Linux
+  T1027.012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1027.013: arquivo cifrado ou codificado em Linux
+  T1027.014: código polimórfico em Linux
+  T1027.015: compressão para esconder payload em Linux
+  T1027.016: código lixo inserido em payload Linux
+  T1027.017: SVG smuggling atinge o navegador do desktop; o repo já tem validador de SVG para os próprios ícones
+  T1027.018: Unicode invisível em script, código ou prompt do agente de IA no desktop
+  T1029: transferência agendada (timer) a partir dos hosts
+  T1030: limite de tamanho por transferência para fugir de alerta
+  T1033: descobrir dono/usuário nos hosts Linux
+  T1036: disfarce de processo, arquivo e container nos hosts
+  T1036.001: só Windows e macOS no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1036.002: override direita-para-esquerda em nome de arquivo no desktop
+  T1036.003: renomear utilitário legítimo em Linux
+  T1036.004: unit do systemd ou container com nome que parece legítimo
+  T1036.005: nome ou caminho igual ao legítimo em Linux e containers
+  T1036.006: espaço depois do nome de arquivo em Linux
+  T1036.007: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1036.008: tipo de arquivo disfarçado em Linux
+  T1036.009: quebrar árvore de processos (daemonizar) em Linux
+  T1036.010: nome de conta disfarçado em conta local, Authelia ou tailnet
+  T1036.011: sobrescrever argumentos do processo em Linux
+  T1036.012: 'imitar a impressão digital do navegador do dono para reutilizar sessão; dúvida: o Authelia não vincula sessão a navegador'
+  T1037: scripts de boot/logon existem nos hosts Linux e no roteador
+  T1037.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1037.002: só macOS no ATT&CK; não há macOS no ambiente
+  T1037.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1037.004: scripts rc (rc.local, init) podem existir nos hosts Linux; o repo usa systemd
+  T1037.005: só macOS no ATT&CK; não há macOS no ambiente
+  T1039: pastas compartilhadas na rede (Syncthing, compartilhamentos do NAS)
+  T1040: captura de tráfego na LAN, no host ou no roteador
+  T1041: exfiltração pelo canal de C2; a saída não é filtrada
+  T1046: varredura de serviços na LAN e na tailnet a partir de nó comprometido
+  T1047: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1048: exfiltração por protocolo alternativo a partir dos hosts
+  T1048.001: exfiltração por protocolo simétrico cifrado
+  T1048.002: exfiltração por protocolo assimétrico cifrado
+  T1048.003: exfiltração por protocolo sem cifra (FTP, HTTP, DNS)
+  T1049: listar conexões (ss) nos hosts
+  T1052: exfiltração por meio físico a partir do NAS e do desktop
+  T1052.001: exfiltração por USB a partir do NAS e do desktop
+  T1053: cron e timers do systemd nos hosts Linux executam e persistem tarefas
+  T1053.002: 'at pode existir nos hosts Linux; dúvida: o repo não instala at (suposição: ausente nos pacotes base)'
+  T1053.003: cron pode existir no NAS e na VPS (Debian/Arch); o repo usa timers do systemd
+  T1053.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1053.006: timers do systemd são usados pelo repo (backup, vigia) no NAS, VPS e desktop
+  T1053.007: sem orquestrador de containers (Kubernetes); só Docker Compose
+  T1055: injeção de processo em Linux (ptrace, /proc/mem)
+  T1055.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.008: ptrace nos hosts Linux; o desktop roda o agente de IA como o usuário
+  T1055.009: escrita em /proc/<pid>/mem nos hosts Linux
+  T1055.011: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.013: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1055.014: sequestro de VDSO em Linux
+  T1055.015: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1056: captura de entrada no desktop e no roteador
+  T1056.001: keylogger no desktop Linux
+  T1056.002: janela falsa de senha (polkit, sudo, pinentry) no desktop
+  T1056.003: captura no portal web (Authelia, launcher) se a VPS for comprometida
+  T1056.004: hook de API de credencial (PAM, LD_PRELOAD) em Linux
+  T1057: listar processos nos hosts
+  T1059: interpretadores (sh, Python) existem em todos os hosts Linux
+  T1059.001: 'sem PowerShell nos hosts Linux do repo (suposição: pacote não instalado)'
+  T1059.002: só macOS no ATT&CK; não há macOS no ambiente
+  T1059.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1059.004: shell Unix em todos os hosts e containers
+  T1059.005: sem Visual Basic/VBA nos hosts Linux
+  T1059.006: Python presente nos hosts (CLI redemoinho, deploy, ferramentas)
+  T1059.007: JavaScript roda no navegador do desktop e no Node de ferramentas (Claude Code, web-test)
+  T1059.008: CLI do roteador e aparelhos de rede; estado do roteador indefinido (dúvida)
+  T1059.009: 'APIs de nuvem (Cloudflare, B2, GitHub, VPS) usadas com token; dúvida: estado das contas indefinido'
+  T1059.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1059.011: Lua existe em configs do desktop (Neovim) e no firmware de roteadores (suposição)
+  T1059.012: sem hypervisor ESXi; a VM de demonstração (QEMU) não é da casa
+  T1059.013: CLI e API do Docker no NAS e na VPS
+  T1068: exploit de kernel ou de serviço para virar root nos hosts e containers
+  T1069: descobrir grupos locais, do Authelia e da tailnet
+  T1069.001: grupos locais (wheel, docker) nos hosts Linux
+  T1069.002: sem grupos de domínio (sem AD/LDAP)
+  T1069.003: 'grupos em conta de nuvem/SaaS (organização do GitHub, membros da Cloudflare); dúvida: contas indefinidas'
+  T1070: remoção de indicadores nos hosts Linux e containers
+  T1070.003: apagar histórico de shell nos hosts
+  T1070.004: apagar arquivos nos hosts
+  T1070.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1070.006: alterar data de arquivo em Linux
+  T1070.007: limpar histórico e config de rede em Linux e no roteador
+  T1070.008: caixa local do Thunderbird no desktop pode ser apagada para esconder alerta; o e-mail é de provedor externo
+  T1070.009: remover a própria persistência em Linux para sumir
+  T1070.010: mover malware de lugar em Linux
+  T1071: C2 por protocolo de aplicação; a saída dos hosts não é filtrada
+  T1071.001: C2 por HTTP/HTTPS a partir dos hosts e containers
+  T1071.002: C2 por FTP/SMB a partir dos hosts
+  T1071.003: C2 por protocolo de e-mail a partir dos hosts
+  T1071.004: C2 por DNS; o AdGuard do NAS é o DNS da LAN
+  T1071.005: C2 por publish/subscribe (MQTT, ntfy) a partir dos hosts
+  T1072: Ansible e o deploy pela CLI redemoinho distribuem software para todos os hosts
+  T1074: preparar dados coletados antes de sair nos hosts
+  T1074.001: preparação local de dados em Linux
+  T1074.002: preparação remota de dados no NAS a partir de outro host
+  T1078: contas válidas abrem Authelia, SSH, tailnet e serviços nos hosts Linux e containers
+  T1078.001: contas padrão de imagens, roteador e serviços (admin inicial) existem no ambiente
+  T1078.002: sem domínio Active Directory/LDAP no ambiente; o login central é o Authelia com arquivo de usuários
+  T1078.003: contas locais do desktop, NAS e VPS (usuário, root, nas) com SSH e sudo
+  T1078.004: 'contas de VPS, Cloudflare, B2 e GitHub são contas de nuvem do dono; dúvida: estado das contas é indefinido no repo'
+  T1080: conteúdo compartilhado (pasta Biblioteca do Syncthing, repo git no NAS) contaminado
+  T1082: informação do sistema nos hosts e no roteador
+  T1083: listar arquivos e pastas nos hosts
+  T1087: descobrir contas locais, do Authelia e da tailnet
+  T1087.001: contas locais (/etc/passwd) nos hosts Linux
+  T1087.002: sem contas de domínio (sem AD/LDAP)
+  T1087.003: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1087.004: 'contas em nuvem/SaaS do dono; dúvida: contas indefinidas no repo'
+  T1090: proxy de C2 pelos hosts, tailnet ou roteador
+  T1090.001: proxy interno entre hosts da tailnet
+  T1090.002: proxy externo a partir dos hosts
+  T1090.003: proxy de vários saltos (Tor) a partir dos hosts
+  T1090.004: domain fronting por CDN a partir dos hosts
+  T1091: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1092: 'C2 por mídia removível no NAS ou desktop; dúvida: pouco provável numa casa'
+  T1095: C2 por protocolo não aplicativo (ICMP, UDP cru) dos hosts
+  T1098: manipulação de contas locais, do Authelia, da tailnet e dos provedores
+  T1098.001: 'credencial extra em contas de nuvem/SaaS (token Cloudflare, chave B2, token GitHub); dúvida: contas indefinidas no repo'
+  T1098.002: sem e-mail corporativo (Exchange/Microsoft 365) gerenciado no ambiente
+  T1098.003: 'papel extra em conta de nuvem/SaaS (membro na Cloudflare ou no GitHub); dúvida: contas indefinidas no repo'
+  T1098.004: authorized_keys do SSH nos hosts (VPS, NAS, desktop); o repo gerencia chaves de acesso
+  T1098.005: 'análogo: registrar nó novo na tailnet pelo OIDC do Headscale; dúvida: ATT&CK mira Entra ID'
+  T1098.006: sem cluster de containers (Kubernetes); só Docker Compose
+  T1098.007: grupos locais com poder (wheel, docker, sudo) nos hosts Linux
+  T1102: C2 por serviço web legítimo (GitHub, ntfy público) dos hosts
+  T1102.001: resolvedor de dead drop em serviço web
+  T1102.002: comunicação bidirecional por serviço web
+  T1102.003: comunicação de mão única por serviço web
+  T1104: canais em vários estágios a partir dos hosts
+  T1105: baixar ferramenta para os hosts; a saída não é filtrada
+  T1106: chamadas de sistema nativas estão disponíveis em todo processo Linux
+  T1110: força bruta contra Authelia, SSH e serviços
+  T1110.001: adivinhar senha no Authelia, SSH ou app
+  T1110.002: quebrar hash roubado (shadow, users_database do Authelia)
+  T1110.003: pulverização de senha no Authelia exposto
+  T1110.004: credential stuffing no Authelia e nas contas dos provedores
+  T1111: interceptar 2FA (TOTP, push) do dono
+  T1112: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1113: captura de tela no desktop Sway (grim)
+  T1114: e-mail no Thunderbird do desktop; o provedor de e-mail fica fora do repo
+  T1114.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1114.002: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1114.003: 'regra de encaminhamento é do provedor de e-mail, fora do ambiente; suposição: não há servidor de e-mail próprio'
+  T1115: área de transferência do desktop Wayland
+  T1119: coleta automatizada nos hosts Linux
+  T1120: periféricos (USB, impressora, UPS) no NAS e no desktop
+  T1123: captura de áudio pelo microfone do desktop
+  T1124: hora do sistema nos hosts
+  T1125: 'captura de vídeo pela webcam do desktop; suposição: há webcam'
+  T1127: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1127.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1127.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1127.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1129: carregamento de bibliotecas compartilhadas (.so) nos hosts Linux
+  T1132: codificação de dados no canal de C2
+  T1132.001: codificação padrão (base64) no C2
+  T1132.002: codificação não padrão no C2
+  T1133: tailnet (Headscale/WireGuard) e SSH são serviços remotos externos que dão acesso à casa
+  T1134: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1134.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1134.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1134.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1134.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1134.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1135: 'compartilhamentos de rede (Syncthing, SMB/NFS se houver) na LAN; dúvida: o repo não declara SMB'
+  T1136: criar conta local, no Authelia ou na tailnet dá persistência
+  T1136.001: contas locais nos hosts Linux (cloud-init cria o admin da VPS)
+  T1136.002: sem domínio Active Directory/LDAP; o Authelia usa arquivo de usuários
+  T1136.003: 'conta nova em provedor de nuvem/SaaS (Cloudflare, GitHub, B2, VPS); dúvida: contas indefinidas no repo'
+  T1137: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1137.001: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1137.002: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1137.003: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1137.004: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1137.005: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1137.006: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1140: decodificar arquivo ou payload em Linux (base64, openssl)
+  T1176: extensões de navegador e de IDE rodam no desktop
+  T1176.001: extensões do Firefox/Chromium no desktop
+  T1176.002: extensões de editor (VS Code, Neovim) no desktop
+  T1185: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1187: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1189: navegador do desktop e WebView do celular visitam sites; drive-by atinge o usuário Linux
+  T1190: Caddy, Authelia, Headscale e serviços na VPS são públicos; NAS atende a tailnet
+  T1195: pacotes Arch/AUR, imagens Docker, Actions e dependências entram no ambiente
+  T1195.001: dependências de desenvolvimento (pip, Gradle, AUR, Actions) e o agente de IA rodam no desktop
+  T1195.002: software de terceiros (pacman, imagens com tag) pode vir adulterado do upstream
+  T1195.003: hardware do desktop, NAS e aparelhos de rede pode vir adulterado; pouco controlável pelo estado (dúvida)
+  T1197: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1199: relação de confiança com provedores (VPS, Cloudflare, B2, GitHub) e com o grupo guest da tailnet
+  T1200: aparelho ligado na LAN ou USB no NAS/desktop; a LAN não tem segmentação física
+  T1201: política de senha do Authelia e do PAM; a do Authelia é pública por desenho
+  T1202: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1203: exploit de cliente (navegador, leitor de documento) no desktop Linux
+  T1204: o dono executa arquivos, links e imagens no desktop e nos hosts
+  T1204.001: link malicioso clicado no desktop ou no celular
+  T1204.002: arquivo malicioso aberto ou executado no desktop
+  T1204.003: imagem Docker maliciosa puxada para o NAS ou a VPS
+  T1204.004: colar comando malicioso no terminal (ClickFix) no desktop
+  T1204.005: biblioteca maliciosa instalada por pip, npm ou AUR no desktop
+  T1205: sinalização de tráfego para abrir porta ou ativar backdoor em host Linux ou roteador
+  T1205.001: port knocking em host Linux ou roteador; nftables é estado definido
+  T1205.002: filtro de socket (BPF) em host Linux comprometido
+  T1207: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1210: exploit de serviço remoto entre hosts da LAN e da tailnet
+  T1211: exploit para fugir de defesas (fail2ban, firewall, AppArmor) em Linux
+  T1212: exploit para obter credencial em Linux ou no Authelia
+  T1213: 'repositórios de informação: git no NAS, GitHub, bancos dos serviços'
+  T1213.001: sem Confluence no ambiente
+  T1213.002: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+  T1213.003: repos de código no GitHub e no NAS (instância privada redemoinho-instancia.git)
+  T1213.004: sem software de CRM no ambiente
+  T1213.005: 'sem Slack/Teams no ambiente; suposição: mensageiros do dono não são SaaS corporativo'
+  T1213.006: bancos dos serviços (SQLite do Vaultwarden, Postgres do Photos, Redis do Authelia)
+  T1216: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1216.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1216.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1217: histórico e favoritos do navegador do desktop
+  T1218: execução por binário do sistema assinado; em Linux, por apps Electron do desktop
+  T1218.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.007: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.008: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.009: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.011: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.013: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.014: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1218.015: 'apps Electron no desktop (ex.: VS Code); suposição: há app Electron instalado'
+  T1219: ferramentas de acesso remoto no desktop e nos hosts
+  T1219.001: túnel de IDE (VS Code tunnels, extensões remotas) no desktop
+  T1219.002: software de desktop remoto (Sunshine) no desktop
+  T1219.003: 'hardware de acesso remoto: KVM-over-IP usado no console do NAS'
+  T1220: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1221: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1222: alterar permissão de arquivo e pasta nos hosts Linux
+  T1222.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1222.002: chmod/chown/ACL nos hosts Linux; o repo define 0600/0700 em segredos
+  T1398: 'scripts de boot no Android exigem root ou SO adulterado; dúvida: celular sem root (suposição)'
+  T1404: exploit do kernel ou do SO para virar root no Android
+  T1406: arquivos ofuscados em app malicioso no Android
+  T1406.001: esteganografia em app Android
+  T1406.002: empacotamento de APK
+  T1407: baixar código em tempo de execução no Android; os APKs da suíte não carregam código dinâmico
+  T1409: dados guardados por apps no Android (tokens, histórico do painel)
+  T1414: área de transferência do Android
+  T1417: captura de entrada no Android
+  T1417.001: keylogger por teclado ou acessibilidade no Android
+  T1417.002: tela falsa (overlay) por cima do app no Android
+  T1418: descobrir apps instalados no Android
+  T1418.001: descobrir software de segurança no Android
+  T1420: listar arquivos no armazenamento do Android
+  T1421: listar conexões de rede no Android
+  T1422: configuração de rede do Android (tailnet, Wi-Fi)
+  T1422.001: checar saída para a internet no Android
+  T1422.002: redes Wi-Fi salvas e próximas no Android
+  T1423: varredura de serviços da LAN e da tailnet a partir do celular
+  T1424: listar processos no Android
+  T1426: informação do sistema do Android
+  T1428: celular comprometido explora serviços da LAN e da tailnet
+  T1429: captura de áudio pelo microfone do celular
+  T1430: rastreio de localização do celular
+  T1430.001: 'serviço de gerenciamento remoto (Encontre meu dispositivo) com conta roubada; dúvida: conta Google fora do repo'
+  T1430.002: SS7 é rede de operadora, fora do ambiente; nada no estado reduz
+  T1437: C2 por protocolo de aplicação a partir do celular
+  T1437.001: C2 por HTTP/HTTPS a partir do celular
+  T1451: 'troca de SIM acontece na operadora, fora do ambiente; reduzível: 2FA sem SMS no Authelia e nas contas'
+  T1453: abuso de acessibilidade no Android
+  T1456: navegador e WebView do celular Android visitam sites
+  T1458: USB ligado ao celular (carregador, depuração ADB) é vetor no Android
+  T1461: celular perdido ou roubado com desbloqueio burlado; configuração do celular indefinida (lacuna)
+  T1464: 'interferência de rádio e negação de rede de celular vêm de fora; reduzível: alerta por mais de um canal (desktop e celular)'
+  T1471: ransomware cifra dados do celular
+  T1474: cadeia de suprimentos do Android e dos APKs da suíte
+  T1474.001: dependências do build dos APKs (Gradle, SDK) no desktop
+  T1474.002: hardware do celular adulterado de fábrica; pouco controlável (dúvida)
+  T1474.003: apps de terceiros e atualização do fabricante adulterados
+  T1476: APK instalado fora da loja (sideload, dist/ pelo Syncthing)
+  T1480: guardrails de execução em payload Linux
+  T1480.001: chaveamento por ambiente em payload Linux
+  T1480.002: mutex/lock file em payload Linux
+  T1481: C2 por serviço web legítimo a partir do celular
+  T1481.001: dead drop resolver a partir do celular
+  T1481.002: comunicação bidirecional por serviço web no celular
+  T1481.003: comunicação de mão única por serviço web no celular
+  T1482: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1484: 'análogo: alterar a política do Authelia ou a ACL da tailnet; dúvida: ATT&CK mira AD/Entra'
+  T1484.001: sem Group Policy (Active Directory) no ambiente
+  T1484.002: 'análogo: confiança do Headscale no OIDC do Authelia; dúvida: ATT&CK mira federação de domínio'
+  T1485: destruição de dados no NAS, desktop, VPS e backup
+  T1485.001: regra de ciclo de vida no B2 apaga o backup; o lado do B2 não é estado (parcial)
+  T1486: ransomware cifra o NAS e o backup
+  T1489: parar serviços (Docker, Caddy, Authelia) nos hosts
+  T1490: 'impedir recuperação: apagar backup, snapshots e .stversions'
+  T1491: desfiguração de páginas próprias (launcher, portal)
+  T1491.001: desfiguração interna (painel, mapa da rede)
+  T1491.002: desfiguração externa da página pública na VPS
+  T1495: corromper firmware dos hosts ou do roteador; firmware sem estado (lacuna)
+  T1496: sequestro de recursos (mineração, banda) nos hosts e containers
+  T1496.001: mineração em host ou container
+  T1496.002: uso da banda da casa ou da VPS (proxy, DDoS)
+  T1496.003: sem serviço de SMS no ambiente
+  T1496.004: 'abuso de serviço de nuvem do dono (chave de API de LLM, B2); dúvida: contas indefinidas'
+  T1497: evasão de sandbox e VM em Linux
+  T1497.001: checagem de sistema para detectar VM em Linux
+  T1497.002: checagem de atividade do usuário no desktop
+  T1497.003: checagem por tempo em payload Linux
+  T1498: negação de serviço de rede contra a VPS e o link da casa
+  T1498.001: inundação direta contra a VPS
+  T1498.002: reflexão e amplificação contra a VPS; DNS e STUN expostos podem refletir
+  T1499: negação de serviço no host (Caddy, Authelia, Headscale)
+  T1499.001: esgotamento do SO da VPS
+  T1499.002: esgotamento do serviço (TLS, conexões) na VPS
+  T1499.003: esgotamento da aplicação (Authelia, Headscale) na VPS
+  T1499.004: exploit que derruba serviço ou host
+  T1505: componentes de servidor (Caddy, apps web) nos hosts
+  T1505.001: 'bancos dos serviços (SQLite, Postgres do Photos) nos containers; dúvida: stored procedure em Postgres'
+  T1505.002: sem servidor de e-mail (transport agent) no ambiente
+  T1505.003: web shell em app web do NAS ou da VPS
+  T1505.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1505.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1505.006: sem vSphere/ESXi no ambiente
+  T1509: porta não padrão para C2 no celular
+  T1512: captura de vídeo pela câmera do celular
+  T1513: captura de tela no Android (MediaProjection)
+  T1516: injeção de entrada por acessibilidade no Android
+  T1517: leitura de notificações (alertas do painel, códigos 2FA) no Android
+  T1518: listar software instalado nos hosts (pacman, dpkg)
+  T1518.001: descobrir defesas (fail2ban, nftables, Kuma) nos hosts
+  T1518.002: descobrir software de backup (restic/rclone, timers) no NAS para atacar a recuperação
+  T1521: canal cifrado de C2 no celular
+  T1521.001: cifra simétrica no C2 do celular
+  T1521.002: cifra assimétrica no C2 do celular
+  T1521.003: 'SSL pinning no malware para esconder o C2; dúvida: a ação é do adversário'
+  T1525: imagem de container implantada com backdoor no registro local ou do NAS/VPS
+  T1526: 'descobrir serviços de nuvem do dono (Cloudflare, B2, GitHub); dúvida: contas indefinidas'
+  T1528: roubar token de app (OAuth do app de alertas, token do GitHub, Cloudflare, ntfy)
+  T1529: desligar ou reiniciar hosts; o NAS pede senha do LUKS no boot
+  T1530: dados no B2 (backup) lidos com a chave roubada; o lado do B2 não é estado (parcial)
+  T1531: remover acesso às contas (Authelia, provedores, tailnet)
+  T1532: compactar dados coletados no Android
+  T1533: dados locais do Android
+  T1534: 'phishing interno a partir de conta comprometida (ntfy, guest); dúvida: casa com poucas pessoas'
+  T1535: sem nuvem IaaS com regiões (AWS/Azure/GCP); a VPS é uma máquina só
+  T1537: 'copiar dados para conta de nuvem do adversário (B2, rclone); dúvida: conta indefinida'
+  T1538: 'painel de provedor (VPS, Cloudflare, B2) com conta roubada; dúvida: contas indefinidas'
+  T1539: roubar cookie de sessão do Authelia no navegador do desktop
+  T1541: serviço em primeiro plano para persistir; o painel usa foreground service specialUse
+  T1542: persistência pré-SO nos hosts e no roteador; firmware e boot sem estado no repo (lacuna)
+  T1542.001: firmware do roteador (Network Devices); UEFI dos hosts Linux também é alvo plausível
+  T1542.002: firmware de componente (disco, placa) nos hosts Linux
+  T1542.003: bootkit no Linux (sem Secure Boot documentado); firmware e boot sem estado (lacuna)
+  T1542.004: 'ROMMON é de roteador Cisco; suposição: o roteador da casa não é Cisco IOS'
+  T1542.005: 'boot por TFTP é de aparelho de rede gerenciado; suposição: não há aparelho que inicie por TFTP'
+  T1543: criar ou alterar processo do sistema (systemd, containers) nos hosts
+  T1543.001: só macOS no ATT&CK; não há macOS no ambiente
+  T1543.002: units do systemd nos hosts; o repo versiona as units
+  T1543.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1543.004: só macOS no ATT&CK; não há macOS no ambiente
+  T1543.005: 'container com restart: always ou unit de container no Docker'
+  T1544: baixar ferramenta para o celular
+  T1546: execução disparada por evento em Linux
+  T1546.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.004: .bashrc, .zshrc e afins no desktop e hosts
+  T1546.005: trap de shell nos hosts Linux
+  T1546.006: só macOS no ATT&CK; não há macOS no ambiente
+  T1546.007: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.008: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.009: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.011: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.013: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.014: só macOS no ATT&CK; não há macOS no ambiente
+  T1546.015: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1546.016: scripts de pacote (hooks do pacman, postinst do Debian) nos hosts Linux
+  T1546.017: regras udev nos hosts Linux
+  T1546.018: hooks de inicialização do Python (.pth, sitecustomize) nos hosts com Python
+  T1547: autostart em boot/logon no Linux
+  T1547.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.006: módulos do kernel nos hosts Linux
+  T1547.007: só macOS no ATT&CK; não há macOS no ambiente
+  T1547.008: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.009: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.013: entradas XDG autostart no desktop
+  T1547.014: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1547.015: só macOS no ATT&CK; não há macOS no ambiente
+  T1548: abuso de sudo, setuid e polkit nos hosts Linux
+  T1548.001: binários setuid/setgid nos hosts Linux
+  T1548.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1548.003: sudo e cache do sudo; o NAS tem NOPASSWD amplo até o sudoers estreito ser aplicado
+  T1548.004: só macOS no ATT&CK; não há macOS no ambiente
+  T1548.005: sem elevação temporária de nuvem (AWS/Azure PIM) no ambiente
+  T1548.006: só macOS no ATT&CK; não há macOS no ambiente
+  T1550: material alternativo de autenticação (cookie, token, chave de nó) entre serviços
+  T1550.001: token de app (OAuth do app de alertas, token de API) reutilizado
+  T1550.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1550.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1550.004: cookie de sessão do Authelia ou de SaaS reutilizado
+  T1552: credenciais desprotegidas em arquivos, histórico e chaves
+  T1552.001: credenciais em arquivo (.env em ~/.config, configs) nos hosts
+  T1552.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1552.003: histórico de shell nos hosts
+  T1552.004: chaves privadas SSH, age e da CA no desktop
+  T1552.005: 'sem API de metadados de instância de nuvem conhecida; suposição: a VPS do provedor não expõe metadados como AWS'
+  T1552.006: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1552.007: API do Docker (socket) no NAS e na VPS expõe variáveis e segredos de containers
+  T1552.008: 'segredo em mensagem de chat (mensageiros do dono); dúvida: o repo não declara mensageiros'
+  T1553: subverter controles de confiança em Linux (CA raiz, assinatura de pacote)
+  T1553.001: só macOS no ATT&CK; não há macOS no ambiente
+  T1553.002: só Windows e macOS no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1553.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1553.004: instalar CA raiz no desktop, nos hosts ou no celular; o ambiente já tem CA própria de aparelhos
+  T1553.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1553.006: só Windows e macOS no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1554: binário de software do host trocado por versão adulterada nos hosts Linux
+  T1555: lojas de senha no desktop (navegador, Vaultwarden, keyring)
+  T1555.001: só macOS no ATT&CK; não há macOS no ambiente
+  T1555.002: securityd é do macOS; o equivalente Linux (keyring) cai em T1555
+  T1555.003: senhas salvas no navegador do desktop
+  T1555.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1555.005: gerenciador de senhas (Vaultwarden, bitwarden-helper, rbw) no desktop e no NAS
+  T1555.006: sem cofre de segredos de nuvem (AWS Secrets Manager e afins); o cofre é sops/age local
+  T1556: 'alterar autenticação: PAM, Authelia, SSH e 2FA'
+  T1556.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1556.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1556.003: PAM no desktop (greetd), NAS e VPS
+  T1556.004: autenticação do roteador/aparelhos de rede; estado do roteador indefinido (dúvida)
+  T1556.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1556.006: 2FA do Authelia (TOTP, passkey) pode ser alterado ou contornado
+  T1556.007: sem identidade híbrida (AD sincronizado com nuvem) no ambiente
+  T1556.008: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1556.009: 'análogo: regras de access_control do Authelia e ACL da tailnet; dúvida: ATT&CK mira Entra ID'
+  T1557: adversário no meio na LAN, na rede Wi-Fi ou fora de casa
+  T1557.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1557.002: envenenamento ARP na LAN da casa
+  T1557.003: DHCP falso na LAN da casa
+  T1557.004: Wi-Fi gêmeo malicioso contra a rede da casa ou o celular fora dela
+  T1558: sem Kerberos no ambiente (sem AD)
+  T1558.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1558.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1558.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1558.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1558.005: 'sem Kerberos no ambiente; suposição: não há arquivos ccache'
+  T1559: IPC nos hosts Linux (D-Bus, sockets Unix, socket do Docker)
+  T1559.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1559.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1559.003: só macOS no ATT&CK; não há macOS no ambiente
+  T1560: compactar dados coletados em Linux
+  T1560.001: compactar com tar/zip/7z nos hosts
+  T1560.002: compactar por biblioteca (Python zlib) nos hosts
+  T1560.003: compactação própria em payload Linux
+  T1561: apagar discos do NAS e do desktop
+  T1561.001: apagar conteúdo do disco
+  T1561.002: apagar estrutura do disco (cabeçalho LUKS, tabela de partição)
+  T1563: sequestro de sessão remota (SSH ControlMaster) entre hosts
+  T1563.001: sequestro do socket do ControlMaster e do agente SSH no desktop
+  T1563.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1564: esconder artefatos em Linux
+  T1564.001: arquivos e pastas ocultos (ponto) em Linux
+  T1564.002: usuário oculto (UID baixo, sem shell listado) em Linux
+  T1564.003: 'janela oculta no desktop Sway; dúvida: pouco relevante em Wayland'
+  T1564.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1564.005: sistema de arquivos oculto (loop, partição) em Linux
+  T1564.006: VM ou container escondido (QEMU, Docker) nos hosts
+  T1564.007: sem Office/VBA no ambiente
+  T1564.008: 'filtro do Thunderbird ou do provedor pode esconder e-mail de alerta; dúvida: provedor fora do repo'
+  T1564.009: só macOS no ATT&CK; não há macOS no ambiente
+  T1564.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1564.011: ignorar interrupções (nohup, trap) em Linux
+  T1564.012: exclusão de caminho em ferramenta de defesa (scan, monitor) em Linux
+  T1564.013: bind mount para esconder processo em Linux
+  T1564.014: atributos estendidos para esconder dado em Linux
+  T1565: manipulação de dados nos hosts
+  T1565.001: alterar dado guardado (backup, repo, cofre)
+  T1565.002: alterar dado em trânsito (LAN, Wi-Fi)
+  T1565.003: alterar dado em execução (memória de processo)
+  T1566: phishing mira o dono, que tem acesso admin a tudo
+  T1566.001: anexo malicioso aberto no desktop Linux (documento, script)
+  T1566.002: link de phishing para página falsa do Authelia ou de provedor
+  T1566.003: 'phishing por mensageiro/rede social atinge o dono; suposição: há mensageiros no desktop e celular'
+  T1566.004: phishing por voz para obter código de 2FA ou recuperação de conta de provedor
+  T1567: exfiltração por serviço web a partir dos hosts
+  T1567.001: exfiltração para repositório de código (GitHub) a partir do desktop
+  T1567.002: exfiltração para armazenamento em nuvem (rclone para B2 de terceiro)
+  T1567.003: exfiltração para site de texto (pastebin) a partir dos hosts
+  T1567.004: exfiltração por webhook a partir dos hosts
+  T1568: resolução dinâmica para C2 a partir dos hosts
+  T1568.001: fast flux DNS no C2 dos hosts
+  T1568.002: DGA no C2 dos hosts; o AdGuard pode bloquear
+  T1568.003: cálculo de DNS no C2 dos hosts
+  T1569: serviços do sistema executam código nos hosts Linux
+  T1569.001: só macOS no ATT&CK; não há macOS no ambiente
+  T1569.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1569.003: systemctl controla units do systemd em todos os hosts
+  T1570: transferência de ferramenta entre hosts da LAN e da tailnet
+  T1571: porta não padrão para C2 a partir dos hosts
+  T1572: tunelamento de protocolo (SSH, DNS, WireGuard) a partir dos hosts
+  T1573: canal cifrado de C2 a partir dos hosts
+  T1573.001: cifra simétrica no C2
+  T1573.002: cifra assimétrica (TLS) no C2
+  T1574: sequestro de fluxo de execução por linker e PATH em Linux
+  T1574.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.004: só macOS no ATT&CK; não há macOS no ambiente
+  T1574.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.006: LD_PRELOAD e ld.so.preload nos hosts Linux
+  T1574.007: 'PATH do usuário no desktop inclui pastas graváveis (ex.: ~/.local/bin)'
+  T1574.008: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.009: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.011: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.012: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.013: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1574.014: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1575: API nativa (JNI) disponível a apps Android
+  T1577: APK de app legítimo reempacotado com código malicioso
+  T1578: 'análogo: painel da VPS (snapshot, reinstalar, console); dúvida: ATT&CK mira AWS/Azure/GCP e a conta é indefinida no repo'
+  T1578.001: 'snapshot da VPS pelo painel do provedor copia o disco; dúvida: suposição de que o provedor oferece snapshot'
+  T1578.002: 'criar outra instância na conta da VPS para fugir de controle; dúvida: conta do provedor indefinida'
+  T1578.003: 'apagar a VPS pelo painel derruba a borda e apaga rastro; dúvida: conta do provedor indefinida'
+  T1578.004: 'reverter a VPS para snapshot antigo apaga rastro; dúvida: suposição de snapshot no provedor'
+  T1578.005: 'mudar a configuração da instância (rede, disco, reinstalar) pelo painel; dúvida: conta indefinida'
+  T1580: 'análogo: descobrir a infra pelo painel da VPS; dúvida: ATT&CK mira AWS/Azure/GCP'
+  T1582: controle de SMS por app malicioso (enviar ou apagar SMS)
+  T1583: infraestrutura do adversário, fora do ambiente
+  T1583.001: 'domínio do adversário (typosquat) é externo; reduzível: passkey no Authelia contra página falsa'
+  T1583.002: 'DNS do adversário é externo; reduzível: AdGuard com upstream fixo (Quad9 com DoT)'
+  T1583.003: VPS do adversário é externa
+  T1583.004: servidor do adversário é externo
+  T1583.005: 'botnet do adversário é externa; reduzível: rate limit e fail2ban na borda'
+  T1583.006: serviço web do adversário é externo
+  T1583.007: serverless do adversário é externo
+  T1583.008: 'malvertising é externo; reduzível: AdGuard bloqueia anúncios na LAN'
+  T1584: comprometer infraestrutura de terceiros é externo; a própria infra comprometida cai em outras técnicas
+  T1584.001: 'sequestro do domínio ocorre no registrador/Cloudflare, fora do repo; reduzível: 2FA na conta (contas dos provedores indefinidas)'
+  T1584.002: 'DNS comprometido de terceiro é externo; reduzível: zonas da Cloudflare como estado (item 416) e 2FA na conta'
+  T1584.003: VPS de terceiro comprometida é externa; o comprometimento da nossa VPS é coberto em acesso inicial
+  T1584.004: servidor de terceiro comprometido é externo
+  T1584.005: botnet é externa
+  T1584.006: 'serviço web de terceiro comprometido é externo; reduzível: ntfy próprio, sem depender de serviço público para comando'
+  T1584.007: serverless de terceiro é externo
+  T1584.008: aparelho de rede de terceiro é externo; o roteador da casa entra nas técnicas de rede (estado indefinido)
+  T1585: criação de contas pelo adversário é externa
+  T1585.001: contas de rede social do adversário são externas
+  T1585.002: contas de e-mail do adversário são externas
+  T1585.003: contas de nuvem do adversário são externas
+  T1586: 'tomada de conta acontece no provedor, fora do repo; reduzível: 2FA e senha única (contas dos provedores indefinidas)'
+  T1586.001: conta de rede social do dono fica fora do ambiente
+  T1586.002: 'conta de e-mail do dono fica fora do repo; reduzível: 2FA e senha do Vaultwarden (suposição: e-mail é de provedor externo)'
+  T1586.003: 'contas de nuvem (VPS, Cloudflare, B2, GitHub) ficam fora do repo; reduzível: 2FA e escopo de token (contas dos provedores indefinidas)'
+  T1587: desenvolvimento de capacidade é do adversário
+  T1587.001: malware do adversário é externo
+  T1587.002: 'certificado de assinatura do adversário é externo; reduzível: APK com assinatura própria conferida'
+  T1587.003: 'certificado digital do adversário é externo; reduzível: CA própria dos aparelhos no desktop'
+  T1587.004: 'exploit do adversário é externo; reduzível: versões fixas e atualização'
+  T1588: obtenção de capacidade é do adversário
+  T1588.001: malware obtido pelo adversário é externo
+  T1588.002: ferramenta obtida pelo adversário é externa
+  T1588.003: 'certificado de assinatura obtido é externo; reduzível: package id fixo e assinatura própria no APK'
+  T1588.004: 'certificado obtido pelo adversário é externo; reduzível: Let''s Encrypt via DNS-01 com token restrito'
+  T1588.005: 'exploit obtido é externo; reduzível: versões fixas e atualização automática na VPS'
+  T1588.006: 'conhecimento de vulnerabilidade é externo; reduzível: acompanhar CVE das versões fixadas'
+  T1588.007: IA usada pelo adversário é externa
+  T1589: 'coleta externa de identidade, feita fora do ambiente; reduzível: repo público sem nome, e-mail nem usuário real (pii-scan, instância privada)'
+  T1589.001: 'vazamento de credencial ocorre fora do ambiente; reduzível: senha única no Vaultwarden, 2FA no Authelia, gitleaks no repo'
+  T1589.002: 'coleta externa de e-mail; reduzível: repo público sem e-mail do dono (pii-scan)'
+  T1589.003: 'coleta externa de nomes; reduzível: repo e docs sem nome de pessoa'
+  T1590: 'coleta externa de dados da rede; reduzível: valores da casa (IP, domínio) só na instância privada'
+  T1590.001: 'WHOIS e dados do domínio são públicos por natureza; reduzível: domínio só na instância, privacidade no registrador (suposição)'
+  T1590.002: 'DNS público é consultável de fora; reduzível: não publicar registro por serviço (zonas da Cloudflare indefinidas, item 416)'
+  T1590.003: 'dependências de terceiros (VPS, Cloudflare, B2, GitHub) são observáveis de fora; reduzível: provedores só na instância'
+  T1590.004: 'a topologia é pública por desenho (Kerckhoffs); reduzível: IP e nome reais só na instância'
+  T1590.005: 'IP público da VPS é visível; reduzível: só 80/443, 3478 e 41641 abertos na borda'
+  T1590.006: descoberta de firewall/fail2ban da borda ocorre de fora; a definição pública já revela os controles por desenho
+  T1591: 'coleta externa sobre a casa; reduzível: dado pessoal só na instância'
+  T1591.001: 'localização física levantada fora do ambiente; reduzível: endereço e IP residencial fora do repo, VPS na borda'
+  T1591.002: 'relações com provedores observáveis de fora; reduzível: provedores e contas só na instância'
+  T1591.003: 'rotina da casa observada de fora; reduzível: histórico de alertas e mapa da rede só para admin na tailnet'
+  T1591.004: papéis (admin, guest) são públicos por desenho no repo; sem efeito controlável além de não publicar quem é quem
+  T1592: coleta externa de dados de host; a definição pública revela o software por desenho (Kerckhoffs)
+  T1592.001: 'hardware descrito no repo é público por desenho; reduzível: modelo e número de série só na instância'
+  T1592.002: 'software e versões fixas são públicos no repo por desenho; reduzível: atualizar rápido o que está exposto'
+  T1592.003: 'firmware observado de fora; reduzível: não publicar versões de firmware dos aparelhos'
+  T1592.004: 'configuração de cliente é pública no repo por desenho; reduzível: valores da casa só na instância'
+  T1593: 'busca em sites abertos é externa; reduzível: repo sem dado pessoal'
+  T1593.001: redes sociais do dono fora do ambiente; nada no repo reduz
+  T1593.002: 'indexação por buscadores é externa; reduzível: rotas fixas no Caddy e serviços atrás do Authelia/tailnet'
+  T1593.003: 'o repo público no GitHub é lido por qualquer um por desenho; reduzível: gitleaks, pii-scan e instância privada'
+  T1594: 'páginas próprias expostas (login do Authelia, launcher) são lidas de fora; reduzível: mínimo de rota pública na VPS'
+  T1595: 'varredura ativa vem da internet; reduzível: nftables com drop, só 80/443, 3478 e 41641 públicos, fail2ban'
+  T1595.001: 'varredura de blocos de IP é externa; reduzível: superfície mínima da VPS e LAN sem porta encaminhada (roteador indefinido)'
+  T1595.002: 'varredura de vulnerabilidade é externa; reduzível: versões fixas, atualização automática na VPS, rotas mínimas'
+  T1595.003: 'força de nomes/caminhos é externa; reduzível: rotas fixas no Caddy, 404 sem detalhe, rate limit'
+  T1596: 'bases técnicas públicas ficam fora do ambiente; reduzível: valores da casa só na instância'
+  T1596.001: 'DNS passivo é externo; reduzível: menos registros públicos (zonas da Cloudflare indefinidas, item 416)'
+  T1596.002: 'WHOIS é externo; reduzível: privacidade no registrador (suposição, conta fora do repo)'
+  T1596.003: 'Certificate Transparency expõe os nomes dos certificados; reduzível: certificado curinga em vez de um por serviço'
+  T1596.004: dados de CDN são externos; o repo diz que a Cloudflare é usada sem proxy, só como DNS
+  T1596.005: 'bases de varredura (Shodan e afins) são externas; reduzível: superfície mínima da borda'
+  T1597: fontes fechadas ficam fora do ambiente; nada a reduzir pelo repo
+  T1597.001: dados de fornecedores de inteligência são externos; nada a reduzir pelo repo
+  T1597.002: compra de dados técnicos é externa; nada a reduzir pelo repo
+  T1598: 'phishing para obter informação mira a pessoa fora do estado; reduzível: 2FA/passkey no Authelia'
+  T1598.001: 'phishing por serviço de terceiro é externo; reduzível: passkey do admin resiste a phishing'
+  T1598.002: 'anexo de phishing chega por e-mail fora do repo; reduzível: 2FA e cofre de senhas'
+  T1598.003: 'link de phishing é externo; reduzível: passkey do admin e domínio fixo no Authelia'
+  T1598.004: phishing por voz é externo; nada no estado reduz
+  T1599: ponte entre redes pelo roteador da casa (NAT, encaminhamento de porta); estado do roteador indefinido
+  T1599.001: travessia de NAT no roteador da casa; estado do roteador indefinido (dúvida)
+  T1600: 'enfraquecer cifra do roteador/Wi-Fi; dúvida: ATT&CK mira roteadores corporativos'
+  T1600.001: 'reduzir espaço de chave no roteador/Wi-Fi; dúvida: ATT&CK mira roteadores corporativos'
+  T1600.002: 'desligar hardware de cifra é de roteador corporativo; suposição: o roteador da casa não tem módulo de cifra dedicado'
+  T1601: trocar a imagem do sistema do roteador da casa; firmware sem estado no repo (dúvida)
+  T1601.001: patch na imagem do roteador; firmware sem estado no repo (dúvida)
+  T1601.002: downgrade do firmware do roteador; firmware sem estado no repo (dúvida)
+  T1602: configuração do roteador e aparelhos de rede; estado do roteador indefinido (dúvida)
+  T1602.001: 'SNMP do roteador, se ligado; suposição: o repo não diz se o roteador tem SNMP'
+  T1602.002: dump da configuração do roteador; estado do roteador indefinido
+  T1603: tarefas agendadas (WorkManager, AlarmManager) no Android; o painel usa trabalho em segundo plano
+  T1604: celular usado como proxy pelo adversário
+  T1606: forjar credencial web (cookie, token) do Authelia ou do OIDC
+  T1606.001: forjar cookie de sessão do Authelia com o segredo de sessão roubado
+  T1606.002: sem SAML no ambiente; o Authelia usa OIDC
+  T1608: preparação de capacidade em infra do adversário é externa
+  T1608.001: 'upload de malware em infra externa; reduzível: dependência só com pin e hash (deps/)'
+  T1608.002: upload de ferramenta em infra externa
+  T1608.003: certificado instalado em infra do adversário é externo
+  T1608.004: 'site de drive-by é externo; reduzível: AdGuard e navegador atualizado no desktop'
+  T1608.005: 'link de destino é externo; reduzível: passkey do admin contra página falsa'
+  T1608.006: envenenamento de SEO é externo
+  T1608.007: 'envenenamento de resultado de IA é externo; reduzível: harness com allowlist e dependência só aprovada em deps/'
+  T1609: comando administrativo em containers (docker exec) no NAS e na VPS
+  T1610: implantar container no Docker do NAS ou da VPS
+  T1611: escape de container para o host no NAS e na VPS (grupo docker, socket)
+  T1612: construir imagem no host Docker do NAS ou da VPS
+  T1613: listar containers, imagens e volumes no Docker do NAS e da VPS
+  T1614: localização do sistema (fuso, IP) nos hosts
+  T1614.001: idioma do sistema (pt-BR) nos hosts
+  T1615: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1616: controle de chamadas no Android
+  T1617: hooking em app Android (Frida, Xposed)
+  T1619: 'listar objetos no bucket do B2 com a chave roubada; dúvida: B2 é armazenamento compatível com S3'
+  T1620: carregamento reflexivo de código (memfd_create, Python) em Linux
+  T1621: 'fadiga de 2FA por pedidos repetidos ao dono; dúvida: Authelia usa TOTP/passkey sem push'
+  T1622: evasão de depurador em payload Linux
+  T1623: interpretador de comandos no Android (sh)
+  T1623.001: shell Unix no Android (ADB, app com shell)
+  T1624: execução por evento (BOOT_COMPLETED, broadcasts) no Android
+  T1624.001: broadcast receivers no Android; o painel usa receiver de boot
+  T1625: sequestro do fluxo de execução no Android
+  T1625.001: hook da API de runtime (Frida, Xposed) em celular adulterado
+  T1626: abuso de mecanismo de elevação no Android
+  T1626.001: permissão de administrador de dispositivo concedida a app malicioso
+  T1627: guardrails de execução em malware Android
+  T1627.001: geofencing em malware Android
+  T1628: esconder artefatos no Android
+  T1628.001: esconder ícone do app no launcher
+  T1628.002: evitar o usuário (agir com tela apagada) no Android
+  T1628.003: esconder arquivos de mídia no Android
+  T1629: prejudicar defesas no Android (Play Protect, alertas)
+  T1629.001: impedir remoção do app (device admin)
+  T1629.002: bloquear o aparelho (trocar PIN)
+  T1629.003: desligar ferramentas de segurança ou o app de alertas
+  T1630: remover indicadores no celular
+  T1630.001: desinstalar o app malicioso depois de agir
+  T1630.002: apagar arquivos no Android
+  T1630.003: 'esconder indicadores de root no Android; dúvida: celular sem root (suposição)'
+  T1631: injeção de processo no Android
+  T1631.001: ptrace no Android em celular adulterado
+  T1632: subverter controles de confiança no Android (CA de usuário, assinatura)
+  T1632.001: alterar política de assinatura de código em Android adulterado
+  T1633: evasão de sandbox e emulador em malware Android
+  T1633.001: checagem de sistema para detectar emulador
+  T1634: só iOS no ATT&CK; o celular da casa é Android
+  T1634.001: só iOS no ATT&CK; o celular da casa é Android
+  T1635: roubo de token de app (OAuth do app de alertas) no Android
+  T1635.001: sequestro de URI (redemoinho:// e retorno OAuth) no Android
+  T1636: dados protegidos do usuário no Android
+  T1636.001: agenda no Android (sincronizada com o Radicale)
+  T1636.002: registro de chamadas no Android
+  T1636.003: contatos no Android (sincronizados com o Radicale)
+  T1636.004: SMS no Android (códigos de verificação)
+  T1636.005: contas registradas no Android (AccountManager; o app usa conta gerida)
+  T1637: resolução dinâmica no C2 do celular
+  T1637.001: DGA no C2 do celular; o AdGuard bloqueia só na LAN e na tailnet
+  T1638: adversário no meio contra o celular (Wi-Fi público, CA instalada)
+  T1639: exfiltração por protocolo alternativo a partir do celular
+  T1639.001: exfiltração por protocolo sem cifra a partir do celular
+  T1640: remover acesso às contas do celular (trocar senha, PIN)
+  T1641: manipulação de dados no celular
+  T1641.001: alterar dado em trânsito no celular
+  T1642: negação de serviço no celular (travar, gastar bateria)
+  T1643: gerar tráfego a partir do celular (fraude de clique, SMS)
+  T1644: dados fora de banda (SMS) como canal de C2 no celular
+  T1645: binário de app cliente adulterado no celular
+  T1646: exfiltração pelo canal de C2 no celular
+  T1647: só macOS no ATT&CK; não há macOS no ambiente
+  T1648: sem funções serverless (Lambda e afins) no ambiente
+  T1649: roubar ou forjar certificado (CA dos aparelhos, certificado do painel, chaves do Caddy)
+  T1650: 'compra de acesso de corretor é externa; reduzível: rotação de credencial e expiração de nó da tailnet'
+  T1651: 'console da VPS (VNC do provedor) executa comando na máquina; dúvida: conta do provedor indefinida no repo'
+  T1652: listar drivers e módulos do kernel nos hosts
+  T1653: config de energia (suspender, desligar) nos hosts Linux; NUT no NAS
+  T1654: ler logs (journald, Caddy, Authelia) para mapear o ambiente
+  T1655: app malicioso disfarçado de app legítimo (inclusive da suíte)
+  T1655.001: nome e ícone iguais ao legítimo; o package id da suíte é fixo
+  T1657: 'roubo financeiro por conta paga de provedor ou golpe contra o dono; dúvida: pouco ligado ao estado'
+  T1658: exploit de cliente (navegador, mídia) no celular
+  T1659: 'injeção de conteúdo em tráfego sem TLS ou em rede hostil (celular fora de casa); dúvida: quase todo tráfego é TLS'
+  T1660: phishing por SMS, mensageiro ou e-mail no celular
+  T1661: app legítimo que vira malicioso numa atualização (versionamento)
+  T1662: destruir dados do celular (wipe)
+  T1663: software de acesso remoto (suporte remoto) no celular
+  T1664: exploit remoto no Android ou num app do celular
+  T1665: 'esconder infraestrutura de C2; dúvida: a ação é do adversário, o ambiente só vê o destino'
+  T1666: sem hierarquia de recursos de nuvem (AWS Organizations, Azure) no ambiente
+  T1667: 'inundar a caixa de e-mail do dono para esconder alerta de provedor; dúvida: provedor fora do repo'
+  T1668: atacante fecha a porta de entrada após entrar (patch, kill de concorrentes) em host Linux
+  T1669: Wi-Fi da casa dá acesso à LAN; roteador e Wi-Fi sem estado no repo (lacuna)
+  T1670: solução de virtualização (app que roda apps em contêiner virtual) no Android
+  T1671: 'integração de app OAuth em SaaS (GitHub Apps, OAuth na conta Google do celular); dúvida: contas indefinidas'
+  T1673: descobrir VMs e containers nos hosts (QEMU, Waydroid, Docker)
+  T1674: injeção de entrada (teclado virtual, ydotool, wtype) no desktop Wayland
+  T1675: sem ESXi no ambiente
+  T1676: 'aparelho vinculado (WhatsApp Web, conta Google em outro aparelho); dúvida: apps do celular fora do repo'
+  T1677: 'pipeline do GitHub Actions roda o código do repo público; dúvida: CI não tem segredo nem deploy'
+  T1678: atraso de execução em payload Linux
+  T1679: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1680: descobrir discos e volumes (lsblk, LUKS) no NAS e no desktop
+  T1681: busca do adversário em dados de fornecedor de ameaça é externa; nada a reduzir
+  T1682: 'consulta a IA pública pelo adversário é externa; reduzível: repo público sem dado da casa'
+  T1683: geração de conteúdo pelo adversário é externa
+  T1683.001: texto gerado para engano é externo
+  T1683.002: áudio e vídeo falsos são externos; nada no estado reduz
+  T1684: engenharia social contra o dono, que é admin de tudo
+  T1684.001: personificação de provedor ou suporte para obter acesso do dono
+  T1684.002: domínio próprio pode ser falsificado em e-mail sem SPF/DMARC; zonas DNS indefinidas (item 416)
+  T1685: desligar ou alterar ferramentas de defesa (fail2ban, Kuma, Beszel, journald, vigia)
+  T1685.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1685.002: 'desligar log de auditoria do GitHub, Cloudflare ou provedor; dúvida: contas indefinidas no repo'
+  T1685.003: falsificar a interface de ferramenta (Kuma, painel, notificação) nos hosts
+  T1685.004: desligar auditd/journald nos hosts Linux; telemetria de host indefinida (lacuna)
+  T1685.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1685.006: apagar logs do journald e /var/log nos hosts Linux
+  T1685.007: sem defesa autônoma (EDR ou IA de resposta) no ambiente
+  T1686: desligar nftables nos hosts ou o firewall do roteador
+  T1686.001: 'firewall do provedor da VPS, se houver; suposição: o repo usa só nftables na VPS'
+  T1686.002: firewall do roteador da casa; estado do roteador indefinido
+  T1686.003: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1687: exploit para desligar defesa em Linux
+  T1688: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+  T1689: downgrade de protocolo (TLS, SSH, Wi-Fi) contra os hosts e o roteador
+  T1690: impedir registro do histórico de comandos (HISTFILE) em Linux
+  T1696: sem CAPTCHA em serviço do ambiente
+  T1696.001: sem CAPTCHA em serviço do ambiente
+  T1696.002: sem CAPTCHA em serviço do ambiente
+  T1697: 'senha de app (token de app do GitHub, senha de app de e-mail) do dono; dúvida: contas indefinidas'
+  T1698: o agente de IA (Claude Code) lê conteúdo externo no desktop; injeção indireta de prompt é plausível
+  T1699: 'o agente de IA do desktop recebe prompt; injeção direta por quem escreve no canal (dúvida: só o dono escreve)'
+  T1700: 'o agente de IA do desktop envia contexto a provedor de LLM; dúvida: ATT&CK mira SaaS corporativo'
+mitigations:
+  M1013: Orientação para desenvolvedor de aplicação
+  M1015: Configuração do Active Directory
+  M1016: Varredura de vulnerabilidades
+  M1017: Treinamento de usuário
+  M1018: Gestão de contas de usuário
+  M1019: Programa de inteligência de ameaças
+  M1020: Inspeção de SSL/TLS
+  M1021: Restringir conteúdo baseado na web
+  M1022: Restringir permissões de arquivo e diretório
+  M1024: Restringir permissões do registro
+  M1025: Integridade de processo privilegiado
+  M1026: Gestão de contas privilegiadas
+  M1027: Políticas de senha
+  M1028: Configuração do sistema operacional
+  M1029: Armazenamento remoto de dados
+  M1030: Segmentação de rede
+  M1031: Prevenção de intrusão na rede
+  M1032: Autenticação multifator
+  M1033: Limitar instalação de software
+  M1034: Limitar instalação de hardware
+  M1035: Limitar acesso ao recurso pela rede
+  M1036: Políticas de uso de conta
+  M1037: Filtrar tráfego de rede
+  M1038: Prevenção de execução
+  M1039: Permissões de variável de ambiente
+  M1040: Prevenção de comportamento no endpoint
+  M1041: Criptografar informações sensíveis
+  M1042: Desativar ou remover recurso ou programa
+  M1043: Proteção de acesso a credenciais
+  M1044: Restringir carregamento de biblioteca
+  M1045: Assinatura de código
+  M1046: Integridade de boot
+  M1047: Auditoria
+  M1048: Isolamento e sandbox de aplicação
+  M1049: Antivírus/antimalware
+  M1050: Proteção contra exploração
+  M1051: Atualizar software
+  M1052: Controle de conta de usuário
+  M1053: Backup de dados
+  M1054: Configuração de software
+  M1055: Não mitigar
+  M1056: Pré-comprometimento
+  M1057: Prevenção de perda de dados
+  M1060: Canal de comunicação fora de banda
+tactics:
+  TA0001: Acesso inicial
+  TA0002: Execução
+  TA0003: Persistência
+  TA0004: Escalada de privilégio
+  TA0005: Furtividade
+  TA0006: Acesso a credenciais
+  TA0007: Descoberta
+  TA0008: Movimento lateral
+  TA0009: Coleta
+  TA0010: Exfiltração
+  TA0011: Comando e controle
+  TA0027: Acesso inicial
+  TA0028: Persistência
+  TA0029: Escalada de privilégio
+  TA0030: Evasão de defesa
+  TA0031: Acesso a credenciais
+  TA0032: Descoberta
+  TA0033: Movimento lateral
+  TA0034: Impacto
+  TA0035: Coleta
+  TA0036: Exfiltração
+  TA0037: Comando e controle
+  TA0040: Impacto
+  TA0041: Execução
+  TA0042: Desenvolvimento de recursos
+  TA0043: Reconhecimento
+  TA0112: Degradação de defesa
+techniques: {}

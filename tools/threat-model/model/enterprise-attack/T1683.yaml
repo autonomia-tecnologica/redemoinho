@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1683
   applicability: uncontrollable
-  reason: geração de conteúdo pelo adversário é externa
 - id: T1683.001
   applicability: uncontrollable
-  reason: texto gerado para engano é externo
 - id: T1683.002
   applicability: uncontrollable
-  reason: áudio e vídeo falsos são externos; nada no estado reduz

@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1072
   applicability: applicable
-  reason: Ansible e o deploy pela CLI redemoinho distribuem software para todos os hosts

@@ -4,19 +4,13 @@ domain: enterprise-attack
 entries:
 - id: T1071
   applicability: applicable
-  reason: C2 por protocolo de aplicação; a saída dos hosts não é filtrada
 - id: T1071.001
   applicability: applicable
-  reason: C2 por HTTP/HTTPS a partir dos hosts e containers
 - id: T1071.002
   applicability: applicable
-  reason: C2 por FTP/SMB a partir dos hosts
 - id: T1071.003
   applicability: applicable
-  reason: C2 por protocolo de e-mail a partir dos hosts
 - id: T1071.004
   applicability: applicable
-  reason: C2 por DNS; o AdGuard do NAS é o DNS da LAN
 - id: T1071.005
   applicability: applicable
-  reason: C2 por publish/subscribe (MQTT, ntfy) a partir dos hosts

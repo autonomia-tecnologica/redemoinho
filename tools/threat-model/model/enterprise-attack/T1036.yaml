@@ -4,40 +4,27 @@ domain: enterprise-attack
 entries:
 - id: T1036
   applicability: applicable
-  reason: disfarce de processo, arquivo e container nos hosts
 - id: T1036.001
   applicability: not_applicable
-  reason: só Windows e macOS no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1036.002
   applicability: applicable
-  reason: override direita-para-esquerda em nome de arquivo no desktop
 - id: T1036.003
   applicability: applicable
-  reason: renomear utilitário legítimo em Linux
 - id: T1036.004
   applicability: applicable
-  reason: unit do systemd ou container com nome que parece legítimo
 - id: T1036.005
   applicability: applicable
-  reason: nome ou caminho igual ao legítimo em Linux e containers
 - id: T1036.006
   applicability: applicable
-  reason: espaço depois do nome de arquivo em Linux
 - id: T1036.007
   applicability: not_applicable
-  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
 - id: T1036.008
   applicability: applicable
-  reason: tipo de arquivo disfarçado em Linux
 - id: T1036.009
   applicability: applicable
-  reason: quebrar árvore de processos (daemonizar) em Linux
 - id: T1036.010
   applicability: applicable
-  reason: nome de conta disfarçado em conta local, Authelia ou tailnet
 - id: T1036.011
   applicability: applicable
-  reason: sobrescrever argumentos do processo em Linux
 - id: T1036.012
   applicability: applicable
-  reason: 'imitar a impressão digital do navegador do dono para reutilizar sessão; dúvida: o Authelia não vincula sessão a navegador'

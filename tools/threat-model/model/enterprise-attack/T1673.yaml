@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1673
   applicability: applicable
-  reason: descobrir VMs e containers nos hosts (QEMU, Waydroid, Docker)

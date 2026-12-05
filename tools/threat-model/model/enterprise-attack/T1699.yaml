@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1699
   applicability: applicable
-  reason: 'o agente de IA do desktop recebe prompt; injeção direta por quem escreve no canal (dúvida: só o dono escreve)'

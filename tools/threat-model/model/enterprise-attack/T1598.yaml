@@ -4,16 +4,11 @@ domain: enterprise-attack
 entries:
 - id: T1598
   applicability: uncontrollable
-  reason: 'phishing para obter informação mira a pessoa fora do estado; reduzível: 2FA/passkey no Authelia'
 - id: T1598.001
   applicability: uncontrollable
-  reason: 'phishing por serviço de terceiro é externo; reduzível: passkey do admin resiste a phishing'
 - id: T1598.002
   applicability: uncontrollable
-  reason: 'anexo de phishing chega por e-mail fora do repo; reduzível: 2FA e cofre de senhas'
 - id: T1598.003
   applicability: uncontrollable
-  reason: 'link de phishing é externo; reduzível: passkey do admin e domínio fixo no Authelia'
 - id: T1598.004
   applicability: uncontrollable
-  reason: phishing por voz é externo; nada no estado reduz

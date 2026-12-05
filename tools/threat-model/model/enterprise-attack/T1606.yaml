@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1606
   applicability: applicable
-  reason: forjar credencial web (cookie, token) do Authelia ou do OIDC
 - id: T1606.001
   applicability: applicable
-  reason: forjar cookie de sessão do Authelia com o segredo de sessão roubado
 - id: T1606.002
   applicability: not_applicable
-  reason: sem SAML no ambiente; o Authelia usa OIDC

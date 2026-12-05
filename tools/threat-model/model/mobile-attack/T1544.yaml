@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1544
   applicability: applicable
-  reason: baixar ferramenta para o celular

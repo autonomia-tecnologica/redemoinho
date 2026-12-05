@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1664
   applicability: applicable
-  reason: exploit remoto no Android ou num app do celular

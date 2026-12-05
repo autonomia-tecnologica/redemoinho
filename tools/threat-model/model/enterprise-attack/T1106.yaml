@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1106
   applicability: applicable
-  reason: chamadas de sistema nativas estão disponíveis em todo processo Linux

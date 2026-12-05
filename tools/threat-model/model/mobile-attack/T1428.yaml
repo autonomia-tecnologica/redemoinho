@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1428
   applicability: applicable
-  reason: celular comprometido explora serviços da LAN e da tailnet

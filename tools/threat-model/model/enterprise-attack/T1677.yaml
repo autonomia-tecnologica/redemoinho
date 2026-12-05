@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1677
   applicability: applicable
-  reason: 'pipeline do GitHub Actions roda o código do repo público; dúvida: CI não tem segredo nem deploy'

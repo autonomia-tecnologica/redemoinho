@@ -4,10 +4,7 @@ domain: enterprise-attack
 entries:
 - id: T1600
   applicability: applicable
-  reason: 'enfraquecer cifra do roteador/Wi-Fi; dúvida: ATT&CK mira roteadores corporativos'
 - id: T1600.001
   applicability: applicable
-  reason: 'reduzir espaço de chave no roteador/Wi-Fi; dúvida: ATT&CK mira roteadores corporativos'
 - id: T1600.002
   applicability: not_applicable
-  reason: 'desligar hardware de cifra é de roteador corporativo; suposição: o roteador da casa não tem módulo de cifra dedicado'

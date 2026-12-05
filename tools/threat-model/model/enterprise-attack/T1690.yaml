@@ -4,4 +4,3 @@ domain: enterprise-attack
 entries:
 - id: T1690
   applicability: applicable
-  reason: impedir registro do histórico de comandos (HISTFILE) em Linux

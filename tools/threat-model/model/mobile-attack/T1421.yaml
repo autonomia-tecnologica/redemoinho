@@ -4,4 +4,3 @@ domain: mobile-attack
 entries:
 - id: T1421
   applicability: applicable
-  reason: listar conexões de rede no Android
