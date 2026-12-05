@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1526
+domain: enterprise-attack
+entries:
+- id: T1526
+  applicability: applicable
+  reason: 'descobrir serviços de nuvem do dono (Cloudflare, B2, GitHub); dúvida: contas indefinidas'

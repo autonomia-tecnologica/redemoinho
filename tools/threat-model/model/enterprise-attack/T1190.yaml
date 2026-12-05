@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1190
+domain: enterprise-attack
+entries:
+- id: T1190
+  applicability: applicable
+  reason: Caddy, Authelia, Headscale e serviços na VPS são públicos; NAS atende a tailnet

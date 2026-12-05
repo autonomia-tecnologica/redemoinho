@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1039
+domain: enterprise-attack
+entries:
+- id: T1039
+  applicability: applicable
+  reason: pastas compartilhadas na rede (Syncthing, compartilhamentos do NAS)

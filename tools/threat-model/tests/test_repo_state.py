@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import unittest
 
 import yaml
 from helpers import REPO, TOOL
 
+import cli
 from threatmodel.fetch import SUMS, version_dir
 from threatmodel.pins import load_pins
 from threatmodel.sources import sources_problems
@@ -34,6 +37,14 @@ class StateSources(unittest.TestCase):
         for expected in ("não existe no repo", "não tem caminho", "kebab-case", "status"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
+
+
+class VersionedModel(unittest.TestCase):
+    def test_model_files_are_valid_against_the_catalog(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["validate"])
+        self.assertEqual(code, 0, out.getvalue() + err.getvalue())
 
 
 class VersionedCatalog(unittest.TestCase):

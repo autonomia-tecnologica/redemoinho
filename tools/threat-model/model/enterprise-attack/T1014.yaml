@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1014
+domain: enterprise-attack
+entries:
+- id: T1014
+  applicability: applicable
+  reason: rootkit (módulo de kernel, LD_PRELOAD) nos hosts Linux

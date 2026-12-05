@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1496
+domain: enterprise-attack
+entries:
+- id: T1496
+  applicability: applicable
+  reason: sequestro de recursos (mineração, banda) nos hosts e containers
+- id: T1496.001
+  applicability: applicable
+  reason: mineração em host ou container
+- id: T1496.002
+  applicability: applicable
+  reason: uso da banda da casa ou da VPS (proxy, DDoS)
+- id: T1496.003
+  applicability: not_applicable
+  reason: sem serviço de SMS no ambiente
+- id: T1496.004
+  applicability: applicable
+  reason: 'abuso de serviço de nuvem do dono (chave de API de LLM, B2); dúvida: contas indefinidas'

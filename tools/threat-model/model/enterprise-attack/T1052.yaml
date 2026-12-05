@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1052
+domain: enterprise-attack
+entries:
+- id: T1052
+  applicability: applicable
+  reason: exfiltração por meio físico a partir do NAS e do desktop
+- id: T1052.001
+  applicability: applicable
+  reason: exfiltração por USB a partir do NAS e do desktop

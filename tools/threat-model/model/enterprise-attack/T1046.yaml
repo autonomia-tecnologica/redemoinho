@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1046
+domain: enterprise-attack
+entries:
+- id: T1046
+  applicability: applicable
+  reason: varredura de serviços na LAN e na tailnet a partir de nó comprometido

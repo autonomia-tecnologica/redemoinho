@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1008
+domain: enterprise-attack
+entries:
+- id: T1008
+  applicability: applicable
+  reason: canais de reserva de C2 a partir dos hosts

@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1686
+domain: enterprise-attack
+entries:
+- id: T1686
+  applicability: applicable
+  reason: desligar nftables nos hosts ou o firewall do roteador
+- id: T1686.001
+  applicability: applicable
+  reason: 'firewall do provedor da VPS, se houver; suposição: o repo usa só nftables na VPS'
+- id: T1686.002
+  applicability: applicable
+  reason: firewall do roteador da casa; estado do roteador indefinido
+- id: T1686.003
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)

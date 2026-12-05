@@ -4,6 +4,8 @@
     python3 tools/threat-model/cli.py fetch      # download the pinned STIX (idempotent)
     python3 tools/threat-model/cli.py import     # STIX -> catalog/<domain>/ (or --check)
     python3 tools/threat-model/cli.py validate   # state sources and model files
+    python3 tools/threat-model/cli.py validate --complete   # also every catalog entry triaged
+    python3 tools/threat-model/cli.py triage     # count of catalog entries per applicability
 
 Paths default to this repository (deps file, `frameworks/`, `catalog/`, `model/`) and can be
 overridden by argument; nothing of the demand is fixed in code.
@@ -21,8 +23,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from threatmodel import fetch, importer  # noqa: E402
+from threatmodel.coverage import triage_counts, triage_problems  # noqa: E402
 from threatmodel.pins import PinError, load_pins  # noqa: E402
-from threatmodel.schema import model_problems, sources_used  # noqa: E402
+from threatmodel.schema import CatalogIndex, model_problems, sources_used  # noqa: E402
 from threatmodel.sources import catalog_index, source_ids, sources_problems  # noqa: E402
 from threatmodel.stix import StixError  # noqa: E402
 
@@ -46,6 +49,11 @@ def _parser() -> argparse.ArgumentParser:
     val.add_argument("--sources", type=Path, default=HERE / "state-sources.yaml")
     val.add_argument("--catalog", type=Path, default=HERE / "catalog")
     val.add_argument("--model", type=Path, default=HERE / "model")
+    val.add_argument("--complete", action="store_true",
+                     help="exige triagem de toda entrada do catálogo")
+    tri = sub.add_parser("triage", help="contagem das entradas do catálogo por aplicabilidade")
+    tri.add_argument("--catalog", type=Path, default=HERE / "catalog")
+    tri.add_argument("--model", type=Path, default=HERE / "model")
     return parser
 
 
@@ -53,10 +61,13 @@ def _validate(args: argparse.Namespace) -> list[str]:
     inventory = yaml.safe_load(args.sources.read_text(encoding="utf-8"))
     problems = [f"{args.sources.name}: {p}" for p in sources_problems(inventory, args.root)]
     known = source_ids(inventory) if not problems else {}
+    indexes: dict[str, CatalogIndex | None] = {}
     for path in sorted(args.model.glob("*/T*.yaml")) if args.model.is_dir() else []:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
         domain_dir = args.catalog / path.parent.name
-        index = catalog_index(domain_dir) if domain_dir.is_dir() else None
+        if path.parent.name not in indexes:
+            indexes[path.parent.name] = catalog_index(domain_dir) if domain_dir.is_dir() else None
+        index = indexes[path.parent.name]
         found = model_problems(doc, index)
         if isinstance(doc, dict) and doc.get("technique") != path.stem:
             found.append(f"o nome do arquivo precisa ser {doc.get('technique')}.yaml")
@@ -66,7 +77,17 @@ def _validate(args: argparse.Namespace) -> list[str]:
             found += [f"fonte de estado desconhecida: {s}"
                       for s in sorted(sources_used(doc) - set(known))]
         problems += [f"{path.relative_to(args.model)}: {p}" for p in found]
+    if args.complete:
+        problems += triage_problems(args.catalog, args.model)
     return problems
+
+
+def _triage(args: argparse.Namespace) -> list[str]:
+    lines = []
+    for domain, counts in triage_counts(args.catalog, args.model).items():
+        parts = ", ".join(f"{state}: {n}" for state, n in sorted(counts.items()))
+        lines.append(f"{domain}: {sum(counts.values())} entradas ({parts})")
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,6 +102,9 @@ def main(argv: list[str] | None = None) -> int:
             terms = (HERE / "attack-terms.txt").read_text(encoding="utf-8")
             lines = importer.run(pins, source, args.out, terms, args.check)
             status = 1 if any(line.startswith("diverge:") for line in lines) else 0
+        elif args.command == "triage":
+            lines = _triage(args)
+            status = 0
         else:
             lines = _validate(args)
             status = 1 if lines else 0

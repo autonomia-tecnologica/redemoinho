@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1587
+domain: enterprise-attack
+entries:
+- id: T1587
+  applicability: uncontrollable
+  reason: desenvolvimento de capacidade é do adversário
+- id: T1587.001
+  applicability: uncontrollable
+  reason: malware do adversário é externo
+- id: T1587.002
+  applicability: uncontrollable
+  reason: 'certificado de assinatura do adversário é externo; reduzível: APK com assinatura própria conferida'
+- id: T1587.003
+  applicability: uncontrollable
+  reason: 'certificado digital do adversário é externo; reduzível: CA própria dos aparelhos no desktop'
+- id: T1587.004
+  applicability: uncontrollable
+  reason: 'exploit do adversário é externo; reduzível: versões fixas e atualização'

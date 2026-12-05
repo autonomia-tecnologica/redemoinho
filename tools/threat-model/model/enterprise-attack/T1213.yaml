@@ -1,0 +1,25 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1213
+domain: enterprise-attack
+entries:
+- id: T1213
+  applicability: applicable
+  reason: 'repositórios de informação: git no NAS, GitHub, bancos dos serviços'
+- id: T1213.001
+  applicability: not_applicable
+  reason: sem Confluence no ambiente
+- id: T1213.002
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1213.003
+  applicability: applicable
+  reason: repos de código no GitHub e no NAS (instância privada redemoinho-instancia.git)
+- id: T1213.004
+  applicability: not_applicable
+  reason: sem software de CRM no ambiente
+- id: T1213.005
+  applicability: not_applicable
+  reason: 'sem Slack/Teams no ambiente; suposição: mensageiros do dono não são SaaS corporativo'
+- id: T1213.006
+  applicability: applicable
+  reason: bancos dos serviços (SQLite do Vaultwarden, Postgres do Immich, Redis do Authelia)

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1509
+domain: mobile-attack
+entries:
+- id: T1509
+  applicability: applicable
+  reason: porta não padrão para C2 no celular

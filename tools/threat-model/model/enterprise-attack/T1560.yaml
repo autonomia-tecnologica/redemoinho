@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1560
+domain: enterprise-attack
+entries:
+- id: T1560
+  applicability: applicable
+  reason: compactar dados coletados em Linux
+- id: T1560.001
+  applicability: applicable
+  reason: compactar com tar/zip/7z nos hosts
+- id: T1560.002
+  applicability: applicable
+  reason: compactar por biblioteca (Python zlib) nos hosts
+- id: T1560.003
+  applicability: applicable
+  reason: compactação própria em payload Linux

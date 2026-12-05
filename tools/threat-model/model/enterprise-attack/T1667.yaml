@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1667
+domain: enterprise-attack
+entries:
+- id: T1667
+  applicability: applicable
+  reason: 'inundar a caixa de e-mail do dono para esconder alerta de provedor; dúvida: provedor fora do repo'

@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1048
+domain: enterprise-attack
+entries:
+- id: T1048
+  applicability: applicable
+  reason: exfiltração por protocolo alternativo a partir dos hosts
+- id: T1048.001
+  applicability: applicable
+  reason: exfiltração por protocolo simétrico cifrado
+- id: T1048.002
+  applicability: applicable
+  reason: exfiltração por protocolo assimétrico cifrado
+- id: T1048.003
+  applicability: applicable
+  reason: exfiltração por protocolo sem cifra (FTP, HTTP, DNS)

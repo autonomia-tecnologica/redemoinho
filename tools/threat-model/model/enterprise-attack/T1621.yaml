@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1621
+domain: enterprise-attack
+entries:
+- id: T1621
+  applicability: applicable
+  reason: 'fadiga de 2FA por pedidos repetidos ao dono; dúvida: Authelia usa TOTP/passkey sem push'

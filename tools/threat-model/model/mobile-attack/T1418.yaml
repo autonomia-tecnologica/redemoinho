@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1418
+domain: mobile-attack
+entries:
+- id: T1418
+  applicability: applicable
+  reason: descobrir apps instalados no Android
+- id: T1418.001
+  applicability: applicable
+  reason: descobrir software de segurança no Android

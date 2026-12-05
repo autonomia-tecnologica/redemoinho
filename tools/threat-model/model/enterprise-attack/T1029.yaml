@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1029
+domain: enterprise-attack
+entries:
+- id: T1029
+  applicability: applicable
+  reason: transferência agendada (timer) a partir dos hosts

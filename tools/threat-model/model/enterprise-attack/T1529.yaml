@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1529
+domain: enterprise-attack
+entries:
+- id: T1529
+  applicability: applicable
+  reason: desligar ou reiniciar hosts; o NAS pede senha do LUKS no boot

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1025
+domain: enterprise-attack
+entries:
+- id: T1025
+  applicability: applicable
+  reason: mídia removível (HD de backup, USB) no NAS e no desktop

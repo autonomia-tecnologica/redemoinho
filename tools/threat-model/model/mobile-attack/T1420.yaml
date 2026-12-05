@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1420
+domain: mobile-attack
+entries:
+- id: T1420
+  applicability: applicable
+  reason: listar arquivos no armazenamento do Android

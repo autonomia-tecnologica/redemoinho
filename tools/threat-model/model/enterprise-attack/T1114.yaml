@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1114
+domain: enterprise-attack
+entries:
+- id: T1114
+  applicability: applicable
+  reason: e-mail no Thunderbird do desktop; o provedor de e-mail fica fora do repo
+- id: T1114.001
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1114.002
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1114.003
+  applicability: not_applicable
+  reason: 'regra de encaminhamento é do provedor de e-mail, fora do ambiente; suposição: não há servidor de e-mail próprio'

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1646
+domain: mobile-attack
+entries:
+- id: T1646
+  applicability: applicable
+  reason: exfiltração pelo canal de C2 no celular

@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1684
+domain: enterprise-attack
+entries:
+- id: T1684
+  applicability: applicable
+  reason: engenharia social contra o dono, que é admin de tudo
+- id: T1684.001
+  applicability: applicable
+  reason: personificação de provedor ou suporte para obter acesso do dono
+- id: T1684.002
+  applicability: applicable
+  reason: domínio próprio pode ser falsificado em e-mail sem SPF/DMARC; zonas DNS indefinidas (item 416)

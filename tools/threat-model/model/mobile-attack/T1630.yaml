@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1630
+domain: mobile-attack
+entries:
+- id: T1630
+  applicability: applicable
+  reason: remover indicadores no celular
+- id: T1630.001
+  applicability: applicable
+  reason: desinstalar o app malicioso depois de agir
+- id: T1630.002
+  applicability: applicable
+  reason: apagar arquivos no Android
+- id: T1630.003
+  applicability: applicable
+  reason: 'esconder indicadores de root no Android; dúvida: celular sem root (suposição)'

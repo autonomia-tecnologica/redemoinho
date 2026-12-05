@@ -1,0 +1,31 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1003
+domain: enterprise-attack
+entries:
+- id: T1003
+  applicability: applicable
+  reason: despejo de credenciais do SO em Linux (/proc, shadow)
+- id: T1003.001
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1003.002
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1003.003
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1003.004
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1003.005
+  applicability: not_applicable
+  reason: 'sem credenciais de domínio em cache (sem AD/SSSD); suposição: SSSD não instalado'
+- id: T1003.006
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1003.007
+  applicability: applicable
+  reason: ler memória de processo pelo /proc nos hosts Linux
+- id: T1003.008
+  applicability: applicable
+  reason: /etc/shadow nos hosts Linux

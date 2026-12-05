@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1666
+domain: enterprise-attack
+entries:
+- id: T1666
+  applicability: not_applicable
+  reason: sem hierarquia de recursos de nuvem (AWS Organizations, Azure) no ambiente

@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1437
+domain: mobile-attack
+entries:
+- id: T1437
+  applicability: applicable
+  reason: C2 por protocolo de aplicação a partir do celular
+- id: T1437.001
+  applicability: applicable
+  reason: C2 por HTTP/HTTPS a partir do celular

@@ -1,0 +1,25 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1505
+domain: enterprise-attack
+entries:
+- id: T1505
+  applicability: applicable
+  reason: componentes de servidor (Caddy, apps web) nos hosts
+- id: T1505.001
+  applicability: applicable
+  reason: 'bancos dos serviços (SQLite, Postgres do Immich) nos containers; dúvida: stored procedure em Postgres'
+- id: T1505.002
+  applicability: not_applicable
+  reason: sem servidor de e-mail (transport agent) no ambiente
+- id: T1505.003
+  applicability: applicable
+  reason: web shell em app web do NAS ou da VPS
+- id: T1505.004
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1505.005
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1505.006
+  applicability: not_applicable
+  reason: sem vSphere/ESXi no ambiente

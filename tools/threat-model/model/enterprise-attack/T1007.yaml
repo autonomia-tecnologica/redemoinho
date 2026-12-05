@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1007
+domain: enterprise-attack
+entries:
+- id: T1007
+  applicability: applicable
+  reason: listar serviços (systemctl, docker ps) nos hosts Linux

@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1430
+domain: mobile-attack
+entries:
+- id: T1430
+  applicability: applicable
+  reason: rastreio de localização do celular
+- id: T1430.001
+  applicability: applicable
+  reason: 'serviço de gerenciamento remoto (Encontre meu dispositivo) com conta roubada; dúvida: conta Google fora do repo'
+- id: T1430.002
+  applicability: uncontrollable
+  reason: SS7 é rede de operadora, fora do ambiente; nada no estado reduz

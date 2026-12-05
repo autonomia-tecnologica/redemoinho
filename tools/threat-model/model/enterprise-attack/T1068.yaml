@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1068
+domain: enterprise-attack
+entries:
+- id: T1068
+  applicability: applicable
+  reason: exploit de kernel ou de serviço para virar root nos hosts e containers

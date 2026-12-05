@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1406
+domain: mobile-attack
+entries:
+- id: T1406
+  applicability: applicable
+  reason: arquivos ofuscados em app malicioso no Android
+- id: T1406.001
+  applicability: applicable
+  reason: esteganografia em app Android
+- id: T1406.002
+  applicability: applicable
+  reason: empacotamento de APK

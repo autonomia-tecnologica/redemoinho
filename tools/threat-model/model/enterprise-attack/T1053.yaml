@@ -1,0 +1,22 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1053
+domain: enterprise-attack
+entries:
+- id: T1053
+  applicability: applicable
+  reason: cron e timers do systemd nos hosts Linux executam e persistem tarefas
+- id: T1053.002
+  applicability: applicable
+  reason: 'at pode existir nos hosts Linux; dúvida: o repo não instala at (suposição: ausente nos pacotes base)'
+- id: T1053.003
+  applicability: applicable
+  reason: cron pode existir no NAS e na VPS (Debian/Arch); o repo usa timers do systemd
+- id: T1053.005
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1053.006
+  applicability: applicable
+  reason: timers do systemd são usados pelo repo (backup, vigia) no NAS, VPS e desktop
+- id: T1053.007
+  applicability: not_applicable
+  reason: sem orquestrador de containers (Kubernetes); só Docker Compose

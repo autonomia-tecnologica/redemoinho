@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1599
+domain: enterprise-attack
+entries:
+- id: T1599
+  applicability: applicable
+  reason: ponte entre redes pelo roteador da casa (NAT, encaminhamento de porta); estado do roteador indefinido
+- id: T1599.001
+  applicability: applicable
+  reason: travessia de NAT no roteador da casa; estado do roteador indefinido (dúvida)

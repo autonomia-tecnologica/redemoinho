@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1698
+domain: enterprise-attack
+entries:
+- id: T1698
+  applicability: applicable
+  reason: o agente de IA (Claude Code) lê conteúdo externo no desktop; injeção indireta de prompt é plausível

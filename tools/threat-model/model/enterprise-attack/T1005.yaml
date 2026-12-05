@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1005
+domain: enterprise-attack
+entries:
+- id: T1005
+  applicability: applicable
+  reason: dados locais nos hosts (Biblioteca, Immich, Vaultwarden, chaves do desktop)

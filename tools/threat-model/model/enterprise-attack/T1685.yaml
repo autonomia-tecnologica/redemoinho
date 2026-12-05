@@ -1,0 +1,28 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1685
+domain: enterprise-attack
+entries:
+- id: T1685
+  applicability: applicable
+  reason: desligar ou alterar ferramentas de defesa (fail2ban, Kuma, Beszel, journald, vigia)
+- id: T1685.001
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1685.002
+  applicability: applicable
+  reason: 'desligar log de auditoria do GitHub, Cloudflare ou provedor; dúvida: contas indefinidas no repo'
+- id: T1685.003
+  applicability: applicable
+  reason: falsificar a interface de ferramenta (Kuma, painel, notificação) nos hosts
+- id: T1685.004
+  applicability: applicable
+  reason: desligar auditd/journald nos hosts Linux; telemetria de host indefinida (lacuna)
+- id: T1685.005
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1685.006
+  applicability: applicable
+  reason: apagar logs do journald e /var/log nos hosts Linux
+- id: T1685.007
+  applicability: not_applicable
+  reason: sem defesa autônoma (EDR ou IA de resposta) no ambiente

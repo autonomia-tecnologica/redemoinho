@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1661
+domain: mobile-attack
+entries:
+- id: T1661
+  applicability: applicable
+  reason: app legítimo que vira malicioso numa atualização (versionamento)

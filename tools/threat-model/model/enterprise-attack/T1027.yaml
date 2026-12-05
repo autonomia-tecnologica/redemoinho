@@ -1,0 +1,61 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1027
+domain: enterprise-attack
+entries:
+- id: T1027
+  applicability: applicable
+  reason: ofuscação de arquivos e comandos nos hosts Linux
+- id: T1027.001
+  applicability: applicable
+  reason: preenchimento de binário para fugir de hash em Linux
+- id: T1027.002
+  applicability: applicable
+  reason: empacotamento de binário (UPX) em Linux
+- id: T1027.003
+  applicability: applicable
+  reason: esteganografia em arquivo que chega ao desktop ou ao NAS
+- id: T1027.004
+  applicability: applicable
+  reason: compilar depois da entrega (gcc, toolchains do desktop)
+- id: T1027.005
+  applicability: applicable
+  reason: remover indicadores da ferramenta em Linux
+- id: T1027.006
+  applicability: applicable
+  reason: HTML smuggling atinge o navegador do desktop
+- id: T1027.007
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1027.008
+  applicability: applicable
+  reason: payload sem símbolos em Linux
+- id: T1027.009
+  applicability: applicable
+  reason: payload embutido em arquivo legítimo em Linux
+- id: T1027.010
+  applicability: applicable
+  reason: comando ofuscado em shell Linux
+- id: T1027.011
+  applicability: applicable
+  reason: armazenamento sem arquivo (memfd, /dev/shm) em Linux
+- id: T1027.012
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1027.013
+  applicability: applicable
+  reason: arquivo cifrado ou codificado em Linux
+- id: T1027.014
+  applicability: applicable
+  reason: código polimórfico em Linux
+- id: T1027.015
+  applicability: applicable
+  reason: compressão para esconder payload em Linux
+- id: T1027.016
+  applicability: applicable
+  reason: código lixo inserido em payload Linux
+- id: T1027.017
+  applicability: applicable
+  reason: SVG smuggling atinge o navegador do desktop; o repo já tem validador de SVG para os próprios ícones
+- id: T1027.018
+  applicability: applicable
+  reason: Unicode invisível em script, código ou prompt do agente de IA no desktop

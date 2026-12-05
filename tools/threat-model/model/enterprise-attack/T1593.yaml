@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1593
+domain: enterprise-attack
+entries:
+- id: T1593
+  applicability: uncontrollable
+  reason: 'busca em sites abertos é externa; reduzível: repo sem dado pessoal'
+- id: T1593.001
+  applicability: uncontrollable
+  reason: redes sociais do dono fora do ambiente; nada no repo reduz
+- id: T1593.002
+  applicability: uncontrollable
+  reason: 'indexação por buscadores é externa; reduzível: rotas fixas no Caddy e serviços atrás do Authelia/tailnet'
+- id: T1593.003
+  applicability: uncontrollable
+  reason: 'o repo público no GitHub é lido por qualquer um por desenho; reduzível: gitleaks, pii-scan e instância privada'

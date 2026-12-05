@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1568
+domain: enterprise-attack
+entries:
+- id: T1568
+  applicability: applicable
+  reason: resolução dinâmica para C2 a partir dos hosts
+- id: T1568.001
+  applicability: applicable
+  reason: fast flux DNS no C2 dos hosts
+- id: T1568.002
+  applicability: applicable
+  reason: DGA no C2 dos hosts; o AdGuard pode bloquear
+- id: T1568.003
+  applicability: applicable
+  reason: cálculo de DNS no C2 dos hosts

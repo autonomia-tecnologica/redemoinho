@@ -45,9 +45,10 @@ class Cli(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def validate(self) -> tuple[int, str]:
+    def validate(self, *extra: str) -> tuple[int, str]:
         return run("--deps", str(self.deps), "validate", "--catalog", str(self.catalog),
-                   "--model", str(self.model), "--sources", str(TOOL / "state-sources.yaml"))
+                   "--model", str(self.model), "--sources", str(TOOL / "state-sources.yaml"),
+                   *extra)
 
     def test_import_check_is_clean_after_import(self):
         (self.catalog / "enterprise-attack").rename(self.catalog / "minimal-attack")
@@ -70,6 +71,24 @@ class Cli(unittest.TestCase):
         code, out = self.validate()
         self.assertEqual(code, 1)
         self.assertIn("T9001.yaml", out)
+
+    def test_validate_complete_requires_triage_of_every_entry(self):
+        self.assertEqual(self.validate("--complete")[0], 0)
+        text = self.example.read_text(encoding="utf-8")
+        self.example.write_text(text.replace("applicability: uncontrollable",
+                                             "applicability: pending"), encoding="utf-8")
+        text = self.example.read_text(encoding="utf-8")
+        cut = text.index("  - id: T9001.001")
+        self.example.write_text(text[:cut], encoding="utf-8")
+        code, out = self.validate("--complete")
+        self.assertEqual(code, 1)
+        self.assertIn("T9001.001 sem triagem", out)
+
+    def test_triage_counts(self):
+        code, out = run("--deps", str(self.deps), "triage", "--catalog", str(self.catalog),
+                        "--model", str(self.model))
+        self.assertEqual((code, out), (0, "enterprise-attack: 2 entradas "
+                                          "(applicable: 1, uncontrollable: 1)\n"))
 
     def test_bad_deps_file_exits_1(self):
         self.deps.write_text("x\n", encoding="utf-8")

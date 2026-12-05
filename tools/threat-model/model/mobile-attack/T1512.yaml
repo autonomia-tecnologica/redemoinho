@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1512
+domain: mobile-attack
+entries:
+- id: T1512
+  applicability: applicable
+  reason: captura de vídeo pela câmera do celular

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1033
+domain: enterprise-attack
+entries:
+- id: T1033
+  applicability: applicable
+  reason: descobrir dono/usuário nos hosts Linux

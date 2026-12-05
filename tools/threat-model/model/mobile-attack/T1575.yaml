@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1575
+domain: mobile-attack
+entries:
+- id: T1575
+  applicability: applicable
+  reason: API nativa (JNI) disponível a apps Android

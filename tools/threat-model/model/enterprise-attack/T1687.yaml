@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1687
+domain: enterprise-attack
+entries:
+- id: T1687
+  applicability: applicable
+  reason: exploit para desligar defesa em Linux

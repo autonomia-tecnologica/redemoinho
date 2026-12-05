@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1572
+domain: enterprise-attack
+entries:
+- id: T1572
+  applicability: applicable
+  reason: tunelamento de protocolo (SSH, DNS, WireGuard) a partir dos hosts

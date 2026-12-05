@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1398
+domain: mobile-attack
+entries:
+- id: T1398
+  applicability: applicable
+  reason: 'scripts de boot no Android exigem root ou SO adulterado; dúvida: celular sem root (suposição)'

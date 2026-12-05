@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1610
+domain: enterprise-attack
+entries:
+- id: T1610
+  applicability: applicable
+  reason: implantar container no Docker do NAS ou da VPS

@@ -1,0 +1,46 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1059
+domain: enterprise-attack
+entries:
+- id: T1059
+  applicability: applicable
+  reason: interpretadores (sh, Python) existem em todos os hosts Linux
+- id: T1059.001
+  applicability: not_applicable
+  reason: 'sem PowerShell nos hosts Linux do repo (suposição: pacote não instalado)'
+- id: T1059.002
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente
+- id: T1059.003
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1059.004
+  applicability: applicable
+  reason: shell Unix em todos os hosts e containers
+- id: T1059.005
+  applicability: not_applicable
+  reason: sem Visual Basic/VBA nos hosts Linux
+- id: T1059.006
+  applicability: applicable
+  reason: Python presente nos hosts (CLI redemoinho, deploy, ferramentas)
+- id: T1059.007
+  applicability: applicable
+  reason: JavaScript roda no navegador do desktop e no Node de ferramentas (Claude Code, web-test)
+- id: T1059.008
+  applicability: applicable
+  reason: CLI do roteador e aparelhos de rede; estado do roteador indefinido (dúvida)
+- id: T1059.009
+  applicability: applicable
+  reason: 'APIs de nuvem (Cloudflare, B2, GitHub, VPS) usadas com token; dúvida: estado das contas indefinido'
+- id: T1059.010
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1059.011
+  applicability: applicable
+  reason: Lua existe em configs do desktop (Neovim) e no firmware de roteadores (suposição)
+- id: T1059.012
+  applicability: not_applicable
+  reason: sem hypervisor ESXi; a VM de demonstração (QEMU) não é da casa
+- id: T1059.013
+  applicability: applicable
+  reason: CLI e API do Docker no NAS e na VPS

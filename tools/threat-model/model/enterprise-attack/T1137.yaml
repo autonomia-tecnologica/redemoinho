@@ -1,0 +1,25 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1137
+domain: enterprise-attack
+entries:
+- id: T1137
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1137.001
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1137.002
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1137.003
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1137.004
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1137.005
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1137.006
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'

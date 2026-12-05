@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1624
+domain: mobile-attack
+entries:
+- id: T1624
+  applicability: applicable
+  reason: execução por evento (BOOT_COMPLETED, broadcasts) no Android
+- id: T1624.001
+  applicability: applicable
+  reason: broadcast receivers no Android; o painel usa receiver de boot

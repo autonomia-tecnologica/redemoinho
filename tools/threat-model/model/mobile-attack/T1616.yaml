@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1616
+domain: mobile-attack
+entries:
+- id: T1616
+  applicability: applicable
+  reason: controle de chamadas no Android

@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1087
+domain: enterprise-attack
+entries:
+- id: T1087
+  applicability: applicable
+  reason: descobrir contas locais, do Authelia e da tailnet
+- id: T1087.001
+  applicability: applicable
+  reason: contas locais (/etc/passwd) nos hosts Linux
+- id: T1087.002
+  applicability: not_applicable
+  reason: sem contas de domínio (sem AD/LDAP)
+- id: T1087.003
+  applicability: not_applicable
+  reason: 'suíte de escritório (Microsoft 365/Google Workspace) e Windows/macOS; o repo não declara suíte de escritório gerenciada (suposição: não há)'
+- id: T1087.004
+  applicability: applicable
+  reason: 'contas em nuvem/SaaS do dono; dúvida: contas indefinidas no repo'

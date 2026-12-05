@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1056
+domain: enterprise-attack
+entries:
+- id: T1056
+  applicability: applicable
+  reason: captura de entrada no desktop e no roteador
+- id: T1056.001
+  applicability: applicable
+  reason: keylogger no desktop Linux
+- id: T1056.002
+  applicability: applicable
+  reason: janela falsa de senha (polkit, sudo, pinentry) no desktop
+- id: T1056.003
+  applicability: applicable
+  reason: captura no portal web (Authelia, launcher) se a VPS for comprometida
+- id: T1056.004
+  applicability: applicable
+  reason: hook de API de credencial (PAM, LD_PRELOAD) em Linux

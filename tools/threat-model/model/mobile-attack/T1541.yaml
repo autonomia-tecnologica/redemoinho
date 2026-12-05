@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1541
+domain: mobile-attack
+entries:
+- id: T1541
+  applicability: applicable
+  reason: serviço em primeiro plano para persistir; o painel usa foreground service specialUse

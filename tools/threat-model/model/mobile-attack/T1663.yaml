@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1663
+domain: mobile-attack
+entries:
+- id: T1663
+  applicability: applicable
+  reason: software de acesso remoto (suporte remoto) no celular

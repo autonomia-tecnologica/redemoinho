@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1404
+domain: mobile-attack
+entries:
+- id: T1404
+  applicability: applicable
+  reason: exploit do kernel ou do SO para virar root no Android

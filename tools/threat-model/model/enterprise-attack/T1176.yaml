@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1176
+domain: enterprise-attack
+entries:
+- id: T1176
+  applicability: applicable
+  reason: extensões de navegador e de IDE rodam no desktop
+- id: T1176.001
+  applicability: applicable
+  reason: extensões do Firefox/Chromium no desktop
+- id: T1176.002
+  applicability: applicable
+  reason: extensões de editor (VS Code, Neovim) no desktop

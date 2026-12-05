@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1538
+domain: enterprise-attack
+entries:
+- id: T1538
+  applicability: applicable
+  reason: 'painel de provedor (VPS, Cloudflare, B2) com conta roubada; dúvida: contas indefinidas'

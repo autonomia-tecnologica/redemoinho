@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1016
+domain: enterprise-attack
+entries:
+- id: T1016
+  applicability: applicable
+  reason: configuração de rede (ip, tailscale status) nos hosts e no roteador
+- id: T1016.001
+  applicability: applicable
+  reason: checar saída para a internet nos hosts
+- id: T1016.002
+  applicability: applicable
+  reason: perfis Wi-Fi salvos no desktop e no NAS (NetworkManager/iwd)

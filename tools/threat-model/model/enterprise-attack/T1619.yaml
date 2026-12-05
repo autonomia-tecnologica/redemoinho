@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1619
+domain: enterprise-attack
+entries:
+- id: T1619
+  applicability: applicable
+  reason: 'listar objetos no bucket do B2 com a chave roubada; dúvida: B2 é armazenamento compatível com S3'
