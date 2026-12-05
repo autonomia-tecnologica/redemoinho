@@ -214,3 +214,49 @@ com dado real.
   são opt-in e não foram testados.
 - Nenhuma candidata foi executada; a avaliação é de documentação e código, não de resultado contra
   fixture.
+## Reescrita do histórico público (ensaio do item 423)
+
+O roteiro `tools/pii-scan/filter_public_history.py` ensaia a reescrita num clone descartável, nunca
+no checkout, no remoto ou na instância. Ele lê os valores sensíveis de um JSON fora do repo, roda
+`git filter-repo` e grava o mapa de commits antigo→novo fora do repo.
+
+```sh
+git clone --no-local ~/Repos/redemoinho /tmp/opencode/filtro/repo
+python3 tools/pii-scan/filter_public_history.py /tmp/opencode/filtro/repo \
+    --values /caminho/fora-do-repo/valores.json \
+    --map-out /tmp/opencode/filtro/commit-map
+```
+
+O JSON tem `authors` (nome e e-mail a anonimizar), `replace` (texto a substituir, como o caminho
+pessoal) e, opcionalmente, `messages` (substituições extras em mensagem de commit):
+
+```json
+{
+  "authors": [{"name": "nome real", "email": "e-mail real"}],
+  "replace": [{"find": "caminho pessoal", "replace": "/home/exemplo"}],
+  "messages": []
+}
+```
+
+O roteiro remove do histórico, por caminho, a foto de pessoa de `tools/photo-to-ascii/` (jpg, png e
+pdf), o dicionário e o `hiddenFalsePositives.pt-BR` do ltex e o `.zshrc` público antigo. Mapeia
+autor e committer para `redemoinho <redemoinho@users.noreply.github.com>` e substitui o nome, o
+e-mail e o caminho pessoal também no conteúdo e nas mensagens. A saída mostra só contagem: commits
+antes e depois, identidades anonimizadas, textos remanescentes e caminhos removidos ainda presentes.
+O código de saída é `1` se sobrar algum valor ou caminho.
+
+No ensaio com o histórico atual: os commits passam de 1097 para 1096 (um commit ficou vazio ao
+remover só caminho pessoal), as duas identidades viram a genérica, nenhum texto sensível e nenhum
+caminho removido sobram. O `gitleaks` encontra uma fixture de chave AWS falsa em
+`at/tests/test_hooks.py` porque a impressão do `.gitleaksignore` muda de commit com a reescrita;
+regerada a impressão no clone filtrado, o `gitleaks git` fica limpo. A regeneração do
+`.gitleaksignore` é do item 426.
+
+O `pii-scan` na árvore filtrada ainda acusa fixtures e assets (`cpf`, `email`, `imagem`, `rg`,
+`telefone`, `cep`); é o allow por caminho que o 437/322 decide, não dado pessoal do histórico. O
+ensaio não empurra, não apaga o repo antigo e não roda no checkout real: o push e a recriação do
+remoto são da pessoa (379/424).
+
+O roteiro nunca imprime valor; o JSON de valores fica fora do repo e a checagem de vazamento é por
+comparação, sem ecoar o achado. Teste: `python3 -m unittest discover -s tools/pii-scan/tests`; ele
+pula se o `git-filter-repo` não estiver instalado.
