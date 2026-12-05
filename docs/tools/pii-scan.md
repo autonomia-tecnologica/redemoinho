@@ -96,3 +96,121 @@ lugar. Subrepos (`media/`, `games/`) não entram na varredura do pai: rode o scr
 
 Testes: `python3 -m unittest discover -s tools/pii-scan/tests`. Eles criam repos git temporários e
 usam valores fictícios; não leem a config real.
+
+## Ferramenta madura antes de detector próprio
+
+Avaliação por documentação e código público, sem instalar nem rodar nada contra dado real. O critério
+é o que o `pii-scan` cobre: árvore e histórico git, detectores brasileiros com dígito verificador,
+nome por NER, imagem e execução offline.
+
+### Comparação
+
+| candidata | licença | manutenção | histórico git | BR com DV | nome por NER | imagem | offline | dependências |
+|---|---|---|---|---|---|---|---|---|
+| gitleaks | MIT | congelada: só correção de segurança | sim | não: regex Go/RE2, sem DV | não | não: ignora extensão de imagem | sim | binário Go |
+| Betterleaks | MIT | ativa | sim | não embutido: regex Go/RE2, sem regra BR | não | não: camada de contêiner, não OCR | sim por padrão; validação e fonte remota usam rede | binário Go |
+| Presidio | MIT | ativa | não: biblioteca/serviço | não embutido; plugin `tarja-presidio` | sim: spaCy/transformers | sim: OCR com Tesseract | sim por padrão; recognizer de nuvem é opt-in | Python 3.11+, spaCy, phonenumbers, pydantic, tldextract, regex, pyyaml, click; imagem: pillow, pytesseract, opencv, pydicom, matplotlib, azure-ai-formrecognizer, python-gdcm; Tesseract |
+| tarja | Apache-2.0 | ativa, alpha 0.12.0 | não: CLI lê arquivo ou stdin | sim: 17 entidades, DV quando existe | não | não | sim: zero dependência de runtime, sem coletor | Python >=3.10, zero runtime; plugin Presidio opcional |
+| wuming | MIT | baixa: repo pequeno, 13 issues abertas | não: biblioteca Go | sim: CPF/CNPJ/PIS/CNH com DV; telefone/CEP só formato | não | não | sim: zero dependências | Go 1.22+, stdlib |
+| leakscan | sem licença declarada | muito baixa: 2 commits | sim | não: só segredo | não | não | sim | Go 1.26+, git |
+
+### Fatos e fontes
+
+**gitleaks** — [repositório](https://github.com/gitleaks/gitleaks), [config padrão](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml).
+- Licença MIT; `gitleaks git` varre o histórico.
+- O README declara o projeto "feature complete": não entram features novas, só correção de segurança.
+- Regras são regex Go (RE2), sem lookaround; não há etapa de dígito verificador.
+- O allowlist padrão ignora `bmp`, `gif`, `jpeg`, `jpg`, `png`, `svg` e `tiff`; não há OCR.
+- Roda local, sem rede, como binário Go.
+
+**Betterleaks** — [repositório](https://github.com/betterleaks/betterleaks), [guia de varredura](https://github.com/betterleaks/betterleaks/blob/main/docs/scanning.md).
+- Licença MIT; `betterleaks git` varre o histórico; é o sucessor ativo do gitleaks.
+- A detecção não valida credencial por padrão; `-v`/`-a` e fonte remota usam rede.
+- As regras são regex Go/RE2; a documentação descreve scanner de segredo, sem detector brasileiro de
+  PII nem validação de DV.
+- "Container image" é camada de imagem de contêiner; não é OCR de foto.
+- Binário Go, sem dependência de runtime.
+
+**Presidio** — [repositório](https://github.com/data-privacy-stack/presidio), [analyzer](https://github.com/data-privacy-stack/presidio/tree/main/presidio-analyzer), [image redactor](https://github.com/data-privacy-stack/presidio/tree/main/presidio-image-redactor).
+- Licença MIT; `microsoft/presidio` redireciona para `data-privacy-stack/presidio`; projeto ativo.
+- O analyzer usa spaCy/transformers e reconhecedores; `PERSON` sai por NER.
+- O image redactor faz OCR com Tesseract e cobre a região na imagem.
+- Não há reconhecedor de Brasil na lista `country_specific`; o plugin `tarja-presidio` adiciona CPF,
+  CNPJ e outros identificadores brasileiros.
+- Não tem fonte git: recebe texto ou imagem; varrer repo e histórico exige wrapper.
+- Dependências pesadas: Python 3.11+, spaCy, phonenumbers, pydantic, tldextract, regex, pyyaml,
+  click; imagem: pillow, pytesseract, opencv, pydicom, matplotlib, azure-ai-formrecognizer,
+  python-gdcm; Tesseract e modelo spaCy.
+
+**tarja** — [repositório](https://github.com/macmaia/tarja), [entidades](https://github.com/macmaia/tarja/tree/main/spec/entities), [pyproject](https://github.com/macmaia/tarja/blob/main/pyproject.toml).
+- Licença Apache-2.0; alpha 0.12.0; foco em identificadores brasileiros.
+- 17 entidades em `spec/entities`, incluindo CPF, CNPJ alfanumérico, CNS, CNJ, CNH, CEP, telefone,
+  placa, PIX e título; valida DV quando existe.
+- O CLI `tarja scan` lê arquivo ou stdin; não varre árvore nem histórico git.
+- Sem nome por NER, e-mail, RG ou imagem.
+- Zero dependência de runtime; não tem coletor, não enriquece e não chama serviço externo; o plugin
+  Presidio é opcional.
+
+**wuming** — [repositório](https://github.com/taoq-ai/wuming), [CPF](https://github.com/taoq-ai/wuming/blob/main/adapter/detector/br/cpf.go), [CNPJ](https://github.com/taoq-ai/wuming/blob/main/adapter/detector/br/cnpj.go).
+- Licença MIT; biblioteca Go, sem CLI de repo; zero dependências.
+- Detectores BR: CPF, CNPJ, PIS/PASEP e CNH com mod-11; telefone e CEP só formato.
+- Não cobre RG, PIX, placa, nome, imagem nem histórico git; não tem detector de pessoa.
+- Repositório pequeno (4 estrelas, 13 issues abertas) e com uma série curta de releases; manutenção
+  baixa.
+
+**leakscan** — [repositório](https://github.com/rezmoss/leakscan).
+- Sem arquivo `LICENSE` e sem licença no GitHub; sem licença declarada, o uso não é autorizado por
+  padrão.
+- Scanner de segredo em Go: `leakscan git` varre o histórico; as regras são só de chave, token e
+  senha.
+- 2 commits e 2 estrelas; manutenção muito baixa.
+- Roda local; Go 1.26+ e `git`; sem dependência de terceiros.
+
+### Leitura
+
+Nenhuma candidata cobre o conjunto. Há duas famílias: scanner de segredo (gitleaks, Betterleaks,
+leakscan) varre histórico git, mas não entende PII brasileira, nome ou imagem; biblioteca de PII
+(Presidio, tarja, wuming) detecta texto, mas não varre árvore nem histórico por si.
+
+- gitleaks já é usado no `make secrets`; está congelado e não substitui o `pii-scan`.
+- Betterleaks é o sucessor ativo do gitleaks, mas continua sendo scanner de segredo; trocar o
+  gitleaks por ele é decisão separada deste item.
+- leakscan não tem licença e é imaturo; não serve.
+- Presidio é a única opção madura para NER e imagem, mas não tem Brasil nativo, é pesado e não varre
+  git.
+- tarja tem a melhor cobertura brasileira com zero dependência, mas é alpha e não cobre nome,
+  e-mail, RG, imagem nem git.
+- wuming cobre menos que o `pii-scan` atual e tem manutenção baixa.
+
+### Recomendação
+
+Manter o próprio nesta rodada. O `pii-scan` é o único que cobre árvore, histórico, metadados e
+imagem por caminho numa passada offline; nenhuma candidata o substitui. Adotar uma delas não
+removeria o scanner, só acrescentaria dependência. Base: item 5 do `MANIFESTO.md` (código externo só
+com aprovação e finalidade declarada) e `ARCH.md` (freios de dado pessoal e `deps/` só com pacote
+aprovado).
+
+Compor faz sentido se o objetivo for nome por NER, conteúdo de imagem ou cobertura brasileira maior
+(CNS, CNJ, CNH e outros), que o detector próprio não cobre. Nesse caso o `pii-scan` continua dono da
+árvore, do histórico, dos metadados e do caminho de imagem; Presidio (analyzer e image-redactor)
+entra para `PERSON` e OCR; `tarja-presidio` entra para os identificadores brasileiros com DV; RG e
+e-mail continuam no detector próprio, porque o tarja não os cobre.
+
+Isso é dependência nova e precisa da aprovação do arquiteto antes de qualquer código. A aprovação
+cobre: pacotes Python `presidio-analyzer`, `presidio-image-redactor`, `tarja` e `tarja-presidio`;
+modelo spaCy de português (`pt_core_news_md` ou `lg`); pacotes de sistema `tesseract` e
+`tesseract-data-por`. O `presidio-image-redactor` puxa ainda `opencv-python`, `pydicom`,
+`matplotlib`, `azure-ai-formrecognizer` e `python-gdcm`. A declaração fica em `deps/`: entradas em
+`deps/python.txt` e `deps/arch.txt` para o que tiver pacote Arch, ou um `deps/pii.txt` novo para o
+que só existir no PyPI, cada linha com a finalidade. O risco é o tamanho da instalação, a superfície
+de dependência (incluindo o cliente Azure não usado) e a precisão de NER/OCR; nada disso foi testado
+com dado real.
+
+### Não confirmado
+
+- Betterleaks: não há evidência de validação de DV por regra; não confirmado que um filtro Expr
+  resolva sem código próprio.
+- Presidio: não confirmado o comportamento de rede de todos os recognizers opcionais; os de nuvem
+  são opt-in e não foram testados.
+- Nenhuma candidata foi executada; a avaliação é de documentação e código, não de resultado contra
+  fixture.
