@@ -1,0 +1,868 @@
+# Gerado por tools/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+tactic:
+  id: TA0009
+  name: Collection
+  shortname: collection
+  url: https://attack.mitre.org/tactics/TA0009
+techniques:
+- id: T1005
+  name: Data from Local System
+  tactics:
+  - TA0009
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1057
+  detection_strategies:
+  - DET0380
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1005
+- id: T1025
+  name: Data from Removable Media
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1057
+  detection_strategies:
+  - DET0511
+  data_components:
+  - DC0032
+  - DC0042
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1025
+- id: T1039
+  name: Data from Network Shared Drive
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0410
+  data_components:
+  - DC0039
+  - DC0054
+  - DC0055
+  - DC0102
+  url: https://attack.mitre.org/techniques/T1039
+- id: T1056
+  name: Input Capture
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0102
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0034
+  - DC0035
+  - DC0055
+  - DC0061
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1056
+- id: T1056.001
+  name: Keylogging
+  parent: T1056
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0089
+  data_components:
+  - DC0004
+  - DC0021
+  - DC0032
+  - DC0034
+  - DC0035
+  - DC0055
+  - DC0060
+  - DC0063
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1056/001
+- id: T1056.002
+  name: GUI Input Capture
+  parent: T1056
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1017
+  detection_strategies:
+  - DET0521
+  data_components:
+  - DC0029
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1056/002
+- id: T1056.003
+  name: Web Portal Capture
+  parent: T1056
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1026
+  detection_strategies:
+  - DET0480
+  data_components:
+  - DC0039
+  - DC0061
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1056/003
+- id: T1056.004
+  name: Credential API Hooking
+  parent: T1056
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0139
+  data_components:
+  - DC0016
+  - DC0020
+  - DC0032
+  - DC0035
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1056/004
+- id: T1074
+  name: Data Staged
+  tactics:
+  - TA0009
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0014
+  data_components:
+  - DC0025
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1074
+- id: T1074.001
+  name: Local Data Staging
+  parent: T1074
+  tactics:
+  - TA0009
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0261
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0057
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1074/001
+- id: T1074.002
+  name: Remote Data Staging
+  parent: T1074
+  tactics:
+  - TA0009
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0071
+  data_components:
+  - DC0025
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0064
+  - DC0085
+  - DC0102
+  url: https://attack.mitre.org/techniques/T1074/002
+- id: T1113
+  name: Screen Capture
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0346
+  data_components:
+  - DC0016
+  - DC0032
+  url: https://attack.mitre.org/techniques/T1113
+- id: T1114
+  name: Email Collection
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Office Suite
+  - Windows
+  - macOS
+  mitigations:
+  - M1032
+  - M1041
+  - M1047
+  - M1060
+  detection_strategies:
+  - DET0476
+  data_components:
+  - DC0032
+  - DC0038
+  - DC0055
+  - DC0064
+  - DC0067
+  - DC0082
+  - DC0102
+  url: https://attack.mitre.org/techniques/T1114
+- id: T1114.001
+  name: Local Email Collection
+  parent: T1114
+  tactics:
+  - TA0009
+  platforms:
+  - Windows
+  mitigations:
+  - M1041
+  - M1060
+  detection_strategies:
+  - DET0047
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1114/001
+- id: T1114.002
+  name: Remote Email Collection
+  parent: T1114
+  tactics:
+  - TA0009
+  platforms:
+  - Office Suite
+  - Windows
+  mitigations:
+  - M1032
+  - M1041
+  - M1060
+  detection_strategies:
+  - DET0048
+  data_components:
+  - DC0038
+  - DC0064
+  - DC0067
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1114/002
+- id: T1114.003
+  name: Email Forwarding Rule
+  parent: T1114
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Office Suite
+  - Windows
+  - macOS
+  mitigations:
+  - M1041
+  - M1042
+  - M1047
+  - M1060
+  detection_strategies:
+  - DET0576
+  data_components:
+  - DC0032
+  - DC0038
+  - DC0061
+  - DC0064
+  - DC0070
+  url: https://attack.mitre.org/techniques/T1114/003
+- id: T1115
+  name: Clipboard Data
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0341
+  data_components:
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1115
+- id: T1119
+  name: Automated Collection
+  tactics:
+  - TA0009
+  platforms:
+  - IaaS
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1029
+  - M1041
+  detection_strategies:
+  - DET0186
+  data_components:
+  - DC0002
+  - DC0029
+  - DC0032
+  - DC0039
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1119
+- id: T1123
+  name: Audio Capture
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0221
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  - DC0039
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1123
+- id: T1125
+  name: Video Capture
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0197
+  data_components:
+  - DC0016
+  - DC0021
+  - DC0032
+  - DC0034
+  - DC0039
+  - DC0055
+  - DC0064
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1125
+- id: T1185
+  name: Browser Session Hijacking
+  tactics:
+  - TA0009
+  platforms:
+  - Windows
+  mitigations:
+  - M1017
+  - M1018
+  detection_strategies:
+  - DET0507
+  data_components:
+  - DC0013
+  - DC0016
+  - DC0020
+  - DC0035
+  - DC0067
+  - DC0082
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1185
+- id: T1213
+  name: Data from Information Repositories
+  tactics:
+  - TA0009
+  platforms:
+  - IaaS
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1017
+  - M1018
+  - M1032
+  - M1041
+  - M1047
+  - M1054
+  - M1060
+  detection_strategies:
+  - DET0413
+  data_components:
+  - DC0025
+  - DC0032
+  - DC0038
+  - DC0055
+  - DC0064
+  - DC0069
+  - DC0082
+  - DC0102
+  url: https://attack.mitre.org/techniques/T1213
+- id: T1213.001
+  name: Confluence
+  parent: T1213
+  tactics:
+  - TA0009
+  platforms:
+  - SaaS
+  mitigations:
+  - M1017
+  - M1018
+  - M1047
+  detection_strategies:
+  - DET0358
+  data_components:
+  - DC0038
+  - DC0067
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1213/001
+- id: T1213.002
+  name: Sharepoint
+  parent: T1213
+  tactics:
+  - TA0009
+  platforms:
+  - Office Suite
+  - Windows
+  mitigations:
+  - M1017
+  - M1018
+  - M1047
+  detection_strategies:
+  - DET0500
+  data_components:
+  - DC0038
+  - DC0067
+  - DC0070
+  url: https://attack.mitre.org/techniques/T1213/002
+- id: T1213.003
+  name: Code Repositories
+  parent: T1213
+  tactics:
+  - TA0009
+  platforms:
+  - SaaS
+  mitigations:
+  - M1017
+  - M1018
+  - M1032
+  - M1047
+  detection_strategies:
+  - DET0263
+  data_components:
+  - DC0038
+  - DC0067
+  - DC0070
+  url: https://attack.mitre.org/techniques/T1213/003
+- id: T1213.004
+  name: Customer Relationship Management Software
+  parent: T1213
+  tactics:
+  - TA0009
+  platforms:
+  - SaaS
+  mitigations:
+  - M1017
+  - M1018
+  - M1047
+  - M1054
+  detection_strategies:
+  - DET0550
+  data_components:
+  - DC0038
+  - DC0067
+  url: https://attack.mitre.org/techniques/T1213/004
+- id: T1213.005
+  name: Messaging Applications
+  parent: T1213
+  tactics:
+  - TA0009
+  platforms:
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1017
+  - M1047
+  - M1060
+  detection_strategies:
+  - DET0567
+  data_components:
+  - DC0038
+  - DC0067
+  url: https://attack.mitre.org/techniques/T1213/005
+- id: T1213.006
+  name: Databases
+  parent: T1213
+  tactics:
+  - TA0009
+  platforms:
+  - IaaS
+  - Linux
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1017
+  - M1018
+  - M1041
+  - M1047
+  - M1054
+  detection_strategies:
+  - DET0242
+  data_components:
+  - DC0025
+  - DC0032
+  - DC0038
+  - DC0039
+  - DC0055
+  - DC0070
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1213/006
+- id: T1530
+  name: Data from Cloud Storage
+  tactics:
+  - TA0009
+  platforms:
+  - IaaS
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1018
+  - M1022
+  - M1032
+  - M1037
+  - M1041
+  - M1047
+  detection_strategies:
+  - DET0484
+  data_components:
+  - DC0002
+  - DC0013
+  - DC0025
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1530
+- id: T1557
+  name: Adversary-in-the-Middle
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1017
+  - M1030
+  - M1031
+  - M1035
+  - M1037
+  - M1041
+  - M1042
+  detection_strategies:
+  - DET0296
+  data_components:
+  - DC0038
+  - DC0061
+  - DC0063
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1557
+- id: T1557.001
+  name: Name Resolution Poisoning and SMB Relay
+  parent: T1557
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Windows
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  - M1042
+  detection_strategies:
+  - DET0462
+  data_components:
+  - DC0060
+  - DC0063
+  - DC0078
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1557/001
+- id: T1557.002
+  name: ARP Cache Poisoning
+  parent: T1557
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1017
+  - M1031
+  - M1035
+  - M1037
+  - M1041
+  - M1042
+  detection_strategies:
+  - DET0387
+  data_components:
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1557/002
+- id: T1557.003
+  name: DHCP Spoofing
+  parent: T1557
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1031
+  - M1037
+  detection_strategies:
+  - DET0468
+  data_components:
+  - DC0038
+  - DC0078
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1557/003
+- id: T1557.004
+  name: Evil Twin
+  parent: T1557
+  tactics:
+  - TA0006
+  - TA0009
+  platforms:
+  - Network Devices
+  mitigations:
+  - M1017
+  - M1031
+  detection_strategies:
+  - DET0379
+  data_components:
+  - DC0038
+  - DC0078
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1557/004
+- id: T1560
+  name: Archive Collected Data
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1047
+  detection_strategies:
+  - DET0526
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0039
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1560
+- id: T1560.001
+  name: Archive via Utility
+  parent: T1560
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1047
+  detection_strategies:
+  - DET0298
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0039
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1560/001
+- id: T1560.002
+  name: Archive via Library
+  parent: T1560
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0268
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0039
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1560/002
+- id: T1560.003
+  name: Archive via Custom Method
+  parent: T1560
+  tactics:
+  - TA0009
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0438
+  data_components:
+  - DC0020
+  - DC0032
+  - DC0035
+  - DC0039
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1560/003
+- id: T1602
+  name: Data from Configuration Repository
+  tactics:
+  - TA0009
+  platforms:
+  - Network Devices
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  - M1041
+  - M1051
+  - M1054
+  detection_strategies:
+  - DET0592
+  data_components:
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1602
+- id: T1602.001
+  name: SNMP (MIB Dump)
+  parent: T1602
+  tactics:
+  - TA0009
+  platforms:
+  - Network Devices
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  - M1041
+  - M1051
+  - M1054
+  detection_strategies:
+  - DET0453
+  data_components:
+  - DC0061
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1602/001
+- id: T1602.002
+  name: Network Device Configuration Dump
+  parent: T1602
+  tactics:
+  - TA0009
+  platforms:
+  - Network Devices
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  - M1041
+  - M1051
+  - M1054
+  detection_strategies:
+  - DET0233
+  data_components:
+  - DC0002
+  - DC0064
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1602/002

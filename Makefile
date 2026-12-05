@@ -56,7 +56,8 @@ SUITES := \
 	tools/web-test \
 	tools/model3d \
 	tools/pii-scan \
-	tools/bitwarden-helper
+	tools/bitwarden-helper \
+	tools/threat-model
 
 SUITE_root := .
 SUITE_apps/shared := apps/shared
@@ -86,6 +87,7 @@ SUITE_tools/web-test := tools/web-test
 SUITE_tools/model3d := tools/model3d
 SUITE_tools/pii-scan := tools/pii-scan
 SUITE_tools/bitwarden-helper := tools/bitwarden-helper
+SUITE_tools/threat-model := tools/threat-model
 
 # A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
 IMPORT_PATH_tools/atchi/atchi := tools/atchi
@@ -93,7 +95,8 @@ IMPORT_PATH_tools/atchi/atchi := tools/atchi
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
-.PHONY: help test check lint deps secrets hooks apks $(TEST_TARGETS)
+.PHONY: help test check lint deps secrets hooks apks $(TEST_TARGETS) \
+	test-threat-model threat-model-fetch threat-model-catalog
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
 # uma suíte opcional não falhar por ausência. O runner é `pytest` quando algum
@@ -113,6 +116,10 @@ help:
 	@echo "  test-<pasta>             roda uma suíte:"
 	@echo "                             $(TEST_TARGETS)"
 	@echo "  apks                     gera os APKs da suíte e o iconpack em dist/"
+	@echo "  test-threat-model        atalho de test-tools/threat-model"
+	@echo "  threat-model-fetch       baixa o STIX do ATT&CK fixado em deps/mitre-attack.txt"
+	@echo "                             para frameworks/mitre-attack/<versão>/ (idempotente)"
+	@echo "  threat-model-catalog     gera tools/threat-model/catalog/ a partir do STIX baixado"
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
 	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
@@ -135,6 +142,16 @@ test:
 
 $(TEST_TARGETS): test-%:
 	@$(call run_suite,$(SUITE_$*))
+
+# Modelo de ameaça (docs/tools/threat-model.md). O fetch é o único alvo com rede: baixa só as
+# URLs fixadas em deps/mitre-attack.txt, confere o sha256 e não baixa de novo o que já confere.
+test-threat-model: test-tools/threat-model
+
+threat-model-fetch:
+	@$(PYTHON) "$(ROOT)tools/threat-model/cli.py" fetch
+
+threat-model-catalog:
+	@$(PYTHON) "$(ROOT)tools/threat-model/cli.py" import
 
 apks:
 	@set -eu; \

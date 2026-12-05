@@ -1,0 +1,571 @@
+# Gerado por tools/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: mobile-attack
+  version: v20.1
+  file: mobile-attack.json
+  sha256: 632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json
+tactic:
+  id: TA0030
+  name: Defense Evasion
+  shortname: defense-evasion
+  url: https://attack.mitre.org/tactics/TA0030
+techniques:
+- id: T1406
+  name: Obfuscated Files or Information
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0720
+  data_components:
+  - DC0016
+  - DC0039
+  - DC0078
+  - DC0082
+  - DC0085
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1406
+- id: T1406.001
+  name: Steganography
+  parent: T1406
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations: []
+  detection_strategies:
+  - DET0677
+  data_components:
+  - DC0016
+  - DC0039
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1406/001
+- id: T1406.002
+  name: Software Packing
+  parent: T1406
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0644
+  data_components:
+  - DC0016
+  - DC0059
+  - DC0078
+  - DC0082
+  - DC0114
+  - DC0115
+  url: https://attack.mitre.org/techniques/T1406/002
+- id: T1407
+  name: Download New Code at Runtime
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1006
+  detection_strategies:
+  - DET0618
+  data_components:
+  - DC0016
+  - DC0059
+  - DC0078
+  - DC0082
+  - DC0085
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1407
+- id: T1516
+  name: Input Injection
+  tactics:
+  - TA0030
+  - TA0034
+  platforms:
+  - Android
+  mitigations:
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0612
+  data_components:
+  - DC0021
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1516
+- id: T1541
+  name: Foreground Persistence
+  tactics:
+  - TA0028
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0637
+  data_components:
+  - DC0021
+  - DC0118
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1541
+- id: T1575
+  name: Native API
+  tactics:
+  - TA0030
+  - TA0041
+  platforms:
+  - Android
+  mitigations: []
+  detection_strategies:
+  - DET0717
+  data_components:
+  - DC0021
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1575
+- id: T1604
+  name: Proxy Through Victim
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations: []
+  detection_strategies:
+  - DET0631
+  data_components:
+  - DC0021
+  - DC0078
+  - DC0085
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1604
+- id: T1617
+  name: Hooking
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1002
+  - M1010
+  detection_strategies:
+  - DET0719
+  data_components:
+  - DC0021
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1617
+- id: T1627
+  name: Execution Guardrails
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1006
+  - M1011
+  detection_strategies:
+  - DET0653
+  data_components:
+  - DC0021
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1627
+- id: T1627.001
+  name: Geofencing
+  parent: T1627
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1006
+  - M1011
+  detection_strategies:
+  - DET0648
+  data_components:
+  - DC0021
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1627/001
+- id: T1628
+  name: Hide Artifacts
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations: []
+  detection_strategies:
+  - DET0640
+  data_components:
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1628
+- id: T1628.001
+  name: Suppress Application Icon
+  parent: T1628
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1006
+  - M1011
+  detection_strategies:
+  - DET0714
+  data_components:
+  - DC0021
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1628/001
+- id: T1628.002
+  name: User Evasion
+  parent: T1628
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1010
+  detection_strategies:
+  - DET0699
+  data_components:
+  - DC0021
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1628/002
+- id: T1628.003
+  name: Conceal Multimedia Files
+  parent: T1628
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1059
+  detection_strategies:
+  - DET0659
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1628/003
+- id: T1629
+  name: Impair Defenses
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1001
+  - M1004
+  - M1010
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0687
+  data_components:
+  - DC0021
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1629
+- id: T1629.001
+  name: Prevent Application Removal
+  parent: T1629
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1006
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0598
+  data_components:
+  - DC0021
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1629/001
+- id: T1629.002
+  name: Device Lockout
+  parent: T1629
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1006
+  detection_strategies:
+  - DET0603
+  data_components:
+  - DC0021
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1629/002
+- id: T1629.003
+  name: Disable or Modify Tools
+  parent: T1629
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1001
+  - M1004
+  - M1010
+  - M1011
+  detection_strategies:
+  - DET0693
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1629/003
+- id: T1630
+  name: Indicator Removal on Host
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1001
+  - M1002
+  - M1011
+  detection_strategies:
+  - DET0651
+  data_components:
+  - DC0021
+  - DC0114
+  - DC0118
+  url: https://attack.mitre.org/techniques/T1630
+- id: T1630.001
+  name: Uninstall Malicious Application
+  parent: T1630
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1001
+  - M1002
+  - M1011
+  detection_strategies:
+  - DET0690
+  data_components:
+  - DC0021
+  - DC0040
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1630/001
+- id: T1630.002
+  name: File Deletion
+  parent: T1630
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0638
+  data_components:
+  - DC0021
+  - DC0040
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1630/002
+- id: T1630.003
+  name: Disguise Root/Jailbreak Indicators
+  parent: T1630
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0710
+  data_components:
+  - DC0018
+  - DC0034
+  - DC0059
+  - DC0078
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1630/003
+- id: T1631
+  name: Process Injection
+  tactics:
+  - TA0029
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0632
+  data_components:
+  - DC0018
+  - DC0035
+  - DC0078
+  url: https://attack.mitre.org/techniques/T1631
+- id: T1631.001
+  name: Ptrace System Calls
+  parent: T1631
+  tactics:
+  - TA0029
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0622
+  data_components:
+  - DC0018
+  - DC0035
+  - DC0078
+  url: https://attack.mitre.org/techniques/T1631/001
+- id: T1632
+  name: Subvert Trust Controls
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1006
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0657
+  data_components:
+  - DC0039
+  - DC0114
+  - DC0115
+  - DC0118
+  url: https://attack.mitre.org/techniques/T1632
+- id: T1632.001
+  name: Code Signing Policy Modification
+  parent: T1632
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1006
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0619
+  data_components:
+  - DC0039
+  - DC0114
+  - DC0115
+  - DC0118
+  url: https://attack.mitre.org/techniques/T1632/001
+- id: T1633
+  name: Virtualization/Sandbox Evasion
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0616
+  data_components:
+  - DC0112
+  url: https://attack.mitre.org/techniques/T1633
+- id: T1633.001
+  name: System Checks
+  parent: T1633
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0625
+  data_components:
+  - DC0055
+  - DC0082
+  - DC0112
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1633/001
+- id: T1655
+  name: Masquerading
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0715
+  data_components:
+  - DC0039
+  - DC0059
+  - DC0078
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1655
+- id: T1655.001
+  name: Match Legitimate Name or Location
+  parent: T1655
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0609
+  data_components:
+  - DC0039
+  - DC0059
+  - DC0078
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1655/001
+- id: T1661
+  name: Application Versioning
+  tactics:
+  - TA0027
+  - TA0030
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1006
+  - M1012
+  detection_strategies:
+  - DET0652
+  data_components:
+  - DC0061
+  - DC0082
+  - DC0116
+  url: https://attack.mitre.org/techniques/T1661
+- id: T1670
+  name: Virtualization Solution
+  tactics:
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0606
+  data_components:
+  - DC0078
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1670

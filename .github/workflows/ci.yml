@@ -97,6 +97,8 @@ jobs:
             dir: tools/pii-scan
           - name: tools/bitwarden-helper
             dir: tools/bitwarden-helper
+          - name: tools/threat-model
+            dir: tools/threat-model
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make

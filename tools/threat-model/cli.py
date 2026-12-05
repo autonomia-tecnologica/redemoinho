@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Command line of the threat model: `fetch`, `import` and `validate`.
+
+    python3 tools/threat-model/cli.py fetch      # download the pinned STIX (idempotent)
+    python3 tools/threat-model/cli.py import     # STIX -> catalog/<domain>/ (or --check)
+    python3 tools/threat-model/cli.py validate   # state sources and model files
+
+Paths default to this repository (deps file, `frameworks/`, `catalog/`, `model/`) and can be
+overridden by argument; nothing of the demand is fixed in code.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from threatmodel import fetch, importer  # noqa: E402
+from threatmodel.pins import PinError, load_pins  # noqa: E402
+from threatmodel.schema import model_problems, sources_used  # noqa: E402
+from threatmodel.sources import catalog_index, source_ids, sources_problems  # noqa: E402
+from threatmodel.stix import StixError  # noqa: E402
+
+ROOT = HERE.parents[1]
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="threat-model", description="modelo de ameaça")
+    parser.add_argument("--deps", type=Path, default=ROOT / "deps" / "mitre-attack.txt",
+                        help="arquivo de versões fixas (deps/mitre-attack.txt)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    get = sub.add_parser("fetch", help="baixa o STIX fixado, confere o hash; idempotente")
+    get.add_argument("--frameworks", type=Path, default=ROOT / "frameworks")
+    imp = sub.add_parser("import", help="gera o catálogo derivado a partir do STIX")
+    imp.add_argument("--source", type=Path, default=None,
+                     help="pasta com os JSON (padrão: frameworks/mitre-attack/<versão>/)")
+    imp.add_argument("--out", type=Path, default=HERE / "catalog")
+    imp.add_argument("--check", action="store_true", help="só compara; sai 1 se divergir")
+    val = sub.add_parser("validate", help="valida o inventário de estado e os arquivos do modelo")
+    val.add_argument("--root", type=Path, default=ROOT)
+    val.add_argument("--sources", type=Path, default=HERE / "state-sources.yaml")
+    val.add_argument("--catalog", type=Path, default=HERE / "catalog")
+    val.add_argument("--model", type=Path, default=HERE / "model")
+    return parser
+
+
+def _validate(args: argparse.Namespace) -> list[str]:
+    inventory = yaml.safe_load(args.sources.read_text(encoding="utf-8"))
+    problems = [f"{args.sources.name}: {p}" for p in sources_problems(inventory, args.root)]
+    known = source_ids(inventory) if not problems else {}
+    for path in sorted(args.model.glob("*/T*.yaml")) if args.model.is_dir() else []:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        domain_dir = args.catalog / path.parent.name
+        index = catalog_index(domain_dir) if domain_dir.is_dir() else None
+        found = model_problems(doc, index)
+        if isinstance(doc, dict) and doc.get("technique") != path.stem:
+            found.append(f"o nome do arquivo precisa ser {doc.get('technique')}.yaml")
+        if isinstance(doc, dict) and doc.get("domain") != path.parent.name:
+            found.append(f"domain {doc.get('domain')!r} difere da pasta {path.parent.name!r}")
+        if not found and known:
+            found += [f"fonte de estado desconhecida: {s}"
+                      for s in sorted(sources_used(doc) - set(known))]
+        problems += [f"{path.relative_to(args.model)}: {p}" for p in found]
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        pins = load_pins(args.deps)
+        if args.command == "fetch":
+            lines = fetch.fetch_all(pins, args.frameworks)
+            status = 0
+        elif args.command == "import":
+            source = args.source or fetch.version_dir(ROOT / "frameworks", pins[0].version)
+            terms = (HERE / "attack-terms.txt").read_text(encoding="utf-8")
+            lines = importer.run(pins, source, args.out, terms, args.check)
+            status = 1 if any(line.startswith("diverge:") for line in lines) else 0
+        else:
+            lines = _validate(args)
+            status = 1 if lines else 0
+            lines = lines or ["ok: inventário de estado e modelo válidos"]
+    except (PinError, fetch.FetchError, StixError, OSError, ValueError) as error:
+        print(f"erro: {error}", file=sys.stderr)
+        return 1
+    for line in lines:
+        print(line)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

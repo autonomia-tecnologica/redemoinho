@@ -1,0 +1,188 @@
+# Gerado por tools/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: mobile-attack
+  version: v20.1
+  file: mobile-attack.json
+  sha256: 632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json
+tactic:
+  id: TA0028
+  name: Persistence
+  shortname: persistence
+  url: https://attack.mitre.org/tactics/TA0028
+techniques:
+- id: T1398
+  name: Boot or Logon Initialization Scripts
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1001
+  - M1002
+  - M1003
+  - M1004
+  detection_strategies:
+  - DET0654
+  data_components:
+  - DC0018
+  - DC0078
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1398
+- id: T1541
+  name: Foreground Persistence
+  tactics:
+  - TA0028
+  - TA0030
+  platforms:
+  - Android
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0637
+  data_components:
+  - DC0021
+  - DC0118
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1541
+- id: T1577
+  name: Compromise Application Executable
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  mitigations:
+  - M1001
+  - M1006
+  detection_strategies:
+  - DET0649
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1577
+- id: T1603
+  name: Scheduled Task/Job
+  tactics:
+  - TA0028
+  - TA0041
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0707
+  data_components:
+  - DC0001
+  - DC0021
+  url: https://attack.mitre.org/techniques/T1603
+- id: T1624
+  name: Event Triggered Execution
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  mitigations:
+  - M1006
+  detection_strategies:
+  - DET0647
+  data_components:
+  - DC0021
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1624
+- id: T1624.001
+  name: Broadcast Receivers
+  parent: T1624
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  mitigations:
+  - M1006
+  detection_strategies:
+  - DET0711
+  data_components:
+  - DC0021
+  url: https://attack.mitre.org/techniques/T1624/001
+- id: T1625
+  name: Hijack Execution Flow
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  mitigations:
+  - M1002
+  - M1004
+  detection_strategies:
+  - DET0694
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1625
+- id: T1625.001
+  name: System Runtime API Hijacking
+  parent: T1625
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  mitigations:
+  - M1002
+  - M1004
+  detection_strategies:
+  - DET0689
+  data_components:
+  - DC0021
+  url: https://attack.mitre.org/techniques/T1625/001
+- id: T1645
+  name: Compromise Client Software Binary
+  tactics:
+  - TA0028
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1001
+  - M1002
+  - M1003
+  - M1004
+  detection_strategies:
+  - DET0712
+  data_components:
+  - DC0018
+  - DC0032
+  - DC0059
+  - DC0061
+  - DC0078
+  url: https://attack.mitre.org/techniques/T1645
+- id: T1676
+  name: Linked Devices
+  tactics:
+  - TA0028
+  - TA0035
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0716
+  data_components:
+  - DC0082
+  - DC0085
+  - DC0112
+  - DC0116
+  url: https://attack.mitre.org/techniques/T1676

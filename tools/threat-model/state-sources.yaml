@@ -1,0 +1,161 @@
+# Inventário das fontes de estado que as regras do modelo de ameaça podem ler.
+# status: defined (o repo define e a regra lê), partial (define uma parte; o resto é
+# gerado por código ou aplicado à mão) ou undefined (lacuna: o repo não define; a técnica
+# que depende disto não conta como estado definido e aponta o item do backlog).
+# `backlog` ausente num undefined quer dizer que o item nasce quando a primeira técnica
+# aplicável precisar dele. Desenho em docs/tools/threat-model.md.
+sources:
+  - id: ansible-roles
+    description: roles do Ansible que aplicam o estado de cada máquina (pacotes, firewall, SSH, segredos, stacks)
+    status: defined
+    paths:
+      - ansible/playbooks/site.yml
+      - ansible/roles/*/defaults/main.yml
+      - ansible/roles/*/tasks/*.yml
+  - id: instance-shape
+    description: forma da instância (variáveis obrigatórias de cada role e modelos *.example); o valor nunca é lido
+    status: defined
+    paths:
+      - ansible/roles/*/defaults/main.yml
+      - hosts/nas/deploy.example.yaml
+      - services/*/env.example
+  - id: service-catalog
+    description: catálogo de serviços (nó, exposição, login, gate de IP); fonte do Caddy do NAS, da ACL e dos registros da tailnet
+    status: defined
+    paths:
+      - hosts/desktop/services.yaml
+  - id: vps-catalog
+    description: valores da VPS, pessoas, grupos e tags (lidos pelo render da VPS)
+    status: defined
+    paths:
+      - hosts/vps/vps.yaml
+      - hosts/vps/people.yaml
+  - id: tailnet-acl
+    description: ACL do Headscale (grupos, tags e grants) e a configuração do servidor
+    status: defined
+    paths:
+      - hosts/vps/host/headscale/policy.hujson
+      - hosts/vps/host/headscale/config.yaml
+  - id: caddy-vps
+    description: Caddy da VPS, escrito à mão (rotas públicas, DNS-01, log de acesso)
+    status: defined
+    paths:
+      - hosts/vps/host/caddy/Caddyfile
+  - id: caddy-nas
+    description: Caddy do NAS, a entrada da rede; o arquivo final é gerado pelo render a partir do catálogo e não é versionado
+    status: partial
+    paths:
+      - hosts/desktop/services.yaml
+      - services/caddy/compose.yaml
+    note: a regra lê o catálogo; o Caddyfile renderizado só existe depois de rodar código
+  - id: authelia
+    description: configuração do Authelia (política de acesso, 2FA, regulação de tentativas, sessão)
+    status: defined
+    paths:
+      - hosts/vps/host/authelia/configuration.yml
+  - id: firewall
+    description: nftables de cada máquina e os roles de firewall
+    status: defined
+    paths:
+      - hosts/vps/host/nftables/infra.nft
+      - hosts/nas/etc/nftables.conf
+      - hosts/desktop/etc/nftables.conf
+      - ansible/roles/firewall/defaults/main.yml
+      - ansible/roles/desktop_firewall/defaults/main.yml
+  - id: fail2ban
+    description: jails e filtros do fail2ban da VPS
+    status: defined
+    paths:
+      - hosts/vps/host/fail2ban/jail.local
+      - hosts/vps/host/fail2ban/filter.d/*.conf
+  - id: ssh
+    description: SSH sem senha no NAS e o travamento do SSH na tailnet
+    status: defined
+    paths:
+      - hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf
+      - ansible/roles/ssh_lock/defaults/main.yml
+  - id: sudoers
+    description: regras de sudo estreitas (NAS e VPS)
+    status: defined
+    paths:
+      - ansible/roles/nas/tasks/sudoers.yml
+      - ansible/roles/vps_host/templates/sudoers-*.j2
+      - hosts/vps/host/sudoers.d/watch-nas
+  - id: containers
+    description: stacks em compose (imagem, bind, rede, privilégio) e o daemon do Docker do NAS
+    status: defined
+    paths:
+      - hosts/vps/host/compose.yaml
+      - hosts/vps/host/painel/compose.yaml
+      - services/*/compose.yaml
+      - hosts/nas/etc/docker/daemon.json
+  - id: systemd-units
+    description: units e timers versionados das máquinas e dos stacks
+    status: defined
+    paths:
+      - hosts/*/systemd/**/*.service
+      - hosts/vps/cloud-init/units/*
+      - services/*/systemd/*
+  - id: vps-bootstrap
+    description: cloud-init e bootstrap da VPS
+    status: defined
+    paths:
+      - hosts/vps/cloud-init/user-data.yaml
+  - id: disk-encryption
+    description: cifra de disco do NAS (crypttab)
+    status: partial
+    paths:
+      - hosts/nas/etc/crypttab
+    note: o NVMe com LUKS2 está planejado; o desktop não tem cifra de disco definida
+  - id: desktop-login
+    description: login do desktop (greetd, PAM) e acesso remoto ao jogo (Sunshine)
+    status: defined
+    paths:
+      - hosts/desktop/etc/greetd/config.toml
+      - hosts/desktop/etc/pam.d/greetd
+      - hosts/desktop/etc/sunshine/sunshine.conf
+  - id: backup
+    description: rotinas de backup do NAS (git, Vaultwarden, Radicale, Syncthing, VPS, B2)
+    status: partial
+    paths:
+      - services/backup/compose.yaml
+      - services/backup/systemd/*
+    note: o lado do B2 (bucket, retenção, escopo da chave) não é estado do repo
+  - id: android-app
+    description: manifesto do app do painel (permissões, rede, exportação de componentes)
+    status: defined
+    paths:
+      - apps/painel/android/AndroidManifest.xml
+  - id: supply-chain
+    description: dependências declaradas e a CI (pacotes, pacote bruto do ATT&CK, workflow)
+    status: defined
+    paths:
+      - deps/*.txt
+      - .github/workflows/ci.yml
+  - id: ai-harness
+    description: bloqueios determinísticos do harness da sessão de IA
+    status: defined
+    paths:
+      - docs/harness/enforced.yaml
+  - id: cloudflare-dns
+    description: zonas e registros DNS publicados na Cloudflare (hoje à mão, fora do repo)
+    status: undefined
+    backlog: 416
+  - id: home-router
+    description: roteador da casa (Wi-Fi, DHCP, UPnP, portas abertas, firmware)
+    status: undefined
+  - id: android-device
+    description: configuração do celular (bloqueio de tela, cifra, fontes de app, versão do sistema)
+    status: undefined
+  - id: github-repo
+    description: configuração do repositório público (proteção de branch, permissões das Actions, 2FA)
+    status: undefined
+  - id: provider-accounts
+    description: contas dos provedores (VPS, DNS, B2) e como cada acesso se recupera
+    status: undefined
+  - id: host-telemetry
+    description: telemetria de host para detecção (auditd, retenção do journald, envio central de log)
+    status: undefined
+  - id: desktop-firmware
+    description: firmware e boot do desktop e do NAS (Secure Boot, senha de UEFI)
+    status: undefined

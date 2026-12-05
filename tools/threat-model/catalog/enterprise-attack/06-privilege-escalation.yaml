@@ -1,0 +1,1948 @@
+# Gerado por tools/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+tactic:
+  id: TA0004
+  name: Privilege Escalation
+  shortname: privilege-escalation
+  url: https://attack.mitre.org/tactics/TA0004
+techniques:
+- id: T1037
+  name: Boot or Logon Initialization Scripts
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1022
+  - M1024
+  detection_strategies:
+  - DET0112
+  data_components:
+  - DC0001
+  - DC0029
+  - DC0032
+  - DC0041
+  - DC0055
+  - DC0059
+  - DC0061
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1037
+- id: T1037.001
+  name: Logon Script (Windows)
+  parent: T1037
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1024
+  detection_strategies:
+  - DET0072
+  data_components:
+  - DC0029
+  - DC0032
+  - DC0055
+  - DC0067
+  url: https://attack.mitre.org/techniques/T1037/001
+- id: T1037.002
+  name: Login Hook
+  parent: T1037
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1022
+  detection_strategies:
+  - DET0244
+  data_components:
+  - DC0032
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1037/002
+- id: T1037.003
+  name: Network Logon Script
+  parent: T1037
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1022
+  detection_strategies:
+  - DET0367
+  data_components:
+  - DC0029
+  - DC0032
+  - DC0102
+  url: https://attack.mitre.org/techniques/T1037/003
+- id: T1037.004
+  name: RC Scripts
+  parent: T1037
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - macOS
+  mitigations:
+  - M1022
+  detection_strategies:
+  - DET0237
+  data_components:
+  - DC0029
+  - DC0032
+  - DC0039
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1037/004
+- id: T1037.005
+  name: Startup Items
+  parent: T1037
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1022
+  detection_strategies:
+  - DET0429
+  data_components:
+  - DC0032
+  - DC0039
+  url: https://attack.mitre.org/techniques/T1037/005
+- id: T1053
+  name: Scheduled Task/Job
+  tactics:
+  - TA0002
+  - TA0003
+  - TA0004
+  platforms:
+  - Containers
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1022
+  - M1026
+  - M1028
+  - M1047
+  detection_strategies:
+  - DET0094
+  data_components:
+  - DC0001
+  - DC0032
+  - DC0039
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1053
+- id: T1053.002
+  name: At
+  parent: T1053
+  tactics:
+  - TA0002
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1026
+  - M1028
+  - M1047
+  detection_strategies:
+  - DET0333
+  data_components:
+  - DC0001
+  - DC0032
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1053/002
+- id: T1053.003
+  name: Cron
+  parent: T1053
+  tactics:
+  - TA0002
+  - TA0003
+  - TA0004
+  platforms:
+  - ESXi
+  - Linux
+  - macOS
+  mitigations:
+  - M1018
+  - M1047
+  detection_strategies:
+  - DET0290
+  data_components:
+  - DC0001
+  - DC0032
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1053/003
+- id: T1053.005
+  name: Scheduled Task
+  parent: T1053
+  tactics:
+  - TA0002
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  - M1028
+  - M1047
+  detection_strategies:
+  - DET0441
+  data_components:
+  - DC0001
+  - DC0012
+  - DC0032
+  - DC0039
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1053/005
+- id: T1053.006
+  name: Systemd Timers
+  parent: T1053
+  tactics:
+  - TA0002
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  mitigations:
+  - M1018
+  - M1022
+  - M1026
+  detection_strategies:
+  - DET0231
+  data_components:
+  - DC0001
+  - DC0032
+  - DC0039
+  url: https://attack.mitre.org/techniques/T1053/006
+- id: T1053.007
+  name: Container Orchestration Job
+  parent: T1053
+  tactics:
+  - TA0002
+  - TA0003
+  - TA0004
+  platforms:
+  - Containers
+  mitigations:
+  - M1018
+  - M1026
+  detection_strategies:
+  - DET0206
+  data_components:
+  - DC0001
+  - DC0072
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1053/007
+- id: T1055
+  name: Process Injection
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1026
+  - M1040
+  detection_strategies:
+  - DET0508
+  data_components:
+  - DC0016
+  - DC0020
+  - DC0021
+  - DC0032
+  - DC0034
+  - DC0035
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1055
+- id: T1055.001
+  name: Dynamic-link Library Injection
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0389
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0035
+  - DC0048
+  url: https://attack.mitre.org/techniques/T1055/001
+- id: T1055.002
+  name: Portable Executable Injection
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0106
+  data_components:
+  - DC0020
+  - DC0032
+  - DC0035
+  - DC0039
+  url: https://attack.mitre.org/techniques/T1055/002
+- id: T1055.003
+  name: Thread Execution Hijacking
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0295
+  data_components:
+  - DC0020
+  - DC0021
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1055/003
+- id: T1055.004
+  name: Asynchronous Procedure Call
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0100
+  data_components:
+  - DC0020
+  - DC0021
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1055/004
+- id: T1055.005
+  name: Thread Local Storage
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0467
+  data_components:
+  - DC0016
+  - DC0020
+  - DC0021
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1055/005
+- id: T1055.008
+  name: Ptrace System Calls
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Linux
+  mitigations:
+  - M1026
+  - M1040
+  detection_strategies:
+  - DET0203
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0034
+  url: https://attack.mitre.org/techniques/T1055/008
+- id: T1055.009
+  name: Proc Memory
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Linux
+  mitigations:
+  - M1022
+  - M1040
+  detection_strategies:
+  - DET0541
+  data_components:
+  - DC0021
+  - DC0055
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1055/009
+- id: T1055.011
+  name: Extra Window Memory Injection
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0217
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1055/011
+- id: T1055.012
+  name: Process Hollowing
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0382
+  data_components:
+  - DC0020
+  - DC0021
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1055/012
+- id: T1055.013
+  name: Process Doppelgänging
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0544
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  - DC0039
+  url: https://attack.mitre.org/techniques/T1055/013
+- id: T1055.014
+  name: VDSO Hijacking
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Linux
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0448
+  data_components:
+  - DC0016
+  - DC0020
+  - DC0021
+  - DC0032
+  url: https://attack.mitre.org/techniques/T1055/014
+- id: T1055.015
+  name: ListPlanting
+  parent: T1055
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1040
+  detection_strategies:
+  - DET0331
+  data_components:
+  - DC0020
+  - DC0021
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1055/015
+- id: T1068
+  name: Exploitation for Privilege Escalation
+  tactics:
+  - TA0004
+  platforms:
+  - Containers
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1019
+  - M1038
+  - M1048
+  - M1050
+  - M1051
+  detection_strategies:
+  - DET0514
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0035
+  - DC0067
+  - DC0079
+  - DC0088
+  - DC0091
+  url: https://attack.mitre.org/techniques/T1068
+- id: T1078
+  name: Valid Accounts
+  tactics:
+  - TA0001
+  - TA0003
+  - TA0004
+  - TA0005
+  platforms:
+  - Containers
+  - ESXi
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Network Devices
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1013
+  - M1015
+  - M1017
+  - M1018
+  - M1026
+  - M1027
+  - M1032
+  - M1036
+  detection_strategies:
+  - DET0560
+  data_components:
+  - DC0002
+  - DC0032
+  - DC0067
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1078
+- id: T1078.001
+  name: Default Accounts
+  parent: T1078
+  tactics:
+  - TA0001
+  - TA0003
+  - TA0004
+  - TA0005
+  platforms:
+  - Containers
+  - ESXi
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Network Devices
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1027
+  - M1032
+  detection_strategies:
+  - DET0465
+  data_components:
+  - DC0002
+  - DC0067
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1078/001
+- id: T1078.002
+  name: Domain Accounts
+  parent: T1078
+  tactics:
+  - TA0001
+  - TA0003
+  - TA0004
+  - TA0005
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1017
+  - M1018
+  - M1026
+  - M1027
+  - M1032
+  detection_strategies:
+  - DET0210
+  data_components:
+  - DC0002
+  - DC0032
+  - DC0082
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1078/002
+- id: T1078.003
+  name: Local Accounts
+  parent: T1078
+  tactics:
+  - TA0001
+  - TA0003
+  - TA0004
+  - TA0005
+  platforms:
+  - Containers
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1026
+  - M1027
+  - M1032
+  detection_strategies:
+  - DET0407
+  data_components:
+  - DC0002
+  - DC0067
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1078/003
+- id: T1078.004
+  name: Cloud Accounts
+  parent: T1078
+  tactics:
+  - TA0001
+  - TA0003
+  - TA0004
+  - TA0005
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1015
+  - M1017
+  - M1018
+  - M1026
+  - M1027
+  - M1032
+  - M1036
+  detection_strategies:
+  - DET0546
+  data_components:
+  - DC0002
+  - DC0067
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1078/004
+- id: T1098
+  name: Account Manipulation
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Containers
+  - ESXi
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Network Devices
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1022
+  - M1026
+  - M1028
+  - M1030
+  - M1032
+  - M1042
+  detection_strategies:
+  - DET0096
+  data_components:
+  - DC0010
+  - DC0032
+  - DC0061
+  - DC0066
+  url: https://attack.mitre.org/techniques/T1098
+- id: T1098.001
+  name: Additional Cloud Credentials
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - IaaS
+  - Identity Provider
+  - SaaS
+  mitigations:
+  - M1018
+  - M1026
+  - M1030
+  - M1032
+  - M1042
+  detection_strategies:
+  - DET0531
+  data_components:
+  - DC0010
+  - DC0066
+  - DC0087
+  url: https://attack.mitre.org/techniques/T1098/001
+- id: T1098.002
+  name: Additional Email Delegate Permissions
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Office Suite
+  - Windows
+  mitigations:
+  - M1026
+  - M1032
+  - M1042
+  detection_strategies:
+  - DET0373
+  data_components:
+  - DC0010
+  - DC0032
+  - DC0038
+  url: https://attack.mitre.org/techniques/T1098/002
+- id: T1098.003
+  name: Additional Cloud Roles
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1018
+  - M1026
+  - M1032
+  detection_strategies:
+  - DET0277
+  data_components:
+  - DC0010
+  url: https://attack.mitre.org/techniques/T1098/003
+- id: T1098.004
+  name: SSH Authorized Keys
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Network Devices
+  - macOS
+  mitigations:
+  - M1018
+  - M1022
+  - M1042
+  detection_strategies:
+  - DET0126
+  data_components:
+  - DC0032
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1098/004
+- id: T1098.005
+  name: Device Registration
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Identity Provider
+  - Windows
+  mitigations:
+  - M1032
+  detection_strategies:
+  - DET0036
+  data_components:
+  - DC0010
+  - DC0038
+  - DC0087
+  url: https://attack.mitre.org/techniques/T1098/005
+- id: T1098.006
+  name: Additional Container Cluster Roles
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Containers
+  mitigations:
+  - M1018
+  - M1032
+  detection_strategies:
+  - DET0572
+  data_components:
+  - DC0010
+  url: https://attack.mitre.org/techniques/T1098/006
+- id: T1098.007
+  name: Additional Local or Domain Groups
+  parent: T1098
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0310
+  data_components:
+  - DC0010
+  url: https://attack.mitre.org/techniques/T1098/007
+- id: T1134
+  name: Access Token Manipulation
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  detection_strategies:
+  - DET0283
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  - DC0066
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1134
+- id: T1134.001
+  name: Token Impersonation/Theft
+  parent: T1134
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  detection_strategies:
+  - DET0482
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1134/001
+- id: T1134.002
+  name: Create Process with Token
+  parent: T1134
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  detection_strategies:
+  - DET0456
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  - DC0066
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1134/002
+- id: T1134.003
+  name: Make and Impersonate Token
+  parent: T1134
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  detection_strategies:
+  - DET0498
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1134/003
+- id: T1134.004
+  name: Parent PID Spoofing
+  parent: T1134
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0489
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0034
+  url: https://attack.mitre.org/techniques/T1134/004
+- id: T1134.005
+  name: SID-History Injection
+  parent: T1134
+  tactics:
+  - TA0004
+  - TA0005
+  platforms:
+  - Windows
+  mitigations:
+  - M1015
+  detection_strategies:
+  - DET0136
+  data_components:
+  - DC0013
+  - DC0021
+  - DC0066
+  url: https://attack.mitre.org/techniques/T1134/005
+- id: T1484
+  name: Domain or Tenant Policy Modification
+  tactics:
+  - TA0004
+  - TA0112
+  platforms:
+  - Identity Provider
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  - M1047
+  detection_strategies:
+  - DET0270
+  data_components:
+  - DC0002
+  - DC0032
+  - DC0038
+  - DC0061
+  - DC0066
+  url: https://attack.mitre.org/techniques/T1484
+- id: T1484.001
+  name: Group Policy Modification
+  parent: T1484
+  tactics:
+  - TA0004
+  - TA0112
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1047
+  detection_strategies:
+  - DET0305
+  data_components:
+  - DC0010
+  - DC0032
+  - DC0039
+  - DC0061
+  - DC0066
+  url: https://attack.mitre.org/techniques/T1484/001
+- id: T1484.002
+  name: Trust Modification
+  parent: T1484
+  tactics:
+  - TA0004
+  - TA0112
+  platforms:
+  - Identity Provider
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  detection_strategies:
+  - DET0458
+  data_components:
+  - DC0010
+  - DC0032
+  - DC0038
+  - DC0064
+  - DC0066
+  url: https://attack.mitre.org/techniques/T1484/002
+- id: T1543
+  name: Create or Modify System Process
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Containers
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1022
+  - M1026
+  - M1028
+  - M1033
+  - M1040
+  - M1045
+  - M1047
+  - M1054
+  detection_strategies:
+  - DET0571
+  data_components:
+  - DC0032
+  - DC0060
+  - DC0061
+  - DC0063
+  - DC0064
+  - DC0072
+  url: https://attack.mitre.org/techniques/T1543
+- id: T1543.001
+  name: Launch Agent
+  parent: T1543
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1022
+  detection_strategies:
+  - DET0434
+  data_components:
+  - DC0039
+  - DC0060
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1543/001
+- id: T1543.002
+  name: Systemd Service
+  parent: T1543
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  mitigations:
+  - M1018
+  - M1022
+  - M1026
+  - M1033
+  detection_strategies:
+  - DET0253
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0060
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1543/002
+- id: T1543.003
+  name: Windows Service
+  parent: T1543
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1028
+  - M1040
+  - M1045
+  - M1047
+  detection_strategies:
+  - DET0552
+  data_components:
+  - DC0032
+  - DC0060
+  - DC0063
+  - DC0079
+  url: https://attack.mitre.org/techniques/T1543/003
+- id: T1543.004
+  name: Launch Daemon
+  parent: T1543
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1018
+  - M1047
+  detection_strategies:
+  - DET0401
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0060
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1543/004
+- id: T1543.005
+  name: Container Service
+  parent: T1543
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Containers
+  mitigations:
+  - M1018
+  - M1054
+  detection_strategies:
+  - DET0473
+  data_components:
+  - DC0019
+  - DC0032
+  - DC0060
+  - DC0072
+  url: https://attack.mitre.org/techniques/T1543/005
+- id: T1546
+  name: Event Triggered Execution
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - IaaS
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1026
+  - M1051
+  detection_strategies:
+  - DET0010
+  data_components:
+  - DC0001
+  - DC0008
+  - DC0029
+  - DC0032
+  - DC0059
+  - DC0061
+  - DC0063
+  - DC0064
+  - DC0069
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1546
+- id: T1546.001
+  name: Change Default File Association
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0061
+  data_components:
+  - DC0032
+  - DC0063
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1546/001
+- id: T1546.002
+  name: Screensaver
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1038
+  - M1042
+  detection_strategies:
+  - DET0154
+  data_components:
+  - DC0032
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/002
+- id: T1546.003
+  name: Windows Management Instrumentation Event Subscription
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1026
+  - M1040
+  detection_strategies:
+  - DET0086
+  data_components:
+  - DC0008
+  - DC0016
+  - DC0032
+  url: https://attack.mitre.org/techniques/T1546/003
+- id: T1546.004
+  name: Unix Shell Configuration Modification
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - macOS
+  mitigations:
+  - M1022
+  detection_strategies:
+  - DET0020
+  data_components:
+  - DC0032
+  - DC0061
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1546/004
+- id: T1546.005
+  name: Trap
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0369
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1546/005
+- id: T1546.006
+  name: LC_LOAD_DYLIB Addition
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1038
+  - M1045
+  - M1047
+  detection_strategies:
+  - DET0216
+  data_components:
+  - DC0016
+  - DC0059
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1546/006
+- id: T1546.007
+  name: Netsh Helper DLL
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0575
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/007
+- id: T1546.008
+  name: Accessibility Features
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1028
+  - M1035
+  - M1038
+  detection_strategies:
+  - DET0033
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0059
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/008
+- id: T1546.009
+  name: AppCert DLLs
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1038
+  detection_strategies:
+  - DET0362
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/009
+- id: T1546.010
+  name: AppInit DLLs
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1038
+  - M1051
+  detection_strategies:
+  - DET0557
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/010
+- id: T1546.011
+  name: Application Shimming
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1051
+  - M1052
+  detection_strategies:
+  - DET0017
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0039
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/011
+- id: T1546.012
+  name: Image File Execution Options Injection
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0422
+  data_components:
+  - DC0032
+  - DC0035
+  - DC0056
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/012
+- id: T1546.013
+  name: PowerShell Profile
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1022
+  - M1045
+  - M1054
+  detection_strategies:
+  - DET0451
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1546/013
+- id: T1546.014
+  name: Emond
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1042
+  detection_strategies:
+  - DET0555
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1546/014
+- id: T1546.015
+  name: Component Object Model Hijacking
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0481
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1546/015
+- id: T1546.016
+  name: Installer Packages
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0330
+  data_components:
+  - DC0032
+  - DC0039
+  url: https://attack.mitre.org/techniques/T1546/016
+- id: T1546.017
+  name: Udev Rules
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  mitigations: []
+  detection_strategies:
+  - DET0375
+  data_components:
+  - DC0032
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1546/017
+- id: T1546.018
+  name: Python Startup Hooks
+  parent: T1546
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0258
+  data_components:
+  - DC0032
+  - DC0059
+  - DC0061
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1546/018
+- id: T1547
+  name: Boot or Logon Autostart Execution
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0274
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0041
+  - DC0061
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547
+- id: T1547.001
+  name: Registry Run Keys / Startup Folder
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0365
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/001
+- id: T1547.002
+  name: Authentication Package
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1025
+  detection_strategies:
+  - DET0207
+  data_components:
+  - DC0016
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/002
+- id: T1547.003
+  name: Time Providers
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1022
+  - M1024
+  detection_strategies:
+  - DET0122
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0039
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/003
+- id: T1547.004
+  name: Winlogon Helper DLL
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1038
+  detection_strategies:
+  - DET0404
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0050
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/004
+- id: T1547.005
+  name: Security Support Provider
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1025
+  detection_strategies:
+  - DET0542
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/005
+- id: T1547.006
+  name: Kernel Modules and Extensions
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  - macOS
+  mitigations:
+  - M1018
+  - M1026
+  - M1038
+  - M1049
+  detection_strategies:
+  - DET0450
+  data_components:
+  - DC0031
+  - DC0032
+  - DC0039
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1547/006
+- id: T1547.007
+  name: Re-opened Applications
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1017
+  - M1042
+  detection_strategies:
+  - DET0125
+  data_components:
+  - DC0032
+  - DC0059
+  - DC0061
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1547/007
+- id: T1547.008
+  name: LSASS Driver
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1025
+  - M1043
+  - M1044
+  detection_strategies:
+  - DET0225
+  data_components:
+  - DC0016
+  - DC0039
+  - DC0056
+  - DC0061
+  - DC0063
+  - DC0079
+  url: https://attack.mitre.org/techniques/T1547/008
+- id: T1547.009
+  name: Shortcut Modification
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  - M1022
+  - M1038
+  detection_strategies:
+  - DET0180
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0059
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1547/009
+- id: T1547.010
+  name: Port Monitors
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0204
+  data_components:
+  - DC0016
+  - DC0021
+  - DC0032
+  - DC0039
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/010
+- id: T1547.012
+  name: Print Processors
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1018
+  detection_strategies:
+  - DET0026
+  data_components:
+  - DC0016
+  - DC0035
+  - DC0039
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1547/012
+- id: T1547.013
+  name: XDG Autostart Entries
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Linux
+  mitigations:
+  - M1018
+  - M1022
+  - M1033
+  detection_strategies:
+  - DET0390
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0059
+  - DC0067
+  url: https://attack.mitre.org/techniques/T1547/013
+- id: T1547.014
+  name: Active Setup
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0312
+  data_components:
+  - DC0032
+  - DC0056
+  - DC0063
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1547/014
+- id: T1547.015
+  name: Login Items
+  parent: T1547
+  tactics:
+  - TA0003
+  - TA0004
+  platforms:
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0121
+  data_components:
+  - DC0021
+  - DC0029
+  - DC0032
+  - DC0061
+  url: https://attack.mitre.org/techniques/T1547/015
+- id: T1548
+  name: Abuse Elevation Control Mechanism
+  tactics:
+  - TA0004
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Office Suite
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1022
+  - M1026
+  - M1028
+  - M1038
+  - M1047
+  - M1051
+  - M1052
+  detection_strategies:
+  - DET0345
+  data_components:
+  - DC0010
+  - DC0021
+  - DC0032
+  - DC0034
+  - DC0059
+  - DC0063
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1548
+- id: T1548.001
+  name: Setuid and Setgid
+  parent: T1548
+  tactics:
+  - TA0004
+  platforms:
+  - Linux
+  - macOS
+  mitigations:
+  - M1028
+  detection_strategies:
+  - DET0110
+  data_components:
+  - DC0032
+  - DC0034
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1548/001
+- id: T1548.002
+  name: Bypass User Account Control
+  parent: T1548
+  tactics:
+  - TA0004
+  platforms:
+  - Windows
+  mitigations:
+  - M1026
+  - M1047
+  - M1051
+  - M1052
+  detection_strategies:
+  - DET0388
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0035
+  - DC0063
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1548/002
+- id: T1548.003
+  name: Sudo and Sudo Caching
+  parent: T1548
+  tactics:
+  - TA0004
+  platforms:
+  - Linux
+  - macOS
+  mitigations:
+  - M1022
+  - M1026
+  - M1028
+  detection_strategies:
+  - DET0052
+  data_components:
+  - DC0033
+  - DC0034
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1548/003
+- id: T1548.004
+  name: Elevated Execution with Prompt
+  parent: T1548
+  tactics:
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1038
+  detection_strategies:
+  - DET0395
+  data_components:
+  - DC0002
+  - DC0021
+  - DC0032
+  url: https://attack.mitre.org/techniques/T1548/004
+- id: T1548.005
+  name: Temporary Elevated Cloud Access
+  parent: T1548
+  tactics:
+  - TA0004
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  mitigations:
+  - M1018
+  detection_strategies:
+  - DET0393
+  data_components:
+  - DC0002
+  - DC0013
+  - DC0038
+  url: https://attack.mitre.org/techniques/T1548/005
+- id: T1548.006
+  name: TCC Manipulation
+  parent: T1548
+  tactics:
+  - TA0004
+  platforms:
+  - macOS
+  mitigations:
+  - M1022
+  - M1026
+  - M1047
+  detection_strategies:
+  - DET0534
+  data_components:
+  - DC0018
+  - DC0032
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1548/006
+- id: T1611
+  name: Escape to Host
+  tactics:
+  - TA0004
+  platforms:
+  - Containers
+  - ESXi
+  - Linux
+  - Windows
+  mitigations:
+  - M1026
+  - M1038
+  - M1042
+  - M1048
+  - M1051
+  detection_strategies:
+  - DET0219
+  data_components:
+  - DC0021
+  - DC0031
+  - DC0032
+  - DC0039
+  - DC0072
+  - DC0092
+  url: https://attack.mitre.org/techniques/T1611

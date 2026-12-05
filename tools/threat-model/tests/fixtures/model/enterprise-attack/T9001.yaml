@@ -1,0 +1,40 @@
+# Técnica de exemplo (fictícia, T9001) para o teste do esquema; não é análise real.
+technique: T9001
+domain: enterprise-attack
+entries:
+  - id: T9001
+    applicability: applicable
+    reason: o serviço exposto pela VPS é alcançável da internet
+    procedures: o adversário usa uma credencial vazada no login exposto
+    protectable: true
+    mitigations:
+      - id: M9001
+        how: todo serviço com rota pede login no Authelia
+        rule:
+          all:
+            - check: yaml_value
+              file: hosts/desktop/services.yaml
+              key: services[*].login
+              op: none_equal
+              value: none
+            - check: text_match
+              file: hosts/vps/host/caddy/Caddyfile
+              pattern: forward_auth
+              expect: present
+    detection:
+      data_components: [DC9001]
+      how: o log de acesso do Caddy alimenta o fail2ban
+      rule:
+        check: file_exists
+        path: hosts/vps/host/fail2ban/jail.local
+  - id: T9001.001
+    applicability: uncontrollable
+    reason: a varredura vem de fora e não depende do estado
+    reduce:
+      - how: não publicar registro DNS por serviço
+        rule:
+          check: source
+          id: cloudflare-dns
+    gaps:
+      - source: cloudflare-dns
+        backlog: 416
