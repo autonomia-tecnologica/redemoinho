@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1544
+domain: mobile-attack
+entries:
+- id: T1544
+  applicability: applicable
+  reason: baixar ferramenta para o celular

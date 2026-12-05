@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1613
+domain: enterprise-attack
+entries:
+- id: T1613
+  applicability: applicable
+  reason: listar containers, imagens e volumes no Docker do NAS e da VPS

@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1110
+domain: enterprise-attack
+entries:
+- id: T1110
+  applicability: applicable
+  reason: força bruta contra Authelia, SSH e serviços
+- id: T1110.001
+  applicability: applicable
+  reason: adivinhar senha no Authelia, SSH ou app
+- id: T1110.002
+  applicability: applicable
+  reason: quebrar hash roubado (shadow, users_database do Authelia)
+- id: T1110.003
+  applicability: applicable
+  reason: pulverização de senha no Authelia exposto
+- id: T1110.004
+  applicability: applicable
+  reason: credential stuffing no Authelia e nas contas dos provedores

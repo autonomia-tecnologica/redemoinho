@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1414
+domain: mobile-attack
+entries:
+- id: T1414
+  applicability: applicable
+  reason: área de transferência do Android

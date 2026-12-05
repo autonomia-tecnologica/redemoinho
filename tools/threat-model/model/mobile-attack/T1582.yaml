@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1582
+domain: mobile-attack
+entries:
+- id: T1582
+  applicability: applicable
+  reason: controle de SMS por app malicioso (enviar ou apagar SMS)

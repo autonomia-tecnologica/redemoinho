@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1497
+domain: enterprise-attack
+entries:
+- id: T1497
+  applicability: applicable
+  reason: evasão de sandbox e VM em Linux
+- id: T1497.001
+  applicability: applicable
+  reason: checagem de sistema para detectar VM em Linux
+- id: T1497.002
+  applicability: applicable
+  reason: checagem de atividade do usuário no desktop
+- id: T1497.003
+  applicability: applicable
+  reason: checagem por tempo em payload Linux

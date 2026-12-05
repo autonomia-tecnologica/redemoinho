@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1090
+domain: enterprise-attack
+entries:
+- id: T1090
+  applicability: applicable
+  reason: proxy de C2 pelos hosts, tailnet ou roteador
+- id: T1090.001
+  applicability: applicable
+  reason: proxy interno entre hosts da tailnet
+- id: T1090.002
+  applicability: applicable
+  reason: proxy externo a partir dos hosts
+- id: T1090.003
+  applicability: applicable
+  reason: proxy de vários saltos (Tor) a partir dos hosts
+- id: T1090.004
+  applicability: applicable
+  reason: domain fronting por CDN a partir dos hosts

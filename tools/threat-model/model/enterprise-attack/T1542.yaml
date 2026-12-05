@@ -1,0 +1,22 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1542
+domain: enterprise-attack
+entries:
+- id: T1542
+  applicability: applicable
+  reason: persistência pré-SO nos hosts e no roteador; firmware e boot sem estado no repo (lacuna)
+- id: T1542.001
+  applicability: applicable
+  reason: firmware do roteador (Network Devices); UEFI dos hosts Linux também é alvo plausível
+- id: T1542.002
+  applicability: applicable
+  reason: firmware de componente (disco, placa) nos hosts Linux
+- id: T1542.003
+  applicability: applicable
+  reason: bootkit no Linux (sem Secure Boot documentado); firmware e boot sem estado (lacuna)
+- id: T1542.004
+  applicability: not_applicable
+  reason: 'ROMMON é de roteador Cisco; suposição: o roteador da casa não é Cisco IOS'
+- id: T1542.005
+  applicability: not_applicable
+  reason: 'boot por TFTP é de aparelho de rede gerenciado; suposição: não há aparelho que inicie por TFTP'

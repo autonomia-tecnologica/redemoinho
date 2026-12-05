@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1201
+domain: enterprise-attack
+entries:
+- id: T1201
+  applicability: applicable
+  reason: política de senha do Authelia e do PAM; a do Authelia é pública por desenho

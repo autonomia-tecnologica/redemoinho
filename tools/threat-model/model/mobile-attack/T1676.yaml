@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1676
+domain: mobile-attack
+entries:
+- id: T1676
+  applicability: applicable
+  reason: 'aparelho vinculado (WhatsApp Web, conta Google em outro aparelho); dúvida: apps do celular fora do repo'

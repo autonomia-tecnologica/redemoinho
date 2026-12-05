@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1426
+domain: mobile-attack
+entries:
+- id: T1426
+  applicability: applicable
+  reason: informação do sistema do Android

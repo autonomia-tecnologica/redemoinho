@@ -1,0 +1,22 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1037
+domain: enterprise-attack
+entries:
+- id: T1037
+  applicability: applicable
+  reason: scripts de boot/logon existem nos hosts Linux e no roteador
+- id: T1037.001
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1037.002
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente
+- id: T1037.003
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1037.004
+  applicability: applicable
+  reason: scripts rc (rc.local, init) podem existir nos hosts Linux; o repo usa systemd
+- id: T1037.005
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente

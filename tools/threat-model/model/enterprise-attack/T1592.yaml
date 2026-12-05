@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1592
+domain: enterprise-attack
+entries:
+- id: T1592
+  applicability: uncontrollable
+  reason: coleta externa de dados de host; a definição pública revela o software por desenho (Kerckhoffs)
+- id: T1592.001
+  applicability: uncontrollable
+  reason: 'hardware descrito no repo é público por desenho; reduzível: modelo e número de série só na instância'
+- id: T1592.002
+  applicability: uncontrollable
+  reason: 'software e versões fixas são públicos no repo por desenho; reduzível: atualizar rápido o que está exposto'
+- id: T1592.003
+  applicability: uncontrollable
+  reason: 'firmware observado de fora; reduzível: não publicar versões de firmware dos aparelhos'
+- id: T1592.004
+  applicability: uncontrollable
+  reason: 'configuração de cliente é pública no repo por desenho; reduzível: valores da casa só na instância'

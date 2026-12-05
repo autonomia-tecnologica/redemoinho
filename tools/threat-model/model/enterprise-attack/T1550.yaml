@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1550
+domain: enterprise-attack
+entries:
+- id: T1550
+  applicability: applicable
+  reason: material alternativo de autenticação (cookie, token, chave de nó) entre serviços
+- id: T1550.001
+  applicability: applicable
+  reason: token de app (OAuth do app de alertas, token de API) reutilizado
+- id: T1550.002
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1550.003
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1550.004
+  applicability: applicable
+  reason: cookie de sessão do Authelia ou de SaaS reutilizado

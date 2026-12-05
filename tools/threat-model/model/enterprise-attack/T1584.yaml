@@ -1,0 +1,31 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1584
+domain: enterprise-attack
+entries:
+- id: T1584
+  applicability: uncontrollable
+  reason: comprometer infraestrutura de terceiros é externo; a própria infra comprometida cai em outras técnicas
+- id: T1584.001
+  applicability: uncontrollable
+  reason: 'sequestro do domínio ocorre no registrador/Cloudflare, fora do repo; reduzível: 2FA na conta (contas dos provedores indefinidas)'
+- id: T1584.002
+  applicability: uncontrollable
+  reason: 'DNS comprometido de terceiro é externo; reduzível: zonas da Cloudflare como estado (item 416) e 2FA na conta'
+- id: T1584.003
+  applicability: uncontrollable
+  reason: VPS de terceiro comprometida é externa; o comprometimento da nossa VPS é coberto em acesso inicial
+- id: T1584.004
+  applicability: uncontrollable
+  reason: servidor de terceiro comprometido é externo
+- id: T1584.005
+  applicability: uncontrollable
+  reason: botnet é externa
+- id: T1584.006
+  applicability: uncontrollable
+  reason: 'serviço web de terceiro comprometido é externo; reduzível: ntfy próprio, sem depender de serviço público para comando'
+- id: T1584.007
+  applicability: uncontrollable
+  reason: serverless de terceiro é externo
+- id: T1584.008
+  applicability: uncontrollable
+  reason: aparelho de rede de terceiro é externo; o roteador da casa entra nas técnicas de rede (estado indefinido)

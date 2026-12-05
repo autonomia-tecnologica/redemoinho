@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1655
+domain: mobile-attack
+entries:
+- id: T1655
+  applicability: applicable
+  reason: app malicioso disfarçado de app legítimo (inclusive da suíte)
+- id: T1655.001
+  applicability: applicable
+  reason: nome e ícone iguais ao legítimo; o package id da suíte é fixo

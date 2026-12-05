@@ -1,0 +1,25 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1548
+domain: enterprise-attack
+entries:
+- id: T1548
+  applicability: applicable
+  reason: abuso de sudo, setuid e polkit nos hosts Linux
+- id: T1548.001
+  applicability: applicable
+  reason: binários setuid/setgid nos hosts Linux
+- id: T1548.002
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1548.003
+  applicability: applicable
+  reason: sudo e cache do sudo; o NAS tem NOPASSWD amplo até o sudoers estreito ser aplicado
+- id: T1548.004
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente
+- id: T1548.005
+  applicability: not_applicable
+  reason: sem elevação temporária de nuvem (AWS/Azure PIM) no ambiente
+- id: T1548.006
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente

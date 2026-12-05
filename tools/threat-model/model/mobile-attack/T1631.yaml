@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1631
+domain: mobile-attack
+entries:
+- id: T1631
+  applicability: applicable
+  reason: injeção de processo no Android
+- id: T1631.001
+  applicability: applicable
+  reason: ptrace no Android em celular adulterado

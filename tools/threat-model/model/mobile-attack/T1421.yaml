@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1421
+domain: mobile-attack
+entries:
+- id: T1421
+  applicability: applicable
+  reason: listar conexões de rede no Android

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1642
+domain: mobile-attack
+entries:
+- id: T1642
+  applicability: applicable
+  reason: negação de serviço no celular (travar, gastar bateria)

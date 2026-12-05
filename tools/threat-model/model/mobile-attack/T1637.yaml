@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1637
+domain: mobile-attack
+entries:
+- id: T1637
+  applicability: applicable
+  reason: resolução dinâmica no C2 do celular
+- id: T1637.001
+  applicability: applicable
+  reason: DGA no C2 do celular; o AdGuard bloqueia só na LAN e na tailnet

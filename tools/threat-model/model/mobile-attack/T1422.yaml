@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1422
+domain: mobile-attack
+entries:
+- id: T1422
+  applicability: applicable
+  reason: configuração de rede do Android (tailnet, Wi-Fi)
+- id: T1422.001
+  applicability: applicable
+  reason: checar saída para a internet no Android
+- id: T1422.002
+  applicability: applicable
+  reason: redes Wi-Fi salvas e próximas no Android

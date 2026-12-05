@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1625
+domain: mobile-attack
+entries:
+- id: T1625
+  applicability: applicable
+  reason: sequestro do fluxo de execução no Android
+- id: T1625.001
+  applicability: applicable
+  reason: hook da API de runtime (Frida, Xposed) em celular adulterado

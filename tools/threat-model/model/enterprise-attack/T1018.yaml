@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1018
+domain: enterprise-attack
+entries:
+- id: T1018
+  applicability: applicable
+  reason: descobrir outros sistemas na LAN e na tailnet

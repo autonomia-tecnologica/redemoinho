@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1132
+domain: enterprise-attack
+entries:
+- id: T1132
+  applicability: applicable
+  reason: codificação de dados no canal de C2
+- id: T1132.001
+  applicability: applicable
+  reason: codificação padrão (base64) no C2
+- id: T1132.002
+  applicability: applicable
+  reason: codificação não padrão no C2

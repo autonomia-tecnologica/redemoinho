@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1623
+domain: mobile-attack
+entries:
+- id: T1623
+  applicability: applicable
+  reason: interpretador de comandos no Android (sh)
+- id: T1623.001
+  applicability: applicable
+  reason: shell Unix no Android (ADB, app com shell)

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1533
+domain: mobile-attack
+entries:
+- id: T1533
+  applicability: applicable
+  reason: dados locais do Android

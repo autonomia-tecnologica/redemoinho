@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1629
+domain: mobile-attack
+entries:
+- id: T1629
+  applicability: applicable
+  reason: prejudicar defesas no Android (Play Protect, alertas)
+- id: T1629.001
+  applicability: applicable
+  reason: impedir remoção do app (device admin)
+- id: T1629.002
+  applicability: applicable
+  reason: bloquear o aparelho (trocar PIN)
+- id: T1629.003
+  applicability: applicable
+  reason: desligar ferramentas de segurança ou o app de alertas

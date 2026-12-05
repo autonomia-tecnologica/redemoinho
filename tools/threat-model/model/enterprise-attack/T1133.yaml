@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1133
+domain: enterprise-attack
+entries:
+- id: T1133
+  applicability: applicable
+  reason: tailnet (Headscale/WireGuard) e SSH são serviços remotos externos que dão acesso à casa

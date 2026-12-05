@@ -1,0 +1,19 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1591
+domain: enterprise-attack
+entries:
+- id: T1591
+  applicability: uncontrollable
+  reason: 'coleta externa sobre a casa; reduzível: dado pessoal só na instância'
+- id: T1591.001
+  applicability: uncontrollable
+  reason: 'localização física levantada fora do ambiente; reduzível: endereço e IP residencial fora do repo, VPS na borda'
+- id: T1591.002
+  applicability: uncontrollable
+  reason: 'relações com provedores observáveis de fora; reduzível: provedores e contas só na instância'
+- id: T1591.003
+  applicability: uncontrollable
+  reason: 'rotina da casa observada de fora; reduzível: histórico de alertas e mapa da rede só para admin na tailnet'
+- id: T1591.004
+  applicability: uncontrollable
+  reason: papéis (admin, guest) são públicos por desenho no repo; sem efeito controlável além de não publicar quem é quem

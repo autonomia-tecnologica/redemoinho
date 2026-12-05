@@ -1,0 +1,22 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1578
+domain: enterprise-attack
+entries:
+- id: T1578
+  applicability: applicable
+  reason: 'análogo: painel da VPS (snapshot, reinstalar, console); dúvida: ATT&CK mira AWS/Azure/GCP e a conta é indefinida no repo'
+- id: T1578.001
+  applicability: applicable
+  reason: 'snapshot da VPS pelo painel do provedor copia o disco; dúvida: suposição de que o provedor oferece snapshot'
+- id: T1578.002
+  applicability: applicable
+  reason: 'criar outra instância na conta da VPS para fugir de controle; dúvida: conta do provedor indefinida'
+- id: T1578.003
+  applicability: applicable
+  reason: 'apagar a VPS pelo painel derruba a borda e apaga rastro; dúvida: conta do provedor indefinida'
+- id: T1578.004
+  applicability: applicable
+  reason: 'reverter a VPS para snapshot antigo apaga rastro; dúvida: suposição de snapshot no provedor'
+- id: T1578.005
+  applicability: applicable
+  reason: 'mudar a configuração da instância (rede, disco, reinstalar) pelo painel; dúvida: conta indefinida'

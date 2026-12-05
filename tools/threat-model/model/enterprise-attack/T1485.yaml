@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1485
+domain: enterprise-attack
+entries:
+- id: T1485
+  applicability: applicable
+  reason: destruição de dados no NAS, desktop, VPS e backup
+- id: T1485.001
+  applicability: applicable
+  reason: regra de ciclo de vida no B2 apaga o backup; o lado do B2 não é estado (parcial)

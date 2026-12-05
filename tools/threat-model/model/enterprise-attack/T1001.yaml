@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1001
+domain: enterprise-attack
+entries:
+- id: T1001
+  applicability: applicable
+  reason: ofuscação de dados de C2 a partir dos hosts; a saída não é filtrada
+- id: T1001.001
+  applicability: applicable
+  reason: dados lixo no canal de C2 dos hosts
+- id: T1001.002
+  applicability: applicable
+  reason: esteganografia no canal de C2 dos hosts
+- id: T1001.003
+  applicability: applicable
+  reason: C2 disfarçado de protocolo legítimo (HTTPS, DNS) dos hosts

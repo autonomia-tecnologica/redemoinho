@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1659
+domain: enterprise-attack
+entries:
+- id: T1659
+  applicability: applicable
+  reason: 'injeção de conteúdo em tráfego sem TLS ou em rede hostil (celular fora de casa); dúvida: quase todo tráfego é TLS'

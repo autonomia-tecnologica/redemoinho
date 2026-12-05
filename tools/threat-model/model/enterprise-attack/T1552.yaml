@@ -1,0 +1,31 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1552
+domain: enterprise-attack
+entries:
+- id: T1552
+  applicability: applicable
+  reason: credenciais desprotegidas em arquivos, histórico e chaves
+- id: T1552.001
+  applicability: applicable
+  reason: credenciais em arquivo (.env em ~/.config, configs) nos hosts
+- id: T1552.002
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1552.003
+  applicability: applicable
+  reason: histórico de shell nos hosts
+- id: T1552.004
+  applicability: applicable
+  reason: chaves privadas SSH, age e da CA no desktop
+- id: T1552.005
+  applicability: not_applicable
+  reason: 'sem API de metadados de instância de nuvem conhecida; suposição: a VPS do provedor não expõe metadados como AWS'
+- id: T1552.006
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1552.007
+  applicability: applicable
+  reason: API do Docker (socket) no NAS e na VPS expõe variáveis e segredos de containers
+- id: T1552.008
+  applicability: applicable
+  reason: 'segredo em mensagem de chat (mensageiros do dono); dúvida: o repo não declara mensageiros'

@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1696
+domain: enterprise-attack
+entries:
+- id: T1696
+  applicability: not_applicable
+  reason: sem CAPTCHA em serviço do ambiente
+- id: T1696.001
+  applicability: not_applicable
+  reason: sem CAPTCHA em serviço do ambiente
+- id: T1696.002
+  applicability: not_applicable
+  reason: sem CAPTCHA em serviço do ambiente

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1604
+domain: mobile-attack
+entries:
+- id: T1604
+  applicability: applicable
+  reason: celular usado como proxy pelo adversário

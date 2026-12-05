@@ -1,0 +1,28 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1098
+domain: enterprise-attack
+entries:
+- id: T1098
+  applicability: applicable
+  reason: manipulação de contas locais, do Authelia, da tailnet e dos provedores
+- id: T1098.001
+  applicability: applicable
+  reason: 'credencial extra em contas de nuvem/SaaS (token Cloudflare, chave B2, token GitHub); dúvida: contas indefinidas no repo'
+- id: T1098.002
+  applicability: not_applicable
+  reason: sem e-mail corporativo (Exchange/Microsoft 365) gerenciado no ambiente
+- id: T1098.003
+  applicability: applicable
+  reason: 'papel extra em conta de nuvem/SaaS (membro na Cloudflare ou no GitHub); dúvida: contas indefinidas no repo'
+- id: T1098.004
+  applicability: applicable
+  reason: authorized_keys do SSH nos hosts (VPS, NAS, desktop); o repo gerencia chaves de acesso
+- id: T1098.005
+  applicability: applicable
+  reason: 'análogo: registrar nó novo na tailnet pelo OIDC do Headscale; dúvida: ATT&CK mira Entra ID'
+- id: T1098.006
+  applicability: not_applicable
+  reason: sem cluster de containers (Kubernetes); só Docker Compose
+- id: T1098.007
+  applicability: applicable
+  reason: grupos locais com poder (wheel, docker, sudo) nos hosts Linux

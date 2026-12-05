@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1650
+domain: enterprise-attack
+entries:
+- id: T1650
+  applicability: uncontrollable
+  reason: 'compra de acesso de corretor é externa; reduzível: rotação de credencial e expiração de nó da tailnet'

@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1518
+domain: enterprise-attack
+entries:
+- id: T1518
+  applicability: applicable
+  reason: listar software instalado nos hosts (pacman, dpkg)
+- id: T1518.001
+  applicability: applicable
+  reason: descobrir defesas (fail2ban, nftables, Kuma) nos hosts
+- id: T1518.002
+  applicability: applicable
+  reason: descobrir software de backup (restic/rclone, timers) no NAS para atacar a recuperação

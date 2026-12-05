@@ -1,0 +1,31 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1070
+domain: enterprise-attack
+entries:
+- id: T1070
+  applicability: applicable
+  reason: remoção de indicadores nos hosts Linux e containers
+- id: T1070.003
+  applicability: applicable
+  reason: apagar histórico de shell nos hosts
+- id: T1070.004
+  applicability: applicable
+  reason: apagar arquivos nos hosts
+- id: T1070.005
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1070.006
+  applicability: applicable
+  reason: alterar data de arquivo em Linux
+- id: T1070.007
+  applicability: applicable
+  reason: limpar histórico e config de rede em Linux e no roteador
+- id: T1070.008
+  applicability: applicable
+  reason: caixa local do Thunderbird no desktop pode ser apagada para esconder alerta; o e-mail é de provedor externo
+- id: T1070.009
+  applicability: applicable
+  reason: remover a própria persistência em Linux para sumir
+- id: T1070.010
+  applicability: applicable
+  reason: mover malware de lugar em Linux

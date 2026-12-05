@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1200
+domain: enterprise-attack
+entries:
+- id: T1200
+  applicability: applicable
+  reason: aparelho ligado na LAN ou USB no NAS/desktop; a LAN não tem segmentação física

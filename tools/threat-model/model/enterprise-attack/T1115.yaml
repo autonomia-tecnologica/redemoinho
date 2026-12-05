@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1115
+domain: enterprise-attack
+entries:
+- id: T1115
+  applicability: applicable
+  reason: área de transferência do desktop Wayland

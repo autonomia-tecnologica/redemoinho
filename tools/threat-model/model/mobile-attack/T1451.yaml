@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1451
+domain: mobile-attack
+entries:
+- id: T1451
+  applicability: uncontrollable
+  reason: 'troca de SIM acontece na operadora, fora do ambiente; reduzível: 2FA sem SMS no Authelia e nas contas'

@@ -43,6 +43,8 @@ make threat-model-catalog   # STIX -> catálogo (python3 tools/threat-model/cli.
 make test-threat-model      # suíte da ferramenta (atalho de test-tools/threat-model)
 python3 tools/threat-model/cli.py import --check   # sai 1 se o catálogo versionado divergir
 python3 tools/threat-model/cli.py validate         # inventário de estado e arquivos do modelo
+python3 tools/threat-model/cli.py validate --complete   # e exige triagem de toda entrada do catálogo
+python3 tools/threat-model/cli.py triage           # contagem das entradas por aplicabilidade
 ```
 
 O `fetch` é o único passo com rede. Abre só as URLs do `deps/mitre-attack.txt` (HTTPS) e grava em
@@ -137,6 +139,36 @@ Regras do esquema (o freio é `tools/threat-model/threatmodel/schema.py`): `pend
 não tem regra; lacuna aponta um item do backlog; campo desconhecido reprova. O exemplo completo e
 fictício (T9001) está em
 [`tests/fixtures/model/`](../../tools/threat-model/tests/fixtures/model/enterprise-attack/T9001.yaml).
+
+### Triagem (fase 2)
+
+Os valores de `applicability` ficam em inglês, como o esquema define: `applicable` (aplicável),
+`not_applicable` (não aplicável) e `uncontrollable` (não controlável). A triagem de toda entrada
+está nos arquivos do modelo, com `reason` em uma linha. O freio é
+`tools/threat-model/tests/test_coverage.py`: entrada do catálogo sem arquivo no modelo, ou com
+`pending`, reprova a suíte (a mesma conferência sai em `validate --complete`).
+
+Critérios usados na primeira passada:
+
+- plataforma: técnica só de Windows, macOS, ESXi ou suíte de escritório em nuvem é
+  `not_applicable`. O único Windows citado no repo é o PC da LAN que imprime pelo CUPS
+  ([`services/cups.md`](../services/cups.md)), que não é estado definido; o motivo diz isso em
+  cada entrada, para o arquiteto decidir se o PC entra no modelo;
+- SaaS e nuvem: GitHub, Cloudflare, B2 e a conta da VPS tornam aplicáveis algumas técnicas de
+  `IaaS`, `SaaS` e `Identity Provider`; o motivo marca "dúvida" quando o ATT&CK mira AWS, Azure,
+  GCP ou Entra ID e o ambiente só tem o análogo (painel da VPS, OIDC do Headscale, regras do
+  Authelia);
+- aparelhos de rede: técnicas de `Network Devices` ficam aplicáveis por causa do roteador da casa,
+  cujo estado é indefinido (lacuna);
+- `uncontrollable`: reconhecimento, desenvolvimento de recursos e o que acontece na operadora
+  (troca de SIM, SS7, interferência de rádio); o motivo traz "reduzível:" com o que o repo ainda
+  pode reduzir, que vira `reduce` com regra na fase 4;
+- na dúvida entre aplicável e não, a entrada fica aplicável e o motivo diz "dúvida"; fato que o
+  repo não afirma aparece como "suposição".
+
+Para revisar por exceção: `grep -rl "applicability: applicable" tools/threat-model/model/` lista os
+arquivos com aplicáveis, e `grep -rn "dúvida\|suposição" tools/threat-model/model/` lista as
+entradas incertas.
 
 ## Linguagem das regras
 
@@ -253,7 +285,7 @@ terminar numa sessão continua na próxima a partir desta seção.
 | fase | item | entrega | o que o arquiteto revisa |
 |---|---|---|---|
 | 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | as decisões pendentes abaixo |
-| 2 | 413 | um arquivo por técnica-mãe com a triagem de todas as entradas | a lista das `applicable` e das `uncontrollable`, por exceção |
+| 2 | 413 | um arquivo por técnica-mãe com a triagem de todas as entradas (feita) | a lista das `applicable` e das `uncontrollable`, por exceção |
 | 3 | 414 | avaliador das regras e levantador (JSON e texto pt-BR, evidência por regra) | a saída de exemplo |
 | 4 | 415 | análise e regras, um lote por tática, na ordem: acesso inicial, credenciais, persistência, escalada de privilégio, depois o resto | cada lote; a regra é o que conta |
 | 5 | 416 | estado que falta (primeiro o DNS da Cloudflare) | o desenho de cada estado novo |
@@ -263,7 +295,10 @@ terminar numa sessão continua na próxima a partir desta seção.
 Ao fim de cada lote, esta seção registra a tática feita, quantas entradas ficaram com regra, as
 lacunas abertas e o próximo lote.
 
-Situação: fase 1 entregue; nenhum lote analisado.
+Situação: fase 1 entregue; fase 2 (triagem, item 413) completa nas 15 táticas do Enterprise e nas
+12 do Mobile: 831 entradas triadas, 529 `applicable`, 202 `not_applicable` e 100 `uncontrollable`
+(Enterprise 409, 200 e 97; Mobile 120, 2 e 3). Falta a revisão do arquiteto por exceção; nenhum
+lote analisado (fase 4).
 
 ## Licença e atribuição
 

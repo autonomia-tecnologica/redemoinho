@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1597
+domain: enterprise-attack
+entries:
+- id: T1597
+  applicability: uncontrollable
+  reason: fontes fechadas ficam fora do ambiente; nada a reduzir pelo repo
+- id: T1597.001
+  applicability: uncontrollable
+  reason: dados de fornecedores de inteligência são externos; nada a reduzir pelo repo
+- id: T1597.002
+  applicability: uncontrollable
+  reason: compra de dados técnicos é externa; nada a reduzir pelo repo

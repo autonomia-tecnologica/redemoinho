@@ -1,0 +1,61 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1546
+domain: enterprise-attack
+entries:
+- id: T1546
+  applicability: applicable
+  reason: execução disparada por evento em Linux
+- id: T1546.001
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.002
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.003
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.004
+  applicability: applicable
+  reason: .bashrc, .zshrc e afins no desktop e hosts
+- id: T1546.005
+  applicability: applicable
+  reason: trap de shell nos hosts Linux
+- id: T1546.006
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente
+- id: T1546.007
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.008
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.009
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.010
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.011
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.012
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.013
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.014
+  applicability: not_applicable
+  reason: só macOS no ATT&CK; não há macOS no ambiente
+- id: T1546.015
+  applicability: not_applicable
+  reason: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
+- id: T1546.016
+  applicability: applicable
+  reason: scripts de pacote (hooks do pacman, postinst do Debian) nos hosts Linux
+- id: T1546.017
+  applicability: applicable
+  reason: regras udev nos hosts Linux
+- id: T1546.018
+  applicability: applicable
+  reason: hooks de inicialização do Python (.pth, sitecustomize) nos hosts com Python

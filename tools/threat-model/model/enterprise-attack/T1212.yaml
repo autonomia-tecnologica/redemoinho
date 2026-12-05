@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1212
+domain: enterprise-attack
+entries:
+- id: T1212
+  applicability: applicable
+  reason: exploit para obter credencial em Linux ou no Authelia

@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1645
+domain: mobile-attack
+entries:
+- id: T1645
+  applicability: applicable
+  reason: binário de app cliente adulterado no celular

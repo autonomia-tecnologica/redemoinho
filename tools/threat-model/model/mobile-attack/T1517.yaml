@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1517
+domain: mobile-attack
+entries:
+- id: T1517
+  applicability: applicable
+  reason: leitura de notificações (alertas do painel, códigos 2FA) no Android

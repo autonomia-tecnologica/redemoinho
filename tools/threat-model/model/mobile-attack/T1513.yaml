@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1513
+domain: mobile-attack
+entries:
+- id: T1513
+  applicability: applicable
+  reason: captura de tela no Android (MediaProjection)

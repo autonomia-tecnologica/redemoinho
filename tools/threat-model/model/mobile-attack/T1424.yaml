@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1424
+domain: mobile-attack
+entries:
+- id: T1424
+  applicability: applicable
+  reason: listar processos no Android

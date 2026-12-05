@@ -1,0 +1,16 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1474
+domain: mobile-attack
+entries:
+- id: T1474
+  applicability: applicable
+  reason: cadeia de suprimentos do Android e dos APKs da suíte
+- id: T1474.001
+  applicability: applicable
+  reason: dependências do build dos APKs (Gradle, SDK) no desktop
+- id: T1474.002
+  applicability: applicable
+  reason: hardware do celular adulterado de fábrica; pouco controlável (dúvida)
+- id: T1474.003
+  applicability: applicable
+  reason: apps de terceiros e atualização do fabricante adulterados

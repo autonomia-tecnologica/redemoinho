@@ -1,0 +1,10 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1639
+domain: mobile-attack
+entries:
+- id: T1639
+  applicability: applicable
+  reason: exfiltração por protocolo alternativo a partir do celular
+- id: T1639.001
+  applicability: applicable
+  reason: exfiltração por protocolo sem cifra a partir do celular

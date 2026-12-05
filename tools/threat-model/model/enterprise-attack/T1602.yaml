@@ -1,0 +1,13 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1602
+domain: enterprise-attack
+entries:
+- id: T1602
+  applicability: applicable
+  reason: configuração do roteador e aparelhos de rede; estado do roteador indefinido (dúvida)
+- id: T1602.001
+  applicability: applicable
+  reason: 'SNMP do roteador, se ligado; suposição: o repo não diz se o roteador tem SNMP'
+- id: T1602.002
+  applicability: applicable
+  reason: dump da configuração do roteador; estado do roteador indefinido

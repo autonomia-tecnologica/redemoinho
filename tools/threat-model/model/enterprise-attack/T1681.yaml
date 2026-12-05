@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1681
+domain: enterprise-attack
+entries:
+- id: T1681
+  applicability: uncontrollable
+  reason: busca do adversário em dados de fornecedor de ameaça é externa; nada a reduzir

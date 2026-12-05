@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1428
+domain: mobile-attack
+entries:
+- id: T1428
+  applicability: applicable
+  reason: celular comprometido explora serviços da LAN e da tailnet

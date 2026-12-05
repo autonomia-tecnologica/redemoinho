@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1409
+domain: mobile-attack
+entries:
+- id: T1409
+  applicability: applicable
+  reason: dados guardados por apps no Android (tokens, histórico do painel)

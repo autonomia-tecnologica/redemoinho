@@ -1,0 +1,25 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1590
+domain: enterprise-attack
+entries:
+- id: T1590
+  applicability: uncontrollable
+  reason: 'coleta externa de dados da rede; reduzível: valores da casa (IP, domínio) só na instância privada'
+- id: T1590.001
+  applicability: uncontrollable
+  reason: 'WHOIS e dados do domínio são públicos por natureza; reduzível: domínio só na instância, privacidade no registrador (suposição)'
+- id: T1590.002
+  applicability: uncontrollable
+  reason: 'DNS público é consultável de fora; reduzível: não publicar registro por serviço (zonas da Cloudflare indefinidas, item 416)'
+- id: T1590.003
+  applicability: uncontrollable
+  reason: 'dependências de terceiros (VPS, Cloudflare, B2, GitHub) são observáveis de fora; reduzível: provedores só na instância'
+- id: T1590.004
+  applicability: uncontrollable
+  reason: 'a topologia é pública por desenho (Kerckhoffs); reduzível: IP e nome reais só na instância'
+- id: T1590.005
+  applicability: uncontrollable
+  reason: 'IP público da VPS é visível; reduzível: só 80/443, 3478 e 41641 abertos na borda'
+- id: T1590.006
+  applicability: uncontrollable
+  reason: descoberta de firewall/fail2ban da borda ocorre de fora; a definição pública já revela os controles por desenho

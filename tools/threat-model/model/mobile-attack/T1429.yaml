@@ -1,0 +1,7 @@
+# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
+technique: T1429
+domain: mobile-attack
+entries:
+- id: T1429
+  applicability: applicable
+  reason: captura de áudio pelo microfone do celular
