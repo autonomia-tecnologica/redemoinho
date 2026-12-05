@@ -74,3 +74,59 @@ python3 -m unittest discover -s apps/tests -p 'test_*.py'
 (só a API do painel), o tema e o ícone gerados, a WebView (host do Authelia e cookie de sessão), o
 CSR (compilado com `javac`, conferido pelo `openssl` e assinado pela CA de `tools/painel-enroll/`), o
 envelope AES-GCM e o handshake mTLS real contra um servidor Python que exige certificado de aparelho.
+
+## Inventário: apps/alertas → painel
+
+O `alertas` sai do repo só quando tudo o que ele faz estiver coberto e testado (item próprio). Este
+inventário diz, peça a peça, o que o `alertas` faz (`apps/alertas/android/src/stream/redemoinho/alerts/`),
+o que o painel já cobre e o que falta. Regra de fonte: o painel só fala com a API do painel (mTLS), sem
+WebView e sem endpoint direto de Beszel, ntfy ou Authelia.
+
+| peça do alertas | o que faz | no painel |
+|---|---|---|
+| `AlertService` | serviço em primeiro plano com dois streams do ntfy (NAS com sessão do Authelia; tópico público no ntfy.sh), reconexão com espera crescente, uma notificação por mensagem | **falta**. Stream direto no ntfy é proibido pela fonte única. O substituto é polling de `GET /api/alerts?limit=N` com dedupe local por `id`. Sem endpoint novo |
+| `WatchJob` | JobScheduler a cada 15 min; sem heartbeat há mais de 15 min, "NAS sem sinal"; quando volta, "NAS voltou" | **falta**. O sinal de NAS vem de `GET /api/status` (`nas`: `up`/`down`), mas hoje esse valor vem do Beszel, não do heartbeat do ntfy. Decidir a semântica antes de usar |
+| `Notifier` | quatro canais (alertas com som, central sem sinal, entrar de novo, conexão fixa), PendingIntent para abrir a tela | **falta**. Não há canal nem notificação no painel. Os textos entram em `strings.xml` (pt-BR) |
+| `BootReceiver` | em `BOOT_COMPLETED`, agenda o vigia e sobe o serviço | **falta**. O manifesto do painel não declara `RECEIVE_BOOT_COMPLETED`, nem serviço, nem receiver |
+| `Store` | heartbeat, "central fora", chaves já mostradas (dedupe de 10 min) em `SharedPreferences` | **falta**. O painel não guarda estado do vigia. Os ids vistos precisam de lugar no aparelho |
+| `Feed` | `HttpURLConnection` sem redirecionamento, `Authorization: Bearer` quando há token | **coberto** em outra forma: `Api.java` faz mTLS com o certificado do aparelho, sem redirecionamento e com timeout |
+| `Session`, `Oauth`, `Authenticator`, `AuthService`, `LoginActivity`, `CallbackActivity`, `TokenLife` | conta "Redemoinho", PKCE com PAR no Authelia, refresh do access token, tela "Entrar de novo" | **não se aplica**. O painel usa certificado de aparelho e o gate biométrico; sai junto com o `alertas` |
+| `Machines` | parse e cores de CPU, RAM, disco e temperatura por máquina, lidas do hub do Beszel | **falta**. `GET /api/status` devolve só `nas` e `services`. Depende de endpoint (ver abaixo) |
+| `MainActivity` (tela de estado) | uma linha por máquina, conta e heartbeat em letra pequena, atualiza a cada 30 s | **parcial**: `HomeTab` mostra NAS e serviços e a hora da leitura (`updated_at`). Faltam as métricas por máquina e o estado da conta, que some |
+| `BarView`, `Bars` | barra de porcentagem e ajuste para as barras do sistema | **falta** junto com as métricas por máquina |
+| `Json` | leitor JSON mínimo para a JVM de teste | **não se aplica**: o painel usa `org.json` do Android, e os testes de sonda não parseiam JSON |
+| (sem peça do alertas) | aba Alertas: lista do histórico persistido | **coberto** por `AlertsTab` com `GET /api/alerts`. Bug: a aba lê `level` como inteiro, mas a API devolve texto (`min`, `low`, `default`, `high`, `max`); por isso todo alerta cai no nível padrão. Corrigir em item próprio |
+
+### Dependências de endpoint da API (`hosts/vps/host/painel/painel.py`)
+
+Nada disso existe hoje. Não foi criado endpoint sem teste; cada um entra como item próprio.
+
+1. **Métricas por máquina** (CPU, RAM, disco, temperatura, status e último contato por máquina):
+   `GET /api/status` só traz `nas` e `services`. Necessário para `Machines`, `BarView` e a aba de
+   estado das máquinas.
+2. **Cursor do histórico** (`since` ou `after` por id) em `GET /api/alerts`: opcional. Com
+   `limit` e dedupe local o vigia já funciona; o cursor só poupa banda.
+3. **Heartbeat de "central sem sinal"**: se o vigia precisar do sinal de heartbeat (e não do estado
+   do Beszel), a API precisa expor esse instante. Decisão de semântica antes do endpoint.
+
+Não há push da API para o aparelho: o vigia é polling do próprio aparelho.
+
+### Primeira fatia (vigia sobre o histórico da API)
+
+Está em Java puro e aparece em `AlertWatch.java` (`fresh`, regra pura: dos ids que `GET /api/alerts`
+devolve, quais ainda não foram vistos). Não há serviço, receiver, canal nem permissão nova ainda.
+
+Bloqueio para o resto da fatia (decisão de segurança, não implementada): o gate diz que, sem a
+biometria, nenhum dado da API é lido, e a chave `painel-device` assina o handshake sem biometria.
+Um vigia em segundo plano, que sobe no boot sem a pessoa, lê o histórico sem o gate. Opções:
+
+- **A.** O vigia lê o conteúdo com a chave de aparelho e notifica título e mensagem. Quebra o
+  invariante do gate.
+- **B.** O vigia só lê o `id` e o nível e notifica texto genérico ("Novo alerta no painel"); o
+  conteúdo só aparece depois do gate. Preserva o invariante, com menos detalhe na tela de bloqueio.
+- **C.** Sem vigia em segundo plano: o alerta é conferido só com o app aberto. Perde o aceite de
+  "início no boot".
+
+Recomendação: B, por manter o invariante já escrito neste documento. Quem decide é a pessoa.
+Também falta decidir a primeira leitura: sem baseline, o primeiro ciclo notificaria todo o
+histórico. A proposta é marcar o histórico atual como visto na primeira execução, sem notificar.
