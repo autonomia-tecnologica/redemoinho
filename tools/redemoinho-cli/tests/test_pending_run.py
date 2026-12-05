@@ -53,12 +53,14 @@ class StateTest(PendingFixture):
         self.assertFalse(pending.ready_to_close(state))
 
     def test_answer_goes_through_the_engine_and_unblocks(self):
-        self.assertFalse(pending.record_answer(self.path, "scan", "talvez"))
+        self.assertTrue(pending.record_answer(self.path, "scan", "talvez"))       # open, marked in the file
         self.assertTrue(pending.record_answer(self.path, "scan", "revisei"))
         self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
         lines = self.answers.read_text().splitlines()
         self.assertEqual([line.split("\t")[0] for line in lines],
-                         ["demo-1 scan=revisei", "demo-1 modo=agora"])
+                         ["demo-1 scan=talvez", "demo-1 scan=revisei", "demo-1 modo=agora"])
+        self.assertTrue(lines[0].endswith("\taberta"))
+        self.assertFalse(lines[1].endswith("\taberta"))
         state = pending.read_state(self.path).state
         adm = next(t for t in state["tasks"] if t["name"] == "adm")
         self.assertTrue(pending.runnable(adm))

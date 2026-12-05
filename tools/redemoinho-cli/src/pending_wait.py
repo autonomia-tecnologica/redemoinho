@@ -91,7 +91,9 @@ def _report(event, entry, directory, out):
         return EXIT_FAILED
     if kind == "answered":
         key, value = detail
-        out(t("pending.wait.answered", session=session, decision=key, value=value))
+        item = next((d for d in entry.state["decisions"] if d["key"] == key), {})
+        shown = "pending.wait.answered_open" if item.get("answer_open") else "pending.wait.answered"
+        out(t(shown, session=session, decision=key, value=value))
         return EXIT_ANSWERED
     out(t("pending.wait.closed", session=session))
     return EXIT_CLOSED

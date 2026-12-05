@@ -171,6 +171,9 @@ class DecideScreen(ModalScreen[str]):
                 self.choices = options
             else:
                 yield Input(placeholder=t("pending.decide.input"), id="answer")
+            if options:      # the open answer: any text, as the last line under the options
+                yield Input(placeholder=t("pending.decide.open_input"), id="open",
+                            max_length=pending.core.OPEN_ANSWER_MAX)
             yield Static(id="rel")
             hint = "pending.decide.hint_review" if item.get("kind") == "review" else "pending.decide.hint"
             yield Label(self.st.text((t(hint), "muted", False)))

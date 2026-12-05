@@ -93,6 +93,17 @@ class WaitTest(PendingFixture):
         self.assertEqual(timer.polls, 2)
         self.assertEqual(self.lines, ["demo-1: decisão respondida: modo=agora"])
 
+    def test_open_answer_during_the_wait_is_reported_as_open(self):
+        write_spec(self.path, ONE_DECISION)
+
+        def answer(poll):
+            if poll == 2:
+                with self.answers.open("a", encoding="utf-8") as fh:
+                    fh.write("demo-1 modo=talvez\t2000-01-01T00:00:05Z\taberta\n")
+        code, _ = self.run_wait(FakeTime(answer))
+        self.assertEqual(code, 10)
+        self.assertEqual(self.lines, ["demo-1: decisão respondida em aberto: modo=talvez"])
+
     def test_answer_already_there_does_not_count_as_new(self):
         write_spec(self.path, ONE_DECISION)
         with self.answers.open("a", encoding="utf-8") as fh:
