@@ -1,3 +1,0 @@
-{"rule":"PT_BARBARISMS_REPLACE_SCRIPTS","sentence":"^\\QEm um ambiente tecnológico, IAs são, preferencialmente, utilizadas para criar ações determinísticas (como scripts).\\E$"}
-{"rule":"PORTUGUESE_WORD_REPEAT_BEGINNING_RULE","sentence":"^\\QSe estão usando minha wi-fi.\\E$"}
-{"rule":"PORTUGUESE_WORD_REPEAT_BEGINNING_RULE","sentence":"^\\QSe meu e-mail foi invadido.\\E$"}

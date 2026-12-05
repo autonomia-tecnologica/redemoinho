@@ -23,8 +23,9 @@ Cada cliente tem a própria lista: é a causa do problema. O ltex-ls-plus, mesmo
 servidor, aplica dicionário e regras desligadas localmente (filtra as respostas), então a lista não
 sai do nvim só trocando a URL.
 
-Achado de privacidade: `dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt` está no repo
-público e guarda frases inteiras de textos do dono (e já está no histórico). Pelo desenho atual,
+Achado de privacidade (tratado): a lista `hiddenFalsePositives` guardava frases inteiras de textos do
+dono e agora mora só na instância (`instance/dotfiles/home/.config/nvim/ltex/`); o histórico antigo é
+tratado pela reescrita da publicação. Pelo desenho anterior,
 cada palavra que o nvim aceitar no dicionário também iria para o público.
 
 ## O que o LanguageTool aberto oferece
@@ -183,7 +184,7 @@ valor no cofre e no `.env` do stack; nunca no repo.
   o buffer em `~/.cache/escrita/check.md` (permissão padrão). Mudar: só parágrafo alterado, `POST`
   com `inputLogging=no`, recusar URL que não seja `https://`, texto por stdin em vez de arquivo (ou
   arquivo `0600`).
-- Dado pessoal no público: tirar o `hiddenFalsePositives` do `dotfiles/` e reescrever o histórico (decidido; execução é do dono); dicionário pessoal nunca no repo.
+- Dado pessoal no público: o `hiddenFalsePositives` já saiu do `dotfiles/`; falta reescrever o histórico (decidido; execução é do dono); dicionário pessoal nunca no repo.
 - API nova cita o modelo de ameaça do `SECURITY.md` antes de existir: coleta do texto no NAS,
   token de escrita, negação de serviço por texto grande (`maxTextLength`).
 
