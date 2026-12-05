@@ -44,6 +44,11 @@
     <string name="level_high">alto</string>
     <string name="level_max">máximo</string>
 
+    <string name="alerts_channel">Alertas do painel</string>
+    <string name="alerts_channel_hint">Alertas novos do histórico do painel.</string>
+    <string name="alerts_untitled">Alerta</string>
+    <string name="alerts_public">Novo alerta no painel</string>
+
     <string name="enroll_title">Inscrever aparelho</string>
     <string name="enroll_body">O pedido gera a chave no Keystore e o CSR. Leve o texto abaixo ao desktop, rode tools/painel-enroll/painel_enroll.py sign e aprove pelo certificado de admin.</string>
     <string name="enroll_device">Aparelho: %1$s</string>

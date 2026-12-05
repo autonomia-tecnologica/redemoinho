@@ -1,8 +1,10 @@
 package stream.redemoinho.painel;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -46,6 +48,9 @@ public class MainActivity extends Activity {
     private AlertsTab alertas;
     private WebTab[] webTabs = new WebTab[2];
 
+    private static final String POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS";
+    private static final int REQUEST_NOTIFICATIONS = 1;
+
     private Api api;
     private int current = TAB_HOME;
     private boolean unlocked;
@@ -64,6 +69,9 @@ public class MainActivity extends Activity {
         window.setNavigationBarColor(pal.systemBar);
 
         identity = Identity.open(this);
+        AlertNotifier.channel(this);
+        WatchJob.schedule(this);  // idempotente: o mesmo id substitui o agendamento
+        askNotifications();
         if (state != null) {
             current = state.getInt(STATE_TAB, TAB_HOME);
         }
@@ -224,6 +232,14 @@ public class MainActivity extends Activity {
                     Config.AUTH_HOST);
         }
         return webTabs[slot];
+    }
+
+    /** Android 13 em diante: a notificação do vigia só aparece com a permissão. */
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
     }
 
     private synchronized Api api() throws Exception {

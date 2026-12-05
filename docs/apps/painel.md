@@ -84,18 +84,18 @@ WebView e sem endpoint direto de Beszel, ntfy ou Authelia.
 
 | peça do alertas | o que faz | no painel |
 |---|---|---|
-| `AlertService` | serviço em primeiro plano com dois streams do ntfy (NAS com sessão do Authelia; tópico público no ntfy.sh), reconexão com espera crescente, uma notificação por mensagem | **falta**. Stream direto no ntfy é proibido pela fonte única. O substituto é polling de `GET /api/alerts?limit=N` com dedupe local por `id`. Sem endpoint novo |
-| `WatchJob` | JobScheduler a cada 15 min; sem heartbeat há mais de 15 min, "NAS sem sinal"; quando volta, "NAS voltou" | **falta**. O sinal de NAS vem de `GET /api/status` (`nas`: `up`/`down`), mas hoje esse valor vem do Beszel, não do heartbeat do ntfy. Decidir a semântica antes de usar |
-| `Notifier` | quatro canais (alertas com som, central sem sinal, entrar de novo, conexão fixa), PendingIntent para abrir a tela | **falta**. Não há canal nem notificação no painel. Os textos entram em `strings.xml` (pt-BR) |
-| `BootReceiver` | em `BOOT_COMPLETED`, agenda o vigia e sobe o serviço | **falta**. O manifesto do painel não declara `RECEIVE_BOOT_COMPLETED`, nem serviço, nem receiver |
-| `Store` | heartbeat, "central fora", chaves já mostradas (dedupe de 10 min) em `SharedPreferences` | **falta**. O painel não guarda estado do vigia. Os ids vistos precisam de lugar no aparelho |
+| `AlertService` | serviço em primeiro plano com dois streams do ntfy (NAS com sessão do Authelia; tópico público no ntfy.sh), reconexão com espera crescente, uma notificação por mensagem | **substituído** pelo vigia (`WatchJob`): stream direto no ntfy é proibido pela fonte única. Polling de `GET /api/alerts?limit=50` com dedupe por `id`, sem endpoint novo |
+| `WatchJob` | JobScheduler a cada 15 min; sem heartbeat há mais de 15 min, "NAS sem sinal"; quando volta, "NAS voltou" | **parcial**: o vigia de alertas está em `WatchJob`. O aviso de "NAS sem sinal" falta: o sinal de NAS vem de `GET /api/status` (`nas`), mas hoje esse valor vem do Beszel, não do heartbeat do ntfy. Decidir a semântica antes de usar |
+| `Notifier` | quatro canais (alertas com som, central sem sinal, entrar de novo, conexão fixa), PendingIntent para abrir a tela | **parcial**: `AlertNotifier` tem o canal "alertas" (importância alta) e a notificação de alerta, com versão pública genérica na tela de bloqueio. Faltam os canais de sem sinal e de login |
+| `BootReceiver` | em `BOOT_COMPLETED`, agenda o vigia e sobe o serviço | **coberto**: `BootReceiver` agenda o `WatchJob`. Não sobe serviço de primeiro plano |
+| `Store` | heartbeat, "central fora", chaves já mostradas (dedupe de 10 min) em `SharedPreferences` | **parcial**: `AlertStore` guarda a primeira leitura e os ids vistos (última leitura bem-sucedida) em `SharedPreferences`. Heartbeat e "central fora" faltam com o aviso de sem sinal |
 | `Feed` | `HttpURLConnection` sem redirecionamento, `Authorization: Bearer` quando há token | **coberto** em outra forma: `Api.java` faz mTLS com o certificado do aparelho, sem redirecionamento e com timeout |
 | `Session`, `Oauth`, `Authenticator`, `AuthService`, `LoginActivity`, `CallbackActivity`, `TokenLife` | conta "Redemoinho", PKCE com PAR no Authelia, refresh do access token, tela "Entrar de novo" | **não se aplica**. O painel usa certificado de aparelho e o gate biométrico; sai junto com o `alertas` |
 | `Machines` | parse e cores de CPU, RAM, disco e temperatura por máquina, lidas do hub do Beszel | **falta**. `GET /api/status` devolve só `nas` e `services`. Depende de endpoint (ver abaixo) |
 | `MainActivity` (tela de estado) | uma linha por máquina, conta e heartbeat em letra pequena, atualiza a cada 30 s | **parcial**: `HomeTab` mostra NAS e serviços e a hora da leitura (`updated_at`). Faltam as métricas por máquina e o estado da conta, que some |
 | `BarView`, `Bars` | barra de porcentagem e ajuste para as barras do sistema | **falta** junto com as métricas por máquina |
 | `Json` | leitor JSON mínimo para a JVM de teste | **não se aplica**: o painel usa `org.json` do Android, e os testes de sonda não parseiam JSON |
-| (sem peça do alertas) | aba Alertas: lista do histórico persistido | **coberto** por `AlertsTab` com `GET /api/alerts`. Bug: a aba lê `level` como inteiro, mas a API devolve texto (`min`, `low`, `default`, `high`, `max`); por isso todo alerta cai no nível padrão. Corrigir em item próprio |
+| (sem peça do alertas) | aba Alertas: lista do histórico persistido | **coberto** por `AlertsTab` com `GET /api/alerts`. O nível vem como texto (`min`, `low`, `default`, `high`, `max`) e `AlertLevel` converte para a escala de 1 a 5 (item 419) |
 
 ### Dependências de endpoint da API (`hosts/vps/host/painel/painel.py`)
 
@@ -111,22 +111,34 @@ Nada disso existe hoje. Não foi criado endpoint sem teste; cada um entra como i
 
 Não há push da API para o aparelho: o vigia é polling do próprio aparelho.
 
-### Primeira fatia (vigia sobre o histórico da API)
+### Fatias migradas
 
-Está em Java puro e aparece em `AlertWatch.java` (`fresh`, regra pura: dos ids que `GET /api/alerts`
-devolve, quais ainda não foram vistos). Não há serviço, receiver, canal nem permissão nova ainda.
+1. **Núcleo do vigia** (`AlertWatch.java`): regra pura, dos ids que `GET /api/alerts` devolve,
+   quais ainda não foram vistos. Antes da primeira leitura, nenhum.
+2. **Vigia e notificação** (`WatchJob`, `BootReceiver`, `AlertNotifier`, `AlertStore`): a cada 15 min
+   e depois do boot, o aparelho lê o histórico com o certificado de aparelho e notifica os novos.
+   - Primeira leitura: o histórico inteiro vira visto sem notificar, para não chegar tudo de uma vez.
+   - Os ids vistos são os da última leitura bem-sucedida, então a lista fica limitada a `ALERT_LIMIT`.
+   - Notifica antes de gravar os vistos: se o processo cair no meio, um alerta pode repetir; nunca some.
+   - Sem certificado ou sem resposta da API, a rodada não muda o estado.
+   - Permissões: `RECEIVE_BOOT_COMPLETED` (boot), `POST_NOTIFICATIONS` (Android 13 em diante, pedida
+     ao abrir o app) e `BIND_JOB_SERVICE` no serviço.
+3. **Nível em texto** (`AlertLevel`, item 419): a aba Alertas lê o nível como texto.
 
-Bloqueio para o resto da fatia (decisão de segurança, não implementada): o gate diz que, sem a
-biometria, nenhum dado da API é lido, e a chave `painel-device` assina o handshake sem biometria.
-Um vigia em segundo plano, que sobe no boot sem a pessoa, lê o histórico sem o gate. Opções:
+### Exceção ao gate (alerta somente leitura)
 
-- **A.** O vigia lê o conteúdo com a chave de aparelho e notifica título e mensagem. Quebra o
-  invariante do gate.
-- **B.** O vigia só lê o `id` e o nível e notifica texto genérico ("Novo alerta no painel"); o
-  conteúdo só aparece depois do gate. Preserva o invariante, com menos detalhe na tela de bloqueio.
-- **C.** Sem vigia em segundo plano: o alerta é conferido só com o app aberto. Perde o aceite de
-  "início no boot".
+O gate biométrico protege o app inteiro. A notificação do vigia é uma exceção documentada (ARCH.md,
+Decisões): é somente leitura, fica dentro do mTLS e dispensa a biometria. O vigia lê só
+`GET /api/alerts` com o certificado do aparelho, e a notificação mostra título e mensagem; na tela de
+bloqueio, a versão pública mostra só "Novo alerta no painel". Tudo que não é alerta segue com
+biometria: a aba Início, a aba Alertas aberta no app, as WebViews e o que vier depois mais sensível
+(como o opencode aberto para uso). A exceção é do vigia, não do app; `WatchJob.java` não usa o gate.
 
-Recomendação: B, por manter o invariante já escrito neste documento. Quem decide é a pessoa.
-Também falta decidir a primeira leitura: sem baseline, o primeiro ciclo notificaria todo o
-histórico. A proposta é marcar o histórico atual como visto na primeira execução, sem notificar.
+### Pendências do inventário
+
+- Métricas por máquina (CPU, RAM, disco, temperatura, status e último contato) em `GET /api/status`:
+  endpoint ausente; necessário para `Machines`, `BarView` e a aba de estado das máquinas. Item próprio.
+- Aviso de "NAS sem sinal" e "NAS voltou": a semântica (heartbeat do ntfy ou `nas` do Beszel) precisa
+  de decisão antes de usar.
+- Cursor do histórico (`since` ou `after` por id): opcional, o `limit` com dedupe já funciona.
+- Remoção do `apps/alertas`: item próprio, depois que tudo acima estiver coberto e testado.
