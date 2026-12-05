@@ -29,10 +29,10 @@ fica a mecânica que precisa de contexto.
 - Várias sessões, de qualquer ferramenta, mexem no mesmo backlog ao mesmo tempo. Por isso a sessão
   não edita o `BACKLOG.md` à mão: usa `redemoinho backlog add "Título" Campo=valor ...` (o id vem do
   `Próximo id`, atribuído pelo código), `set N Campo valor`, `take N`, `release N` e `done N`.
-- Cada escrita trava o arquivo (flock na pasta de pendências do repo), relê sob a trava, grava por
+- Cada escrita trava o arquivo (flock na pasta de sessões do repo), relê sob a trava, grava por
   troca atômica e anota uma linha em `backlog.log` na mesma pasta. Se o arquivo mudou à mão no meio,
   nada é gravado e a sessão roda de novo.
-- A sessão diz quem é com `--session <slug>` (ou `REDEMOINHO_SESSION`), o mesmo slug da pendência.
+- A sessão diz quem é com `--session <slug>` (ou `REDEMOINHO_SESSION`), o mesmo slug da sessão.
 - Antes de começar um item, a sessão o reserva com `take N`; item com `Sessão:` de outra sessão não é
   pego, mudado nem fechado sem combinar (`--force` só quando a outra sessão acabou de vez). Ao parar
   sem terminar, `release N`; ao entregar, `done N`.
@@ -62,10 +62,10 @@ fica a mecânica que precisa de contexto.
 
 - Entra só o que a pessoa sabe e a sessão não sabe (fato do domínio, não escolha de desenho). Escolha
   que a sessão pode tomar vai para `Suposições:`.
-- Um conjunto só de decisões na pendência, na abertura do refinamento, com até 4 perguntas; cada uma com opções objetivas,
+- Um conjunto só de decisões na sessão, na abertura do refinamento, com até 4 perguntas; cada uma com opções objetivas,
   recomendada primeiro.
 - Nunca gotejado: nenhuma pergunta depois da abertura, nem em lote posterior.
-- Mais de 4 fatos: as 4 de maior custo de errar vão para a pendência; o resto vai para `Suposições:`
+- Mais de 4 fatos: as 4 de maior custo de errar vão para a sessão; o resto vai para `Suposições:`
   com o padrão recomendado.
 - A resposta vai para o `Decidido` do item antes do próximo passo; o item não espera a resposta para
   ser salvo com o que se sabe.
@@ -88,7 +88,7 @@ fica a mecânica que precisa de contexto.
 ## Decisão grande ou pequena
 
 - Pela divisão arquiteta × IA: grande é da pessoa (arquiteta); implementação é da IA.
-- Grande (pergunta à pessoa, como decisão na pendência): segurança; o que toca `ARCH.md` (regra dura de
+- Grande (pergunta à pessoa, como decisão na sessão): segurança; o que toca `ARCH.md` (regra dura de
   desenho, que mora lá) ou quebra o harness; irreversível ou externo: push, apagar dado, ação em repo alheio.
 - `BACKLOG.md` é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
   nem com o harness é da sessão.
@@ -98,7 +98,7 @@ fica a mecânica que precisa de contexto.
 ## Status
 
 - Campo `Status` do item: `ready`, `blocked` ou `done`. Só `ready` despacha.
-- `blocked: decisão X` quando depende de decisão grande; a sessão escreve a decisão na pendência. Respondida a
+- `blocked: decisão X` quando depende de decisão grande; a sessão escreve a decisão na sessão. Respondida a
   decisão, o item vai para `ready` (o `Decidido` registra a resposta).
 - `done` é transitório: o item sai do `BACKLOG.md` na hora de fechar (`redemoinho backlog done N`).
 - Em andamento não é status: é a reserva `Sessão:` (`take`), que a tela mostra como "em andamento".
@@ -113,7 +113,7 @@ fica a mecânica que precisa de contexto.
 ## Só a pessoa edita
 
 - Repo que a sessão não é dona e o cofre de segredos não viram item de backlog.
-- A sessão entrega o comando ou patch numa pendência (`pending/pendencia-<sessao>.json`, ver `pendencias.md`)
+- A sessão entrega o comando ou patch numa sessão (`backlog/sessao-<slug>.json`, ver `sessoes.md`)
   e segue o que não depende dele.
 
 ## Depende de

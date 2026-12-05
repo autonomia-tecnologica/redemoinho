@@ -6,9 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
-import pending_core as core  # noqa: E402
-import pending_tui_text as text  # noqa: E402
-from test_pending_core import Folder, spec_of  # noqa: E402
+import session_core as core  # noqa: E402
+import session_tui_text as text  # noqa: E402
+from test_session_core import Folder, spec_of  # noqa: E402
 
 
 def task(name, **extra):
@@ -53,7 +53,7 @@ class RequiresTest(Folder):
     def test_queue_never_shows_done_a_task_whose_decision_is_still_locked(self):
         # a `diff` that exits 1 is shown done by tolerate_failure, but a decision `after` it opens only on
         # an ok result: the queue must agree with the lock, never "done" above a decision that waits for it
-        import pending_queue as queue
+        import session_queue as queue
         for tolerate in (True, False):
             spec = core.parse(spec_of(
                 tasks=[task("a", argv=["false"], tolerate_failure=tolerate)],
@@ -115,14 +115,14 @@ class DiscardedCommandTest(Folder):
     def test_command_requiring_a_discarded_one_is_discarded_too(self):
         spec = self.parsed([task("x", needs="d=sim"), task("y", requires=["x"]), task("z", requires=["y"])])
         core.record(spec, self.dir, "d", "nao")
-        import pending_state
+        import session_state
         state = core.state(spec, self.dir)
-        names = [t["name"] for t in pending_state.live_tasks(state)]
+        names = [t["name"] for t in session_state.live_tasks(state)]
         self.assertEqual(names, [])
         self.assertEqual(core.dead_tasks(spec, core.answers(spec, self.dir)), {"x", "y", "z"})
 
     def test_everything_stays_live_with_the_matching_answer(self):
         spec = self.parsed([task("x", needs="d=sim"), task("y", requires=["x"])])
         core.record(spec, self.dir, "d", "sim")
-        import pending_state
-        self.assertEqual([t["name"] for t in pending_state.live_tasks(core.state(spec, self.dir))], ["x", "y"])
+        import session_state
+        self.assertEqual([t["name"] for t in session_state.live_tasks(core.state(spec, self.dir))], ["x", "y"])

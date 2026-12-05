@@ -15,7 +15,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - `redemoinho backlog` é o canal da pessoa com a sessão, agnóstico à ferramenta (só arquivo e CLI):
   tudo que ela precisa decidir, rodar ou avaliar (decisão, comando, diff relevante) chega numa fila
   única, na ordem recomendada, e é ali que ela responde; a mesma tela mostra as tarefas do backlog de
-  cada repo próprio. O chat leva só uma linha apontando a tela. Detalhe em `regras/pendencias.md`.
+  cada repo próprio. O chat leva só uma linha apontando a tela. Detalhe em `regras/sessoes.md`.
 - Coisa importante se perde em texto longo de IA. Por isso a interação é estruturada: a pessoa escreve
   texto aberto (em geral, pedidos) e a IA responde pelo canal estruturado, não em prosa: decisão,
   comando e diff para avaliar vão para a fila, e o chat fica curto.
@@ -57,7 +57,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 ## Ambiente
 
 - Alvo: Arch Linux base; derivado é compatibilidade, não dependência. Cada projeto declara as
-  dependências de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
+  desessões de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
   `regras/ambiente.md`.
 - A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela (exceção: `redemoinho 3d`,
   que a pessoa roda para abrir o GLB no navegador dela).
@@ -100,29 +100,29 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Pergunta à pessoa só no caso grande, pela divisão arquiteta × IA (Filosofia): segurança, o que toca
   `ARCH.md` (regra dura de desenho) ou quebra o harness, ou irreversível/externa (push, apagar dado). Fora disso,
   a sessão segue sozinha.
-- Pergunta grande vira decisão na pendência: opções objetivas, recomendada primeiro, uma dúvida por
+- Pergunta grande vira decisão na sessão: opções objetivas, recomendada primeiro, uma dúvida por
   decisão; no refinamento, o conjunto único da abertura (ver Backlog).
 - Enquete com opção Recomendada: o gate avisa (`ask_gate` no `config.yaml`: warn|block|off, padrão
   warn); só pergunta sem recomendada ou com header `Grande:` passa sem aviso.
 - Dúvida menor: escolhe o padrão recomendado, registra `Decidido (pela sessão, por padrão)` no item ou
   no commit e segue; a pessoa veta no PR.
 - Todo comando que a pessoa precisa rodar (push, acesso remoto, root, o que só ela edita) vai para
-  `pending/pendencia-<sessao>.json`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
-  que a sessão não é dona, cofre de segredos) não vira item: a sessão escreve a pendência e segue.
-- Pendência (ação pontual com o acesso da pessoa, ou decisão dela): a sessão escreve
-  `pending/pendencia-<sessao>.json` (na raiz do checkout, gitignorada; pasta 0700 criada sob demanda,
+  `backlog/sessao-<slug>.json`, nunca para o chat colar em outro terminal. O que só ela edita (repo de
+  que a sessão não é dona, cofre de segredos) não vira item: a sessão escreve a sessão e segue.
+- Sessão (ação pontual com o acesso da pessoa, ou decisão dela): a sessão escreve
+  `backlog/sessao-<slug>.json` (na raiz do checkout, gitignorada; pasta 0700 criada sob demanda,
   arquivo 0600) como dado JSON, sem código (resumo, feito e uma fila única de decisões, comandos e revisões de diff, na ordem que a sessão
   recomenda; validado por `redemoinho backlog --check`), log em
-  `pending/pendencia.log` e decisões em `pending/pendencia.decisoes`, e para; a pessoa abre
+  `backlog/sessoes.log` e decisões em `backlog/decisoes`, e para; a pessoa abre
   `redemoinho backlog`, segue a fila, decide e roda; a sessão lê o log e as decisões, valida e apaga. Nunca `/tmp`
   (é público) e a home não recebe nada. A sessão nunca executa os comandos dele. Detalhe em
-  `regras/pendencias.md`.
-- Outro repo próprio (`instance/repos/<nome>/`) tem a pendência em `pending/repos/<nome>/` do núcleo
+  `regras/sessoes.md`.
+- Outro repo próprio (`instance/repos/<nome>/`) tem a sessão em `backlog/repos/<nome>/` do núcleo
   (`redemoinho backlog --repo <nome> dir` diz onde e cria a pasta 0700); repo de terceiro não entra.
-- Antes de escrever pendência nova, a sessão apaga as suas que já terminaram; ao encerrar, apaga a
+- Antes de escrever sessão nova, a sessão apaga as suas que já terminaram; ao encerrar, apaga a
   concluída ou diz numa linha por que ficou aberta. Descartar sessão alheia é da pessoa (`discard`, e o
   `--wait` de quem esperava sai com `40`).
-- Resposta ao arquiteto não despeja decisão, comando nem risco no meio do texto: vai para a pendência
+- Resposta ao arquiteto não despeja decisão, comando nem risco no meio do texto: vai para a sessão
   estruturada, e o chat leva só uma linha apontando `redemoinho backlog`. Decisão com risco de
   segurança sempre vira `decision(risk="seguranca")`, com consequência e recomendação.
 - Documento e comentário de código não levam data, nome de pessoa nem outro metadado de autoria ou
@@ -134,13 +134,13 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   recomendada e a sessão diz que não há base nos documentos.
 - A interação com a pessoa passa sempre por `redemoinho backlog`: pergunta, escolha e confirmação não
   usam a enquete nem o questionário da ferramenta de IA, só a fila.
-- Pergunta à pessoa é decisão na pendência: precisar de resposta é a razão de ir para `redemoinho backlog`,
+- Pergunta à pessoa é decisão na sessão: precisar de resposta é a razão de ir para `redemoinho backlog`,
   que é onde ela responde. A sessão não pergunta no chat se deve levar algo para lá, nem pede resposta
   por enquete; escreve a decisão na fila e segue com o que não depende dela.
 - Os repos próprios da pessoa em `instance/repos/` são projetos dela, e ela trabalha neles por uma
   sessão do ambiente, com as regras e os pontos dele. Pedido dela sobre um deles autoriza a sessão a
   trabalhar ali (ler, editar, testar, preparar); tudo que for remoto ou que só ela roda (push, deploy,
-  acesso externo) vai para a pendência.
+  acesso externo) vai para a sessão.
 - Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto no `ARCH.md` (`## Decisões do arquiteto`); pergunta só o que não está lá.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
@@ -221,10 +221,10 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Sessão principal em `acceptEdits`; `auto` só dentro da caixa; sem caixa, não.
 - `bypassPermissions` só por escolha da pessoa; `deny` vale em todo modo.
 - Coordenação entre sessões pelos arquivos: reserva no `BACKLOG.md` (`redemoinho backlog take`) e a
-  pendência de cada uma; a mensagem direta entre sessões, quando a ferramenta tem, é complemento.
+  sessão de cada uma; a mensagem direta entre sessões, quando a ferramenta tem, é complemento.
 - A categoria administrativa é negada por padrão; a lista concreta é dado do freio, não regra.
   Detalhe em `regras/permissions.md`.
-- Toda ação deixa rastro; pendência de freio em código vai para `Segurança`.
+- Toda ação deixa rastro; sessão de freio em código vai para `Segurança`.
 
 ## Commits
 
@@ -258,4 +258,4 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - Serviço de usuário; job longo com `systemd-run --user -p MemoryMax=...`.
 - Infra versionada por stack; `.env` em `~/.config`; imagem com tag exata de versão.
 - Sem chave SSH de agente nem credencial remota; GitHub é `gh` por HTTPS com o login da pessoa; deploy
-  é manual. Detalhe em `regras/pendencias.md`.
+  é manual. Detalhe em `regras/sessoes.md`.

@@ -23,7 +23,7 @@ tools/redemoinho-cli/
     base/      paths, yaml_min, i18n, colors, fsutil, gitinfo, log     # só stdlib
     core/      config/ (store, profiles, settings, merge, legacy), agents/
     ui/        prompt, output, palette
-    features/  harness/, pending/ (spec, journal, runner, trust, model, pager, command, tui/),
+    features/  harness/, backlog/ (spec, journal, runner, trust, model, pager, command, tui/),
                doctor/, backlog/, statusline/
     ext/       api, manifest, loader, testing
     app/       allowlist, registry, builtins, help, completion, main
@@ -37,7 +37,7 @@ tools/redemoinho-cli/
 |---|---|---|
 | `base/` | stdlib | nada do pacote; `paths.py` e `yaml_min.py` são copiados para a instalação, ao lado do gate |
 | `core/` | `base` | ui, features, ext, app; não faz prompt nem lê argv |
-| `ui/` | `base` | core, features; Textual só dentro de função ou em `features/pending/tui/` |
+| `ui/` | `base` | core, features; Textual só dentro de função ou em `features/backlog/tui/` |
 | `features/<x>/` | `base`, `core`, `ui` | `features/<y>`, ext, app |
 | `ext/` | `base`, `core`, `ui` | features, app |
 | `app/` | tudo | é o único lugar que conhece todas as features |
@@ -78,7 +78,7 @@ o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves 
 0. Freios primeiro: o teste de arquitetura da CLI lê as camadas por pasta do pacote.
 1. Pacote e `base/`; cada `src/x.py` vira alias (`sys.modules`) do módulo novo, então os testes antigos seguem valendo.
 2. `app/`: o dispatcher fica fino e os comandos internos são importados só quando rodam.
-3. Pendências em `features/pending/` (a fatia que libera 360 a 362).
+3. Sessões em `features/backlog/` (a fatia que libera 360 a 362).
 4. `core/`: `lib.py` e `agents/`.
 5. Harness: `installer.py` (1598 linhas) e `config_cmd.py` (598) quebrados em módulos coesos (risco alto: instalação real; validar com `--dry-run`).
 6. Backlog, statusline e completion para features e app.

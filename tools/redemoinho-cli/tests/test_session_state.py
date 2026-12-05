@@ -1,10 +1,10 @@
-"""Pure state rules (src/pending_state.py): what `--wait` reports for a state dict, no file and no clock."""
+"""Pure state rules (src/session_state.py): what `--wait` reports for a state dict, no file and no clock."""
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-import pending_state as ps  # noqa: E402
+import session_state as ps  # noqa: E402
 
 
 def task(name, result=None, needs=None, danger=False, tolerate=False):

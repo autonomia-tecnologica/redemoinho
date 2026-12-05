@@ -27,7 +27,7 @@
       "builtin": true
     },
     "backlog": {
-      "description": "Tela única de tarefas (BACKLOG.md) e sessões (pendências) de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo)",
+      "description": "Tela única de tarefas (BACKLOG.md) e sessões de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo)",
       "builtin": true,
       "subcommands": {
         "spaces": "repos próprios com tarefas, sessões e falhas",
@@ -35,13 +35,13 @@
         "check": "confere ciclos, dependências e campos",
         "parallel": "ids que podem rodar em paralelo",
         "show": "todos os campos de um item",
-        "dir": "onde ficam o BACKLOG.md e a pasta de pendências do repo",
+        "dir": "onde ficam o BACKLOG.md e a pasta de sessões do repo",
         "add": "cria um item com o próximo id (trava o arquivo)",
         "set": "muda um campo de um item (trava o arquivo)",
         "take": "reserva um item para a sessão (--session ou REDEMOINHO_SESSION)",
         "release": "libera a reserva",
         "done": "fecha o item (sai do arquivo)",
-        "discard": "descarta uma sessão de pendência, ou as paradas (--stale), com confirmação digitada",
+        "discard": "descarta uma sessão, ou as paradas (--stale), com confirmação digitada",
         "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
       }
     },

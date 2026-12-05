@@ -1,7 +1,7 @@
-"""`redemoinho pending --wait` (src/pending_wait.py): one line and one exit code per first event.
+"""`redemoinho session --wait` (src/session_wait.py): one line and one exit code per first event.
 
 The clock and the sleep are injected: a fake sleep writes the log, the answers or the file, so each
-scenario is a fixed sequence and nothing waits for real seconds. Files live in the temporary `pending/`.
+scenario is a fixed sequence and nothing waits for real seconds. Files live in the temporary `backlog/`.
 """
 import io
 import sys
@@ -10,8 +10,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import PendingFixture, write_spec  # noqa: E402
-import pending_wait  # noqa: E402
+from session_fixtures import SessionFixture, write_spec  # noqa: E402
+import session_wait  # noqa: E402
 
 ONE_TASK = {
     "schema": 2, "title": "Espera", "session": "demo-1",
@@ -40,14 +40,14 @@ class FakeTime:
         self.now += seconds
 
 
-class WaitTest(PendingFixture):
+class WaitTest(SessionFixture):
     def setUp(self):
         super().setUp()
         self.lines = []
 
     def run_wait(self, timer=None, timeout=None):
         timer = timer or FakeTime()
-        code = pending_wait.wait(self.path, timeout=timeout, out=self.lines.append,
+        code = session_wait.wait(self.path, timeout=timeout, out=self.lines.append,
                                  sleep=timer.sleep, clock=timer.clock)
         return code, timer
 
@@ -164,11 +164,11 @@ class WaitTest(PendingFixture):
         self.assertEqual(len(self.lines), 1)
 
 
-class MainTest(PendingFixture):
+class MainTest(SessionFixture):
     def call(self, rest):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = pending_wait.main(rest)
+            code = session_wait.main(rest)
         return code, out.getvalue(), err.getvalue()
 
     def test_wrong_arguments_are_usage_errors(self):
@@ -184,10 +184,10 @@ class MainTest(PendingFixture):
         self.path.unlink()
         code, _, err = self.call([])
         self.assertEqual(code, 2)
-        self.assertIn("Nenhuma pendência", err)
+        self.assertIn("Nenhuma sessão", err)
 
     def test_several_open_without_a_session_asks_for_it(self):
-        other = self.dir / "pendencia-outra-1.json"
+        other = self.dir / "sessao-outra-1.json"
         write_spec(other, dict(DEMO_LIKE, session="outra-1"))
         code, _, err = self.call([])
         self.assertEqual(code, 2)
@@ -195,7 +195,7 @@ class MainTest(PendingFixture):
         self.assertIn("outra-1", err)
 
     def test_named_session_is_picked_even_when_others_are_open(self):
-        other = self.dir / "pendencia-outra-1.json"
+        other = self.dir / "sessao-outra-1.json"
         write_spec(other, dict(DEMO_LIKE, session="outra-1"))
         write_spec(self.path, ONE_TASK)
         self.log.write_text("2000-01-01T00:00:00Z info demo-1 eco ok exit=0\n", encoding="utf-8")

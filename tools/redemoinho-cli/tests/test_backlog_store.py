@@ -1,6 +1,6 @@
 """Format 2 of BACKLOG.md (tracker fields) and its only writer, src/backlog_store.py.
 
-Every backlog is synthetic, in a temporary checkout whose `pending/` stands in for the real one.
+Every backlog is synthetic, in a temporary checkout whose `session/` stands in for the real one.
 """
 import os
 import sys
@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import backlog  # noqa: E402
 import backlog_store as store  # noqa: E402
-import pending  # noqa: E402
+import session as sessions  # noqa: E402
 import spaces  # noqa: E402
 
 TEXT = """# Backlog
@@ -54,9 +54,9 @@ class Checkout(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        old = pending.BASE
-        pending.BASE = self.root / "pending"
-        self.addCleanup(setattr, pending, "BASE", old)
+        old = sessions.BASE
+        sessions.BASE = self.root / "backlog"
+        self.addCleanup(setattr, sessions, "BASE", old)
         (self.root / "BACKLOG.md").write_text(TEXT, encoding="utf-8")
         self.space = spaces.discover()[0]
 
@@ -104,9 +104,9 @@ class StoreTest(Checkout):
         self.assertEqual(self.doc()["next_id"], 11)
         self.assertEqual(self.item(10)["area"], "P1")
         self.assertEqual(backlog.issues(self.doc()), [])
-        log = (self.space.pending / store.LOG_NAME).read_text(encoding="utf-8")
+        log = (self.space.sessions / store.LOG_NAME).read_text(encoding="utf-8")
         self.assertIn("add 10 Item novo", log)
-        self.assertEqual(os.stat(self.space.pending).st_mode & 0o777, 0o700)
+        self.assertEqual(os.stat(self.space.sessions).st_mode & 0o777, 0o700)
 
     def test_concurrent_adds_never_share_an_id(self):
         ids, errors = [], []

@@ -1,15 +1,15 @@
 """The decision screen takes an open answer: any text typed under the options, as the decision itself
-(src/pending_tui.py DecideScreen, the `open` input). The engine's rules are in test_pending_core.py."""
+(src/session_tui.py DecideScreen, the `open` input). The engine's rules are in test_session_core.py."""
 import asyncio
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import (  # noqa: E402
-    PendingFixture, open_session, pending_app, write_spec,
+from session_fixtures import (  # noqa: E402
+    SessionFixture, open_session, session_app, write_spec,
 )
-import pending_core as core  # noqa: E402
-import pending_tui  # noqa: E402
+import session_core as core  # noqa: E402
+import session_tui  # noqa: E402
 
 SPEC = {
     "schema": 2, "title": "Aberta", "session": "open-1",
@@ -18,10 +18,10 @@ SPEC = {
 }
 
 
-class OpenAnswerScreen(PendingFixture):
+class OpenAnswerScreen(SessionFixture):
     def test_typed_text_under_the_options_is_the_answer(self):
         write_spec(self.path, SPEC)
-        app = pending_app()
+        app = session_app()
         app.notify = lambda *a, **k: None
         got, limit = [], []
 
@@ -30,7 +30,7 @@ class OpenAnswerScreen(PendingFixture):
                 await open_session(pilot, app)
                 screen = app.screen
                 item = screen.state["decisions"][0]
-                app.push_screen(pending_tui.DecideScreen(item, screen.st, screen.state), got.append)
+                app.push_screen(session_tui.DecideScreen(item, screen.st, screen.state), got.append)
                 await pilot.pause(0.3)
                 field = app.screen.query_one("#open")
                 limit.append(field.max_length)

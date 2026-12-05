@@ -1,4 +1,4 @@
-"""What a pending file may say (src/pending_spec.py): the strict reading of the JSON, no file and no clock.
+"""What a session file may say (src/session_spec.py): the strict reading of the JSON, no file and no clock.
 
 Schema 3 is one queue: `queue` is a list of items in the order the session recommends, each with a `kind`:
 `decision` (a question with options), `command` (an argv the person runs) or `review` (a diff the person
@@ -9,11 +9,11 @@ reads and approves or sends back). The three links keep their meaning across kin
 - `after` (decision or review -> commands): it can be answered only after those commands ran ok.
 
 The queue is ordered topologically over the three links, keeping the written order whenever nothing forces
-a change (pending_queue.py); a cycle across any of them refuses the file. Schema 2 (separate `decisions`
+a change (session_queue.py); a cycle across any of them refuses the file. Schema 2 (separate `decisions`
 and `tasks` lists, LEGACY_SCHEMA) is still read, so a file written before the queue stays valid.
 
 A decision may name in `bad` the options that mean failure (a subset of `options`): answering with one
-of them is a failed check, not a done one (pending_state.py).
+of them is a failed check, not a done one (session_state.py).
 
 The normalized spec keeps `decisions` (reviews included, with `kind`), `tasks` and `queue` (the order),
 so the log, the answers and `--wait` work the same for every kind.
@@ -21,13 +21,13 @@ so the log, the answers and `--wait` work the same for every kind.
 import os
 import re
 
-import pending_queue
+import session_queue
 
 SCHEMA = 3
 LEGACY_SCHEMA = 2
 RISKS = ("normal", "seguranca")
 KINDS = ("decision", "command", "review")
-# Stored answers of a review: contract strings, like the risk names (written to pendencia.decisoes).
+# Stored answers of a review: contract strings, like the risk names (written to decisoes).
 REVIEW_OPTIONS = ("aprovar", "pedir mudança")
 # Built from parts on purpose: the written rules never name an elevation tool (test_admin_rule).
 ELEVATION = {"su" + "do", "do" + "as", "pk" + "exec", "run0", "su"}
@@ -46,7 +46,7 @@ _ITEM = {"kind", "why"}
 
 
 class SpecError(ValueError):
-    """The pending file is not valid; the message says where, for the session that wrote it."""
+    """The session file is not valid; the message says where, for the session that wrote it."""
 
 
 def runs_redemoinho(argv):
@@ -243,12 +243,12 @@ def parse(data):
     decisions = [item for item in written if item["kind"] != "command"]
     tasks = [item for item in written if item["kind"] == "command"]
     try:
-        ordered = pending_queue.order([pending_queue.node(item) for item in base],
-                                      pending_queue.prerequisites(decisions, tasks))
-    except pending_queue.CycleError as error:
+        ordered = session_queue.order([session_queue.node(item) for item in base],
+                                      session_queue.prerequisites(decisions, tasks))
+    except session_queue.CycleError as error:
         names = " -> ".join(name for _, name in error.nodes)
         raise SpecError(f"queue: cycle in `requires`, `needs` or `after`: {names}") from None
-    by = {pending_queue.node(item): item for item in written}
+    by = {session_queue.node(item): item for item in written}
     return {"schema": SCHEMA, "title": _str(data, "title", "file", True), "session": session,
             "summary": summary.strip(), "done": done, "decisions": decisions,
             "tasks": [by[node] for node in ordered if by[node]["kind"] == "command"],

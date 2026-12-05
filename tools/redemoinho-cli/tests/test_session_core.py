@@ -1,6 +1,6 @@
-"""The pending engine (src/pending_core.py): the file format, locks, the log and running a task.
+"""The session engine (src/session_core.py): the file format, locks, the log and running a task.
 
-Everything runs in a temporary folder that stands in for `pending/`. The engine is the only owner of
+Everything runs in a temporary folder that stands in for `backlog/`. The engine is the only owner of
 the log and answers formats, so the rules the screen relies on are pinned here.
 """
 import copy
@@ -19,7 +19,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-import pending_core as core  # noqa: E402
+import session_core as core  # noqa: E402
 
 HAVE_SCRIPT = bool(shutil.which("script"))
 
@@ -104,7 +104,7 @@ class ParseTest(unittest.TestCase):
     def test_redemoinho_never_runs_as_root(self):
         sudo = "su" + "do"
         for argv, admin in ((["redemoinho", "deploy", "desktop"], True),
-                            ([sudo, "redemoinho", "pending"], False),
+                            ([sudo, "redemoinho", "session"], False),
                             (["sh", "-c", "cd x && redemoinho deploy nas"], True)):
             with self.subTest(argv=argv), self.assertRaises(core.SpecError) as cm:
                 core.parse(spec_of(tasks=[task("a", argv=argv, admin=admin)]))
@@ -125,7 +125,7 @@ class Folder(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
-        self.log, self.answers = self.dir / "pendencia.log", self.dir / "pendencia.decisoes"
+        self.log, self.answers = self.dir / "sessoes.log", self.dir / "decisoes"
 
     def quiet(self, fn, *args, **kw):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):

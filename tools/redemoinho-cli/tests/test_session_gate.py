@@ -1,4 +1,4 @@
-"""`redemoinho pending`: decisão com `needs`/`after`, a tela que trava e segue, e alternativas descartadas."""
+"""`redemoinho session`: decisão com `needs`/`after`, a tela que trava e segue, e alternativas descartadas."""
 
 import asyncio
 import unittest
@@ -6,47 +6,47 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import (  # noqa: E402
-    pending,
-    pending_app,
+from session_fixtures import (  # noqa: E402
+    sessions,
+    session_app,
     open_session,
     ALTERNATIVES,
     write_spec,
     quiet_call,
-    PendingFixture,
+    SessionFixture,
     GatedFixture,
 )
 
 
 class GateTest(GatedFixture):
     def test_locked_until_the_task_has_ok_result(self):
-        item = pending.read_state(self.path).state["decisions"][0]
+        item = sessions.read_state(self.path).state["decisions"][0]
         self.assertEqual((item["locked"], item["waiting"]), (True, ["eco"]))
-        self.assertFalse(pending.record_answer(self.path, "revisao", "revisei, pode seguir"))
+        self.assertFalse(sessions.record_answer(self.path, "revisao", "revisei, pode seguir"))
         self.assertFalse(self.answers.exists())           # o script recusou: nada gravado
         self.ok_log()
-        state = pending.read_state(self.path).state
+        state = sessions.read_state(self.path).state
         self.assertFalse(state["decisions"][0]["locked"])
-        self.assertTrue(pending.record_answer(self.path, "revisao", "revisei, pode seguir"))
-        self.assertIsNotNone(pending.read_state(self.path).state["decisions"][0]["answer"])
+        self.assertTrue(sessions.record_answer(self.path, "revisao", "revisei, pode seguir"))
+        self.assertIsNotNone(sessions.read_state(self.path).state["decisions"][0]["answer"])
 
     def test_failed_result_keeps_it_locked(self):
         self.ok_log(code=1)
-        item = pending.read_state(self.path).state["decisions"][0]
+        item = sessions.read_state(self.path).state["decisions"][0]
         self.assertEqual(item["waiting"], ["eco"])
-        self.assertFalse(pending.record_answer(self.path, "revisao", "revisei, pode seguir"))
+        self.assertFalse(sessions.record_answer(self.path, "revisao", "revisei, pode seguir"))
 
     def test_locked_decision_counts_as_missing_and_blocks_close(self):
-        state = pending.read_state(self.path).state
-        self.assertEqual(pending.summary(state)["missing_security"], 1)
-        self.assertFalse(pending.ready_to_close(state))
+        state = sessions.read_state(self.path).state
+        self.assertEqual(sessions.summary(state)["missing_security"], 1)
+        self.assertFalse(sessions.ready_to_close(state))
 
 
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
 class GatedScreenTest(GatedFixture):
     def test_locked_decision_does_not_open_for_answer(self):
-        import pending_tui
-        app = pending_app()
+        import session_tui
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -62,36 +62,36 @@ class GatedScreenTest(GatedFixture):
 
 class FollowTest(GatedFixture):
     def test_fingerprint_changes_with_the_log_and_skips_the_running_typescript(self):
-        before = pending.fingerprint(self.dir)
-        self.assertEqual(pending.fingerprint(self.dir), before)
+        before = sessions.fingerprint(self.dir)
+        self.assertEqual(sessions.fingerprint(self.dir), before)
         (self.dir / ".saida-x.out").write_text("tmp")
-        self.assertEqual(pending.fingerprint(self.dir), before)
+        self.assertEqual(sessions.fingerprint(self.dir), before)
         self.ok_log()
-        self.assertNotEqual(pending.fingerprint(self.dir), before)
-        self.assertEqual(pending.fingerprint(self.dir / "nao-existe"), ())
+        self.assertNotEqual(sessions.fingerprint(self.dir), before)
+        self.assertEqual(sessions.fingerprint(self.dir / "nao-existe"), ())
 
     def test_failures_name_the_failed_task_with_its_time(self):
-        self.assertEqual(pending.failures(pending.discover(self.dir)), set())
+        self.assertEqual(sessions.failures(sessions.discover(self.dir)), set())
         self.ok_log(ts="2000-01-01T00:00:00Z", code=1)
-        entries = pending.discover(self.dir)
-        self.assertEqual(pending.failures(entries), {("demo-1", "eco", "2000-01-01T00:00:00Z")})
-        self.assertEqual(pending.failed_tasks(entries[0].state), ["eco"])
+        entries = sessions.discover(self.dir)
+        self.assertEqual(sessions.failures(entries), {("demo-1", "eco", "2000-01-01T00:00:00Z")})
+        self.assertEqual(sessions.failed_tasks(entries[0].state), ["eco"])
         self.ok_log(ts="2000-01-01T00:00:05Z", code=0)                 # ran again and passed
-        self.assertEqual(pending.failures(pending.discover(self.dir)), set())
+        self.assertEqual(sessions.failures(sessions.discover(self.dir)), set())
 
 
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
 class FollowScreenTest(GatedFixture):
     def setUp(self):
         super().setUp()
-        import pending_tui
-        self.tui = pending_tui
-        self.addCleanup(setattr, pending_tui, "POLL_SECONDS", pending_tui.POLL_SECONDS)
-        pending_tui.POLL_SECONDS = 0.1
+        import session_tui
+        self.tui = session_tui
+        self.addCleanup(setattr, session_tui, "POLL_SECONDS", session_tui.POLL_SECONDS)
+        session_tui.POLL_SECONDS = 0.1
         self.notes = []
 
     def make_app(self):
-        app = pending_app()
+        app = session_app()
         app.notify = lambda message, **kw: self.notes.append((str(message), kw.get("severity")))
         return app
 
@@ -149,11 +149,11 @@ class FollowScreenTest(GatedFixture):
         asyncio.run(drive())
 
 
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
 
 
-class DiscardedTest(PendingFixture):
+class DiscardedTest(SessionFixture):
     """A task that waits for an option the person did not pick is hidden and does not block closing."""
 
     def setUp(self):
@@ -164,27 +164,27 @@ class DiscardedTest(PendingFixture):
         return [task["name"] for task in tasks]
 
     def test_both_alternatives_stay_until_the_decision_is_answered(self):
-        state = pending.read_state(self.path).state
-        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas", "para_github"])
-        self.assertEqual(pending.summary(state)["tasks"], 2)
-        self.assertFalse(pending.ready_to_close(state))
+        state = sessions.read_state(self.path).state
+        self.assertEqual(self.names(sessions.live_tasks(state)), ["para_nas", "para_github"])
+        self.assertEqual(sessions.summary(state)["tasks"], 2)
+        self.assertFalse(sessions.ready_to_close(state))
 
     def test_the_other_alternative_is_discarded_and_the_pending_can_close(self):
-        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
-        state = pending.read_state(self.path).state
+        self.assertTrue(sessions.record_answer(self.path, "destino", "nas"))
+        state = sessions.read_state(self.path).state
         github = next(t for t in state["tasks"] if t["name"] == "para_github")
-        self.assertTrue(pending.discarded(state, github))
-        self.assertEqual(self.names(pending.live_tasks(state)), ["para_nas"])
-        self.assertEqual(pending.summary(state)["tasks"], 1)          # the discarded one is not a task left
-        self.assertFalse(pending.ready_to_close(state))               # the picked one still has to run
-        self.assertEqual(pending.run_task(self.path, "para_nas", caller=quiet_call, pager=[], rows=0), 0)
-        self.assertTrue(pending.ready_to_close(pending.read_state(self.path).state))
+        self.assertTrue(sessions.discarded(state, github))
+        self.assertEqual(self.names(sessions.live_tasks(state)), ["para_nas"])
+        self.assertEqual(sessions.summary(state)["tasks"], 1)          # the discarded one is not a task left
+        self.assertFalse(sessions.ready_to_close(state))               # the picked one still has to run
+        self.assertEqual(sessions.run_task(self.path, "para_nas", caller=quiet_call, pager=[], rows=0), 0)
+        self.assertTrue(sessions.ready_to_close(sessions.read_state(self.path).state))
 
-    @unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+    @unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
     def test_screen_lists_only_the_picked_alternative(self):
-        import pending_tui
-        self.assertTrue(pending.record_answer(self.path, "destino", "nas"))
-        app = pending_app()
+        import session_tui
+        self.assertTrue(sessions.record_answer(self.path, "destino", "nas"))
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:

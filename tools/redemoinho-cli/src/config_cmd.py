@@ -299,7 +299,7 @@ def save_offered(identities):
 # --- the four steps -----------------------------------------------------------------------------
 
 def _config_step(apply):
-    """(exit status, pending) for config.yaml against the example."""
+    """(exit status, remaining) for config.yaml against the example."""
     print(t("config.section.config"))
     path = lib.config_path()
     if not path.is_file():
@@ -380,8 +380,8 @@ def _harness_step(apply):
         return 0, False
     for _level, message in issues:
         print(t("config.harness.issue", message=message))
-    pending = [level for level, _message in issues if level != "note"]
-    if not pending:
+    remaining = [level for level, _message in issues if level != "note"]
+    if not remaining:
         return 0, False
     if not apply:
         return 0, True
@@ -428,7 +428,7 @@ def security_drift():
 
 
 def _security_step(apply):
-    """(exit status, pending) for the installed security/ files against this checkout."""
+    """(exit status, remaining) for the installed security/ files against this checkout."""
     print(t("config.section.security"))
     if not lib.harness_managed():
         print(t("config.security.skipped"))
@@ -569,13 +569,13 @@ def show():
 
 
 def update(apply):
-    status, pending = 0, False
+    status, remaining = 0, False
     for step in (_config_step, _harness_step, _security_step, _profiles_step, _hooks_step,
                  links.step):
-        code, step_pending = step(apply)
+        code, step_remaining = step(apply)
         status = max(status, code)
-        pending = pending or step_pending
-    if not apply and pending:
+        remaining = remaining or step_remaining
+    if not apply and remaining:
         print(t("config.hint"))
     elif apply and status == 0:
         print(t("config.done"))

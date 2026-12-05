@@ -476,8 +476,8 @@ class HarnessRulesTest(unittest.TestCase):
 
     def test_pendencias_live_in_pending_not_tmp_nor_home(self):
         text = self.rule_text("HARNESS.md")
-        self.assertIn("pending/pendencia-<sessao>.json", text)
-        self.assertIn("pending/pendencia.log", text)
+        self.assertIn("backlog/sessao-<slug>.json", text)
+        self.assertIn("backlog/sessoes.log", text)
         self.assertNotIn("/tmp/pendencia", text)
         self.assertNotIn("pendencias/", text)
         self.assertNotIn("~/.pendencia", text)

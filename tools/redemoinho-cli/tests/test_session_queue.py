@@ -18,12 +18,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tests"))
-import pending  # noqa: E402
-import pending_core as core  # noqa: E402
-import pending_queue as queue  # noqa: E402
-import pending_tui_text as text  # noqa: E402
-from pending_fixtures import REPO, PendingFixture, write_spec, pending_app, open_session  # noqa: E402
-from pending_state import ready_to_close, session_event  # noqa: E402
+import session as sessions  # noqa: E402
+import session_core as core  # noqa: E402
+import session_queue as queue  # noqa: E402
+import session_tui_text as text  # noqa: E402
+from session_fixtures import REPO, SessionFixture, write_spec, session_app, open_session  # noqa: E402
+from session_state import ready_to_close, session_event  # noqa: E402
 
 
 def cmd(name, **extra):
@@ -117,7 +117,7 @@ class RefusalTest(unittest.TestCase):
         self.bad(spec3(review("r"), cmd("a", needs="r=talvez")), "not an option")
 
 
-class QueueFixture(PendingFixture):
+class QueueFixture(SessionFixture):
     def setUp(self):
         super().setUp()
         write_spec(self.path, spec3(
@@ -130,7 +130,7 @@ class QueueFixture(PendingFixture):
 
 class EntriesTest(QueueFixture):
     def entries(self):
-        return queue.entries(pending.read_state(self.path).state)
+        return queue.entries(sessions.read_state(self.path).state)
 
     def test_positions_status_links_and_the_next_item(self):
         first = self.entries()
@@ -142,27 +142,27 @@ class EntriesTest(QueueFixture):
         self.assertEqual(first[3]["before"], [("c", "commit")])
 
     def test_answer_discards_the_alternative_and_moves_next(self):
-        self.assertTrue(pending.record_answer(self.path, "diff", "aprovar"))
+        self.assertTrue(sessions.record_answer(self.path, "diff", "aprovar"))
         after = self.entries()
         self.assertEqual([e["id"] for e in after], ["diff", "commit", "push", "apagar"])   # refaz discarded
         self.assertEqual(after[0]["status"], "done")
         self.assertEqual([e["id"] for e in after if e["next"]], ["commit"])
-        self.assertEqual(pending.run_task(self.path, "commit", caller=lambda *a, **k: 0, pager=[], rows=0), 0)
+        self.assertEqual(sessions.run_task(self.path, "commit", caller=lambda *a, **k: 0, pager=[], rows=0), 0)
         last = self.entries()
         self.assertEqual([e["id"] for e in last if e["next"]], ["push"])      # danger is never the suggestion
         self.assertEqual(last[2]["open_before"], [])
 
     def test_a_review_is_answered_like_a_decision(self):
-        state = pending.read_state(self.path).state
+        state = sessions.read_state(self.path).state
         self.assertFalse(ready_to_close(state))
-        self.assertTrue(pending.record_answer(self.path, "diff", "pedir mudança"))
-        self.assertTrue(pending.record_answer(self.path, "diff", "talvez"))       # an open answer counts too
-        self.assertTrue(pending.read_state(self.path).state["decisions"][0]["answer_open"])
-        event = session_event(pending.read_state(self.path).state, {})
+        self.assertTrue(sessions.record_answer(self.path, "diff", "pedir mudança"))
+        self.assertTrue(sessions.record_answer(self.path, "diff", "talvez"))       # an open answer counts too
+        self.assertTrue(sessions.read_state(self.path).state["decisions"][0]["answer_open"])
+        event = session_event(sessions.read_state(self.path).state, {})
         self.assertEqual(event, ("answered", ("diff", "talvez")))
 
     def test_texts_show_position_kind_why_and_order(self):
-        state = pending.read_state(self.path).state
+        state = sessions.read_state(self.path).state
         rows = [plain(text.queue_parts(e, state)) for e in queue.entries(state)]
         self.assertTrue(rows[0].startswith("1. Revisão · pronto para você  ▶ próximo"), rows[0])
         self.assertIn("por que aqui: o resto depende do que você aprovar", rows[0])
@@ -172,19 +172,19 @@ class EntriesTest(QueueFixture):
         self.assertIn("Próximo na fila: Revisar diff.", plain(text.session_parts(state)))
 
     def test_plain_text_and_check_list_the_queue_in_order(self):
-        out = pending.plain_text(pending.discover(self.dir))
+        out = sessions.plain_text(sessions.discover(self.dir))
         self.assertIn("1. [Revisão] [SEGURANÇA] Revisar diff: pronto para você  ▶ próximo", out)
         self.assertIn("diff: git -c core.fsmonitor=false --no-pager diff --no-ext-diff --no-textconv HEAD -- src/",
                       out)
         buf = io.StringIO()
         with redirect_stdout(buf):
-            self.assertEqual(pending.check(self.path), 0)
+            self.assertEqual(sessions.check(self.path), 0)
         self.assertIn("1 decisão(ões), 1 revisão(ões), 3 comando(s)", buf.getvalue())
         self.assertIn("Ordem da fila: 1. Revisar diff · 2. Commit", buf.getvalue())
 
 
 @unittest.skipUnless(shutil.which("git"), "git not installed")
-class DiffTest(PendingFixture):
+class DiffTest(SessionFixture):
     """The diff comes from a real repository: tracked changes and new files, or a ref range."""
 
     def git(self, *argv):
@@ -208,7 +208,7 @@ class DiffTest(PendingFixture):
 
     def test_uncommitted_changes_and_new_files(self):
         self.write()
-        body, folder = core.review_diff(pending.load(self.path), self.dir, "diff")
+        body, folder = core.review_diff(sessions.load(self.path), self.dir, "diff")
         self.assertEqual(folder, str(self.repo))
         self.assertIn("-um", body)
         self.assertIn("+dois", body)
@@ -217,7 +217,7 @@ class DiffTest(PendingFixture):
     def test_a_ref_range(self):
         self.git("commit", "-qam", "segundo")
         self.write(ref="HEAD~1..HEAD")
-        body, _ = core.review_diff(pending.load(self.path), self.dir, "diff")
+        body, _ = core.review_diff(sessions.load(self.path), self.dir, "diff")
         self.assertIn("+dois", body)
         self.assertNotIn("arquivo novo", body)
 
@@ -230,34 +230,34 @@ class DiffTest(PendingFixture):
             seen.append((shown.read_text(encoding="utf-8"), oct(shown.stat().st_mode & 0o777)))
             return 0
 
-        self.assertEqual(pending.show_diff(self.path, "diff", page=page, pager=["less"]), 0)
+        self.assertEqual(sessions.show_diff(self.path, "diff", page=page, pager=["less"]), 0)
         self.assertIn("+dois", seen[0][0])
         self.assertEqual(seen[0][1], "0o600")
         self.assertEqual([p.name for p in self.dir.iterdir() if p.name.startswith(".diff-")], [])
-        self.assertEqual(pending.show_diff(self.path, "nada", page=page, pager=["less"]), 2)
+        self.assertEqual(sessions.show_diff(self.path, "nada", page=page, pager=["less"]), 2)
 
     def test_the_repository_config_cannot_run_a_program(self):
         marker = self.dir.parent / "ran"
         self.git("config", "diff.external", f"touch {marker}")
         self.git("config", "core.fsmonitor", f"touch {marker}")
         self.write()
-        core.review_diff(pending.load(self.path), self.dir, "diff")
+        core.review_diff(sessions.load(self.path), self.dir, "diff")
         self.assertFalse(marker.exists())
 
 
 class ExampleTest(unittest.TestCase):
     def test_the_harness_example_is_a_valid_queue_with_every_kind(self):
-        data = json.loads((REPO / "docs" / "harness" / "pendencia.example.json").read_text(encoding="utf-8"))
+        data = json.loads((REPO / "docs" / "harness" / "sessao.example.json").read_text(encoding="utf-8"))
         spec = core.parse(data)
         self.assertEqual(data["schema"], 3)
         self.assertEqual({q["kind"] for q in spec["queue"]}, {"decision", "command", "review"})
 
 
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
 class ReviewScreenTest(QueueFixture):
     def test_d_shows_the_diff_and_enter_approves(self):
-        import pending_tui
-        app = pending_app()
+        import session_tui
+        app = session_app()
         shown = []
         app.show_diff = lambda path, key: shown.append(key)
 
