@@ -1,0 +1,82 @@
+"""The command line wires pins, import and validation, with exit codes the CI can read."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from helpers import MODEL, STIX, TOOL, deps_text, sha256
+
+import cli
+
+
+def run(*argv: str) -> tuple[int, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = cli.main(list(argv))
+    return code, out.getvalue() + err.getvalue()
+
+
+class Cli(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        data = STIX.read_bytes()
+        src = self.base / "src"
+        src.mkdir()
+        (src / "minimal-attack.json").write_bytes(data)
+        self.deps = self.base / "deps.txt"
+        self.deps.write_text(deps_text(sha256(data)), encoding="utf-8")
+        self.catalog = self.base / "catalog"
+        code, _ = run("--deps", str(self.deps), "import", "--source", str(src),
+                      "--out", str(self.catalog))
+        self.assertEqual(code, 0)
+        # The fixture catalog stands in for the enterprise domain of this run.
+        (self.catalog / "minimal-attack").rename(self.catalog / "enterprise-attack")
+        self.model = self.base / "model"
+        shutil.copytree(MODEL, self.model)
+        self.example = self.model / "enterprise-attack" / "T9001.yaml"
+        self.src = src
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def validate(self) -> tuple[int, str]:
+        return run("--deps", str(self.deps), "validate", "--catalog", str(self.catalog),
+                   "--model", str(self.model), "--sources", str(TOOL / "state-sources.yaml"))
+
+    def test_import_check_is_clean_after_import(self):
+        (self.catalog / "enterprise-attack").rename(self.catalog / "minimal-attack")
+        code, out = run("--deps", str(self.deps), "import", "--source", str(self.src),
+                        "--out", str(self.catalog), "--check")
+        self.assertEqual((code, out), (0, ""))
+
+    def test_validate_accepts_the_example(self):
+        self.assertEqual(self.validate(), (0, "ok: inventário de estado e modelo válidos\n"))
+
+    def test_validate_flags_unknown_state_source(self):
+        text = self.example.read_text(encoding="utf-8")
+        self.example.write_text(text.replace("id: cloudflare-dns", "id: no-such-source"), "utf-8")
+        code, out = self.validate()
+        self.assertEqual(code, 1)
+        self.assertIn("fonte de estado desconhecida: no-such-source", out)
+
+    def test_validate_flags_file_name(self):
+        self.example.rename(self.example.with_name("T9009.yaml"))
+        code, out = self.validate()
+        self.assertEqual(code, 1)
+        self.assertIn("T9001.yaml", out)
+
+    def test_bad_deps_file_exits_1(self):
+        self.deps.write_text("x\n", encoding="utf-8")
+        code, out = run("--deps", str(self.deps), "validate")
+        self.assertEqual(code, 1)
+        self.assertIn("erro:", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

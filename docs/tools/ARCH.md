@@ -48,6 +48,8 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 - `tools/redemoinho-cli` fala com a ferramenta de sessão (Claude Code, OpenCode ou Codex) pelo adaptador; toda
   diferença entre agentes passa por ele.
 - `tools/secrets` lê e escreve o cofre cifrado do `dotfiles/`; é a exceção de caminho declarada.
+- `tools/threat-model` baixa, só no `fetch` e só pelas URLs fixadas em `deps/mitre-attack.txt`, o STIX do
+  ATT&CK para `frameworks/` (não versionado); o resto da ferramenta não usa rede.
 
 ## Caminhos-chave
 
@@ -60,5 +62,6 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | `tools/model3d/` | objetos 3D: `viewer/` (página do `redemoinho 3d`, `vendor/three` pinado, tokens da marca por CSS) `export.py` (nome, cor, metal e GLB a partir de build123d) e `check.py` (o spec JSON como teste: tamanhos, distâncias, interferência e z-fighting); guia em `docs/tools/model3d.md` |
 | `tools/desktop-vm/` | VM vitrine (Arch + Sway) para Windows/macOS; lê `dotfiles/` e `brand/` como dado, sem root no host |
 | `tools/secrets/` | escrita do cofre cifrado |
+| `tools/threat-model/` | modelo de ameaça: `cli.py` (`fetch`, `import`, `validate`), pacote `threatmodel/`, catálogo gerado em `catalog/`, inventário `state-sources.yaml`; guia em `docs/tools/threat-model.md` |
 | `tools/deploy-kit/` | motor de deploy LEGADO (pacote `deploy_kit`) usado por `hosts/`; o Ansible (`redemoinho deploy`) o substitui e a pasta sai do repo depois |
 | `tools/<pasta>/tests/` | suíte da ferramenta, quando existe |

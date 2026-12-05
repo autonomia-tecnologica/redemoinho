@@ -1,0 +1,741 @@
+# Gerado por tools/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+tactic:
+  id: TA0042
+  name: Resource Development
+  shortname: resource-development
+  url: https://attack.mitre.org/tactics/TA0042
+techniques:
+- id: T1583
+  name: Acquire Infrastructure
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0895
+  data_components:
+  - DC0096
+  - DC0101
+  - DC0103
+  - DC0104
+  - DC0106
+  url: https://attack.mitre.org/techniques/T1583
+- id: T1583.001
+  name: Domains
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0892
+  data_components:
+  - DC0096
+  - DC0101
+  - DC0103
+  url: https://attack.mitre.org/techniques/T1583/001
+- id: T1583.002
+  name: DNS Server
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0862
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1583/002
+- id: T1583.003
+  name: Virtual Private Server
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0838
+  data_components:
+  - DC0104
+  - DC0106
+  url: https://attack.mitre.org/techniques/T1583/003
+- id: T1583.004
+  name: Server
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0871
+  data_components:
+  - DC0104
+  - DC0106
+  url: https://attack.mitre.org/techniques/T1583/004
+- id: T1583.005
+  name: Botnet
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0837
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1583/005
+- id: T1583.006
+  name: Web Services
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0896
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1583/006
+- id: T1583.007
+  name: Serverless
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0829
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1583/007
+- id: T1583.008
+  name: Malvertising
+  parent: T1583
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0836
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1583/008
+- id: T1584
+  name: Compromise Infrastructure
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0885
+  data_components:
+  - DC0096
+  - DC0101
+  - DC0103
+  - DC0104
+  - DC0106
+  url: https://attack.mitre.org/techniques/T1584
+- id: T1584.001
+  name: Domains
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0863
+  data_components:
+  - DC0096
+  - DC0101
+  - DC0103
+  url: https://attack.mitre.org/techniques/T1584/001
+- id: T1584.002
+  name: DNS Server
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0891
+  data_components:
+  - DC0096
+  - DC0103
+  url: https://attack.mitre.org/techniques/T1584/002
+- id: T1584.003
+  name: Virtual Private Server
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0854
+  data_components:
+  - DC0104
+  - DC0106
+  url: https://attack.mitre.org/techniques/T1584/003
+- id: T1584.004
+  name: Server
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0874
+  data_components:
+  - DC0104
+  - DC0106
+  url: https://attack.mitre.org/techniques/T1584/004
+- id: T1584.005
+  name: Botnet
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0883
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1584/005
+- id: T1584.006
+  name: Web Services
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0882
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1584/006
+- id: T1584.007
+  name: Serverless
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0864
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1584/007
+- id: T1584.008
+  name: Network Devices
+  parent: T1584
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0859
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1584/008
+- id: T1585
+  name: Establish Accounts
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0873
+  data_components:
+  - DC0052
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1585
+- id: T1585.001
+  name: Social Media Accounts
+  parent: T1585
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0851
+  data_components:
+  - DC0052
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1585/001
+- id: T1585.002
+  name: Email Accounts
+  parent: T1585
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0835
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1585/002
+- id: T1585.003
+  name: Cloud Accounts
+  parent: T1585
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0846
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1585/003
+- id: T1586
+  name: Compromise Accounts
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0876
+  data_components:
+  - DC0052
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1586
+- id: T1586.001
+  name: Social Media Accounts
+  parent: T1586
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0870
+  data_components:
+  - DC0052
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1586/001
+- id: T1586.002
+  name: Email Accounts
+  parent: T1586
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0861
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1586/002
+- id: T1586.003
+  name: Cloud Accounts
+  parent: T1586
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0879
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1586/003
+- id: T1587
+  name: Develop Capabilities
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0853
+  data_components:
+  - DC0003
+  - DC0011
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1587
+- id: T1587.001
+  name: Malware
+  parent: T1587
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0872
+  data_components:
+  - DC0003
+  - DC0011
+  url: https://attack.mitre.org/techniques/T1587/001
+- id: T1587.002
+  name: Code Signing Certificates
+  parent: T1587
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0833
+  data_components:
+  - DC0003
+  url: https://attack.mitre.org/techniques/T1587/002
+- id: T1587.003
+  name: Digital Certificates
+  parent: T1587
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0844
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1587/003
+- id: T1587.004
+  name: Exploits
+  parent: T1587
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0894
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1587/004
+- id: T1588
+  name: Obtain Capabilities
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0850
+  data_components:
+  - DC0003
+  - DC0011
+  - DC0093
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1588
+- id: T1588.001
+  name: Malware
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0845
+  data_components:
+  - DC0003
+  - DC0011
+  url: https://attack.mitre.org/techniques/T1588/001
+- id: T1588.002
+  name: Tool
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0852
+  data_components:
+  - DC0003
+  url: https://attack.mitre.org/techniques/T1588/002
+- id: T1588.003
+  name: Code Signing Certificates
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0875
+  data_components:
+  - DC0003
+  url: https://attack.mitre.org/techniques/T1588/003
+- id: T1588.004
+  name: Digital Certificates
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0848
+  data_components:
+  - DC0093
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1588/004
+- id: T1588.005
+  name: Exploits
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0827
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1588/005
+- id: T1588.006
+  name: Vulnerabilities
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0808
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1588/006
+- id: T1588.007
+  name: Artificial Intelligence
+  parent: T1588
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0842
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1588/007
+- id: T1608
+  name: Stage Capabilities
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0839
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608
+- id: T1608.001
+  name: Upload Malware
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0824
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608/001
+- id: T1608.002
+  name: Upload Tool
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0834
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608/002
+- id: T1608.003
+  name: Install Digital Certificate
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0840
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608/003
+- id: T1608.004
+  name: Drive-by Target
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0825
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608/004
+- id: T1608.005
+  name: Link Target
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0893
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608/005
+- id: T1608.006
+  name: SEO Poisoning
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0881
+  data_components:
+  - DC0104
+  url: https://attack.mitre.org/techniques/T1608/006
+- id: T1608.007
+  name: AI Result Poisoning
+  parent: T1608
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0922
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1608/007
+- id: T1650
+  name: Acquire Access
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0884
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1650
+- id: T1683
+  name: Generate Content
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0916
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1683
+- id: T1683.001
+  name: Written Content
+  parent: T1683
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0917
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1683/001
+- id: T1683.002
+  name: Audio-Visual Content
+  parent: T1683
+  tactics:
+  - TA0042
+  platforms:
+  - PRE
+  mitigations:
+  - M1056
+  detection_strategies:
+  - DET0918
+  data_components: []
+  url: https://attack.mitre.org/techniques/T1683/002

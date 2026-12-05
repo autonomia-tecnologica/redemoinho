@@ -1,0 +1,929 @@
+# Gerado por tools/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+tactic:
+  id: TA0007
+  name: Discovery
+  shortname: discovery
+  url: https://attack.mitre.org/tactics/TA0007
+techniques:
+- id: T1007
+  name: System Service Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0483
+  data_components:
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1007
+- id: T1010
+  name: Application Window Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0097
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1010
+- id: T1012
+  name: Query Registry
+  tactics:
+  - TA0007
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0209
+  data_components:
+  - DC0032
+  - DC0063
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1012
+- id: T1016
+  name: System Network Configuration Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0195
+  data_components:
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1016
+- id: T1016.001
+  name: Internet Connection Discovery
+  parent: T1016
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0357
+  data_components:
+  - DC0029
+  - DC0032
+  - DC0064
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1016/001
+- id: T1016.002
+  name: Wi-Fi Discovery
+  parent: T1016
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0464
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1016/002
+- id: T1018
+  name: Remote System Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0574
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1018
+- id: T1033
+  name: System Owner/User Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0093
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1033
+- id: T1040
+  name: Network Sniffing
+  tactics:
+  - TA0006
+  - TA0007
+  platforms:
+  - IaaS
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1030
+  - M1032
+  - M1041
+  detection_strategies:
+  - DET0314
+  data_components:
+  - DC0002
+  - DC0032
+  - DC0060
+  - DC0064
+  - DC0069
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1040
+- id: T1046
+  name: Network Service Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Containers
+  - IaaS
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1030
+  - M1031
+  - M1042
+  detection_strategies:
+  - DET0376
+  data_components:
+  - DC0032
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1046
+- id: T1049
+  name: System Network Connections Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0320
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0064
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1049
+- id: T1057
+  name: Process Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0034
+  data_components:
+  - DC0032
+  - DC0034
+  - DC0035
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1057
+- id: T1069
+  name: Permission Groups Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Containers
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0179
+  data_components:
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1069
+- id: T1069.001
+  name: Local Groups
+  parent: T1069
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0114
+  data_components:
+  - DC0032
+  url: https://attack.mitre.org/techniques/T1069/001
+- id: T1069.002
+  name: Domain Groups
+  parent: T1069
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0360
+  data_components:
+  - DC0032
+  - DC0064
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1069/002
+- id: T1069.003
+  name: Cloud Groups
+  parent: T1069
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  - SaaS
+  mitigations: []
+  detection_strategies:
+  - DET0251
+  data_components:
+  - DC0064
+  - DC0099
+  - DC0105
+  url: https://attack.mitre.org/techniques/T1069/003
+- id: T1082
+  name: System Information Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0525
+  data_components:
+  - DC0032
+  - DC0063
+  - DC0064
+  - DC0075
+  url: https://attack.mitre.org/techniques/T1082
+- id: T1083
+  name: File and Directory Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0370
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1083
+- id: T1087
+  name: Account Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1028
+  detection_strategies:
+  - DET0587
+  data_components:
+  - DC0013
+  - DC0029
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0083
+  - DC0099
+  url: https://attack.mitre.org/techniques/T1087
+- id: T1087.001
+  name: Local Account
+  parent: T1087
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1028
+  detection_strategies:
+  - DET0303
+  data_components:
+  - DC0013
+  - DC0032
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1087/001
+- id: T1087.002
+  name: Domain Account
+  parent: T1087
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1028
+  detection_strategies:
+  - DET0129
+  data_components:
+  - DC0032
+  - DC0064
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1087/002
+- id: T1087.003
+  name: Email Account
+  parent: T1087
+  tactics:
+  - TA0007
+  platforms:
+  - Office Suite
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0229
+  data_components:
+  - DC0002
+  - DC0013
+  - DC0032
+  - DC0038
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1087/003
+- id: T1087.004
+  name: Cloud Account
+  parent: T1087
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1018
+  - M1047
+  detection_strategies:
+  - DET0386
+  data_components:
+  - DC0002
+  - DC0013
+  - DC0038
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1087/004
+- id: T1120
+  name: Peripheral Device Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0491
+  data_components:
+  - DC0032
+  - DC0035
+  - DC0054
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1120
+- id: T1124
+  name: System Time Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0151
+  data_components:
+  - DC0001
+  - DC0002
+  - DC0005
+  - DC0016
+  - DC0021
+  - DC0032
+  - DC0034
+  - DC0035
+  - DC0039
+  - DC0061
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1124
+- id: T1135
+  name: Network Share Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1028
+  detection_strategies:
+  - DET0182
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0048
+  - DC0064
+  - DC0078
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1135
+- id: T1201
+  name: Password Policy Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Linux
+  - Network Devices
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1027
+  detection_strategies:
+  - DET0161
+  data_components:
+  - DC0013
+  - DC0032
+  - DC0064
+  - DC0071
+  url: https://attack.mitre.org/techniques/T1201
+- id: T1217
+  name: Browser Information Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0013
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1217
+- id: T1482
+  name: Domain Trust Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Windows
+  mitigations:
+  - M1030
+  - M1047
+  detection_strategies:
+  - DET0007
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0035
+  - DC0064
+  - DC0071
+  url: https://attack.mitre.org/techniques/T1482
+- id: T1497
+  name: Virtualization/Sandbox Evasion
+  tactics:
+  - TA0005
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0046
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1497
+- id: T1497.001
+  name: System Checks
+  parent: T1497
+  tactics:
+  - TA0005
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0168
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0035
+  url: https://attack.mitre.org/techniques/T1497/001
+- id: T1497.002
+  name: User Activity Based Checks
+  parent: T1497
+  tactics:
+  - TA0005
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0420
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0035
+  - DC0055
+  - DC0064
+  - DC0088
+  url: https://attack.mitre.org/techniques/T1497/002
+- id: T1497.003
+  name: Time Based Checks
+  parent: T1497
+  tactics:
+  - TA0005
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0141
+  data_components:
+  - DC0016
+  - DC0021
+  - DC0032
+  - DC0059
+  url: https://attack.mitre.org/techniques/T1497/003
+- id: T1518
+  name: Software Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0392
+  data_components:
+  - DC0032
+  - DC0038
+  - DC0064
+  - DC0083
+  url: https://attack.mitre.org/techniques/T1518
+- id: T1518.001
+  name: Security Software Discovery
+  parent: T1518
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0016
+  data_components:
+  - DC0016
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1518/001
+- id: T1518.002
+  name: Backup Software Discovery
+  parent: T1518
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0088
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0063
+  url: https://attack.mitre.org/techniques/T1518/002
+- id: T1526
+  name: Cloud Service Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  - SaaS
+  mitigations: []
+  detection_strategies:
+  - DET0402
+  data_components:
+  - DC0013
+  - DC0067
+  - DC0083
+  url: https://attack.mitre.org/techniques/T1526
+- id: T1538
+  name: Cloud Service Dashboard
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Identity Provider
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1018
+  detection_strategies:
+  - DET0291
+  data_components:
+  - DC0002
+  - DC0027
+  - DC0038
+  - DC0067
+  url: https://attack.mitre.org/techniques/T1538
+- id: T1580
+  name: Cloud Infrastructure Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  mitigations:
+  - M1018
+  detection_strategies:
+  - DET0169
+  data_components:
+  - DC0017
+  - DC0075
+  - DC0086
+  url: https://attack.mitre.org/techniques/T1580
+- id: T1613
+  name: Container and Resource Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Containers
+  mitigations:
+  - M1018
+  - M1030
+  - M1035
+  detection_strategies:
+  - DET0490
+  data_components:
+  - DC0037
+  - DC0091
+  url: https://attack.mitre.org/techniques/T1613
+- id: T1614
+  name: System Location Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0043
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0064
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1614
+- id: T1614.001
+  name: System Language Discovery
+  parent: T1614
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0565
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0050
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1614/001
+- id: T1615
+  name: Group Policy Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Windows
+  mitigations: []
+  detection_strategies:
+  - DET0055
+  data_components:
+  - DC0032
+  - DC0064
+  - DC0071
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1615
+- id: T1619
+  name: Cloud Storage Object Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - IaaS
+  mitigations:
+  - M1018
+  detection_strategies:
+  - DET0578
+  data_components:
+  - DC0017
+  - DC0025
+  url: https://attack.mitre.org/techniques/T1619
+- id: T1622
+  name: Debugger Evasion
+  tactics:
+  - TA0005
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0371
+  data_components:
+  - DC0021
+  - DC0032
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1622
+- id: T1652
+  name: Device Driver Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0579
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0063
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1652
+- id: T1654
+  name: Log Enumeration
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  detection_strategies:
+  - DET0255
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1654
+- id: T1673
+  name: Virtual Machine Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0199
+  data_components:
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1673
+- id: T1680
+  name: Local Storage Discovery
+  tactics:
+  - TA0007
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0188
+  data_components:
+  - DC0002
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1680

@@ -24,6 +24,7 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 | `redemoinho-cli/` | `redemoinho`, a CLI única do ambiente: harness e hooks, doctor, backlog, tema, status line do Claude e completion, mais a allowlist de comandos externos (`atchi`) em `commands.json`; a config mora em `~/.config/ai-workspace/config.yaml` |
 | [`model3d/`](model3d.md) | objetos 3D: o visualizador do `redemoinho 3d <arquivo.glb>` (peças ligáveis, cor, wireframe, corte, medida em cm; recarrega sozinho) `export.py` e `check.py`: a IA gera o GLB em build123d e o `spec.json` do objeto é o teste (tamanho, folga, interferência e z-fighting) |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `instance/dotfiles/secrets.enc.yaml` |
+| [`threat-model/`](threat-model.md) | modelo de ameaça determinístico em MITRE ATT&CK: baixa o STIX fixado em `deps/mitre-attack.txt` para `frameworks/` (`make threat-model-fetch`), gera o catálogo por tática (`make threat-model-catalog`) e valida o inventário de estado e as regras por técnica |
 | `web-test/` | `web_test.py`: abre página em Chromium headless com perfil temporário isolado, sem tocar no perfil, cache ou chaveiro do desktop; `--dump-dom` e `--screenshot` |
 
 As ferramentas pessoais que saíram do núcleo (mídia, fotos, música, karaokê e afins) moram no
