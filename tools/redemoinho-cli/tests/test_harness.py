@@ -47,6 +47,13 @@ itens:
     tipo: lembrete
     alvo: "Write|Edit|NotebookEdit"
     failure: "open"
+
+  - id: F15
+    regra: "Dispatch a subagent only for a refined and reserved backlog item"
+    texto: HARNESS.md
+    tipo: hook
+    alvo: "Task|Agent"
+    falha: "fechar"
 """
 HARNESS_POLICY_NO_F07 = """\
 versao: 1
@@ -102,8 +109,13 @@ class HarnessTest(unittest.TestCase):
         self.harness = self.root / "harness"
         self.state = self.root / "state"
         self.outside = self.root / "outside"
-        for folder in (self.home, self.harness / "regras", self.state, self.outside):
+        self.repo = self.root / "repo"
+        for folder in (self.home, self.harness / "regras", self.state, self.outside, self.repo):
             folder.mkdir(parents=True)
+        # The dispatch gate stops at the git root: the repo has one, the free folder has another
+        # one without a BACKLOG.md, so it must pass.
+        (self.root / ".git").mkdir()
+        (self.repo / ".git").mkdir()
         (self.harness / "CLAUDE.md").write_text(CLAUDE_MD, encoding="utf-8")
         (self.harness / "regras" / "agents.md").write_text(AGENTS_MD, encoding="utf-8")
         (self.harness / "regras" / "conversation.md").write_text("# Conversation\n", encoding="utf-8")
@@ -116,7 +128,7 @@ class HarnessTest(unittest.TestCase):
 
     def env(self):
         env = dict(os.environ, HOME=str(self.home), AT_HARNESS_DIR=str(self.harness),
-                   AT_HARNESS_STATE=str(self.state))
+                   AT_HARNESS_STATE=str(self.state), REDEMOINHO_SESSION="sess-a")
         env.pop("WS_PYTHON", None)   # the launcher exports it; a set value changes the rendered hook command
         return env
 
@@ -149,6 +161,23 @@ class HarnessTest(unittest.TestCase):
                    "tool_input": {"file_path": str(self.outside / "file.txt")}}
         payload.update(extra)
         return payload
+
+    def backlog_item(self, item_id=7, status="ready", session="sess-a"):
+        lines = [f"### {item_id}. Tarefa", "- Descrição: uma tarefa", "- Categoria: HARNESS.md",
+                 "- Tipo: feature", "- Pilar: harness", "- Prioridade: P0", f"- Status: {status}"]
+        if session:
+            lines.append(f"- Sessão: {session}")
+        return "\n".join(lines)
+
+    def write_backlog(self, *items):
+        text = "Formato: 2\nPróximo id: 99\n\n## Refinadas\n\n" + "\n\n".join(items) + "\n"
+        (self.repo / "BACKLOG.md").write_text(text, encoding="utf-8")
+
+    def task(self, prompt, subagent_type="general-purpose", tool="Task", cwd=None):
+        return {"hook_event_name": "PreToolUse", "session_id": "sess-1", "tool_name": tool,
+                "cwd": str(cwd or self.repo),
+                "tool_input": {"description": "tarefa", "prompt": prompt,
+                               "subagent_type": subagent_type}}
 
     def decision(self, payload):
         _, output = self.hook_output(payload)
@@ -218,6 +247,71 @@ class HarnessTest(unittest.TestCase):
     def test_subagent_is_exempt_from_the_gate(self):
         specific = self.decision(self.write(agent_id="agent-1"))
         self.assertEqual(specific, {})
+
+    # 5a: dispatch gate (F15) --------------------------------------------------------------------
+    def test_dispatch_without_an_item_is_denied(self):
+        self.write_backlog(self.backlog_item())
+        specific = self.decision(self.task("Implemente a tarefa."))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+        self.assertIn("não cita item", specific.get("permissionDecisionReason", ""))
+
+    def test_dispatch_of_an_unrefined_item_is_denied(self):
+        self.write_backlog(self.backlog_item(status="blocked: decisão X"))
+        specific = self.decision(self.task("Implemente o item #7."))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+        self.assertIn("#7", specific.get("permissionDecisionReason", ""))
+        self.assertIn("não está refinado", specific.get("permissionDecisionReason", ""))
+
+    def test_dispatch_of_another_sessions_item_is_denied(self):
+        self.write_backlog(self.backlog_item(session="sess-b"))
+        specific = self.decision(self.task("item 7"))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+        self.assertIn("sess-b", specific.get("permissionDecisionReason", ""))
+
+    def test_dispatch_of_an_unreserved_item_is_denied(self):
+        self.write_backlog(self.backlog_item(session=""))
+        specific = self.decision(self.task("#7"))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+        self.assertIn("não está reservado", specific.get("permissionDecisionReason", ""))
+
+    def test_dispatch_of_a_missing_item_is_denied(self):
+        self.write_backlog(self.backlog_item())
+        specific = self.decision(self.task("#99"))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+        self.assertIn("#99", specific.get("permissionDecisionReason", ""))
+
+    def test_dispatch_of_a_ready_reserved_item_passes(self):
+        self.write_backlog(self.backlog_item())
+        for prompt in ("#7", "item 7", "item #7"):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(self.decision(self.task(prompt)), {})
+
+    def test_dispatch_gates_the_agent_tool_too(self):
+        self.write_backlog(self.backlog_item())
+        specific = self.decision(self.task("Implemente.", tool="Agent"))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+
+    def test_read_only_subagents_are_exempt(self):
+        self.write_backlog(self.backlog_item())
+        for subagent_type in ("Explore", "Plan"):
+            with self.subTest(subagent_type=subagent_type):
+                self.assertEqual(self.decision(self.task("Busque onde fica X.",
+                                                          subagent_type=subagent_type)), {})
+
+    def test_dispatch_without_a_backlog_passes(self):
+        self.assertEqual(self.decision(self.task("Busque X.", cwd=self.outside)), {})
+
+    def test_removing_f15_disables_the_dispatch_gate(self):
+        self.write_backlog(self.backlog_item())
+        self.write_harness(HARNESS_POLICY_NO_F07)
+        self.assertEqual(self.decision(self.task("Implemente.")), {})
+
+    def test_dispatch_gate_fails_closed_on_unreadable_rules(self):
+        self.write_backlog(self.backlog_item())
+        (self.harness / "enforced.yaml").unlink()
+        specific = self.decision(self.task("Implemente."))
+        self.assertEqual(specific.get("permissionDecision"), "deny")
+        self.assertIn("falha fechada", specific.get("permissionDecisionReason", ""))
 
     # 5b --------------------------------------------------------------------------------------
     def test_harness_md_path_is_in_reminder_and_denial(self):
@@ -396,7 +490,8 @@ class HarnessTest(unittest.TestCase):
         for event in ("SessionStart", "UserPromptSubmit"):
             self.assertEqual(hooks[event][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
         self.assertEqual(hooks["PostToolUse"][0]["matcher"], "Read")
-        self.assertEqual(hooks["PreToolUse"][0]["matcher"], "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash")
+        self.assertEqual(hooks["PreToolUse"][0]["matcher"],
+                         "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash|Task|Agent")
         self.assertEqual(hooks["PostToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
         self.assertEqual(hooks["PreToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
 
@@ -438,7 +533,7 @@ class YamlSubsetTest(unittest.TestCase):
             sys.path.pop(0)
         document = gate.yaml_loads(textwrap.dedent(HARNESS_POLICY))
         self.assertEqual(document["versao"], 1)
-        self.assertEqual([item["id"] for item in document["itens"]], ["F03", "F05", "F07"])
+        self.assertEqual([item["id"] for item in document["itens"]], ["F03", "F05", "F07", "F15"])
         self.assertEqual(document["itens"][1]["padrao"], ["**/.env", "**/*.pem"])
         self.assertEqual(document["itens"][2]["alvo"], "Write|Edit|NotebookEdit")
 

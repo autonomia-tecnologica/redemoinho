@@ -179,7 +179,9 @@ class AskGateTest(unittest.TestCase):
     def test_render_registers_the_ask_matcher_next_to_the_write_gate(self):
         settings = json.loads(REPO_SETTINGS.read_text(encoding="utf-8"))
         pre = settings["hooks"]["PreToolUse"]
-        self.assertEqual([entry["matcher"] for entry in pre], ["Write|Edit|NotebookEdit|Read|Glob|Grep|Bash", "AskUserQuestion"])
+        self.assertEqual([entry["matcher"] for entry in pre],
+                         ["Write|Edit|NotebookEdit|Read|Glob|Grep|Bash|Task|Agent",
+                          "AskUserQuestion"])
         self.assertEqual(pre[1]["hooks"][0]["command"], PRODUCTION_COMMAND)
 
 

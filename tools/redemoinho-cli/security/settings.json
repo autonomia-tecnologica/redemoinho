@@ -19,7 +19,7 @@
             "type": "command"
           }
         ],
-        "matcher": "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash"
+        "matcher": "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash|Task|Agent"
       },
       {
         "hooks": [

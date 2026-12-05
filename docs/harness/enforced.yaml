@@ -167,6 +167,18 @@ itens:
     lacunas: "OpenCode sem bloco `sandbox`, sem hook de gate (F07 fecha só no Claude), sem Glob/Grep por caminho e sem deny de Bash por caminho de freio"
     aplicacao: "pendente: gerado pela CLI `redemoinho` (`harness update`); conferir `sudo true` e `ssh nas` negados numa sessão OpenCode real"
 
+  - id: F15
+    regra: "Despachar subagente exige item do backlog existente, refinado (`Status: ready`) e reservado (`Sessão:`) para a sessão"
+    texto: HARNESS.md
+    tipo: hook
+    evento: "antes da chamada de subagente"
+    alvo: "Task|Agent"
+    acao: "recusar quando o prompt não cita `#N` ou `item N` de item existente com `Status: ready` e `Sessão:` desta sessão; exceção explícita: `subagent_type` Explore ou Plan, que são read-only"
+    falha: "fechar"
+    parametro: "prompt com `#N` ou `item N`; sessão em REDEMOINHO_SESSION; o BACKLOG.md é o mais próximo acima do cwd"
+    aplicacao: "aplicado: hook PreToolUse Task|Agent no gate.py, renderizado nas settings geradas; a pessoa confirma com `redemoinho harness update`"
+    lacunas: "OpenCode e Codex não têm o mesmo hook de pré-chamada; o freio vale só no Claude Code. Sem REDEMOINHO_SESSION o hook exige reserva, mas não distingue a sessão; sem BACKLOG.md acima do cwd ele deixa passar."
+
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
 listas:
