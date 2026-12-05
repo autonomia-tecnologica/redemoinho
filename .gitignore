@@ -42,3 +42,7 @@ services/netmap/app/index.html
 
 # Cópia pessoal solta: o ~/.zshrc vem de instance/dotfiles/home/.zshrc (item 344)
 /dotfiles/home/.zshrc
+
+# Frameworks baixados (ATT&CK em STIX, ~60 MB), uma pasta por fonte, como no repo metodologia;
+# vêm de pacote declarado em deps/ e nunca são versionados.
+/frameworks/
