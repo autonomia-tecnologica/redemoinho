@@ -36,7 +36,7 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
-- `torrents-mount` (sshfs dos downloads do NAS em `/home/exemplo/Torrents`) e `transmission-tunnel` (túnel SSH
+- `torrents-mount` (sshfs dos downloads do NAS em `<montagem-da-midia>/Torrents`) e `transmission-tunnel` (túnel SSH
   `127.0.0.1:9091` até o RPC do Transmission do NAS, que o Tremotesf usa) saíram daqui: são mídia e moram no repo de
   extras, em `extras/media/services/media/systemd/`. O ansible liga pela lista `desktop_services_user` da instância.
   O desktop não baixa torrent nenhum. As duas e a `backup-mount` param depois de 5 falhas em 10 min

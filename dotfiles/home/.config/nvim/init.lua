@@ -3,16 +3,25 @@
 -- before the ltex setup below). Needs `ltex-ls-plus` on PATH
 -- (AUR: ltex-ls-plus-bin). Native LSP API, no plugins (nvim >= 0.11).
 
--- User data (dictionary, disabled rules, hidden false positives) lives in
--- ltex/<kind>.<lang>.txt next to this file, one entry per line, and is versioned
--- in dotfiles/. LTeX hands "add to dictionary" & co. to the *client* as commands, so
--- we implement them: append to the file, update the live settings, notify.
+-- User data (dictionary, disabled rules) lives in ltex/<kind>.<lang>.txt next to this
+-- file, one entry per line, and is versioned in dotfiles/. LTeX hands "add to dictionary"
+-- & co. to the *client* as commands, so we implement them: append to the file, update the
+-- live settings, notify.
 local langs = { "pt-BR", "en-US" }
 local kinds = { "dictionary", "disabledRules", "hiddenFalsePositives" }
 -- resolve() follows the init.lua symlink back into the repo, so writes land there.
-local dir = vim.fn.fnamemodify(vim.fn.resolve(vim.fn.stdpath("config") .. "/init.lua"), ":h") .. "/ltex"
+local repo_init = vim.fn.resolve(vim.fn.stdpath("config") .. "/init.lua")
+local dir = vim.fn.fnamemodify(repo_init, ":h") .. "/ltex"
+-- Hidden false positives quote sentences of the owner's texts, so they live in the
+-- private instance (instance/, outside the public repo), never in dotfiles/.
+local private_dir = vim.fn.fnamemodify(repo_init, ":h:h:h:h:h")
+  .. "/instance/dotfiles/home/.config/nvim/ltex"
 
-local function file(kind, lang) return ("%s/%s.%s.txt"):format(dir, kind, lang) end
+local function dir_of(kind)
+  return kind == "hiddenFalsePositives" and private_dir or dir
+end
+
+local function file(kind, lang) return ("%s/%s.%s.txt"):format(dir_of(kind), kind, lang) end
 
 local function load()
   local out = {}
@@ -32,7 +41,7 @@ local function append(kind, lang, entries)
   end
   local add = vim.tbl_filter(function(e) return not have[e] end, entries)
   if #add == 0 then return end
-  vim.fn.mkdir(dir, "p")
+  vim.fn.mkdir(dir_of(kind), "p")
   local f = assert(io.open(file(kind, lang), "a"))
   f:write(table.concat(add, "\n"), "\n")
   f:close()

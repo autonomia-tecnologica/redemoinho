@@ -63,6 +63,13 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - [`docs/brand/RULES.md`](docs/brand/RULES.md), [`docs/brand/ICONS.md`](docs/brand/ICONS.md) e
   [`docs/brand/DESIGN.md`](docs/brand/DESIGN.md): regras duras, estrutura dos ícones e sistema de design.
 
+## Licença
+
+- Código: [MIT](LICENSE), copyright dos autores do redemoinho.
+- Conteúdo (documentação e textos): [CC BY 4.0](LICENSE-CONTENT).
+- A marca (símbolo e ícones) ainda não tem regra de licença: fica em aberto e não é coberta pelas duas acima.
+- Aviso: quase todo o conteúdo deste repositório é gerado por IA; a revisão é da pessoa, por exceção.
+
 ## Segurança
 
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no

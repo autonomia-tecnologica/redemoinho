@@ -63,6 +63,10 @@ que não importa a identidade. Ler `/usr/share` para achar o SVG oficial é perm
 
 **S3: Segredo nunca entra.** A identidade não guarda `.env`, chave, token, keystore, senha nem
 dado da casa. Segredo de máquina mora no cofre da instância (`instance/dotfiles/secrets.enc.yaml`, sops/age), fora da identidade.
+A lista de falsos positivos do corretor de texto (`hiddenFalsePositives`, ltex do nvim) guarda frases
+de textos da pessoa: ela mora em `instance/dotfiles/home/.config/nvim/ltex/`, e o nvim lê de lá. O
+`tests/test_private_lists.py` reprova conteúdo dela no `dotfiles/`. O dicionário pessoal
+(`dictionary.pt-BR.txt`) saiu da árvore antes; só está no histórico.
 Relato de vulnerabilidade não leva segredo; redija antes de colar.
 
 **S4: Asset não executa código.** SVG é geometria, cor e texto vetorial. O validador recusa:
@@ -420,8 +424,9 @@ arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusad
    pacotes do Arch. Ele valida estrutura, não a origem do pacote.
 3. O SVG instalado pelo sistema não tem checksum (a fronteira é o gerenciador de pacotes); o logo
    versionado em `desktop/upstream/` tem `SHA256SUMS` conferido no `--check`.
-4. Licença do repo e dos assets ainda está em aberto (bloqueio); a política de
-   segurança não depende dela, mas a publicação depende.
+4. A licença do código (MIT, `LICENSE`) e do conteúdo (CC BY 4.0, `LICENSE-CONTENT`) está
+   escrita; a licença da marca (símbolo e ícones) ainda está em aberto. A política de segurança
+   não depende dela, mas a publicação depende da regra da marca.
 5. O **launcher Android** ainda não tem adaptador; quando tiver, herda S2–S10. O menu
    do Sway (nwg-menu) é outro assunto e não é o launcher Android.
 6. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
