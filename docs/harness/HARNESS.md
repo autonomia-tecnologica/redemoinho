@@ -208,6 +208,9 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 
 - O padrão é tarefa pequena feita por subagente, para economizar contexto; a sessão principal refina,
   despacha, confere e commita.
+- Despachar subagente exige item do backlog existente, com `Status: ready` e `Sessão:` desta sessão; o
+  prompt cita `#N` ou `item N`. Busca e leitura vão por subagente read-only (`Explore`/`Plan`). Freio:
+  `enforced.yaml` (F15).
 - Tarefa grande, ambígua ou que cruza muitos caminhos fica na sessão principal.
 - O subagente entrega código e testes juntos, com a validação rodada; entrega sem teste ou sem
   validação não conta.

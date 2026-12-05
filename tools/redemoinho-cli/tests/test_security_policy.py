@@ -71,7 +71,8 @@ class RenderedPolicyTest(unittest.TestCase):
 
     def test_security_tools_reach_the_hook(self):
         matcher = self.settings["hooks"]["PreToolUse"][0]["matcher"].split("|")
-        for tool in ("Read", "Glob", "Grep", "Bash", "Write", "Edit", "NotebookEdit"):
+        for tool in ("Read", "Glob", "Grep", "Bash", "Write", "Edit", "NotebookEdit",
+                     "Task", "Agent"):
             self.assertIn(tool, matcher)
 
     def test_sandbox_item_without_lists_is_an_error(self):
@@ -92,6 +93,14 @@ class AplicacaoTest(unittest.TestCase):
         self.assertIn("gitleaks git --staged --redact", item["parametro"])
         self.assertTrue(item["aplicacao"].startswith("pendente"))   # needs `make hooks` on the clone
         self.assertEqual(item["falha"], "fechar")
+
+    def test_f15_is_applied_and_declares_the_other_tools_gap(self):
+        item = gate.find_item(gate.load_rules(HARNESS), "F15")
+        self.assertEqual(item["tipo"], "hook")
+        self.assertEqual(item["alvo"], "Task|Agent")
+        self.assertEqual(item["falha"], "fechar")
+        self.assertTrue(item["aplicacao"].startswith("aplicado"))
+        self.assertIn("OpenCode", item["lacunas"])
 
 
 class GlobalMergeTest(unittest.TestCase):

@@ -23,6 +23,11 @@ unreadable rules, an internal error or unparseable stdin deny the call. Events h
   the recommended option and logged in $WS_STATE/ask_gate.jsonl. `ask_gate` in config.yaml sets the
   mode: warn (default, adds context), block (denies the call with the same message) or off. Any
   internal error leaves the question alone.
+- PreToolUse (Task, Agent), the dispatch gate (item F15): a subagent call must cite an existing
+  backlog item (`#N` or `item N`) with `Status: ready` and `Sessão:` of the session; the session is
+  `REDEMOINHO_SESSION`. Read-only search and planning (`subagent_type` Explore or Plan) are exempt.
+  Without a BACKLOG.md above the working directory there is no item to require and the call passes.
+  Fails closed: unreadable rules or an internal error deny the dispatch.
 
 `render` writes settings.json from the enforced.yaml of the harness it points at. It registers the
 hooks and translates every item with `tipo: deny` into a permissions.deny entry. The hook command
@@ -51,6 +56,11 @@ TILDE_SLASH = "~" + "/"  # joined: a bare literal would read as a fixed user pat
 LEGACY_CONFIG_DIR = Path(".config", "ai-tmux-workspace")  # legacy path
 GATE_ITEM_ID = "F07"
 DEFAULT_GATE_TOOLS = ("Write", "Edit", "NotebookEdit")
+SUBAGENT_ITEM_ID = "F15"
+SUBAGENT_TOOLS = ("Task", "Agent")
+READ_ONLY_SUBAGENTS = ("Explore", "Plan")
+SESSION_ENV = "REDEMOINHO_SESSION"
+BACKLOG_NAME = "BACKLOG.md"
 ASK_TOOL = "AskUserQuestion"
 ASK_MODES = ("warn", "block", "off")
 ASK_DEFAULT_MODE = "warn"
@@ -60,6 +70,11 @@ SECURITY_TOOLS = ("Read", "Glob", "Grep", "Bash", "Write", "Edit", "NotebookEdit
 READ_TOOLS = ("Read", "Glob", "Grep")
 WRITE_TOOLS = ("Write", "Edit", "NotebookEdit")
 HOOK_SCRIPT = '"$HOME/.local/share/ai-workspace/security/gate.py"'
+# A citation is explicit: `#433` or `item 433`; a bare number would match years and paths.
+ITEM_REF = re.compile(r"(?<![\w#])#(\d+)\b|\bitem\s+#?(\d+)\b", re.IGNORECASE)
+ITEM_HEADING = re.compile(r"^#{3,4}\s+(\d+)\.\s")
+STATUS_FIELD = re.compile(r"^\s*-\s*Status:\s*(.*)$", re.IGNORECASE)
+SESSION_FIELD = re.compile(r"^\s*-\s*Sessão:\s*(.*)$", re.IGNORECASE)
 
 USAGE = """usage: gate.py [--help]
        gate.py render [--harness DIR] [--out FILE]
@@ -232,6 +247,143 @@ def path_inside_harness(file_path, directory):
         return os.path.commonpath([root, target]) == root
     except (ValueError, OSError):
         return False
+
+
+# --- backlog and subagent dispatch (item F15) --------------------------------------------------
+
+def find_backlog(cwd):
+    """BACKLOG.md of the git checkout above the working directory, or None.
+
+    The git root is the boundary: without it a stray `BACKLOG.md` in a parent folder (for example
+    `/tmp`) would gate a free folder. A folder without `.git` is accepted only when it holds the
+    BACKLOG.md itself, which keeps the gate testable and covers a plain data folder."""
+    try:
+        current = Path(os.path.abspath(str(cwd or os.getcwd())))
+    except (OSError, TypeError, ValueError):
+        return None
+    root = next((folder for folder in (current, *current.parents)
+                 if (folder / ".git").exists()), None)
+    if root is not None:
+        candidate = root / BACKLOG_NAME
+        return candidate if candidate.is_file() else None
+    for folder in (current, *current.parents):
+        candidate = folder / BACKLOG_NAME
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def read_backlog_items(path):
+    """{id: {status, session}} read from one BACKLOG.md, without importing the backlog parser.
+
+    The gate is installed alone; it only needs the two fields of the dispatch rule. A group heading
+    (`### P0`) or a section heading (`## Refinadas`) closes the current item."""
+    items, current = {}, None
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        heading = ITEM_HEADING.match(line)
+        if heading:
+            if current is not None:
+                items[current["id"]] = current
+            current = {"id": int(heading.group(1)), "status": "", "session": ""}
+            continue
+        if line.startswith("## ") or (current is not None and line.startswith("### ")):
+            if current is not None:
+                items[current["id"]] = current
+            current = None
+            continue
+        if current is None:
+            continue
+        status = STATUS_FIELD.match(line)
+        if status:
+            current["status"] = status.group(1).strip()
+            continue
+        session = SESSION_FIELD.match(line)
+        if session:
+            current["session"] = session.group(1).strip()
+    if current is not None:
+        items[current["id"]] = current
+    return items
+
+
+def cited_item_ids(prompt):
+    """Backlog ids the prompt cites as `#433` or `item 433`, in order, without duplicates."""
+    found = []
+    for match in ITEM_REF.finditer(prompt if isinstance(prompt, str) else ""):
+        value = match.group(1) or match.group(2)
+        if value is not None:
+            found.append(int(value))
+    return list(dict.fromkeys(found))
+
+
+def item_ready(record):
+    """True only for `Status: ready`; `blocked`, `done` or a missing status do not dispatch."""
+    return (record.get("status") or "").strip().lower().split(" ", 1)[0] == "ready"
+
+
+def subagent_gate(directory):
+    """F15 when it is an active hook; None when the harness forbids no dispatch gate."""
+    item = find_item(load_rules(directory), SUBAGENT_ITEM_ID)
+    if not isinstance(item, dict) or item.get("tipo") != "hook":
+        return None
+    return item
+
+
+def subagent_tools(item):
+    tools = [part.strip() for part in str(item.get("alvo") or "").split("|") if part.strip()]
+    return tools or list(SUBAGENT_TOOLS)
+
+
+def _subagent_message(text):
+    return f"[gate] Despacho de subagente bloqueado: {text}"
+
+
+def subagent_denial(data, directory):
+    """Reason to deny a subagent dispatch, or None when it cites a ready item reserved for the
+    session, when it is explicitly read-only (Explore/Plan), or when there is no backlog above cwd."""
+    item = subagent_gate(directory)
+    if item is None:
+        return None
+    tool_input = data.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return _subagent_message("a chamada veio sem `prompt`; cite o item (`#N` ou `item N`).")
+    subagent_type = str(tool_input.get("subagent_type") or "").strip()
+    if subagent_type in READ_ONLY_SUBAGENTS:
+        return None
+    prompt = tool_input.get("prompt")
+    backlog = find_backlog(data.get("cwd"))
+    if backlog is None:
+        return None
+    cited = cited_item_ids(prompt)
+    if not cited:
+        return _subagent_message(
+            "o prompt não cita item do backlog. Cite `#N` ou `item N` de um item existente com "
+            "`Status: ready` e reservado para esta sessão "
+            "(`redemoinho backlog take N --session <sessão>`). Busca e leitura não precisam de item: "
+            "use `subagent_type` `Explore` ou `Plan` (read-only).")
+    items = read_backlog_items(backlog)
+    session = os.environ.get(SESSION_ENV, "").strip()
+    problems = []
+    for item_id in cited:
+        record = items.get(item_id)
+        if record is None:
+            problems.append(f"item #{item_id} não existe em {backlog}; crie-o no backlog antes de despachar")
+            continue
+        status = (record.get("status") or "").strip()
+        if not item_ready(record):
+            problems.append(f"item #{item_id} não está refinado (Status: {status or 'ausente'}); "
+                            "só `Status: ready` despacha")
+            continue
+        owner = (record.get("session") or "").strip()
+        if not owner:
+            problems.append(f"item #{item_id} não está reservado; rode "
+                            f"`redemoinho backlog take {item_id} --session <sessão>`")
+            continue
+        if session and owner != session:
+            problems.append(f"item #{item_id} está reservado para a sessão {owner}, não para {session}; "
+                            "libere e reserve para esta sessão")
+            continue
+        return None
+    return _subagent_message("; ".join(problems) + ". Cite `#N` ou `item N` de um item refinado e reservado.")
 
 
 # --- hook mode ---------------------------------------------------------------------------------
@@ -524,6 +676,13 @@ def handle_hook(data, directory):
         if tool == ASK_TOOL:        # the ask gate has its own matcher; it never touches the harness read
             handle_ask(data)
             return
+        if tool in SUBAGENT_TOOLS:  # before the subagent exemption: nested dispatch is gated too
+            gate = subagent_gate(directory)
+            if gate is not None and tool in subagent_tools(gate):
+                reason = subagent_denial(data, directory)
+                if reason:
+                    _deny(reason)
+            return
         session_id = data.get("session_id")
         if not _valid_session_id(session_id):
             return
@@ -552,7 +711,7 @@ def run_hook():
         print("gate: entrada do hook ilegivel; negado (falha fechada)", file=sys.stderr)
         sys.exit(2)
     closed = (isinstance(data, dict) and data.get("hook_event_name") == "PreToolUse"
-              and data.get("tool_name") in SECURITY_TOOLS)
+              and data.get("tool_name") in SECURITY_TOOLS + SUBAGENT_TOOLS)
     try:
         handle_hook(data, harness_dir())
     except Exception as error:
@@ -689,8 +848,13 @@ def build_settings(document):
     hook = {"type": "command", "command": hook_command()}
     gate = find_item(document, GATE_ITEM_ID)
     gate_tools_list = gate_tools(gate) if isinstance(gate, dict) else DEFAULT_GATE_TOOLS
-    # One group for the F07 reminder and the security gate: the hook filters by tool itself.
-    gate_matcher = "|".join(dict.fromkeys(list(gate_tools_list) + list(SECURITY_TOOLS)))
+    subagent = find_item(document, SUBAGENT_ITEM_ID)
+    subagent_tools_list = (subagent_tools(subagent)
+                           if isinstance(subagent, dict) and subagent.get("tipo") == "hook" else [])
+    # One group for the F07 reminder, the security gate and the dispatch gate: the hook filters by
+    # tool itself.
+    gate_matcher = "|".join(dict.fromkeys(list(gate_tools_list) + list(SECURITY_TOOLS)
+                                          + list(subagent_tools_list)))
     settings = {
         "permissions": {"deny": deny_entries(document)},
         "hooks": {
