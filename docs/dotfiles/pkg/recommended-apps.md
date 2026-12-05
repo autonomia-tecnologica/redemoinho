@@ -111,7 +111,8 @@ Todo binário que aparece em `exec`, `on-click` e `swaybar_command` do Sway e da
 declarado em [`ansible/tests/fixtures/desktop_binaries.yml`](../../../ansible/tests/fixtures/desktop_binaries.yml).
 O teste `ansible/tests/test_desktop_packages.py` reprova binário sem entrada e pacote fora do
 `arch-base.txt`. Os pacotes de apoio das capturas e das notificações (`grim`, `slurp`, `wl-clipboard`,
-`libnotify`, `jq`) entram no `arch-base.txt`, junto dos pacotes que o tema referencia (`papirus-icon-theme`,
+`libnotify`, `jq`) e do clipboard Wayland (`cliphist`, `wl-clip-persist`) entram no `arch-base.txt`,
+junto dos pacotes que o tema referencia (`papirus-icon-theme`,
 `qt6ct`, `ttf-hack-nerd`); a seção `tema` da mesma tabela lista onde cada um é usado.
 
 Exceção aberta (a lista da tabela, campo `fora`):

@@ -1,0 +1,145 @@
+#!/bin/sh
+# xclip: ponte do uso comum de xclip no X11 para o clipboard do Wayland.
+#
+# O Claude Code (e bibliotecas como clipboardy) copia por xclip. No Sway não há
+# um clipboard manager de X11 chegando ao Wayland, então este wrapper traduz o
+# uso comum para wl-copy/wl-paste. O binário real continua em /usr/bin/xclip e
+# é usado quando não há sessão Wayland (WAYLAND_DISPLAY ausente).
+#
+# Traduzido: -selection/-sel (clipboard, primary, secondary), -i/-in, -o/-out,
+# -t/-target (MIME; TARGETS vira --list-types), -l/-loops (aceito e ignorado:
+# no Wayland a cópia persiste), -r/-rmlastnl e leitura de arquivos.
+#
+# Limitação: opções avançadas do X11 (transferência incremental, múltiplos
+# alvos, -filter) não são emuladas; o alvo é copiar/colar texto e imagem.
+set -eu
+
+real="${XCLIP_REAL:-/usr/bin/xclip}"
+
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    if [ -x "$real" ]; then
+        exec "$real" "$@"
+    fi
+    echo "xclip: sem WAYLAND_DISPLAY e sem $real" >&2
+    exit 1
+fi
+
+usage() {
+    cat <<'EOF'
+uso: xclip [-selection clipboard|primary|secondary] [-i|-in] [-o|-out]
+           [-t alvo] [-l n] [arquivo...]
+       xclip -selection clipboard -o
+       printf texto | xclip -selection clipboard
+EOF
+}
+
+selection=primary
+mode=input
+target=
+trim=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|-help)
+            usage
+            exit 0 ;;
+        -version)
+            echo "xclip (ponte Wayland do Redemoinho)"
+            exit 0 ;;
+        -selection|-sel)
+            [ $# -ge 2 ] || { echo "xclip: $1 exige um valor" >&2; exit 2; }
+            selection=$2
+            shift 2 ;;
+        -selection=*|-sel=*)
+            selection=${1#*=}
+            shift ;;
+        -t|-target)
+            [ $# -ge 2 ] || { echo "xclip: $1 exige um valor" >&2; exit 2; }
+            target=$2
+            shift 2 ;;
+        -t=*|-target=*)
+            target=${1#*=}
+            shift ;;
+        -i|-in)
+            mode=input
+            shift ;;
+        -o|-out)
+            mode=output
+            shift ;;
+        -l|-loops)
+            [ $# -ge 2 ] || { echo "xclip: $1 exige um valor" >&2; exit 2; }
+            shift 2 ;;
+        -l=*|-loops=*)
+            shift ;;
+        -r|-rmlastnl)
+            trim=1
+            shift ;;
+        -d|-display)
+            [ $# -ge 2 ] || { echo "xclip: $1 exige um valor" >&2; exit 2; }
+            shift 2 ;;
+        -d=*|-display=*)
+            shift ;;
+        -f|-filter|-quiet|-silent|-verbose)
+            shift ;;
+        --)
+            shift
+            break ;;
+        -*)
+            echo "xclip: opção não traduzida ignorada: $1" >&2
+            shift ;;
+        *)
+            break ;;
+    esac
+done
+
+case "$(printf '%s' "$selection" | tr '[:upper:]' '[:lower:]')" in
+    clipboard|clip)
+        primary=0 ;;
+    primary|prim)
+        primary=1 ;;
+    secondary)
+        primary=0
+        echo "xclip: seleção secondary não existe no Wayland; usando o clipboard" >&2 ;;
+    *)
+        primary=0
+        echo "xclip: seleção '$selection' não suportada; usando o clipboard" >&2 ;;
+esac
+
+case "$target" in
+    '')
+        mime= ;;
+    TARGETS|targets)
+        mime=TARGETS ;;
+    UTF8_STRING)
+        mime='text/plain;charset=utf-8' ;;
+    STRING|TEXT)
+        mime='text/plain' ;;
+    *)
+        mime=$target ;;
+esac
+
+if [ "$mode" = output ]; then
+    if [ "$mime" = TARGETS ]; then
+        set -- wl-paste --list-types
+        if [ "$primary" -eq 1 ]; then set -- "$@" --primary; fi
+    else
+        set -- wl-paste -n
+        if [ "$primary" -eq 1 ]; then set -- "$@" --primary; fi
+        if [ -n "$mime" ]; then set -- "$@" --type "$mime"; fi
+    fi
+    exec "$@"
+fi
+
+copy_stdin() {
+    set -- wl-copy
+    if [ "$primary" -eq 1 ]; then set -- "$@" --primary; fi
+    if [ -n "$mime" ]; then set -- "$@" --type "$mime"; fi
+    if [ "$trim" -eq 1 ]; then set -- "$@" --trim-newline; fi
+    exec "$@"
+}
+
+if [ $# -gt 0 ]; then
+    cat -- "$@" | copy_stdin
+else
+    copy_stdin
+fi

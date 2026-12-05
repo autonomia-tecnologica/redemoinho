@@ -1,5 +1,6 @@
 bash
 cage
+cliphist
 coreutils
 dbus
 dunst
@@ -48,6 +49,7 @@ ttf-jetbrains-mono-nerd
 udisks2
 waybar
 wireplumber
+wl-clip-persist
 wl-clipboard
 xdg-user-dirs
 xdg-utils
