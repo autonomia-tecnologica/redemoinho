@@ -83,7 +83,7 @@ final class AlertsTab {
         LinearLayout card = Ui.card(activity);
         card.addView(Ui.text(activity, alert.optString("title", ""),
                 Luna.TITLE_SIZE, Luna.TITLE_WEIGHT, pal.text));
-        int level = alert.optInt("level", 3);
+        int level = AlertLevel.rank(alert.optString("level", "default"));
         LinearLayout meta = Ui.row(activity);
         meta.addView(Ui.text(activity, activity.getString(levelName(level)),
                 Luna.LABEL_SIZE, Luna.LABEL_WEIGHT, levelColor(level)));

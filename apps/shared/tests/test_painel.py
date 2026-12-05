@@ -87,6 +87,22 @@ class ManifestTests(unittest.TestCase):
         enroll = activities[f"{PACKAGE}.EnrollActivity"]
         self.assertEqual(enroll.get(ANDROID + "exported"), "false")
 
+    def test_watch_service_and_boot_receiver_are_declared(self):
+        permissions = {
+            item.get(ANDROID + "name") for item in self.root.findall("uses-permission")
+        }
+        self.assertIn("android.permission.RECEIVE_BOOT_COMPLETED", permissions)
+        self.assertIn("android.permission.POST_NOTIFICATIONS", permissions)
+        services = {s.get(ANDROID + "name"): s for s in self.root.iter("service")}
+        watch = services[f"{PACKAGE}.WatchJob"]
+        self.assertEqual(watch.get(ANDROID + "exported"), "false")
+        self.assertEqual(watch.get(ANDROID + "permission"),
+                         "android.permission.BIND_JOB_SERVICE")
+        receivers = {r.get(ANDROID + "name"): r for r in self.root.iter("receiver")}
+        boot = receivers[f"{PACKAGE}.BootReceiver"]
+        actions = {a.get(ANDROID + "name") for a in boot.iter("action")}
+        self.assertEqual(actions, {"android.intent.action.BOOT_COMPLETED"})
+
     def test_no_backup_and_generated_theme(self):
         app = self.root.find("application")
         self.assertEqual(app.get(ANDROID + "allowBackup"), "false")
@@ -158,12 +174,36 @@ class SourceTests(unittest.TestCase):
         root = ET.fromstring(text)
         names = {item.get("name") for item in root.findall("string")}
         for name in ("tab_home", "tab_alerts", "tab_apps", "tab_opencode",
-                     "gate_title", "enroll_title", "nas_down"):
+                     "gate_title", "enroll_title", "nas_down",
+                     "alerts_channel", "alerts_public"):
             with self.subTest(name=name):
                 self.assertIn(name, names)
         tabs = [ET.fromstring(text).find(f"string[@name='{name}']").text
                 for name in ("tab_home", "tab_alerts", "tab_apps", "tab_opencode")]
         self.assertEqual(tabs, ["Início", "Alertas", "Apps", "OpenCode"])
+
+    def test_watch_reads_only_the_panel_api_with_the_device_key(self):
+        # Exceção ao gate (ARCH.md, Decisões): o vigia só lê a API com o certificado do aparelho.
+        watch = read(SOURCE / "WatchJob.java")
+        self.assertIn("Identity.DEVICE_ALIAS", watch)
+        self.assertIn("Tls.context(", watch)
+        self.assertIn(".alerts(Config.ALERT_LIMIT)", watch)
+        for word in ("Gate", "BiometricPrompt", "WebView", "Session", "ntfy", "Authelia"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, watch)
+        notifier = read(SOURCE / "AlertNotifier.java")
+        self.assertIn("VISIBILITY_PRIVATE", notifier)
+        self.assertIn("setPublicVersion", notifier)
+        store = read(SOURCE / "AlertStore.java")
+        self.assertIn('"painel-alerts"', store)
+        self.assertNotIn("Vault", store)
+        main = read(SOURCE / "MainActivity.java")
+        self.assertIn("WatchJob.schedule(this)", main)
+
+    def test_alerts_tab_reads_the_level_as_text(self):
+        tab = read(SOURCE / "AlertsTab.java")
+        self.assertNotIn('optInt("level"', tab)
+        self.assertIn("AlertLevel.rank(", tab)
 
     def test_web_tabs_keep_the_authelia_login_inside_the_webview(self):
         # A sessão é o cookie do CookieManager, inclusive entre hosts; o app não guarda senha.
@@ -280,6 +320,19 @@ class JavaProbeTests(unittest.TestCase):
                                  capture_output=True, text=True)
         self.assertIn("celular-de-teste", subject.stdout)
 
+    def test_alert_level_maps_each_text_to_its_rank(self):
+        out = self.compile("level", [SOURCE / "AlertLevel.java",
+                                     PROBES / "AlertLevelProbe.java"])
+        lines = dict(line.split(":", 1) for line in self.run_java(out, "AlertLevelProbe")
+                     .splitlines() if ":" in line)
+        self.assertEqual(lines["MIN"], "1")
+        self.assertEqual(lines["LOW"], "2")
+        self.assertEqual(lines["DEFAULT"], "3")
+        self.assertEqual(lines["HIGH"], "4")
+        self.assertEqual(lines["MAX"], "5")
+        self.assertEqual(lines["UNKNOWN"], "3")
+        self.assertEqual(lines["NULL"], "3")
+
     def test_envelope_roundtrip_and_tamper(self):
         out = self.compile("envelope", [SOURCE / "Envelope.java",
                                         PROBES / "EnvelopeProbe.java"])
@@ -301,6 +354,8 @@ class JavaProbeTests(unittest.TestCase):
         self.assertEqual(lines["DUP"], "[a, b]")
         self.assertEqual(lines["NULL"], "[a]")
         self.assertEqual(lines["SEEN_UNCHANGED"], "[]")
+        self.assertEqual(lines["UNPRIMED"], "[]")
+        self.assertEqual(lines["PRIMED"], "[c]")
 
 
 @unittest.skipIf(not (JAVAC and JAVA and OPENSSL and HAVE_CRYPTO), "javac/openssl ausentes")

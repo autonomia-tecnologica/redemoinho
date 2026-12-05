@@ -12,8 +12,9 @@ import java.security.Signature;
  * Gate biométrico do app: assina um desafio fixo com a chave {@code painel-gate}.
  *
  * A chave exige autorização por operação; o BiometricPrompt recebe a Signature no CryptoObject e,
- * só depois da biometria confirmada, a assinatura é concluída. Sem esse passo nenhum dado da API
- * é lido.
+ * só depois da biometria confirmada, a assinatura é concluída. Sem esse passo a interface não
+ * mostra dado da API. Exceção documentada: o vigia de alertas (WatchJob) lê só o histórico e
+ * notifica, dentro do mTLS, sem biometria (ver docs/apps/painel.md).
  */
 final class Gate {
 

@@ -24,5 +24,9 @@ public final class AlertWatchProbe {
                 Arrays.asList("a", null), new HashSet<String>()));
         System.out.println("SEEN_UNCHANGED:" + AlertWatch.fresh(
                 Arrays.asList("a"), new HashSet<>(Arrays.asList("a", "z"))));
+        System.out.println("UNPRIMED:" + AlertWatch.pending(
+                Arrays.asList("a", "b"), new HashSet<String>(), false));
+        System.out.println("PRIMED:" + AlertWatch.pending(
+                Arrays.asList("c", "a"), new HashSet<>(Arrays.asList("a")), true));
     }
 }
