@@ -1,11 +1,11 @@
-"""Who affects whom in a pending file: the two links between a decision and a command (pure rules).
+"""Who affects whom in a session file: the two links between a decision and a command (pure rules).
 
 `needs` ("decision=value" on a command): the command waits for that answer; another answer discards it.
 `after` (a list of commands on a decision): the decision can be answered only after those commands ran ok.
-Pure, like pending_state.py: it reads the state dict and returns names; the words the person reads come
-from pending_tui_text.py. No file, no terminal, no clock.
+Pure, like session_state.py: it reads the state dict and returns names; the words the person reads come
+from session_tui_text.py. No file, no terminal, no clock.
 """
-from pending_state import discarded, is_danger, live_tasks
+from session_state import discarded, is_danger, live_tasks
 
 
 def split_needs(needs):

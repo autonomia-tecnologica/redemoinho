@@ -348,12 +348,12 @@ def ordered(items):
     the same priority: the existing impact/file order is kept. Cycle members go at the end."""
     by_id = {i["id"]: i for i in items}
     pos = {i["id"]: n for n, i in enumerate(items)}
-    pending = {i["id"]: {d for d in i["deps"] if d in by_id and not by_id[d].get("cycle")}
+    waiting = {i["id"]: {d for d in i["deps"] if d in by_id and not by_id[d].get("cycle")}
                for i in items}
     active = [i for i in items if not i.get("cycle")]
     placed, out = set(), []
     while len(out) < len(active):
-        candidates = [i for i in active if i["id"] not in placed and pending[i["id"]] <= placed]
+        candidates = [i for i in active if i["id"] not in placed and waiting[i["id"]] <= placed]
         if not candidates:                       # defensive: never loop on an unforeseen cycle
             candidates = [i for i in active if i["id"] not in placed]
         chosen = min(candidates, key=lambda i: (_priority_rank(i), PILLAR_RANK.get(i.get("pillar"), len(PILLARS)),

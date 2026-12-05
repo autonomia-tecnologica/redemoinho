@@ -1,4 +1,4 @@
-"""The single queue of a pending file (src/pending_queue.py): order and position, pure rules.
+"""The single queue of a session file (src/session_queue.py): order and position, pure rules.
 
 Every item (decision, command, review) is a node; an edge says "this one comes before that one":
 `requires` (command after commands), `needs` (command after the decision or review it waits for) and
@@ -6,14 +6,14 @@ Every item (decision, command, review) is a node; an edge says "this one comes b
 order (the order the session wrote, its recommendation) whenever nothing forces a change: at each step it
 takes the first node of the base order whose prerequisites are already placed. A cycle is an error.
 
-`entries` turns a state (pending_core.state) into what the screen lists: position, status, what the item
+`entries` turns a state (session_core.state) into what the screen lists: position, status, what the item
 comes after, what it unlocks, the session's `why` and the next thing to do. No file, no terminal, no clock.
 
 A node is `(group, id)`: group "c" for a command, "a" for something answered (decision or review), so a
 schema 2 file, which kept one namespace per list, never mixes a command and a decision with the same name.
 """
 
-from pending_state import decision_failed
+from session_state import decision_failed
 
 SECURITY = "seguranca"
 
@@ -67,10 +67,10 @@ def order(nodes, pre):
 
 def _cycle(left, pre):
     """One cycle among the nodes that could not be placed (each of them waits for another of them)."""
-    pending, path, current = set(left), [], left[0]
+    session, path, current = set(left), [], left[0]
     while current not in path:
         path.append(current)
-        current = next(p for p in pre.get(current, []) if p in pending)
+        current = next(p for p in pre.get(current, []) if p in session)
     return path[path.index(current):] + [current]
 
 

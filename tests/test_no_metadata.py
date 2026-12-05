@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SKIP_PREFIXES = ("instance/repos/", "pending/")
+SKIP_PREFIXES = ("instance/repos/", "backlog/")
 SKIP_FILES = {"MANIFESTO.md"}
 SKIP_PARTS = ("node_modules", "/tests/", "/fixtures/")
 CODE_SUFFIXES = {
@@ -42,7 +42,7 @@ PATTERNS = {
 
 # (arquivo, trecho da linha, motivo). Só a linha que contém o trecho é aceita.
 EXCEPTIONS = (
-    ("docs/harness/regras/pendencias.md", "Exemplo: `2026-",
+    ("docs/harness/regras/sessoes.md", "Exemplo: `2026-",
      "exemplo do formato de linha do log da pendência (timestamp ISO que o código gera)"),
     ("hosts/vps/host/apps/static/sw.js", 'const VERSION =',
      "versão do cache do service worker: valor funcional, o teste do app confere"),

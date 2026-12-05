@@ -1,16 +1,16 @@
-"""The pending engine: what a pending file is, what it means and what running one of its tasks does.
+"""The session engine: what a session file is, what it means and what running one of its tasks does.
 
-A pending file (`pending/pendencia-<slug>.json`) is data written by an AI session: texts, decisions and
+A session file (`backlog/sessao-<slug>.json`) is data written by an AI session: texts, decisions and
 commands as argv lists, plus the dependencies between them. It carries no code. Everything that
 behaves (validation, locking, the log, the answers, running a task, keeping the output of a failure)
-lives here, so improving it improves every pending file, and the session only fills in text. What the
-file may say (schema 3, the single queue, and schema 2) is read by `pending_spec.py`; the order of the
-queue comes from `pending_queue.py`.
+lives here, so improving it improves every session file, and the session only fills in text. What the
+file may say (schema 3, the single queue, and schema 2) is read by `session_spec.py`; the order of the
+queue comes from `session_queue.py`.
 
 Formats kept from the script era, because the log is history and a Monitor watches both files:
-- `pendencia.log`: `<ISO-8601 UTC> <level> <session> <task> <message> exit=<N>`, one line per task run.
+- `sessoes.log`: `<ISO-8601 UTC> <level> <session> <task> <message> exit=<N>`, one line per task run.
   A failure line also carries `saida=<file>`, and the whole output sits in `saida-<session>-<task>.txt`.
-- `pendencia.decisoes`: `<session> <key>=<value>\t<ISO-8601 UTC>`; the last line of a key wins. An open
+- `decisoes`: `<session> <key>=<value>\t<ISO-8601 UTC>`; the last line of a key wins. An open
   answer (a text that is not one of the options, see `record`) adds a third column: `\taberta`.
 """
 import calendar
@@ -24,17 +24,17 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from pending_spec import (  # noqa: F401  (the format lives there; re-exported for the engine's callers)
+from session_spec import (  # noqa: F401  (the format lives there; re-exported for the engine's callers)
     ELEVATION, LEGACY_SCHEMA, REVIEW_OPTIONS, RISKS, SCHEMA, SpecError, is_admin, parse, runs_redemoinho,
 )
 
-LOG_NAME = "pendencia.log"
-ANSWERS_NAME = "pendencia.decisoes"
+LOG_NAME = "sessoes.log"
+ANSWERS_NAME = "decisoes"
 BLOCKED_CODE = 3        # the task waits for a decision
 CANCELLED_CODE = 4      # a danger task without the typed confirmation
 NO_PROGRAM_CODE = 127
 OPEN_ANSWER_MAX = 20000   # characters of an open answer (a text typed instead of an option)
-OPEN_MARK = "aberta"    # third column of an open answer in pendencia.decisoes
+OPEN_MARK = "aberta"    # third column of an open answer in decisoes
 # Read-only git, whatever the repository's config says: no external diff, no textconv, no fsmonitor hook.
 GIT_SAFE = ["git", "-c", "core.fsmonitor=false", "--no-pager"]
 
@@ -84,7 +84,7 @@ def log(directory, session, level, task, message, code):
 
 
 def results(directory, session):
-    """Last result in the log, by task, for this session."""
+    """Last result in the log, by task, for this sessions."""
     found, path = {}, Path(directory) / LOG_NAME
     if not path.is_file():
         return found
@@ -201,7 +201,7 @@ def _raw_answers(directory, session):
 
 def dead_tasks(spec, given):
     """Names of commands that can never run: `needs` an answer other than the one given, or `requires` a
-    command that cannot run. Nothing waits for them (the screen hides them, see pending_state.discarded)."""
+    command that cannot run. Nothing waits for them (the screen hides them, see session_state.discarded)."""
     dead = {t["name"] for t in spec["tasks"]
             if t["needs"] and given.get(t["needs"].partition("=")[0]) not in (None, t["needs"].partition("=")[2])}
     while True:
@@ -305,7 +305,7 @@ def record(spec, directory, key, value):
 
 # -- reviewing a diff --------------------------------------------------------------------------------
 def review_folder(review, directory):
-    """Where the review's git runs: its `cwd`, or the checkout root (the folder above `pending/`)."""
+    """Where the review's git runs: its `cwd`, or the checkout root (the folder above `backlog/`)."""
     return os.path.expanduser(review["cwd"]) if review.get("cwd") else str(Path(directory).resolve().parent)
 
 

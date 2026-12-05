@@ -1,4 +1,4 @@
-"""`redemoinho backlog`: the person's single place for tasks (BACKLOG.md) and sessions (pending files).
+"""`redemoinho backlog`: the person's single place for tasks (BACKLOG.md) and sessions (session files).
 
 With no argument on a terminal it opens the screen (`backlog_tui.py`, Textual, loaded only then); in a
 pipe it prints the same as `--plain`. `redemoinho pending` is an alias: the dispatcher sends it here
@@ -19,7 +19,7 @@ import sys
 import backlog
 import backlog_store as store
 import backlog_view as view
-import pending
+import session as sessions
 import spaces
 from i18n import t
 
@@ -78,7 +78,7 @@ def main(rest, cwd=None, reader=input, interactive=None):
     except ValueError:
         return _usage()
     if args[:1] == ["--check"]:
-        return pending.check(args[1]) if len(args) == 2 else _usage()
+        return sessions.check(args[1]) if len(args) == 2 else _usage()
     known = spaces.discover()
     space, error = spaces.select(known, repo, cwd)
     if error:
@@ -100,22 +100,22 @@ def main(rest, cwd=None, reader=input, interactive=None):
 
 
 def _sessions(space, args, hours, known, explicit, show_all=False):
-    """The pending flags and the screen."""
-    problem = pending.folder_problem(space.pending)
+    """The session flags and the screen."""
+    problem = sessions.folder_problem(space.sessions)
     if problem:
         print(problem, file=sys.stderr)
         return 1
     if args[:1] == ["--wait"]:
-        import pending_wait  # local: the session's wake-up, no terminal and no screen
-        others = [s.pending for s in known if s != space and not pending.folder_problem(s.pending)]
-        return pending_wait.main(args[1:], bases=[space.pending], fallback=[] if explicit else others)
+        import session_wait  # local: the session's wake-up, no terminal and no screen
+        others = [s.sessions for s in known if s != space and not sessions.folder_problem(s.sessions)]
+        return session_wait.main(args[1:], bases=[space.sessions], fallback=[] if explicit else others)
     if args and args != ["--plain"]:
         return _usage()
     if args == ["--plain"] or not (sys.stdin.isatty() and sys.stdout.isatty()):
         print(view.plain(view.load(space), hours))
         return 0
-    if not pending.textual_available():
-        print(t("pending.no_textual"), file=sys.stderr)
+    if not sessions.textual_available():
+        print(t("sessions.no_textual"), file=sys.stderr)
         print(view.plain(view.load(space), hours))
         return 1
     import backlog_tui  # local: Textual is optional and loads only when the screen opens
@@ -207,13 +207,13 @@ def cmd_handoff(space, more, hours, **_):
 
 
 def cmd_dir(space, more, **_):
-    """Prints the space's backlog and pending folder (creating the folder 0700), so a session of any
+    """Prints the space's backlog and session folder (creating the folder 0700), so a session of any
     tool knows where to write without guessing."""
-    problem = spaces.ensure_pending(space)
+    problem = spaces.ensure_sessions(space)
     if problem:
         print(problem, file=sys.stderr)
         return 1
-    print(t("backlog.dir", backlog=str(space.backlog), pending=str(space.pending)))
+    print(t("backlog.dir", backlog=str(space.backlog), sessions=str(space.sessions)))
     return 0
 
 
@@ -281,13 +281,13 @@ def cmd_discard(space, more, hours, reader, interactive, **_):
     if not interactive:
         print(t("backlog.discard.terminal"), file=sys.stderr)
         return 2
-    entries = pending.discover(space.pending)
+    entries = sessions.discover(space.sessions)
     if words == ["--stale"]:
-        chosen = [e for e in entries if pending.stale(e, hours)]
+        chosen = [e for e in entries if sessions.stale(e, hours)]
     elif len(words) == 1:
-        chosen = [e for e in entries if pending.session_of(e) == words[0]]
+        chosen = [e for e in entries if sessions.session_of(e) == words[0]]
         if not chosen:
-            print(t("pending.wait.unknown", session=words[0]), file=sys.stderr)
+            print(t("sessions.wait.unknown", session=words[0]), file=sys.stderr)
             return 2
     else:
         raise ValueError("discard")
@@ -295,15 +295,15 @@ def cmd_discard(space, more, hours, reader, interactive, **_):
         print(t("backlog.discard.none"))
         return 0
     for entry in chosen:
-        print(t("backlog.discard.what", session=pending.session_of(entry),
-                files=", ".join(p.name for p in pending.discard_files(entry))))
+        print(t("backlog.discard.what", session=sessions.session_of(entry),
+                files=", ".join(p.name for p in sessions.discard_files(entry))))
     print(t("backlog.discard.keeps"))
-    word = t("pending.danger.word")
+    word = t("sessions.danger.word")
     if not _confirm(t("backlog.discard.prompt", word=word), word, reader):
         print(t("backlog.discard.cancelled"))
         return 1
     for entry in chosen:
-        pending.discard(entry)
+        sessions.discard(entry)
     print(t("backlog.discard.done", count=len(chosen)))
     return 0
 

@@ -27,8 +27,8 @@ implementam a mesma decisão, com a mesma política.
 - Dentro do repo a sessão lê e escreve qualquer arquivo; o que for crítico (config da máquina,
   settings, hooks, segredos) ela pergunta antes. Fora do repo não há acesso, salvo leitura das
   pastas XDG da pessoa (Documents, Media e afins).
-- Ação pontual que precisa do acesso da pessoa vai para `pending/pendencia-<sessao>.json` na raiz do
-  checkout (com log e decisões ao lado, pasta 0700 gitignorada, nunca `/tmp`); a home não recebe nada. Detalhe em `pendencias.md`.
+- Ação pontual que precisa do acesso da pessoa vai para `backlog/sessao-<slug>.json` na raiz do
+  checkout (com log e decisões ao lado, pasta 0700 gitignorada, nunca `/tmp`); a home não recebe nada. Detalhe em `sessoes.md`.
 - Código do
   workspace (`tools/redemoinho-cli/` e a cópia instalada) é protegido: só a sessão com root nele escreve.
 - A caixa é imposta pelo SO (usuário, ACL, namespace) quando a plataforma permitir; na primeira
@@ -64,7 +64,7 @@ implementam a mesma decisão, com a mesma política.
 ## Rastro e degraus
 
 - Toda ação deixa rastro: comando, forma de uso, decisão, sessão e pasta.
-- Pendência que reduz risco e vira freio em código fica no `BACKLOG.md` sob a categoria fixa
+- Sessão que reduz risco e vira freio em código fica no `BACKLOG.md` sob a categoria fixa
   `Segurança`.
 - A modelagem de ameaças é contínua; o que não se mede se declara. A segurança sobe em degraus,
   reversíveis e com teste, sem tirar a autonomia do agente.

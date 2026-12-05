@@ -87,8 +87,8 @@ def install_command(rest):
     if rest not in ([], ["--dry-run"]):
         print(t("cli.install.usage", program=PROGRAM), file=sys.stderr)
         return 2
-    code, pending = links.step(apply="--dry-run" not in rest)
-    if pending and rest:
+    code, remaining = links.step(apply="--dry-run" not in rest)
+    if remaining and rest:
         print(t("cli.install.dry_run", program=PROGRAM))
     return code
 

@@ -3,13 +3,13 @@
 Several sessions (of any agent tool) work on the same backlog at once, so nobody edits the file by hand
 while another may be writing. Every change here:
 
-1. takes an exclusive `flock` on `<space pending folder>/.backlog.lock` (0600, private folder 0700);
+1. takes an exclusive `flock` on `<space session folder>/.backlog.lock` (0600, private folder 0700);
 2. reads the file again under the lock, so it never writes over what another session just saved;
 3. edits the text of one item (or appends a new one with the id from `Próximo id`, bumped in the same
    write, so two sessions never get the same id);
 4. writes a temporary file next to it and renames it over the old one (no half-written backlog); if the
    file changed between the read and the rename (a hand edit), nothing is written and the caller retries;
-5. appends one line to `<space pending folder>/backlog.log`: `<UTC> <session> <action> <id> <detail>`.
+5. appends one line to `<space session folder>/backlog.log`: `<UTC> <session> <action> <id> <detail>`.
 
 A reservation (`Sessão: <slug>`) says which session works on the item; another session cannot take,
 release or close it without `force`. The parser and the rules of the format are in `backlog.py`.
@@ -22,7 +22,7 @@ import time
 from contextlib import contextmanager
 
 import backlog
-import pending_core as core
+import session_core as core
 import spaces
 
 LOCK_NAME = ".backlog.lock"
@@ -62,10 +62,10 @@ def _field_name(name):
 @contextmanager
 def locked(space):
     """Exclusive lock of the space's backlog for one change."""
-    problem = spaces.ensure_pending(space)
+    problem = spaces.ensure_sessions(space)
     if problem:
         raise StoreError("backlog.store.folder", detail=problem)
-    fd = os.open(space.pending / LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+    fd = os.open(space.sessions / LOCK_NAME, os.O_RDWR | os.O_CREAT, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         yield
@@ -106,7 +106,7 @@ def _write(space, lines, mark):
 
 def _event(space, session, action, item, detail=""):
     line = f"{_now()} {session or '-'} {action} {item} {detail}".rstrip()
-    core.append(space.pending / LOG_NAME, line.replace("\n", " ") + "\n")
+    core.append(space.sessions / LOG_NAME, line.replace("\n", " ") + "\n")
 
 
 def _block(lines, item_id):

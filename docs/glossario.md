@@ -45,7 +45,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Dotfiles](#dotfiles)
 - [Entry point](#entry-point)
 - [Fatia](#fatia)
-- [Fila de pendências](#fila-de-pendências)
+- [Fila de sessões](#fila-de-sessões)
 - [Flatpak](#flatpak)
 - [Freio](#freio)
 - [Gancho](#gancho)
@@ -76,7 +76,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [painel](#painel)
 - [painel-enroll](#painel-enroll)
 - [Pedido de segredo](#pedido-de-segredo)
-- [Pendência](#pendência)
+- [Sessão](#sessão)
 - [pii-scan](#pii-scan)
 - [Playbook](#playbook)
 - [Preflight](#preflight)
@@ -198,13 +198,13 @@ perguntas. É a unidade que um agente de implementação recebe de cada vez.
 
 Aprofundar: [`../BACKLOG.md`](../BACKLOG.md).
 
-### Fila de pendências
+### Fila de sessões
 
-A forma da pendência: uma lista só, com decisões, comandos e revisões de diff, já na ordem que a sessão
+A forma da sessão: uma lista só, com decisões, comandos e revisões de diff, já na ordem que a sessão
 recomenda. Cada item diz a posição, por que está ali, o que precisa vir antes e o que ele destrava; o
 primeiro item pronto aparece como "próximo". A tela nunca põe um item antes do que ele espera.
 
-Aprofundar: [`harness/regras/pendencias.md`](harness/regras/pendencias.md).
+Aprofundar: [`harness/regras/sessoes.md`](harness/regras/sessoes.md).
 
 ### Freio
 
@@ -245,10 +245,10 @@ uma regra, ele é a referência.
 
 Aprofundar: [`../ARCH.md`](../ARCH.md), seção "Princípio" (cadeia de custódia).
 
-### Pendência
+### Sessão
 
 Ação que só a pessoa pode fazer, por exigir acesso que a sessão não tem, como um push ou um comando de
-root. A sessão escreve um arquivo JSON em `pending/pendencia-<sessao>.json` (pasta privada na raiz do repo)
+root. A sessão escreve um arquivo JSON em `backlog/sessao-<slug>.json` (pasta privada na raiz do repo)
 com textos e uma fila de decisões, comandos e revisões de diff (dado, sem código); a tela da pessoa
 (`redemoinho backlog`) roda cada comando, e a sessão não executa nada disso sozinha. Cada repo próprio
 tem as suas; a pessoa pode descartar uma sessão que não faz mais sentido, e a tela mostra há quanto
@@ -282,11 +282,11 @@ Aprofundar: [`../ARCH.md`](../ARCH.md), seção "Instância e público".
 
 ### Revisão de diff
 
-Item da fila de pendências em que a pessoa lê uma mudança de código (o diff) e responde "aprovar" ou
+Item da fila de sessões em que a pessoa lê uma mudança de código (o diff) e responde "aprovar" ou
 "pedir mudança". Só entra o que é relevante (segurança, arquitetura, o que muda a máquina). A tela mostra
 o diff com o git, só lendo; um comando pode esperar a aprovação para rodar.
 
-Aprofundar: [`harness/regras/pendencias.md`](harness/regras/pendencias.md).
+Aprofundar: [`harness/regras/sessoes.md`](harness/regras/sessoes.md).
 
 ### Repo público
 
