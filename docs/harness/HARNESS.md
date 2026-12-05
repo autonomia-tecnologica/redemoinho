@@ -126,7 +126,8 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   estruturada, e o chat leva só uma linha apontando `redemoinho backlog`. Decisão com risco de
   segurança sempre vira `decision(risk="seguranca")`, com consequência e recomendação.
 - Documento e comentário de código não levam data, nome de pessoa nem outro metadado de autoria ou
-  tempo: quem escreveu, quando e por quê é o commit. Vale para qualquer arquivo versionado, sem exceção.
+  tempo: quem escreveu, quando e por quê é o commit. Vale para qualquer arquivo versionado. Não é metadado
+  de autoria ou tempo o ano de um aviso de licença ou copyright exigido por terceiro, que é dado válido.
 - Recomendação é sempre pautada pelos documentos fundadores (`MANIFESTO.md`, `ARCH.md`, `README.md`): a
   sessão só marca algo como recomendado quando consegue dizer qual deles o sustenta, e diz qual na
   própria decisão. Recomendação que só vem do raciocínio do modelo não se marca; a decisão sai sem

@@ -182,7 +182,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor<TAB><timestamp>` em
   `pending/pendencia.decisoes`; vale a última de cada key.
 - Toda decisão com opções aceita também resposta aberta: a tela mostra, depois das opções, um campo para
-  digitar outro texto (até 500 caracteres). O texto digitado vale como a decisão; a linha ganha uma
+  digitar outro texto (até 20000 caracteres). O texto digitado vale como a decisão; a linha ganha uma
   terceira coluna `<TAB>aberta`, e o `--wait` e o log mostram a resposta como aberta. Sem `options`, a
   resposta já é texto livre e não muda.
 - Decisão que julga um resultado declara `after: ["tarefa", ...]`: fica travada (a tela mostra

@@ -33,7 +33,7 @@ ANSWERS_NAME = "pendencia.decisoes"
 BLOCKED_CODE = 3        # the task waits for a decision
 CANCELLED_CODE = 4      # a danger task without the typed confirmation
 NO_PROGRAM_CODE = 127
-OPEN_ANSWER_MAX = 500   # characters of an open answer (a text typed instead of an option)
+OPEN_ANSWER_MAX = 20000   # characters of an open answer (a text typed instead of an option)
 OPEN_MARK = "aberta"    # third column of an open answer in pendencia.decisoes
 # Read-only git, whatever the repository's config says: no external diff, no textconv, no fsmonitor hook.
 GIT_SAFE = ["git", "-c", "core.fsmonitor=false", "--no-pager"]
