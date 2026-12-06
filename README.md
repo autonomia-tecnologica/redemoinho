@@ -67,7 +67,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 - Código: [MIT](LICENSE), copyright dos autores do redemoinho.
 - Conteúdo (documentação e textos): [CC BY 4.0](LICENSE-CONTENT).
-- A marca (símbolo e ícones) ainda não tem regra de licença: fica em aberto e não é coberta pelas duas acima.
+- A marca (símbolo, ícones e nome) é reservada: o uso por terceiro exige autorização e não é coberto pelas duas licenças acima.
 - Aviso: quase todo o conteúdo deste repositório é gerado por IA; a revisão é da pessoa, por exceção.
 
 ## Segurança

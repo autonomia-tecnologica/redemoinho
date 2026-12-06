@@ -174,13 +174,22 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Cobrança:** revisão da tela principal na fatia que a desenha; painel, widget ou grade fixa saem
   para plugin, menu, comando ou app drawer.
 
+## R17. Marca reservada
+
+- **Regra:** o código é MIT e o conteúdo é CC BY 4.0; a marca (símbolo, ícones e nome Redemoinho) é
+  reservada ao dono, e o uso por terceiro exige autorização. As licenças do código e do conteúdo não
+  cobrem a marca.
+- **Hoje:** a regra vale para `brand/redemoinho.svg`, os ícones próprios e o nome; os logos de
+  terceiro seguem a licença de cada um, declarada no `manifest.json`.
+- **Cobrança:** leitura na publicação e revisão de asset novo; o teste de manifesto continua cobrando
+  licença e origem de terceiro.
+
 ## O que está aberto
 
-1. **Licença** do código e do conteúdo (bloqueia).
-2. **Monospace** na UI: token e regeneração (sessão de temas).
-3. **Ícones de serviço pendentes**: Subtitles e LanguageTool não publicam logo oficial vetorial; seguem
+1. **Monospace** na UI: token e regeneração (sessão de temas).
+2. **Ícones de serviço pendentes**: Subtitles e LanguageTool não publicam logo oficial vetorial; seguem
    com placeholder nosso até existir SVG com licença clara.
-4. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
+3. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
    no aparelho.
-5. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
+4. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
    (193), não suporte nativo.

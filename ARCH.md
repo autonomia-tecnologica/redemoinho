@@ -385,7 +385,7 @@ próximo passo.
 - A home não tem pasta primária; `~/Repos` guarda só o checkout `~/Repos/redemoinho`, e `~/Apps` e `~/Documentos` ficam na raiz; `~/Codes`, `~/Codes/home` e `~/Scripts` não existem; o backlog pessoal foi absorvido no backlog local do Redemoinho
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness)
 - Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em branch não disputem o mesmo arquivo
-- A licença é MIT para o código e CC BY 4.0 para o conteúdo
+- A licença é MIT para o código e CC BY 4.0 para o conteúdo; a marca (símbolo, ícones e nome) é reservada ao dono, e o uso por terceiro exige autorização · geral
 - A CLI `redemoinho` nunca roda como root: o privilégio de máquina fica dentro do Ansible (`become`), tarefa por tarefa, e o `redemoinho deploy` pede a senha só aí; `admin` na sessão é só para comando que já precisa de root (pacote, serviço), nunca para a CLI, e `redemoinho pending --check` recusa o contrário
 - O login do desktop é o greetd com o ReGreet; o keyring (gnome-keyring) é destravado pela senha do login no PAM do greetd (`/etc/pam.d/greetd`, versionado em `hosts/desktop/etc/pam.d/`)
 - A CLI `redemoinho` é um núcleo pequeno (harness, hooks, doctor, backlog, completion, statusline) mais extensões: os comandos que gerenciam o ambiente (3D, tema, deploy, valores, sync, backup, mídia) moram fora do pacote, em `tools/<assunto>/` ou `extras/`, declarados por caminho no `commands.json` e falando com o núcleo só pela API de extensão; o desenho e a ordem da migração estão em `docs/tools/redemoinho-cli/arquitetura-alvo.md`
