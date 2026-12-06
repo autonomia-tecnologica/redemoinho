@@ -2,7 +2,7 @@
 session (through the same discard as `x`: the typed word, what goes, the log and the answers stay), a failed
 decision shows as failed in red, and `--plain` lists the finished ones.
 
-Three sessions are planted in a temporary `pending/`: one finished, one open, one with a failed decision (its
+Three sessions are planted in a temporary `backlog/`: one finished, one open, one with a failed decision (its
 answer is a `bad` option). The screen is headless (Textual pilot); nothing real is touched.
 """
 import asyncio
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import PendingFixture, pending, write_spec, pending_app  # noqa: E402
+from session_fixtures import SessionFixture, sessions, write_spec, session_app  # noqa: E402
 import backlog_view as view  # noqa: E402
 import spaces  # noqa: E402
 from i18n import t  # noqa: E402
@@ -35,17 +35,17 @@ FAILED = {
 FAILED_ANSWER = "não aparecem"
 
 
-class FinishedListTest(PendingFixture):
+class FinishedListTest(SessionFixture):
     def setUp(self):
         super().setUp()
         self.path.unlink()                                       # the fixture's demo is not part of these tests
         self.paths = {}
         for spec in (FINISHED, OPEN, FAILED):
-            path = self.dir / f"pendencia-{spec['session']}.json"
+            path = self.dir / f"sessao-{spec['session']}.json"
             write_spec(path, spec)
             self.paths[spec["session"]] = path
-        pending.record_answer(self.paths["feita-1"], "modo", "agora")
-        pending.record_answer(self.paths["falha-1"], "hub", FAILED_ANSWER)
+        sessions.record_answer(self.paths["feita-1"], "modo", "agora")
+        sessions.record_answer(self.paths["falha-1"], "hub", FAILED_ANSWER)
         with self.log.open("a", encoding="utf-8") as fh:
             fh.write("2000-01-01T00:00:00Z info feita-1 eco ok exit=0\n")
         self.output_file = self.dir / "saida-feita-1-eco.txt"          # a saved output: Del takes it with the file
@@ -56,7 +56,7 @@ class FinishedListTest(PendingFixture):
         return [entry.session if entry is not None else None for entry in screen.session_rows]
 
     def test_finished_session_gets_its_own_section_after_the_open_ones(self):
-        app = pending_app()
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -81,7 +81,7 @@ class FinishedListTest(PendingFixture):
     def test_failed_row_is_painted_in_the_bad_colour_and_the_finished_one_in_ok(self):
         from rich.color import Color
         from textual.widgets import Static
-        app = pending_app()
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -96,7 +96,7 @@ class FinishedListTest(PendingFixture):
         asyncio.run(drive())
 
     def test_del_on_a_finished_session_asks_the_typed_word_and_deletes_json_and_outputs_only(self):
-        app = pending_app()
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -107,7 +107,7 @@ class FinishedListTest(PendingFixture):
                 await pilot.press("delete")
                 await pilot.pause(0.3)
                 self.assertEqual(type(app.screen).__name__, "DiscardScreen")
-                await pilot.press(*t("pending.danger.word"))
+                await pilot.press(*t("sessions.danger.word"))
                 await pilot.press("enter")
                 await pilot.pause(0.5)
                 self.assertEqual(type(app.screen).__name__, "HomeScreen")
@@ -121,7 +121,7 @@ class FinishedListTest(PendingFixture):
         self.assertIn("feita-1 modo=agora", self.answers.read_text(encoding="utf-8"))   # so do the answers
 
     def test_del_without_the_typed_word_deletes_nothing(self):
-        app = pending_app()
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -136,7 +136,7 @@ class FinishedListTest(PendingFixture):
         self.assertTrue(self.output_file.exists())
 
     def test_del_never_deletes_an_open_or_a_failed_session(self):
-        app = pending_app()
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -153,7 +153,7 @@ class FinishedListTest(PendingFixture):
         self.assertTrue(self.paths["falha-1"].exists())
 
     def test_x_still_discards_an_open_session(self):
-        app = pending_app()
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -190,9 +190,9 @@ class DangerKeepsSessionOpenTest(unittest.TestCase):
         return {"decisions": [], "tasks": [task]}
 
     def test_unrun_danger_command_keeps_the_session_open(self):
-        import pending_state
-        self.assertFalse(pending_state.finished(self.state(None)))
+        import session_state
+        self.assertFalse(session_state.finished(self.state(None)))
 
     def test_danger_command_that_ran_ok_lets_the_session_finish(self):
-        import pending_state
-        self.assertTrue(pending_state.finished(self.state({"ok": True, "exit": 0, "at": "2000-01-01T00:00:00Z"})))
+        import session_state
+        self.assertTrue(session_state.finished(self.state({"ok": True, "exit": 0, "at": "2000-01-01T00:00:00Z"})))

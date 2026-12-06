@@ -1,4 +1,4 @@
-"""`redemoinho pending`: estado, rótulos, pager da saída e a tela de teclado."""
+"""`redemoinho backlog`: estado, rótulos, pager da saída e a tela de teclado."""
 
 import asyncio
 import copy
@@ -12,32 +12,32 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import (  # noqa: E402
-    pending,
-    pending_app,
+from session_fixtures import (  # noqa: E402
+    sessions,
+    session_app,
     open_session,
     core,
     DEMO,
     write_spec,
     quiet_call,
-    PendingFixture,
+    SessionFixture,
 )
 import backlog_cmd  # noqa: E402
 
 
-class StateTest(PendingFixture):
+class StateTest(SessionFixture):
     def test_log_and_answers_live_next_to_the_file_with_mode_0600(self):
-        self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
-        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet_call, pager=[], rows=0), 0)
+        self.assertTrue(sessions.record_answer(self.path, "modo", "agora"))
+        self.assertEqual(sessions.run_task(self.path, "eco", caller=quiet_call, pager=[], rows=0), 0)
         for path in (self.log, self.answers):
             self.assertEqual(oct(path.stat().st_mode & 0o777), "0o600", path)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()),
-                         ["pendencia-demo-1.json", "pendencia.decisoes", "pendencia.log"])
-        state = pending.read_state(self.path).state
+                         ["decisoes", "sessao-demo-1.json", "sessoes.log"])
+        state = sessions.read_state(self.path).state
         self.assertEqual((state["log"], state["decisions_file"]), (str(self.log), str(self.answers)))
 
     def test_reads_the_real_file_state(self):
-        entries = pending.discover(self.dir)
+        entries = sessions.discover(self.dir)
         self.assertEqual(len(entries), 1)
         entry = entries[0]
         self.assertTrue(entry.readable, entry.problem)
@@ -46,58 +46,58 @@ class StateTest(PendingFixture):
         self.assertFalse(self.log.exists())        # reading runs nothing and writes nothing
 
     def test_security_first_and_counters(self):
-        state = pending.read_state(self.path).state
-        self.assertEqual([d["key"] for d in pending.decisions(state)], ["scan", "modo"])
-        self.assertEqual(pending.summary(state),
+        state = sessions.read_state(self.path).state
+        self.assertEqual([d["key"] for d in sessions.decisions(state)], ["scan", "modo"])
+        self.assertEqual(sessions.summary(state),
                          {"missing": 2, "missing_security": 1, "tasks": 2, "ok": 0, "failed": 0})
-        self.assertFalse(pending.ready_to_close(state))
+        self.assertFalse(sessions.ready_to_close(state))
 
     def test_answer_goes_through_the_engine_and_unblocks(self):
-        self.assertTrue(pending.record_answer(self.path, "scan", "talvez"))       # open, marked in the file
-        self.assertTrue(pending.record_answer(self.path, "scan", "revisei"))
-        self.assertTrue(pending.record_answer(self.path, "modo", "agora"))
+        self.assertTrue(sessions.record_answer(self.path, "scan", "talvez"))       # open, marked in the file
+        self.assertTrue(sessions.record_answer(self.path, "scan", "revisei"))
+        self.assertTrue(sessions.record_answer(self.path, "modo", "agora"))
         lines = self.answers.read_text().splitlines()
         self.assertEqual([line.split("\t")[0] for line in lines],
                          ["demo-1 scan=talvez", "demo-1 scan=revisei", "demo-1 modo=agora"])
         self.assertTrue(lines[0].endswith("\taberta"))
         self.assertFalse(lines[1].endswith("\taberta"))
-        state = pending.read_state(self.path).state
+        state = sessions.read_state(self.path).state
         adm = next(t for t in state["tasks"] if t["name"] == "adm")
-        self.assertTrue(pending.runnable(adm))
-        self.assertEqual(pending.summary(state)["missing"], 0)
+        self.assertTrue(sessions.runnable(adm))
+        self.assertEqual(sessions.summary(state)["missing"], 0)
 
     def test_run_task_runs_the_engine_and_the_log_closes_it(self):
-        pending.record_answer(self.path, "scan", "revisei")
-        pending.record_answer(self.path, "modo", "agora")
-        self.assertEqual(pending.run_task(self.path, "eco", caller=quiet_call, pager=[]), 0)
-        self.assertEqual(pending.run_task(self.path, "adm", caller=quiet_call, pager=[]), 0)
-        state = pending.read_state(self.path).state
-        self.assertEqual(pending.summary(state)["ok"], 2)
-        self.assertTrue(pending.ready_to_close(state))   # the danger task does not hold it open
+        sessions.record_answer(self.path, "scan", "revisei")
+        sessions.record_answer(self.path, "modo", "agora")
+        self.assertEqual(sessions.run_task(self.path, "eco", caller=quiet_call, pager=[]), 0)
+        self.assertEqual(sessions.run_task(self.path, "adm", caller=quiet_call, pager=[]), 0)
+        state = sessions.read_state(self.path).state
+        self.assertEqual(sessions.summary(state)["ok"], 2)
+        self.assertTrue(sessions.ready_to_close(state))   # the danger task does not hold it open
 
     def test_a_blocked_task_does_not_run_through_run_task(self):
-        self.assertEqual(pending.run_task(self.path, "adm", caller=self.fail_runner, pager=[]), 3)
+        self.assertEqual(sessions.run_task(self.path, "adm", caller=self.fail_runner, pager=[]), 3)
         self.assertIn("adm bloqueada exit=3", self.log.read_text())
 
     def test_an_unknown_task_runs_nothing(self):
-        self.assertEqual(pending.run_task(self.path, "nada", caller=self.fail_runner), 2)
+        self.assertEqual(sessions.run_task(self.path, "nada", caller=self.fail_runner), 2)
 
     def test_danger_task_runs_only_after_the_confirmation(self):
-        state = pending.read_state(self.path).state
+        state = sessions.read_state(self.path).state
         task = next(t for t in state["tasks"] if t["name"] == "apagar")
-        self.assertTrue(pending.is_danger(task) and pending.runnable(task))
-        self.assertEqual(pending.run_task(self.path, "apagar", caller=self.fail_runner, pager=[], rows=0), 4)
+        self.assertTrue(sessions.is_danger(task) and sessions.runnable(task))
+        self.assertEqual(sessions.run_task(self.path, "apagar", caller=self.fail_runner, pager=[], rows=0), 4)
         self.assertFalse(self.log.exists())                       # nothing ran, nothing logged
-        code = pending.run_task(self.path, "apagar", caller=quiet_call, pager=[], rows=0, danger=True)
+        code = sessions.run_task(self.path, "apagar", caller=quiet_call, pager=[], rows=0, danger=True)
         self.assertEqual(code, 1)                                 # `false` ran
         self.assertIn("apagar falhou saida=saida-demo-1-apagar.txt exit=1", self.log.read_text(encoding="utf-8"))
 
     def test_plain_text_lists_open_decisions(self):
-        text = pending.plain_text(pending.discover(self.dir))
+        text = sessions.plain_text(sessions.discover(self.dir))
         self.assertIn("Demo", text)
         self.assertLess(text.index("[SEGURANÇA] Scan limpo?"), text.index("Agora?"))
         self.assertNotIn("\x1b", text)
-        self.assertEqual(pending.plain_text([]), pending.t("pending.none"))
+        self.assertEqual(sessions.plain_text([]), sessions.t("sessions.none"))
 
     def test_main_plain_prints_and_runs_nothing(self):
         buf = io.StringIO()
@@ -123,7 +123,7 @@ class StateTest(PendingFixture):
 
 
 
-class LabelScreenTest(PendingFixture):
+class LabelScreenTest(SessionFixture):
     """The screen shows the label (verb first) and never the session id or the task id alone."""
 
     def setUp(self):
@@ -133,8 +133,8 @@ class LabelScreenTest(PendingFixture):
         write_spec(self.path, spec)
 
     def test_list_hides_the_session_id_and_commands_show_the_label(self):
-        import pending_tui
-        app = pending_app()
+        import session_tui
+        app = session_app()
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
@@ -150,27 +150,27 @@ class LabelScreenTest(PendingFixture):
         asyncio.run(drive())
 
     def test_state_carries_label_and_waiting_labels(self):
-        state = pending.read_state(self.path).state
+        state = sessions.read_state(self.path).state
         eco = next(t for t in state["tasks"] if t["name"] == "eco")
         adm = next(t for t in state["tasks"] if t["name"] == "adm")
         self.assertEqual((eco["label"], adm["label"]), ("Diz oi ao mundo", "adm"))   # no label: the id
-        labels = pending.label_map(pending.discover(self.dir))
+        labels = sessions.label_map(sessions.discover(self.dir))
         self.assertEqual(labels[("demo-1", "eco")], "Diz oi ao mundo")
 
 
 
 
-class PagerTest(PendingFixture):
+class PagerTest(SessionFixture):
     """Live output and pager choice, without a terminal (the pty test is LiveTerminalTest)."""
 
     def test_pager_is_pager_env_or_less_when_installed(self):
         which = lambda name: f"/usr/bin/{name}"  # noqa: E731
-        self.assertEqual(pending.pager_argv({}, which), ["less", "-R", "+G"])      # a task output: at its end
-        self.assertEqual(pending.pager_argv({}, which, at_end=False), ["less", "-R"])   # a diff: at the top
-        self.assertEqual(pending.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
-        self.assertIsNone(pending.pager_argv({}, lambda name: None))
-        self.assertIsNone(pending.pager_argv({"PAGER": "missing"}, lambda name: None))
-        self.assertIsNone(pending.pager_argv({"PAGER": "'broken"}, which))
+        self.assertEqual(sessions.pager_argv({}, which), ["less", "-R", "+G"])      # a task output: at its end
+        self.assertEqual(sessions.pager_argv({}, which, at_end=False), ["less", "-R"])   # a diff: at the top
+        self.assertEqual(sessions.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
+        self.assertIsNone(sessions.pager_argv({}, lambda name: None))
+        self.assertIsNone(sessions.pager_argv({"PAGER": "missing"}, lambda name: None))
+        self.assertIsNone(sessions.pager_argv({"PAGER": "'broken"}, which))
 
     def run_with_output(self, lines, rows, code=3):
         seen = {"page": []}
@@ -187,7 +187,7 @@ class PagerTest(PendingFixture):
             seen["page"].append(argv)
             return 1  # the pager quits with its own code
 
-        result = pending.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-R"],
+        result = sessions.run_task(self.path, "eco", caller=caller, page=page, pager=["less", "-R"],
                                   rows=rows)
         return result, seen
 
@@ -207,27 +207,27 @@ class PagerTest(PendingFixture):
     def test_output_lines_skip_the_script_header_and_footer(self):
         typescript = self.dir / "ts"
         typescript.write_text("Script started on a\noi\r\n\nScript done on b\n", encoding="utf-8")
-        self.assertEqual(pending.output_lines(typescript), 1)
-        self.assertEqual(pending.output_lines(self.dir / "missing"), 0)
+        self.assertEqual(sessions.output_lines(typescript), 1)
+        self.assertEqual(sessions.output_lines(self.dir / "missing"), 0)
 
     def test_pager_text_keeps_only_the_last_version_of_a_progress_line(self):
         raw = ("Script started on x\n"
                "Counting objects:   1% (4/321)\rCounting objects:  50% (161/321)\r"
                "Counting objects: 100% (321/321), done.\r\nWriting objects: done\r\n"
                "Script done on y\n")
-        self.assertEqual(pending.pager_text(raw),
+        self.assertEqual(sessions.pager_text(raw),
                          "Counting objects: 100% (321/321), done.\nWriting objects: done")
-        self.assertNotIn("\r", pending.pager_text(raw))
+        self.assertNotIn("\r", sessions.pager_text(raw))
 
     def test_pager_text_drops_escapes_that_are_not_colors_and_keeps_colors(self):
         raw = "\x1b[31mvermelho\x1b[0m\r\n\x1b[Kremote: pronto\x1b[K\r\n\x1b]0;titulo\x07fim\r\n"
-        self.assertEqual(pending.pager_text(raw), "\x1b[31mvermelho\x1b[0m\nremote: pronto\nfim")
+        self.assertEqual(sessions.pager_text(raw), "\x1b[31mvermelho\x1b[0m\nremote: pronto\nfim")
 
     def test_progress_updates_do_not_count_as_lines_nor_open_the_pager(self):
         typescript = self.dir / "ts"
         body = "".join(f"Counting objects: {i}% ({i}/100)\r" for i in range(100))
         typescript.write_bytes(f"Script started on a\n{body}done\r\n\nScript done on b\n".encode())
-        self.assertEqual(pending.output_lines(typescript), 1)          # one line, not 100
+        self.assertEqual(sessions.output_lines(typescript), 1)          # one line, not 100
         self.assertEqual(core.read_typescript(self.dir / "missing"), "")
 
     def test_a_push_like_output_that_fits_after_cleaning_opens_no_pager(self):
@@ -238,31 +238,31 @@ class PagerTest(PendingFixture):
             Path(argv[-1]).write_bytes(f"Script started on x\n{progress}done\r\n\nScript done on y\n".encode())
             return 0
 
-        pending.run_task(self.path, "eco", caller=caller, page=lambda a: seen["page"].append(a) or 0,
+        sessions.run_task(self.path, "eco", caller=caller, page=lambda a: seen["page"].append(a) or 0,
                          pager=["less", "-R"], rows=24)
         self.assertEqual(seen["page"], [])               # 321 updates are one line: it fits
 
     def test_task_label_falls_back_to_the_id(self):
-        self.assertEqual(pending.task_label({"name": "eco", "label": "Diz oi"}), "Diz oi")
-        self.assertEqual(pending.task_label({"name": "eco"}), "eco")
+        self.assertEqual(sessions.task_label({"name": "eco", "label": "Diz oi"}), "Diz oi")
+        self.assertEqual(sessions.task_label({"name": "eco"}), "eco")
         state = {"tasks": [{"name": "a", "label": "Roda a", "result": {"ok": False}},
                            {"name": "b", "result": {"ok": False}},
                            {"name": "c", "label": "Roda c", "tolerate_failure": True, "result": {"ok": False}}]}
-        self.assertEqual(pending.failed_labels(state), ["Roda a", "b"])    # tolerated failure does not count
+        self.assertEqual(sessions.failed_labels(state), ["Roda a", "b"])    # tolerated failure does not count
 
     def test_admin_runs_live_without_pager(self):
         calls = []
         caller = lambda argv, **kw: calls.append((argv, kw)) or 0  # noqa: E731
         page = lambda argv: calls.append(("page", argv)) or 0  # noqa: E731
-        pending.record_answer(self.path, "scan", "revisei")
-        pending.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True,
+        sessions.record_answer(self.path, "scan", "revisei")
+        sessions.run_task(self.path, "adm", caller=caller, page=page, pager=["less"], admin=True,
                          rows=0)
         self.assertEqual([c[0][:3] for c in calls], [["script", "-qfe", "-c"]])   # live, never paged
 
     def test_no_pager_still_runs_live_under_script(self):
         calls = []
         caller = lambda argv, **kw: calls.append(argv) or 0  # noqa: E731
-        pending.run_task(self.path, "eco", caller=caller, page=None, pager=[], rows=0)
+        sessions.run_task(self.path, "eco", caller=caller, page=None, pager=[], rows=0)
         self.assertEqual(calls[0][:3], ["script", "-qfe", "-c"])
 
     @unittest.skipUnless(shutil.which("script"), "util-linux script is not installed")
@@ -274,7 +274,7 @@ class PagerTest(PendingFixture):
         shown = []
         quiet = lambda argv, **kw: subprocess.call(argv, stdin=subprocess.DEVNULL,  # noqa: E731
                                                    stdout=subprocess.DEVNULL, **kw)
-        code = pending.run_task(self.path, "falha", caller=quiet, page=lambda argv: shown.append(
+        code = sessions.run_task(self.path, "falha", caller=quiet, page=lambda argv: shown.append(
             Path(argv[-1]).read_text(encoding="utf-8", errors="replace")) or 0, pager=["cat"], rows=0)
         self.assertEqual(code, 3)
         self.assertIn("oi", shown[0])
@@ -283,13 +283,13 @@ class PagerTest(PendingFixture):
         self.assertIn("exit=3", self.log.read_text(encoding="utf-8"))
 
 
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
 
 
-class ScreenTest(PendingFixture):
+class ScreenTest(SessionFixture):
     def test_keyboard_flow(self):
-        import pending_tui
-        app = pending_app()
+        import session_tui
+        app = session_app()
         ran = []
         app.execute = lambda path, name, admin=False, danger=False: ran.append((name, danger)) or 0
 
@@ -346,12 +346,12 @@ class ScreenTest(PendingFixture):
         self.assertEqual(ran, [("adm", False), ("apagar", True)])
 
     def test_theme_comes_from_the_tokens(self):
-        import pending_tui
-        colors = pending_tui.palette()
+        import session_tui
+        colors = session_tui.palette()
         self.assertEqual((colors["bad"], colors["warn"], colors["ok"]), ("#d98080", "#d9b26a", "#7fbf7f"))
-        theme = pending_tui.brand_theme(colors)
+        theme = session_tui.brand_theme(colors)
         self.assertEqual((theme.background, theme.accent), (colors["bg"], colors["accent"]))
-        self.assertIsNone(pending_tui.brand_theme({}))
+        self.assertIsNone(session_tui.brand_theme({}))
 
 
 if __name__ == "__main__":

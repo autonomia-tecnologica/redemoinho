@@ -457,7 +457,7 @@ PACKAGE_ALLOWED = {
 def package_layer(relative):
     """(layer, feature) of a module given relative to redemoinho_cli/, or None outside the layers.
 
-    `features/pending/tui/app.py` is ('features', 'pending'); `base/paths.py` is ('base', None).
+    `features/backlog/tui/app.py` is ('features', 'backlog'); `base/paths.py` is ('base', None).
     """
     parts = PurePosixPath(relative).parts
     if len(parts) < 2 or parts[0] not in PACKAGE_ALLOWED:
@@ -511,7 +511,7 @@ class PackageLayerTest(unittest.TestCase):
         )
 
     def test_core_does_not_import_ui_or_features(self):
-        text = "import redemoinho_cli.ui.prompt\nfrom redemoinho_cli.features import pending\n"
+        text = "import redemoinho_cli.ui.prompt\nfrom redemoinho_cli.features import session\n"
         self.assertEqual(
             package_violations(text, "core/config/store.py"),
             ["redemoinho_cli.features", "redemoinho_cli.ui.prompt"],
@@ -526,7 +526,7 @@ class PackageLayerTest(unittest.TestCase):
     def test_feature_does_not_import_another_feature(self):
         text = "from redemoinho_cli.features.backlog import view\n"
         self.assertEqual(
-            package_violations(text, "features/pending/queue.py"),
+            package_violations(text, "features/sessions/queue.py"),
             ["redemoinho_cli.features.backlog"],
         )
 
@@ -534,18 +534,18 @@ class PackageLayerTest(unittest.TestCase):
         text = ("from redemoinho_cli.base import paths\n"
                 "from redemoinho_cli.core import config\n"
                 "from redemoinho_cli.ui import output\n"
-                "from redemoinho_cli.features.pending import spec\n")
-        self.assertEqual(package_violations(text, "features/pending/runner.py"), [])
+                "from redemoinho_cli.features.backlog import spec\n")
+        self.assertEqual(package_violations(text, "features/backlog/runner.py"), [])
 
     def test_ext_does_not_import_features_or_app(self):
-        text = "from redemoinho_cli.features.pending import spec\nimport redemoinho_cli.app.main\n"
+        text = "from redemoinho_cli.features.sessions import spec\nimport redemoinho_cli.app.main\n"
         self.assertEqual(
             package_violations(text, "ext/loader.py"),
-            ["redemoinho_cli.app.main", "redemoinho_cli.features.pending"],
+            ["redemoinho_cli.app.main", "redemoinho_cli.features.sessions"],
         )
 
     def test_app_may_import_every_layer(self):
-        text = ("from redemoinho_cli.features.pending import spec\n"
+        text = ("from redemoinho_cli.features.sessions import spec\n"
                 "from redemoinho_cli.ext import loader\n"
                 "from redemoinho_cli import base\n")
         self.assertEqual(package_violations(text, "app/main.py"), [])

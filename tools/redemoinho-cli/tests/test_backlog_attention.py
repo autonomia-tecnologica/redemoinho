@@ -3,7 +3,7 @@ session that is not finished, the same rule in the screen (Textual pilot, `a` to
 (`spaces`, with `--all`). The core is not special. A finished session (item 394) does not count.
 
 The checkout is temporary (`test_spaces.Checkout`): `site` has a backlog item, `outro` has nothing, and the core
-has no BACKLOG.md. Sessions are planted in the temporary `pending/`; nothing real is touched.
+has no BACKLOG.md. Sessions are planted in the temporary `backlog/`; nothing real is touched.
 """
 import asyncio
 import sys
@@ -11,12 +11,12 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import write_spec  # noqa: E402
+from session_fixtures import write_spec  # noqa: E402
 from test_spaces import Checkout  # noqa: E402
 import backlog_tui  # noqa: E402
 import backlog_view as view  # noqa: E402
-import pending  # noqa: E402
-import pending_tui  # noqa: E402
+import session as sessions  # noqa: E402
+import session_tui  # noqa: E402
 import spaces  # noqa: E402
 from i18n import t  # noqa: E402
 
@@ -44,19 +44,19 @@ def text_of(widget):
 
 
 class Plant(Checkout):
-    """The base checkout, with helpers that plant sessions in the core's or in `outro`'s pending folder."""
+    """The base checkout, with helpers that plant sessions in the core's or in `outro`'s session folder."""
 
     def setUp(self):
         super().setUp()
         self.found = spaces.discover()                      # core, outro, site
         self.core, self.other, self.site = self.found
-        self.assertIsNone(spaces.ensure_pending(self.other))
+        self.assertIsNone(spaces.ensure_sessions(self.other))
 
     def plant(self, space, spec, answer=None):
-        path = space.pending / f"pendencia-{spec['session']}.json"
+        path = space.sessions / f"sessao-{spec['session']}.json"
         write_spec(path, spec)
         if answer is not None:
-            self.assertTrue(pending.record_answer(path, *answer))
+            self.assertTrue(sessions.record_answer(path, *answer))
         return path
 
     def merits(self, space):
@@ -89,7 +89,7 @@ class MeritsRuleTest(Plant):
         self.assertTrue(self.merits(self.other))
 
     def test_unreadable_session_is_worth_a_look(self):
-        (self.other.pending / "pendencia-quebrada.json").write_text("{não é json", encoding="utf-8")
+        (self.other.sessions / "sessao-quebrada.json").write_text("{não é json", encoding="utf-8")
         self.assertTrue(self.merits(self.other))
 
 
@@ -120,7 +120,7 @@ class PlainSpacesTest(Plant):
 class ScreenTest(Plant):
     def run_app(self, body, found=None):
         app = backlog_tui.BacklogApp(self.found if found is None else found,
-                                     colors=pending_tui.palette())
+                                     colors=session_tui.palette())
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:

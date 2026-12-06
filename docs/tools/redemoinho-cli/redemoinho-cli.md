@@ -65,20 +65,20 @@ values:
 - Nomes que parecem senha, chave ou token (SENHA, TOKEN, KEY...) são recusados: senha a pessoa guarda por
   conta própria no cofre dela; a CLI não mexe nisso.
 
-## Backlog e pendências
+## Backlog e sessões
 
 `redemoinho backlog` é a tela que a pessoa deixa aberta o tempo todo: as tarefas (`BACKLOG.md`) e as
-sessões (pendências que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
+sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. `redemoinho pending` é o mesmo comando, como apelido na
 transição. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
-textos de `i18n/pt-BR.json`. Formato da pendência e do backlog: `docs/harness/regras/pendencias.md` e
+textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/regras/sessoes.md` e
 `docs/harness/regras/backlog.md`.
 
 ```text
 redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)
 redemoinho backlog --plain                   # texto: sessões, sessões paradas e tarefas
-redemoinho backlog --check <arquivo.json>    # valida uma pendência e mostra a ordem da fila
+redemoinho backlog --check <arquivo.json>    # valida uma sessão e mostra a ordem da fila
 redemoinho backlog --wait [<sessão>] [--timeout SEG]
 redemoinho backlog spaces [--all] | list | check | parallel | show N | dir
 redemoinho backlog add "Título" Campo=valor ... [--refine] | set N Campo valor
@@ -92,8 +92,8 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
   falhas e "sem atividade há X") e Tarefas embaixo (por prioridade e pilar, com tipo, tamanho, quem
   está com o item e o que o bloqueia); Tab troca de lista. **Sessão** (Resumo, Fila e Feito) ou
   **tarefa** (todos os campos). Com um repo só, ou com `--repo`, a tela começa no menu do repo.
-- Sem `--repo`, vale o repo da pasta atual (ou o núcleo). A pendência de outro repo mora em
-  `pending/repos/<nome>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.
+- Sem `--repo`, vale o repo da pasta atual (ou o núcleo). A sessão de outro repo mora em
+  `backlog/repos/<nome>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.
 - Na sessão: decisão de segurança vem primeiro, com consequência e opção recomendada; Enter responde.
   Comando aparece inteiro (`ADMIN` em âmbar quando mexe no sistema); Enter pede confirmação e roda no
   seu terminal, com a saída ao vivo e o teclado chegando ao comando; saída maior que a tela abre no
@@ -104,7 +104,7 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
   avisada. Sessão sem atividade há mais de 72 h (`--stale-hours`) aparece como parada, com a sugestão
   de descartar; `discard --stale` lista as paradas e pede a mesma confirmação. Nada é apagado sozinho,
   e sem terminal o `discard` recusa.
-- A tela se atualiza sozinha: uma vez por segundo vê se algo mudou na pasta de pendências ou no
+- A tela se atualiza sozinha: uma vez por segundo vê se algo mudou na pasta de sessões ou no
   `BACKLOG.md` de cada repo e relê. Falha de comando aparece em vermelho e a sessão fica marcada no
   menu, sem tirar você da tela.
 - O `BACKLOG.md` só muda pelos subcomandos `add`, `set`, `take`, `release` e `done`: trava o arquivo,
@@ -114,9 +114,9 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
   acabou, `40` sessão descartada pela pessoa, `2` uso errado, `1` arquivo ilegível.
 - Cores só dos tokens da marca (`brand/tokens.json`); com `NO_COLOR` fica sem cor e todo estado segue
   escrito. Teclas: setas, Enter, Tab, Esc, `x`, `?` e `q`.
-- Segurança: toda pasta de pendências é sua, modo 0700, sem symlink; os arquivos são comuns, seus,
+- Segurança: toda pasta de sessões é sua, modo 0700, sem symlink; os arquivos são comuns, seus,
   0600 e sem escrita de grupo ou outros; o resto é recusado com o comando para corrigir. Nunca `/tmp`.
-  A pendência é só dado JSON: a sessão de IA nunca roda nada dela, quem roda é você, pela tela.
+  A sessão é só dado JSON: a sessão de IA nunca roda nada dela, quem roda é você, pela tela.
 - A tela usa o Textual (`python-textual`, em `deps/python.txt`). Sem ele, o comando diz como instalar e
   imprime o texto simples.
 

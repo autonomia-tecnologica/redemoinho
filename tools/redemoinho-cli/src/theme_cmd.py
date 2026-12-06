@@ -64,7 +64,7 @@ class Theme:
         if not src.is_file():
             self.warn("theme.missing", path=str(src))
             if self.dry_run:
-                self.say("theme.copy_pending", src=str(src), dst=str(dst))
+                self.say("theme.copy_deferred", src=str(src), dst=str(dst))
                 return True
             return False
         if self.dry_run:

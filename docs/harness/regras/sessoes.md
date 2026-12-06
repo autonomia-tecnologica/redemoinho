@@ -1,19 +1,19 @@
-# Pendências e acesso
+# Sessões e acesso
 
 Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Operação**.
 
 ## Interface com a pessoa
 
-- A pendência é a interface formal entre a sessão e a pessoa (o porquê está no `MANIFESTO.md`, item 7).
+- A fila da sessão é a interface formal entre a sessão e a pessoa (o porquê está no `MANIFESTO.md`, item 7).
   Decisão, comando, diff para avaliar e risco nunca vão soltos no meio do texto do chat: vão para a
-  pendência estruturada, e o chat leva só uma linha apontando `redemoinho backlog` (ex.: "Deixei uma
+  sessão estruturada, e o chat leva só uma linha apontando `redemoinho backlog` (ex.: "Deixei uma
   fila com 5 itens: abra `redemoinho backlog`.").
-- O contrato entre sessão e pessoa é só arquivo e linha de comando: `pending/*.json`, o log, as
+- O contrato entre sessão e pessoa é só arquivo e linha de comando: `backlog/*.json`, o log, as
   decisões, o `BACKLOG.md` (escrito pela CLI), `redemoinho backlog --check` e `--wait`. Nada dele
   depende de uma ferramenta de sessão; como cada uma arma a espera está em "Por ferramenta", no fim.
 - `redemoinho pending` é o mesmo comando, mantido como apelido durante a transição: mesmos argumentos
   e mesmos códigos de saída.
-- A pendência é uma **fila única**: decisões, comandos e revisões de diff no mesmo lugar, já na ordem
+- A sessão é uma **fila única**: decisões, comandos e revisões de diff no mesmo lugar, já na ordem
   que a sessão recomenda. A sessão escolhe a ordem (o que faz sentido fazer primeiro) e diz o porquê em
   `why`; a tela respeita as ligações (`requires`, `needs`, `after`) e só move um item para depois do que
   ele espera, nunca para antes.
@@ -35,19 +35,19 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 ## Estrutura
 
-- A home é da pessoa e não recebe nada. A pendência é um arquivo na pasta `pending/` da raiz do
-  checkout: `pending/pendencia-<slug>.json`. Arquivo presente significa pendência aberta; a sessão apaga
+- A home é da pessoa e não recebe nada. A sessão é um arquivo na pasta `backlog/` da raiz do
+  checkout: `backlog/sessao-<slug>.json`. Arquivo presente significa sessão aberta; a sessão apaga
   quando termina.
-- Log único ao lado do arquivo da pendência: `pending/pendencia.log`, com a sessão em cada linha. Decisões:
-  `pending/pendencia.decisoes`.
-- Nunca `/tmp`: é público, e quem invadisse a máquina poderia injetar uma pendência. `pending/` é
-  gitignorada (`/pending/`), criada sob demanda pela sessão com `mkdir -m 0700 pending`; o arquivo, o log
+- Log único ao lado do arquivo da sessão: `backlog/sessoes.log`, com a sessão em cada linha. Decisões:
+  `backlog/decisoes`.
+- Nunca `/tmp`: é público, e quem invadisse a máquina poderia injetar uma sessão. `backlog/` é
+  gitignorada (`/backlog/`), criada sob demanda pela sessão com `mkdir -m 0700 backlog`; o arquivo, o log
   e as decisões têm modo 0600 (o código da tela cria log e decisões assim; a sessão grava o arquivo
   com `umask 077` ou `chmod 600`). O arquivo é temporário e sai na validação.
-- A tela só lista e roda o que estiver direto dentro de `pending/` e recusa: pasta com modo diferente
+- A tela só lista e roda o que estiver direto dentro de `backlog/` e recusa: pasta com modo diferente
   de 0700 ou de outro dono, symlink em qualquer ponto do caminho, arquivo que não seja comum, de outro
   dono ou gravável por grupo ou outros. Pasta errada aparece com o comando para corrigir.
-- Para ver as pendências abertas: `redemoinho backlog` (ou `redemoinho backlog --plain`, só texto).
+- Para ver as sessões abertas: `redemoinho backlog` (ou `redemoinho backlog --plain`, só texto).
 
 ## Repos próprios (spaces)
 
@@ -55,8 +55,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   `instance/repos/<nome>/`. Só repo próprio entra: pasta real (sem link), da pessoa, checkout git,
   direto em `instance/repos/`. Clone de terceiro mora fora dali e nunca é lido, para que texto alheio
   não chegue à sessão como se fosse tarefa.
-- O backlog de cada repo é o `BACKLOG.md` da raiz dele (gitignorado). A pasta de pendências do núcleo é
-  `pending/`; a de outro repo é `pending/repos/<nome>/`, dentro do checkout do núcleo, para nunca criar
+- O backlog de cada repo é o `BACKLOG.md` da raiz dele (gitignorado). A pasta de sessões do núcleo é
+  `backlog/`; a de outro repo é `backlog/repos/<nome>/`, dentro do checkout do núcleo, para nunca criar
   pasta privada dentro de outro repo nem arriscar commit dela. Toda pasta da cadeia é 0700 e da pessoa.
 - A sessão descobre onde escrever com `redemoinho backlog --repo <nome> dir` (cria a pasta 0700 se
   faltar e imprime os dois caminhos). Sem `--repo`, todo comando vale para o repo da pasta atual (ou o
@@ -71,20 +71,20 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 ## Ação pontual
 
 - Quando uma ação precisa do acesso da pessoa (root, remoto, externo), a sessão não executa. Escreve
-  `pending/pendencia-<slug>.json` e para.
-- Gatilho: a pessoa pede "salva as pendências" (ou equivalente), ou a sessão tem decisão ou comando
+  `backlog/sessao-<slug>.json` e para.
+- Gatilho: a pessoa pede "salva as sessões" (ou equivalente), ou a sessão tem decisão ou comando
   para ela. A sessão escreve o arquivo e nunca executa os comandos dele.
 - Cada tarefa é idempotente: rodar de novo não duplica efeito.
 - Sem segredo no script, sem elevação pela sessão, sem rede escondida.
 
 ## Formato do arquivo
 
-- A pendência é **dado**, não código: um JSON em `pending/pendencia-<slug>.json`. A sessão só preenche
+- A sessão é **dado**, não código: um JSON em `backlog/sessao-<slug>.json`. A sessão só preenche
   textos e dependências; a lógica (validação, travas, log, respostas, execução) é do código da tela
-  (`src/pending_core.py`). A tela nunca roda script. Arquivo `.sh` antigo aparece como problema e não
+  (`src/session_core.py`). A tela nunca roda script. Arquivo `.sh` antigo aparece como problema e não
   é executado. Campo desconhecido ou erro de formato recusa o arquivo inteiro e diz onde está o erro.
 - Antes de mandar a pessoa abrir a tela, a sessão valida: `redemoinho backlog --check <arquivo>`.
-- Exemplo completo em `pendencia.example.json` (ao lado do `HARNESS.md`).
+- Exemplo completo em `sessao.example.json` (ao lado do `HARNESS.md`).
 
 ```json
 {
@@ -121,8 +121,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   `needs`, `after`); ciclo entre qualquer uma das três ligações recusa o arquivo. `redemoinho backlog
   --check` mostra a ordem final; a sessão confere se é a que ela queria.
 - Schema 2 (listas separadas `decisions` e `tasks`, sem `kind` nem `why`) ainda é lido, para a
-  pendência escrita antes da fila continuar válida: a fila começa pelas decisões de segurança, depois
-  as outras decisões, depois os comandos, e as ligações movem o que precisa esperar. Pendência nova
+  sessão escrita antes da fila continuar válida: a fila começa pelas decisões de segurança, depois
+  as outras decisões, depois os comandos, e as ligações movem o que precisa esperar. Sessão nova
   usa o schema 3.
 - `done[]`: `text`, `ref`.
 - `decision`: `key`, `question`, `options`, `recommended` (uma das opções), `risk`
@@ -133,10 +133,10 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   caminhos relativos ao repo, sem `..`), `ref` (opcional: revisão ou intervalo do git, como
   `HEAD~1..HEAD`; sem ele, compara o que não foi commitado com o `HEAD`, mais os arquivos novos), `cwd`
   (opcional; padrão: a raiz do checkout), `recommended`, `risk`, `consequence`, `after`. As opções são
-  fixas: `aprovar` e `pedir mudança`; a resposta vai para `pendencia.decisoes` como a de uma decisão, e
+  fixas: `aprovar` e `pedir mudança`; a resposta vai para `decisoes` como a de uma decisão, e
   um comando espera a aprovação com `"needs": "<key>=aprovar"`. Na tela, `d` mostra o diff no pager. O
   diff é montado pelo código da tela a partir de `paths` e `ref` (git só de leitura, sem diff externo,
-  textconv nem fsmonitor); a pendência nunca traz o comando do diff. Só vale revisão de diff relevante
+  textconv nem fsmonitor); o arquivo nunca traz o comando do diff. Só vale revisão de diff relevante
   (segurança, arquitetura, o que muda a máquina ou o que a pessoa pediu para ver), não de toda mudança.
 - `command`: `name` (id estável, `a-z0-9_`), `label` (texto da tela, verbo primeiro, curto),
   `description`, `argv` (lista, sem shell; para pipe ou `&&`, `["sh","-c","..."]`), `cwd`, `admin`,
@@ -154,33 +154,33 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   um) e mostra o comando inteiro na confirmação; a senha é digitada pela pessoa. A sessão nunca
   escreve o programa de elevação.
 - `admin: true` é só para comando que já precisa de root (pacote, serviço). A CLI `redemoinho` nunca roda
-  como root: o privilégio fica dentro do Ansible (`become`), e `pending --check` recusa a combinação.
+  como root: o privilégio fica dentro do Ansible (`become`), e `redemoinho backlog --check` recusa a combinação.
 - `danger: true` (destrutivo, irreversível): a tela abre antes um popup vermelho com o comando inteiro
-  e só roda depois de a pessoa digitar `confirmar`. A tarefa de perigo não fecha a pendência sozinha.
+  e só roda depois de a pessoa digitar `confirmar`. A tarefa de perigo não fecha o arquivo sozinha.
 - Cor só com TTY e sem `NO_COLOR`; o log é sempre puro. A cor não substitui a palavra.
 - O arquivo é dado da pessoa: a sessão não o apaga antes do aviso de tudo fechado (`--wait`).
 
 ## Log
 
-- Cada tarefa anexa em `pending/pendencia.log` uma linha com timestamp ISO-8601 UTC, nível, sessão,
+- Cada tarefa anexa em `backlog/sessoes.log` uma linha com timestamp ISO-8601 UTC, nível, sessão,
   tarefa, mensagem e `exit=N`.
 - Sucesso: só diz que deu certo. Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok exit=0`.
 - Falha: a linha é `error` e traz `saida=<arquivo>`, e a saída inteira da tarefa (stdout e stderr, em
-  texto puro, sem cor nem barra de progresso repetida) fica em `pending/saida-<sessão>-<tarefa>.txt`
+  texto puro, sem cor nem barra de progresso repetida) fica em `backlog/saida-<sessão>-<tarefa>.txt`
   (0600). Exemplo: `... error revamp-20261202 tarefa_exemplo falhou saida=saida-revamp-20261202-tarefa_exemplo.txt exit=2`.
   A pessoa nunca precisa colar o erro: a sessão lê esse arquivo. A saída é o que o comando imprimiu,
-  então pode ter dado da casa; por isso fica 0600 em `pending/` e sai junto com a pendência. Rodar de
+  então pode ter dado da casa; por isso fica 0600 em `backlog/` e sai junto com o arquivo da sessão. Rodar de
   novo com sucesso apaga o arquivo da falha antiga.
 - Com `verify`, a tarefa que sai com 0 ganha duas linhas: `info <sessão> <tarefa> ok exit=0` e, se a
   checagem passa, `info <sessão> <tarefa> verify ok exit=0`. Se a checagem falha, a linha é
   `error <sessão> <tarefa> verify falhou saida=<arquivo> exit=N`, e o arquivo traz a saída da checagem.
 - Depois do aviso de tudo fechado, a sessão lê o log e valida o que rodou. Não presume sucesso. Ao apagar o
-  `pendencia-<slug>.json`, apaga também os `saida-<sessão>-*.txt`.
+  `sessao-<slug>.json`, apaga também os `saida-<sessão>-*.txt`.
 
 ## Decisões
 
 - A resposta, pela tela ou por `responder`, vira uma linha `<sessão> key=valor<TAB><timestamp>` em
-  `pending/pendencia.decisoes`; vale a última de cada key.
+  `backlog/decisoes`; vale a última de cada key.
 - Toda decisão com opções aceita também resposta aberta: a tela mostra, depois das opções, um campo para
   digitar outro texto (até 20000 caracteres). O texto digitado vale como a decisão; a linha ganha uma
   terceira coluna `<TAB>aberta`, e o `--wait` e o log mostram a resposta como aberta. Sem `options`, a
@@ -197,25 +197,25 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 ## Ciclo
 
-1. A sessão cria `pending/` se faltar (`mkdir -m 0700 pending`), escreve
-   `pending/pendencia-<slug>.json` com modo 0600 (resumo, feito e a fila na ordem recomendada), confere
+1. A sessão cria `backlog/` se faltar (`mkdir -m 0700 backlog`), escreve
+   `backlog/sessao-<slug>.json` com modo 0600 (resumo, feito e a fila na ordem recomendada), confere
    a ordem com `--check`, diz numa linha "abra `redemoinho backlog`" e para.
 2. A pessoa abre a tela, lê o resumo e segue a fila: responde as decisões, avalia os diffs e roda os
    comandos que quiser, com confirmação.
 3. Quando tudo foi respondido e rodou, a tela mostra o aviso e o `--wait` acorda a sessão; a pessoa
    não precisa dizer nada.
-4. A sessão lê `pending/pendencia.log` e `pending/pendencia.decisoes`, valida o que rodou e
+4. A sessão lê `backlog/sessoes.log` e `backlog/decisoes`, valida o que rodou e
    registra as decisões. Revisão com `pedir mudança` volta para a sessão como trabalho. Sem resposta
-   para toda decisão e revisão, a pendência não fecha.
-5. A sessão apaga `pending/pendencia-<slug>.json` depois da validação. O log fica como histórico; a
+   para toda decisão e revisão, a sessão não fecha.
+5. A sessão apaga `backlog/sessao-<slug>.json` depois da validação. O log fica como histórico; a
    pessoa manda limpar quando quiser.
 
 ## Higiene da sessão
 
-- Antes de escrever uma pendência nova, a sessão confere as próprias sessões abertas
+- Antes de escrever uma sessão nova, a sessão confere os próprios arquivos abertos
   (`redemoinho backlog --plain`) e apaga as suas que já terminaram (com os `saida-<sessão>-*.txt`).
-- Ao encerrar o trabalho, a sessão apaga a pendência concluída, ou diz numa linha que a deixou aberta
-  e por quê. Pendência de outra sessão ela não apaga.
+- Ao encerrar o trabalho, a sessão apaga o arquivo concluído, ou diz numa linha que o deixou aberto
+  e por quê. O arquivo de outra sessão de IA ela não apaga.
 
 ## Troca de ferramenta
 
@@ -223,7 +223,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   anterior: a ferramenta nova começa rodando `redemoinho backlog handoff` (ou `--repo <nome> handoff`),
   que imprime em texto puro, só a partir dos arquivos do repo, as sessões abertas com o resumo de cada,
   o item que cada sessão reservou, o próximo item da fila, as falhas e as decisões já respondidas.
-- Depois lê a pendência, o log e o item do backlog citados, e segue com o mesmo slug de sessão.
+- Depois lê a sessão, o log e o item do backlog citados, e segue com o mesmo slug de sessão.
 
 ## Descarte e sessão parada
 
@@ -231,7 +231,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   com `redemoinho backlog discard <sessão>`. Um aviso vermelho lista o que sai (o JSON e os
   `saida-<sessão>-*.txt`) e só apaga depois de ela digitar `confirmar`. O log e as decisões ficam como
   histórico, e o log ganha a linha `<UTC> info <sessão> - descartada exit=0`.
-- A tela separa as sessões em Abertas e Finalizadas (tudo fechado e nada falhou, `pending_state.finished`).
+- A tela separa as sessões em Abertas e Finalizadas (tudo fechado e nada falhou, `session_state.finished`).
   Em Finalizadas, Del apaga a sessão escolhida pelo mesmo descarte (a palavra digitada, o aviso do que sai).
   Del em sessão aberta ou com falha não apaga: vale o `x`. Decisão com opção de `bad` conta como falha e a
   sessão aparece em vermelho, nunca em Finalizadas. O `--plain` lista as duas seções, Finalizadas por último.
@@ -246,39 +246,39 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - A sessão não tem key SSH de agente nem credencial remota.
 - GitHub é a CLI `gh` por HTTPS, com o login da pessoa. A sessão não faz push, deploy nem ação remota
   por conta própria, nem por `gh`.
-- Deploy é manual, da pessoa: a sessão prepara e a pessoa roda, pela pendência.
+- Deploy é manual, da pessoa: a sessão prepara e a pessoa roda, pela fila.
 - Os repos próprios da pessoa em `instance/repos/` (o site do Autonomia Tecnológica, por exemplo) são
   projetos dela, que o ambiente só envolve com suas regras e pontos de controle. Pedido dela sobre um
   deles autoriza a sessão a trabalhar no repo (código, teste, build local), seguindo as regras do próprio
-  repo; o que sai da máquina (push, deploy) ou precisa de acesso dela vira comando da pendência.
+  repo; o que sai da máquina (push, deploy) ou precisa de acesso dela vira comando da fila.
 - Recomendada (`recommended`) exige fundamento: a `consequence` ou a `why` da decisão cita o documento
   fundador (`MANIFESTO.md`, `ARCH.md` ou `README.md`) que a sustenta. Sem base neles, a decisão não
   traz recomendada.
 - A pessoa responde sempre pela fila; a sessão não usa a enquete nem o questionário da própria
   ferramenta de IA.
-- Pergunta à pessoa é decisão da fila: se a sessão precisa de uma resposta, é na pendência que ela
-  responde. A sessão não pergunta no chat se deve levar algo para a pendência.
-- A sessão age só nesta máquina: repo (inclusive `pending/`, com os arquivos de pendência), `/tmp`
+- Pergunta à pessoa é decisão da fila: se a sessão precisa de uma resposta, é na fila que ela
+  responde. A sessão não pergunta no chat se deve levar algo para a sessão.
+- A sessão age só nesta máquina: repo (inclusive `backlog/`, com os arquivos de sessão), `/tmp`
   e `~/.config`.
 
-## Pendência de push e remoto
+## Sessão de push e remoto
 
-- Antes de escrever a pendência de push, a sessão roda `git remote -v` no repo. O núcleo
+- Antes de escrever o arquivo da sessão de push, a sessão roda `git remote -v` no repo. O núcleo
   (`redemoinho`) vai para o GitHub por `gh`/HTTPS; a instância (`instance/`) tem remoto próprio no NAS,
   por SSH (`ARCH.md`). Não presumir o remoto.
 - A chave SSH da pessoa tem passphrase e não há ssh-agent: nunca usar `BatchMode=yes` nem teste prévio
   de SSH que proíba pedir senha. O git/ssh pede a passphrase no terminal.
-- Push e qualquer comando que a pessoa precisa rodar vão para a pendência, não para o chat. Falha de
-  tarefa: ler `pending/pendencia.log` e o arquivo `saida=` da linha de erro antes de diagnosticar; sem a
+- Push e qualquer comando que a pessoa precisa rodar vão para a fila, não para o chat. Falha de
+  tarefa: ler `backlog/sessoes.log` e o arquivo `saida=` da linha de erro antes de diagnosticar; sem a
   saída, dizer que a causa é hipótese.
-- Dependência entre pendências (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
+- Dependência entre sessões (ex.: `ssh_config` e `chave_nas` antes do push) vai nomeada, com o
   arquivo de cada uma, na mensagem à pessoa e no próprio arquivo.
 
 ## Gatilho de decisão e de erro
 
-- Quando a sessão escreve uma pendência, ela roda `redemoinho backlog --wait <sessão>` e é acordada
+- Quando a sessão escreve uma sessão, ela roda `redemoinho backlog --wait <sessão>` e é acordada
   quando ele termina. É um comando de shell comum: qualquer ferramenta o roda em segundo plano (ou em
-  primeiro plano com `--timeout`, rearmando no `30`) e lê o código de saída. O comando não executa nada: lê a pasta da pendência a cada
+  primeiro plano com `--timeout`, rearmando no `30`) e lê o código de saída. O comando não executa nada: lê a pasta da sessão a cada
   segundo e para no primeiro evento, imprimindo uma linha com a sessão e o motivo. A resposta gravada
   na tela e a tarefa que falha acordam a sessão na hora, sem a pessoa precisar dizer "pronto" nem
   colar o erro.
@@ -290,14 +290,14 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   respondida e toda tarefa não descartada com ok mais recente no log, verify incluído (tarefa
   `danger` não entra, como na tela); `30` o `--timeout` acabou (só existe se a sessão passou
   `--timeout`; sem ele a espera não expira); `40` a pessoa descartou a sessão (a linha diz "sessão
-  descartada pela pessoa": a sessão para de esperar, não recria a pendência e diz isso numa linha);
-  `2` uso errado (nenhuma pendência aberta, ou várias sem
+  descartada pela pessoa": a sessão para de esperar, não recria a sessão e diz isso numa linha);
+  `2` uso errado (nenhuma sessão aberta, ou várias sem
   dizer a sessão); `1` o arquivo não pôde mais ser lido (a linha diz por quê).
-- A sessão trata o aviso e rearma `--wait` enquanto houver pendência aberta. Resposta que chega com
+- A sessão trata o aviso e rearma `--wait` enquanto houver sessão aberta. Resposta que chega com
   tarefa ainda travada (`after`) não vale e a sessão avisa.
 - Ao acordar por `20`, a sessão lê o arquivo `saida=` da linha do log antes de diagnosticar; sem ele
   (copiadora `script` ausente), diz que a causa é hipótese. Tarefa `admin` ela não reexecuta: o
-  conserto vai para a pendência.
+  conserto vai para a sessão.
 
 ## Por ferramenta
 
@@ -305,7 +305,7 @@ O contrato acima vale igual para toda ferramenta de sessão; aqui fica só como 
 lê o resultado. O texto de regra não cita ferramenta fora desta seção (`test_backlog_contract.py`).
 
 - Claude Code: roda `redemoinho backlog --wait <sessão>` como comando de shell em segundo plano e é
-  avisado quando ele termina; lê a linha impressa, o código de saída, `pending/pendencia.log` e o
+  avisado quando ele termina; lê a linha impressa, o código de saída, `backlog/sessoes.log` e o
   arquivo `saida=` com a ferramenta de leitura de arquivo.
 - OpenCode: roda `redemoinho backlog --wait <sessão> --timeout 600` no shell em primeiro plano; no
   `30`, rearma; nos outros códigos, lê o log e o arquivo `saida=` como qualquer arquivo do repo.

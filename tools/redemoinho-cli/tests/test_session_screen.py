@@ -5,10 +5,10 @@ import asyncio
 import copy
 import unittest
 
-from pending_fixtures import DEMO, PendingFixture, write_spec, pending_app, open_session  # noqa: E402
-import pending  # noqa: E402
-import pending_relations as rel  # noqa: E402
-import pending_tui_text as text  # noqa: E402
+from session_fixtures import DEMO, SessionFixture, write_spec, session_app, open_session  # noqa: E402
+import session as sessions  # noqa: E402
+import session_relations as rel  # noqa: E402
+import session_tui_text as text  # noqa: E402
 
 ALTERNATE = {
     "decisions": [
@@ -129,15 +129,15 @@ class SessionTextTest(unittest.TestCase):
         self.assertIn("decisão “Onde fica?” espera este comando", unlock)
 
 
-class SessionScreenTest(PendingFixture):
+class SessionScreenTest(SessionFixture):
     def make_app(self, entries=None):
-        import pending_tui
-        entries = pending.discover(self.dir) if entries is None else entries
-        return pending_app()
+        import session_tui
+        entries = sessions.discover(self.dir) if entries is None else entries
+        return session_app()
 
     def add_second_session(self):
         other = dict(DEMO, session="demo-2", title="Segunda")
-        write_spec(self.dir / "pendencia-demo-2.json", other)
+        write_spec(self.dir / "sessao-demo-2.json", other)
 
     def test_the_main_menu_comes_first_even_with_one_session_and_esc_walks_back_up(self):
         app = self.make_app()

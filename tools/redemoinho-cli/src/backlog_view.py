@@ -1,6 +1,6 @@
 """What `redemoinho backlog` shows, as data and plain words: the spaces, a space's tasks and sessions.
 
-`load` reads one space (its BACKLOG.md through `backlog.py`, its sessions through `pending.py`); the
+`load` reads one space (its BACKLOG.md through `backlog.py`, its sessions through `session.py`); the
 rest are pure functions that turn that into counts and lines. The screen (`backlog_tui.py`) and the
 plain text (`backlog_cmd.py`) both use them, so the words are the same in both.
 """
@@ -8,9 +8,9 @@ import time
 from dataclasses import dataclass, field
 
 import backlog
-import pending
-import pending_core as core
-import pending_queue as queue
+import session as sessions
+import session_core as core
+import session_queue as queue
 from i18n import t
 
 STALE_HOURS = 72      # default; `--stale-hours` changes it
@@ -21,7 +21,7 @@ class SpaceView:
     space: object
     doc: dict = None                       # None when the space has no readable BACKLOG.md
     entries: list = field(default_factory=list)
-    problem: str = ""                      # the pending folder cannot be trusted
+    problem: str = ""                      # the session folder cannot be trusted
 
     @property
     def items(self):
@@ -30,18 +30,18 @@ class SpaceView:
 
 def is_finished(entry):
     """Everything closed and nothing failed: the session goes in the finished section and Del may delete it."""
-    return entry.readable and pending.finished(entry.state)
+    return entry.readable and sessions.finished(entry.state)
 
 
 def failed_session(entry):
     """A failed task or a decision answered with a `bad` option: shown in red as failed."""
-    return entry.readable and bool(pending.failed_tasks(entry.state) or pending.failed_decisions(entry.state))
+    return entry.readable and bool(sessions.failed_tasks(entry.state) or sessions.failed_decisions(entry.state))
 
 
 def merits_attention(view):
     """The one rule of "worth a look" for a space, pure over its view: it has an open task, or a session that
     is not finished (open, failed, idle, with a decision or a command left, or unreadable). A finished
-    session does not count (item 394: it only shows under Sessões). A pending folder that cannot be trusted
+    session does not count (item 394: it only shows under Sessões). A session folder that cannot be trusted
     counts too, since its sessions cannot be seen. The core is judged by this same rule as any own repo."""
     if view.items or view.problem:
         return True
@@ -49,14 +49,14 @@ def merits_attention(view):
 
 
 def load(space):
-    problem = pending.folder_problem(space.pending) or ""
-    entries = [] if problem else pending.discover(space.pending)
+    problem = sessions.folder_problem(space.sessions) or ""
+    entries = [] if problem else sessions.discover(space.sessions)
     return SpaceView(space, backlog.document(space.backlog), entries, problem)
 
 
 def fingerprint(space):
-    """Change marker of a space: its pending folder and its BACKLOG.md (name, mtime, size)."""
-    marks = list(pending.fingerprint(space.pending))
+    """Change marker of a space: its session folder and its BACKLOG.md (name, mtime, size)."""
+    marks = list(sessions.fingerprint(space.sessions))
     try:
         info = space.backlog.stat()
         marks.append(("BACKLOG.md", info.st_mtime_ns, info.st_size))
@@ -83,9 +83,9 @@ def counts(view, hours=STALE_HOURS, now=None):
         "ready": sum(1 for i in items if i["status"] == "ready" and not i["blocked"] and not i["session"]),
         "doing": sum(1 for i in items if i["session"]),
         "sessions": len(view.entries),
-        "open": sum(pending.summary(e.state)["missing"] for e in readable),
-        "failed": sum(len(pending.failed_tasks(e.state)) + len(pending.failed_decisions(e.state)) for e in readable),
-        "stale": sum(1 for e in view.entries if pending.stale(e, hours, now)),
+        "open": sum(sessions.summary(e.state)["missing"] for e in readable),
+        "failed": sum(len(sessions.failed_tasks(e.state)) + len(sessions.failed_decisions(e.state)) for e in readable),
+        "stale": sum(1 for e in view.entries if sessions.stale(e, hours, now)),
     }
 
 
@@ -124,15 +124,15 @@ def session_line(entry, hours=STALE_HOURS, now=None):
     """The title, then the counts (or why it cannot be read) and how long it has been idle."""
     if not entry.readable:
         return entry.title, entry.why
-    c = pending.summary(entry.state)
-    parts = [t("backlog.session.ok")] if pending.ready_to_close(entry.state) else \
+    c = sessions.summary(entry.state)
+    parts = [t("backlog.session.ok")] if sessions.ready_to_close(entry.state) else \
         [t("backlog.session.counts", open=c["missing"], tasks=c["tasks"] - c["ok"])]
-    failed = pending.failed_labels(entry.state)
+    failed = sessions.failed_labels(entry.state)
     if failed:
         parts.append(t("backlog.session.failed", tasks=", ".join(failed)))
-    for item in pending.failed_decisions(entry.state):
+    for item in sessions.failed_decisions(entry.state):
         parts.append(t("backlog.session.decision_failed", decision=item["question"]))
-    idle = pending.idle_seconds(entry, now)
+    idle = sessions.idle_seconds(entry, now)
     word = "backlog.session.stale" if idle >= hours * 3600 else "backlog.session.idle"
     parts.append(t(word, idle=idle_text(idle)))
     return entry.title, " · ".join(parts)
@@ -146,17 +146,17 @@ def task_detail(item):
 
 
 def plain(view, hours=STALE_HOURS, now=None):
-    """The whole space as text: the sessions (the old `pending --plain`), then the tasks."""
+    """The whole space as text: the sessions (the old `session --plain`), then the tasks."""
     now = time.time() if now is None else now
     opened = [e for e in view.entries if not is_finished(e)]
     finished = [e for e in view.entries if is_finished(e)]
-    out = [t("backlog.plain.open", count=len(opened)), pending.plain_text(opened)]
+    out = [t("backlog.plain.open", count=len(opened)), sessions.plain_text(opened)]
     if view.problem:
         out = [view.problem]
     for entry in view.entries:
-        if pending.stale(entry, hours, now):
-            out.append(t("backlog.plain.stale", session=pending.session_of(entry),
-                         idle=idle_text(pending.idle_seconds(entry, now))))
+        if sessions.stale(entry, hours, now):
+            out.append(t("backlog.plain.stale", session=sessions.session_of(entry),
+                         idle=idle_text(sessions.idle_seconds(entry, now))))
     if finished and not view.problem:
         out.append(t("backlog.plain.finished", count=len(finished)))
         out.extend(f"  {entry.title}  ({entry.path})" for entry in finished)
@@ -180,7 +180,7 @@ def handoff(view, hours=STALE_HOURS, now=None):
             held.setdefault(item["session"], []).append(f"#{item['id']} {item['title']}")
     out = [t("backlog.handoff.title", space=view.space.name, sessions=len(view.entries))]
     for entry in view.entries:
-        session = pending.session_of(entry)
+        session = sessions.session_of(entry)
         out.append("")
         out.append(f"## {session} · {entry.title}")
         if not entry.readable:
@@ -194,7 +194,7 @@ def handoff(view, hours=STALE_HOURS, now=None):
         following = queue.next_entry(entry.state)
         if following:
             out.append("  " + t("backlog.handoff.next", item=queue.title(entry.state, following["node"])))
-        for task in pending.failed_tasks(entry.state):
+        for task in sessions.failed_tasks(entry.state):
             mark = core.failure_mark(entry.path.parent, session, task)
             out.append("  " + t("backlog.handoff.failed", task=task, saida=mark or "-"))
         for decision in entry.state.get("decisions", []):
@@ -207,5 +207,5 @@ def handoff(view, hours=STALE_HOURS, now=None):
         out.append(t("backlog.handoff.holder", session=session))
         out.extend("  " + line for line in lines)
     out.append("")
-    out.append(t("backlog.handoff.files", pending=str(view.space.pending), backlog=str(view.space.backlog)))
+    out.append(t("backlog.handoff.files", sessions=str(view.space.sessions), backlog=str(view.space.backlog)))
     return "\n".join(out)
