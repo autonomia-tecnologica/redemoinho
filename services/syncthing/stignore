@@ -1,4 +1,4 @@
 // Biblioteca (decisão de 28/11/2026): o desktop e o NAS sincronizam a pasta inteira, sem filtro
 // (a pasta de trabalho não tem git desde 28/11/2026). O celular tem o próprio .stignore e escolhe o que baixa.
-// Cópia deste arquivo vai para a raiz da pasta no desktop e no NAS (~/Biblioteca e
+// Cópia deste arquivo vai para a raiz da pasta no desktop e no NAS (~/Documentos/Biblioteca e
 // $APPS_ROOT/syncthing/Biblioteca). O .stignore não sincroniza: cada nó tem a sua cópia.
