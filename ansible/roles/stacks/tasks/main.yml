@@ -32,6 +32,17 @@
           changed_when: false
           check_mode: false
 
+        - name: Pastas das saidas do render
+          ansible.builtin.file:
+            path: "{{ item.dest | dirname }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+          loop: "{{ stacks_render_outputs }}"
+          loop_control:
+            label: "{{ item.dest }}"
+
         - name: Saidas do render na maquina
           ansible.builtin.copy:
             src: "{{ stacks_render_dir.path }}/{{ item.src }}"
