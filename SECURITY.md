@@ -424,14 +424,11 @@ arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusad
    pacotes do Arch. Ele valida estrutura, não a origem do pacote.
 3. O SVG instalado pelo sistema não tem checksum (a fronteira é o gerenciador de pacotes); o logo
    versionado em `desktop/upstream/` tem `SHA256SUMS` conferido no `--check`.
-4. A licença do código (MIT, `LICENSE`) e do conteúdo (CC BY 4.0, `LICENSE-CONTENT`) está
-   escrita; a licença da marca (símbolo e ícones) ainda está em aberto. A política de segurança
-   não depende dela, mas a publicação depende da regra da marca.
-5. O **launcher Android** ainda não tem adaptador; quando tiver, herda S2–S10. O menu
+4. O **launcher Android** ainda não tem adaptador; quando tiver, herda S2–S10. O menu
    do Sway (nwg-menu) é outro assunto e não é o launcher Android.
-6. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
+5. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
    renderizador de cada app.
-7. O modelo do ambiente é o primeiro inventário da casa, da VPS e do `mobile`. As
+6. O modelo do ambiente é o primeiro inventário da casa, da VPS e do `mobile`. As
    lacunas de saída aberta, WAF, log imutável, disco cifrado do `desktop` e failover aparecem como
    risco residual nas tabelas e ainda não têm mitigação fechada.
 

@@ -59,6 +59,9 @@ MARKDOWN_ALLOWLIST = {
     "ARCH.md": "contrato de desenho da raiz",
     "README.md": "índice e entrada do projeto",
     "SECURITY.md": "modelo de ameaça do ambiente",
+    "AGENTS.md": "entrypoint dos agentes; só aponta para o README e o HARNESS.md",
+    "CLAUDE.md": "entrypoint exigido pelo Claude Code; só aponta para o AGENTS.md",
+    "dotfiles/home/.claude/CLAUDE.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
 }
 
 # Caminho fixo de usuário ou de máquina. `/srv/` é caminho da máquina e o
