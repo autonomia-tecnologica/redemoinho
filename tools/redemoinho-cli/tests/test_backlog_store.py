@@ -1,6 +1,6 @@
 """Format 2 of BACKLOG.md (tracker fields) and its only writer, src/backlog_store.py.
 
-Every backlog is synthetic, in a temporary checkout whose `session/` stands in for the real one.
+Every backlog is synthetic, in a temporary checkout whose `backlog/` stands in for the real one.
 """
 import os
 import sys

@@ -3,7 +3,7 @@ session that is not finished, the same rule in the screen (Textual pilot, `a` to
 (`spaces`, with `--all`). The core is not special. A finished session (item 394) does not count.
 
 The checkout is temporary (`test_spaces.Checkout`): `site` has a backlog item, `outro` has nothing, and the core
-has no BACKLOG.md. Sessions are planted in the temporary `session/`; nothing real is touched.
+has no BACKLOG.md. Sessions are planted in the temporary `backlog/`; nothing real is touched.
 """
 import asyncio
 import sys

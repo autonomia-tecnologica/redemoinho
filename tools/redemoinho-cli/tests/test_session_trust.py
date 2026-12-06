@@ -1,4 +1,4 @@
-"""`redemoinho session`: confiança do arquivo e da pasta (dono, modo, link, script antigo)."""
+"""`redemoinho backlog`: confiança do arquivo e da pasta (dono, modo, link, script antigo)."""
 
 import io
 import os

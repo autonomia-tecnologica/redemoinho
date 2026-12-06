@@ -1,4 +1,4 @@
-"""`redemoinho session` in a real pty (24x80): live output, keyboard on stdin, pager only when the
+"""`redemoinho backlog` in a real pty (24x80): live output, keyboard on stdin, pager only when the
 output does not fit, the task's exit code and the Enter prompt back. Fake tasks in a temporary
 folder that stands in for `backlog/`; nothing touches the real one.
 """

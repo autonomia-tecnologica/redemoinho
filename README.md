@@ -46,7 +46,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 | `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`doc`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
 | `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`doc`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
 | `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`doc`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
-| `deps/` | [`docs/deps.md`](docs/deps.md) | desessões por assunto: testes/CI, Python, APK Android e cofre/scan |
+| `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base
 
@@ -118,7 +118,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 
 ## Desenvolvimento
 
-Na raiz do repo, instale uma vez as desessões de sistema de [`deps/arch.txt`](deps/arch.txt)
+Na raiz do repo, instale uma vez as dependências de sistema de [`deps/arch.txt`](deps/arch.txt)
 (pacotes do Arch Linux base; os demais assuntos estão em [`docs/deps.md`](docs/deps.md)):
 
 ```sh

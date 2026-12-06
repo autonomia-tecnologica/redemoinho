@@ -1,4 +1,4 @@
-"""`redemoinho session --wait` (src/session_wait.py): one line and one exit code per first event.
+"""`redemoinho backlog --wait` (src/session_wait.py): one line and one exit code per first event.
 
 The clock and the sleep are injected: a fake sleep writes the log, the answers or the file, so each
 scenario is a fixed sequence and nothing waits for real seconds. Files live in the temporary `backlog/`.

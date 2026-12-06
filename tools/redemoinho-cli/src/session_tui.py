@@ -1,6 +1,6 @@
-"""The `redemoinho session` screen, drawn with Textual in the person's terminal.
+"""The `redemoinho backlog` screen, drawn with Textual in the person's terminal.
 
-Keyboard only: arrows, Enter, Tab, Esc, q and ?. The screen reads and acts through `sessions.py`, which
+Keyboard only: arrows, Enter, Tab, Esc, q and ?. The screen reads and acts through `session.py`, which
 talks to the session script; it never parses the log or the answers file. Colors come from
 `brand/tokens.json` (dark theme); `NO_COLOR` turns Textual monochrome and every state also has a word.
 A command runs only after the person confirms it, with the screen suspended so a password prompt

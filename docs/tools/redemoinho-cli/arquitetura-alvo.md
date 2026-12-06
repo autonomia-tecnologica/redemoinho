@@ -8,7 +8,7 @@ atual está no [`ARCH.md`](ARCH.md); este documento é o alvo, e a ordem da migr
 
 ## Ideia em uma frase
 
-Um **núcleo pequeno** (harness, hooks, doctor, pending, backlog, completion, statusline) dentro do
+Um **núcleo pequeno** (harness, hooks, doctor, backlog e o apelido pending, completion, statusline) dentro do
 pacote Python `redemoinho_cli/`, e o resto como **extensões** que moram fora do pacote
 (`tools/<assunto>/` ou `extras/<assunto>/`) e falam com o núcleo só por uma API pública e versionada.
 
@@ -67,7 +67,7 @@ tools/redemoinho-cli/
 
 | núcleo | extensão |
 |---|---|
-| install, harness, hooks, doctor, completion, pending, backlog, claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
+| install, harness, hooks, doctor, completion, backlog (apelido pending), claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
 
 Exemplo, `redemoinho 3d`: `tools/model3d/redemoinho-extension.json` mais `redemoinho_ext/{command,server}.py`;
 o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves `view3d.*` do i18n e o

@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "title": "Exemplo de pendência",
+  "title": "Exemplo de sessão",
   "session": "exemplo-20261203",
   "summary": [
     "Exemplo completo do formato: copie, troque os textos e valide com redemoinho backlog --check."

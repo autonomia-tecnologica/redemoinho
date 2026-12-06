@@ -1,4 +1,4 @@
-"""`redemoinho session`: decisão com `needs`/`after`, a tela que trava e segue, e alternativas descartadas."""
+"""`redemoinho backlog`: decisão com `needs`/`after`, a tela que trava e segue, e alternativas descartadas."""
 
 import asyncio
 import unittest

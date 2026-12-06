@@ -21,11 +21,11 @@ Quando há decisão para a pessoa, ela decide um item e só então se passa ao s
 uma lista de vários itens para decidir de uma vez, nem se devolve relatório longo onde a decisão some
 no meio. O trabalho pode ser grande; a conversa, não.
 
-## Dúvida é decisão na sessão
+## Dúvida é decisão na fila
 
 - Pergunta à pessoa vira decisão em `backlog/` (`redemoinho backlog`): opções objetivas, a recomendada
   primeiro, a pergunta completa e a consequência. O chat leva só uma linha apontando a tela.
-- A sessão não pergunta no chat se deve levar algo para a sessão: precisar de resposta já é o motivo.
+- A sessão não pergunta no chat se deve levar algo para a fila: precisar de resposta já é o motivo.
 - Uma dúvida por decisão.
 - Pergunta solta no texto é difícil de responder. Não é o canal.
 

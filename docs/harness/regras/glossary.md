@@ -65,7 +65,7 @@ não estiver claro; não leia a pasta.
 - **Espaço**: um repo próprio na tela `redemoinho backlog` (o núcleo ou `instance/repos/<nome>/`), com
   backlog e sessões dele.
 - **Reserva**: o campo `Sessão:` de um item: a sessão que está com ele; outra não o pega.
-- **Descartar sessão**: a pessoa apaga uma pendência que não faz mais sentido; log e decisões ficam.
+- **Descartar sessão**: a pessoa apaga uma sessão que não faz mais sentido; log e decisões ficam.
 - **Entry point**: arquivo que existe por causa de uma ferramenta (`CLAUDE.md`, configuração do
   OpenCode) e só aponta para o `HARNESS.md`; não carrega regra.
 - **Política**: a política central de capacidades: um motor, dois adaptadores (Claude e OpenCode);

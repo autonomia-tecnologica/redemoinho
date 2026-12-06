@@ -102,4 +102,4 @@ Uma tabela com dívida, motivo e direção da correção:
 - Mudou camada, dono ou dívida, o `ARCH.md` muda no mesmo commit do código.
 - A migração que fecha uma dívida tira a linha daqui e a linha da allowlist do teste no mesmo commit.
 - Freio em teste quando der: o `ARCH.md` ausente, uma seção mínima faltando ou um módulo não citado
-  devem reprovar. Sem freio possível, a pendência fica declarada aqui.
+  devem reprovar. Sem freio possível, a lacuna fica declarada aqui.

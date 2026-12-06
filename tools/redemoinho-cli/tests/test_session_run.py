@@ -1,4 +1,4 @@
-"""`redemoinho session`: estado, rótulos, pager da saída e a tela de teclado."""
+"""`redemoinho backlog`: estado, rótulos, pager da saída e a tela de teclado."""
 
 import asyncio
 import copy

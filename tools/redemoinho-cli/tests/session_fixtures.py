@@ -1,4 +1,4 @@
-"""Helpers shared by the test_pending_*.py files: the temporary `backlog/` folder and the sample specs.
+"""Helpers shared by the test_session_*.py files: the temporary `backlog/` folder and the sample specs.
 
 Nothing here is a test; the session files are `.json` data in a temporary folder (mode 0700, files
 0600), so nothing touches the real `backlog/`.
