@@ -11,14 +11,15 @@
         group: root
         mode: "0755"
 
-    - name: Publico
+    - name: Publico (só host e cloud-init, sem cache de teste)
       ansible.builtin.copy:
-        src: "{{ vps_sync_src_public }}/"
-        dest: "{{ vps_sync_dest }}/"
+        src: "{{ vps_sync_src_public }}/{{ item }}/"
+        dest: "{{ vps_sync_dest }}/{{ item }}/"
         owner: root
         group: root
         mode: "0755"
         directory_mode: "0755"
+      loop: [host, cloud-init]
 
     - name: Host e cloud-init da instancia
       ansible.builtin.copy:
