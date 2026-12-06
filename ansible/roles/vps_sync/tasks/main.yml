@@ -1,41 +1,162 @@
+# Copia host/ e cloud-init/ do desktop para o servidor em uma transferência só. O público vai
+# primeiro e o host real da instância por cima; o tar é determinístico e o selo .sync-sha256 pula
+# tudo quando nada mudou (a segunda rodada fica `changed=0`).
 - name: Sincroniza os artefatos do desktop para o servidor
   when: vps_sync_enabled | bool
-  become: true
+  become: "{{ vps_sync_become | bool }}"
   tags: [sync]
   block:
     - name: Destino
       ansible.builtin.file:
         path: "{{ vps_sync_dest }}"
         state: directory
-        owner: root
-        group: root
+        owner: "{{ vps_sync_owner }}"
+        group: "{{ vps_sync_group }}"
         mode: "0755"
 
-    - name: Publico (só host e cloud-init, sem cache de teste)
-      ansible.builtin.copy:
-        src: "{{ vps_sync_src_public }}/{{ vps_sync_kind }}/"
-        dest: "{{ vps_sync_dest }}/{{ vps_sync_kind }}/"
-        owner: root
-        group: root
-        mode: "0755"
-        directory_mode: "0755"
-      loop: [host, cloud-init]
-      loop_control:
-        loop_var: vps_sync_kind
+    - name: Destino existe (o --check nao cria)
+      ansible.builtin.stat:
+        path: "{{ vps_sync_dest }}"
+      register: vps_sync_dest_stat
 
-    - name: Host e cloud-init da instancia
-      ansible.builtin.copy:
-        src: "{{ vps_sync_src_instance }}/{{ vps_sync_kind }}/"
-        dest: "{{ vps_sync_dest }}/{{ vps_sync_kind }}/"
-        owner: root
-        group: root
+    - name: Pasta temporaria do sync no controlador
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: redemoinho-sync-
+      delegate_to: localhost
+      become: false
+      register: vps_sync_tmp
+      changed_when: false
+      check_mode: false
+
+    - name: Caminhos do palco e do arquivo
+      ansible.builtin.set_fact:
+        vps_sync_stage: "{{ vps_sync_tmp.path }}/stage"
+        vps_sync_archive: "{{ vps_sync_tmp.path }}/vps-sync.tar"
+      changed_when: false
+
+    - name: Palco vazio
+      ansible.builtin.file:
+        path: "{{ vps_sync_stage }}"
+        state: directory
         mode: "0755"
-        directory_mode: "0755"
-      loop: [host, cloud-init]
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+
+    - name: Arvores presentes no controlador
+      ansible.builtin.stat:
+        path: "{{ item.0 }}/{{ item.1 }}"
+      loop: "{{ [vps_sync_src_public, vps_sync_src_instance] | product(vps_sync_kinds) | list }}"
       loop_control:
-        loop_var: vps_sync_kind
+        label: "{{ item.0 | basename }}/{{ item.1 }}"
+      register: vps_sync_trees
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+
+    - name: Publico e instancia no palco, nesta ordem (a instancia sobrescreve)
+      ansible.builtin.command:
+        argv: [cp, -a, "{{ item.item.0 }}/{{ item.item.1 }}", "{{ vps_sync_stage }}/"]
+      loop: "{{ vps_sync_trees.results }}"
+      loop_control:
+        label: "{{ item.item.0 | basename }}/{{ item.item.1 }}"
+      when: item.stat.exists
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+
+    - name: Arquivo unico e deterministico (sem cache de teste)
+      ansible.builtin.command:
+        argv: >-
+          {{ ['tar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
+              '--format=gnu']
+             + (vps_sync_excludes | map('regex_replace', '^', '--exclude=') | list)
+             + ['-cf', vps_sync_archive, '-C', vps_sync_stage, '.'] }}
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+
+    - name: Checksum do que seria publicado
+      ansible.builtin.stat:
+        path: "{{ vps_sync_archive }}"
+        get_checksum: true
+        checksum_algorithm: sha256
+      register: vps_sync_archive_stat
+      delegate_to: localhost
+      become: false
+      check_mode: false
+
+    - name: Selo atual na maquina
+      ansible.builtin.stat:
+        path: "{{ vps_sync_stamp }}"
+      register: vps_sync_stamp_stat
+
+    - name: Conteudo do selo atual
+      ansible.builtin.slurp:
+        path: "{{ vps_sync_stamp }}"
+      register: vps_sync_stamp_slurp
+      when: vps_sync_stamp_stat.stat.exists
+
+    - name: Sincronizado?
+      ansible.builtin.set_fact:
+        vps_sync_uptodate: >-
+          {{ (vps_sync_stamp_slurp.content | default('') | b64decode | trim)
+             == vps_sync_archive_stat.stat.checksum }}
+
+    - name: Nada mudou; o selo pula a transferencia
+      ansible.builtin.debug:
+        msg: "vps_sync: {{ vps_sync_archive_stat.stat.checksum }} ja publicado"
+      when: vps_sync_uptodate | bool
+
+    - name: Publica as arvores no destino
+      ansible.builtin.unarchive:
+        src: "{{ vps_sync_archive }}"
+        dest: "{{ vps_sync_dest }}"
+        remote_src: false
+        owner: "{{ vps_sync_owner }}"
+        group: "{{ vps_sync_group }}"
+        mode: "{{ vps_sync_mode }}"
+      when:
+        - not (vps_sync_uptodate | bool)
+        - not ansible_check_mode or vps_sync_dest_stat.stat.exists
+
+    - name: Check mode com destino novo (seria criado e receberia o sync)
+      ansible.builtin.debug:
+        msg: "vps_sync: {{ vps_sync_archive_stat.stat.checksum }} seria publicado em {{ vps_sync_dest }}"
+      changed_when: true
+      when:
+        - not (vps_sync_uptodate | bool)
+        - ansible_check_mode
+        - not vps_sync_dest_stat.stat.exists
+
+    - name: Selo do sync
+      ansible.builtin.copy:
+        content: "{{ vps_sync_archive_stat.stat.checksum }}\n"
+        dest: "{{ vps_sync_stamp }}"
+        owner: "{{ vps_sync_owner }}"
+        group: "{{ vps_sync_group }}"
+        mode: "0644"
+      when:
+        - not (vps_sync_uptodate | bool)
+        - not ansible_check_mode or vps_sync_dest_stat.stat.exists
 
     - name: Remove o checkout legado
       ansible.builtin.file:
         path: "{{ vps_sync_legacy }}"
         state: absent
+
+  always:
+    - name: Pasta temporaria do sync removida
+      ansible.builtin.file:
+        path: "{{ vps_sync_tmp.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      when: vps_sync_tmp.path is defined

@@ -1,8 +1,19 @@
 # Sincroniza os artefatos do desktop para o servidor. O servidor nunca clona
-# repo: o desktop é a fonte; o role copia o público e o host real da instância.
+# repo: o desktop é a fonte; o role envia o público e o host real da instância por cima.
 vps_sync_enabled: false
 vps_sync_src_public: "{{ playbook_dir }}/../../hosts/vps"
 vps_sync_src_instance: "{{ playbook_dir }}/../../instance/hosts/vps"
 vps_sync_dest: ""
 vps_sync_legacy: "{{ vps_sync_dest | dirname }}/contabo"
+# Só o que o servidor usa do checkout: host/ e cloud-init/.
+vps_sync_kinds: [host, cloud-init]
+# Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
+vps_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]
+# O selo guarda o sha256 do conteúdo publicado; igual = pula a transferência.
+vps_sync_stamp: "{{ vps_sync_dest }}/.sync-sha256"
+vps_sync_owner: root
+vps_sync_group: root
+vps_sync_mode: "0755"
+# O deploy real usa root via sudo; o teste roda local sem elevação.
+vps_sync_become: true
 vps_sync_required_vars: [vps_sync_dest]
