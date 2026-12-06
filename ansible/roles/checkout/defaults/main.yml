@@ -7,3 +7,6 @@ checkout_dest: ""
 checkout_version: main
 # Chave de deploy na maquina (somente leitura), opcional.
 checkout_key_file: ""
+
+# Arquivos da instancia sobre o checkout publico (caminho local -> destino na maquina).
+checkout_extra_dirs: []
