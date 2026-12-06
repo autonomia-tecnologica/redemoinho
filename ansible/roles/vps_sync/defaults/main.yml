@@ -1,0 +1,8 @@
+# Sincroniza os artefatos do desktop para o servidor. O servidor nunca clona
+# repo: o desktop é a fonte; o role copia o público e o host real da instância.
+vps_sync_enabled: false
+vps_sync_src_public: "{{ playbook_dir }}/../../hosts/vps"
+vps_sync_src_instance: "{{ playbook_dir }}/../../instance/hosts/vps"
+vps_sync_dest: ""
+vps_sync_legacy: "{{ vps_sync_dest | dirname }}/contabo"
+vps_sync_required_vars: [vps_sync_dest]

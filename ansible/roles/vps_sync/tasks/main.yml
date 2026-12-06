@@ -1,0 +1,36 @@
+- name: Sincroniza os artefatos do desktop para o servidor
+  when: vps_sync_enabled | bool
+  become: true
+  tags: [sync]
+  block:
+    - name: Destino
+      ansible.builtin.file:
+        path: "{{ vps_sync_dest }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Publico
+      ansible.builtin.copy:
+        src: "{{ vps_sync_src_public }}/"
+        dest: "{{ vps_sync_dest }}/"
+        owner: root
+        group: root
+        mode: "0755"
+        directory_mode: "0755"
+
+    - name: Host e cloud-init da instancia
+      ansible.builtin.copy:
+        src: "{{ vps_sync_src_instance }}/{{ item }}/"
+        dest: "{{ vps_sync_dest }}/{{ item }}/"
+        owner: root
+        group: root
+        mode: "0755"
+        directory_mode: "0755"
+      loop: [host, cloud-init]
+
+    - name: Remove o checkout legado
+      ansible.builtin.file:
+        path: "{{ vps_sync_legacy }}"
+        state: absent
