@@ -94,12 +94,14 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   "queue": [
     {"kind": "review", "key": "diff_role", "question": "O role novo está como você quer?",
      "paths": ["ansible/roles/exemplo/"], "recommended": "aprovar", "risk": "seguranca",
+     "basis": "ARCH.md: o trecho que sustenta a recomendação.",
      "consequence": "O que muda e o risco.", "why": "o resto depende do que você aprovar"},
     {"kind": "command", "name": "tarefa", "label": "Roda a tarefa",
      "description": "o que faz, em linguagem simples", "argv": ["comando", "idempotente"],
      "cwd": "~/Repos/repo"},
     {"kind": "decision", "key": "revisao", "question": "O resultado do scan está limpo?",
      "options": ["revisei, pode seguir", "parar"], "recommended": "revisei, pode seguir",
+     "basis": "ARCH.md: o trecho que sustenta a recomendação.",
      "risk": "seguranca", "consequence": "O que muda e o risco, em até duas linhas.",
      "after": ["tarefa"]},
     {"kind": "command", "name": "aplica", "label": "Aplica a mudança", "description": "pede senha",
@@ -123,14 +125,15 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   as outras decisões, depois os comandos, e as ligações movem o que precisa esperar. Sessão nova
   usa o schema 3.
 - `done[]`: `text`, `ref`.
-- `decision`: `key`, `question`, `options`, `recommended` (uma das opções), `risk`
+- `decision`: `key`, `question`, `options`, `recommended` (uma das opções), `basis` (opcional: o
+  documento fundador e o trecho que sustentam a recomendação), `risk`
   (`normal`|`seguranca`), `consequence`, `after`, `bad` (opcional: as opções que significam falha, subconjunto
   de `options`; sem ele tudo segue como antes). Sem `options`, a resposta é texto livre e não há `bad`.
   `after` trava a decisão até as tarefas citadas terem resultado ok no log.
 - `review` (diff relevante para a pessoa avaliar): `key`, `question` (o que avaliar), `paths` (lista de
   caminhos relativos ao repo, sem `..`), `ref` (opcional: revisão ou intervalo do git, como
   `HEAD~1..HEAD`; sem ele, compara o que não foi commitado com o `HEAD`, mais os arquivos novos), `cwd`
-  (opcional; padrão: a raiz do checkout), `recommended`, `risk`, `consequence`, `after`. As opções são
+  (opcional; padrão: a raiz do checkout), `recommended`, `basis`, `risk`, `consequence`, `after`. As opções são
   fixas: `aprovar` e `pedir mudança`; a resposta vai para `decisoes` como a de uma decisão, e
   um comando espera a aprovação com `"needs": "<key>=aprovar"`. Na tela, `d` mostra o diff no pager. O
   diff é montado pelo código da tela a partir de `paths` e `ref` (git só de leitura, sem diff externo,
@@ -249,9 +252,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   projetos dela, que o ambiente só envolve com suas regras e pontos de controle. Pedido dela sobre um
   deles autoriza a sessão a trabalhar no repo (código, teste, build local), seguindo as regras do próprio
   repo; o que sai da máquina (push, deploy) ou precisa de acesso dela vira comando da fila.
-- Recomendada (`recommended`) exige fundamento: a `consequence` ou a `why` da decisão cita o documento
-  fundador (`MANIFESTO.md`, `ARCH.md` ou `README.md`) que a sustenta. Sem base neles, a decisão não
-  traz recomendada.
+- Recomendada (`recommended`) exige `basis`: o documento fundador (`MANIFESTO.md`, `ARCH.md` ou
+  `README.md`) e o trecho que a sustentam. Sem isso, a decisão não traz recomendada; o `--check` avisa
+  até as sessões abertas migrarem, e depois passa a recusar.
 - A pessoa responde sempre pela fila; a sessão não usa a enquete nem o questionário da própria
   ferramenta de IA.
 - Pergunta à pessoa é decisão da fila: se a sessão precisa de uma resposta, é na fila que ela

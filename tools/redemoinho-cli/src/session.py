@@ -459,6 +459,11 @@ def queue_lines(entry):
         lines.append(line + ("  " + t("sessions.queue.next") if item["next"] else ""))
         if failed:
             lines.append(t("sessions.plain.decision_failed"))
+        if item["kind"] != "command" and data.get("recommended"):
+            rec = t("sessions.plain.recommended", option=data["recommended"])
+            if data.get("basis"):
+                rec += t("sessions.plain.basis", basis=data["basis"])
+            lines.append(rec)
         if item["kind"] == "review":
             for argv in core.review_commands(data):
                 lines.append(t("sessions.plain.review", command=shlex.join(argv)))
@@ -489,4 +494,7 @@ def check(file):
     for item in spec["tasks"]:
         if item["verify"]:
             print(t("sessions.check.verify", name=item["name"], command=shlex.join(item["verify"])))
+    for item in spec["decisions"]:
+        if item.get("recommended") and not item.get("basis"):
+            print(t("sessions.check.basis", name=item["key"], option=item["recommended"]))
     return 0

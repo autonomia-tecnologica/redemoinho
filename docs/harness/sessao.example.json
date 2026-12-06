@@ -21,6 +21,7 @@
       ],
       "cwd": "~/Repos/repo",
       "recommended": "aprovar",
+      "basis": "ARCH.md: o login é protegido por chave que só o dono tem; mexer nele pede o aval dele.",
       "risk": "seguranca",
       "consequence": "O role mexe no login da máquina; aprovar libera a aplicação.",
       "why": "Vem primeiro: o resto da fila só faz sentido se o código estiver aprovado."
@@ -54,6 +55,7 @@
         "parar"
       ],
       "recommended": "revisei, pode seguir",
+      "basis": "ARCH.md: segredo em claro não entra no repo público; o scan confirma antes de seguir.",
       "risk": "seguranca",
       "consequence": "Sem revisar, um segredo pode entrar no repositório.",
       "after": [
