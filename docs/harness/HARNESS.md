@@ -60,7 +60,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   dependências de sistema (pacotes Arch) num arquivo legível do próprio repo. Detalhe em
   `regras/ambiente.md`.
 - Servidor não clona repo: o desktop clona e o deploy envia os artefatos; `checkout` só no desktop e
-  VPS/NAS usam `vps_sync`; freio em `tests/test_ansible_servers_no_checkout.py`.
+  VPS/NAS usam `vps_sync`; freio em `enforced.yaml` (F16).
 - A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela (exceção: `redemoinho 3d`,
   que a pessoa roda para abrir o GLB no navegador dela).
 - Pasta livre não recebe agente.
