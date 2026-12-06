@@ -1,4 +1,4 @@
-"""The `verify` field of a task (src/pending_core.py): a read-only check after the task exits 0.
+"""The `verify` field of a task (src/session_core.py): a read-only check after the task exits 0.
 
 A failing check is a failure of the task: the log says so, the output is saved next to the log (0600), and
 the decisions that wait for the task stay locked. Everything runs in a temporary folder.
@@ -11,10 +11,10 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from test_pending_core import Folder, spec_of, task  # noqa: E402
-from pending_fixtures import PendingFixture, write_spec  # noqa: E402
-import pending  # noqa: E402
-import pending_core as core  # noqa: E402
+from test_session_core import Folder, spec_of, task  # noqa: E402
+from session_fixtures import SessionFixture, write_spec  # noqa: E402
+import session as sessions  # noqa: E402
+import session_core as core  # noqa: E402
 
 
 class VerifyParseTest(unittest.TestCase):
@@ -41,7 +41,7 @@ class VerifyParseTest(unittest.TestCase):
 
     def test_elevation_and_the_cli_are_refused_in_verify(self):
         elevation = "su" + "do"
-        for verify in ([elevation, "test", "-f", "x"], ["redemoinho", "pending", "--check", "x"],
+        for verify in ([elevation, "test", "-f", "x"], ["redemoinho", "session", "--check", "x"],
                        ["sh", "-c", f"{elevation} test -f x"]):
             with self.assertRaises(core.SpecError, msg=repr(verify)):
                 self.parse(verify)
@@ -97,7 +97,7 @@ class VerifyRunTest(Folder):
         self.assertEqual(state["tasks"][1]["result"]["ok"], False)
 
 
-class VerifyScreenTest(PendingFixture):
+class VerifyScreenTest(SessionFixture):
     """--plain and --check show the verify: what passed, what failed and what did not run."""
 
     def spec(self):
@@ -111,8 +111,8 @@ class VerifyScreenTest(PendingFixture):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             for name in ("passa", "reprova"):
                 core.run(spec, self.dir, name)
-        entry = pending.Entry(self.path, state=core.state(spec, self.dir))
-        text = pending.plain_text([entry])
+        entry = sessions.Entry(self.path, state=core.state(spec, self.dir))
+        text = sessions.plain_text([entry])
         self.assertIn("[Comando] Passa: ✔ ok · verify: ok", text)
         self.assertIn("[Comando] Reprova: ✘ falhou (código 1) · verify: falhou", text)
         self.assertIn("[Comando] Sem checagem: · não rodou", text)
@@ -122,7 +122,7 @@ class VerifyScreenTest(PendingFixture):
             {"name": "passa", "argv": ["true"], "verify": ["test", "-f", "/etc/hostname"]}]))
         out = io.StringIO()
         with redirect_stdout(out), redirect_stderr(io.StringIO()):
-            code = pending.check(self.path)
+            code = sessions.check(self.path)
         self.assertEqual(code, 0)
         self.assertIn("verify de passa: test -f /etc/hostname", out.getvalue())
 

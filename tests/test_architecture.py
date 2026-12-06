@@ -86,7 +86,8 @@ IGNORED_PARTS = {
     "node_modules",
     "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
     "instance",
-    "pending",  # pendências da sessão para a pessoa (gitignorada, 0700, criada sob demanda; ARCH.md)
+    "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; ARCH.md)
+    "pending",  # nome antigo da pasta, só no ciclo de migração (session.py: migrate)
     "media",
     "games",
     "extras",

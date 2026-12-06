@@ -25,7 +25,7 @@ sempre dela; o código é da IA.
 Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
 dado do dono fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
 de disco), que moram na instância privada (`instance/`). O princípio completo, e onde fica cada
-coisa (valores, cofre, login, pendências), está no [`ARCH.md`](ARCH.md).
+coisa (valores, cofre, login, sessões), está no [`ARCH.md`](ARCH.md).
 
 O checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de
 trabalho separada. `~/Repos` guarda só este checkout; os repos e scripts próprios da pessoa ficam em

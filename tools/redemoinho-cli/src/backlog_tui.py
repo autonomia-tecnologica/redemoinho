@@ -1,4 +1,4 @@
-"""The `redemoinho backlog` screen (Textual, in the person's terminal): spaces, then a space, then a session.
+"""The `redemoinho backlog` screen (Textual, in the person's terminal): spaces, then a space, then a sessions.
 
 Three levels, Enter goes down and Esc goes up:
 
@@ -6,17 +6,17 @@ Three levels, Enter goes down and Esc goes up:
    task or a session not finished), with its open tasks, open sessions, failures and idle sessions. `a`
    shows every space too, and the head says how many are hidden. With one space that merits a look, or
    with `--repo`, the app starts one level below (Esc still goes up when there is more than one space).
-2. A space's main menu: Sessions (pending files, with what is left to decide and run, failures and how
+2. A space's main menu: Sessions (session files, with what is left to decide and run, failures and how
    long each has been idle) and Tasks (BACKLOG.md items by priority and pillar, with type, size, who
    holds the item and what blocks it). Tab moves between the two lists. Enter on a session opens it;
    Enter on a task opens its fields. `x` on a session asks to discard it.
 3. The session (summary and queue) and the task detail.
 
-The app follows the files: once a second it compares each space's fingerprint (pending folder and
+The app follows the files: once a second it compares each space's fingerprint (session folder and
 BACKLOG.md) and reads again only what changed. A new failure is said in red and the screen stays where
 it is. Discarding asks for the typed word in a red popup listing the files that go (the log and the
 answers stay). `o` on a space calls the optional opener (an extension point: none is wired by default,
-so the core depends on no session tool). Session screens live in `pending_tui.py`; words in i18n.
+so the core depends on no session tool). Session screens live in `session_tui.py`; words in i18n.
 """
 from rich.text import Text
 from textual.app import App, ComposeResult
@@ -26,8 +26,8 @@ from textual.screen import Screen
 from textual.widgets import Input, Label, ListItem, ListView, Static, TabbedContent, TabPane
 
 import backlog_view as view
-import pending
-import pending_tui as session_ui
+import session as sessions
+import session_tui as session_ui
 from i18n import t
 
 POLL_SECONDS = 1.0
@@ -54,14 +54,14 @@ class DiscardScreen(session_ui.DangerScreen):
         self.entry = entry
 
     def compose(self) -> ComposeResult:
-        files = ", ".join(p.name for p in pending.discard_files(self.entry))
+        files = ", ".join(p.name for p in sessions.discard_files(self.entry))
         with Vertical(id="danger"):
-            yield Label(Text("⚠ " + t("backlog.discard.title", session=pending.session_of(self.entry)),
+            yield Label(Text("⚠ " + t("backlog.discard.title", session=sessions.session_of(self.entry)),
                              style="bold"))
             yield Static(Text(t("backlog.discard.files", files=files), style="bold"), id="danger-command")
             yield Label(Text(t("backlog.discard.keeps")))
-            yield Label(Text(t("pending.danger.hint", word=t("pending.danger.word"))))
-            yield Input(placeholder=t("pending.danger.word"), id="danger-input")
+            yield Label(Text(t("sessions.danger.hint", word=t("sessions.danger.word"))))
+            yield Input(placeholder=t("sessions.danger.word"), id="danger-input")
 
 
 class SpacesScreen(Screen):
@@ -69,7 +69,7 @@ class SpacesScreen(Screen):
     after `a`. The head says how many are hidden; with none to look at, it says so and shows the key."""
     BINDINGS = [Binding("o", "open_space", t("backlog.footer.open")),
                 Binding("a", "toggle_all", t("backlog.footer.all")),
-                Binding("q,escape", "app.quit", t("pending.footer.quit"))]
+                Binding("q,escape", "app.quit", t("sessions.footer.quit"))]
 
     def __init__(self):
         super().__init__()
@@ -126,7 +126,7 @@ class HomeScreen(session_ui.TabNavigation, Screen):
     BINDINGS = [*session_ui.TAB_BINDINGS,
                 Binding("x", "discard", t("backlog.footer.discard")),
                 Binding("delete", "delete_finished", t("backlog.footer.delete")),
-                Binding("escape,q", "back", t("pending.footer.back"))]
+                Binding("escape,q", "back", t("sessions.footer.back"))]
 
     def __init__(self, space):
         super().__init__()
@@ -198,8 +198,8 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         st, app = self.app.st, self.app
         title, detail = view.session_line(entry, app.hours)
         failed = view.failed_session(entry)
-        stale = pending.stale(entry, app.hours)
-        done = entry.readable and not failed and pending.ready_to_close(entry.state)
+        stale = sessions.stale(entry, app.hours)
+        done = entry.readable and not failed and sessions.ready_to_close(entry.state)
         return _row(st, title, detail, "bad" if failed else "ok" if done else "text",
                     "warn" if stale else "muted")
 
@@ -255,7 +255,7 @@ class HomeScreen(session_ui.TabNavigation, Screen):
 
 class TaskScreen(Screen):
     """Every field of one task, as the file says it."""
-    BINDINGS = [Binding("escape,q", "app.pop_screen", t("pending.footer.back"))]
+    BINDINGS = [Binding("escape,q", "app.pop_screen", t("sessions.footer.back"))]
 
     def __init__(self, space, item_id):
         super().__init__()
@@ -313,7 +313,7 @@ class BacklogApp(App):
 
     def on_mount(self):
         self.busy = False                    # a task owns the terminal: do not touch the screen
-        self.seen = pending.failures(self.entries)
+        self.seen = sessions.failures(self.entries)
         # One space that merits a look opens straight on its menu, as before; otherwise the first level shows
         # (also for a single space that is empty: the core is not special, it says "nada para olhar").
         if len(self.spaces) > 1 or (self.start is None and not self.shown_spaces()):
@@ -329,15 +329,15 @@ class BacklogApp(App):
     def sync(self):
         """Read every space again, redraw the open screens and say which task failed since the last look."""
         self._read_all()
-        failed = pending.failures(self.entries)
+        failed = sessions.failures(self.entries)
         new, self.seen = failed - self.seen, failed
         for screen in list(self.screen_stack):
             if hasattr(screen, "on_entries"):
                 screen.on_entries()
         if new:
-            labels = pending.label_map(self.entries)
+            labels = sessions.label_map(self.entries)
             names = sorted({labels.get((session, task), task) for session, task, _ in new})
-            self.notify(t("pending.failed", tasks=", ".join(names)), severity="error", timeout=20)
+            self.notify(t("sessions.failed", tasks=", ".join(names)), severity="error", timeout=20)
 
     def back_to_list(self):
         """A session is gone: go back to the menu it was opened from."""
@@ -350,7 +350,7 @@ class BacklogApp(App):
 
     # Effects go through these methods, so tests replace them without a terminal.
     def discard(self, entry):
-        removed = pending.discard(entry)
+        removed = sessions.discard(entry)
         if removed is None:
             self.notify(t("backlog.discard.refused"), severity="error")
         else:
@@ -365,13 +365,13 @@ class BacklogApp(App):
         self.opener(space)
 
     def record(self, path, key, value):
-        return pending.record_answer(path, key, value)
+        return sessions.record_answer(path, key, value)
 
     def execute(self, path, name, admin=False, danger=False):
         self.busy = True
         try:
             with self.suspend():
-                return pending.run_and_wait(path, name, admin=admin, danger=danger)
+                return sessions.run_and_wait(path, name, admin=admin, danger=danger)
         finally:
             self.busy = False
 
@@ -380,7 +380,7 @@ class BacklogApp(App):
         self.busy = True
         try:
             with self.suspend():
-                pending.show_diff(path, key)
+                sessions.show_diff(path, key)
         finally:
             self.busy = False
 

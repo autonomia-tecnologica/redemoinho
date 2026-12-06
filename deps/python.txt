@@ -9,5 +9,5 @@ python-pillow
 python-cryptography
 # Executor de testes de parte das suítes.
 python-pytest
-# A tela de terminal de `redemoinho pending` (opcional: sem ela, texto simples e os testes da tela pulam).
+# A tela de terminal de `redemoinho backlog` (opcional: sem ela, texto simples e os testes da tela pulam).
 python-textual

@@ -1,6 +1,6 @@
 """Spaces (src/spaces.py), the command line (src/backlog_cmd.py) and the session discard.
 
-A temporary checkout stands in for the real one: its `pending/`, its `instance/repos/` with fake own
+A temporary checkout stands in for the real one: its `backlog/`, its `instance/repos/` with fake own
 repos, and a third-party folder that must never be read.
 """
 import io
@@ -12,12 +12,12 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import DEMO, write_spec  # noqa: E402
+from session_fixtures import DEMO, write_spec  # noqa: E402
 import backlog_cmd  # noqa: E402
 import backlog_view as view  # noqa: E402
-import pending  # noqa: E402
-import pending_core as core  # noqa: E402
-import pending_wait  # noqa: E402
+import session as sessions  # noqa: E402
+import session_core as core  # noqa: E402
+import session_wait  # noqa: E402
 import spaces  # noqa: E402
 
 
@@ -27,10 +27,10 @@ class Checkout(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve() / "redemoinho"
         self.root.mkdir()
-        old = pending.BASE
-        pending.BASE = self.root / "pending"
-        self.addCleanup(setattr, pending, "BASE", old)
-        pending.BASE.mkdir(mode=0o700)
+        old = sessions.BASE
+        sessions.BASE = self.root / "backlog"
+        self.addCleanup(setattr, sessions, "BASE", old)
+        sessions.BASE.mkdir(mode=0o700)
         repos = self.root / "instance" / "repos"
         for name in ("site", "outro"):
             (repos / name / ".git").mkdir(parents=True)
@@ -53,7 +53,7 @@ class SpacesTest(Checkout):
         found = spaces.discover()
         self.assertEqual([s.name for s in found], ["redemoinho", "outro", "site"])
         site = found[2]
-        self.assertEqual(site.pending, pending.BASE / "repos" / "site")   # inside the core checkout
+        self.assertEqual(site.sessions, sessions.BASE / "repos" / "site")   # inside the core checkout
         self.assertEqual(site.backlog, self.root / "instance" / "repos" / "site" / "BACKLOG.md")
 
     def test_select_by_name_by_folder_or_the_core(self):
@@ -68,15 +68,15 @@ class SpacesTest(Checkout):
 
     def test_space_folder_is_created_0700_and_its_files_are_trusted(self):
         site = spaces.discover()[2]
-        self.assertIsNone(spaces.ensure_pending(site))
-        for folder in (pending.BASE / "repos", site.pending):
+        self.assertIsNone(spaces.ensure_sessions(site))
+        for folder in (sessions.BASE / "repos", site.sessions):
             self.assertEqual(os.stat(folder).st_mode & 0o777, 0o700)
-        path = site.pending / "pendencia-site-1.json"
+        path = site.sessions / "sessao-site-1.json"
         write_spec(path, dict(DEMO, session="site-1"))
-        self.assertTrue(pending.read_state(path).readable)
-        (pending.BASE / "repos").chmod(0o755)
-        self.assertIsNotNone(pending.folder_problem(site.pending))
-        self.assertFalse(pending.trusted(path))
+        self.assertTrue(sessions.read_state(path).readable)
+        (sessions.BASE / "repos").chmod(0o755)
+        self.assertIsNotNone(sessions.folder_problem(site.sessions))
+        self.assertFalse(sessions.trusted(path))
 
     def test_spaces_and_plain_show_each_repo(self):
         code, out, _ = self.run_cmd("spaces", "--all")      # without --all the empty core is hidden (its own test)
@@ -94,9 +94,9 @@ class SpacesTest(Checkout):
 class WithSession(Checkout):
     def setUp(self):
         super().setUp()
-        self.path = pending.BASE / "pendencia-demo-1.json"
+        self.path = sessions.BASE / "sessao-demo-1.json"
         write_spec(self.path, DEMO)
-        self.out = pending.BASE / "saida-demo-1-eco.txt"
+        self.out = sessions.BASE / "saida-demo-1-eco.txt"
         self.out.write_text("erro")
         self.out.chmod(0o600)
 
@@ -107,11 +107,11 @@ class DiscardTest(WithSession):
         self.assertEqual(self.run_cmd("discard", "demo-1", interactive=True, reader=lambda _p: "sim")[0], 1)
         self.assertTrue(self.path.exists())
         code, out, _ = self.run_cmd("discard", "demo-1", interactive=True,
-                                    reader=lambda _p: pending.t("pending.danger.word"))
+                                    reader=lambda _p: sessions.t("sessions.danger.word"))
         self.assertEqual(code, 0)
         self.assertFalse(self.path.exists())
         self.assertFalse(self.out.exists())
-        self.assertIn("demo-1 - descartada exit=0", (pending.BASE / core.LOG_NAME).read_text(encoding="utf-8"))
+        self.assertIn("demo-1 - descartada exit=0", (sessions.BASE / core.LOG_NAME).read_text(encoding="utf-8"))
 
     def test_wait_wakes_with_its_own_code_when_the_session_is_discarded(self):
         lines = []
@@ -120,42 +120,42 @@ class DiscardTest(WithSession):
         def sleep(_s):
             calls["n"] += 1
             if calls["n"] == 1:
-                pending.discard(pending.read_state(self.path))
+                sessions.discard(sessions.read_state(self.path))
 
-        code = pending_wait.wait(self.path, out=lines.append, sleep=sleep, wall=lambda: 0.0)
-        self.assertEqual(code, pending_wait.EXIT_DISCARDED)
+        code = session_wait.wait(self.path, out=lines.append, sleep=sleep, wall=lambda: 0.0)
+        self.assertEqual(code, session_wait.EXIT_DISCARDED)
         self.assertIn("descartada pela pessoa", lines[0])
 
     def test_a_session_with_everything_done_says_so(self):
-        entry = pending.read_state(self.path)
-        self.assertFalse(pending.ready_to_close(entry.state))
+        entry = sessions.read_state(self.path)
+        self.assertFalse(sessions.ready_to_close(entry.state))
         self.assertNotIn("tudo certo", view.session_line(entry)[1])
-        with (pending.BASE / core.LOG_NAME).open("a", encoding="utf-8") as fh:
+        with (sessions.BASE / core.LOG_NAME).open("a", encoding="utf-8") as fh:
             fh.write("2000-01-01T00:00:00Z info demo-1 eco ok exit=0\n")
             fh.write("2000-01-01T00:00:00Z info demo-1 adm ok exit=0\n")
-        with (pending.BASE / core.ANSWERS_NAME).open("a", encoding="utf-8") as fh:
+        with (sessions.BASE / core.ANSWERS_NAME).open("a", encoding="utf-8") as fh:
             fh.write("demo-1 modo=agora\t2000-01-01T00:00:01Z\n")
             fh.write("demo-1 scan=revisei\t2000-01-01T00:00:01Z\n")
-        done = pending.read_state(self.path)
-        self.assertTrue(pending.ready_to_close(done.state))
+        done = sessions.read_state(self.path)
+        self.assertTrue(sessions.ready_to_close(done.state))
         self.assertIn("✔ tudo certo", view.session_line(done)[1])
 
     def test_stale_sessions_are_listed_and_never_dropped_alone(self):
         old = 1_000_000.0
         os.utime(self.path, (old, old))
-        entry = pending.read_state(self.path)
-        self.assertTrue(pending.stale(entry, 72))
+        entry = sessions.read_state(self.path)
+        self.assertTrue(sessions.stale(entry, 72))
         self.assertIn("parada há", view.session_line(entry)[1])
         code, out, _ = self.run_cmd("discard", "--stale", interactive=True, reader=lambda _p: "")
         self.assertEqual(code, 1)
-        self.assertIn("demo-1: apaga pendencia-demo-1.json, saida-demo-1-eco.txt", out)
+        self.assertIn("demo-1: apaga sessao-demo-1.json, saida-demo-1-eco.txt", out)
         self.assertTrue(self.path.exists())
         self.assertIn("2 dias", view.idle_text(2 * 86400 + 5))
 
     def test_handoff_prints_the_state_from_files_only(self):
         (self.root / "BACKLOG.md").write_text("Próximo id: 3\n\n## Refinadas\n\n### 2. Tela\n- Descrição: x.\n"
                                               "- Categoria: Arquitetura\n- Sessão: demo-1\n", encoding="utf-8")
-        core.record(pending.load(self.path), pending.BASE, "modo", "agora")
+        core.record(sessions.load(self.path), sessions.BASE, "modo", "agora")
         code, out, _ = self.run_cmd("handoff")
         self.assertEqual(code, 0)
         for expected in ("## demo-1 · Demo", "Resumo curto.", "respondida: modo=agora", "está com o item #2 Tela",
@@ -164,14 +164,14 @@ class DiscardTest(WithSession):
 
     def test_wait_finds_a_named_session_in_another_space(self):
         site = spaces.discover()[2]
-        spaces.ensure_pending(site)
-        write_spec(site.pending / "pendencia-site-1.json", dict(DEMO, session="site-1"))
-        code = pending_wait.main(["site-1", "--timeout", "0.01"], bases=[pending.BASE], fallback=[site.pending])
-        self.assertEqual(code, pending_wait.EXIT_TIMEOUT)
-        self.assertEqual(pending_wait.main(["site-1"], bases=[pending.BASE]), pending_wait.EXIT_USAGE)
+        spaces.ensure_sessions(site)
+        write_spec(site.sessions / "sessao-site-1.json", dict(DEMO, session="site-1"))
+        code = session_wait.main(["site-1", "--timeout", "0.01"], bases=[sessions.BASE], fallback=[site.sessions])
+        self.assertEqual(code, session_wait.EXIT_TIMEOUT)
+        self.assertEqual(session_wait.main(["site-1"], bases=[sessions.BASE]), session_wait.EXIT_USAGE)
 
 
-@unittest.skipUnless(pending.textual_available(), "Textual not installed (deps/python.txt)")
+@unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/python.txt)")
 class ScreenTest(WithSession):
     def test_the_same_keys_move_between_tabs_on_every_screen(self):
         import asyncio
@@ -225,7 +225,7 @@ class ScreenTest(WithSession):
                 await pilot.press("x")
                 await pilot.pause(0.3)
                 self.assertEqual(type(app.screen).__name__, "DiscardScreen")
-                await pilot.press(*pending.t("pending.danger.word"), "enter")
+                await pilot.press(*sessions.t("sessions.danger.word"), "enter")
                 await pilot.pause(0.5)
                 self.assertFalse(self.path.exists())
                 self.assertEqual(app.screen.sessions, [])

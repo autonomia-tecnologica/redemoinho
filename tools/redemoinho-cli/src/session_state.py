@@ -1,7 +1,7 @@
-"""Pure rules of a pending file's state (src/pending_state.py): no file, no terminal, no clock.
+"""Pure rules of a session file's state (src/session_state.py): no file, no terminal, no clock.
 
-They read the state dict that `pending_core.state` builds and the screens and `--wait` share them, so the
-person and the session see the same "closed", "failed" and "discarded". The file reads stay in pending.py.
+They read the state dict that `session_core.state` builds and the screens and `--wait` share them, so the
+person and the session see the same "closed", "failed" and "discarded". The file reads stay in session.py.
 """
 
 SECURITY = "seguranca"
@@ -58,7 +58,7 @@ def live_tasks(state):
 
 def summary(state):
     """Counters the screens show: decisions left (security among them; a failed decision is left too),
-    tasks ok/failed/left. Danger tasks stay out of the counters: the pending file can close without them.
+    tasks ok/failed/left. Danger tasks stay out of the counters: the session file can close without them.
     A discarded alternative is not a task left."""
     missing = missing_answers(state)
     tasks = [task for task in live_tasks(state) if not is_danger(task)]

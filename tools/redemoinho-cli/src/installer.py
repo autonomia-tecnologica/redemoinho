@@ -1156,7 +1156,7 @@ def source_record(source, target):
 def harness_files(source):
     """Text files of the canonical harness: only rule and declaration, never the mechanism."""
     source = Path(source)
-    names = [name for name in ("HARNESS.md", "CLAUDE.md", "enforced.yaml", "ORIGEM.md", "pendencia.example.json")
+    names = [name for name in ("HARNESS.md", "CLAUDE.md", "enforced.yaml", "ORIGEM.md", "sessao.example.json")
              if (source / name).is_file()]
     rules = source / "regras"
     if rules.is_dir():

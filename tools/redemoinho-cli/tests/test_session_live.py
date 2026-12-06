@@ -1,6 +1,6 @@
-"""`redemoinho pending` in a real pty (24x80): live output, keyboard on stdin, pager only when the
+"""`redemoinho backlog` in a real pty (24x80): live output, keyboard on stdin, pager only when the
 output does not fit, the task's exit code and the Enter prompt back. Fake tasks in a temporary
-folder that stands in for `pending/`; nothing touches the real one.
+folder that stands in for `backlog/`; nothing touches the real one.
 """
 import os
 import shutil
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pending_fixtures import ROOT, PendingFixture, write_spec  # noqa: E402
+from session_fixtures import ROOT, SessionFixture, write_spec  # noqa: E402
 
 
 LIVE = {
@@ -25,9 +25,9 @@ LIVE = {
 
 DRIVER = """import sys
 sys.path.insert(0, {src!r})
-import pending
-pending.BASE = pending.Path({base!r})
-code = pending.run_and_wait({path!r}, sys.argv[1], prompt="TECLE-ENTER")
+import session as sessions
+sessions.BASE = sessions.Path({base!r})
+code = sessions.run_and_wait({path!r}, sys.argv[1], prompt="TECLE-ENTER")
 print("FIM code=%d" % code)
 """
 
@@ -39,7 +39,7 @@ exit 7
 
 @unittest.skipUnless(shutil.which("script") and sys.platform.startswith("linux"),
                      "util-linux script is not installed")
-class LiveTerminalTest(PendingFixture):
+class LiveTerminalTest(SessionFixture):
     """Real pty (24x80): live output, keyboard on stdin, pager only when it does not fit."""
 
     ROWS, COLS = 24, 80

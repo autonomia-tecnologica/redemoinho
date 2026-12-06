@@ -1,7 +1,7 @@
-"""Helpers shared by the test_pending_*.py files: the temporary `pending/` folder and the sample specs.
+"""Helpers shared by the test_session_*.py files: the temporary `backlog/` folder and the sample specs.
 
-Nothing here is a test; the pending files are `.json` data in a temporary folder (mode 0700, files
-0600), so nothing touches the real `pending/`.
+Nothing here is a test; the session files are `.json` data in a temporary folder (mode 0700, files
+0600), so nothing touches the real `backlog/`.
 """
 import json
 import subprocess
@@ -13,8 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-import pending  # noqa: E402
-import pending_core as core  # noqa: E402
+import session as sessions  # noqa: E402
+import session_core as core  # noqa: E402
 
 DEMO = {
     "schema": 2, "title": "Demo", "session": "demo-1", "summary": "Resumo curto.",
@@ -47,7 +47,7 @@ ALTERNATIVES = {
 
 
 def write_spec(path, spec):
-    """A pending file as the session writes it: data only, mode 0600."""
+    """A session file as the session writes it: data only, mode 0600."""
     path = Path(path)
     path.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
     path.chmod(0o600)
@@ -60,17 +60,17 @@ def quiet_call(argv, **kw):
     return subprocess.call(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, **kw)
 
 
-class PendingFixture(unittest.TestCase):
+class SessionFixture(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.dir = Path(self._tmp.name).resolve() / "pending"
+        self.dir = Path(self._tmp.name).resolve() / "backlog"
         self.dir.mkdir(mode=0o700)
-        old = pending.BASE
-        pending.BASE = self.dir
-        self.addCleanup(setattr, pending, "BASE", old)
-        self.log, self.answers = self.dir / "pendencia.log", self.dir / "pendencia.decisoes"
-        self.path = self.dir / "pendencia-demo-1.json"
+        old = sessions.BASE
+        sessions.BASE = self.dir
+        self.addCleanup(setattr, sessions, "BASE", old)
+        self.log, self.answers = self.dir / "sessoes.log", self.dir / "decisoes"
+        self.path = self.dir / "sessao-demo-1.json"
         write_spec(self.path, DEMO)
 
     def fail_runner(self, *_a, **_k):
@@ -78,7 +78,7 @@ class PendingFixture(unittest.TestCase):
 
 
 
-class GatedFixture(PendingFixture):
+class GatedFixture(SessionFixture):
     def setUp(self):
         super().setUp()
         write_spec(self.path, GATED)
@@ -89,14 +89,14 @@ class GatedFixture(PendingFixture):
                      f"{'ok' if code == 0 else 'falhou'} exit={code}\n")
 
 
-def pending_app(colors=None):
-    """The `redemoinho backlog` app over the temporary `pending/` (the only space in the test). It starts on the
+def session_app(colors=None):
+    """The `redemoinho backlog` app over the temporary `backlog/` (the only space in the test). It starts on the
     core's menu, as an explicit `--repo` does: the first level would hide a core with nothing to look at."""
     import backlog_tui
-    import pending_tui
+    import session_tui
     import spaces
     found = spaces.discover()
-    return backlog_tui.BacklogApp(found, colors=pending_tui.palette() if colors is None else colors,
+    return backlog_tui.BacklogApp(found, colors=session_tui.palette() if colors is None else colors,
                                   start=found[0])
 
 

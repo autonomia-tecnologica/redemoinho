@@ -1,11 +1,11 @@
-"""`redemoinho pending`: reads the open pending files in the checkout's `pending/` and acts on them.
+"""`redemoinho backlog`: reads the open session files in the checkout's `backlog/` and acts on them.
 
-A pending file is `pending/pendencia-<slug>.json` at the checkout root (gitignored, mode 0700, never
+A session file is `backlog/sessao-<slug>.json` at the checkout root (gitignored, mode 0700, never
 /tmp, which is public): data an AI session wrote, with no code in it. This module validates and
-shows it, records answers and runs tasks through `pending_core.py`, which owns the format, the log
-and the answers; nothing here executes a script. It only touches files directly inside `pending/`
+shows it, records answers and runs tasks through `session_core.py`, which owns the format, the log
+and the answers; nothing here executes a script. It only touches files directly inside `backlog/`
 that belong to the person: the folder is the person's, mode 0700, no symlink on the way; the file is
-regular, the person's and not writable by group or others. The screen lives in `pending_tui.py` and
+regular, the person's and not writable by group or others. The screen lives in `session_tui.py` and
 is imported only when it opens, so the CLI works without Textual; the command line is `backlog_cmd.py`.
 """
 import json
@@ -20,28 +20,31 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import pending_core as core
-import pending_queue as queue
-from pending_state import (  # noqa: F401  (the pure state rules; the screen reads them through here)
+import session_core as core
+import session_queue as queue
+from session_state import (  # noqa: F401  (the pure state rules; the screen reads them through here)
     SECURITY, decision_failed, discarded, failed_decisions, failed_tasks, finished, is_danger, live_tasks,
     missing_answers, ready_to_close, runnable, summary,
 )
 from i18n import t
 
-BASE = Path(__file__).resolve().parents[3] / "pending"   # checkout root, next to ARCH.md
-REPOS = "repos"       # pending/repos/<name>/: the private folder of another own repo (spaces.py)
+BASE = Path(__file__).resolve().parents[3] / "backlog"   # checkout root, next to ARCH.md
+LEGACY_FOLDER = "pending"        # read and migrated for one cycle (ARCH.md: old name only as LEGACY_*)
+REPOS = "repos"       # backlog/repos/<name>/: the private folder of another own repo (spaces.py)
 FOLDER_MODE = 0o700
-PATTERN = "pendencia-*.json"
-LEGACY_PATTERN = "pendencia-*.sh"     # the script era: shown as a problem, never run
+PATTERN = "sessao-*.json"
+LEGACY_PATTERN = "pendencia-*.json"        # the old file names, migrated by `migrate`
+LEGACY_SCRIPT = "pendencia-*.sh"           # the script era: shown as a problem, never run
+LEGACY_NAMES = {"pendencia.log": "sessoes.log", "pendencia.decisoes": "decisoes"}
 
 
 @dataclass
 class Entry:
-    """One pending file: its state when readable, or why it could not be read."""
+    """One session file: its state when readable, or why it could not be read."""
     path: Path
     state: dict = field(default_factory=dict)
     problem: str = ""        # i18n key; empty when the state was read
-    detail: str = ""         # what the validation said, for `pending.problem.invalid`
+    detail: str = ""         # what the validation said, for `sessions.problem.invalid`
 
     @property
     def title(self):
@@ -65,8 +68,92 @@ def _has_symlink(path):
     return os.path.realpath(path) != path
 
 
+def legacy_of(base):
+    """The old `pending/...` folder that corresponds to a new `backlog/...` folder, or None."""
+    base = Path(os.path.abspath(base))
+    root = Path(os.path.abspath(BASE)).parent
+    try:
+        relative = base.relative_to(root / "backlog")
+    except ValueError:
+        return None
+    return root / LEGACY_FOLDER / relative
+
+
+def _append(source, target):
+    """Appends `source` to `target` (created 0600) and removes `source`; nothing is lost on a merge."""
+    with open(target, "ab", 0o600 if not target.exists() else 0o600) as out, open(source, "rb") as old:
+        shutil.copyfileobj(old, out)
+    source.unlink()
+
+
+def _legacy_target(base, name):
+    """New path of one old file, or None when the name is not a legacy one."""
+    mapped = LEGACY_NAMES.get(name)
+    if mapped is not None:
+        return base / mapped
+    if name.startswith("pendencia-"):
+        return base / ("sessao-" + name[len("pendencia-"):])
+    return None
+
+
+def _collision(source, target):
+    """A free name beside `target` for a file whose new name is already taken."""
+    candidate = target.with_name("legacy-" + target.name)
+    counter = 2
+    while candidate.exists():
+        candidate = target.with_name(f"legacy-{counter}-{target.name}")
+        counter += 1
+    return candidate
+
+
+def _move_file(source, target):
+    """Renames one old file to its new name; history files are appended, other collisions are kept
+    beside the target with a `legacy-` prefix so no session or output is lost."""
+    if target.exists():
+        if target.name in ("sessoes.log", "decisoes"):
+            _append(source, target)
+        else:
+            os.replace(source, _collision(source, target))
+        return
+    os.replace(source, target)
+
+
+def migrate(base=None):
+    """Renames the old `pending/` folder, session files and history to the `backlog/` names.
+
+    Idempotent: with nothing old left it does nothing. The folder is renamed when only the old one
+    exists; when both exist the old files are merged into the new folder, so no session, log line or
+    answer is lost. A symlink or a folder owned by someone else is left untouched.
+    """
+    base = BASE if base is None else Path(base)
+    old = legacy_of(base)
+    if old is None or old == base or _has_symlink(old) or _has_symlink(base):
+        return
+    if old.is_dir() and not base.exists():
+        base.parent.mkdir(parents=True, exist_ok=True, mode=FOLDER_MODE)
+        if base.parent != Path(os.path.abspath(BASE)).parent:
+            os.chmod(base.parent, FOLDER_MODE)   # space folder, never the checkout root
+        os.rename(old, base)
+        old = None
+    if old is not None and old.is_dir():
+        for entry in list(old.iterdir()):
+            target = _legacy_target(base, entry.name)
+            if target is not None:
+                _move_file(entry, target)
+        try:
+            old.rmdir()
+        except OSError:
+            pass
+    if not base.is_dir():
+        return
+    for entry in list(base.iterdir()):
+        target = _legacy_target(base, entry.name)
+        if target is not None:
+            _move_file(entry, target)
+
+
 def base_of(path):
-    """The trusted folder a pending file belongs to: `pending/` or `pending/repos/<name>/` (another own
+    """The trusted folder a session file belongs to: `backlog/` or `backlog/repos/<name>/` (another own
     repo's space); `BASE` for anything else, so the `inside` check refuses it."""
     parent = Path(os.path.abspath(path)).parent
     root = Path(os.path.abspath(BASE))
@@ -76,8 +163,8 @@ def base_of(path):
 
 
 def folder_problem(base=None, uid=None):
-    """Why the `pending/` folder (or a space's `pending/repos/<name>/`, with every folder above it up to
-    `pending/`) cannot be trusted, as a ready message; None when it is fine or does not exist yet (it is
+    """Why the `backlog/` folder (or a space's `backlog/repos/<name>/`, with every folder above it up to
+    `backlog/`) cannot be trusted, as a ready message; None when it is fine or does not exist yet (it is
     created on demand)."""
     base = BASE if base is None else Path(base)
     root = Path(os.path.abspath(BASE))
@@ -92,30 +179,30 @@ def folder_problem(base=None, uid=None):
 def _one_folder(base, uid=None):
     uid = os.getuid() if uid is None else uid
     if _has_symlink(base):
-        return t("pending.folder.symlink", path=base)
+        return t("sessions.folder.symlink", path=base)
     try:
         info = os.lstat(base)
     except FileNotFoundError:
         return None
     except OSError:
-        return t("pending.folder.not_dir", path=base)
+        return t("sessions.folder.not_dir", path=base)
     if not stat.S_ISDIR(info.st_mode):
-        return t("pending.folder.not_dir", path=base)
+        return t("sessions.folder.not_dir", path=base)
     if info.st_uid != uid:
-        return t("pending.folder.owner", path=base)
+        return t("sessions.folder.owner", path=base)
     if stat.S_IMODE(info.st_mode) != FOLDER_MODE:
-        return t("pending.folder.mode", path=base, mode=f"{stat.S_IMODE(info.st_mode):04o}")
+        return t("sessions.folder.mode", path=base, mode=f"{stat.S_IMODE(info.st_mode):04o}")
     return None
 
 
 def inside(path, base=None):
-    """True when `path` sits directly in `base` (default `pending/`), by name, not by link."""
+    """True when `path` sits directly in `base` (default `backlog/`), by name, not by link."""
     base = BASE if base is None else Path(base)
     return Path(os.path.abspath(path)).parent == Path(os.path.abspath(base))
 
 
 def trusted(path, uid=None, base=None):
-    """True for a regular file directly inside a trusted `pending/` (or a space's folder, see `base_of`),
+    """True for a regular file directly inside a trusted `backlog/` (or a space's folder, see `base_of`),
     owned by this user, not writable by group or others, with no symlink anywhere in its path."""
     base = base_of(path) if base is None else Path(base)
     if not inside(path, base) or folder_problem(base, uid) or not os.path.isdir(base):
@@ -132,7 +219,7 @@ def trusted(path, uid=None, base=None):
 
 
 def load(path):
-    """The validated spec of a pending file; raises `core.SpecError` or `ValueError` (not JSON)."""
+    """The validated spec of a session file; raises `core.SpecError` or `ValueError` (not JSON)."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -144,29 +231,30 @@ def read_state(path):
     """Entry for `path`: after the trust checks, the validated file and its state."""
     path = Path(path)
     if not inside(path, base_of(path)):
-        return Entry(path, problem="pending.problem.outside")
+        return Entry(path, problem="sessions.problem.outside")
     if not trusted(path):
-        return Entry(path, problem="pending.problem.untrusted")
+        return Entry(path, problem="sessions.problem.untrusted")
     if path.suffix == ".sh":
-        return Entry(path, problem="pending.problem.legacy")
+        return Entry(path, problem="sessions.problem.legacy")
     try:
         return Entry(path, state=core.state(load(path), path.parent))
     except core.SpecError as error:
-        return Entry(path, problem="pending.problem.invalid", detail=str(error))
+        return Entry(path, problem="sessions.problem.invalid", detail=str(error))
 
 
 def discover(base=None):
-    """Every open pending file directly in `base` (default `pending/`), sorted by name; nothing when
+    """Every open session file directly in `base` (default `backlog/`), sorted by name; nothing when
     the folder does not exist or cannot be trusted (`folder_problem` says why)."""
     base = BASE if base is None else Path(base)
     if folder_problem(base) or not os.path.isdir(base):
         return []
-    files = sorted([*base.glob(PATTERN), *base.glob(LEGACY_PATTERN)])
+    files = sorted([*base.glob(PATTERN), *base.glob("sessao-*.sh"),
+                    *base.glob(LEGACY_PATTERN), *base.glob(LEGACY_SCRIPT)])
     return [read_state(path) for path in files]
 
 
 def fingerprint(base=None):
-    """Cheap change marker for the open pending files: name, mtime and size of every file directly in
+    """Cheap change marker for the open session files: name, mtime and size of every file directly in
     `base` (the script, the log, the answers, the saved outputs). The screen polls it and reads the
     state again only when it changes; it never parses what is inside. Empty for an untrusted folder."""
     base = BASE if base is None else Path(base)
@@ -235,7 +323,10 @@ def session_of(entry):
     if entry.session:
         return entry.session
     stem = entry.path.stem
-    return stem[len("pendencia-"):] if stem.startswith("pendencia-") else stem
+    for prefix in ("sessao-", "pendencia-"):
+        if stem.startswith(prefix):
+            return stem[len(prefix):]
+    return stem
 
 
 def discard_files(entry):
@@ -364,7 +455,7 @@ def press_key(prompt, stdin=None):
 def show_diff(path, key, page=subprocess.call, pager=None, runner=subprocess.run, prompt=None):
     """Shows the diff of the review `key` (read-only git, built by the engine from the validated paths and
     ref) in the pager, or on the terminal when there is no pager; then waits for Enter. Returns 0, or 2
-    when the file or the review cannot be read. Nothing is written but a 0600 copy in `pending/`, removed
+    when the file or the review cannot be read. Nothing is written but a 0600 copy in `backlog/`, removed
     at once."""
     path = Path(path)
     if not trusted(path) or path.suffix != ".json":
@@ -376,7 +467,7 @@ def show_diff(path, key, page=subprocess.call, pager=None, runner=subprocess.run
     if not any(d["key"] == key and d.get("kind") == "review" for d in spec["decisions"]):
         return 2
     body, _ = core.review_diff(spec, path.parent, key, runner=runner)
-    body = body or t("pending.review.empty")
+    body = body or t("sessions.review.empty")
     argv = pager_argv(at_end=False) if pager is None else pager
     if argv:
         fd, shown = tempfile.mkstemp(prefix=".diff-", suffix=".txt", dir=path.parent)
@@ -389,7 +480,7 @@ def show_diff(path, key, page=subprocess.call, pager=None, runner=subprocess.run
     else:
         print(body)
         try:
-            press_key("\n" + (t("pending.run.back") if prompt is None else prompt))
+            press_key("\n" + (t("sessions.run.back") if prompt is None else prompt))
         except EOFError:
             pass
     return 0
@@ -399,7 +490,7 @@ def run_and_wait(path, name, admin=False, prompt=None, danger=False):
     """`run_task`, then waits for Enter so the person reads the end before the screen comes back."""
     code = run_task(path, name, admin=admin, danger=danger)
     try:
-        press_key("\n" + (t("pending.run.back") if prompt is None else prompt))
+        press_key("\n" + (t("sessions.run.back") if prompt is None else prompt))
     except EOFError:
         pass
     return code
@@ -409,22 +500,22 @@ def _status(task):
     """One task's result for the plain text, with its `verify` when the task declares one."""
     result = task.get("result")
     if not result:
-        status = t("pending.result.none")
+        status = t("sessions.result.none")
     elif result["ok"]:
-        status = t("pending.result.ok")
+        status = t("sessions.result.ok")
     else:
-        status = t("pending.result.failed", code=result["exit"])
+        status = t("sessions.result.failed", code=result["exit"])
     if task.get("verify"):
         verify = result.get("verify") if result else None
-        state = "pending.verify.none" if verify is None else ("pending.verify.ok" if verify else "pending.verify.failed")
-        status += " · " + t("pending.plain.verify", state=t(state))
+        state = "sessions.verify.none" if verify is None else ("sessions.verify.ok" if verify else "sessions.verify.failed")
+        status += " · " + t("sessions.plain.verify", state=t(state))
     return status
 
 
 def plain_text(entries):
     """Text listing for a pipe, NO TTY or missing Textual: no color, nothing interactive."""
     if not entries:
-        return t("pending.none")
+        return t("sessions.none")
     lines = []
     for entry in entries:
         lines.append(f"{entry.title}  ({entry.path})")
@@ -432,7 +523,7 @@ def plain_text(entries):
             lines.append("  " + entry.why)
             continue
         counts = summary(entry.state)
-        lines.append("  " + t("pending.counts", **counts))
+        lines.append("  " + t("sessions.counts", **counts))
         for line in queue_lines(entry):
             lines.append("  " + line)
     return "\n".join(lines)
@@ -444,22 +535,22 @@ def queue_lines(entry):
     lines = []
     for item in queue.entries(entry.state):
         data = item["item"]
-        tag = t("pending.security_tag") + " " if data.get("risk") == SECURITY else ""
+        tag = t("sessions.security_tag") + " " if data.get("risk") == SECURITY else ""
         failed = item["kind"] == "decision" and decision_failed(data)
         if item["kind"] == "command":
             status = _status(data)
         elif failed:
-            status = core.err_text(t("pending.result.decision_failed"))
+            status = core.err_text(t("sessions.result.decision_failed"))
         else:
-            status = t("pending.status." + item["status"])
-        line = t("pending.plain.item", position=item["position"], kind=t("pending.kind." + item["kind"]),
+            status = t("sessions.status." + item["status"])
+        line = t("sessions.plain.item", position=item["position"], kind=t("sessions.kind." + item["kind"]),
                  title=tag + queue.title(entry.state, item["node"]), status=status)
-        lines.append(line + ("  " + t("pending.queue.next") if item["next"] else ""))
+        lines.append(line + ("  " + t("sessions.queue.next") if item["next"] else ""))
         if failed:
-            lines.append(t("pending.plain.decision_failed"))
+            lines.append(t("sessions.plain.decision_failed"))
         if item["kind"] == "review":
             for argv in core.review_commands(data):
-                lines.append(t("pending.plain.review", command=shlex.join(argv)))
+                lines.append(t("sessions.plain.review", command=shlex.join(argv)))
     return lines
 
 
@@ -472,19 +563,19 @@ def textual_available():
 
 
 def check(file):
-    """`--check <file>`: validates a pending file and says what is wrong; nothing runs, nothing is
+    """`--check <file>`: validates a session file and says what is wrong; nothing runs, nothing is
     written. For the session that wrote the file, before it sends the person to the screen."""
     try:
         spec = load(file)
     except core.SpecError as error:
-        print(t("pending.check.invalid", detail=error), file=sys.stderr)
+        print(t("sessions.check.invalid", detail=error), file=sys.stderr)
         return 1
     reviews = sum(1 for d in spec["decisions"] if d.get("kind") == "review")
-    print(t("pending.check.ok", decisions=len(spec["decisions"]) - reviews, reviews=reviews,
+    print(t("sessions.check.ok", decisions=len(spec["decisions"]) - reviews, reviews=reviews,
             tasks=len(spec["tasks"])))
     names = [f"{i}. {queue.title(spec, node)}" for i, node in enumerate(queue.queue_nodes(spec), start=1)]
-    print(t("pending.check.order", items=" · ".join(names)))
+    print(t("sessions.check.order", items=" · ".join(names)))
     for item in spec["tasks"]:
         if item["verify"]:
-            print(t("pending.check.verify", name=item["name"], command=shlex.join(item["verify"])))
+            print(t("sessions.check.verify", name=item["name"], command=shlex.join(item["verify"])))
     return 0

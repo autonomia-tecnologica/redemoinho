@@ -8,7 +8,7 @@ atual está no [`ARCH.md`](ARCH.md); este documento é o alvo, e a ordem da migr
 
 ## Ideia em uma frase
 
-Um **núcleo pequeno** (harness, hooks, doctor, pending, backlog, completion, statusline) dentro do
+Um **núcleo pequeno** (harness, hooks, doctor, backlog e o apelido pending, completion, statusline) dentro do
 pacote Python `redemoinho_cli/`, e o resto como **extensões** que moram fora do pacote
 (`tools/<assunto>/` ou `extras/<assunto>/`) e falam com o núcleo só por uma API pública e versionada.
 
@@ -23,7 +23,7 @@ tools/redemoinho-cli/
     base/      paths, yaml_min, i18n, colors, fsutil, gitinfo, log     # só stdlib
     core/      config/ (store, profiles, settings, merge, legacy), agents/
     ui/        prompt, output, palette
-    features/  harness/, pending/ (spec, journal, runner, trust, model, pager, command, tui/),
+    features/  harness/, backlog/ (spec, journal, runner, trust, model, pager, command, tui/),
                doctor/, backlog/, statusline/
     ext/       api, manifest, loader, testing
     app/       allowlist, registry, builtins, help, completion, main
@@ -37,7 +37,7 @@ tools/redemoinho-cli/
 |---|---|---|
 | `base/` | stdlib | nada do pacote; `paths.py` e `yaml_min.py` são copiados para a instalação, ao lado do gate |
 | `core/` | `base` | ui, features, ext, app; não faz prompt nem lê argv |
-| `ui/` | `base` | core, features; Textual só dentro de função ou em `features/pending/tui/` |
+| `ui/` | `base` | core, features; Textual só dentro de função ou em `features/backlog/tui/` |
 | `features/<x>/` | `base`, `core`, `ui` | `features/<y>`, ext, app |
 | `ext/` | `base`, `core`, `ui` | features, app |
 | `app/` | tudo | é o único lugar que conhece todas as features |
@@ -67,7 +67,7 @@ tools/redemoinho-cli/
 
 | núcleo | extensão |
 |---|---|
-| install, harness, hooks, doctor, completion, pending, backlog, claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
+| install, harness, hooks, doctor, completion, backlog (apelido pending), claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
 
 Exemplo, `redemoinho 3d`: `tools/model3d/redemoinho-extension.json` mais `redemoinho_ext/{command,server}.py`;
 o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves `view3d.*` do i18n e o
@@ -78,7 +78,7 @@ o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves 
 0. Freios primeiro: o teste de arquitetura da CLI lê as camadas por pasta do pacote.
 1. Pacote e `base/`; cada `src/x.py` vira alias (`sys.modules`) do módulo novo, então os testes antigos seguem valendo.
 2. `app/`: o dispatcher fica fino e os comandos internos são importados só quando rodam.
-3. Pendências em `features/pending/` (a fatia que libera 360 a 362).
+3. Sessões em `features/backlog/` (a fatia que libera 360 a 362).
 4. `core/`: `lib.py` e `agents/`.
 5. Harness: `installer.py` (1598 linhas) e `config_cmd.py` (598) quebrados em módulos coesos (risco alto: instalação real; validar com `--dry-run`).
 6. Backlog, statusline e completion para features e app.

@@ -5,7 +5,7 @@ comentários de código versionados, data (ISO, dia/mês/ano, mês por extenso c
 e frases de histórico ("antes era", "migrado em", "decidido em"). Nome de pessoa
 não tem padrão mecânico: fica para a revisão.
 
-Não varre: `instance/repos/` (repos próprios da pessoa), `pending/` (pendências
+Não varre: `instance/repos/` (repos próprios da pessoa), `backlog/` (sessões
 abertas), `MANIFESTO.md` (revisado pela pessoa), `node_modules/`, e testes e
 fixtures de código (lá a data é dado de teste, não metadado).
 Exceções pontuais ficam em `EXCEPTIONS`, cada uma com o motivo.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SKIP_PREFIXES = ("instance/repos/", "pending/")
+SKIP_PREFIXES = ("instance/repos/", "backlog/", "pending/")
 SKIP_FILES = {"MANIFESTO.md"}
 SKIP_PARTS = ("node_modules", "/tests/", "/fixtures/")
 CODE_SUFFIXES = {
@@ -42,8 +42,8 @@ PATTERNS = {
 
 # (arquivo, trecho da linha, motivo). Só a linha que contém o trecho é aceita.
 EXCEPTIONS = (
-    ("docs/harness/regras/pendencias.md", "Exemplo: `2026-",
-     "exemplo do formato de linha do log da pendência (timestamp ISO que o código gera)"),
+    ("docs/harness/regras/sessoes.md", "Exemplo: `2026-",
+     "exemplo do formato de linha do log da sessão (timestamp ISO que o código gera)"),
     ("hosts/vps/host/apps/static/sw.js", 'const VERSION =',
      "versão do cache do service worker: valor funcional, o teste do app confere"),
     ("apps/alertas/android/src/stream/redemoinho/alerts/Machines.java", "O hub manda",
