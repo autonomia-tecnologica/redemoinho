@@ -179,6 +179,15 @@ itens:
     aplicacao: "aplicado: hook PreToolUse Task|Agent no gate.py, renderizado nas settings geradas; a pessoa confirma com `redemoinho harness update`"
     lacunas: "OpenCode e Codex não têm o mesmo hook de pré-chamada; o freio vale só no Claude Code. Sem REDEMOINHO_SESSION o hook exige reserva, mas não distingue a sessão; sem BACKLOG.md acima do cwd ele deixa passar."
 
+  - id: F16
+    regra: "Servidor nao clona repo: checkout so no desktop; VPS/NAS recebem artefatos"
+    texto: HARNESS.md
+    tipo: check
+    alvo: "instance/ansible/inventory/host_vars/{vps,nas}/features.yml"
+    acao: "reprovar se checkout estiver nas features de VPS ou NAS; o deploy usa vps_sync"
+    falha: "fechar"
+    aplicacao: "aplicado: tests/test_ansible_servers_no_checkout.py no make test-root"
+
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
 listas:

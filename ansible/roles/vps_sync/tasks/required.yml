@@ -1,0 +1,6 @@
+- name: Variaveis obrigatorias do vps_sync
+  ansible.builtin.assert:
+    that:
+      - vps_sync_dest | length > 0
+    fail_msg: "vps_sync precisa de vps_sync_dest"
+    quiet: true
