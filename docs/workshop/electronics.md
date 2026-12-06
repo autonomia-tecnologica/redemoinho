@@ -4,7 +4,7 @@ Kit para montar e prototipar em 3,3 V e 5 V: Pico, Badger, sensor I2C/SPI, heade
 Não cobre RF, potência, SMD fino nem placa própria.
 
 Nível: hobbista sério, o item mais barato que não frustra, não o mais barato e não o de bancada
-profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na `~/Biblioteca`.
+profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na `~/Documents/Biblioteca`.
 
 ## Protoboard
 

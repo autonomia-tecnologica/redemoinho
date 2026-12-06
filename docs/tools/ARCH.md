@@ -30,7 +30,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; esta ficha guarda o detal
 | chamada a serviço externo (Jev) | `tools/atchi/atchi/core/jev.py`; é o único ponto |
 | configuração da sessão de IA | `~/.config/ai-workspace/config.yaml`, dono `tools/redemoinho-cli`; a pessoa edita |
 | registro do que rodou | `~/.config/ai-workspace/state/`, dono `tools/redemoinho-cli`; a ferramenta escreve |
-| escrita de arquivo | cada ferramenta no próprio domínio (`Arquivos/`, `Tabelas/`, `Biblioteca/` declarada) |
+| escrita de arquivo | cada ferramenta no próprio domínio (`Arquivos/`, `Tabelas/`, `Documents/Biblioteca/` declarada) |
 | segredo | `tools/secrets/request-secret.sh` grava cifrado em `instance/dotfiles/secrets.enc.yaml` (exceção de caminho) |
 | texto ao usuário | `docs/tools/tools.md` e o doc da ferramenta em `docs/tools/` |
 

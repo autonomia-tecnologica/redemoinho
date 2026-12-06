@@ -1,7 +1,7 @@
 # workshop
 
 Kit recomendado por atividade: o que comprar, a especificação que importa e o que evitar. Não é
-inventário, o que já existe, onde foi comprado, preço pago e garantia ficam na `~/Biblioteca`.
+inventário, o que já existe, onde foi comprado, preço pago e garantia ficam na `~/Documents/Biblioteca`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave):
 [`ARCH.md`](ARCH.md).

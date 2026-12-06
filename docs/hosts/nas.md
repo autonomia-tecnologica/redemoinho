@@ -577,7 +577,7 @@ ssh nas "docker logs series-manager 2>&1 | grep -iE 'hardlink|copying|cross-devi
 `Hardlinking` confirma o modo; `Copying`, `cross-device link` ou nada de import apontam cópia. O log
 `Debug` do *arr é curto e some na rotação, então o `stat` vale mais que ele.
 
-Estado (`~/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
+Estado (`~/Documents/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
 no HDD do `~`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
 confirmar isso, o aceite não está atendido e a saída (mover a raiz de download para o
 mesmo filesystem da mídia, ou aceitar a cópia) é decisão do <usuario>; nenhuma alteração é feita por

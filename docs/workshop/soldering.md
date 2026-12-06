@@ -4,7 +4,7 @@ Kit para soldar eletrônica de bancada: through-hole e SMD de componente grande 
 Pico, Badger). Não cobre BGA nem retrabalho com ar quente.
 
 Nível: hobbista sério, o item mais barato que não frustra, não o mais barato e não o de bancada
-profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na `~/Biblioteca`.
+profissional. Faixa de preço é ordem de grandeza; compra e cotação ficam na `~/Documents/Biblioteca`.
 
 ## Estação
 

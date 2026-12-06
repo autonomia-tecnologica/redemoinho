@@ -64,12 +64,12 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
 - A sessão roda na ferramenta de sessão da pessoa; a CLI `redemoinho` não abre janela (exceção: `redemoinho 3d`,
   que a pessoa roda para abrir o GLB no navegador dela).
 - Pasta livre não recebe agente.
-- Acesso: a sessão não acessa nada fora do repo, salvo leitura das pastas XDG da pessoa (Documentos,
+- Acesso: a sessão não acessa nada fora do repo, salvo leitura das pastas XDG da pessoa (Documents,
   Media e afins). Dentro do repo lê e escreve qualquer arquivo; o que for crítico (config da máquina,
   settings, hooks, segredos) ela pergunta antes.
-- Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora em `~/Documentos`, na
-  pasta do assunto; a base de conhecimento é `~/Documentos/Biblioteca` e o mapa é o `README.md` dela.
-  Em dúvida, pergunta. `~/Documentos` é dado da pessoa: só entra o que ela mandou salvar.
+- Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora na base de conhecimento,
+  `~/Documents/Biblioteca`, na pasta do assunto; o `README.md` dela é o mapa. Em dúvida, pergunta.
+  `~/Documents` é dado da pessoa: só entra o que ela mandou salvar.
 - Código do workspace é protegido: só a sessão com root nele escreve.
 - Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
   agente, mostra o comando inteiro e espera a autorização dela antes de qualquer execução. A sessão

@@ -58,7 +58,7 @@ escolhe o que baixa no próprio `.stignore` (Syncthing-Fork: Pasta → Ignorar p
 do desktop e do NAS, instalada à mão:
 
     sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore   # NAS
-    cp ~/Repos/redemoinho/services/syncthing/stignore ~/Biblioteca/.stignore                                             # desktop
+    cp ~/Repos/redemoinho/services/syncthing/stignore ~/Documents/Biblioteca/.stignore                                             # desktop
 
 Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que casa decide**. Para "só `.md`":
 `!**/*.md` e depois `*`; não use `!/**/` (vira `!/**/**` e inclui tudo).

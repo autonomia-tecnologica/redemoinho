@@ -82,7 +82,7 @@ Validar depois do boot: `dmesg | grep -i iommu`, `lspci -nnk -s 06:00.0` (driver
 /sys/kernel/iommu_groups/*/devices`, `hosts/desktop/bin/iommu-groups.sh` e, na VM, `lsusb` com um
 pendrive na VL805.
 
-**Anotar em `~/Biblioteca/Tecnologia/Desktop.md`** (pasta de leitura para a sessão): a VL805 é
+**Anotar em `~/Documents/Biblioteca/Tecnologia/Desktop.md`** (pasta de leitura para a sessão): a VL805 é
 `1106:3483`, ocupa `06:00.0` e ficou no grupo IOMMU 15 com 10 dispositivos; o
 passthrough não está pronto sem isolamento.
 
@@ -313,7 +313,7 @@ Par do Syncthing do NAS (`docs/services/syncthing.md`, que tem a configuração 
 - GUI em `127.0.0.1:8384` (padrão do Syncthing, só loopback).
 - Protocolo em `tcp://<IP-tailnet>:22000` (só tailnet), sem descoberta global nem relay. Nó NAS:
   `tcp://<IP-tailnet>:22000`, ID `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
-- Pasta `biblioteca`: `~/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
+- Pasta `biblioteca`: `~/Documents/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
   de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
 - Se a unit cair ao subir antes da tailnet (o `<IP-tailnet>` ainda não existe), `systemctl --user restart syncthing`.
 
