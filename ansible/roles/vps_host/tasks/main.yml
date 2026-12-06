@@ -205,11 +205,10 @@
             path: "{{ vps_host_backup_dir }}"
             state: directory
             mode: "0755"
-        - name: Script do backup (do clone)
+        - name: Script do backup (do controlador)
           ansible.builtin.copy:
-            src: "{{ vps_host_repo_dir }}/services/backup/bin/backup-vps-remote.py"
+            src: "{{ playbook_dir }}/../../services/backup/bin/backup-vps-remote.py"
             dest: "{{ vps_host_backup_dir }}/backup-vps-remote.py"
-            remote_src: true
             owner: root
             group: root
             mode: "0644"

@@ -5,7 +5,6 @@
 vps_host_enabled: false
 vps_host_required_vars:
   - vps_host_src_dir
-  - vps_host_repo_dir
   - vps_host_vpn_root
   - vps_host_secrets_root
   - vps_host_admin_user
@@ -14,8 +13,6 @@ vps_host_required_vars:
   - vps_host_backup_from
 # hosts/vps no clone da maquina (onde ficam host/ e cloud-init/).
 vps_host_src_dir: ""
-# Raiz do clone da maquina (tem services/backup/).
-vps_host_repo_dir: ""
 vps_host_vpn_root: /srv/vpn
 vps_host_secrets_root: /etc/infra/secrets
 vps_host_admin_user: ""
