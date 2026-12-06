@@ -32,7 +32,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 ## Documentos
 
 - `~/Documentos` é o dado e o conhecimento da pessoa, sincronizado (Syncthing) e versionado à parte
-  do repo. Não é pasta de projeto e não recebe agente.
+  do repo. A base de conhecimento é a raiz dela: o `README.md` é o mapa dos assuntos, lido por demanda
+  (lista, `grep`, abre só o que responde). Não é pasta de projeto e não recebe agente.
 - Arquivo geral que não tem relação direta com o projeto (nota, imagem, dado) vai para lá, na
   pasta do assunto (o `README.md` da pasta diz o assunto). Em dúvida, a sessão pergunta.
 - A regra vale só para o que a pessoa pediu para salvar; a sessão não move nem organiza os Documentos
