@@ -452,6 +452,7 @@ def write_outputs(catalog: dict, out_dir: Path, generated_on: str) -> list[Path]
         "internal.caddy": render_vps_caddy(catalog),
         "grants.hujson": render_grants(catalog),
         "policy.hujson": render_policy(catalog),
+        "config.yaml": (VPS_DIR / "host" / "headscale" / "config.yaml").read_text(encoding="utf-8"),
         "extra-records.json": render_extra_records(catalog),
         "apps.json": render_apps(catalog, generated_on),
     }
