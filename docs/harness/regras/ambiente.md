@@ -5,7 +5,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 ## Repositórios e pastas
 
 - O ambiente de trabalho é composto por **repositórios** (código versionado) e **pastas livres**
-  (arquivos que não são repositório, como `Documentos`, `Imagens` e `Vídeos`).
+  (arquivos que não são repositório, como `Documents`, `Imagens` e `Vídeos`).
 - Cada repositório é um repo de código e é organizado pelo workspace. A sessão roda na ferramenta de
   sessão da pessoa; a CLI `redemoinho` não abre janela.
 - Pasta livre não vira repo e não recebe agente: a pessoa navega e age nos arquivos pelo mesmo
@@ -31,10 +31,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Ambiente**.
 
 ## Documentos
 
-- `~/Documentos` é o dado e o conhecimento da pessoa, sincronizado (Syncthing) e versionado à parte
-  do repo. A base de conhecimento é `~/Documentos/Biblioteca`: o `README.md` é o mapa dos assuntos,
-  lido por demanda (lista, `grep`, abre só o que responde). Não é pasta de projeto e não recebe
-  agente.
+- `~/Documents` é o dado da pessoa, sincronizado (Syncthing) e versionado à parte do repo. A base de
+  conhecimento é `~/Documents/Biblioteca`: o `README.md` é o mapa dos assuntos, lido por demanda
+  (lista, `grep`, abre só o que responde). Não é pasta de projeto e não recebe agente.
 - Arquivo geral que não tem relação direta com o projeto (nota, imagem, dado) vai para lá, na
   pasta do assunto (o `README.md` da pasta diz o assunto). Em dúvida, a sessão pergunta.
 - A regra vale só para o que a pessoa pediu para salvar; a sessão não move nem organiza os Documentos

@@ -26,7 +26,7 @@ O contrato do repo (camadas, direção de dependência, decisões do arquiteto) 
 
 ## Proibido
 
-- Guardar inventário, nota fiscal, número de série, preço pago ou loja; isso fica em `~/Documentos`, fora do repo.
+- Guardar inventário, nota fiscal, número de série, preço pago ou loja; isso fica em `~/Documents/Biblioteca`, fora do repo.
 - Virar tutorial genérico ou cópia de manual: o escopo é a decisão de compra.
 - Depender de marca ou modelo; o contrato é a especificação e o modelo é exemplo.
 - Guardar segredo ou dado do usuário.
@@ -36,7 +36,7 @@ O contrato do repo (camadas, direção de dependência, decisões do arquiteto) 
 | efeito | como se pede |
 |---|---|
 | recomendação de ferramenta ou insumo | o arquivo da atividade (`docs/workshop/<atividade>.md`): spec, motivo, evite e faixa de referência |
-| inventário, compra, garantia e série | `~/Documentos` (antes `~/Biblioteca`), fora do repo; decisão do arquiteto |
+| inventário, compra, garantia e série | `~/Documents/Biblioteca` (antes `~/Biblioteca`), fora do repo; decisão do arquiteto |
 | texto ao usuário | `docs/workshop/workshop.md` e a página da atividade |
 
 ## Caminhos-chave

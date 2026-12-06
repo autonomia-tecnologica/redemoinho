@@ -67,7 +67,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
 | repos e scripts próprios da pessoa | `instance/repos/` e `instance/scripts/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
 | o que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` e o Lauda na instância | a pessoa decide a migração |
-| documentos pessoais (compras, garantias, notas) | `~/Documentos`, fora do repo | a pessoa |
+| documentos pessoais (compras, garantias, notas) | `~/Documents/Biblioteca`, fora do repo | a pessoa |
 
 ## Camadas
 
@@ -299,7 +299,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 |---|---|---|
 | `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
-| o que cada pasta XDG da home (`~/Documentos` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | lacuna declarada na decisão sobre `~/Documentos` | a pessoa decide; até lá a sessão não grava nada na home |
+| o que cada pasta XDG da home (`~/Documents` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | lacuna declarada na decisão sobre `~/Documents` | a pessoa decide; até lá a sessão não grava nada na home |
 | os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do dono, em aberto na fila do [`docs/DECISIONS.md`](docs/DECISIONS.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o dono decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do dono |
 | comentários de código em pt-BR (cerca de 141 arquivos) e textos da CLI ainda fixos no código | a regra mudou para comentário em inglês e texto exibido pelo i18n; reescrever tudo de uma vez seria fatia grande demais | retrofit ao tocar cada arquivo (comentário para inglês, texto para o i18n); a linha sai quando a lista zerar |
 | lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
@@ -382,7 +382,7 @@ próximo passo.
 - Tom do `MANIFESTO.md` (técnico, transparente, direto e orientador) em documentação, comentários e texto de UI: orientar é explicar o termo técnico ou linkar o glossário (`docs/glossario.md`); o arquiteto não é tratado como leigo; sem metáfora, slogan ou texto de marketing; a frase oficial do projeto ("Uma rede inteira em uma pasta.") é a exceção
 - Acima de 200k de contexto (sessão principal ou subagente) parar e entregar ao arquiteto para limpar a sessão; o mínimo fica na sessão principal. "Ignore limites de contexto" manda ir ao máximo definido
 - Pacote de repositório oficial é o padrão; AUR só quando não houver alternativa oficial, com o motivo registrado no item
-- A home não tem pasta primária; `~/Repos` guarda só o checkout `~/Repos/redemoinho`, e `~/Apps` e `~/Documentos` ficam na raiz; `~/Codes`, `~/Codes/home` e `~/Scripts` não existem; o backlog pessoal foi absorvido no backlog local do Redemoinho
+- A home não tem pasta primária; `~/Repos` guarda só o checkout `~/Repos/redemoinho`, e `~/Apps` e `~/Documents` ficam na raiz; `~/Codes`, `~/Codes/home` e `~/Scripts` não existem; o backlog pessoal foi absorvido no backlog local do Redemoinho
 - Decisão do ambiente mora neste `ARCH.md`, não num arquivo solto na home; fora do repo só fica atalho (ponteiro de `$HOME`, hook de harness)
 - Código separado ao máximo em módulos e arquivos, uma responsabilidade por arquivo, para que fatias paralelas em branch não disputem o mesmo arquivo
 - A licença é MIT para o código e CC BY 4.0 para o conteúdo; a marca (símbolo, ícones e nome) é reservada ao dono, e o uso por terceiro exige autorização · geral
@@ -391,7 +391,7 @@ próximo passo.
 - A CLI `redemoinho` é um núcleo pequeno (harness, hooks, doctor, backlog, completion, statusline) mais extensões: os comandos que gerenciam o ambiente (3D, tema, deploy, valores, sync, backup, mídia) moram fora do pacote, em `tools/<assunto>/` ou `extras/`, declarados por caminho no `commands.json` e falando com o núcleo só pela API de extensão; o desenho e a ordem da migração estão em `docs/tools/redemoinho-cli/arquitetura-alvo.md`
 - O Sway usa 5 workspaces por monitor; não há regra de app para workspace: a janela abre onde a pessoa está e ela mesma organiza
 - O Moonlight troca para o VT do gamescope manualmente (Ctrl+Alt+F2)
-- Compra de hardware e failover (roteador, 4G, caixa do S24) mora em `~/Documentos` (antes `~/Biblioteca`), não no backlog
+- Compra de hardware e failover (roteador, 4G, caixa do S24) mora em `~/Documents/Biblioteca` (antes `~/Biblioteca`), não no backlog
 - Coisas visuais são testadas no guest Arch+Sway, headless; o desktop da pessoa não é ambiente de teste
 - Toda VM de teste nasce com pasta shared, copy/paste, aceleração GPU e guest tools (`spice-vdagent`/`qemu-guest-agent`); não se configura isso por VM
 - O que não é do repo (música, consultoria, S24, perfis, migração do desktop, hardware do NAS) mora em `## Outros` no backlog; a sessão não despacha de lá
@@ -425,10 +425,10 @@ próximo passo.
 - Enrollment de aparelho é aprovado por outro aparelho (o desktop primário), não pela sessão do portal; o celular monta o CSR PKCS#10 e o desktop, com a chave CA local cifrada por passphrase, emite o certificado X.509; a API só verifica
 - O threat model do ambiente em MITRE ATT&CK (Enterprise + Mobile) precede o desenho de API nova
 - `apps/` é multicamada: um aplicativo por pasta e a plataforma vira subpasta (`android/`, `linux/`); `apps/` deixa de significar "um APK por pasta"
-- O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `docs/workshop/` (só documentação, sem pasta de topo); inventário, compra, preço pago e garantia ficam em `~/Documentos`
+- O kit recomendado de ferramentas e insumos é contrato do ambiente e mora em `docs/workshop/` (só documentação, sem pasta de topo); inventário, compra, preço pago e garantia ficam em `~/Documents/Biblioteca`
 - O repo público `redemoinho` (org `org-exemplo`) carrega o núcleo (brand, apps, workshop, deps, tools genéricas) e `services/`/`hosts/` como template com placeholder; a instância pessoal (só o dado do dono: cofre `secrets.enc.yaml`, valores da casa e dado pessoal; config de tema e de app é pública) vive em `instance/` dentro do checkout, fora do git do público (`.gitignore`), com repo próprio `redemoinho-instancia.git` no NAS; o que é útil mas não é a definição da rede (mídia, jogos e afins) sai para o `redemoinho-extras`
 - O histórico público é reescrito com `git filter-repo`: remove as pastas pessoais do histórico público e substitui dado pessoal (domínio, e-mails, IPs da casa, nomes) em mensagens e arquivos, mantendo a jornada (bill, MANIFESTO, AT) e o autor `redemoinho` como mantenedor
-- Nomes: `Redemoinho` é o projeto aberto; o nome da empresa e do serviço comercial fica em `~/Documentos` (antes `~/Biblioteca`), não no repo
+- Nomes: `Redemoinho` é o projeto aberto; o nome da empresa e do serviço comercial fica em `~/Documents/Biblioteca` (antes `~/Biblioteca`), não no repo
 - Papéis de gente no acesso: `admin` (dono) e `guest` (visitante, credencial única usuário+senha, acesso restrito); o grupo antigo `amigos` vira `guest`
 - Papéis de equipamento: `desktop`, `mobile` e `nas`; servidores: `gateway` (VPS) e `nas` (local); ser `guest` em outra rede é responsabilidade do `gateway`
 - Perspectivas de uso: `Pessoa atendida` (usa sem entender os detalhes), `Arquiteto` (usa com LLM ou muda na mão; dono das decisões) e `Consultor` (implanta com LLM)
@@ -464,7 +464,7 @@ próximo passo.
 - Os repos próprios do <usuario> moram em `instance/repos/` (minúsculo), fora do git da instância; só repo próprio entra, por causa de prompt injection (código de terceiro fica de fora)
 - Repo que não é da instância (de terceiro, ou que o <usuario> não migrou) fica em `/mnt/Data/Codes`, só leitura para o agente, fora do `instance/` e fora das pastas XDG da home; em `~/Repos` fica só o checkout `redemoinho`
 - Scripts do <usuario> moram em `instance/scripts/` (minúsculo), junto dos repos
-- `~/Biblioteca` passa a ser `~/Documentos`; o que cada pasta XDG pode receber e como ela conversa com o Redemoinho fica por decidir
+- `~/Biblioteca` passa a viver em `~/Documents/Biblioteca` e `~/Biblioteca` não existe como caminho; a pasta XDG continua `~/Documents` (o nome do sistema, sem tradução); o que cada pasta XDG pode receber e como ela conversa com o Redemoinho fica por decidir
 - `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o ponto único de deploy do ambiente: casca na CLI `redemoinho` sobre Ansible (`ansible-core`, pacote oficial), com os playbooks no `ansible/` público e o inventário e os `host_vars` na instância; substitui o `deploy_kit` próprio
 - Acesso do deploy: ssh-agent com ControlMaster (a passphrase da chave uma vez por sessão) e o sudo pedido uma vez por deploy, só em memória (`become` com pergunta); sem `NOPASSWD` no NAS nem na VPS
 - O código chega às máquinas por git: o deploy faz o push da instância e o `pull --ff-only` sozinho; deploy é o que está commitado, com rollback por revisão; sem rsync do checkout

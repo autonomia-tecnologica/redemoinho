@@ -29,7 +29,7 @@ coisa (valores, cofre, login, sessões), está no [`ARCH.md`](ARCH.md).
 
 O checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de
 trabalho separada. `~/Repos` guarda só este checkout; os repos e scripts próprios da pessoa ficam em
-`instance/repos/` e `instance/scripts/`, e os documentos pessoais em `~/Documentos`, nunca aqui. Os
+`instance/repos/` e `instance/scripts/`, e os documentos pessoais em `~/Documents/Biblioteca`, nunca aqui. Os
 APKs instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), não em `~/Apps/`.
 
 ## Camadas

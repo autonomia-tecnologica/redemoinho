@@ -178,7 +178,7 @@ services:
     header_up:
       Host: "{http.reverse_proxy.upstream.hostport}"
       Authorization: "{env.SYNCTHING_GUI_AUTH}"
-    note: Syncthing no NAS (services/syncthing, container próprio); primeira pasta, Documentos/Biblioteca. GUI só em 127.0.0.1:8384 do NAS; o Caddy reescreve Host para o upstream (o Syncthing confere o Host). Login pelo Authelia (two_factor, admins, como as *arr); gate de IP admin. Senha interna; o Syncthing tem usuário e senha aleatória e o Caddy manda o header Authorization (Basic) de SYNCTHING_GUI_AUTH (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; ver services/syncthing/README.md).
+    note: Syncthing no NAS (services/syncthing, container próprio); primeira pasta, Documents/Biblioteca. GUI só em 127.0.0.1:8384 do NAS; o Caddy reescreve Host para o upstream (o Syncthing confere o Host). Login pelo Authelia (two_factor, admins, como as *arr); gate de IP admin. Senha interna; o Syncthing tem usuário e senha aleatória e o Caddy manda o header Authorization (Basic) de SYNCTHING_GUI_AUTH (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; ver services/syncthing/README.md).
 
   - name: syncthing-sync
     node: nas

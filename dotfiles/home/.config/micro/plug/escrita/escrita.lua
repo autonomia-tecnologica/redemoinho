@@ -3,7 +3,7 @@
 -- O micro é o editor de escrita recomendado pelo ambiente; a lista pública fica em
 -- dotfiles/pkg/apps-recomendados.md, no repo.
 --
--- Rules live in Documentos/Biblioteca/Escrita/Regras de revisão.yaml; review.py reads
+-- Rules live in Documents/Biblioteca/Escrita/Regras de revisão.yaml; review.py reads
 -- them. This plugin only knows the live dictionary (a generated TSV) and
 -- calls review.py when the buffer is saved.
 --
