@@ -1,8 +1,7 @@
 """`redemoinho backlog`: the person's single place for tasks (BACKLOG.md) and sessions (session files).
 
 With no argument on a terminal it opens the screen (`backlog_tui.py`, Textual, loaded only then); in a
-pipe it prints the same as `--plain`. `redemoinho pending` is an alias: the dispatcher sends it here
-with the same arguments, so `--plain`, `--check` and `--wait` keep their exit codes.
+pipe it prints the same as `--plain`.
 
     [--repo NOME] [--stale-hours H]   space and idle limit; without --repo, the repo of the current folder
     --plain | --check <arquivo> | --wait [<sessão>] [--timeout SEG]

@@ -29,13 +29,9 @@ from session_state import (  # noqa: F401  (the pure state rules; the screen rea
 from i18n import t
 
 BASE = Path(__file__).resolve().parents[3] / "backlog"   # checkout root, next to ARCH.md
-LEGACY_FOLDER = "pending"        # read and migrated for one cycle (ARCH.md: old name only as LEGACY_*)
 REPOS = "repos"       # backlog/repos/<name>/: the private folder of another own repo (spaces.py)
 FOLDER_MODE = 0o700
 PATTERN = "sessao-*.json"
-LEGACY_PATTERN = "pendencia-*.json"        # the old file names, migrated by `migrate`
-LEGACY_SCRIPT = "pendencia-*.sh"           # the script era: shown as a problem, never run
-LEGACY_NAMES = {"pendencia.log": "sessoes.log", "pendencia.decisoes": "decisoes"}
 
 
 @dataclass
@@ -66,90 +62,6 @@ class Entry:
 def _has_symlink(path):
     path = os.path.abspath(path)
     return os.path.realpath(path) != path
-
-
-def legacy_of(base):
-    """The old `pending/...` folder that corresponds to a new `backlog/...` folder, or None."""
-    base = Path(os.path.abspath(base))
-    root = Path(os.path.abspath(BASE)).parent
-    try:
-        relative = base.relative_to(root / "backlog")
-    except ValueError:
-        return None
-    return root / LEGACY_FOLDER / relative
-
-
-def _append(source, target):
-    """Appends `source` to `target` (created 0600) and removes `source`; nothing is lost on a merge."""
-    with open(target, "ab", 0o600 if not target.exists() else 0o600) as out, open(source, "rb") as old:
-        shutil.copyfileobj(old, out)
-    source.unlink()
-
-
-def _legacy_target(base, name):
-    """New path of one old file, or None when the name is not a legacy one."""
-    mapped = LEGACY_NAMES.get(name)
-    if mapped is not None:
-        return base / mapped
-    if name.startswith("pendencia-"):
-        return base / ("sessao-" + name[len("pendencia-"):])
-    return None
-
-
-def _collision(source, target):
-    """A free name beside `target` for a file whose new name is already taken."""
-    candidate = target.with_name("legacy-" + target.name)
-    counter = 2
-    while candidate.exists():
-        candidate = target.with_name(f"legacy-{counter}-{target.name}")
-        counter += 1
-    return candidate
-
-
-def _move_file(source, target):
-    """Renames one old file to its new name; history files are appended, other collisions are kept
-    beside the target with a `legacy-` prefix so no session or output is lost."""
-    if target.exists():
-        if target.name in ("sessoes.log", "decisoes"):
-            _append(source, target)
-        else:
-            os.replace(source, _collision(source, target))
-        return
-    os.replace(source, target)
-
-
-def migrate(base=None):
-    """Renames the old `pending/` folder, session files and history to the `backlog/` names.
-
-    Idempotent: with nothing old left it does nothing. The folder is renamed when only the old one
-    exists; when both exist the old files are merged into the new folder, so no session, log line or
-    answer is lost. A symlink or a folder owned by someone else is left untouched.
-    """
-    base = BASE if base is None else Path(base)
-    old = legacy_of(base)
-    if old is None or old == base or _has_symlink(old) or _has_symlink(base):
-        return
-    if old.is_dir() and not base.exists():
-        base.parent.mkdir(parents=True, exist_ok=True, mode=FOLDER_MODE)
-        if base.parent != Path(os.path.abspath(BASE)).parent:
-            os.chmod(base.parent, FOLDER_MODE)   # space folder, never the checkout root
-        os.rename(old, base)
-        old = None
-    if old is not None and old.is_dir():
-        for entry in list(old.iterdir()):
-            target = _legacy_target(base, entry.name)
-            if target is not None:
-                _move_file(entry, target)
-        try:
-            old.rmdir()
-        except OSError:
-            pass
-    if not base.is_dir():
-        return
-    for entry in list(base.iterdir()):
-        target = _legacy_target(base, entry.name)
-        if target is not None:
-            _move_file(entry, target)
 
 
 def base_of(path):
@@ -248,8 +160,7 @@ def discover(base=None):
     base = BASE if base is None else Path(base)
     if folder_problem(base) or not os.path.isdir(base):
         return []
-    files = sorted([*base.glob(PATTERN), *base.glob("sessao-*.sh"),
-                    *base.glob(LEGACY_PATTERN), *base.glob(LEGACY_SCRIPT)])
+    files = sorted([*base.glob(PATTERN), *base.glob("sessao-*.sh")])
     return [read_state(path) for path in files]
 
 
@@ -323,7 +234,7 @@ def session_of(entry):
     if entry.session:
         return entry.session
     stem = entry.path.stem
-    for prefix in ("sessao-", "pendencia-"):
+    for prefix in ("sessao-",):
         if stem.startswith(prefix):
             return stem[len(prefix):]
     return stem

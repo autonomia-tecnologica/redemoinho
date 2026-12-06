@@ -28,10 +28,8 @@ instance/
 /extras/
 
 # Sessões da IA para a pessoa (arquivo, log e decisões): pasta privada (0700), fora do
-# git e nunca em /tmp, que é público (ARCH.md). O nome antigo continua ignorado no ciclo de
-# migração da pasta (session.py: migrate).
+# git e nunca em /tmp, que é público (ARCH.md).
 /backlog/
-/pending/
 
 # Backlog local: controle do agente, na raiz do checkout e fora do git
 BACKLOG.md

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Names the earlier tools left in ~/.local/bin; the single `redemoinho` command replaced them. Only a
 # symlink or the theme-installed statusline copy is removed: any other file under these names is the
 # person's and stays.
-LEGACY_BIN = ("workspace", "ai-workspace", "herdr-workspace",
+LEGACY_BIN = ("workspace", "ai-workspace", "herdr-workspace", "vm-vpn",
               *(f"redemoinho-{suffix}" for suffix in ("theme", "menu", "mode", "claude-statusline")))
 
 

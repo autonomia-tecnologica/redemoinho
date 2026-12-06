@@ -11,8 +11,6 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - O contrato entre sessão e pessoa é só arquivo e linha de comando: `backlog/*.json`, o log, as
   decisões, o `BACKLOG.md` (escrito pela CLI), `redemoinho backlog --check` e `--wait`. Nada dele
   depende de uma ferramenta de sessão; como cada uma arma a espera está em "Por ferramenta", no fim.
-- `redemoinho pending` é o mesmo comando, mantido como apelido durante a transição: mesmos argumentos
-  e mesmos códigos de saída.
 - A sessão é uma **fila única**: decisões, comandos e revisões de diff no mesmo lugar, já na ordem
   que a sessão recomenda. A sessão escolhe a ordem (o que faz sentido fazer primeiro) e diz o porquê em
   `why`; a tela respeita as ligações (`requires`, `needs`, `after`) e só move um item para depois do que

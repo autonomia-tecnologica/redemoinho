@@ -118,7 +118,6 @@ COMMANDS = {
     "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
-    "pending": backlog_cmd.main,          # alias of `backlog` during the transition: same code, same exits
     "3d": view3d_cmd.main,
 }
 

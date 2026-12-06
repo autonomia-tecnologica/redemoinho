@@ -123,7 +123,7 @@ class FolderTest(SessionFixture):
             self.assertEqual(sessions.read_state(self.path).problem,
                              "sessions.problem.untrusted")
 
-    def test_file_outside_pending_is_never_read_nor_run(self):
+    def test_file_outside_backlog_is_never_read_nor_run(self):
         outside = self.dir.parent / self.path.name
         outside.write_text(self.path.read_text(encoding="utf-8"), encoding="utf-8")
         outside.chmod(0o600)
@@ -138,7 +138,7 @@ class FolderTest(SessionFixture):
         self.assertFalse(sessions.trusted(nested / self.path.name))
         self.assertEqual([e.path.name for e in sessions.discover()], [self.path.name])
 
-    def test_directory_named_like_a_pending_file_is_refused(self):
+    def test_directory_named_like_a_session_file_is_refused(self):
         fake = self.dir / "sessao-fake.json"
         fake.mkdir(mode=0o700)
         self.assertFalse(sessions.trusted(fake))

@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SKIP_PREFIXES = ("instance/repos/", "backlog/", "pending/")
+SKIP_PREFIXES = ("instance/repos/", "backlog/")
 SKIP_FILES = {"MANIFESTO.md"}
 SKIP_PARTS = ("node_modules", "/tests/", "/fixtures/")
 CODE_SUFFIXES = {
