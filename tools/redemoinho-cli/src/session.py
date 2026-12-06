@@ -1,4 +1,4 @@
-"""`redemoinho session`: reads the open session files in the checkout's `backlog/` and acts on them.
+"""`redemoinho backlog`: reads the open session files in the checkout's `backlog/` and acts on them.
 
 A session file is `backlog/sessao-<slug>.json` at the checkout root (gitignored, mode 0700, never
 /tmp, which is public): data an AI session wrote, with no code in it. This module validates and
@@ -86,11 +86,34 @@ def _append(source, target):
     source.unlink()
 
 
+def _legacy_target(base, name):
+    """New path of one old file, or None when the name is not a legacy one."""
+    mapped = LEGACY_NAMES.get(name)
+    if mapped is not None:
+        return base / mapped
+    if name.startswith("pendencia-"):
+        return base / ("sessao-" + name[len("pendencia-"):])
+    return None
+
+
+def _collision(source, target):
+    """A free name beside `target` for a file whose new name is already taken."""
+    candidate = target.with_name("legacy-" + target.name)
+    counter = 2
+    while candidate.exists():
+        candidate = target.with_name(f"legacy-{counter}-{target.name}")
+        counter += 1
+    return candidate
+
+
 def _move_file(source, target):
-    """Renames one old file to its new name; an existing target is appended for the two history files."""
+    """Renames one old file to its new name; history files are appended, other collisions are kept
+    beside the target with a `legacy-` prefix so no session or output is lost."""
     if target.exists():
         if target.name in ("sessoes.log", "decisoes"):
             _append(source, target)
+        else:
+            os.replace(source, _collision(source, target))
         return
     os.replace(source, target)
 
@@ -108,16 +131,15 @@ def migrate(base=None):
         return
     if old.is_dir() and not base.exists():
         base.parent.mkdir(parents=True, exist_ok=True, mode=FOLDER_MODE)
-        if base.parent.exists():
-            os.chmod(base.parent, FOLDER_MODE)
+        if base.parent != Path(os.path.abspath(BASE)).parent:
+            os.chmod(base.parent, FOLDER_MODE)   # space folder, never the checkout root
         os.rename(old, base)
         old = None
     if old is not None and old.is_dir():
         for entry in list(old.iterdir()):
-            target = base / LEGACY_NAMES.get(entry.name, entry.name)
-            if entry.name.startswith("pendencia-"):
-                target = base / ("sessao-" + entry.name[len("pendencia-"):])
-            _move_file(entry, target)
+            target = _legacy_target(base, entry.name)
+            if target is not None:
+                _move_file(entry, target)
         try:
             old.rmdir()
         except OSError:
@@ -125,12 +147,9 @@ def migrate(base=None):
     if not base.is_dir():
         return
     for entry in list(base.iterdir()):
-        if not entry.name.startswith("pendencia-"):
-            continue
-        target = base / LEGACY_NAMES.get(entry.name)
-        if target is None:
-            target = base / ("sessao-" + entry.name[len("pendencia-"):])
-        _move_file(entry, target)
+        target = _legacy_target(base, entry.name)
+        if target is not None:
+            _move_file(entry, target)
 
 
 def base_of(path):

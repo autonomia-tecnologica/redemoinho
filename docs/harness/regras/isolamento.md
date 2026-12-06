@@ -64,7 +64,7 @@ implementam a mesma decisão, com a mesma política.
 ## Rastro e degraus
 
 - Toda ação deixa rastro: comando, forma de uso, decisão, sessão e pasta.
-- Sessão que reduz risco e vira freio em código fica no `BACKLOG.md` sob a categoria fixa
+- Item do backlog que reduz risco e vira freio em código fica no `BACKLOG.md` sob a categoria fixa
   `Segurança`.
 - A modelagem de ameaças é contínua; o que não se mede se declara. A segurança sobe em degraus,
   reversíveis e com teste, sem tirar a autonomia do agente.

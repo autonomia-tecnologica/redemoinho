@@ -1,7 +1,7 @@
 """Pure rules of a session file's state (src/session_state.py): no file, no terminal, no clock.
 
 They read the state dict that `session_core.state` builds and the screens and `--wait` share them, so the
-person and the session see the same "closed", "failed" and "discarded". The file reads stay in sessions.py.
+person and the session see the same "closed", "failed" and "discarded". The file reads stay in session.py.
 """
 
 SECURITY = "seguranca"

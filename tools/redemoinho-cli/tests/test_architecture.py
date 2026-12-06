@@ -457,7 +457,7 @@ PACKAGE_ALLOWED = {
 def package_layer(relative):
     """(layer, feature) of a module given relative to redemoinho_cli/, or None outside the layers.
 
-    `features/backlog/tui/app.py` is ('features', 'pending'); `base/paths.py` is ('base', None).
+    `features/backlog/tui/app.py` is ('features', 'backlog'); `base/paths.py` is ('base', None).
     """
     parts = PurePosixPath(relative).parts
     if len(parts) < 2 or parts[0] not in PACKAGE_ALLOWED:

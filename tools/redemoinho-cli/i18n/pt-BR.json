@@ -437,7 +437,7 @@
   "view3d.serving": "Showing {file} at {url} (Ctrl+C stops)",
   "view3d.stopped": "Stopped.",
   "sessions.wait.none": "Nenhuma sessão aberta: não há o que esperar.",
-  "sessions.wait.several": "Há mais de uma sessão aberta ({sessions}): diga a sessão, por exemplo `redemoinho pending --wait <sessão>`.",
+  "sessions.wait.several": "Há mais de uma sessão aberta ({sessions}): diga a sessão, por exemplo `redemoinho backlog --wait <sessão>`.",
   "sessions.wait.unknown": "Não há sessão aberta para a sessão {session}.",
   "sessions.wait.failed": "{session}: tarefa {task} falhou (exit={exit}, saida={saida})",
   "sessions.wait.decision_failed": "{session}: decisão {decision} falhou (respondeu {value}); abra o item para refinar, ou responda de novo com outra opção.",

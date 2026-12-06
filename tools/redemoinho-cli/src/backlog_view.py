@@ -1,6 +1,6 @@
 """What `redemoinho backlog` shows, as data and plain words: the spaces, a space's tasks and sessions.
 
-`load` reads one space (its BACKLOG.md through `backlog.py`, its sessions through `sessions.py`); the
+`load` reads one space (its BACKLOG.md through `backlog.py`, its sessions through `session.py`); the
 rest are pure functions that turn that into counts and lines. The screen (`backlog_tui.py`) and the
 plain text (`backlog_cmd.py`) both use them, so the words are the same in both.
 """

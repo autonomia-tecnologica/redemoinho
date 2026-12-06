@@ -1,6 +1,6 @@
 """Spaces (src/spaces.py), the command line (src/backlog_cmd.py) and the session discard.
 
-A temporary checkout stands in for the real one: its `session/`, its `instance/repos/` with fake own
+A temporary checkout stands in for the real one: its `backlog/`, its `instance/repos/` with fake own
 repos, and a third-party folder that must never be read.
 """
 import io

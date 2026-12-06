@@ -247,14 +247,14 @@ Aprofundar: [`../ARCH.md`](../ARCH.md), seção "Princípio" (cadeia de custódi
 
 ### Sessão
 
-Ação que só a pessoa pode fazer, por exigir acesso que a sessão não tem, como um push ou um comando de
-root. A sessão escreve um arquivo JSON em `backlog/sessao-<slug>.json` (pasta privada na raiz do repo)
-com textos e uma fila de decisões, comandos e revisões de diff (dado, sem código); a tela da pessoa
-(`redemoinho backlog`) roda cada comando, e a sessão não executa nada disso sozinha. Cada repo próprio
-tem as suas; a pessoa pode descartar uma sessão que não faz mais sentido, e a tela mostra há quanto
-tempo cada uma está parada.
+Arquivo JSON que a sessão de IA escreve para a pessoa quando a ação exige acesso que ela não tem, como
+um push ou um comando de root: `backlog/sessao-<slug>.json` (pasta privada na raiz do repo), com textos
+e uma fila de decisões, comandos e revisões de diff (dado, sem código). A tela da pessoa
+(`redemoinho backlog`) roda cada comando, e a sessão de IA não executa nada disso sozinha. Cada repo
+próprio tem as suas; a pessoa pode descartar uma sessão que não faz mais sentido, e a tela mostra há
+quanto tempo cada uma está parada.
 
-Aprofundar: [`harness/regras/glossary.md`](harness/regras/glossary.md).
+Aprofundar: [`harness/regras/sessoes.md`](harness/regras/sessoes.md).
 
 ### Princípio de Kerckhoffs
 

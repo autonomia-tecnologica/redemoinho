@@ -34,6 +34,6 @@ Leitura operacional dos itens 4 e 5 do `MANIFESTO.md`.
   pessoa decide se usa.
 - Código externo é bem-vindo em qualquer linguagem e contexto, mas só entra com a aprovação da pessoa.
   A sessão propõe a dependência (o que é, para que serve, licença, procedência e a alternativa sem
-  ela) como decisão na pendência e não a instala antes da resposta.
+  ela) como decisão na fila e não a instala antes da resposta.
 - Toda dependência aprovada fica declarada em `deps/` com a finalidade ao lado (uma linha de
   comentário por pacote ou por grupo); dependência sem finalidade escrita é dívida.

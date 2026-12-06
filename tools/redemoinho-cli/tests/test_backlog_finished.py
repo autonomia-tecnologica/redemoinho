@@ -2,7 +2,7 @@
 session (through the same discard as `x`: the typed word, what goes, the log and the answers stay), a failed
 decision shows as failed in red, and `--plain` lists the finished ones.
 
-Three sessions are planted in a temporary `session/`: one finished, one open, one with a failed decision (its
+Three sessions are planted in a temporary `backlog/`: one finished, one open, one with a failed decision (its
 answer is a `bad` option). The screen is headless (Textual pilot); nothing real is touched.
 """
 import asyncio

@@ -474,7 +474,7 @@ class HarnessRulesTest(unittest.TestCase):
         self.assertIn("chromium headless", text)
         self.assertIn("desktop da pessoa", text)
 
-    def test_pendencias_live_in_pending_not_tmp_nor_home(self):
+    def test_sessions_live_in_backlog_not_tmp_nor_home(self):
         text = self.rule_text("HARNESS.md")
         self.assertIn("backlog/sessao-<slug>.json", text)
         self.assertIn("backlog/sessoes.log", text)
