@@ -40,7 +40,7 @@ class DesktopStackStructure(unittest.TestCase):
     def test_image_has_exact_tag(self):
         compose = yaml.safe_load((ROOT / "hosts" / "desktop" / "beszel" / "compose.yaml").read_text(encoding="utf-8"))
         for name, svc in compose["services"].items():
-            self.assertRegex(svc["image"], r":\d+\.\d+\.\d+$", name)
+            self.assertRegex(svc["image"], r":v?\d+\.\d+\.\d+$", name)
 
     def test_never_reads_env_content(self):
         text = "\n".join(p.read_text(encoding="utf-8") for p in self.STACK.rglob("*.yml"))
