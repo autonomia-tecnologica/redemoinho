@@ -23,13 +23,13 @@ redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion bash|zsh|fish
-redemoinho pending ...             # apelido de `redemoinho backlog` na transição
+redemoinho vm [vpn] ...            # VMs; `vpn` é o padrão e pode ser omitido
 redemoinho atchi ...               # comando externo da allowlist
 ```
 
 `harness update` também aponta `~/.local/bin/redemoinho` para este checkout e remove os comandos antigos
-(`workspace`, `ai-workspace`, `herdr-workspace` e os `redemoinho-*` de tema, menu, modo e status line)
-quando são links. Sem alias de compatibilidade.
+(`workspace`, `ai-workspace`, `herdr-workspace`, `vm-vpn` e os `redemoinho-*` de tema, menu, modo e
+status line) quando são links. Sem alias de compatibilidade.
 
 O Herdr é usado direto; a CLI não o embrulha. O tema do Herdr (`brand/herdr/`) segue sendo gerado e
 mesclado por `redemoinho theme`.
@@ -70,8 +70,7 @@ values:
 `redemoinho backlog` é a tela que a pessoa deixa aberta o tempo todo: as tarefas (`BACKLOG.md`) e as
 sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
-e diff para avaliar chegam aqui, numa fila. `redemoinho pending` é o mesmo comando, como apelido na
-transição. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
+e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
 textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/regras/sessoes.md` e
 `docs/harness/regras/backlog.md`.
 

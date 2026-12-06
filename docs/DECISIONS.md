@@ -127,7 +127,7 @@ instância: a lógica é parte da definição da rede, e o que a identifica é s
 ### 9. A CLI `redemoinho` é inteira em inglês
 
 **Decisão.** Comandos, subcomandos, ajuda, mensagens e erros da CLI são em inglês. O comando de
-sessões e tarefas é `redemoinho backlog` (`redemoinho pending` é apelido na transição). Traduzir subcomandos fica para uma revisão futura.
+sessões e tarefas é `redemoinho backlog`. Traduzir subcomandos fica para uma revisão futura.
 
 **Motivo da escolha.** O dono já tinha clareza de que a CLI vai ser em inglês e tinha pensado em traduzir
 subcomandos, mas essa ideia precisa ser revisada depois; por enquanto fica tudo em inglês.

@@ -63,8 +63,6 @@ def discover(uid=None):
             if _own(folder, uid) and folder.name != root.name:
                 found.append(Space(folder.name, folder, folder / BACKLOG_NAME,
                                    base / sessions.REPOS / folder.name))
-    for space in found:              # one cycle: the old pending/ names become backlog/ (see sessions.migrate)
-        sessions.migrate(space.sessions)
     return found
 
 

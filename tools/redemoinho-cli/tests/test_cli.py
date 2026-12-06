@@ -19,7 +19,7 @@ REDEMOINHO = ROOT / "redemoinho"
 COMMANDS = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]
 BUILTINS = sorted(name for name, entry in COMMANDS.items() if entry.get("builtin"))
 GONE = ("workspace", "ai-workspace", "open", "restart", "tasks", "worktree", "env", "command",
-        "migrate", "update", "install-hooks", "config", "menu", "mode")
+        "migrate", "update", "install-hooks", "config", "menu", "mode", "pending")
 
 
 class CliTest(unittest.TestCase):
@@ -54,6 +54,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for name in COMMANDS:
             self.assertIn(name, result.stdout)
+
+    def test_vm_is_an_external_command_with_vpn_as_the_default(self):
+        entry = COMMANDS["vm"]
+        self.assertFalse(entry.get("builtin", False))
+        self.assertEqual(entry["path"], "instance/services/vm-vpn/vm-vpn")
+        self.assertIn("vpn", entry["subcommands"])
 
     def test_no_arguments_prints_help_without_side_effects(self):
         result = self.run_cli()

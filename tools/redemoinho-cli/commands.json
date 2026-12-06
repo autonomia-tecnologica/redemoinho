@@ -45,10 +45,6 @@
         "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
       }
     },
-    "pending": {
-      "description": "Alias de `redemoinho backlog` durante a transição: mesmos argumentos e mesmos códigos de saída",
-      "builtin": true
-    },
     "deploy": {
       "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra)",
       "builtin": true,
@@ -110,6 +106,28 @@
     "3d": {
       "description": "Opens a GLB in the browser, on a local viewer that reloads when the file changes: parts on and off, colors, wireframe, cut",
       "builtin": true
+    },
+    "vm": {
+      "description": "Máquinas virtuais (padrão: vpn, rede presa ao túnel WireGuard)",
+      "path": "instance/services/vm-vpn/vm-vpn",
+      "subcommands": {
+        "vpn": "VM presa ao túnel WireGuard (padrão)",
+        "live": "abre um ISO sem disco (nada persiste)",
+        "install": "cria e instala uma VM em disco",
+        "start": "inicia uma VM já instalada",
+        "shared": "mostra a pasta compartilhada da VM",
+        "mounts": "lista ou remove pastas extras da VM",
+        "view": "reabre a janela da VM no ar",
+        "screenshot": "captura a tela do guest",
+        "click": "clique do ponteiro no guest",
+        "move": "move o ponteiro no guest",
+        "key": "envia uma tecla ou combo ao guest",
+        "type": "digita texto no guest",
+        "stop": "desliga a VM",
+        "status": "mostra a VM no ar",
+        "list": "lista as VMs",
+        "path": "mostra ou grava a pasta base das VMs"
+      }
     }
   }
 }

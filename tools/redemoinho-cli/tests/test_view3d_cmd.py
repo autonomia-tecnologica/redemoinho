@@ -157,7 +157,7 @@ class DispatcherTest(unittest.TestCase):
         spec = importlib.util.spec_from_loader("redemoinho_dispatcher", loader)
         mod = importlib.util.module_from_spec(spec)
         loader.exec_module(mod)
-        for ok in ("3d", "pending", "claude-statusline"):
+        for ok in ("3d", "backlog", "claude-statusline"):
             self.assertTrue(mod.NAME_RE.match(ok), ok)
         for bad in ("-3d", "../3d", "3d;ls", "3D", "3 d", ""):
             self.assertFalse(mod.NAME_RE.match(bad), bad)

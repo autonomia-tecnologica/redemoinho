@@ -180,7 +180,7 @@ class MainTest(SessionFixture):
             self.assertEqual(code, 2, rest)
             self.assertTrue(err, rest)
 
-    def test_no_open_pending_is_a_usage_error(self):
+    def test_no_open_session_is_a_usage_error(self):
         self.path.unlink()
         code, _, err = self.call([])
         self.assertEqual(code, 2)

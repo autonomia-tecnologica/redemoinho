@@ -1,5 +1,4 @@
-"""`redemoinho backlog --wait [<sessão>] [--timeout SEG]` (also `redemoinho pending --wait`, the transition alias): the session's
-wake-up (src/session_wait.py).
+"""`redemoinho backlog --wait [<sessão>] [--timeout SEG]`: the session's wake-up (src/session_wait.py).
 
 The session runs this in the background and is woken when it ends. It polls the session folder about once a
 second (the folder's fingerprint, then the file's state only when the fingerprint moved), prints ONE line
