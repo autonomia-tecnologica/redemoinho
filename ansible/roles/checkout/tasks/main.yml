@@ -30,3 +30,16 @@
       register: checkout_status
       changed_when: false
       failed_when: checkout_status.stdout | length > 0
+
+    - name: Arquivos da instancia sobre o checkout
+      ansible.builtin.copy:
+        src: "{{ item.src }}/"
+        dest: "{{ item.dest }}/"
+        owner: root
+        group: root
+        mode: "0755"
+        directory_mode: "0755"
+      loop: "{{ checkout_extra_dirs }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      when: checkout_extra_dirs | length > 0
