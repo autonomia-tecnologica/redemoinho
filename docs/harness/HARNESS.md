@@ -68,7 +68,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   Media e afins). Dentro do repo lê e escreve qualquer arquivo; o que for crítico (config da máquina,
   settings, hooks, segredos) ela pergunta antes.
 - Arquivo geral sem relação direta com o projeto (nota, imagem, dado) mora em `~/Documentos`, na
-  pasta do assunto; `~/Documentos` é a base de conhecimento da pessoa e o mapa é o `README.md` dela.
+  pasta do assunto; a base de conhecimento é `~/Documentos/Biblioteca` e o mapa é o `README.md` dela.
   Em dúvida, pergunta. `~/Documentos` é dado da pessoa: só entra o que ela mandou salvar.
 - Código do workspace é protegido: só a sessão com root nele escreve.
 - Comando administrativo ou privilegiado é decisão da pessoa: a sessão pede fora do painel do
