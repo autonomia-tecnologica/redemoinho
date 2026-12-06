@@ -13,7 +13,9 @@ a change (session_queue.py); a cycle across any of them refuses the file. Schema
 and `tasks` lists, LEGACY_SCHEMA) is still read, so a file written before the queue stays valid.
 
 A decision may name in `bad` the options that mean failure (a subset of `options`): answering with one
-of them is a failed check, not a done one (session_state.py).
+of them is a failed check, not a done one (session_state.py). A decision or review may name in `basis`
+the founding document and the excerpt that support its `recommended`; `--check` warns (not refuses yet)
+when a recommendation has no `basis`, so old session files stay valid.
 
 The normalized spec keeps `decisions` (reviews included, with `kind`), `tasks` and `queue` (the order),
 so the log, the answers and `--wait` work the same for every kind.
@@ -38,8 +40,8 @@ _REF = re.compile(r"^(?!-)[A-Za-z0-9._/~^@{}+-]+$")    # a git revision or range
 _TOP = {"schema", "title", "session", "summary", "done", "decisions", "tasks"}
 _TOP_QUEUE = {"schema", "title", "session", "summary", "done", "queue"}
 _DONE = {"text", "ref"}
-_DECISION = {"key", "question", "options", "recommended", "risk", "consequence", "after", "bad"}
-_REVIEW = {"key", "question", "paths", "ref", "cwd", "recommended", "risk", "consequence", "after"}
+_DECISION = {"key", "question", "options", "recommended", "basis", "risk", "consequence", "after", "bad"}
+_REVIEW = {"key", "question", "paths", "ref", "cwd", "recommended", "basis", "risk", "consequence", "after"}
 _TASK = {"name", "label", "description", "argv", "cwd", "admin", "tolerate_failure", "needs", "danger",
          "verify", "requires"}
 _ITEM = {"kind", "why"}
@@ -169,7 +171,8 @@ def _answerable(item, where, key, options, task_names, kind):
     if risk not in RISKS:
         raise SpecError(f"{where}.risk: one of {RISKS}")
     return {"kind": kind, "key": key, "question": _str(item, "question", where, True), "options": options,
-            "recommended": recommended, "risk": risk, "consequence": _str(item, "consequence", where),
+            "recommended": recommended, "basis": _str(item, "basis", where), "risk": risk,
+            "consequence": _str(item, "consequence", where),
             "after": _names(item.get("after", []), f"{where}.after", task_names, "task"), "why": ""}
 
 

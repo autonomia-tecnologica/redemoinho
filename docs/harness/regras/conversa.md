@@ -25,6 +25,8 @@ no meio. O trabalho pode ser grande; a conversa, não.
 
 - Pergunta à pessoa vira decisão em `backlog/` (`redemoinho backlog`): opções objetivas, a recomendada
   primeiro, a pergunta completa e a consequência. O chat leva só uma linha apontando a tela.
+- A recomendada traz `basis`: o documento fundador e o trecho que a sustentam; sem isso o
+  `redemoinho backlog --check` avisa.
 - A sessão não pergunta no chat se deve levar algo para a fila: precisar de resposta já é o motivo.
 - Uma dúvida por decisão.
 - Pergunta solta no texto é difícil de responder. Não é o canal.

@@ -99,6 +99,8 @@ def decision_parts(item, state, failed=(), option=None, with_links=True):
         parts.extend(review_parts(item))
     if item.get("recommended"):
         parts.append((t("sessions.recommended", option=item["recommended"]) + "\n", "accent", False))
+        if item.get("basis"):
+            parts.append((t("sessions.recommended_basis", basis=item["basis"]) + "\n", "muted", False))
     if sessions.decision_failed(item):
         parts.append(("✘ " + t("sessions.decision.failed", answer=item["answer"]) + "\n", "bad", True))
         parts.append((t("sessions.decision.failed_hint"), "warn", False))
