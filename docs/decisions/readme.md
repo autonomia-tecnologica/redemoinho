@@ -28,7 +28,6 @@ O prefixo do id é a origem do registro, não uma regra de conflito. O `topic` �
 | `security.jsonl` | `sec-` | segurança, identidade e modelo de ameaça |
 | `services.jsonl` | `svc-` | stacks e serviços; no ativo só princípio, restrição ou freio |
 | `layers.jsonl` | `layer-` | decisões das camadas; as duas extrações foram fundidas aqui |
-| `rules.jsonl` | `rule-` | regras operacionais extraídas do `HARNESS.md` |
 
 ## Estado enxuto
 
