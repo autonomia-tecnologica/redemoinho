@@ -22,6 +22,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from i18n import t
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = REPO_ROOT / "docs" / "decisions" / "data"
 REVIEWS = REPO_ROOT / "docs" / "decisions" / "reviews.jsonl"
@@ -33,6 +35,12 @@ STALE = "stale"
 VERDICTS = (APPROVED, REJECTED)
 FILTERS = (PENDING, APPROVED, REJECTED, "all")
 NOTE_MAX = 2000
+# The installed HARNESS.md is generated from the active harness scope: principles, rules and
+# constraints that were decided. The file is a compact index (id plus the decision excerpt), not a
+# second source of rules; the canonical text stays in the JSONL.
+HARNESS_SCOPE = "harness"
+HARNESS_KINDS = ("principle", "rule", "constraint")
+DIGEST_MAX_BYTES = 25_000
 _VALIDATOR = None
 
 FINGERPRINT_FIELDS = ("id", "topic", "scope", "kind", "status", "strength", "text", "parent",
@@ -139,6 +147,92 @@ def load_decisions(data_dir=None, root=None):
             file=file_name, line=int(line or 0), fingerprint=fingerprint(node),
         ))
     return out
+
+
+def _harness_order(decision):
+    """Canonical file order first, then any other file that carries a harness-scope node."""
+    if decision.file == "harness.jsonl":
+        return 0
+    if decision.file == "rules.jsonl":
+        return 1
+    return 2
+
+
+def harness_decisions(decisions):
+    """Active harness nodes that make up the generated HARNESS.md: decided principles and rules.
+
+    The scope selects the node, so a harness decision stays in the digest even when it lives in
+    another data file. The two canonical files come first, in their own order; facts and open
+    questions never enter the digest."""
+    selected = [decision for decision in decisions
+                if decision.scope == HARNESS_SCOPE and decision.status == "decided"
+                and decision.kind in HARNESS_KINDS]
+    return sorted(selected, key=_harness_order)
+
+
+def _digest_excerpt(decision):
+    """The compact line: the beginning of the decision text, with runs of whitespace collapsed."""
+    return " ".join(str(decision.text).split())
+
+
+def _truncate(text, limit):
+    if limit <= 1:
+        return "…"
+    cut = text[: limit - 1]
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip() + "…"
+
+
+def _digest_groups(decisions):
+    """(topic, decisions) in first-appearance order; a topic keeps every node together."""
+    groups = {}
+    for decision in decisions:
+        groups.setdefault(decision.topic, []).append(decision)
+    return list(groups.items())
+
+
+def _digest_text(decisions, limit=None):
+    lines = [t("decisions.digest.title"), "", t("decisions.digest.notice"), ""]
+    for topic, rows in _digest_groups(decisions):
+        lines.append(f"## {topic}")
+        for decision in rows:
+            excerpt = _digest_excerpt(decision)
+            if limit is not None and len(excerpt) > limit:
+                excerpt = _truncate(excerpt, limit)
+            lines.append(f"- `{decision.id}` {excerpt}".rstrip())
+    return "\n".join(lines) + "\n"
+
+
+def render_harness(decisions, max_bytes=DIGEST_MAX_BYTES):
+    """Markdown digest of the harness scope, at most `max_bytes` of UTF-8.
+
+    One topic heading and one line per node (id plus excerpt). When the excerpts do not fit, they
+    are shortened evenly until the document fits; every node id stays in the digest. Raises
+    `ReviewError` when even the ids do not fit the budget."""
+    selected = harness_decisions(decisions)
+    text = _digest_text(selected)
+    if len(text.encode("utf-8")) <= max_bytes:
+        return text
+    longest = max((len(_digest_excerpt(decision)) for decision in selected), default=0)
+    best = None
+    low, high = 0, longest
+    while low <= high:
+        limit = (low + high) // 2
+        candidate = _digest_text(selected, limit=limit)
+        if len(candidate.encode("utf-8")) <= max_bytes:
+            best = candidate
+            low = limit + 1
+        else:
+            high = limit - 1
+    if best is None or len(best.encode("utf-8")) > max_bytes:
+        raise ReviewError("decisions.digest.too_large", max=max_bytes)
+    return best
+
+
+def harness_digest(data_dir=None, root=None):
+    """The generated HARNESS.md from the active state (`docs/decisions/data/*.jsonl`)."""
+    return render_harness(load_decisions(data_dir, root))
 
 
 def load_reviews(path=None):
@@ -283,7 +377,7 @@ def ancestors(decision, by_id):
     return list(reversed(out))
 
 
-def subtree_todo(decisions):
+def subtree_pending(decisions):
     """How many decisions in each node's subtree still need review, keyed by id."""
     ids = {decision.id for decision in decisions}
     children = {}

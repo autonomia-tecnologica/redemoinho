@@ -68,12 +68,12 @@ class InstallerTest(unittest.TestCase):
         self.home.mkdir()
         self.state.mkdir()
         self.bin.mkdir()
-        (self.source / "regras").mkdir(parents=True)
+        (self.source / "rules").mkdir(parents=True)
         (self.source / "HARNESS.md").write_text("# HARNESS\n\nRead the rules.\n", encoding="utf-8")
         (self.source / "CLAUDE.md").write_text("# Harness\n\nRead the rules.\n", encoding="utf-8")
         (self.source / "enforced.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
         (self.source / "ORIGEM.md").write_text("origin\n", encoding="utf-8")
-        (self.source / "regras" / "agents.md").write_text("# Agents\n", encoding="utf-8")
+        (self.source / "rules" / "agents.md").write_text("# Agents\n", encoding="utf-8")
         # Deterministic dependency check: required tools exist even on a machine without claude.
         for name in ("tmux", "git", "claude"):
             executable(self.bin / name)
@@ -334,8 +334,9 @@ class InstallerTest(unittest.TestCase):
         record = json.loads((harness / "source.json").read_text(encoding="utf-8"))
         self.assertEqual(record["source"], str(self.source.resolve()))
         self.assertIsNone(record["commit"])
+        generated = installer.generated_harness()
         self.assertEqual(record["source_sha256"],
-                         hashlib.sha256((self.source / "HARNESS.md").read_bytes()).hexdigest())
+                         hashlib.sha256(generated.encode("utf-8")).hexdigest())
         self.assertEqual(record["installed_sha256"],
                          hashlib.sha256((harness / "HARNESS.md").read_bytes()).hexdigest())
         self.assertEqual(stat.S_IMODE((harness / "HARNESS.md").stat().st_mode), 0o444)

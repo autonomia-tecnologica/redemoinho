@@ -61,6 +61,17 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def generated_harness_sha():
+    """sha256 of the HARNESS.md that the current state generates, or None when it cannot be read."""
+    import decisions
+
+    try:
+        text = decisions.harness_digest()
+    except (decisions.ReviewError, OSError) as error:
+        return None, str(error)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest(), None
+
+
 def git_commit(path):
     """HEAD of the git worktree containing path, or None when it is not a git repository."""
     git = shutil.which("git")
@@ -149,7 +160,15 @@ def check(installed=None):
     source = Path(record["source"]).expanduser()
     if source.is_dir():
         source_harness = source / "HARNESS.md"
-        if sha256_file(source_harness) != record.get("source_sha256"):
+        if record.get("generated"):
+            # The installed HARNESS.md is generated from the JSONL state; compare its hash even
+            # though a legacy manual file may still sit in the source folder.
+            current_source, _error = generated_harness_sha()
+        elif source_harness.is_file():
+            current_source = sha256_file(source_harness)
+        else:
+            current_source, _error = generated_harness_sha()
+        if current_source is not None and current_source != record.get("source_sha256"):
             issues.append(("drift", t("doctor.canonical_changed")))
         expected_commit = record.get("commit")
         current_commit = git_commit(source)

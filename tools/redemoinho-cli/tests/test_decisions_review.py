@@ -165,17 +165,17 @@ class TreeTest(StateFixture):
         rows = core.tree_rows(found, "pending")
         self.assertEqual([(item.id, depth, shown) for item, depth, shown in rows],
                          [("arq-001", 0, False), ("arq-002", 1, True)])
-        self.assertEqual(core.subtree_todo(found)["arq-001"], 1)
+        self.assertEqual(core.subtree_pending(found)["arq-001"], 1)
 
     def test_the_list_indents_the_child_and_names_the_pending_subtree(self):
         self.write([record("arq-001", text="Pai."),
                     record("arq-002", text="Filho pendente.", parent="arq-001")])
         found = self.load()
         by_id, children = core.tree_maps(found)
-        todo = core.subtree_todo(found)
+        pending = core.subtree_pending(found)
         parent_title, parent_detail = view.decision_line(
             found[0], depth=0, children=len(children.get("arq-001", [])),
-            pending_below=todo.get("arq-001", 0))
+            pending_below=pending.get("arq-001", 0))
         child_title, _child_detail = view.decision_line(
             found[1], depth=1, children=0, pending_below=0)
         self.assertTrue(parent_title.startswith("▸ arq-001"))
@@ -224,9 +224,9 @@ class TreeTest(StateFixture):
                     record("arq-003", text="Neto.", parent="arq-002")])
         found = self.load()
         by_id, children = core.tree_maps(found)
-        todo = core.subtree_todo(found)
+        pending = core.subtree_pending(found)
         pairs = dict(view.detail_pairs(found[2], by_id=by_id, children=children,
-                                       pending_below=todo.get("arq-003", 0)))
+                                       pending_below=pending.get("arq-003", 0)))
         self.assertIn("arq-002", pairs[t("decisions.field.parent")])
         self.assertEqual(pairs[t("decisions.field.children")], t("decisions.field.leaf"))
         self.assertEqual([node.id for node in core.ancestors(found[2], by_id)],

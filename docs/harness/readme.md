@@ -6,7 +6,10 @@ explicado no [`ARCH.md` da raiz](../../ARCH.md).
 
 ## Documentos
 
-- [`harness.md`](harness.md): descrição do fluxo atual do harness.
+- [`harness.md`](harness.md): documento histórico do fluxo antigo. Não é fonte: o instalador gera o
+  `HARNESS.md` a partir do estado JSONL (`redemoinho decisions digest`) e o instala em
+  `~/.local/share/ai-workspace/harness/`. O arquivo permanece porque registros canônicos ainda citam
+  suas linhas como origem.
 - [`enforced.yaml`](enforced.yaml): configuração de mecanismos de aplicação.
 - [`origin.md`](origin.md): contexto de origem dos registros.
 - [`arch-format.md`](arch-format.md): formato do mapa descritivo em `docs/architecture.md`.

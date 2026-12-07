@@ -307,7 +307,7 @@ class DecisionsScreen(Screen):
         extra = {d.id for d in entire if focus_topic is not None and d.topic == focus_topic}
         tree = core.grouped_rows(entire, app.filter_name, extra_ids=extra)
         _, children = core.tree_maps(entire)
-        todo = core.subtree_todo(entire)
+        pending = core.subtree_pending(entire)
         self.entries = [decision for decision, _depth, _shown in tree]
         self.query_one("#head", Static).update(st.text(
             (self.file_name + "\n", "accent", True),
@@ -318,7 +318,7 @@ class DecisionsScreen(Screen):
         for decision, depth, shown in tree:
             title, detail = view.decision_line(
                 decision, depth=depth, children=len(children.get(decision.id, [])),
-                pending_below=todo.get(decision.id, 0), in_filter=shown)
+                pending_below=pending.get(decision.id, 0), in_filter=shown)
             color = view.verdict_color(decision.verdict)
             rows.append(_row(st, title, "  " * depth + detail, color))
         empty = ("decisions.empty.pending" if app.filter_name == "pending"

@@ -14,6 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+import decisions  # noqa: E402
 import installer  # noqa: E402
 
 
@@ -70,21 +71,21 @@ class OverlayHarnessTests(unittest.TestCase):
 
     def test_file_deleted_in_the_repo_is_removed_from_the_copy_on_the_next_apply(self):
         self.overlay()
-        self.assertTrue((self.target / "regras" / "b.md").is_file())
+        self.assertTrue((self.target / "rules" / "b.md").is_file())
         files = tree(self.source)
         del files["rules/b.md"]
         self.write_source({name: text.decode("utf-8") for name, text in files.items()})
 
         self.overlay()
 
-        self.assertFalse((self.target / "regras" / "b.md").exists())
-        self.assertTrue((self.target / "regras" / "a.md").is_file())
+        self.assertFalse((self.target / "rules" / "b.md").exists())
+        self.assertTrue((self.target / "rules" / "a.md").is_file())
         self.assertNotIn("rules/b.md", self.record())
 
     def test_stranger_file_and_declaration_file_stay(self):
         self.overlay()
         (self.target / "estranho.md").write_text("de outra fonte\n", encoding="utf-8")
-        (self.target / "regras" / "meu.md").write_text("minha regra\n", encoding="utf-8")
+        (self.target / "rules" / "meu.md").write_text("minha regra\n", encoding="utf-8")
         # enforced.yaml was installed by the overlay and then left the repo: it is still never removed.
         self.write_source({name: text for name, text in {
             "HARNESS.md": "# Harness\n", "CLAUDE.md": "# Claude\n", "ORIGEM.md": "origem\n",
@@ -93,7 +94,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
 
         self.assertEqual((self.target / "estranho.md").read_text(encoding="utf-8"), "de outra fonte\n")
-        self.assertEqual((self.target / "regras" / "meu.md").read_text(encoding="utf-8"), "minha regra\n")
+        self.assertEqual((self.target / "rules" / "meu.md").read_text(encoding="utf-8"), "minha regra\n")
         self.assertEqual((self.target / "enforced.yaml").read_text(encoding="utf-8"), "versao: 1\nitens: []\n")
         self.assertTrue((self.target / "source.json").is_file())
         # The last apply did not install enforced.yaml, so the record no longer lists it.
@@ -130,14 +131,14 @@ class OverlayHarnessTests(unittest.TestCase):
 
         after_failure = self.record()
         self.assertTrue(set(previous) <= set(after_failure))
-        self.assertTrue((self.target / "regras" / "b.md").is_file())
+        self.assertTrue((self.target / "rules" / "b.md").is_file())
 
         self.overlay()
 
         self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "enforced.yaml",
                                          "rules/a.md", "rules/c.md"])
-        self.assertFalse((self.target / "regras" / "b.md").exists())
-        self.assertEqual((self.target / "regras" / "c.md").read_text(encoding="utf-8"), "regra c\n")
+        self.assertFalse((self.target / "rules" / "b.md").exists())
+        self.assertEqual((self.target / "rules" / "c.md").read_text(encoding="utf-8"), "regra c\n")
 
     def test_unreadable_record_stops_before_touching_the_copy(self):
         self.overlay()
@@ -159,6 +160,21 @@ class OverlayHarnessTests(unittest.TestCase):
         with self.assertRaises(OSError):
             installer.overlay_harness(self.source.parent / "inexistente", self.target)
         self.assertEqual(tree(self.target), before)
+
+    def test_harness_md_is_generated_from_the_jsonl_state(self):
+        self.write_source({"HARNESS.md": "# arquivo manual antigo\n",
+                           "harness.md": "# documento histórico\n", "CLAUDE.md": "# Claude\n",
+                           "enforced.yaml": "versao: 1\nitens: []\n"})
+        self.overlay()
+
+        text = (self.target / "HARNESS.md").read_text(encoding="utf-8")
+        self.assertEqual(text, decisions.harness_digest())
+        self.assertTrue(text.startswith("# HARNESS.md"))
+        self.assertLessEqual(len(text.encode("utf-8")), 25_000)
+        self.assertFalse((self.target / "harness.md").exists(),
+                         "the historical manual file must not be installed")
+        self.assertIn("HARNESS.md", self.record())
+        self.assertIn("CLAUDE.md", self.record())
 
 
 if __name__ == "__main__":
