@@ -80,3 +80,21 @@
 {"decision": "arch-200", "fingerprint": "62c990f975e3608b46f4029cf83fec649d69dd6a429a894d202aa3839ef30954", "note": null, "verdict": "approved"}
 {"decision": "arch-200", "fingerprint": "62c990f975e3608b46f4029cf83fec649d69dd6a429a894d202aa3839ef30954", "note": null, "verdict": "approved"}
 {"decision": "arch-013", "fingerprint": "0e7b74874124c9703150f3dbd9ca1834ef6bd9853abcd75c152d9f2a383015a7", "note": null, "verdict": "approved"}
+{"decision": "arch-015", "fingerprint": "1adaad82e69cb076f0ef30d54cc7f74527d9da2d8c1784799cb1ecc8f785c37b", "note": null, "verdict": "approved"}
+{"decision": "arch-016", "fingerprint": "fa2641658b47638252c7eca8a9dab4a3d48ebb7f0f46ab56d086456f4da33d5f", "note": null, "verdict": "approved"}
+{"decision": "arch-017", "fingerprint": "736a0a5d61ccdd5fb731f6e8625afa1713cff8c51f7203d61b3d5cf62a2598ba", "note": null, "verdict": "approved"}
+{"decision": "arch-018", "fingerprint": "b03aeedb5b8e2261b094c98cdb92df29e8fc8baf7520544c6ebcfb89291e7e90", "note": null, "verdict": "approved"}
+{"decision": "arch-115", "fingerprint": "05c55e8bf41f0fb3d70df86bde5bf286ec631024ca6c440b88a6c4ed30ee31f1", "note": "Deletar", "verdict": "rejected"}
+{"decision": "arch-188", "fingerprint": "3fe22ab80c1b4a2fcaef2afa436f4da22ddca7618e180826344e8a9d564f8914", "note": null, "verdict": "approved"}
+{"decision": "arch-032", "fingerprint": "a9e982074fe31247231bc16eba888e7de61d34fa5a949e7ffe6eedb96f1bc7a4", "note": null, "verdict": "approved"}
+{"decision": "arch-041", "fingerprint": "f0429f77d61c3e2766e0409cec3d7c1c29a6e2020f9d2e83511b9c283f14b3cb", "note": "Nenhum motivo desse item existir", "verdict": "rejected"}
+{"decision": "arch-043", "fingerprint": "0cdcb58d0e46214b15a010fa0275ef270b4d37fa8146b774add6492d0f9b0756", "note": null, "verdict": "approved"}
+{"decision": "arch-047", "fingerprint": "b222c80568816596f3dcf753494b06bd13dfae186d2cafe296c4a344ec40197c", "note": null, "verdict": "approved"}
+{"decision": "arch-048", "fingerprint": "b89563dd707e44b13d3e349e069dcd3b4c4922757442e5ed2588856ddc37d25f", "note": null, "verdict": "approved"}
+{"decision": "arch-048", "fingerprint": "4862e078e5d9a1ac42e9c5ac68beb03178c4f806c273dcda3993f90f8819a6bd", "note": null, "verdict": "approved"}
+{"decision": "arch-049", "fingerprint": "ea82b1a515d785c389045f2aa0157117285e4342f6549a9b8f41ab67811d4f2a", "note": null, "verdict": "approved"}
+{"decision": "arch-051", "fingerprint": "fec921a52f533b23e9c35c996a1cf4d13af3e25f3611b354c7707614c73708ba", "note": null, "verdict": "approved"}
+{"decision": "arch-097", "fingerprint": "30c55a69225c297cd1edcb34b3160178a5c6b845765afa9d4bc80daafe9faf92", "note": "repetido", "verdict": "rejected"}
+{"decision": "arch-052", "fingerprint": "d631b9e610bf37fda89e9da08e26aa6df8b5f107405be7ae67cb81f9dd1c2f48", "note": null, "verdict": "approved"}
+{"decision": "arch-053", "fingerprint": "bf22a824814b1e0d1ababf5a95c036879a5cd19471b286bd8c27d530094fea60", "note": null, "verdict": "approved"}
+{"decision": "arch-164", "fingerprint": "bdad4ab6fb56e1c3334a05abd093fc8a6440ea7189f7b5fd33cc679ca26094d7", "note": null, "verdict": "approved"}
