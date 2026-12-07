@@ -119,3 +119,19 @@
 {"decision": "arch-075", "fingerprint": "8e1ab3e7fde7b93bec3cead0b635c87360f4e1dcfe3bbd2fcc0b3044115de9e9", "note": "mt especifico para precisar registrar como decisao", "verdict": "rejected"}
 {"decision": "arch-076", "fingerprint": "1de99a63d88a8069fc74fa4a377571d2db35703e3fda07bb4941460d29574f7c", "note": "se o backlog nao eh commitado esse item nao faz sentdio, soh precisa dizer que tem que ser removido", "verdict": "rejected"}
 {"decision": "arch-077", "fingerprint": "374f47162cbbded76619e44eaace18df69152011f997729d59d7776f6bd4abd1", "note": null, "verdict": "approved"}
+{"decision": "arch-010", "fingerprint": "fc44f3036c69f0d78933714b342c5058c2572e3480f6ef894faa0293b5996e76", "note": null, "verdict": "approved"}
+{"decision": "arch-043", "fingerprint": "76b8df8a112a7e9f17926fdfa83759785d2075a08b689bbf7ee3e260b2bfe5dc", "note": null, "verdict": "approved"}
+{"decision": "arch-064", "fingerprint": "66d143963306a64588351e3b0dd25a60fc5486fa99fb1a2ffe3e6748d595372a", "note": null, "verdict": "approved"}
+{"decision": "arch-067", "fingerprint": "8789e4c2256d2176c88e11fd207f6852a839cab17d0ab329f7cc0ec8a0b01b17", "note": null, "verdict": "approved"}
+{"decision": "arch-068", "fingerprint": "0e47dd726ac5644908679e4e25d937ca8586abf79052bea419f4572cb1a6d9d4", "note": null, "verdict": "approved"}
+{"decision": "arch-074", "fingerprint": "08da9bc92ab6bc7d39084b1ff4583ab635e42ca4f41cffc0ca1587d969a9ee47", "note": null, "verdict": "approved"}
+{"decision": "arch-077", "fingerprint": "4e56043d74d2413473c2f50174704a2a8487986ef8e826dc02dcd8abc45233e8", "note": null, "verdict": "approved"}
+{"decision": "brand-001", "fingerprint": "de44236c86d5b186f0f18f30e7d146ad93f651d5f29cdd26b1a9744763af02fa", "note": null, "verdict": "approved"}
+{"decision": "brand-002", "fingerprint": "42ed0f0af3159f9e3047cd22c5d955f6a0d189beb7dc588c20c20a219125d660", "note": null, "verdict": "approved"}
+{"decision": "brand-003", "fingerprint": "5d8840025ee256868cc6ea22e92b01609be3101ed45869db62927366ea186960", "note": null, "verdict": "approved"}
+{"decision": "brand-004", "fingerprint": "2dba0f43abdb8850c5e587040a53a8472714648bb69839d4ea911a1f8a233d3b", "note": null, "verdict": "approved"}
+{"decision": "brand-005", "fingerprint": "fa869d23811be3ba523c409aaa71d1b76c20360a871ea0fbabfbfdff67124129", "note": null, "verdict": "approved"}
+{"decision": "brand-006", "fingerprint": "3e64096209d9acc801c0798d9868b588d73e23c0791274d491c7257365a04482", "note": null, "verdict": "approved"}
+{"decision": "brand-007", "fingerprint": "b2936cabbc1087ca204137148fe49fb718e917efd792c4ffa3e919addc1811e8", "note": null, "verdict": "approved"}
+{"decision": "brand-008", "fingerprint": "eec80d95350a031c2bb89a0d3a6f81f53c064a2b41b626fdda8bc423e6585ae5", "note": null, "verdict": "approved"}
+{"decision": "dec-002", "fingerprint": "82b9b31a16ad5c31b882dd72dd84dd64de7a3d0613972a1e21c0d4eadce0b13d", "note": null, "verdict": "approved"}
