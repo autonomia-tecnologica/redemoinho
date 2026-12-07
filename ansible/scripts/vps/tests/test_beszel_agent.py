@@ -32,6 +32,8 @@ REPO = SCRIPTS.parents[2]
 COMPOSE = VPS / "host" / "compose.yaml"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
 DEPLOY = SCRIPTS / "deploy.sh"
+SECRETS = REPO / "instance" / "dotfiles" / "secrets.enc.yaml"
+needs_secrets = pytest.mark.skipif(not SECRETS.is_file(), reason="instance privada; o dry-run do deploy precisa do cofre")
 VPS_TAILNET_IP = yaml.safe_load((VPS / "vps.yaml").read_text(encoding="utf-8"))["vps_tailnet_ip"]
 
 
@@ -100,6 +102,7 @@ def test_deploy_writes_key_to_vps_secret_path_without_echoing_value():
     assert "put_beszel_key" in text.split("case \"$mode\" in", 1)[1]
 
 
+@needs_secrets
 @pytest.mark.skipif(shutil.which("bash") is None or shutil.which("jq") is None, reason="precisa de bash e jq")
 def test_deploy_dry_run_lists_beszel_step(tmp_path):
     env_file = tmp_path / ".env"
@@ -113,6 +116,7 @@ def test_deploy_dry_run_lists_beszel_step(tmp_path):
     assert "beszel (agent.env)" in res.stdout
 
 
+@needs_secrets
 @pytest.mark.skipif(shutil.which("bash") is None or shutil.which("jq") is None, reason="precisa de bash e jq")
 def test_deploy_dry_run_fails_clearly_without_key(tmp_path):
     env = {**os.environ, "BESZEL_ENV_FILE": str(tmp_path / "nao-existe")}
