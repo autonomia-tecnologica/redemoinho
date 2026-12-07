@@ -43,3 +43,33 @@
 {"decision": "arch-033", "fingerprint": "f046d691a43315247d840065f6639bc26d288c10e7bc1a646e5f78c0dfb2a463", "note": null, "verdict": "approved"}
 {"decision": "arch-034", "fingerprint": "8681330f75abfbe478235bab30afd4dc3f48db97ab90ac361c999b0e892de619", "note": null, "verdict": "approved"}
 {"decision": "arch-034", "fingerprint": "8681330f75abfbe478235bab30afd4dc3f48db97ab90ac361c999b0e892de619", "note": "Não é citar amigos. veja se tem isso em mais lugar. É guest e pronto", "verdict": "rejected"}
+{"decision": "arch-034", "fingerprint": "2f0ceb64b454cf6db2aeff19b4186153692784aca3d61cee8a0e6e64f1ec9123", "note": null, "verdict": "approved"}
+{"decision": "arch-153", "fingerprint": "5cdaef656d7b15156413066e265f9f5433bfa1b713488e6d5a62953677e11fbb", "note": null, "verdict": "approved"}
+{"decision": "arch-036", "fingerprint": "65024a1b9e82b93c3aa159cd8161ce0b36cb6f01469fa25dff21ff095310ce4f", "note": null, "verdict": "approved"}
+{"decision": "arch-037", "fingerprint": "4fcd012721f2a4e9cd8807e0f611d0c5f8b99d06f6d48a28f85c006a90e3f196", "note": null, "verdict": "approved"}
+{"decision": "arch-128", "fingerprint": "e18463ed5fef507ab1ca6a9d6996f0a04d640d000bf88b398e7fa60d3f6a4696", "note": null, "verdict": "approved"}
+{"decision": "arch-129", "fingerprint": "ab619fa429934b6e30f4f6ad39e24bfafd8f4ed4c27386fc5681ee1ce23b35fe", "note": null, "verdict": "approved"}
+{"decision": "arch-181", "fingerprint": "cf0cc0eb7d49e3595d0e23ab4813c0baa633318f6b3f9e10572ab17b89738c41", "note": null, "verdict": "approved"}
+{"decision": "arch-182", "fingerprint": "a938548af8af185f825ecce018dd53301ec9adb6754e87466b2a22c2ddc4517b", "note": null, "verdict": "approved"}
+{"decision": "arch-038", "fingerprint": "15bfb7bc0b9d8191d502e9315c227559ca2858efe8accd86e650a02b6760df1f", "note": null, "verdict": "approved"}
+{"decision": "arch-119", "fingerprint": "16b53a829dba30de733f97c45aaba12a779e223f406a1dc776d445f8d0ffe54d", "note": null, "verdict": "approved"}
+{"decision": "arch-122", "fingerprint": "468d4e63e3543225080adfb5f73128618aa8e107d92923dd561a67a2f22f90de", "note": null, "verdict": "approved"}
+{"decision": "arch-122", "fingerprint": "59d7066de59e1cdb12f67784d25b91559b84a7c960d7f29d6b1b3506434e24f0", "note": null, "verdict": "approved"}
+{"decision": "arch-123", "fingerprint": "9b6e054b0d693ee4563057f778551ab4940f71514bd2d22b312b74105190b8bd", "note": null, "verdict": "approved"}
+{"decision": "arch-124", "fingerprint": "06bdff86f6bdff2f7a0edf0db4635f7bb5918cef62aba77619e51ce67d3ce141", "note": null, "verdict": "approved"}
+{"decision": "arch-125", "fingerprint": "411c9eae4e2ed0e1bf932b8e415980211d5ee5e033099db2935446ae3c226336", "note": null, "verdict": "approved"}
+{"decision": "arch-041", "fingerprint": "60112b0a5a4796d67f38d972242b24228b0df5fc4f2a566350d9346b99660e7d", "note": null, "verdict": "approved"}
+{"decision": "arch-042", "fingerprint": "d15a0b8ae3064619b90853a3101763cc749f765d3231bd90d2a41ddddbb28720", "note": "Tem que remover essa. 200k de contexto é algo mt individual.", "verdict": "rejected"}
+{"decision": "arch-104", "fingerprint": "7cbc862b7b89fd53559b9ba2b0a3845f0e7768b48b6292063df8f68efbe4291f", "note": "Mesma coisa, remover", "verdict": "rejected"}
+{"decision": "arch-043", "fingerprint": "601071b82bbf0a09ccb5f2aaca92ac15453d82c2bdc52760b79692a368f33a96", "note": "Na verdade as diferenças entre 1 e outro sao resolvidas pelo ai-workspace, nao pela cli", "verdict": "rejected"}
+{"decision": "arch-044", "fingerprint": "70bbd159480239dd5830f66a18bf87b00bb5a56d4c8b47319f333383176bfe33", "note": null, "verdict": "approved"}
+{"decision": "arch-180", "fingerprint": "5bcc4d0608626873085a5975a6d6fb340127c11f2ad7f6d409a0223cd9a783ea", "note": "ja flw de codex e claude code aqui. podemos ter um item unico pra falar que elas são isoladas do redemoinho, sendo ai-workspace a camada que unifica", "verdict": "rejected"}
+{"decision": "arch-159", "fingerprint": "79a4d5bdca3cfcbc2d568fd3fd70812bf1d9600bbb3a2b85798c144d0cace51c", "note": "Aqui não é para citar diretamente é para falar que o padrão são modelos médios (como Flash, Sonnet e Luna) enquanto modelos maiores (como DeepSeek Pro, Opus e o grande da openai que nao conheço) são para planejamentos, apenas. Tem que citar o nome da empresa do lado do modelo para evitar confusao.", "verdict": "rejected"}
+{"decision": "arch-046", "fingerprint": "62ff7878cff0b6d1d972f8ab283c2f69580a698a395cd35c6fd71daf23c5b14a", "note": null, "verdict": "approved"}
+{"decision": "arch-147", "fingerprint": "5a7d29ad4a8a8b831299351ee42f0dddd647efd0cbfefb49722f257fd8b214f4", "note": null, "verdict": "approved"}
+{"decision": "arch-056", "fingerprint": "8d6026b6d6591369b49183530f6e7346a18782a6ee8a2eee2a56992bed65fde3", "note": null, "verdict": "approved"}
+{"decision": "arch-057", "fingerprint": "f4f00ff5b7c4a5b37da7678d0d5af72e3fdbac17f13a8653873885cb543bb7bd", "note": null, "verdict": "approved"}
+{"decision": "arch-058", "fingerprint": "03c3f2d922fdc3129b7e7a079e63d068086b2f7bdc2f15581aa95b55ec3517ef", "note": null, "verdict": "approved"}
+{"decision": "arch-060", "fingerprint": "e2d4eec6581b7c2d3266e72b450fb1a8fccd4d80d60264eaa4d962f643caae5f", "note": null, "verdict": "approved"}
+{"decision": "arch-157", "fingerprint": "8790634a91948a6f3eb281dd893c104c8a366a92a4a360e69bccf2cdc724f012", "note": null, "verdict": "approved"}
+{"decision": "arch-156", "fingerprint": "58673072c496e852518c5d5453eb164054becb10c0d5bb636780c1d2a23b49f0", "note": "esse ja nao foi citado?", "verdict": "rejected"}
