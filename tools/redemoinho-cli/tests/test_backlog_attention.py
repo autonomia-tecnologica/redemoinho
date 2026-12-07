@@ -139,6 +139,21 @@ class ScreenTest(Plant):
 
         self.run_app(body)
 
+    def test_home_shows_tasks_in_refined_and_unrefined_tabs(self):
+        async def body(app, pilot):
+            await pilot.press("enter")                       # the only space worth a look: site
+            await pilot.pause(0.3)
+            screen = app.screen
+            self.assertEqual(type(screen).__name__, "HomeScreen")
+            from textual.widgets import TabPane, TabbedContent
+            tabs = screen.query_one(TabbedContent)
+            self.assertEqual([pane.id for pane in tabs.query(TabPane)],
+                             ["sessions-tab", "refined-tab", "unrefined-tab"])
+            self.assertEqual(tabs.get_tab("refined-tab").label, t("backlog.home.refined", n=1))
+            self.assertEqual(tabs.get_tab("unrefined-tab").label, t("backlog.home.unrefined", n=0))
+
+        self.run_app(body)
+
     def test_a_shows_every_space_and_a_again_goes_back(self):
         async def body(app, pilot):
             screen = app.screen

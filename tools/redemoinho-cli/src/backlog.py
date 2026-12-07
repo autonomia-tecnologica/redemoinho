@@ -119,7 +119,8 @@ def document_lines(lines):
                 legacy.append(int(m.group(1)))
                 cur = None
                 continue
-            cur = {"id": int(m.group(1)), "title": m.group(2), "status": section, "status_reason": "",
+            cur = {"id": int(m.group(1)), "title": m.group(2), "status": section, "section": section,
+                   "status_reason": "",
                    "deps": [], "paths": [], "priority": DEFAULT_PRIORITY, "accept": "",
                    "category": "", "area": area, "description": "", "_explicit": "", "_fallback": {},
                    "type": "", "pillar": "", "size": "", "session": "", "labels": [], "epic": None,

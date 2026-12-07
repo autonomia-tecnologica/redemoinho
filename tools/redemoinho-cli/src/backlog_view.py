@@ -28,6 +28,15 @@ class SpaceView:
         return [] if self.doc is None else backlog.ordered(self.doc["items"])
 
 
+def split_tasks(items):
+    """The open tasks in the two file sections: `## Refinadas` and `## A refinar`. The section is the
+    item's `section`, not its `status`: an item under `## A refinar` with `Status: ready` is still
+    unrefined and belongs to the second tab."""
+    refined = [item for item in items if item.get("section") != "refine"]
+    unrefined = [item for item in items if item.get("section") == "refine"]
+    return refined, unrefined
+
+
 def is_finished(entry):
     """Everything closed and nothing failed: the session goes in the finished section and Del may delete it."""
     return entry.readable and sessions.finished(entry.state)

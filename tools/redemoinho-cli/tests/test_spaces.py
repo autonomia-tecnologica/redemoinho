@@ -194,8 +194,8 @@ class ScreenTest(WithSession):
                 await pilot.pause(0.3)
                 home = app.screen.query_one(TabbedContent)
                 self.assertEqual(home.active, "sessions-tab")
-                self.assertEqual(await forward_and_back(home, "sessions-tab", "tasks-tab"),
-                                 ["tasks-tab", "sessions-tab", "tasks-tab", "sessions-tab"])
+                self.assertEqual(await forward_and_back(home, "sessions-tab", "refined-tab"),
+                                 ["refined-tab", "unrefined-tab", "refined-tab", "sessions-tab"])
                 await pilot.press("enter")                       # the session screen: the same keys
                 await pilot.pause(0.3)
                 detail = app.screen.query_one(TabbedContent)
