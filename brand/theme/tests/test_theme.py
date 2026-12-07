@@ -39,7 +39,6 @@ EXPECTED = {
     "wofi/style.css",
     "yazi/theme.toml",
     "dunst/dunstrc",
-    "herdr/redemoinho.toml",
     "claude/redemoinho.json",
     "web/tokens.css",
     "android/values/colors.xml",

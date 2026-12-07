@@ -25,7 +25,6 @@ from .dunst import dunst_theme
 from .firefox import firefox_user_js
 from .ghostty import ghostty_theme
 from .gtk import gtk_css, gtk_settings
-from .herdr import herdr_theme
 from .kde import kde_colors
 from .nwg_menu import nwg_menu_style
 from .preview import preview_html
@@ -61,7 +60,6 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "wofi/style.css": wofi_style(tokens),
         "yazi/theme.toml": yazi_theme(tokens),
         "dunst/dunstrc": dunst_theme(tokens),
-        "herdr/redemoinho.toml": herdr_theme(tokens),
         "claude/redemoinho.json": claude_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
         "android/values/colors.xml": android_colors(tokens),

@@ -1,6 +1,6 @@
 """Temas dos agentes gerados pelo `make_theme.py`.
 
-Cobre Herdr, Claude e a statusline do Claude. Os fixtures compartilhados
+Cobre o Claude Code e a statusline do Claude. Os fixtures compartilhados
 estão em `theme_support.py`.
 
 Rodar: python3 -m unittest discover -s brand/theme/tests -p 'test_*.py'
@@ -11,40 +11,9 @@ import json
 import re
 import subprocess
 import sys
-import tomllib
 import unittest
 
 from theme_support import ROOT, TOKENS, BuildCase, contrast, mt
-
-
-class HerdrTests(BuildCase):
-    def test_fragment_has_the_theme_tables_and_accent(self):
-        text = self.read("herdr/redemoinho.toml")
-        for table in ("[theme]", "[theme.custom]"):
-            with self.subTest(table=table):
-                self.assertIn(f"{table}\n", text)
-        self.assertIn('name = "catppuccin"', text)
-        self.assertIn('accent = "#8fd0f0"', text)
-        self.assertIn(mt.HEADER, text)
-        self.assertNotIn("[ui]", text)
-        self.assertNotIn("[theme.custom.light]", text)
-
-    def test_roles_come_from_tokens_in_lowercase(self):
-        data = tomllib.loads(self.read("herdr/redemoinho.toml"))
-        custom = data["theme"]["custom"]
-        dark = mt.herdr_palette(TOKENS)
-        self.assertEqual(set(dark), set(mt.HERDR_ROLES))
-        for role in mt.HERDR_ROLES:
-            with self.subTest(role=role):
-                self.assertEqual(custom[role], dark[role])
-        self.assertEqual(dark["accent"], TOKENS["theme"]["dark"]["accent"])
-        self.assertEqual(dark["blue"], TOKENS["terminal"]["ansi"][4])
-        self.assertEqual(dark["teal"], TOKENS["terminal"]["ansi"][6])
-        self.assertEqual(dark["mauve"], TOKENS["terminal"]["ansi"][13])
-        self.assertEqual(dark["peach"], TOKENS["terminal"]["ansi"][11])
-        for color in dark.values():
-            with self.subTest(color=color):
-                self.assertRegex(color, r"^#[0-9a-f]{6}$")
 
 
 class ClaudeThemeTests(BuildCase):

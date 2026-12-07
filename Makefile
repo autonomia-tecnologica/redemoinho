@@ -29,10 +29,9 @@ SHELLCHECK_FLAGS ?= --severity=warning
 SUITES := \
 	root \
 	apps/shared \
-	brand/android \
 	brand/apps \
 	brand/desktop \
-	brand/herdr \
+	brand/identity \
 	brand/lib \
 	brand/services \
 	brand/theme \
@@ -41,12 +40,14 @@ SUITES := \
 	dotfiles/bin \
 	services/backup \
 	services/netmap \
+	services/nut \
 	services/uptime-kuma \
 	ansible \
-	hosts/vps/scripts \
-	hosts/desktop/scripts \
-	hosts/nas \
+	ansible/scripts/vps \
+	ansible/scripts/desktop \
+	ansible/scripts/nas \
 	tools/redemoinho-cli \
+	tools/redemoinho-vm \
 	tools/atchi/atchi \
 	tools/waydroid-helper \
 	tools/desktop-vm \
@@ -59,10 +60,9 @@ SUITES := \
 
 SUITE_root := .
 SUITE_apps/shared := apps/shared
-SUITE_brand/android := brand/android
 SUITE_brand/apps := brand/apps
 SUITE_brand/desktop := brand/desktop
-SUITE_brand/herdr := brand/herdr
+SUITE_brand/identity := brand/identity
 SUITE_brand/lib := brand/lib
 SUITE_brand/services := brand/services
 SUITE_brand/theme := brand/theme
@@ -71,12 +71,14 @@ SUITE_dotfiles := dotfiles/home/.local/bin
 SUITE_dotfiles/bin := dotfiles/bin
 SUITE_services/backup := services/backup
 SUITE_services/netmap := services/netmap
+SUITE_services/nut := services/nut
 SUITE_services/uptime-kuma := services/uptime-kuma
 SUITE_ansible := ansible
-SUITE_hosts/vps/scripts := hosts/vps/scripts
-SUITE_hosts/desktop/scripts := hosts/desktop/scripts
-SUITE_hosts/nas := hosts/nas
+SUITE_ansible/scripts/vps := ansible/scripts/vps
+SUITE_ansible/scripts/desktop := ansible/scripts/desktop
+SUITE_ansible/scripts/nas := ansible/scripts/nas
 SUITE_tools/redemoinho-cli := tools/redemoinho-cli
+SUITE_tools/redemoinho-vm := tools/redemoinho-vm
 SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid-helper := tools/waydroid-helper
 SUITE_tools/desktop-vm := tools/desktop-vm

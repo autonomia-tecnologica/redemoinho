@@ -31,7 +31,6 @@ redemoinho atchi ...               # comando externo da allowlist
 (`workspace`, `ai-workspace`, `herdr-workspace` e os `redemoinho-*` de tema, menu, modo e
 status line) quando são links. Sem alias de compatibilidade.
 
-O Herdr é usado direto; a CLI não o embrulha. O tema do Herdr (`brand/herdr/`) segue sendo gerado e
 mesclado por `redemoinho theme`.
 
 ## Valores da casa
@@ -40,7 +39,7 @@ Para IP, nomes e outras variáveis que **não são segredo**, a CLI guarda tudo 
 `instance/values.yaml`; ninguém precisa editar arquivo à mão.
 
 ```sh
-redemoinho set DNS_LL fe80::1 --export hosts/nas/etc/nas-dns-ll.env   # guarda e escreve o arquivo do deploy
+redemoinho set DNS_LL fe80::1 --export ansible/files/nas/etc/nas-dns-ll.env   # guarda e escreve o arquivo do deploy
 redemoinho set DNS_LL fe80::2        # troca o valor; o arquivo exportado é refeito
 redemoinho get DNS_LL                # mostra o valor
 redemoinho vars list                 # lista todos
@@ -53,7 +52,7 @@ O formato do `instance/values.yaml`:
 
 ```yaml
 exports:                                   # opcional: arquivos .env gerados a partir dos valores
-  hosts/nas/etc/nas-dns-ll.env: [DNS_LL]   # caminho dentro da instância -> nomes que entram nele
+  ansible/files/nas/etc/nas-dns-ll.env: [DNS_LL]   # caminho dentro da instância -> nomes que entram nele
 values:
   DNS_LL: fe80::1
 ```

@@ -1,12 +1,12 @@
 """`redemoinho theme`: generate the Redemoinho/Luna theme from `brand/tokens.json` and adopt it.
 
 Single source: `brand/tokens.json`. The command runs `brand/theme/make_theme.py` (writing `brand/dist/`), copies
-the generated files into `~/.config` (keeping a backup of any regular file it replaces), merges the Herdr,
-VLC and KDE fragments and reloads Sway, Waybar, Dunst and Herdr. Firefox is opt-in (`--firefox`): it only
+the generated files into `~/.config` (keeping a backup of any regular file it replaces), merges the
+VLC and KDE fragments and reloads Sway, Waybar and Dunst. Firefox is opt-in (`--firefox`): it only
 installs a `user.js` with the native theme and wallpaper preferences. The Claude Code theme is a
 drop-in file; `settings.json` stays with the person.
 
-Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from), HERDR_CONFIG_PATH.
+Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from).
 """
 import configparser
 import re
@@ -79,7 +79,7 @@ class Theme:
         return True
 
     def merge(self, script, fragment, target, label):
-        """Run one of the brand merge scripts (`herdr/install_herdr.py`, `desktop/install_vlc.py`)."""
+        """Run one of the brand merge scripts (`desktop/install_vlc.py`)."""
         argv = [sys.executable, str(self.brand / script), "--fragment", str(fragment),
                 "--target", str(target)]
         if self.dry_run:
@@ -131,7 +131,6 @@ class Theme:
         self.restart_portal()
         # Claude Code: drop-in theme; the file name is the theme slug.
         self.install_file(dist / "claude/redemoinho.json", home() / ".claude/themes/redemoinho.json")
-        self.herdr()
         self.kde()
         self.vlc()
 
@@ -149,14 +148,6 @@ class Theme:
         done = subprocess.run(["systemctl", "--user", "restart", "xdg-desktop-portal-gtk"],
                               capture_output=True).returncode == 0
         self.say("theme.portal_ok") if done else self.warn("theme.portal_fail")
-
-    def herdr(self):
-        fragment = self.dist / "herdr/redemoinho.toml"
-        if not fragment.is_file():
-            self.warn("theme.no_herdr_fragment", path=str(fragment))
-            return
-        target = os.environ.get("HERDR_CONFIG_PATH") or home() / ".config/herdr/config.toml"
-        self.merge("herdr/install_herdr.py", fragment, target, None)
 
     def kde(self):
         self.install_file(self.dist / "kde/Redemoinho.colors",
@@ -241,7 +232,6 @@ class Theme:
         if self.dry_run:
             if self.reload:
                 self.say("theme.dunst_dry")
-            self.say("theme.herdr_dry") if shutil.which("herdr") else None
             return
         if self.reload:
             if shutil.which("swaymsg") and os.environ.get("SWAYSOCK"):
@@ -254,15 +244,6 @@ class Theme:
                     and subprocess.run(["pgrep", "-x", "dunst"], capture_output=True).returncode == 0
                     and subprocess.run(["dunstctl", "reload"], capture_output=True).returncode == 0):
                 self.say("theme.dunst_reloaded")
-        if shutil.which("herdr"):
-            if self.reload:
-                result = subprocess.run(["herdr", "server", "reload-config"], capture_output=True, text=True)
-                if result.returncode == 0:
-                    self.say("theme.herdr_reloaded", output=(result.stdout.strip() or t("theme.herdr_default")))
-                else:
-                    self.warn("theme.herdr_no_server")
-        else:
-            self.say("theme.herdr_ready")
 
     def apply(self):
         if not (self.brand / "theme" / "make_theme.py").is_file():

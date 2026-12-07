@@ -23,6 +23,10 @@ diz o que usar em cada lugar, sem precisar decidir.
 
 ## Marca
 
+- Marca própria: `brand/identity/` guarda a Autonomia Tecnológica (roxo `#7C3AED`) e o Redemoinho
+  (azul `#2563EB`), com a mesma construção de disco, fita branca e palavra geométrica. A assinatura
+  horizontal e a fórmula do símbolo estão nos readmes de cada marca. A palavra da AT é a Bilmond
+  oficial contornada; a do Redemoinho é Quicksand 600 contornada (OFL).
 - Símbolo: dois braços de espiral de Arquimedes, um girado 180° do outro, enganchados sem se tocar.
   Fonte: `redemoinho.svg`. Regra de grade, zona segura e traço: `docs/brand/brand.md`.
 - Cores do ícone: só `navy` e `moon`. O ícone não usa acento.
@@ -186,7 +190,6 @@ sinal.
 
 ## Tela principal mínima
 
-Vale para as superfícies principais (Herdr, desktop (Sway) e launcher Android). A tela mostra busca,
 estado e o essencial; o resto vive em plugin, menu, comando ou app drawer. Não há painel, widget nem
 grade de ícones fixa. Painel sob demanda abre quando é pedido e não é a tela principal. A regra dura é
 a R16; esta seção diz como ela vira desenho, sem valor novo: a fonte continua `tokens.json`.
@@ -208,7 +211,7 @@ a tela principal não mostra; ele não vira a tela principal.
 
 - Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
   cor fixa, texto, filtro, imagem nem script. Fonte em `brand/ui/`, nome em inglês; o
-  `ui/make_ui_icons.py` valida a grade e copia para `hosts/vps/host/apps/static/icons/ui/`.
+  `ui/make_ui_icons.py` valida a grade e copia para `ansible/files/vps/host/apps/static/icons/ui/`.
 - Família de interface desta fatia: `search`, `external-link` e `chevron-right`. `refresh`, `close` e
   `arrow-left` entram quando o front precisar. O portal usa a lupa inline no campo de busca e o ícone
   de destino no fim da linha (`external-link` para `https://`, `chevron-right` para `redemoinho://`),
@@ -257,14 +260,6 @@ Fundo `#08161f`, texto `#e6f3fa`, cursor `#8fd0f0`, seleção `#1d5f8a`/`#f7fbfd
 | `#0b1b26` `#d96c6c` `#7fbf7f` `#e0b45c` `#6fb3d9` `#c39bd3` `#7fd1d9` `#c9dbe6` | `#3f5d72` `#f08a8a` `#9ad99a` `#f2cd7a` `#8fd0f0` `#d4b0e0` `#a6e6ec` `#f4fbfe` |
 
 Fonte Hack Nerd Font Mono 11 (fallback Noto Sans Mono), padding 12/10, tema escuro.
-
-### Herdr
-
-Multiplexer de terminal sem arquivo de tema drop-in: as cores vão em `[theme]` no
-`~/.config/herdr/config.toml`. O fragmento gerado usa `name = "catppuccin"` e preenche
-`[theme.custom]` com o escuro da marca (`panel_bg` `#102a3a`, `sidebar_bg` `#08161f`,
-`accent` `#8fd0f0`, `selection_bg` `#1d5f8a`, `text` `#e6f3fa`, `overlay0` `#274b60`). O `herdr/install_herdr.py` troca só
-`[theme*]`, preserva `[keys]`/`[ui]` e faz backup; recarregue com `herdr server reload-config`.
 
 ### Claude Code
 
@@ -386,7 +381,7 @@ gerador, o tema sai dele e ninguém digita hex.
 | superfície | fundo | texto | acento (ação e foco) | estados |
 |---|---|---|---|---|
 | janela de desktop (GTK, Qt, KDE) | `#08161f`; cartão/campo `#102a3a` | `#e6f3fa`; apoio `#94aebf` | seleção `#1d5f8a` com texto `#f7fbfd`; foco `#8fd0f0` | `#7fbf7f` / `#d9b26a` / `#d98080`, já no tema gerado |
-| terminal (Ghostty, Herdr, Claude Code) | `#08161f` | `#e6f3fa` | cursor `#8fd0f0`; seleção `#1d5f8a` | ANSI do terminal (verde 2, âmbar 3, vermelho 1/9) |
+| terminal (Ghostty, Claude Code) | `#08161f` | `#e6f3fa` | cursor `#8fd0f0`; seleção `#1d5f8a` | ANSI do terminal (verde 2, âmbar 3, vermelho 1/9) |
 | barra (Waybar, Sway) | `#08161f` | `#e6f3fa`; apoio `#94aebf` | lançadores `#8fd0f0`; workspace focado `#1d5f8a`/`#f7fbfd`; borda de janela focada `#8fd0f0` | urgente e crítico `#d98080` com texto `#061b31` |
 | navegador (Firefox) | tema nativo "Blue" e o papel de parede da nova aba que o `user.js` fixa | do tema nativo | do tema nativo | do tema nativo |
 | site/web (portal, WebView) | `#08161f`; cartão `#102a3a` | `#e6f3fa`; apoio `#94aebf` | botão `#1d5f8a`; link e foco `#8fd0f0` | ponto + palavra em `#7fbf7f` / `#d9b26a` / `#d98080` |
@@ -420,11 +415,15 @@ gerador, o tema sai dele e ninguém digita hex.
 - **Uma cor**: só o traço, sem placa (a camada `monochrome`). Em fundo escuro, traço `#e6f3fa`; em
   fundo claro, traço `#10304b`. Bordado de uma linha: linha clara em tecido navy, ou linha navy em
   tecido claro.
-- A espiral nunca vai em azul claro, cor de estado, dourado, metálico ou degradê.
-- Os arquivos prontos para gráfica (1 e 2 cores em vetor) ainda não são gerados; até lá, a de
-  duas cores é o próprio `redemoinho.svg`.
-- Ainda não existe assinatura (símbolo + nome escrito). Use o símbolo sozinho; quando o nome
-  precisar aparecer, ele vai em texto comum da pilha mono, separado pelo respiro.
+- No ícone de app e na interface, a espiral fica em navy/moon; a marca usa o disco azul `#2563EB` e
+  a fita branca de `identity/redemoinho/`. Fora isso, a espiral não vai em cor de estado, dourado,
+  metálico ou degradê.
+- A assinatura horizontal existe em `identity/redemoinho/svg/logo-horizontal.svg` (fundo claro) e
+  `logo-horizontal-dark.svg` (fundo escuro). O nome é a palavra contornada, não texto vivo.
+- A versão de uma cor é `identity/redemoinho/svg/symbol-mono.svg`; a de duas cores é
+  `identity/redemoinho/svg/symbol.svg` (disco azul e fita branca) ou `redemoinho.svg` no ícone de app.
+- Os arquivos prontos para gráfica (1 e 2 cores em vetor) saem de `make_logo.py`; o SVG é a fonte,
+  e o PNG de release vai para `brand/dist/` ou para o destino que a pessoa escolher.
 
 ### Respiro e tamanho mínimo
 
@@ -467,14 +466,14 @@ Nada disso está implementado ainda.
 - `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas e o bloco `print` para papel e tecido claro).
 - `theme/make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
-  VLC, Firefox, Rofi, nwg-menu, Wofi, Herdr, Claude Code, CSS, Android, papéis de parede e a prévia
+  VLC, Firefox, Rofi, nwg-menu, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
 - `desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho theme` chama.
 - `desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho theme` instala em `~/.local/bin/`.
 - `apps/make_icons.py`: ícones a partir de `redemoinho.svg`.
-- `services/make_services.py`: valida a grade dos 16 ícones de serviço e gera a grade/máscaras de prévia.
+- `services/make_services.py`: valida a grade dos 15 ícones de serviço e gera a grade/máscaras de prévia.
 - `ui/make_ui_icons.py`: valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
   portal; `--check` compara byte a byte.
 - `<pasta>/tests/`: cada pasta tem a própria suíte; `theme/tests/` cobre paridade tokens ↔ código, contraste e geração, e também cobra que as cópias adotadas no
@@ -492,7 +491,7 @@ make -C brand test
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho theme              # Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE, VLC e Herdr
+redemoinho theme              # Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE e VLC
 redemoinho theme --dry-run    # só mostra
 redemoinho theme --firefox    # instala o user.js com tema e papel de parede nativos
 ```
@@ -523,11 +522,6 @@ python3 brand/desktop/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
 # Rofi / Wofi
 rofi -theme brand/dist/rofi/redemoinho.rasi -show drun
 wofi --style brand/dist/wofi/style.css --show drun
-
-# Herdr: mescla o bloco [theme] no config.toml e recarrega
-python3 brand/herdr/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml \
-    --target ~/.config/herdr/config.toml
-herdr server reload-config
 
 # Claude Code: tema drop-in e status line
 cp brand/dist/claude/redemoinho.json ~/.claude/themes/

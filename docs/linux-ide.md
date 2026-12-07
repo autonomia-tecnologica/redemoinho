@@ -48,7 +48,7 @@ O que uma IDE costuma oferecer e como o Redemoinho cobre hoje:
 | versionar | `git` no terminal | sem cliente gráfico obrigatório |
 | documentar | navegador, `man`, `README` | documentação é arquivo, não tela de produto |
 | status e alerta | Waybar, bandeja, dunst | estado vem por releitura, não por barramento (ver `ARCH.md`) |
-| sessão de IA | Herdr, Claude Code no terminal | a sessão roda na ferramenta da pessoa; o ambiente é o mesmo |
+| sessão de IA | Claude Code no terminal | a sessão roda na ferramenta da pessoa; o ambiente é o mesmo |
 
 A fronteira é explícita: o SO continua geral e utilizável sem esse conjunto; a IDE no SO é um modo de
 uso, não um ambiente fechado. Se o ambiente só funcionar dentro de um app, ele deixou de ser IDE no SO e
@@ -105,7 +105,7 @@ o `user.js` não consegue ativá-lo sozinho. Não há CSS do Redemoinho no naveg
 | configuração só por GUI | config é texto no repo; GUI pode editar, mas o contrato é o arquivo |
 | fluxo só de mouse ou com acorde | teclado e texto são a interface primária; mouse é apoio |
 | tema por app | a fonte é `brand/tokens.json`; valor fixo em CSS/config de app é dívida |
-| root para montar o ambiente | o ambiente é userland; root de máquina nasce na instância e é assunto de `hosts/` |
+| root para montar o ambiente | o ambiente é userland; root de máquina nasce na instância e é assunto de `ansible/` |
 
 ## O que aproveitar de projetos de SO-como-IDE
 
@@ -242,7 +242,7 @@ Lacunas declaradas, candidatas a item; nenhuma delas é pré-requisito para o pr
 - O desktop da pessoa não é ambiente de teste; o que é visual se valida no guest Arch + Sway do
   VM, headless. A decisão continua valendo.
 - Este documento não instala pacote, não cria unit, não eleva privilégio e não substitui
-  `dotfiles/` nem `hosts/`. Root de máquina nasce na instância.
+  `dotfiles/` nem `ansible/`. Root de máquina nasce na instância.
 - O alvo é Sway + Arch Linux base; Manjaro, EndeavourOS, X11, GNOME e KDE/Plasma são
   compatibilidade ou estão fora.
 - O navegador e a bandeja fazem parte da superfície, mas continuam apps de terceiro: o ambiente

@@ -26,7 +26,6 @@ sem abrir arquivo por arquivo.
 | `apps/` | [`apps/apps.md`](apps/apps.md) | [`docs/apps/apps.md`](apps/apps.md) |
 | `brand/` | [`brand/brand.md`](brand/brand.md) | [`docs/brand/brand.md`](brand/brand.md) |
 | `services/` | [`services/services.md`](services/services.md) | [`docs/services/services.md`](services/services.md) |
-| `hosts/` | [`hosts/hosts.md`](hosts/hosts.md) | [`docs/hosts/hosts.md`](hosts/hosts.md) |
 | `tools/` | [`tools/tools.md`](tools/tools.md) | [`docs/tools/tools.md`](tools/tools.md) |
 | `ansible/` | [`ansible/ansible.md`](ansible/ansible.md) | [`docs/ansible/ansible.md`](ansible/ansible.md) |
 | `dotfiles/` | [`dotfiles/dotfiles.md`](dotfiles/dotfiles.md) | [`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md) |
@@ -36,8 +35,8 @@ sem abrir arquivo por arquivo.
 ### Detalhe por assunto
 
 - **apps**: [`crossing`](apps/crossing.md), [`panel`](apps/panel.md).
-- **brand**: [`design`](brand/design.md), [`rules`](brand/rules.md), [`icons`](brand/icons.md),
-  [`desktop`](brand/desktop/desktop.md), [`herdr`](brand/herdr.md),
+- **brand**: [`identity`](../brand/identity/readme.md), [`design`](brand/design.md),
+  [`rules`](brand/rules.md), [`icons`](brand/icons.md), [`desktop`](brand/desktop/desktop.md),
   [`services`](brand/services.md), [`desktop/fuzz`](brand/desktop/fuzz.md).
 - **services**: [`adguard`](services/adguard.md), [`backup`](services/backup.md),
   [`beszel`](services/beszel.md), [`caddy`](services/caddy.md),
@@ -45,12 +44,12 @@ sem abrir arquivo por arquivo.
   [`netmap`](services/netmap.md), [`ntfy`](services/ntfy.md),
   [`radicale`](services/radicale.md), [`syncthing`](services/syncthing.md),
   [`uptime-kuma`](services/uptime-kuma.md), [`vaultwarden`](services/vaultwarden.md).
-- **hosts**: [`vps`](hosts/vps.md), [`desktop`](hosts/desktop.md),
-  [`nas`](hosts/nas.md).
-  - vps: [`host`](hosts/vps/host.md),
-    [`host/apps`](hosts/vps/host/apps.md),
-    [`host/panel`](hosts/vps/host/panel.md),
-    [`scripts`](hosts/vps/scripts.md).
+- **ansible**: [`vps`](ansible/vps.md), [`desktop`](ansible/desktop.md),
+  [`nas`](ansible/nas.md).
+  - vps: [`host`](ansible/vps/host.md),
+    [`host/apps`](ansible/vps/host/apps.md),
+    [`host/panel`](ansible/vps/host/panel.md),
+    [`scripts`](ansible/vps/scripts.md).
 - **tools**: [`waydroid-helper`](tools/waydroid-helper.md),
   [`atchi`](tools/atchi/atchi.md), [`redemoinho-cli`](tools/redemoinho-cli/redemoinho-cli.md),
   [`desktop-vm`](tools/desktop-vm.md), [`panel-enroll`](tools/panel-enroll.md).

@@ -20,6 +20,8 @@ make
 diffutils
 # Rasteriza SVG em PNG (ícones da marca).
 librsvg
+# Gera a palavra contornada da marca (Quicksand) em brand/identity/typography.
+python-fonttools
 # Conversão e composição de imagem nos geradores da marca.
 imagemagick
 # Cifra do cofre de segredos (com sops).

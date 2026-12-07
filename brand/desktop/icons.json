@@ -170,16 +170,6 @@
       "trademark": "Rofi contributors"
     },
     {
-      "id": "torrent-client",
-      "label": "Torrent-client",
-      "kind": "system",
-      "names": ["torrent-client", "torrent-client-gtk"],
-      "required": false,
-      "license": "GPL-2.0-or-later",
-      "upstream": "https://torrent-client.example/",
-      "trademark": "Torrent-client contributors"
-    },
-    {
       "id": "books",
       "label": "Books",
       "kind": "system",

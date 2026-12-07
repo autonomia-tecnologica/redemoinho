@@ -32,7 +32,6 @@ manifesto.
 | Gwenview | GPL-2.0-or-later | apps.kde.org |
 | Spectacle | GPL-2.0-or-later | apps.kde.org |
 | Rofi | MIT | github.com/davatorium/rofi |
-| Torrent-client | GPL-2.0-or-later | torrent-client.example |
 | Books | GPL-3.0-or-later | books-ebook.com |
 
 As marcas citadas pertencem aos seus donos. O uso aqui é nominativo (identificar o app cujo logo
@@ -60,7 +59,6 @@ Cada arquivo continua sob a licença e a marca do dono; a licença abaixo é a d
 | Radicale | oficial | GPL-3.0-only | `Kozea/Radicale`, `radicale/web/internal_data/css/logo.svg` |
 | Series-manager | oficial | GPL-3.0-only | `Series-manager/Series-manager`, `Logo/Series-manager.svg` |
 | Syncthing | oficial | MPL-2.0 | `syncthing/syncthing`, `assets/logo-only.svg` |
-| Torrent-client | oficial | GPL-2.0-only ou GPL-3.0-only | `torrent-client/torrent-client`, `icons/hicolor_apps_scalable_torrent-client.svg` |
 | Uptime Kuma | oficial | MIT | `louislam/uptime-kuma`, `public/icon.svg` |
 | Vaultwarden | oficial | AGPL-3.0-only | `dani-garcia/vaultwarden`, `resources/vaultwarden-icon.svg` |
 

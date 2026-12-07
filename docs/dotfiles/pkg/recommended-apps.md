@@ -90,7 +90,6 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| Herdr | ferramenta de sessão dos agentes | em uso, fora do arch-base | atalho na Waybar (`ai-agent herdr`); o tema mescla o bloco `[theme]` no `config.toml` dele |
 | Claude Code | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/redemoinho-cli/`; o `claude-settings` só remove `env` e `model` |
 
 ## Suíte Android
@@ -119,7 +118,7 @@ Exceção aberta (a lista da tabela, campo `fora`):
 
 Fora da varredura (pendente): binários chamados pelos scripts de `dotfiles/home/.local/bin/`
 e de `dotfiles/home/.config/i3blocks/scripts/`, como `pkill`, `free`, `awk`, `sensors`, `udisksctl`,
-`lsblk`, `nwg-menu`, `python3`, `herdr` e `claude`. Ainda não estão mapeados.
+`lsblk`, `nwg-menu`, `python3` e `claude`. Ainda não estão mapeados.
 
 ## Recomendações futuras e decisões abertas
 

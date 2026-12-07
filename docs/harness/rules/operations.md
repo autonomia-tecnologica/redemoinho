@@ -21,7 +21,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Operação**.
 
 Detalhe do que o `HARNESS.md` resume na seção **Código**.
 
-- **A superfície principal mostra o mínimo.** Herdr, desktop e launcher Android mostram busca, estado
+- **A superfície principal mostra o mínimo.** desktop e launcher Android mostram busca, estado
   e o essencial.
 - **O resto vive fora da tela principal:** plugin, menu, comando ou app drawer. Sem painel, widget nem
   grade de ícones fixa na tela principal.
@@ -29,7 +29,6 @@ Detalhe do que o `HARNESS.md` resume na seção **Código**.
   tela principal.
 - **A regra é da tela principal, não do painel sob demanda.** Painel, popup e plugin abrem quando
   pedidos e podem mostrar o que a tela principal não mostra.
-- **Estado no Herdr é discreto:** a superfície pode mostrar estado, desde que não vire painel nem
   dispute espaço com a busca e o essencial.
 
 ## Infra

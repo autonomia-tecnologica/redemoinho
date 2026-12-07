@@ -1,6 +1,6 @@
 # Ícones de serviço
 
-A fonte dos 16 serviços da casa é dividida por procedência, e a classificação é a mesma do
+A fonte dos 15 serviços da casa é dividida por procedência, e a classificação é a mesma do
 `services.items` em `../manifest.json`:
 
 - `own/` guarda o que é nosso na grade navy/moon: hoje só os placeholders de Subtitles e
@@ -24,7 +24,7 @@ O Streaming é CC-BY-SA-4.0: a composição na placa é obra derivada e carrega 
    `trademark`, `origin` e `sha256` em `../manifest.json`.
 4. Rode `python3 brand/services/make_services.py --check`; ele cobra o hash, a placa, a caixa de 72 e a cópia
    do portal. Depois, `make -C brand generate` grava a composição em `brand/dist/services/svg/` e em
-   `hosts/vps/host/apps/static/icons/`.
+   `ansible/files/vps/host/apps/static/icons/`.
 
 O pacote Android não usa os logos de `upstream/`: o conversor de VectorDrawable cobre a grade
 navy/moon, não gradiente/`use`; por isso o pacote cobre a suíte e os serviços de `own/`.

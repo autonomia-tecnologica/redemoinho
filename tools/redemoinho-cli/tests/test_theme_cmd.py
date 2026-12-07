@@ -17,8 +17,7 @@ class ThemeCommandTest(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.home = Path(self._tmp.name).resolve()
         self.env = dict(os.environ, HOME=str(self.home), REDEMOINHO_ROOT=str(REPO), NO_COLOR="1",
-                        XDG_CONFIG_HOME=str(self.home / ".config"),
-                        HERDR_CONFIG_PATH=str(self.home / ".config/herdr/config.toml"))
+                        XDG_CONFIG_HOME=str(self.home / ".config"))
         self.env.pop("SWAYSOCK", None)
 
     def run_theme(self, *args):
