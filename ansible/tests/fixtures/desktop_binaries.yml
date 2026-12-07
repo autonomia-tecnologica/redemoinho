@@ -6,13 +6,14 @@
 # Script do proprio repo (~/.local/bin, ~/.config) nao entra aqui: o teste confere se o arquivo existe.
 binarios:
   ghostty: {pacote: ghostty}
-  yazi: {pacote: yazi}
+  dunst: {pacote: dunst}
+  dolphin: {fora: "gerenciador gráfico fora do arch-base; abre pelo Super+E e pelo botão de arquivos da Waybar."}
   firefox: {pacote: firefox}
   pavucontrol: {pacote: pavucontrol}
   waybar: {pacote: waybar}
   swaymsg: {pacote: sway}
   wpctl: {pacote: wireplumber}
-  nm-applet: {pacote: network-manager-applet}
+  nmtui: {pacote: networkmanager}
   polkit-gnome-authentication-agent-1: {pacote: polkit-gnome}
   dbus-update-activation-environment: {pacote: dbus}
   systemctl: {fora: "systemd já faz parte da base Arch; sobe as units do clipboard no start do Sway."}

@@ -60,7 +60,7 @@ virou IDE.
 |---|---|---|---|
 | Sway | compositor Wayland, layout, workspaces e atalhos | `dotfiles/home/.config/sway/` | sem X11, GNOME ou KDE/Plasma |
 | Waybar | barra de status, módulos e área de bandeja | `dotfiles/home/.config/waybar/` | uma barra só; sem segundo framework de barra |
-| bandeja | applets SNI, como o `nm-applet` | config do app + módulo `tray` da Waybar | sem daemon de bandeja próprio |
+| bandeja | applets SNI de terceiro (ex.: `tremotesf`) | config do app + módulo `tray` da Waybar | sem daemon de bandeja próprio; estado do sistema não mora aqui |
 | navegador | documentação, web apps, portais da casa | Firefox com tema e papel de parede nativos (sem CSS do Redemoinho) | navegador é superfície, não o shell do SO |
 | terminal | editor, build, git, testes e sessão de IA | Ghostty + tmux + zsh | sem terminal embutido em IDE |
 | nwg-menu | menu de apps, busca, categorias, fixados e energia | `nwg-menu/menu-start.css` gerado | sem script Python que remonta a lista a cada clique |
@@ -203,7 +203,8 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 
 - Sway com layout e workspaces no padrão (Super+1..9), com atalhos declarados
   em `dotfiles/home/.config/sway/`.
-- Waybar com módulos próprios, barra de cima e de baixo e área de bandeja com `nm-applet`.
+- Waybar com módulos próprios (incluindo o estado de rede), barra de cima e de baixo e área de
+  bandeja só para app de terceiro.
 - `nwg-menu` como menu de apps e Rofi no `drun` avulso.
 - Ghostty com tmux e zsh; yazi como gerenciador de arquivos no terminal.
 - Neovim com LanguageTool do NAS, micro para escrita e VS Code como editor gráfico.

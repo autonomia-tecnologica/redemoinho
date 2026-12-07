@@ -58,7 +58,8 @@ class SwayTests(BuildCase):
         text = self.read("sway/redemoinho-colors.conf")
         sway = TOKENS["platform"]["sway"]
         self.assertIn(f"set $luna-bg {sway['background']}", text)
-        self.assertIn(f"set $luna-font {mt.mono_font(TOKENS, sway['fontSize'])}", text)
+        self.assertIn(
+            f"set $luna-font {mt.ui_font(TOKENS, mt.desktop_size(TOKENS, 'body'))}", text)
         self.assertIn(f"set $luna-gaps-inner {sway['gaps']['inner']}", text)
         for state in ("focused", "focused_inactive", "unfocused", "urgent"):
             with self.subTest(state=state):
@@ -89,7 +90,7 @@ class WaybarTests(BuildCase):
         "#workspaces button", "#mode", "#image", "#custom-terminal",
         "#custom-browser", "#custom-email", "#custom-files", "#custom-disk",
         "#custom-disk-removable", "#custom-memory", "#custom-cpu", "#custom-temp",
-        "#pulseaudio", "#tray", "#clock", "#custom-power",
+        "#network", "#pulseaudio", "#tray", "#clock", "#custom-power",
     )
 
     def test_colors_come_from_tokens(self):
@@ -124,12 +125,12 @@ class WaybarTests(BuildCase):
             with self.subTest(launcher=launcher):
                 self.assertIn(f"#custom-{launcher}", text)
         self.assertIn(
-            f"#custom-terminal, #custom-browser, #custom-email, #custom-files "
-            f"{{ color: {bar['icon']}; }}",
+            f"#custom-terminal, #custom-browser, #custom-email, #custom-files, "
+            f"#network {{ color: {bar['icon']}; }}",
             text,
         )
-        self.assertIn(f"font-family: {bar['fontFamily']};", text)
-        self.assertIn(f"font-size: {bar['fontSize']}px;", text)
+        self.assertIn(f'font-family: "{mt.ui_family(TOKENS)}";', text)
+        self.assertIn(f"font-size: {mt.pt_to_px(mt.desktop_size(TOKENS, 'bar'))}px;", text)
         self.assertIn('font-feature-settings: "tnum"; font-weight: bold;', text)
         self.assertIn(f"border-bottom: 1px solid {bar['separator']};", text)
         self.assertIn("#custom-pwd", text)
@@ -141,15 +142,15 @@ class WaybarTests(BuildCase):
         bar = TOKENS["platform"]["waybar"]
         self.assertIn(
             f"#custom-terminal, #custom-browser, #custom-email, #custom-files, "
-            f"#custom-power {{ font-family: {bar['iconFamily']}; "
+            f"#custom-power, #network {{ font-family: {bar['iconFamily']}; "
             f"font-size: {bar['iconSize']}px; }}",
             text,
         )
-        # Propo mantém o desenho cheio; Mono é a fonte do texto de status.
+        # Propo mantém o desenho cheio; a UI usa a fonte de leitura do sistema.
         self.assertIn("Propo", bar["iconFamily"])
-        self.assertIn("Mono", bar["fontFamily"])
-        self.assertNotEqual(bar["iconSize"], bar["fontSize"])
-        self.assertIn(f"font-size: {bar['fontSize']}px;", text)
+        self.assertIn(f'font-family: "{mt.ui_family(TOKENS)}";', text)
+        self.assertNotEqual(bar["iconSize"], mt.pt_to_px(mt.desktop_size(TOKENS, "bar")))
+        self.assertIn(f"font-size: {mt.pt_to_px(mt.desktop_size(TOKENS, 'bar'))}px;", text)
 
     def test_every_module_shares_one_horizontal_padding(self):
         text = self.read("waybar/style.css")
@@ -167,17 +168,17 @@ class WaybarTests(BuildCase):
             with self.subTest(literal=literal):
                 self.assertNotIn(literal, text)
 
-    def test_single_mono_font_reaches_the_bar(self):
+    def test_ui_font_reaches_the_bar_text(self):
         text = self.read("waybar/style.css")
         bar = TOKENS["platform"]["waybar"]
-        self.assertEqual(bar["fontFamily"], '"Hack Nerd Font Mono"')
+        ui_family = f'"{mt.ui_family(TOKENS)}"'
         families = re.findall(r"font-family:\s*([^;]+);", text)
-        # O texto é Mono em toda a barra; a única outra família é a de ícone,
+        # O texto é a UI do sistema; a única outra família é a de ícone,
         # declarada uma vez na regra só-ícone (Hack Nerd Font Propo).
-        self.assertIn(f"* {{\n    font-family: {bar['fontFamily']};", text)
-        self.assertEqual(families.count(bar["fontFamily"]), 1)
+        self.assertIn(f"* {{\n    font-family: {ui_family};", text)
+        self.assertEqual(families.count(ui_family), 1)
         self.assertEqual(families.count(bar["iconFamily"]), 1)
-        self.assertEqual(set(families), {bar["fontFamily"], bar["iconFamily"]})
+        self.assertEqual(set(families), {ui_family, bar["iconFamily"]})
 
 
 class KdeTests(BuildCase):
@@ -188,7 +189,8 @@ class KdeTests(BuildCase):
             text = self.read(rel)
             for section in (
                 "General", "Colors:Window", "Colors:View", "Colors:Button",
-                "Colors:Selection", "Colors:Tooltip", "Colors:Complementary",
+                "Colors:Header", "Colors:Header][Inactive", "Colors:Selection",
+                "Colors:Tooltip", "Colors:Complementary",
             ):
                 with self.subTest(rel=rel, section=section):
                     self.assertIn(f"[{section}]", text)
@@ -199,6 +201,18 @@ class KdeTests(BuildCase):
             for value in re.findall(r"=\s*(\d+,\d+,\d+)", text):
                 with self.subTest(rel=rel, value=value):
                     self.assertRegex(value, r"^\d{1,3},\d{1,3},\d{1,3}$")
+
+    def test_fonts_are_serialized_for_the_kde_apps(self):
+        text = self.read("kde/fonts.ini")
+        self.assertIn("[General]", text)
+        self.assertIn(f"font={mt.ui_family(TOKENS)},"
+                      f"{mt.desktop_size(TOKENS, 'body')},"
+                      "-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0", text)
+        self.assertIn(f"fixed={mt.mono_family(TOKENS)},"
+                      f"{mt.desktop_size(TOKENS, 'body')},"
+                      "-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0", text)
+        self.assertIn("[WM]", text)
+        self.assertIn("activeFont=", text)
 
     def test_negative_is_the_dull_state_red(self):
         text = self.read("kde/Redemoinho.colors")
@@ -262,17 +276,36 @@ class FirefoxTests(BuildCase):
             text)
         self.assertIn(
             f'customWallpaper.uuid", "{firefox["customWallpaper"]}");', text)
-        # O tema é escolhido em about:addons (extensions.json), não numa pref;
-        # e não há CSS de chrome nem de conteúdo.
-        self.assertNotIn("extensions.activeThemeID", text)
-        self.assertNotIn("toolbar-theme", text)
-        self.assertNotIn("content-theme", text)
-        self.assertNotIn("prefers-color-scheme", text)
+        # O userChrome.css aplica a paleta; o user.js liga o CSS e fixa o escuro.
+        self.assertIn('toolkit.legacyUserProfileCustomizations.stylesheets", true);', text)
+        self.assertIn('extensions.activeThemeID", "firefox-compact-dark@mozilla.org");', text)
+        self.assertIn('browser.theme.content-theme", 0);', text)
 
-    def test_generator_only_emits_user_js(self):
+    def test_user_chrome_uses_only_luna_color_roles(self):
+        text = self.read("firefox/chrome/userChrome.css")
+        dark = TOKENS["theme"]["dark"]
+        for value in (
+            dark["bg"], dark["surface"], dark["text"], dark["muted"],
+            dark["primary"], dark["accent"], dark["bad"], dark["hover"],
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, text)
+        self.assertIn("--lwt-accent-color:", text)
+        self.assertIn("--toolbar-bgcolor:", text)
+        self.assertIn("--tab-selected-bgcolor:", text)
+        self.assertIn("--arrowpanel-background:", text)
+        self.assertIn("--sidebar-background-color:", text)
+        self.assertIn("--newtab-background-color:", text)
+        # Firefox 161/Nova: o acento do sistema (roxo) não pode vazar.
+        self.assertIn("--toolbox-background-color:", text)
+        self.assertIn("--toolbar-background-color:", text)
+        self.assertIn("--color-accent-primary:", text)
+        self.assertIn(f"--color-accent-primary: {dark['primary']};", text)
+
+    def test_generator_emits_user_js_and_user_chrome(self):
         names = {path.relative_to(self.out).as_posix() for path in self.files}
         firefox = {name for name in names if name.startswith("firefox/")}
-        self.assertEqual(firefox, {"firefox/user.js"})
+        self.assertEqual(firefox, {"firefox/user.js", "firefox/chrome/userChrome.css"})
 
 
 class YaziTests(BuildCase):
@@ -311,9 +344,11 @@ class DunstTests(BuildCase):
         self.assertEqual(cfg.get("global", "offset"), "(12, 12)")
         self.assertEqual(cfg.get("global", "corner_radius"), "8")
         self.assertEqual(cfg.get("global", "max_icon_size"), "22")
-        self.assertEqual(cfg.get("global", "font"),
-                         mt.mono_font(TOKENS, TOKENS["platform"]["dunst"]["fontSize"]))
-        self.assertIn("Hack Nerd Font Mono", cfg.get("global", "font"))
+        self.assertEqual(
+            cfg.get("global", "font"),
+            mt.ui_font(TOKENS, mt.desktop_size(TOKENS, "notification")),
+        )
+        self.assertIn("Noto Sans", cfg.get("global", "font"))
         self.assertEqual(cfg.get("global", "notification_limit"), "5")
         self.assertEqual(cfg.get("global", "indicate_hidden"), "yes")
         self.assertEqual(cfg.get("global", "mouse_left_click"), "do_action, close_current")
@@ -340,7 +375,7 @@ class DunstTests(BuildCase):
         expected = {
             "urgency_low": {
                 "background": f'"{bar["background"]}"',
-                "foreground": f'"{bar["muted"]}"',
+                "foreground": f'"{bar["text"]}"',
                 "frame_color": f'"{bar["separator"]}"',
                 "highlight": f'"{bar["icon"]}"',
             },
@@ -352,7 +387,7 @@ class DunstTests(BuildCase):
             },
             "urgency_critical": {
                 "background": f'"{bar["background"]}"',
-                "foreground": f'"{bar["focused"]["text"]}"',
+                "foreground": f'"{bar["text"]}"',
                 "frame_color": f'"{bar["critical"]}"',
                 "highlight": f'"{bar["critical"]}"',
             },

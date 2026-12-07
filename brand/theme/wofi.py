@@ -4,7 +4,7 @@ Gerador puro: devolve texto/bytes e não escreve arquivo.
 """
 from __future__ import annotations
 
-from .core import header, mono_family, rgba_css
+from .core import desktop_size, header, rgba_css, ui_family
 
 def wofi_style(tokens: dict) -> str:
     launcher = tokens["platform"]["launcher"]
@@ -21,8 +21,8 @@ def wofi_style(tokens: dict) -> str:
         f"    border-radius: {launcher['radius']}px;",
         f"    padding: {launcher['padding']}px;",
         f"    color: {launcher['text']};",
-        f'    font-family: "{mono_family(tokens)}";',
-        f"    font-size: {launcher['fontSize']}pt;",
+        f'    font-family: "{ui_family(tokens)}";',
+        f"    font-size: {desktop_size(tokens, 'body')}pt;",
         "}",
         "",
         "#input {",

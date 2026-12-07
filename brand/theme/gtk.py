@@ -6,10 +6,11 @@ pública e o `settings.ini`.
 """
 from __future__ import annotations
 
-from .core import header
+from .core import desktop_size, header, ui_family
 from .gtk3 import css_rules as gtk3_rules
 from .gtk4 import css_rules as gtk4_rules
 from .gtk_base import css_base, css_disabled
+
 
 def gtk_settings(tokens: dict, version: int) -> str:
     """settings.ini do GTK 3/4: fonte, ícones, cursor e o tema escuro.
@@ -18,13 +19,14 @@ def gtk_settings(tokens: dict, version: int) -> str:
     fonte de UI não fica presa no padrão do toolkit. Ficam de fora o
     `gtk-modules` (resíduo do Breeze) e o `gtk-xft-dpi` (é da máquina).
     """
-    font = tokens["platform"]["gtk"]["font"]
+    family = ui_family(tokens)
+    size = desktop_size(tokens, "body")
     lines = [
         header("#"),
         "",
         "[Settings]",
         "gtk-application-prefer-dark-theme=true",
-        f"gtk-font-name={font['family'].replace('\"', '')} {font['size']}",
+        f"gtk-font-name={family} {size}",
         "gtk-icon-theme-name=Papirus-Dark",
         "gtk-cursor-theme-name=redemoinho-cursors",
         "gtk-cursor-theme-size=24",

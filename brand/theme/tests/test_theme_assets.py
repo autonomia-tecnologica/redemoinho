@@ -19,7 +19,7 @@ class LauncherTests(BuildCase):
         self.assertIn(f"sel-bg: {launcher['selected']['background']};", text)
         self.assertIn(f"sel-fg: {launcher['selected']['text']};", text)
         self.assertIn(f'transparency: "{launcher["opacity"]}%";', text)
-        font = mt.mono_font(TOKENS, launcher["fontSize"])
+        font = mt.ui_font(TOKENS, mt.desktop_size(TOKENS, "body"))
         self.assertIn(f'font: "{font}";', text)
         self.assertIn("border-radius: @radius;", text)
 
@@ -28,8 +28,8 @@ class LauncherTests(BuildCase):
         launcher = TOKENS["platform"]["launcher"]
         self.assertIn(mt.rgba_css(launcher["background"], launcher["opacity"] / 100), text)
         self.assertIn(f"border: 1px solid {launcher['line']};", text)
-        self.assertIn(f'font-family: "{mt.mono_family(TOKENS)}";', text)
-        self.assertIn(f"font-size: {launcher['fontSize']}pt;", text)
+        self.assertIn(f'font-family: "{mt.ui_family(TOKENS)}";', text)
+        self.assertIn(f"font-size: {mt.desktop_size(TOKENS, 'body')}pt;", text)
         self.assertIn("#entry:selected", text)
         self.assertIn(f"background-color: {launcher['selected']['background']};", text)
         self.assertIn(f"color: {launcher['selected']['text']};", text)
@@ -64,7 +64,7 @@ class WebTests(BuildCase):
         self.assertIn(".android {", text)
         self.assertIn(f"--luna-font-ui: {stack};", text)
         self.assertEqual(stack, '"Google Sans", Roboto, sans-serif')
-        # O `:root` continua na pilha mono do Linux.
+        # O `:root` continua na pilha de UI do Linux; o Android troca só a UI.
         self.assertIn(f"--luna-font-ui: {TOKENS['type']['family']};", text)
         self.assertNotIn(f".android {{\n    --luna-font-mono:", text)
 

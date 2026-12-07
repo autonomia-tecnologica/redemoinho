@@ -30,10 +30,12 @@ EXPECTED = {
     "gtk-4.0/gtk.css",
     "gtk-4.0/settings.ini",
     "kde/Redemoinho.colors",
+    "kde/fonts.ini",
     "qt6ct/redemoinho.conf",
     "qt6ct/qt6ct.conf",
     "vlc/redemoinho.conf",
     "firefox/user.js",
+    "firefox/chrome/userChrome.css",
     "rofi/redemoinho.rasi",
     "nwg-menu/menu-start.css",
     "wofi/style.css",
@@ -60,26 +62,36 @@ class TokensV2Tests(unittest.TestCase):
             self.assertIn(platform, TOKENS["platform"])
 
     def test_type_family_and_motion(self):
-        self.assertIn("Hack Nerd Font Mono", TOKENS["type"]["family"])
+        self.assertIn("Noto Sans", TOKENS["type"]["family"])
         self.assertIn("Hack Nerd Font Mono", TOKENS["type"]["mono"])
-        self.assertIn("Noto Sans Mono", TOKENS["type"]["family"])
-        self.assertEqual(TOKENS["type"]["family"], TOKENS["type"]["mono"])
+        self.assertIn("Noto Sans Mono", TOKENS["type"]["mono"])
+        self.assertNotEqual(TOKENS["type"]["family"], TOKENS["type"]["mono"])
         self.assertEqual(TOKENS["motion"]["fast"], 120)
         self.assertEqual(TOKENS["motion"]["base"], 180)
         self.assertEqual(TOKENS["motion"]["slow"], 240)
         self.assertEqual(TOKENS["motion"]["easing"], "cubic-bezier(.2,.8,.2,1)")
 
-    def test_type_linux_is_mono_and_android_is_google_sans(self):
+    def test_type_linux_is_sans_and_android_is_google_sans(self):
         typo = TOKENS["type"]
         linux, android = typo["linux"], typo["android"]
-        self.assertEqual(linux["kind"], "monospaced")
+        self.assertEqual(linux["kind"], "sans-serif")
         self.assertEqual(linux["family"], typo["family"])
-        self.assertEqual(linux["family"], typo["mono"])
-        self.assertIn("Hack Nerd Font Mono", linux["family"])
+        self.assertIn("Noto Sans", linux["family"])
+        self.assertNotEqual(linux["family"], typo["mono"])
         self.assertEqual(android["kind"], "sans-serif")
         self.assertEqual(android["family"], "Google Sans")
         self.assertEqual(android["fallback"], ["Roboto", "sans-serif"])
         self.assertNotEqual(linux["family"], android["family"])
+
+    def test_desktop_type_scale_is_one_fixed_scale(self):
+        desktop = TOKENS["type"]["desktop"]
+        self.assertEqual(
+            {role: spec["size"] for role, spec in desktop.items()},
+            {"body": 10, "small": 9, "title": 11, "terminal": 11, "bar": 9, "notification": 10},
+        )
+        for role, spec in desktop.items():
+            with self.subTest(role=role):
+                self.assertEqual(spec["unit"], "pt")
 
     def test_terminal_has_sixteen_ansi_colors(self):
         self.assertEqual(len(TOKENS["terminal"]["ansi"]), 16)
@@ -164,27 +176,29 @@ class BuildTests(BuildCase):
                 self.assertNotIn("prefers-color-scheme: light", text)
                 self.assertNotIn("RedemoinhoLight", text)
 
-    def test_single_mono_font_reaches_every_surface(self):
-        stack = TOKENS["type"]["family"]
-        self.assertIn("Hack Nerd Font Mono", stack)
+    def test_ui_and_mono_fonts_reach_the_right_surfaces(self):
+        ui = TOKENS["type"]["family"]
+        mono = TOKENS["type"]["mono"]
+        self.assertIn("Noto Sans", ui)
+        self.assertIn("Hack Nerd Font Mono", mono)
         # GTK: o CSS emite a stack inteira, sem um nome só.
         for rel in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
             with self.subTest(rel=rel):
-                self.assertIn(f"font-family: {stack};", self.read(rel))
-        # Ghostty: um nome por linha, sem o genérico.
+                self.assertIn(f"font-family: {ui};", self.read(rel))
+        # Ghostty: um nome por linha, sem o genérico, e continua mono.
         ghostty = self.read("ghostty/redemoinho")
         self.assertIn("font-family = Hack Nerd Font Mono", ghostty)
         self.assertIn("font-family = Noto Sans Mono", ghostty)
         # Web: a stack inteira nas duas variáveis.
         web = self.read("web/tokens.css")
-        self.assertIn(f"--luna-font-ui: {stack};", web)
-        self.assertIn(f"--luna-font-mono: {stack};", web)
-        # Rofi, Wofi, Sway, Waybar e Dunst apontam para o mesmo mono canônico.
+        self.assertIn(f"--luna-font-ui: {ui};", web)
+        self.assertIn(f"--luna-font-mono: {mono};", web)
+        # Rofi, Wofi, Sway, Waybar e Dunst usam a fonte de leitura do sistema.
         for rel in ("rofi/redemoinho.rasi", "wofi/style.css", "sway/redemoinho-colors.conf",
                     "waybar/style.css", "dunst/dunstrc"):
             with self.subTest(rel=rel):
                 text = self.read(rel)
-                self.assertIn("Hack Nerd Font Mono", text)
+                self.assertIn("Noto Sans", text)
                 self.assertNotIn("JetBrains", text)
 
 

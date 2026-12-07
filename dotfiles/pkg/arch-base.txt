@@ -20,7 +20,6 @@ libnotify
 librsvg
 lm_sensors
 mesa
-network-manager-applet
 networkmanager
 noto-fonts
 noto-fonts-cjk

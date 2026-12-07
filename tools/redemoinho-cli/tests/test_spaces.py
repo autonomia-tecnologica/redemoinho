@@ -4,6 +4,7 @@ A temporary checkout stands in for the real one: its `backlog/`, its `instance/r
 repos, and a third-party folder that must never be read.
 """
 import io
+import json
 import os
 import sys
 import tempfile
@@ -37,8 +38,12 @@ class Checkout(unittest.TestCase):
         (repos / "solto").mkdir()                              # not a git checkout: not a space
         (self.root / "terceiro" / ".git").mkdir(parents=True)  # outside instance/repos: never read
         os.symlink(self.root / "terceiro", repos / "link")     # a link is not an own repo
-        (repos / "site" / "BACKLOG.md").write_text("Próximo id: 2\n\n## Refinadas\n\n### 1. Página\n"
-                                                    "- Descrição: uma.\n- Categoria: Site\n", encoding="utf-8")
+        (repos / "site" / "backlog").mkdir()
+        (repos / "site" / "backlog" / "backlog.jsonl").write_text(
+            json.dumps({"record": "meta", "schema": 1, "next_id": 2}, ensure_ascii=False) + "\n"
+            + json.dumps({"record": "task", "id": 1, "title": "Página", "section": "refinadas",
+                          "fields": {"Descrição": "uma.", "Categoria": "Site"}},
+                         ensure_ascii=False) + "\n", encoding="utf-8")
 
     def run_cmd(self, *args, cwd=None, reader=None, interactive=False):
         out, err = io.StringIO(), io.StringIO()
@@ -54,7 +59,7 @@ class SpacesTest(Checkout):
         self.assertEqual([s.name for s in found], ["redemoinho", "outro", "site"])
         site = found[2]
         self.assertEqual(site.sessions, sessions.BASE / "repos" / "site")   # inside the core checkout
-        self.assertEqual(site.backlog, self.root / "instance" / "repos" / "site" / "BACKLOG.md")
+        self.assertEqual(site.backlog, self.root / "instance" / "repos" / "site" / "backlog" / "backlog.jsonl")
 
     def test_select_by_name_by_folder_or_the_core(self):
         found = spaces.discover()
@@ -153,8 +158,12 @@ class DiscardTest(WithSession):
         self.assertIn("2 dias", view.idle_text(2 * 86400 + 5))
 
     def test_handoff_prints_the_state_from_files_only(self):
-        (self.root / "BACKLOG.md").write_text("Próximo id: 3\n\n## Refinadas\n\n### 2. Tela\n- Descrição: x.\n"
-                                              "- Categoria: Arquitetura\n- Sessão: demo-1\n", encoding="utf-8")
+        (self.root / "backlog" / "backlog.jsonl").write_text(
+            json.dumps({"record": "meta", "schema": 1, "next_id": 3}, ensure_ascii=False) + "\n"
+            + json.dumps({"record": "task", "id": 2, "title": "Tela", "section": "refinadas",
+                          "fields": {"Descrição": "x.", "Categoria": "Arquitetura",
+                                     "Sessão": "demo-1"}}, ensure_ascii=False) + "\n",
+            encoding="utf-8")
         core.record(sessions.load(self.path), sessions.BASE, "modo", "agora")
         code, out, _ = self.run_cmd("handoff")
         self.assertEqual(code, 0)
@@ -238,7 +247,12 @@ class ScreenTest(WithSession):
                 await pilot.press("enter")
                 await pilot.pause(0.3)
                 self.assertEqual(type(app.screen).__name__, "TaskScreen")
-                self.assertIn("Página", str(app.screen.query_one("#task-text").render()))
+                from textual.widgets import Static
+                self.assertIn("Página", str(app.screen.query_one("#head", Static).render()))
+                rows = " ".join(str(row.query_one(Static).render())
+                                for row in app.screen.query_one("#task-fields").children)
+                for expected in ("Descrição", "uma.", "Categoria", "Site"):
+                    self.assertIn(expected, rows)
 
         asyncio.run(drive())
 

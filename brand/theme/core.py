@@ -159,9 +159,32 @@ def mono_family(tokens: dict) -> str:
     return font_families(tokens["type"]["mono"])[0]
 
 
+def ui_family(tokens: dict) -> str:
+    """Primeiro nome concreto da pilha de UI (`type.family`), sem aspas nem genérico."""
+    return font_families(tokens["type"]["family"])[0]
+
+
 def mono_font(tokens: dict, size: int | str) -> str:
     """Fonte mono em formato Pango: família do token e tamanho do chamador."""
     return f"{mono_family(tokens)} {size}"
+
+
+def ui_font(tokens: dict, size: int | str) -> str:
+    """Fonte de UI em formato Pango: família do token e tamanho do chamador."""
+    return f"{ui_family(tokens)} {size}"
+
+
+def desktop_size(tokens: dict, role: str) -> int:
+    """Tamanho em pontos da escala de desktop (`type.desktop.<role>.size`)."""
+    try:
+        return tokens["type"]["desktop"][role]["size"]
+    except KeyError as exc:
+        raise ValueError(f"papel de desktop desconhecido: {role}") from exc
+
+
+def pt_to_px(points: int) -> int:
+    """Ponto tipográfico para pixel CSS na densidade padrão de 96 dpi."""
+    return round(points * 96 / 72)
 
 
 def header(prefix: str, suffix: str = "") -> str:
@@ -219,4 +242,3 @@ def android_font(tokens: dict) -> str:
     """Família Android (`type.android`) numa pilha CSS; única origem da string."""
     spec = tokens["type"]["android"]
     return css_font_family(spec["family"], spec["fallback"])
-

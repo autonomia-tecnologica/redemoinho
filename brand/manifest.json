@@ -90,7 +90,7 @@
   "consumers": [
     { "path": "dotfiles", "uses": "brand/dist e brand/tokens.json (Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi)" },
     { "path": "apps", "uses": "brand/redemoinho.svg e brand/tokens.json" },
-    { "path": "hosts/vps/host/apps", "uses": "brand/services/*.svg, brand/ui/*.svg e brand/tokens.json" }
+    { "path": "ansible/files/vps/host/apps", "uses": "brand/services/*.svg, brand/ui/*.svg e brand/tokens.json" }
   ],
   "blockers": [
     { "id": "license", "why": "o redemoinho não tem LICENSE; decidir licença de código e de conteúdo antes de publicar" },

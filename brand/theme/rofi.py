@@ -1,13 +1,13 @@
 """Rofi: tema do launcher (drun avulso); o menu do Sway é o nwg-menu."""
 from __future__ import annotations
 
-from .core import header, mono_font
+from .core import desktop_size, header, ui_font
 
 
 def rofi_theme(tokens: dict) -> str:
     launcher = tokens["platform"]["launcher"]
     selected = launcher["selected"]
-    font = mono_font(tokens, launcher["fontSize"])
+    font = ui_font(tokens, desktop_size(tokens, "body"))
     lines = [
         header("/*"),
         " * Copie para ~/.config/rofi/redemoinho.rasi e use com -theme.",

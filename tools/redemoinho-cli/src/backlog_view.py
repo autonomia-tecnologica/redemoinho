@@ -147,10 +147,16 @@ def session_line(entry, hours=STALE_HOURS, now=None):
     return entry.title, " · ".join(parts)
 
 
+def task_pairs(item):
+    """Every field of an item as (label, value), in the file's order: the detail screen shows one row
+    per pair and `show` prints the same pairs as lines."""
+    return list(item.get("fields", {}).items())
+
+
 def task_detail(item):
-    """Every field line of an item, in the file's words, for the detail screen and `show`."""
+    """Every field line of an item, in the file's words, for `show`."""
     lines = [f"#{item['id']} {item['title']}"]
-    lines += [f"{name}: {value}" for name, value in item.get("fields", {}).items()]
+    lines += [f"{name}: {value}" for name, value in task_pairs(item)]
     return lines
 
 

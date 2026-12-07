@@ -58,15 +58,28 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 - **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
   portal ou aos apps falha o teste.
 
-## R5. Linux mono, Android Google Sans
+## R5. Linux com fonte de leitura, mono só no terminal
 
-- **Regra:** no Linux (terminal, barra, menu de apps, launcher, rótulos e interface) a tipografia é
-  monoespaçada. No Android a UI é Google Sans; sem a família, cai no sans do aparelho (Roboto,
-  SamsungOne), nada é embarcado, porque Google Sans não é FOSS.
-- **Hoje:** Sway, Waybar, Rofi, Wofi, Dunst e o portal no desktop usam a pilha mono de `type.linux`;
-  Início, Alertas, Apps e o portal no WebView usam `type.android` (`Google Sans` → `Roboto` → `sans-serif`).
-- **Cobrança:** o teste de tokens cobra as duas famílias em `tokens.json`, a paridade do
-  artefato Android (`Luna.java`)/`Ui.java`/`app.css` e a classe `android` do portal.
+- **Regra:** a interface do Linux (Sway, Waybar, menus, launcher, diálogos, GTK, KDE, portal) usa
+  **Noto Sans**. O mono (`Hack Nerd Font Mono`) fica no terminal, no código, na CLI e nos editores;
+  não é fonte de rótulo, menu, barra ou lista de apps. No Android a UI é Google Sans; sem a família,
+  cai no sans do aparelho (Roboto, SamsungOne), nada é embarcado, porque Google Sans não é FOSS.
+- **Hoje:** Sway, Waybar, Rofi, Wofi, Dunst, GTK, KDE/Dolphin e o portal no desktop usam
+  `type.family` (Noto Sans) na escala `type.desktop`; o Ghostty, o yazi e o código continuam em
+  `type.mono`. Início, Alertas, Apps e o portal no WebView usam `type.android`
+  (`Google Sans` → `Roboto` → `sans-serif`).
+- **Cobrança:** o teste de tokens cobra as duas pilhas em `tokens.json` e a escala fixa do desktop;
+  o teste de tema cobra a fonte certa em cada superfície e a paridade do artefato Android
+  (`Luna.java`)/`app.css`.
+
+## R5a. Interface chapada
+
+- **Regra:** a interface não usa gradiente, bisel, sombra em cartão ou popover, nem borda acima de
+  1 px. A separação vem da cor da superfície e de uma borda de 1 px.
+- **Hoje:** GTK, KDE, Waybar, Rofi, Wofi, nwg-menu e Dunst são gerados sem `background-image` de
+  gradiente e sem sombra; a seleção de aba é uma pílula chapada.
+- **Cobrança:** `theme/tests/test_theme_gtk.py` recusa sombra em popover/cartão e sublinhado de aba;
+  a prévia HTML não usa `text-shadow`.
 
 ## R6. Sway + Arch Linux base é o alvo
 
@@ -206,10 +219,9 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## O que está aberto
 
-1. **Monospace** na UI: token e regeneração (sessão de temas).
-2. **Ícones de serviço pendentes**: Bazarr e LanguageTool não publicam logo oficial vetorial; seguem
+1. **Ícones de serviço pendentes**: Bazarr e LanguageTool não publicam logo oficial vetorial; seguem
    com placeholder nosso até existir SVG com licença clara.
-3. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
+2. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
    no aparelho.
-4. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
+3. **Emuladores Windows/macOS**: um desktop Redemoinho emulável fora do Arch é item futuro
    (193), não suporte nativo.

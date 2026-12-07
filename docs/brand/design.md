@@ -15,7 +15,7 @@ diz o que usar em cada lugar, sem precisar decidir.
 2. Um acento por tela: azul/glow para ação e foco; navy, steel e moon no resto.
 3. Sem gradiente na interface, sem sombra em cartão, sem borda acima de 1 px, sem cápsula onde
    retângulo arredondado resolve.
-4. Hierarquia por peso e espaço: display 24, corpo 15, apoio 13.
+4. Hierarquia por peso e espaço: display 24, corpo 15, apoio 13 no portal; 10/9 na UI do desktop.
 5. A espiral é a marca: só navy/moon, sem rotação, deformação ou cor extra.
 6. Texto ≥ 4,5:1; foco visível; alvo ≥ 48 dp; estado nunca só por cor.
 7. Verde, âmbar e vermelho são suaves (dessaturados), só para estado e sempre com ícone ou palavra;
@@ -113,13 +113,33 @@ No papel claro (`#f7fbfd` e `#e6f3fa`), os três dão de 5,3 a 6,0:1. Regras:
 
 ## Tipografia
 
-A suíte não embarca Google Sans: a família não é FOSS. Linux/desktop (portal, terminal, GTK, Sway)
-é monoespaçado; Android é Google Sans, e sem ela cai no sans do aparelho (Roboto/SamsungOne). Os tokens `type.linux` e `type.android` são a fonte da verdade.
+A interface do Linux é de leitura, não de terminal: a família é **Noto Sans** (FOSS, a mesma base do
+Breeze). O mono fica no terminal, no código, na CLI e nos editores; não é fonte de menu, barra,
+diálogo, lista de apps ou configuração. Android é Google Sans, e sem ela cai no sans do aparelho
+(Roboto/SamsungOne). Os tokens `type.family`, `type.mono`, `type.linux` e `type.android` são a fonte
+da verdade.
 
 ```
-Linux:   "Hack Nerd Font Mono", "Noto Sans Mono", monospace
-Android: "Google Sans", Roboto, sans-serif
+Linux (UI):    "Noto Sans", "DejaVu Sans", sans-serif
+Linux (mono):  "Hack Nerd Font Mono", "Noto Sans Mono", monospace
+Android:       "Google Sans", Roboto, sans-serif
 ```
+
+### Escala do desktop
+
+O desktop tem uma escala fixa, em pontos; o CSS converte 9 pt para 12 px e 10 pt para 13 px na
+densidade padrão. Não existe "um pouco maior" por app.
+
+| papel | tamanho | mono? | uso |
+|---|---|---|---|
+| body | 10 pt | não | apps, diálogos, menus, listas, launcher |
+| small | 9 pt | não | barra, apoio, estado, rodapé |
+| title | 11 pt | não | título de diálogo e cabeçalho de janela |
+| terminal | 11 pt | sim | Ghostty, código, CLI |
+| notification | 10 pt | não | dunst |
+
+A Waybar usa 12 px (9 pt) e o glifo de ícone continua Hack Nerd Font Propo 19 px. A tabela abaixo é a
+escala do portal, da WebView e do Android, em px; ela não vale para a UI do desktop.
 
 | papel | tamanho/peso | entrelinha | uso |
 |---|---|---|---|
@@ -138,6 +158,9 @@ Android: "Google Sans", Roboto, sans-serif
 Regras:
 
 - Nada de 700 no texto de interface. O peso máximo é 600.
+- Mono só onde o texto é código, caminho, terminal ou saída de comando; rótulo de interface nunca é
+  mono.
+- Tamanho de UI vem de `type.desktop`; não há 9,5, 10,5 nem tamanho improvisado por app.
 - Título de seção é caixa alta com tracking; nunca frase longa em caixa alta.
 - Números de métrica usam `tnum`/`font-feature-settings: "tnum"` para não dançar.
 - Aumento de fonte do sistema: layout em sp/rem, sem altura fixa que corte texto.
@@ -149,7 +172,8 @@ Regras:
 - Raio: 6 barra, 8 item pequeno, 12 controle (botão, campo, linha de lista), 16 cartão, 24 folha,
   999 só para ponto/avatar.
 - Borda: 1 px. Cartão usa borda, não sombra.
-- Sombra: só flutuante (menu, popover, toast): `0 1px 2px rgba(4,18,31,.24)`, no escuro some.
+- Sombra: nenhuma. Menu, popover e cartão se separam por borda de 1 px e pela cor da superfície; no
+  escuro a sombra não separa nada e vira 3D.
 - Foco: anel de 2 px no acento + halo de 4 px em glow a 35%, offset 2. Nunca `outline: none` sem
   substituto.
 - Alvo de toque: 48 × 48 mínimo; em lista, a linha inteira é o alvo.
@@ -198,7 +222,7 @@ a R16; esta seção diz como ela vira desenho, sem valor novo: a fonte continua 
 |---|---|
 | **Segurança** | O estado é discreto: ponto de 8 px com texto `state`, sobre a superfície padrão, sem painel, número grande ou ruído decorativo. O que não é essencial não ocupa a tela. |
 | **Autonomia** | A pessoa escolhe o que fica à mão; o sistema sugere no máximo o essencial (busca e estado). Favorito, atalho e plugin entram por escolha dela, não por padrão. |
-| **Identidade** | Fundo navy escuro, texto moon, apoio steel e um acento azul/glow só para foco e ação; mono no Linux e Google Sans no Android, como em `tokens.json`. Sem gradiente, sombra, cor extra ou decoração. |
+| **Identidade** | Fundo navy escuro, texto moon, apoio steel e um acento azul/glow só para foco e ação; Noto Sans no Linux e Google Sans no Android, como em `tokens.json`. Sem gradiente, sombra, cor extra ou decoração. |
 | **Automação** | A mesma composição em todas as superfícies: busca, estado e o essencial, sempre na mesma ordem. Nada de carrossel, widget animado ou conteúdo que muda sozinho; o que aparece vem do token. |
 
 Na prática, a hierarquia é a de `tokens.json`: `display` no título, `body`/`base` no essencial, `state`
@@ -246,10 +270,12 @@ Fonte Noto Sans 10, borda 1, gaps 4/2. O `include` do arquivo gerado fica no top
 A barra é a Waybar (a swaybar não centraliza). Ela usa os mesmos tokens da tabela acima e o
 `dist/waybar/style.css`: fundo `#08161f`, texto `#e6f3fa`, apoio `#94aebf`, workspace focado
 `#1d5f8a`/`#f7fbfd`, hover `#143344`, urgente `#d98080`/`#061b31`, crítico `#d98080` e os três
-lançadores em `#8fd0f0`. Texto em Noto Sans Mono/Hack Nerd Font Mono 12 px e ícones em Hack Nerd
-Font Propo 19 px; barra inferior de 29 px, barra superior de 24 px e paddings de 1–4 px: densidade
-compacta, cara de terminal, posição embaixo. O desktop é compacto de propósito; os apps mantêm a
-escala de 15/16.
+lançadores em `#8fd0f0`. Texto em Noto Sans 12 px e ícones em Hack Nerd Font Propo 19 px; barra
+inferior de 29 px, barra superior de 24 px e paddings de 1–4 px: densidade compacta, posição embaixo.
+O desktop é compacto de propósito; os apps mantêm a escala de 10 pt.
+
+Notificações (dunst): Noto Sans 10 e o texto em foreground `#e6f3fa` nas três urgências. A urgência
+muda a moldura e o ícone, não apaga o texto; o toast precisa chamar atenção.
 
 ### Ghostty
 
@@ -277,14 +303,32 @@ linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
 `#1d5f8a`, `theme_selected_fg` `#f7fbfd`, `borders` `#274b60`, `accent` `#8fd0f0`, `success`
 `#7fbf7f`, `warning` `#d9b26a`, `error` `#d98080` (erro e destrutivo usam o vermelho suave, com
 texto `#061b31` quando ele é fundo).
-Raio 12 em botão/campo, 16 em cartão.
+Raio 12 em botão/campo, 16 em cartão. Fonte Noto Sans 10.
+
+As barras (`toolbar`, `actionbar`) e o rodapé de ação do editor de conexões usam o fundo da janela,
+não o cinza do Adwaita. As abas são pílulas chapadas: a selecionada tem fundo `#1d5f8a` e texto
+`#f7fbfd`; hover `#143344`; sem sublinhado, gradiente ou sombra. O conteúdo das abas
+(`notebook > stack`) também usa o fundo da janela; sem isso a tela de edição do NetworkManager fica
+no cinza `#2d2d2d` do Adwaita, mesmo com a janela e o cabeçalho escuros.
+
+Listas, treeviews e `.view` usam o mesmo fundo `#08161f` da janela. O `#102a3a` fica para cartão,
+campo e cabeçalho de coluna; a lista de conexões não é uma superfície elevada.
 
 ### KDE / Dolphin
 
 Esquema de cores `Redemoinho`: janela `#08161f`/`#102a3a`, visão `#06141d`/`#0e2431`, seleção
 `#1d5f8a`/`#f7fbfd`, tooltip `#061b31`/`#e6f3fa`, links `#6fb3d9`. Negativo/erro
 (`ForegroundNegative`) `#d98080`, neutro `#d9b26a` e positivo `#7fbf7f`, os mesmos do GTK; o vinho
-saturado do diálogo de recuperação do Kdenlive sai. Dolphin pega o esquema do KDE; não é GTK.
+saturado do diálogo de recuperação do Kdenlive sai. O esquema cobre também `Colors:Header` e
+`Colors:Header][Inactive`; sem eles o diálogo cai no cabeçalho nativo e fica cinza.
+
+O `redemoinho theme` escreve a fonte no `kdeglobals`: geral 10 pt Noto Sans, fixa Hack Nerd Font Mono
+10, menu e toolbar 10, small 9 e título de janela 11. Dolphin pega o esquema e a fonte do KDE; não é
+GTK. Sem a fonte, o Dolphin fica no tamanho padrão do sistema, maior que os apps GTK.
+
+O `qt6ct` recebe `[Fonts]` no formato completo do `QFont`, com o valor entre aspas. A forma curta
+sem aspas era ignorada e o Qt caía em DejaVu 12, o que deixava o Dolphin grande mesmo com o
+`kdeglobals` certo.
 
 ### VLC
 
@@ -298,27 +342,34 @@ seções, faz backup e é idempotente.
 
 ### Firefox
 
-Configuração nativa, sem CSS: o `user.js` só fixa o papel de parede da nova aba
-(`browser.newtabpage.activity-stream.newtabWallpapers.wallpaper`; padrão `dark-blue` = `#031A3E`, o
-mais próximo do navy da marca). O tema do chrome é escolhido em `about:addons` → Temas (ex.: Blue,
-que já vem instalado); o Firefox guarda o estado em `extensions.json`, não numa pref, então o
-`user.js` não o ativa. O `userChrome.css` e o `userContent.css` foram descartados
-porque sobrescreviam o tema e o papel de parede que a pessoa escolhia na interface. O chrome segue
-a paleta do tema nativo, não a do Redemoinho: é a superfície que tem interface, mas não dá para
-unificar por completo.
+Configuração nativa, sem extensão: o `user.js` fixa o papel de parede da nova aba
+(`browser.newtabpage.activity-stream.newtabWallpapers.wallpaper`), liga o `userChrome.css` e força o
+tema escuro. O `userChrome.css` tem só as variáveis de cor do chrome (frame, toolbar, aba, campo,
+popup, sidebar e nova aba), inclusive os tokens novos do Firefox 161/Nova, sobre o tema escuro
+nativo. É isso que impede o acento roxo do sistema de vazar para aba, foco e botão; não reescreve o
+chrome nem tem um token por widget.
+
+O Firefox 161 com o Nova ligado usa violeta como acento padrão. O `userChrome.css` fixa
+`--color-accent-primary` e os tokens de aba/foco no azul/glow da marca, então o roxo não aparece
+mesmo quando o sistema tem acento roxo. Nada aqui usa o roxo `#7C3AED` da Autonomia Tecnológica:
+aquele roxo é só da marca AT e não entra em tema de sistema.
+
+O tema do picker é uma extensão assinada: copiar um "Blue" e trocar as cores exigiria publicar e
+assinar uma extensão. O caminho simples e permanente é o CSS, que o próprio Firefox carrega do
+perfil.
 
 ### Rofi / Wofi
 
 Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 8, padding 8; texto `#e6f3fa`,
-apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#d98080`. Fonte Hack Nerd Font Mono 10, janela
+apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#d98080`. Fonte Noto Sans 10, janela
 de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
 ### nwg-menu
 
 O menu de aplicativos do Sway é o nwg-menu (decisão do arquiteto). O tema é o
 `nwg-menu/menu-start.css` gerado dos mesmos tokens: fundo `#08161f` a 96%, borda `#274b60`, raio 8,
-texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte Hack Nerd
-Font Mono 10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu
+texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte Noto Sans
+10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu
 0.1.9 lê. O Rofi continua no repo para `drun` avulso.
 
 ### Android
@@ -383,7 +434,7 @@ gerador, o tema sai dele e ninguém digita hex.
 | janela de desktop (GTK, Qt, KDE) | `#08161f`; cartão/campo `#102a3a` | `#e6f3fa`; apoio `#94aebf` | seleção `#1d5f8a` com texto `#f7fbfd`; foco `#8fd0f0` | `#7fbf7f` / `#d9b26a` / `#d98080`, já no tema gerado |
 | terminal (Ghostty, Claude Code) | `#08161f` | `#e6f3fa` | cursor `#8fd0f0`; seleção `#1d5f8a` | ANSI do terminal (verde 2, âmbar 3, vermelho 1/9) |
 | barra (Waybar, Sway) | `#08161f` | `#e6f3fa`; apoio `#94aebf` | lançadores `#8fd0f0`; workspace focado `#1d5f8a`/`#f7fbfd`; borda de janela focada `#8fd0f0` | urgente e crítico `#d98080` com texto `#061b31` |
-| navegador (Firefox) | tema nativo "Blue" e o papel de parede da nova aba que o `user.js` fixa | do tema nativo | do tema nativo | do tema nativo |
+| navegador (Firefox) | tema escuro nativo com o `userChrome.css` da marca e o papel de parede da nova aba | `#e6f3fa` | aba `#1d5f8a`/`#f7fbfd`; foco `#8fd0f0` | `#7fbf7f` / `#d9b26a` / `#d98080` |
 | site/web (portal, WebView) | `#08161f`; cartão `#102a3a` | `#e6f3fa`; apoio `#94aebf` | botão `#1d5f8a`; link e foco `#8fd0f0` | ponto + palavra em `#7fbf7f` / `#d9b26a` / `#d98080` |
 | app Android | `#08161f`; barras do sistema `#08161f` | `#e6f3fa`; apoio `#94aebf` | botão `#1d5f8a`; foco `#8fd0f0` | iguais à web, pelo `Luna.java` |
 | ícone de app e widget | placa `#10304b` | traço `#e6f3fa` | nenhum (ícone não usa acento) | nenhum |
@@ -396,17 +447,17 @@ gerador, o tema sai dele e ninguém digita hex.
 
 | superfície | tipografia | raio e espaço | ícone | nunca fazer |
 |---|---|---|---|---|
-| janela de desktop | pilha mono de `type.linux`, 10 | controle 12, cartão 16, borda 1 px, sem sombra | tema XDG Redemoinho; `-symbolic` onde o GTK pinta | tema claro; CSS à mão; cor fora do gerador |
+| janela de desktop | Noto Sans 10 (`type.desktop.body`) | controle 12, cartão 16, borda 1 px, sem sombra | tema XDG Redemoinho; `-symbolic` onde o GTK pinta | tema claro; CSS à mão; cor fora do gerador |
 | terminal | Hack Nerd Font Mono 11 | padding 12/10 | nenhum | mudar ANSI à mão; fundo `#000` |
-| barra | mono 12; ícones Hack Nerd Font Propo 19 | 24 px em cima, 29 embaixo; padding 1–4; raio 6 | glifo da Nerd Font | painel ou widget fixo (R16); piscar; cor de estado sem motivo |
-| navegador | a do Firefox | a do Firefox | o oficial | `userChrome.css`; forçar a paleta no chrome |
-| site/web | mono no desktop, Google Sans no Android (classe `android`) | raio 12/16; largura máxima 560; margem 16–20 | família `ui/` (24, traço 2, `currentColor`); favicon do `dist/` | hex solto no CSS; modo claro; emoji |
+| barra | Noto Sans 12 px; ícones Hack Nerd Font Propo 19 | 24 px em cima, 29 embaixo; padding 1–4; raio 6 | glifo da Nerd Font | painel ou widget fixo (R16); piscar; cor de estado sem motivo |
+| navegador | a do Firefox, com as cores do `userChrome.css` | a do Firefox | o oficial | reescrever o chrome; extensão assinada própria |
+| site/web | Noto Sans no desktop, Google Sans no Android (classe `android`) | raio 12/16; largura máxima 560; margem 16–20 | família `ui/` (24, traço 2, `currentColor`); favicon do `dist/` | hex solto no CSS; modo claro; emoji |
 | app Android | Google Sans → Roboto | margem 20; alvo 48; raio 12/16; folha 24 | adaptativo navy/moon, `monochrome` para o sistema | cor nova no app; tema claro; tamanho fixo de texto |
 | ícone de app e widget | sem texto | grade 108, traço 7, zona segura de raio 33 | o próprio símbolo ou ícone de serviço | acento, estado, gradiente, sombra, contorno; widget fixo na tela principal |
-| impresso, camiseta, adesivo | Noto Sans Mono (FOSS da pilha); título 600, corpo 400 | respiro de 1/4 do lado em volta do símbolo | símbolo em 1 ou 2 cores (abaixo) | girar, esticar, recolorir, pôr sobre foto sem placa |
-| apresentação | pilha mono; título `display`/`hero`, corpo `body` | margem 64 (maior passo da escala); raio 16 nas caixas | símbolo só na capa e no fim, num canto | mais de um acento; foto atrás de texto; sombra; clipart |
-| documento | pilha mono; hierarquia `heading` > `title` > `body` > `caption` | margem 24; espaço entre blocos 16–24 | símbolo pequeno no cabeçalho da primeira página | caixa alta em frase longa; peso 700; cor de estado em título |
-| tela de boot, login e bloqueio | pilha mono | conteúdo centralizado; nada além do campo e do estado | a espiral só no papel de parede | logo animado; texto de boas-vindas; branco |
+| impresso, camiseta, adesivo | Noto Sans (FOSS da pilha); título 600, corpo 400 | respiro de 1/4 do lado em volta do símbolo | símbolo em 1 ou 2 cores (abaixo) | girar, esticar, recolorir, pôr sobre foto sem placa |
+| apresentação | Noto Sans; título `display`/`hero`, corpo `body` | margem 64 (maior passo da escala); raio 16 nas caixas | símbolo só na capa e no fim, num canto | mais de um acento; foto atrás de texto; sombra; clipart |
+| documento | Noto Sans; hierarquia `heading` > `title` > `body` > `caption` | margem 24; espaço entre blocos 16–24 | símbolo pequeno no cabeçalho da primeira página | caixa alta em frase longa; peso 700; cor de estado em título |
+| tela de boot, login e bloqueio | Noto Sans | conteúdo centralizado; nada além do campo e do estado | a espiral só no papel de parede | logo animado; texto de boas-vindas; branco |
 
 ### Símbolo em uma e duas cores
 
@@ -455,7 +506,7 @@ Hoje tudo sai de `brand/tokens.json`. Quando a customização entrar, a pessoa v
 mexendo num único arquivo de tokens, sem tocar em gerador:
 
 - **Acento**: o azul claro de foco (`accent`/`glow`) e o azul do botão (`primary`).
-- **Fonte**: a pilha do Linux (`type.linux`) e a do Android (`type.android`).
+- **Fonte**: a pilha de UI (`type.family`), a mono (`type.mono`) e a do Android (`type.android`).
 
 O resto se ajusta sozinho: os geradores refazem os temas e os testes de contraste recusam um valor
 que fique ilegível. Ficam fora da customização o símbolo, o fundo escuro e as regras desta página.
@@ -465,7 +516,7 @@ Nada disso está implementado ainda.
 
 - `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas e o bloco `print` para papel e tecido claro).
 - `theme/make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
-  produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE,
+  produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE com cores e fontes, Qt6ct,
   VLC, Firefox, Rofi, nwg-menu, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
 - `desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
@@ -493,7 +544,7 @@ Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 ```
 redemoinho theme              # Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE e VLC
 redemoinho theme --dry-run    # só mostra
-redemoinho theme --firefox    # instala o user.js com tema e papel de parede nativos
+redemoinho theme --firefox    # instala o user.js e o userChrome.css
 ```
 
 Ou arquivo por arquivo (exemplos; o `dist/` tem o caminho de cada um):
@@ -512,12 +563,15 @@ cp brand/dist/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css
 
 # KDE/Dolphin
 cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
+# e as fontes: KDE -> Configurações -> Aparência -> Fontes
+# (o `redemoinho theme` escreve direto no kdeglobals)
 
 # VLC: mescla só as chaves [qt] no vlcrc (backup e idempotente)
 python3 brand/desktop/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
     --target ~/.config/vlc/vlcrc
 
-# Firefox: copiar user.js para o perfil (tema e papel de parede nativos)
+# Firefox: copiar user.js e chrome/userChrome.css para o perfil
+# (o `redemoinho theme --firefox` faz isso)
 
 # Rofi / Wofi
 rofi -theme brand/dist/rofi/redemoinho.rasi -show drun

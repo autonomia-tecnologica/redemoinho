@@ -154,6 +154,7 @@ class Theme:
                           home() / ".local/share/color-schemes/Redemoinho.colors")
         if self.dry_run:
             self.say("theme.kde_dry")
+            self.say("theme.kde_fonts_dry", path=str(self.dist / "kde/fonts.ini"))
             return
         tool = shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")
         if not tool:
@@ -161,6 +162,18 @@ class Theme:
             return
         ok = all(subprocess.run([tool, "--file", "kdeglobals", "--group", group, "--key", "ColorScheme",
                                  "Redemoinho"]).returncode == 0 for group in ("General", "UiSettings"))
+        fonts = self.dist / "kde/fonts.ini"
+        if not fonts.is_file():
+            self.warn("theme.no_kde_fonts", path=str(fonts))
+        else:
+            parser = configparser.RawConfigParser()
+            parser.optionxform = str
+            parser.read(fonts, encoding="utf-8")
+            for group in parser.sections():
+                for key, value in parser.items(group):
+                    if subprocess.run([tool, "--file", "kdeglobals", "--group", group,
+                                       "--key", key, value]).returncode != 0:
+                        ok = False
         self.say("theme.kde_ok") if ok else self.warn("theme.kde_fail")
 
     def vlc(self):
@@ -206,20 +219,9 @@ class Theme:
         if profile is None:
             self.warn("theme.no_firefox_profile")
             return
-        # Theme and wallpaper are native now: an old generated userChrome/userContent is retired with a backup.
-        for stale in (profile / "chrome/userChrome.css", profile / "chrome/userContent.css"):
-            # The marker moved with the generator (`brand/make_theme.py` before the brand/ reorganisation).
-            if stale.is_file() and any(
-                marker in stale.read_text(encoding="utf-8", errors="replace")
-                for marker in ("brand/theme/make_theme.py", "brand/make_theme.py")
-            ):
-                if self.dry_run:
-                    self.say("theme.retire", path=str(stale))
-                else:
-                    backup = stale.with_name(f"{stale.name}.bak.{time.strftime('%Y%m%d_%H%M%S')}")
-                    stale.rename(backup)
-                    self.say("theme.backup", path=str(backup))
         self.install_file(self.dist / "firefox/user.js", profile / "user.js")
+        self.install_file(self.dist / "firefox/chrome/userChrome.css",
+                          profile / "chrome/userChrome.css")
         # New-tab wallpaper: the desktop image, stored under the name user.js points to.
         match = re.search(r'customWallpaper\.uuid", "([^"]+)"', (self.dist / "firefox/user.js").read_text(encoding="utf-8")) \
             if (self.dist / "firefox/user.js").is_file() else None

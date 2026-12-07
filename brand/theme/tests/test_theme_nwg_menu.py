@@ -22,7 +22,7 @@ class NwgMenuTests(BuildCase):
         self.assertIn(f"color: {launcher['text']};", css_rule(text, "window"))
         self.assertIn(f"border: 1px solid {launcher['line']};", text)
         self.assertIn(f"border-radius: {launcher['radius']}px;", text)
-        family, size = mt.split_font(mt.mono_font(TOKENS, launcher["fontSize"]))
+        family, size = mt.split_font(mt.ui_font(TOKENS, mt.desktop_size(TOKENS, "body")))
         self.assertIn(f'font-family: "{family}";', text)
         self.assertIn(f"font-size: {size};", text)
         self.assertIn(
@@ -33,9 +33,9 @@ class NwgMenuTests(BuildCase):
                       css_rule(text, "entry:focus"))
 
     def test_font_token_splits_family_and_size(self):
-        self.assertEqual(mt.split_font("Hack Nerd Font Mono 10"), ("Hack Nerd Font Mono", "10pt"))
-        self.assertEqual(mt.split_font("Hack Nerd Font Mono 11px"),
-                         ("Hack Nerd Font Mono", "11px"))
+        self.assertEqual(mt.split_font("Noto Sans 10"), ("Noto Sans", "10pt"))
+        self.assertEqual(mt.split_font("Noto Sans 11px"),
+                         ("Noto Sans", "11px"))
         self.assertEqual(mt.split_font(""), ("", "10pt"))
 
     def test_background_window_is_tinted_not_black(self):

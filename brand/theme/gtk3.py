@@ -1,15 +1,11 @@
 """CSS exclusivo do GTK3: menu de contexto `menu`/`menuitem` e widgets nativos."""
 from __future__ import annotations
 
-from .core import rgba_css
-
 
 def css_rules(tokens: dict) -> list[str]:
     """Regras que só existem no GTK3 (o GTK4 trocou o menu por popover.menu)."""
     radius = tokens["radius"]
-    control = radius["control"]
     card = radius["card"]
-    shadow = rgba_css(tokens["palette"]["navy-deep"], 0.32)
     return [
         "/* GTK3: o menu de contexto é `menu`/`menuitem`. */",
         "menu {",
@@ -17,7 +13,7 @@ def css_rules(tokens: dict) -> list[str]:
         "    color: @popover_fg_color;",
         "    border: 1px solid @borders;",
         f"    border-radius: {card}px;",
-        f"    box-shadow: 0 1px 2px {shadow};",
+        "    box-shadow: none;",
         "    background-image: none;",
         "}",
         "",
@@ -54,10 +50,22 @@ def css_rules(tokens: dict) -> list[str]:
         "",
         "/* Cabeçalho de coluna do treeview (abas do pavucontrol e afins). */",
         "treeview header button {",
-        "    background-color: @theme_base_color;",
+        "    background-color: @theme_bg_color;",
         "    color: @theme_fg_color;",
         "    border: 1px solid @borders;",
         "    padding: 4px 6px;",
+        "}",
+        "",
+        "/* O conteúdo das abas do GtkNotebook no GTK3 (a tela de edição do",
+        " * editor de conexões) não é `window` nem `.background`; sem esta regra",
+        " * ele fica no cinza #2d2d2d do Adwaita. */",
+        "notebook > stack,",
+        "notebook > stack > box,",
+        "notebook > stack > box > box,",
+        "notebook > stack > grid {",
+        "    background-color: @theme_bg_color;",
+        "    color: @theme_fg_color;",
+        "    background-image: none;",
         "}",
         "",
         "scale marks {",

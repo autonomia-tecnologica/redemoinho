@@ -10,7 +10,7 @@ Gerador puro: devolve texto e não escreve arquivo.
 """
 from __future__ import annotations
 
-from .core import header
+from .core import desktop_size, header, mono_family, ui_family
 
 # Ordem fixa de `QPalette::ColorRole` no Qt6. A última posição é o Accent
 # (Qt >= 6.6); o qt6ct preenche as demais a partir da Highlight se faltar.
@@ -101,7 +101,10 @@ def qt6ct_config(tokens: dict) -> str:
     depende de `$HOME`. `custom_palette=true` é o que faz o qt6ct trocar a
     paleta do estilo pela do esquema de cores.
     """
-    _ = tokens
+    ui = (f"{ui_family(tokens)},{desktop_size(tokens, 'body')},"
+          "-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0")
+    mono = (f"{mono_family(tokens)},{desktop_size(tokens, 'body')},"
+            "-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0")
     return "\n".join([
         header("#"),
         "",
@@ -109,4 +112,8 @@ def qt6ct_config(tokens: dict) -> str:
         "style=Fusion",
         "color_scheme_path=~/.config/qt6ct/colors/redemoinho.conf",
         "custom_palette=true",
+        "",
+        "[Fonts]",
+        f'general="{ui}"',
+        f'fixed="{mono}"',
     ]) + "\n"

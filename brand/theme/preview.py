@@ -128,7 +128,6 @@ code {{ font-family: var(--font-mono); font-size: .82em; color: var(--muted); }}
     display: flex; flex-direction: column; justify-content: space-between;
     width: 92px; height: 56px; padding: 6px; border-radius: 8px;
     border: 1px solid var(--line); font-size: 11px; color: #f7fbfd;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
 }}
 .chip b {{ font-weight: 600; }}
 .type-row {{
