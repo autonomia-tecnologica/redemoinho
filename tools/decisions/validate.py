@@ -36,6 +36,8 @@ STRENGTHS = {"hard", "soft", None}
 SCOPES = {"manifesto", "readme", "arch", "seguranca", "harness", "outro"}
 ID = re.compile(r"^[a-z0-9]+-\d{3}$")
 TOPIC = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+ARCH_OWNER = "arq-001"      # the only node allowed to cite the old Markdown contract
+ARCH_NAME = "ARCH.md"
 CAMADA = re.compile(r"^camada:[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINES = re.compile(r"^(\d+)-(\d+)$")
 
@@ -99,6 +101,11 @@ def load(data_dir: Path, root: Path = ROOT):
                 errors.append(f"{where}: fact/question não tem strength")
             if not str(row["text"]).strip():
                 errors.append(f"{where}: text vazio")
+            if row["id"] != ARCH_OWNER:
+                for field in ("text", "quote", "contradicts_hint"):
+                    value = row.get(field)
+                    if value and ARCH_NAME in str(value):
+                        errors.append(f"{where}: só {ARCH_OWNER} cita {ARCH_NAME} ({field})")
             if row["parent"] is not None and not ID.match(str(row["parent"])):
                 errors.append(f"{where}: parent inválido {row['parent']!r}")
             if row["enforced_by"] is not None and not str(row["enforced_by"]).strip():
