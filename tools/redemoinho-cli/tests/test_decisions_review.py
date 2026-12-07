@@ -121,7 +121,7 @@ class ViewTest(StateFixture):
         self.assertEqual(numbers["todo"], 1)
 
     def test_plain_text_names_the_filter_and_the_review_state(self):
-        self.write([record("arq-001", text="O ARCH.md é o contrato.")])
+        self.write([record("arq-001", text="O contrato do repositório é o estado canônico.")])
         found = self.load()
         pending = view.plain(found, "pending")
         self.assertIn("arq-001", pending)

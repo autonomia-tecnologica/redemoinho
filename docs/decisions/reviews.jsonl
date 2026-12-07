@@ -1,0 +1,20 @@
+{"decision": "arch-001", "fingerprint": "2a49f62c530ede00b8f9baddb86b03901fd73643cd94b6d099127ebec647dffd", "note": null, "verdict": "approved"}
+{"decision": "arch-005", "fingerprint": "9da68c6f39cd7628d62ec6c1a1562f1bf506a0bfa0b77f818ffbd4363b94f504", "note": "De novo falando de ARCH.md. soh o arq-001 vai ter ARCH.md. preciso de revamp geral aq", "verdict": "rejected"}
+{"decision": "arch-001", "fingerprint": "2a49f62c530ede00b8f9baddb86b03901fd73643cd94b6d099127ebec647dffd", "note": null, "verdict": "approved"}
+{"decision": "arch-002", "fingerprint": "3239c0c85582d5b5f97dc2d8b4dd639aaf68d934e1c96fc6239f15a11a9857e8", "note": null, "verdict": "approved"}
+{"decision": "arch-003", "fingerprint": "9ae504d837a9fd0832876d1dcc65ad0793889e7049b97205c6a8d294897101ff", "note": null, "verdict": "approved"}
+{"decision": "arch-004", "fingerprint": "cf76950388fd126cbca255dffb97487a9a795e817b17f34d6e49863ac0c76386", "note": null, "verdict": "approved"}
+{"decision": "arch-005", "fingerprint": "16746860246d3ff1c09900dbd211d633210d70436abf726ed4be23791018cd26", "note": null, "verdict": "approved"}
+{"decision": "arch-006", "fingerprint": "78203b12f8b250f49772b1a3588668e5b92ed3207d67ea221952f63a2b4117d6", "note": "não só residencial. é uma rede de pequeno porte. só isso.", "verdict": "rejected"}
+{"decision": "arq-007", "fingerprint": "4801f93f437f0a72f29aada7262665d9866119e193722a7d00726aaf8a13ad0c", "note": null, "verdict": "approved"}
+{"decision": "arq-007", "fingerprint": "4801f93f437f0a72f29aada7262665d9866119e193722a7d00726aaf8a13ad0c", "note": "isso é implícito. se tá no github não precisa falar. esse item pode ser removido.", "verdict": "rejected"}
+{"decision": "arch-008", "fingerprint": "593f40519cc5317c378ae19a516be61ff204c9df1ceb7851aabec67bfddcc6cc", "note": "aqui é para falar que nenhum dado é publicado. todo dado individual relacionado ao redemoinho é guardado na pasta instance", "verdict": "rejected"}
+{"decision": "arch-009", "fingerprint": "c473bcd09b1bde326b465b2b5bfbf0eea5e6f2a43227f64e41df8899f6a70053", "note": null, "verdict": "approved"}
+{"decision": "arch-010", "fingerprint": "4206716f50d8a451c97a4c037eb2382a16da65575d14de51f521c4c33d1ea90c", "note": null, "verdict": "approved"}
+{"decision": "arch-011", "fingerprint": "ca8f7e8086d0ad1d46d0c5920c81f2ab54e41e9f3b61d0bf1a6ad2f0c9f4e611", "note": null, "verdict": "approved"}
+{"decision": "arch-012", "fingerprint": "cdce110c0440a24bb4c5d42a73593c19316096a4a71d549c24f6b2eb397087af", "note": null, "verdict": "approved"}
+{"decision": "arch-013", "fingerprint": "57f0595f2922208d6ba6467cd0396420c584b5fcd88b499eb626cadb12d94331", "note": "É para falar apenas que a proteção está na chave e não no código. Não precisa falar de coação física. Isso tá na modelagem de ameaças e fica redudante.", "verdict": "rejected"}
+{"decision": "arq-014", "fingerprint": "d99b63f741f292cd04eba7b7647d4e8c97309754b59711e249c6c1bc466ee971", "note": "Nada a ver esse item. Primeiro que dono não existe. Pode remover", "verdict": "rejected"}
+{"decision": "arch-015", "fingerprint": "b8d90a2d3cc242871d659dde2edcbb44a132929f93253b2552214481fb1a98d0", "note": "Repos é uma decisão minha. nada fala de Repos. qualquer lugar que fala da pasta redemoinho, fala como uma pasta clonada em algum lugar, tanto faz onde.", "verdict": "rejected"}
+{"decision": "arch-094", "fingerprint": "bfb38a29d74d3cbe3cd905d29f0d4c422f26b13a80b2035bd51ddfa6090bc0c5", "note": null, "verdict": "approved"}
+{"decision": "arch-094", "fingerprint": "bfb38a29d74d3cbe3cd905d29f0d4c422f26b13a80b2035bd51ddfa6090bc0c5", "note": null, "verdict": "approved"}

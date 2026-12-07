@@ -32,7 +32,26 @@ class DecisionRecords(unittest.TestCase):
             for line in lines:
                 json.loads(line)
             nodes += len(lines)
-        self.assertGreaterEqual(nodes, 1000, "decision extraction shrank unexpectedly")
+        self.assertGreaterEqual(nodes, 400, "o estado ativo encolheu além do esperado")
+
+    def test_active_state_stays_lean(self):
+        reviews = ROOT / "docs" / "decisions" / "reviews.jsonl"
+        reviewed = set()
+        if reviews.is_file():
+            for line in reviews.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    reviewed.add(json.loads(line)["decision"])
+        nodes = 0
+        for path in sorted(DATA.glob("*.jsonl")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                nodes += 1
+                if row["kind"] in ("fact", "question") and not row["enforced_by"]:
+                    self.assertIn(row["id"], reviewed,
+                                  f"{row['id']} é {row['kind']} sem freio; arquive ou revise")
+        self.assertLessEqual(nodes, 700, "o estado ativo passou de 700; arquive o que não é decisão")
 
     def test_only_the_contract_node_cites_the_old_markdown_file(self):
         for path in sorted(DATA.glob("*.jsonl")):
@@ -40,7 +59,7 @@ class DecisionRecords(unittest.TestCase):
                 if not line.strip():
                     continue
                 row = json.loads(line)
-                if row["id"] == "arq-001":
+                if row["id"] == "arch-001":
                     continue
                 for field in ("text", "quote", "contradicts_hint"):
                     self.assertNotIn("ARCH.md", row.get(field) or "",
