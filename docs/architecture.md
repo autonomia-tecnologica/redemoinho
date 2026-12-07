@@ -44,9 +44,9 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    prevalece o registro e corrigem-se as projeções e a implementação.
 5. **A proteção está na chave, não no código** (princípio de Kerckhoffs, item 3 do `MANIFESTO.md`).
    Como o estado inteiro é público, o sistema precisa continuar seguro mesmo que todos conheçam
-   como ele funciona; a arquitetura aberta serve para medir o risco contra o modelo de ameaça, não
-   para fechar o funcionamento. A segurança depende de autenticação e autorização correta no acesso
-   à informação, com chaves, senhas e frases-senha fora do repo. O dono assume o risco de expor a definição da própria rede. Coação física
+   como ele funciona; a arquitetura aberta serve para medir o risco contra o modelo de ameaça. A
+   segurança depende de autenticação e autorização correta no acesso à informação, com chaves,
+   senhas e frases-senha fora do repo. O dono assume o risco de expor a definição da própria rede. Coação física
    contra o dono não faz parte do modelo de ameaça. O mapa do que só o dono sabe ou tem, com a
    recuperação de cada item, está no [`SECURITY.md`](../SECURITY.md) (seção "A proteção está na chave").
 6. **Tudo integrado e sabido.** O dono usa a tecnologia a partir desta pasta e precisa saber onde
