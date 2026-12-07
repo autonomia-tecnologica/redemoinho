@@ -531,10 +531,10 @@ Arquivo de variáveis com segredo de um stack (`~/.config/<stack>/.env`), passad
 
 Aprofundar: [`../README.md`](../README.md), seção "Segurança".
 
-### Chave de deploy
+### Clone do NAS
 
-Chave SSH só de leitura que o NAS usa para puxar o repo público (`/home/nas/.ssh/redemoinho_deploy`). Ela
-fica fora do repo, e o deploy é feito no desktop com `python3 ansible/scripts/nas/deploy.py --apply`.
+O `/srv/redemoinho` é um clone HTTPS do repo público. Como o repo é público, não usa chave de
+deploy; o deploy do dia a dia é `redemoinho deploy nas`.
 
 Aprofundar: [`ansible/nas.md`](ansible/nas.md).
 

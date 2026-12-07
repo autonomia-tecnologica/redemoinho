@@ -226,11 +226,9 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.repo("core").path, "/srv/redemoinho")
         self.assertEqual(
             manifest.repo("core").remote,
-            "git@github.com:org-exemplo/redemoinho.git",
+            "https://github.com/org-exemplo/redemoinho.git",
         )
-        self.assertEqual(
-            manifest.repo("core").ssh_key, "/home/nas/.ssh/redemoinho_deploy"
-        )
+        self.assertIsNone(manifest.repo("core").ssh_key)
         self.assertEqual(
             manifest.repo("media").remote,
             "/CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git",

@@ -9,7 +9,7 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 único de IDE) está em [`../linux-ide.md`](../linux-ide.md).
 
 > **Onde esta pasta mora:** em `~/Repos/redemoinho/dotfiles/`, versionada no repo
-> `redemoinho` (o remote de produção é o repo público no GitHub; o NAS puxa por deploy key).
+> `redemoinho` (o remote de produção é o repo público no GitHub; o NAS puxa por HTTPS público).
 > O histórico de onde ela já morou é o do git.
 >
 > O versionamento é o do repo `redemoinho`; o checkout é a pasta primária do ambiente.

@@ -13,9 +13,8 @@
 # `remote: null` significa "bare ainda não decidido/criado": o check acusa o repo pendente
 # e o apply aborta no preflight, antes de escrever em qualquer repo.
 #
-# `remote` aceita caminho absoluto no NAS (bare local) ou URL git (`git@host:org/repo.git`,
-# `ssh://`, `https://`). Com URL, `ssh_key` (caminho absoluto no NAS) manda o deploy fixar
-# `core.sshCommand` no clone: a chave privada fica fora do repo e nunca entra no manifesto.
+# `remote` aceita caminho absoluto no NAS (bare local) ou URL git. O repo público é público,
+# então o clone do NAS usa HTTPS anônimo, sem deploy key e sem `core.sshCommand`.
 version: 1
 ssh: nas
 
@@ -23,8 +22,7 @@ repos:
   - name: core
     local: .
     path: /srv/redemoinho
-    remote: git@github.com:org-exemplo/redemoinho.git
-    ssh_key: /home/nas/.ssh/redemoinho_deploy
+    remote: https://github.com/org-exemplo/redemoinho.git
     branch: main
     owner: nas
     group: nas

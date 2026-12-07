@@ -96,8 +96,8 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
 - Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o caminho principal, e
   `redemoinho deploy <host> --check` mostra o que muda antes de aplicar. `ansible/scripts/nas/deploy.py`,
   `ansible/scripts/vps/deploy.sh` e os `deploy_runner.py` são legado até uma fatia própria apagá-los.
-- Depois da migração, o NAS puxa do repo público por deploy key só de leitura
-  (`/home/nas/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`; o legado
+- Depois da migração, o NAS puxa do repo público por HTTPS anônimo, sem deploy key, sem bare e sem
+  hook `post-receive`; o legado
   `python3 ansible/scripts/nas/deploy.py --apply`, no desktop, faz o `pull --ff-only` e instala só o que
   difere. A sequência de aplicação e o ponto de volta estão em
   [`docs/ansible/nas.md`](docs/ansible/nas.md).

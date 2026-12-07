@@ -35,7 +35,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | tag | o que faz |
 |---|---|
 | `packages` | pacotes apt do manifesto (`package_manager: apt`, `packages`) |
-| `repos` | clona se faltar, recusa clone sujo, avança só com `pull --ff-only`; fixa `core.sshCommand` da deploy key |
+| `repos` | clona por HTTPS, recusa clone sujo, avança só com `pull --ff-only`; remove `core.sshCommand` antigo |
 | `units` | units systemd (cópia ou link para o clone), `daemon-reload`, enable/start, restart só do que mudou |
 | `dropins` | drop-ins; só reinicia o serviço pai com `restart: true` e `restart_target` |
 | `files` | cópias do clone do host (root:root em `system`) e os arquivos gerados do `redemoinho.conf` (`nas-dns-ll.env`, `cups.env`, `nftables-lan.nft`, `watch-vps/site.env`); o `--diff` não mostra o conteúdo |
@@ -112,7 +112,7 @@ por isso `remote: null` no manifesto; o `--apply` aborta antes de qualquer escri
 remote não existir (preflight de todos os repos). Decisão do <usuario>: nome do bare antes de clonar
 em produção. O clone da instância (`redemoinho-instancia.git`) já existe e está no manifesto.
 
-O `core` (`/srv/redemoinho`) já declara o repo público e a deploy key no manifesto; enquanto
+O `core` (`/srv/redemoinho`) já declara o repo público por HTTPS no manifesto; enquanto
 a aplicação no NAS não for feita, o bare antigo ainda é o que atualiza produção. A ordem e o ponto de
 volta estão em [Remote git do redemoinho](#remote-git-do-redemoinho-item-273-01122026).
 
@@ -172,23 +172,23 @@ O `ansible/scripts/nas/deploy.py` é legado e continua servindo de conferência 
 | `/etc/fstab`, linha do `~` | (sem arquivo; a linha é esta) | `<uuid-disco> ~ ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
 | `/etc/crypttab`, linha `nvme_crypt` do NVMe | `ansible/files/nas/etc/crypttab` | depois do LUKS2 criado, trocar o placeholder pelo UUID real e `sudo install -m 0600 -o root -g root ansible/files/nas/etc/crypttab /etc/crypttab`; `sudo update-initramfs -u -k all` | não (template: o UUID é da máquina) |
 
-Hoje o `/etc/crypttab` do NAS está vazio: o NVMe ainda não chegou e o HD de backup (LUKS) não abre no boot,
-porque a senha é digitada à mão por `backup-mount`. O espelho `ansible/files/nas/etc/crypttab` já traz a linha do NVMe
-para quando ele chegar; o desenho e o runbook estão em [Cifra do NVMe](#cifra-do-nvme-item-293-02122026). As
-demais linhas do fstab são da instalação (raiz, `/boot/efi`, `/srv`, `/var`, swap).
+O `/etc/crypttab` do NAS tem a linha `nvme_crypt` do NVMe. O HD de backup (LUKS) continua fora dele de
+propósito: a senha é digitada à mão por `backup-mount` a cada boot. O desenho e o runbook estão em
+[Cifra do NVMe](#cifra-do-nvme-item-293-02122026). O `fstab` do sistema novo usa UUID do NVMe e dos discos de
+dados, com `/srv/Torrents` como bind de `/mnt/Torrents/Torrents`; `/var` e `/srv` viraram diretórios do LV `system`.
 
 ## Cifra do NVMe
 
-Decisão do arquiteto: quando o NVMe chegar, o disco inteiro é cifrado. O LUKS2 cobre o sistema e a
-`protegida`, com LVM dentro; o `/boot` fica em claro, porque o GRUB não abre LUKS2 com Argon2id. O destravamento
-é a senha digitada no console do KVM-over-IP (HDMI + teclado USB HID na tailnet), não uma senha de rede.
-Tang/Clevis saiu do plano. O liga-sozinho depois de queda deixa de valer: o boot para no prompt até alguém
-digitar. O HD de backup continua com a senha à mão por `backup-mount` e não entra no `crypttab`.
+Decisão do arquiteto: o disco inteiro é cifrado. O LUKS2 cobre o sistema e a `protected`, com LVM dentro; o
+`/boot` fica em claro, porque o GRUB não abre LUKS2 com Argon2id. O destravamento é a senha digitada no
+console do NAS (físico hoje; no KVM-over-IP, HDMI + teclado USB HID na tailnet, quando ele existir), não uma
+senha de rede. Tang/Clevis saiu do plano. O liga-sozinho depois de queda deixa de valer: o boot para no prompt
+até alguém digitar. O HD de backup continua com a senha à mão por `backup-mount` e não entra no `crypttab`.
 
-Estado: o NVMe ainda não chegou e o Debian roda no disco A (500 GB), sem cifra. Nada aqui é
-aplicado pela sessão; o runbook é para o <usuario>, com o KVM ligado no nobreak e testado antes. Os comandos
-destrutivos (`sgdisk --zap-all`, `luksFormat`, `mkfs.ext4`) só rodam depois de backup e com o disco certo
-confirmado por `lsblk`.
+Estado: o NVMe de 256 GB já está em uso (`nvme0n1`, `TME38MB256`) e o Debian foi copiado do disco A por
+`rsync` + `chroot` + GRUB, sem reinstalação. O disco A segue intacto como rollback até a validação completa.
+Os comandos destrutivos (`sgdisk --zap-all`, `luksFormat`, `mkfs.ext4`) só rodam depois de backup e com o disco
+certo confirmado por `lsblk`.
 
 ### Desenho
 
@@ -196,16 +196,16 @@ confirmado por `lsblk`.
 |---|---|---|
 | Tabela do NVMe | GPT: `p1` 1 GiB ESP (vfat), `p2` 2 GiB `/boot` (ext4, em claro), `p3` o resto | firmware e GRUB leem kernel e initrd sem abrir LUKS; o initramfs abre o resto |
 | Cifra | LUKS2 com Argon2id em `p3`, label e mapper `nvme_crypt` | padrão do `cryptsetup`; a senha é digitada, nunca gravada |
-| LVM | VG `nas`, LV `sistema` (ext4, `/`) e LV `protegida` (ext4, `/mnt/Protegida`) | ajustar tamanho sem refazer partição; `protegida` separa Radicale, banco e miniaturas do Photos |
+| LVM | VG `nas`, LV `system` (ext4, 80 GiB, `/`) e LV `protected` (ext4, o resto, `/mnt/Protected`) | ajustar tamanho sem refazer partição; `protected` separa Radicale, banco e miniaturas do Photos |
 | Initramfs | `cryptsetup-initramfs` e a opção `initramfs` na linha do `crypttab` | o hook abre o LUKS antes do root; no Debian 13 a opção explícita garante a inclusão |
-| Destrave | senha no console do KVM | sem senha de rede; o KVM fica só na tailnet e no nobreak |
+| Destrave | senha no console físico (KVM-over-IP quando existir) | sem senha de rede; o KVM fica só na tailnet e no nobreak |
 | Recuperação | segunda passphrase no slot 1, fora do NAS; header backup no HD de backup | abre o disco se a senha principal se perder; nada disso fica no repo |
 
 | `crypttab` | `/dev/mapper` | LVM | `fstab` |
 |---|---|---|---|
 | `nvme_crypt UUID=...` | `/dev/mapper/nvme_crypt` | é o PV do VG `nas`, não monta direto | nenhuma linha |
-| | | `/dev/nas/sistema` | `/` |
-| | | `/dev/nas/protegida` | `/mnt/Protegida` |
+| | | `/dev/nas/system` | `/` |
+| | | `/dev/nas/protected` | `/mnt/Protected` |
 
 ### a) Partição e LUKS2
 
@@ -230,8 +230,9 @@ sudo cryptsetup isLuks /dev/nvme0n1p3 ||
 
 ### b) LVM dentro do LUKS
 
-O `sistema` recebe o Debian inteiro (inclusive Docker e `/srv`); a `protegida` recebe os dados que não podem
-ficar na mídia sem cifra. O tamanho de 250 GiB do `sistema` serve para NVMe de 500 GB; ajuste antes de criar.
+O `system` recebe o Debian inteiro (inclusive Docker e `/srv`); o `protected` recebe os dados sensíveis dos
+serviços. No NVMe de 256 GB, o `system` ficou com 80 GiB (≈62 GiB livres) e o `protected` com o resto (≈155 GiB).
+O disco de dados (`/srv/Torrents`) não entra aqui: ele fica no `sda5`.
 
 ```sh
 sudo cryptsetup status nvme_crypt >/dev/null 2>&1 ||
@@ -240,14 +241,14 @@ sudo pvs /dev/mapper/nvme_crypt >/dev/null 2>&1 ||
   sudo pvcreate /dev/mapper/nvme_crypt
 sudo vgs nas >/dev/null 2>&1 ||
   sudo vgcreate nas /dev/mapper/nvme_crypt
-sudo lvs nas/sistema >/dev/null 2>&1 ||
-  sudo lvcreate -L 250G -n sistema nas
-sudo lvs nas/protegida >/dev/null 2>&1 ||
-  sudo lvcreate -l 100%FREE -n protegida nas
-sudo blkid /dev/nas/sistema >/dev/null 2>&1 ||
-  sudo mkfs.ext4 -L sistema /dev/nas/sistema
-sudo blkid /dev/nas/protegida >/dev/null 2>&1 ||
-  sudo mkfs.ext4 -L protegida /dev/nas/protegida
+sudo lvs nas/system >/dev/null 2>&1 ||
+  sudo lvcreate -L 80G -n system nas
+sudo lvs nas/protected >/dev/null 2>&1 ||
+  sudo lvcreate -l 100%FREE -n protected nas
+sudo blkid /dev/nas/system >/dev/null 2>&1 ||
+  sudo mkfs.ext4 -L system /dev/nas/system
+sudo blkid /dev/nas/protected >/dev/null 2>&1 ||
+  sudo mkfs.ext4 -L protected /dev/nas/protected
 ```
 
 ### c) Initramfs e `crypttab`
@@ -274,25 +275,29 @@ binário no initramfs, e `KEYFILE_PATTERN` só serve para incluir keyfile, que n
 
 ### d) Migração do disco A (rsync, chroot e GRUB)
 
-Faça com um Debian live (ou o instalador em modo rescue), o disco A intacto e o NVMe recém-criado. O rsync não
-usa `-x` de propósito: `/srv` e `/var` do disco A são partições separadas e precisam ser copiadas; os discos de
-dados e os sistemas de arquivos virtuais ficam de fora por `--exclude`.
+A cópia foi feita do próprio sistema em uso, sem live USB: parar o Docker e os timers, montar os destinos e
+copiar com o disco A ainda no ar. O rsync não usa `-x` de propósito: `/srv` e `/var` do disco A são partições
+separadas e precisam ser copiadas; os discos de dados e os sistemas de arquivos virtuais ficam de fora por
+`--exclude`. O `/srv/Torrents` não é copiado porque continua no `sda5`.
 
 ```sh
-OLD=/mnt/old
 NEW=/mnt/new
-sudo mkdir -p "$OLD" "$NEW" "$NEW/boot" "$NEW/boot/efi"
-sudo mount /dev/disk/by-label/<raiz-do-disco-A> "$OLD"   # veja `lsblk -f` antes
-sudo mount /dev/nas/sistema "$NEW"
+sudo mkdir -p "$NEW" "$NEW/boot" "$NEW/boot/efi" "$NEW/mnt/Protected"
+sudo mount /dev/nas/system "$NEW"
 sudo mount /dev/nvme0n1p2 "$NEW/boot"
 sudo mount /dev/nvme0n1p1 "$NEW/boot/efi"
+sudo mount /dev/nas/protected "$NEW/mnt/Protected"
 
+sudo systemctl stop docker.socket docker
 sudo rsync -aHAX --numeric-ids --info=progress2 \
   --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/run --exclude=/tmp \
-  --exclude=~ --exclude=/mnt/Backup --exclude=/boot/efi \
-  "$OLD/" "$NEW/"
+  --exclude=/mnt --exclude=/boot/efi --exclude=/lost+found --exclude=/srv/Torrents \
+  / "$NEW/"
 sudo mkdir -p "$NEW/tmp" && sudo chmod 1777 "$NEW/tmp"
 ```
+
+`/swapfile` não é copiado do disco antigo: o swap novo é um arquivo no LV `system`, criado depois (veja o
+`fstab` abaixo).
 
 Entre no sistema novo e rode (c), o `fstab` e o GRUB:
 
@@ -301,18 +306,25 @@ for d in dev proc sys run; do sudo mount --rbind "/$d" "$NEW/$d"; done
 sudo chroot "$NEW" /bin/bash
 # dentro do chroot:
 #   1. rode os comandos de (c), inclusive o update-initramfs
-#   2. escreva o fstab com o UUID novo de /boot e da ESP
+#   2. escreva o fstab com os UUIDs do NVMe e dos discos de dados
+ROOT_UUID=$(blkid -s UUID -o value /dev/nas/system)
+PROT_UUID=$(blkid -s UUID -o value /dev/nas/protected)
 BOOT_UUID=$(blkid -s UUID -o value /dev/nvme0n1p2)
 ESP_UUID=$(blkid -s UUID -o value /dev/nvme0n1p1)
+MEDIA_UUID=$(blkid -s UUID -o value /dev/sdb1)
+TORRENTS_UUID=$(blkid -s UUID -o value /dev/sda5)
 cat > /etc/fstab <<EOF
-/dev/nas/sistema    /              ext4  defaults,noatime  0 1
-UUID=$BOOT_UUID     /boot          ext4  defaults,noatime  0 2
-UUID=$ESP_UUID      /boot/efi      vfat  umask=0077        0 2
-/dev/nas/protegida  /mnt/Protegida ext4  defaults,noatime  0 2
-/swapfile           none           swap  sw                0 0
+UUID=$ROOT_UUID     /                ext4  defaults,noatime  0 1
+UUID=$BOOT_UUID     /boot            ext4  defaults,noatime  0 2
+UUID=$ESP_UUID      /boot/efi        vfat  umask=0077        0 2
+UUID=$PROT_UUID     /mnt/Protected   ext4  defaults,noatime  0 2
+UUID=$MEDIA_UUID    /mnt/Media       ext4  defaults,noatime,nofail 0 2
+/mnt/Protected/Apps /mnt/Media/Apps  none  bind,x-systemd.requires=mnt-Media.mount,x-systemd.requires-mounts-for=/mnt/Protected,nofail 0 0
+UUID=$TORRENTS_UUID /mnt/Torrents    ext4  defaults,noatime,nofail 0 2
+/mnt/Torrents/Torrents /srv/Torrents none bind,x-systemd.requires-mounts-for=/mnt/Torrents 0 0
+/swapfile           none             swap  sw                0 0
 EOF
 [ -e /swapfile ] || { fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile; }
-swapon /swapfile 2>/dev/null || true
 apt-get install -y grub-efi-amd64
 grub-install --target=x86_64-efi --efi-directory=/boot/efi \
   --bootloader-id=debian --recheck /dev/nvme0n1
@@ -323,13 +335,17 @@ exit
 ```
 
 Desmonte e reinicie escolhendo o NVMe no firmware. Mantenha o disco A como está até o primeiro boot e alguns
-dias de uso; ele é o ponto de volta. Só depois ele vira a partição de fotos. O `/srv` e o `/var` antigos viram
-diretórios dentro do LV `sistema`, e o swap antigo vira o `/swapfile` (sem hibernação); não replique as linhas
-antigas do fstab.
+dias de uso; ele é o ponto de volta. O `sda5` (Torrents) não é apagado: ele entra como `/mnt/Torrents` e o bind
+em `/srv/Torrents`. O `/srv` e o `/var` antigos viram diretórios dentro do LV `system`, e o swap antigo vira o
+`/swapfile` de 8 GiB (sem hibernação); não replique as linhas antigas do fstab.
+
+O `APPS_ROOT` dos stacks continua `/mnt/Media/Apps`: o bind de `/mnt/Protected/Apps` por cima mantém os caminhos
+e os compose como estão e põe os dados dos serviços no LV cifrado. Se o `sdb` faltar, o bind não monta
+(`nofail`), mas os dados continuam em `/mnt/Protected/Apps` e voltam ao montar o disco.
 
 ```sh
 for d in dev proc sys run; do sudo umount -R "$NEW/$d"; done
-sudo umount "$NEW/boot/efi" "$NEW/boot" "$NEW" "$OLD"
+sudo umount "$NEW/boot/efi" "$NEW/boot" "$NEW"
 sudo cryptsetup close nvme_crypt
 ```
 
@@ -337,7 +353,7 @@ No primeiro boot, confira o que abriu:
 
 ```sh
 lsblk -f
-findmnt / /boot /boot/efi /mnt/Protegida
+findmnt / /boot /boot/efi /mnt/Protected /mnt/Media /mnt/Torrents /srv/Torrents
 sudo cryptsetup status nvme_crypt
 systemctl --failed
 ```
@@ -372,8 +388,9 @@ certo, nunca por chute.
 
 - O boot para no prompt do initramfs (`Please unlock disk nvme_crypt`) e espera a senha no console. Não há SSH,
   Tailscale, Docker, Caddy nem alerta do próprio NAS antes disso.
-- O KVM precisa estar ligado no mesmo nobreak do NAS e acessível pela tailnet, com HDMI e USB HID conectados.
-  Sem o KVM, uma queda de energia deixa o NAS parado mesmo com a energia de volta.
+- Enquanto não houver KVM, o console físico faz o destrave. Com o KVM, ele precisa estar ligado no mesmo nobreak
+  do NAS e acessível pela tailnet, com HDMI e USB HID conectados: sem o KVM, uma queda de energia deixa o NAS
+  parado mesmo com a energia de volta.
 - O liga-sozinho do BIOS pode continuar ligado: ele só leva o NAS até o prompt. O serviço não volta sozinho.
 - O HD de backup continua manual: depois do boot, `sudo backup-mount` pede a senha do HD. O Photos e o timer de
   backup esperam `/mnt/Backup` montado, como hoje.
@@ -430,86 +447,39 @@ Regras de implantação:
 
 ## Remote git do redemoinho
 
-`/srv/redemoinho` é um clone do repo público `git@github.com:org-exemplo/redemoinho.git`
-(branch `main`), por SSH com deploy key só de leitura. O deploy do dia a dia é `python3
-ansible/scripts/nas/deploy.py --apply` no desktop: ele exige o `origin` já migrado, mantém o `core.sshCommand`
-na chave e faz `pull --ff-only`, sem bare e sem hook `post-receive` no caminho. O bare antigo
-`~/Apps/git/redemoinho.git` não alimenta mais produção depois da migração e pode ser
-arquivado; até lá, ele segue como está para permitir a volta.
+`/srv/redemoinho` é um clone HTTPS do repo público
+`https://github.com/autonomia-tecnologica/redemoinho.git` (branch `main`). O repo é público,
+então não há deploy key: o clone lê por HTTPS anônimo e não tem `core.sshCommand`.
+
+O deploy do dia a dia é `redemoinho deploy nas` (Ansible). O `ansible/scripts/nas/deploy.py
+--apply` é legado e continua servindo de conferência. O clone do NAS precisa estar no `main`
+público; o checkout local é o histórico pré-rewrite e não empurra para ele.
 
 | No NAS | Fonte | Como instalar |
 |---|---|---|
-| `/srv/redemoinho` (clone, dono `nas`) | repo público | `python3 ansible/scripts/nas/deploy.py --apply`; `origin` = URL pública e `core.sshCommand` = `ssh -i /home/nas/.ssh/redemoinho_deploy -o IdentitiesOnly=yes` |
-| `~nas/.ssh/redemoinho_deploy` (privada, `0600`) e `.pub` | nenhuma (gerada no NAS) | do desktop: `ssh nas 'bash -s' < ansible/scripts/nas/bin/setup-deploy-key.sh` (roda como `nas`, sem sudo) |
-| `~nas/.ssh/known_hosts`, linha do `github.com` | nenhuma | `ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts`; conferir a fingerprint publicada pelo GitHub antes |
+| `/srv/redemoinho` (clone, dono `nas`) | repo público HTTPS | `redemoinho deploy nas` (ou `deploy.py --apply`); `origin` = URL HTTPS e sem `core.sshCommand` |
 
-Autenticação:
+### Migração única do bare antigo
 
-- A deploy key é ed25519, gerada no NAS pelo `setup-deploy-key.sh`; a privada fica só em
-  `~nas/.ssh/redemoinho_deploy` (`0600`) e a pública vai para GitHub > Settings > Deploy keys, **sem**
-  "Allow write access" (só leitura).
-- O repo guarda só o caminho da chave (`ssh_key` em `deploy.yaml`), nunca a chave. O `deploy.py`
-  mantém `core.sshCommand` no clone; um `git pull` manual em `/srv/redemoinho` usa a mesma chave sem
-  variável de ambiente.
-- O `known_hosts` do usuário `nas` precisa ter a chave do `github.com` antes do primeiro `pull`: o
-  `deploy.py` roda por `ssh` sem terminal, e host desconhecido falha em vez de perguntar.
-
-### Preparação e aplicação
-
-Esta fatia é preparatória: muda `instance/hosts/nas/deploy.yaml`, o `deploy.py`, os scripts de chave e migração,
-o `test-mirror.sh` e esta documentação. Nada no NAS é tocado por ela; o deploy antigo continua igual
-até a aplicação. A ordem abaixo assume que o `main` público já recebeu o snapshot sanitizado e contém este commit.
-
-A aplicação no NAS depende disto: o `main` público precisa estar atualizado com o histórico
-sanitizado. O checkout local é o histórico pré-rewrite (com `instance/dotfiles/secrets.enc.yaml` e dados reais)
-e não é empurrado para o repo público; quem publica o snapshot sanitizado é a publicação do snapshot sanitizado. Daqui em diante, o
-checkout local serve para rodar o `deploy.py` e mandar os scripts por stdin, não para push no público.
-
-No NAS, em quatro passos (o primeiro gera a chave, o segundo imprime a pública para o GitHub, o
-terceiro semeia o `known_hosts` e o quarto testa a leitura):
-
-```sh
-ssh nas 'bash -s' < ansible/scripts/nas/bin/setup-deploy-key.sh
-ssh nas cat ~/.ssh/redemoinho_deploy.pub
-ssh nas 'ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts'
-ssh nas 'GIT_SSH_COMMAND="ssh -i /home/nas/.ssh/redemoinho_deploy -o IdentitiesOnly=yes" git ls-remote git@github.com:org-exemplo/redemoinho.git main'
-```
-
-No desktop, migrar o clone e aplicar:
+Se o clone ainda aponta para o bare antigo:
 
 ```sh
 ssh nas 'bash -s' < ansible/scripts/nas/bin/migrate-public-remote.sh
-python3 ansible/scripts/nas/deploy.py --apply
 ssh nas git -C /srv/redemoinho remote -v
-bash ansible/scripts/nas/test-mirror.sh
+redemoinho deploy nas
 ```
 
-O `migrate-public-remote.sh` roda uma vez: exige o clone limpo e no `main`, confere a deploy key,
-busca o `main` público e faz `reset --hard` para ele (o histórico público foi reescrito, então não há
-fast-forward do clone antigo). Depois disso o `deploy.py --apply` é idempotente e só faz `pull
---ff-only`, como no dia a dia; enquanto o `origin` ainda for o bare, o `--apply` aborta no preflight e
-manda rodar a migração. Depois da migração, não empurre mais para `nas`: o bare antigo tem outro
-histórico e reverteria o clone. A atualização do repo público é do 256; o checkout local, que é o
-histórico pré-rewrite, não empurra para ele. Se a migração parar antes do `reset`, o clone segue no
-commit antigo e produção não cai; para voltar ao caminho antigo enquanto o bare existir:
+O `migrate-public-remote.sh` exige o clone limpo e no `main`, busca o `main` público por HTTPS e
+faz um `reset --hard` único (o histórico público foi reescrito, então não há fast-forward do
+clone antigo). Depois disso, `redemoinho deploy nas` é idempotente. O bare antigo
+`~/Apps/git/redemoinho.git` pode ser arquivado depois de `remote -v` e do teste de espelho; até
+lá, segue para permitir a volta.
+
+Para voltar ao caminho antigo enquanto o bare existir:
 
 ```sh
 ssh nas 'git -C /srv/redemoinho remote set-url origin ~/Apps/git/redemoinho.git && git -C /srv/redemoinho config --unset core.sshCommand'
 ```
-
-Só depois de `remote -v` e `test-mirror.sh` limpos, o bare antigo pode ser arquivado (decisão do
-<usuario>; ele contém dado pessoal e o backup em B2 segue a política do `services/backup`):
-
-```sh
-ssh nas 'mv ~/Apps/git/redemoinho.git ~/Apps/git/redemoinho.git.arquivado'
-```
-
-Depois do arquivamento, o remote `nas` do checkout do desktop não serve mais para push; a atualização
-do repo público é do 256 e o deploy continua por `deploy.py --apply`. O checkout local, que é o
-histórico pré-rewrite, não empurra para o público.
-
-Backup do bare: `services/backup/bin/backup-git.sh` (HD e B2); arquivar o bare é decisão do <usuario> e
-inclui decidir o que fazer com a cópia no B2.
 
 ## Stacks Docker Compose
 
@@ -680,8 +650,8 @@ drop-ins, symlinks e stacks. O `test-mirror.sh` continua como conferência hist�
 instalados fora do manifesto.
 
 `bash ansible/scripts/nas/test-mirror.sh` (da raiz do repo). Compara os pares (NAS × repo) por `ssh nas` +
-`sudo cat` + `cmp` e confere o clone: commit, limpeza, `origin` no repo público e `core.sshCommand` da
-deploy key. Só imprime caminhos e veredito. Sai com 1 se algo difere.
+`sudo cat` + `cmp` e confere o clone: commit, limpeza e `origin` no repo público HTTPS. Só imprime
+caminhos e veredito. Sai com 1 se algo difere.
 
 , o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `nas` e,
 como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present”. Para rodar, libere `sudo cat` só na hora
@@ -689,7 +659,7 @@ como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present�
 
 O que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
 o clone do NAS está no mesmo commit que o HEAD local e sem mudança local; confere também que ele
-puxa do repo público e que o `core.sshCommand` aponta para a deploy key. Os pares são só o que está instalado fora do
+puxa do repo público por HTTPS. Os pares são só o que está instalado fora do
 clone (`/etc`, `/usr/local`, units do usuário `nas`, `.stignore` da Biblioteca); o hook `post-receive` saiu da lista
 junto com o bare antigo.
 

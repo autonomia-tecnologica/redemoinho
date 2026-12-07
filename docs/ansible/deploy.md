@@ -48,7 +48,7 @@ stacks:    [...]      # docker compose; up: false = só declarado
 packages:  [...]      # nome ou {name, optional}
 ```
 
-- Segredo nunca entra no manifesto: `env_file`, `ssh_key` e afins carregam só o caminho (ex.:
+- Segredo nunca entra no manifesto: `env_file`, caminhos de segredo e afins carregam só o caminho (ex.:
   `~/.config/beszel/.env`).
 - `repo` aponta o clone no host (`core`, `extras`, `instance`, `media`); `source` é relativo a esse
   clone. O valor real de um arquivo público entra por variável ou pelo `site.env` gerado do
