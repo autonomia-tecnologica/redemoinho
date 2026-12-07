@@ -49,7 +49,7 @@ class DevelopmentStandard(unittest.TestCase):
             for line in lines
             if line.strip() and not line.lstrip().startswith("#")
         }
-        self.assertEqual(tools, {"ruff", "mypy", "shellcheck"})
+        self.assertEqual(tools, {"ruff", "mypy", "shellcheck", "aspell", "aspell-en"})
 
     def test_every_dependency_says_what_it_is_for(self):
         """Owner's rule: external code enters only approved and declared with its purpose, so every

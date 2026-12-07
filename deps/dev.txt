@@ -17,4 +17,5 @@ mypy
 shellcheck
 # Dicionário inglês usado pelo teste de ortografia dos nomes Markdown.
 aspell
+# Dicionário en do aspell (o teste pede --lang=en).
 aspell-en
