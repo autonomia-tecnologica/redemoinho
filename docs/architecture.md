@@ -20,7 +20,7 @@ executar, apontando a seção e a decisão em conflito. Conflito não se resolve
 
 A regra mais importante do repositório. O resto deste arquivo deriva dela.
 
-1. **O repositório é o estado da rede.** Ele descreve a rede residencial inteira: máquinas,
+1. **O repositório é o estado da rede.** Ele descreve a rede de pequeno porte inteira: máquinas,
    hardware, regras, lógica, travas de segurança, configuração de sistema operacional, ferramentas,
    apps, regras de IA, configuração e firmware dos aparelhos da rede (sem tratar marca) e identidade
    visual. A máquina é só o
@@ -28,7 +28,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    pessoa mudar à mão na máquina pode se perder na próxima aplicação, e isso é esperado.
 2. **Tudo que define o estado é público**, inclusive o código administrativo que usa `sudo` ou
    root: não dá para publicar o estado da rede sem publicar o código que o aplica. A única coisa que
-   não entra no repo público é o **dado do dono**: dado pessoal, chave, senha e segredo, e os valores
+   não entra no repo público é o **dado individual**: dado pessoal, chave, senha e segredo, e os valores
    da casa (IP, usuário, UUID de disco, domínio, impressora e afins). Esse dado mora na instância
    (`instance/`, privada): os valores em `instance/redemoinho.conf` e os segredos cifrados em
    `instance/dotfiles/secrets.enc.yaml`. O código público lê esses valores; nunca os traz escritos.
@@ -207,7 +207,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 
 - O repo público é o estado da rede por padrão (ver Princípio): toda definição entra nele, inclusive
   script administrativo com `sudo` ou root, unit de sistema, arquivo de `/etc`, cloud-init e role do
-  Ansible. O que muda de uma casa para outra (o dado do dono) não entra: vira variável lida da
+  Ansible. O que muda de uma casa para outra (o dado individual) não entra: vira variável lida da
   instância.
 - O deploy executa somente arquivos públicos versionados. `instance/` fornece inventário, host_vars, valores e segredos; esses dados chegam ao código público por variáveis de ambiente ou parâmetros explícitos. Nenhum arquivo executável ou configuração da instância pode sobrescrever o público.
 - A instância guarda **só valor**, num arquivo unificado: `instance/redemoinho.conf` (valores da casa,
@@ -218,7 +218,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   `redemoinho.conf`; o `.env` do host com segredo nunca é sobrescrito. A exceção temporária (o que ainda
   espera migração) está nomeada em `tests/test_instance_variables.py` e só encolhe.
 - A instância (`instance/`) fica fora do git do público (`.gitignore`) e tem repo próprio no NAS
-  (`redemoinho-instancia.git`). Nela fica só o dado do dono: o cofre cifrado, os valores da casa, o
+  (`redemoinho-instancia.git`). Nela fica só o dado individual: o cofre cifrado, os valores da casa, o
   dado pessoal e o inventário das máquinas; os repos e scripts próprios da pessoa também moram lá.
   Config de tema e de app não é dado pessoal e mora no público.
 - Playbooks e lógica de provedor de nuvem (cloud-init, bootstrap da VPS) são definição e ficam no
