@@ -13,7 +13,7 @@ set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$here/../bin/hardlink-check.sh"
-readme="$here/../../../docs/ansible/files/nas.md"
+readme="$here/../../../../docs/ansible/nas.md"
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}"
 mkdir -p "$cache" || exit 1

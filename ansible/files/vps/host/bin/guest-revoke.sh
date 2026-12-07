@@ -22,7 +22,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../ansible/files/vps/host/bin
 vps="$(cd "$here/../.." && pwd)"                     # .../ansible/files/vps
-repo="$(cd "$here/../../../.." && pwd)"                  # raiz do checkout
+repo="$(cd "$here/../../../../.." && pwd)"               # raiz do checkout
+scripts="$(cd "$here/../../../../scripts/vps" && pwd)"  # .../ansible/scripts/vps
 
 DOMAIN="${VPN_DOMAIN:-example.test}"
 SECRETS="${SECRETS:-$repo/instance/dotfiles/secrets.enc.yaml}"
@@ -33,8 +34,8 @@ VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
 POLICY_OUT="${POLICY_OUT:-$vps/host/headscale/policy.hujson}"
 VPS_SSH="${VPS_SSH:-deploy@vps.$DOMAIN}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
-GUESTS_PY="$vps/scripts/guests.py"
-RENDER_PY="$vps/scripts/render.py"
+GUESTS_PY="$scripts/guests.py"
+RENDER_PY="$scripts/render.py"
 
 die() { echo "guest-revoke: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
