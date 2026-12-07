@@ -32,7 +32,6 @@ O prefixo do id é a origem do registro, não uma regra de conflito. O `topic` �
 | `root.jsonl` | `root-` | projeções do `MANIFESTO.md` e do `README.md` |
 | `rules.jsonl` | `rule-` | regras operacionais extraídas do `HARNESS.md` |
 | `brand.jsonl` | `brand-` | identidade visual |
-| `decisions.jsonl` | `dec-` | decisões narrativas antigas |
 
 ## Estado enxuto
 
