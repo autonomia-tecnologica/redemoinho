@@ -97,9 +97,8 @@ class ManifestTests(unittest.TestCase):
     def test_new_documents_are_included(self):
         included = {entry["path"] for entry in MANIFEST["includes"]}
         for rel in (
-            "docs/brand/RULES.md",
-            "docs/brand/AGENTS.md",
-            "docs/brand/ICONS.md",
+            "docs/brand/rules.md",
+            "docs/brand/icons.md",
             "brand/manifest.json",
             "brand/desktop",
             "docs/brand/desktop/symbolic.md",
@@ -111,6 +110,10 @@ class ManifestTests(unittest.TestCase):
             "brand/services/service_preview.py",
             "brand/desktop/make_icon_theme.py",
             "brand/Makefile",
+            "brand/identity",
+            "brand/identity/palette.json",
+            "brand/identity/typography",
+            "brand/identity/tests",
         ):
             self.assertIn(rel, included)
 

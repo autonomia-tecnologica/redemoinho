@@ -18,7 +18,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** app que não é nosso usa o logo oficial vetorial do próprio app, como ele publica.
   Não redesenhar, não traçar por cima, não recolorir, não trocar a forma.
-- **Hoje:** os 16 serviços estão classificados: 14 usam o logo oficial em
+- **Hoje:** os 15 serviços estão classificados: 13 usam o logo oficial em
   `brand/services/upstream/` (origem e licença no `manifest.json`) e
   Bazarr e LanguageTool seguem `pendente`, com placeholder nosso, por não publicarem logo vetorial.
 - **Cobrança:** `brand/desktop/icons.json` exige `upstream` e `license` em toda entrada de
@@ -27,7 +27,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R3. Cores: marca no nosso, original no de terceiro
 
-- **Regra:** o que é nosso usa a paleta da marca (navy, moon, steel, blue, glow, teal). O logo de
+- **Regra:** o que é nosso usa a paleta da marca: ícones e interface em navy, moon, steel, blue,
+  glow e teal; a marca própria em `identity/` usa o roxo e o azul de `palette.json`. O logo de
   terceiro mantém as cores oficiais; a unificação é a placa navy e a grade, não a recoloração.
 - **Hoje:** cumprido nos ícones próprios (só navy/moon), nos logos oficiais de
   `brand/services/upstream/` (cor original na placa navy) e no tema de ícones XDG (placa
@@ -98,7 +99,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** a identidade instala e roda embaixo de `$HOME`, sem `sudo`, `pkexec`, `doas`, unit de
   sistema ou escrita em `/etc` e `/usr`. Ler `/usr/share` para achar o ícone oficial é permitido;
-  escrever lá não é. Root é assunto da infra (`hosts/`, `services/`), que fica fora deste repo.
+  escrever lá não é. Root é assunto da infra (`ansible/`, `services/`), que fica fora deste repo.
 - **Hoje:** o tema XDG instala em `${XDG_DATA_HOME:-$HOME/.local/share}/icons`; o gerador só lê e
   escreve em `brand/dist/` e no destino do usuário.
 - **Cobrança:** `brand/lib/tests/test_userland.py` recusa `sudo`, `pkexec`, `doas` e destino `/etc` ou
@@ -163,23 +164,45 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R16. Tela principal mínima
 
-- **Regra:** a superfície principal (Herdr, desktop e launcher Android) mostra busca, estado e o
+- **Regra:** a superfície principal (desktop e launcher Android) mostra busca, estado e o
   essencial. O resto vive em plugin, menu, comando ou app drawer; não há painel, widget nem grade de
   ícones fixa na tela principal. O mínimo é escolha da pessoa.
-- **Hoje:** a regra vale para o Herdr, o desktop e o launcher Android; o estado aparece
+- **Hoje:** a regra vale para o desktop e o launcher Android; o estado aparece
   discreto, não como painel.
 - **Cobrança:** revisão da tela principal na fatia que a desenha; painel, widget ou grade fixa saem
   para plugin, menu, comando ou app drawer.
 
 ## R17. Marca reservada
 
-- **Regra:** o código é MIT e o conteúdo é CC BY 4.0; a marca (símbolo, ícones e nome Redemoinho) é
-  reservada ao dono, e o uso por terceiro exige autorização. As licenças do código e do conteúdo não
-  cobrem a marca.
-- **Hoje:** a regra vale para `brand/redemoinho.svg`, os ícones próprios e o nome; os logos de
-  terceiro seguem a licença de cada um, declarada no `manifest.json`.
+- **Regra:** o código é MIT e o conteúdo é CC BY 4.0; as marcas (símbolo, ícones, nomes Autonomia
+  Tecnológica e Redemoinho) são reservadas ao dono, e o uso por terceiro exige autorização. As
+  licenças do código e do conteúdo não cobrem as marcas.
+- **Hoje:** a regra vale para `brand/identity/`, `brand/redemoinho.svg`, os ícones próprios e os
+  nomes; os logos de terceiro seguem a licença de cada um, declarada no `manifest.json`.
 - **Cobrança:** leitura na publicação e revisão de asset novo; o teste de manifesto continua cobrando
   licença e origem de terceiro.
+
+## R18. Duas marcas próprias, uma construção
+
+- **Regra:** Autonomia Tecnológica e Redemoinho compartilham a construção de disco cheio, fita branca
+  contínua e palavra geométrica arredondada, e mudam só o matiz: roxo `#7C3AED` na AT e azul
+  `#2563EB` no Redemoinho. A assinatura principal é chapada e não usa o degradê da apresentação
+  antiga.
+- **Hoje:** cumprido em `brand/identity/`; cada marca tem `logo-horizontal.svg`,
+  `logo-horizontal-dark.svg`, `symbol.svg` e `favicon.svg`, e os geradores conferem byte a byte.
+- **Cobrança:** `brand/identity/tests/test_identity.py` cobra a fórmula do Redemoinho, o vetor
+  oficial da AT, a ausência de gradiente na versão plana e o contraste da paleta.
+
+## R19. Logo de terceiro só a autorizada
+
+- **Regra:** no status bar entram só as logos de terceiro autorizadas pelo dono: terminal, Firefox,
+  e-mail e pasta. Herdr não é mais suportado e não aparece na barra; Transmission não entra no
+  catálogo de ícones nem de serviços. Logo de app ou serviço continua sendo ícone de terceiro, não
+  identidade da marca.
+- **Hoje:** a Waybar tem os quatro módulos; `brand/desktop/icons.json` e `brand/manifest.json` não
+  listam Transmission; `brand/herdr/` não existe.
+- **Cobrança:** revisão da Waybar e os testes de manifesto e de tema; a lista de logos autorizadas
+  não cresce sem decisão do dono.
 
 ## O que está aberto
 

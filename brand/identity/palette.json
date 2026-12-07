@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "note": "Paleta das duas marcas próprias. O fundo escuro da interface continua em brand/tokens.json (Luna); este arquivo é a cor da marca, não o tema das telas.",
+  "brands": {
+    "autonomia": {
+      "name": "Autonomia Tecnológica",
+      "short": "AT",
+      "primary": "#7C3AED",
+      "primaryName": "Roxo",
+      "onPrimary": "#FFFFFF",
+      "onDark": "#C4B5FD",
+      "deep": "#4C1D95"
+    },
+    "redemoinho": {
+      "name": "Redemoinho",
+      "short": "RD",
+      "primary": "#2563EB",
+      "primaryName": "Azul",
+      "onPrimary": "#FFFFFF",
+      "onDark": "#93C5FD",
+      "deep": "#1E40AF"
+    }
+  },
+  "neutral": {
+    "ink": "#1A1A1A",
+    "paper": "#FFFFFF",
+    "gray": "#9CA3AF"
+  },
+  "relationship": "As duas cores têm a mesma saturação e luminosidade; o matiz muda (roxo 262°, azul 221°). O desenho é o mesmo: disco cheio, fita branca e palavra geométrica arredondada.",
+  "contrast": {
+    "purpleOnWhite": 5.7,
+    "blueOnWhite": 5.17,
+    "whiteOnPurple": 5.7,
+    "whiteOnBlue": 5.17
+  }
+}

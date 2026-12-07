@@ -24,8 +24,7 @@
     "custom/terminal",
     "custom/browser",
     "custom/email",
-    "custom/files",
-    "image#herdr"
+    "custom/files"
   ],
   "modules-right": [
     "custom/disk",
@@ -81,13 +80,6 @@
     "format": "󰉋",
     "tooltip": false,
     "on-click": "ghostty -e yazi"
-  },
-  "image#herdr": {
-    "path": "~/.config/waybar/herdr.svg",
-    "size": 19,
-    "cursor": false,
-    "tooltip": false,
-    "on-click": "~/.local/bin/ai-agent herdr"
   },
   "custom/disk": {
     "cursor": false,

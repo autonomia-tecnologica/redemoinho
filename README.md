@@ -20,13 +20,15 @@ para leitura humana.
 
 Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
 dado do dono fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
-de disco), que moram na instância privada (`instance/`). O mapa descritivo está em
+de disco), que moram na instância privada (`instance/`). A instância guarda só valor, num arquivo
+unificado (`instance/values.yaml`), mais o inventário e o manifesto do NAS; playbook, role, compose,
+unit e configuração são públicos e leem o valor de lá, nunca copiado. O mapa descritivo está em
 [`docs/architecture.md`](docs/architecture.md); as decisões canônicas estão no
 [registro JSONL](docs/decisions/readme.md).
 
 O checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de
-trabalho separada. `~/Repos` guarda só este checkout; os repos e scripts próprios da pessoa ficam em
-`instance/repos/` e `instance/scripts/`, e os documentos pessoais em `~/Documents/Biblioteca`, nunca aqui. Os
+trabalho separada. `~/Repos` guarda só este checkout; os repos e as ferramentas próprias da pessoa ficam em
+`instance/repos/` e `instance/tools/`, e os documentos pessoais em `~/Documents/Biblioteca`, nunca aqui. Os
 APKs instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), não em `~/Apps/`.
 
 ## Camadas
@@ -38,10 +40,10 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
 |---|---|---|
 | `apps/` | [`docs/apps/apps.md`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
 | `services/` | [`docs/services/services.md`](docs/services/services.md) | serviços da casa, descritos em `docs/services/` |
-| `hosts/` | [`docs/hosts/hosts.md`](docs/hosts/hosts.md) | hosts `desktop`, `nas` e `vps` |
+| `ansible/` | [`docs/ansible/ansible.md`](docs/ansible/ansible.md) | playbooks e roles; `files/` guarda a config das máquinas e `scripts/` os scripts do host |
 | `tools/` | [`docs/tools/tools.md`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
 | `dotfiles/` | [`docs/dotfiles/dotfiles.md`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
-| `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
+| `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | a marca: identidade da Autonomia Tecnológica e do Redemoinho, símbolo, ícones e os geradores de tema |
 | `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base
@@ -59,6 +61,8 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
   que compõem o desktop e o celular, por categoria e estado.
 - [`docs/brand/rules.md`](docs/brand/rules.md), [`docs/brand/icons.md`](docs/brand/icons.md) e
   [`docs/brand/design.md`](docs/brand/design.md): regras duras, estrutura dos ícones e sistema de design.
+- [`brand/identity/readme.md`](brand/identity/readme.md): a fonte única da marca própria, com as duas
+  identidades, a fórmula do símbolo, a tipografia e os SVG versionados.
 
 ## Licença
 
@@ -95,13 +99,13 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
   não submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em histórico
   e depende do dono.
 - Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o caminho principal, e
-  `redemoinho deploy <host> --check` mostra o que muda antes de aplicar. `hosts/nas/deploy.py`,
-  `hosts/vps/scripts/deploy.sh` e os `deploy_runner.py` são legado até uma fatia própria apagá-los.
+  `redemoinho deploy <host> --check` mostra o que muda antes de aplicar. `ansible/scripts/nas/deploy.py`,
+  `ansible/scripts/vps/deploy.sh` e os `deploy_runner.py` são legado até uma fatia própria apagá-los.
 - Depois da migração, o NAS puxa do repo público por deploy key só de leitura
   (`/home/exemplo/.ssh/redemoinho_deploy`, fora do repo), sem bare e sem hook `post-receive`; o legado
-  `python3 hosts/nas/deploy.py --apply`, no desktop, faz o `pull --ff-only` e instala só o que
+  `python3 ansible/scripts/nas/deploy.py --apply`, no desktop, faz o `pull --ff-only` e instala só o que
   difere. A sequência de aplicação e o ponto de volta estão em
-  [`docs/hosts/nas.md`](docs/hosts/nas.md).
+  [`docs/ansible/nas.md`](docs/ansible/nas.md).
 - Enquanto a migração não é aplicada no NAS, o push ainda vai para o bare `nas:.../redemoinho.git` e
   o hook antigo atualiza `/srv/redemoinho`; depois dela, o bare antigo (com dado pessoal) pode ser
   arquivado.
@@ -110,8 +114,8 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
 - Backup: o NAS copia `~/Apps/git` para o HD (`services/backup/bin/backup-git.sh`), que sobe
   ao B2.
 - Conferir o NAS: `redemoinho deploy nas --check` é o caminho principal; enquanto o deploy do NAS
-  pelo Ansible não é provado, o legado `python3 hosts/nas/deploy.py --check` confere (repos, units, drop-ins, symlinks e stacks). O
-  `bash hosts/nas/test-mirror.sh` segue como conferência histórica dos arquivos instalados fora do
+  pelo Ansible não é provado, o legado `python3 ansible/scripts/nas/deploy.py --check` confere (repos, units, drop-ins, symlinks e stacks). O
+  `bash ansible/scripts/nas/test-mirror.sh` segue como conferência histórica dos arquivos instalados fora do
   manifesto (`/etc`, `/usr/local`, units do usuário `nas`).
 
 ## Desenvolvimento

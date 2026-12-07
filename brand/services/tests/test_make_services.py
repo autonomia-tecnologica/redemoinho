@@ -39,10 +39,10 @@ class ManifestTests(unittest.TestCase):
         self.manifest = ms.load_manifest()
         self.items = ms.service_items(self.manifest)
 
-    def test_sixteen_classified(self):
-        self.assertEqual(len(self.items), 16)
+    def test_fifteen_classified(self):
+        self.assertEqual(len(self.items), 15)
         kinds = {kind: sum(1 for item in self.items if item["kind"] == kind) for kind in ms.KINDS}
-        self.assertEqual(kinds, {"own": 0, "upstream": 14, "pending": 2})
+        self.assertEqual(kinds, {"own": 0, "upstream": 13, "pending": 2})
 
     def test_ids_match_the_sources(self):
         ids = {item["id"] for item in self.items}

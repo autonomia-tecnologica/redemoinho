@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identidade visual: Autonomia Tecnológica e Redemoinho</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1a1a1a; --paper: #ffffff; --purple: #7c3aed; --blue: #2563eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f5; color: var(--ink); }
+  main { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p { line-height: 1.6; max-width: 70ch; }
+  h2 { font-size: 18px; margin: 48px 0 16px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { border-radius: 20px; padding: 40px; display: flex; align-items: center; justify-content: center; min-height: 220px; }
+  .light { background: var(--paper); border: 1px solid #e4e4e7; }
+  .dark { background: #14101f; }
+  .card img { max-width: 100%; max-height: 140px; }
+  .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatch { width: 160px; border-radius: 12px; overflow: hidden; border: 1px solid #e4e4e7; background: var(--paper); }
+  .swatch div { height: 72px; }
+  .swatch code { display: block; padding: 10px 12px; font-size: 13px; }
+  .note { color: #52525b; font-size: 14px; }
+  @media (max-width: 780px) { .pair { grid-template-columns: 1fr; } .card { padding: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Autonomia Tecnológica e Redemoinho</h1>
+  <p>As duas marcas usam a mesma construção: disco cheio, fita branca contínua e palavra geométrica
+  arredondada. A AT é roxa; o Redemoinho é azul. A saturação e a luminosidade são as mesmas, então as
+  duas conversam sem virar a mesma marca.</p>
+
+  <h2>Fundo claro</h2>
+  <div class="pair">
+    <div class="card light"><img src="autonomia/svg/logo-horizontal.svg" alt="Autonomia Tecnológica"></div>
+    <div class="card light"><img src="redemoinho/svg/logo-horizontal.svg" alt="Redemoinho"></div>
+  </div>
+
+  <h2>Fundo escuro</h2>
+  <div class="pair">
+    <div class="card dark"><img src="autonomia/svg/logo-horizontal-dark.svg" alt="Autonomia Tecnológica"></div>
+    <div class="card dark"><img src="redemoinho/svg/logo-horizontal-dark.svg" alt="Redemoinho"></div>
+  </div>
+
+  <h2>Símbolos</h2>
+  <div class="pair">
+    <div class="card light"><img src="autonomia/svg/symbol.svg" alt="Símbolo da Autonomia Tecnológica" style="max-height: 180px"></div>
+    <div class="card light"><img src="redemoinho/svg/symbol.svg" alt="Símbolo do Redemoinho" style="max-height: 180px"></div>
+  </div>
+
+  <h2>Paleta</h2>
+  <div class="swatches">
+    <div class="swatch"><div style="background:#7c3aed"></div><code>AT #7C3AED</code></div>
+    <div class="swatch"><div style="background:#c4b5fd"></div><code>AT no escuro #C4B5FD</code></div>
+    <div class="swatch"><div style="background:#2563eb"></div><code>Redemoinho #2563EB</code></div>
+    <div class="swatch"><div style="background:#93c5fd"></div><code>Redemoinho no escuro #93C5FD</code></div>
+    <div class="swatch"><div style="background:#1a1a1a"></div><code>Tinta #1A1A1A</code></div>
+    <div class="swatch"><div style="background:#9ca3af"></div><code>Apoio #9CA3AF</code></div>
+  </div>
+
+  <p class="note">Os SVG de cada marca são a fonte. Esta página é só conferência visual; não é
+  consumida por gerador nem publicada no site.</p>
+</main>
+</body>
+</html>

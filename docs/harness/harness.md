@@ -161,7 +161,7 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
   pessoa; web usa Chromium headless.
 - A arquitetura descritiva do Redemoinho fica em `docs/architecture.md`; regras duras ficam no JSONL.
 - Mínimo: camadas separadas e dono único por efeito; desenho de tela só na camada de desenho.
-- Tela principal mínima: a superfície principal (Herdr, desktop, launcher Android) mostra busca,
+- Tela principal mínima: a superfície principal (desktop, launcher Android) mostra busca,
   estado e o essencial; o resto vive em plugin, menu, comando ou app drawer; sem painel, widget ou
   grade de ícones fixa. O mínimo é escolha da pessoa. Detalhe em `rules/operacao.md`.
 - Nada fixo da demanda no código: entra por argumento ou `config.json`.

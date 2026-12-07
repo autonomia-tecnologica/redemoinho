@@ -39,7 +39,7 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 | `instance/dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado pessoal, vive só na instância (fora do público) |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
-| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `hosts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `ansible/scripts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 | `home/.local/bin/xclip` · `home/.local/bin/xsel` | pontes do uso comum de xclip/xsel no X11 para o clipboard Wayland (seção *Clipboard*) |
 | `home/.local/bin/clipboard-menu` | seletor do histórico do clipboard no Rofi, em `Super+Shift+V` (seção *Clipboard*) |
 | `home/.config/systemd/user/cliphist.service` · `home/.config/systemd/user/wl-clip-persist.service` | histórico e persistência do clipboard Wayland, iniciados pelo Sway (seção *Clipboard*) |
@@ -244,7 +244,7 @@ O Ghostty permite **ler** por OSC 52 (`clipboard-read = allow`): é como o Claud
 **escrita** fica em `clipboard-write = deny`: no Ghostty 1.4 (GTK) uma escrita por OSC 52 deixa o
 cache de formatos do GDK velho e o Ctrl+Shift+V para de colar, mesmo com o conteúdo no clipboard
 (`wl-paste` lê, o Ghostty não vê). Acontece no Sway também, não é só o Klipper do KDE; ver
-ghostty#13903 e ghostty#14932. O Claude Code dentro do `herdr` copia por `xclip`; o wrapper em
+ghostty#13903 e ghostty#14932. O Claude Code dentro da sessão de IA copia por `xclip`; o wrapper em
 `~/.local/bin` tem precedência no PATH dos agentes e leva essa cópia ao mesmo clipboard Wayland.
 Cópia de TUI que dependa só de OSC 52 não chega ao clipboard; selecionar com Shift+arrasto copia
 nativo.
@@ -270,7 +270,7 @@ xclip -selection clipboard -o
 ```
 
 Na interface: `Super+Shift+V` abre o histórico; copie um texto e uma imagem e veja os dois no
-seletor. Copie no Claude Code (dentro do `herdr`) e cole de volta; feche o app de origem depois de copiar
+seletor. Copie no Claude Code (dentro da sessão de IA) e cole de volta; feche o app de origem depois de copiar
 e confira que o conteúdo continua no clipboard.
 
 Limitações da ponte: `xclip`/`xsel` só traduzem o uso comum. Opções avançadas do X11

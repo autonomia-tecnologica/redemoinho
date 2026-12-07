@@ -3,7 +3,7 @@
 
 Saída padrão em brand/dist/ (fora do git): include do Sway, tema do Ghostty, GTK 3/4,
 esquema KDE, Firefox (tema e papel de parede nativos), Rofi, Wofi, CSS do nwg-menu, tokens CSS,
-o artefato Android (colors.xml e Luna.java), temas do Herdr e Claude Code,
+o artefato Android (colors.xml e Luna.java), o tema do Claude Code,
 papel de parede (SVG + PNG), tema do yazi e a prévia HTML.
 Só usa a biblioteca padrão; o PNG precisa do rsvg-convert.
 
@@ -57,7 +57,6 @@ from theme.firefox import firefox_user_js
 from theme.generate import build, check, render
 from theme.ghostty import ghostty_theme
 from theme.gtk import gtk_css, gtk_settings
-from theme.herdr import HERDR_ROLES, herdr_palette, herdr_theme
 from theme.kde import kde_colors, kde_section
 from theme.nwg_menu import nwg_menu_style, split_font
 from theme.preview import preview_html

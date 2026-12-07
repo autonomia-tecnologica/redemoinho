@@ -32,7 +32,6 @@ manifesto.
 | Gwenview | GPL-2.0-or-later | apps.kde.org |
 | Spectacle | GPL-2.0-or-later | apps.kde.org |
 | Rofi | MIT | github.com/davatorium/rofi |
-| Transmission | GPL-2.0-or-later | transmissionbt.com |
 | Calibre | GPL-3.0-or-later | calibre-ebook.com |
 
 As marcas citadas pertencem aos seus donos. O uso aqui é nominativo (identificar o app cujo logo
@@ -60,7 +59,6 @@ Cada arquivo continua sob a licença e a marca do dono; a licença abaixo é a d
 | Radicale | oficial | GPL-3.0-only | `Kozea/Radicale`, `radicale/web/internal_data/css/logo.svg` |
 | Sonarr | oficial | GPL-3.0-only | `Sonarr/Sonarr`, `Logo/Sonarr.svg` |
 | Syncthing | oficial | MPL-2.0 | `syncthing/syncthing`, `assets/logo-only.svg` |
-| Transmission | oficial | GPL-2.0-only ou GPL-3.0-only | `transmission/transmission`, `icons/hicolor_apps_scalable_transmission.svg` |
 | Uptime Kuma | oficial | MIT | `louislam/uptime-kuma`, `public/icon.svg` |
 | Vaultwarden | oficial | AGPL-3.0-only | `dani-garcia/vaultwarden`, `resources/vaultwarden-icon.svg` |
 

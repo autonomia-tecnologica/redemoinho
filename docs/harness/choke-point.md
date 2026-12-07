@@ -34,14 +34,6 @@ grep e vira freio em código.
 | manifesto e backup | `src/installer.py` | `redemoinho harness install` e `harness remove` pedem a ele |
 | parser do `BACKLOG.md` | `src/backlog.py` | funções do módulo |
 
-## Integração externa: Herdr
-
-- O Herdr é a ferramenta de sessão externa e é usado direto: a CLI `redemoinho` não tem wrapper nem
-  plugin dele. O único ponto de contato é o tema (`brand/herdr/install_herdr.py` mescla o bloco `[theme]` e
-  `redemoinho theme` pede `herdr server reload-config`).
-- Nenhum módulo abre socket, servidor ou API de controle própria.
-- Sem o Herdr instalado, todos os subcomandos de `redemoinho` continuam funcionando.
-
 ## O freio
 
 `tests/test_architecture.py` varre `src/` e reprova:

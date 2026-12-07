@@ -170,16 +170,6 @@
       "trademark": "Rofi contributors"
     },
     {
-      "id": "transmission",
-      "label": "Transmission",
-      "kind": "system",
-      "names": ["transmission", "transmission-gtk"],
-      "required": false,
-      "license": "GPL-2.0-or-later",
-      "upstream": "https://transmissionbt.com/",
-      "trademark": "Transmission contributors"
-    },
-    {
       "id": "calibre",
       "label": "Calibre",
       "kind": "system",

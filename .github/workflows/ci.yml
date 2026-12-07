@@ -48,8 +48,8 @@ jobs:
             dir: brand/apps
           - name: brand/desktop
             dir: brand/desktop
-          - name: brand/herdr
-            dir: brand/herdr
+          - name: brand/identity
+            dir: brand/identity
           - name: brand/lib
             dir: brand/lib
           - name: brand/services
@@ -66,18 +66,22 @@ jobs:
             dir: services/backup
           - name: services/netmap
             dir: services/netmap
+          - name: services/nut
+            dir: services/nut
           - name: services/uptime-kuma
             dir: services/uptime-kuma
           - name: ansible
             dir: ansible
-          - name: hosts/vps/scripts
-            dir: hosts/vps/scripts
-          - name: hosts/desktop/scripts
-            dir: hosts/desktop/scripts
-          - name: hosts/nas
-            dir: hosts/nas
+          - name: ansible/scripts/vps
+            dir: ansible/scripts/vps
+          - name: ansible/scripts/desktop
+            dir: ansible/scripts/desktop
+          - name: ansible/scripts/nas
+            dir: ansible/scripts/nas
           - name: tools/redemoinho-cli
             dir: tools/redemoinho-cli
+          - name: tools/redemoinho-vm
+            dir: tools/redemoinho-vm
           - name: tools/atchi/atchi
             dir: tools/atchi/atchi
             pythonpath: ..

@@ -1,14 +1,15 @@
 # brand
 
-Os ícones da rede Redemoinho: o símbolo (espiral), os ícones dos serviços e a família de
-interface da web/Android. Esta pasta é a regra: quem desenha um ícone novo segue o que está
-aqui.
+Os ícones da rede Redemoinho e a identidade visual das duas marcas próprias: o símbolo (espiral), a
+assinatura da Autonomia Tecnológica e do Redemoinho, os ícones dos serviços e a família de
+interface da web/Android. Esta pasta é a regra: quem desenha uma peça nova segue o que está aqui, e
+a marca própria começa em `identity/`.
 
 Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
 
 ## Regra
 
-- A identidade do Redemoinho é separada da de qualquer organização: nada de site ou marca de terceiros entra aqui.
+- A identidade das duas marcas próprias (Autonomia Tecnológica e Redemoinho) mora em `brand/identity/`. Marca de terceiro não entra como identidade: logo de app ou serviço fica em `services/upstream/` ou `desktop/upstream/`, com licença e origem.
 - Todo ícone nasce vetorial (SVG), quadrado, com o desenho dentro da zona segura do ícone adaptativo do Android.
 - PNG e mipmap saem sempre do SVG, pelo `apps/make_icons.py`; nunca desenhados à parte.
 
@@ -38,18 +39,34 @@ A família de interface mora em `ui/` e é outra grade: viewBox 24, traço 2, `s
 `chevron-right`; `refresh`, `close` e `arrow-left` só quando o front precisar.
 
 A fonte é `ui/`; `ui/make_ui_icons.py` valida a família e copia os SVG para
-`hosts/vps/host/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
+`ansible/files/vps/host/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
 do sistema.
+
+## Identidade das duas marcas
+
+`identity/` é a fonte única da marca própria: a Autonomia Tecnológica (teoria) e o Redemoinho
+(prática). As duas usam a mesma construção, disco cheio com fita branca contínua e palavra
+geométrica arredondada, e mudam só o matiz: roxo `#7C3AED` na AT, azul `#2563EB` no Redemoinho.
+A assinatura principal é chapada, com a palavra na mesma cor do disco; o degradê da apresentação
+antiga da AT fica só no vetor de referência.
+
+A fórmula do símbolo do Redemoinho, as curvas, os ângulos, a tipografia e as variantes estão em
+`identity/readme.md`, `identity/redemoinho/readme.md`, `identity/autonomia/readme.md` e
+`identity/typography/readme.md`. Os SVG de `identity/<marca>/svg/` são fonte versionada; o
+`make_logo.py` de cada marca prova que a fórmula ou o vetor oficial ainda os reproduz.
+
+saiu do projeto e da barra; o Transmission saiu do catálogo de ícones e de serviços.
 
 ## Identidade (Luna)
 
 A identidade visual completa (princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-nwg-menu, Android, Web, Herdr, Claude Code)) está em `design.md`.
+nwg-menu, Android, Web, Claude Code)) está em `design.md`. A marca das duas organizações próprias
+está em `identity/` e o sistema de interface continua em `design.md`.
 
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
-APKs) e `hosts/vps/host/apps/static/app.css` repetem os valores, e `theme/tests/test_tokens.py` cobra
+APKs) e `ansible/files/vps/host/apps/static/app.css` repetem os valores, e `theme/tests/test_tokens.py` cobra
 a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A fonte é mono em
 `type.linux` (Sway, Waybar, Rofi, Wofi, Dunst, terminal, GTK e portal no desktop) e Google Sans em
 `type.android` (UI dos APKs e o mesmo portal no WebView).
@@ -74,17 +91,14 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis (escuro é a identidade), tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `apps/make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
-| `services/make_services.py` | classifica os 16, valida a grade própria, compõe o logo oficial na placa, gera a grade de prévia, as máscaras e os PNG, e sincroniza o portal |
+| `services/make_services.py` | classifica os 15, valida a grade própria, compõe o logo oficial na placa, gera a grade de prévia, as máscaras e os PNG, e sincroniza o portal |
 | `lib/svg_raster.py` | único ponto do raster: SVG para PNG e leitura/escrita de PNG |
 | `services/service_preview.py` | folha da grade e das máscaras com as miniaturas de 16, 32 e 48 px |
-| `ui/make_ui_icons.py` | valida os ícones de interface e copia os SVG para `hosts/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
+| `ui/make_ui_icons.py` | valida os ícones de interface e copia os SVG para `ansible/files/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `theme/make_theme.py` | CLI fina: gera os temas de plataforma em `dist/` a partir de `tokens.json` |
 | `theme/` | pacote do gerador: `core.py` (tokens, cor/contraste e escrita), `generate.py` (montagem e `--check`) e um módulo por plataforma que só devolve texto/bytes |
 | `desktop/make_icon_theme.py` | gera o tema de ícones XDG e a variante chapada (`symbolic`) a partir de `desktop/icons.json`; `--check` |
 | `Makefile` | sequência determinística da identidade: `generate`, `check`, `test` e `install-icons` |
-| `herdr/install_herdr.py` | mescla só o bloco `[theme]` no `config.toml` do Herdr, com backup e `--check` |
-| `docs/brand/herdr.md` | contrato visual do Herdr como consumidor da marca: o que consome, o perfil opt-in e como aplicar |
-| `herdr/ui.toml` | perfil de tela principal do Herdr, opt-in: sidebar compacta, linhas mínimas, sem barra com uma aba só e sem som |
 | `docs/brand/desktop/desktop.md` | a fatia Linux desktop (Sway sobre Arch base): o que consome do tema e o contrato do tema XDG |
 | `desktop/icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
 | `desktop/install.sh` | instala o tema em `~/.local/share/icons/Redemoinho` como usuário; `--dry-run`, `--no-generate` e `--uninstall` |
@@ -95,14 +109,12 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `desktop/make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `apps/tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
-| `services/tests/test_make_services.py` | testes dos serviços: 16 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
+| `services/tests/test_make_services.py` | testes dos serviços: 15 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
 | `ui/tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
 | `desktop/tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `theme/tests/test_tokens.py` | paridade de `tokens.json` com o artefato Android (`Luna.java`/`colors.xml`) e `app.css`, contraste e cores do HTML/manifest |
 | `theme/tests/test_theme.py` | testes da geração: arquivos esperados, cores, fontes, prefs e `--check` |
 | `theme/tests/test_theme_architecture.py` | freio da quebra: entrada fina, um módulo por plataforma, gerador não importa gerador e não escreve arquivo |
-| `herdr/tests/test_herdr.py` | testes do merge do Herdr: preserva `[keys]`/`[ui]`, troca `[theme*]`, idempotência e `--check` |
-| `herdr/tests/test_herdr_identity.py` | testes do contrato do Herdr: fragmento só com tokens da marca, `ui.toml` válido e instalação determinística |
 | `desktop/tests/test_icon_theme.py` | testes do tema de ícones XDG e do `desktop/make_icon_theme.py` |
 | `lib/tests/test_manifest.py` | testes do manifesto de extração |
 | `desktop/tests/test_security.py` | cobra a política de segurança e o endurecimento do gerador de ícones |
@@ -110,7 +122,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 
 ## Como rodar
 
-- Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho theme` (ou `tools/redemoinho-cli/src/theme_cmd.py`); `--dry-run`, `--no-reload`, `--firefox` (tema e papel de parede nativos)
 - Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`). A status line do Claude usa `redemoinho claude-statusline` em `statusLine.command`.
 - Gerar os temas de plataforma (saída padrão `brand/dist/`, fora do git): `python3 brand/theme/make_theme.py`
 - Outra pasta: `python3 brand/theme/make_theme.py --out <pasta>`
@@ -119,11 +130,11 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 - Conferir o tema de ícones XDG: `python3 brand/desktop/make_icon_theme.py --check`
 - Instalar o tema de ícones no usuário: `bash brand/desktop/install.sh` (ou `make -C brand install-icons`)
 - Sequência determinística da identidade: `make -C brand generate`, `make -C brand check`, `make -C brand test` e `make -C brand install-icons`
-- Aplicar o tema no Herdr (preserva `[keys]`/`[ui]`, com backup): `python3 brand/herdr/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml --target ~/.config/herdr/config.toml`; `--check` e `--dry-run`
-- Perfil de tela do Herdr (opt-in): mesclar as chaves de `brand/herdr/ui.toml` no `[ui]` do `~/.config/herdr/config.toml`, mantendo o que já existe, e validar com `herdr config check`; o `herdr/install_herdr.py` não toca em `[ui]` e não há merge automático
+- Regerar ou conferir as assinaturas das duas marcas: `make -C brand identity` e `make -C brand identity-check`
+- Regerar a palavra contornada do Redemoinho (precisa de `python-fonttools`): `make -C brand wordmark`; conferir: `make -C brand wordmark-check`
 - Gerar os ícones: `python3 brand/apps/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/services/make_services.py` (e `--out <pasta>`)
-- Conferir os 16 ícones de serviço, a grade e a cópia do portal: `python3 brand/services/make_services.py --check`
+- Conferir os 15 ícones de serviço, a grade e a cópia do portal: `python3 brand/services/make_services.py --check`
 - Copiar os ícones de interface para o portal: `python3 brand/ui/make_ui_icons.py` (e `--out <pasta>`)
 - Conferir a cópia dos ícones de interface byte a byte: `python3 brand/ui/make_ui_icons.py --check`
 - Gerar o papel de parede de desktop: `python3 brand/desktop/make_wallpaper.py` (e `--out <pasta>`)
@@ -147,7 +158,6 @@ Saída de `brand/dist/`:
 - `firefox/user.js` (tema e papel de parede nativos)
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
-- `herdr/redemoinho.toml` (fragmento `[theme]` mesclado pelo `herdr/install_herdr.py`)
 - `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
 - `web/tokens.css`
 - `android/values/colors.xml` e `android/Luna.java` (o artefato escuro do APK do painel)
@@ -163,14 +173,14 @@ Saída de `apps/make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favico
 `waybar/redemoinho.png` (96 px, só o traço em fundo transparente para a Waybar) e
 `preview-masks.png` (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
 
-Saída de `services/make_services.py` (em `brand/dist/services/`): `grid.png` (os 17 ícones (16 serviços
+Saída de `services/make_services.py` (em `brand/dist/services/`): `grid.png` (os 16 ícones (15 serviços
 e o símbolo) em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
 em vizinho mais próximo), `masks-<nome>.png` de cada serviço (círculo, squircle e quadrado
 arredondado, com as miniaturas de 16, 32 e 48), `svg/<nome>.svg` composto e `<nome>-512.png` de
-cada ícone. A mesma composição é gravada em `hosts/vps/host/apps/static/icons/`.
+cada ícone. A mesma composição é gravada em `ansible/files/vps/host/apps/static/icons/`.
 
 Saída de `ui/make_ui_icons.py`: cópia byte a byte de `brand/ui/*.svg` em
-`hosts/vps/host/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).
+`ansible/files/vps/host/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).
 
 O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
 git; o que for adotado de vez entra no `dotfiles/` ou por um item próprio, sempre a
