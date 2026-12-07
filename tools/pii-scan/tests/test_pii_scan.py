@@ -158,6 +158,18 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("config ausente", err)
 
+    def test_sem_config_padrao_usa_os_embutidos(self):
+        """CI e clone novo: sem config da pessoa, CPF/CNPJ continuam valendo."""
+        (self.repo / "cadastro.txt").write_text(make_cpf() + "\n", encoding="utf-8")
+        commit(self.repo, "cpf de teste")
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {"PII_SCAN_CONFIG": ""}), \
+             mock.patch.object(ps, "DEFAULT_CONFIG", self.tmp / "nao-existe.json"), \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = ps.main([str(self.repo), "--no-history"])
+        self.assertEqual(code, 1, err.getvalue())
+        self.assertIn("[cpf]", out.getvalue())
+
     def test_config_com_regex_invalida_sai_dois_sem_ecoar(self):
         bad = self.tmp / "bad.json"
         bad.write_text(json.dumps({"categories": {"x": [{"regex": "(" + DOMAIN}]}}), encoding="utf-8")
@@ -241,15 +253,16 @@ class ScanTest(unittest.TestCase):
         self.assertIn("[sops]", out)
         self.assertNotIn("abc", out)
 
-    def test_sops_metadado_recipient_e_chave_age(self):
+    def test_sops_bloco_e_chave_privada_mas_nao_recipient_publico(self):
         recipient = "age" + "1" + "q" * 58
         (self.repo / "m.yaml").write_text("sops:\n  age:\n    - recipient: " + recipient + "\n", encoding="utf-8")
         (self.repo / "k.txt").write_text("AGE-SECRET-KEY-" + "1ABC\n", encoding="utf-8")
         commit(self.repo, "add")
         code, out, _ = self.run_scan("--no-history")
         self.assertEqual(code, 1)
-        for where in ("m.yaml:1", "m.yaml:3", "k.txt:1"):
+        for where in ("m.yaml:1", "k.txt:1"):
             self.assertIn(where, out)
+        self.assertNotIn("m.yaml:3", out)  # chave pública não é segredo
         self.assertNotIn(recipient, out)
 
     def test_sops_nome_de_arquivo_na_arvore_e_no_historico(self):
@@ -420,9 +433,11 @@ class ScanTest(unittest.TestCase):
         (self.repo / "logo.WEBP").write_bytes(b"RIFF")
         commit(self.repo, "add")
         code, out, err = self.run_scan("--no-history")
+        self.assertEqual(code, 0, err)
+        self.assertIn("caminho   fotos/perfil.jpg  [imagem] (aviso)", out)
+        self.assertIn("caminho   logo.WEBP  [imagem] (aviso)", out)
+        code, out, err = self.run_scan("--no-history", "--strict")
         self.assertEqual(code, 1, err)
-        self.assertIn("caminho   fotos/perfil.jpg  [imagem]", out)
-        self.assertIn("caminho   logo.WEBP  [imagem]", out)
 
     def test_imagem_no_historico_e_allow_por_caminho(self):
         f = self.repo / "antiga.png"
@@ -431,10 +446,12 @@ class ScanTest(unittest.TestCase):
         git(self.repo, "rm", "-q", "antiga.png")
         commit(self.repo, "remove")
         code, out, err = self.run_scan()
+        self.assertEqual(code, 0, err)
+        self.assertRegex(out, r"caminho-hist [0-9a-f]{7}:antiga\.png  \[imagem\] \(aviso\)")
+        code, out, err = self.run_scan("--strict")
         self.assertEqual(code, 1, err)
-        self.assertRegex(out, r"caminho-hist [0-9a-f]{7}:antiga\.png  \[imagem\]")
         cfg = self.write_allow_config({"imagem": ["antiga.png"]})
-        code, out, err = self.run_scan(config=cfg)
+        code, out, err = self.run_scan("--strict", config=cfg)
         self.assertEqual(code, 0, out)
 
     def test_imagem_nao_casa_extensao_parecida(self):

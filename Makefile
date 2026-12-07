@@ -95,7 +95,7 @@ IMPORT_PATH_tools/atchi/atchi := tools/atchi
 TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
-.PHONY: help test check lint deps secrets pii hooks apks $(TEST_TARGETS) \
+.PHONY: help test check lint deps secrets pii pii-gate hooks apks $(TEST_TARGETS) \
 	test-threat-model threat-model-fetch threat-model-catalog
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
@@ -122,8 +122,9 @@ help:
 	@echo "  threat-model-catalog     gera tools/threat-model/catalog/ a partir do STIX baixado"
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
-	@echo "  secrets                  gitleaks no histórico (só se o binário existir)"
-	@echo "  pii                      pii-scan estrito: dado pessoal no histórico e na árvore (lento; entra em secrets depois do filtro do histórico)"
+	@echo "  secrets                  gitleaks no histórico + pii-scan no modo gate (CPF/CNPJ e sops barram)"
+	@echo "  pii                      pii-scan estrito: aviso também barra (auditoria; lento)"
+	@echo "  pii-gate                 pii-scan no modo gate (o que make secrets usa)"
 	@echo "  hooks                    liga o pre-commit com gitleaks (F01) neste clone"
 	@echo "  lint                     ruff + shellcheck + mypy (pula ferramenta ausente)"
 	@echo "  check                    secrets + test"
@@ -216,16 +217,28 @@ lint:
 	fi
 
 secrets:
-	@if command -v $(GITLEAKS) >/dev/null 2>&1; then \
+	@status=0; \
+	if command -v $(GITLEAKS) >/dev/null 2>&1; then \
 		echo "== gitleaks"; \
-		cd "$(ROOT)" && $(GITLEAKS) git --redact .; \
+		cd "$(ROOT)" && $(GITLEAKS) git --redact . || status=1; \
 	else \
 		echo "skip gitleaks (binário ausente)"; \
+	fi; \
+	$(MAKE) --no-print-directory -C "$(ROOT)" pii-gate || status=1; \
+	if [ "$$status" -ne 0 ]; then \
+		echo "falhou: secrets"; \
+		exit 1; \
 	fi
+
+# pii-scan no modo gate: CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG,
+# CEP, PIX, placa e imagem saem como aviso. Sem config da pessoa, valem os embutidos (CI).
+pii-gate:
+	@echo "== pii-scan (gate)"
+	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" "$(ROOT)"
 
 # pii-scan em modo estrito (aviso também barra), com os padrões da pessoa e os embutidos.
 pii:
-	@echo "== pii-scan"
+	@echo "== pii-scan (estrito)"
 	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --strict "$(ROOT)"
 
 # Liga o pre-commit versionado (F01) neste clone. O despachante global do git encadeia em
