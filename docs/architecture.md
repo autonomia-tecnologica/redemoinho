@@ -65,7 +65,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | o que a pessoa precisa fazer | sessão em `backlog/sessao-<slug>.json` na raiz do checkout (gitignorada, criada sob demanda; `redemoinho backlog` abre); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve o arquivo da sessão |
 | trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
 | repos e ferramentas próprias da pessoa | `instance/repos/` e `instance/tools/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
-| o que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` e o Lauda na instância | a pessoa decide a migração |
+| o que é útil mas não é a definição da rede (mídia, jogos e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` na instância | a pessoa decide a migração |
 | documentos pessoais (compras, garantias, notas) | `~/Documents/Biblioteca`, fora do repo | a pessoa |
 
 ## Camadas
@@ -226,8 +226,8 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   do provedor, o domínio, o IP e a credencial são valores da instância.
 - Ainda estão na instância, à espera de migração (nomeados no freio, item do backlog): o playbook e
   as units legacy do desktop; o vigia da TV; e o `visualizer`
-  (decisão: só a pessoa pode rever). O Lauda vai para o `redemoinho-extras` quando o dono quiser. Até lá, ficam onde estão.
-- O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
+  (decisão: só a pessoa pode rever).
+- O que é útil mas não é a definição da rede (mídia, jogos e afins) mora num repo só,
   `redemoinho-extras`, com o clone de trabalho em `extras/`, repo aninhado fora do git do público
   (não é submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em
   histórico, é irreversível e depende do dono.
