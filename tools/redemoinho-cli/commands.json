@@ -97,7 +97,8 @@
       "subcommands": {
         "bash": "completion para bash",
         "zsh": "completion para zsh",
-        "fish": "completion para fish"
+        "fish": "completion para fish",
+        "install": "instala o shim de zsh e bash que lê a árvore a cada uso"
       }
     },
     "atchi": {

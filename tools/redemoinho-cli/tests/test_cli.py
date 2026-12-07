@@ -196,6 +196,19 @@ class CompletionTest(unittest.TestCase):
                                    capture_output=True, text=True)
             self.assertEqual(check.returncode, 0, check.stderr)
 
+    def test_install_writes_the_shims_under_the_shell_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, HOME=tmp, XDG_CACHE_HOME=str(Path(tmp) / "cache"))
+            result = subprocess.run([sys.executable, str(REDEMOINHO), "completion", "install"],
+                                    env=env, capture_output=True, text=True, check=False, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            zsh = Path(tmp) / ".local" / "share" / "zsh" / "site-functions" / "_redemoinho"
+            bash = Path(tmp) / ".local" / "share" / "bash-completion" / "completions" / "redemoinho"
+            self.assertTrue(zsh.is_file())
+            self.assertTrue(bash.is_file())
+            self.assertIn("completion zsh --body", zsh.read_text(encoding="utf-8"))
+            self.assertIn("completion bash --body", bash.read_text(encoding="utf-8"))
+
     def test_installer_shims_are_valid_in_their_shells(self):
         for path, content in completion.shim_files().items():
             with self.subTest(shim=path.name):

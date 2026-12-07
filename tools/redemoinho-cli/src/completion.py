@@ -169,8 +169,28 @@ def shim_files(home=None):
     }
 
 
+def install(home=None):
+    """Write the shims; returns the paths so the caller can say where they land."""
+    written = []
+    for path, content in shim_files(home).items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        written.append(path)
+    return written
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ["install"]:
+        try:
+            written = install()
+        except OSError as error:
+            print(t("completion.install.error", error=str(error)), file=sys.stderr)
+            return 1
+        for path in written:
+            print(t("completion.install.ok", path=path))
+        print(t("completion.install.reload"))
+        return 0
     body = "--body" in argv
     argv = [arg for arg in argv if arg != "--body"]
     if len(argv) != 1 or argv[0] not in SHELLS:
