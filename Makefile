@@ -124,7 +124,7 @@ help:
 	@echo "                             fora disso, imprime o comando para a pessoa"
 	@echo "  secrets                  gitleaks no histórico + pii-scan no modo gate (CPF/CNPJ e sops barram)"
 	@echo "  pii                      pii-scan estrito: aviso também barra (auditoria; lento)"
-	@echo "  pii-gate                 pii-scan no modo gate (o que make secrets usa)"
+	@echo "  pii-gate                 pii-scan no modo gate com resumo (o que make secrets usa)"
 	@echo "  hooks                    liga o pre-commit com gitleaks (F01) neste clone"
 	@echo "  lint                     ruff + shellcheck + mypy (pula ferramenta ausente)"
 	@echo "  check                    secrets + test"
@@ -234,7 +234,7 @@ secrets:
 # CEP, PIX, placa e imagem saem como aviso. Sem config da pessoa, valem os embutidos (CI).
 pii-gate:
 	@echo "== pii-scan (gate)"
-	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" "$(ROOT)"
+	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --summary "$(ROOT)"
 
 # pii-scan em modo estrito (aviso também barra), com os padrões da pessoa e os embutidos.
 pii:

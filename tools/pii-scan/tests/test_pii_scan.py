@@ -454,6 +454,26 @@ class ScanTest(unittest.TestCase):
         code, out, err = self.run_scan("--strict", config=cfg)
         self.assertEqual(code, 0, out)
 
+    def test_summary_omite_avisos_mas_mostra_o_que_barra(self):
+        (self.repo / "aviso.txt").write_text("alguem@exemplo.invalid\n", encoding="utf-8")
+        (self.repo / "bloqueio.txt").write_text(make_cpf() + "\n", encoding="utf-8")
+        commit(self.repo, "dois")
+        code, out, err = self.run_scan("--no-history", "--summary")
+        self.assertEqual(code, 1, err)
+        self.assertIn("bloqueio.txt:1  [cpf]", out)
+        self.assertNotIn("aviso.txt:1", out)
+        self.assertIn("email: 1", out)
+        self.assertIn("aviso(s) omitido(s)", out)
+
+    def test_summary_com_so_aviso_sai_zero_e_nao_lista_cada_um(self):
+        (self.repo / "aviso.txt").write_text("alguem@exemplo.invalid\n", encoding="utf-8")
+        commit(self.repo, "aviso")
+        code, out, err = self.run_scan("--no-history", "--summary")
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("aviso.txt:1", out)
+        self.assertIn("email: 1", out)
+        self.assertIn("só aviso", out)
+
     def test_imagem_nao_casa_extensao_parecida(self):
         (self.repo / "texto.pngx").write_text("nada\n", encoding="utf-8")
         (self.repo / "foto.jpg.txt").write_text("nada\n", encoding="utf-8")

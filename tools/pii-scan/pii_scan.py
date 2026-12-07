@@ -265,6 +265,46 @@ def _without_allowed(text: str, cat: str, allows: dict[str, list[re.Pattern[str]
     return text
 
 
+def _literal_groups(
+    patterns: list[Pattern],
+) -> tuple[list[tuple[str, bool, re.Pattern[str]]], list[Pattern]]:
+    """Agrupa os literais por categoria num só regex; devolve os demais padrões à parte.
+
+    O histórico é o caminho mais caro: sem agrupar, cada linha rodava uma busca por padrão (313
+    no config da pessoa). Com um regex por categoria, são poucas buscas por linha, e a saída
+    continua por categoria. Regex, sops e embutidos (que têm dígito verificador) ficam separados.
+    """
+    grouped: dict[tuple[str, bool], list[str]] = {}
+    singles: list[Pattern] = []
+    for p in patterns:
+        if not p.builtin and not p.regex and p.check is None:
+            grouped.setdefault((p.category, p.aviso), []).append(p.text)
+        else:
+            singles.append(p)
+    groups = [
+        (cat, aviso, re.compile("|".join(re.escape(text) for text in texts), re.IGNORECASE))
+        for (cat, aviso), texts in grouped.items()
+    ]
+    return groups, singles
+
+
+def _matches(
+    text: str,
+    groups: list[tuple[str, bool, re.Pattern[str]]],
+    singles: list[Pattern],
+    allows: dict[str, list[re.Pattern[str]]],
+) -> list[tuple[str, bool]]:
+    """Categorias/severidade que casam no texto, sem imprimir o valor."""
+    found: list[tuple[str, bool]] = []
+    for cat, aviso, rx in groups:
+        if rx.search(_without_allowed(text, cat, allows)):
+            found.append((cat, aviso))
+    for pattern in singles:
+        if pattern.hits(_without_allowed(text, pattern.category, allows)):
+            found.append((pattern.category, pattern.aviso))
+    return found
+
+
 def _git(repo: Path, *args: str) -> list[str]:
     return ["git", "-C", str(repo), *args]
 
@@ -336,6 +376,7 @@ def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None
     """
     found: set[Finding] = set()
     allows = allows or {}
+    groups, singles = _literal_groups(patterns)
     proc = subprocess.Popen(
         _git(repo, "log", "--all", "-p", "-m", "-U0", "--no-color", "--no-ext-diff",
              "--format=%x1e%H", "--"),
@@ -358,9 +399,8 @@ def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None
             newline = int(m.group(1)) if m else 0
         elif in_hunk and line.startswith("+"):
             if path is not None:
-                for p in patterns:
-                    if p.hits(_without_allowed(line[1:], p.category, allows)):
-                        found.add(Finding("historico", f"{sha}:{path}:{newline}", p.category, p.aviso))
+                for cat, aviso in _matches(line[1:], groups, singles, allows):
+                    found.add(Finding("historico", f"{sha}:{path}:{newline}", cat, aviso))
             newline += 1
     proc.wait()
     if proc.returncode != 0:
@@ -413,6 +453,7 @@ def scan_meta(repo: Path, patterns: list[Pattern], allows: dict | None = None) -
     """Mensagens de commit e nomes/e-mails de autor e committer."""
     found: set[Finding] = set()
     allows = allows or {}
+    groups, singles = _literal_groups(patterns)
     res = subprocess.run(
         _git(repo, "log", "--all", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e", "--"),
         capture_output=True,
@@ -428,12 +469,10 @@ def scan_meta(repo: Path, patterns: list[Pattern], allows: dict | None = None) -
             continue
         sha = parts[0][:8]
         for field in parts[1:5]:
-            for p in patterns:
-                if p.hits(_without_allowed(field, p.category, allows)):
-                    found.add(Finding("autor", sha, p.category, p.aviso))
-        for p in patterns:
-            if p.hits(_without_allowed(parts[5], p.category, allows)):
-                found.add(Finding("mensagem", sha, p.category, p.aviso))
+            for cat, aviso in _matches(field, groups, singles, allows):
+                found.add(Finding("autor", sha, cat, aviso))
+        for cat, aviso in _matches(parts[5], groups, singles, allows):
+            found.add(Finding("mensagem", sha, cat, aviso))
     return found
 
 
@@ -444,6 +483,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-history", action="store_true", help="só a árvore, sem histórico nem mensagens")
     ap.add_argument("--strict", action="store_true",
                     help="avisos (telefone, e-mail, rg, cep, pix, placa) também barram")
+    ap.add_argument("--summary", action="store_true",
+                    help="mostra só o que barra; avisos ficam na contagem")
     args = ap.parse_args(argv)
 
     cfg = args.config or Path(os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG)
@@ -481,13 +522,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"== {repo}")
         counts: Counter[str] = Counter()
         blocking = 0
+        warnings = 0
         for f in sorted(findings, key=lambda x: (x.kind, x.where, x.category)):
+            counts[f.category] += 1
+            if f.aviso:
+                warnings += 1
+                if args.summary:
+                    continue
+            else:
+                blocking += 1
             tag = " (aviso)" if f.aviso else ""
             print(f"{f.kind:<9} {f.where}  [{f.category}]{tag}")
-            counts[f.category] += 1
-            blocking += 0 if f.aviso else 1
         if counts:
             print("   " + ", ".join(f"{c}: {n}" for c, n in sorted(counts.items())))
+            if args.summary and warnings:
+                print(f"   {warnings} aviso(s) omitido(s); use make pii ou tire --summary para ver")
             if not blocking:
                 print("   só aviso: não barra sem --strict")
         else:

@@ -19,7 +19,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 root="$(git rev-parse --show-toplevel)"
-if ! python3 "$root/tools/pii-scan/pii_scan.py" --no-history "$root"; then
+if ! python3 "$root/tools/pii-scan/pii_scan.py" --no-history --summary "$root"; then
   echo "pre-commit: pii-scan achou CPF/CNPJ ou artefato de sops; commit bloqueado" >&2
   exit 1
 fi
