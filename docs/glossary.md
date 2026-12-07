@@ -156,13 +156,13 @@ Aprofundar: `MANIFESTO.md`, seção "Autonomia Tecnológica".
 ### Backlog
 
 Arquivo com as tarefas abertas do repo, dividido em fatias (entregas pequenas e fechadas). Mora em
-`BACKLOG.md`, na raiz; cada item diz o escopo, o critério de aceite e a validação, mais tipo, pilar,
+`backlog/backlog.jsonl`; cada item diz o escopo, o critério de aceite e a validação, mais tipo, pilar,
 prioridade, tamanho e qual sessão está com ele (a reserva), como num quadro de tarefas, mas num arquivo
 só. A pessoa vê as tarefas na tela `redemoinho backlog`, e as sessões só mudam o arquivo por ela
 (`add`, `set`, `take`, `release`, `done`), para duas sessões não pisarem uma na outra. Quem fecha uma
 fatia é a sessão que a despachou, depois de conferir o resultado.
 
-Aprofundar: [`../BACKLOG.md`](../BACKLOG.md).
+Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
 ### Choke point
 
@@ -195,7 +195,7 @@ Uma entrega pequena do backlog, com escopo, caminhos, critério de aceite e vali
 próprio item. "Refinada" quer dizer que o item já está fechado o bastante para ser implementado sem
 perguntas. É a unidade que um agente de implementação recebe de cada vez.
 
-Aprofundar: [`../BACKLOG.md`](../BACKLOG.md).
+Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
 ### Fila de sessões
 

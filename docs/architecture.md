@@ -57,14 +57,14 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | o quê | onde | quem mexe |
 |---|---|---|
 | a definição da rede (máquinas, regras, apps, tema, configuração e firmware dos aparelhos, regras de IA) | este repositório, público; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
-| valores da casa (IP, usuário, domínio, UUID de disco, impressora) | `instance/redemoinho.conf`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
+| valores pessoais (IP, usuário, domínio, UUID de disco, impressora) | `instance/redemoinho.conf`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
 | senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](glossario.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/secrets/` grava cifrado |
 | login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `ansible/files/vps/host/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
 | senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](glossario.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
 | chave SSH pessoal | `~/.ssh/id_ed25519`, da pessoa; uso normal é manual | a pessoa |
 | chave SSH emergencial do agente | chave distinta em `~/.ssh/`, fora do repo; ausente dos servidores até ativação explícita e revogável por CLI | a pessoa ativa e revoga |
 | o que a pessoa precisa fazer | sessão em `backlog/sessao-<slug>.json` na raiz do checkout (gitignorada, criada sob demanda; `redemoinho backlog` abre); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve o arquivo da sessão |
-| trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
+| trabalho em aberto | `backlog/backlog.jsonl`, local e fora do git | a sessão principal |
 | repos e ferramentas próprias da pessoa | `instance/repos/` e `instance/tools/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
 | o que é útil mas não é a definição da rede (mídia, jogos e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` na instância | a pessoa decide a migração |
 | documentos pessoais (compras, garantias, notas) | `~/Documents/Biblioteca`, fora do repo | a pessoa |
@@ -211,7 +211,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   Ansible. O que muda de uma casa para outra (o dado individual) não entra: vira variável lida da
   instância.
 - O deploy executa somente arquivos públicos versionados. `instance/` fornece inventário, host_vars, valores e segredos; esses dados chegam ao código público por variáveis de ambiente ou parâmetros explícitos. Nenhum arquivo executável ou configuração da instância pode sobrescrever o público.
-- A instância guarda **só valor**, num arquivo unificado: `instance/redemoinho.conf` (valores da casa,
+- A instância guarda **só valor**, num arquivo unificado: `instance/redemoinho.conf` (valores pessoais,
   não secretos; escrito à mão ou por `redemoinho set/unset`). Além dele, só o inventário/`host_vars`
   em `instance/ansible/inventory` e o manifesto do NAS `instance/hosts/nas/deploy.yaml`. Playbook,
   role, compose, unit, script e configuração não são copiados para lá: o role gera no host o
@@ -219,7 +219,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   `redemoinho.conf`; o `.env` do host com segredo nunca é sobrescrito. A exceção temporária (o que ainda
   espera migração) está nomeada em `tests/test_instance_variables.py` e só encolhe.
 - A instância (`instance/`) fica fora do git do público (`.gitignore`) e tem repo próprio no NAS
-  (`redemoinho-instancia.git`). Nela fica só o dado individual: o cofre cifrado, os valores da casa, o
+  (`redemoinho-instancia.git`). Nela fica só o dado individual: o cofre cifrado, os valores pessoais, o
   dado pessoal e o inventário das máquinas; os repos e scripts próprios da pessoa também moram lá.
   Config de tema e de app não é dado pessoal e mora no público.
 - Playbooks e lógica de provedor de nuvem (cloud-init, bootstrap da VPS) são definição e ficam no
@@ -250,7 +250,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
 | `ansible/files/<máquina>/*.yaml` | `render.py` do host | a pessoa |
-| `instance/redemoinho.conf` (valores da casa que não são segredo) | `tools/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
+| `instance/redemoinho.conf` (valores pessoais que não são segredo) | `tools/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
 | `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
 | `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
 | backlog local (não versionado) | `tools/redemoinho-cli`, ids globais | a sessão principal |
@@ -282,21 +282,16 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 
 ## Backlog
 
-- Um arquivo local e não versionado, `BACKLOG.md`, com id global e `Próximo id` no topo; entrega concluída sai do arquivo.
-- `## Refinadas` é dividida por prioridade, de `### P0` a `### P3`; o item é `####` e, dentro de
-  cada prioridade, fica na ordem de ataque.
-- `## A refinar` lista os itens `####` direto, cada um com o campo `Prioridade`.
+- Um arquivo local e não versionado, `backlog/backlog.jsonl`, com id global e o próximo id na linha
+  de metadados; entrega concluída sai do arquivo.
+- Cada item tem seção (`refinadas` ou `a refinar`), prioridade de `P0` a `P3`, categoria, tipo,
+  pilar e os campos do Formato 2; dentro da prioridade vale a ordem de ataque.
 - `P0` é o item que toca um dos quatro pilares (segurança, arquitetura, harness, documentação); dentro
-  de `### P0`, a ordem segue o pilar mais alto que o item toca.
-- `## Outros` guarda o que não é do repo e fica fora do despacho.
+  de `P0`, a ordem segue o pilar mais alto que o item toca.
 - `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`); não
   é seção nem ordem.
-- O parser do `tools/redemoinho-cli` agrupa pelo `###` da seção (hoje, a prioridade), com fallback
-  para `Categoria`.
-- Formato 2, arquivo único à moda de um rastreador: `Tipo`, `Pilar`, `Tamanho`, `Sessão` (reserva),
-  `Épico` e `Rótulos` somam-se aos campos de antes; sem data. O formato está em
-  `docs/harness/rules/backlog.md`.
-- O `BACKLOG.md` só é escrito por `redemoinho backlog add|set|take|release|done` (dono:
+- O parser do `tools/redemoinho-cli` lê o JSONL; a sessão não escreve direto.
+- O backlog só é escrito por `redemoinho backlog add|set|take|release|done` (dono:
   `tools/redemoinho-cli/src/backlog_store.py`): trava, relê, id pelo código, reserva por sessão.
 
 ## Dívidas conhecidas
