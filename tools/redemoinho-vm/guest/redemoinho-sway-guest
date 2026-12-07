@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Inicia o Sway do Redemoinho no guest do redemoinho vm, a partir de um TTY.
+#
+# Uso:
+#   redemoinho-sway-guest              # sobe o Sway
+#   redemoinho-sway-guest --debug      # repassa flags ao sway (ex.: -d)
+#   redemoinho-sway-guest --help
+#
+# Roda como usuário normal, depois do login no TTY (sem graphical.target). Se o
+# greetd/tuigreet estiver configurado, use este comando como sessão do usuário.
+#
+# O ambiente do guest é preparado aqui: XDG_RUNTIME_DIR (com fallback para
+# ~/.run), Wayland para Firefox/GTK/Qt, cursor de software (VM sem GPU) e uma
+# sessão D-Bus quando o login não abriu uma.
+set -euo pipefail
+
+die() { printf 'redemoinho-sway-guest: %s\n' "$*" >&2; exit 1; }
+
+case "${1:-}" in
+  -h|--help)
+    sed -n '2,/^set -euo pipefail/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+esac
+
+command -v sway >/dev/null 2>&1 || die "sway não encontrado; no guest: sudo pacman -S --needed sway"
+[[ -z "${WAYLAND_DISPLAY:-}" ]] || die "já existe uma sessão Wayland neste TTY (WAYLAND_DISPLAY=$WAYLAND_DISPLAY)"
+
+# logind normalmente cria /run/user/<uid>; se não houver, um runtime do usuário
+# em ~/.run serve (0700 é exigência do Wayland).
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [[ ! -d "$runtime" ]]; then
+  runtime="$HOME/.run"
+  mkdir -p "$runtime"
+  chmod 700 "$runtime"
+fi
+export XDG_RUNTIME_DIR="$runtime"
+
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=sway
+export XDG_CURRENT_DESKTOP=sway
+export DESKTOP_SESSION=sway
+
+# Firefox/GTK/Qt nativos em Wayland. O Sway habilita XWayland por padrão (modo
+# lazy), e é sob ele que o agente de usuário do SPICE funciona (veja abaixo).
+export MOZ_ENABLE_WAYLAND=1
+export MOZ_DBUS_REMOTE=1
+export GDK_BACKEND="${GDK_BACKEND:-wayland,x11}"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
+
+# O agente de usuário do SPICE (`spice-vdagent`, o que faz o clipboard host↔guest)
+# é X11-only: só serve sob o XWayland, e o Sway não lê o autostart XDG. O vigia
+# espera o X do XWayland responder (o `xset q` também dispara o XWayland lazy) e
+# sobe o agente. Sem XWayland (config `xwayland disable`) ou sem o binário, ele
+# desiste em silêncio; o clipboard nativo Wayland é o item 216.
+start_spice_agent() {
+  local attempt display
+  if command -v pgrep >/dev/null 2>&1 && pgrep -u "$(id -u)" -x spice-vdagent >/dev/null 2>&1; then
+    return 0
+  fi
+  for attempt in $(seq 1 50); do
+    for display in :0 :1 :2; do
+      if command -v xset >/dev/null 2>&1; then
+        DISPLAY="$display" xset q >/dev/null 2>&1 || continue
+      elif command -v xdpyinfo >/dev/null 2>&1; then
+        DISPLAY="$display" xdpyinfo >/dev/null 2>&1 || continue
+      else
+        # Sem sonda X: só tenta quando o socket do display já existe. O XWayland é
+        # lazy, então normalmente é o `xorg-xset` do provisionamento que o acorda.
+        [[ -e "$XDG_RUNTIME_DIR/.X11-unix/X${display#:}" \
+           || -e "/tmp/.X11-unix/X${display#:}" ]] || continue
+      fi
+      DISPLAY="$display" spice-vdagent >/dev/null 2>&1 &
+      return 0
+    done
+    sleep 0.2
+  done
+}
+
+if command -v spice-vdagent >/dev/null 2>&1; then
+  start_spice_agent &
+fi
+
+# QEMU virtio-vga não tem GPU 3D: deixa o wlroots cair para software e evita
+# cursor de hardware que costuma sumir no SPICE.
+export WLR_RENDERER_ALLOW_SOFTWARE="${WLR_RENDERER_ALLOW_SOFTWARE:-1}"
+export WLR_NO_HARDWARE_CURSORS="${WLR_NO_HARDWARE_CURSORS:-1}"
+
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v dbus-run-session >/dev/null 2>&1; then
+  exec dbus-run-session -- sway "$@"
+fi
+exec sway "$@"
