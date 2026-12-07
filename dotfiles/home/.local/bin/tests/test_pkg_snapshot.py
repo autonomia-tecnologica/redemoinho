@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -132,33 +133,38 @@ class PkgSnapshotTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown argument", result.stderr)
 
-    def run_with_instance(self, instance: pathlib.Path, *args):
-        env = {
-            **os.environ,
-            "PATH": f"{self.bin_dir}:{os.environ['PATH']}",
-            "REDEMOINHO_INSTANCE": str(instance),
-        }
+    def checkout_with_script(self, name: str) -> pathlib.Path:
+        """Checkout falso com o script copiado: o destino padrão é relativo a ele, nunca o repo."""
+        checkout = self.base / name
+        script = checkout / "dotfiles" / "bin" / "pkg-snapshot.sh"
+        script.parent.mkdir(parents=True)
+        shutil.copy2(SCRIPT, script)
+        return checkout
+
+    def run_checkout_script(self, checkout: pathlib.Path):
+        env = {**os.environ, "PATH": f"{self.bin_dir}:{os.environ['PATH']}"}
         return subprocess.run(
-            [str(SCRIPT), *args], capture_output=True, text=True, env=env, cwd=self.base
+            [str(checkout / "dotfiles" / "bin" / "pkg-snapshot.sh")],
+            capture_output=True, text=True, env=env, cwd=self.base,
         )
 
-    def test_default_target_is_the_instance_dotfiles_pkg(self):
-        instance = self.base / "instance"
-        (instance / "dotfiles" / "pkg").mkdir(parents=True)
-        result = self.run_with_instance(instance)
+    def test_default_target_is_the_checkout_dotfiles_pkg(self):
+        checkout = self.checkout_with_script("checkout")
+        pkg = checkout / "dotfiles" / "pkg"
+        pkg.mkdir()
+        result = self.run_checkout_script(checkout)
         self.assertEqual(result.returncode, 0, result.stderr)
-        pkg = instance / "dotfiles" / "pkg"
         self.assertEqual((pkg / "pkglist.txt").read_text(), "glibc\nsway\nzsh\n")
         self.assertEqual((pkg / "pkglist-aur.txt").read_text(), "yay\nzoom\n")
         self.assertEqual(sorted(p.name for p in pkg.iterdir()), ["pkglist-aur.txt", "pkglist.txt"])
 
-    def test_missing_instance_folder_fails_clearly_and_creates_nothing(self):
-        instance = self.base / "no-instance"
-        result = self.run_with_instance(instance)
+    def test_missing_pkg_folder_fails_clearly_and_creates_nothing(self):
+        checkout = self.checkout_with_script("checkout-sem-pkg")
+        result = self.run_checkout_script(checkout)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("pasta da instância não encontrada", result.stderr)
-        self.assertIn(str(instance / "dotfiles" / "pkg"), result.stderr)
-        self.assertFalse(instance.exists())
+        self.assertIn("pasta de saída não encontrada", result.stderr)
+        self.assertIn(str(checkout / "dotfiles" / "pkg"), result.stderr)
+        self.assertFalse((checkout / "dotfiles" / "pkg").exists())
         self.assertEqual(self.log.exists(), False)
 
 
