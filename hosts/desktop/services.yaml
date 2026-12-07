@@ -86,6 +86,11 @@ services:
     port: 8096
     exposure: guest
     auth_strip_headers: [Authorization]
+    public_paths:
+      - /System/Info/Public
+      - /QuickConnect/Enabled
+      - /Branding/Configuration
+      - /Users/Public
     remote_user_map:
       header: Remote-Groups
       admin_group: admins

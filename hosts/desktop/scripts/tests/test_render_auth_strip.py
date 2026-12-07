@@ -108,7 +108,7 @@ def test_real_catalog_strips_only_metrics(tmp_path):
     """No catálogo real, só o metrics declara o campo; nos demais sites do NAS não há `header_up -`."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert text.count("header_up -Authorization") == 2
+    assert text.count("header_up -Authorization") == 3
     metrics_site = _site(text, "metrics")
     assert "\t\t\theader_up -Authorization\n" in metrics_site
     for svc in data["services"]:

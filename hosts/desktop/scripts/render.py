@@ -213,6 +213,17 @@ def load_catalog(path: Path) -> dict:
             raise CatalogError(f"{name}: `auth_strip_headers` só faz sentido com login authelia (forward_auth)")
         svc["auth_strip_headers"] = strip
 
+        public_paths = svc.get("public_paths") or []
+        if not isinstance(public_paths, list) or not all(
+            isinstance(path, str) and path.startswith("/") for path in public_paths
+        ) or len(set(public_paths)) != len(public_paths):
+            raise CatalogError(
+                f"{name}: `public_paths` precisa ser lista de caminhos com /, sem repetir"
+            )
+        if public_paths and login != "authelia":
+            raise CatalogError(f"{name}: `public_paths` só faz sentido com login authelia")
+        svc["public_paths"] = public_paths
+
         remote_user_map = svc.get("remote_user_map")
         if remote_user_map is not None:
             if not isinstance(remote_user_map, dict):
@@ -332,6 +343,15 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
     if svc["remote_user_map"]:
         mapping = svc["remote_user_map"]
         out.append("\troute {")
+        if svc["public_paths"]:
+            out.append(f"\t\t{ident}_public {{")
+            out.append(f"\t\t\tpath {' '.join(svc['public_paths'])}")
+            out.append("\t\t}")
+            out.append(f"\t\thandle {ident}_public {{")
+            out.append(f"\t\t\treverse_proxy {upstream(svc)} {{")
+            out.append("\t\t\t\theader_up -Authorization")
+            out.append("\t\t\t}")
+            out.append("\t\t}")
         out.append(f"\t\tforward_auth {catalog['authelia']['upstream']} {{")
         out.append("\t\t\turi /api/authz/forward-auth")
         out.append(f"\t\t\tcopy_headers {AUTHELIA_COPY_HEADERS}")
