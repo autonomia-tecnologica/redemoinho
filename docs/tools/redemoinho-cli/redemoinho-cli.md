@@ -88,8 +88,9 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
 - Três níveis, Enter desce e Esc sobe. **Repos**: o núcleo e cada repo próprio em
   `instance/repos/<nome>/`, com tarefas, sessões, decisões abertas, falhas e sessões paradas. **Menu do
   repo** (sempre o início dele, mesmo com uma sessão só): Sessões em cima (o que falta decidir e rodar,
-  falhas e "sem atividade há X") e Tarefas embaixo (por prioridade e pilar, com tipo, tamanho, quem
-  está com o item e o que o bloqueia); Tab troca de lista. **Sessão** (Resumo, Fila e Feito) ou
+  falhas e "sem atividade há X") e as tarefas em duas abas, Refinadas e Não refinadas (por prioridade
+  e pilar, com tipo, tamanho, quem está com o item e o que o bloqueia); Tab troca de aba. **Sessão**
+  (Resumo, Fila e Feito) ou
   **tarefa** (todos os campos). Com um repo só, ou com `--repo`, a tela começa no menu do repo.
 - Sem `--repo`, vale o repo da pasta atual (ou o núcleo). A sessão de outro repo mora em
   `backlog/repos/<nome>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.

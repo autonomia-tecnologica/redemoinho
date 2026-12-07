@@ -122,7 +122,8 @@ class SpacesScreen(Screen):
 
 
 class HomeScreen(session_ui.TabNavigation, Screen):
-    """A space's main menu: the Sessions tab and the Tasks tab (the same tab navigation as a session)."""
+    """A space's main menu: Sessions, Refined tasks and Unrefined tasks, with the same tab navigation
+    as a session."""
     BINDINGS = [*session_ui.TAB_BINDINGS,
                 Binding("x", "discard", t("backlog.footer.discard")),
                 Binding("delete", "delete_finished", t("backlog.footer.delete")),
@@ -132,6 +133,7 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         super().__init__()
         self.space = space
         self.sessions, self.tasks = [], []
+        self.refined, self.unrefined = [], []
         self.session_rows = []      # one per row of the sessions list: its entry, or None for a section title
 
     def compose(self) -> ComposeResult:
@@ -139,8 +141,10 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         with TabbedContent(id="home-tabs"):
             with TabPane(t("backlog.home.sessions", n=0), id="sessions-tab"):
                 yield ListView(id="sessions")
-            with TabPane(t("backlog.home.tasks", n=0), id="tasks-tab"):
-                yield ListView(id="tasks")
+            with TabPane(t("backlog.home.refined", n=0), id="refined-tab"):
+                yield ListView(id="tasks-refined")
+            with TabPane(t("backlog.home.unrefined", n=0), id="unrefined-tab"):
+                yield ListView(id="tasks-unrefined")
         yield Static(self.app.st.text((t("backlog.home.hint"), "muted", False)), id="hint")
 
     def on_mount(self):
@@ -149,12 +153,19 @@ class HomeScreen(session_ui.TabNavigation, Screen):
 
     def _first_focus(self):
         tabs = self.query_one(TabbedContent)
-        tabs.active = "sessions-tab" if self.sessions else "tasks-tab"
+        if self.sessions:
+            tabs.active = "sessions-tab"
+        elif self.refined:
+            tabs.active = "refined-tab"
+        else:
+            tabs.active = "unrefined-tab"
         self.focus_tab()
 
     def focus_tab(self):
         active = self.query_one(TabbedContent).active
-        self.query_one("#sessions" if active == "sessions-tab" else "#tasks", ListView).focus()
+        selector = {"sessions-tab": "#sessions", "refined-tab": "#tasks-refined"}.get(
+            active, "#tasks-unrefined")
+        self.query_one(selector, ListView).focus()
 
     def on_screen_resume(self):
         self.fill()
@@ -168,12 +179,14 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         self.query_one("#head", Static).update(st.text(
             (self.space.name + "\n", "accent", True), (view.space_line(current, app.hours), "muted", False)))
         self.tasks = current.items
+        self.refined, self.unrefined = view.split_tasks(self.tasks)
         opened = [e for e in current.entries if not view.is_finished(e)]
         finished = [e for e in current.entries if view.is_finished(e)]
         self.sessions = opened + finished
         tabs = self.query_one(TabbedContent)
         for pane, key, count in (("sessions-tab", "backlog.home.sessions", len(self.sessions)),
-                                 ("tasks-tab", "backlog.home.tasks", len(self.tasks))):
+                                 ("refined-tab", "backlog.home.refined", len(self.refined)),
+                                 ("unrefined-tab", "backlog.home.unrefined", len(self.unrefined))):
             tabs.get_tab(pane).label = t(key, n=count)
         rows, self.session_rows = [], []
         for key, group in (("backlog.home.open", opened), ("backlog.home.finished", finished)):
@@ -187,12 +200,13 @@ class HomeScreen(session_ui.TabNavigation, Screen):
         empty = None if rows else _empty(st, current.problem and "backlog.home.folder" or "backlog.home.no_sessions")
         session_ui.refill(box, rows, empty)
         box.index = self._valid_row(box.index)     # the cursor never starts on a section title
-        rows = []
-        for item in self.tasks:
-            title, detail = view.task_line(item)
-            rows.append(_row(st, title, detail, "bad" if item.get("pillar") == "segurança" else "text"))
-        self._fill("#tasks", rows, "backlog.home.no_tasks" if current.doc is not None
-                   else "backlog.space.no_backlog")
+        empty = "backlog.home.no_tasks" if current.doc is not None else "backlog.space.no_backlog"
+        for selector, items in (("#tasks-refined", self.refined), ("#tasks-unrefined", self.unrefined)):
+            rows = []
+            for item in items:
+                title, detail = view.task_line(item)
+                rows.append(_row(st, title, detail, "bad" if item.get("pillar") == "segurança" else "text"))
+            self._fill(selector, rows, empty)
 
     def _session_row(self, entry):
         st, app = self.app.st, self.app
@@ -249,8 +263,10 @@ class HomeScreen(session_ui.TabNavigation, Screen):
             entry = self.session_rows[index]
             if entry is not None and entry.readable:
                 self.app.push_screen(session_ui.DetailScreen(entry, self.app.st))
-        elif event.list_view.id == "tasks" and index < len(self.tasks):
-            self.app.push_screen(TaskScreen(self.space, self.tasks[index]["id"]))
+        elif event.list_view.id in ("tasks-refined", "tasks-unrefined"):
+            items = self.refined if event.list_view.id == "tasks-refined" else self.unrefined
+            if index < len(items):
+                self.app.push_screen(TaskScreen(self.space, items[index]["id"]))
 
 
 class TaskScreen(Screen):

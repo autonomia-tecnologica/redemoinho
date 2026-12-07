@@ -411,6 +411,8 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual(by[2]["status"], "blocked")
         self.assertEqual(by[2]["status_reason"], "decisão X")
         self.assertEqual(by[3]["status"], "ready")
+        # A `Status:` line changes the status, never the file section.
+        self.assertEqual([by[n]["section"] for n in (1, 2, 3)], ["ready", "ready", "refine"])
 
     def test_missing_or_invalid_status_falls_back_to_section(self):
         doc = backlog.document(self._write("""Próximo id: 10

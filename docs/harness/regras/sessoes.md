@@ -18,8 +18,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - A pessoa deixa `redemoinho backlog` aberto. A tela tem três níveis, Enter desce e Esc sobe: os repos
   próprios (com tarefas, sessões, falhas e sessões paradas de cada um); o menu do repo, sempre o
   início mesmo com uma sessão só, com Sessões (o que falta decidir e rodar, falhas, tempo sem
-  atividade) e Tarefas (itens do `BACKLOG.md` por prioridade e pilar, com tipo, tamanho, quem está
-  com o item e o que o bloqueia); e a sessão ou o detalhe da tarefa. Com um repo só, ou com `--repo`,
+  atividade) e as tarefas em duas abas, Refinadas e Não refinadas (itens do `BACKLOG.md` por
+  prioridade e pilar, com tipo, tamanho, quem está com o item e o que o bloqueia); e a sessão ou o
+  detalhe da tarefa. Com um repo só, ou com `--repo`,
   a tela começa no menu do repo. Dentro da sessão, a primeira aba é Resumo (o que rolou, o que decidir, o que
   falta rodar, falhas, o próximo item da fila, e "Tudo concluído com sucesso" quando fecha), depois Fila
   e Feito. Cada item da fila mostra a posição, o tipo (decisão, comando, revisão), o estado (pronto,
