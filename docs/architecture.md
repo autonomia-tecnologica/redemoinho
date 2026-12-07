@@ -196,7 +196,7 @@ que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoi
 
 ## Integração externa
 
-A fronteira é o `ansible/files/`: NAS (Syncthing, mídia e o deploy do repo público por deploy key, com o
+A fronteira é o `ansible/files/`: NAS (Syncthing, mídia e o deploy do repo público por HTTPS, com o
 bare `nas:` até a migração), a VPS e os stacks de `services/` (Caddy como borda,
 AdGuard); a suíte de mídia vive no repo de extras (hoje o clone `media/`, que vai para
 `redemoinho-extras`). A VPS é a única pública

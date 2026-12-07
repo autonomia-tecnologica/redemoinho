@@ -42,7 +42,7 @@ para com erro); apagar subpasta ou arquivo apaga em todos.
 ## Pastas Códigos, Config e Infra (encerradas)
 
 Sincronizaram entre o desktop e o NAS (ids `codigos`, `config`, `infra`) até virarem o repo
-`redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por deploy key
+`redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por HTTPS público
 (`README.md` da raiz). Saíram dos dois nós e do
 `compose.yaml`. A última cópia ficou só no HD, em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (e no B2);
 a do NAS foi apagada, depois de igualar o HD a ela.

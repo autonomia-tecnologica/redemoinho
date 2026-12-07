@@ -21,6 +21,17 @@
     accept_newhostkey: true
   when: not nas_repo_git.stat.exists
 
+# O clone por HTTPS não usa deploy key; remove um core.sshCommand antigo que tenha ficado.
+- name: "{{ repo.name }}: remove core.sshCommand antigo"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", config, --unset, core.sshCommand]
+  register: nas_repo_ssh_unset
+  failed_when: nas_repo_ssh_unset.rc not in [0, 5]
+  changed_when: nas_repo_ssh_unset.rc == 0
+  when:
+    - repo.ssh_key is not defined
+    - nas_repo_git.stat.exists
+
 # Deploy key fixada no clone (a chave privada fica fora do repo; aqui so o caminho).
 - name: "{{ repo.name }}: core.sshCommand atual"
   ansible.builtin.command: git -C {{ repo.path | quote }} config --get core.sshCommand

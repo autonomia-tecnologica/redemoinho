@@ -52,7 +52,7 @@ class CommonSchemaTests(unittest.TestCase):
         beszel = next(stack for stack in desktop.stacks if stack.name == "beszel")
         self.assertTrue(beszel.env_file.endswith("/.config/beszel/.env"))
         nas = load_manifest(HOST_PATHS["nas"] / "deploy.example.yaml", base=ROOT)
-        self.assertTrue(nas.repo("core").ssh_key.startswith("/"))
+        self.assertIsNone(nas.repo("core").ssh_key)
         for host in ("vps", "desktop"):
             text = (HOST_PATHS[host] / "deploy.yaml").read_text(encoding="utf-8")
             self.assertNotIn("cloudflare_dns01_token=", text)
