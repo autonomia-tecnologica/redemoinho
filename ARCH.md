@@ -251,7 +251,6 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `instance/dotfiles/pkg/pkglist*.txt` | `dotfiles/bin/pkg-snapshot.sh` | `dotfiles/bin/pkg-snapshot.sh` |
 | `dotfiles/pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
 | `apps/<nome>/config.json` | `build.py` do app | a pessoa |
-| `brand/android/kvaesitso/a17.kvaesitso` | Kvaesitso (ZIP exportado) | a pessoa (exporta) e `kvaesitso_backup.py` (patch) |
 
 Cada ficha de camada repete só os arquivos do próprio domínio.
 
@@ -403,7 +402,7 @@ próximo passo.
 - Tema tratado como sistema único de geometria + tipografia em `tokens.json` (botão, aba, diálogo, input, espaçamento, fonte), gerado para todas as superfícies e validado na VM Arch + Waydroid + Chromium, numa rodada só, não item a item por widget
 - Interface unificada Linux/Android com componente maduro antes de Python próprio (rofi, yazi, nwg-menu, wofi); gerador de tema declarativo e enxuto, não script grande feito à mão
 - A máquina Oracle (`hosts/oracle/`, infra-01) foi aposentada e sai do repo: a VPS pública é a única VPS e o LanguageTool é stack do `services/`
-- A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`) e celular (`brand/android/kvaesitso/`); roteador, modem e KVM ganham definição Ansible simples por tipo, depois que o dono decidir os tipos
+- A configuração de tudo que é Redemoinho é centralizada neste repo: desktop (`dotfiles/`), NAS (`hosts/nas/`), VPS (`hosts/vps/`), serviços (`services/`); roteador, modem e KVM ganham definição Ansible simples por tipo, depois que o dono decidir os tipos
 - As superfícies de tema no desktop são GTK3/GTK4 e Qt; Plasma/KDE fica fora, nada de `plasma-integration`; o Qt usa `qt6ct` e os apps KF6 leem o esquema `Redemoinho.colors` do `kdeglobals` (`General` e `UiSettings`), sem integração de KDE
 - O Qt herda a paleta do `brand/tokens.json` por dois artefatos gerados, sem `qgtk3`: `qt6ct/redemoinho.conf` (QPalette completa, carregada por `QT_QPA_PLATFORMTHEME=qt6ct`) para apps Qt genéricos e `kde/Redemoinho.colors` + `kdeglobals [UiSettings]` para os apps KF6; o `gtk-theme-name` não chega ao `qgtk3` no Sway e um tema GTK nomeado só com o CSS de override quebra os apps GTK
 - O Authelia é o login padrão do catálogo: serviço sem `login` usa `forward_auth`; exceção (`oidc`/`app`/`none`) é explícita e leva o motivo no `note`; app interno atrás do Caddy usa credencial interna gerada
@@ -438,7 +437,7 @@ próximo passo.
 - Modelos por papel: o padrão é `Flash` (implementação); `Opus`/`Pro` só por pedido explícito da pessoa, como manda o `HARNESS.md`; modelos de topo (ex.: Claude Fable) só para arquitetura pontual de segurança, também por pedido; vale igual para Claude Code, OpenCode e Codex, assim mesmo quem não é arquiteto tem um ponto de partida
 - Sem travessão (`U+2014`) no texto do repo: frase que usaria travessão é reescrita com vírgula, dois-pontos, parênteses ou ponto; o travessão de `Depende de:` e de célula vazia de tabela vira `nenhum`
 - Markdown é pt-BR por padrão; para cada arquivo `.md` existe uma pasta `i18n/` irmã com as traduções (por exemplo, `arquivo.en_US.txt`); i18n planejado, ainda não implementado
-- Coisa privada é só dado pessoal (chave, segredo, dado da pessoa); configuração de tema e de app não é privada: config do micro, tema do Sway, tema Android e pacote de ícones vão para o repo público
+- Coisa privada é só dado pessoal (chave, segredo, dado da pessoa); configuração de tema e de app não é privada: config do micro, tema do Sway, tema Android vai para o repo público
 - Post-quantum cryptography (PQC) é avaliação geral da arquitetura, não implementação imediata: a criptografia atual (ECDSA/ECDH P-256, AES-GCM, X.509 do enrollment, `sops`+`age`) ganha plano de migração pós-quântica (ML-KEM/ML-DSA do NIST), avaliada no threat model e aplicada quando os algoritmos estiverem maduros e suportados
 - O que sai para o repo público é decisão do <usuario>, que avisa a sessão; `instance/` é privado e nunca publica por conta própria
 - O `crossing` usa dois dongles ESP32-S3, um no Linux com serial para o daemon e um no Mac como HID USB, e o link entre eles é ponto a ponto fora da rede IP; escolhido por segurança

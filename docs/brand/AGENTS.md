@@ -12,7 +12,6 @@ ele não está pronto: pare e proponha o script antes de "aplicar no olho".
 4. `docs/brand/ICONS.md`: as classes de ícone e o que cada plataforma pinta.
 5. `brand/manifest.json`: o que é identidade, o que é consumidor e o que bloqueia a extração.
 6. `docs/brand/desktop/desktop.md`: a primeira fatia (Sway + Arch) e o menu de apps do Sway.
-7. `docs/brand/android/launchers.md`: o launcher Android, que é outra fatia.
 
 ## Regra de ouro
 
@@ -38,8 +37,7 @@ roda o gerador.
    EndeavourOS e outros derivados são compatibilidade, não dependência. Não introduza pacote ou
    caminho de derivado; as dependências do desktop estão declaradas em `dotfiles/pkg/arch-base.txt`.
    Android e web são portas; serviço/portal vem por último (consome os
-   mesmos SVGs). O **launcher Android** é (pacote de ícones + `monochrome`), não o
-   nwg-menu do Sway. GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
+   mesmos SVGs). GNOME/KDE/X11 não são alvo: se o pedido for para eles, pare e mande para o
    backlog.
 3. **Escolha o gancho menos invasivo**, nesta ordem:
    1. gerador da identidade (`theme/make_theme.py`, `desktop/make_icon_theme.py`);
@@ -88,7 +86,6 @@ Nada acima pede root. O destino do `install-icons` é
 | Rofi/Wofi (menu do Sway) | `brand/dist/rofi/redemoinho.rasi`, `brand/dist/wofi/style.css` | apontar no config do menu | chamar de launcher Android |
 | Ícones XDG | `brand/dist/icon-theme/Redemoinho/` | `make -C brand install-icons` | copiar para `/usr` |
 | Android (apps) | `brand/dist/android/values/colors.xml` e `brand/dist/android/Luna.java` (copiados pelo `build.py`) | consumir o artefato; ícone adaptativo pela grade | cor nova no app |
-| Launcher Android | `brand/android/`, `docs/brand/ICONS.md` |: launcher FOSS + Lawnicons + pacote Redemoinho | criar pacote antes de escolher o launcher |
 | Web/portal | `brand/dist/web/tokens.css`, ícones em `brand/{services,ui}/` | copiar para o estático do portal | CSS com hex solto |
 
 ## Ícones
@@ -101,8 +98,7 @@ Nada acima pede root. O destino do `install-icons` é
   `services/upstream/` exige `license`, `origin` e `sha256`. O gerador não recolore nem redesenha.
   Se só existir PNG, o item fica `pending` com placeholder nosso; não rasterize para "resolver".
 - **Interface:** viewBox 24, traço 2, `currentColor`, `fill="none"`; `ui/make_ui_icons.py --check`.
-- **Chapado/tintável:** onde a plataforma pinta (`-symbolic` do GTK, `monochrome` do Android,
-  `mask` na web), usar o mecanismo nativo. O `desktop/make_icon_theme.py` gera
+- **Chapado/tintável:** onde a plataforma pinta (`-symbolic` do GTK, `mask` na web), usar o mecanismo nativo. O `desktop/make_icon_theme.py` gera
   `symbolic/apps/<id>-symbolic.svg` a partir do `-symbolic` oficial, do nosso
   `desktop/symbolic/` ou do próprio ícone; o colorido oficial continua principal. Não derivar
   silhueta de logo cheio sem `"symbolic": "derive"` explícito.

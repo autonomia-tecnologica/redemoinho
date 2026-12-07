@@ -11,8 +11,6 @@ GITLEAKS ?= gitleaks
 PACMAN ?= pacman
 DEPS_FILE ?= deps/arch.txt
 ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
-ICONPACK_KEYSTORE ?= $(HOME)/.config/redemoinho-iconpack.keystore
-ICONPACK_PASS ?= $(HOME)/.config/redemoinho-iconpack.pass
 APPS := apps/painel  # apps e alertas saíram na fatia 287; o painel substitui os dois
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
@@ -115,7 +113,7 @@ help:
 	@echo "  test                     roda todas as suítes que existem"
 	@echo "  test-<pasta>             roda uma suíte:"
 	@echo "                             $(TEST_TARGETS)"
-	@echo "  apks                     gera os APKs da suíte e o iconpack em dist/"
+	@echo "  apks                     gera os APKs da suíte em dist/"
 	@echo "  test-threat-model        atalho de test-tools/threat-model"
 	@echo "  threat-model-fetch       baixa o STIX do ATT&CK fixado em deps/mitre-attack.txt"
 	@echo "                             para frameworks/mitre-attack/<versão>/ (idempotente)"
@@ -156,9 +154,9 @@ threat-model-catalog:
 
 apks:
 	@set -eu; \
-	for f in "$(ANDROID_SDK)" "$(ICONPACK_KEYSTORE)" "$(ICONPACK_PASS)"; do \
+	for f in "$(ANDROID_SDK)"; do \
 		if [ ! -e "$$f" ]; then \
-			echo "falta $$f (confira ANDROID_SDK e as chaves do iconpack)"; \
+			echo "falta $$f (confira ANDROID_SDK)"; \
 			exit 1; \
 		fi; \
 	done; \
@@ -166,14 +164,8 @@ apks:
 		echo "== $$app"; \
 		$(PYTHON) -I "$(ROOT)$$app/build.py"; \
 	done; \
-	echo "== brand/android/make_android_iconpack.py"; \
-	$(PYTHON) "$(ROOT)brand/android/make_android_iconpack.py" --apk --sdk "$(ANDROID_SDK)" \
-		--keystore "$(ICONPACK_KEYSTORE)" \
-		--keystore-pass-file "$(ICONPACK_PASS)"; \
 	mkdir -p "$(ROOT)dist"; \
 	rm -f "$(ROOT)dist/apps.apk" "$(ROOT)dist/alertas.apk"; \
-	cp "$(ROOT)brand/dist/android/redemoinho-iconpack.apk" \
-		"$(ROOT)dist/redemoinho-iconpack.apk"; \
 	echo "APKs em $(ROOT)dist/"
 
 deps:

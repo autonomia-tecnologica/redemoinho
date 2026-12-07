@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Gerado por brand/android/make_android_iconpack.py; não editar à mão. -->
-<resources>
-    <item drawable="alertas"/>
-    <item drawable="apps"/>
-    <item drawable="bazarr"/>
-    <item drawable="languagetool"/>
-</resources>

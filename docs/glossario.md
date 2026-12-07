@@ -55,7 +55,6 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [gitleaks](#gitleaks)
 - [Harness](#harness)
 - [Headscale](#headscale)
-- [iconpack](#iconpack)
 - [Instância](#instância)
 - [Inventário](#inventário)
 - [Jellyfin](#jellyfin)
@@ -852,13 +851,6 @@ sequência do `make test`, em uma matriz por suíte, mais o gitleaks. Um teste d
 matriz e o Makefile listam as mesmas suítes.
 
 Aprofundar: [GitHub Actions](https://docs.github.com/actions) e [`development.md`](development.md).
-
-### iconpack
-
-Pacote de ícones do Android, feito a partir do símbolo da marca. O alvo `make apks` o monta junto com os
-APKs, a partir de `brand/android/iconpack/`.
-
-Aprofundar: [`brand/android/android.md`](brand/android/android.md).
 
 ### Make
 

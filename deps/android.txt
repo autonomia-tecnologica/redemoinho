@@ -1,4 +1,4 @@
-# Dependências de `make apks` (apps Android e iconpack).
+# Dependências de `make apks` (apps Android).
 # Uma por linha; instaladas com `pacman -S --needed`.
 # Cada pacote tem, na linha de cima, a finalidade.
 # JDK: `javac` do código legado, `keytool` para assinar e as ferramentas do build.

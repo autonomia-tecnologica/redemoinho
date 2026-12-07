@@ -20,7 +20,7 @@ imagem nem script (o script recusa).
 | item | valor |
 |---|---|
 | zona segura | círculo de 66/108 (diâmetro) no centro (54, 54), raio 33. O traço inteiro, com a espessura, fica dentro dele. É limite máximo, não tamanho alvo |
-| tamanho óptico | no ícone adaptativo (APK e pacote do Kvaesitso), o desenho é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma fração da janela visível (72 de 108) que ocupa no tile de 108 do portal |
+| tamanho óptico | no ícone adaptativo (APK), o desenho é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma fração da janela visível (72 de 108) que ocupa no tile de 108 do portal |
 | espessura do traço | 7 (em 108): em 16 px dá ~1 px, legível |
 | desenho | símbolo: dois braços em espiral de Arquimedes (raio cai em ritmo constante de 27 a 7 em 7/8 de volta), um girado 180° do outro, enganchados no centro sem se tocar (folga mínima 3,8 entre os traços). Escolhido pelo <usuario> depois de comparar espiral única, espirais abertas, braços encostados, inclinação e ponta entortada: fica o reto. Gerado por amostragem (polilinha), não à mão. Em ícone de serviço, folga mínima de 3 entre traços e raio de curva de pelo menos 4 |
 | fundo | quadrado cheio, sem cantos arredondados (o Android e o iOS arredondam). Cor `#10304b` (navy) |
@@ -95,10 +95,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
 | `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `desktop/make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
-| `android/make_android_iconpack.py` | gera o pacote ADW do Kvaesitso e o APK separado; `--check` compara sem escrever |
-| `docs/brand/android/android.md` | a porta Android: o launcher Kvaesitso, o contrato da tela principal, o pacote de ícones e a aplicação no aparelho |
-| `android/launchers.md` | a escolha do launcher Android (Kvaesitso) e o que ele lê do pacote ADW |
-| `android/iconpack/` | pacote ADW gerado: `appfilter.xml`, `drawable.xml`, `iconpack.xml`, `AndroidManifest.xml` e os drawables adaptativos |
 | `apps/tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `services/tests/test_make_services.py` | testes dos serviços: 16 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
 | `ui/tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
@@ -108,7 +104,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `theme/tests/test_theme_architecture.py` | freio da quebra: entrada fina, um módulo por plataforma, gerador não importa gerador e não escreve arquivo |
 | `herdr/tests/test_herdr.py` | testes do merge do Herdr: preserva `[keys]`/`[ui]`, troca `[theme*]`, idempotência e `--check` |
 | `herdr/tests/test_herdr_identity.py` | testes do contrato do Herdr: fragmento só com tokens da marca, `ui.toml` válido e instalação determinística |
-| `android/tests/test_android_iconpack.py` | testes do pacote Android e do `android/make_android_iconpack.py` (ADW, camadas, APK e `--check`) |
 | `desktop/tests/test_icon_theme.py` | testes do tema de ícones XDG e do `desktop/make_icon_theme.py` |
 | `lib/tests/test_manifest.py` | testes do manifesto de extração |
 | `desktop/tests/test_security.py` | cobra a política de segurança e o endurecimento do gerador de ícones |
@@ -127,8 +122,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 - Sequência determinística da identidade: `make -C brand generate`, `make -C brand check`, `make -C brand test` e `make -C brand install-icons`
 - Aplicar o tema no Herdr (preserva `[keys]`/`[ui]`, com backup): `python3 brand/herdr/install_herdr.py --fragment brand/dist/herdr/redemoinho.toml --target ~/.config/herdr/config.toml`; `--check` e `--dry-run`
 - Perfil de tela do Herdr (opt-in): mesclar as chaves de `brand/herdr/ui.toml` no `[ui]` do `~/.config/herdr/config.toml`, mantendo o que já existe, e validar com `herdr config check`; o `herdr/install_herdr.py` não toca em `[ui]` e não há merge automático
-- Gerar o pacote Android (ADW do Kvaesitso): `python3 brand/android/make_android_iconpack.py` (e `--apk --sdk "$ANDROID_SDK_ROOT"` para o APK separado)
-- Conferir o pacote Android sem escrever: `python3 brand/android/make_android_iconpack.py --check`
 - Gerar os ícones: `python3 brand/apps/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/services/make_services.py` (e `--out <pasta>`)
 - Conferir os 16 ícones de serviço, a grade e a cópia do portal: `python3 brand/services/make_services.py --check`
@@ -168,7 +161,7 @@ O `user.js` do Firefox não tem teste automatizado de aparência, só a geraçã
 cobradas em `theme/tests/test_theme_surfaces.py`.
 
 Saída de `apps/make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
-`favicon-32.png`, `adaptive-{background,foreground,monochrome}.png` (432 px),
+`favicon-32.png`, `adaptive-{background,foreground}.png` (432 px),
 `waybar/redemoinho.png` (96 px, só o traço em fundo transparente para a Waybar) e
 `preview-masks.png` (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
 

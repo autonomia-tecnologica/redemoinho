@@ -37,16 +37,14 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 ## R3a. Chapado só onde a plataforma pinta
 
-- **Regra:** onde a plataforma permite mudar só a cor (ícone `-symbolic` do GTK, camada
-  `monochrome` do ícone adaptativo Android, `mask-image` com `currentColor` na web) usar o
-  mecanismo nativo. O ícone colorido oficial continua sendo o principal. App de terceiro usa o
-  `-symbolic` oficial quando existe; o desenho nosso (`symbolic_path`) cobre o que falta; derivar
-  silhueta do logo cheio é opt-in (`"derive"`) e nunca o padrão. Onde o menu do Sway não pinta SVG
-  (nwg-menu), fica o colorido; não se inventa tinta que a plataforma não aplica. O launcher
-  Android é outra fatia, com pacote de ícones e camada `monochrome`.
+- **Regra:** onde a plataforma permite mudar só a cor (ícone `-symbolic` do GTK, `mask-image` com
+  `currentColor` na web) usar o mecanismo nativo. O ícone colorido oficial continua sendo o
+  principal. App de terceiro usa o `-symbolic` oficial quando existe; o desenho nosso
+  (`symbolic_path`) cobre o que falta; derivar silhueta do logo cheio é opt-in (`"derive"`) e
+  nunca o padrão. Onde o menu do Sway não pinta SVG (nwg-menu), fica o colorido; não se inventa
+  tinta que a plataforma não aplica.
 - **Hoje:** `desktop/make_icon_theme.py` gera `symbolic/apps` para os ícones nossos e para os `-symbolic`
-  oficiais; `apps/make_icons.py` gera a camada `monochrome` do Android dos nossos; a web usa máscara
-  para a família de interface.
+  oficiais; a web usa máscara para a família de interface.
 - **Cobrança:** `test_icon_theme.py` (currentColor, sem hex, sem placa) e a revisão visual do
   símbolo chapado.
 
@@ -118,16 +116,15 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 ## R10. Grade 108, zona segura e tamanho óptico
 
 - **Regra:** ícone próprio usa viewBox 108, traço 7, zona segura de raio 33 no centro (54, 54) e
-  fundo navy quadrado. A zona segura é limite máximo, não o tamanho alvo. No ícone adaptativo (APK
-  e pacote Kvaesitso), o glifo é reduzido por `72/108` em torno de (54, 54) para ocupar a mesma
+  fundo navy quadrado. A zona segura é limite máximo, não o tamanho alvo. No ícone adaptativo (APK), o glifo é reduzido por
+  `72/108` em torno de (54, 54) para ocupar a mesma
   fração da janela visível (72 de 108) que ocupa no tile de 108 do portal. App de terceiro usa a mesma tela 108 e a mesma placa, com o
   logo dentro de uma caixa de 72 no desktop (a caixa do adaptativo Android é outra, menor).
 - **Hoje:** `services/make_services.py` mede a zona segura dos ícones próprios e a caixa de 72 do logo
-  oficial de serviço; os `build.py` dos APKs e o `android/make_android_iconpack.py` aplicam
-  `OPTICAL_SCALE` (72/108) ao launcher e às camadas `foreground`/`monochrome`;
+  oficial de serviço; os `build.py` dos APKs aplicam `OPTICAL_SCALE` (72/108) à camada
+  `foreground`;
   `desktop/make_icon_theme.py` centraliza o logo de terceiro na caixa de 72.
-- **Cobrança:** os testes de ícone medem o alfa rasterizado e a bbox com e sem o fator; o teste do
-  pacote confere o grupo de transformação nas camadas; o tema XDG confere viewBox e placa.
+- **Cobrança:** os testes de ícone medem o alfa rasterizado e a bbox com e sem o fator; o tema XDG confere viewBox e placa.
 
 ## R11. Fonte única, artefato descartável
 

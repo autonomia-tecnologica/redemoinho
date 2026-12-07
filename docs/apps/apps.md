@@ -19,12 +19,10 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
     make apks
 
 Gera `dist/painel.apk` na raiz do repo (a saída relativa do `config.json` é
-resolvida contra o repo, não o cwd) e copia o APK do iconpack de
-`brand/dist/android/redemoinho-iconpack.apk` para `dist/redemoinho-iconpack.apk`. `apps.apk` e
-`alertas.apk` saíram do alvo; as pastas ficam só como referência até o deploy do painel.
-Os apps leem o SDK do `config.json`; o iconpack usa `ANDROID_SDK`
-(`$(HOME)/.local/opt/android/Sdk` por padrão) e as chaves de
-`~/.config/redemoinho-iconpack.keystore`/`.pass`. Sem SDK ou chave, o alvo falha antes de gerar.
+resolvida contra o repo, não o cwd). `apps.apk` e `alertas.apk` saíram do alvo; as pastas
+ficam só como referência até o deploy do painel. Os apps leem o SDK do `config.json` e
+`ANDROID_SDK` (`$(HOME)/.local/opt/android/Sdk` por padrão); sem SDK, o alvo falha antes de
+ gerar.
 `dist/` é gitignored e é a pasta do Syncthing (`docs/services/syncthing.md`); a `~/Apps` antiga saiu.
 
 ## Intents

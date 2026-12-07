@@ -111,8 +111,8 @@ class BuildTests(unittest.TestCase):
         names = {p.relative_to(self.out).as_posix() for p in self.files}
         expected = {f"redemoinho-{s}.png" for s in mi.SIZES} | {
             "favicon-32.png", "favicon.ico", "preview-masks.png",
-            "adaptive-background.png", "adaptive-foreground.png", "adaptive-monochrome.png",
-            "adaptive-background.svg", "adaptive-foreground.svg", "adaptive-monochrome.svg",
+            "adaptive-background.png", "adaptive-foreground.png",
+            "adaptive-background.svg", "adaptive-foreground.svg",
             "waybar/redemoinho.png",
         }
         self.assertEqual(names, expected)
@@ -138,7 +138,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(raw[4], 0, "canto superior esquerdo precisa ser transparente")
 
     def test_adaptive_layers_are_432(self):
-        for name in ("adaptive-background", "adaptive-foreground", "adaptive-monochrome"):
+        for name in ("adaptive-background", "adaptive-foreground"):
             with self.subTest(name=name):
                 data = (self.out / f"{name}.png").read_bytes()
                 self.assertEqual(mi.png_size(data), (mi.ADAPTIVE_PX, mi.ADAPTIVE_PX))

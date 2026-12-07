@@ -44,7 +44,7 @@ meant for people (docs and most interfaces) is written in Brazilian Portuguese (
 
 - [apps/alertas](docs/apps/alertas.md), [apps/apps](docs/apps/apps/apps.md),
   [apps/crossing](docs/apps/crossing.md), [apps/painel](docs/apps/painel.md).
-- [brand/android](docs/brand/android/android.md), [brand/desktop](docs/brand/desktop/desktop.md),
+- [brand/desktop](docs/brand/desktop/desktop.md),
   [brand/herdr](docs/brand/herdr.md), [brand/services](docs/brand/services.md).
 - [hosts/vps](docs/hosts/vps.md), [hosts/desktop](docs/hosts/desktop.md),
   [hosts/nas](docs/hosts/nas.md).

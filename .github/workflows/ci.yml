@@ -44,8 +44,6 @@ jobs:
             dir: .
           - name: apps/shared
             dir: apps/shared
-          - name: brand/android
-            dir: brand/android
           - name: brand/apps
             dir: brand/apps
           - name: brand/desktop

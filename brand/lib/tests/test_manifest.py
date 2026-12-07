@@ -32,8 +32,6 @@ class ManifestTests(unittest.TestCase):
         self.assertIn("windows", support["out_of_scope"])
         self.assertIn("macos", support["out_of_scope"])
         self.assertEqual(set(support["ports"]), {"android", "web"})
-        self.assertIn("191", support["android_launcher"])
-        self.assertIn("Sway", support["android_launcher"])
 
     def test_future_has_the_emulators_but_not_as_support(self):
         future = {entry["id"] for entry in MANIFEST["future"]}
@@ -80,7 +78,7 @@ class ManifestTests(unittest.TestCase):
     def test_blockers_are_unique_and_cover_the_open_decisions(self):
         ids = [entry["id"] for entry in MANIFEST["blockers"]]
         self.assertEqual(len(ids), len(set(ids)))
-        for expected in ("license", "consumer-tests", "launcher", "android"):
+        for expected in ("license", "consumer-tests"):
             self.assertIn(expected, ids)
 
     def test_commands_are_deterministic_and_userland(self):
@@ -111,7 +109,6 @@ class ManifestTests(unittest.TestCase):
             "docs/brand/services.md",
             "brand/lib/svg_raster.py",
             "brand/services/service_preview.py",
-            "brand/android",
             "brand/desktop/make_icon_theme.py",
             "brand/Makefile",
         ):
