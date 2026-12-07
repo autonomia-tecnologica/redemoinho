@@ -174,6 +174,13 @@ class TreeTest(StateFixture):
         self.assertEqual([(item.id, shown) for item, _depth, shown in rows],
                          [("arq-001", False), ("arq-002", True)])
 
+    def test_topics_stay_together_in_file_order(self):
+        self.write([record("arq-001", topic="alfa"), record("arq-002", topic="beta"),
+                    record("arq-003", topic="alfa")])
+        rows = core.grouped_rows(self.load(), "all")
+        self.assertEqual([item.id for item, _depth, _shown in rows],
+                         ["arq-001", "arq-003", "arq-002"])
+
     def test_roots_are_counted_in_the_header_and_labelled_in_the_row(self):
         self.write([record("arq-001"), record("arq-002", parent="arq-001"), record("arq-003")])
         found = self.load()
@@ -352,6 +359,46 @@ class ScreenTest(StateFixture):
             await pilot.press("left")
             await pilot.pause(0.2)
             self.assertEqual(detail.decision_id, "arq-001")  # a árvore inteira continua no caminho
+
+        self.drive(body)
+
+    def test_arrows_walk_a_topic_group_before_the_next(self):
+        self.write([record("arq-001", topic="alfa", text="Alfa um."),
+                    record("arq-002", topic="beta", text="Beta."),
+                    record("arq-003", topic="alfa", text="Alfa dois.")])
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            detail = app.screen
+            self.assertEqual(detail.decision_id, "arq-001")
+            await pilot.press("right")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-003")  # o mesmo tópico vem antes
+            await pilot.press("right")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-002")  # só então o próximo grupo
+            await pilot.press("left")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-003")
+
+        self.drive(body)
+
+    def test_focus_keeps_the_whole_topic_group_in_the_list(self):
+        self.write([record("arq-001", topic="alfa", text="Alfa aprovada."),
+                    record("arq-002", topic="beta", text="Beta pendente."),
+                    record("arq-003", topic="alfa", text="Alfa pendente.")])
+        core.record_review(self.reviews, self.load()[0], core.APPROVED)
+
+        async def body(app, pilot):
+            screen = app.screen
+            self.assertEqual([item.id for item in screen.entries], ["arq-003", "arq-002"])
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            await pilot.press("escape")
+            await pilot.pause(0.2)
+            self.assertEqual([item.id for item in app.screen.entries],
+                             ["arq-001", "arq-003", "arq-002"])
 
         self.drive(body)
 

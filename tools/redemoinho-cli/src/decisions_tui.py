@@ -79,9 +79,9 @@ class NoteScreen(ModalScreen[str]):
 class DecisionScreen(Screen):
     """Every field of one decision, in the file's words, with the review state and the note.
 
-    Left and right walk the file's full depth-first order without going back to the list. The walk
-    is the tree, not the review filter, so reviewing a node never changes the next or the previous
-    one; it never crosses into another JSONL.
+    Left and right walk the file grouped by topic, without going back to the list. All decisions of
+    a topic stay together, so the review runs one context at a time; reviewing a node never changes
+    the next or the previous one, and it never crosses into another JSONL.
     """
 
     BINDINGS = [Binding("a", "approve", t("decisions.footer.approve")),
@@ -134,9 +134,10 @@ class DecisionScreen(Screen):
             (f"{view.kind_word(decision.kind)} · {decision.topic} · {decision.source_label}",
              "muted", False),
         ]
-        order = [item for item, _depth, _shown in core.tree_rows(same_file, "all")]
-        position = t("decisions.field.position", index=order.index(decision) + 1,
-                     total=len(order))
+        order = [item for item, _depth, _shown in core.grouped_rows(same_file, "all")]
+        group = [item for item in order if item.topic == decision.topic]
+        position = t("decisions.field.position", index=group.index(decision) + 1,
+                     total=len(group))
         path = " › ".join(node.id for node in core.ancestors(decision, by_id))
         if path:
             parts.append(("\n" + t("decisions.field.path", path=path) + " · " + position,
@@ -159,16 +160,16 @@ class DecisionScreen(Screen):
             self.app.ask_reject(decision)
 
     def _neighbors(self):
-        """The previous and next decisions in the file's full depth-first order.
+        """The previous and next decisions in the file's topic-grouped order.
 
-        The order is the tree, not the filter: reviewing a node never removes it from the walk, so
-        left always returns to the node just seen. It does not cross into another file.
+        All decisions of one topic stay together, so reviewing a node never removes it from the
+        walk and left always returns to the node just seen. It does not cross into another file.
         """
         current = self._current()
         if current is None:
             return None, None
         same_file = [d for d in self.app.decisions if d.file == current.file]
-        order = [decision for decision, _depth, _shown in core.tree_rows(same_file, "all")]
+        order = [decision for decision, _depth, _shown in core.grouped_rows(same_file, "all")]
         index = order.index(current)
         return (order[index - 1] if index > 0 else None,
                 order[index + 1] if index + 1 < len(order) else None)
@@ -228,8 +229,9 @@ class DecisionsScreen(Screen):
     def fill(self):
         st, app = self.app.st, self.app
         entire = [d for d in app.decisions if d.file == self.file_name]
-        extra = {self.focus_id} if self.focus_id else set()
-        tree = core.tree_rows(entire, app.filter_name, extra_ids=extra)
+        focus_topic = next((d.topic for d in entire if d.id == self.focus_id), None)
+        extra = {d.id for d in entire if focus_topic is not None and d.topic == focus_topic}
+        tree = core.grouped_rows(entire, app.filter_name, extra_ids=extra)
         _, children = core.tree_maps(entire)
         todo = core.subtree_todo(entire)
         self.entries = [decision for decision, _depth, _shown in tree]
