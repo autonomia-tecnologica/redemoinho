@@ -28,10 +28,10 @@ except ImportError:
 
 
 def record(identifier, text="Uma decisão.", topic="um-assunto", kind="rule", status="decided",
-           strength="hard"):
+           strength="hard", parent=None):
     return {
         "id": identifier, "topic": topic, "scope": "arch", "kind": kind, "status": status,
-        "strength": strength, "text": text, "quote": None, "parent": None,
+        "strength": strength, "text": text, "quote": None, "parent": parent,
         "enforced_by": None, "contradicts_hint": None,
     }
 
@@ -136,6 +136,57 @@ class ViewTest(StateFixture):
         text = view.detail_text(decision)
         self.assertIn("Falta a fonte.", text)
         self.assertIn(t("decisions.verdict.rejected"), text)
+
+
+class TreeTest(StateFixture):
+    def test_a_pending_child_keeps_its_approved_parent_as_context(self):
+        self.write([record("arq-001", text="Pai."),
+                    record("arq-002", text="Filho pendente.", parent="arq-001")])
+        found = self.load()
+        core.record_review(self.reviews, found[0], core.APPROVED)
+        found[0].review = core.load_reviews(self.reviews)["arq-001"]
+        rows = core.tree_rows(found, "pending")
+        self.assertEqual([(item.id, depth, shown) for item, depth, shown in rows],
+                         [("arq-001", 0, False), ("arq-002", 1, True)])
+        self.assertEqual(core.subtree_todo(found)["arq-001"], 1)
+
+    def test_the_list_indents_the_child_and_names_the_pending_subtree(self):
+        self.write([record("arq-001", text="Pai."),
+                    record("arq-002", text="Filho pendente.", parent="arq-001")])
+        found = self.load()
+        by_id, children = core.tree_maps(found)
+        todo = core.subtree_todo(found)
+        parent_title, parent_detail = view.decision_line(
+            found[0], depth=0, children=len(children.get("arq-001", [])),
+            pending_below=todo.get("arq-001", 0))
+        child_title, _child_detail = view.decision_line(
+            found[1], depth=1, children=0, pending_below=0)
+        self.assertTrue(parent_title.startswith("▸ arq-001"))
+        self.assertTrue(child_title.startswith("  · arq-002"))
+        self.assertIn(t("decisions.decisions.pending_below", count=1), parent_detail)
+
+    def test_roots_are_counted_in_the_header_and_labelled_in_the_row(self):
+        self.write([record("arq-001"), record("arq-002", parent="arq-001"), record("arq-003")])
+        found = self.load()
+        self.assertIn(t("decisions.header.roots", count=2), view.document_line(found))
+        self.assertIn(t("decisions.decisions.root"),
+                      view.decision_line(found[2], depth=0)[1])
+        self.assertNotIn(t("decisions.decisions.root"),
+                         view.decision_line(found[1], depth=1)[1])
+
+    def test_the_detail_shows_the_parent_chain_and_the_children(self):
+        self.write([record("arq-001", text="Pai."),
+                    record("arq-002", text="Filho.", parent="arq-001"),
+                    record("arq-003", text="Neto.", parent="arq-002")])
+        found = self.load()
+        by_id, children = core.tree_maps(found)
+        todo = core.subtree_todo(found)
+        pairs = dict(view.detail_pairs(found[2], by_id=by_id, children=children,
+                                       pending_below=todo.get("arq-003", 0)))
+        self.assertIn("arq-002", pairs[t("decisions.field.parent")])
+        self.assertEqual(pairs[t("decisions.field.children")], t("decisions.field.leaf"))
+        self.assertEqual([node.id for node in core.ancestors(found[2], by_id)],
+                         ["arq-001", "arq-002"])
 
 
 class CommandTest(StateFixture):
@@ -244,6 +295,87 @@ class ScreenTest(StateFixture):
             await pilot.press("enter")
             await pilot.pause(0.3)
             self.assertEqual(type(app.screen).__name__, "DecisionScreen")
+
+        self.drive(body)
+
+    def test_arrows_walk_the_file_queue_without_going_back_to_the_list(self):
+        self.write([record("arq-001", text="Primeira."), record("arq-002", text="Segunda."),
+                    record("arq-003", text="Terceira.")])
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            detail = app.screen
+            self.assertEqual(type(detail).__name__, "DecisionScreen")
+            self.assertEqual(detail.decision_id, "arq-001")
+            await pilot.press("right")
+            await pilot.pause(0.1)
+            self.assertEqual(detail.decision_id, "arq-002")
+            await pilot.press("right")
+            await pilot.pause(0.1)
+            self.assertEqual(detail.decision_id, "arq-003")
+            await pilot.press("right")
+            await pilot.pause(0.1)
+            self.assertEqual(detail.decision_id, "arq-003")  # não cruza o fim do arquivo
+            await pilot.press("left")
+            await pilot.pause(0.1)
+            self.assertEqual(detail.decision_id, "arq-002")
+            await pilot.press("escape")
+            await pilot.pause(0.2)
+            self.assertEqual(type(app.screen).__name__, "DecisionsScreen")
+            self.assertEqual(app.screen.focus_id, "arq-002")
+
+        self.drive(body)
+
+    def test_arrows_follow_the_pending_queue_after_a_review(self):
+        self.write([record("arq-001", text="Primeira."), record("arq-002", text="Segunda.")])
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            detail = app.screen
+            await pilot.press("a")
+            await pilot.pause(0.3)
+            self.assertEqual(detail.decision_id, "arq-001")  # aprovar não troca o item aberto
+            await pilot.press("right")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-002")
+
+        self.drive(body)
+
+    def test_pending_filter_keeps_the_tree_and_walks_into_a_child(self):
+        self.write([record("arq-001", text="Pai."),
+                    record("arq-002", text="Filho pendente.", parent="arq-001")])
+        core.record_review(self.reviews, self.load()[0], core.APPROVED)
+
+        async def body(app, pilot):
+            screen = app.screen
+            self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
+            await pilot.press("enter")  # o pai aprovado aparece como contexto do filho
+            await pilot.pause(0.2)
+            detail = app.screen
+            self.assertEqual(detail.decision_id, "arq-001")
+            await pilot.press("right")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-002")
+
+        self.drive(body)
+
+    def test_arrow_keys_do_not_cross_into_another_data_file(self):
+        self.write([record("arq-001", text="Primeira.")])
+        other = self.data / "outro.jsonl"
+        row = record("out-001", text="Outra.")
+        row["source"] = {"file": "docs/decisions/data/outro.jsonl", "lines": "1-1"}
+        other.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            detail = app.screen
+            self.assertEqual(detail.decision_id, "arq-001")
+            await pilot.press("right")
+            await pilot.pause(0.1)
+            self.assertEqual(detail.decision_id, "arq-001")  # outro JSONL é outra fila
 
         self.drive(body)
 
