@@ -78,3 +78,5 @@
 {"decision": "arch-008", "fingerprint": "b31086ba9f16db786b4231c9df582a6e3f37c10fa8a44b52c552dab18025107f", "note": null, "verdict": "approved"}
 {"decision": "arch-096", "fingerprint": "21928a5583e00e8b17b0b6ef6f619d9e02595ba6df521e48839c84a4cd3031c3", "note": null, "verdict": "approved"}
 {"decision": "arch-200", "fingerprint": "62c990f975e3608b46f4029cf83fec649d69dd6a429a894d202aa3839ef30954", "note": null, "verdict": "approved"}
+{"decision": "arch-200", "fingerprint": "62c990f975e3608b46f4029cf83fec649d69dd6a429a894d202aa3839ef30954", "note": null, "verdict": "approved"}
+{"decision": "arch-013", "fingerprint": "0e7b74874124c9703150f3dbd9ca1834ef6bd9853abcd75c152d9f2a383015a7", "note": null, "verdict": "approved"}
