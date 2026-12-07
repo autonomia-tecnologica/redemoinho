@@ -103,7 +103,6 @@ SIZE_EXCEPTIONS = {
     "tools/redemoinho-cli/tests/test_installer.py": 1154,
     "tools/redemoinho-cli/security/gate.py": 760,
     "brand/desktop/make_icon_theme.py": 696,
-    "ansible/scripts/desktop/tests/test_render.py": 623,
 }
 
 
