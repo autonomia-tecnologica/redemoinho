@@ -1,12 +1,11 @@
 # Syncthing do NAS (sincroniza a Biblioteca com o desktop). Container só dele
 # (regra do NAS: um serviço por container). Imagem oficial, tag exata (README.md da raiz).
 #
-# GUI: só em 127.0.0.1:8384 do NAS. O Caddy do NAS (network_mode host) atende syncthing.<dominio>
-# com forward_auth do Authelia (catálogo: login authelia, exposure admin, gate de IP de admin). O
-# Caddy reescreve o Host para o upstream (header_up Host {http.reverse_proxy.upstream.hostport}),
-# porque o Syncthing confere o Host da GUI.
-# Protocolo: $TAILNET_IP_NAS:22000 só na tailnet. Sem descoberta global, sem relay, sem NAT; os nós se
-# conhecem por endereço fixo (tcp://$TAILNET_IP_NAS:22000 e tcp://$TAILNET_IP_PC:22000).
+# GUI: só em 127.0.0.1:8384 do NAS. Serviço `internal` no catálogo desde o 401: sem rota no Caddy e
+# sem Authelia. Acesso por túnel SSH/tailnet quando preciso.
+# Protocolo: $TAILNET_IP_NAS:22000 só na tailnet. Sem descoberta global, sem relay, sem NAT; os nós
+# (desktop e celular, os dois na tailnet) se conhecem por endereço fixo
+# (tcp://$TAILNET_IP_NAS:22000 e tcp://$TAILNET_IP_PC:22000). A GUI não participa da sincronização.
 # Config (chave de API, ids, senha da GUI): $APPS_ROOT/syncthing/config. Não vai para o repo.
 # Dados: $APPS_ROOT/syncthing/Biblioteca (disco B, sem cifra, como o Radicale).
 # APKs: $APPS_ROOT/syncthing/dist (a pasta `dist/` do repo no desktop).

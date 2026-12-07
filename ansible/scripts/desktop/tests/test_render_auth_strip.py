@@ -104,17 +104,15 @@ def test_multiple_headers_emit_one_line_each(tmp_path):
     assert "\t\t\theader_up -X-Api-Key\n" in site
 
 
-def test_real_catalog_strips_only_metrics(tmp_path):
-    """No catálogo real, só o metrics declara o campo; nos demais sites do NAS não há `header_up -`."""
+def test_real_catalog_strips_authorization_only_where_declared(tmp_path):
+    """No catálogo real, só o jellyfin declara o campo (o metrics virou interno no 401)."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert text.count("header_up -Authorization") == 3
-    metrics_site = _site(text, "metrics")
-    assert "\t\t\theader_up -Authorization\n" in metrics_site
-    for svc in data["services"]:
-        if svc["name"] in ("metrics", "jellyfin") or svc["exposure"] == "local":
-            continue
-        if svc["node"] != "nas":
+    assert text.count("header_up -Authorization") == 2
+    jellyfin_site = _site(text, "jellyfin")
+    assert "\t\t\theader_up -Authorization\n" in jellyfin_site
+    for svc in render.desktop_services(data, "nas"):
+        if svc["name"] == "jellyfin":
             continue
         assert "header_up -" not in _site(text, svc["host"]), svc["name"]
 

@@ -22,7 +22,7 @@ import pytest
 VPS = Path(__file__).resolve().parents[3] / "files" / "vps"
 NFT = VPS / "host" / "nftables" / "infra.nft"
 BOOT = VPS / "cloud-init" / "bootstrap.sh"
-DEPLOY = VPS / "scripts" / "deploy.sh"
+DEPLOY = Path(__file__).resolve().parents[1] / "deploy.sh"
 LAB = Path(__file__).resolve().parent / "nft_lab.py"
 
 

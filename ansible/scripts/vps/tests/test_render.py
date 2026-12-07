@@ -142,9 +142,8 @@ def test_real_routed_hosts_are_desktop_services():
         "jellyfin": "jellyfin", "calibre": "calibre", "immich": "immich",
         "sonarr": "sonarr", "radarr": "radarr", "prowlarr": "prowlarr", "bazarr": "bazarr",
         "radicale": "radicale",
-        "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
-        "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status", "metrics": "metrics",
-        "netmap": "map",
+        "vaultwarden": "vault", "languagetool": "languagetool",
+        "adguard": "adguard", "netmap": "map",
     }
 
 
@@ -154,18 +153,22 @@ def test_real_guests_are_jellyfin_calibre_only():
     assert guests == {"jellyfin", "calibre"}
 
 
-def test_real_catalog_metrics_admin_ui_bypass_keeps_the_admin_gate():
-    """Item 179: a leitura da VPS carrega o bypass de `/_/` do Beszel com o gate de IP admin.
-
-    O Caddy que aplica é o do NAS (ansible/scripts/desktop/render.py, testado lá); aqui só se
-    confere que o catálogo lido pela VPS não descarta o caminho nem o gate.
-    """
+def test_real_catalog_internal_services_are_not_routed():
+    """Item 401: Kuma, Beszel, ntfy e GUI do Syncthing são internos e não entram em rota, grant ou app."""
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
-    metrics = next(s for s in render.routed(cat) if s["name"] == "metrics")
-    assert metrics["bypass_paths"] == ["/_/*"]
-    assert metrics["gate"] == "admin"
-    assert metrics["exposure"] == "admin"
-    assert metrics["node"] == "nas"
+    routed = {s["name"] for s in render.routed(cat)}
+    for name in ("uptime-kuma", "metrics", "ntfy", "syncthing"):
+        assert name not in routed, name
+        svc = next(s for s in cat["services"] if s["name"] == name)
+        assert svc["exposure"] == "internal"
+        assert "host" not in svc
+    sync = next(s for s in cat["services"] if s["name"] == "syncthing-sync")
+    assert sync["exposure"] == "local"
+    assert sync["port"] == 22000
+    policy = json.loads(render.render_policy(cat))
+    raw = json.dumps(policy)
+    for port in ("3001", "8090", "8093", "8384"):
+        assert f"tag:homenas:{port}" not in raw
 
 
 # ---------------------------------------------------------------- validação das entradas
@@ -526,7 +529,7 @@ def test_real_raw_ports_use_the_tag_of_each_node():
     """Serviço do NAS: porta crua em tag:homenas; serviço do desktop: em tag:homedesktop."""
     data = json.loads(REAL_POLICY.read_text(encoding="utf-8"))
     friend = next(t for t in data["tests"] if t["src"] == "carla@")
-    assert {"tag:homenas:8096", "tag:homenas:8989", "tag:homenas:9091", "tag:homenas:8080"} <= set(friend["deny"])
+    assert {"tag:homenas:8096", "tag:homenas:8989", "tag:homenas:8080"} <= set(friend["deny"])
     assert "tag:homedesktop:8096" not in friend["deny"]
     assert "tag:homedesktop:9091" not in friend["deny"]
 

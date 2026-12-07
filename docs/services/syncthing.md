@@ -17,20 +17,17 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
 
 ## Rede (só tailnet, sem descoberta global)
 
-- **GUI**: `127.0.0.1:8384` do NAS (porta publicada só no loopback). O Caddy do NAS atende
-  `syncthing.<dominio>`: `login: authelia`, `exposure: admin` (gate de IP admin). No Authelia da VPS a regra é
-  `two_factor` para o grupo `admins` (lista de `ansible/files/vps/host/authelia/configuration.yml`, como as *arr).
-  Sem sessão, o `curl` pela tailnet devolve 302 para `auth.` (conferido). Pelo IP da LAN do NAS,
-  a porta 443 não responde (o Caddy escuta só no IP da tailnet).
-- **Host header**: o Caddy reescreve `Host` para o upstream (`header_up Host {http.reverse_proxy.upstream.hostport}`,
-  no catálogo). Motivo: o Syncthing confere o Host quando a GUI escuta em loopback. Dentro do container a GUI
-  escuta em `0.0.0.0:8384` (`STGUIADDRESS`), então o check fica desligado e o `header_up` é só a garantia se o
-  bind mudar. Conferido: `Host: syncthing.<dominio>` direto no `127.0.0.1:8384` responde 200 com a chave de API.
+- **GUI**: `127.0.0.1:8384` do NAS (porta publicada só no loopback). Serviço `internal` no catálogo
+  desde o 401: não há rota no Caddy nem regra no Authelia. Para abrir a GUI, use um túnel SSH
+  (`ssh -L 8384:127.0.0.1:8384 nas`) ou o próprio nó da tailnet; o firewall continua fechado.
 - **Protocolo**: `<IP-tailnet>:22000/tcp`, só na tailnet. A porta do container escuta `tcp://0.0.0.0:22000` e
   a publicação é só TCP (o QUIC/UDP não sai). Sem descoberta global, sem descoberta local, sem relay, sem NAT.
-  Endereços fixos: no NAS, o desktop é `tcp://<IP-tailnet>:22000`; no desktop, o NAS é `tcp://<IP-tailnet>:22000`.
+  Endereços fixos: no NAS, o desktop é `tcp://<IP-tailnet>:22000`; no desktop, o NAS é
+  `tcp://<IP-tailnet>:22000`. **O celular não usa a GUI**: ele entra como mais um nó na tailnet e disca
+  `tcp://<IP-tailnet-do-NAS>:22000`, exatamente como o desktop; a GUI não participa da sincronização.
 - **ACL** (`ansible/scripts/vps/render.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
-  Só o desktop disca, e a conexão TCP serve os dois lados. Sem essa regra a conexão não abre.
+  O desktop disca; o grupo `admins` já alcança tudo (o celular da pessoa entra por aí). Um aparelho
+  `guest` precisaria de grant próprio para `tag:homenas:22000`.
 - Se o Docker subir antes da tailnet, a publicação em `<IP-tailnet>` falha até o IP existir (o `restart:
   unless-stopped` tenta de novo).
 
@@ -38,7 +35,7 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
 
 A pasta `biblioteca` do NAS tem versionamento *Trash Can* com 30 dias: arquivo apagado
 ou sobrescrito por outro aparelho fica em `~/Apps/syncthing/Biblioteca/.stversions/` e sai depois de 30 dias.
-Recuperar: GUI (`syncthing.`) → pasta Biblioteca → Versões, ou copiar de `.stversions`. Configurado pela API (fica no
+Recuperar: GUI (`127.0.0.1:8384` por túnel/tailnet) → pasta Biblioteca → Versões, ou copiar de `.stversions`. Configurado pela API (fica no
 `config.xml`, fora do repo). Apagar a pasta raiz num nó não apaga nos outros (o marcador `.stfolder` some e a pasta
 para com erro); apagar subpasta ou arquivo apaga em todos.
 
@@ -89,21 +86,16 @@ Feita, em `/rest/config` (com a chave de API lida de `config.xml`, nunca escrita
 - Conferido: `.md` nos dois nós = 4621 arquivos, mesmo hash (`sha256sum` do conjunto). No PC, os não-`.md`
   continuam os mesmos (backup em `scratchpad`, só conferência: nada apagado).
 
-## Senha interna (Caddy → Syncthing)
+## GUI interna
 
-A GUI do NAS tem usuário `caddy` e uma senha aleatória de 40 caracteres, que ninguém digita. O Caddy,
-depois do Authelia, manda `Authorization` com o valor de `SYNCTHING_GUI_AUTH` (`header_up` no catálogo). A variável
-mora em `~nas/.config/caddy/internal-auth.env` (`0600`, gerado no NAS, fora do `.env` do cofre que o `caddy-env.sh`
-reescreve) e entra no container pelo `env_file` opcional de `services/caddy/compose.yaml`. Para você nada muda: o login
-continua sendo só o do Authelia. Motivo: o aviso do Syncthing de GUI sem senha (dentro do container ela escuta em
-`0.0.0.0`) e a defesa em profundidade contra outro processo no NAS.
+A GUI do NAS tem usuário e senha próprios, guardados no `config.xml` (fora do repo). Desde o 401 ela
+não passa pelo Caddy nem pelo Authelia: escuta só em `127.0.0.1:8384` e é acessada por túnel SSH ou
+pelo nó da tailnet. Não existe mais `SYNCTHING_GUI_AUTH` no `~nas/.config/caddy/internal-auth.env`.
+A sincronização do celular não depende disso: ela usa o protocolo em `tcp:22000`.
 
-Trocar a senha: gerar uma nova, aplicar no Syncthing por `PATCH /rest/config/gui` (`{"user":"caddy","password":...}`,
-com a `X-API-Key` do `config.xml`), regravar `SYNCTHING_GUI_AUTH=Basic <base64 de caddy:senha>` no
-`internal-auth.env` e recriar o Caddy (`CADDY_CONFIG=desktop-nas.caddy docker compose ... up -d`). Sem o arquivo, o Caddy
-sobe, mas a GUI pede login.
-
-O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece o aviso.
+Trocar a senha: gerar uma nova e aplicar no Syncthing por `PATCH /rest/config/gui`
+(`{"user":"...","password":...}`), com a `X-API-Key` do `config.xml`. O Syncthing do desktop segue sem
+senha: escuta só em `127.0.0.1` e não aparece o aviso.
 
 ## Pendências
 

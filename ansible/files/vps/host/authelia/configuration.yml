@@ -22,7 +22,7 @@ server:
           - name: HeaderAuthorization
             schemes:
               - Basic
-              # Bearer: o app Alertas (alerts-app) manda o access token do SSO para o ntfy.
+              # Bearer: cliente que apresenta o access token do SSO no lugar da sessão.
               - Bearer
             scheme_basic_cache_lifespan: 0
           - name: CookieSession
@@ -155,8 +155,9 @@ identity_providers:
     clients:
       # App Alertas: conta "Redemoinho" no Android. Cliente público (sem segredo), código
       # com PKCE S256 e PAR obrigatório; a volta é um form_post, que o Caddy da VPS converte em 303
-      # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh e o bearer
-      # para o ntfy e o metrics (audience). O 2FA e o admins vêm da policy admins_2fa.
+      # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh. O ntfy e o
+      # metrics saíram do Caddy (401) e não têm mais audience; quem os lê é a API do painel, no
+      # loopback do NAS. O 2FA e o admins vêm da policy admins_2fa.
       - client_id: alerts-app
         client_name: Alertas
         public: true
@@ -169,11 +170,6 @@ identity_providers:
           - 'https://auth.{{ env "VPN_DOMAIN" }}/oauth2/app/alerts'
         scopes:
           - offline_access
-          - authelia.bearer.authz
-        audience:
-          - 'https://ntfy.{{ env "VPN_DOMAIN" }}'
-          # Tela de máquinas: o app lê o hub do Beszel pelo forward-auth do NAS com o mesmo Bearer.
-          - 'https://metrics.{{ env "VPN_DOMAIN" }}'
         grant_types:
           - authorization_code
           - refresh_token

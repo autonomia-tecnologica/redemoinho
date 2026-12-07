@@ -113,9 +113,9 @@ openssl x509 -req -in ~/.config/painel/server.csr -CA ~/.config/painel/ca.pem \
 `upstream.env` (fora do repo, sem valor no chat) tem as duas fontes:
 
 ```sh
-PAINEL_BESZEL_URL=https://metrics.<dominio>
+PAINEL_BESZEL_URL=            # vazio: o hub é interno (401); caminho do 398/400
 PAINEL_BESZEL_TOKEN=<token de leitura do hub>
-PAINEL_NTFY_URL=http://<endereco do ntfy alcançável pela VPS>
+PAINEL_NTFY_URL=              # vazio: o ntfy é interno (401); caminho do 398/400
 PAINEL_NTFY_TOKEN=<token de leitura de alerts*>
 ```
 

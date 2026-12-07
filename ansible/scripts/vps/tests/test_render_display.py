@@ -107,13 +107,9 @@ def test_real_labels_match_the_agreed_names():
         "prowlarr": ("Prowlarr", "Indexadores"),
         "radarr": ("Radarr", "Gerência de filmes"),
         "radicale": ("Radicale", "Agenda, contatos e tarefas"),
-        "syncthing": ("Syncthing", "Sincronização de pastas"),
         "sonarr": ("Sonarr", "Gerência de séries"),
         "vaultwarden": ("Vaultwarden", "Cofre de senhas"),
-        "ntfy": ("ntfy", "Notificações push"),
         "adguard": ("AdGuard", "DNS Seguro"),
-        "uptime-kuma": ("Status", "Está de pé"),
-        "metrics": ("Métricas", "CPU, RAM, disco e containers"),
         "netmap": ("Mapa", "Nós, serviços e portas"),
     }
 

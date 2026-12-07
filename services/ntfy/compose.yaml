@@ -1,8 +1,7 @@
 # ntfy no NAS (serviço de push da casa). Container só dele (regra do NAS).
 #
-# Acesso: só admin pela tailnet. O Caddy do NAS atende ntfy.<dominio> com o gate de IP admin
-# (admin-ips.caddy, como o Vaultwarden). Sem forward_auth: os clientes de push (app Android, curl)
-# não passam pelo Authelia. Login: o do próprio ntfy (usuário admin, tokens por tópico).
+# Acesso: só loopback do NAS. Serviço `internal` no catálogo desde o 401: sem rota no Caddy e sem
+# Authelia. Os publicadores e o painel usam tokens próprios no loopback; não há conta humana.
 # Config: server.yml desta pasta (montada em /etc/ntfy/server.yml). Sem Firebase, sem upstream, sem
 # anexos: nada sai da casa.
 # Dados: $APPS_ROOT/ntfy (auth.db, cache.db; dono 949:944). Sem backup do auth.db: as contas se
