@@ -135,5 +135,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Trust workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Scan secrets and personal data
         run: make secrets
