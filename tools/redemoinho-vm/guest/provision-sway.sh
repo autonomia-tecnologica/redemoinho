@@ -111,7 +111,6 @@ readonly config_dirs=(
 readonly local_bins=(
   sway-menu
   redemoinho-theme
-  sway-desktop
   sway-place
   sway-session
   sway-wallpaper

@@ -2,8 +2,8 @@
 # Abre (ou fecha) o menu de aplicativos do Sway, no nwg-menu.
 #
 # O nwg-menu já é instância única: a segunda chamada manda SIGTERM para a
-# instância viva e sai. Por isso o mesmo comando abre pelo Super e pelo logo da
-# Waybar e fecha quando chamado de novo.
+# instância viva e sai. Por isso o mesmo comando abre pelo Super+D e pelo
+# logo da Waybar e fecha quando chamado de novo.
 #
 # O nwg-menu sem `-k` não fecha com clique fora; com `-k` ele cobre a Waybar
 # com um catcher de tela cheia e o logo deixa de alternar. A saída é o catcher
@@ -16,8 +16,8 @@
 # nwg-menu. Sem ele (máquina antes do arch-base), o menu abre sem o clique fora,
 # como antes.
 #
-# Flags: Sway como compositor, Ghostty como terminal, yazi como gerenciador de
-# arquivos e os quatro botões de energia do desktop. O menu sobe 31 px para
+# Flags: Sway como compositor, Ghostty como terminal, Dolphin como gerenciador
+# de arquivos e os quatro botões de energia do desktop. O menu sobe 31 px para
 # deixar a barra (29 px) visível e clicável embaixo.
 #
 # O tema é gerado por brand/theme/make_theme.py e instalado pelo `redemoinho theme` em
@@ -38,7 +38,7 @@ fi
 menu_args=(
     -wm sway
     -term ghostty
-    -fm "ghostty -e yazi"
+    -fm "dolphin"
     -cmd-lock "swaylock -f -c 000000"
     -cmd-logout "swaymsg exit"
     -cmd-restart "systemctl reboot"

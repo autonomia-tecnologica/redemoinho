@@ -9,7 +9,7 @@
 // centro óptico do 12px cair na mesma linha do centro do glifo de 19px: os dois
 // spans dividem a mesma linha de base, e sem o rise o texto fica baixo.
 // A bandeja é o módulo `tray` da própria Waybar e só aparece quando há item SNI.
-// O canto esquerdo é o logo do Redemoinho e abre o menu único (mesmo alvo do Super sozinho).
+// O canto esquerdo é o logo do Redemoinho e abre o menu único (mesmo alvo do Super+D).
 // O PNG é o monocromático de brand/redemoinho.svg (traço moon, fundo transparente).
 {
   "position": "bottom",
@@ -50,8 +50,7 @@
     "disable-scroll": true,
     // Cada monitor tem a própria barra; `all-outputs: false` deixa só os
     // workspaces daquele output (o desenho é 5 por monitor, número puro).
-    "all-outputs": false,
-    "ignore-workspaces": ["^desktop$"]
+    "all-outputs": false
   },
   "sway/mode": {
     "cursor": false,
@@ -77,9 +76,9 @@
   },
   "custom/files": {
     "cursor": false,
-    "format": "󰉋",
+    "format": "󱢴",
     "tooltip": false,
-    "on-click": "ghostty -e yazi"
+    "on-click": "dolphin"
   },
   "custom/disk": {
     "cursor": false,

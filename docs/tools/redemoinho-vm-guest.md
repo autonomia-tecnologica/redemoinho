@@ -1,7 +1,7 @@
 # Sway no guest do redemoinho vm
 
 Provisionamento reproduzível do desktop Redemoinho **dentro** da VM do
-[`redemoinho vm`](../readme.md): Sway, Waybar, Ghostty, Rofi, Yazi, Firefox, o tema Luna e
+[`redemoinho vm`](redemoinho-vm.md): Sway, Waybar, Ghostty, Rofi, Yazi, Firefox, o tema Luna e
 os helpers do desktop. Roda como usuário normal no guest **Arch Linux base**;
 Manjaro, EndeavourOS e outros derivados Arch são compatibilidade, não requisito.
 No provisionamento, o único passo com root é `sudo pacman`, que o Rafael aprova no
@@ -74,7 +74,7 @@ explicitamente por `--mount` (detalhes em “O que é suportado e o que não é�
   um arquivo local com `--iso`. Derivados
   Arch (EndeavourOS, Manjaro) funcionam por compatibilidade, mas não são o alvo.
 - KVM no host (`ls -l /dev/kvm`) e o `tools/redemoinho-vm/` já instalado, como no
-  [README do redemoinho vm](../readme.md). A pasta shared exige a lib/helper novos
+  [README do redemoinho vm](redemoinho-vm.md). A pasta shared exige a lib/helper novos
   (`--shared`); veja o comando de reinstalação acima.
 - Um usuário no guest (o `install-arch.sh` cria `redemoinho`) com senha para o
   `sudo`; a senha vem do cofre depois do primeiro boot, não do instalador.
@@ -254,7 +254,7 @@ sway`, deixa um vigia curto que espera o X do XWayland responder (`xset q`, com
 timeout de poucos segundos) e sobe o `spice-vdagent` de usuário — o do clipboard
 host↔guest. Sem XWayland (config `xwayland disable`) ou sem o binário, o vigia
 desiste em silêncio e a sessão segue. No fim, `exec sway`. Para sair,
-`Super+Shift+E` → “Sair” (ou `swaymsg exit`) e você volta ao TTY; para voltar ao
+`Super+D` → “Sair” (ou `swaymsg exit`) e você volta ao TTY; para voltar ao
 Sway, rode o mesmo comando de novo.
 
 Para entrar automaticamente no primeiro TTY, rode o provisionamento com
@@ -369,8 +369,8 @@ host.
 
 ## Atalhos e ajustes do guest
 
-- `Super+Return`: Ghostty; `Super+E`: Yazi; `Super+Espaço`: menu único;
-  `Super+D`: desktop vazio; `Super+Shift+Q`: fecha a janela.
+- `Super+Return`: Ghostty; `Super+D`: menu único; `Super+E`: Dolphin no host
+  (no guest, rode `yazi` no terminal); `Super+Shift+Q`: fecha a janela.
 - O output do QEMU costuma ser `Virtual-1`. Se o Sway reclamar, veja o nome real
   com `swaymsg -t get_outputs` e edite `~/.config/sway/guest.conf` (o arquivo é
   do guest; o repo não é alterado, e uma nova execução do provisionamento o

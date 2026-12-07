@@ -56,9 +56,9 @@ Estados usados nas tabelas:
 | Sway | compositor Wayland | em uso | `home/.config/sway/`, com a grade e as cores do Redemoinho |
 | Waybar | barra do desktop | em uso | barra de cima e de baixo, com módulos próprios para discos, caminho e atalhos |
 | Rofi | seletor de janelas e comandos | em uso | fallback do `sway-menu` quando o nwg-menu não está no `PATH`; a config fica em `home/.config/rofi/` |
-| nwg-menu | menu de aplicativos | em uso | é o menu de apps aberto pelo Super e pelo atalho do Sway |
-| Yazi | gerenciador de arquivos no terminal | em uso | `Super+E` abre `ghostty -e yazi`; o plugin `mount` fica na tecla `M` |
-| Nautilus | gerenciador de arquivos gráfico | em uso, fora do arch-base | janela mapeada para a workspace da esquerda quando o uso pede interface gráfica |
+| nwg-menu | menu de aplicativos | em uso | é o menu de apps aberto pelo Super+D e pelo logo da Waybar |
+| Yazi | gerenciador de arquivos no terminal | em uso | `yazi` pelo terminal (o `Super+E` agora abre o Dolphin); o plugin `mount` fica na tecla `M` |
+| Dolphin | gerenciador de arquivos gráfico | em uso, fora do arch-base | `Super+E` e o botão de arquivos da Waybar; herda o tema Qt (`qt6ct`/Fusion) e os ícones Papirus; miniatura de vídeo pelo `ffmpegthumbs` |
 | dunst | notificações | em uso | notificador do `arch-base.txt` |
 | pavucontrol | mixer de áudio | em uso | abre flutuante e centralizado no Sway; o áudio é PipeWire com WirePlumber |
 | polkit-gnome | agente de autenticação | em uso | agente do `pkexec` e dos portais da sessão |
