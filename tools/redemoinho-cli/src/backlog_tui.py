@@ -21,7 +21,7 @@ so the core depends on no session tool). Session screens live in `session_tui.py
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical, VerticalScroll
+from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Input, Label, ListItem, ListView, Static, TabbedContent, TabPane
 
@@ -270,27 +270,40 @@ class HomeScreen(session_ui.TabNavigation, Screen):
 
 
 class TaskScreen(Screen):
-    """Every field of one task, as the file says it."""
+    """Every field of one task, as the file says it: the title in the head and one labelled row per
+    field, the same structure as the decision detail."""
     BINDINGS = [Binding("escape,q", "app.pop_screen", t("sessions.footer.back"))]
 
     def __init__(self, space, item_id):
         super().__init__()
         self.space, self.item_id = space, item_id
+        self.item = None
 
     def compose(self) -> ComposeResult:
-        yield VerticalScroll(Static(id="task-text"))
+        yield Static(id="head")
+        yield ListView(id="task-fields")
         yield Static(self.app.st.text((t("backlog.task.hint"), "muted", False)), id="hint")
 
     def on_mount(self):
         self.on_entries()
+        self.query_one("#task-fields", ListView).focus()
 
     def on_entries(self):
         current = self.app.views[self.space.name]
-        item = next((i for i in current.items if i["id"] == self.item_id), None)
-        lines = view.task_detail(item) if item else [t("backlog.task.gone", id=self.item_id)]
+        self.item = next((i for i in current.items if i["id"] == self.item_id), None)
         st = self.app.st
-        self.query_one("#task-text", Static).update(st.text(
-            (lines[0] + "\n\n", "accent", True), ("\n".join(lines[1:]), "text", False)))
+        box = self.query_one("#task-fields", ListView)
+        if self.item is None:
+            self.query_one("#head", Static).update(st.text(
+                (t("backlog.task.gone", id=self.item_id), "muted", False)))
+            session_ui.refill(box, [])
+            return
+        title, detail = view.task_line(self.item)
+        color = "bad" if self.item.get("pillar") == "segurança" else "accent"
+        self.query_one("#head", Static).update(st.text(
+            (title + "\n", color, True), (detail, "muted", False)))
+        rows = [_row(st, label, "  " + value) for label, value in view.task_pairs(self.item)]
+        session_ui.refill(box, rows, _empty(st, "backlog.task.no_fields"))
 
 
 class BacklogApp(App):
@@ -298,7 +311,6 @@ class BacklogApp(App):
     CSS = session_ui.CSS + """
     #home-tabs { height: 1fr; }
     .section { padding: 0 2; height: 1; }
-    #task-text { padding: 1 2; }
     """
 
     def __init__(self, spaces, colors=None, start=None, hours=view.STALE_HOURS, opener=None, show_all=False):

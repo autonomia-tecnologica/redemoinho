@@ -67,9 +67,10 @@ está em `identity/` e o sistema de interface continua em `design.md`.
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
 APKs) e `ansible/files/vps/host/apps/static/app.css` repetem os valores, e `theme/tests/test_tokens.py` cobra
-a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A fonte é mono em
-`type.linux` (Sway, Waybar, Rofi, Wofi, Dunst, terminal, GTK e portal no desktop) e Google Sans em
-`type.android` (UI dos APKs e o mesmo portal no WebView).
+a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A UI do Linux
+usa Noto Sans (`type.family`/`type.linux`) em Sway, Waybar, Rofi, Wofi, Dunst, GTK, KDE e portal; o
+mono (`type.mono`) fica no terminal, no código e na CLI. Google Sans fica em `type.android` (UI dos
+APKs e o mesmo portal no WebView).
 
 Resumo: fundo navy `#061b31`/`#08161f`, superfície `#102a3a`, texto moon `#e6f3fa`, apoio steel
 `#94aebf`, ação blue `#1d5f8a`, foco glow `#8fd0f0`; display 24/600, título 17/500, corpo 15/400,
@@ -155,7 +156,8 @@ Saída de `brand/dist/`:
 - `ghostty/redemoinho`
 - `gtk-3.0/gtk.css` e `gtk-4.0/gtk.css`
 - `kde/Redemoinho.colors`
-- `firefox/user.js` (tema e papel de parede nativos)
+- `kde/fonts.ini` (fontes do `kdeglobals`)
+- `firefox/user.js` e `firefox/chrome/userChrome.css`
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
 - `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
@@ -165,8 +167,8 @@ Saída de `brand/dist/`:
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `desktop/make_wallpaper.py`)
 - `preview.html`
 
-O `user.js` do Firefox não tem teste automatizado de aparência, só a geração e as duas preferências
-cobradas em `theme/tests/test_theme_surfaces.py`.
+O `user.js` e o `userChrome.css` do Firefox são cobertos por geração e pelas variáveis de cor
+cobradas em `theme/tests/test_theme_surfaces.py`; a aparência final depende do Firefox.
 
 Saída de `apps/make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favicon.ico` (16, 32, 48),
 `favicon-32.png`, `adaptive-{background,foreground}.png` (432 px),

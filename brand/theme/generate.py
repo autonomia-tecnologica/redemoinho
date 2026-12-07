@@ -22,10 +22,10 @@ from .core import (
     write_files,
 )
 from .dunst import dunst_theme
-from .firefox import firefox_user_js
+from .firefox import firefox_user_chrome, firefox_user_js
 from .ghostty import ghostty_theme
 from .gtk import gtk_css, gtk_settings
-from .kde import kde_colors
+from .kde import kde_colors, kde_fonts
 from .nwg_menu import nwg_menu_style
 from .preview import preview_html
 from .qt import qt6ct_colors, qt6ct_config
@@ -51,10 +51,12 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "gtk-4.0/gtk.css": gtk_css(tokens, 4),
         "gtk-4.0/settings.ini": gtk_settings(tokens, 4),
         "kde/Redemoinho.colors": kde_colors(tokens),
+        "kde/fonts.ini": kde_fonts(tokens),
         "qt6ct/redemoinho.conf": qt6ct_colors(tokens),
         "qt6ct/qt6ct.conf": qt6ct_config(tokens),
         "vlc/redemoinho.conf": vlc_config(tokens),
         "firefox/user.js": firefox_user_js(tokens),
+        "firefox/chrome/userChrome.css": firefox_user_chrome(tokens),
         "rofi/redemoinho.rasi": rofi_theme(tokens),
         "nwg-menu/menu-start.css": nwg_menu_style(tokens),
         "wofi/style.css": wofi_style(tokens),

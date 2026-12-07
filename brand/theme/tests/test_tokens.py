@@ -112,11 +112,12 @@ class TokensTests(unittest.TestCase):
                 block = css_block(rf"\.hue-{i}")
                 self.assertIn(f"background: {tint}", block)
 
-    def test_type_linux_mono_and_android_google_sans(self):
+    def test_type_linux_sans_and_android_google_sans(self):
         typo = TOKENS["type"]
-        self.assertEqual(typo["linux"]["kind"], "monospaced")
+        self.assertEqual(typo["linux"]["kind"], "sans-serif")
         self.assertEqual(typo["linux"]["family"], typo["family"])
-        self.assertEqual(typo["linux"]["family"], typo["mono"])
+        self.assertNotEqual(typo["linux"]["family"], typo["mono"])
+        self.assertIn("Noto Sans", typo["linux"]["family"])
         self.assertEqual(typo["android"]["kind"], "sans-serif")
         self.assertEqual(typo["android"]["family"], "Google Sans")
         self.assertEqual(typo["android"]["fallback"], ["Roboto", "sans-serif"])

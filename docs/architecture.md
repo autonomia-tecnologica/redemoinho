@@ -156,7 +156,8 @@ valendo.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
   Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
   Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
-  `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` do `kdeglobals`) e terminal.
+  `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` e por `kde/fonts.ini` no
+  `kdeglobals`), Firefox (`user.js` + `chrome/userChrome.css`) e terminal.
 - App que o repo instala só entra se consumir uma dessas superfícies (app que a pessoa instala à mão,
   como a Steam, não faz parte do repo e não segue esta regra): GTK3/GTK4, Qt pelo qt6ct ou pelo esquema
   KDE dos apps KF6, ou terminal. Electron/Chromium exige arquivo de tema próprio e motivo

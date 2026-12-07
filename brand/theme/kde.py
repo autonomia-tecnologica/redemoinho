@@ -4,7 +4,14 @@ Gerador puro: devolve texto/bytes e não escreve arquivo.
 """
 from __future__ import annotations
 
-from .core import header, rgb_decimal
+from .core import (
+    desktop_size,
+    header,
+    mono_family,
+    rgb_decimal,
+    ui_family,
+)
+
 
 def kde_section(title: str, *, background: str, alternate: str, foreground: str,
                 muted: str, accent: str, link: str, ok: str, warn: str, bad: str,
@@ -71,6 +78,21 @@ def kde_colors(tokens: dict) -> str:
         **common,
     )
     lines.append("")
+    # A barra de título é uma seção própria no KDE; sem ela o diálogo cai no
+    # Header do esquema nativo e aparece cinza.
+    lines += kde_section(
+        "Colors:Header", background=k["window"]["background"],
+        alternate=k["window"]["alternate"], **common,
+    )
+    lines.append("")
+    lines += kde_section(
+        "Colors:Header][Inactive", background=k["window"]["background"],
+        alternate=k["window"]["alternate"],
+        foreground=k["muted"], muted=k["muted"], accent=k["muted"], link=k["muted"],
+        ok=k["muted"], warn=k["muted"], bad=k["muted"], focus=k["muted"],
+        hover=k["muted"],
+    )
+    lines.append("")
     selection = k["selection"]
     lines += kde_section(
         "Colors:Selection", background=selection["background"], alternate=selection["background"],
@@ -101,3 +123,35 @@ def kde_colors(tokens: dict) -> str:
     )
     lines.append("")
     return "\n".join(lines)
+
+
+def _kde_font(family: str, size: int) -> str:
+    """Serialização de QFont usada pelo KDE: família, pontos, pixel, hinting, peso..."""
+    return f"{family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"
+
+
+def kde_fonts(tokens: dict) -> str:
+    """Trecho de `kdeglobals` com a fonte de UI e a mono na escala de desktop.
+
+    O esquema de cores não carrega fonte; sem este trecho o Dolphin e os
+    diálogos KDE ficam no tamanho padrão do sistema, diferente dos apps GTK.
+    """
+    ui = _kde_font(ui_family(tokens), desktop_size(tokens, "body"))
+    small = _kde_font(ui_family(tokens), desktop_size(tokens, "small"))
+    title = _kde_font(ui_family(tokens), desktop_size(tokens, "title"))
+    mono = _kde_font(mono_family(tokens), desktop_size(tokens, "body"))
+    return "\n".join([
+        header("#"),
+        "",
+        "[General]",
+        f"font={ui}",
+        f"fixed={mono}",
+        f"menuFont={ui}",
+        f"toolBarFont={ui}",
+        f"smallFont={small}",
+        f"taskbarFont={ui}",
+        "",
+        "[WM]",
+        f"activeFont={title}",
+        "",
+    ])

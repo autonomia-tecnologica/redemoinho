@@ -4,24 +4,26 @@ Gerador puro: devolve texto/bytes e não escreve arquivo.
 """
 from __future__ import annotations
 
-from .core import header
+from .core import desktop_size, header, pt_to_px, ui_family
 
 def waybar_style(tokens: dict) -> str:
     bar = tokens["platform"]["waybar"]
     focused = bar["focused"]
     urgent = bar["urgent"]
     padding = f"0 {bar['padding']}px"
+    family = f'"{ui_family(tokens)}"'
+    size = pt_to_px(desktop_size(tokens, "bar"))
     lines = [
         header("/*"),
-        " * Barra da Waybar compacta, no visual de terminal da Redemoinho.",
-        f" * Fonte {bar['fontFamily']} {bar['fontSize']}px e um padding horizontal só",
+        " * Barra da Waybar compacta, na mesma tipografia de leitura do sistema.",
+        f" * Fonte {family} {size}px e um padding horizontal só",
         " * (token platform.waybar.padding); barras em cima e embaixo (config.jsonc e",
         " * top.jsonc).",
         " */",
         "",
         "* {",
-        f"    font-family: {bar['fontFamily']};",
-        f"    font-size: {bar['fontSize']}px;",
+        f"    font-family: {family};",
+        f"    font-size: {size}px;",
         "    border: none;",
         "    border-radius: 0;",
         "    min-height: 0;",
@@ -44,6 +46,7 @@ def waybar_style(tokens: dict) -> str:
         "#custom-memory,",
         "#custom-cpu,",
         "#custom-temp,",
+        "#network,",
         "#pulseaudio,",
         "#tray,",
         "#clock,",
@@ -56,14 +59,14 @@ def waybar_style(tokens: dict) -> str:
         f"#workspaces button.urgent {{ background: {urgent['background']}; color: {urgent['text']}; }}",
         f"#mode {{ background: {bar['critical']}; color: {urgent['text']}; }}",
         "",
-        "/* Ícones: terminal, Firefox, Thunderbird e arquivos no mesmo glifo da",
-        "   barra, na cor de ícone do token. */",
-        f"#custom-terminal, #custom-browser, #custom-email, #custom-files {{ color: {bar['icon']}; }}",
+        "/* Ícones: terminal, Firefox, Thunderbird, arquivos e rede no mesmo glifo",
+        "   da barra, na cor de ícone do token. */",
+        f"#custom-terminal, #custom-browser, #custom-email, #custom-files, #network {{ color: {bar['icon']}; }}",
         "",
-        "/* Módulos só de ícone (incluindo o botão de desligar) usam a fonte",
-        "   de ícone (platform.waybar.iconFamily) no tamanho iconSize; o texto",
-        "   de status segue em fontFamily/fontSize. */",
-        f"#custom-terminal, #custom-browser, #custom-email, #custom-files, #custom-power {{ font-family: {bar['iconFamily']}; font-size: {bar['iconSize']}px; }}",
+        "/* Módulos só de ícone (incluindo o botão de desligar e a rede) usam a",
+        "   fonte de ícone (platform.waybar.iconFamily) no tamanho iconSize; o texto",
+        "   de status segue na fonte de UI e na escala do desktop. */",
+        f"#custom-terminal, #custom-browser, #custom-email, #custom-files, #custom-power, #network {{ font-family: {bar['iconFamily']}; font-size: {bar['iconSize']}px; }}",
         "",
         "#clock { font-feature-settings: \"tnum\"; font-weight: bold; }",
         "",

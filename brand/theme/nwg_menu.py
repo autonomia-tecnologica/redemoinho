@@ -6,11 +6,11 @@ O gerador só devolve texto; quem instala é o `redemoinho theme`.
 """
 from __future__ import annotations
 
-from .core import header, mono_font, rgba_css
+from .core import desktop_size, header, rgba_css, ui_font
 
 
 def split_font(value: str) -> tuple[str, str]:
-    """Separa "Hack Nerd Font Mono 10" em família e tamanho para o CSS do GTK."""
+    """Separa "Noto Sans 10" em família e tamanho para o CSS do GTK."""
     family, _, size = value.rpartition(" ")
     if not family or not size:
         return value, "10pt"
@@ -21,7 +21,7 @@ def nwg_menu_style(tokens: dict) -> str:
     launcher = tokens["platform"]["launcher"]
     selected = launcher["selected"]
     theme = tokens["theme"]["dark"]
-    family, size = split_font(mono_font(tokens, launcher["fontSize"]))
+    family, size = split_font(ui_font(tokens, desktop_size(tokens, "body")))
     surface = rgba_css(theme["surface"], 0.92)
     lines = [
         header("/*"),

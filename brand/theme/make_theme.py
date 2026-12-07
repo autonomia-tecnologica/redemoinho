@@ -35,6 +35,7 @@ from theme.core import (
     android_font,
     canonical,
     css_font_family,
+    desktop_size,
     font_families,
     header,
     hex_rgb,
@@ -43,21 +44,24 @@ from theme.core import (
     mix_hex,
     mono_family,
     mono_font,
+    pt_to_px,
     rasterize,
     relative_luminance,
     rgba_css,
     rgb_decimal,
     snake_case,
     spiral_paths,
+    ui_family,
+    ui_font,
     validate_tokens,
     write_files,
 )
 from theme.dunst import dunst_theme
-from theme.firefox import firefox_user_js
+from theme.firefox import firefox_user_chrome, firefox_user_js
 from theme.generate import build, check, render
 from theme.ghostty import ghostty_theme
 from theme.gtk import gtk_css, gtk_settings
-from theme.kde import kde_colors, kde_section
+from theme.kde import kde_colors, kde_fonts, kde_section
 from theme.nwg_menu import nwg_menu_style, split_font
 from theme.preview import preview_html
 from theme.rofi import rofi_theme

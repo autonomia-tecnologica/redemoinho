@@ -39,7 +39,7 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 | `dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; são definição da máquina e vivem no público |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
-| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc` (o shell: zsh + oh-my-zsh e o gosto da pessoa) e `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `ansible/scripts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc` (o shell: zsh + oh-my-zsh e o gosto da pessoa) e `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, tipografia de leitura e barras densas, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `ansible/scripts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 | `home/.local/bin/xclip` · `home/.local/bin/xsel` | pontes do uso comum de xclip/xsel no X11 para o clipboard Wayland (seção *Clipboard*) |
 | `home/.local/bin/clipboard-menu` | seletor do histórico do clipboard no Rofi, em `Super+Shift+V` (seção *Clipboard*) |
 | `home/.config/systemd/user/cliphist.service` · `home/.config/systemd/user/wl-clip-persist.service` | histórico e persistência do clipboard Wayland, iniciados pelo Sway (seção *Clipboard*) |
@@ -223,15 +223,15 @@ bin/apply-env.py --target claude-settings
 ## Tema do desktop
 
 `home/.local/bin/redemoinho theme` gera o `brand/dist/` a partir de `brand/tokens.json`
-e aplica Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK e KDE. Ele faz backup do que não for symlink
-antes de trocar e recarrega Sway/Waybar. O Firefox é opcional (`--firefox`) porque mexe
-no `user.js` do perfil.
+e aplica Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE e as fontes do `kdeglobals`. Ele faz backup
+do que não for symlink antes de trocar e recarrega Sway/Waybar. O Firefox é opcional (`--firefox`)
+porque mexe no `user.js` e no `userChrome.css` do perfil.
 
 ```sh
 redemoinho theme              # aplica e recarrega
 redemoinho theme --dry-run    # mostra o que faria
 redemoinho theme --no-reload  # aplica sem recarregar
-redemoinho theme --firefox    # instala o user.js com tema e papel de parede nativos
+redemoinho theme --firefox    # instala o user.js e o userChrome.css
 ```
 
 Mudar um alvo ou valor é uma edição em dois passos:
@@ -356,19 +356,19 @@ desktop e o celular, por categoria e estado. Ela não é inventário e não subs
 o que instalar; a lista diz o que é app do ambiente e por quê.
 
 A config do micro (`home/.config/micro/`) e o gerenciador de rede apontam para ela. O gerenciador é
-o NetworkManager, que atende o desktop, e o applet da bandeja é o `nm-applet`
-(pacote `network-manager-applet`), iniciado pelo `redemoinho-sway.conf` com `--indicator` para o
-módulo `tray` da Waybar. O applet é GTK3 e herda o `home/.config/gtk-3.0/gtk.css` da marca; o
-pacote está no `pkg/arch-base.txt`.
+o NetworkManager, que atende o desktop; o estado da rede aparece no módulo `network` da Waybar e a
+escolha da rede abre pelo `nmtui`. O pacote `networkmanager` está no `pkg/arch-base.txt`.
 
 ## Rede
 
 O NetworkManager é o gerenciador único do desktop e do guest; `iwd` e `iwgtk` não entram, porque
-criariam um segundo gerenciador. O `nm-applet` fica na bandeja da Waybar com `--indicator` (ícone
-SNI) e abre a interface para escolher a rede. Ele não tem arquivo de config no repo: o start é a
-linha `exec --no-startup-id nm-applet --indicator` do `home/.config/sway/redemoinho-sway.conf`.
+criariam um segundo gerenciador. O estado (wifi, cabo, desconectado) é o módulo `network` da Waybar,
+com glifo da Nerd Font e a cor de ícone dos tokens; o clique abre o `nmtui` no Ghostty para escolher
+a rede. O `nm-applet` saiu: a bandeja (`tray`) fica só para app de terceiro (SNI), com o ícone
+oficial. Não há mais linha de start do applet no `home/.config/sway/redemoinho-sway.conf`, e o
+pacote `network-manager-applet` saiu do `arch-base.txt`.
 
-Depois de uma queda, quem reconecta é o perfil do NetworkManager, não o applet. Confira e ajuste:
+Depois de uma queda, quem reconecta é o perfil do NetworkManager, não o módulo. Confira e ajuste:
 
 ```sh
 nmcli -f NAME,TYPE,ACTIVE,AUTOCONNECT connection show

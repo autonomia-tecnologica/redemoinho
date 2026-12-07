@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import unittest
 
-from theme_support import TOKENS, BuildCase
+from theme_support import TOKENS, BuildCase, mt
 
 from theme import qt
 
@@ -60,6 +60,13 @@ class Qt6ctConfigTests(BuildCase):
         self.assertIn(
             "color_scheme_path=~/.config/qt6ct/colors/redemoinho.conf", text)
         self.assertIn("custom_palette=true", text)
+        self.assertIn("[Fonts]", text)
+        self.assertIn(
+            f'general="{mt.ui_family(TOKENS)},{mt.desktop_size(TOKENS, "body")},'
+            '-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"', text)
+        self.assertIn(
+            f'fixed="{mt.mono_family(TOKENS)},{mt.desktop_size(TOKENS, "body")},'
+            '-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0"', text)
         # A decisão do arquiteto mantém Plasma/KDE fora.
         self.assertNotIn("plasma", text.lower())
         self.assertNotIn("kde", text.lower())

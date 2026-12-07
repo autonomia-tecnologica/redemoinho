@@ -107,7 +107,23 @@ class GtkTests(BuildCase):
                 self.assertIn("popover.menu", text)  # apps GTK3 com libadwaita
                 self.assertIn("popover.menu > contents", text)
                 self.assertNotIn("modelbutton", text)
-                self.assertNotIn("notebook > stack", text)
+                self.assertIn("notebook > stack", text)
+
+    def test_gtk3_notebook_content_uses_the_window_background(self):
+        content = css_rule(
+            self.read("gtk-3.0/gtk.css"),
+            "notebook > stack,\nnotebook > stack > box,\n"
+            "notebook > stack > box > box,\nnotebook > stack > grid",
+        )
+        self.assertIn("background-color: @theme_bg_color;", content)
+        self.assertIn("background-image: none;", content)
+
+    def test_lists_use_the_window_background(self):
+        for rel in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
+            rule = css_rule(self.read(rel), "list, treeview, .view")
+            with self.subTest(rel=rel):
+                self.assertIn("background-color: @theme_bg_color;", rule)
+                self.assertIn("background-image: none;", rule)
 
     def test_gtk4_hover_in_popover_menu_beats_libadwaita(self):
         for rel in ("gtk-4.0/gtk.css",):
@@ -131,7 +147,6 @@ class GtkTests(BuildCase):
                 self.assertIn("popover.menu modelbutton:hover accelerator", text)
 
     def test_popover_menu_has_one_border_and_compact_padding(self):
-        shadow = mt.rgba_css(TOKENS["palette"]["navy-deep"], 0.32)
         for rel in (
             "gtk-3.0/gtk.css",
             "gtk-4.0/gtk.css",
@@ -143,7 +158,7 @@ class GtkTests(BuildCase):
                 self.assertIn("padding: 0;", popover)
                 self.assertIn("border: 1px solid @borders;", popover)
                 self.assertIn("border-radius: 10px;", popover)
-                self.assertIn(f"box-shadow: 0 4px 12px {shadow};", popover)
+                self.assertIn("box-shadow: none;", popover)
                 self.assertIn("padding: 2px;", contents)
                 self.assertIn("border: none;", contents)
                 self.assertIn("border-radius: 10px;", contents)
@@ -190,6 +205,31 @@ class GtkTests(BuildCase):
                 self.assertIn("background-color: @theme_bg_color;", content)
                 self.assertIn("background-image: none;", content)
 
+    def test_toolbars_and_action_areas_are_not_native_gray(self):
+        for rel in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
+            text = self.read(rel)
+            bar = css_rule(
+                text,
+                "toolbar, .toolbar, actionbar, .action-bar, .dialog-action-area,\n"
+                "box.dialog-action-area, buttonbox, .inline-toolbar",
+            )
+            with self.subTest(rel=rel):
+                self.assertIn("background-color: @theme_bg_color;", bar)
+                self.assertIn("box-shadow: none;", bar)
+                self.assertIn("background-image: none;", bar)
+
+    def test_tabs_are_flat_pills_not_underlined(self):
+        for rel in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
+            text = self.read(rel)
+            tab = css_rule(text, "notebook tab")
+            checked = css_rule(text, "notebook tab:checked")
+            with self.subTest(rel=rel):
+                self.assertIn("border: 1px solid transparent;", tab)
+                self.assertIn("box-shadow: none;", tab)
+                self.assertIn("background-color: @accent_bg_color;", checked)
+                self.assertIn("color: @accent_fg_color;", checked)
+                self.assertNotIn("inset 0 -2px", checked)
+
     def test_scrollbar_slider_counts_the_gtk4_native_border(self):
         # GTK4 desenha o slider com 4px de borda transparente por lado; o
         # min-width conta a caixa de conteúdo e precisa somar a borda.
@@ -200,9 +240,9 @@ class GtkTests(BuildCase):
                 self.assertIn(f"min-height: {size}px;", slider)
 
     def test_scale_slider_counts_the_gtk4_native_margin(self):
-        # A margem -9px do slider nativo do GTK4 exige mínimo 18px para não
+        # A margem -9px do slider nativo do GTK4 exige mínimo 22px para não
         # produzir "reported min width -2"; o GTK3 aceita o slider de 14px.
-        for rel, size in (("gtk-3.0/gtk.css", 14), ("gtk-4.0/gtk.css", 18)):
+        for rel, size in (("gtk-3.0/gtk.css", 14), ("gtk-4.0/gtk.css", 22)):
             with self.subTest(rel=rel):
                 slider = css_rule(self.read(rel), "scale slider")
                 self.assertIn(f"min-width: {size}px;", slider)
@@ -244,7 +284,7 @@ class GtkTests(BuildCase):
                     self.assertIn("background-image: none;", css_rule(text, selector))
 
     def test_font_family_comes_from_the_token(self):
-        family = TOKENS["platform"]["gtk"]["font"]["family"]
+        family = TOKENS["type"]["family"]
         expected = f"font-family: {family};"
         for rel in (
             "gtk-3.0/gtk.css",
@@ -254,15 +294,15 @@ class GtkTests(BuildCase):
                 self.assertIn(expected, self.read(rel))
 
     def test_settings_ini_has_the_font_icons_and_dark_theme(self):
-        gtk = TOKENS["platform"]["gtk"]
-        font = gtk["font"]
+        family = mt.ui_family(TOKENS)
+        size = mt.desktop_size(TOKENS, "body")
         for rel in ("gtk-3.0/settings.ini", "gtk-4.0/settings.ini"):
             text = self.read(rel)
             with self.subTest(rel=rel):
                 self.assertIn("[Settings]", text)
                 self.assertIn("gtk-application-prefer-dark-theme=true", text)
                 self.assertIn(
-                    f"gtk-font-name={font['family'].replace('\"', '')} {font['size']}", text)
+                    f"gtk-font-name={family} {size}", text)
                 self.assertIn("gtk-icon-theme-name=Papirus-Dark", text)
                 # Resíduo do Breeze e valor da máquina não entram no gerado.
                 self.assertNotIn("gtk-modules", text)

@@ -49,6 +49,7 @@ class ThemeCommandTest(unittest.TestCase):
                      "gtk-4.0/settings.ini", "qt6ct/redemoinho.conf", "qt6ct/qt6ct.conf",
                      ".config/qt6ct/colors/redemoinho.conf", ".config/qt6ct/qt6ct.conf",
                      "kde/Redemoinho.colors", "--group UiSettings --key ColorScheme Redemoinho",
+                     "kde/fonts.ini", "kdeglobals (General e WM)",
                      "yazi/theme.toml", "dunst/dunstrc", "vlc/redemoinho.conf", ".config/vlc/vlcrc",
                      "claude/redemoinho.json", ".claude/themes/redemoinho.json",
                      "systemctl --user restart xdg-desktop-portal-gtk", "/theme"):
@@ -58,7 +59,7 @@ class ThemeCommandTest(unittest.TestCase):
         self.assertNotIn("claude-statusline", out)
         self.assertEqual(list(self.home.rglob("*")), [], "dry-run must write nothing under HOME")
 
-    def test_firefox_dry_run_installs_only_user_js(self):
+    def test_firefox_dry_run_installs_user_js_and_user_chrome(self):
         mozilla = self.home / ".mozilla" / "firefox"
         mozilla.mkdir(parents=True)
         (mozilla / "profiles.ini").write_text(
@@ -67,8 +68,9 @@ class ThemeCommandTest(unittest.TestCase):
         result = self.run_theme("--firefox", "--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("user.js", result.stdout)
+        self.assertIn("chrome/userChrome.css", result.stdout)
         self.assertIn("wallpaper/library/v1-custom-dark-center-1-", result.stdout)
-        for gone in ("userContent.css", "userChrome.css", "redemoinho-wallpaper.png"):
+        for gone in ("userContent.css", "redemoinho-wallpaper.png"):
             self.assertNotIn(gone, result.stdout)
         self.assertFalse((mozilla / "abc.default" / "user.js").exists())
 

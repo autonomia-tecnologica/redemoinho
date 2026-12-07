@@ -1,12 +1,12 @@
 /* Gerado por brand/theme/make_theme.py a partir de brand/tokens.json; não editar à mão.
- * Barra da Waybar compacta, no visual de terminal da Redemoinho.
- * Fonte "Hack Nerd Font Mono" 12px e um padding horizontal só
+ * Barra da Waybar compacta, na mesma tipografia de leitura do sistema.
+ * Fonte "Noto Sans" 12px e um padding horizontal só
  * (token platform.waybar.padding); barras em cima e embaixo (config.jsonc e
  * top.jsonc).
  */
 
 * {
-    font-family: "Hack Nerd Font Mono";
+    font-family: "Noto Sans";
     font-size: 12px;
     border: none;
     border-radius: 0;
@@ -30,6 +30,7 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
 #custom-memory,
 #custom-cpu,
 #custom-temp,
+#network,
 #pulseaudio,
 #tray,
 #clock,
@@ -42,14 +43,14 @@ window#waybar { background: #08161f; color: #e6f3fa; min-height: 24px; }
 #workspaces button.urgent { background: #d98080; color: #061b31; }
 #mode { background: #d98080; color: #061b31; }
 
-/* Ícones: terminal, Firefox, Thunderbird e arquivos no mesmo glifo da
-   barra, na cor de ícone do token. */
-#custom-terminal, #custom-browser, #custom-email, #custom-files { color: #8fd0f0; }
+/* Ícones: terminal, Firefox, Thunderbird, arquivos e rede no mesmo glifo
+   da barra, na cor de ícone do token. */
+#custom-terminal, #custom-browser, #custom-email, #custom-files, #network { color: #8fd0f0; }
 
-/* Módulos só de ícone (incluindo o botão de desligar) usam a fonte
-   de ícone (platform.waybar.iconFamily) no tamanho iconSize; o texto
-   de status segue em fontFamily/fontSize. */
-#custom-terminal, #custom-browser, #custom-email, #custom-files, #custom-power { font-family: "Hack Nerd Font Propo"; font-size: 19px; }
+/* Módulos só de ícone (incluindo o botão de desligar e a rede) usam a
+   fonte de ícone (platform.waybar.iconFamily) no tamanho iconSize; o texto
+   de status segue na fonte de UI e na escala do desktop. */
+#custom-terminal, #custom-browser, #custom-email, #custom-files, #custom-power, #network { font-family: "Hack Nerd Font Propo"; font-size: 19px; }
 
 #clock { font-feature-settings: "tnum"; font-weight: bold; }
 

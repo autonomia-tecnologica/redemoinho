@@ -40,7 +40,7 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| Firefox | navegador do dia a dia | em uso | está no `arch-base.txt`, tem user.js com tema e papel de parede nativos |
+| Firefox | navegador do dia a dia | em uso | está no `arch-base.txt`, tem `user.js` e `userChrome.css` com o papel de parede e as cores da marca |
 | Chromium | navegador secundário | em uso, fora do arch-base | também é o Chromium headless dos testes de web; o navegador do uso diário é o Firefox |
 
 ## E-mail
@@ -59,7 +59,7 @@ Estados usados nas tabelas:
 | nwg-menu | menu de aplicativos | em uso | é o menu de apps aberto pelo Super+D e pelo logo da Waybar |
 | Yazi | gerenciador de arquivos no terminal | em uso | `yazi` pelo terminal (o `Super+E` agora abre o Dolphin); o plugin `mount` fica na tecla `M` |
 | Dolphin | gerenciador de arquivos gráfico | em uso, fora do arch-base | `Super+E` e o botão de arquivos da Waybar; herda o tema Qt (`qt6ct`/Fusion) e os ícones Papirus; miniatura de vídeo pelo `ffmpegthumbs` |
-| dunst | notificações | em uso | notificador do `arch-base.txt` |
+| dunst | notificações | em uso | notificador do `arch-base.txt`, iniciado pelo Sway e com o tema gerado |
 | pavucontrol | mixer de áudio | em uso | abre flutuante e centralizado no Sway; o áudio é PipeWire com WirePlumber |
 | polkit-gnome | agente de autenticação | em uso | agente do `pkexec` e dos portais da sessão |
 | swaybg, swayidle, swaylock | papel de parede, idle e bloqueio | em uso | trio do `arch-base.txt` para a sessão Sway |
@@ -69,7 +69,7 @@ Estados usados nas tabelas:
 | app | papel | estado | motivo |
 |---|---|---|---|
 | NetworkManager | gerenciador de rede | em uso | gerenciador do desktop, com os plugins de VPN; o perfil com `autoconnect=yes` reconecta depois de uma queda |
-| nm-applet | applet de rede na bandeja | em uso | pacote `network-manager-applet`, GTK3 com ícone SNI no módulo `tray` da Waybar; abre a interface para escolher rede e herda o `gtk.css` da marca |
+| nmtui | escolher rede no terminal | em uso | vem do pacote `networkmanager`; abre pelo clique no módulo `network` da Waybar, com o estado (wifi, cabo, desconectado) no glifo |
 | Tailscale | rede privada entre os aparelhos | em uso, fora do arch-base | é a tailnet que liga desktop, NAS, VPS e celular |
 | Syncthing | sincronização de arquivos | em uso, fora do arch-base | leva a Biblioteca e a pasta `dist/` dos APKs entre desktop, NAS e celular |
 

@@ -243,7 +243,7 @@ class Parser(unittest.TestCase):
         self.assertEqual({"sh", "swaymsg", "jq", "grim"}, set(command_words(cmd)))
 
     def test_flags_redirects_and_repo_paths(self):
-        self.assertEqual(["nm-applet"], command_words("--no-startup-id nm-applet --indicator"))
+        self.assertEqual(["nmtui"], command_words("--no-startup-id nmtui"))
         self.assertEqual(["~/.local/bin/sway-menu"], command_words("~/.local/bin/sway-menu"))
         self.assertEqual(
             ["~/.config/i3blocks/scripts/temperature", "sed"],
