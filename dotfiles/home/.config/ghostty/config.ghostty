@@ -22,20 +22,20 @@ confirm-close-surface = false
 theme = redemoinho
 
 # Copiar de dentro de um TUI. O Claude Code em fullscreen escreve o clipboard
-# por dois caminhos: xclip (X11/XWayland) e OSC 52. O xclip é traduzido para o
-# clipboard Wayland pelo wrapper ~/.local/bin/xclip; o OSC 52 segue
-# como caminho nativo do Claude Code e do OpenCode e precisa de `allow`: com
-# `deny` o Ghostty descarta a escrita e sobra só o wrapper.
+# por dois caminhos: xclip e OSC 52. O xclip é traduzido para o clipboard
+# Wayland pelo wrapper ~/.local/bin/xclip; o OSC 52 é o caminho nativo do
+# OpenCode e de parte do Claude Code.
 #
-# `clipboard-read = allow` fecha o outro lado: o OpenCode lê o clipboard por
-# OSC 52, e o default (`ask`) abriria um pedido de permissão a cada cola.
+# `clipboard-write = deny` é de propósito. No Ghostty 1.4 (GTK) uma escrita por
+# OSC 52 deixa o cache de formatos do GDK velho e o Ctrl+Shift+V para de colar,
+# mesmo com o conteúdo no clipboard do Wayland (`wl-paste` lê, o Ghostty não
+# vê). Não é o Klipper do KDE: acontece no Sway também. Ver ghostty#13903 e
+# ghostty#14932. Com `deny`, a cópia do TUI que dependa só de OSC 52 não chega
+# ao clipboard; selecionar com Shift+arrasto copia nativo e resolve.
 #
-# Se o bug antigo do KDE voltar (a tecla vazar como sequência CSI-u ("8;6u")
-# e o Ctrl+Shift+V parar de colar depois de um OSC 52), é só voltar
-# `clipboard-write` para `deny`. Lá o claim do OSC 52 era cancelado e o Ghostty
-# ficava com o cache de formatos velho; no Sway não há Klipper nem equivalente,
-# então esse caminho não existe.
-clipboard-write = allow
+# `clipboard-read = allow` fica: o OpenCode lê o clipboard por OSC 52, e o
+# default (`ask`) abriria um pedido de permissão a cada cola.
+clipboard-write = deny
 clipboard-read = allow
 
 # Selecionar já copia. Num TUI que captura o mouse (Claude Code, OpenCode), o
