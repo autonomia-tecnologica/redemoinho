@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# Helper root do `redemoinho vm` (chamado por pkexec). Monta o netns `redemoinho-vm` com uma única interface WireGuard
+# (`wg-redemoinho-vm`) do Surfshark e roda o QEMU da VM dentro dele, como o usuário que chamou.
+# Kill switch pelo desenho: o netns só tem `lo` e `wg-redemoinho-vm`; túnel caído = sem rota = VM sem rede.
+#
+# Uso:
+#   redemoinho-vm-net up --endpoint H:P --peer PUB --addr A/N --dns D --runtime DIR [--iso I] [--disk D]
+#                 [--shared DIR] [--mount HOST[:TAG[:ro]]]... [--mem MB] [--cpus N] [--headless]
+#                 [--ephemeral]
+#       ao menos um de --iso e --disk. --shared expõe <vmdir>/shared ao guest pelo 9p (tag
+#       hostshare); o diretório precisa ser do usuário que chamou. --mount acrescenta uma pasta
+#       extra do host (tag própria; `:ro` monta somente leitura), acessível ao usuário que chamou.
+#       --mem (1024 a 32768) e --cpus (1 a 16) são opcionais: sem eles, o padrão da lib.
+#       --headless sobe sem display local (-display none), com o SPICE no socket.
+#       --ephemeral passa -snapshot ao QEMU: o disco é rascunho e as mudanças somem no fim.
+#       A chave privada WireGuard vem por stdin (uma linha); nunca em argv.
+#   redemoinho-vm-net down      derruba a VM, o netns e a interface (também feito ao sair do `up`).
+# Instalação e permissões: docs/tools/redemoinho-vm.md.
+set -euo pipefail
+umask 077
+
+readonly NS=redemoinho-vm
+readonly IF=wg-redemoinho-vm
+readonly STATE=/run/redemoinho-vm-net
+LIB="${REDEMOINHO_VM_LIB:-/usr/local/lib/redemoinho-vm/redemoinho_vm_lib.py}"
+
+die() { echo "redemoinho-vm-net: $*" >&2; exit 1; }
+[[ $EUID -eq 0 ]] || die "precisa de root (rode pelo pkexec do redemoinho vm)"
+
+down_net() {
+  set +e
+  if [[ -f "$STATE/qemu.pid" ]]; then
+    local qp
+    qp="$(cat "$STATE/qemu.pid")"
+    if [[ "$qp" =~ ^[0-9]+$ ]] && kill -0 "$qp" 2>/dev/null; then
+      kill "$qp" 2>/dev/null
+      for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$qp" 2>/dev/null || break; sleep 1; done
+      kill -9 "$qp" 2>/dev/null
+    fi
+  fi
+  ip netns del "$NS" 2>/dev/null
+  ip link del "$IF" 2>/dev/null
+  rm -rf "/etc/netns/$NS" "$STATE"
+  set -e
+}
+
+# Confere um arquivo que o usuário passou (ISO ou disco): caminho absoluto, arquivo regular
+# (não link), sem '..', e dono = quem chamou. O QEMU roda como esse usuário, então só abre o que
+# ele já podia ler.
+check_file() {
+  local f="$1" what="$2" owner
+  [[ "$f" == /* && "$f" != *..* && -f "$f" && ! -L "$f" ]] \
+    || die "$what precisa ser caminho absoluto de arquivo regular, sem '..': recuso"
+  owner="$(stat -c %u -- "$f")"
+  [[ "$owner" == "$uid" ]] || die "$what não é do usuário que chamou: recuso"
+}
+
+# Pasta shared: diretório absoluto, sem '..', sem link, do usuário que chamou. O lançador monta
+# o caminho como <base>/<nome>/shared; o helper só confere o que recebeu.
+check_dir() {
+  local d="$1" what="$2" owner
+  [[ "$d" == /* && "$d" != *..* && -d "$d" && ! -L "$d" ]] \
+    || die "$what precisa ser caminho absoluto de diretório, sem '..': recuso"
+  owner="$(stat -c %u -- "$d")"
+  [[ "$owner" == "$uid" ]] || die "$what não é do usuário que chamou: recuso"
+}
+
+up() {
+  local iso="" disk="" shared="" endpoint="" peer="" addr="" dns="" rundir="" mem="" cpus=""
+  local headless=0 ephemeral=0
+  local uid name gid home key hs qpid host m
+  local qargs=() largs=()
+  local -a mounts=()
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --headless) headless=1; shift; continue ;;
+      --ephemeral) ephemeral=1; shift; continue ;;
+    esac
+    [[ $# -ge 2 ]] || die "falta valor para $1"
+    case "$1" in
+      --iso)      [[ -z "$iso" ]] || die "--iso repetido"; iso="$2" ;;
+      --disk)     [[ -z "$disk" ]] || die "--disk repetido"; disk="$2" ;;
+      --shared)   [[ -z "$shared" ]] || die "--shared repetido"; shared="$2" ;;
+      --mount)    mounts+=("$2") ;;
+      --endpoint) endpoint="$2" ;;
+      --peer)     peer="$2" ;;
+      --addr)     addr="$2" ;;
+      --dns)      dns="$2" ;;
+      --runtime)  rundir="$2" ;;
+      --mem)      mem="$2" ;;
+      --cpus)     cpus="$2" ;;
+      *) die "opção desconhecida: $1" ;;
+    esac
+    shift 2
+  done
+  [[ -n "$iso" || -n "$disk" ]] || die "precisa de --iso, de --disk ou dos dois"
+  [[ -n "$endpoint" && -n "$peer" && -n "$addr" && -n "$dns" && -n "$rundir" ]] \
+    || die "faltam argumentos: --endpoint, --peer, --addr, --dns e --runtime são obrigatórios"
+
+  # quem chamou: pkexec põe o uid original em PKEXEC_UID
+  uid="${PKEXEC_UID:-}"
+  [[ "$uid" =~ ^[0-9]+$ && "$uid" -ne 0 ]] || die "PKEXEC_UID ausente ou root: recuso"
+  IFS=: read -r name _ _ gid _ home _ < <(getent passwd "$uid") || die "uid $uid sem conta"
+
+  [[ -z "$iso" ]] || check_file "$iso" "ISO"
+  [[ -z "$disk" ]] || check_file "$disk" "disco"
+  [[ -z "$shared" ]] || check_dir "$shared" "pasta shared"
+  [[ "$rundir" == "/run/user/$uid/redemoinho-vm" ]] || die "diretório runtime fora de /run/user/$uid/redemoinho-vm"
+  [[ "$endpoint" =~ ^[a-z0-9.-]+:[0-9]{1,5}$ ]] || die "endpoint com formato inesperado"
+  [[ "$peer" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "chave pública do peer com formato inesperado"
+  [[ "$addr" =~ ^[0-9.]+/[0-9]{1,2}$ ]] || die "endereço com formato inesperado"
+  [[ "$dns" =~ ^[0-9.]+$ ]] || die "DNS com formato inesperado"
+
+  # a linha do QEMU sai antes de tocar na rede: ISO/disco com vírgula é recusado aqui.
+  # --no-stat: este processo é root e um sshfs do usuário pode não ser visível para root;
+  # o diretório é conferido abaixo, com setpriv, como o usuário que chamou.
+  largs=(--sock "$rundir/spice.sock" --qmp "$rundir/qmp.sock" --no-stat)
+  [[ -z "$iso" ]] || largs+=(--iso "$iso")
+  [[ -z "$disk" ]] || largs+=(--disk "$disk")
+  [[ -z "$shared" ]] || largs+=(--shared "$shared")
+  # Pasta extra: caminho absoluto, sem '..', diretório, e com o acesso do usuário que chamou (o
+  # QEMU roda com ele). O teste é feito com setpriv, não como root; a tag e o ':ro' são validados
+  # pela lib ao montar a linha do QEMU.
+  for m in "${mounts[@]}"; do
+    host="${m%%:*}"
+    [[ "$host" == /* && "$host" != *..* ]] \
+      || die "pasta extra precisa de caminho absoluto, sem '..': recuso"
+    # O teste roda como o usuário que chamou (não como root): o sshfs dele pode não ser
+    # visível para root. `-d` confirma o diretório e `-w` só nos mounts de escrita.
+    if [[ "$m" == *:ro ]]; then
+      setpriv --reuid="$uid" --regid="$gid" --init-groups /usr/bin/test \
+        -d "$host" -a -r "$host" -a -x "$host" \
+        || die "pasta extra sem leitura para o usuário: $host"
+    else
+      setpriv --reuid="$uid" --regid="$gid" --init-groups /usr/bin/test \
+        -d "$host" -a -r "$host" -a -x "$host" -a -w "$host" \
+        || die "pasta extra sem leitura/escrita para o usuário: $host"
+    fi
+    largs+=(--mount "$m")
+  done
+  # RAM e CPUs: formato fechado (só dígitos) e faixa conferida aqui; sem elas, o padrão da lib
+  if [[ -n "$mem" ]]; then
+    if ! [[ "$mem" =~ ^[1-9][0-9]{3,4}$ ]] || (( mem < 1024 || mem > 32768 )); then
+      die "--mem fora do formato ou da faixa (1024 a 32768 MB)"
+    fi
+    largs+=(--mem "$mem")
+  fi
+  if [[ -n "$cpus" ]]; then
+    if ! [[ "$cpus" =~ ^[1-9][0-9]?$ ]] || (( cpus > 16 )); then
+      die "--cpus fora do formato ou da faixa (1 a 16)"
+    fi
+    largs+=(--cpus "$cpus")
+  fi
+  (( ! headless )) || largs+=(--headless)
+  (( ! ephemeral )) || largs+=(--ephemeral)
+  mapfile -d '' -t qargs < <(python3 -I "$LIB" qemu-args "${largs[@]}")
+  [[ ${#qargs[@]} -gt 0 ]] || die "não consegui montar a linha do QEMU"
+
+  IFS= read -r key || die "chave WireGuard esperada na entrada padrão"
+  [[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || die "chave WireGuard com formato inesperado"
+
+  [[ ! -e "/run/netns/$NS" ]] || die "netns $NS já existe: rode 'redemoinho-vm-net down' antes"
+  mkdir -p "$STATE"
+  chmod 700 "$STATE"
+  trap 'down_net' EXIT
+  trap 'exit 130' INT TERM
+  # SIGHUP (terminal fechado, sessão saindo) não derruba o helper nem o QEMU: ignorado, e o QEMU herda.
+  # O helper roda destacado (setsid pelo lançador), então o normal é não chegar HUP nenhum.
+  trap '' HUP
+
+  # a interface nasce no netns raiz (o socket UDP fica lá) e depois vai para o netns
+  ip netns add "$NS"
+  ip link add "$IF" type wireguard
+  printf '%s\n' "$key" | wg set "$IF" private-key /dev/stdin \
+    peer "$peer" endpoint "$endpoint" allowed-ips 0.0.0.0/0 persistent-keepalive 25
+  unset key
+  ip link set "$IF" netns "$NS"
+  ip -n "$NS" link set lo up
+  ip -n "$NS" address add "$addr" dev "$IF"
+  ip -n "$NS" link set "$IF" up
+  ip -n "$NS" route add default dev "$IF"
+  install -d -m 755 "/etc/netns/$NS"
+  printf 'nameserver %s\n' "$dns" > "/etc/netns/$NS/resolv.conf"
+  chmod 644 "/etc/netns/$NS/resolv.conf"   # o QEMU (usuário) lê este arquivo para o DNS do slirp
+
+  # só abre a VM com handshake feito com o Surfshark
+  for _ in $(seq 1 30); do
+    hs="$(ip netns exec "$NS" wg show "$IF" latest-handshakes | awk '{print $2}' || true)"
+    [[ "$hs" =~ ^[1-9][0-9]*$ ]] && break
+    sleep 1
+  done
+  [[ "${hs:-0}" =~ ^[1-9][0-9]*$ ]] || die "sem handshake com o Surfshark em 30 s"
+
+  # QEMU no netns, como o usuário que chamou (KVM pelo grupo kvm do usuário)
+  ip netns exec "$NS" setpriv --reuid="$uid" --regid="$gid" --init-groups \
+    env -i HOME="$home" USER="$name" PATH=/usr/bin:/bin XDG_RUNTIME_DIR="/run/user/$uid" \
+    "${qargs[@]}" &
+  qpid=$!
+  echo "$qpid" > "$STATE/qemu.pid"
+  wait "$qpid" || true
+}
+
+case "${1:-}" in
+  up) shift; up "$@" ;;
+  down) down_net ;;
+  *) die "uso: redemoinho-vm-net up <...> | redemoinho-vm-net down" ;;
+esac
