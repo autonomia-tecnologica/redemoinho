@@ -98,7 +98,6 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [SSH](#ssh)
 - [ssh_lock](#ssh_lock)
 - [Sway](#sway)
-- [sway-place](#sway-place)
 - [Syncthing](#syncthing)
 - [Systemd](#systemd)
 - [Tag](#tag)
@@ -763,13 +762,6 @@ Gerenciador de janelas do Wayland, compatível com o i3. É o centro do desktop:
 atalhos e a barra. A configuração mora em `dotfiles/home/.config/sway/`.
 
 Aprofundar: [Sway](https://swaywm.org/) e [`linux-ide.md`](linux-ide.md).
-
-### sway-place
-
-Script próprio do repo com os atalhos de workspace do Sway (5 por monitor; Super+N troca, Super+Shift+N move). Não posiciona janela por app. Fica em
-`dotfiles/home/.local/bin/sway-place`, com testes em `dotfiles/home/.local/bin/tests/`.
-
-Aprofundar: [`linux-ide.md`](linux-ide.md).
 
 ### Tema e ícones
 
