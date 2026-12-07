@@ -81,13 +81,18 @@ python3 tools/pii-scan/pii_scan.py ~/Repos/redemoinho ~/Repos/redemoinho/media ~
 python3 tools/pii-scan/pii_scan.py . --no-history      # só a árvore, mais rápido
 python3 tools/pii-scan/pii_scan.py . --config /caminho/patterns.json
 python3 tools/pii-scan/pii_scan.py . --strict         # aviso também barra (auditoria)
+python3 tools/pii-scan/pii_scan.py . --summary        # só o que barra; avisos na contagem
 ```
 
 `make secrets` roda o gitleaks e, em seguida, o `make pii-gate` (pii-scan no modo gate na raiz do
-repo): CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG, CEP, PIX, placa e imagem
-saem como aviso. `make pii` é a auditoria estrita, em que o aviso também barra. Os dois alvos rodam
-sempre e o `make secrets` falha se gitleaks ou pii-scan achar. Sem o binário do gitleaks, só o
-pii-scan roda.
+repo, com `--summary`): CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG, CEP, PIX,
+placa e imagem saem como aviso e só aparecem na contagem. `make pii` é a auditoria estrita, em que o
+aviso também barra e cada ocorrência é listada. Os dois alvos rodam sempre e o `make secrets` falha
+se gitleaks ou pii-scan achar. Sem o binário do gitleaks, só o pii-scan roda.
+
+O histórico agrupa os padrões literais por categoria num único regex; sem isso, cada linha rodava
+uma busca por padrão (313 no config da pessoa). O scan do repo filtrado caiu de minutos para cerca
+de um minuto. O `--summary` não esconde o que barra: as ocorrências bloqueantes continuam listadas.
 
 Saída: uma linha por ocorrência (`arvore`, `historico`, `mensagem`, `autor`, `caminho` ou
 `caminho-hist`, o lugar e a categoria), `(aviso)` quando não barra, e a contagem por categoria, por
