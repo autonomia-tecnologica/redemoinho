@@ -532,10 +532,10 @@ Os containers e os projetos Compose em execução:
 | `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
 | `vaultwarden` | `services/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas. Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/backup/bin/backup-vaultwarden.sh`. |
 | `adguard` | `services/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
-| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | nenhum (usuário `caddy` e tokens dentro do ntfy; `NTFY_AUTHZ` em `~nas/.config/caddy/internal-auth.env`) | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; login pelo Authelia no Caddy (`exposure: admin`); dados em `~/Apps/ntfy`. |
-| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; o Caddy do NAS atende `status.`. Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
-| `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; dados `~/Apps/beszel` (dono `952:944`). Ver `docs/services/beszel.md`. |
-| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack) (a pasta Apps antiga saiu). Imagem `syncthing/syncthing:2.1.7`. |
+| `ntfy` | `services/ntfy/compose.yaml`, `server.yml`, `README.md` | tokens por consumidor dentro do ntfy, `0600`; sem `NTFY_AUTHZ` no Caddy | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia); dados em `~/Apps/ntfy`. |
+| `uptime-kuma` | `services/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~nas/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia). Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
+| `beszel` | `services/beszel/compose.yaml`, `README.md` | `~nas/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~nas/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; `exposure: internal` desde o 401. O caminho de leitura do painel é a pendência do 398/400. Ver `docs/services/beszel.md`. |
+| `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack). Imagem `syncthing/syncthing:2.1.7`. GUI `internal` desde o 401 (sem Caddy/Authelia); o celular sincroniza pelo protocolo em `tcp:22000`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
 
 ## Hardlink do Movie-manager/Series-manager
@@ -640,15 +640,15 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 - `/etc/nas-backup/rclone.conf` (`root`, `0600`): chave B2 `nas-backup` e senha do crypt. Origem:
   `docs/services/backup.md`, seção Credencial.
 - `~nas/.config/caddy/.env` (`0600`): token da Cloudflare. Fora do repo (`Biblioteca/Tecnologia/README.md`).
-- `~nas/.config/caddy/internal-auth.env` (`0600`): também `NTFY_AUTHZ` (Bearer do usuário interno `caddy` no ntfy; ver `docs/services/ntfy.md`).
+- `~nas/.config/caddy/internal-auth.env` (`0600`): no NAS, sem as credenciais do ntfy e do Syncthing (401); o arquivo só existe se outro serviço local precisar de uma senha interna.
 - `~nas/.config/ntfy/alerts-test.token` (`0600`, dir `0700`): token só de escrita do publicador de teste no ntfy. Ver `docs/services/ntfy.md`.
 - `~nas/.config/ntfy/public-topic` (`0600`): tópico público do ntfy.sh, cópia do desktop (`~/.config/alerts-app/public-topic`); o vigia `watch-vps` lê. Copiado à mão, nunca impresso.
 - `~nas/.config/ntfy/heartbeat.token` (`0600`): token só de escrita em `alerts-heartbeat` (heartbeat da central, usuário `alerts-heartbeat` do ntfy). Ver `docs/services/ntfy.md`, seção Heartbeat.
 - `~nas/.config/uptime-kuma/` (dir `0700`): `ntfy.token` (só escrita em `alerts`) e `push-<nome>.token` (monitores Push), `0600`. Ver `docs/services/uptime-kuma.md`.
 - `~nas/.config/beszel/` (dir `0700`): `superuser.pass` (senha do superusuário do hub) e `.env` (chave pública do hub), `0600`. Ver `docs/services/beszel.md`.
 - `~nas/.config/ntfy/beszel.token` (`0600`): token só de escrita em `alerts` (usuário `beszel`). Ver `docs/services/ntfy.md`.
-- `~nas/.config/caddy/internal-auth.env` (`0600`): `SYNCTHING_GUI_AUTH`, senha interna Caddy → Syncthing, gerada no
-  NAS. Ver `docs/services/syncthing.md`, seção Senha interna.
+- `~nas/.config/caddy/internal-auth.env` (`0600`): sem `SYNCTHING_GUI_AUTH` desde o 401; a GUI do Syncthing
+  é interna e usa a senha do próprio `config.xml`. Ver `docs/services/syncthing.md`, seção GUI interna.
 - `~nas/.config/photos/.env` e `~nas/.config/photos/photos.json` (`0600`): variáveis do compose e segredo do client OIDC.
   Ver `redemoinho-media/services/photos/README.md`.
 - `~nas/.config/media/.env` (`0600`): variáveis da stack `media`. Fora do repo (`Biblioteca/Tecnologia/README.md`).

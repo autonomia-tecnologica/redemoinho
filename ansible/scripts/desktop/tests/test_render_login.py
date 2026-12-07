@@ -76,7 +76,7 @@ def test_real_catalog_exceptions_are_explicit_with_note():
     data = render.load_catalog(REAL_CATALOG)
     exceptions = {
         s["name"]: s for s in data["services"]
-        if s["exposure"] != "local" and s["login"] != "authelia"
+        if s["exposure"] not in ("local", "internal") and s["login"] != "authelia"
     }
     assert set(exceptions) == {"photos", "vaultwarden", "languagetool"}
     for name, svc in exceptions.items():

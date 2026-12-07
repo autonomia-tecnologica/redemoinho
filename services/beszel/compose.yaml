@@ -5,9 +5,8 @@
 #   docker-socket-proxy  leitura de containers para o agente (só containers e info), em 127.0.0.1:2375.
 #
 # Rede do host (network_mode: host) nos dois, porque o hub e o agente falam pelo loopback.
-# Quem chega ao hub é o Caddy do NAS, com gate de IP admin e Authelia (ansible/files/desktop/services.yaml, host metrics).
-# Login: TRUSTED_AUTH_HEADER=Remote-Email, só de TRUSTED_PROXY_IPS=127.0.0.1 (o Authelia que o Caddy chama);
-# DISABLE_PASSWORD_AUTH=true, sem senha de usuário no hub. Superusuário com senha em ~nas (fora do repo).
+# Serviço `internal` no catálogo desde o 401: o hub não tem rota no Caddy nem Authelia; só o
+# loopback do NAS o alcança. O caminho de leitura do painel (token/Beszel) é a pendência do 398/400.
 # Dados do hub: $APPS_ROOT/beszel (dono 952:944). O agente não grava nada.
 # Socket do Docker só no docker-socket-proxy (leitura, POST=0); o agente não monta socket (risco em docs/services/beszel.md).
 #
@@ -27,10 +26,9 @@ services:
     command: serve --http 127.0.0.1:8090
     environment:
       TZ: "America/Sao_Paulo"
-      APP_URL: "https://metrics.${DOMAIN:?defina DOMAIN no .env do NAS}"
-      TRUSTED_AUTH_HEADER: "Remote-Email"
-      TRUSTED_PROXY_IPS: "127.0.0.1"
-      DISABLE_PASSWORD_AUTH: "true"
+      APP_URL: "http://127.0.0.1:8090"
+      # Sem Caddy/Authelia (401): sem header confiável; o superusuário entra com a senha do arquivo.
+      DISABLE_PASSWORD_AUTH: "false"
     volumes:
       - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/beszel:/beszel_data
     mem_limit: 512m

@@ -4,29 +4,20 @@ Stack: `compose.yaml` (hub, agente e proxy do NAS). Imagens
 `henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova) e
 `tecnativa/docker-socket-proxy:v0.5.0` (tag exata).
 
-- Acesso: `https://metrics.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
-  NAS; `ansible/files/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
-  administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração").
+- Acesso: só o loopback do NAS. `exposure: internal` desde o 401: sem rota no Caddy e sem Authelia.
+  A tela do hub é acessada por túnel SSH/tailnet quando preciso; não há URL pública.
 - Hub em `127.0.0.1:8090` do NAS; agente em `127.0.0.1:45876` (`LISTEN`). Uid `952:944`, dados em
   `~/Apps/beszel`.
 - Proxy `docker-socket-proxy` em `127.0.0.1:2375`: só `CONTAINERS` e `INFO`, `POST=0` (sem escrita). O
   agente lê containers por ele (`DOCKER_HOST`); o agente não monta o socket.
-- Login: o Authelia manda `Remote-Email` (`TRUSTED_AUTH_HEADER`), aceito só de `127.0.0.1`
-  (`TRUSTED_PROXY_IPS`). `DISABLE_PASSWORD_AUTH=true`: ninguém entra com senha de usuário.
-- Usuário do Beszel: `<usuario>@<dominio>`, o usuário `<usuario>` do Authelia (e-mail fixo, ver
-  `redemoinho-media/services/photos/README.md`). É um identificador de login, não um endereço que recebe e-mail.
-  O hub NÃO cria o usuário sozinho pelo cabeçalho: sem registro em `users`, o `Remote-Email` não autentica
-  (testado: 401). O registro foi criado pela API do superusuário (`POST /api/collections/users/records`, com
-  senha aleatória descartada, já que o login é só pelo cabeçalho). Criar de novo se o registro sumir.
-  Papel `admin` (campo `role`): sem ele o hub recusa enviar alerta para endereço interno ("Only admins can send to
-  internal destinations", no log interno `/api/logs`, não no `docker logs`), e o ntfy do loopback é interno.
-  Achado: o `webhooks` do `user_settings` também sumiu uma vez (registro regravado só com
-  `chartTime` e `emails`); se os alertas pararem, confira os dois.
+- Login: sem `Remote-Email`/Authelia (o header confiável saiu no 401); o `DISABLE_PASSWORD_AUTH` fica
+  `false` e o superusuário entra com a senha de `~nas/.config/beszel/superuser.pass`. O caminho de
+  leitura do painel no loopback (token próprio) é a pendência do 398/400.
 
 ## Superusuário (no NAS, fora do repo; nunca impresso)
 
 Diretório `~nas/.config/beszel/` (0700) com `superuser.pass` (0600), senha gerada por `openssl rand`. Serve para a
-tela de administração do hub (`/_/`, no loopback ou pelo host com o bypass) e para a API de
+tela de administração do hub (`/_/`, no loopback) e para a API de
 administração. Criar o arquivo antes do `up`:
 
     umask 077
@@ -40,35 +31,17 @@ e-mail do superusuário é `<email>` (é só identificador; autentica no hub com
 
 ## Tela de administração (`/_/`)
 
-A tela do hub (`https://metrics.<dominio>/_/`) usa a sessão de superusuário. Atrás do
-`forward_auth`, o `Remote-Email` do Authelia virava login de usuário e derrubava a sessão do
-superusuário: `/_/` respondia 200 no loopback do NAS e quebrava pelo host.
+A tela do hub (`http://127.0.0.1:8090/_/`) usa a sessão do superusuário, com a senha de
+`~/.config/beszel/superuser.pass`. Desde o 401 não há Caddy nem Authelia na frente: o hub escuta só
+no loopback, então a tela é acessada por túnel SSH/tailnet. Não existe mais `bypass_paths` nem
+`header_up` do Beszel no catálogo.
 
-O catálogo (`ansible/files/desktop/services.yaml`, entrada `metrics`) tem `bypass_paths: ["/_/*"]`: o Caddy
-do NAS serve `/_/*` direto no hub, sem `forward_auth` e sem o `Remote-Email`, e mantém o gate de IP
-admin (`admin-ips.caddy`) no mesmo handle. A rota normal (`/`) continua com o Authelia e o gate.
-`/_/` não fica aberto: fora do IP admin, o gate responde 404. Na tela, o login é o do superusuário
-(`<email>` com a senha de `~/.config/beszel/superuser.pass`).
+Checar no NAS:
 
-Aplicar no NAS (o repo chega pelo Syncthing; o timer do `caddy-sync` regera o `desktop-nas.caddy` a
-cada 2 min, este comando faz a rodada na hora):
+    curl -sI http://127.0.0.1:8090/_/ | head -1
+    curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/api/health  # 200
 
-    bash /srv/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh --node nas
-
-Checar (o `curl` com IP admin e sem sessão do Authelia tem de dar 200 no `/_/`; sem IP admin, 404;
-a rota `/` continua em 302 do Authelia):
-
-    curl -sI https://metrics.<dominio>/_/ | head -1                    # HTTP/2 200
-    curl -sI https://metrics.<dominio>/ | grep -i '^location'          # 302 do Authelia
-    curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/api/health  # 200 (no NAS)
-
-Log do Caddy no NAS (`tail -f /home/nas/.local/state/caddy/access.log`): a linha do `GET /_/` sai
-com `"status":200` e sem `Location`; a de `GET /` sai `302` com `Location` do Authelia.
-
-Se o `/_/` abrir mas a tela travar nas chamadas `/api/...`, o bypass de `/_/*` não basta: essas
-chamadas seguem pelo `forward_auth` e o `Remote-Email` continua entrando. Nesse caso a alternativa
-do item é a porta separada só na tailnet (o hub continua em `127.0.0.1:8090`; a tela sai numa porta
-própria com bind no IP da tailnet do NAS, fora do Caddy), e o registro aqui passa a ser "só API".
+Fora do loopback, `metrics.<dominio>` responde 404 no Caddy do NAS.
 
 ## Usuário e token do ntfy (alerta de limite)
 
@@ -121,22 +94,23 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 
     # no NAS, loopback
     curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/api/health
-    # pela URL: sem sessão do Authelia, redireciona; fora do gate de IP admin: 404
-    curl -s -o /dev/null -w '%{http_code}\n' https://metrics.<dominio>/
+    # fora do loopback não há rota: metrics.<dominio> responde 404 no Caddy do NAS
 
 ## Riscos anotados
 
 - O socket do Docker fica só no `docker-socket-proxy`, montado `:ro`, com `POST=0` e só `containers`/`info`. O
   proxy ainda lê o socket, que dá acesso amplo ao daemon; a redução é o agente não ter socket nem grupo docker,
   e a escrita bloqueada. Aceito pela sessão; o agente roda sem root.
-- O hub confia no `Remote-Email` vindo só do loopback. Se o Caddy deixar de ser a única porta de entrada, isso vira
-  bypass de login: manter o hub em `127.0.0.1`.
+- Sem header confiável e sem Caddy, o hub não aceita `Remote-Email`; o login é só a senha do superusuário.
+  Manter o hub em `127.0.0.1`.
 
 ## Painel
 
 A API do painel na VPS lê o estado dos sistemas no hub para a aba de monitoramento
 e o histórico de alertas no ntfy. Ela é o único cliente: o app do painel não fala com
-o hub nem com o ntfy. O contrato está em `docs/ansible/files/vps/host/panel.md`.
+o hub nem com o ntfy. Com o hub e o ntfy internos (401), o caminho estreito até o
+loopback do NAS é a pendência do 398/400; o contrato está em
+`docs/ansible/files/vps/host/panel.md`.
 
 - O hub continua só em `127.0.0.1:8090`. A VPS (`tag:proxy`) não tem rota para
   `tag:homenas`; o caminho de leitura estreito (grant, bind na tailnet ou túnel) é
@@ -166,7 +140,7 @@ o hub nem com o ntfy. O contrato está em `docs/ansible/files/vps/host/panel.md`
 
 ## Variáveis no NAS
 
- Beszel: hub de métricas do NAS, em `https://metrics.<dominio>`.
+ Beszel: hub de métricas do NAS, em `http://127.0.0.1:8090` (interno).
 
 ## O que acrescentar ao `.env` no NAS
 

@@ -34,7 +34,7 @@ DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "ansible" / "files"]
 # Pastas que o lint não olha (da VPS).
 LINT_EXCLUDED = {"vps"}
 
-EXPOSURES = ("admin", "guest", "local")
+EXPOSURES = ("admin", "guest", "local", "internal")
 LOGINS = ("authelia", "oidc", "app", "none")
 # Login padrão de tudo que tem rota: o Authelia, por forward_auth. Quem foge do padrão escreve
 # `login` e explica o motivo no `note` (a exceção é tratada a parte).
@@ -151,6 +151,20 @@ def load_catalog(path: Path) -> dict:
                 raise CatalogError(f"{name}: `login` não se aplica a exposure local")
             if "auth_strip_headers" in svc:
                 raise CatalogError(f"{name}: `auth_strip_headers` não se aplica a exposure local")
+            continue
+
+        if exposure == "internal":
+            # Interno não tem rota no Caddy, nem forward_auth, nem grant: o serviço só é
+            # consumido no loopback do nó (pelo painel ou por outro serviço local).
+            forbidden = (
+                "login", "host", "gate", "bypass_paths", "header_up", "basic_challenge",
+                "auth_strip_headers", "public_paths", "remote_user_map",
+            )
+            present = [key for key in forbidden if key in svc]
+            if present:
+                raise CatalogError(
+                    f"{name}: exposure internal não aceita {', '.join(sorted(present))}"
+                )
             continue
 
         # `login` ausente é authelia (o padrão). A exceção é explícita e diz o motivo no `note`.
@@ -293,10 +307,11 @@ def _load_internal_ports(internal, service_ports: set[int]) -> list[dict]:
 
 
 def desktop_services(catalog: dict, node: str | None = None) -> list[dict]:
-    """Serviços com rota no Caddy (tudo que não é `local`); com `node`, só os desse nó."""
+    """Serviços com rota no Caddy (o que não é `local` nem `internal`); com `node`, só os desse nó."""
     return [
         s for s in catalog["services"]
-        if s["exposure"] != "local" and (node is None or s["node"] == node)
+        if s["exposure"] not in ("local", "internal")
+        and (node is None or s["node"] == node)
     ]
 
 
@@ -548,14 +563,14 @@ def _lint_dir(catalog_ports: set[int], infra_dir: Path,
                     except ValueError:
                         problems.append(f"{rel}: porta não resolvida ({label})")
                         continue
-                    if port in catalog_ports:
-                        continue
                     if port in internal_ports:
                         if not _is_loopback(host_ip):
                             problems.append(
                                 f"{rel}: porta {port} é interna (internal_ports) e só pode ser "
                                 f"publicada em 127.0.0.1 ({label})"
                             )
+                        continue
+                    if port in catalog_ports:
                         continue
                     problems.append(f"{rel}: porta {port} sem entrada no catálogo ({label})")
             elif path.suffix == ".service":
@@ -589,6 +604,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.lint:
         ports = {s["port"] for s in catalog["services"]}
         internal = {p["port"] for p in catalog["internal_ports"]}
+        internal |= {s["port"] for s in catalog["services"] if s["exposure"] == "internal"}
         problems = lint(ports, args.infra_dir or DEFAULT_INFRA_DIRS, internal)
         for problem in problems:
             print(problem)

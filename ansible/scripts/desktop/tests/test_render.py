@@ -34,32 +34,31 @@ def test_real_catalog_has_full_hosts():
         "streaming": "streaming", "books": "books", "photos": "photos",
         "series-manager": "series-manager", "movie-manager": "movie-manager", "indexer": "indexer", "subtitles": "subtitles",
         "radicale": "radicale",
-        "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
-        "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status",
-        "metrics": "metrics", "netmap": "map",
+        "vaultwarden": "vault", "languagetool": "languagetool",
+        "adguard": "adguard", "netmap": "map",
     }
 
 
-def test_real_catalog_uptime_kuma_is_admin_authelia_on_nas():
-    """Item 141: o painel do Kuma é admin, atrás do Authelia, no NAS, em 127.0.0.1:3001."""
+def test_real_catalog_uptime_kuma_is_internal_on_nas():
+    """Item 401: o painel do Kuma saiu do Caddy e do Authelia; escuta só no loopback do NAS."""
     data = render.load_catalog(REAL_CATALOG)
     kuma = next(s for s in data["services"] if s["name"] == "uptime-kuma")
-    assert kuma["host"] == "status"
+    assert "host" not in kuma
     assert kuma["node"] == "nas"
     assert kuma["port"] == 3001
-    assert kuma["exposure"] == "admin"
-    assert kuma["login"] == "authelia"
+    assert kuma["exposure"] == "internal"
+    assert "login" not in kuma
 
 
-def test_real_catalog_metrics_is_admin_authelia_on_nas():
-    """Item 142: o painel do Beszel é admin, atrás do Authelia, no NAS, em 127.0.0.1:8090."""
+def test_real_catalog_metrics_is_internal_on_nas():
+    """Item 401: o hub do Beszel saiu do Caddy e do Authelia; escuta só no loopback do NAS."""
     data = render.load_catalog(REAL_CATALOG)
     metrics = next(s for s in data["services"] if s["name"] == "metrics")
-    assert metrics["host"] == "metrics"
+    assert "host" not in metrics
     assert metrics["node"] == "nas"
     assert metrics["port"] == 8090
-    assert metrics["exposure"] == "admin"
-    assert metrics["login"] == "authelia"
+    assert metrics["exposure"] == "internal"
+    assert "login" not in metrics
 
 
 def test_real_catalog_guest_are_streaming_books_only():
@@ -588,15 +587,3 @@ def test_real_nas_caddy_basic_challenge_only_on_radicale():
             block = text.split(f"{render.fqdn(data, svc['host'])} {{", 1)[1].split("\n}\n", 1)[0]
             assert ("WWW-Authenticate" in block) is (svc["name"] == "radicale"), svc["name"]
 
-
-def test_real_nas_caddy_syncthing_is_admin_authelia_loopback_with_host_rewrite():
-    """syncthing. (Syncthing, 28/11/2026): gate de IP admin, forward_auth na VPS, upstream só no loopback
-    do NAS e Host reescrito para o upstream (o Syncthing confere o Host da GUI)."""
-    data = render.load_catalog(REAL_CATALOG)
-    text = render.render_desktop_caddy(data, "nas")
-    assert "syncthing.example.test {" in text
-    block = text.split("syncthing.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.6:9091" in block
-    assert "reverse_proxy 127.0.0.1:8384" in block
-    assert "header_up Host {http.reverse_proxy.upstream.hostport}" in block

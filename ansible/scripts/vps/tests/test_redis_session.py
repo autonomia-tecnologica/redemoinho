@@ -16,6 +16,7 @@ Rodar: pytest ansible/scripts/vps/tests (venv de scratch; pytest não vem no sis
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -35,7 +36,7 @@ DEPLOY = SCRIPTS / "deploy.sh"
 # `requirepass` seguido de um valor hex (o bug que este teste existe para pegar).
 LEAKED_PASSWORD = re.compile(r"requirepass[ \t]+[0-9a-fA-F]{16,}")
 SCAN_SKIP = {".git", "__pycache__", "node_modules", ".venv", "venv", ".mypy_cache",
-             ".pytest_cache", "build", "dist"}
+             ".pytest_cache", ".ruff_cache", "build", "dist", "instance", "extras", "media", "games"}
 
 
 def _func_body(text: str, header: str) -> str:
@@ -192,13 +193,20 @@ def test_config_restart_tracks_the_redis_password():
 # ---------- segredo fora do repo ----------
 
 
+def _repo_files():
+    """Percorre o repo podando as pastas grandes/privadas antes de descer."""
+    for dirpath, dirnames, filenames in os.walk(REPO):
+        dirnames[:] = [d for d in dirnames if d not in SCAN_SKIP]
+        for name in filenames:
+            path = Path(dirpath) / name
+            if path.is_symlink():
+                continue
+            yield path
+
+
 def test_no_redis_password_value_in_the_repo():
     leaked = []
-    for path in REPO.rglob("*"):
-        if not path.is_file() or path.is_symlink():
-            continue
-        if any(part in SCAN_SKIP for part in path.relative_to(REPO).parts):
-            continue
+    for path in _repo_files():
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
@@ -209,7 +217,7 @@ def test_no_redis_password_value_in_the_repo():
 
 
 def test_docs_point_to_the_same_secret_files():
-    host_readme = (REPO / "docs" / "hosts" / "vps" / "host.md").read_text(encoding="utf-8")
+    host_readme = (REPO / "docs" / "ansible" / "vps" / "host.md").read_text(encoding="utf-8")
     assert "authelia_redis_password" in host_readme
     assert "redis/requirepass.conf" in host_readme
     backup_readme = (REPO / "docs" / "services" / "backup.md").read_text(encoding="utf-8")

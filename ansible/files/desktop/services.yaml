@@ -17,11 +17,14 @@
 #   name       nome curto, único (identificador de matcher no Caddy)
 #   host       rótulo DNS sob `domain`, único (streaming, series-manager, at, arquivos...)
 #   port       porta do serviço no loopback do desktop (única entre os serviços)
-#   exposure   admin | guest | local
+#   exposure   admin | guest | local | internal
 #                admin:  rota no Caddy do nó (`node`), com gate de IP de admin (admin-ips.caddy)
 #                guest: rota no Caddy do nó, sem gate de IP: quem chega é decidido
 #                        pela ACL da tailnet (grupo guest ou admins; ver ansible/files/vps)
 #                local:  sem rota, sem grant (loopback ou P2P)
+#                internal: sem rota, sem forward_auth e sem grant; só consume no loopback do nó
+#                        (painel ou outro serviço local). Não aceita `host`, `login`, `gate`,
+#                        `header_up`, `bypass_paths`, `public_paths` nem `auth_strip_headers`.
 #   login      authelia | oidc | app | none  (ausente = authelia; só para quem tem rota)
 #                Padrão do catálogo: authelia, o forward_auth do Authelia da VPS (na tailnet,
 #                ver `authelia`). O serviço não repete `login: authelia`; a exceção é explícita,
@@ -138,34 +141,27 @@ services:
 
   - name: uptime-kuma
     node: nas
-    host: status
     label: Status
     description: Está de pé
     port: 3001
-    exposure: admin
-    note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Login pelo Authelia (forward_auth, admins), gate de IP admin; sem login próprio no Kuma se o 2.x deixar (ver services/uptime-kuma/README.md).
+    exposure: internal
+    note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; os monitores e o painel o consomem no loopback do próprio NAS. O login próprio do Kuma fica como está (ver services/uptime-kuma/README.md).
 
   - name: metrics
     node: nas
-    host: metrics
     label: Métricas
     description: CPU, RAM, disco e containers
     port: 8090
-    exposure: admin
-    bypass_paths: ["/_/*"]
-    auth_strip_headers: [Authorization]
-    note: Beszel no NAS (services/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Login pelo Authelia (forward_auth, admins); o hub lê Remote-Email com TRUSTED_AUTH_HEADER, só de TRUSTED_PROXY_IPS=127.0.0.1, e sem senha de usuário (DISABLE_PASSWORD_AUTH). Gate de IP admin. `/_/` (tela de administração do hub) vai direto ao hub, sem forward_auth e ainda sob o gate, porque o Remote-Email do Authelia derrubava a sessão do superusuário. Se a tela ainda quebrar nas chamadas /api, a alternativa é a porta separada só na tailnet (services/beszel/README.md). O superusuário fica no NAS, fora do repo.
+    exposure: internal
+    note: Beszel no NAS (services/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Serviço interno, sem rota no Caddy e sem Authelia; o painel lê o hub no loopback do NAS com o token de leitura, sem header confiável do Authelia. O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
     node: nas
-    host: ntfy
     label: ntfy
     description: Notificações push
     port: 8093
-    exposure: admin
-    header_up:
-      Authorization: "{env.NTFY_AUTHZ}"
-    note: ntfy no NAS (services/ntfy, container próprio). Serviço de push da casa. Login pelo Authelia (forward_auth, two_factor como o Syncthing; prioridade máxima na rede doméstica). Nenhuma conta humana no ntfy; o Caddy injeta Authorization Bearer de NTFY_AUTHZ (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; token do usuário interno `caddy`, leitura e escrita em alerts*). Gate de IP admin. Publica só em 127.0.0.1:8093 do NAS.
+    exposure: internal
+    note: ntfy no NAS (services/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o painel usam tokens próprios no loopback; nenhuma conta humana no ntfy.
 
   - name: radicale
     node: nas
@@ -179,15 +175,11 @@ services:
 
   - name: syncthing
     node: nas
-    host: syncthing
     label: Syncthing
     description: Sincronização de pastas
     port: 8384
-    exposure: admin
-    header_up:
-      Host: "{http.reverse_proxy.upstream.hostport}"
-      Authorization: "{env.SYNCTHING_GUI_AUTH}"
-    note: Syncthing no NAS (services/syncthing, container próprio); primeira pasta, Documents/Biblioteca. GUI só em 127.0.0.1:8384 do NAS; o Caddy reescreve Host para o upstream (o Syncthing confere o Host). Login pelo Authelia (two_factor, admins, como as *arr); gate de IP admin. Senha interna; o Syncthing tem usuário e senha aleatória e o Caddy manda o header Authorization (Basic) de SYNCTHING_GUI_AUTH (~nas/.config/caddy/internal-auth.env, 0600, gerada no NAS; ver services/syncthing/README.md).
+    exposure: internal
+    note: Syncthing no NAS (services/syncthing, container próprio); primeira pasta, Documents/Biblioteca. GUI só em 127.0.0.1:8384 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; a GUI é acessada por túnel/tailnet quando preciso. O protocolo de sincronização é outro serviço (`syncthing-sync`, 22000) e não passa pelo Caddy; o celular na tailnet fala direto com o NAS em tcp:22000.
 
   - name: syncthing-sync
     node: nas

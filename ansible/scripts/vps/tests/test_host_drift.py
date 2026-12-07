@@ -112,7 +112,7 @@ def test_catalog_default_login_is_authelia_and_exceptions_have_note():
     do curinga, e os serviços sem `login` continuam authelia como antes.
     """
     for svc in CATALOG["services"]:
-        if svc["exposure"] == "local":
+        if svc["exposure"] in ("local", "internal"):
             assert "login" not in svc, svc["name"]
             continue
         assert svc["login"] in ("authelia", "oidc", "app", "none"), svc["name"]
@@ -188,7 +188,8 @@ def test_authelia_listens_only_on_tailnet_ip():
     loopback; a internet fica fechada pelo nftables (9091 fora das regras públicas)."""
     text = (HOST / "compose.yaml").read_text(encoding="utf-8")
     tailnet = CATALOG["vps_tailnet_ip"]
-    assert f"AUTHELIA_SERVER_ADDRESS: tcp://{tailnet}:9091/" in text
+    assert "AUTHELIA_SERVER_ADDRESS: tcp://${VPS_TAILNET_IP" in text
+    assert f"{tailnet}:9091" == CATALOG["authelia"]["upstream"]
     authelia = text.split("  authelia:", 1)[1].split("\n  headscale:", 1)[0]
     assert "0.0.0.0" not in authelia
     config = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
@@ -201,7 +202,8 @@ def test_authelia_listens_only_on_tailnet_ip():
 def test_caddy_vps_auth_upstream_is_authelia_tailnet_ip():
     """O Caddy da VPS (auth.) chama o Authelia pelo mesmo IP da tailnet que o forward_auth usa."""
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    assert f"reverse_proxy {CATALOG['authelia']['upstream']}" in text
+    assert "reverse_proxy {$VPS_TAILNET_IP}:9091" in text
+    assert CATALOG["authelia"]["upstream"] == f"{CATALOG['vps_tailnet_ip']}:9091"
     assert "127.0.0.1:9091" not in text
 
 
@@ -270,9 +272,9 @@ def test_authelia_alerts_app_client_matches_plan():
     assert client["authorization_policy"] == "admins_2fa"
     assert client["lifespan"] == "alerts_app"
     assert client["redirect_uris"] == [f"https://auth.{domain}/oauth2/app/alerts"]
-    assert client["scopes"] == ["offline_access", "authelia.bearer.authz"]
+    assert client["scopes"] == ["offline_access"]
     assert "openid" not in client["scopes"]
-    assert client["audience"] == [f"https://ntfy.{domain}", f"https://metrics.{domain}"]
+    assert "audience" not in client
     assert client["grant_types"] == ["authorization_code", "refresh_token"]
     assert client["response_types"] == ["code"]
     assert client["response_modes"] == ["form_post"]
@@ -288,10 +290,10 @@ def test_authelia_alerts_app_lifespan_refresh_is_30_days():
 def test_caddy_auth_bridge_turns_form_post_into_app_redirect():
     """A ponte fica no auth. e só para o caminho do app; o resto vai ao Authelia."""
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    auth = text.split("auth.{$VPN_DOMAIN:example.test} {", 1)[1].split("\n}\n", 1)[0]
+    auth = text.split("auth.{$VPN_DOMAIN} {", 1)[1].split("\n}\n", 1)[0]
     bridge = auth.split("handle /oauth2/app/alerts {", 1)[1].split("\n\t}", 1)[0]
     assert "respond 303" in bridge
     assert "stream.redemoinho.alerts:/oauth2redirect?" in bridge
     assert "no-store" in bridge
-    assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy 192.0.2.6:9091")
+    assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy {$VPS_TAILNET_IP}:9091")
 

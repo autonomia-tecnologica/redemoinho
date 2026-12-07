@@ -8,25 +8,20 @@ ntfy (push por HTTP) no NAS, em container próprio. Stack desta pasta:
 - Dados: `~/Apps/ntfy` (`auth.db`, `cache.db`; dono `949:944`). Cache de 24 h (`cache-duration`). Sem backup
   do `auth.db`: as contas e tokens se refazem em minutos pela seção abaixo.
 - Escuta: `127.0.0.1:8093` do NAS (porta `8080` dentro do container, uid 949 não bind em 80).
-- URL: `https://ntfy.<dominio>`, só de admin pela tailnet (gate `admin-ips.caddy`). Fora do gate, o Caddy
-  responde 404.
+- Acesso: só o loopback do NAS. `exposure: internal` desde o 401: sem rota no Caddy e sem Authelia.
+  O painel e os publicadores locais falam com `127.0.0.1:8093`; não há URL pública.
 - Sem Firebase, sem `upstream-base-url`, sem anexos, sem cadastro (`enable-signup: false`), `enable-login: false`,
   `auth-default-access: deny-all`. Nada sai da casa.
 
-## Login (desenho: Authelia na frente, sem conta humana)
+## Acesso interno (sem Caddy, sem conta humana)
 
-- Pela URL (o Caddy): o login é o do Authelia da VPS (`login: authelia`, `two_factor`, `group:admins`), como o
-  Syncthing. Prioridade máxima na rede doméstica (`README.md` da raiz).
-- Entre o Caddy e o ntfy: o Caddy injeta `Authorization: Bearer <token>` (`header_up`, placeholder
-  `{env.NTFY_AUTHZ}`). O valor fica em `~nas/.config/caddy/internal-auth.env` (0600, fora do repo), linha
-  `NTFY_AUTHZ=Bearer tk_...`, do token do usuário interno `caddy` (leitura e escrita em `alerts*`).
-- Não existe conta humana no ntfy. O usuário `caddy` tem senha aleatória que ninguém usa (gerada por `openssl rand`,
-  nunca impressa).
-- Publicador local do NAS (ex.: o teste `alerts-test`): usuário próprio, só escrita em `alerts*`; token gerado no NAS,
-  guardado em `~nas/.config/ntfy/alerts-test.token` (0600, diretório 0700), usado direto no loopback
-  `127.0.0.1:8093`, sem passar pelo Caddy.
+- Não existe conta humana no ntfy. Cada consumidor tem usuário e token próprios, com só a permissão de que
+  precisa; tudo fala com `127.0.0.1:8093`, sem passar por Caddy. O antigo usuário `caddy` e o
+  `NTFY_AUTHZ` saíram no 401.
+- Publicador local do NAS (ex.: o teste `alerts-test`): usuário próprio, só escrita em `alerts*`; token
+  guardado em `~nas/.config/ntfy/alerts-test.token` (0600, diretório 0700).
 - O painel não fala direto com o ntfy: a aba Alertas consome a API do painel, que lê deste ntfy com token de
-  leitura. O `caddy` (rw em `alerts*`) alcança `alerts-heartbeat`.
+  leitura. O caminho estreito do painel até o loopback do NAS é a pendência do 398/400.
 
 ## Subir / atualizar (no NAS)
 
@@ -46,25 +41,24 @@ de ambiente, gerada na hora e nunca impressa.
 ```sh
 C="docker compose -f /srv/redemoinho/services/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
-$C -e NTFY_PASSWORD ntfy user add caddy
+$C -e NTFY_PASSWORD ntfy user add desktop
 unset NTFY_PASSWORD
-$C ntfy access caddy 'alerts*' rw
-$C ntfy token add --label caddy caddy     # o tk_ vai para NTFY_AUTHZ em internal-auth.env
+$C ntfy access desktop 'alerts*' ro
+umask 077
+$C ntfy token add --label desktop desktop </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/desktop.token
 ```
 
 Publicador de teste (só escrita): mesmo passo com `alerts-test` e `ntfy access alerts-test 'alerts*' wo`; o token
 vai para `~nas/.config/ntfy/alerts-test.token` (`umask 077`). `ntfy access` lista as permissões.
 
-Revogar: `$C ntfy user del <nome>` (apaga o usuário e os tokens dele) e, se for o `caddy`, tirar a linha
-`NTFY_AUTHZ=` de `internal-auth.env` e recriar o Caddy (ver `services/caddy/`). Trocar o token do `caddy`: `user del`,
-`user add` de novo, `token add`, linha nova no `internal-auth.env`, recriar o Caddy com `CADDY_CONFIG=desktop-nas.caddy`.
+Revogar: `$C ntfy user del <nome>` (apaga o usuário e os tokens dele). Não há mais linha `NTFY_AUTHZ`
+nem Caddy para recriar.
 
 ## Checagem
 
-    # no NAS, loopback (sem token: 403; com token de teste publica: 200; token do caddy lê: a mensagem)
+    # no NAS, loopback (sem token: 403; com token de teste publica: 200; token do desktop lê: a mensagem)
     curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8093/alerts/json?poll=1
-    # pela URL: sem sessão do Authelia, o Authelia responde (redireciona ou 401); fora do gate de IP admin: 404
-    curl -s -o /dev/null -w '%{http_code}\n' https://ntfy.<dominio>/alerts/json?poll=1
+    # fora do loopback do NAS não há rota: o Caddy do NAS responde 404 para ntfy.<dominio>
 
 ## Heartbeat
 
@@ -91,7 +85,7 @@ chmod 600 ~/.config/ntfy/heartbeat.token
 ```
 
 O token fica em `~nas/.config/ntfy/heartbeat.token` (0600, fora do repo). Só escreve
-em `alerts-heartbeat`: ler com ele dá 403. O `caddy` lê `alerts-heartbeat` pelo `alerts*` (sem ajuste de ACL).
+em `alerts-heartbeat`: ler com ele dá 403. O `desktop` (leitura em `alerts*`) lê `alerts-heartbeat` sem ajuste de ACL.
 
 Checagem (no NAS): `bash /srv/redemoinho/services/ntfy/bin/heartbeat.sh; echo $?` (0) e `systemctl list-timers ntfy-heartbeat.timer`.
 Parar para testar o vigia: `sudo systemctl stop ntfy-heartbeat.timer` (religar com `start`).
@@ -140,10 +134,7 @@ arquivo do token.
 
 ## Pendências (fora do que já está feito)
 
-- VPS: a regra `two_factor` do `ntfy.` e a policy de portas (`tag:homenas:8093`) estão no repo
-  (`ansible/files/vps/host/authelia/configuration.yml`, `ansible/files/vps/host/headscale/policy.hujson`), mas ainda não
-  foram implantados na VPS. Sem isso, a URL pública responde 403 (default deny do Authelia). Deploy: ver
-  `docs/ansible/files/vps/host.md`.
+- O ntfy é interno desde o 401: não há mais regra de Authelia nem porta `tag:homenas:8093` na policy.
 - NAS: o `caddy-sync.service` do usuário `nas` falha com `203/EXEC` porque a cópia de
   `/srv/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh` no NAS está sem o bit de execução (644; no repo é 755). Hoje o Caddy
   do NAS foi aplicado à mão: `bash /srv/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh --node nas`. Corrigir o modo é decisão

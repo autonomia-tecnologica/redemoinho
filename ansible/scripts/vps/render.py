@@ -197,7 +197,8 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path) -> dict:
     for svc in cat["services"]:
         if svc["exposure"] != "local":
             names.add(svc["name"])
-            hosts.add(svc["host"])
+            if svc["exposure"] != "internal":
+                hosts.add(svc["host"])
     for app in vps["apps"]:
         desktop._check_name("app `name`", app.get("name"), names)
         desktop._check_name(f"{app['name']}: `host`", app.get("host"), hosts)
