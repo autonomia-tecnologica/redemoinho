@@ -94,7 +94,6 @@ class Sync(unittest.TestCase):
                 "redemoinho_features": ["vps_sync"],
                 "vps_sync_dest": str(self.dest),
                 "vps_sync_src_public": str(self.public),
-                "vps_sync_src_instance": str(self.instance),
                 "vps_sync_become": False,
                 "vps_sync_owner": self.user,
                 "vps_sync_group": self.group,
@@ -118,15 +117,15 @@ class Sync(unittest.TestCase):
     def stamp(self) -> str:
         return (self.dest / ".sync-sha256").read_text(encoding="utf-8").strip()
 
-    def test_public_then_instance_without_caches(self):
+    def test_only_public_without_caches(self):
         result = self.run_play()
         out = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, out)
         self.assertGreaterEqual(changed(result), 2)
-        self.assertEqual((self.dest / "host" / "shared.txt").read_text(encoding="utf-8"), "instancia")
+        self.assertEqual((self.dest / "host" / "shared.txt").read_text(encoding="utf-8"), "publico")
         self.assertEqual((self.dest / "host" / "only-public.txt").read_text(encoding="utf-8"), "publico")
-        self.assertEqual((self.dest / "host" / "only-instance.txt").read_text(encoding="utf-8"), "instancia")
-        self.assertEqual((self.dest / "cloud-init" / "unit.txt").read_text(encoding="utf-8"), "instancia")
+        self.assertFalse((self.dest / "host" / "only-instance.txt").exists())
+        self.assertEqual((self.dest / "cloud-init" / "unit.txt").read_text(encoding="utf-8"), "publico")
         self.assertTrue((self.dest / "host" / "bin" / "run.sh").stat().st_mode & 0o100, "script segue executável")
         self.assertFalse((self.dest / "host" / "scripts" / "__pycache__" / "x.pyc").exists())
         self.assertFalse((self.dest / "host" / "scripts" / ".pytest_cache").exists())
@@ -146,11 +145,11 @@ class Sync(unittest.TestCase):
 
     def test_change_republishes(self):
         self.assertEqual(self.run_play().returncode, 0)
-        self.write(self.instance / "host" / "shared.txt", "instancia v2")
+        self.write(self.public / "host" / "shared.txt", "publico v2")
         result = self.run_play()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertGreaterEqual(changed(result), 1)
-        self.assertEqual((self.dest / "host" / "shared.txt").read_text(encoding="utf-8"), "instancia v2")
+        self.assertEqual((self.dest / "host" / "shared.txt").read_text(encoding="utf-8"), "publico v2")
 
     def test_check_mode_does_not_write(self):
         result = self.run_play("--check")

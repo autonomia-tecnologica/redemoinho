@@ -1,0 +1,5 @@
+# Dependências públicas do Ansible. Instale da raiz do repo com:
+# ansible-galaxy collection install -r ansible/requirements.yml
+collections:
+  - name: community.sops
+    version: 2.5.1

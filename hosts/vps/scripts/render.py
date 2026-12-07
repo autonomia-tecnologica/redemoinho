@@ -24,6 +24,7 @@ import datetime as dt
 import importlib.util
 import ipaddress
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -218,6 +219,86 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path) -> dict:
                 f"{svc['name']}: o nó {svc['node']!r} não tem tag em `node_tags` (people.yaml)"
             )
     return cat
+
+
+def _environment_json(name: str, default):
+    """Lê um valor privado serializado em JSON no ambiente do processo de render."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        return json.loads(raw)
+    except ValueError as exc:
+        raise CatalogError(f"variável {name} precisa conter JSON válido") from exc
+
+
+def apply_environment(catalog: dict) -> None:
+    """Aplica valores privados do ambiente sobre os templates públicos já validados."""
+    domain = os.environ.get("VPN_DOMAIN")
+    if domain:
+        catalog["domain"] = domain
+
+    public_ip = os.environ.get("VPS_PUBLIC_IP")
+    if public_ip:
+        try:
+            ipaddress.IPv4Address(public_ip)
+        except ValueError as exc:
+            raise CatalogError("variável VPS_PUBLIC_IP precisa conter um IPv4 válido") from exc
+
+    ip_values = {
+        "VPS_TAILNET_IP": ("vps_tailnet_ip", None),
+        "DESKTOP_TAILNET_IP": ("desktop_tailnet_ip", "desktop"),
+        "NAS_TAILNET_IP": (None, "nas"),
+    }
+    for env_name, (catalog_key, node) in ip_values.items():
+        value = os.environ.get(env_name)
+        if value is None:
+            continue
+        try:
+            ipaddress.IPv4Address(value)
+        except ValueError as exc:
+            raise CatalogError(f"variável {env_name} precisa conter um IPv4 válido") from exc
+        if catalog_key:
+            catalog[catalog_key] = value
+        if node:
+            catalog["nodes"][node] = value
+
+    vps_ip = os.environ.get("VPS_TAILNET_IP")
+    if vps_ip:
+        catalog["authelia"]["upstream"] = f"{vps_ip}:{_authelia_port(catalog)}"
+        if catalog.get("painel"):
+            catalog["painel"]["bind"] = vps_ip
+
+    for env_name, group in (("VPN_ADMIN_USERS_JSON", "admins"), ("VPN_GUEST_USERS_JSON", "guest")):
+        users = _environment_json(env_name, None)
+        if users is None:
+            continue
+        if not isinstance(users, list) or any(not isinstance(user, str) for user in users):
+            raise CatalogError(f"variável {env_name} precisa ser uma lista JSON de usuários")
+        if group == "admins" and not users:
+            raise CatalogError("VPN_ADMIN_USERS_JSON não pode ser uma lista vazia")
+        seen: set[str] = set()
+        for user in users:
+            desktop._check_name(f"usuário em {env_name}", user, seen)
+        catalog["people"] = [person for person in catalog["people"] if group not in (person.get("groups") or [])]
+        catalog["people"].extend({"name": user, "groups": [group]} for user in users)
+
+    suite_apps = _environment_json("VPS_SUITE_APPS_JSON", None)
+    if suite_apps is not None:
+        if not isinstance(suite_apps, list):
+            raise CatalogError("VPS_SUITE_APPS_JSON precisa conter uma lista JSON")
+        seen: set[str] = set()
+        for app in suite_apps:
+            if not isinstance(app, dict):
+                raise CatalogError("cada app em VPS_SUITE_APPS_JSON precisa ser um objeto")
+            desktop._check_name("suite_app `name`", app.get("name"), seen)
+            groups = app.get("groups", ["admins"])
+            if not isinstance(groups, list) or not groups or any(g not in GROUPS for g in groups):
+                raise CatalogError(f"suite_app {app['name']}: `groups` inválidos {groups!r}; use {GROUPS}")
+            desktop._check_text(f"suite_app {app['name']}", app, "label")
+            desktop._check_text(f"suite_app {app['name']}", app, "description")
+            app["groups"] = groups
+        catalog["suite_apps"] = suite_apps
 
 
 def routed(catalog: dict) -> list[dict]:
@@ -448,11 +529,15 @@ def render_apps(catalog: dict, generated_on: str) -> str:
 
 def write_outputs(catalog: dict, out_dir: Path, generated_on: str) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    headscale_config = (VPS_DIR / "host" / "headscale" / "config.yaml").read_text(encoding="utf-8")
+    public_ip = os.environ.get("VPS_PUBLIC_IP")
+    if public_ip:
+        headscale_config = headscale_config.replace("<IP-publico-VPS>", public_ip)
     files = {
         "internal.caddy": render_vps_caddy(catalog),
         "grants.hujson": render_grants(catalog),
         "policy.hujson": render_policy(catalog),
-        "config.yaml": (VPS_DIR / "host" / "headscale" / "config.yaml").read_text(encoding="utf-8"),
+        "config.yaml": headscale_config,
         "extra-records.json": render_extra_records(catalog),
         "apps.json": render_apps(catalog, generated_on),
     }
@@ -480,6 +565,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         catalog = load_catalog(args.desktop_catalog, args.people, args.vps)
+        apply_environment(catalog)
     except CatalogError as exc:
         print(f"catálogo inválido: {exc}", file=sys.stderr)
         return 2

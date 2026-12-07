@@ -30,7 +30,8 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      VPN_DOMAIN: ${VPN_DOMAIN:-example.test}
+      VPN_DOMAIN: ${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      VPS_TAILNET_IP: ${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}
     volumes:
       - ${VPN_ROOT:-/srv/vpn}/caddy:/etc/caddy:ro
       - ${VPN_ROOT:-/srv/vpn}/caddy-data:/data
@@ -48,8 +49,8 @@ services:
     environment:
       X_AUTHELIA_CONFIG_FILTERS: template
       # Mesmo valor de server.address em configuration.yml: só o IP da tailnet, sem todas as interfaces.
-      AUTHELIA_SERVER_ADDRESS: tcp://192.0.2.6:9091/
-      VPN_DOMAIN: ${VPN_DOMAIN:-example.test}
+      AUTHELIA_SERVER_ADDRESS: tcp://${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}:9091/
+      VPN_DOMAIN: ${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
       - ./authelia/assets:/config/assets:ro
@@ -69,9 +70,9 @@ services:
     command: ["serve"]
     environment:
       # Sobrepõem config.yaml; o domínio sai daqui.
-      HEADSCALE_SERVER_URL: https://vpn.${VPN_DOMAIN:-example.test}
-      HEADSCALE_DNS_BASE_DOMAIN: ts.${VPN_DOMAIN:-example.test}
-      HEADSCALE_OIDC_ISSUER: https://auth.${VPN_DOMAIN:-example.test}
+      HEADSCALE_SERVER_URL: https://vpn.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      HEADSCALE_DNS_BASE_DOMAIN: ts.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      HEADSCALE_OIDC_ISSUER: https://auth.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
     volumes:
       - ./headscale/config.yaml:/etc/headscale/config.yaml:ro
       - ./headscale/policy.hujson:/etc/headscale/policy.hujson:ro
@@ -123,7 +124,7 @@ services:
     env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/beszel/agent.env
     environment:
       TZ: "America/Sao_Paulo"
-      LISTEN: "192.0.2.6:45876"
+      LISTEN: "${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}:45876"
       DOCKER_HOST: "tcp://127.0.0.1:2375"
     depends_on:
       - docker-socket-proxy

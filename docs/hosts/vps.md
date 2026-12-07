@@ -14,7 +14,7 @@ Features da VPS, na ordem (`instance/ansible/inventory/host_vars/vps/features.ym
 | `create-admin` | role `bootstrap` (`--tags bootstrap`, 1.ª vez como root) |
 | `prepare`: pacotes, docker, tailscale, sshd só com chave, fail2ban, timer, pastas | roles `checkout` e `base` (`base_dirs`, `base_files`, `base_units` na instância) |
 | segredos do cofre e gerados (`gen`) | role `secrets` (sops no controlador) |
-| Caddyfile, senha do Redis, `requirepass.conf`, digests OIDC, `agent.env` do Beszel, vigia do NAS, lado da VPS do backup | role **`vps_host`** (tags `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`) |
+| Caddyfile, senha do Redis, `requirepass.conf`, digests OIDC, `agent.env` do Beszel, vigia do NAS | role **`vps_host`**; backup é opt-in por `vps_host_backup_enabled` |
 | nftables com reversor de 120 s e confirmação por conexão nova | role `firewall` (tag `firewall`, sem `never`: roda no deploy inteiro quando a instância lista o role; a tag só estreita) |
 | `up` + `config-restart.sh`; `render.py` (policy, `internal.caddy`, `apps.json`, `extra-records.json`) | role `stacks` (render no controlador por `stacks_render_*`) |
 | `join-tailnet` / `lock-ssh` | roles `tailnet` / `ssh_lock` (`--tags`, com `never`) |
@@ -26,27 +26,30 @@ de aplicação abaixo só estreitam o passo.
 O `vps_host` não toca firewall nem sshd, não tem tag `never` e é idempotente: sudoers validados com
 `visudo -cf`, segredos só por `lookup` do sops ou gerados na VPS (`no_log: true`, nada em argv), o
 snippet e os digests só refeitos quando faltam ou o segredo é mais novo. O sudoers e o drop-in do
-vigia levam o IP do NAS da instância (`vps_host_nas_ip`); a chave do NAS no `authorized_keys` do admin
-entra com comando forçado e `from=` (`vps_host_backup_pubkey`, `vps_host_backup_from`), com o sudoers
+vigia levam o IP do NAS da instância (`vps_host_nas_ip`); quando `vps_host_backup_enabled` está ativo,
+a chave do NAS no `authorized_keys` do admin entra com comando forçado e `from=`
+(`vps_host_backup_pubkey`, `vps_host_backup_from`), com o sudoers
 `91-backup-vps` liberando só aquele comando. O IP público da VPS nunca entra no repo: antes do
 `ssh_lock` passe `-e ansible_host=<ip>` na linha de comando.
 
-Ordem de aplicação (da pessoa, de `instance/ansible`; `-C`/`--check --diff` antes de cada passo):
+Ordem de aplicação (da pessoa, da pasta pública `ansible/`; `-C`/`--check --diff` antes de cada passo):
 
 ```sh
-P=../../ansible/playbooks/site.yml
-ansible-playbook $P --check --diff --tags base,checkout,secrets,vps_host
-ansible-playbook $P -e ansible_host=<ip-publico> -e ansible_user=root --tags bootstrap -k
-ansible-playbook $P -K --tags checkout,base,secrets,vps_host
-ansible-playbook $P -K --tags firewall
-ansible-playbook $P -K --tags stacks
-ansible-playbook $P -K --tags tailnet
-ansible-playbook $P -K --tags ssh_lock
+INV=../instance/ansible/inventory
+P=playbooks/site.yml
+ANSIBLE_INVENTORY=$INV ansible-playbook $P --check --diff --tags base,checkout,secrets,vps_host
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -e ansible_host=<ip-publico> -e ansible_user=root --tags bootstrap -k
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags checkout,base,secrets,vps_host
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags firewall
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags stacks
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags tailnet
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags ssh_lock
 ```
 
 Pendências na instância (valores `CHANGEME`, o preflight reprova até preencher):
-`checkout_repo_url`, `vps_host_nas_ip`, `vps_host_backup_pubkey`, `vps_host_backup_from`
-(`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`. Antes do `ssh_lock`: `vps_recovery_path`
+`checkout_repo_url`, `vps_host_nas_ip` (`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`.
+O backup fica desligado até a chave pública do NAS ser configurada e `vps_host_backup_enabled` ativado.
+Antes do `ssh_lock`: `vps_recovery_path`
 (texto do caminho de volta pelo console do provedor, com a data do teste; sem ele o preflight recusa).
 A conexão de confirmação do `ssh_lock` usa o que o inventário declara: aponte para o IP da tailnet.
 Opcionais: `vps_host_watch_topic_key`

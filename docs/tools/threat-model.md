@@ -344,7 +344,7 @@ terminar numa sessão continua na próxima a partir desta seção.
 
 | fase | item | entrega | o que o arquiteto revisa |
 |---|---|---|---|
-| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | as decisões abaixo |
+| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | o estado JSONL em `docs/decisoes/data/` |
 | 2 | 413 | um arquivo por técnica-mãe com a triagem de todas as entradas (feita) | a lista das `applicable` e das `uncontrollable`, por exceção |
 | 3 | 414 | avaliador das regras e levantador (JSON, evidência por regra) | a saída de exemplo |
 | 4 | 415 | análise e regras, um lote por tática, na ordem: acesso inicial, credenciais, persistência, escalada de privilégio, depois o resto | cada lote; a regra é o que conta |
@@ -372,17 +372,6 @@ de uso do ATT&CK). O aviso traz o ano porque é o texto exigido pela licença; a
 copyright exigido por terceiro é dado válido em arquivo versionado, e a proibição do harness vale
 para metadado de autoria ou de quando algo foi feito, que é papel do commit.
 
-## Decisões do arquiteto
+## Registro de decisões
 
-As decisões que antes estavam em aberto (D1 a D6) foram respondidas e valem no código e nos testes:
-
-| tema | decisão vigente |
-|---|---|
-| unidade da contagem | só a subtécnica; a técnica-mãe só conta quando não tem subtécnica, porque a técnica é o conjunto das subtécnicas |
-| critério de mitigada | não há gradiente: o código levanta a evidência e a decisão final é do arquiteto, por unidade, como estado (`decision: mitigated` ou `risk_accepted`, com `decision_reason`); técnica não revisada aparece como "a revisar" |
-| razão estado/código | a lista da seção "Razão estado/código": template `j2` e unit são configuração; comentário não conta |
-| publicação parcial | não publica percentual enquanto houver unidade pendente de triagem ou ausente do estado |
-| fonte do levantador | só a fonte declarativa; o levantador nunca executa código |
-| ano no aviso de licença | o ano do aviso exigido pela licença é dado válido e fica; a proibição de data vale para autoria e histórico |
-
-O `ARCH.md` guarda a decisão de desenho; este documento mostra como o código e os testes a aplicam.
+As decisões que orientam este desenho estão no estado canônico [`docs/decisoes/data/*.jsonl`](../decisoes/README.md). Este documento registra método e implementação.

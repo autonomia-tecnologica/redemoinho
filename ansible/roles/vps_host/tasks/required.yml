@@ -4,4 +4,4 @@
     tasks_from: check_required.yml
   vars:
     preflight_feature: vps_host
-    preflight_required: "{{ vps_host_required_vars }}"
+    preflight_required: "{{ vps_host_required_vars + (vps_host_backup_required_vars if vps_host_backup_enabled | bool else []) }}"

@@ -44,6 +44,9 @@ stacks_catalog:
 # Script (no controlador) que renderiza policy, extra-records etc. Vazio = nao renderiza.
 stacks_render_script: ""
 stacks_render_args: []
+stacks_render_environment: {}
+# Chaves privadas que precisam estar presentes no ambiente do render antes do deploy.
+stacks_render_required_environment: []
 # Saidas do render: [{src (relativa a pasta de saida), dest, mode}]
 stacks_render_outputs: []
 # Script de reinicio por mudanca de config (na maquina); vazio = pula.

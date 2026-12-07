@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Valida o estado de decisões em JSONL e gera o relatório de leitura.
+"""Valida o estado canônico de decisões em JSONL e gera o relatório de leitura.
 
-O estado é a extração das decisões que hoje vivem em Markdown (MANIFESTO, README,
-ARCH, SECURITY, HARNESS e docs). Cada linha é um nó; o `topic` é a chave de
-conflito e o `parent` amarra a árvore dentro do mesmo arquivo.
+Cada linha é um nó; o `topic` é a chave de conflito e o `parent` amarra a árvore
+dentro do mesmo arquivo. Fontes JSONL apontam para o registro canônico; fontes Markdown
+restantes são referências históricas.
 
 Uso:
   python3 tools/decisoes/validar.py --check [pasta]   # sai 1 se houver erro
@@ -121,7 +121,7 @@ def load(data_dir: Path, root: Path = ROOT):
                     total = len(target.read_text(encoding="utf-8").splitlines())
                     if start < 1 or end < start or end > total:
                         errors.append(f"{where}: source.lines {lines} fora do arquivo (1-{total})")
-                    elif row.get("quote"):
+                    elif row.get("quote") and not rel.endswith(".jsonl"):
                         chunk = norm("\n".join(target.read_text(encoding="utf-8").splitlines()[start - 1 : end]))
                         if norm(str(row["quote"])) not in chunk:
                             warnings.append(f"{where}: citação não é trecho literal de {rel}:{lines}")

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Visualizer</title>
+  <rect width="108" height="108" fill="#10304b"/>
+  <g fill="none" stroke="#e6f3fa" stroke-width="7" stroke-linecap="round">
+    <path d="M30 41 V67"/>
+    <path d="M46 31 V77"/>
+    <path d="M62 38 V70"/>
+    <path d="M78 44 V64"/>
+  </g>
+</svg>

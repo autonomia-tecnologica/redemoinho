@@ -1,7 +1,7 @@
 # Syncthing do NAS (sincroniza a Biblioteca e a pasta dist)
 
 Roda **no NAS**, em container próprio. É o nó central da Biblioteca: o
-desktop e, depois, o S24 sincronizam com ele. A primeira pasta é a `Biblioteca/`, inteira. O NAS é ponte (sempre ligado); ninguém usa os arquivos de lá.
+desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, inteira. O NAS é ponte (sempre ligado); ninguém usa os arquivos de lá.
 
 ## O que é cada coisa
 
@@ -107,7 +107,7 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
 
 ## Pendências
 
-- Pastas além da Biblioteca e o S24 entram em outras fatias (Obsidian).
+- Pastas além da Biblioteca e do celular entram em outras fatias (Obsidian).
 
 ## Checagem
 

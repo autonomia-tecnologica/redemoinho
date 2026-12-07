@@ -194,8 +194,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   `bad`. Resposta em `bad` é falha, não conclusão: a decisão aparece como "✘ falhou" em vermelho (na tela e no
   `--plain`), não conta como feita, impede "Tudo concluído com sucesso" e o `ready_to_close`, e o `--wait` sai
   com `20` enquanto ela estiver assim. Responder de novo com outra opção limpa a falha.
-- A sessão lê esse arquivo e registra no `ARCH.md`, no arquivo de decisões ou no backlog, conforme o
-  caso.
+- A sessão lê esse arquivo e registra decisões arquiteturais no JSONL canônico ou detalhes locais no
+  backlog, conforme o caso.
 
 ## Ciclo
 

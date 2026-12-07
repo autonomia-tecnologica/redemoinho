@@ -72,13 +72,14 @@ fica a mecânica que precisa de contexto.
 
 ## Arquivo de decisões da pessoa
 
-- Decisão da pessoa mora no `ARCH.md` do repo, seção `## Decisões do arquiteto`: é versionada e vale
-  como regra do repo. Fora dele fica só atalho: `decisions` no `config.yaml` aponta para o `ARCH.md`,
-  ou um symlink para ele.
-- Uma linha por decisão, nesta ordem: `- <regra> · <escopo>`, em que o escopo é `geral` ou o nome do
-  repo, sem data (quando e por quê é o commit). Exemplo: `- Usar o padrão recomendado em nome de branch · geral`.
+- Decisões e regras arquiteturais vivem em `docs/decisoes/data/*.jsonl`, um registro por linha; esse
+  é o estado canônico versionado. `ARCH.md` explica a arquitetura e aponta para o estado, sem manter
+  uma cópia de decisões.
+- Cada decisão tem `topic` estável, estado, texto e evidência conforme `docs/decisoes/SCHEMA.md`.
+  Alterações de decisão são registradas como novos eventos no JSONL, sem sobrescrever o histórico.
 - Só entra decisão da pessoa que valha além do item; o que vale só para o item fica no `Decidido` dele.
-- Pedido novo do arquiteto que conflite com seção do `ARCH.md` é avisado antes de executar.
+- Antes de implementar, consulte o estado vigente com `redemoinho decisoes --topic <topic>` (ou
+  `python3 tools/decisoes/validar.py --topic <topic>` enquanto a CLI não oferece o comando).
 
 ## Ciclo
 

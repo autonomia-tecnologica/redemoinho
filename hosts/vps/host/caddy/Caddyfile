@@ -34,7 +34,7 @@
 
 # Só o protocolo do Headscale. O resto do vpn. é 404 (inclui /api, /metrics,
 # /debug e /swagger, bloqueados de propósito).
-vpn.{$VPN_DOMAIN:example.test} {
+vpn.{$VPN_DOMAIN} {
 	import accesslog
 	@blocked path /api/* /metrics /debug/* /swagger*
 	respond @blocked 404
@@ -50,7 +50,7 @@ vpn.{$VPN_DOMAIN:example.test} {
 }
 
 # Portal do Authelia (login OIDC do Headscale e 2FA das rotas admin).
-auth.{$VPN_DOMAIN:example.test} {
+auth.{$VPN_DOMAIN} {
 	import accesslog
 	# Ponte do App Alertas: o Authelia devolve o código por form_post (POST), e o Firefox
 	# não manda POST a um esquema próprio. Aqui o POST vira 303 para stream.redemoinho.alerts:/oauth2redirect
@@ -63,7 +63,7 @@ auth.{$VPN_DOMAIN:example.test} {
 		}
 	}
 	handle {
-		reverse_proxy 192.0.2.6:9091
+		reverse_proxy {$VPS_TAILNET_IP}:9091
 	}
 }
 
