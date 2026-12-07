@@ -103,6 +103,12 @@
     - name: Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)
       ansible.builtin.command:
         argv: [bash, -c, '. "$1" && restart_changed', _, "{{ stacks_config_restart_script }}"]
+      environment:
+        # O config-restart.sh herdou INFRA=/srv/infra do deploy legado (deploy.sh); o deploy
+        # pelo Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/hosts/vps). Sem este
+        # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
+        # policy.hujson muda, então a policy nova (redemoinho@) não entra.
+        INFRA: "{{ stacks_src_dir }}"
       when: stacks_config_restart_script | length > 0 and not ansible_check_mode
       changed_when: false
       tags: [restart]
