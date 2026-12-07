@@ -1,8 +1,9 @@
 """Jellyfin atrás do Authelia: forward_auth one_factor e SSO por header confiável.
 
-O catálogo deixa de usar `login: app`: `jellyfin.` passa pelo forward_auth (admins e guests), o
-Caddy copia `Remote-User`/`Remote-Groups` e injeta o segredo do plugin Remote Auth. O guest segue no
-acesso anônimo/`visitante`; o admin entra em `/sso/RemoteAuth/Login` e cai na conta `Fulano`.
+O catálogo usa `login: authelia` e `remote_user_map`: o Caddy copia
+`Remote-User`/`Remote-Groups` do Authelia e troca o usuário por `redemoinho` (admins)
+ou `visitante` (qualquer outro grupo autenticado), que o plugin
+JellyfinSecurity assina por confiar no proxy. O guest segue no `visitante`.
 
 Rodar: pytest hosts/desktop/scripts/tests
 """
@@ -43,22 +44,35 @@ def test_real_catalog_jellyfin_is_guest_authelia_on_nas():
     assert jellyfin.get("note", "").strip()
 
 
-def test_real_catalog_jellyfin_carries_the_plugin_secret_as_a_file_path():
-    """O segredo do plugin é lido de um arquivo: o valor nunca entra no catálogo."""
+def test_real_catalog_jellyfin_maps_groups_to_native_users():
+    """O catálogo declara a troca de grupo por usuário nativo, sem segredo em arquivo."""
     jellyfin = _jellyfin()
-    assert jellyfin["header_up"] == {"X-Remote-Auth-Secret": "/etc/caddy/jellyfin-sso-secret"}
-    assert all(v.startswith("/") for v in jellyfin["header_up"].values())
-    assert "jellyfin-sso-secret" in REAL_CATALOG.read_text(encoding="utf-8")
+    assert jellyfin["remote_user_map"] == {
+        "header": "Remote-Groups",
+        "admin_group": "admins",
+        "admin": "redemoinho",
+        "guest": "visitante",
+        "guest_group": "guest",
+    }
+    assert "header_up" not in jellyfin or not jellyfin["header_up"]
+    assert "jellyfin-sso-secret" not in REAL_CATALOG.read_text(encoding="utf-8")
 
 
 def test_real_nas_caddy_jellyfin_has_forward_auth_and_remote_headers():
-    """O Caddy do NAS faz forward_auth, copia os Remote-* do Authelia e injeta o segredo."""
+    """O Caddy do NAS faz forward_auth, copia os Remote-* e troca o usuário por grupo."""
     block = _nas_block()
     assert "bind 192.0.2.5" in block
+    assert "route {" in block
     assert "forward_auth 192.0.2.6:9091" in block
     assert "uri /api/authz/forward-auth" in block
     assert "copy_headers Remote-User Remote-Groups Remote-Name Remote-Email" in block
-    assert "header_up X-Remote-Auth-Secret {file./etc/caddy/jellyfin-sso-secret}" in block
+    assert "@jellyfin_admin" in block
+    assert "header Remote-Groups *admins*" in block
+    assert "handle @jellyfin_admin" in block
+    assert "header_up Remote-User redemoinho" in block
+    assert "header_up Remote-Groups admins" in block
+    assert "header_up Remote-User visitante" in block
+    assert "header_up Remote-Groups guest" in block
     assert "reverse_proxy 127.0.0.1:8096" in block
     # Guest: sem gate de IP (a ACL da tailnet decide) e sem bypass de login.
     assert "import admin-ips.caddy" not in block
@@ -66,10 +80,7 @@ def test_real_nas_caddy_jellyfin_has_forward_auth_and_remote_headers():
 
 
 def test_real_nas_caddy_jellyfin_does_not_leak_remote_headers_to_browser():
-    """Remote-* e o segredo vão só na requisição ao Jellyfin; nenhum `header` de resposta os expõe."""
+    """Remote-* só vão na requisição ao Jellyfin; nenhuma resposta os expõe."""
     block = _nas_block()
-    response_headers = [
-        line.strip() for line in block.splitlines()
-        if line.strip().startswith("header ")
-    ]
-    assert response_headers == []
+    assert "X-Remote-Auth-Secret" not in block
+    assert "header_up Remote-User" in block

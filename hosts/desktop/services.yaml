@@ -85,9 +85,12 @@ services:
     description: Filmes e séries
     port: 8096
     exposure: guest
-    header_up:
-      X-Remote-Auth-Secret: /etc/caddy/jellyfin-sso-secret
-    note: Jellyfin no NAS (redemoinho-media/services/jellyfin); 8096 também na LAN (a TV não está na tailnet). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:guest). O guest segue no acesso anônimo/`visitante` do Jellyfin; o admin usa o SSO do plugin Remote Auth em /sso/RemoteAuth/Login e cai na conta `Fulano`. O Caddy do NAS copia Remote-User/Remote-Groups do forward_auth e injeta X-Remote-Auth-Secret lido de ~nas/.config/caddy/site/jellyfin-sso-secret (0600, fora do repo; montado em /etc/caddy). O plugin é pré-requisito e vive fora do repo; sem ele o login normal do Jellyfin continua. Sem gate de IP; a ACL da tailnet decide.
+    remote_user_map:
+      header: Remote-Groups
+      admin_group: admins
+      admin: redemoinho
+      guest: visitante
+    note: Jellyfin no NAS (redemoinho-media/services/jellyfin); 8096 também na LAN (a TV não está na tailnet). Login pelo Authelia (forward_auth; regra one_factor para group:admins, group:guest e group:vpn). O Caddy do NAS copia Remote-User/Remote-Groups do forward_auth e troca o usuário; admin de `admins` cai em `redemoinho` e o resto em `visitante`; o plugin JellyfinSecurity (Jellyfin 12) assina a sessão pelo header confiável. Sem gate de IP; a ACL da tailnet decide.
 
   - name: calibre
     node: nas
