@@ -24,7 +24,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../ansible/files/vps/host/bin
 vps="$(cd "$here/../.." && pwd)"                     # .../ansible/files/vps
-repo="$(cd "$here/../../../.." && pwd)"                  # raiz do checkout (tem dotfiles/)
+repo="$(cd "$here/../../../../.." && pwd)"               # raiz do checkout (tem dotfiles/)
+scripts="$(cd "$here/../../../../scripts/vps" && pwd)"  # .../ansible/scripts/vps
 
 DOMAIN="${VPN_DOMAIN:-example.test}"
 SECRETS="${SECRETS:-$repo/instance/dotfiles/secrets.enc.yaml}"
@@ -34,8 +35,8 @@ DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
 VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
 POLICY_OUT="${POLICY_OUT:-$vps/host/headscale/policy.hujson}"
 AUTHELIA_IMAGE="authelia/authelia:4.39.28"
-GUESTS_PY="$vps/scripts/guests.py"
-RENDER_PY="$vps/scripts/render.py"
+GUESTS_PY="$scripts/guests.py"
+RENDER_PY="$scripts/render.py"
 
 die() { echo "guest-add: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }

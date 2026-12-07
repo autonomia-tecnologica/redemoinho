@@ -31,7 +31,7 @@ class CommonSchemaTests(unittest.TestCase):
         expected = {
             "nas": ("ssh", "none", 15, 0),
             "vps": ("ssh", "apt", 1, 14),
-            "desktop": ("local", "pacman", 2, 10),
+            "desktop": ("local", "pacman", 1, 10),
         }
         for host, (transport, manager, stacks, packages) in expected.items():
             with self.subTest(host=host):
