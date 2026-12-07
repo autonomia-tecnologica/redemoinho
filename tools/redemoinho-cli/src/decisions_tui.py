@@ -146,7 +146,8 @@ class DecisionScreen(Screen):
             parts.append(("\n" + position, "muted", False))
         self.query_one("#head", Static).update(st.text(*parts))
         self.query_one("#decision-text", Static).update(_text(st, view.detail_pairs(
-            decision, by_id=by_id, children=children, pending_below=todo.get(decision.id, 0))))
+            decision, by_id=by_id, children=children, pending_below=todo.get(decision.id, 0),
+            similar=self.app.similar.get(decision.id))))
         self.call_after_refresh(lambda: box.scroll_to(y=offset, animate=False))
 
     def action_approve(self):
@@ -392,6 +393,7 @@ class DecisionsApp(App):
             self.register_theme(theme)
             self.theme = "redemoinho"
         self.decisions = []
+        self.similar = {}
         self.marks = ()
         self.busy = False
         self.reload()
@@ -401,6 +403,7 @@ class DecisionsApp(App):
         reviews = core.load_reviews(self.reviews_path)
         for decision in found:
             decision.review = reviews.get(decision.id)
+        self.similar = core.similar_hints(found)
         if self.topic:
             found = [decision for decision in found if decision.topic == self.topic]
         if self.file_name:

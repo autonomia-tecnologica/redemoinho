@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -33,6 +34,24 @@ class DecisionRecords(unittest.TestCase):
                 json.loads(line)
             nodes += len(lines)
         self.assertGreaterEqual(nodes, 400, "o estado ativo encolheu além do esperado")
+
+    def test_duplicate_text_in_the_same_topic_is_refused(self):
+        row = {
+            "topic": "um-assunto", "scope": "arch", "kind": "rule", "status": "decided",
+            "strength": "hard", "text": "A mesma frase.", "quote": None,
+            "source": {"file": "ARCH.md", "lines": "1-1"}, "parent": None,
+            "enforced_by": None, "contradicts_hint": None,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            lines = [json.dumps({**row, "id": f"x-00{number}"}) for number in (1, 2)]
+            (data / "test.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-I", str(VALIDATOR), "--check", str(data)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("duplicata", result.stdout + result.stderr)
 
     def test_active_state_stays_lean(self):
         reviews = ROOT / "docs" / "decisions" / "reviews.jsonl"

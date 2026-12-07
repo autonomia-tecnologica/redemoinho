@@ -27,12 +27,12 @@ except ImportError:
     HAVE_TEXTUAL = False
 
 
-def record(identifier, text="Uma decisão.", topic="um-assunto", kind="rule", status="decided",
+def record(identifier, text=None, topic="um-assunto", kind="rule", status="decided",
            strength="hard", parent=None):
     return {
         "id": identifier, "topic": topic, "scope": "arch", "kind": kind, "status": status,
-        "strength": strength, "text": text, "quote": None, "parent": parent,
-        "enforced_by": None, "contradicts_hint": None,
+        "strength": strength, "text": text or f"Uma decisão {identifier}.", "quote": None,
+        "parent": parent, "enforced_by": None, "contradicts_hint": None,
     }
 
 
@@ -173,6 +173,14 @@ class TreeTest(StateFixture):
         rows = core.tree_rows(found, "pending", extra_ids={"arq-001"})
         self.assertEqual([(item.id, shown) for item, _depth, shown in rows],
                          [("arq-001", False), ("arq-002", True)])
+
+    def test_similar_hints_mark_a_near_duplicate_in_the_same_topic(self):
+        self.write([record("arq-001", topic="alfa", text="A proteção está na chave e não no código."),
+                    record("arq-002", topic="alfa", text="A proteção fica na chave, não no código."),
+                    record("arq-003", topic="beta", text="A proteção está na chave e não no código.")])
+        hints = core.similar_hints(self.load())
+        self.assertEqual([other for other, _score in hints["arq-001"]], ["arq-002"])
+        self.assertNotIn("arq-003", [other for other, _score in hints.get("arq-003", [])])
 
     def test_topics_stay_together_in_file_order(self):
         self.write([record("arq-001", topic="alfa"), record("arq-002", topic="beta"),

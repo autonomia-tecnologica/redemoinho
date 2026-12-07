@@ -20,7 +20,9 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +40,12 @@ ID = re.compile(r"^[a-z0-9]+-\d{3}$")
 TOPIC = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ARCH_OWNER = "arch-001"     # the only node allowed to cite the old Markdown contract
 ARCH_NAME = "ARCH.md"
+DUPLICATE_ERROR = 0.85      # the same topic with almost the same text is a duplicate
+DUPLICATE_WARN = 0.50
+STOPWORDS = set(
+    "a o as os um uma de do da das dos e ou que se no na nos nas para por com sem como ao aos "
+    "e sao ser mais menos ja nao em entre sobre cada".split())
+
 CAMADA = re.compile(r"^camada:[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINES = re.compile(r"^(\d+)-(\d+)$")
 
@@ -50,6 +58,33 @@ def norm(text: str) -> str:
     text = text.replace("\u2014", "-").replace("\u2013", "-")
     text = text.replace("\u201c", '"').replace("\u201d", '"').replace("\u2019", "'")
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _tokens(text: str) -> set[str]:
+    text = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+    return {word for word in re.findall(r"[a-z0-9]+", text)
+            if len(word) > 2 and word not in STOPWORDS}
+
+
+def _similarity(first: str, second: str) -> float:
+    left, right = _tokens(first), _tokens(second)
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
+
+def duplicate_pairs(nodes: list[dict], threshold: float = DUPLICATE_WARN):
+    """Pairs of decisions on the same topic whose texts say almost the same thing."""
+    by_topic: dict[str, list[dict]] = defaultdict(list)
+    for node in nodes:
+        by_topic[node["topic"]].append(node)
+    found = []
+    for rows in by_topic.values():
+        for first, second in combinations(rows, 2):
+            score = _similarity(first["text"], second["text"])
+            if score >= threshold:
+                found.append((first, second, score))
+    return sorted(found, key=lambda item: -item[2])
 
 
 def load(data_dir: Path, root: Path = ROOT):
@@ -151,6 +186,8 @@ def load(data_dir: Path, root: Path = ROOT):
                     break
                 seen.add(current)
                 current = parents[current]
+    for first, second, score in duplicate_pairs(nodes, DUPLICATE_ERROR):
+        errors.append(f"{first['_where']} e {second['_where']}: duplicata provável ({score:.2f})")
     return nodes, errors, warnings
 
 
@@ -193,6 +230,15 @@ def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool
     if warnings and full:
         out += [f"- {w}" for w in warnings[:40]]
         out.append("")
+
+    out += ["## Possíveis duplicatas (mesmo topic)", ""]
+    duplicates = duplicate_pairs(nodes, DUPLICATE_WARN)
+    if duplicates:
+        out += [f"- `{first['id']}` e `{second['id']}` ({score:.2f}) em {first['topic']}"
+                for first, second, score in duplicates]
+    else:
+        out.append("- nenhuma")
+    out.append("")
 
     out += ["## Mesmo assunto com decisão em mais de um documento (candidatos a conflito)", ""]
     conflicts = cross_file(nodes)
