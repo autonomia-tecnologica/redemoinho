@@ -109,7 +109,7 @@ class CliTest(unittest.TestCase):
             self.skipTest("checkout without the canonical decisions")
         result = self.run_cli("decisions", "review", "--plain", "--all")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("arq-001", result.stdout)
+        self.assertIn("arch-001", result.stdout)
 
     def test_claude_statusline_reads_stdin_and_prints_one_line(self):
         result = self.run_cli("claude-statusline", stdin="{}")

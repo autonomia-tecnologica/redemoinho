@@ -24,7 +24,7 @@ LEGACY = {
     "services/tizenlite-watchdog":
         "ferramenta pessoal da TV; migrar para o público ou para o extras",
     "services/visualizer":
-        "decisão arq-131: o visualizer saiu para a instância (revisão da pessoa)",
+        "decisão arch-131: o visualizer saiu para a instância (revisão da pessoa)",
 }
 
 # Under the instance areas, only these names are values. Everything else is definition and belongs
