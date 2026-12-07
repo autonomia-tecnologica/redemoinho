@@ -23,6 +23,7 @@ redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard
 redemoinho decisions review [--plain] [--all|--pending|--approved|--rejected] [--topic T] [--file F]
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
+redemoinho completion install      # grava o shim de zsh e bash
 redemoinho completion bash|zsh|fish
 redemoinho vm ...                  # máquinas virtuais Redemoinho
 redemoinho atchi ...               # comando externo da allowlist
@@ -138,8 +139,8 @@ depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualiz
 
 ## Completion
 
-`redemoinho harness install` (e `harness update`) grava um shim em cada shell que lê a árvore de
-`commands.json` a cada uso, com cache em `~/.cache/redemoinho/`:
+`redemoinho completion install` grava, e `redemoinho harness install`/`harness update` mantém, um
+shim em cada shell que lê a árvore de `commands.json` a cada uso, com cache em `~/.cache/redemoinho/`:
 
 | shell | arquivo |
 |---|---|
