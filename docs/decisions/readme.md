@@ -41,6 +41,9 @@ a pessoa já revisou. Fora do núcleo (`architecture`, `harness`, `security` e `
 que seja princípio ou tenha `enforced_by`. A tela de revisão lê só `data/`; o arquivo morto serve
 para consulta e restauração.
 
+Na tela, ↑↓ escolhe o campo e Enter edita; o JSONL canônico é gravado só se o estado inteiro passar
+no validador, e a linha volta se não passar. A revisão (aprovar/reprovar) continua no ledger.
+
 `reviews.jsonl` fica fora de `data/` porque `data/` é lido como decisão. Cada linha é um objeto só
 com `decision`, `verdict` (`approved` ou `rejected`), `note` e `fingerprint`; a última linha de uma
 decisão vale, e o `fingerprint` guarda a decisão que foi revista: se o texto mudar, a revisão fica

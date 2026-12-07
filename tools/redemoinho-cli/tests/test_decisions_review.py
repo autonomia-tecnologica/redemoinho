@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import decisions as core  # noqa: E402
 import decisions_cmd  # noqa: E402
+import decisions_edit as edit  # noqa: E402
 import decisions_view as view  # noqa: E402
 from i18n import t  # noqa: E402
 
@@ -107,6 +108,22 @@ class LoadTest(StateFixture):
         self.assertEqual(caught.exception.values["line"], 1)
 
 
+class EditTest(StateFixture):
+    def test_apply_field_writes_the_jsonl_and_rolls_back_an_invalid_one(self):
+        self.write([record("arq-001", text="Antes.")])
+        decision = self.load()[0]
+        edit.apply_field(self.data, decision, "text", "Depois.")
+        self.assertEqual(self.load()[0].text, "Depois.")
+        with self.assertRaises(core.ReviewError):
+            edit.apply_field(self.data, self.load()[0], "kind", "invalido")
+        self.assertEqual(self.load()[0].text, "Depois.")
+
+    def test_apply_field_refuses_a_read_only_field(self):
+        self.write([record("arq-001")])
+        with self.assertRaises(core.ReviewError):
+            edit.apply_field(self.data, self.load()[0], "id", "outro-001")
+
+
 class ViewTest(StateFixture):
     def test_counts_separate_pending_from_stale(self):
         self.write([record("arq-001"), record("arq-002")])
@@ -175,9 +192,12 @@ class TreeTest(StateFixture):
                          [("arq-001", False), ("arq-002", True)])
 
     def test_similar_hints_mark_a_near_duplicate_in_the_same_topic(self):
-        self.write([record("arq-001", topic="alfa", text="A proteção está na chave e não no código."),
-                    record("arq-002", topic="alfa", text="A proteção fica na chave, não no código."),
-                    record("arq-003", topic="beta", text="A proteção está na chave e não no código.")])
+        self.write([record("arq-001", topic="alfa",
+                           text="A proteção está na chave e não no código."),
+                    record("arq-002", topic="alfa",
+                           text="A proteção fica na chave, não no código."),
+                    record("arq-003", topic="beta",
+                           text="A proteção está na chave e não no código.")])
         hints = core.similar_hints(self.load())
         self.assertEqual([other for other, _score in hints["arq-001"]], ["arq-002"])
         self.assertNotIn("arq-003", [other for other, _score in hints.get("arq-003", [])])
@@ -483,28 +503,50 @@ class ScreenTest(StateFixture):
 
         self.drive(body)
 
-    def test_arrows_remember_the_scroll_of_each_item(self):
-        self.write([record("arq-001", text="A" * 3000), record("arq-002", text="B" * 3000)])
+    def test_up_down_selects_a_field_and_enter_opens_the_editor(self):
+        self.write([record("arq-001", text="Antes.")])
 
         async def body(app, pilot):
             await pilot.press("enter")
-            await pilot.pause(0.3)
+            await pilot.pause(0.2)
             detail = app.screen
-            box = detail.query_one("VerticalScroll")
-            self.assertGreater(box.max_scroll_y, 10)
-            box.scroll_to(y=7, animate=False)
-            await pilot.pause(0.1)
-            self.assertEqual(round(box.scroll_y), 7)
-            await pilot.press("right")
-            await pilot.pause(0.2)
-            self.assertEqual(detail.decision_id, "arq-002")
-            self.assertEqual(round(box.scroll_y), 0)
-            box.scroll_to(y=4, animate=False)
-            await pilot.pause(0.1)
-            await pilot.press("left")
-            await pilot.pause(0.2)
             self.assertEqual(detail.decision_id, "arq-001")
-            self.assertEqual(round(box.scroll_y), 7)
+            self.assertEqual(detail.selected_field(), "text")
+            await pilot.press("down")
+            await pilot.pause(0.1)
+            self.assertEqual(detail.selected_field(), "topic")
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            self.assertEqual(type(app.screen).__name__, "FieldScreen")
+            await pilot.press("escape")
+            await pilot.pause(0.2)
+            self.assertEqual(type(app.screen).__name__, "DecisionScreen")
+
+        self.drive(body)
+
+    def test_editing_a_field_writes_it_and_approval_records_the_edit(self):
+        self.write([record("arq-001", text="Antes.")])
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            detail = app.screen
+            box = detail.query_one("#fields")
+            box.index = next(index for index, row in enumerate(detail.fields)
+                             if row[0] == "quote")
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            self.assertEqual(type(app.screen).__name__, "FieldScreen")
+            await pilot.press(*"uma", "space", *"citacao")
+            await pilot.press("enter")
+            await pilot.pause(0.4)
+            self.assertEqual(self.load()[0].quote, "uma citacao")
+            await pilot.press("a")
+            await pilot.pause(0.4)
+            rows = [json.loads(line)
+                    for line in self.reviews.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(rows[-1]["decision"], "arq-001")
+            self.assertEqual(rows[-1]["verdict"], core.APPROVED)
 
         self.drive(body)
 
