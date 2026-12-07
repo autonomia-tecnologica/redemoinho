@@ -1,6 +1,6 @@
 """O APK do painel consome o mesmo artefato Android gerado, sem repetir valores.
 
-O Redemoinho é dark-only (ARCH.md): o artefato, os temas e o portal não têm
+O Redemoinho é dark-only (docs/architecture.md): o artefato, os temas e o portal não têm
 variante clara. Rodar da raiz da worktree:
     python3 -m unittest discover -s apps/shared/tests -p 'test_*.py'
 """
@@ -14,8 +14,8 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 APPS = HERE.parent.parent
 
-PAINEL_SRC = APPS / "painel/android/src"
-BUILDS = (APPS / "painel/build.py",)
+PAINEL_SRC = APPS / "panel/android/src"
+BUILDS = (APPS / "panel/build.py",)
 HELPER = APPS / "shared/android_theme.py"
 
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
@@ -24,7 +24,7 @@ FIXED_TEXT_SIZE = re.compile(r"setTextSize\([^,]+,\s*[1-9]\d*\s*\)")
 FIXED_RADIUS = re.compile(r"setCornerRadius\(\s*[1-9]\d*\s*\)")
 
 APP_THEMES = (
-    ("painel", "PainelTheme", APPS / "painel"),
+    ("panel", "PainelTheme", APPS / "panel"),
 )
 
 
@@ -49,16 +49,16 @@ class GeneratedThemeTests(unittest.TestCase):
                 self.assertIn("copy_theme(res, src)", text)
                 self.assertNotIn("values-night", text)
 
-    def test_painel_imports_luna_and_uses_the_dark_palette(self):
-        painel_main = read(PAINEL_SRC / "stream/redemoinho/painel/MainActivity.java")
+    def test_panel_imports_luna_and_uses_the_dark_palette(self):
+        painel_main = read(PAINEL_SRC / "stream/redemoinho/panel/MainActivity.java")
         self.assertIn("import stream.redemoinho.luna.Luna;", painel_main)
         self.assertIn("Luna.PALETTE", painel_main)
         self.assertNotIn("Luna.isDark", painel_main)
         self.assertNotIn("Luna.of(", painel_main)
         self.assertNotRegex(painel_main, r"\bLIGHT\b")
 
-    def test_painel_offline_page_comes_from_luna_and_is_dark(self):
-        text = read(PAINEL_SRC / "stream/redemoinho/painel/WebTab.java")
+    def test_panel_offline_page_comes_from_luna_and_is_dark(self):
+        text = read(PAINEL_SRC / "stream/redemoinho/panel/WebTab.java")
         self.assertIn("Luna.offlineStyle()", text)
         self.assertNotRegex(text, COLOR_LITERAL)
 

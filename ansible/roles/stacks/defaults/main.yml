@@ -37,7 +37,7 @@ stacks_catalog:
     services: [beszel-agent]
     requires: [beszel/agent.env]
   painel:
-    compose: host/painel/compose.yaml
+    compose: host/panel/compose.yaml
     services: []
     build: true
     requires: [painel/upstream.env]

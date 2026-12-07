@@ -3,7 +3,7 @@
 `redemoinho` é a CLI única do ambiente: harness, hooks, doctor, backlog, tema, status line do Claude e
 completion. Não existem `workspace`, `ai-workspace` nem scripts `redemoinho-*`. O despacho é uma
 allowlist: o nome do subcomando nunca vira busca no `PATH`, glob ou descoberta de arquivos, e só
-existe o que está escrito em `commands.json`. Contrato de camadas e donos de efeito: [`ARCH.md`](ARCH.md);
+existe o que está escrito em `commands.json`. Contrato descritivo: [`architecture.md`](../../architecture.md); decisões canônicas no JSONL;
 política de segurança: [`SECURITY.md`](SECURITY.md).
 
 ## Uso
@@ -23,12 +23,12 @@ redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion bash|zsh|fish
-redemoinho vm [vpn] ...            # VMs; `vpn` é o padrão e pode ser omitido
+redemoinho vm ...                  # máquinas virtuais Redemoinho
 redemoinho atchi ...               # comando externo da allowlist
 ```
 
 `harness update` também aponta `~/.local/bin/redemoinho` para este checkout e remove os comandos antigos
-(`workspace`, `ai-workspace`, `herdr-workspace`, `vm-vpn` e os `redemoinho-*` de tema, menu, modo e
+(`workspace`, `ai-workspace`, `herdr-workspace` e os `redemoinho-*` de tema, menu, modo e
 status line) quando são links. Sem alias de compatibilidade.
 
 O Herdr é usado direto; a CLI não o embrulha. O tema do Herdr (`brand/herdr/`) segue sendo gerado e
@@ -71,8 +71,8 @@ values:
 sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
-textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/regras/sessoes.md` e
-`docs/harness/regras/backlog.md`.
+textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/rules/sessoes.md` e
+`docs/harness/rules/backlog.md`.
 
 ```text
 redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)

@@ -37,10 +37,8 @@ class AdapterTest(unittest.TestCase):
         self.cfg.write_text(yaml_min.dumps(data), encoding="utf-8")
 
     def test_adapter_for_follows_the_profile_harness(self):
-        self.configure({"profiles": {"claude": "claude",
-                                     "oc": {"harness": "opencode", "command": "opencode"}}})
+        self.configure({"profiles": {"claude": "claude"}})
         self.assertIsInstance(agents.adapter_for("claude"), agents.ClaudeAdapter)
-        self.assertIsInstance(agents.adapter_for("oc"), agents.OpenCodeAdapter)
 
     def test_claude_prepare_writes_the_generated_settings(self):
         self.configure({"profiles": {"claude": "claude"}})
@@ -61,22 +59,6 @@ class AdapterTest(unittest.TestCase):
     def test_manage_false_prints_the_pure_command(self):
         self.configure({"manage": False, "profiles": {"claude": "claude"}})
         self.assertEqual(agents.adapter_for("claude").launch("claude"), "claude")
-
-    def test_opencode_prepare_writes_a_config_without_plugin(self):
-        self.configure({"profiles": {"oc": {"harness": "opencode", "command": "opencode"}}})
-        adapter = agents.adapter_for("oc")
-        path = Path(adapter.prepare("oc"))
-        config = json.loads(path.read_text(encoding="utf-8"))
-        self.assertNotIn("plugins", config)
-        self.assertTrue(any(item.endswith("HARNESS.md") for item in config.get("instructions", [])))
-
-    def test_opencode_launch_exports_the_config_and_no_claude_flag(self):
-        self.configure({"profiles": {"oc": {"harness": "opencode", "command": "opencode"}}})
-        line = agents.adapter_for("oc").launch("oc")
-        self.assertIn("OPENCODE_CONFIG=", line)
-        self.assertIn("opencode --standalone", line)
-        for flag in ("--settings", "--permission-mode", "--continue", "ENABLE_TOOL_SEARCH"):
-            self.assertNotIn(flag, line)
 
 
 if __name__ == "__main__":

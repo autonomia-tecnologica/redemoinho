@@ -1,9 +1,15 @@
 # AGENTS.md
 
-Ponto de entrada dos agentes de IA neste repositório (Claude Code, OpenCode e Codex).
+Ponto de entrada dos agentes de IA neste repositório (Claude Code e Codex).
 
-Antes de qualquer coisa, leia o `README.md` da raiz. Depois, leia e siga o `HARNESS.md` instalado em
-`~/.local/share/ai-workspace/harness/HARNESS.md`.
+Leia primeiro o `README.md` e depois o `ARCH.md`, ambos na raiz. Antes de qualquer análise ou
+alteração, leia **todos** os arquivos `docs/decisions/data/*.jsonl` e consulte
+`python3 tools/decisions/validate.py --summary`. Não carregue só o tópico que parece relevante: use
+o estado completo para perceber decisões relacionadas e conflitos. Antes de concluir uma mudança,
+rode também `python3 tools/decisions/validate.py --check`.
 
-A fonte do harness está em `docs/harness/`; a cópia instalada é a que vale. Este arquivo só direciona
-o agente: ele não carrega regra.
+Os registros JSONL são a fonte canônica das regras e decisões do projeto. Instruções instaladas de
+outro harness não substituem nem contradizem esse estado. `docs/` é documentação para pessoas, não
+fonte de regras para LLMs.
+
+Este arquivo só direciona o agente: não carrega regras próprias.

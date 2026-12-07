@@ -14,7 +14,7 @@ app mantém lista de palavras.
 | LanguageTool 6.8 | NAS, `services/languagetool/compose.yaml` (`erikvl87/languagetool:6.8`), `127.0.0.1:8081`, `Java_Xmx` 1g, `pipelinePrewarming` | nenhuma regra própria; sem ngrams, sem `cacheSize`, sem `disabledRuleIds` |
 | borda | Caddy do NAS, `languagetool.<dominio>`, `exposure: admin`, `login: none` (gate de IP admin, só tailnet) | nenhuma |
 | `review.py` (micro) | `instance/tools/text-review/` | lê o YAML pessoal e `nvim/ltex/`; filtra o dicionário e manda `disabledRules` |
-| plugin `escrita` (micro) | `dotfiles/home/.config/micro/plug/escrita/` | manda o buffer inteiro ao `review.py --check` a cada pausa de 1 s |
+| plugin `escrita` (micro) | `dotfiles/home/.config/micro/plug/writing/` | manda o buffer inteiro ao `review.py --check` a cada pausa de 1 s |
 | ltex-ls-plus (nvim) | `dotfiles/home/.config/nvim/init.lua` + `ltex/*.txt` | dicionário, regras desligadas e falsos positivos filtrados **no cliente** |
 | VS Code | `dotfiles/env/manifest.yaml` | lista própria da extensão |
 | Lauda | `extras/lauda` | dicionário VERO embarcado e "Ignorar" por arquivo (hash nas preferências) |

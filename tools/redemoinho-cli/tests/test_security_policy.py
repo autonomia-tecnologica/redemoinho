@@ -26,7 +26,7 @@ import gate  # noqa: E402
 SECRETS = ["~/.ssh", "~/.config/sops/age", "~/.config/painel", "~/.config/gh",
            "~/.config/sunshine/credentials"]
 BRAKES = ["~/.config/git/hooks", "~/.config/ai-workspace/state", "~/.config/ai-workspace/config.yaml",
-          "~/.config/systemd/user", "~/.config/opencode"]
+          "~/.config/systemd/user"]
 
 
 class RenderedPolicyTest(unittest.TestCase):
@@ -100,7 +100,7 @@ class AplicacaoTest(unittest.TestCase):
         self.assertEqual(item["alvo"], "Task|Agent")
         self.assertEqual(item["falha"], "fechar")
         self.assertTrue(item["aplicacao"].startswith("aplicado"))
-        self.assertIn("OpenCode", item["lacunas"])
+        self.assertIn("Codex", item["lacunas"])
 
 
 class GlobalMergeTest(unittest.TestCase):

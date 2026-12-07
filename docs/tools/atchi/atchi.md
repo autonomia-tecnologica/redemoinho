@@ -20,7 +20,7 @@ funcionando.
 Não há web, atores, permissões, auditoria, cofre, extensões nem vigia: a CLI é a
 dona, e o que não serve a ela não mora aqui.
 
-O mapa do código está em [ARCH.md](ARCH.md).
+O mapa do código está em [architecture.md](../../architecture.md).
 
 ## Estado
 

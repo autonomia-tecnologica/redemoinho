@@ -115,23 +115,9 @@ def test_real_labels_match_the_agreed_names():
         "adguard": ("AdGuard", "DNS Seguro"),
         "uptime-kuma": ("Status", "Está de pé"),
         "metrics": ("Métricas", "CPU, RAM, disco e containers"),
-        "opencode": ("OpenCode", "Sessões de IA"),
         "netmap": ("Mapa", "Nós, serviços e portas"),
     }
 
-
-def test_real_opencode_entry_is_admin_only():
-    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
-    by_name = _apps(cat)
-    assert by_name["opencode"] == {
-        "name": "opencode",
-        "href": "https://opencode.example.test",
-        "groups": ["admins"],
-        "label": "OpenCode",
-        "description": "Sessões de IA",
-    }
-    # O grupo continua vindo do exposure, não do nome: streaming é `guest` e não fica só em admins.
-    assert by_name["streaming"]["groups"] == ["admins", "guest"]
 
 
 def test_blank_label_is_rejected(tmp_path):

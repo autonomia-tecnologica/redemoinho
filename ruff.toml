@@ -20,7 +20,7 @@ extend-exclude = [
 
 [lint]
 # E5 (linha de 100, E501) ainda não entra: o legado tem milhares de linhas
-# longas e o retrofit é dívida declarada no `ARCH.md`. A largura de 100 vale
+# longas e o retrofit é dívida declarada no `docs/architecture.md`. A largura de 100 vale
 # para código novo pelo `.editorconfig` e pela revisão.
 select = ["E4", "E7", "E9", "F", "W"]
 
@@ -30,7 +30,7 @@ select = ["E4", "E7", "E9", "F", "W"]
 "brand/services/make_services.py" = ["F401"]
 
 # Legado anterior ao freio. Cada linha sai quando o arquivo for
-# tocado; a direção está na dívida do `ARCH.md`.
+# tocado; a direção está na dívida do `docs/architecture.md`.
 "brand/theme/android.py" = ["F541"]
 "brand/theme/gtk3.py" = ["F841"]
 "brand/theme/tests/test_theme_assets.py" = ["F541"]
@@ -38,7 +38,6 @@ select = ["E4", "E7", "E9", "F", "W"]
 "dotfiles/home/.local/bin/tests/test_editor_shims.py" = ["F401"]
 "dotfiles/home/.local/bin/tests/test_gamer_session.py" = ["F401"]
 "hosts/*/scripts/tests/*.py" = ["E741"]
-"tools/redemoinho-cli/src/agents/opencode.py" = ["F401"]
 "tools/redemoinho-cli/tests/herdr_support.py" = ["F401"]
 "tools/redemoinho-cli/tests/test_backlog.py" = ["F401"]
 "tools/redemoinho-cli/tests/test_installer.py" = ["F811", "F821", "F841"]

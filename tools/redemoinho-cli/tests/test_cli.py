@@ -55,11 +55,12 @@ class CliTest(unittest.TestCase):
         for name in COMMANDS:
             self.assertIn(name, result.stdout)
 
-    def test_vm_is_an_external_command_with_vpn_as_the_default(self):
+    def test_vm_is_the_redemoinho_vm_external_command(self):
         entry = COMMANDS["vm"]
         self.assertFalse(entry.get("builtin", False))
-        self.assertEqual(entry["path"], "instance/services/vm-vpn/vm-vpn")
-        self.assertIn("vpn", entry["subcommands"])
+        self.assertEqual(entry["path"], "instance/services/redemoinho-vm/redemoinho-vm")
+        self.assertIn("install", entry["subcommands"])
+        self.assertNotIn("vpn", entry["subcommands"])
 
     def test_no_arguments_prints_help_without_side_effects(self):
         result = self.run_cli()
@@ -119,9 +120,9 @@ class CliTest(unittest.TestCase):
 
 
 class BacklogPathTest(unittest.TestCase):
-    def test_backlog_is_the_monorepo_root_file(self):
+    def test_backlog_is_inside_the_monorepo_backlog_directory(self):
         root = Path("/repo/tools/redemoinho-cli")
-        self.assertEqual(cli.backlog_path(root), Path("/repo/BACKLOG.md"))
+        self.assertEqual(cli.backlog_path(root), Path("/repo/backlog/backlog.jsonl"))
 
 
 class CompletionTest(unittest.TestCase):

@@ -23,9 +23,8 @@ import yaml_min
 
 BASE = Path(__file__).resolve().parent.parent   # repo root
 
-HARNESSES = ("claude", "opencode")
+HARNESSES = ("claude",)
 HARNESS_CLAUDE = "claude"
-HARNESS_OPENCODE = "opencode"
 
 
 class ConfigError(ValueError):
@@ -138,7 +137,7 @@ def _profile_value(name):
 
 
 def profile_harness(name=None):
-    """Harness of a profile: "claude" (default) or "opencode"."""
+    """Harness of a profile: always "claude" while only Claude Code is supported."""
     value = _profile_value(name or agent_name())
     if isinstance(value, dict):
         harness = value.get("harness")
@@ -155,22 +154,15 @@ def is_claude_harness(name=None):
 def profile_command(name=None):
     """Command line of a profile. A mapping uses its `command`; a string is the command."""
     name = name or agent_name()
-    default = "opencode" if profile_harness(name) == HARNESS_OPENCODE else "claude"
+    default = HARNESS_CLAUDE
     value = _profile_value(name)
     if isinstance(value, dict):
+        declared = value.get("harness")
+        if isinstance(declared, str) and declared.strip() and declared.strip() not in HARNESSES:
+            return default
         command = value.get("command")
         return command if isinstance(command, str) and command.strip() else default
     return value if isinstance(value, str) and value.strip() else default
-
-
-def profile_config(name=None):
-    """OpenCode config file declared by the profile (`config`), expanded; "" when not set."""
-    value = _profile_value(name or agent_name())
-    if isinstance(value, dict):
-        config = value.get("config")
-        if isinstance(config, str) and config.strip():
-            return os.path.realpath(os.path.expanduser(config.strip()))
-    return ""
 
 
 def profile_settings(name=None):

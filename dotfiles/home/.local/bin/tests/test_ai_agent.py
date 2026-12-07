@@ -60,8 +60,8 @@ class AiAgentTests(unittest.TestCase):
         self.assertIn("&& herdr; exec zsh", args[3])
         self.assertNotIn("herdr-workspace", args[3])
 
-    def test_claude_e_opencode_continuam(self):
-        for agent in ("claude", "opencode"):
+    def test_claude_continua(self):
+        for agent in ("claude",):
             with self.subTest(agent=agent):
                 self.log.unlink(missing_ok=True)
                 result = self.run_agent(agent)
@@ -72,4 +72,4 @@ class AiAgentTests(unittest.TestCase):
         result = self.run_agent("nope")
 
         self.assertEqual(result.returncode, 2)
-        self.assertIn("uso: ai-agent claude|opencode|herdr", result.stderr)
+        self.assertIn("uso: ai-agent claude|herdr", result.stderr)

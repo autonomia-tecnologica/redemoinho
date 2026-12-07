@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Abre Claude, OpenCode ou o Herdr numa janela Ghostty dentro do checkout
+# Abre Claude ou o Herdr numa janela Ghostty dentro do checkout
 # ~/Repos/redemoinho (a pasta primária do ambiente).
 #
-# Uso: ai-agent claude|opencode|herdr
+# Uso: ai-agent claude|herdr
 #
 # Os ícones do centro da Waybar chamam este script. O `cd` é explícito porque o
 # Ghostty herda o cwd da janela focada quando já existe uma instância aberta,
@@ -11,8 +11,8 @@ set -eu
 
 agent="${1:-}"
 case "$agent" in
-    claude|opencode|herdr) ;;
-    *) echo "uso: ai-agent claude|opencode|herdr" >&2; exit 2 ;;
+    claude|herdr) ;;
+    *) echo "uso: ai-agent claude|herdr" >&2; exit 2 ;;
 esac
 
 workspace="$HOME/Repos/redemoinho"
@@ -22,6 +22,6 @@ if [[ ! -d $workspace ]]; then
 fi
 
 # `exec zsh` no fim mantém a janela viva (no diretório certo) depois que o
-# agente sai; `-i` carrega o .zshrc, que põe claude/opencode no PATH.
+# agente sai; `-i` carrega o .zshrc, que põe claude no PATH.
 command="cd $(printf '%q' "$workspace") && $agent; exec zsh"
 exec ghostty -e zsh -ic "$command"

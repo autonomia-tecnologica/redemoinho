@@ -19,11 +19,9 @@ from theme.android import android_colors, luna_java  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
 DIST_ANDROID = ROOT / "brand/dist/android"
-APPS_MAIN = ROOT / "apps/apps/android/src/apps/launcher/MainActivity.java"
-ALERTS_MAIN = ROOT / "apps/alertas/android/src/stream/redemoinho/alerts/MainActivity.java"
-APPS_SRC = ROOT / "apps/apps/android/src"
-ALERTS_SRC = ROOT / "apps/alertas/android/src"
-APP_BUILDS = (ROOT / "apps/apps/build.py", ROOT / "apps/alertas/build.py")
+PANEL_MAIN = ROOT / "apps/panel/android/src/stream/redemoinho/panel/MainActivity.java"
+PANEL_SRC = ROOT / "apps/panel/android/src"
+APP_BUILDS = (ROOT / "apps/panel/build.py",)
 CSS = ROOT / "hosts/vps/host/apps/static/app.css"
 CSS_TEXT = CSS.read_text(encoding="utf-8")
 APP_JS = ROOT / "hosts/vps/host/apps/static/app.js"
@@ -215,12 +213,12 @@ class AndroidArtifactTests(unittest.TestCase):
 
 
 class SharedAndroidThemeTests(unittest.TestCase):
-    """Os dois APKs consomem o artefato; nenhum repete cor, tamanho, espaço ou raio."""
+    """O APK do painel consome o artefato; não repete cor, tamanho, espaço ou raio."""
 
     def _sources(self):
-        return sorted(APPS_SRC.rglob("*.java")) + sorted(ALERTS_SRC.rglob("*.java"))
+        return sorted(PANEL_SRC.rglob("*.java"))
 
-    def test_both_builds_copy_the_generated_artifact(self):
+    def test_the_build_copies_the_generated_artifact(self):
         helper = (ROOT / "apps/shared/android_theme.py").read_text(encoding="utf-8")
         self.assertIn("brand/theme/make_theme.py", helper)
         self.assertIn("Luna.java", helper)
@@ -230,25 +228,19 @@ class SharedAndroidThemeTests(unittest.TestCase):
                 self.assertIn("from android_theme import copy as copy_theme", text)
                 self.assertIn("copy_theme(res, src)", text)
 
-    def test_both_apps_use_luna_and_the_alertas_theme_java_is_gone(self):
+    def test_the_app_uses_luna_and_carries_no_theme_class(self):
         self.assertIn("import stream.redemoinho.luna.Luna;",
-                      APPS_MAIN.read_text(encoding="utf-8"))
-        self.assertIn("Luna.offlineStyle()", APPS_MAIN.read_text(encoding="utf-8"))
-        self.assertIn("Luna.PALETTE", APPS_MAIN.read_text(encoding="utf-8"))
-        self.assertIn("import stream.redemoinho.luna.Luna;",
-                      ALERTS_MAIN.read_text(encoding="utf-8"))
-        self.assertIn("Luna.PALETTE", ALERTS_MAIN.read_text(encoding="utf-8"))
-        self.assertFalse(
-            (ROOT / "apps/alertas/android/src/stream/redemoinho/alerts/Theme.java").exists()
-        )
-        for source in (APPS_SRC, ALERTS_SRC):
-            for path in source.rglob("*.java"):
-                with self.subTest(path=path.name):
-                    text = path.read_text(encoding="utf-8")
-                    self.assertNotRegex(text, r"\bTheme\.")
-                    self.assertNotIn("Luna.isDark", text)
-                    self.assertNotIn("Luna.of(", text)
-                    self.assertNotRegex(text, r"\bLIGHT\b")
+                      PANEL_MAIN.read_text(encoding="utf-8"))
+        self.assertIn("Luna.PALETTE", PANEL_MAIN.read_text(encoding="utf-8"))
+        web = (PANEL_SRC / "stream/redemoinho/panel/WebTab.java").read_text(encoding="utf-8")
+        self.assertIn("Luna.offlineStyle()", web)
+        for path in self._sources():
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"\bTheme\.")
+                self.assertNotIn("Luna.isDark", text)
+                self.assertNotIn("Luna.of(", text)
+                self.assertNotRegex(text, r"\bLIGHT\b")
 
     def test_android_artifact_and_apps_are_dark_only(self):
         helper = (ROOT / "apps/shared/android_theme.py").read_text(encoding="utf-8")
@@ -257,16 +249,13 @@ class SharedAndroidThemeTests(unittest.TestCase):
             text = build.read_text(encoding="utf-8")
             with self.subTest(build=build.name):
                 self.assertNotIn("values-night", text)
-        for path in (
-            ROOT / "apps/apps/android/res/values/styles.xml",
-            ROOT / "apps/alertas/android/res/values/styles.xml",
-        ):
+        for path in (ROOT / "apps/panel/android/res/values/styles.xml",):
             with self.subTest(style=path.parent.parent.name):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn("DayNight", text)
                 self.assertIn("@android:style/Theme.DeviceDefault.NoActionBar", text)
 
-    def test_no_color_or_design_value_is_fixed_in_the_apps(self):
+    def test_no_color_or_design_value_is_fixed_in_the_app(self):
         for path in self._sources():
             text = path.read_text(encoding="utf-8")
             with self.subTest(path=path.name):
@@ -275,20 +264,18 @@ class SharedAndroidThemeTests(unittest.TestCase):
                 self.assertNotRegex(text, FIXED_TEXT_SIZE)
                 self.assertNotRegex(text, FIXED_RADIUS)
 
-    def test_apps_use_the_generated_background_resource(self):
-        styles = ROOT / "apps/apps/android/res/values/styles.xml"
+    def test_app_uses_the_generated_background_resource(self):
+        styles = ROOT / "apps/panel/android/res/values/styles.xml"
         self.assertIn("@color/luna_bg", styles.read_text(encoding="utf-8"))
-        self.assertFalse((ROOT / "apps/apps/android/res/values/colors.xml").exists())
-        self.assertFalse((ROOT / "apps/apps/android/res/values-night/colors.xml").exists())
-        alerts_styles = ROOT / "apps/alertas/android/res/values/styles.xml"
-        self.assertIn("@color/luna_bg", alerts_styles.read_text(encoding="utf-8"))
+        self.assertFalse((ROOT / "apps/panel/android/res/values/colors.xml").exists())
+        self.assertFalse((ROOT / "apps/panel/android/res/values-night/colors.xml").exists())
 
 
 class PlatformFontTests(unittest.TestCase):
     """Item 229: Linux mono, Android Google Sans nas três portas."""
 
     def test_apps_offline_page_uses_google_sans_from_luna(self):
-        text = APPS_MAIN.read_text(encoding="utf-8")
+        text = (PANEL_SRC / "stream/redemoinho/panel/WebTab.java").read_text(encoding="utf-8")
         self.assertIn("Luna.offlineStyle()", text)
         self.assertNotIn("system-ui", text)
         self.assertIn('CSS_FAMILY = "\\"Google Sans\\", Roboto, sans-serif"', luna_java(TOKENS))

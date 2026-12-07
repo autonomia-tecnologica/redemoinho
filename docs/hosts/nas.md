@@ -8,7 +8,7 @@ Varredura de leitura feita (`/etc/systemd/system`, `~nas/.config/systemd/user`, 
 `/etc/docker`, `/etc/sudoers.d`, cron, `/etc/modprobe.d`, `/etc/sysctl.d`, fstab, crypttab, containers). Nada foi
 instalado nem alterado no NAS.
 
-Os arquivos marcados como **espelho** estão em `hosts/nas/` ou no repo, e o `test-espelho.sh` compara cada um com o
+Os arquivos marcados como **espelho** estão em `hosts/nas/` ou no repo, e o `test-mirror.sh` compara cada um com o
 NAS. Segredo não é espelhado: aparece só como caminho.
 
 ## Deploy por Ansible (padrão; `deploy.py` é o legado)
@@ -63,7 +63,7 @@ ansible-playbook -i inventory.yml ../../../../ansible/playbooks/nas.yml -K --tag
 - Relatório `--json`/`--plan --offline` e o rótulo IGUAL/DIFERE: o Ansible dá `--check --diff` e o resumo
   `changed=`, sem saída JSON própria.
 - Conferência de dono/modo de arquivos já instalados e de `docker compose ps` por stack: o Ansible confere
-  conteúdo e modo ao copiar, mas não tem um relatório separado; o `test-espelho.sh` segue sendo o espelho.
+  conteúdo e modo ao copiar, mas não tem um relatório separado; o `test-mirror.sh` segue sendo o espelho.
 - `repos[].local` (clone no desktop) e a checagem de fonte da instância no desktop antes de falar com o NAS: o
   role só olha o clone do host.
 - Pacotes `optional`: o role não instala os opcionais (o `deploy.py` só os reportava).
@@ -77,7 +77,7 @@ válido; a seção abaixo descreve o legado.
 O deploy do NAS é declarativo: o manifesto real, `instance/hosts/nas/deploy.yaml` (o público traz só o
 modelo `hosts/nas/deploy.example.yaml`, com placeholders), diz os repos (caminho no NAS e remote), as
 units, os drop-ins, os symlinks e os stacks Compose; `hosts/nas/deploy.py` aplica. Roda no desktop e
-fala com o NAS por `ssh nas` (como o `test-espelho.sh`).
+fala com o NAS por `ssh nas` (como o `test-mirror.sh`).
 
 ```sh
 python3 hosts/nas/deploy.py --check        # só lê; sai 1 se houver drift (padrão)
@@ -125,7 +125,7 @@ comando por linha, na raiz do checkout no desktop:
 4. Conferir o que muda: `python3 hosts/nas/deploy.py --plan`.
 5. Aplicar: `python3 hosts/nas/deploy.py --apply`. Instala o drop-in `requires-media.conf` (sem reiniciar o Docker; vale no próximo start), `~nas/.config/media/site.env` e `~nas/.config/watch-vps/site.env` (0600), e os links das units `subtitle-fix-worker.{service,timer}` para o clone.
 6. Subtitle-fix (decisão da pessoa; o apply não liga o timer): `systemctl --user enable --now subtitle-fix-worker.timer`, rodado como `nas` no NAS.
-7. Conferência do espelho: `NAS_MEDIA_ROOT=<caminho-do-disco> bash hosts/nas/test-espelho.sh`.
+7. Conferência do espelho: `NAS_MEDIA_ROOT=<caminho-do-disco> bash hosts/nas/test-mirror.sh`.
 8. Conferência final: `python3 hosts/nas/deploy.py --check` (sai 0 quando não há diferença).
 
 Sem `instance/hosts/nas/deploy.yaml`, `deploy.py` para com `deploy: falta o manifesto real ...` e não fala com o NAS;
@@ -136,8 +136,8 @@ Sem `instance/hosts/nas/deploy.yaml`, `deploy.py` para com `deploy: falta o mani
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
 | `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `hosts/nas/etc/docker/daemon.json` | `sudo install -m 0644 hosts/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
-| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel) | `instance/hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f instance/hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root instance/hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-espelho.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo...`) | sim |
-| `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`) | `hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
+| `/etc/sudoers.d/nas` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel) | `instance/hosts/nas/etc/sudoers.d/nas` | antes, dar senha ao `nas` (`sudo passwd nas`; sem senha o sudo interativo não funciona); `sudo visudo -c -f instance/hosts/nas/etc/sudoers.d/nas`; `sudo install -m 0440 -o root -g root instance/hosts/nas/etc/sudoers.d/nas /etc/sudoers.d/nas`; `sudo visudo -c`. O `deploy.py` e o `test-mirror.sh` autenticam uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo...`) | sim |
+| `/etc/ssh/sshd_config.d/10-no-password.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`) | `hosts/nas/etc/ssh/sshd_config.d/10-no-password.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/ssh/sshd_config.d/10-no-password.conf /etc/ssh/sshd_config.d/10-no-password.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
 | `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker) | `hosts/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root hosts/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~nas/nftables.conf.debian-orig` | sim |
 | `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS) | `services/cups/etc/cups/cupsd.conf` | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala conf e fila) | sim |
 | `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7) | `services/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
@@ -408,7 +408,7 @@ Regras de implantação:
 | `~nas/.config/systemd/user/caddy-sync.service` (link) | `hosts/desktop/systemd/caddy-sync.service` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.service` | sim |
 | `~nas/.config/systemd/user/caddy-sync.timer` (link) | `hosts/desktop/systemd/caddy-sync.timer` | `systemctl --user link /srv/redemoinho/hosts/desktop/systemd/caddy-sync.timer`; `systemctl --user enable --now caddy-sync.timer` | sim |
 | `~nas/.config/systemd/user/caddy-sync.service.d/nas.conf` | `hosts/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 hosts/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
-| `~nas/.config/systemd/user/uptime-kuma-vigia.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/uptime-kuma/systemd/uptime-kuma-vigia.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-vigia.timer` (só depois dos monitores Push existirem) | sim |
+| `~nas/.config/systemd/user/uptime-kuma-watchdog.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/uptime-kuma/systemd/uptime-kuma-watchdog.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-watchdog.timer` (só depois dos monitores Push existirem) | sim |
 
 ## Remote git do redemoinho
 
@@ -439,7 +439,7 @@ Autenticação:
 ### Preparação e aplicação
 
 Esta fatia é preparatória: muda `hosts/nas/deploy.yaml`, o `deploy.py`, os scripts de chave e migração,
-o `test-espelho.sh` e esta documentação. Nada no NAS é tocado por ela; o deploy antigo continua igual
+o `test-mirror.sh` e esta documentação. Nada no NAS é tocado por ela; o deploy antigo continua igual
 até a aplicação. A ordem abaixo assume que o `main` público já recebeu o snapshot sanitizado e contém este commit.
 
 A aplicação no NAS depende disto: o `main` público precisa estar atualizado com o histórico
@@ -463,7 +463,7 @@ No desktop, migrar o clone e aplicar:
 ssh nas 'bash -s' < hosts/nas/bin/migrate-public-remote.sh
 python3 hosts/nas/deploy.py --apply
 ssh nas git -C /srv/redemoinho remote -v
-bash hosts/nas/test-espelho.sh
+bash hosts/nas/test-mirror.sh
 ```
 
 O `migrate-public-remote.sh` roda uma vez: exige o clone limpo e no `main`, confere a deploy key,
@@ -479,7 +479,7 @@ commit antigo e produção não cai; para voltar ao caminho antigo enquanto o ba
 ssh nas 'git -C /srv/redemoinho remote set-url origin ~/Apps/git/redemoinho.git && git -C /srv/redemoinho config --unset core.sshCommand'
 ```
 
-Só depois de `remote -v` e `test-espelho.sh` limpos, o bare antigo pode ser arquivado (decisão do
+Só depois de `remote -v` e `test-mirror.sh` limpos, o bare antigo pode ser arquivado (decisão do
 <usuario>; ele contém dado pessoal e o backup em B2 segue a política do `services/backup`):
 
 ```sh
@@ -540,7 +540,7 @@ Da raiz do repo no desktop, com os dois caminhos reais no lugar dos placeholders
 ssh nas 'bash -s -- <download_root> <media_root>' < hosts/nas/bin/hardlink-check.sh
 ```
 
-O `hardlink-check.sh` não é instalado no NAS nem entra no `test-espelho.sh`: vai por `bash -s`, sem
+O `hardlink-check.sh` não é instalado no NAS nem entra no `test-mirror.sh`: vai por `bash -s`, sem
 root e sem arquivo novo no servidor.
 
 O script cria `.hardlink-probe.<pid>` na raiz de download, faz o hardlink na raiz de mídia, imprime
@@ -585,7 +585,7 @@ este procedimento.
 
 Validação sem NAS: `bash hosts/nas/tests/test_hardlink.sh` (cria dois nomes em `$HOME/.cache`,
 confere `stat -c '%i %h'` e o texto desta seção) e `make test-hosts/nas`. No NAS, depois do probe:
-`bash hosts/nas/test-espelho.sh`.
+`bash hosts/nas/test-mirror.sh`.
 
 ## Impressora (CUPS)
 
@@ -657,10 +657,10 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/hosts/desktop/se
 ## Teste de espelho (legado)
 
 O caminho principal agora é `python3 hosts/nas/deploy.py --check`, que cobre repos, units,
-drop-ins, symlinks e stacks. O `test-espelho.sh` continua como conferência histórica dos pares
+drop-ins, symlinks e stacks. O `test-mirror.sh` continua como conferência histórica dos pares
 instalados fora do manifesto.
 
-`bash hosts/nas/test-espelho.sh` (da raiz do repo). Compara os pares (NAS × repo) por `ssh nas` +
+`bash hosts/nas/test-mirror.sh` (da raiz do repo). Compara os pares (NAS × repo) por `ssh nas` +
 `sudo cat` + `cmp` e confere o clone: commit, limpeza, `origin` no repo público e `core.sshCommand` da
 deploy key. Só imprime caminhos e veredito. Sai com 1 se algo difere.
 

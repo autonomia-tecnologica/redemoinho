@@ -19,9 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "waydroid-apk.sh"
 PACKAGES = {
-    "apps": "stream.redemoinho.apps",
-    "alertas": "stream.redemoinho.alerts",
-    "painel": "stream.redemoinho.painel",
+    "painel": "stream.redemoinho.panel",
 }
 
 
@@ -52,9 +50,7 @@ elif args[:2] == ["app", "install"]:
 elif args[:1] == ["app"] and args[1:2] == ["list"]:
     record("app list")
     for package in (
-        "stream.redemoinho.apps",
-        "stream.redemoinho.alertas",
-        "stream.redemoinho.painel",
+        "stream.redemoinho.panel",
     ):
         print(package)
 elif args[:2] == ["app", "launch"]:
@@ -71,9 +67,7 @@ import pathlib
 import sys
 
 packages = {
-    "apps.apk": "stream.redemoinho.apps",
-    "alertas.apk": "stream.redemoinho.alerts",
-    "painel.apk": "stream.redemoinho.painel",
+    "painel.apk": "stream.redemoinho.panel",
 }
 args = sys.argv[1:]
 log = pathlib.Path(os.environ["FAKE_STATE"]) / "aapt2.log"
@@ -98,7 +92,7 @@ class WaydroidApkTest(unittest.TestCase):
         self.state.mkdir()
         self.apk_dir = self.root / "apps"
         self.apk_dir.mkdir()
-        for name in ("apps.apk", "alertas.apk", "painel.apk"):
+        for name in ("painel.apk",):
             (self.apk_dir / name).touch()
         self._write_tool("waydroid", FAKE_WAYDROID)
         self._write_tool("aapt2", FAKE_AAPT2)
@@ -150,13 +144,13 @@ class WaydroidApkTest(unittest.TestCase):
         self.assertIn("waydroid", result.stderr.lower())
 
     def test_stopped_session_is_started(self):
-        result = self._run("install", "--apk", str(self.apk_dir / "apps.apk"))
+        result = self._run("install", "--apk", str(self.apk_dir / "painel.apk"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         calls = self._calls()
         self.assertIn("session start", calls)
-        self.assertIn(f"app install {self.apk_dir / 'apps.apk'}", calls)
+        self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", calls)
         start = calls.index("session start")
-        install = calls.index(f"app install {self.apk_dir / 'apps.apk'}")
+        install = calls.index(f"app install {self.apk_dir / 'painel.apk'}")
         self.assertLess(start, install)
         self.assertEqual((self.state / "session").read_text(encoding="utf-8").strip(), "RUNNING")
 
@@ -164,7 +158,7 @@ class WaydroidApkTest(unittest.TestCase):
         self._set_state("RUNNING")
         result = self._run("install", "--apk", str(self.apk_dir / "painel.apk"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("stream.redemoinho.painel", result.stdout)
+        self.assertIn("stream.redemoinho.panel", result.stdout)
         self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", self._calls())
 
     def test_install_all(self):
@@ -172,51 +166,47 @@ class WaydroidApkTest(unittest.TestCase):
         result = self._run("install", "--all")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         installed = [line for line in self._calls() if line.startswith("app install ")]
-        self.assertEqual(len(installed), 3, installed)
+        self.assertEqual(len(installed), 1, installed)
         for slug in PACKAGES:
-            self.assertIn(f"app install {self.apk_dir / (slug + '.apk')}", installed)
+            self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", installed)
 
     def test_launch_by_slug(self):
         self._set_state("RUNNING")
-        result = self._run("launch", "alertas")
+        result = self._run("launch", "painel")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("app launch stream.redemoinho.alerts", self._calls())
+        self.assertIn("app launch stream.redemoinho.panel", self._calls())
 
     def test_list(self):
         self._set_state("RUNNING")
         result = self._run("list")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("app list", self._calls())
-        self.assertIn("stream.redemoinho.painel", result.stdout)
+        self.assertIn("stream.redemoinho.panel", result.stdout)
 
     def test_install_falls_back_to_packages_json_without_aapt2(self):
         self._set_state("RUNNING")
         result = self._run(
-            "install", "--apk", str(self.apk_dir / "alertas.apk"),
+            "install", "--apk", str(self.apk_dir / "painel.apk"),
             aapt2=str(self.root / "sem-aapt2"),
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("stream.redemoinho.alerts", result.stdout)
+        self.assertIn("stream.redemoinho.panel", result.stdout)
 
     def test_command_test_installs_and_launches_all(self):
         self._set_state("RUNNING")
         result = self._run("test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         calls = self._calls()
-        self.assertEqual(len([c for c in calls if c.startswith("app install ")]), 3, calls)
-        self.assertEqual(len([c for c in calls if c.startswith("app launch ")]), 3, calls)
+        self.assertEqual(len([c for c in calls if c.startswith("app install ")]), 1, calls)
+        self.assertEqual(len([c for c in calls if c.startswith("app launch ")]), 1, calls)
 
     def test_packages_json_matches_real_manifests(self):
         data = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
         repo = ROOT.parents[1]
         manifest = re.compile(r'package="([^"]+)"')
-        for slug in ("alertas", "painel"):
-            path = repo / "apps" / slug / "android" / "AndroidManifest.xml"
-            text = path.read_text(encoding="utf-8")
-            self.assertEqual(data[slug], manifest.search(text).group(1))
-        # apps.apk nasce com package="apps.launcher" e o build troca pelo package_id do config.
-        config = json.loads((repo / "apps" / "apps" / "config.example.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["apps"], config["package_id"])
+        path = repo / "apps" / "panel" / "android" / "AndroidManifest.xml"
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(data["painel"], manifest.search(text).group(1))
 
 
 if __name__ == "__main__":

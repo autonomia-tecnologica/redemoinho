@@ -30,7 +30,7 @@ def read_rules():
 
 def rule_files():
     docs = REPO / "docs" / "tools" / "redemoinho-cli"
-    files = [HARNESS / "HARNESS.md", HARNESS / "harness.md",
+    files = [HARNESS / "HARNESS.md", HARNESS / "README.md",
              HARNESS / "ORIGEM.md", docs / "redemoinho-cli.md", docs / "SECURITY.md",
              ROOT / "redemoinho"]
     files.extend(sorted((HARNESS / "regras").glob("*.md")))

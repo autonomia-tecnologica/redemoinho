@@ -72,7 +72,7 @@ sources:
     description: SSH sem senha no NAS e o travamento do SSH na tailnet
     status: defined
     paths:
-      - hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf
+      - hosts/nas/etc/ssh/sshd_config.d/10-no-password.conf
       - ansible/roles/ssh_lock/defaults/main.yml
   - id: sudoers
     description: regras de sudo estreitas (NAS e VPS)
@@ -86,7 +86,7 @@ sources:
     status: defined
     paths:
       - hosts/vps/host/compose.yaml
-      - hosts/vps/host/painel/compose.yaml
+      - hosts/vps/host/panel/compose.yaml
       - services/*/compose.yaml
       - hosts/nas/etc/docker/daemon.json
   - id: systemd-units
@@ -125,7 +125,7 @@ sources:
     description: manifesto do app do painel (permissões, rede, exportação de componentes)
     status: defined
     paths:
-      - apps/painel/android/AndroidManifest.xml
+      - apps/panel/android/AndroidManifest.xml
   - id: supply-chain
     description: dependências declaradas e a CI (pacotes, pacote bruto do ATT&CK, workflow)
     status: defined

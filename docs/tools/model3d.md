@@ -2,8 +2,8 @@
 
 A pessoa passa as medidas; a IA escreve o modelo em Python (build123d), exporta um GLB e a pessoa abre
 com `redemoinho 3d <arquivo.glb>`. O visualizador sobe em `127.0.0.1`, abre o navegador padrão e
-recarrega sozinho quando o arquivo muda: a IA regenera, a pessoa vê. Contrato e exceção da CLI: [`ARCH.md`](redemoinho-cli/ARCH.md)
-(visualizador 3D) e a decisão no [`ARCH.md`](../../ARCH.md) da raiz.
+recarrega sozinho quando o arquivo muda: a IA regenera, a pessoa vê. Contrato e exceção da CLI: [`ARCH.md`](redemoinho-cli/redemoinho-cli.md)
+(visualizador 3D) e a decisão no [`architecture.md`](../architecture.md) da raiz.
 
 ## O que a pessoa vê
 

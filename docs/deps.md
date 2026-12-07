@@ -1,7 +1,7 @@
 # deps
 
 Dependências do núcleo, por assunto. Código externo é bem-vindo em qualquer linguagem e contexto, mas
-só entra com a aprovação do dono (decisão no [`ARCH.md`](../ARCH.md)): a sessão propõe o pacote, com a
+só entra com a aprovação do dono (decisão no [`ARCH.md`](architecture.md)): a sessão propõe o pacote, com a
 finalidade, a licença, a procedência e a alternativa sem ele, e só o declara aqui depois da resposta.
 Cada pacote tem, na linha de cima, um comentário com a finalidade (para que serve aqui); o freio é
 `tests/test_development.py`.

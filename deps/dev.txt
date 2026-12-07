@@ -15,3 +15,6 @@ ruff
 mypy
 # Lint dos scripts shell.
 shellcheck
+# Dicionário inglês usado pelo teste de ortografia dos nomes Markdown.
+aspell
+aspell-en

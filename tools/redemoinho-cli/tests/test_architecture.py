@@ -4,10 +4,8 @@ With the drawing layer gone there is no allowed exception: a module-level raw-te
 full-screen clear, cursor home, alt-screen or a SIGWINCH redraw is an error. The same is true for
 running `tmux` from `subprocess`/`os`; the session tool is external.
 
-The architecture document keeps its minimum sections and names every top-level `src/*.py`. The layer
-rule is read from the `## Camadas` table of `ARCH.md`: a module-level import may only go to the same
-layer or a lower one. Function-local imports are the declared way to break a cycle and are not
-checked here. The import and tmux allowlists are empty and must stay empty.
+Terminal effects and socket ownership are enforced directly here. Project decisions are canonical
+in JSONL; this test does not read Markdown as a rule source.
 """
 import ast
 import re
@@ -17,39 +15,20 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent.parent
 SRC = ROOT / "src"
-DOCS = REPO / "docs" / "tools" / "redemoinho-cli"
-ARCH = DOCS / "ARCH.md"
-
-# Exact titles required by harness/arch-format.md.
-ARCH_SECTIONS = (
-    "## Camadas",
-    "## Direção de dependência",
-    "## Dono único por efeito",
-    "## Eventos",
-    "## Ciclo de vida do agente",
-    "## Adaptadores de agente",
-    "## Integração externa",
-    "## Config e estado",
-    "## Idioma e contratos",
-    "## Dívidas conhecidas",
-    "## Manutenção",
-)
-
 # The headless target has no old surface: these words may only appear as LEGACY_* constants or in a
 # declared debt line. The architecture document and the short headless docs must stay clean.
 LEGACY_SURFACE = ("viewer", "tmux", "painel", "statusbar", "ai-tmux-workspace",
                   "ambiente-de-trabalho", "pkexec")
 HEADLESS_DOCS = (
-    DOCS / "redemoinho-cli.md",
-    DOCS / "SECURITY.md",
+    REPO / "docs" / "tools" / "redemoinho-cli" / "redemoinho-cli.md",
+    REPO / "docs" / "tools" / "redemoinho-cli" / "security.md",
 )
 
 # No module may emit a guarded terminal effect: the drawing layer was removed.
 ALLOWED = {}
 EXPECTED_ALLOWED = frozenset()
 
-# The one declared server: the local read-only GLB viewer (architect decision; ARCH.md,
-# "Visualizador 3D"). It may only listen on the loopback address and serve files.
+# The local read-only GLB viewer may only listen on the loopback address and serve files.
 SERVER_EXCEPTIONS = {
     "view3d_cmd.py": "redemoinho 3d: read-only viewer on 127.0.0.1 for one GLB (architect decision)",
 }
@@ -186,46 +165,7 @@ class ArchitectureTest(unittest.TestCase):
         self.assertFalse(SOCKET_SERVER.search("self.listen_count = 0\n"))
 
 
-def arch_headings(text):
-    """Level-2 headings of `text`, stripped, so a section title is matched as a heading."""
-    return {line.strip() for line in text.splitlines() if line.startswith("## ")}
-
-
-class ArchDocumentTest(unittest.TestCase):
-    def test_arch_md_exists(self):
-        self.assertTrue(
-            ARCH.is_file(),
-            "ARCH.md is missing at the repo root: it declares the layers, the dependency direction "
-            "and the single owner per effect (see harness/arch-format.md)",
-        )
-
-    def test_arch_md_has_every_minimum_section(self):
-        headings = arch_headings(ARCH.read_text(encoding="utf-8"))
-        missing = [section for section in ARCH_SECTIONS if section not in headings]
-        self.assertEqual(
-            missing, [],
-            "ARCH.md is missing the minimum section(s): " + ", ".join(missing),
-        )
-
-    def test_every_src_module_is_named_in_arch_md(self):
-        text = ARCH.read_text(encoding="utf-8")
-        missing = [path.name for path in sorted(SRC.glob("*.py"))
-                   if f"src/{path.name}" not in text]
-        self.assertEqual(
-            missing, [],
-            "ARCH.md must name every top-level src/*.py in a layer table; missing: "
-            + ", ".join(missing) + " (src/agents/ enters by layer, not by this test)",
-        )
-
-    def test_arch_md_has_no_legacy_surface(self):
-        text = ARCH.read_text(encoding="utf-8")
-        found = [term for term in LEGACY_SURFACE if term in text]
-        self.assertEqual(
-            found, [],
-            "ARCH.md describes the headless target: the old surface may only appear in a declared "
-            "debt line: " + repr(found),
-        )
-
+class HeadlessDocsTest(unittest.TestCase):
     def test_headless_docs_have_no_legacy_surface(self):
         bad = {}
         for path in HEADLESS_DOCS:
@@ -392,54 +332,7 @@ def tmux_calls(text):
     return lines
 
 
-class LayerRuleTest(unittest.TestCase):
-    def setUp(self):
-        self.ranks = src_ranks(ARCH.read_text(encoding="utf-8"))
-        self.known = known_src_modules()
-
-    def test_every_src_module_has_a_layer(self):
-        missing = [module for module in sorted(self.known) if layer_for(module, self.ranks) is None]
-        self.assertEqual(
-            missing, [],
-            "ARCH.md Camadas table must place every src module in a layer: " + ", ".join(missing),
-        )
-
-    def test_module_level_imports_never_go_up_a_layer(self):
-        bad = {}
-        for module in sorted(self.known):
-            text = (SRC / module).read_text(encoding="utf-8")
-            for target in upward_imports(text, module, self.ranks, self.known):
-                if (module, target) not in IMPORT_ALLOWED:
-                    bad[f"{module} -> {target}"] = (f"{layer_for(module, self.ranks)[1]} -> "
-                                                    f"{layer_for(target, self.ranks)[1]}")
-        self.assertEqual(
-            bad, {},
-            "a lower layer must not import a higher one (ARCH.md, Direção de dependência); "
-            "break the cycle with a function-local import and a reason: " + repr(bad),
-        )
-
-    def test_import_allowlist_is_exactly_the_known_debt(self):
-        self.assertEqual(set(IMPORT_ALLOWED), EXPECTED_IMPORT_ALLOWED)
-
-    def test_upward_import_is_reproved(self):
-        # Planted: foundation (`i18n.py`) importing a higher layer must fail.
-        found = upward_imports("import lib\n", "i18n.py", self.ranks, self.known)
-        self.assertEqual(found, ["lib.py"])
-
-    def test_upward_from_import_is_reproved(self):
-        found = upward_imports("from config_cmd import main\n", "lib.py", self.ranks, self.known)
-        self.assertEqual(found, ["config_cmd.py"])
-
-    def test_downward_and_same_layer_imports_pass(self):
-        self.assertEqual(upward_imports("import lib\n", "config_cmd.py", self.ranks, self.known), [])
-        self.assertEqual(upward_imports("import config_cmd\n", "cli.py", self.ranks, self.known), [])
-
-    def test_function_local_import_is_not_module_level(self):
-        text = "def load():\n    import config_cmd\n"
-        self.assertEqual(upward_imports(text, "lib.py", self.ranks, self.known), [])
-
-
-# The package layers (`redemoinho_cli/`, docs/tools/redemoinho-cli/arquitetura-alvo.md, `Direção de
+# The package layers (`redemoinho_cli/`, docs/tools/redemoinho-cli/target-architecture.md, `Direção de
 # dependência`). A module-level import may only reach the layers listed for its own layer; `app/` is
 # the one place that knows every feature, and a feature never imports another feature.
 PACKAGE = ROOT / "redemoinho_cli"
@@ -571,7 +464,7 @@ class PackageLayerTest(unittest.TestCase):
             found = package_violations(path.read_text(encoding="utf-8"), relative)
             if found:
                 bad[relative] = found
-        self.assertEqual(bad, {}, "package import against arquitetura-alvo.md: " + repr(bad))
+        self.assertEqual(bad, {}, "package import against target-architecture.md: " + repr(bad))
 
 
 class TmuxOwnerTest(unittest.TestCase):

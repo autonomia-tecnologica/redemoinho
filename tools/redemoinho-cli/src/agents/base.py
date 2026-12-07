@@ -9,7 +9,6 @@ resume and mode.
 """
 PROTOCOL = "harness/1"
 HARNESS_CLAUDE = "claude"
-HARNESS_OPENCODE = "opencode"
 METHODS = ("prepare", "launch")
 
 

@@ -247,7 +247,7 @@ class DiffTest(SessionFixture):
 
 class ExampleTest(unittest.TestCase):
     def test_the_harness_example_is_a_valid_queue_with_every_kind(self):
-        data = json.loads((REPO / "docs" / "harness" / "sessao.example.json").read_text(encoding="utf-8"))
+        data = json.loads((REPO / "docs" / "harness" / "session.example.json").read_text(encoding="utf-8"))
         spec = core.parse(data)
         self.assertEqual(data["schema"], 3)
         self.assertEqual({q["kind"] for q in spec["queue"]}, {"decision", "command", "review"})

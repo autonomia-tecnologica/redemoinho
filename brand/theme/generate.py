@@ -28,7 +28,6 @@ from .gtk import gtk_css, gtk_settings
 from .herdr import herdr_theme
 from .kde import kde_colors
 from .nwg_menu import nwg_menu_style
-from .opencode import opencode_theme
 from .preview import preview_html
 from .qt import qt6ct_colors, qt6ct_config
 from .rofi import rofi_theme
@@ -63,7 +62,6 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "yazi/theme.toml": yazi_theme(tokens),
         "dunst/dunstrc": dunst_theme(tokens),
         "herdr/redemoinho.toml": herdr_theme(tokens),
-        "opencode/redemoinho.json": opencode_theme(tokens),
         "claude/redemoinho.json": claude_theme(tokens),
         "web/tokens.css": web_tokens(tokens),
         "android/values/colors.xml": android_colors(tokens),

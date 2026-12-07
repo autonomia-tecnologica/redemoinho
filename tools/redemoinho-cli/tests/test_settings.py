@@ -34,7 +34,7 @@ itens:
 
   - id: F07
     regra: "Read the harness before writing"
-    texto: regras/agents.md
+    texto: rules/agents.md
     tipo: lembrete
     alvo: "Write|Edit|NotebookEdit"
 """
@@ -254,10 +254,8 @@ class SettingsTest(unittest.TestCase):
                          ["claude", "deepseek", "beta"])
         self.assertEqual(self.run_lib("default-profile").stdout.strip(), "deepseek")
 
-    def test_agent_harness_reports_a_named_profile_harness(self):
-        self.configure({"agent": "claude", "profiles": {
-            "claude": "claude", "oc": {"harness": "opencode", "command": "opencode"}}})
-        self.assertEqual(self.run_lib("agent-harness", "oc").stdout.strip(), "opencode")
+    def test_agent_harness_reports_claude_for_every_profile(self):
+        self.configure({"agent": "claude", "profiles": {"claude": "claude"}})
         self.assertEqual(self.run_lib("agent-harness", "claude").stdout.strip(), "claude")
 
     # --- manage (item 93) -------------------------------------------------------------------
@@ -293,65 +291,6 @@ class SettingsTest(unittest.TestCase):
         self.assertNotIn("bypassPermissions", text)
         self.assertNotIn("ANTHROPIC_AUTH_TOKEN", text)
 
-    def test_opencode_deepseek_profile_keeps_no_claude_flag(self):
-        self.configure({"manage": True, "agent": "opencode-deepseek", "profiles": {
-            "opencode-deepseek": {"harness": "opencode", "command": "opencode",
-                                  "config": "~/.config/ai-workspace/opencode-deepseek.json",
-                                  "model": "deepseek/deepseek-flash"}}})
-        proc = self.run_launch()
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        out = proc.stdout.strip()
-        self.assertEqual(out, "env OPENCODE_CONFIG=" +
-                         str(self.state / "settings" / "opencode-opencode-deepseek.json") +
-                         " opencode --standalone")
-        for flag in ("--settings", "--permission-mode", "--continue", "ENABLE_TOOL_SEARCH"):
-            self.assertNotIn(flag, out)
-        ensured = self.run_lib("ensure-settings", "opencode-deepseek")
-        self.assertEqual(ensured.returncode, 0, ensured.stderr)
-        self.assertEqual(ensured.stdout.strip(), "")
-        self.assertFalse((self.state / "settings" / "opencode-deepseek.json").exists())
-
-    # --- OpenCode harness ------------------------------------------------------------------
-    def opencode_profile(self, **extra):
-        profile = {"harness": "opencode", "command": "opencode",
-                   "config": "~/.config/ai-workspace/opencode.json"}
-        profile.update(extra)
-        self.configure({"agent": "opencode", "profiles": {"opencode": profile}})
-
-    def test_opencode_launch_exports_the_config_and_adds_no_claude_flag(self):
-        self.opencode_profile()
-        proc = self.run_launch("opencode")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        out = proc.stdout.strip()
-        self.assertEqual(out, "env OPENCODE_CONFIG=" +
-                         str(self.state / "settings" / "opencode-opencode.json") +
-                         " opencode --standalone")
-        for flag in ("--settings", "--permission-mode", "--continue", "ENABLE_TOOL_SEARCH"):
-            self.assertNotIn(flag, out)
-
-    def test_opencode_profile_defaults_to_the_opencode_command(self):
-        self.configure({"agent": "opencode", "profiles": {"opencode": {"harness": "opencode"}}})
-        proc = self.run_launch("opencode")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.strip(),
-                         "env OPENCODE_CONFIG=" +
-                         str(self.state / "settings" / "opencode-opencode.json") +
-                         " opencode --standalone")
-
-    def test_opencode_profile_generates_no_settings(self):
-        self.opencode_profile()
-        proc = self.ensure("opencode")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.strip(), "")
-        self.assertFalse((self.state / "settings" / "opencode.json").exists())
-
-    def test_agent_harness_reports_the_chosen_profile_harness(self):
-        self.opencode_profile()
-        proc = self.run_lib("agent-harness")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout.strip(), "opencode")
-        self.configure({"agent": "claude", "profiles": {"claude": "claude"}})
-        self.assertEqual(self.run_lib("agent-harness").stdout.strip(), "claude")
 
 
 if __name__ == "__main__":

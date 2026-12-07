@@ -26,17 +26,8 @@ sys.path.insert(0, str(SHARED))
 import app_config  # noqa: E402
 
 REQUIRED = {
-    "alertas": {
-        "nas_url", "auth_url", "public_url", "metrics_url", "machine_order", "nas_topics",
-        "heartbeat_topic", "app_name", "icon_color", "icon_svg", "account_svg", "output",
-        "sdk_dir", "build_tools", "platform", "keystore_dir", "topic_file", "oauth",
-    },
-    "apps": {
-        "server_url", "app_name", "package_id", "icon_color", "icon_svg", "output", "sdk_dir",
-        "build_tools", "platform", "keystore_dir",
-    },
-    "painel": {
-        "api_url", "apps_url", "opencode_url", "auth_url", "app_name", "icon_color", "icon_svg",
+    "panel": {
+        "api_url", "apps_url", "app_name", "icon_color", "icon_svg",
         "ca_file", "output", "sdk_dir", "build_tools", "platform", "keystore_dir",
     },
 }

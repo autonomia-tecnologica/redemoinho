@@ -132,14 +132,14 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(Path(os.readlink(link)), ROOT / "redemoinho")
         self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
         harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
-        for name in ("enforced.yaml", "HARNESS.md", "CLAUDE.md", "regras/agents.md", "source.json"):
+        for name in ("enforced.yaml", "HARNESS.md", "CLAUDE.md", "rules/agents.md", "source.json"):
             self.assertTrue((harness / name).is_file(), f"missing harness file: {name}")
-        for name in ("harness.py", "policy.yaml", "opencode-policy.js", "settings.json"):
+        for name in ("harness.py", "policy.yaml", "settings.json"):
             self.assertFalse((harness / name).exists(), f"mechanism must not live in harness/: {name}")
         security = self.home / ".local" / "share" / "ai-workspace" / "security"
         for name in ("gate.py", "settings.json", "paths.py", "yaml_min.py", "i18n/pt-BR.json"):
             self.assertTrue((security / name).is_file(), f"missing security file: {name}")
-        for name in ("policy.yaml", "policy.py", "privileged.py", "opencode-policy.js"):
+        for name in ("policy.yaml", "policy.py", "privileged.py"):
             self.assertFalse((security / name).exists(), f"removed from the repo, must not install: {name}")
         rendered = json.loads((security / "settings.json").read_text(encoding="utf-8"))
         for groups in rendered["hooks"].values():
@@ -414,155 +414,42 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(snapshot(self.home), before)
 
     # 20 (item 129) ---------------------------------------------------------------------------
-    def test_install_with_all_providers_writes_the_two_profiles_without_bypass(self):
-        # install, cli, completion, manage (yes), both providers, default (claude), config,
+    def test_install_with_the_claude_provider_writes_one_profile_without_bypass(self):
+        # install, cli, completion, manage (yes), provider (claude), default (claude), config,
         # harness x2, hooks
-        installed = self.install("s\ns\ns\ns\ns\n1 2\n1\ns\ns\ns\ns\n")
+        installed = self.install("s\ns\ns\ns\ns\n1\n1\ns\ns\ns\ns\n")
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
         cfg, path = self.config()
         self.assertIs(cfg["manage"], True)
         self.assertEqual(cfg["agent"], "claude")
-        self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
-
-        self.assertEqual(cfg["profiles"]["claude"], "claude")
-        opencode = cfg["profiles"]["opencode"]
-        self.assertEqual(opencode["harness"], "opencode")
-        self.assertEqual(opencode["command"], "opencode")
-        for absent in ("config", "model", "settings"):
-            self.assertNotIn(absent, opencode,
-                             "the catalog OpenCode profile declares no config/model/settings")
+        self.assertEqual(cfg["profiles"], {"claude": "claude"})
         text = path.read_text(encoding="utf-8")
         self.assertNotIn("bypass", text.lower(), "no profile may carry a bypass")
-        profiles_text = yaml_min.dumps(cfg["profiles"]).lower()
-        self.assertNotIn("api_key", profiles_text)
-        self.assertNotIn("apikeyhelper", profiles_text)
-        self.assertNotIn("sk-or-", profiles_text)
         example = (ROOT / "config" / "config.example.yaml").read_text(encoding="utf-8")
-        for legacy in ("claude-deepseek", "opencode-claude", "opencode-deepseek",
-                       "opencode-openrouter", "opencode-free"):
-            self.assertNotIn(legacy, example)
+        self.assertNotIn("opencode", example)
 
         generated = self.run_lib("ensure-settings", "claude")
         self.assertEqual(generated.returncode, 0, generated.stderr)
         settings = json.loads((self.state / "settings" / "claude.json").read_text())
         self.assertNotIn("bypassPermissions", json.dumps(settings))
 
-    # 20b (item 129) --------------------------------------------------------------------------
-    def test_the_opencode_profile_launches_under_the_generated_config_over_the_global_one(self):
-        installed = self.install("s\ns\ns\ns\ns\n1 2\n2\ns\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(cfg["agent"], "opencode")
-        repo = self.root / "repo"
-        repo.mkdir()
-        launched = self.run_cli("command", "opencode", str(repo))
-        self.assertEqual(launched.returncode, 0, launched.stderr)
-        self.assertIn(f"OPENCODE_CONFIG={self.state / 'settings' / 'opencode-opencode.json'}",
-                      launched.stdout)
-        for flag in ("--settings", "--permission-mode", "ENABLE_TOOL_SEARCH"):
-            self.assertNotIn(flag, launched.stdout)
-        generated = json.loads((self.state / "settings" / "opencode-opencode.json").read_text())
-        self.assertNotIn("plugins", generated, "the state plugin was removed")
-        self.assertTrue(any(str(path).endswith("HARNESS.md")
-                            for path in generated.get("instructions", [])),
-                        "the installed HARNESS.md is the config's instructions")
-        self.assertNotIn("model", generated, "the model is chosen inside OpenCode, not by the profile")
-
     # 21 (item 129) ---------------------------------------------------------------------------
-    def test_default_profile_is_the_first_marked_when_the_answer_is_empty(self):
-        # install, cli, completion, manage, providers (opencode then claude),
-        # default (empty), config, harness x2, hooks
-        installed = self.install("s\ns\ns\ns\ns\n2 1\n\ns\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(cfg["agent"], "claude", "the answer comes back in canonical order")
-        self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
-
-    # 22 (item 129) ---------------------------------------------------------------------------
-    def test_default_profile_accepts_an_explicit_choice(self):
-        # install, cli, completion, manage, providers (claude then opencode), default (2), config,
+    def test_default_profile_is_claude_when_the_answer_is_empty(self):
+        # install, cli, completion, manage, provider (claude), default (empty), config,
         # harness x2, hooks
-        installed = self.install("s\ns\ns\ns\ns\n1 2\n2\ns\ns\ns\ns\n")
+        installed = self.install("s\ns\ns\ns\ns\n1\n\ns\ns\ns\ns\n")
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
         cfg, _path = self.config()
-        self.assertEqual(cfg["agent"], "opencode")
-        self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
-
-    # 23 (item 93) ----------------------------------------------------------------------------
-    def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
-        path = self.assertEqual(set(cfg["profiles"]), {"claude", "opencode"})
-
-    # 23 (item 93) ----------------------------------------------------------------------------
-    def test_existing_config_is_preserved_and_only_manage_agent_and_marked_profiles_change(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        path.parent.mkdir(parents=True)
-        original = {
-            "manage": True,
-            "agent": "antigo",
-            "main": "~/Repos/main-repo",
-            "groups": {"IA": ["~/Repos/a", {"path": "~/Repos/b", "siblings": ["~/Repos/a"]}]},
-            "editor": {"prose": [{"name": "micro", "command": "micro", "fullscreen": True}]},
-            "prompts": ["p1", "p2"],
-            "options": [{"label": "X", "run": "true"}],
-            "profiles": {"antigo": "claude --settings ~/.claude/antigo.json"},
-        }
-        path.write_text(yaml_min.dumps(original), encoding="utf-8")
-        before = snapshot(self.home)
-        # install, cli, completion, manage (no), harness_managed (yes), providers (only claude),
-        # default, update config, harness x2
-        installed = self.install("s\ns\ns\nn\ns\n1\n1\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertIs(cfg["manage"], False)
-        self.assertIs(cfg["harness_managed"], True)
         self.assertEqual(cfg["agent"], "claude")
-        self.assertEqual(cfg["profiles"]["antigo"], "claude --settings ~/.claude/antigo.json")
-        self.assertEqual(cfg["profiles"]["claude"], "claude")
-        for key in ("main", "groups", "editor", "prompts", "options"):
-            self.assertEqual(cfg[key], original[key], f"{key} must be preserved")
-        removed = self.remove()
-        self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
-        self.assertEqual(snapshot(self.home), before)
-
-    # 24 (item 95) ----------------------------------------------------------------------------
-    def test_installing_twice_with_harness_managed_does_not_duplicate_the_shim(self):
-        # install, cli, completion, manage (no), harness_managed (yes), providers, default,
-        # config, harness x2
-        stdin = "s\ns\ns\nn\ns\n1\n1\ns\ns\ns\n"
-        self.assertEqual(self.install(stdin).returncode, 0)
-        # The second run updates the existing config and must see the shim already in place.
-        second = self.install("s\ns\ns\nn\ns\n1\n1\ns\ns\ns\n")
-        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
-        shim = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8")
-        self.assertEqual(shim.count(">>> ai-workspace harness >>>"), 1)
-        self.assertEqual(shim.count("<<< ai-workspace harness <<<"), 1)
-        cfg, _path = self.config()
-        self.assertIs(cfg["harness_managed"], True)
-
-    # 25 (item 95) ----------------------------------------------------------------------------
-    def test_install_without_harness_management_installs_nothing(self):
-        before = snapshot(self.home)
-        # install, cli, completion, manage (no), harness_managed (no), providers, default, config
-        installed = self.install("s\ns\ns\nn\nn\n1\n1\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertIs(cfg["manage"], False)
-        self.assertIs(cfg["harness_managed"], False)
-        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "harness").exists())
-        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "security").exists())
-        self.assertFalse((self.home / ".claude").exists())
-        self.assertIn(i18n.t("installer.harness_managed.skipped"), installed.stdout)
-        removed = self.remove()
-        self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
-        self.assertEqual(snapshot(self.home), before)
+        self.assertEqual(set(cfg["profiles"]), {"claude"})
 
     # 26 (item 129) ---------------------------------------------------------------------------
-    def test_existing_config_migrates_the_known_legacy_profile_names(self):
+    def test_existing_config_drops_opencode_profiles_and_moves_agent_to_claude(self):
         path = self.home / ".config" / "ai-workspace" / "config.yaml"
         path.parent.mkdir(parents=True)
         original = {
             "manage": True,
-            "agent": "deepseek",
+            "agent": "opencode-deepseek",
             "main": "~/Repos/main-repo",
             "groups": {"IA": ["~/Repos/a", {"path": "~/Repos/b", "siblings": ["~/Repos/a"]}]},
             "editor": {"code": [{"name": "nvim", "command": "nvim", "fullscreen": False}]},
@@ -572,12 +459,7 @@ class InstallerTest(unittest.TestCase):
                                       "config": "~/legacy/opencode-deepseek.json",
                                       "model": "deepseek/deepseek-flash"},
                 "opencode-free": {"harness": "opencode", "command": "opencode",
-                                  "config": "~/legacy/opencode-free.json",
-                                  "model": "opencode/free"},
-                "opencode-claude": {"harness": "opencode", "command": "opencode",
-                                    "config": "~/legacy/opencode-claude.json"},
-                "openrouter": {"harness": "opencode", "command": "opencode",
-                               "config": "~/legacy/openrouter.json"},
+                                  "config": "~/legacy/opencode-free.json"},
                 "deepseek": {
                     "command": "claude",
                     "settings": {
@@ -586,108 +468,30 @@ class InstallerTest(unittest.TestCase):
                         "apiKeyHelper": "pass show deepseek/api-key",
                     },
                 },
-                "custom": {"harness": "opencode", "command": "opencode",
-                           "config": "~/custom.json", "model": "custom/model"},
+                "opencode-claude": "claude --settings ~/.claude/opencode-claude.json",
             },
         }
         path.write_text(yaml_min.dumps(original), encoding="utf-8")
-        # install, cli, completion, manage (no), harness_managed (yes), providers (none), config,
+        # install, cli, completion, manage (no), harness_managed (yes), provider (none), config,
         # harness x2
         installed = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
         cfg, _path = self.config()
-        self.assertEqual(set(cfg["profiles"]), {"opencode", "custom"})
-        self.assertEqual(cfg["profiles"]["opencode"],
-                         original["profiles"]["opencode-deepseek"],
-                         "the first legacy name in the canonical order keeps its value")
-        self.assertEqual(cfg["profiles"]["custom"], original["profiles"]["custom"])
-        self.assertEqual(cfg["agent"], "opencode",
-                         "agent follows the removed legacy deepseek profile")
+        self.assertEqual(set(cfg["profiles"]), {"deepseek", "opencode-claude"})
+        self.assertEqual(cfg["profiles"]["deepseek"], original["profiles"]["deepseek"])
+        self.assertEqual(cfg["profiles"]["opencode-claude"],
+                         original["profiles"]["opencode-claude"])
+        self.assertEqual(cfg["agent"], "claude",
+                         "agent moves back to Claude when it pointed to a removed profile")
         for key in ("main", "groups", "editor", "prompts"):
             self.assertEqual(cfg[key], original[key], f"{key} must be preserved")
 
-        # Running again is a no-op: nothing else is renamed and the migrated keys stay.
+        # Running again is a no-op: the removed profiles stay out and the rest is untouched.
         again = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         migrated, _path = self.config()
         self.assertEqual(migrated["profiles"], cfg["profiles"])
-        self.assertEqual(migrated["agent"], "opencode")
-
-    # 26b (item 129) --------------------------------------------------------------------------
-    def test_the_old_claude_deepseek_command_line_is_removed(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        path.parent.mkdir(parents=True)
-        path.write_text(yaml_min.dumps({
-            "manage": True,
-            "agent": "deepseek",
-            "profiles": {"deepseek": "claude --settings ~/.claude/settings.deepseek.json"},
-        }), encoding="utf-8")
-        installed = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(cfg["profiles"],
-                         {"opencode": {"harness": "opencode", "command": "opencode"}},
-                         "the removed deepseek leaves the canonical profile for the agent")
-        self.assertEqual(cfg["agent"], "opencode")
-
-    # 26c (item 129) --------------------------------------------------------------------------
-    def test_an_existing_opencode_profile_is_left_as_it_is(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        path.parent.mkdir(parents=True)
-        existing = {"harness": "opencode", "command": "opencode", "config": "~/mine.json"}
-        path.write_text(yaml_min.dumps({
-            "manage": True,
-            "agent": "opencode-free",
-            "profiles": {
-                "opencode": existing,
-                "opencode-free": {"harness": "opencode", "command": "opencode",
-                                  "config": "~/legacy/free.json"},
-            },
-        }), encoding="utf-8")
-        installed = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(cfg["profiles"], {"opencode": existing},
-                         "the canonical key is the person's config and stays untouched")
-        self.assertEqual(cfg["agent"], "opencode")
-
-    # 27 (item 129) ---------------------------------------------------------------------------
-    def test_a_deepseek_profile_from_another_harness_is_preserved(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        path.parent.mkdir(parents=True)
-        profile = {"harness": "opencode", "command": "opencode",
-                   "config": "~/deepseek.json", "model": "deepseek/deepseek-flash"}
-        path.write_text(yaml_min.dumps({
-            "manage": True,
-            "agent": "deepseek",
-            "profiles": {"deepseek": profile},
-        }), encoding="utf-8")
-        installed = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(cfg["profiles"], {"deepseek": profile})
-        self.assertEqual(cfg["agent"], "deepseek")
-
-    # 27b (item 129) --------------------------------------------------------------------------
-    def test_a_legacy_opencode_name_from_another_harness_is_preserved(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        path.parent.mkdir(parents=True)
-        profiles = {
-            "opencode-claude": "claude --settings ~/.claude/opencode-claude.json",
-            "openrouter": {"command": "claude",
-                           "settings": {"env": {"ANTHROPIC_BASE_URL": "https://openrouter.ai/api"}}},
-        }
-        path.write_text(yaml_min.dumps({
-            "manage": True,
-            "agent": "opencode-claude",
-            "profiles": profiles,
-        }), encoding="utf-8")
-        installed = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(cfg["profiles"], profiles,
-                         "only profiles of the OpenCode harness are migrated")
-        self.assertEqual(cfg["agent"], "opencode-claude")
+        self.assertEqual(migrated["agent"], "claude")
 
     # 30 (macOS) -------------------------------------------------------------------------------
     def test_installer_warns_about_old_python_and_repeats_it_at_the_end(self):

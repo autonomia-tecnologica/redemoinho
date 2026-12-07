@@ -85,8 +85,8 @@ jobs:
             dir: tools/waydroid-helper
           - name: tools/desktop-vm
             dir: tools/desktop-vm
-          - name: tools/painel-enroll
-            dir: tools/painel-enroll
+          - name: tools/panel-enroll
+            dir: tools/panel-enroll
           - name: tools/web-test
             dir: tools/web-test
           - name: tools/model3d

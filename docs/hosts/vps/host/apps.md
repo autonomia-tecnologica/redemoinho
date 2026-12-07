@@ -1,7 +1,7 @@
 # apps (portal da VPS)
 
 Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo painel Android
-(`apps/painel`, aba Apps, numa WebView). Python só com a biblioteca padrão.
+(`apps/panel`, aba Apps, numa WebView). Python só com a biblioteca padrão.
 
 ## Como funciona
 
@@ -29,8 +29,8 @@ Android (`/Android/i` no user agent), no desktop os itens nativos somem. O `pain
 `apps.json`: a lista é dos APKs avulsos. O gate segue o do portal: sem login próprio, só os grupos
 do `apps.json` (hoje `admins`).
 
-O `apps.apk` e o `alertas.apk` saíram: o `painel.apk` substitui os dois (a aba Apps
-abre este portal e a aba Alertas é nativa). Os dois itens saíram do `apps.json` e do `dist/`.
+O `painel.apk` é o único app da suíte (a aba Apps abre este portal e a aba Alertas é nativa).
+`apps.apk` e `alertas.apk` saíram do repo, do `apps.json` e do `dist/`.
 
 ## Rodar e testar
 

@@ -51,10 +51,8 @@ class ThemeCommandTest(unittest.TestCase):
                      ".config/qt6ct/colors/redemoinho.conf", ".config/qt6ct/qt6ct.conf",
                      "kde/Redemoinho.colors", "--group UiSettings --key ColorScheme Redemoinho",
                      "yazi/theme.toml", "dunst/dunstrc", "vlc/redemoinho.conf", ".config/vlc/vlcrc",
-                     "opencode/redemoinho.json", "claude/redemoinho.json",
-                     ".config/opencode/themes/redemoinho.json", ".claude/themes/redemoinho.json",
-                     "systemctl --user restart xdg-desktop-portal-gtk", "/theme",
-                     "Theme -> redemoinho"):
+                     "claude/redemoinho.json", ".claude/themes/redemoinho.json",
+                     "systemctl --user restart xdg-desktop-portal-gtk", "/theme"):
             self.assertIn(text, out)
         self.assertNotIn("themes/Redemoinho", out)
         self.assertNotIn("warm-icons", out)

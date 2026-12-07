@@ -27,12 +27,9 @@ instance/
 # aninhados, repo próprio (não submodule)
 /extras/
 
-# Sessões da IA para a pessoa (arquivo, log e decisões): pasta privada (0700), fora do
-# git e nunca em /tmp, que é público (ARCH.md).
+# Backlog e sessões da IA para a pessoa: estado privado em backlog/ (0700), fora do git e nunca em
+# /tmp, que é público.
 /backlog/
-
-# Backlog local: controle do agente, na raiz do checkout e fora do git
-BACKLOG.md
 
 # Roadmap local: coisa futura, fora do backlog e do git
 ROADMAP.md

@@ -453,7 +453,7 @@ class UnitsAndPackagesTests(unittest.TestCase):
 
     def test_ghostty_blocks_osc52_writes_and_keeps_reads(self):
         # A escrita por OSC 52 deixa o cache do GDK velho e quebra o Ctrl+Shift+V
-        # no Ghostty 1.4 (ghostty#13903 / #14932); a leitura continua para o OpenCode.
+        # no Ghostty 1.4 (ghostty#13903 / #14932); a leitura continua para o Claude Code.
         text = GHOSTTY_CONF.read_text(encoding="utf-8")
         self.assertIn("clipboard-write = deny", text)
         self.assertIn("clipboard-read = allow", text)

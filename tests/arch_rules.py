@@ -27,28 +27,27 @@ from layer_shape import (  # noqa: F401  (reexporta o freio de estrutura)
 )
 from test_architecture import (
     IGNORED_PARTS,
-    LAYER_DOC_SECTIONS,
     section_body,
 )
 
 SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 
-# Toda pasta de topo versionada precisa de um tipo aqui. `layer` exige ficha
-# `docs/<pasta>/ARCH.md`, `deps` exige `docs/<pasta>/README.md`, `automation`
+# Toda pasta de topo versionada precisa de um tipo aqui. `layer` exige documentação
+# humana em `docs/<pasta>/<pasta>.md`, `deps` exige `docs/deps.md`, `automation`
 # não tem doc própria e `docs` é a raiz da documentação. Pasta fora do mapa
 # reprova: classificar é o que impede a raiz de virar depósito. A Oficina não
 # tem pasta de topo: o conteúdo dela é só documentação, em `docs/workshop/`.
 TAXONOMY: dict[str, tuple[str, str | None]] = {
-    "ansible": ("layer", "docs/ansible/ARCH.md"),
-    "apps": ("layer", "docs/apps/ARCH.md"),
-    "brand": ("layer", "docs/brand/ARCH.md"),
+    "ansible": ("layer", "docs/ansible/ansible.md"),
+    "apps": ("layer", "docs/apps/apps.md"),
+    "brand": ("layer", "docs/brand/brand.md"),
     "deps": ("deps", "docs/deps.md"),
     "docs": ("docs", None),
-    "dotfiles": ("layer", "docs/dotfiles/ARCH.md"),
-    "hosts": ("layer", "docs/hosts/ARCH.md"),
-    "services": ("layer", "docs/services/ARCH.md"),
+    "dotfiles": ("layer", "docs/dotfiles/dotfiles.md"),
+    "hosts": ("layer", "docs/hosts/hosts.md"),
+    "services": ("layer", "docs/services/services.md"),
     "tests": ("automation", None),
-    "tools": ("layer", "docs/tools/ARCH.md"),
+    "tools": ("layer", "docs/tools/tools.md"),
     ".github": ("automation", None),
     ".githooks": ("automation", None),
 }
@@ -57,6 +56,7 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
 MARKDOWN_ALLOWLIST = {
     "MANIFESTO.md": "visão do dono, de onde o resto deriva",
     "ARCH.md": "contrato de desenho da raiz",
+    "docs/architecture.md": "mapa descritivo do repositório",
     "README.md": "índice e entrada do projeto",
     "SECURITY.md": "modelo de ameaça do ambiente",
     "AGENTS.md": "entrypoint dos agentes; só aponta para o README e o HARNESS.md",
@@ -70,11 +70,10 @@ MARKDOWN_ALLOWLIST = {
 # shell o `~` expande e não vira caminho fixo. Entrada obsoleta reprova.
 FIXED_PATH_ALLOWLIST = {
     "hosts/vps/cloud-init/bootstrap.sh": "cria o usuário admin da VPS em /home/admin",
-    "hosts/nas/test-espelho.sh": "compara as user units reais em /home/nas",
+    "hosts/nas/test-mirror.sh": "compara as user units reais em /home/nas",
     "services/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
     "services/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
     "hosts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
-    "tools/redemoinho-cli/src/agents/opencode.py": "entradas de PATH do usuário",
 }
 
 # Nome de segredo versionado. Nenhuma exceção: cofre, cifrado ou não, mora na instância.
@@ -163,11 +162,6 @@ def taxonomy_problems(
         if not path.is_file():
             problems.append(f"{name}/: falta o doc do tipo em {doc}")
             continue
-        if kind == "layer":
-            text = path.read_text(encoding="utf-8")
-            for title in LAYER_DOC_SECTIONS:
-                if title not in text:
-                    problems.append(f"{doc}: sem `{title}`")
     return problems
 
 

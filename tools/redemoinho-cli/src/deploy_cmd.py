@@ -5,7 +5,7 @@ before each deploy: check the preconditions, push the instance, make sure the co
 the host playbook with the administrator password asked once (`-K`: in memory, never in argv,
 environment or log).
 
-Layout: the playbooks hold machine root, so they live in the instance (ARCH.md), not in this public
+Layout: the playbooks hold machine root, so they live in the instance (docs/architecture.md), not in this public
 tool: `<deploy.root>/<host dir>/ansible/site.yml` and `inventory.yml` (plus an optional `ansible.cfg`).
 `tools/` does not import `hosts/`; the playbook is run as a subprocess.
 
@@ -39,7 +39,7 @@ from i18n import t
 PROGRAM = "redemoinho deploy"
 CLI_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ROOT = "instance"
-# The hosts the CLI knows (ARCH.md: nas, vps, desktop). `dir` and the rest can be overridden in config.
+# The hosts the CLI knows (docs/architecture.md: nas, vps, desktop). `dir` and the rest can be overridden in config.
 DEFAULT_HOSTS = {
     "nas": {"dir": "hosts/nas", "ssh": True, "repos": ["instance", "core"]},
     "vps": {"dir": "hosts/vps", "ssh": True, "repos": []},

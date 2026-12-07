@@ -20,7 +20,7 @@ SNIPPET = ROOT / "dotfiles" / "shell" / "redemoinho.zsh"
 # oh-my-zsh e tema). Só as linhas de código contam; comentário pode citar o nome.
 PERSONAL = (
     "ccds", "ccor", "ccqw", "ccstrata", "RAW_INTERACTIONS", "WINE", "blender",
-    "opencode", "ZSH_THEME", "/mnt/", "/home/user", "alias ", "ANTHROPIC",
+    "ZSH_THEME", "/mnt/", "/home/user", "alias ", "ANTHROPIC",
 )
 
 

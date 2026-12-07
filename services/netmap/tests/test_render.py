@@ -18,7 +18,7 @@ def test_lists_nodes_services_and_ports(tmp_path):
         "<h2>nas</h2>",
         "<h2>gateway</h2>",
         "streaming.example.test",
-        "opencode.example.test",
+        "lauda.example.test",
         "apps.example.test",
         "<td><span class=\"port\">8096</span></td>",
         "<td><span class=\"port\">49374</span></td>",
@@ -38,7 +38,7 @@ def test_page_has_no_javascript(tmp_path):
 
 def test_routed_services_get_a_link_and_local_does_not(tmp_path):
     text = page(tmp_path)
-    assert text.count('href="https://') == 3  # streaming, opencode e apps da VPS
+    assert text.count('href="https://') == 3  # streaming, lauda e apps da VPS
     assert "loopback do nó" in text
 
 

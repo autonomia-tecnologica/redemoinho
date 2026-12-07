@@ -291,7 +291,7 @@
   "theme.herdr_default": "config recarregado",
   "theme.herdr_no_server": "aviso: Herdr sem servidor ativo; rode 'herdr server reload-config' quando abrir",
   "theme.herdr_ready": "Herdr: config pronto; abra o Herdr para aplicar",
-  "theme.done": "Pronto. Ghostty/GTK novos pegam o tema ao abrir; o menu (nwg-menu) no próximo Super.\nClaude Code: rode /theme e escolha Redemoinho (custom:redemoinho).\nOpenCode: Ctrl+P -> Open settings -> Theme -> redemoinho (ou theme.name = redemoinho em cli.json).",
+  "theme.done": "Pronto. Ghostty/GTK novos pegam o tema ao abrir; o menu (nwg-menu) no próximo Super.\nClaude Code: rode /theme e escolha Redemoinho (custom:redemoinho).",
   "config.section.bin": "Comando `redemoinho` em ~/.local/bin",
   "config.bin.none": "Comando em dia; nenhum nome antigo em ~/.local/bin.",
   "config.bin.link": "O link {link} deve apontar para {target}.",

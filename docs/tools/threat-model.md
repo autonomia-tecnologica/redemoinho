@@ -6,7 +6,7 @@ cada técnica e subtécnica do ATT&CK, três perguntas sobre o **estado definido
 saber pelo estado (estado definido), está mitigada e onde falta estado (lacuna). Termos de base
 estão no [glossário](../glossario.md#modelo-de-ameaça).
 
-O princípio vem das decisões do arquiteto no [`ARCH.md`](../../ARCH.md): o modelo nunca é feito por
+O princípio vem das decisões do arquiteto no [`architecture.md`](../architecture.md): o modelo nunca é feito por
 IA. A IA pesquisa e escreve a análise de cada técnica; o que entra como verdade é o que o código
 confere e o arquiteto aprova. A medida é do que a definição entregaria se fosse aplicada do zero,
 não do que está aplicado hoje. A seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** do
@@ -317,7 +317,7 @@ teste reprova caminho que não existe. Resumo:
 | cifra de disco | parcial | `hosts/nas/etc/crypttab`; o NVMe com LUKS2 é planejado; o desktop não tem |
 | login do desktop | definida | greetd, PAM, Sunshine |
 | backup | parcial | rotinas do NAS; o lado do B2 (retenção, escopo da chave) não é estado |
-| app Android | definida | `apps/painel/android/AndroidManifest.xml` |
+| app Android | definida | `apps/panel/android/AndroidManifest.xml` |
 | cadeia de suprimentos | definida | `deps/*.txt`, `.github/workflows/ci.yml` |
 | harness da IA | definida | `docs/harness/enforced.yaml` |
 
@@ -344,7 +344,7 @@ terminar numa sessão continua na próxima a partir desta seção.
 
 | fase | item | entrega | o que o arquiteto revisa |
 |---|---|---|---|
-| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | o estado JSONL em `docs/decisoes/data/` |
+| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | o estado JSONL em `docs/decisions/data/` |
 | 2 | 413 | um arquivo por técnica-mãe com a triagem de todas as entradas (feita) | a lista das `applicable` e das `uncontrollable`, por exceção |
 | 3 | 414 | avaliador das regras e levantador (JSON, evidência por regra) | a saída de exemplo |
 | 4 | 415 | análise e regras, um lote por tática, na ordem: acesso inicial, credenciais, persistência, escalada de privilégio, depois o resto | cada lote; a regra é o que conta |
@@ -374,4 +374,4 @@ para metadado de autoria ou de quando algo foi feito, que é papel do commit.
 
 ## Registro de decisões
 
-As decisões que orientam este desenho estão no estado canônico [`docs/decisoes/data/*.jsonl`](../decisoes/README.md). Este documento registra método e implementação.
+As decisões que orientam este desenho estão no estado canônico [`docs/decisions/data/*.jsonl`](../decisions/readme.md). Este documento registra método e implementação.

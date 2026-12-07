@@ -9,7 +9,7 @@ error, invalid input or missing session id exits 0 with no decision (fail open).
 (PreToolUse on Read, Bash, Glob, Grep, Write, Edit, NotebookEdit: item F11/F12 lists) fails CLOSED:
 unreadable rules, an internal error or unparseable stdin deny the call. Events handled:
 
-- SessionStart: injects the installed harness text (HARNESS.md; the old CLAUDE.md + regras/*.md
+- SessionStart: injects the installed harness text (HARNESS.md; the old CLAUDE.md + rules/*.md
   layout is still read when HARNESS.md is absent).
 - UserPromptSubmit: injects a short reminder derived from item F07 of enforced.yaml.
 - PostToolUse (Read): records that a file of the harness was read in this session.
@@ -26,7 +26,7 @@ unreadable rules, an internal error or unparseable stdin deny the call. Events h
 - PreToolUse (Task, Agent), the dispatch gate (item F15): a subagent call must cite an existing
   backlog item (`#N` or `item N`) with `Status: ready` and `Sessão:` of the session; the session is
   `REDEMOINHO_SESSION`. Read-only search and planning (`subagent_type` Explore or Plan) are exempt.
-  Without a BACKLOG.md above the working directory there is no item to require and the call passes.
+  Without a `backlog/backlog.jsonl` above the working directory there is no item to require and the call passes.
   Fails closed: unreadable rules or an internal error deny the dispatch.
 
 `render` writes settings.json from the enforced.yaml of the harness it points at. It registers the
@@ -60,7 +60,7 @@ SUBAGENT_ITEM_ID = "F15"
 SUBAGENT_TOOLS = ("Task", "Agent")
 READ_ONLY_SUBAGENTS = ("Explore", "Plan")
 SESSION_ENV = "REDEMOINHO_SESSION"
-BACKLOG_NAME = "BACKLOG.md"
+BACKLOG_NAME = Path("backlog") / "backlog.jsonl"
 ASK_TOOL = "AskUserQuestion"
 ASK_MODES = ("warn", "block", "off")
 ASK_DEFAULT_MODE = "warn"
@@ -274,34 +274,18 @@ def find_backlog(cwd):
 
 
 def read_backlog_items(path):
-    """{id: {status, session}} read from one BACKLOG.md, without importing the backlog parser.
-
-    The gate is installed alone; it only needs the two fields of the dispatch rule. A group heading
-    (`### P0`) or a section heading (`## Refinadas`) closes the current item."""
-    items, current = {}, None
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        heading = ITEM_HEADING.match(line)
-        if heading:
-            if current is not None:
-                items[current["id"]] = current
-            current = {"id": int(heading.group(1)), "status": "", "session": ""}
+    """{id: {status, session}} from the task records needed by the dispatch gate."""
+    records = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    items = {}
+    for row in records:
+        if not isinstance(row, dict) or row.get("record") != "task" or row.get("section") not in {"refinadas", "a refinar"}:
             continue
-        if line.startswith("## ") or (current is not None and line.startswith("### ")):
-            if current is not None:
-                items[current["id"]] = current
-            current = None
-            continue
-        if current is None:
-            continue
-        status = STATUS_FIELD.match(line)
-        if status:
-            current["status"] = status.group(1).strip()
-            continue
-        session = SESSION_FIELD.match(line)
-        if session:
-            current["session"] = session.group(1).strip()
-    if current is not None:
-        items[current["id"]] = current
+        fields = row.get("fields")
+        if not isinstance(fields, dict) or not isinstance(row.get("id"), int):
+            raise ValueError("invalid backlog task")
+        default = "ready" if row["section"] == "refinadas" else "blocked: não refinado"
+        items[row["id"]] = {"id": row["id"], "status": fields.get("Status", default),
+                             "session": fields.get("Sessão", "")}
     return items
 
 

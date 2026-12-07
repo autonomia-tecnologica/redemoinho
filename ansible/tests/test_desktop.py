@@ -19,9 +19,7 @@ DOC = ROOT / "docs" / "hosts" / "desktop.md"
 # Dono de cada entrada do deploy.yaml (chave `tipo:nome`). Papel = role que aplica; ver o doc.
 OWNERS = {
     **{f"unit:{n}": "desktop_services" for n in (
-        "caddy.service", "caddy-sync.service", "caddy-sync.timer", "alerts-daemon.service",
-        "backup-mount.service", "spotdl-meta.service",
-        "opencode.service")},
+        "alerts-daemon.service", "backup-mount.service", "spotdl-meta.service")},
     "unit:gamer-session.service": SYSTEM,
     "unit:sunshine.service": SYSTEM,
     "file:nftables": "desktop_firewall",
@@ -34,7 +32,7 @@ OWNERS = {
     "stack:beszel": "desktop_stack",
 }
 # Fora do playbook, de proposito: tem de aparecer no doc numa linha com "fora do playbook, de propósito".
-FORA = {"repo:core", "stack:caddy", "pkg:steam", "pkg:sunshine-bin"}
+FORA = {"repo:core", "pkg:steam", "pkg:sunshine-bin"}
 # Pendencias abertas (pergunta ao dono): sem dono ainda, listadas para o teste nao esconder. Vazia agora.
 PENDENTE: set[str] = set()
 

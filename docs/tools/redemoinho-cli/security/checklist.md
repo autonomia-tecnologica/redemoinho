@@ -9,7 +9,7 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
   - Conferir: nenhum valor de chave, token ou senha em comando, variável de ambiente, mensagem de chat
     ou arquivo claro; a chave fica no cofre e a settings só aponta para ele.
   - Prova: [`enforced.yaml`](../../../harness/enforced.yaml) F08 (valor literal de chave reprovado),
-    [`docs/harness/regras/segredos.md`](../../../harness/regras/segredos.md) e
+    [`docs/harness/rules/segredos.md`](../../../harness/rules/segredos.md) e
     [`tests/test_settings.py`](../../../../tools/redemoinho-cli/tests/test_settings.py)
     (`test_literal_env_key_is_refused_and_nothing_is_written`,
     `test_literal_key_in_the_profile_command_is_refused`,
@@ -21,7 +21,7 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
   - Prova: [`enforced.yaml`](../../../harness/enforced.yaml) F03 (`status: decidida`, categoria `@admin`,
     `falha: fechar`), `permissions.deny` em [`settings.json`](../../../../tools/redemoinho-cli/security/settings.json) e
     [`tests/test_admin_rule.py`](../../../../tools/redemoinho-cli/tests/test_admin_rule.py). Detalhe da regra em
-    [`docs/harness/regras/permissions.md`](../../../harness/regras/permissions.md).
+    [`docs/harness/rules/permissions.md`](../../../harness/rules/permissions.md).
 
 - [ ] **3. Negado por padrão; o `deny` vale em todo modo.**
   - Conferir: a fatia não abre exceção de permissão nem remove entrada de `deny`; o padrão continua
@@ -45,7 +45,7 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
 - [ ] **5. Scan de segredo antes do commit.**
   - Conferir: o scan rodou no diff e não achou segredo; se achou, o relato diz onde, nunca o valor.
   - Prova: [`HARNESS.md`](../../../harness/HARNESS.md), seção Commits,
-    [`docs/harness/regras/commits.md`](../../../harness/regras/commits.md) e
+    [`docs/harness/rules/commits.md`](../../../harness/rules/commits.md) e
     [`enforced.yaml`](../../../harness/enforced.yaml) F01 (`tipo: hook`; a implementação do hook ainda é
     proposta, então hoje a prova é a leitura do diff).
 
@@ -61,7 +61,7 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
   - Conferir: a fatia não criou um segundo dono de efeito nem importou camada de cima; `src/` não
     importa `security/`, `tests/` nem `docs/harness/`.
   - Prova: `python3 -m unittest tests.test_architecture`;
-    [`ARCH.md`](../ARCH.md) (Camadas e Direção de dependência),
+    [`architecture.md`](../../../architecture.md) (Camadas e Direção de dependência),
     [`docs/harness/choke-point.md`](../../../harness/choke-point.md) e F09 em
     [`enforced.yaml`](../../../harness/enforced.yaml).
 

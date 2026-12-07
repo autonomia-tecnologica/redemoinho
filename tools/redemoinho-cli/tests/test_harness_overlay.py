@@ -43,7 +43,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.write_source({"HARNESS.md": "# Harness\n", "CLAUDE.md": "# Claude\n",
                            "enforced.yaml": "versao: 1\nitens: []\n", "ORIGEM.md": "origem\n",
-                           "regras/a.md": "regra a\n", "regras/b.md": "regra b\n"})
+                           "rules/a.md": "regra a\n", "rules/b.md": "regra b\n"})
 
     def write_source(self, files):
         """Replaces the canonical source with exactly `files` (relative path -> text)."""
@@ -64,7 +64,7 @@ class OverlayHarnessTests(unittest.TestCase):
     def test_record_lists_exactly_what_the_overlay_installed(self):
         self.overlay()
         self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "enforced.yaml",
-                                         "regras/a.md", "regras/b.md"])
+                                         "rules/a.md", "rules/b.md"])
         self.assertTrue((self.state / "harness-overlay.json").is_file())
         self.assertFalse((self.state / "harness-overlay.json.tmp").exists())
 
@@ -72,14 +72,14 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
         self.assertTrue((self.target / "regras" / "b.md").is_file())
         files = tree(self.source)
-        del files["regras/b.md"]
+        del files["rules/b.md"]
         self.write_source({name: text.decode("utf-8") for name, text in files.items()})
 
         self.overlay()
 
         self.assertFalse((self.target / "regras" / "b.md").exists())
         self.assertTrue((self.target / "regras" / "a.md").is_file())
-        self.assertNotIn("regras/b.md", self.record())
+        self.assertNotIn("rules/b.md", self.record())
 
     def test_stranger_file_and_declaration_file_stay(self):
         self.overlay()
@@ -88,7 +88,7 @@ class OverlayHarnessTests(unittest.TestCase):
         # enforced.yaml was installed by the overlay and then left the repo: it is still never removed.
         self.write_source({name: text for name, text in {
             "HARNESS.md": "# Harness\n", "CLAUDE.md": "# Claude\n", "ORIGEM.md": "origem\n",
-            "regras/a.md": "regra a\n"}.items()})
+            "rules/a.md": "regra a\n"}.items()})
 
         self.overlay()
 
@@ -114,8 +114,8 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
         previous = self.record()
         files = tree(self.source)
-        del files["regras/b.md"]
-        files["regras/c.md"] = b"regra c\n"
+        del files["rules/b.md"]
+        files["rules/c.md"] = b"regra c\n"
         self.write_source({name: text.decode("utf-8") for name, text in files.items()})
         real_write_over = installer._write_over
 
@@ -135,7 +135,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
 
         self.assertEqual(self.record(), ["CLAUDE.md", "HARNESS.md", "ORIGEM.md", "enforced.yaml",
-                                         "regras/a.md", "regras/c.md"])
+                                         "rules/a.md", "rules/c.md"])
         self.assertFalse((self.target / "regras" / "b.md").exists())
         self.assertEqual((self.target / "regras" / "c.md").read_text(encoding="utf-8"), "regra c\n")
 
@@ -143,7 +143,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
         (self.state / "harness-overlay.json").write_text("{nao e json", encoding="utf-8")
         files = tree(self.source)
-        del files["regras/b.md"]
+        del files["rules/b.md"]
         self.write_source({name: text.decode("utf-8") for name, text in files.items()})
         before = tree(self.target)
 

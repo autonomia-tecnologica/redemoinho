@@ -1,362 +1,60 @@
-# ARCH.md
+# Decisões de arquitetura
 
-Contrato de desenho do Redemoinho: o princípio, as camadas, a direção das dependências, o dono de
-cada efeito e as decisões do arquiteto. O detalhe de cada camada (responsabilidade, proibido, donos
-e caminhos) mora na ficha `docs/<camada>/ARCH.md`; este arquivo é o denominador comum. Onde código
-e documentação discordarem, a cadeia de custódia do Princípio diz o que fazer.
+Este arquivo explica como as decisões arquiteturais são registradas e mantidas. A fonte de verdade
+são os registros JSONL; este documento explica o formato e o fluxo, sem criar decisões paralelas.
 
-A interação do arquiteto com a sessão acontece em `redemoinho backlog`: a IA trabalha e deixa ali uma
-fila única, na ordem recomendada, com o que ele precisa decidir, rodar e avaliar (decisões, comandos e
-diffs relevantes). Decisão, validação e acesso dele passam por essa fila, nunca solta no chat.
+## Registros canônicos
 
-Quem usa o Redemoinho aparece em três papéis: **Pessoa atendida** (usa sem entender
-os detalhes), **Arquiteto** (usa com IA ou muda à mão; é o dono das decisões) e
-**Consultor** (implanta com IA para outra pessoa). Este arquivo é o contrato do arquiteto, e a sessão
-fala com ele no tom do `MANIFESTO.md`: técnico, transparente, direto e orientador. Orientar é
-explicar o termo ou apontar o [glossário](docs/glossario.md), sem tratar o arquiteto como leigo. O que o arquiteto pede é encaixado aqui antes de virar
-código; se o pedido conflitar com uma seção deste documento, a sessão **para e avisa** antes de
-executar, apontando a seção e a decisão em conflito. Conflito não se resolve em silêncio.
+Cada registro ocupa uma linha JSON em `docs/decisions/data/*.jsonl`. Os arquivos são separados por
+categoria. Cada registro tem um identificador e um tópico estáveis para permitir consultas,
+validação e detecção de conflitos. Os documentos em `docs/` são escritos para pessoas e podem
+explicar o estado atual; não são fonte de regras para LLMs.
 
-## Princípio
+## Campos dos registros
 
-A regra mais importante do repositório. O resto deste arquivo deriva dela.
+Todos os campos abaixo são obrigatórios. Use `null` quando um campo não se aplicar.
 
-1. **O repositório é o estado da rede.** Ele descreve a rede residencial inteira: máquinas,
-   hardware, regras, lógica, travas de segurança, configuração de sistema operacional, ferramentas,
-   apps, regras de IA, configuração e firmware dos aparelhos da rede (sem tratar marca) e identidade
-   visual. A máquina é só o
-   recipiente desse estado: o Ansible aplica a definição e a CLI `redemoinho` gerencia. O que a
-   pessoa mudar à mão na máquina pode se perder na próxima aplicação, e isso é esperado.
-2. **Tudo que define o estado é público**, inclusive o código administrativo que usa `sudo` ou
-   root: não dá para publicar o estado da rede sem publicar o código que o aplica. A única coisa que
-   não entra no repo público é o **dado do dono**: dado pessoal, chave, senha e segredo, e os valores
-   da casa (IP, usuário, UUID de disco, domínio, impressora e afins). Esse dado mora na instância
-   (`instance/`, privada): os valores em `instance/values.yaml` e os segredos cifrados em
-   `instance/dotfiles/secrets.enc.yaml`. O código público lê esses valores; nunca os traz escritos.
-3. **`sudo` é normal; a pessoa decide quando rodar.** A regra não é "não ter `sudo` no repo", é a
-   pessoa saber quando executar. A sessão de IA nunca executa `sudo` ou root e nunca acessa a máquina
-   solta: quem roda é a pessoa. O repo existe para expor o risco, e a pessoa aceita ou recusa: toda
-   ação com efeito mostra, antes de aplicar, o que muda, o risco e como voltar (`--check`, reversor,
-   ficha de risco). Ninguém é obrigado a nada, mas o risco é sempre apresentado. Decisão de segurança
-   é tomada às claras e fica escrita no estado canônico em [`docs/decisoes/data/*.jsonl`](docs/decisoes/README.md): se não está escrita, não existe.
-4. **Cadeia de custódia.** `MANIFESTO.md` (do dono; ninguém mais edita) → estado canônico de decisões
-   (`docs/decisoes/data/*.jsonl`) → este `ARCH.md`, `README.md`, harness e `docs/` → código e testes.
-   Cada elo segue o de cima. O texto descritivo não substitui decisões; se o repo diverge, atualiza-se
-   o registro JSONL e depois a implementação ou documentação derivada.
-5. **A proteção está na chave, não no código** (princípio de Kerckhoffs, item 3 do `MANIFESTO.md`).
-   Como o estado inteiro é público, o sistema precisa continuar seguro mesmo que todos conheçam
-   como ele funciona; a segurança vem de chaves, senhas e frases-senha que só o dono sabe ou tem, e
-   que ficam fora do repo. O dono assume o risco de expor a definição da própria rede. Coação física
-   contra o dono não faz parte do modelo de ameaça. O mapa do que só o dono sabe ou tem, com a
-   recuperação de cada item, está no [`SECURITY.md`](SECURITY.md) (seção "A proteção está na chave").
-6. **Tudo integrado e sabido.** O dono usa a tecnologia a partir desta pasta e precisa saber onde
-   estão os dados dele, onde está o login e o que ele precisa fazer. A seção abaixo responde isso.
+| Campo | Significado |
+|---|---|
+| `id` | Identificador sequencial, como `arq-001`, único dentro do arquivo. |
+| `topic` | Chave estável em kebab-case para o assunto. Decisões sobre o mesmo assunto compartilham o tópico. |
+| `scope` | `manifesto`, `readme`, `arch`, `seguranca`, `harness`, `outro` ou `camada:<nome>`. |
+| `kind` | `principle`, `rule`, `constraint`, `fact` ou `question`. |
+| `status` | `decided` ou `open`; perguntas ficam sempre abertas. |
+| `strength` | `hard` ou `soft`; use `null` para fatos e perguntas. |
+| `text` | Decisão afirmativa, própria e autocontida. |
+| `quote` | Trecho curto que sustenta a decisão, ou `null`. |
+| `source` | Arquivo relativo à raiz do repositório e intervalo de linhas começando em 1. |
+| `parent` | Identificador de um registro mais geral no mesmo arquivo, ou `null`. |
+| `enforced_by` | Teste, hook, configuração ou código que aplica a decisão, ou `null`. |
+| `contradicts_hint` | Nota curta sobre tensão com outro registro, ou `null`. |
 
-## Onde fica cada coisa
+## Como atualizar decisões
 
-| o quê | onde | quem mexe |
-|---|---|---|
-| a definição da rede (máquinas, regras, apps, tema, configuração e firmware dos aparelhos, regras de IA) | este repositório, público; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
-| valores da casa (IP, usuário, domínio, UUID de disco, impressora) | `instance/values.yaml`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
-| senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](docs/glossario.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/secrets/` grava cifrado |
-| login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `hosts/vps/host/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
-| senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](docs/glossario.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
-| chave de acesso às máquinas (ssh) | `~/.ssh/id_ed25519`, da pessoa; a sessão de IA não tem chave nem acesso remoto | a pessoa |
-| o que a pessoa precisa fazer | sessão em `backlog/sessao-<slug>.json` na raiz do checkout (gitignorada, criada sob demanda; `redemoinho backlog` abre); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve o arquivo da sessão |
-| trabalho em aberto | `BACKLOG.md` na raiz do checkout, local e fora do git | a sessão principal |
-| repos e scripts próprios da pessoa | `instance/repos/` e `instance/scripts/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
-| o que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` e o Lauda na instância | a pessoa decide a migração |
-| documentos pessoais (compras, garantias, notas) | `~/Documents/Biblioteca`, fora do repo | a pessoa |
+1. Consulte o tópico antes de criar ou alterar uma decisão.
+2. Altere primeiro o registro JSONL aplicável. Reutilize o tópico quando o assunto for o mesmo.
+3. Mantenha os identificadores sequenciais e um objeto JSON válido por linha.
+4. Atualize documentação humana quando ela ajudar a explicar o estado atual.
+5. Sempre que possível, associe regras operacionais a um mecanismo de aplicação.
+6. Use `--summary` para revisar todos os registros que compartilham tópico e identificar possíveis
+   conflitos.
+7. Use `--check` antes de concluir a alteração.
 
-## Camadas
+`--summary` aponta tópicos repetidos como candidatos a conflito; ele não determina se duas frases se
+contradizem. Mantenha decisões relacionadas sob o mesmo tópico e preencha `contradicts_hint` quando
+restar uma tensão real. O validador confere estrutura e referências; a leitura do JSONL completo
+permite comparar o significado das decisões.
 
-| camada | pasta/arquivos | responsabilidade | proibido |
-|---|---|---|---|
-| Marca | `brand/`: [`docs/brand/ARCH.md`](docs/brand/ARCH.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
-| Apps | `apps/`: [`docs/apps/ARCH.md`](docs/apps/ARCH.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
-| Ambiente | `dotfiles/`: [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); gravar segredo em claro |
-| Hosts (legado em dissolução) | `hosts/`: [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | declarar a máquina: cloud-init, units, scripts, `services.yaml`, `etc/` espelhado; o que é config de máquina vira role em `ansible/` | embutir segredo ou valor da casa; comandar serviço de outra máquina |
-| Serviços (legado em dissolução) | `services/`: [`docs/services/ARCH.md`](docs/services/ARCH.md) | um stack por pasta, rodando na máquina declarada em `hosts/`; o stack vira role em `ansible/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
-| Ferramentas | `tools/`: [`docs/tools/ARCH.md`](docs/tools/ARCH.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `redemoinho-cli` (a CLI `redemoinho`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
-| Ansible | `ansible/`: [`docs/ansible/ARCH.md`](docs/ansible/ARCH.md) | roles genéricos de deploy, cada um opt-in, e o `preflight` que falha sem a lista de features da instância; sem dado de máquina | embutir dado pessoal; rodar sem opt-in declarado na instância; conectar em máquina fora do comando da pessoa |
-| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `dev.txt`, `python.txt`, `android.txt`, `secrets.txt`, `cad.txt`) para testes/CI, Python, APK, cofre e 3D; cada pacote com a finalidade no comentário de cima, e só o que o dono aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do dono |
-| Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
-| Oficina | `docs/workshop/` (só documentação, sem pasta de topo): [`docs/workshop/ARCH.md`](docs/workshop/ARCH.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
-| Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md`, `ARCH.md` | a visão do dono (o `MANIFESTO.md`, que só ele edita), contrato do repo, segurança e desenho | virar histórico ou diário |
+## Consulta e validação
 
-Cada camada de código tem a ficha própria citada na tabela; `deps/` é um conjunto de arquivos por
-ecossistema e a automação e os documentos vivem na raiz. `hosts/` e `services/` são legado em
-dissolução: o que for config de máquina ou stack vira role genérico em
-`ansible/`, e o valor real vai para a instância. A lista pública de apps recomendados do
-desktop e do celular mora em [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md);
-ela declara o conjunto do ambiente e não substitui o alvo de pacotes
-[`dotfiles/pkg/arch-base.txt`](dotfiles/pkg/arch-base.txt).
+O validador fica em `tools/decisions/validate.py`:
 
-## Direção de dependência
+```sh
+python3 tools/decisions/validate.py --check
+python3 tools/decisions/validate.py --open
+python3 tools/decisions/validate.py --topic <topic>
+python3 tools/decisions/validate.py --summary
+```
 
-- `brand/` é a montante: consome `tokens.json` e os SVG-fonte e escreve `brand/dist/`. Nenhum
-  consumidor escreve em `brand/`; chamar o dono (rodar o gerador ou ler o SVG) não é importar a
-  camada.
-- `dotfiles/` aplica o que saiu de `brand/dist/`; `apps/shared/brand_icon.py` lê o SVG de `brand/` no build.
-- `hosts/` referencia `services/` por caminho e mantém cópia dos ícones de `brand/services/own/`,
-  `brand/services/upstream/` e `brand/ui/`; não importa código de outra camada.
-- `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `hosts/`.
-- `tools/` não importa `apps/`, `brand/`, `dotfiles/` nem `services/`; é folha. Exceção de caminho:
-  `tools/secrets` lê e escreve `instance/dotfiles/secrets.enc.yaml`.
-- `apps/` não importa `dotfiles/` nem `tools/`.
-- Camada de baixo não importa camada de cima. Ciclo entre camadas é proibido; ciclo dentro da mesma
-  camada só com import local e motivo declarado no arquivo.
-
-## Dono único por efeito
-
-Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `ARCH.md` da camada.
-
-| efeito | dono | como se pede |
-|---|---|---|
-| cor e tema | `brand/tokens.json` + `brand/theme/make_theme.py` ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | muda o token; roda `redemoinho theme` |
-| ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` de cada pasta ([`docs/brand/ARCH.md`](docs/brand/ARCH.md)) | edita o SVG; roda o validador |
-| tema aplicado | `tools/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | `redemoinho theme` |
-| ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
-| build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/ARCH.md`](docs/apps/ARCH.md)) | roda na pasta do app |
-| cada chamada a serviço externo | `tools/atchi/atchi/core/jev.py` (Jev) e o doc de cada stack em `docs/services/<stack>.md` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md), [`docs/services/ARCH.md`](docs/services/ARCH.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
-| escrita de arquivo e persistência | a camada dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`hosts/<máquina>/scripts/`) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
-| formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`hosts/` | resolve com a raiz da camada; não monta string com `/home/...` |
-| id do backlog | backlog local, não versionado (próximo id no topo) | a sessão principal escreve |
-| texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o doc da camada em `docs/` | não nasce no meio da lógica |
-| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/redemoinho-cli` ([`docs/tools/ARCH.md`](docs/tools/ARCH.md)) | a pessoa edita a config; a ferramenta escreve o estado |
-
-## Papéis
-
-Nomenclatura canônica de gente, equipamento e servidor, usada por `hosts/`, `services/` e
-`SECURITY.md`. O detalhe de cada papel mora na ficha da camada que o aplica.
-
-| dimensão | papéis | definição |
-|---|---|---|
-| gente (acesso) | `admin` | dono do Redemoinho: controle total do ambiente e das decisões |
-| gente (acesso) | `guest` (visitante) | pessoa na rede com acesso restrito ao ambiente; uma credencial única (usuário + senha) |
-| equipamento | `desktop` | estação principal |
-| equipamento | `mobile` | celular (o A17 hoje) |
-| equipamento | `nas` | servidor local da casa (discos, mídia, backup) |
-| servidor | `gateway` | VPS pública: borda, Headscale, Authelia; dona de permitir ser `guest` numa rede alheia |
-| servidor | `nas` | servidor local |
-
-- O grupo antigo `amigos` vira `guest` (visitante); não há papel de gente além de `admin` e `guest`.
-- Ser `guest` em outra rede (e federar acesso entre Redemoinhos) é responsabilidade do `gateway`,
-  não do `nas`.
-
-## Tema e superfícies
-
-O contrato do desktop como IDE no SO (o que é SO, o que é IDE, a superfície e o que fica de fora)
-está em [`docs/linux-ide.md`](docs/linux-ide.md); as regras de tema e superfície abaixo continuam
-valendo.
-
-- Uma fonte, `brand/tokens.json`, e um gerador, `brand/theme/make_theme.py`. Nenhuma superfície visual
-  ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
-- Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
-  Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
-  Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
-  `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` do `kdeglobals`) e terminal.
-- App que o repo instala só entra se consumir uma dessas superfícies (app que a pessoa instala à mão,
-  como a Steam, não faz parte do repo e não segue esta regra): GTK3/GTK4, Qt pelo qt6ct ou pelo esquema
-  KDE dos apps KF6, ou terminal. Electron/Chromium exige arquivo de tema próprio e motivo
-  registrado; a exceção vira dívida.
-- `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
-  ficam em arquivo de máquina editado à mão.
-- O menu de aplicativos do Sway é o **nwg-menu**: componente em
-  Go, standalone no Sway, com busca, categorias, fixados e os botões de energia, em vez do script
-  Python que montava a lista a cada clique. O tema é o `nwg-menu/menu-start.css` gerado dos tokens e
-  instalado pelo `redemoinho theme` em `~/.config/nwg-panel/menu-start.css` (diretório que o 0.1.9
-  lê). O Rofi continua no repo só para `drun` avulso (`redemoinho.rasi`).
-
-## Eventos
-
-Não há barramento nem processo residente. O que existe: units do `systemd` declaradas em
-`hosts/<máquina>/systemd/`, stacks do compose em `services/`, e leitura sob demanda (git, pacman,
-`dotfiles/pkg/`, backlog local). Sinal só acorda; estado vem por releitura do arquivo, não por
-mensagem. Detalhe nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
-
-## Ciclo de vida do agente
-
-A sessão roda na ferramenta da pessoa (Claude Code, OpenCode ou Codex) e nunca abre janela. Quem
-prepara arquivos é `tools/redemoinho-cli` (configuração, caminhos, backlog, regras); a ferramenta
-externa é dona de id de sessão, retomada e fim. `dotfiles/` entrega o ambiente que a sessão usa; o
-`ARCH.md` e o backlog local entregam o desenho e o trabalho aberto.
-
-Acima de 200k de contexto, a sessão principal ou o subagente para e entrega ao arquiteto para limpar
-a sessão; por isso o mínimo fica na sessão principal e o resto vai para subagente. "Ignore limites de
-contexto" manda ir ao máximo definido (no estilo `/goal`).
-
-## Adaptadores de agente
-
-`tools/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude, OpenCode, Codex) passa por ele, não
-por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
-que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoinho-cli/ARCH.md`](docs/tools/redemoinho-cli/ARCH.md).
-
-## Integração externa
-
-A fronteira é o `hosts/`: NAS (Syncthing, mídia e o deploy do repo público por deploy key, com o
-bare `nas:` até a migração), a VPS e os stacks de `services/` (Caddy como borda,
-AdGuard); a suíte de mídia vive no repo de extras (hoje o clone `media/`, que vai para
-`redemoinho-extras`). A VPS é a única pública
-(Headscale, Authelia, Caddy); os serviços da casa atendem pelo Caddy do NAS na tailnet. Cada serviço
-tem um único ponto de chamada, declarado no doc do stack (`docs/services/<stack>.md`); nada de socket, servidor ou API própria
-fora dele. Papéis e endpoints nas fichas de [`hosts/`](docs/hosts/ARCH.md) e [`services/`](docs/services/ARCH.md).
-O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**; host, serviço ou API nova cita o modelo antes de existir.
-
-## Instância e público
-
-- O repo público é o estado da rede por padrão (ver Princípio): toda definição entra nele, inclusive
-  script administrativo com `sudo` ou root, unit de sistema, arquivo de `/etc`, cloud-init e role do
-  Ansible. O que muda de uma casa para outra (o dado do dono) não entra: vira variável lida da
-  instância.
-- O deploy executa somente arquivos públicos versionados. `instance/` fornece inventário, host_vars, valores e segredos; esses dados chegam ao código público por variáveis de ambiente ou parâmetros explícitos. Nenhum arquivo executável ou configuração da instância pode sobrescrever o público.
-- A instância (`instance/`) fica fora do git do público (`.gitignore`) e tem repo próprio no NAS
-  (`redemoinho-instancia.git`). Nela fica só o dado do dono: o cofre cifrado, os valores da casa, o
-  dado pessoal e o inventário das máquinas; os repos e scripts próprios da pessoa também moram lá.
-  Config de tema e de app não é dado pessoal e mora no público.
-- Playbooks e lógica de provedor de nuvem (cloud-init, bootstrap da VPS) são definição e ficam no
-  público: os playbooks no `ansible/`; o inventário e os `host_vars` ficam na instância. Só o nome
-  do provedor, o domínio, o IP e a credencial são valores da instância.
-- Ainda estão na instância, à espera de migração: os playbooks por host e o cloud-init da VPS, que
-  hoje trazem valor real escrito (vão para o público separando os valores, item do backlog); o
-  Lauda, que vai para o `redemoinho-extras` quando o dono quiser; e o `visualizer` (que só a
-  pessoa pode rever). Até lá, ficam onde estão.
-- O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
-  `redemoinho-extras`, com o clone de trabalho em `extras/`, repo aninhado fora do git do público
-  (não é submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em
-  histórico, é irreversível e depende do dono.
-- Freios: `HouseValues` (valor de `instance/values.yaml` escrito em arquivo público),
-  `VersionedSecrets` (arquivo de segredo versionado), o `gitleaks` no pre-commit e na CI, e o
-  `tools/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
-- Publicar é ato da pessoa: a sessão prepara local e remoto juntos (GitHub e NAS, para não
-  divergirem) e o push é do <usuario>. A instância nunca publica por conta própria, e o histórico
-  local com dado real nunca é empurrado para o público.
-- Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
-  código fica) ou apagar do repositório (sai do git e do histórico).
-
-## Config e estado
-
-| arquivo | dono do formato | escritores |
-|---|---|---|
-| `brand/tokens.json` | `brand/` | a pessoa |
-| `brand/dist/` (gerado, fora do git) | `brand/*/make_*.py` | `redemoinho theme` e os geradores |
-| `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
-| `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
-| `hosts/<máquina>/*.yaml` | `render.py` do host | a pessoa |
-| `instance/values.yaml` (valores da casa que não são segredo) | `tools/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
-| `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
-| `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
-| backlog local (não versionado) | `tools/redemoinho-cli`, ids globais | a sessão principal |
-| `ARCH.md` | a pessoa (arquiteta) | a sessão propõe; a pessoa decide |
-| `instance/dotfiles/pkg/pkglist*.txt` | `dotfiles/bin/pkg-snapshot.sh` | `dotfiles/bin/pkg-snapshot.sh` |
-| `dotfiles/pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
-| `apps/<nome>/config.json` | `build.py` do app | a pessoa |
-
-Cada ficha de camada repete só os arquivos do próprio domínio.
-
-## Idioma e contratos
-
-- Código em inglês: pastas, arquivos, identificadores e comentários de código. Texto para gente e docs
-  em pt-BR. Comentário em inglês vale para código novo e para o arquivo tocado (retrofit ao tocar;
-  ver Dívidas conhecidas).
-- i18n planejado, não ativo: o texto ao usuário é separado da lógica e chaveado (`strings.xml` no
-  app Android, catálogo (JSON ou gettext) nas demais superfícies), mas só pt-BR é gerado agora.
-  Tradução entra depois, gerada por IA, sem tocar a lógica; até lá, nenhuma superfície lê outro
-  locale que não pt-BR.
-- Na CLI `redemoinho`, nomes de comando, subcomando e flag ficam em inglês; todo texto exibido
-  (ajuda, mensagens e erros) é pt-BR, vindo do i18n. A tela de sessões (`redemoinho backlog`) e o
-  conteúdo que a sessão escreve para a pessoa (resumos e decisões) seguem a mesma regra. Texto ainda
-  fixo no código é dívida de retrofit.
-- O i18n cobre só exibição para a pessoa: rótulos de app e site, interface do SO, mensagens e erros.
-  Código e chave ficam em inglês; os IDs de papel e de equipamento (`admin`, `guest`, `desktop`,
-  `mobile`, `nas`, `gateway`) são identificadores em inglês e não traduzem.
-- Chave de config e rótulo de formato ficam como string e são nomeados aqui quando fogem da regra.
-- Nome antigo só como constante `LEGACY_*`, para leitura e migração.
-
-## Backlog
-
-- Um arquivo local e não versionado, `BACKLOG.md`, com id global e `Próximo id` no topo; entrega concluída sai do arquivo.
-- `## Refinadas` é dividida por prioridade, de `### P0` a `### P3`; o item é `####` e, dentro de
-  cada prioridade, fica na ordem de ataque.
-- `## A refinar` lista os itens `####` direto, cada um com o campo `Prioridade`.
-- `P0` é o item que toca um dos quatro pilares (segurança, arquitetura, harness, documentação); dentro
-  de `### P0`, a ordem segue o pilar mais alto que o item toca.
-- `## Outros` guarda o que não é do repo e fica fora do despacho.
-- `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`); não
-  é seção nem ordem.
-- O parser do `tools/redemoinho-cli` agrupa pelo `###` da seção (hoje, a prioridade), com fallback
-  para `Categoria`.
-- Formato 2, arquivo único à moda de um rastreador: `Tipo`, `Pilar`, `Tamanho`, `Sessão` (reserva),
-  `Épico` e `Rótulos` somam-se aos campos de antes; sem data. O formato está em
-  `docs/harness/regras/backlog.md`.
-- O `BACKLOG.md` só é escrito por `redemoinho backlog add|set|take|release|done` (dono:
-  `tools/redemoinho-cli/src/backlog_store.py`): trava, relê, id pelo código, reserva por sessão.
-
-## Dívidas conhecidas
-
-| dívida | motivo | direção da correção |
-|---|---|---|
-| `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
-| 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
-| o que cada pasta XDG da home (`~/Documents` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | lacuna declarada na decisão sobre `~/Documents` | a pessoa decide; até lá a sessão não grava nada na home |
-| os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do dono, em aberto na fila do [`docs/DECISIONS.md`](docs/DECISIONS.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o dono decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do dono |
-| comentários de código em pt-BR (cerca de 141 arquivos) e textos da CLI ainda fixos no código | a regra mudou para comentário em inglês e texto exibido pelo i18n; reescrever tudo de uma vez seria fatia grande demais | retrofit ao tocar cada arquivo (comentário para inglês, texto para o i18n); a linha sai quando a lista zerar |
-| lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
-
-## Manutenção
-
-- Mudou camada, dono, evento ou dívida, o `ARCH.md` da raiz muda no mesmo commit do código; mudou o
-  detalhe de uma camada, muda o `ARCH.md` daquela pasta.
-- A migração que fecha uma dívida tira a linha daqui e a do freio no mesmo commit.
-- Este arquivo é um documento fechado: descreve só o estado atual, sem data, autor nem "substitui a de".
-  O histórico mora no commit.
-- Arquivo-fonte (`.py`, `.sh`, `.bash`, `.js`, `.mjs`) acima de 600 linhas reprova a suíte
-  (`tests/test_architecture.py`); a saída é módulo novo com uma responsabilidade, não
-  exceção.
-- Pedido novo do arquiteto que conflite com seção existente: a sessão aponta o conflito e espera a
-  decisão; não reescreve a seção por conta própria.
-- A raiz fica enxuta: detalhe que só vale para uma camada desce para `<camada>/ARCH.md`; o contrato
-  comum sobe para cá.
-
-## Freios
-
-O freio é determinístico e o mapa abaixo é o contrato: freio sem teste, teste sem regra e linha
-`texto` sem motivo reprovam (`tests/test_arch_contract.py`). Freio é colocação ou segurança; estilo
-(PEP 8, shellcheck, mypy) roda no `make lint`, não aqui. Allowlist congela o que já existia e só
-encolhe: entrada obsoleta reprova no mesmo commit.
-
-| regra | freio | teste | estado |
-|---|---|---|---|
-| seções e ordem do contrato | `tests/test_architecture.py::ArchitectureDocument` | `test_required_sections_in_order` | ok |
-| pasta de código na seção Camadas | `tests/test_architecture.py::ArchitectureDocument` | `test_code_dirs_listed_in_layers` | ok |
-| ficha de cada camada em `docs/` | `tests/test_architecture.py::LayerDocs` | `test_layer_docs_exist_with_core_sections` | ok |
-| import de camada na direção proibida | `tests/test_architecture.py::LayerImports` | `test_no_forbidden_cross_layer_imports` | ok |
-| escrita fora do próprio dono | `tests/test_arch_contract.py::WriteOwnership` | `test_no_cross_layer_write` | allowlist: WRITE_ALLOWLIST |
-| arquivo-fonte até 600 linhas | `tests/test_architecture.py::FileSize` | `test_no_source_file_over_limit` | allowlist: SIZE_EXCEPTIONS |
-| valor da casa (`instance/values.yaml`) fora do público | `tests/test_arch_contract.py::HouseValues` | `test_no_house_value_in_public` | ok |
-| dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
-| pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
-| raiz de camada só com pastas; `hosts/` só `desktop`, `nas`, `vps` | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
-| markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |
-| caminho fixo de usuário e `/srv` fora de `hosts/` | `tests/test_arch_contract.py::FixedPaths` | `test_no_fixed_user_path` | allowlist: FIXED_PATH_ALLOWLIST |
-| segredo em claro versionado | `tests/test_arch_contract.py::VersionedSecrets` | `test_no_versioned_secret` | allowlist: SECRET_ALLOWLIST |
-| tag de imagem exata | `tests/test_arch_contract.py::ImageTags` | `test_images_pinned` | ok |
-| link relativo quebrado em markdown | `tests/test_arch_contract.py::MarkdownLinks` | `test_relative_links_resolve` | ok |
-| decisão, intenção e superfície mínima | - | - | texto: decisão do arquiteto; o freio cobre o formato, não a intenção |
-| estilo de código | - | - | texto: roda no `make lint`; não é freio de colocação |
-
-## Modularidade e paralelismo
-
-- Um módulo por responsabilidade e um arquivo por módulo. Arquivo que serve a duas responsabilidades
-  é dividido, não comentado.
-- Arquivo não acumula camadas: regra de negócio, I/O, formatação e acesso a serviço externo não moram
-  no mesmo arquivo. O ponto de entrada é fino; a lógica fica em módulo importável e testável.
-- A divisão existe para o trabalho paralelo: uma fatia deve tocar poucos arquivos e `Caminhos`
-  disjuntos, para duas fatias não disputarem o mesmo arquivo no merge.
-- Fatia que obriga a editar um arquivo central é sinal de desenho errado: divide o arquivo primeiro,
-  ou a concentração vira linha em `## Dívidas conhecidas` com o motivo.
-- Teste fica na suíte da pasta que cobre a unidade, nunca num arquivo único de testes do repo.
-
-## Fonte das decisões
-
-As decisões arquiteturais e regras do harness versionadas ficam em [`docs/decisoes/data/*.jsonl`](docs/decisoes/README.md). Esta página descreve a arquitetura e não mantém uma segunda lista de decisões.
+`--check` valida sintaxe JSONL, campos obrigatórios, identificadores, relações de pai e referências
+às fontes. O guia para pessoas está em [`docs/decisions/readme.md`](docs/decisions/readme.md).

@@ -1,4 +1,4 @@
-"""The only writer of a space's BACKLOG.md: `redemoinho backlog add|set|take|release|done`.
+"""The only writer of a space's backlog JSONL: `redemoinho backlog add|set|take|release|done`.
 
 Several sessions (of any agent tool) work on the same backlog at once, so nobody edits the file by hand
 while another may be writing. Every change here:
@@ -15,6 +15,7 @@ A reservation (`Sessão: <slug>`) says which session works on the item; another 
 release or close it without `force`. The parser and the rules of the format are in `backlog.py`.
 """
 import fcntl
+import json
 import os
 import re
 import tempfile
@@ -27,7 +28,7 @@ import spaces
 
 LOCK_NAME = ".backlog.lock"
 LOG_NAME = "backlog.log"
-# Field order of a new item and of an inserted field (docs/harness/regras/backlog.md).
+# Field order of a new item and of an inserted field (docs/harness/rules/backlog.md).
 FIELDS = ("Descrição", "Categoria", "Tipo", "Pilar", "Prioridade", "Tamanho", "Status", "Sessão",
           "Épico", "Rótulos", "Depende de", "Caminhos", "Aceite", "Validação", "Suposições", "Decidido",
           "Falta decidir", "Estado")
@@ -83,7 +84,9 @@ def _read(space):
     path = space.backlog
     if path.is_symlink() or not path.is_file():
         raise StoreError("backlog.store.missing", path=str(path))
-    return path.read_text(encoding="utf-8").split("\n"), _mark(path)
+    lines = (backlog.lines_from_jsonl(path) if path.suffix == ".jsonl"
+             else path.read_text(encoding="utf-8").splitlines())
+    return lines, _mark(path)
 
 
 def _write(space, lines, mark):
@@ -92,7 +95,12 @@ def _write(space, lines, mark):
     fd, tmp = tempfile.mkstemp(prefix=".BACKLOG.", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines))
+            if path.suffix == ".jsonl":
+                records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+                payload = backlog.jsonl_from_lines(lines, records)
+            else:
+                payload = "\n".join(lines)
+            fh.write(payload)
             fh.flush()
             os.fsync(fh.fileno())
         os.chmod(tmp, mode)

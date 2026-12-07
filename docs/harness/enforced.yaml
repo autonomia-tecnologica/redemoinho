@@ -50,11 +50,11 @@ itens:
     aplicacao: "pendente: deny e hook gerados; o settings global só os recebe com `redemoinho harness update`"
 
   - id: F04
-    regra: "BACKLOG.md ignorado pelo git"
+    regra: "backlog/backlog.jsonl e sessões ignorados pelo git"
     texto: HARNESS.md
     tipo: check
     alvo: ".gitignore do repo"
-    padrao: "linha /BACKLOG.md"
+    padrao: "linha /backlog/"
     evento: "criação do repo e antes de commit"
     falha: "reprovar se a linha faltar"
     aplicacao: "pendente: nenhuma conferência automática roda hoje (a linha existe no .gitignore)"
@@ -116,7 +116,7 @@ itens:
     aplicacao: "aplicado: tests/test_architecture.py"
 
   - id: F10
-    regra: "A sessão não tem acesso remoto: não usa ssh, scp, sftp nem git push; ação remota é script para a pessoa"
+    regra: "A sessão não tem acesso remoto no modo normal; o acesso emergencial depende de ativação explícita da pessoa"
     texto: HARNESS.md
     tipo: deny
     alvo: Bash
@@ -125,10 +125,10 @@ itens:
       - "scp *"
       - "sftp *"
       - "git push *"
-    acao: "negar e devolver que a ação remota é script para a pessoa; gh por HTTPS é a CLI padrão, mas a sessão não faz push nem deploy por ela"
+    acao: "negar por padrão; a pessoa ativa a chave emergencial fora da sessão e revoga ao terminar; gh por HTTPS continua sem push ou deploy pela sessão"
     falha: "fechar"
     status: decidida
-    aplicacao: "pendente: deny gerado; o settings global só o recebe com `redemoinho harness update`"
+    aplicacao: "pendente: F10 ainda bloqueia todo SSH; falta implementar e conferir a exceção controlada do acesso emergencial"
 
   - id: F11
     regra: "Segredo da pessoa (chaves, CA, tokens) não é lido pela sessão"
@@ -141,7 +141,7 @@ itens:
     aplicacao: "pendente: deny, hook e sandbox gerados; valem no settings global só com `redemoinho harness update`"
 
   - id: F12
-    regra: "Os próprios freios (hooks do git, estado do workspace, units do usuário, config do OpenCode) não são escritos pela sessão"
+    regra: "Os próprios freios (hooks do git, estado do workspace e units do usuário) não são escritos pela sessão"
     texto: HARNESS.md
     tipo: deny
     alvo: "Write|Edit|NotebookEdit"
@@ -158,15 +158,6 @@ itens:
     falha: "fechar"
     aplicacao: "pendente: bloco `sandbox` gerado; vale no settings global só com `redemoinho harness update` (exige bubblewrap)"
 
-  - id: F14
-    regra: "OpenCode recebe a mesma política de deny do Claude; o que ele não tem fica declarado como lacuna"
-    texto: HARNESS.md
-    tipo: paridade
-    acao: "`opencode-<perfil>.json` gerado com `permission` derivado das `deny_entries` (bash, read, edit); teste compara as duas políticas"
-    falha: "fechar"
-    lacunas: "OpenCode sem bloco `sandbox`, sem hook de gate (F07 fecha só no Claude), sem Glob/Grep por caminho e sem deny de Bash por caminho de freio"
-    aplicacao: "pendente: gerado pela CLI `redemoinho` (`harness update`); conferir `sudo true` e `ssh nas` negados numa sessão OpenCode real"
-
   - id: F15
     regra: "Despachar subagente exige item do backlog existente, refinado (`Status: ready`) e reservado (`Sessão:`) para a sessão"
     texto: HARNESS.md
@@ -175,9 +166,9 @@ itens:
     alvo: "Task|Agent"
     acao: "recusar quando o prompt não cita `#N` ou `item N` de item existente com `Status: ready` e `Sessão:` desta sessão; exceção explícita: `subagent_type` Explore ou Plan, que são read-only"
     falha: "fechar"
-    parametro: "prompt com `#N` ou `item N`; sessão em REDEMOINHO_SESSION; o BACKLOG.md é o mais próximo acima do cwd"
+    parametro: "prompt com `#N` ou `item N`; sessão em REDEMOINHO_SESSION; backlog/backlog.jsonl é o mais próximo acima do cwd"
     aplicacao: "aplicado: hook PreToolUse Task|Agent no gate.py, renderizado nas settings geradas; a pessoa confirma com `redemoinho harness update`"
-    lacunas: "OpenCode e Codex não têm o mesmo hook de pré-chamada; o freio vale só no Claude Code. Sem REDEMOINHO_SESSION o hook exige reserva, mas não distingue a sessão; sem BACKLOG.md acima do cwd ele deixa passar."
+    lacunas: "Codex não tem o mesmo hook de pré-chamada; o freio vale só no Claude Code. Sem REDEMOINHO_SESSION o hook exige reserva, mas não distingue a sessão; sem backlog/backlog.jsonl acima do cwd ele deixa passar."
 
   - id: F16
     regra: "Servidor nao clona repo: checkout so no desktop; VPS/NAS recebem artefatos"
@@ -209,7 +200,6 @@ listas:
     - "~/.config/ai-workspace/state/**"
     - "~/.config/ai-workspace/config.yaml"
     - "~/.config/systemd/user/**"
-    - "~/.config/opencode/**"
   # Escrita permitida fora do repo (o repo da sessão já é gravável); `freios` vence.
   escrita:
     - "/tmp"
