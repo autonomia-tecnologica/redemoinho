@@ -5,7 +5,7 @@ Central de monitoramento, com SMART. Stack: `compose.yaml`; `bin/push.sh`
 do vigia). Imagem `louislam/uptime-kuma:2.5.12` (estável 2.x mais nova; a 3.0 ainda é beta).
 
 - Acesso: `https://status.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do NAS;
-  `hosts/desktop/services.yaml`, host `status`). Sem sessão, o Authelia responde 302.
+  `ansible/files/desktop/services.yaml`, host `status`). Sem sessão, o Authelia responde 302.
 - Escuta só em `127.0.0.1:3001` do NAS (`network_mode: host`, `UPTIME_KUMA_HOST`). Uid `951:944`, dados em
   `~/Apps/uptime-kuma`.
 - Sem backup dos dados: o estado do Kuma é histórico de checagem; os monitores se recriam pela lista abaixo.
@@ -78,7 +78,7 @@ atual (`tag:homenas` só fala com `tag:proxy:22`); o "nó fora" do desktop vem d
 - `hd`: `/mnt/Backup/Media` está montado;
 - `smart-<disco>`: um item por disco físico (`lsblk -dn -o NAME,TYPE`), com `sudo -n /usr/sbin/smartctl -H
   /dev/<disco>`. PASSED sobe; FAILED ou erro de sudo/smartctl desce com o motivo, sem parar os outros itens. A
-  regra estreita de `hosts/nas/etc/sudoers.d/nas` libera só o `smartctl -H`; sem `smartmontools` no NAS o
+  regra estreita de `ansible/files/nas/etc/sudoers.d/nas` libera só o `smartctl -H`; sem `smartmontools` no NAS o
   item cai com “sem saída”/erro.
 
 Só instalar depois que os monitores Push existirem e os tokens estiverem no lugar (antes disso o push falha e a unit
@@ -100,7 +100,7 @@ O teste do script roda sem root/NAS/rede: `bash services/uptime-kuma/tests/test_
 
 ## Alerta único de máquina
 
-Com o NAS fora, o aviso de máquina é um só: o `watch-nas` da VPS (`hosts/vps/host/bin/watch-nas.sh`) espera
+Com o NAS fora, o aviso de máquina é um só: o `watch-nas` da VPS (`ansible/files/vps/host/bin/watch-nas.sh`) espera
 15 min sem heartbeat (`lastSeen` do nó `tag:homenas`) e publica "NAS fora do ar"; o app usa o mesmo limiar no
 heartbeat de 5 min. Nó offline e ping são diagnóstico, não um segundo aviso.
 
@@ -117,7 +117,7 @@ não virar uma notificação por monitor stale:
 
 A última linha de `services/backup/systemd/nas-backup.service` empurra `nas-backup` (só se tudo antes passou; o `-`
 faz a falha do push não quebrar o backup). A unit é de root: a cópia instalada no NAS precisa ser refeita por
-administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon-reload`).
+administrador (linha de `nas-backup.service` em `docs/ansible/files/nas.md`, com `daemon-reload`).
 
 ## Checagem
 
@@ -128,7 +128,7 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon
 ## Estado
 
 - Repo: `compose.yaml`, scripts, units, catálogo (`services.yaml`, host `status`), testes do `render.py` e do
-  vps, este README. Política da VPS regenerada (`hosts/vps/host/headscale/policy.hujson`): acrescenta
+  vps, este README. Política da VPS regenerada (`ansible/files/vps/host/headscale/policy.hujson`): acrescenta
   `tag:homenas:3001` em duas listas de negação (`carla@` e `tag:proxy`). Sem deploy na VPS: a porta 3001 só escuta no
   loopback do NAS, então a mudança não alcança nada na tailnet hoje; o deploy da policy fica para a próxima vez que a
   VPS for implantada.
@@ -148,7 +148,7 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon
   - vigia: `watchdog.sh` rc 0; timer `uptime-kuma-watchdog.timer` linkado e habilitado (a cada 5 min);
   - alerta de teste: monitor de teste "teste-alerta (apagar)" (push, 60 s, sem push) caiu; a mensagem chegou ao tópico
     `alerts` com o título `teste-alerta (apagar) Down [Uptime-Kuma]`; o monitor de teste foi apagado (`successDeleted`).
-- Espelho: `bash hosts/nas/test-mirror.sh` = iguais 64, diferentes 0, erros 0.
+- Espelho: `bash ansible/scripts/nas/test-mirror.sh` = iguais 64, diferentes 0, erros 0.
 - Em aberto: o refresh do token do A17 na VPS (depois das 20:20 UTC) e a contagem das consultas do A17 ao ntfy no log do
   Caddy do NAS (agora legível pelo `nas`); não é do Kuma e fica.
 - Decidido: nós da tailnet fora do Kuma (ver Monitores); login do Kuma desligado, conta de admin guardada no NAS.
@@ -160,7 +160,7 @@ administrador (linha de `nas-backup.service` em `docs/hosts/nas.md`, com `daemon
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/services/uptime-kuma/site.env`, fora do git):
+(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/uptime-kuma/.env
 

@@ -9,7 +9,7 @@ aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 - Dados: `~/Apps/radicale` (disco B, sem cifra) até o NVMe protegido chegar; depois mudam
   para a partição protegida. Dono `946:944` (grupo `media`).
 - Escuta só em `127.0.0.1:5232` do NAS. O Caddy do NAS atende `radicale.<dominio>` (`login: authelia`).
-- Login: Authelia da VPS, em `one_factor` (regra `radicale.` em `hosts/vps/host/authelia/configuration.yml`),
+- Login: Authelia da VPS, em `one_factor` (regra `radicale.` em `ansible/files/vps/host/authelia/configuration.yml`),
   aceitando Basic para o DAVx⁵ e para o Thunderbird (`HeaderAuthorization`; o `basic_challenge` da
   entrada no catálogo põe o desafio para o Thunderbird, que só manda credencial depois dele). O
   Radicale confia no `Remote-User` do Caddy (`[auth] type = http_remote_user`, que lê `Remote-User`;
@@ -43,7 +43,7 @@ NAS na tailnet).
 5. **Tarefas**: os VTODO aparecem na aba **Tarefas** do Thunderbird. Os lembretes que ele mostra são
    locais, do próprio Thunderbird (o Radicale só guarda os dados).
 
-Por que o `basic_challenge` existe (campo da entrada `radicale` no `hosts/desktop/services.yaml`): no
+Por que o `basic_challenge` existe (campo da entrada `radicale` no `ansible/files/desktop/services.yaml`): no
 forward-auth o Authelia só devolve `WWW-Authenticate` para quem já manda `Authorization`; o DAVx⁵ manda
 Basic de cara e funciona, mas o Thunderbird só manda credencial depois do desafio. O campo faz o Caddy
 do NAS pôr `WWW-Authenticate: Basic realm="authelia"` na rota `radicale.` (só nela), antes do
@@ -64,7 +64,7 @@ do NAS pôr `WWW-Authenticate: Basic realm="authelia"` na rota `radicale.` (só 
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/services/radicale/site.env`, fora do git):
+(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/radicale/.env
 

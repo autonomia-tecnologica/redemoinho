@@ -119,7 +119,7 @@ class FirewallRun(unittest.TestCase):
             **FIREWALL_VARS,
             "desktop_firewall_lan_file": str(self.lan),
             "desktop_firewall_conf": str(self.conf),
-            "desktop_firewall_src": str(ROOT / "hosts" / "desktop" / "etc" / "nftables.conf"),
+            "desktop_firewall_src": str(ROOT / "ansible" / "files" / "desktop" / "etc" / "nftables.conf"),
             "desktop_firewall_state_dir": str(self.state),
             "desktop_firewall_prev": str(self.state / "anterior.nft"),
             "desktop_firewall_confirm_file": str(self.confirm),

@@ -1,0 +1,14 @@
+# Vigia da VPS no NAS: checa vpn. e auth. e avisa por fora no ntfy.sh. Disparado pelo
+# watch-vps.timer a cada 2 min. Roda como nas (dono do tópico em ~nas/.config/ntfy/public-topic). Chama o
+# script com /usr/bin/bash: o Syncthing grava 0644, então exec direto falha (203/EXEC). Ver docs/ansible/nas.md.
+[Unit]
+Description=Vigia da VPS com aviso no ntfy.sh
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=nas
+StateDirectory=watch-vps
+EnvironmentFile=/home/exemplo/.config/watch-vps/site.env
+ExecStart=/usr/bin/bash /srv/redemoinho/ansible/scripts/nas/bin/watch-vps.sh

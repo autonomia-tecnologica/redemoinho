@@ -21,7 +21,7 @@ para leitura humana.
 Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
 dado do dono fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
 de disco), que moram na instância privada (`instance/`). A instância guarda só valor, num arquivo
-unificado (`instance/values.yaml`), mais o inventário e o manifesto do NAS; playbook, role, compose,
+unificado (`instance/redemoinho.conf`), mais o inventário e o manifesto do NAS; playbook, role, compose,
 unit e configuração são públicos e leem o valor de lá, nunca copiado. O mapa descritivo está em
 [`docs/architecture.md`](docs/architecture.md); as decisões canônicas estão no
 [registro JSONL](docs/decisions/readme.md).

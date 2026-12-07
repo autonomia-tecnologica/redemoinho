@@ -73,7 +73,7 @@ do NAS, de 5 em 5 min (`ntfy-heartbeat.timer`, unit `ntfy-heartbeat.service`, us
 `/usr/bin/bash <script>`, regra do NAS). Quem vigia é o painel, pela API: sem heartbeat há mais de 15 min,
 o histórico fica parado e a API continua respondendo com o que já tem.
 
-O aviso de máquina que sai por fora (ntfy.sh) é do `watch-nas` da VPS (`hosts/vps/host/bin/watch-nas.sh`):
+O aviso de máquina que sai por fora (ntfy.sh) é do `watch-nas` da VPS (`ansible/files/vps/host/bin/watch-nas.sh`):
 ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`) com o mesmo limiar de 15 min, para
 não existir um segundo aviso mais cedo quando a energia cai.
 
@@ -99,7 +99,7 @@ Revogar: `$C ntfy user del alerts-heartbeat` e apagar o arquivo do token.
 
 ## Token de leitura do desktop
 
-O daemon de alertas do desktop (`hosts/desktop/bin/alerts-daemon.py`) lê `alerts*` pelo loopback do NAS, por
+O daemon de alertas do desktop (`ansible/scripts/desktop/bin/alerts-daemon.py`) lê `alerts*` pelo loopback do NAS, por
 `ssh nas`, com um usuário próprio e **só leitura**. Não publica nada.
 
 ```sh
@@ -135,18 +135,18 @@ chmod 600 ~/.config/ntfy/painel.token
 O token sai do NAS para o `upstream.env` da VPS (`PAINEL_NTFY_TOKEN`), fora do repo.
 Hoje o ntfy escuta só em `127.0.0.1:8093` e a policy não dá à VPS rota para
 `tag:homenas`; o caminho de leitura estreito é decisão do deploy (ver
-`docs/hosts/vps/host/panel.md`). Revogar: `$C ntfy user del painel` e apagar o
+`docs/ansible/files/vps/host/panel.md`). Revogar: `$C ntfy user del painel` e apagar o
 arquivo do token.
 
 ## Pendências (fora do que já está feito)
 
 - VPS: a regra `two_factor` do `ntfy.` e a policy de portas (`tag:homenas:8093`) estão no repo
-  (`hosts/vps/host/authelia/configuration.yml`, `hosts/vps/host/headscale/policy.hujson`), mas ainda não
+  (`ansible/files/vps/host/authelia/configuration.yml`, `ansible/files/vps/host/headscale/policy.hujson`), mas ainda não
   foram implantados na VPS. Sem isso, a URL pública responde 403 (default deny do Authelia). Deploy: ver
-  `docs/hosts/vps/host.md`.
+  `docs/ansible/files/vps/host.md`.
 - NAS: o `caddy-sync.service` do usuário `nas` falha com `203/EXEC` porque a cópia de
-  `/srv/redemoinho/hosts/desktop/bin/caddy-sync.sh` no NAS está sem o bit de execução (644; no repo é 755). Hoje o Caddy
-  do NAS foi aplicado à mão: `bash /srv/redemoinho/hosts/desktop/bin/caddy-sync.sh --node nas`. Corrigir o modo é decisão
+  `/srv/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh` no NAS está sem o bit de execução (644; no repo é 755). Hoje o Caddy
+  do NAS foi aplicado à mão: `bash /srv/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh --node nas`. Corrigir o modo é decisão
   do <usuario> (Syncthing).
 
 ## Uptime Kuma
@@ -179,7 +179,7 @@ Revogar: `$C ntfy user del beszel` e apagar o arquivo do token.
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/services/ntfy/site.env`, fora do git):
+(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/ntfy/.env
     echo 'DOMAIN=<domínio público (sem `https://`)>' >> ~/.config/ntfy/.env

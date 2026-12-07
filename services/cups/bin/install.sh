@@ -27,7 +27,7 @@ source "$CONF"
 for v in FILA URI DESCRICAO IP_LAN REDE_LAN MODELO_PPD; do
   [[ -n ${!v:-} ]] || die "$v não definido em $CONF"
 done
-DRV_LOCAL="${DRV_LOCAL:-}"            # .drv da instância, se o pacote do Debian não tiver o modelo
+DRV_LOCAL="${DRV_LOCAL:-}"            # .drv do repo, se o pacote do Debian não tiver o modelo
 DRV_MODELO="${DRV_MODELO:-}"          # ModelName que o pacote traria (o .drv local sai quando ele existir)
 
 [[ ${EUID} -eq 0 ]] || die "rode como root (sudo $0)"
@@ -63,7 +63,7 @@ render="$(mktemp)"
 trap 'rm -f "$render"' EXIT
 sed -e "s#@IP_LAN@#${IP_LAN}#g" -e "s#@REDE_LAN@#${REDE_LAN}#g" "$SRC/etc/cups/cupsd.conf.in" >"$render"
 instalar "$render" /etc/cups/cupsd.conf
-# Modelo sem suporte no pacote do Debian: a instância traz um .drv (DRV_LOCAL). Quando o pacote passar a
+# Modelo sem suporte no pacote do Debian: o repo traz um .drv (DRV_LOCAL). Quando o pacote passar a
 # trazer o modelo (DRV_MODELO em brlaser.drv), o arquivo sai e o modelo do pacote assume (o .drv não
 # pode ficar duplicando o mesmo PPD). Sem backup `.debian-orig`: o cups-driverd lê todo arquivo da pasta.
 MODELO="$MODELO_PPD"

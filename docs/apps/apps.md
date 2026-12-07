@@ -35,7 +35,7 @@ android:host="<slug>"/>`; ela já é `exported="true"`.
 |---|---|---|
 | painel | `panel` | `redemoinho://panel` |
 
-O portal (`hosts/vps/host/apps/`) lista os APKs avulsos de `suite_apps` do `vps.yaml`, hoje vazio.
+O portal (`ansible/files/vps/host/apps/`) lista os APKs avulsos de `suite_apps` do `vps.yaml`, hoje vazio.
 Quem abre o portal é a WebView do painel; link sem app segue para o navegador. O contrato é fixo
 entre o portal e os APKs: mudar o slug é mudar a pasta.
 
@@ -45,7 +45,7 @@ filtro com scheme e host certos) sem Android SDK.
 ## Painel
 
 O `painel.apk` é o app único da suíte: Início e Alertas são nativos e consomem só a API do painel;
-Apps abre o portal de `hosts/vps/host/apps/` numa WebView presa ao host configurado. O desbloqueio
+Apps abre o portal de `ansible/files/vps/host/apps/` numa WebView presa ao host configurado. O desbloqueio
 passa por `BiometricPrompt` com a chave `painel-gate` (`setUserAuthenticationRequired(true)`), e o
 enrollment gera o CSR PKCS#10 no aparelho e instala o certificado emitido em `tools/panel-enroll/`.
 Detalhe em [`panel`](panel.md).

@@ -12,10 +12,10 @@ desktop_login_manager: greetd.service
 desktop_login_replaces: [sddm.service]
 desktop_login_packages: [greetd, greetd-regreet, cage, gnome-keyring]
 desktop_login_files:
-  - {src: hosts/desktop/etc/greetd/config.toml, dest: /etc/greetd/config.toml, mode: "0644"}
-  - {src: hosts/desktop/etc/greetd/regreet.toml, dest: /etc/greetd/regreet.toml, mode: "0644"}
+  - {src: ansible/files/desktop/etc/greetd/config.toml, dest: /etc/greetd/config.toml, mode: "0644"}
+  - {src: ansible/files/desktop/etc/greetd/regreet.toml, dest: /etc/greetd/regreet.toml, mode: "0644"}
   - {src: brand/dist/gtk-4.0/gtk.css, dest: /etc/greetd/regreet.css, mode: "0644"}
   - {src: brand/dist/wallpapers/redemoinho-3840x2160.png, dest: /etc/greetd/wallpaper.png, mode: "0644"}
-  - {src: hosts/desktop/etc/pam.d/greetd, dest: /etc/pam.d/greetd, mode: "0644"}
-  - {src: hosts/desktop/bin/redemoinho-sway, dest: /usr/local/bin/redemoinho-sway, mode: "0755"}
-  - {src: hosts/desktop/etc/wayland-sessions/redemoinho-sway.desktop, dest: /usr/share/wayland-sessions/redemoinho-sway.desktop, mode: "0644"}
+  - {src: ansible/files/desktop/etc/pam.d/greetd, dest: /etc/pam.d/greetd, mode: "0644"}
+  - {src: ansible/scripts/desktop/bin/redemoinho-sway, dest: /usr/local/bin/redemoinho-sway, mode: "0755"}
+  - {src: ansible/files/desktop/etc/wayland-sessions/redemoinho-sway.desktop, dest: /usr/share/wayland-sessions/redemoinho-sway.desktop, mode: "0644"}

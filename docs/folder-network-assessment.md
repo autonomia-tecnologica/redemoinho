@@ -5,6 +5,9 @@ README.
 Este documento é uma foto do dia; o que está em aberto mora no `BACKLOG.md` (fora do git), com os
 números citados abaixo.
 
+> Atualização posterior: `hosts/` foi dissolvido; a config da máquina está em `ansible/files/` e os
+> scripts em `ansible/scripts/`. As menções a `hosts/` abaixo são históricas.
+
 ## 1. Veredito
 
 O projeto está no caminho certo e a base é boa, mas ainda não é uma rede em pasta: hoje é uma
@@ -44,7 +47,7 @@ Legado e duplicado encontrado:
   ao lado de `desktop` e `vps` (item 343).
 - `dotfiles/home/.zshrc`: cópia velha, fora do git, diferente da que o `~/.zshrc` usa; é dado pessoal
   esperando um `git add` errado (item 344).
-- O motor antigo de deploy e o `hosts/nas/deploy.py` seguem no repo até o 327.
+- O motor antigo de deploy e o `ansible/scripts/nas/deploy.py` seguem no repo até o 327.
 - A tabela de camadas do `ARCH.md` cita `workshop/`, pasta que não existe (item 312).
 
 Riscos, do maior para o menor:
@@ -74,7 +77,7 @@ Removidos (13), conferidos no código e nos commits:
 | 329 | só `arch-base.txt` no público; o snapshot grava na instância |
 | 330 | manifesto público só com `input-method` e afins; o pessoal está na instância |
 | 303 | CLI única entregue (`tools/redemoinho-cli`); o resto (nome das pastas `ai-workspace`) virou o 347 |
-| 331 | a pasta do desktop virou `hosts/desktop`; nenhum nome de arquivo ou projeto com o nome do usuário |
+| 331 | a pasta do desktop virou `ansible/files/desktop`; nenhum nome de arquivo ou projeto com o nome do usuário |
 | 289 | `nwg-menu` e `qt6ct` instalados (`pacman -Q`) |
 | 193 | VM vitrine entregue (`1c8c8b9a`, `tools/desktop-vm`) |
 | 323 | `redemoinho deploy` entregue e provado no NAS |
@@ -92,13 +95,13 @@ Reescritos: 326 virou o guarda-chuva "desktop 100% em playbook"; 324 ficou só c
 
 Reordenados: `## Refinadas` agora é por prioridade (`P0` a `P3`) em vez de por área. Mudanças de
 prioridade: 325 (VPS por Ansible) P2→P1; 300 (Kotlin) P0→P2; 302 e 305 P0→P1; 273 P1→P2; 327 P3→P2.
-Caminhos antigos de `hosts/` trocados pelos atuais (`hosts/desktop/`, `hosts/vps/`,
+Caminhos antigos de `hosts/` trocados pelos atuais (`ansible/files/desktop/`, `ansible/files/vps/`,
 `tools/deploy-kit/`). Categorias fora das três oficiais (`Infra`, `Arquitetura (VM)` e afins) normalizadas, e
 dependências entre categorias diferentes desfeitas; `redemoinho backlog check` passa.
 
 ## 3. O que foi consertado agora
 
-- `hosts/desktop/deploy.yaml` sem `/home/exemplo`: os caminhos da home são `~/`, e o motor
+- `ansible/files/desktop/deploy.yaml` sem `/home/exemplo`: os caminhos da home são `~/`, e o motor
   (`tools/deploy-kit/deploy_kit/manifest.py`) troca `~` pela home de quem roda. Por ssh o `~` é
   recusado, de propósito (lá a home é de outra máquina).
 - Units do desktop sem `/home/exemplo`: `%h` (a home, no systemd) no Caddy, no spotdl e no
@@ -106,12 +109,12 @@ dependências entre categorias diferentes desfeitas; `redemoinho backlog check` 
   `~/Torrents`.
 - As três units que falam com o NAS por ssh param depois de 5 falhas em 10 minutos: chave recusada
   não vira mais um loop que enche o NAS.
-- Testes novos (`hosts/desktop/scripts/tests/test_deploy_plan.py`): reprovam home fixa no estado do
+- Testes novos (`ansible/scripts/desktop/tests/test_deploy_plan.py`): reprovam home fixa no estado do
   desktop, reprovam unit de ssh sem teto de reinício e conferem o `~` local e a recusa por ssh.
-- `docs/hosts/desktop.md` explica o teto e o `~`.
-- Validação: `hosts/desktop/scripts` 213 ok; `root` 70 ok; `ansible` 51 ok; `hosts/nas` 1 falha de
+- `docs/ansible/files/desktop.md` explica o teto e o `~`.
+- Validação: `ansible/scripts/desktop` 213 ok; `root` 70 ok; `ansible` 51 ok; `ansible/files/nas` 1 falha de
   ambiente (o sandbox não deixa criar pasta em `~/.cache`, teste do hardlink). Achado à
-  parte, de antes desta mudança: em `hosts/vps/scripts`, `test_committed_policy_matches_render`
+  parte, de antes desta mudança: em `ansible/scripts/vps`, `test_committed_policy_matches_render`
   falha porque a policy commitada da tailnet não bate com o render (uma porta do NAS mudou no
   catálogo e a policy não foi regerada). O sandbox não
   deixa escrever em `~/.cache` (suítes de dotfiles têm erros de ambiente conhecidos; não rodadas).

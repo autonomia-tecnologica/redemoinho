@@ -48,7 +48,7 @@ REQUIRED_SECTIONS = (
 )
 
 # Pastas de código de topo que precisam aparecer na seção Camadas.
-CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "hosts", "services", "tools")
+CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "services", "tools")
 
 # Human-readable indexes for the repository's main layers.
 LAYER_DOCS = {
@@ -56,7 +56,6 @@ LAYER_DOCS = {
     "apps": "apps",
     "brand": "brand",
     "dotfiles": "dotfiles",
-    "hosts": "hosts",
     "services": "services",
     "tools": "tools",
     "workshop": "workshop",
@@ -64,10 +63,10 @@ LAYER_DOCS = {
 
 # Import de módulo proibido por camada, na direção declarada no `ARCH.md`.
 FORBIDDEN_IMPORTS = {
-    "brand": {"apps", "dotfiles", "hosts", "services", "tools"},
+    "brand": {"apps", "dotfiles", "services", "tools"},
     "apps": {"dotfiles", "tools"},
     "dotfiles": {"apps"},
-    "services": {"hosts"},
+    "services": set(),
     "tools": {"apps", "brand", "dotfiles", "services"},
 }
 
@@ -104,7 +103,7 @@ SIZE_EXCEPTIONS = {
     "tools/redemoinho-cli/tests/test_installer.py": 1154,
     "tools/redemoinho-cli/security/gate.py": 760,
     "brand/desktop/make_icon_theme.py": 696,
-    "hosts/desktop/scripts/tests/test_render.py": 623,
+    "ansible/scripts/desktop/tests/test_render.py": 623,
 }
 
 

@@ -84,16 +84,16 @@ class SystemRun(unittest.TestCase):
             "desktop_system_gamer_user": user or self.user,
             "desktop_system_gamer_group": self.group,
             "desktop_system_gamer_home": str(self.gamer),
-            "desktop_system_units": [{"src": "hosts/desktop/systemd/gamer-session.service",
+            "desktop_system_units": [{"src": "ansible/files/desktop/systemd/gamer-session.service",
                                       "dest": str(self.unit), "enable": True}],
             "desktop_system_files": [
-                {"src": "hosts/desktop/etc/default/grub", "dest": str(self.grub), "mode": "0644", "grub": True},
+                {"src": "ansible/files/desktop/etc/default/grub", "dest": str(self.grub), "mode": "0644", "grub": True},
                 {"src": "dotfiles/home/.local/bin/gamer-session", "dest": str(self.wrapper), "mode": "0755"},
             ],
-            "desktop_system_gamer_units": [{"src": "hosts/desktop/systemd/sunshine.service",
+            "desktop_system_gamer_units": [{"src": "ansible/files/desktop/systemd/sunshine.service",
                                             "dest": str(self.gamer / ".config/systemd/user/sunshine.service")}],
             "desktop_system_gamer_files": [
-                {"src": "hosts/desktop/etc/sunshine/sunshine.conf", "dest": str(self.gamer / ".config/sunshine/sunshine.conf")},
+                {"src": "ansible/files/desktop/etc/sunshine/sunshine.conf", "dest": str(self.gamer / ".config/sunshine/sunshine.conf")},
             ],
         })
 

@@ -8,7 +8,7 @@ assina e confere.
 |---|---|
 | Início | `GET /api/status` nativo: NAS (`up`/`down`), serviços e a hora da leitura |
 | Alertas | `GET /api/alerts?limit=50` nativo: título, mensagem, nível e hora |
-| Apps | WebView do portal de `hosts/vps/host/apps/`, identificado pela tailnet |
+| Apps | WebView do portal de `ansible/files/vps/host/apps/`, identificado pela tailnet |
 
 O app nativo só fala com a API do painel. A aba Apps abre o portal numa WebView presa ao host
 configurado; link para outro host vai para o navegador. O portal não pede senha: o Caddy repassa o
@@ -51,7 +51,7 @@ o mTLS só passa a valer quando o build roda com a CA embarcada. Reinicie o buil
 A API fala TLS direto na tailnet, sem Caddy na frente: o certificado de dispositivo é verificado no
 próprio serviço. O DNS `painel.<dominio>` precisa apontar para o IP da tailnet da VPS; o curinga
 `*.<dominio>` aponta para o NAS e não serve para esta rota. Detalhe em
-[`hosts/vps/host/panel.md`](../hosts/vps/host/panel.md).
+[`ansible/files/vps/host/panel.md`](../ansible/vps/host/panel.md).
 
 ## Gerar
 

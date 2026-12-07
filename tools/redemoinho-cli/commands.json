@@ -45,6 +45,13 @@
         "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
       }
     },
+    "decisions": {
+      "description": "Revisa as decisões canônicas: aprovar ou reprovar com nota, na mesma tela do backlog",
+      "builtin": true,
+      "subcommands": {
+        "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)"
+      }
+    },
     "deploy": {
       "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra)",
       "builtin": true,
@@ -109,7 +116,7 @@
     },
     "vm": {
       "description": "Máquinas virtuais Redemoinho, com rede presa ao túnel WireGuard",
-      "path": "instance/services/redemoinho-vm/redemoinho-vm",
+      "path": "tools/redemoinho-vm/redemoinho-vm",
       "subcommands": {
         "live": "abre um ISO sem disco (nada persiste)",
         "install": "cria e instala uma VM em disco",

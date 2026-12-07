@@ -5,13 +5,13 @@ YAMLs do repositório. Sem estado em tempo real e sem JavaScript. O desenho isom
 nó (v2, com Kuma e Beszel) fica para depois.
 
 - Acesso: `https://map.<dominio>`, só admin pela tailnet, atrás do Authelia
-  (`forward_auth`) e do gate de IP admin do Caddy do NAS (`hosts/desktop/services.yaml`, host `map`).
+  (`forward_auth`) e do gate de IP admin do Caddy do NAS (`ansible/files/desktop/services.yaml`, host `map`).
 - O stack roda no NAS: `compose.yaml` com `caddy:2.11.9-alpine` servindo `app/index.html` em
   `127.0.0.1:8094`. Nenhuma porta vai para fora do loopback.
-- Fontes (somente leitura, por caminho, sem importar `hosts/`):
-  - `hosts/desktop/services.yaml`: nós, IPs da tailnet, serviços, portas, exposição e login;
-  - `hosts/vps/people.yaml`: `node_tags`, tags e grupos de cada nó;
-  - `hosts/vps/vps.yaml`: IP da VPS, apps e a API do painel.
+- Fontes (somente leitura, por caminho, sem importar `ansible/`):
+  - `ansible/files/desktop/services.yaml`: nós, IPs da tailnet, serviços, portas, exposição e login;
+  - `ansible/files/vps/people.yaml`: `node_tags`, tags e grupos de cada nó;
+  - `ansible/files/vps/vps.yaml`: IP da VPS, apps e a API do painel.
 
 ## Arquivos
 
@@ -52,7 +52,7 @@ Alterou serviço, porta, nó ou tag? Rode `build.py` e versione o `app/index.htm
 ## Subir no NAS
 
 O clone de produção é `/srv/redemoinho` (Syncthing); o diretório `app/` chega versionado. O
-stack está declarado em `hosts/nas/deploy.yaml`; o caminho normal é o `hosts/nas/deploy.py --apply` no
+stack está declarado em `instance/hosts/nas/deploy.yaml`; o caminho normal é o `ansible/scripts/nas/deploy.py --apply` no
 desktop. Para subir só este stack à mão:
 
     docker compose -f /srv/redemoinho/services/netmap/compose.yaml config -q
@@ -61,7 +61,7 @@ desktop. Para subir só este stack à mão:
     docker ps --filter name=netmap
 
 A rota `map.` é gerada pelo `render.py` do Caddy do NAS a partir do catálogo; a entrada já existe em
-`hosts/desktop/services.yaml`. Depois do deploy, a rodada do `caddy-sync --node nas` aplica o
+`ansible/files/desktop/services.yaml`. Depois do deploy, a rodada do `caddy-sync --node nas` aplica o
 `map.<dominio>`.
 
 ## Limites (v1)

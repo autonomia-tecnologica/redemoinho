@@ -316,11 +316,11 @@ Aprofundar: [`../SECURITY.md`](../SECURITY.md).
 ### Cloud-init
 
 Mecanismo que o provedor da VPS usa para preparar a máquina na primeira vez, com um script de
-inicialização. No repo ele mora em `hosts/vps/cloud-init/` e, entre outros comandos, cria o usuário
+inicialização. No repo ele mora em `ansible/files/vps/cloud-init/` e, entre outros comandos, cria o usuário
 administrador da VPS. A lógica é pública; só o nome do provedor, o domínio, o IP e a credencial ficam
 na instância.
 
-Aprofundar: [`hosts/vps.md`](hosts/vps.md).
+Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
 ### Cloudflare
 
@@ -328,21 +328,21 @@ Serviço de DNS (o que transforma um nome, como `*.dominio`, em endereço IP). O
 à mão no painel da Cloudflare, sem proxy, e apontam para o IP da tailnet do NAS ou para o IP público da
 VPS, conforme o caso.
 
-Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
+Aprofundar: [`ansible/desktop.md`](ansible/desktop.md).
 
 ### Desktop (máquina)
 
 O computador principal da pessoa, com Arch Linux e Sway. Ele é o nó `tag:homedesktop` da tailnet e tem
-pela decisão do arquiteto, não roda Caddy: a entrada da rede é o Caddy do NAS. O tooling do Caddy do NAS fica em `hosts/desktop/`.
+pela decisão do arquiteto, não roda Caddy: a entrada da rede é o Caddy do NAS. O tooling do Caddy do NAS fica em `ansible/files/desktop/`.
 
-Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
+Aprofundar: [`ansible/desktop.md`](ansible/desktop.md).
 
 ### Headscale
 
 Servidor de controle da tailnet, compatível com o Tailscale, que roda na VPS. Ele é quem autoriza cada
-aparelho a entrar na rede privada da casa. Mora na VPS, declarado em `hosts/vps/`.
+aparelho a entrar na rede privada da casa. Mora na VPS, declarado em `ansible/files/vps/`.
 
-Aprofundar: [`hosts/vps.md`](hosts/vps.md).
+Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
 ### LAN
 
@@ -355,14 +355,14 @@ Aprofundar: [`services/cups.md`](services/cups.md).
 
 Servidor de armazenamento da casa, sempre ligado, que roda a maioria dos serviços (Vaultwarden,
 Syncthing, Radicale, backup e outros). Os dados ficam nos discos dele, e o desktop e os celulares
-conversam com ele pela tailnet. Ele fica em `hosts/nas/`.
+conversam com ele pela tailnet. Ele fica em `ansible/files/nas/`.
 
-Aprofundar: [`hosts/nas.md`](hosts/nas.md).
+Aprofundar: [`ansible/nas.md`](ansible/nas.md).
 
 ### nftables
 
 Firewall do Linux: a lista de regras que decide quais portas aceitam conexão de fora da máquina. No
-repo, a configuração mora em `hosts/nas/etc/nftables.conf` e no role `firewall` do Ansible, e antes de
+repo, a configuração mora em `ansible/files/nas/etc/nftables.conf` e no role `firewall` do Ansible, e antes de
 aplicar ela é conferida com `nft -c`.
 
 Aprofundar: [`ansible/ansible.md`](ansible/ansible.md).
@@ -373,7 +373,7 @@ Acesso remoto seguro às máquinas, por terminal. No deploy, a conexão é reapr
 a primeira abre o canal e as seguintes usam o mesmo por 10 minutos, o que evita abrir várias conexões.
 A trava de acesso da VPS é o role `ssh_lock`.
 
-Aprofundar: [`hosts/vps.md`](hosts/vps.md).
+Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
 ### Tailscale e tailnet
 
@@ -381,15 +381,15 @@ Tailscale é a rede privada que liga os aparelhos da casa como se estivessem na 
 de casa. A tailnet é essa rede, e cada máquina entra com uma etiqueta (`tag:homenas`, `tag:homedesktop`)
 que define o que ela pode acessar. Os serviços de admin só respondem para quem está nela.
 
-Aprofundar: [`hosts/desktop.md`](hosts/desktop.md).
+Aprofundar: [`ansible/desktop.md`](ansible/desktop.md).
 
 ### VPS
 
 Servidor pago na internet, com IP público, que hospeda a parte da casa que precisa estar fora dela: o
 Headscale, o Authelia (login), o Caddy de entrada e o launcher de apps. Ela não carrega o tráfego dos
-serviços, que vai direto entre o aparelho e o nó dono. Fica em `hosts/vps/`.
+serviços, que vai direto entre o aparelho e o nó dono. Fica em `ansible/files/vps/`.
 
-Aprofundar: [`hosts/vps.md`](hosts/vps.md).
+Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
 ### WireGuard
 
@@ -412,18 +412,18 @@ Aprofundar: [`ansible/ansible.md`](ansible/ansible.md) e [Ansible](https://docs.
 ### deploy
 
 Comando que aplica o estado declarado numa máquina. O `redemoinho deploy` chama o Ansible; o runner
-`hosts/nas/deploy.py` tem `--check` (só confere o que difere, sem mudar nada) e `--apply` (aplica o que
+`ansible/scripts/nas/deploy.py` tem `--check` (só confere o que difere, sem mudar nada) e `--apply` (aplica o que
 difere). Assim dá para ver o que vai mudar antes de aplicar.
 
-Aprofundar: [`hosts/deploy.md`](hosts/deploy.md).
+Aprofundar: [`ansible/deploy.md`](ansible/deploy.md).
 
 ### deploy.yaml
 
 Arquivo que descreve o que uma máquina deve ter (repos, units, stacks, links). Cada host tem o seu. No
-NAS há um modelo (`hosts/nas/deploy.example.yaml`) e o real fica na instância; o da VPS é legado. Ele
+NAS há um modelo (`ansible/files/nas/deploy.example.yaml`) e o real fica na instância; o da VPS é legado. Ele
 declara só o que tem dono no Ansible, e não contém comando.
 
-Aprofundar: [`hosts/deploy.md`](hosts/deploy.md).
+Aprofundar: [`ansible/deploy.md`](ansible/deploy.md).
 
 ### Inventário
 
@@ -511,7 +511,7 @@ Aprofundar: [`services/backup.md`](services/backup.md).
 ### Unit
 
 Arquivo que descreve um serviço ou uma tarefa para o systemd (o que roda, quando e como reinicia). Fica
-em `hosts/<máquina>/systemd/` e é instalado no lugar certo pelo deploy.
+em `ansible/files/<máquina>/systemd/` e é instalado no lugar certo pelo deploy.
 
 Aprofundar: [systemd.io](https://systemd.io/).
 
@@ -535,9 +535,9 @@ Aprofundar: [`../README.md`](../README.md), seção "Segurança".
 ### Chave de deploy
 
 Chave SSH só de leitura que o NAS usa para puxar o repo público (`/home/exemplo/.ssh/redemoinho_deploy`). Ela
-fica fora do repo, e o deploy é feito no desktop com `python3 hosts/nas/deploy.py --apply`.
+fica fora do repo, e o deploy é feito no desktop com `python3 ansible/scripts/nas/deploy.py --apply`.
 
-Aprofundar: [`hosts/nas.md`](hosts/nas.md).
+Aprofundar: [`ansible/nas.md`](ansible/nas.md).
 
 ### git filter-repo
 
@@ -560,7 +560,7 @@ Aprofundar: [gitleaks](https://github.com/gitleaks/gitleaks) e [`development.md`
 Criptografia de disco do Linux. No NAS, o NVMe protegido com LUKS2 é um plano; os discos atuais ainda não
 são cifrados. O doc do NAS diz o que está cifrado hoje e o que falta.
 
-Aprofundar: [`hosts/nas.md`](hosts/nas.md).
+Aprofundar: [`ansible/nas.md`](ansible/nas.md).
 
 ### Modelo de ameaça
 
@@ -597,9 +597,9 @@ Aprofundar: [`services/adguard.md`](services/adguard.md).
 
 Porta de login: antes de um serviço de admin abrir, o Authelia pede usuário e segundo fator. Roda na
 VPS, e o Caddy consulta a ele (`forward_auth`) antes de repassar o pedido. A configuração mora em
-`hosts/vps/host/authelia/`.
+`ansible/files/vps/host/authelia/`.
 
-Aprofundar: [`hosts/vps.md`](hosts/vps.md).
+Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
 ### Backblaze B2
 
@@ -626,7 +626,7 @@ Aprofundar: [`services/beszel.md`](services/beszel.md).
 
 Servidor web e proxy reverso: recebe o pedido de `nome.dominio`, confere o login e o gate de IP admin,
 e repassa para o serviço certo. A entrada da rede é o do NAS (alternativa: a VPS); o compose é `services/caddy/`, e os hosts são declarados em
-`hosts/desktop/services.yaml`.
+`ansible/files/desktop/services.yaml`.
 
 Aprofundar: [`services/caddy.md`](services/caddy.md).
 
@@ -651,7 +651,7 @@ Servidor de mídia (filmes, séries e músicas) no NAS, acessível pelo Caddy. E
 mídia, que vêm do repo de extras (hoje o clone `media/`, que vai para `redemoinho-extras`), e não de
 `services/`.
 
-Aprofundar: [`hosts/nas.md`](hosts/nas.md).
+Aprofundar: [`ansible/nas.md`](ansible/nas.md).
 
 ### LanguageTool
 
@@ -680,7 +680,7 @@ Network UPS Tools: programa que conversa com o nobreak (UPS) e avisa o sistema q
 que ele desligue sem perder dado. Roda no NAS pelo role `nas_nut`, que vem desligado por padrão
 (`nas_nut_enabled: false`).
 
-Aprofundar: [`hosts/nas.md`](hosts/nas.md).
+Aprofundar: [`ansible/nas.md`](ansible/nas.md).
 
 ### Radicale
 
@@ -694,7 +694,7 @@ Aprofundar: [`services/radicale.md`](services/radicale.md).
 Banco de dados em memória, usado na VPS como "Redis da sessão". A senha dele é gerada pelo comando `gen`
 do `cloud-init/bootstrap.sh` e fica em arquivo de configuração, não no repo.
 
-Aprofundar: [`hosts/vps.md`](hosts/vps.md).
+Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
 ### Syncthing
 
@@ -747,7 +747,7 @@ Forma de instalar aplicativos isolados do sistema. O desktop do Redemoinho não 
 Flatpak ficam de fora de propósito, e a pessoa instala por conta própria. No repo, eles aparecem só como
 exceção, como o cliente de torrent.
 
-Aprofundar: [`hosts/desktop.md`](hosts/desktop.md) e [Flatpak](https://flatpak.org/).
+Aprofundar: [`ansible/desktop.md`](ansible/desktop.md) e [Flatpak](https://flatpak.org/).
 
 ### Pacman
 
@@ -828,7 +828,7 @@ Pacote Python com o schema comum do manifesto de deploy e o comando `--plan --js
 o Ansible o substitui, e ele sai do repo depois que o Ansible provar nas máquinas. Fica em
 `tools/deploy-kit/`.
 
-Aprofundar: [`hosts/deploy.md`](hosts/deploy.md).
+Aprofundar: [`ansible/deploy.md`](ansible/deploy.md).
 
 ### Desktop VM
 

@@ -10,10 +10,17 @@ decisões sobre o mesmo assunto usam o mesmo `topic`.
 | caminho | o que é |
 |---|---|
 | `data/*.jsonl` | o estado canônico das decisões e regras |
+| `reviews.jsonl` | a revisão da pessoa: aprovação ou reprovação com nota, uma linha por revisão |
 | `../../ARCH.md` | explicação humana do formato e do fluxo |
 | `tools/decisions/validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
 | `tools/decisions/import.py` | ferramenta de importação das extrações para `data/` |
 | `tests/test_decisions.py` | o teste que roda a validação no estado versionado |
+
+`reviews.jsonl` fica fora de `data/` porque `data/` é lido como decisão. Cada linha é um objeto só
+com `decision`, `verdict` (`approved` ou `rejected`), `note` e `fingerprint`; a última linha de uma
+decisão vale, e o `fingerprint` guarda a decisão que foi revista: se o texto mudar, a revisão fica
+desatualizada e a tela pede de novo. Reprovar exige nota; aprovar não. A tela e o comando são
+`redemoinho decisions review`.
 
 ## Como usar
 
@@ -22,6 +29,8 @@ python3 tools/decisions/validate.py --check                 # sai 1 se o estado 
 python3 tools/decisions/validate.py --open                  # abertas prontas para o arquiteto decidir
 python3 tools/decisions/validate.py --topic quem-roda-sudo  # o que está vigente sobre um assunto
 python3 tools/decisions/validate.py --summary               # contagens, conflitos, contradições e freios
+redemoinho decisions review                                 # a tela de revisão
+redemoinho decisions review --plain --all                   # o mesmo estado em texto
 ```
 
 Agentes leem todos os arquivos JSONL antes de trabalhar; `--topic` é uma consulta pontual, não um

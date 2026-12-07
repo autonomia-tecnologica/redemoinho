@@ -58,7 +58,7 @@ class CliTest(unittest.TestCase):
     def test_vm_is_the_redemoinho_vm_external_command(self):
         entry = COMMANDS["vm"]
         self.assertFalse(entry.get("builtin", False))
-        self.assertEqual(entry["path"], "instance/services/redemoinho-vm/redemoinho-vm")
+        self.assertEqual(entry["path"], "tools/redemoinho-vm/redemoinho-vm")
         self.assertIn("install", entry["subcommands"])
         self.assertNotIn("vpn", entry["subcommands"])
 

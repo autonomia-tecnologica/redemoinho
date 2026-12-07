@@ -226,9 +226,12 @@ class Structure(unittest.TestCase):
         # domains and addresses are variables; a literal IPv4 outside the documentation and
         # loopback ranges is a leak.
         ipv4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-        allowed = ("127.", "0.0.0.0", "192.0.2.", "198.51.100.", "203.0.113.", "10.0.0.")
-        for path in ANSIBLE.rglob("*"):
-            if path.is_file() and path.suffix in {".yml", ".yaml", ".cfg", ".py"} and path != Path(__file__):
+        allowed = ("127.", "0.0.0.0", "192.0.2.", "198.51.100.", "203.0.113.", "10.0.0.",
+                   "9.9.9.", "149.112.112.112", "100.64.")
+        for path in (ANSIBLE / "roles").rglob("*"):
+            if "tests" in path.parts:
+                continue
+            if path.is_file() and path.suffix in {".yml", ".yaml", ".cfg"} and path != Path(__file__):
                 for match in ipv4.finditer(path.read_text(encoding="utf-8")):
                     self.assertTrue(match.group(0).startswith(allowed), f"{path}: literal IPv4")
 

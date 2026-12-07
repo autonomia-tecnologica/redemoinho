@@ -1,0 +1,5 @@
+# Drop-in do docker.service no NAS: o Docker so sobe com o disco de midia montado.
+# Gerado pelo role `nas` a partir do manifesto do NAS e do valor da casa `nas_media_mount`.
+# Sem disco nao ha Docker: os containers nao recriam pastas de bind mount vazias.
+[Unit]
+RequiresMountsFor={{ nas_media_mount }}

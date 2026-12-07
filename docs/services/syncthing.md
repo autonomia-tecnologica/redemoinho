@@ -19,7 +19,7 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
 
 - **GUI**: `127.0.0.1:8384` do NAS (porta publicada só no loopback). O Caddy do NAS atende
   `syncthing.<dominio>`: `login: authelia`, `exposure: admin` (gate de IP admin). No Authelia da VPS a regra é
-  `two_factor` para o grupo `admins` (lista de `hosts/vps/host/authelia/configuration.yml`, como as *arr).
+  `two_factor` para o grupo `admins` (lista de `ansible/files/vps/host/authelia/configuration.yml`, como as *arr).
   Sem sessão, o `curl` pela tailnet devolve 302 para `auth.` (conferido). Pelo IP da LAN do NAS,
   a porta 443 não responde (o Caddy escuta só no IP da tailnet).
 - **Host header**: o Caddy reescreve `Host` para o upstream (`header_up Host {http.reverse_proxy.upstream.hostport}`,
@@ -29,7 +29,7 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
 - **Protocolo**: `<IP-tailnet>:22000/tcp`, só na tailnet. A porta do container escuta `tcp://0.0.0.0:22000` e
   a publicação é só TCP (o QUIC/UDP não sai). Sem descoberta global, sem descoberta local, sem relay, sem NAT.
   Endereços fixos: no NAS, o desktop é `tcp://<IP-tailnet>:22000`; no desktop, o NAS é `tcp://<IP-tailnet>:22000`.
-- **ACL** (`hosts/vps/scripts/render.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
+- **ACL** (`ansible/scripts/vps/render.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
   Só o desktop disca, e a conexão TCP serve os dois lados. Sem essa regra a conexão não abre.
 - Se o Docker subir antes da tailnet, a publicação em `<IP-tailnet>` falha até o IP existir (o `restart:
   unless-stopped` tenta de novo).
@@ -69,7 +69,7 @@ Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que ca
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
 
 `/srv/redemoinho` é o clone do repo que o NAS roda: depois de editar `compose.yaml`, commit, push no
-repo público e `python3 hosts/nas/deploy.py --apply` no desktop; confira com `deploy.py --check`.
+repo público e `python3 ansible/scripts/nas/deploy.py --apply` no desktop; confira com `deploy.py --check`.
 
 ## Configuração aplicada (pela API REST, fora do repo)
 
@@ -112,7 +112,7 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
 ## Checagem
 
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
-    bash hosts/nas/test-mirror.sh     # da raiz do repo, no desktop
+    bash ansible/scripts/nas/test-mirror.sh     # da raiz do repo, no desktop
 
 ## Pasta dist (/12/2026)
 
@@ -140,7 +140,7 @@ NAS e do celular; a `dist/` entra com id novo.
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/services/syncthing/site.env`, fora do git):
+(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/syncthing/.env
     echo 'TAILNET_IP_NAS=<IP do NAS na tailnet>' >> ~/.config/syncthing/.env

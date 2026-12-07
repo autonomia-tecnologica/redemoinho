@@ -1,9 +1,9 @@
-"""Schema e motor de deploy comuns aos hosts (`hosts/<maquina>/deploy.yaml`).
+"""Schema e motor de deploy comuns aos hosts (`instance/hosts/nas/deploy.yaml`).
 
 LEGADO: o Ansible (`redemoinho deploy`) vai substituir este motor.
 
-Mora em `tools/deploy-kit/deploy_kit/` (e nao em `hosts/deploy/`) para o nome do pacote nao
-colidir com o script `hosts/nas/deploy.py`, que roda como modulo `__main__` e e
+Mora em `tools/deploy-kit/deploy_kit/` (e nao em `ansible/scripts/deploy/`) para o nome do pacote nao
+colidir com o script `ansible/scripts/nas/deploy.py`, que roda como modulo `__main__` e e
 importado pelos testes como `deploy`. O pacote nao importa nenhuma outra camada:
 so biblioteca padrao e PyYAML.
 """

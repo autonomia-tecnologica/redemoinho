@@ -1,0 +1,457 @@
+# MODELO público do manifesto do deploy do NAS. O real (com o caminho do disco de mídia e
+# as fontes da instância) é `instance/ansible/files/nas/deploy.yaml`; o `deploy.py` lê o real e falha
+# com mensagem clara se ele faltar. Troque `/CAMINHO/DO/DISCO-DE-MIDIA` pelo caminho do disco ao copiar.
+# (Fonte única da fatia `ansible/scripts/nas/deploy.py`.)
+#
+# Só caminho, dono e modo: nenhum segredo. O `deploy.py` lê este arquivo e fala com o NAS
+# por `ssh nas`; `--check` só lê, `--apply` escreve o que difere.
+#
+# `repos[].local` é o caminho no desktop, relativo à raiz deste repo (onde o `deploy.py`
+# roda). `repos[].path` é o caminho no NAS. Os dois são dados do manifesto: o script não
+# conhece `/srv/redemoinho` por conta própria.
+#
+# `remote: null` significa "bare ainda não decidido/criado": o check acusa o repo pendente
+# e o apply aborta no preflight, antes de escrever em qualquer repo.
+#
+# `remote` aceita caminho absoluto no NAS (bare local) ou URL git (`git@host:org/repo.git`,
+# `ssh://`, `https://`). Com URL, `ssh_key` (caminho absoluto no NAS) manda o deploy fixar
+# `core.sshCommand` no clone: a chave privada fica fora do repo e nunca entra no manifesto.
+version: 1
+ssh: nas
+
+repos:
+  - name: core
+    local: .
+    path: /srv/redemoinho
+    remote: git@github.com:org-exemplo/redemoinho.git
+    ssh_key: /home/exemplo/.ssh/redemoinho_deploy
+    branch: main
+    owner: nas
+    group: nas
+
+  - name: media
+    local: ../redemoinho-media
+    path: /srv/redemoinho-media
+    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git
+    branch: main
+    owner: nas
+    group: nas
+
+  - name: extras
+    local: extras
+    path: /srv/redemoinho-extras
+    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-extras.git
+    branch: main
+    owner: nas
+    group: nas
+
+  - name: instance
+    local: instance
+    path: /srv/redemoinho-instancia
+    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-instancia.git
+    branch: main
+    owner: nas
+    group: nas
+
+# Units instaladas como cópia (link: false) ou como link para o clone (link: true).
+# `scope: system` = root; `scope: user` = ~nas/.config/systemd/user.
+# `restart: false` nas units disparadas por timer: o timer seguinte já pega a versão nova.
+units:
+  - name: nas-dns-ll.service
+    repo: core
+    source: ansible/files/nas/etc/systemd/system/nas-dns-ll.service
+    dest: /etc/systemd/system/nas-dns-ll.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+  - name: nas-backup.service
+    repo: core
+    source: services/backup/systemd/nas-backup.service
+    dest: /etc/systemd/system/nas-backup.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+  - name: nas-backup.timer
+    repo: core
+    source: services/backup/systemd/nas-backup.timer
+    dest: /etc/systemd/system/nas-backup.timer
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+  - name: ntfy-heartbeat.service
+    repo: core
+    source: services/ntfy/systemd/ntfy-heartbeat.service
+    dest: /etc/systemd/system/ntfy-heartbeat.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+  - name: ntfy-heartbeat.timer
+    repo: core
+    source: services/ntfy/systemd/ntfy-heartbeat.timer
+    dest: /etc/systemd/system/ntfy-heartbeat.timer
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+  - name: watch-vps.service
+    repo: core
+    source: ansible/files/nas/systemd/watch-vps.service
+    dest: /etc/systemd/system/watch-vps.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+  - name: watch-vps.timer
+    repo: core
+    source: ansible/files/nas/systemd/watch-vps.timer
+    dest: /etc/systemd/system/watch-vps.timer
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+  - name: gluetun-watch.service
+    repo: media
+    source: services/media/systemd/gluetun-watch.service
+    dest: /etc/systemd/system/gluetun-watch.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+  # subtitle-fix (extras/media/tools): fila de legendas no NAS, usuário nas. Só o link para o clone;
+  # enable/start ficam à mão (docs/ansible/files/nas.md).
+  - name: subtitle-fix-worker.service
+    repo: extras
+    source: media/services/media/systemd/subtitle-fix-worker.service
+    dest: /home/exemplo/.config/systemd/user/subtitle-fix-worker.service
+    scope: user
+    link: true
+    enable: false
+    start: false
+    restart: false
+
+  - name: subtitle-fix-worker.timer
+    repo: extras
+    source: media/services/media/systemd/subtitle-fix-worker.timer
+    dest: /home/exemplo/.config/systemd/user/subtitle-fix-worker.timer
+    scope: user
+    link: true
+    enable: false
+    start: false
+    restart: false
+
+  # Units do usuário `nas`: link para o clone, como o README manda.
+  - name: caddy-sync.service
+    repo: core
+    source: ansible/files/desktop/systemd/caddy-sync.service
+    dest: /home/exemplo/.config/systemd/user/caddy-sync.service
+    scope: user
+    link: true
+    enable: false
+    start: false
+    restart: false
+
+  - name: caddy-sync.timer
+    repo: core
+    source: ansible/files/desktop/systemd/caddy-sync.timer
+    dest: /home/exemplo/.config/systemd/user/caddy-sync.timer
+    scope: user
+    link: true
+    enable: true
+    start: true
+    restart: true
+
+  - name: uptime-kuma-watchdog.service
+    repo: core
+    source: services/uptime-kuma/systemd/uptime-kuma-watchdog.service
+    dest: /home/exemplo/.config/systemd/user/uptime-kuma-watchdog.service
+    scope: user
+    link: true
+    enable: false
+    start: false
+    restart: false
+
+  - name: uptime-kuma-watchdog.timer
+    repo: core
+    source: services/uptime-kuma/systemd/uptime-kuma-watchdog.timer
+    dest: /home/exemplo/.config/systemd/user/uptime-kuma-watchdog.timer
+    scope: user
+    link: true
+    enable: true
+    start: true
+    restart: true
+
+# Drop-ins: instalam, mas não reiniciam o serviço pai (docker/nftables pedem janela da pessoa).
+dropins:
+  - name: nftables-nas
+    repo: core
+    source: ansible/files/nas/etc/systemd/system/nftables.service.d/nas.conf
+    dest: /etc/systemd/system/nftables.service.d/nas.conf
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    restart: false
+
+  - name: caddy-sync-nas
+    repo: core
+    source: ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf
+    dest: /home/exemplo/.config/systemd/user/caddy-sync.service.d/nas.conf
+    scope: user
+    owner: nas
+    group: nas
+    mode: "0644"
+    restart: false
+
+# Cópias root:root das units root: o root nunca executa nem lê o checkout do `nas`
+# (`/srv/redemoinho`, editável pelo `nas` e puxado do GitHub). A árvore `backup/` mantém o layout
+# do repo (bin/, compose.yaml, vps-age-recipient.txt) porque os scripts resolvem o compose por `..`.
+files:
+  - name: backup-radicale
+    repo: core
+    source: services/backup/bin/backup-radicale.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-radicale.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-vaultwarden
+    repo: core
+    source: services/backup/bin/backup-vaultwarden.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-vaultwarden.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-syncthing
+    repo: core
+    source: services/backup/bin/backup-syncthing.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-syncthing.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-git
+    repo: core
+    source: services/backup/bin/backup-git.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-git.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-vps
+    repo: core
+    source: services/backup/bin/backup-vps.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-vps.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-b2
+    repo: core
+    source: services/backup/bin/backup-b2.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-b2.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-vps-remote
+    repo: core
+    source: services/backup/bin/backup-vps-remote.py
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-vps-remote.py
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: backup-compose
+    repo: core
+    source: services/backup/compose.yaml
+    dest: /usr/local/lib/redemoinho/backup/compose.yaml
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: backup-vps-recipient
+    repo: core
+    source: services/backup/vps-age-recipient.txt
+    dest: /usr/local/lib/redemoinho/backup/vps-age-recipient.txt
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: kuma-push
+    repo: core
+    source: services/uptime-kuma/bin/push.sh
+    dest: /usr/local/lib/redemoinho/uptime-kuma/bin/push.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  # Os arquivos de valor do NAS (nas-dns-ll.env, cups.env, watch-vps/site.env, nftables-lan.nft)
+  # NÃO entram aqui: o role `nas` os gera a partir da config unificada `instance/redemoinho.conf`
+  # (chaves DNS_LL, PRINTER_*, DOMAIN, LAN_NET, NUT_CLIENT). O mesmo vale para o `site.env` de cada
+  # stack e para o drop-in do disco.
+
+# Somente Ansible (`ansible/playbooks/nas.yml`; o `deploy.py` ignora estas duas secoes).
+# `system_files`: /etc, copia root:root do clone do host, `validate` opcional (%s = temporario), `reload`
+# = servico recarregado so se o arquivo mudou (sem `reload`, nada reinicia: o Docker pede janela da pessoa).
+system_files:
+  - name: docker-daemon
+    repo: core
+    source: ansible/files/nas/etc/docker/daemon.json
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+
+  - name: sshd-sem-senha
+    repo: core
+    source: ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf
+    dest: /etc/ssh/sshd_config.d/10-sem-senha.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+    reload: ssh
+
+  - name: resolv-head
+    repo: core
+    source: ansible/files/nas/etc/resolv.conf.head
+    dest: /etc/resolv.conf.head
+    mode: "0644"
+
+# `sudoers`: /etc/sudoers.d/<name>, 0440, validado por `visudo -cf` antes de entrar.
+# `template` usa um template do role `nas`; `var` nomeia a variável da instância que o preenche.
+sudoers:
+  - name: nas
+    template: sudoers-nas.j2
+    var: nas_apps_root
+
+# Symlinks fora do systemd.
+symlinks:
+  - name: backup-mount
+    repo: media
+    source: services/immich/bin/backup-mount.sh
+    dest: /usr/local/sbin/backup-mount
+    scope: system
+
+# Stacks Compose. `up: false` = só declarado (o backup roda pela unit, não por `up`).
+# `env_file` vai como `--env-file`; `build: true` acrescenta `--build` ao `up -d`.
+stacks:
+  - name: adguard
+    repo: core
+    file: services/adguard/compose.yaml
+    project: adguard
+
+  - name: beszel
+    repo: core
+    file: services/beszel/compose.yaml
+    project: beszel
+
+  - name: caddy
+    repo: core
+    file: services/caddy/compose.yaml
+    project: caddy
+
+  - name: languagetool
+    repo: core
+    file: services/languagetool/compose.yaml
+    # Nome historico do projeto no NAS (`docker compose ls`); preserva o container atual.
+    project: infra-languagetool
+
+  - name: netmap
+    repo: core
+    file: services/netmap/compose.yaml
+    project: netmap
+
+  - name: ntfy
+    repo: core
+    file: services/ntfy/compose.yaml
+    project: ntfy
+
+  - name: radicale
+    repo: core
+    file: services/radicale/compose.yaml
+    project: radicale
+
+  - name: syncthing
+    repo: core
+    file: services/syncthing/compose.yaml
+    project: syncthing
+
+  - name: uptime-kuma
+    repo: core
+    file: services/uptime-kuma/compose.yaml
+    project: uptime-kuma
+
+  - name: vaultwarden
+    repo: core
+    file: services/vaultwarden/compose.yaml
+    project: vaultwarden
+
+  - name: backup
+    repo: core
+    file: services/backup/compose.yaml
+    project: backup
+    up: false
+
+  - name: calibre
+    repo: media
+    file: services/calibre/compose.yaml
+    project: calibre
+
+  - name: immich
+    repo: media
+    file: services/immich/docker-compose.yml
+    project: immich
+
+  - name: jellyfin
+    repo: media
+    file: services/jellyfin/compose.yaml
+    project: jellyfin
+
+  - name: media
+    repo: media
+    file: services/media/compose.yaml
+    project: infra-desktop

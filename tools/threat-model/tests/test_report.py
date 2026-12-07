@@ -36,7 +36,7 @@ class Report(unittest.TestCase):
         self.sources.write_text(yaml.safe_dump({"sources": [
             {"id": "cloudflare-dns", "description": "d", "status": "undefined"},
             {"id": "service-catalog", "description": "d", "status": "defined",
-             "paths": ["hosts/desktop/services.yaml"]},
+             "paths": ["ansible/files/desktop/services.yaml"]},
         ]}, allow_unicode=True), encoding="utf-8")
         self.translations = i18n.load(I18N)
 

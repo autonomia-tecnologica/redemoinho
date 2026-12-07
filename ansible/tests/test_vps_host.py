@@ -18,7 +18,7 @@ class Structure(unittest.TestCase):
     def test_disabled_by_default_with_required_vars(self):
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
         self.assertIs(data["vps_host_enabled"], False)
-        self.assertIn("vps_host_backup_pubkey", data["vps_host_required_vars"])
+        self.assertIn("vps_host_backup_pubkey", data["vps_host_backup_required_vars"])
         for name in data["vps_host_required_vars"]:
             self.assertIn(name, data)
             self.assertEqual(data[name] if name not in ("vps_host_vpn_root", "vps_host_secrets_root") else "", "")

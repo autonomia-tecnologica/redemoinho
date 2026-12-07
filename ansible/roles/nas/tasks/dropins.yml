@@ -1,5 +1,30 @@
 # Drop-ins do systemd (secao `dropins`): instalam e recarregam o systemd; so reiniciam o servico pai
 # com `restart: true` e `restart_target` (docker e nftables pedem janela da pessoa).
+# O drop-in que espera o disco de midia e gerado aqui quando `nas_media_mount` esta preenchido: e
+# definicao do repo com um valor da casa, sem entrada no manifesto.
+- name: Drop-in do Docker que espera o disco de midia
+  when: nas_media_mount | length > 0
+  tags: [dropins]
+  block:
+    - name: Pasta do drop-in do Docker
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: requires-media.conf (valor da instancia)
+      ansible.builtin.copy:
+        content: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/docker-requires-media.conf.j2') }}"
+        dest: /etc/systemd/system/docker.service.d/requires-media.conf
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+      register: nas_dropin_builtin
+
 - name: Pastas dos drop-ins
   ansible.builtin.file:
     path: "{{ d.dest | dirname }}"
@@ -13,7 +38,22 @@
     loop_var: d
     label: "{{ d.name }}"
 
-- name: Drop-ins instalados
+- name: "{{ d.name }}: variavel do template declarada"
+  ansible.builtin.assert:
+    that:
+      - d.var is defined
+      - vars[d.var] | default('') | string | length > 0
+    fail_msg: >-
+      O drop-in {{ d.name }} usa `template: {{ d.template }}` e precisa de `var` apontando para
+      uma variavel da instancia preenchida (o valor real nao mora no repo).
+    quiet: true
+  loop: "{{ nas_m.dropins | default([]) }}"
+  loop_control:
+    loop_var: d
+    label: "{{ d.name }}"
+  when: d.template is defined
+
+- name: Drop-ins instalados como arquivo
   ansible.builtin.copy:
     src: "{{ nas_repo_path[d.repo] }}/{{ d.source }}"
     dest: "{{ d.dest }}"
@@ -22,12 +62,34 @@
     group: "{{ d.group | default(omit) }}"
     mode: "{{ d.mode | default('0644') }}"
   become: "{{ d.scope | default('system') == 'system' }}"
-  register: nas_dropin_res
+  register: nas_dropin_file
   ignore_errors: "{{ ansible_check_mode }}"
   loop: "{{ nas_m.dropins | default([]) }}"
   loop_control:
     loop_var: d
     label: "{{ d.name }}"
+  when: d.template is not defined
+
+- name: Drop-ins instalados como template (valor da instancia)
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/' ~ d.template) }}"
+    dest: "{{ d.dest }}"
+    owner: "{{ d.owner | default(omit) }}"
+    group: "{{ d.group | default(omit) }}"
+    mode: "{{ d.mode | default('0644') }}"
+  become: "{{ d.scope | default('system') == 'system' }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+  register: nas_dropin_template
+  loop: "{{ nas_m.dropins | default([]) }}"
+  loop_control:
+    loop_var: d
+    label: "{{ d.name }}"
+  when: d.template is defined
+
+- name: Resultado dos drop-ins
+  ansible.builtin.set_fact:
+    nas_dropin_res:
+      results: "{{ (nas_dropin_file.results | default([])) + (nas_dropin_template.results | default([])) }}"
 
 - name: Recarrega o systemd por escopo com drop-in novo
   ansible.builtin.systemd:
@@ -40,6 +102,16 @@
   loop_control:
     loop_var: scope
   when: nas_systemd | bool
+
+- name: Recarrega o systemd pelo drop-in do Docker
+  ansible.builtin.systemd:
+    daemon_reload: true
+    scope: system
+  become: true
+  when:
+    - nas_systemd | bool
+    - nas_dropin_builtin is defined
+    - nas_dropin_builtin is changed
 
 - name: Reinicia o servico pai so se o manifesto pede (restart e restart_target)
   ansible.builtin.systemd:

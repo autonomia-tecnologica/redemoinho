@@ -30,13 +30,13 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 
 | caminho | papel |
 |---|---|
-| `env/manifest.yaml` | fonte declarativa dos alvos **do ambiente** (`input-method`, `ssh-agent`); os alvos pessoais (`claude-settings`, `code-flags`, `vscode-settings`) vivem em `instance/dotfiles/env/manifest.yaml` e o `apply-env.py` mescla os dois (seção *Manifesto de env*). Valores simples inline, segredos referenciados como `@<key>` |
+| `env/manifest.yaml` | fonte declarativa de **todos** os alvos do ambiente (`input-method`, `ssh-agent`, `claude-settings`, `code-flags`, `vscode-settings`); valores `${NOME}` vêm da seção `env:` de `instance/redemoinho.conf` (seção *Manifesto de env*). Valores simples inline, segredos referenciados como `@<key>` |
 | `instance/dotfiles/secrets.enc.yaml` | cofre sops + age, na instância (fora do git público) |
 | `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
 | `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta e para a instância (idempotente; `--dry-run` só mostra) |
 | `shell/redemoinho.zsh` | o mínimo do shell que o Redemoinho exige; a pessoa o importa no próprio `.zshrc` (seção *O que é pessoal*) |
-| `bin/pkg-snapshot.sh` | regenera `instance/dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` a partir do banco local do pacman (veja [`pkg/listas-de-pacotes.md`](pkg/listas-de-pacotes.md)) |
-| `instance/dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; dado pessoal, vive só na instância (fora do público) |
+| `bin/pkg-snapshot.sh` | regenera `dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` a partir do banco local do pacman (veja [`pkg/listas-de-pacotes.md`](pkg/listas-de-pacotes.md)) |
+| `dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; são definição da máquina e vivem no público |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
 | `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `ansible/scripts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
@@ -100,11 +100,11 @@ cada árvore, sem tocar no `$HOME`.
 
 O `env/manifest.yaml` público traz só os alvos do ambiente (`input-method`, `ssh-agent`). Os alvos de gosto
 e dado da pessoa (`claude-settings`, `code-flags`, `vscode-settings`) vivem em
-`instance/dotfiles/env/manifest.yaml`. O `bin/apply-env.py` lê os dois e mescla por id (`name`): a instância
+`dotfiles/env/manifest.yaml`. O `bin/apply-env.py` lê o manifesto público e usa `env:` de `instance/redemoinho.conf`;
 vence num id repetido, e os ids novos dela entram depois dos públicos. Sem instância, só o público roda.
 
 A instância é achada nesta ordem: `--instance CAMINHO` (um arquivo, ou a raiz `instance/`), a variável
-`REDEMOINHO_INSTANCE` (mesma forma) e o `instance/dotfiles/env/manifest.yaml` do checkout. Caminho dado
+`REDEMOINHO_CONFIG` e o `instance/redemoinho.conf` do checkout. Caminho dado
 por flag ou variável tem de existir; o padrão pode faltar. `--dry-run` mostra a origem (`public` ou
 `instance`) de cada alvo, sem escrever nada. Id duplicado no mesmo arquivo, id ausente ou YAML ruim param
 a execução com o arquivo e a linha, sem imprimir o conteúdo.
@@ -155,7 +155,7 @@ Apagar a `~/.claude` e recomeçar é um teste de idempotência do harness. O que
 | `CLAUDE.md` global (aponta para o `HARNESS.md`) e os hooks `block-godot-window.py` e `godot-capture-sandbox.sh` | kit público: `home/.claude/`, ligado por `bin/link-configs.sh` |
 | seleção do tema (`theme`) | kit público: alvo `claude-theme` do `env/manifest.yaml`, via `bin/apply-env.py` |
 | arquivo do tema `~/.claude/themes/redemoinho.json` | `redemoinho theme` (gera `brand/dist/` e copia); o update não o cria |
-| preferências, plugins habilitados, marketplaces extras, atribuição de commit e `autoMode` | kit da instância: alvo `claude-settings-prefs` de `instance/dotfiles/env/manifest.yaml` |
+| preferências, plugins habilitados, marketplaces extras, atribuição de commit e `autoMode` | alvo `claude-settings-prefs` de `dotfiles/env/manifest.yaml` |
 
 O `harness update` com o gate ligado **não** escreve o `CLAUDE.md` (o shim só existe com `manage: false`)
 e **não** instala tema nem hooks próprios. Ele nunca guarda credencial.
@@ -281,7 +281,7 @@ protocolo.
 
 ## Listas de pacotes
 
-`instance/dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` são **snapshots desta máquina**, e saíram do
+`dotfiles/pkg/pkglist.txt` e `pkglist-aur.txt` são **snapshots desta máquina**, e saíram do
 repo público: vivem só na instância privada. O conjunto de pacotes
 instalados explicitamente (repositórios oficiais e AUR) no dia em que a lista foi congelada. Eles
 servem para reconstruir esta instalação, não para descrever o desktop Redemoinho; por isso o
@@ -297,14 +297,14 @@ compatibilidade, não dependência. Numa instalação Arch Linux base:
 sudo pacman -S --needed - < pkg/arch-base.txt
 ```
 
-O AUR (`instance/dotfiles/pkg/pkglist-aur.txt`) e o snapshot completo da máquina ficam fora do alvo: o desktop novo não
+O AUR (`dotfiles/pkg/pkglist-aur.txt`) e o snapshot completo da máquina ficam fora do alvo: o desktop novo não
 depende deles. Depois dos pacotes, os passos são os de *Bootstrap* e *Tema do desktop* abaixo.
 
 Para reconstruir esta máquina a partir do snapshot:
 
 ```sh
-sudo pacman -S --needed - < instance/dotfiles/pkg/pkglist.txt      # repositórios oficiais
-yay -S --needed - < instance/dotfiles/pkg/pkglist-aur.txt          # AUR
+sudo pacman -S --needed - < dotfiles/pkg/pkglist.txt      # repositórios oficiais
+yay -S --needed - < dotfiles/pkg/pkglist-aur.txt          # AUR
 ```
 
 Os snapshots são regerados pelo `bin/pkg-snapshot.sh`, que grava na instância (`$REDEMOINHO_INSTANCE`,

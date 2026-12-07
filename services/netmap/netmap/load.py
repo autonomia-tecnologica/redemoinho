@@ -2,7 +2,7 @@
 
 O build é o ponto em que os YAMLs divergem: aqui cada nó, tag e serviço é conferido
 contra os outros arquivos antes de qualquer HTML ser gerado. Também não há import de
-`hosts/`: os caminhos entram por parâmetro.
+`ansible/`: os caminhos entram por parâmetro.
 """
 
 from __future__ import annotations

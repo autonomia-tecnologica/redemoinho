@@ -1,7 +1,22 @@
-# Sudoers (secao `sudoers`): arquivo da instancia (dado do NAS), validado por `visudo -cf` ANTES de
+# Sudoers (secao `sudoers`): arquivo publico ou template do role, validado por `visudo -cf` ANTES de
 # entrar em /etc/sudoers.d. 0440 root:root. Pre-requisito (da pessoa): o usuario ter senha, senao o
 # sudo interativo para de funcionar.
-- name: Sudoers validado
+- name: "Sudoers {{ s.name }}: variavel do template declarada"
+  ansible.builtin.assert:
+    that:
+      - s.var is defined
+      - vars[s.var] | default('') | string | length > 0
+    fail_msg: >-
+      O sudoers {{ s.name }} usa `template: {{ s.template }}` e precisa de `var` apontando para
+      uma variavel da instancia preenchida.
+    quiet: true
+  loop: "{{ nas_m.sudoers | default([]) }}"
+  loop_control:
+    loop_var: s
+    label: "{{ s.name }}"
+  when: s.template is defined
+
+- name: Sudoers validado (arquivo)
   ansible.builtin.copy:
     src: "{{ nas_repo_path[s.repo] }}/{{ s.source }}"
     dest: "/etc/sudoers.d/{{ s.name }}"
@@ -16,3 +31,20 @@
   loop_control:
     loop_var: s
     label: "{{ s.name }}"
+  when: s.template is not defined
+
+- name: Sudoers validado (template com valor da instancia)
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/' ~ s.template) }}"
+    dest: "/etc/sudoers.d/{{ s.name }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  become: true
+  ignore_errors: "{{ ansible_check_mode }}"
+  loop: "{{ nas_m.sudoers | default([]) }}"
+  loop_control:
+    loop_var: s
+    label: "{{ s.name }}"
+  when: s.template is defined

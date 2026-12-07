@@ -17,62 +17,62 @@ sources:
     status: defined
     paths:
       - ansible/roles/*/defaults/main.yml
-      - hosts/nas/deploy.example.yaml
+      - ansible/files/nas/deploy.example.yaml
       - services/*/env.example
   - id: service-catalog
     description: catálogo de serviços (nó, exposição, login, gate de IP); fonte do Caddy do NAS, da ACL e dos registros da tailnet
     status: defined
     paths:
-      - hosts/desktop/services.yaml
+      - ansible/files/desktop/services.yaml
   - id: vps-catalog
     description: valores da VPS, pessoas, grupos e tags (lidos pelo render da VPS)
     status: defined
     paths:
-      - hosts/vps/vps.yaml
-      - hosts/vps/people.yaml
+      - ansible/files/vps/vps.yaml
+      - ansible/files/vps/people.yaml
   - id: tailnet-acl
     description: ACL do Headscale (grupos, tags e grants) e a configuração do servidor
     status: defined
     paths:
-      - hosts/vps/host/headscale/policy.hujson
-      - hosts/vps/host/headscale/config.yaml
+      - ansible/files/vps/host/headscale/policy.hujson
+      - ansible/files/vps/host/headscale/config.yaml
   - id: caddy-vps
     description: Caddy da VPS, escrito à mão (rotas públicas, DNS-01, log de acesso)
     status: defined
     paths:
-      - hosts/vps/host/caddy/Caddyfile
+      - ansible/files/vps/host/caddy/Caddyfile
   - id: caddy-nas
     description: Caddy do NAS, a entrada da rede; o arquivo final é gerado pelo render a partir do catálogo e não é versionado
     status: partial
     paths:
-      - hosts/desktop/services.yaml
+      - ansible/files/desktop/services.yaml
       - services/caddy/compose.yaml
     note: a regra lê o catálogo; o Caddyfile renderizado só existe depois de rodar código
   - id: authelia
     description: configuração do Authelia (política de acesso, 2FA, regulação de tentativas, sessão)
     status: defined
     paths:
-      - hosts/vps/host/authelia/configuration.yml
+      - ansible/files/vps/host/authelia/configuration.yml
   - id: firewall
     description: nftables de cada máquina e os roles de firewall
     status: defined
     paths:
-      - hosts/vps/host/nftables/infra.nft
-      - hosts/nas/etc/nftables.conf
-      - hosts/desktop/etc/nftables.conf
+      - ansible/files/vps/host/nftables/infra.nft
+      - ansible/files/nas/etc/nftables.conf
+      - ansible/files/desktop/etc/nftables.conf
       - ansible/roles/firewall/defaults/main.yml
       - ansible/roles/desktop_firewall/defaults/main.yml
   - id: fail2ban
     description: jails e filtros do fail2ban da VPS
     status: defined
     paths:
-      - hosts/vps/host/fail2ban/jail.local
-      - hosts/vps/host/fail2ban/filter.d/*.conf
+      - ansible/files/vps/host/fail2ban/jail.local
+      - ansible/files/vps/host/fail2ban/filter.d/*.conf
   - id: ssh
     description: SSH sem senha no NAS e o travamento do SSH na tailnet
     status: defined
     paths:
-      - hosts/nas/etc/ssh/sshd_config.d/10-no-password.conf
+      - ansible/files/nas/etc/ssh/sshd_config.d/10-no-password.conf
       - ansible/roles/ssh_lock/defaults/main.yml
   - id: sudoers
     description: regras de sudo estreitas (NAS e VPS)
@@ -80,40 +80,40 @@ sources:
     paths:
       - ansible/roles/nas/tasks/sudoers.yml
       - ansible/roles/vps_host/templates/sudoers-*.j2
-      - hosts/vps/host/sudoers.d/watch-nas
+      - ansible/files/vps/host/sudoers.d/watch-nas
   - id: containers
     description: stacks em compose (imagem, bind, rede, privilégio) e o daemon do Docker do NAS
     status: defined
     paths:
-      - hosts/vps/host/compose.yaml
-      - hosts/vps/host/panel/compose.yaml
+      - ansible/files/vps/host/compose.yaml
+      - ansible/files/vps/host/panel/compose.yaml
       - services/*/compose.yaml
-      - hosts/nas/etc/docker/daemon.json
+      - ansible/files/nas/etc/docker/daemon.json
   - id: systemd-units
     description: units e timers versionados das máquinas e dos stacks
     status: defined
     paths:
-      - hosts/*/systemd/**/*.service
-      - hosts/vps/cloud-init/units/*
+      - ansible/files/*/systemd/**/*.service
+      - ansible/files/vps/cloud-init/units/*
       - services/*/systemd/*
   - id: vps-bootstrap
     description: cloud-init e bootstrap da VPS
     status: defined
     paths:
-      - hosts/vps/cloud-init/user-data.yaml
+      - ansible/files/vps/cloud-init/user-data.yaml
   - id: disk-encryption
     description: cifra de disco do NAS (crypttab)
     status: partial
     paths:
-      - hosts/nas/etc/crypttab
+      - ansible/files/nas/etc/crypttab
     note: o NVMe com LUKS2 está planejado; o desktop não tem cifra de disco definida
   - id: desktop-login
     description: login do desktop (greetd, PAM) e acesso remoto ao jogo (Sunshine)
     status: defined
     paths:
-      - hosts/desktop/etc/greetd/config.toml
-      - hosts/desktop/etc/pam.d/greetd
-      - hosts/desktop/etc/sunshine/sunshine.conf
+      - ansible/files/desktop/etc/greetd/config.toml
+      - ansible/files/desktop/etc/pam.d/greetd
+      - ansible/files/desktop/etc/sunshine/sunshine.conf
   - id: backup
     description: rotinas de backup do NAS (git, Vaultwarden, Radicale, Syncthing, VPS, B2)
     status: partial

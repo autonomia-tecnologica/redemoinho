@@ -13,14 +13,14 @@ desktop_system_gamer_group: "{{ desktop_system_gamer_user }}"
 desktop_system_gamer_home: "/home/{{ desktop_system_gamer_user }}"
 # Units de sistema do repo: copia (nao link) para /etc/systemd/system; `enable` sem `start`.
 desktop_system_units:
-  - {src: hosts/desktop/systemd/gamer-session.service, dest: /etc/systemd/system/gamer-session.service, enable: true}
+  - {src: ansible/files/desktop/systemd/gamer-session.service, dest: /etc/systemd/system/gamer-session.service, enable: true}
 # Arquivos de sistema do repo (root). `grub: true` marca o arquivo que pede grub-mkconfig depois.
 desktop_system_files:
-  - {src: hosts/desktop/etc/default/grub, dest: /etc/default/grub, mode: "0644", grub: true}
+  - {src: ansible/files/desktop/etc/default/grub, dest: /etc/default/grub, mode: "0644", grub: true}
   - {src: dotfiles/home/.local/bin/gamer-session, dest: /usr/local/bin/gamer-session, mode: "0755"}
 # Parte do gamer (na home dele, dona do usuario gamer): unit do usuario (copia, desligada) e configs.
 desktop_system_gamer_units:
-  - {src: hosts/desktop/systemd/sunshine.service, dest: "{{ desktop_system_gamer_home }}/.config/systemd/user/sunshine.service"}
+  - {src: ansible/files/desktop/systemd/sunshine.service, dest: "{{ desktop_system_gamer_home }}/.config/systemd/user/sunshine.service"}
 desktop_system_gamer_files:
-  - {src: hosts/desktop/etc/sunshine/sunshine.conf, dest: "{{ desktop_system_gamer_home }}/.config/sunshine/sunshine.conf"}
-  - {src: hosts/desktop/etc/sunshine/apps.json, dest: "{{ desktop_system_gamer_home }}/.config/sunshine/apps.json"}
+  - {src: ansible/files/desktop/etc/sunshine/sunshine.conf, dest: "{{ desktop_system_gamer_home }}/.config/sunshine/sunshine.conf"}
+  - {src: ansible/files/desktop/etc/sunshine/apps.json, dest: "{{ desktop_system_gamer_home }}/.config/sunshine/apps.json"}

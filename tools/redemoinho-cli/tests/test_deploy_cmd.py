@@ -52,14 +52,14 @@ class DeployCommandTest(unittest.TestCase):
         self.bin = tmp / "bin"
         for folder in (self.log, self.bin):
             folder.mkdir()
-        for host_dir in ("nas", "vps"):
-            ansible = self.checkout / "instance" / "hosts" / host_dir / "ansible"
-            ansible.mkdir(parents=True)
-            (ansible / "site.yml").write_text("- hosts: all\n")
-            (ansible / "inventory.yml").write_text("all: {}\n")
-        # Desktop: the playbook is the core's, only the inventory (a folder) is the instance's.
+        # NAS and VPS: public playbooks, the instance supplies only the inventory.
         (self.checkout / "ansible/playbooks").mkdir(parents=True)
         (self.checkout / "ansible/playbooks/site.yml").write_text("- hosts: all\n")
+        (self.checkout / "ansible/playbooks/nas.yml").write_text("- hosts: all\n")
+        (self.checkout / "ansible/ansible.cfg").write_text("[defaults]\n")
+        (self.checkout / "instance/ansible/inventory").mkdir(parents=True)
+        (self.checkout / "instance/ansible/inventory/hosts.yml").write_text("all: {}\n")
+        # Desktop still uses the instance host folder (legacy layout).
         (self.checkout / "instance/hosts/desktop/ansible/inventory").mkdir(parents=True)
         (self.checkout / "instance/hosts/desktop/ansible/inventory/hosts.yml").write_text("all: {}\n")
         self.install_fakes(ansible=True)
@@ -117,10 +117,10 @@ class DeployCommandTest(unittest.TestCase):
 
     # --- pré-condições ----------------------------------------------------------------------
     def test_missing_playbook_names_the_path(self):
-        (self.checkout / "instance/hosts/nas/ansible/site.yml").unlink()
+        (self.checkout / "ansible/playbooks/nas.yml").unlink()
         result = self.deploy("nas")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("hosts/nas/ansible/site.yml", result.stderr)
+        self.assertIn("playbooks/nas.yml", result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_missing_ansible_says_how_to_install_it(self):
@@ -177,15 +177,15 @@ class DeployCommandTest(unittest.TestCase):
     def test_apply_argv_has_inventory_playbook_and_become_prompt(self):
         self.deploy("nas")
         argv = self.ansible_argv()
-        ansible = self.checkout / "instance/hosts/nas/ansible"
-        self.assertEqual(argv[:4], ["-i", str(ansible / "inventory.yml"), str(ansible / "site.yml"),
-                                    "-K"])
+        self.assertEqual(argv[:4], ["-i", str(self.checkout / "instance/ansible/inventory"),
+                                    str(self.checkout / "ansible/playbooks/nas.yml"), "-K"])
+        self.assertEqual(argv[argv.index("--limit") + 1], "nas")
         self.assertNotIn("--check", argv)
 
     def test_playbook_runs_inside_its_ansible_folder(self):
         self.deploy("nas")
         cwd = (self.log / "ansible_cwd").read_text().strip()
-        self.assertEqual(cwd, str(self.checkout / "instance/hosts/nas/ansible"))
+        self.assertEqual(cwd, str(self.checkout / "ansible"))
 
     def test_ssh_connection_is_reused(self):
         self.deploy("nas")
@@ -193,11 +193,17 @@ class DeployCommandTest(unittest.TestCase):
         self.assertIn("ControlMaster=auto", env)
         self.assertIn("ControlPersist", env)
 
-    def test_existing_ansible_cfg_is_used(self):
-        cfg = self.checkout / "instance/hosts/nas/ansible/ansible.cfg"
-        cfg.write_text("[defaults]\n")
+    def test_public_ansible_cfg_is_used(self):
+        cfg = self.checkout / "ansible/ansible.cfg"
         self.deploy("nas")
         self.assertIn(f"ANSIBLE_CONFIG={cfg}", (self.log / "ansible_env").read_text())
+
+    def test_missing_inventory_names_the_instance_path(self):
+        (self.checkout / "instance/ansible/inventory/hosts.yml").unlink()
+        (self.checkout / "instance/ansible/inventory").rmdir()
+        result = self.deploy("vps")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("instance/ansible/inventory", result.stderr)
 
     def test_sudo_password_never_goes_through_argv_or_environment(self):
         self.deploy("nas")
@@ -222,6 +228,7 @@ class DeployCommandTest(unittest.TestCase):
         self.assertIn("--check", argv)
         self.assertIn("--diff", argv)
         self.assertIn("-K", argv)
+        self.assertEqual(argv[argv.index("--limit") + 1], "nas")
         self.assertNotIn("git instance push", self.calls())
         self.assertIn("não faz push", result.stdout)
 
@@ -261,7 +268,8 @@ class DeployCommandTest(unittest.TestCase):
         (other / "site.yml").write_text("- hosts: all\n")
         (other / "inventory.yml").write_text("all: {}\n")
         self.config.write_text("deploy:\n  root: playbooks\n  hosts:\n    nas:\n      dir: caixa\n"
-                               "      repos: []\n")
+                               "      inventory: inventory.yml\n"
+                               "      workdir: playbooks/caixa/ansible\n      repos: []\n")
         result = self.deploy("nas")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.log / "ansible_cwd").read_text().strip(), str(other))
@@ -276,6 +284,16 @@ class DeployCommandTest(unittest.TestCase):
         result = self.deploy("roteador")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.log / "ansible_cwd").read_text().strip(), str(extra))
+
+    def test_bare_inventory_name_without_dir_is_the_instance_inventory(self):
+        # The real config still carries `dir: ""` and `inventory: inventory` for the VPS.
+        self.config.write_text("deploy:\n  hosts:\n    vps:\n      dir: \"\"\n"
+                               "      inventory: inventory\n")
+        result = self.deploy("vps")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.ansible_argv()
+        self.assertEqual(argv[argv.index("-i") + 1],
+                         str(self.checkout / "instance/ansible/inventory"))
 
 
 class DeployRegistryTest(unittest.TestCase):

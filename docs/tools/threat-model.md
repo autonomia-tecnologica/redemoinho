@@ -303,18 +303,18 @@ teste reprova caminho que não existe. Resumo:
 | fonte | status | onde |
 |---|---|---|
 | roles do Ansible | definida | `ansible/playbooks/site.yml`, `ansible/roles/*/` |
-| forma da instância | definida | `*_required_vars` dos roles, `hosts/nas/deploy.example.yaml`, `services/*/env.example` |
-| catálogo de serviços | definida | `hosts/desktop/services.yaml` |
-| valores da VPS, pessoas e grupos | definida | `hosts/vps/vps.yaml`, `hosts/vps/people.yaml` |
-| ACL da tailnet | definida | `hosts/vps/host/headscale/policy.hujson`, `config.yaml` |
-| Caddy da VPS | definida | `hosts/vps/host/caddy/Caddyfile` |
+| forma da instância | definida | `*_required_vars` dos roles, `ansible/files/nas/deploy.example.yaml`, `services/*/env.example` |
+| catálogo de serviços | definida | `ansible/files/desktop/services.yaml` |
+| valores da VPS, pessoas e grupos | definida | `ansible/files/vps/vps.yaml`, `ansible/files/vps/people.yaml` |
+| ACL da tailnet | definida | `ansible/files/vps/host/headscale/policy.hujson`, `config.yaml` |
+| Caddy da VPS | definida | `ansible/files/vps/host/caddy/Caddyfile` |
 | Caddy do NAS | parcial | gerado do catálogo pelo render, não versionado |
-| Authelia | definida | `hosts/vps/host/authelia/configuration.yml` |
+| Authelia | definida | `ansible/files/vps/host/authelia/configuration.yml` |
 | firewall | definida | `nftables` da VPS, do NAS e do desktop; roles `firewall` e `desktop_firewall` |
-| fail2ban, SSH, sudoers | definida | `hosts/vps/host/fail2ban/`, `sshd_config.d`, role `ssh_lock`, sudoers dos roles |
+| fail2ban, SSH, sudoers | definida | `ansible/files/vps/host/fail2ban/`, `sshd_config.d`, role `ssh_lock`, sudoers dos roles |
 | containers | definida | `compose.yaml` dos stacks, `daemon.json` do NAS |
-| units, cloud-init | definida | `hosts/*/systemd/`, `services/*/systemd/`, `hosts/vps/cloud-init/` |
-| cifra de disco | parcial | `hosts/nas/etc/crypttab`; o NVMe com LUKS2 é planejado; o desktop não tem |
+| units, cloud-init | definida | `ansible/files/*/systemd/`, `services/*/systemd/`, `ansible/files/vps/cloud-init/` |
+| cifra de disco | parcial | `ansible/files/nas/etc/crypttab`; o NVMe com LUKS2 é planejado; o desktop não tem |
 | login do desktop | definida | greetd, PAM, Sunshine |
 | backup | parcial | rotinas do NAS; o lado do B2 (retenção, escopo da chave) não é estado |
 | app Android | definida | `apps/panel/android/AndroidManifest.xml` |

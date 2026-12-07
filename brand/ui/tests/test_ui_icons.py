@@ -104,7 +104,7 @@ class ValidationTests(unittest.TestCase):
     def test_default_out_is_the_portal_icons_folder(self):
         self.assertEqual(
             mu.DEFAULT_OUT,
-            HERE.parents[2] / "hosts/vps/host/apps/static/icons/ui",
+            HERE.parents[2] / "ansible/files/vps/host/apps/static/icons/ui",
         )
 
 

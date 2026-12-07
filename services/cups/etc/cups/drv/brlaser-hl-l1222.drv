@@ -1,0 +1,93 @@
+// Modelo HL-L1232W do brlaser, para o pacote Debian 6.2.7 (item 125).
+//
+// O `printer-driver-brlaser` do Debian 13 é o 6.2.7, que não traz a família HL-L12xx; o modelo
+// HL-L1232W (o PPD que já funcionava no ghost-pc) só entrou no brlaser 6.2.8. Este arquivo é o
+// preâmbulo do 6.2.7 (licença e opções do driver) mais o bloco do modelo copiado do 6.2.8 — o filtro
+// `rastertobrlaser` é o mesmo nas duas versões. O que mudou no 6.2.8 foi suporte a mais modos de
+// 1200 dpi e densidade de toner; a 600 dpi (o padrão da fila) é a mesma.
+//
+// Instalado em /usr/share/cups/drv/ por services/cups/bin/install.sh, que o remove sozinho se um dia o
+// pacote passar a oferecer o HL-L1232W. Fonte: Owl-Maintain/brlaser, GPL-2.0-or-later.
+
+// This file is part of the brlaser printer driver.
+//
+// Copyright 2013 Peter De Wachter
+//
+// brlaser is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 2 of the License, or
+// (at your option) any later version.
+//
+// brlaser is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with brlaser.  If not, see <http://www.gnu.org/licenses/>.
+
+#define USING "using Owl-Maintain/brlaser v6.2.7"
+
+// Include standard font and media definitions
+#include <font.defs>
+#include <media.defs>
+
+// List the fonts that are supported, in this case all standard fonts...
+Font *
+
+// Manufacturer and driver version.
+Manufacturer "Brother"
+Version "6.2.7"
+
+// Each filter provided by the driver...
+Filter application/vnd.cups-raster 33 rastertobrlaser
+
+// Supported resolutions.
+// Resolution k 1 0 0 0 "300dpi/300 DPI"
+*Resolution k 1 0 0 0 "600dpi/600 DPI"
+Resolution k 1 0 0 0 "1200dpi/1200HQ"
+
+// Supported page sizes.
+HWMargins 8 8 8 16
+*MediaSize A4
+MediaSize A5
+MediaSize A6
+MediaSize B5
+MediaSize B6
+MediaSize EnvC5
+MediaSize EnvMonarch
+MediaSize EnvDL
+MediaSize Executive
+MediaSize Legal
+MediaSize Letter
+
+// Input trays. Numbers must match the filter source code.
+*InputSlot 0 "Auto/Auto-select"
+InputSlot 1 "Tray1/Tray 1"
+InputSlot 2 "Tray2/Tray 2"
+InputSlot 3 "Tray3/Tray 3"
+InputSlot 4 "MPTray/MP Tray"
+InputSlot 5 "Manual/Manual"
+
+// Media types.
+*MediaType 0 "PLAIN/Plain paper"
+MediaType 1 "THIN/Thin paper"
+MediaType 2 "THICK/Thick paper"
+MediaType 3 "THICKER/Thicker paper"
+MediaType 4 "BOND/Bond paper"
+MediaType 5 "TRANS/Transparencies"
+MediaType 6 "ENV/Envelopes"
+MediaType 7 "ENV-THICK/Thick envelopes"
+MediaType 8 "ENV-THIN/Thin envelopes"
+
+Option "brlaserEconomode/Toner save mode" Boolean AnySetup 10
+  *Choice False/Off "<</cupsInteger10 0>>setpagedevice"
+  Choice True/On "<</cupsInteger10 1>>setpagedevice"
+
+{
+  ModelName "HL-L1232W"
+  Attribute "NickName" "" "Brother HL-L1232W, $USING"
+  Attribute "1284DeviceID" "" "MMFG:Brother;CMD:PJL,HBP,URF;MDL:HL-L1232W;CLS:PRINTER;CID:Brother Laser Type1;URF:W8,CP1,IS1,MT1-3-4-5-8,OB10,PQ3-4-5,RS300-600-1200,V1.5;"
+  Duplex rotated
+  PCFileName "brl1232.ppd"
+}

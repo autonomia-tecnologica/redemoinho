@@ -10,7 +10,7 @@
 - name: Manifesto legivel
   ansible.builtin.assert:
     that: nas_manifest_stat.stat.exists
-    fail_msg: "manifesto ausente no controlador (nas_manifest_file); copie hosts/nas/deploy.example.yaml para a instancia e preencha"
+    fail_msg: "manifesto ausente no controlador (nas_manifest_file); copie ansible/files/nas/deploy.example.yaml para a instancia e preencha"
     quiet: true
 
 # Os placeholders do modelo (CAMINHO, CHANGEME) reprovam: valor real so na instancia.

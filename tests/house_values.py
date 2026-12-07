@@ -1,7 +1,7 @@
-"""Freio do valor da casa: o que está em `instance/values.yaml` não aparece no público.
+"""Freio do valor da casa: o que está em `instance/redemoinho.conf` não aparece no público.
 
 Princípio do `ARCH.md`: tudo que define a rede é público, menos o dado do dono. Os valores
-da casa (IP, usuário, domínio, UUID de disco, impressora) moram em `instance/values.yaml`;
+da casa (IP, usuário, domínio, UUID de disco, impressora) moram em `instance/redemoinho.conf`;
 este freio lê esse arquivo, quando ele existe, e reprova arquivo versionado que traga um
 desses valores escrito. A mensagem cita a chave e o lugar, nunca o valor. Sem a instância
 (CI, clone novo) não há o que comparar. Só stdlib.
@@ -11,10 +11,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-VALUES_FILE = Path("instance") / "values.yaml"
+VALUES_FILE = Path("instance") / "redemoinho.conf"
 
 # Valor curto demais (`nas`, `1`, `true`) casa com qualquer texto e não identifica a casa.
 MIN_VALUE_LENGTH = 6
+
+# Ajuste genérico, não dado do dono: o fuso sozinho não identifica a casa e aparece em compose
+# público como padrão. Continua em `redemoinho.conf` e nos valores da instância.
+NOT_IDENTIFYING = {"TZ", "PRINTER_DRV_MODEL"}
+
+# Caminho de disco não identifica a casa; o freio procura IP, domínio, usuário, UUID e afins.
+PATH_PREFIXES = ("/mnt/", "/srv/", "/home/", "/var/", "/etc/")
 
 # Arquivo grande ou binário não é texto de definição; fica fora da leitura.
 MAX_BYTES = 2_000_000
@@ -72,7 +79,11 @@ def house_value_problems(
 ) -> list[str]:
     """`arquivo:linha` de arquivo versionado com valor da casa escrito; nunca o valor."""
     checked = {
-        key: value for key, value in values.items() if len(value) >= MIN_VALUE_LENGTH
+        key: value
+        for key, value in values.items()
+        if len(value) >= MIN_VALUE_LENGTH
+        and key not in NOT_IDENTIFYING
+        and not value.startswith(PATH_PREFIXES)
     }
     problems: list[str] = []
     if not checked:
@@ -86,6 +97,6 @@ def house_value_problems(
                 if value in line:
                     problems.append(
                         f"{relative}:{number}: valor da casa `{key}` escrito no público; "
-                        "leia de instance/values.yaml"
+                        "leia de instance/redemoinho.conf"
                     )
     return problems

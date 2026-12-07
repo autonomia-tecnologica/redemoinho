@@ -244,7 +244,7 @@ def run(args: argparse.Namespace, config: dict) -> int:
         if resolved is None:
             print(
                 f"web-test: Chromium binary not found: {binary!r}; "
-                "install `chromium` (the machine snapshot lists it in instance/dotfiles/pkg/pkglist.txt) or pass --chromium PATH",
+                "install `chromium` (the machine snapshot lists it in dotfiles/pkg/pkglist.txt) or pass --chromium PATH",
                 file=sys.stderr,
             )
             return 2

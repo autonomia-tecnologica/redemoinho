@@ -2,14 +2,12 @@
 #
 # pkg-snapshot.sh
 # Regenerate the machine package snapshots. They are personal data and live in
-# the private instance, never in the public repo:
+# the public repo, because the package list is machine definition, not owner data:
 #
-#   <instance>/dotfiles/pkg/pkglist.txt      explicit packages, official repositories
-#   <instance>/dotfiles/pkg/pkglist-aur.txt  explicit packages, AUR (foreign)
+#   dotfiles/pkg/pkglist.txt      explicit packages, official repositories
+#   dotfiles/pkg/pkglist-aur.txt  explicit packages, AUR (foreign)
 #
-# <instance> is $REDEMOINHO_INSTANCE when set, otherwise instance/ at the root of
-# the checkout. The instance's dotfiles/pkg/ folder must already exist; the script
-# fails with a clear message when it does not and never creates the instance.
+# The folder must already exist; the script never creates it.
 #
 # Both are machine data, not the desktop target: dotfiles/pkg/arch-base.txt is a
 # curated Arch Linux target that stays in the public repo and is never touched
@@ -17,7 +15,7 @@
 # and deduplicated, so an unchanged machine yields byte-identical files.
 #
 # Usage:
-#   bin/pkg-snapshot.sh                   # rewrite both snapshots in the instance
+#   bin/pkg-snapshot.sh                   # rewrite both snapshots in dotfiles/pkg/
 #   bin/pkg-snapshot.sh --dry-run         # show what would change, write nothing
 #   bin/pkg-snapshot.sh --check           # exit 1 when a snapshot is stale
 #   bin/pkg-snapshot.sh --output-dir DIR  # write elsewhere (tests)
@@ -30,9 +28,7 @@ set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
 DOTFILES_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")/.." && pwd)"
-CHECKOUT_DIR="$(cd -- "$DOTFILES_DIR/.." && pwd)"
-INSTANCE_DIR="${REDEMOINHO_INSTANCE:-$CHECKOUT_DIR/instance}"
-OUTPUT_DIR="$INSTANCE_DIR/dotfiles/pkg"
+OUTPUT_DIR="$DOTFILES_DIR/pkg"
 OUTPUT_GIVEN=""
 PACMAN="pacman"
 MODE="write"
@@ -43,12 +39,11 @@ usage() {
 usage: pkg-snapshot.sh [--dry-run | --check] [--output-dir DIR] [--pacman CMD]
 
 Refresh pkglist.txt (official repositories) and pkglist-aur.txt (AUR) from the
-local pacman database, in <instance>/dotfiles/pkg/. <instance> is
-$REDEMOINHO_INSTANCE, or instance/ at the checkout root when unset.
+local pacman database, in dotfiles/pkg/.
 
   --dry-run        print the files that would change, write nothing
   --check          exit 1 if a snapshot differs from the machine
-  --output-dir DIR write the two files under DIR instead of the instance
+  --output-dir DIR write the two files under DIR instead of dotfiles/pkg/
   --pacman CMD     use CMD instead of pacman (tests)
   -h, --help       show this help
 
@@ -83,8 +78,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$OUTPUT_GIVEN" && ! -d "$OUTPUT_DIR" ]]; then
-    echo "pkg-snapshot: pasta da instância não encontrada: $OUTPUT_DIR" >&2
-    echo "pkg-snapshot: crie-a na instância ou aponte REDEMOINHO_INSTANCE para a instância (veja docs/dotfiles/pkg/listas-de-pacotes.md)" >&2
+    echo "pkg-snapshot: pasta de saída não encontrada: $OUTPUT_DIR" >&2
+    echo "pkg-snapshot: crie dotfiles/pkg/ no checkout ou use --output-dir (veja docs/dotfiles/pkg/package-lists.md)" >&2
     exit 1
 fi
 

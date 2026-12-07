@@ -1,0 +1,123 @@
+"""The one TUI standard of the CLI: brand colors, styles, list refill, tab navigation and CSS.
+
+`backlog_tui.py` and `decisions_tui.py` draw with this module, so every screen has the same look,
+the same keys and the same color rule. Textual is optional and imported only when a screen opens;
+this module itself only holds the pieces the screens share.
+"""
+import json
+from pathlib import Path
+
+from rich.text import Text
+from textual.binding import Binding
+from textual.theme import Theme
+from textual.widgets import TabbedContent, TabPane
+
+from i18n import t
+
+TOKENS = Path(__file__).resolve().parents[3] / "brand" / "tokens.json"
+GAP = "  "
+POLL_SECONDS = 1.0
+FLOOR = 2          # the default screen and the first screen of the app: Esc there leaves the app
+
+
+def palette(path=TOKENS):
+    """The dark theme block of the brand tokens, or {} when the file is missing."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["theme"]["dark"]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def brand_theme(colors):
+    if not colors:
+        return None
+    return Theme(name="redemoinho", dark=True, primary=colors["primary"], accent=colors["accent"],
+                 foreground=colors["text"], background=colors["bg"], surface=colors["surface"],
+                 panel=colors["hover"], warning=colors["warn"], error=colors["bad"],
+                 success=colors["ok"], secondary=colors["muted"],
+                 variables={"border": colors["line"], "footer-key-foreground": colors["accent"]})
+
+
+class Styles:
+    """Rich styles from the tokens; plain when no tokens (the text is never markup)."""
+
+    def __init__(self, colors):
+        self.c = colors
+
+    def _style(self, name, bold=False):
+        color = self.c.get(name, "")
+        return " ".join(part for part in ("bold" if bold else "", color) if part) or None
+
+    def text(self, *parts):
+        out = Text()
+        for content, name, bold in parts:
+            out.append(content, style=self._style(name, bold) if name or bold else None)
+        return out
+
+
+def refill(box, items, empty=None):
+    """The one way to (re)fill a ListView of any screen, keeping the selection. Textual leaves the new
+    items without the highlight when the index does not change (always so with a single item), so the
+    index is released and set again, once the items are mounted, when the highlight is missing. `empty` is the placeholder item shown
+    (and not selectable) when there are no `items`."""
+    index = box.index
+    box.clear()
+    if not items:
+        if empty is not None:
+            box.append(empty)
+        box.index = None
+        return
+    for item in items:
+        box.append(item)
+    target = min(index or 0, len(items) - 1)
+    box.index = target          # at once, so a key pressed right now already acts on the right row
+
+    def highlight():
+        rows = box.children
+        current = box.index      # whoever moved the selection meanwhile (`focus_item`) wins over `target`
+        if current is not None and current < len(rows) and not rows[current].has_class("-highlight"):
+            box.index = None
+            box.index = current
+    box.call_after_refresh(highlight)
+
+
+# The one way to move between the tabs of any screen: Tab or right goes forward, Shift+Tab or left goes back.
+TAB_BINDINGS = [Binding("tab,right", "tab(1)", t("sessions.footer.tab"), priority=True, show=False),
+                Binding("shift+tab,left", "tab(-1)", t("sessions.footer.tab"), priority=True, show=False)]
+
+
+class TabNavigation:
+    """Mixin for a Screen with one TabbedContent: `action_tab` is the single tab navigation. The screen
+    lists `*TAB_BINDINGS` in its BINDINGS and defines `focus_tab` (what takes the focus on the new tab)."""
+
+    def action_tab(self, step):
+        tabs = self.query_one(TabbedContent)
+        ids = [pane.id for pane in tabs.query(TabPane)]
+        tabs.active = ids[(ids.index(tabs.active) + step) % len(ids)]
+        self.call_after_refresh(self.focus_tab)
+
+
+CSS = """
+    Screen { background: $background; color: $foreground; }
+    #head { padding: 1 2; height: auto; }
+    #hint { dock: bottom; padding: 0 2; height: 1; }
+    ListView { background: $background; height: 1fr; }
+    ListView:focus { background-tint: $background 0%; }
+    TabbedContent { height: 1fr; }
+    TabPane { height: 1fr; padding: 0; }
+    ListItem { padding: 1 2; background: $background; }
+    ListView > ListItem.-highlight { background: $panel; }
+    ListView:focus > ListItem.-highlight { background: $panel; }
+    #summary-text { padding: 1 2; }
+    ModalScreen { align: center middle; }
+    #dialog { width: 80%; height: auto; max-height: 90%; padding: 1 2; background: $surface;
+              border: round $border; }
+    #dialog > * { margin-bottom: 1; height: auto; }
+    #command { padding: 1; background: $background; }
+    #rel { padding: 0 1; }
+    #danger { width: 80%; height: auto; max-height: 90%; padding: 1 2; background: $error;
+              color: $background; border: heavy $background; }
+    #danger > * { margin-bottom: 1; height: auto; }
+    #danger-command { padding: 1; text-style: bold; }
+    OptionList { height: auto; max-height: 12; background: $background; }
+    """

@@ -8,8 +8,8 @@ gerá-las. O que fica no repo é só o alvo curado do desktop, `dotfiles/pkg/arc
 | lista | onde fica | o que é |
 |---|---|---|
 | `dotfiles/pkg/arch-base.txt` | repo público | alvo curado do desktop Redemoinho (pacotes Arch, sem derivado) |
-| `instance/dotfiles/pkg/pkglist.txt` | instância privada | pacotes instalados explicitamente, repositórios oficiais |
-| `instance/dotfiles/pkg/pkglist-aur.txt` | instância privada | pacotes instalados explicitamente, AUR |
+| `dotfiles/pkg/pkglist.txt` | repositório público | pacotes instalados explicitamente, repositórios oficiais |
+| `dotfiles/pkg/pkglist-aur.txt` | repositório público | pacotes instalados explicitamente, AUR |
 
 A instância é a pasta `instance/` na raiz do checkout, gitignored e fora do repo público. As duas
 listas da máquina são dado pessoal: não entram no git público, nem no histórico dele.
@@ -25,15 +25,15 @@ dotfiles/bin/pkg-snapshot.sh --check    # sai 1 se alguma lista estiver velha
 ```
 
 O caminho de destino é `$REDEMOINHO_INSTANCE/dotfiles/pkg/` quando a variável está definida; sem ela,
-`instance/dotfiles/pkg/` na raiz do checkout. A pasta `dotfiles/pkg/` da instância precisa existir.
+`dotfiles/pkg/` no checkout público. As listas são definição da máquina, não dado do dono.
 Se faltar, o script sai com erro e não cria a instância: crie a pasta, ou aponte `REDEMOINHO_INSTANCE`
 para a instância certa.
 
 ## Como restaurar
 
 ```sh
-sudo pacman -S --needed - < instance/dotfiles/pkg/pkglist.txt      # repositórios oficiais
-yay -S --needed - < instance/dotfiles/pkg/pkglist-aur.txt          # AUR
+sudo pacman -S --needed - < dotfiles/pkg/pkglist.txt      # repositórios oficiais
+yay -S --needed - < dotfiles/pkg/pkglist-aur.txt          # AUR
 ```
 
 Numa instalação Arch Linux base, o desktop usa só `dotfiles/pkg/arch-base.txt`:
