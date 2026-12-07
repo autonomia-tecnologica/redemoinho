@@ -25,7 +25,6 @@ sys.path.insert(0, str(BRAND))
 sys.path.insert(0, str(BRAND / "services"))
 
 import brand_icon  # noqa: E402
-from android import iconpack_vector  # noqa: E402
 import make_services  # noqa: E402
 
 NAVY = (0x10, 0x30, 0x4B)
@@ -33,8 +32,8 @@ MOON = (0xE6, 0xF3, 0xFA)
 SIZE = 72  # pequeno: o ícone real sai em 432
 BBOX_SIZE = 432  # mede a bbox com precisão de 1/108
 SAFE_RADIUS = 33  # brand/README.md: zona segura de 66/108 (diâmetro)
-VISIBLE = iconpack_vector.VISIBLE  # janela visível do adaptativo: 72 de 108
-VISIBLE_FRACTION = VISIBLE / iconpack_vector.VIEWPORT
+VISIBLE = 72  # janela visível do adaptativo: 72 de 108
+VISIBLE_FRACTION = VISIBLE / 108
 
 BRAND_SVGS = {
     "símbolo": BRAND / "redemoinho.svg",
@@ -148,9 +147,7 @@ class OpticalSizeTests(unittest.TestCase):
         left, _, right, _ = alpha_bbox(image)
         return right - left + 1
 
-    def test_factor_is_the_same_as_the_android_iconpack(self):
-        # A tela de apps e o pacote Kvaesitso não podem divergir no tamanho óptico.
-        self.assertEqual(brand_icon.OPTICAL_SCALE, iconpack_vector.OPTICAL_SCALE)
+    def test_optical_scale_is_72_of_108(self):
         self.assertAlmostEqual(brand_icon.OPTICAL_SCALE, 72 / 108)
 
     def test_default_scale_is_the_unscaled_drawing(self):

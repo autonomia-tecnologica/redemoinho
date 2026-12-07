@@ -78,7 +78,6 @@ def write_resources(res: Path, cfg: dict, ca: Path | None) -> None:
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '    <background android:drawable="@color/ic_bg" />\n'
         '    <foreground android:drawable="@mipmap/ic_launcher_fg" />\n'
-        '    <monochrome android:drawable="@mipmap/ic_launcher_fg" />\n'
         '</adaptive-icon>\n',
         encoding="utf-8",
     )

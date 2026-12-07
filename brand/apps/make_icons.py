@@ -61,7 +61,7 @@ def background_svg(text: str) -> str:
 
 
 def foreground_svg(text: str) -> str:
-    """Só o traço, fundo transparente (camada de frente e monocromática)."""
+    """Só o traço, fundo transparente (camada de frente)."""
     return re.sub(r"<rect\b[^>]*/>", "", text, count=1)
 
 
@@ -186,12 +186,11 @@ def build(out: pathlib.Path, source: pathlib.Path) -> list[pathlib.Path]:
     save("favicon-32.png", pngs[32])
     save("favicon.ico", ico_bytes({size: pngs[size] for size in ICO_SIZES}))
 
-    # Ícone adaptativo: fundo, frente e monocromático (só alfa, a cor vem do sistema)
+    # Ícone adaptativo: fundo e frente.
     fg_text = foreground_svg(text)
     save("adaptive-background.svg", background_svg(text))
     save("adaptive-foreground.svg", fg_text)
-    save("adaptive-monochrome.svg", fg_text)
-    for name in ("adaptive-background", "adaptive-foreground", "adaptive-monochrome"):
+    for name in ("adaptive-background", "adaptive-foreground"):
         svg = (out / f"{name}.svg").read_text(encoding="utf-8")
         save(f"{name}.png", rasterize(svg, ADAPTIVE_PX))
 

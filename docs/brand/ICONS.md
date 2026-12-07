@@ -22,28 +22,12 @@ themed icon, CSS mask).
 |---|---|---|---|
 | Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; nwg-menu não pinta SVG | `desktop/make_icon_theme.py`; o menu do Sway é `desktop/app-menu.md` |
 | GTK 3/4 | `scalable/apps` | `-symbolic` + `currentColor` | `symbolic/apps/<id>-symbolic.svg` |
-| Android | ícone adaptativo 108 (fundo, frente, monochrome) | camada `monochrome` que o **Kvaesitso** pinta | `apps/make_icons.py` para os apps; `android/make_android_iconpack.py` gera o pacote (Lawnicons para terceiros) |
+| Android | ícone adaptativo 108 (fundo, frente) | não se aplica | `apps/make_icons.py` para os apps |
 | Web/PWA/portal | SVG estático | `mask-image` + `background: currentColor` | `brand/ui/` e CSS |
 | Papel de parede | SVG da marca, glow/opacidade | não se aplica | `desktop/make_wallpaper.py` |
 
-Onde não há mecanismo (nwg-menu mostra o SVG colorido; um launcher Android sem tema mostra o
-colorido), fica o colorido. Não se cria um "chapado" que o menu ou o launcher não aplica.
-
-## Pacote Android (Kvaesitso)
-
-O launcher da tela inicial é o **Kvaesitso**. O pacote fica em
-`brand/android/iconpack/` e é gerado por `brand/android/make_android_iconpack.py` no formato ADW:
-
-- `appfilter.xml` mapeia o `ComponentInfo` dos três apps da suíte para o drawable;
-- `drawable.xml` e `iconpack.xml` listam todos os ícones para a escolha manual;
-- cada ícone é adaptativo: fundo navy, frente colorida e `<monochrome>` branca;
-- o modo temático do Kvaesitso pinta a `monochrome` com a cor do sistema.
-
-A fonte é a mesma: `brand/apps/`, `brand/services/own/` e `brand/redemoinho.svg`. A frente
-preserva o desenho; o detalhe navy que era vazado na placa não vira tinta no monocromático (é
-negativo, não cor). O pacote cobre a suíte e os dois placeholders pendentes; o
-logo oficial de terceiro com gradiente/`use` não entra no conversor de VectorDrawable.
-O Lawnicons continua como pacote de terceiro para o que ele cobre.
+Onde não há mecanismo (nwg-menu mostra o SVG colorido), fica o colorido. Não se cria um "chapado"
+que o menu não aplica.
 
 ## A grade
 
@@ -78,8 +62,6 @@ make -C brand check                 # confere e roda os testes
 make -C brand install-icons         # instala em ~/.local/share/icons (userland)
 python3 brand/desktop/make_icon_theme.py --no-symbolic
 python3 brand/desktop/make_icon_theme.py --only firefox
-python3 brand/android/make_android_iconpack.py --check
-python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 ```
 
 ## O que não passa
@@ -92,8 +74,6 @@ python3 brand/android/make_android_iconpack.py --apk --sdk "$ANDROID_SDK_ROOT"
 
 ## Itens abertos
 
-- **191**: **Kvaesitso** escolhido; pacote em `brand/android/iconpack/` e APK separado
-  (`android/make_android_iconpack.py`), com validação no aparelho pendente.
 - **192**: os 16 serviços classificados; terceiro com logo oficial em `services/upstream/`
   (origem/licença/sha256 no `manifest.json`), próprio em `services/own/` e pendente com placeholder.
 - **193**: emulador Windows/macOS (futuro).
