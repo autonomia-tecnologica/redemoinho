@@ -291,17 +291,19 @@ def subtree_todo(decisions):
     return memo
 
 
-def tree_rows(decisions, filter_name):
+def tree_rows(decisions, filter_name, extra_ids=()):
     """Depth-first rows of the parent tree under a filter, as `(decision, depth, in_filter)`.
 
     A decision is visible when `matches` says so; an ancestor that does not match is kept as
-    context so a visible child stays attached to its parent. Roots and children keep file order.
+    context so a visible child stays attached to its parent. `extra_ids` keeps the node the detail
+    is showing (and its ancestors) in the list even when the filter would hide it. Roots and
+    children keep file order.
     """
     by_id, children = tree_maps(decisions)
     visible = {decision.id for decision in decisions if matches(decision, filter_name)}
-    keep = set(visible)
+    keep = set(visible) | set(extra_ids)
     for decision in decisions:
-        if decision.id in visible:
+        if decision.id in keep:
             for parent in ancestors(decision, by_id):
                 keep.add(parent.id)
 

@@ -79,8 +79,9 @@ class NoteScreen(ModalScreen[str]):
 class DecisionScreen(Screen):
     """Every field of one decision, in the file's words, with the review state and the note.
 
-    Left and right walk the current file's queue without going back to the list; the queue is the
-    file's decisions under the active filter, and it never crosses into another JSONL.
+    Left and right walk the file's full depth-first order without going back to the list. The walk
+    is the tree, not the review filter, so reviewing a node never changes the next or the previous
+    one; it never crosses into another JSONL.
     """
 
     BINDINGS = [Binding("a", "approve", t("decisions.footer.approve")),
@@ -133,9 +134,15 @@ class DecisionScreen(Screen):
             (f"{view.kind_word(decision.kind)} · {decision.topic} · {decision.source_label}",
              "muted", False),
         ]
+        order = [item for item, _depth, _shown in core.tree_rows(same_file, "all")]
+        position = t("decisions.field.position", index=order.index(decision) + 1,
+                     total=len(order))
         path = " › ".join(node.id for node in core.ancestors(decision, by_id))
         if path:
-            parts.append(("\n" + t("decisions.field.path", path=path), "muted", False))
+            parts.append(("\n" + t("decisions.field.path", path=path) + " · " + position,
+                          "muted", False))
+        else:
+            parts.append(("\n" + position, "muted", False))
         self.query_one("#head", Static).update(st.text(*parts))
         self.query_one("#decision-text", Static).update(_text(st, view.detail_pairs(
             decision, by_id=by_id, children=children, pending_below=todo.get(decision.id, 0))))
@@ -152,24 +159,19 @@ class DecisionScreen(Screen):
             self.app.ask_reject(decision)
 
     def _neighbors(self):
-        """The previous and next decisions in this file's filtered queue, without wrapping or
-        leaving the file. The current decision may have just left the filter (approved or rejected
-        under `pending`); then the queue is scanned around its position in the file order."""
+        """The previous and next decisions in the file's full depth-first order.
+
+        The order is the tree, not the filter: reviewing a node never removes it from the walk, so
+        left always returns to the node just seen. It does not cross into another file.
+        """
         current = self._current()
         if current is None:
             return None, None
         same_file = [d for d in self.app.decisions if d.file == current.file]
-        queue = [d for d in same_file if core.matches(d, self.app.filter_name)]
-        if current in queue:
-            index = queue.index(current)
-            return (queue[index - 1] if index > 0 else None,
-                    queue[index + 1] if index + 1 < len(queue) else None)
-        index = same_file.index(current)
-        before = next((d for d in reversed(same_file[:index])
-                       if core.matches(d, self.app.filter_name)), None)
-        after = next((d for d in same_file[index + 1:]
-                      if core.matches(d, self.app.filter_name)), None)
-        return before, after
+        order = [decision for decision, _depth, _shown in core.tree_rows(same_file, "all")]
+        index = order.index(current)
+        return (order[index - 1] if index > 0 else None,
+                order[index + 1] if index + 1 < len(order) else None)
 
     def _move(self, step):
         before, after = self._neighbors()
@@ -226,7 +228,8 @@ class DecisionsScreen(Screen):
     def fill(self):
         st, app = self.app.st, self.app
         entire = [d for d in app.decisions if d.file == self.file_name]
-        tree = core.tree_rows(entire, app.filter_name)
+        extra = {self.focus_id} if self.focus_id else set()
+        tree = core.tree_rows(entire, app.filter_name, extra_ids=extra)
         _, children = core.tree_maps(entire)
         todo = core.subtree_todo(entire)
         self.entries = [decision for decision, _depth, _shown in tree]
@@ -280,8 +283,15 @@ class DecisionsScreen(Screen):
             self.app.pop_screen()
 
     def after_review(self, decision_id):
-        """Keep the list on the reviewed row: the arrow keys own the walk, so the cursor and the
-        scroll do not jump after an approval or a rejection."""
+        """With the detail on top, keep the list on the reviewed row so Esc returns to it. Reviewing
+        from the list itself moves the cursor to the next row of the pending queue."""
+        if isinstance(self.app.screen, DecisionScreen):
+            self.focus_id = decision_id
+            return
+        if self.app.filter_name == "pending":
+            self.focus_id = None
+            self.fill()
+            return
         self.focus_id = decision_id
 
     def follow(self, decision_id):
