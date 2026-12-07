@@ -121,7 +121,8 @@ def write_replacements(path: Path, items: list[dict[str, str]]) -> None:
 
 
 def replacement_items(
-    values: dict[str, Any], authors: list[dict[str, str]] | None = None
+    values: dict[str, Any], authors: list[dict[str, str]] | None = None,
+    include_messages: bool = False,
 ) -> list[dict[str, str]]:
     items = list(values["replace"])
     # Toda identidade do clone (não só a do JSON) sai do conteúdo e das mensagens: o mailmap já
@@ -129,7 +130,8 @@ def replacement_items(
     for author in authors or values["authors"]:
         items.append({"find": author["name"], "replace": GENERIC_NAME})
         items.append({"find": author["email"], "replace": GENERIC_EMAIL})
-    items.extend(values["messages"])
+    if include_messages:
+        items.extend(values["messages"])
     return [
         item for item in items
         if item["find"] and item["find"] != item["replace"]
@@ -175,7 +177,7 @@ def main() -> int:
         messages = temp / "replace-messages"
         write_mailmap(mailmap, authors)
         write_replacements(replace, replacement_items(values, authors))
-        write_replacements(messages, replacement_items(values, authors))
+        write_replacements(messages, replacement_items(values, authors, include_messages=True))
 
         cmd = [
             "git-filter-repo",
@@ -206,7 +208,7 @@ def main() -> int:
     text = git(repo, "log", "--all", "--format=%an%n%ae%n%cn%n%ce%n%B").stdout
     leaked = [
         item["find"]
-        for item in replacement_items(values, authors)
+        for item in replacement_items(values, authors, include_messages=True)
         if item["find"] and item["find"] not in (GENERIC_NAME, GENERIC_EMAIL)
         and item["find"] in text
     ]

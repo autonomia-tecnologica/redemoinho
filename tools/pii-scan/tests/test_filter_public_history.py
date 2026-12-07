@@ -70,7 +70,7 @@ class FilterPublicHistoryTest(unittest.TestCase):
         data = {
             "authors": [{"name": "Pessoa Teste", "email": "pessoa@example.test"}],
             "replace": [{"find": "/home/pessoa", "replace": "/home/exemplo"}],
-            "messages": [],
+            "messages": [{"find": "Anthropic", "replace": "modelo"}],
         }
         path = (self.repo if inside else self.root) / "values.json"
         path.write_text(json.dumps(data), encoding="utf-8")
@@ -111,6 +111,18 @@ class FilterPublicHistoryTest(unittest.TestCase):
         self.assertNotIn("tools/ai-workspace/docs/image.png", objects)
         self.assertNotIn("dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt", objects)
         self.assertIn("README.md", objects)
+
+    def test_message_replacement_does_not_touch_file_content(self):
+        self.write("docs/anthropic.md", "Anthropic no conteúdo\n")
+        self.commit("mensagem Anthropic")
+        result = self.run_script(
+            str(self.repo), "--values", str(self.values()),
+            "--map-out", str(self.root / "map"),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("modelo", self.git("log", "-1", "--format=%B").stdout)
+        self.assertNotIn("Anthropic", self.git("log", "-1", "--format=%B").stdout)
+        self.assertIn("Anthropic", self.git("show", "HEAD:docs/anthropic.md").stdout)
 
     def test_values_inside_the_clone_is_refused(self):
         result = self.run_script(
