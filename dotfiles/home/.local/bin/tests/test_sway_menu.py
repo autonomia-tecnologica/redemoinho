@@ -189,7 +189,7 @@ class SwayMenuTests(unittest.TestCase):
         expected = [
             "-wm", "sway",
             "-term", "ghostty",
-            "-fm", "ghostty -e yazi",
+            "-fm", "dolphin",
             "-cmd-lock", "swaylock -f -c 000000",
             "-cmd-logout", "swaymsg exit",
             "-cmd-restart", "systemctl reboot",
