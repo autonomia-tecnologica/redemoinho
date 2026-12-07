@@ -62,7 +62,7 @@ Opções de linha de comando vencem o arquivo.
 | outro | código de saída do Chromium |
 
 Se o binário não existir, a mensagem lembra de instalar `chromium` (a lista da máquina
-fica em `instance/dotfiles/pkg/pkglist.txt`) ou passar `--chromium`. A suíte de testes usa um binário falso, então o
+fica em `dotfiles/pkg/pkglist.txt`) ou passar `--chromium`. A suíte de testes usa um binário falso, então o
 Chromium real não é dependência de `make test`/CI.
 
 ## Testes

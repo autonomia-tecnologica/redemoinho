@@ -5,7 +5,7 @@ Stack: `compose.yaml` (hub, agente e proxy do NAS). Imagens
 `tecnativa/docker-socket-proxy:v0.5.0` (tag exata).
 
 - Acesso: `https://metrics.<dominio>`, só admin pela tailnet (gate `admin-ips.caddy`) e Authelia (Caddy do
-  NAS; `hosts/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
+  NAS; `ansible/files/desktop/services.yaml`, host `metrics`). Sem sessão, o Authelia responde 302 na rota `/`; a tela de
   administração `/_/` vai direto ao hub, ainda sob o gate (seção "Tela de administração").
 - Hub em `127.0.0.1:8090` do NAS; agente em `127.0.0.1:45876` (`LISTEN`). Uid `952:944`, dados em
   `~/Apps/beszel`.
@@ -44,7 +44,7 @@ A tela do hub (`https://metrics.<dominio>/_/`) usa a sessão de superusuário. A
 `forward_auth`, o `Remote-Email` do Authelia virava login de usuário e derrubava a sessão do
 superusuário: `/_/` respondia 200 no loopback do NAS e quebrava pelo host.
 
-O catálogo (`hosts/desktop/services.yaml`, entrada `metrics`) tem `bypass_paths: ["/_/*"]`: o Caddy
+O catálogo (`ansible/files/desktop/services.yaml`, entrada `metrics`) tem `bypass_paths: ["/_/*"]`: o Caddy
 do NAS serve `/_/*` direto no hub, sem `forward_auth` e sem o `Remote-Email`, e mantém o gate de IP
 admin (`admin-ips.caddy`) no mesmo handle. A rota normal (`/`) continua com o Authelia e o gate.
 `/_/` não fica aberto: fora do IP admin, o gate responde 404. Na tela, o login é o do superusuário
@@ -53,7 +53,7 @@ admin (`admin-ips.caddy`) no mesmo handle. A rota normal (`/`) continua com o Au
 Aplicar no NAS (o repo chega pelo Syncthing; o timer do `caddy-sync` regera o `desktop-nas.caddy` a
 cada 2 min, este comando faz a rodada na hora):
 
-    bash /srv/redemoinho/hosts/desktop/bin/caddy-sync.sh --node nas
+    bash /srv/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh --node nas
 
 Checar (o `curl` com IP admin e sem sessão do Authelia tem de dar 200 no `/_/`; sem IP admin, 404;
 a rota `/` continua em 302 do Authelia):
@@ -136,7 +136,7 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 
 A API do painel na VPS lê o estado dos sistemas no hub para a aba de monitoramento
 e o histórico de alertas no ntfy. Ela é o único cliente: o app do painel não fala com
-o hub nem com o ntfy. O contrato está em `docs/hosts/vps/host/panel.md`.
+o hub nem com o ntfy. O contrato está em `docs/ansible/files/vps/host/panel.md`.
 
 - O hub continua só em `127.0.0.1:8090`. A VPS (`tag:proxy`) não tem rota para
   `tag:homenas`; o caminho de leitura estreito (grant, bind na tailnet ou túnel) é
@@ -153,14 +153,14 @@ o hub nem com o ntfy. O contrato está em `docs/hosts/vps/host/panel.md`.
 
 ## Agentes do desktop e da VPS
 
-- desktop: `hosts/desktop/beszel/compose.yaml`, agente em `<IP-tailnet>:45876`. Cadastrado no hub como sistema
+- desktop: `ansible/files/desktop/beszel/compose.yaml`, agente em `<IP-tailnet>:45876`. Cadastrado no hub como sistema
   `desktop` (`host` <IP-tailnet>, porta 45876, `users` = `<usuario>@<dominio>`), com os mesmos alertas do `nas`
   (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
-- VPS: `hosts/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, sem grupo
+- VPS: `ansible/files/vps/host/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, sem grupo
   docker; os containers vêm do `docker-socket-proxy` (`DOCKER_HOST=tcp://127.0.0.1:2375`, `:ro`, `POST=0`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo `deploy.sh`, a partir de
-  `~/.config/beszel/.env` do desktop. Grants da policy (`hosts/vps/scripts/render.py`): só `tag:homenas`
+  `~/.config/beszel/.env` do desktop. Grants da policy (`ansible/scripts/vps/render.py`): só `tag:homenas`
   alcança `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Guest e os demais nós não alcançam essa porta.
-- Pendente depois do deploy da VPS (`hosts/vps/scripts/deploy.sh --com-testes`): (1) confirmar o agente no ar
+- Pendente depois do deploy da VPS (`ansible/scripts/vps/deploy.sh --com-testes`): (1) confirmar o agente no ar
   (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` <IP-tailnet>, porta 45876,
   `users` = `<usuario>@<dominio>`), só depois do agente subir, senão o alerta de status dispara.
 
@@ -171,7 +171,7 @@ o hub nem com o ntfy. O contrato está em `docs/hosts/vps/host/panel.md`.
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/services/beszel/site.env`, fora do git):
+(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/beszel/.env
     echo 'DOMAIN=<domínio público (sem `https://`)>' >> ~/.config/beszel/.env

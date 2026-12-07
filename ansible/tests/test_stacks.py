@@ -1,7 +1,7 @@
 """Role stacks: o restart por mudanca de config passa o INFRA correto ao config-restart.sh.
 
 O config-restart.sh herdou INFRA=/srv/infra do deploy legado (deploy.sh); o deploy pelo
-Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/hosts/vps). Sem o override de
+Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/ansible/files/vps). Sem o override de
 environment, o script compara o hash de policy.hujson no caminho errado e nunca reinicia
 o Headscale quando a policy muda, então a policy nova nao entra. Nada conecta em maquina.
 """

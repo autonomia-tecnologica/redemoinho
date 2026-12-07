@@ -1,0 +1,71 @@
+# Arquivos de valor gerados a partir da config unificada (`instance/redemoinho.conf`): o host nao
+# recebe mais um arquivo por stack vindo da instancia, e sim o `.env`/`site.env` e os arquivos de
+# `/etc` renderizados pelo role. Nenhum valor aparece no `--diff`.
+- name: Pasta /etc/redemoinho
+  ansible.builtin.file:
+    path: "{{ nas_etc_root }}/redemoinho"
+    state: directory
+    mode: "0755"
+  become: "{{ nas_values_become | bool }}"
+
+- name: DNS IPv6 da casa (nas-dns-ll.env)
+  when: nas_values.DNS_LL is defined and nas_values.DNS_LL | string | length > 0
+  ansible.builtin.copy:
+    content: "DNS_LL={{ nas_values.DNS_LL }}\n"
+    dest: "{{ nas_etc_root }}/redemoinho/nas-dns-ll.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+  diff: false
+
+- name: Rede da LAN e cliente do nobreak (nftables-lan.nft)
+  tags: [files, firewall]
+  when:
+    - nas_values.LAN_NET is defined
+    - nas_values.NUT_CLIENT is defined
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas` a partir de instance/redemoinho.conf.
+      define lan_net = {{ nas_values.LAN_NET }}
+      define nut_client = {{ nas_values.NUT_CLIENT }}
+    dest: "{{ nas_etc_root }}/nftables-lan.nft"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+  diff: false
+
+- name: Valores do CUPS (cups.env)
+  when: nas_values.PRINTER_QUEUE is defined and nas_values.PRINTER_QUEUE | string | length > 0
+  ansible.builtin.copy:
+    content: |
+      IP_LAN={{ nas_values.NAS_LAN_IP }}
+      REDE_LAN={{ nas_values.LAN_NET }}
+      FILA={{ nas_values.PRINTER_QUEUE }}
+      URI="{{ nas_values.PRINTER_URI }}"
+      DESCRICAO="{{ nas_values.PRINTER_DESC }}"
+      MODELO_PPD={{ nas_values.PRINTER_PPD }}
+      DRV_LOCAL={{ nas_values.PRINTER_DRV }}
+      DRV_MODELO={{ nas_values.PRINTER_DRV_MODEL }}
+      MODELO_PPD_PACOTE={{ nas_values.PRINTER_PPD_PACKAGE }}
+    dest: "{{ nas_etc_root }}/redemoinho/cups.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+  diff: false
+
+- name: Pasta do vigia da VPS
+  ansible.builtin.file:
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/watch-vps"
+    state: directory
+    mode: "0700"
+
+- name: Dominio do vigia da VPS (watch-vps/site.env)
+  when: nas_values.DOMAIN is defined and nas_values.DOMAIN | string | length > 0
+  ansible.builtin.copy:
+    content: "DOMAIN={{ nas_values.DOMAIN }}\n"
+    dest: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/watch-vps/site.env"
+    mode: "0600"
+  diff: false

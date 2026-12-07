@@ -16,7 +16,7 @@ desktop_firewall_conf: /etc/nftables.conf
 desktop_firewall_table: inet desktop
 desktop_home: "{{ lookup('env', 'HOME') }}"
 desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
-desktop_firewall_src: "{{ desktop_checkout }}/hosts/desktop/etc/nftables.conf"
+desktop_firewall_src: "{{ desktop_checkout }}/ansible/files/desktop/etc/nftables.conf"
 desktop_firewall_state_dir: /var/lib/redemoinho-firewall
 desktop_firewall_prev: "{{ desktop_firewall_state_dir }}/anterior.nft"
 desktop_firewall_revert_unit: desktop-firewall-revert

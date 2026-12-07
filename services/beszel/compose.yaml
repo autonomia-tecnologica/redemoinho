@@ -5,7 +5,7 @@
 #   docker-socket-proxy  leitura de containers para o agente (só containers e info), em 127.0.0.1:2375.
 #
 # Rede do host (network_mode: host) nos dois, porque o hub e o agente falam pelo loopback.
-# Quem chega ao hub é o Caddy do NAS, com gate de IP admin e Authelia (hosts/desktop/services.yaml, host metrics).
+# Quem chega ao hub é o Caddy do NAS, com gate de IP admin e Authelia (ansible/files/desktop/services.yaml, host metrics).
 # Login: TRUSTED_AUTH_HEADER=Remote-Email, só de TRUSTED_PROXY_IPS=127.0.0.1 (o Authelia que o Caddy chama);
 # DISABLE_PASSWORD_AUTH=true, sem senha de usuário no hub. Superusuário com senha em ~nas (fora do repo).
 # Dados do hub: $APPS_ROOT/beszel (dono 952:944). O agente não grava nada.

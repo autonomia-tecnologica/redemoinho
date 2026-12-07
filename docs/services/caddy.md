@@ -4,9 +4,9 @@ Pela decisão arquitetural registrada em `docs/decisions/data/*.jsonl`, o ponto 
 da rede é o Caddy do NAS; a alternativa, quando o NAS não atende, cai na VPS; o desktop não roda Caddy.
 Este doc descreve o container do Caddy do NAS. Ele escuta só no IP da tailnet do próprio nó, porque usa
 `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP (`desktop-nas.caddy`). Quem decide o nó de
-cada host é o `node` do `hosts/desktop/services.yaml`.
+cada host é o `node` do `ansible/files/desktop/services.yaml`.
 
-- NAS: o nó dono. Atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `torrent-client.`,
+- NAS: o nó dono. Atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`,
   `books.`, `radicale.` e os demais do NAS.
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`).
 - `vpn.`, `auth.` e `apps.` são da VPS; `painel.` também é da VPS, mas fala TLS direto com a API, sem Caddy.
@@ -14,11 +14,11 @@ cada host é o `node` do `hosts/desktop/services.yaml`.
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 
 - `~/.config/caddy/site/` (montada em `/etc/caddy`): `desktop-nas.caddy` e `admin-ips.caddy` (o único
-  gate de IP; `files-ips.caddy` saiu). Gerados por `hosts/desktop/bin/caddy-sync.sh` a partir de
-  `hosts/desktop/services.yaml` (render) e do `tailscale status` + grupos de `people.yaml` (gates).
+  gate de IP; `files-ips.caddy` saiu). Gerados por `ansible/scripts/desktop/bin/caddy-sync.sh` a partir de
+  `ansible/files/desktop/services.yaml` (render) e do `tailscale status` + grupos de `people.yaml` (gates).
   Não editar à mão.
 - `~/.config/caddy/.env` (0600): `CLOUDFLARE_API_TOKEN`, o token DNS-01 do curinga. Gravado por
-  `hosts/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
+  `ansible/scripts/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
 - `~/.config/caddy/internal-auth.env` (0600, opcional): senhas internas que o Caddy injeta no serviço,
   como as do Syncthing e do ntfy.
 - `~/.local/share/caddy` → `/data` (certificados).
@@ -32,14 +32,14 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 
 ## Imagem
 
-`Dockerfile` (cópia de `hosts/vps/host/caddy/Dockerfile`, que continua na VPS): Caddy 2.11.9
+`Dockerfile` (cópia de `ansible/files/vps/host/caddy/Dockerfile`, que continua na VPS): Caddy 2.11.9
 com `caddy-dns/cloudflare v0.2.4`. Tag: `infra/caddy:2.11.9-cf0.2.4` (fixa, sem `latest`).
 
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml build
 
 ## Operação
 
-Primeiro uso, subida e a ordem completa estão em `docs/hosts/nas.md`.
+Primeiro uso, subida e a ordem completa estão em `docs/ansible/files/nas.md`.
 Resumo do dia a dia:
 
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d      # sobe
@@ -51,5 +51,5 @@ Caddy (`caddy reload`, sem reiniciar o container) quando algum arquivo mudou.
 
 ## Checagem sem subir nada
 
-    python3 -I ~/Repos/redemoinho/hosts/desktop/scripts/render.py --lint
+    python3 -I ~/Repos/redemoinho/ansible/scripts/desktop/render.py --lint
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml config -q

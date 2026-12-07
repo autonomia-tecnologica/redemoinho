@@ -12,6 +12,7 @@ próprio doc em `docs/services/` com subida, credencial, backup e verificação.
 | `cups` | [`cups`](cups.md) |
 | `languagetool` | [`languagetool`](languagetool.md) |
 | `netmap` | [`netmap`](netmap.md) |
+| `nut` | [`nut`](nut.md) |
 | `ntfy` | [`ntfy`](ntfy.md) |
 | `radicale` | [`radicale`](radicale.md) |
 | `syncthing` | [`syncthing`](syncthing.md) |

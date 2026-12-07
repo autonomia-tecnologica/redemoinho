@@ -1,0 +1,164 @@
+# Manifesto do host VPS (VPS). Schema comum em `tools/deploy-kit/deploy_kit/`.
+#
+# O `repo.path` e o diretorio da arvore sincronizada na VPS (`/srv/infra`) e
+# `repo.local` e a pasta correspondente neste checkout (`ansible/files/vps`), para
+# que `host/compose.yaml` vire `/srv/infra/host/compose.yaml`.
+#
+# Segredo nunca entra aqui: so caminho (`~/.config/...` ou `/etc/infra/secrets/...`).
+# `manage: false` porque o deploy da VPS continua sendo o `scripts/deploy.sh`
+# (sincroniza a arvore e chama o `bootstrap.sh`); o runner novo so planeja.
+version: 1
+transport: ssh
+ssh: vps
+package_manager: apt
+
+repos:
+  - name: core
+    local: ansible/files/vps
+    path: /srv/infra
+    remote: null
+    branch: main
+    owner: root
+    group: root
+    manage: false
+
+units:
+  - name: infra-sync.service
+    repo: core
+    source: cloud-init/units/infra-sync.service
+    dest: /etc/systemd/system/infra-sync.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+  - name: infra-sync.timer
+    repo: core
+    source: cloud-init/units/infra-sync.timer
+    dest: /etc/systemd/system/infra-sync.timer
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+  - name: watch-nas.service
+    repo: core
+    source: cloud-init/units/watch-nas.service
+    dest: /etc/systemd/system/watch-nas.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+  - name: watch-nas.timer
+    repo: core
+    source: cloud-init/units/watch-nas.timer
+    dest: /etc/systemd/system/watch-nas.timer
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
+dropins: []
+symlinks: []
+
+files:
+  - name: fail2ban-jail
+    repo: core
+    source: host/fail2ban/jail.local
+    dest: /etc/fail2ban/jail.d/infra.local
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: fail2ban-authelia
+    repo: core
+    source: host/fail2ban/filter.d/authelia.conf
+    dest: /etc/fail2ban/filter.d/authelia.conf
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: fail2ban-caddy-404
+    repo: core
+    source: host/fail2ban/filter.d/caddy-404.conf
+    dest: /etc/fail2ban/filter.d/caddy-404.conf
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: fail2ban-headscale
+    repo: core
+    source: host/fail2ban/filter.d/headscale-ts2021.conf
+    dest: /etc/fail2ban/filter.d/headscale-ts2021.conf
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: sudoers-watch-nas
+    repo: core
+    source: host/sudoers.d/watch-nas
+    dest: /etc/sudoers.d/90-watch-nas
+    scope: system
+    owner: root
+    group: root
+    mode: "0440"
+
+  - name: nftables-infra
+    repo: core
+    source: host/nftables/infra.nft
+    dest: /etc/infra/nftables/infra.nft
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: caddyfile
+    repo: core
+    source: host/caddy/Caddyfile
+    dest: /srv/vpn/caddy/Caddyfile
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+stacks:
+  # A subida e do `bootstrap.sh up` (docker compose em /srv/infra/host); o
+  # manifesto so declara o stack para o plano do painel.
+  - name: infra
+    repo: core
+    file: host/compose.yaml
+    project: host
+    up: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - jq
+  - nftables
+  - fail2ban
+  - unattended-upgrades
+  - openssl
+  - python3
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-compose-plugin
+  - tailscale

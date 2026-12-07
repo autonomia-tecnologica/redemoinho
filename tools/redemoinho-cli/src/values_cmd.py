@@ -1,9 +1,9 @@
 """`redemoinho vars` (and the `set`, `get`, `unset` shortcuts): the values of the house, not secrets.
 
-Storage is one file in the instance, `instance/values.yaml`:
+Storage is one file in the instance, `instance/redemoinho.conf`:
 
     exports:                                  # optional: env files rendered from the values
-      hosts/nas/etc/nas-dns-ll.env: [DNS_LL]  # path inside the instance -> keys written there
+      ansible/files/nas/etc/nas-dns-ll.env: [DNS_LL]  # path inside the instance -> keys written there
     values:
       DNS_LL: fe80::1
 
@@ -26,7 +26,7 @@ PROGRAM = "redemoinho"
 CLI_ROOT = Path(__file__).resolve().parent.parent
 KEY_RE = re.compile(r"[A-Z][A-Z0-9_]*")
 SECRET_LIKE = re.compile(r"PASS|SENHA|SECRET|SEGREDO|TOKEN|KEY|CHAVE")
-FILE_NAME = "values.yaml"
+FILE_NAME = "redemoinho.conf"
 HEADER = "# Gerado por `redemoinho set`; não edite à mão (use `redemoinho set`/`unset`).\n"
 
 
@@ -81,11 +81,23 @@ def load(root):
 
 def save(root, exports, values):
     """Write the values file, then render every exported env file."""
+    path = root / FILE_NAME
     doc = {}
+    # The unified config has other sections (`env:`, comments, future keys); `set` only owns
+    # `values`/`exports` and must not drop the rest of the file.
+    if path.is_file():
+        try:
+            existing = yaml_min.loads(path.read_text(encoding="utf-8")) or {}
+        except (yaml_min.YamlError, OSError, UnicodeDecodeError):
+            existing = {}
+        if isinstance(existing, dict):
+            doc = existing
     if exports:
         doc["exports"] = exports
+    else:
+        doc.pop("exports", None)
     doc["values"] = values
-    write_atomic(root / FILE_NAME, HEADER + yaml_min.dumps(doc))
+    write_atomic(path, HEADER + yaml_min.dumps(doc))
     for name, keys in exports.items():
         lines = "".join(f"{key}={values[key]}\n" for key in keys if key in values)
         write_atomic(root / name, "# Gerado por `redemoinho set`; não edite à mão.\n" + lines)

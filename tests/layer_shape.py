@@ -1,18 +1,17 @@
 """Freio de estrutura fixa das camadas (`LayerShape` no `ARCH.md`).
 
-A raiz de camada só tem pastas de assunto; `hosts/` só tem as máquinas. Só
+A raiz de camada só tem pastas de assunto. Só
 stdlib; as funções recebem a lista de arquivos versionados.
 """
 
 from __future__ import annotations
 
 # Estrutura fixa das camadas de código. A raiz da camada só tem pastas de assunto;
-# arquivo solto reprova salvo allowlist com motivo. `hosts/` só tem as máquinas
-# declaradas. `tests/` na raiz da camada reprova (a suíte mora na pasta do
+# arquivo solto reprova salvo allowlist com motivo. `tests/` na raiz da camada reprova (a suíte mora na pasta do
 # assunto; código e teste compartilhados vão em `apps/shared/`). Entrada
 # obsoleta reprova. `dotfiles/` fica fora: tem forma própria.
-SHAPED_LAYERS = ("apps", "brand", "hosts", "services", "tools")
-LAYER_ALLOWED_DIRS: dict[str, set[str]] = {"hosts": {"desktop", "nas", "vps"}}
+SHAPED_LAYERS = ("apps", "brand", "services", "tools")
+LAYER_ALLOWED_DIRS: dict[str, set[str]] = {}
 LAYER_FORBIDDEN_DIRS = {"tests"}
 BRAND_CORE = "núcleo da identidade"
 LAYER_ROOT_ALLOWLIST: dict[str, str] = {

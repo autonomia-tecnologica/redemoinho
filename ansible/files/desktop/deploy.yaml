@@ -1,0 +1,157 @@
+# Manifesto do desktop. Schema comum em `tools/deploy-kit/deploy_kit/`.
+# Dono de cada entrada (role do Ansible ou "fora do playbook, de proposito"): docs/ansible/files/desktop.md,
+# secao "O que o deploy.yaml declara". `ansible/tests/test_desktop.py` reprova entrada sem dono.
+#
+# `transport: local`: o runner roda na propria maquina. `manage: false` porque o
+# checkout e a fonte (o repo e atualizado pelo git da pessoa, nao por este
+# runner). Segredo so por caminho (`~/.config/...`), nunca valor. `~/` e a home de quem roda
+# (`$HOME`): o manifesto nao fixa o usuario da maquina.
+version: 1
+transport: local
+package_manager: pacman
+
+repos:
+  - name: core
+    local: .
+    path: ~/Repos/redemoinho
+    remote: null
+    branch: main
+    owner: desktop
+    group: desktop
+    manage: false
+
+units:
+  - name: gamer-session.service
+    repo: core
+    source: ansible/files/desktop/systemd/gamer-session.service
+    dest: /etc/systemd/system/gamer-session.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: false
+    restart: false
+
+  - name: alerts-daemon.service
+    repo: core
+    source: ansible/files/desktop/systemd/alerts-daemon.service
+    dest: ~/.config/systemd/user/alerts-daemon.service
+    scope: user
+    link: true
+    owner: desktop
+    group: desktop
+    enable: true
+    start: true
+    restart: true
+
+  - name: backup-mount.service
+    repo: core
+    source: ansible/files/desktop/systemd/backup-mount.service
+    dest: ~/.config/systemd/user/backup-mount.service
+    scope: user
+    link: true
+    owner: desktop
+    group: desktop
+    enable: true
+    start: true
+    restart: true
+
+  - name: spotdl-meta.service
+    repo: core
+    source: ansible/files/desktop/systemd/spotdl-meta.service
+    dest: ~/.config/systemd/user/spotdl-meta.service
+    scope: user
+    link: true
+    owner: desktop
+    group: desktop
+    enable: false
+    start: false
+    restart: false
+
+  # Unit do usuario `gamer`: copia, nao link, e nao habilitar.
+  - name: sunshine.service
+    repo: core
+    source: ansible/files/desktop/systemd/sunshine.service
+    dest: /home/gamer/.config/systemd/user/sunshine.service
+    scope: system
+    owner: gamer
+    group: gamer
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+dropins: []
+
+symlinks: []
+
+# /etc/nftables-lan.nft (define `lan_net`, incluído pelo nftables.conf) vem da instância: copie
+# `ansible/files/desktop/examples/nftables-lan.example.nft` e ajuste; não entra no repo.
+files:
+  - name: nftables
+    repo: core
+    source: ansible/files/desktop/etc/nftables.conf
+    dest: /etc/nftables.conf
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+  - name: grub
+    repo: core
+    source: ansible/files/desktop/etc/default/grub
+    dest: /etc/default/grub
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+
+
+  - name: gamer-session-wrapper
+    repo: core
+    source: dotfiles/home/.local/bin/gamer-session
+    dest: /usr/local/bin/gamer-session
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
+  - name: sunshine-conf
+    repo: core
+    source: ansible/files/desktop/etc/sunshine/sunshine.conf
+    dest: /home/gamer/.config/sunshine/sunshine.conf
+    scope: system
+    owner: gamer
+    group: gamer
+    mode: "0644"
+
+  - name: sunshine-apps
+    repo: core
+    source: ansible/files/desktop/etc/sunshine/apps.json
+    dest: /home/gamer/.config/sunshine/apps.json
+    scope: system
+    owner: gamer
+    group: gamer
+    mode: "0644"
+
+stacks:
+  # Agente do Beszel: env_file so por caminho, fora do repo.
+  - name: beszel
+    repo: core
+    file: ansible/files/desktop/beszel/compose.yaml
+    project: beszel-desktop
+    env_file: ~/.config/beszel/.env
+
+packages:
+  - docker
+  - openssh
+  - tailscale
+  - sshfs
+  - fuse3
+  - python
+  - syncthing
+  - gamescope
+  - steam
+  - name: sunshine-bin
+    optional: true

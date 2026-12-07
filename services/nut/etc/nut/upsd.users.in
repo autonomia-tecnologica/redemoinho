@@ -1,0 +1,5 @@
+# gerado por redemoinho/services/nut (bin/install.sh); as senhas nascem na máquina e não estão no repo
+[upsmon]
+  password = {{UPSMON_PASS}}
+  upsmon primary
+{{SECONDARY_BLOCK}}

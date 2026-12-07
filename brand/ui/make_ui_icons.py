@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 HERE = pathlib.Path(__file__).resolve().parent
 ICONS = HERE
 DEFAULT_OUT = (
-    HERE.parent.parent / "hosts" / "vps" / "host" / "apps" / "static" / "icons" / "ui"
+    HERE.parent.parent / "ansible" / "files" / "vps" / "host" / "apps" / "static" / "icons" / "ui"
 )
 
 VIEWBOX = "0 0 24 24"

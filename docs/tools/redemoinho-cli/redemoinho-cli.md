@@ -1,6 +1,6 @@
 # redemoinho-cli
 
-`redemoinho` é a CLI única do ambiente: harness, hooks, doctor, backlog, tema, status line do Claude e
+`redemoinho` é a CLI única do ambiente: harness, hooks, doctor, backlog, decisões, tema, status line do Claude e
 completion. Não existem `workspace`, `ai-workspace` nem scripts `redemoinho-*`. O despacho é uma
 allowlist: o nome do subcomando nunca vira busca no `PATH`, glob ou descoberta de arquivos, e só
 existe o que está escrito em `commands.json`. Contrato descritivo: [`architecture.md`](../../architecture.md); decisões canônicas no JSONL;
@@ -20,6 +20,7 @@ redemoinho harness config          # mostra a config efetiva
 redemoinho hooks install           # registra os hooks do gate em ~/.claude/settings.json
 redemoinho doctor [--warn]         # confere a cópia instalada contra o repo
 redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard]
+redemoinho decisions review [--plain] [--all|--pending|--approved|--rejected] [--topic T] [--file F]
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion bash|zsh|fish
@@ -36,11 +37,12 @@ mesclado por `redemoinho theme`.
 ## Valores da casa
 
 Para IP, nomes e outras variáveis que **não são segredo**, a CLI guarda tudo num arquivo só da instância,
-`instance/values.yaml`; ninguém precisa editar arquivo à mão.
+`instance/redemoinho.conf`; ninguém precisa editar arquivo à mão.
 
 ```sh
-redemoinho set DNS_LL fe80::1 --export ansible/files/nas/etc/nas-dns-ll.env   # guarda e escreve o arquivo do deploy
-redemoinho set DNS_LL fe80::2        # troca o valor; o arquivo exportado é refeito
+redemoinho set DNS_LL fe80::1        # guarda o valor
+redemoinho set DNS_LL fe80::2        # troca o valor
+redemoinho set DOMAIN exemplo.test --export algum/site.env   # opcional: também escreve um .env da instância
 redemoinho get DNS_LL                # mostra o valor
 redemoinho vars list                 # lista todos
 redemoinho unset DNS_LL              # apaga
@@ -48,14 +50,19 @@ redemoinho unset DNS_LL              # apaga
 
 Depois de mudar um valor que vai para uma máquina, rode o deploy (`redemoinho deploy nas --tags files`).
 
-O formato do `instance/values.yaml`:
+O formato do `instance/redemoinho.conf`:
 
 ```yaml
-exports:                                   # opcional: arquivos .env gerados a partir dos valores
-  ansible/files/nas/etc/nas-dns-ll.env: [DNS_LL]   # caminho dentro da instância -> nomes que entram nele
-values:
+values:        # valores da casa (NAS, stacks, impressora, ...)
   DNS_LL: fe80::1
+env:           # valores que o apply-env lê como ${NOME}
+  REDEMOINHO_LT_URL: https://languagetool.exemplo.test
+exports:       # opcional: arquivos .env gerados a partir dos valores
+  algum/site.env: [DNS_LL]
 ```
+
+`redemoinho set`/`unset` só mexe em `values`/`exports`; as outras seções (`env`, comentários e futuras)
+ficam como estão.
 
 - O nome usa letras maiúsculas, números e `_`. O valor fica numa linha só.
 - Cada arquivo exportado fica com linhas `NOME=valor`, o formato que o deploy e as units já leem.
@@ -118,6 +125,16 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
   A sessão é só dado JSON: a sessão de IA nunca roda nada dela, quem roda é você, pela tela.
 - A tela usa o Textual (`python-textual`, em `deps/python.txt`). Sem ele, o comando diz como instalar e
   imprime o texto simples.
+
+## Revisão das decisões
+
+`redemoinho decisions review` abre a revisão das decisões canônicas de `docs/decisions/data/*.jsonl`
+na mesma tela e com as mesmas teclas do backlog: arquivos, decisões e o detalhe de cada decisão;
+`a` aprova, `r` reprova com nota e `f` troca o filtro (pendentes, aprovadas, reprovadas, todas).
+A revisão é uma linha em `docs/decisions/reviews.jsonl`, com `decision`, `verdict`, `note` e
+`fingerprint`; o JSONL canônico não é editado. Reprovar exige nota; aprovar não. Se a decisão mudar
+depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualizada e pedir de novo.
+`--plain` imprime o mesmo estado, e `--topic`/`--file` limitam a revisão.
 
 ## Completion
 

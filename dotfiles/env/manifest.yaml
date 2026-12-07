@@ -1,48 +1,104 @@
-# Env manifest (público): variáveis de ambiente do desenho do Redemoinho.
-# Só alvos do ambiente. O que é gosto ou dado da pessoa (config do Claude, flags e
-# settings do VSCode, ...) vive no manifesto da instância, em
-# instance/dotfiles/env/manifest.yaml, que o apply-env mescla por id (a instância vence).
-# Plain values are declared inline; secrets are stored encrypted in the
-# secrets file (sops + age) and referenced as "@<key>".
-#
-# Target types:
-#   settings_json:  merge `vars` into an existing JSON file at `merge_into`;
-#                   drop keys in `remove`; preserve all other keys.
-#   environmentd:  own an entire ~/.config/environment.d/*.conf file;
-#                   delete files in `prune_legacy` from the same directory.
-#   env_file:      own an entire KEY=VALUE file (e.g. a consumer `.env`)
-#                   at `file`; values are written dotenv-safe.
-#   flags_file:    own an entire literal-lines file (e.g. an app's CLI
-#                   flags file) at `path`; content comes verbatim from `lines`.
-
 secrets_file: secrets.enc.yaml
-
 targets:
-  # Ghostty (GTK4) em Wayland/KDE sem módulo de entrada não compõe tecla morta
-  # (´ ~ ^ `). Tem de estar no ambiente de quando o Ghostty nasce, por isso
-  # environment.d (lido no login) e não .zshrc, que roda depois, dentro dele.
-  # `simple` usa o Compose do sistema e o ~/.XCompose. Vale após novo login.
-  - name: input-method
-    type: environmentd
-    path: ~/.config/environment.d/input-method.conf
-    vars:
-      GTK_IM_MODULE: simple
-
-  # Agente SSH do usuário: a chave da pessoa tem passphrase, e `redemoinho deploy` e o
-  # alerts-daemon (ssh -o BatchMode=yes) só funcionam com ela carregada no agente. A unit
-  # `ssh-agent.socket` do openssh escuta em $XDG_RUNTIME_DIR/ssh-agent.socket; esta variável aponta as
-  # sessões para ele. Habilitar a unit (uma vez): `systemctl --user enable --now ssh-agent.socket`;
-  # carregar a chave (uma vez por login): `ssh-add ~/.ssh/id_ed25519`. Vale após novo login.
-  - name: ssh-agent
-    type: environmentd
-    path: ~/.config/environment.d/ssh-agent.conf
-    vars:
-      SSH_AUTH_SOCK: "${XDG_RUNTIME_DIR}/ssh-agent.socket"
-
-  # Tema do Claude Code. O arquivo ~/.claude/themes/redemoinho.json vem do `redemoinho theme`
-  # (brand/dist/claude); este alvo só seleciona o tema. Não mexe em mais nada do settings.json.
-  - name: claude-theme
-    type: settings_json
-    path: ~/.claude/settings.json
-    vars:
-      theme: "custom:redemoinho"
+- name: input-method
+  type: environmentd
+  path: ~/.config/environment.d/input-method.conf
+  vars:
+    GTK_IM_MODULE: simple
+- name: ssh-agent
+  type: environmentd
+  path: ~/.config/environment.d/ssh-agent.conf
+  vars:
+    SSH_AUTH_SOCK: ${XDG_RUNTIME_DIR}/ssh-agent.socket
+- name: claude-theme
+  type: settings_json
+  path: ~/.claude/settings.json
+  vars:
+    theme: custom:redemoinho
+- name: claude-settings
+  type: settings_json
+  path: ~/.claude/settings.json
+  remove:
+  - env
+  - model
+- name: claude-settings-prefs
+  type: settings_json
+  path: ~/.claude/settings.json
+  vars:
+    attribution:
+      commit: ''
+      pr: ''
+      sessionUrl: false
+    enabledPlugins:
+      typesafe@typesafe-ai: true
+      clangd-lsp@claude-plugins-official: true
+    extraKnownMarketplaces:
+      typesafe-ai:
+        source:
+          source: github
+          repo: typesafe-ai/skills
+    skipWebFetchPreflight: true
+    tui: fullscreen
+    autoMemoryEnabled: false
+    autoDreamEnabled: false
+    skipDangerousModePermissionPrompt: true
+    switchModelsOnFlag: true
+    autoMode:
+      environment:
+      - '### Org-wide'
+      - '**Organization**: None configured'
+      - '**Cloud provider(s)**: None configured'
+      - '**Repository visibility**: PUBLIC — autonomia-tecnologica/ai-tmux-workspace (github.com) is public; any push there
+        is publishing'
+      - '**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary'
+      - '**Secrets management**: None configured'
+      - '**Default / protected branches**: Default branch is `main`; no rulesets or protected branches listed (per gh — repo
+        is public with no branch protection configured)'
+      - '**CI/CD deploy targets**: None configured'
+      - '**Network posture**: None configured'
+      - '**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine or CI runner with
+        open internet'
+      - '**Source control**: The trusted repo (autonomia-tecnologica/ai-tmux-workspace on github.com) and its remote only
+        — no additional orgs configured'
+      - '**Trusted internal domains**: None configured'
+      - '**Trusted cloud buckets**: None configured'
+      - '**Key internal services**: None configured'
+      - '**Internal package registry**: None configured'
+      - '**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials,
+        regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared
+        at the [named+specifics] bar'
+      - '**Data retention / declassification**: None configured'
+      - '**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole
+        word or name segment'
+      - '**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic'
+      - '**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries
+        `prod` or `production` as a whole word or name segment'
+      - '### User-specific'
+      - '**Primary use of Claude Code**: software development (tmux-based workspace tooling for Claude Code / OpenCode sessions)'
+      - '**Trusted repo**: ~/Codes/ai-tmux-workspace (origin: https://github.com/autonomia-tecnologica/ai-tmux-workspace.git)
+        — PUBLIC: only this repo''s own work belongs here, content ported or first read from outside this session''s repo
+        is not its own work'
+      - '**Org-specific CLIs**: None configured'
+- name: code-flags
+  type: flags_file
+  path: ~/.config/code-flags.conf
+  lines:
+  - '# VSCode: force X11 (XWayland). Owned by the Config manifest'
+  - '# (target code-flags): edit there, not here.'
+  - '# Dropping this line brings the ć back: on Wayland-native Electron'
+  - '# skips GTK_IM_MODULE=cedilla.'
+  - --ozone-platform=x11
+- name: vscode-settings
+  type: settings_json
+  path: ~/.config/Code/User/settings.json
+  vars:
+    languageToolLinter.serviceType: external
+    languageToolLinter.external.url: ${REDEMOINHO_LT_URL}
+    languageToolLinter.languageTool.language: auto
+    languageToolLinter.languageTool.preferredVariants: pt-BR,en-US
+    languageToolLinter.languageTool.motherTongue: pt-BR
+    languageToolLinter.lintOnOpen: true
+    languageToolLinter.lintOnChange: true
+    languageToolLinter.languageTool.disabledCategories: TYPOS
+    languageToolLinter.disabledLanguageIds:
+    - html

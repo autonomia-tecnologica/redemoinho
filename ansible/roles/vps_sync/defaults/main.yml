@@ -1,7 +1,7 @@
 # Sincroniza a definição pública do desktop para o servidor. O servidor nunca clona repo;
 # `instance/` contém valores e segredos, nunca arquivos de configuração executáveis.
 vps_sync_enabled: false
-vps_sync_src_public: "{{ playbook_dir }}/../../hosts/vps"
+vps_sync_src_public: "{{ playbook_dir }}/../../ansible/files/vps"
 vps_sync_dest: ""
 vps_sync_legacy: "{{ vps_sync_dest | dirname }}/contabo"
 # Só o que o servidor usa do checkout público: host/ e cloud-init/.

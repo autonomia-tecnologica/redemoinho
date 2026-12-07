@@ -1,50 +1,26 @@
-# Um stack Compose (`s`). Arquivo de variaveis (`--env-file`), nesta ordem:
-#   1. `env_file` do manifesto (caminho no host; precisa existir);
-#   2. `~/.config/<stack>/.env`, entregue de `services/<stack>/site.env` do clone da instancia: so
-#      semeia (nunca sobrescreve um .env existente, que pode guardar segredo), a menos que o stack
-#      declare `env_sync: true` (a instancia vira a fonte unica e o --diff mostra a mudanca);
-#   3. nenhum (o compose usa so os defaults dele).
-- name: "{{ s.name }}: .env que ja existe no host"
-  ansible.builtin.stat:
-    path: "{{ (nas_home | default(ansible_facts['user_dir'], true)) }}/.config/{{ s.name }}/.env"
-  register: nas_stack_host_env
-  when: s.env_file is not defined
-
-- name: "{{ s.name }}: valores da instancia"
-  ansible.builtin.stat:
-    path: "{{ nas_repo_path.instance }}/services/{{ s.name }}/site.env"
-  register: nas_stack_site_env
-  when: s.env_file is not defined and nas_repo_path.instance is defined
-
-- name: "{{ s.name }}: define o env_file"
-  ansible.builtin.set_fact:
-    nas_stack_env: >-
-      {{ s.env_file if s.env_file is defined
-         else ((nas_home | default(ansible_facts['user_dir'], true)) ~ '/.config/' ~ s.name ~ '/.env'
-               if ((nas_stack_host_env.stat.exists | default(false)) or (nas_stack_site_env.stat.exists | default(false)))
-               else '') }}
-
-- name: "{{ s.name }}: pasta do .env"
+# Um stack Compose (`s`). Os valores da casa vem de `instance/redemoinho.conf` (config unificada) e viram
+# `~/.config/<stack>/site.env`, sempre atualizado. O `.env` do host (que pode guardar segredo) nunca e
+# sobrescrito: quando existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome.
+# `env_file` do manifesto continua aceito como terceira fonte (caminho no host, precisa existir).
+- name: "{{ s.name }}: pasta do ambiente"
   ansible.builtin.file:
-    path: "{{ nas_stack_env | dirname }}"
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}"
     state: directory
     mode: "0700"
-  when: s.env_file is not defined and nas_stack_env | length > 0
 
-- name: "{{ s.name }}: .env a partir da instancia"
+- name: "{{ s.name }}: site.env com os valores da casa"
   ansible.builtin.copy:
-    src: "{{ nas_repo_path.instance }}/services/{{ s.name }}/site.env"
-    dest: "{{ nas_stack_env }}"
-    remote_src: true
+    content: "{% for key, value in nas_values | dictsort %}{{ key }}={{ value }}\n{% endfor %}"
+    dest: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}/site.env"
     mode: "0600"
-    force: "{{ s.env_sync | default(false) | bool }}"
-  # Nao imprime o conteudo do .env no --diff.
+  # Os valores nao sao segredo, mas o arquivo pode ser lido por qualquer stack: nao vai para o --diff.
   diff: false
-  when:
-    - s.env_file is not defined
-    - nas_stack_env | length > 0
-    - nas_stack_site_env.stat.exists | default(false)
-    - (s.env_sync | default(false)) or not (nas_stack_host_env.stat.exists | default(false))
+  when: nas_values | length > 0
+
+- name: "{{ s.name }}: .env que ja existe no host"
+  ansible.builtin.stat:
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}/.env"
+  register: nas_stack_host_env
 
 - name: "{{ s.name }}: env_file declarado existe"
   ansible.builtin.stat:
@@ -59,11 +35,28 @@
     quiet: true
   when: s.env_file is defined and not ansible_check_mode
 
+- name: "{{ s.name }}: fontes de ambiente"
+  ansible.builtin.set_fact:
+    nas_stack_env_files: >-
+      {{ ([nas_home | default(ansible_facts['user_dir'], true) ~ '/.config/' ~ s.name ~ '/site.env']
+          if nas_values | length > 0 else [])
+         + ([nas_home | default(ansible_facts['user_dir'], true) ~ '/.config/' ~ s.name ~ '/.env']
+            if nas_stack_host_env.stat.exists else [])
+         + ([s.env_file] if s.env_file is defined else []) }}
+
+- name: "{{ s.name }}: argumentos de ambiente"
+  ansible.builtin.set_fact:
+    nas_stack_env_args: []
+- name: "{{ s.name }}: cada --env-file"
+  ansible.builtin.set_fact:
+    nas_stack_env_args: "{{ nas_stack_env_args + ['--env-file', item] }}"
+  loop: "{{ nas_stack_env_files }}"
+
 - name: "{{ s.name }}: argumentos do compose"
   ansible.builtin.set_fact:
     nas_compose: >-
       {{ [nas_docker_cmd, 'compose', '-f', nas_repo_path[s.repo] ~ '/' ~ s.file, '-p', s.project]
-         + (['--env-file', nas_stack_env] if nas_stack_env | length > 0 else []) }}
+         + nas_stack_env_args }}
 
 - name: "{{ s.name }}: servicos declarados"
   ansible.builtin.command:
@@ -116,7 +109,7 @@
       - nas_stack_bad_binds | length == 0
     fail_msg: >-
       {{ s.name }}: o compose resolveu variavel vazia ou monta o proprio clone ({{ nas_stack_bad_binds | join(', ') }}).
-      Confira o env_file do stack no manifesto. O deploy parou antes do `up -d`.
+      Confira os valores da instancia (`instance/redemoinho.conf`) e o `.env` do host. O deploy parou antes do `up -d`.
     quiet: true
 
 # `up -d` e idempotente: o compose so recria o que mudou. Em `--check` nao roda; o aviso abaixo

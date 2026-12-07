@@ -10,19 +10,19 @@ entries:
         rule:
           all:
             - check: yaml_value
-              file: hosts/desktop/services.yaml
+              file: ansible/files/desktop/services.yaml
               key: services[*].login
               op: none_equal
               value: none
             - check: text_match
-              file: hosts/vps/host/caddy/Caddyfile
+              file: ansible/files/vps/host/caddy/Caddyfile
               pattern: forward_auth
               expect: present
     detection:
       data_components: [DC9001]
       rule:
         check: file_exists
-        path: hosts/vps/host/fail2ban/jail.local
+        path: ansible/files/vps/host/fail2ban/jail.local
   - id: T9001.001
     applicability: uncontrollable
     reduce:

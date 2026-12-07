@@ -12,6 +12,17 @@
         name: nas_m
       tags: [always]
 
+    - name: Carrega a config unificada da instancia
+      ansible.builtin.include_vars:
+        file: "{{ nas_values_file }}"
+        name: nas_values_doc
+      tags: [always]
+
+    - name: Valores da casa
+      ansible.builtin.set_fact:
+        nas_values: "{{ nas_values_doc['values'] | default({}) }}"
+      tags: [always]
+
     - name: Caminho de cada repo no host
       ansible.builtin.set_fact:
         nas_repo_path: "{{ dict(nas_m.repos | map(attribute='name') | zip(nas_m.repos | map(attribute='path'))) }}"
@@ -54,6 +65,10 @@
       tags: [always]
 
     # Arquivos antes das units: unit com EnvironmentFile (valores da instancia) precisa dele ao subir.
+    - name: Valores gerados (site.env, DNS, CUPS, LAN)
+      ansible.builtin.import_tasks: values_files.yml
+      tags: [files]
+
     - name: Arquivos
       ansible.builtin.import_tasks: files.yml
       tags: [files]

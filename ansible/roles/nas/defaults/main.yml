@@ -1,11 +1,18 @@
 # NAS: repos, units, drop-ins, arquivos, symlinks, sudoers, stacks compose e pacotes, tudo lido de um
-# manifesto YAML da instancia (mesmo schema do `hosts/nas/deploy.example.yaml`). O role so executa o
+# manifesto YAML da instancia (mesmo schema do `ansible/files/nas/deploy.example.yaml`). O role so executa o
 # que o manifesto declara; nenhum caminho, IP ou dominio mora aqui. Os arquivos saem do clone que o
 # proprio host ja tem (`remote_src`), entao nada passa pela maquina de quem roda.
 nas_enabled: false
 nas_required_vars: [nas_manifest_file]
 # Caminho, no controlador, do manifesto real (ex.: instance/hosts/nas/deploy.yaml).
 nas_manifest_file: ""
+# Config unificada da instancia: um arquivo com os valores da casa (nao secretos). O role gera a
+# partir dele os `.env`/`site.env` das stacks e os arquivos de valor do host. Vazio = erro claro.
+nas_values_file: "{{ (playbook_dir ~ '/../../instance/redemoinho.conf') | realpath }}"
+# Raiz dos arquivos de valor em /etc (teste aponta para uma pasta temporaria).
+nas_etc_root: /etc
+# false = o teste roda sem root; o deploy real usa true.
+nas_values_become: true
 # false = nao mexe no systemd (daemon-reload, enable, restart): so para teste local sem systemd.
 nas_systemd: true
 nas_docker_cmd: docker
@@ -15,3 +22,7 @@ nas_firewall_src: ""
 nas_firewall_dest: /etc/nftables.conf
 # Home do usuario do deploy, onde ficam os .env dos stacks (~/.config/<stack>/.env). Vazio = o do usuario da conexao.
 nas_home: ""
+# Valores usados pelos templates do role (`sudoers-nas.j2` e `docker-requires-media.conf.j2`).
+# Vazio = o manifesto nao usa o template correspondente; o role falha alto se usar e faltar.
+nas_apps_root: ""
+nas_media_mount: ""

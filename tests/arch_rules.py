@@ -44,7 +44,7 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
     "deps": ("deps", "docs/deps.md"),
     "docs": ("docs", None),
     "dotfiles": ("layer", "docs/dotfiles/dotfiles.md"),
-    "hosts": ("layer", "docs/hosts/hosts.md"),
+    "hosts": ("layer", "docs/ansible/machines.md"),
     "services": ("layer", "docs/services/services.md"),
     "tests": ("automation", None),
     "tools": ("layer", "docs/tools/tools.md"),
@@ -65,15 +65,15 @@ MARKDOWN_ALLOWLIST = {
 }
 
 # Caminho fixo de usuário ou de máquina. `/srv/` é caminho da máquina e o
-# `hosts/` é o dono dele; fora de `hosts/` a exceção fica declarada aqui.
+# `ansible/files/` e `ansible/scripts/` são os donos dele; fora deles a exceção fica declarada aqui.
 # `~` literal em Python não expande sozinho, então também entra na conta; em
 # shell o `~` expande e não vira caminho fixo. Entrada obsoleta reprova.
 FIXED_PATH_ALLOWLIST = {
-    "hosts/vps/cloud-init/bootstrap.sh": "cria o usuário admin da VPS em /home/admin",
-    "hosts/nas/test-mirror.sh": "compara as user units reais em /home/nas",
+    "ansible/files/vps/cloud-init/bootstrap.sh": "cria o usuário admin da VPS em /home/admin",
+    "ansible/scripts/nas/test-mirror.sh": "compara as user units reais em /home/nas",
     "services/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
     "services/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
-    "hosts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
+    "ansible/scripts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
 }
 
 # Nome de segredo versionado. Nenhuma exceção: cofre, cifrado ou não, mora na instância.
@@ -264,7 +264,7 @@ def fixed_path_hits(base: Path, relative: str) -> list[tuple[int, str]]:
         hits = shell_fixed_hits(text)
     else:
         hits = []
-    if relative.startswith("hosts/"):
+    if relative.startswith(("ansible/files/", "ansible/scripts/")):
         hits = [item for item in hits if item[1] != "srv"]
     return hits
 

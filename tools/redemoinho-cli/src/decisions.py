@@ -1,0 +1,261 @@
+"""Canonical decisions and the person's review ledger.
+
+The decisions live in `docs/decisions/data/*.jsonl`, read through the repository's own validator
+(`tools/decisions/validate.py`), so the screen and the validation never disagree about a record.
+The review is a separate, append-only ledger at `docs/decisions/reviews.jsonl`: one JSON object per
+line, never inside `data/` (that folder is parsed as decisions). The last line for a decision wins,
+and a review carries the fingerprint of the record it saw: when the decision text changes, the old
+review becomes stale and the screen asks for a new look.
+
+Each line is data only:
+
+    {"decision": "arq-001", "verdict": "approved", "note": null, "fingerprint": "..."}
+
+This module owns reading both files and appending a review; the screen and the command line only
+call it. Stdlib only, and the validator is imported only when decisions are read.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = REPO_ROOT / "docs" / "decisions" / "data"
+REVIEWS = REPO_ROOT / "docs" / "decisions" / "reviews.jsonl"
+
+APPROVED = "approved"
+REJECTED = "rejected"
+PENDING = "pending"
+STALE = "stale"
+VERDICTS = (APPROVED, REJECTED)
+FILTERS = (PENDING, APPROVED, REJECTED, "all")
+NOTE_MAX = 2000
+_VALIDATOR = None
+
+FINGERPRINT_FIELDS = ("id", "topic", "scope", "kind", "status", "strength", "text", "parent",
+                      "enforced_by", "contradicts_hint")
+
+
+class ReviewError(Exception):
+    """A review file or action the screen refuses; `key` is an i18n key with its values."""
+
+    def __init__(self, key, **values):
+        super().__init__(key)
+        self.key = key
+        self.values = values
+
+
+@dataclass
+class Review:
+    verdict: str
+    note: str | None
+    fingerprint: str
+
+
+@dataclass
+class Decision:
+    id: str
+    topic: str
+    scope: str
+    kind: str
+    status: str
+    strength: str | None
+    text: str
+    quote: str | None
+    source: dict
+    parent: str | None
+    enforced_by: str | None
+    contradicts_hint: str | None
+    file: str
+    line: int
+    fingerprint: str
+    review: Review | None = None
+
+    @property
+    def verdict(self):
+        """The review state: approved, rejected, pending or stale when the record changed."""
+        if self.review is None:
+            return PENDING
+        return self.review.verdict if self.review.fingerprint == self.fingerprint else STALE
+
+    @property
+    def source_label(self):
+        return f"{self.source.get('file', '')}:{self.source.get('lines', '')}"
+
+
+def fingerprint(record):
+    """Stable hash of the decision: editing its text (or meaning) makes an old review stale."""
+    payload = {name: record.get(name) for name in FINGERPRINT_FIELDS}
+    text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _validator():
+    """The repository validator, loaded from its file only when decisions are read."""
+    global _VALIDATOR
+    if _VALIDATOR is not None:
+        return _VALIDATOR
+    import importlib.util
+
+    path = REPO_ROOT / "tools" / "decisions" / "validate.py"
+    spec = importlib.util.spec_from_file_location("redemoinho_decisions_validate", path)
+    if spec is None or spec.loader is None:
+        raise ReviewError("decisions.error.read", path=str(path), detail="cannot load")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    _VALIDATOR = module
+    return module
+
+
+def load_decisions(data_dir=None, root=None):
+    """Every readable decision, in canonical file order. A malformed state raises `ReviewError`."""
+    if data_dir is None:
+        data_dir = DATA_DIR
+    else:
+        data_dir = Path(data_dir)
+        if root is None:
+            try:
+                root = data_dir.resolve().parents[2]
+            except IndexError:
+                root = REPO_ROOT
+    root = Path(REPO_ROOT if root is None else root)
+    try:
+        nodes, errors, _warnings = _validator().load(data_dir, root=root)
+    except OSError as error:
+        raise ReviewError("decisions.error.read", path=str(data_dir), detail=str(error)) from None
+    if errors:
+        raise ReviewError("decisions.error.invalid", detail="; ".join(errors[:5]))
+    out = []
+    for node in nodes:
+        file_name, _, line = node["_where"].partition(":")
+        out.append(Decision(
+            id=node["id"], topic=node["topic"], scope=node["scope"], kind=node["kind"],
+            status=node["status"], strength=node["strength"], text=node["text"],
+            quote=node["quote"], source=node["source"], parent=node["parent"],
+            enforced_by=node["enforced_by"], contradicts_hint=node["contradicts_hint"],
+            file=file_name, line=int(line or 0), fingerprint=fingerprint(node),
+        ))
+    return out
+
+
+def load_reviews(path=None):
+    """The last review of each decision. A malformed line refuses the whole file, saying where."""
+    path = Path(REVIEWS if path is None else path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    except OSError as error:
+        raise ReviewError("decisions.error.read", path=str(path), detail=str(error)) from None
+    reviews = {}
+    allowed = {"decision", "verdict", "note", "fingerprint"}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError as error:
+            raise ReviewError("decisions.error.review_line", path=str(path), line=number,
+                              detail=str(error)) from None
+        if not isinstance(row, dict):
+            raise ReviewError("decisions.error.review_line", path=str(path), line=number,
+                              detail="not an object")
+        unknown = sorted(set(row) - allowed)
+        missing = sorted(allowed - set(row))
+        if unknown or missing:
+            detail = f"unknown={unknown} missing={missing}"
+            raise ReviewError("decisions.error.review_line", path=str(path), line=number,
+                              detail=detail)
+        if (not isinstance(row["decision"], str) or row["verdict"] not in VERDICTS
+                or not isinstance(row["fingerprint"], str)
+                or (row["note"] is not None and not isinstance(row["note"], str))):
+            raise ReviewError("decisions.error.review_line", path=str(path), line=number,
+                              detail="invalid field")
+        reviews[row["decision"]] = Review(row["verdict"], row["note"], row["fingerprint"])
+    return reviews
+
+
+def record_review(path, decision, verdict, note=""):
+    """Append one review line and return it. Rejecting requires a note; nothing is rewritten."""
+    if verdict not in VERDICTS:
+        raise ReviewError("decisions.error.verdict", verdict=verdict)
+    note = (note or "").strip()
+    if verdict == REJECTED and not note:
+        raise ReviewError("decisions.error.note_required")
+    if len(note) > NOTE_MAX:
+        raise ReviewError("decisions.error.note_long", max=NOTE_MAX)
+    review = Review(verdict, note or None, decision.fingerprint)
+    row = {"decision": decision.id, "verdict": review.verdict, "note": review.note,
+           "fingerprint": review.fingerprint}
+    path = Path(REVIEWS if path is None else path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except OSError as error:
+        raise ReviewError("decisions.error.write", path=str(path), detail=str(error)) from None
+    return review
+
+
+def needs_review(decision):
+    return decision.verdict in (PENDING, STALE)
+
+
+def file_matches(decision, wanted):
+    return decision.file == wanted or decision.file.endswith(wanted)
+
+
+def matches(decision, filter_name):
+    verdict = decision.verdict
+    if filter_name == "all":
+        return True
+    if filter_name == PENDING:
+        return verdict in (PENDING, STALE)
+    return verdict == filter_name
+
+
+def filter_decisions(decisions, filter_name):
+    return [decision for decision in decisions if matches(decision, filter_name)]
+
+
+def counts(decisions):
+    """Review numbers for the header: total, pending, approved, rejected, stale and to review."""
+    verdicts = [decision.verdict for decision in decisions]
+    return {
+        "total": len(verdicts),
+        "pending": verdicts.count(PENDING),
+        "approved": verdicts.count(APPROVED),
+        "rejected": verdicts.count(REJECTED),
+        "stale": verdicts.count(STALE),
+        "todo": verdicts.count(PENDING) + verdicts.count(STALE),
+    }
+
+
+def groups(decisions):
+    """(file, decisions) in canonical order, one group per data file that has a decision."""
+    out = {}
+    for decision in decisions:
+        out.setdefault(decision.file, []).append(decision)
+    return list(out.items())
+
+
+def data_files(data_dir=None):
+    data_dir = Path(DATA_DIR if data_dir is None else data_dir)
+    return sorted(data_dir.glob("*.jsonl"))
+
+
+def fingerprint_of_files(paths):
+    """Change marker for the screen's self-refresh: name, mtime and size of each file."""
+    marks = []
+    for path in paths:
+        try:
+            info = Path(path).stat()
+        except OSError:
+            continue
+        marks.append((str(path), info.st_mtime_ns, info.st_size))
+    return tuple(marks)

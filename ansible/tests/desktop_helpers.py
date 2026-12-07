@@ -21,7 +21,7 @@ DESKTOP_ROLES = ("desktop_packages", "desktop_dotfiles", "desktop_theme", "deskt
                  "desktop_stack")
 SYSTEM = "desktop_system"
 LOGIN = "desktop_login"
-DEPLOY = ROOT / "hosts" / "desktop" / "deploy.yaml"
+DEPLOY = ROOT / "ansible" / "files" / "desktop" / "deploy.yaml"
 
 
 def _inventory(tmp: Path, features: list[str], extra: dict) -> Path:

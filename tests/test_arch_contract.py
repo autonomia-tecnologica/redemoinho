@@ -20,6 +20,7 @@ from pathlib import Path
 import arch_rules
 import house_values
 import test_architecture
+import test_instance_variables
 
 ROOT = test_architecture.ROOT
 ARCH = ROOT / "docs" / "architecture.md"
@@ -29,6 +30,7 @@ SEPARATOR = re.compile(r":?-+:?")
 FILE_TO_MODULE = {
     "tests/test_architecture.py": test_architecture,
     "tests/test_arch_contract.py": sys.modules[__name__],
+    "tests/test_instance_variables.py": test_instance_variables,
 }
 
 
@@ -177,7 +179,7 @@ class MarkdownPlacement(unittest.TestCase):
 
 
 class LayerShape(unittest.TestCase):
-    """Raiz de camada só tem pastas de assunto; hosts/ só as máquinas."""
+    """Raiz de camada só tem pastas de assunto."""
 
     def test_layer_roots_are_folders_only(self):
         paths = _paths()
@@ -191,7 +193,7 @@ class LayerShape(unittest.TestCase):
 
 
 class FixedPaths(unittest.TestCase):
-    """Caminho de usuário e /srv fora de hosts/ não ficam fixos no código."""
+    """Caminho de usuário e /srv fora de ansible/files e ansible/scripts não ficam fixos no código."""
 
     def test_no_fixed_user_path(self):
         paths = _paths()
@@ -226,12 +228,12 @@ class VersionedSecrets(unittest.TestCase):
 
 
 class HouseValues(unittest.TestCase):
-    """Valor da casa (`instance/values.yaml`) não aparece escrito em arquivo público."""
+    """Valor da casa (`instance/redemoinho.conf`) não aparece escrito em arquivo público."""
 
     def test_no_house_value_in_public(self):
         values = house_values.load_house_values(ROOT / house_values.VALUES_FILE)
         if not values:
-            self.skipTest("sem instance/values.yaml: nada a comparar (CI ou clone novo)")
+            self.skipTest("sem instance/redemoinho.conf: nada a comparar (CI ou clone novo)")
         problems = house_values.house_value_problems(ROOT, _paths(), values)
         self.assertEqual(problems, [], "\n".join(problems))
 
@@ -314,13 +316,6 @@ class BrakeSelfTests(unittest.TestCase):
         problems = arch_rules.layer_shape_problems(["apps/tests/test_a.py"], {})
         self.assertTrue(any("apps/tests" in problem for problem in problems))
 
-    def test_hosts_unlisted_dir_fails(self):
-        problems = arch_rules.layer_shape_problems(
-            ["hosts/nas/a.sh", "hosts/lib/x.py"], {}
-        )
-        self.assertEqual(len(problems), 1, "\n".join(problems))
-        self.assertIn("hosts/lib/", problems[0])
-
     def test_obsolete_layer_allowlist_fails(self):
         problems = arch_rules.layer_shape_problems(
             ["apps/panel/build.py"], {"apps/velho.py": "motivo"}
@@ -384,7 +379,7 @@ class BrakeSelfTests(unittest.TestCase):
     def test_house_value_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            values_file = base / "values.yaml"
+            values_file = base / "redemoinho.conf"
             values_file.write_text(
                 "exports: {}\nvalues:\n  NAS_IP: 198.51.100.7  # ip\n"
                 "  SHORT: nas\n  DOMAIN: \"casa.example.org\"\n",

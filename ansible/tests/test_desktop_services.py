@@ -51,7 +51,7 @@ class ServicesCheck(unittest.TestCase):
     def inventory(self) -> Path:
         return _inventory(self.tmp, ["desktop_services"], {
             "desktop_services_enabled": True,
-            "desktop_services_user": [{"name": UNIT, "src": f"hosts/desktop/systemd/{UNIT}", "enabled": False}],
+            "desktop_services_user": [{"name": UNIT, "src": f"ansible/files/desktop/systemd/{UNIT}", "enabled": False}],
         })
 
     def test_check_with_a_new_link_does_not_fail_and_creates_nothing(self):
@@ -73,7 +73,7 @@ class ServicesCheck(unittest.TestCase):
     def test_started_unit_gets_its_start_limit_reset(self):
         inv = _inventory(self.tmp, ["desktop_services"], {
             "desktop_services_enabled": True,
-            "desktop_services_user": [{"name": UNIT, "src": f"hosts/desktop/systemd/{UNIT}", "state": "started"}],
+            "desktop_services_user": [{"name": UNIT, "src": f"ansible/files/desktop/systemd/{UNIT}", "state": "started"}],
         })
         _play(self.tmp, inv, "--tags", "services")
         calls = (self.tmp / "home" / "calls.log").read_text(encoding="utf-8").splitlines()

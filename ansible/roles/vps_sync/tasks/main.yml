@@ -50,7 +50,7 @@
         path: "{{ vps_sync_src_public }}/{{ item }}"
       loop: "{{ vps_sync_kinds }}"
       loop_control:
-        label: "hosts/vps/{{ item }}"
+        label: "ansible/files/vps/{{ item }}"
       register: vps_sync_trees
       delegate_to: localhost
       become: false
@@ -62,7 +62,7 @@
         argv: [cp, -a, "{{ vps_sync_src_public }}/{{ item.item }}", "{{ vps_sync_stage }}/"]
       loop: "{{ vps_sync_trees.results }}"
       loop_control:
-        label: "hosts/vps/{{ item.item }}"
+        label: "ansible/files/vps/{{ item.item }}"
       when: item.stat.exists
       delegate_to: localhost
       become: false

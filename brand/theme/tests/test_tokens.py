@@ -22,11 +22,11 @@ DIST_ANDROID = ROOT / "brand/dist/android"
 PANEL_MAIN = ROOT / "apps/panel/android/src/stream/redemoinho/panel/MainActivity.java"
 PANEL_SRC = ROOT / "apps/panel/android/src"
 APP_BUILDS = (ROOT / "apps/panel/build.py",)
-CSS = ROOT / "hosts/vps/host/apps/static/app.css"
+CSS = ROOT / "ansible/files/vps/host/apps/static/app.css"
 CSS_TEXT = CSS.read_text(encoding="utf-8")
-APP_JS = ROOT / "hosts/vps/host/apps/static/app.js"
-INDEX = ROOT / "hosts/vps/host/apps/static/index.html"
-MANIFEST = ROOT / "hosts/vps/host/apps/static/manifest.webmanifest"
+APP_JS = ROOT / "ansible/files/vps/host/apps/static/app.js"
+INDEX = ROOT / "ansible/files/vps/host/apps/static/index.html"
+MANIFEST = ROOT / "ansible/files/vps/host/apps/static/manifest.webmanifest"
 
 # Cor de tema (ARGB opaco) e valores de desenho soltos que o artefato já entrega.
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")

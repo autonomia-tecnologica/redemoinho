@@ -205,8 +205,8 @@ def render_page(network: NetworkMap) -> str:
 {sections}
 
 <footer>
-  Gerado de <code>hosts/desktop/services.yaml</code>, <code>hosts/vps/people.yaml</code> e
-  <code>hosts/vps/vps.yaml</code> por <code>services/netmap/build.py</code>. v1 textual: sem
+  Gerado de <code>ansible/files/desktop/services.yaml</code>, <code>ansible/files/vps/people.yaml</code> e
+  <code>ansible/files/vps/vps.yaml</code> por <code>services/netmap/build.py</code>. v1 textual: sem
   checagem ao vivo e sem JavaScript.
 </footer>
 </main>

@@ -1,11 +1,26 @@
 # ansible: Ansible do Redemoinho (parte pública)
 
-O deploy de uma máquina é Ansible. Código, configuração e dependências ficam aqui (`ansible/`); os
-**dados privados** (inventário, `host_vars`, variáveis reais e cofre) ficam na instância
-(`instance/ansible/`). Playbooks e lógica do provedor são públicos; valores privados são passados
-por variáveis ou parâmetros. Nada é aplicado sozinho: o comando é da pessoa e o
-Ansible só conecta onde ela apontar. Os scripts legados da VPS (`hosts/vps/scripts/deploy.sh`,
-`deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por `ansible/` e saem depois da prova.
+O deploy de uma máquina é Ansible. Código, configuração e dependências ficam aqui (`ansible/`); a
+instância guarda **só valor**: a config unificada `instance/redemoinho.conf`, o inventário/`host_vars`,
+o manifesto do NAS e o cofre. Não há playbook, role, compose, unit, configuração nem pasta por stack
+na instância; quando um arquivo público precisa de um dado da casa, o role lê o `redemoinho.conf` e gera
+no host o `.env`/`site.env` da stack ou o arquivo de `/etc` (`nas_media_mount`, `nas_apps_root`). Nada é aplicado sozinho: o comando é da
+pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
+(`ansible/scripts/vps/deploy.sh`, `deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por
+`ansible/` e saem depois da prova.
+
+## Layout
+
+| pasta | o que é |
+|---|---|
+| `ansible/playbooks/` | os playbooks (`site.yml`, `nas.yml`) |
+| `ansible/roles/` | os roles genéricos, um por assunto, todos opt-in |
+| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, compose, catálogo, cloud-init) |
+| `ansible/scripts/<máquina>/` | os scripts do host (render, gates, deploy legado, testes da máquina) |
+| `ansible/tests/` | a suíte do próprio Ansible |
+
+`ansible/files/` e `ansible/scripts/` são o antigo `hosts/`: a config da máquina não é uma camada à
+parte; ela é parte do `ansible/` e é aplicada pelos roles.
 
 ## Como optar (opt-in)
 
@@ -54,16 +69,22 @@ do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 
 O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
-`instance/services/<stack>/site.env`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
-Os dados são o manifesto `instance/hosts/nas/deploy.yaml`; tags `packages`, `repos`, `units`, `dropins`,
-`files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut`. O `firewall` só age com `nas_firewall_src`
-declarado; o `nut` só roda com `nas_nut_enabled: true` na instância. As tags só estreitam. Detalhes,
-comandos e lacunas frente ao `deploy.py` legado: [`docs/hosts/nas.md`](../hosts/nas.md).
+`instance/redemoinho.conf`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
+Os dados são o manifesto `instance/hosts/nas/deploy.yaml`, o `host_vars` em
+`instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.conf` (o role gera
+a partir dela o `site.env` de cada stack e os arquivos de valor do host). O drop-in que espera o
+disco de mídia e o sudoers vêm de templates do role, preenchidos por `nas_media_mount` e
+`nas_apps_root`. Tags `packages`, `repos`,
+`units`, `dropins`, `files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut`. O
+`firewall` só age com `nas_firewall_src` declarado; o `nut` só roda com `nas_nut_enabled: true` na
+instância. As tags só estreitam. Detalhes, comandos e lacunas frente ao `deploy.py` legado:
+[`docs/ansible/nas.md`](nas.md).
 
 ## Variáveis e segredos
 
 | o quê | onde |
 |---|---|
+| valores da casa que não são segredo | instância: `instance/redemoinho.conf` (um arquivo, também escrito por `redemoinho set`) |
 | marca, features, domínio, usuário, IP, caminhos | instância: `instance/ansible/inventory/{group_vars,host_vars}` |
 | versões e revisões travadas | instância: `instance/ansible/versions.lock.yml` |
 | segredo | cofre `instance/dotfiles/secrets.enc.yaml` (sops+age), nunca em `vars.yml` |
@@ -92,7 +113,7 @@ sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
 Além dos roles comuns, a VPS tem o `vps_host` (`ansible/roles/vps_host/`): Caddyfile, Redis da sessão e
 digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do backup. Tags `vps_host`,
 `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`; sem `never`. Mapa completo,
-ordem de aplicação e pendências em [`../hosts/vps.md`](../hosts/vps.md). Teste:
+ordem de aplicação e pendências em [`vps.md`](vps.md). Teste:
 `ansible/tests/test_vps_host.py`.
 
 ## Desktop
@@ -100,7 +121,7 @@ ordem de aplicação e pendências em [`../hosts/vps.md`](../hosts/vps.md). Test
 Roles `desktop_packages`, `desktop_dotfiles`, `desktop_theme`, `desktop_services` e `desktop_secrets`,
 com inventário em `instance/hosts/desktop/ansible/` (conexão `local`, papel `desktop`). Tags: `packages`,
 `dotfiles`, `zshrc`, `ui`, `theme`, `services`, `secrets`. Uso e comandos em
-[`docs/hosts/desktop.md`](../hosts/desktop.md). Regras: sem `become` fora do `pacman -S` (tag
+[`docs/ansible/desktop.md`](desktop.md). Regras: sem `become` fora do `pacman -S` (tag
 `packages`), `--check` não abre sudo, nada de `--force` nos links, segredo só por sops.
 
 **Lacunas do desktop**: unit de sistema (`gamer-session`, `sunshine`) e `/etc` (grub, nftables) seguem

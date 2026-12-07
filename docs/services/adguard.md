@@ -7,7 +7,7 @@ Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 
 - Responde a 53 para a LAN (`<ip-nas-lan>` IPv4 e `<dns-ipv6-ll>` IPv6 link-local, na `enp3s0`) e a tailnet.
   Clientes permitidos (`allowed_clients`): `<rede-lan>`, `fe80::/10`, `<IP-tailnet-VPS>/10`, loopback.
-  O nftables (`hosts/nas/etc/nftables.conf`) deixa a 53 só desses; o resto cai.
+  O nftables (`ansible/files/nas/etc/nftables.conf`) deixa a 53 só desses; o resto cai.
 - Bloqueio: lista AdGuard DNS filter (id 1, ligada por padrão) e duas regras próprias para a TV Samsung:
   `||samsungacr.com^` e `||samsungads.com^`. A lista de telemetria Tizen é a validar na TV.
 - Upstream: `tls://dns.quad9.net` (DoT, porta 853), bootstrap `9.9.9.9` e `149.112.112.112`. DNSSEC ligado,
@@ -20,7 +20,7 @@ Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 
 ## Arquivos
 
-- `compose.yaml`: o stack, conferido pelo `python3 hosts/nas/deploy.py --check`.
+- `compose.yaml`: o stack, conferido pelo `python3 ansible/scripts/nas/deploy.py --check`.
 - `AdGuardHome.yaml` não é espelhado: é gerado e reescrito pelo AdGuard (sem usuário: `users: []`).
   Vive em `~/Apps/adguard/conf/` (dono 950:944).
 - Dados: `~/Apps/adguard/{conf,work}`. Sem segredo: o painel não tem login próprio (ver Painel).
@@ -32,8 +32,8 @@ Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 
 ## Dependências já feitas no NAS
 
-- `<dns-ipv6-ll>` no `enp3s0`: `hosts/nas/etc/systemd/system/nas-dns-ll.service` (enabled).
-- `/etc/resolv.conf.head` (`hosts/nas/etc/resolv.conf.head`): o host resolve por `9.9.9.9`, sem o AdGuard.
+- `<dns-ipv6-ll>` no `enp3s0`: `ansible/files/nas/etc/systemd/system/nas-dns-ll.service` (enabled).
+- `/etc/resolv.conf.head` (`ansible/files/nas/etc/resolv.conf.head`): o host resolve por `9.9.9.9`, sem o AdGuard.
 - nftables: regra da 53 para `fe80::/10` na LAN.
 - desktop (NetworkManager, "Wired connection 1"): DNS IPv4 `<ip-nas-lan>`, `ignore-auto-dns` nos dois,
   IPv6 sem DNS (o NM não aceita o `<dns-ipv6-ll>%enp7s0` com zona; o RA entregaria também o `<ll-roteador>` da <roteador-principal>).
@@ -56,7 +56,7 @@ AdGuard em `9.9.9.9:853`; NAS resolve com o container parado.
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/services/adguard/site.env`, fora do git):
+(os valores reais ficam em `instance/redemoinho.conf`, chaves `APPS_ROOT` e `TAILNET_IP_NAS`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/adguard/.env
     echo 'TAILNET_IP_NAS=<IP do NAS na tailnet>' >> ~/.config/adguard/.env

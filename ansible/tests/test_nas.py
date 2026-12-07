@@ -57,7 +57,7 @@ class Lab:
         self.publish("core", "conf/x.conf", "x=1\n")
         self.publish("core", "bin/run.sh", "#!/bin/sh\necho v1\n")
         self.publish("core", "services/web/compose.yaml", "services: {web: {image: x:1}}\n")
-        self.publish("instance", "services/web/site.env", "WEB_DOMAIN=app.example.test\n")
+        self.publish("instance", "redemoinho.conf", "values:\n  WEB_DOMAIN: app.example.test\n")
         for name in ("core", "instance"):
             git(tmp, "clone", "-q", "-b", "main", str(self.bare[name]), str(self.host[name]))
         self.manifest = tmp / "deploy.yaml"
@@ -69,7 +69,9 @@ class Lab:
         (tmp / "inventory.yml").write_text(yaml.safe_dump({"all": {"hosts": {"nas": {
             "ansible_connection": "local", "redemoinho_instance_marker": "teste",
             "nas_manifest_file": str(self.manifest), "nas_systemd": False,
-            "nas_docker_cmd": str(docker), "nas_home": str(tmp / "home")}}}}))
+            "nas_docker_cmd": str(docker), "nas_home": str(tmp / "home"),
+            "nas_values_file": str(self.work["instance"] / "redemoinho.conf"),
+            "nas_etc_root": str(tmp / "etc"), "nas_values_become": False}}}}))
 
     def publish(self, repo: str, path: str, text: str) -> None:
         target = self.work[repo] / path
@@ -140,18 +142,23 @@ class NasRole(unittest.TestCase):
         self.assertEqual((out / "lib" / "run.sh").stat().st_mode & 0o777, 0o755)
         self.assertEqual(os.readlink(out / "bin" / "run"), str(self.lab.host["core"] / "bin" / "run.sh"))
 
-    def test_stack_env_comes_from_instance_site_env_and_never_overwrites(self):
+    def test_stack_env_comes_from_unified_values_and_never_overwrites_the_host_env(self):
         self.ok()
-        env = self.lab.tmp / "home" / ".config" / "web" / ".env"
+        env = self.lab.tmp / "home" / ".config" / "web" / "site.env"
         self.assertEqual(env.read_text(), "WEB_DOMAIN=app.example.test\n")
         self.assertEqual(env.stat().st_mode & 0o777, 0o600)
         log = (self.lab.tmp / "docker.log").read_text()
         self.assertIn(f"--env-file {env}", log)
-        # Um .env que ja existe (pode guardar segredo) nao e sobrescrito.
-        env.write_text("WEB_DOMAIN=local\nSECRET=x\n")
-        self.lab.publish("instance", "services/web/site.env", "WEB_DOMAIN=novo.example.test\n")
+        # O .env que ja existe (pode guardar segredo) nao e sobrescrito; ele entra depois do
+        # site.env e vence no mesmo nome.
+        host_env = self.lab.tmp / "home" / ".config" / "web" / ".env"
+        host_env.write_text("WEB_DOMAIN=local\nSECRET=x\n")
+        self.lab.publish("instance", "redemoinho.conf", "values:\n  WEB_DOMAIN: novo.example.test\n")
         self.ok()
-        self.assertIn("SECRET=x", env.read_text())
+        self.assertIn("SECRET=x", host_env.read_text())
+        self.assertEqual(env.read_text(), "WEB_DOMAIN=novo.example.test\n")
+        log = (self.lab.tmp / "docker.log").read_text()
+        self.assertIn(f"--env-file {host_env}", log)
 
     def test_second_run_changes_nothing(self):
         self.ok()
@@ -257,13 +264,27 @@ class Structure(unittest.TestCase):
 
     def test_sudoers_validated_and_0440(self):
         tasks = self.load("nas", "tasks", "sudoers.yml")
-        copy = tasks[0]["ansible.builtin.copy"]
-        self.assertIn("visudo", copy["validate"])
-        self.assertEqual(copy["mode"], "0440")
+        copies = [t["ansible.builtin.copy"] for t in tasks if "ansible.builtin.copy" in t]
+        self.assertTrue(copies, "sudoers instala por copy")
+        for copy in copies:
+            self.assertIn("visudo", copy["validate"])
+            self.assertEqual(copy["mode"], "0440")
+
+    def test_dropin_and_sudoers_templates_come_from_the_role(self):
+        for template in ("docker-requires-media.conf.j2", "sudoers-nas.j2"):
+            path = ROLES / "nas" / "templates" / template
+            self.assertTrue(path.is_file(), template)
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("/mnt/", text, f"{template}: valor da casa so na instancia")
+
+    def test_media_mount_is_a_role_dropin_not_a_manifest_entry(self):
+        text = (ROLES / "nas" / "tasks" / "dropins.yml").read_text(encoding="utf-8")
+        self.assertIn("nas_media_mount", text)
+        self.assertIn("docker-requires-media.conf.j2", text)
 
     def test_env_diff_is_hidden(self):
         tasks = self.load("nas", "tasks", "stack.yml")
-        seed = [t for t in tasks if t["name"].endswith(".env a partir da instancia")][0]
+        seed = [t for t in tasks if t["name"].endswith("site.env com os valores da casa")][0]
         self.assertIs(seed["diff"], False)
 
 

@@ -1,4 +1,4 @@
-"""Dono de cada entrada do hosts/desktop/deploy.yaml: estrutura do manifesto contra os roles `desktop_*`.
+"""Dono de cada entrada do ansible/files/desktop/deploy.yaml: estrutura do manifesto contra os roles `desktop_*`.
 
 Mantem o nome `test_desktop.py` de proposito: o doc do desktop e o proprio deploy.yaml apontam para ele.
 """
@@ -14,7 +14,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from desktop_helpers import DEPLOY, ROLES, ROOT, SYSTEM  # noqa: E402
 
-DOC = ROOT / "docs" / "hosts" / "desktop.md"
+DOC = ROOT / "docs" / "ansible" / "desktop.md"
 
 # Dono de cada entrada do deploy.yaml (chave `tipo:nome`). Papel = role que aplica; ver o doc.
 OWNERS = {
@@ -51,7 +51,7 @@ def _manifest_keys() -> set[str]:
 
 
 class ManifestOwnership(unittest.TestCase):
-    """Cada entrada do hosts/desktop/deploy.yaml tem dono no Ansible ou esta marcada como fora."""
+    """Cada entrada do ansible/files/desktop/deploy.yaml tem dono no Ansible ou esta marcada como fora."""
 
     def test_every_entry_has_owner_or_is_marked_out(self):
         keys = _manifest_keys()

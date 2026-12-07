@@ -1,0 +1,16 @@
+// Libera o pkexec do `redemoinho vm` sem pedir senha para quem está no grupo wheel.
+//
+// O único programa coberto é /usr/local/bin/redemoinho-vm-net; qualquer outro pkexec continua
+// pedindo autenticação. O alvo precisa ser root (o padrão do pkexec) e o chamador precisa
+// estar no grupo wheel. Isto NÃO dá root: o redemoinho-vm-net continua exigindo EUID 0 de verdade
+// e roda o QEMU como o usuário que chamou; a regra só evita o prompt de senha.
+//
+// Instalação e motivo: docs/tools/redemoinho-vm.md ("redemoinho vm sem prompt de senha").
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.freedesktop.policykit.exec" &&
+        action.lookup("program") === "/usr/local/bin/redemoinho-vm-net" &&
+        action.lookup("user") === "root" &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});

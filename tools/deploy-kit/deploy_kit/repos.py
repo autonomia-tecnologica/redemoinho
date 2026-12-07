@@ -56,7 +56,7 @@ class RepoManager:
                 if not origin.ok or origin.text.strip() != repo.remote:
                     problems.append(
                         f"{repo.path}: origin difere; rode "
-                        "hosts/nas/bin/migrate-public-remote.sh antes do apply"
+                        "ansible/scripts/nas/bin/migrate-public-remote.sh antes do apply"
                     )
         return problems
 

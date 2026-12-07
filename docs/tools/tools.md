@@ -5,9 +5,9 @@ isso ou quase; script que pode servir de novo fica aqui, não em `/tmp`.
 
 Documentação humana do mapa de arquitetura: [`docs/architecture.md`](../architecture.md).
 
-- Código versionado fica neste repo; script ou pasta solta de uso pessoal mora em `instance/scripts/`, privada
-  e fora do git público. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma máquina em
-  `hosts/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui.
+- Código versionado fica neste repo; ferramenta ou pasta solta de uso pessoal mora em `instance/tools/`,
+  privada e fora do git público. Serviço da casa vai em `services/`, app com tela em `apps/`, coisa de uma
+  máquina em `ansible/files/`. Ferramenta da máquina que a infra só usa (ex.: `secrets/`) fica aqui.
 - Nomes de pastas e arquivos em inglês. Conteúdo de arquivos de código em inglês e conteúdo Markdown em pt-BR.
 - Código genérico: nada de caminho, título ou parâmetro da demanda fixo; entra por argumento ou `config.json`.
 - Pasta nova, renomeada ou removida atualiza esta tabela no mesmo passo.
@@ -21,6 +21,7 @@ Documentação humana do mapa de arquitetura: [`docs/architecture.md`](../archit
 | [`bitwarden-helper/`](bitwarden-helper.md) | `bw_duplicates.py` e `bw_normalize.py`: arrumam um cofre Bitwarden pela CLI `bw` (duplicatas, nomes, URL, CPF), a seco por padrão e sem imprimir senha; regras e nomes ficam fora do repo, só os modelos `*.example.*` entram |
 | [`pii-scan/`](pii-scan.md) | `pii_scan.py`: varre repos git (árvore, histórico, mensagens e autores) atrás de dado pessoal e relata `arquivo:linha` por categoria, sem imprimir o valor; padrões num JSON fora do git (`~/.config/pii-scan/patterns.json`), modelo em `config.example.json` |
 | `painel-enroll/` | CA local do painel no desktop: `init`, `sign`, `revoke` e `verify` do CSR PKCS#10 do celular, com chave cifrada por passphrase |
+| `redemoinho-vm/` | `redemoinho vm`: VMs QEMU com a rede presa a um túnel WireGuard (netns com kill switch), instalação, boot, shared 9p, screenshot, teclado e ponteiro pelo QMP; a chave WireGuard vem do cofre, nunca de argv. É nativo da CLI, mas o helper root e a lib vivem aqui |
 | `redemoinho-cli/` | `redemoinho`, a CLI única do ambiente: harness e hooks, doctor, backlog, tema, status line do Claude e completion, mais a allowlist de comandos externos (`atchi`) em `commands.json`; a config mora em `~/.config/ai-workspace/config.yaml` |
 | [`model3d/`](model3d.md) | objetos 3D: o visualizador do `redemoinho 3d <arquivo.glb>` (peças ligáveis, cor, wireframe, corte, medida em cm; recarrega sozinho) `export.py` e `check.py`: a IA gera o GLB em build123d e o `spec.json` do objeto é o teste (tamanho, folga, interferência e z-fighting) |
 | `secrets/` | `request-secret.sh`: abre o popup e grava o segredo cifrado em `instance/dotfiles/secrets.enc.yaml` |

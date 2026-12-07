@@ -35,7 +35,7 @@ class Evaluator(unittest.TestCase):
         self.assertFalse(result["defined"])
         self.assertEqual(result["mitigation_evidence"], [])
         gaps = result["gaps"]
-        self.assertEqual(gaps[0]["file"], "hosts/desktop/services.yaml")
+        self.assertEqual(gaps[0]["file"], "ansible/files/desktop/services.yaml")
         self.assertEqual(gaps[0]["key"], "services[*].missing")
 
     def test_undefined_source_does_not_define_state(self):

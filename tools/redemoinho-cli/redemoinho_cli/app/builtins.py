@@ -19,6 +19,7 @@ if str(SRC) not in sys.path:
 import backlog_cmd      # noqa: E402
 import completion       # noqa: E402
 import config_cmd       # noqa: E402
+import decisions_cmd    # noqa: E402
 import deploy_cmd       # noqa: E402
 import drift            # noqa: E402
 import installer        # noqa: E402
@@ -110,6 +111,7 @@ COMMANDS = {
     "hooks": hooks_command,
     "doctor": drift.main,
     "backlog": backlog_cmd.main,
+    "decisions": decisions_cmd.main,
     "deploy": deploy_cmd.main,
     "vars": values_cmd.main,
     "set": lambda rest: values_cmd.main(["set", *rest]),

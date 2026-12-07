@@ -5,25 +5,25 @@ before each deploy: check the preconditions, push the instance, make sure the co
 the host playbook with the administrator password asked once (`-K`: in memory, never in argv,
 environment or log).
 
-Layout: the playbooks hold machine root, so they live in the instance (docs/architecture.md), not in this public
-tool: `<deploy.root>/<host dir>/ansible/site.yml` and `inventory.yml` (plus an optional `ansible.cfg`).
-`tools/` does not import `hosts/`; the playbook is run as a subprocess.
+Layout: the playbooks and roles are the public `ansible/`; the instance (`<deploy.root>/ansible/inventory`)
+supplies only inventory, `host_vars`, `group_vars` and the NAS manifest. `tools/` does not import
+`ansible/files/`; the playbook is run as a subprocess.
 
 Config (`~/.config/ai-workspace/config.yaml`), all optional:
 
     deploy:
-      root: instance            # where the playbooks live, relative to the checkout
+      root: instance            # where the instance data lives, relative to the checkout
       hosts:
         nas:
-          dir: hosts/nas        # host folder inside the root
-          ssh: true             # false = local connection, no SSH agent needed
-          repos:                # instance: pushed before apply; core: must already be on GitHub
+          playbook: ansible/playbooks/nas.yml    # public playbook, relative to the checkout
+          inventory: instance/ansible/inventory  # relative to the checkout (no `dir`)
+          workdir: ansible                       # cwd of ansible-playbook, relative to the checkout
+          limit: nas                             # --limit, so the shared inventory runs one host
+          ssh: true                              # false = local connection, no SSH agent needed
+          repos:                                 # instance: pushed before apply; core: on GitHub
             - instance
             - core
-          # Optional, for a host whose playbook lives in the public core (the desktop):
-          playbook: ansible/playbooks/site.yml   # relative to the checkout
-          inventory: inventory                   # relative to <root>/<dir>/ansible
-          workdir: ansible                       # cwd of ansible-playbook, relative to the checkout
+          # With `dir`, `inventory` is relative to <root>/<dir>/ansible (the legacy host layout).
 
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from).
 """
@@ -41,11 +41,15 @@ CLI_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ROOT = "instance"
 # The hosts the CLI knows (docs/architecture.md: nas, vps, desktop). `dir` and the rest can be overridden in config.
 DEFAULT_HOSTS = {
-    "nas": {"dir": "hosts/nas", "ssh": True, "repos": ["instance", "core"]},
-    "vps": {"dir": "hosts/vps", "ssh": True, "repos": []},
-    # The desktop playbook is the core's (`ansible/playbooks/site.yml`); only the inventory is the instance's.
-    "desktop": {"dir": "hosts/desktop", "ssh": False, "repos": [], "playbook": "ansible/playbooks/site.yml",
-                "inventory": "inventory", "workdir": "ansible"},
+    # The NAS and the VPS are pure Ansible: public playbook, instance inventory and variables only.
+    "nas": {"playbook": "ansible/playbooks/nas.yml", "inventory": "instance/ansible/inventory",
+            "workdir": "ansible", "limit": "nas", "ssh": True, "repos": ["instance", "core"]},
+    "vps": {"playbook": "ansible/playbooks/site.yml", "inventory": "instance/ansible/inventory",
+            "workdir": "ansible", "limit": "vps", "ssh": True, "repos": []},
+    # The desktop still keeps its inventory folder in the instance host tree.
+    "desktop": {"dir": "hosts/desktop", "ssh": False, "repos": [],
+                "playbook": "ansible/playbooks/site.yml", "inventory": "inventory",
+                "workdir": "ansible"},
 }
 REPOS = ("instance", "core")
 # Reuse one SSH connection for the whole run (and the next few minutes); not a secret.
@@ -66,7 +70,16 @@ def settings():
     if isinstance(custom, dict):
         for name, spec in custom.items():
             if isinstance(spec, dict):
-                hosts.setdefault(name, {"dir": f"hosts/{name}", "ssh": True, "repos": []}).update(spec)
+                merged = {"dir": f"hosts/{name}", "ssh": True, "repos": []}
+                merged.update(hosts.get(name, {}))
+                merged.update(spec)
+                # A host moved back to the legacy `<root>/<dir>/ansible` layout keeps its own
+                # inventory and playbook unless the config says otherwise.
+                if spec.get("dir"):
+                    merged.setdefault("inventory", "inventory.yml")
+                    if "workdir" not in spec:
+                        merged.pop("workdir", None)
+                hosts[name] = merged
     return root, hosts
 
 
@@ -167,9 +180,19 @@ def run(host, check, tags):
         warn("deploy.unknown_host", host=host, hosts=", ".join(sorted(hosts)))
         return 2
     spec = hosts[host]
-    ansible_dir = root / deploy_root / spec["dir"] / "ansible"
+    ansible_dir = (
+        root / deploy_root / spec["dir"] / "ansible" if spec.get("dir") else root / "ansible"
+    )
     playbook = root / spec["playbook"] if spec.get("playbook") else ansible_dir / "site.yml"
-    inventory = ansible_dir / spec.get("inventory", "inventory.yml")
+    raw_inventory = spec.get("inventory", "inventory.yml")
+    if spec.get("dir"):
+        inventory = ansible_dir / raw_inventory
+    elif "/" not in raw_inventory:
+        # No `dir`: a bare name (`inventory`) is the instance inventory folder, the same place the
+        # default uses; a path with `/` is relative to the checkout.
+        inventory = root / deploy_root / "ansible" / raw_inventory
+    else:
+        inventory = root / raw_inventory
     workdir = root / spec["workdir"] if spec.get("workdir") else ansible_dir
     for needed in (playbook, inventory):
         if not needed.exists():
@@ -189,11 +212,13 @@ def run(host, check, tags):
     argv = ["ansible-playbook", "-i", str(inventory), str(playbook), "-K"]
     if check:
         argv += ["--check", "--diff"]
+    if spec.get("limit"):
+        argv += ["--limit", spec["limit"]]
     if tags:
         argv += ["--tags", tags]
     env = dict(os.environ)
     env.setdefault("ANSIBLE_SSH_ARGS", SSH_ARGS)
-    config = ansible_dir / "ansible.cfg"
+    config = workdir / "ansible.cfg"
     if config.is_file():
         env["ANSIBLE_CONFIG"] = str(config)
     say("deploy.running", host=host, mode=t("deploy.mode_check" if check else "deploy.mode_apply"))

@@ -13,8 +13,8 @@ que chega por IP (`http://<ip-nas-lan>:631/printers/<fila-impressora>`). O Linux
 | No NAS | Fonte no repo | O que é |
 |---|---|---|
 | `/etc/cups/cupsd.conf` | `etc/cups/cupsd.conf.in` | modelo do scheduler (`Listen`, ACLs, políticas); o `install.sh` troca o IP e a rede da LAN pelos da instância |
-| `/etc/redemoinho/cups.env` | `cups.env.example` (real na instância) | IP e rede da LAN, fila, URI, descrição e PPD: nada disso mora no repo |
-| `/usr/share/cups/drv/<arquivo-driver>.drv` | só na instância (opcional, `DRV_LOCAL`) | modelo <modelo-driver> do brlaser 6.2.8 para o pacote 6.2.7 (ver abaixo) |
+| `/etc/redemoinho/cups.env` | `cups.env.example` (gerado pelo role `nas` a partir de `instance/redemoinho.conf`) | IP e rede da LAN, fila, URI, descrição e PPD: nada disso mora no repo |
+| `/usr/share/cups/drv/<arquivo-driver>.drv` | `etc/cups/drv/<arquivo-driver>.drv` (opcional, `DRV_LOCAL`) | modelo <modelo-driver> do brlaser 6.2.8 para o pacote 6.2.7 (ver abaixo) |
 | (instalador) | `bin/install.sh` | roda de `/srv/redemoinho`; lê o `cups.env`, renderiza o `cupsd.conf` e cria a fila |
 
 A fila **não** é espelhada: o PPD e o estado moram em `/etc/cups` (`printers.conf`, `ppd/`). O
@@ -22,13 +22,12 @@ A fila **não** é espelhada: o PPD e o estado moram em `/etc/cups` (`printers.c
 
 ## Instalação
 
-O NAS roda o clone `/srv/redemoinho` (atualizado por `python3 hosts/nas/deploy.py --apply` depois do push no repo público), então o script roda de lá:
+O NAS roda o clone `/srv/redemoinho` (atualizado por `python3 ansible/scripts/nas/deploy.py --apply` depois do push no repo público), então o script roda de lá:
 
     ssh -t nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
 
-Antes, a instância copia `services/cups/cups.env.example` para `/etc/redemoinho/cups.env` (manifesto
-`cups-env` do `hosts/nas/deploy.example.yaml`) e preenche os valores da casa; os marcadores `<...>` do
-exemplo são placeholders.
+Os valores da casa (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.conf`; o role
+`nas` gera `/etc/redemoinho/cups.env` no deploy. Os marcadores `<...>` do exemplo são placeholders.
 
 O `install.sh` é idempotente e faz, nesta ordem:
 
@@ -49,7 +48,7 @@ A fila:
 - descrição `<marca-impressora> <modelo-impressora> (USB no NAS)`, localização `NAS`.
 
 O `printer-driver-brlaser` do Debian 13 é o 6.2.7 e não tem a família <familia-modelo>; o <modelo-driver> entrou no
-6.2.8. Por isso o `.drv` local (`DRV_LOCAL`, guardado na instância): é o preâmbulo do 6.2.7 (mesmo filtro `rastertobrlaser`) com o bloco do
+6.2.8. Por isso o `.drv` local (`DRV_LOCAL`, versionado no público): é o preâmbulo do 6.2.7 (mesmo filtro `rastertobrlaser`) com o bloco do
 modelo copiado do 6.2.8. Quando o pacote trouxer o modelo, o `install.sh` apaga o `.drv` local e passa a
 usar o do pacote (o `grep` de `DRV_MODELO` em `brlaser.drv` faz essa escolha; o PPD do pacote é `MODELO_PPD_PACOTE`). O PPD herda `Duplex=T` do <modelo-driver>: a <fila-impressora>
 é simplex e a opção não tem efeito, só não a use.
@@ -94,7 +93,7 @@ Cliente Linux (desktop, notebook), com CUPS instalado:
 - `Browsing No` + `BrowseLocalProtocols none`: nada de mDNS/DNS-SD. O Avahi não está instalado e o UDP
   5353 não é liberado; não há anúncio para descobrir. Quem imprime precisa saber o endereço.
 - O nftables repete a regra (defesa em profundidade): só TCP 631 de `<rede-lan>` na `enp3s0`
-  (`hosts/nas/etc/nftables.conf`, com `lan_net` vindo de `/etc/nftables-lan.nft` da instância).
+  (`ansible/files/nas/etc/nftables.conf`, com `lan_net` vindo de `/etc/nftables-lan.nft`, gerado do `instance/redemoinho.conf`).
 
 ## Diagnóstico
 
@@ -124,4 +123,4 @@ religue e `cupsenable <fila-impressora>`.
     # e, se quiser tirar os pacotes: sudo apt-get purge cups printer-driver-brlaser
 
 No desktop: `lpadmin -x <fila-impressora>`. No nftables, apague a linha da impressora e reinstale
-(`docs/hosts/nas.md`). A impressora volta a ser só USB de um cliente.
+(`docs/ansible/files/nas.md`). A impressora volta a ser só USB de um cliente.

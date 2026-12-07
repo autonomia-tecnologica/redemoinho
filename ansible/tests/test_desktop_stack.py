@@ -29,7 +29,7 @@ class DesktopStackStructure(unittest.TestCase):
     def test_catalog_matches_manifest_and_repo_compose(self):
         data = yaml.safe_load((self.STACK / "defaults" / "main.yml").read_text(encoding="utf-8"))
         beszel = data["desktop_stack_catalog"]["beszel"]
-        self.assertEqual(beszel["compose"], "hosts/desktop/beszel/compose.yaml")
+        self.assertEqual(beszel["compose"], "ansible/files/desktop/beszel/compose.yaml")
         self.assertTrue((ROOT / beszel["compose"]).is_file())
         self.assertTrue(beszel["env_file"].endswith("/.config/beszel/.env"))
         manifest = yaml.safe_load(DEPLOY.read_text(encoding="utf-8"))
@@ -38,7 +38,7 @@ class DesktopStackStructure(unittest.TestCase):
         self.assertEqual(stack["env_file"], "~/.config/beszel/.env")
 
     def test_image_has_exact_tag(self):
-        compose = yaml.safe_load((ROOT / "hosts" / "desktop" / "beszel" / "compose.yaml").read_text(encoding="utf-8"))
+        compose = yaml.safe_load((ROOT / "ansible" / "files" / "desktop" / "beszel" / "compose.yaml").read_text(encoding="utf-8"))
         for name, svc in compose["services"].items():
             self.assertRegex(svc["image"], r":v?\d+\.\d+\.\d+$", name)
 
@@ -62,7 +62,7 @@ class DesktopStackRun(unittest.TestCase):
         self.log = self.tmp / "docker.log"
         self.stub("docker", f'echo "docker $*" >> "{self.log}"\necho "Container beszel-agent Created" >&2\n')
         self.env = self.tmp / "home" / ".config" / "beszel" / ".env"
-        self.compose = ROOT / "hosts" / "desktop" / "beszel" / "compose.yaml"
+        self.compose = ROOT / "ansible" / "files" / "desktop" / "beszel" / "compose.yaml"
 
     def tearDown(self):
         self._tmp.cleanup()

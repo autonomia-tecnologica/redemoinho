@@ -64,21 +64,21 @@ class LoginStructure(unittest.TestCase):
             self.assertIn(pkg, base_pkgs)
 
     def test_greetd_config_runs_regreet_in_cage_as_greeter(self):
-        text = (ROOT / "hosts/desktop/etc/greetd/config.toml").read_text(encoding="utf-8")
+        text = (ROOT / "ansible/files/desktop/etc/greetd/config.toml").read_text(encoding="utf-8")
         self.assertIn('user = "greeter"', text)
         self.assertIn("cage", text)
         self.assertIn("regreet", text)
 
     def test_pam_unlocks_the_keyring(self):
-        text = (ROOT / "hosts/desktop/etc/pam.d/greetd").read_text(encoding="utf-8")
+        text = (ROOT / "ansible/files/desktop/etc/pam.d/greetd").read_text(encoding="utf-8")
         self.assertRegex(text, r"(?m)^auth\s+optional\s+pam_gnome_keyring\.so$")
         self.assertRegex(text, r"(?m)^session\s+optional\s+pam_gnome_keyring\.so auto_start$")
 
     def test_session_wrapper_uses_login_shell(self):
-        path = ROOT / "hosts/desktop/bin/redemoinho-sway"
+        path = ROOT / "ansible/scripts/desktop/bin/redemoinho-sway"
         self.assertIn("zsh --login", path.read_text(encoding="utf-8"))
         self.assertTrue(os.access(path, os.X_OK))
-        desktop = (ROOT / "hosts/desktop/etc/wayland-sessions/redemoinho-sway.desktop").read_text(encoding="utf-8")
+        desktop = (ROOT / "ansible/files/desktop/etc/wayland-sessions/redemoinho-sway.desktop").read_text(encoding="utf-8")
         self.assertIn("Exec=/usr/local/bin/redemoinho-sway", desktop)
 
     def test_no_literal_home_no_pause(self):
@@ -119,7 +119,7 @@ class LoginRun(unittest.TestCase):
         return _inventory(self.tmp, [LOGIN], {
             "desktop_login_enabled": True,
             "desktop_login_files": [
-                {"src": "hosts/desktop/etc/greetd/config.toml", "dest": str(self.dest), "mode": "0644"},
+                {"src": "ansible/files/desktop/etc/greetd/config.toml", "dest": str(self.dest), "mode": "0644"},
             ],
         })
 
