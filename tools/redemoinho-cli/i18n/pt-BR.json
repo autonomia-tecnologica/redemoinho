@@ -594,6 +594,7 @@
   "decisions.decisions.context": "contexto",
   "decisions.decisions.root": "raiz",
   "decisions.header.roots": "{count} raiz(es)",
+  "decisions.header.percent": "{percent}% avaliado",
   "decisions.list.hint": "↑↓ escolher · Enter abrir · a aprovar · r reprovar com nota · f filtro · Esc voltar",
   "decisions.empty.pending": "Nada pendente neste arquivo.",
   "decisions.empty.filter": "Nada neste filtro.",

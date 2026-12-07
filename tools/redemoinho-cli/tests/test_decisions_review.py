@@ -137,6 +137,14 @@ class ViewTest(StateFixture):
         self.assertEqual(numbers["stale"], 1)
         self.assertEqual(numbers["todo"], 1)
 
+    def test_counts_line_shows_the_percentage_evaluated(self):
+        self.write([record("arq-001"), record("arq-002")])
+        found = self.load()
+        core.record_review(self.reviews, found[0], core.APPROVED)
+        found[0].review = core.load_reviews(self.reviews)["arq-001"]
+        self.assertIn(t("decisions.header.percent", percent=50),
+                      view.counts_line(core.counts(found)))
+
     def test_plain_text_names_the_filter_and_the_review_state(self):
         self.write([record("arq-001", text="O contrato do repositório é o estado canônico.")])
         found = self.load()

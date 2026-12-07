@@ -39,8 +39,16 @@ def verdict_color(verdict):
     return {"approved": "ok", "rejected": "bad", "stale": "warn"}.get(verdict, "muted")
 
 
+def percentage(counts):
+    """How much of the state already has a verdict: approved plus rejected over the total."""
+    total = counts["total"]
+    evaluated = counts["approved"] + counts["rejected"]
+    return round(100 * evaluated / total) if total else 0
+
+
 def counts_line(counts):
-    return t("decisions.counts", **counts)
+    return (t("decisions.counts", **counts) + " · "
+            + t("decisions.header.percent", percent=percentage(counts)))
 
 
 def filter_word(filter_name):
@@ -48,9 +56,11 @@ def filter_word(filter_name):
 
 
 def document_line(decisions):
+    counts = core.counts(decisions)
     ids = {decision.id for decision in decisions}
     roots = sum(1 for decision in decisions if decision.parent not in ids)
-    return (t("decisions.documents.line", **core.counts(decisions))
+    return (t("decisions.documents.line", **counts)
+            + " · " + t("decisions.header.percent", percent=percentage(counts))
             + " · " + t("decisions.header.roots", count=roots))
 
 
