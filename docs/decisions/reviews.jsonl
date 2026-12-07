@@ -18,3 +18,28 @@
 {"decision": "arch-015", "fingerprint": "b8d90a2d3cc242871d659dde2edcbb44a132929f93253b2552214481fb1a98d0", "note": "Repos é uma decisão minha. nada fala de Repos. qualquer lugar que fala da pasta redemoinho, fala como uma pasta clonada em algum lugar, tanto faz onde.", "verdict": "rejected"}
 {"decision": "arch-094", "fingerprint": "bfb38a29d74d3cbe3cd905d29f0d4c422f26b13a80b2035bd51ddfa6090bc0c5", "note": null, "verdict": "approved"}
 {"decision": "arch-094", "fingerprint": "bfb38a29d74d3cbe3cd905d29f0d4c422f26b13a80b2035bd51ddfa6090bc0c5", "note": null, "verdict": "approved"}
+{"decision": "arch-095", "fingerprint": "cccc98ab55ccde138e7a11dd4b89d3679d4f252e66ac6e218b5f0fe13d65c073", "note": null, "verdict": "approved"}
+{"decision": "arch-136", "fingerprint": "07aee14d7f49f15e81831bdbd33375f08e1170541ade6947fa26a3ca934882d0", "note": null, "verdict": "approved"}
+{"decision": "arch-174", "fingerprint": "75ce726b603d953997a3fbe71b7cdb27a797d901fb38ea020b04d72ef48dff4a", "note": null, "verdict": "approved"}
+{"decision": "arch-178", "fingerprint": "aa321efef8f0ca1e67d9a9224d8bdd8cfd85faf78a921a8b3388bcfa9e7bf534", "note": null, "verdict": "approved"}
+{"decision": "arch-206", "fingerprint": "5123089bd1fabbcdf4de6d09935ed344e8a0e2e1f388027176a143c0587aaf6b", "note": null, "verdict": "approved"}
+{"decision": "arch-202", "fingerprint": "98e0ff581910b4e58639881bcb3418c4c0961032f71dd81b1d177412c39174df", "note": null, "verdict": "approved"}
+{"decision": "arch-203", "fingerprint": "f51baec504b0e438654a524643f23d95b24856332dcddab0b77d1909fa62d135", "note": null, "verdict": "approved"}
+{"decision": "arch-103", "fingerprint": "63248501ea01248e94f604a78d09091ed20dccc3a8d05e29d1a0036190698557", "note": null, "verdict": "approved"}
+{"decision": "arch-160", "fingerprint": "d56404efe299529d0f62b481a7c5a26f5f5367e9d88a06bdc112d1f8f58b5c2a", "note": null, "verdict": "approved"}
+{"decision": "arch-005", "fingerprint": "16746860246d3ff1c09900dbd211d633210d70436abf726ed4be23791018cd26", "note": null, "verdict": "approved"}
+{"decision": "arch-079", "fingerprint": "ca328b9d868e6b658a7d39c64cc62011317ed327b777d6f8a72915d3ea53ec89", "note": null, "verdict": "approved"}
+{"decision": "arch-021", "fingerprint": "63896b0aa1279e52fdf2cb9528aa4e2eb26eb8b07e6e8faa9d41ba73fc3e4d3b", "note": null, "verdict": "approved"}
+{"decision": "arch-105", "fingerprint": "d5eb9a291281e46e50a5c5d79ccb2a3da864af318f52dfb84946a9ad19eee499", "note": null, "verdict": "approved"}
+{"decision": "arch-023", "fingerprint": "0b86a8670fc0238c2004cc60f8ab19e411b8eb4aec16f08be0f733059662b14e", "note": null, "verdict": "approved"}
+{"decision": "arch-024", "fingerprint": "2297eae62a4e93a481bae02342828dc58fbd05a69f3a71e7a13e5863ca330c40", "note": null, "verdict": "approved"}
+{"decision": "arch-025", "fingerprint": "9c95f46291dbd5f1785cf222a66ed9a721ed5c83e13189b4ae9db77c46daefa9", "note": null, "verdict": "approved"}
+{"decision": "arch-026", "fingerprint": "aebd084fe2b0529b24cb88c72a52088fcc6a91e92fcb1c9088d0378e9882acbb", "note": null, "verdict": "approved"}
+{"decision": "arch-027", "fingerprint": "37458362252a72b59841889641c6ad6c3d3faa5f2d0fa245ac465cd193df0f56", "note": null, "verdict": "approved"}
+{"decision": "arch-028", "fingerprint": "917da72ce9688c1c625c9067f75ab5eb9080230f4b6ba33c7d0f053f2cc80641", "note": null, "verdict": "approved"}
+{"decision": "arch-030", "fingerprint": "2421302f5be6432d3c769eb4891c42dcad7b8be5091fcd2bf328759a336980a8", "note": null, "verdict": "approved"}
+{"decision": "arch-031", "fingerprint": "419bbce346329f537df37d21edf8c70b6e1d47bf6f0f05e2f5b4d204ddd0b16e", "note": null, "verdict": "approved"}
+{"decision": "arch-032", "fingerprint": "c4d410ad25941ef80ebcda1ab2f7d40c95a41d9503a840fe18f971b6a4683f91", "note": null, "verdict": "approved"}
+{"decision": "arch-033", "fingerprint": "f046d691a43315247d840065f6639bc26d288c10e7bc1a646e5f78c0dfb2a463", "note": null, "verdict": "approved"}
+{"decision": "arch-034", "fingerprint": "8681330f75abfbe478235bab30afd4dc3f48db97ab90ac361c999b0e892de619", "note": null, "verdict": "approved"}
+{"decision": "arch-034", "fingerprint": "8681330f75abfbe478235bab30afd4dc3f48db97ab90ac361c999b0e892de619", "note": "Não é citar amigos. veja se tem isso em mais lugar. É guest e pronto", "verdict": "rejected"}
