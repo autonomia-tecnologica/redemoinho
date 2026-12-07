@@ -19,7 +19,7 @@ explica esse formato e como consultar e atualizar os registros. Os demais docume
 para leitura humana.
 
 Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
-dado individual fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
+dado individual fica fora: dado pessoal, chave, senha e os valores pessoais (IP, usuário, domínio, UUID
 de disco), que moram na instância privada (`instance/`). A instância guarda só valor, num arquivo
 unificado (`instance/redemoinho.conf`), mais o inventário e o manifesto do NAS; playbook, role, compose,
 unit e configuração são públicos e leem o valor de lá, nunca copiado. O mapa descritivo está em
@@ -81,7 +81,7 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
 
 - O repo público `https://github.com/org-exemplo/redemoinho.git` é o estado da rede: recebe toda
   a definição, e o push é da pessoa. A instância (`instance/`) é privada, fica fora do git do público
-  e guarda só o dado individual (valores da casa, cofre e dado pessoal), no repo próprio no NAS
+  e guarda só o dado individual (valores pessoais, cofre e dado pessoal), no repo próprio no NAS
   (`redemoinho-instancia.git`). Ninguém empurra o histórico local (com
   `instance/dotfiles/secrets.enc.yaml` e dados reais) para o público.
 - Remover tem dois sentidos, e a sessão pergunta qual antes de agir: parar de usar (sai do uso, o
