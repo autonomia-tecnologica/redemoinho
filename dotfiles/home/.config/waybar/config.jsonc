@@ -49,7 +49,7 @@
     "format": "{name}",
     "disable-scroll": true,
     // Cada monitor tem a própria barra; `all-outputs: false` deixa só os
-    // workspaces daquele output (o desenho é 5 por monitor, número puro).
+    // workspaces daquele output.
     "all-outputs": false
   },
   "sway/mode": {
@@ -76,7 +76,7 @@
   },
   "custom/files": {
     "cursor": false,
-    "format": "󱢴",
+    "format": "󰉋",
     "tooltip": false,
     "on-click": "dolphin"
   },

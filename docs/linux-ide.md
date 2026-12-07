@@ -201,8 +201,8 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 
 ## O que já existe
 
-- Sway com layout, cinco workspaces por monitor e atalhos declarados em
-  `dotfiles/home/.config/sway/`.
+- Sway com layout e workspaces no padrão (Super+1..9), com atalhos declarados
+  em `dotfiles/home/.config/sway/`.
 - Waybar com módulos próprios, barra de cima e de baixo e área de bandeja com `nm-applet`.
 - `nwg-menu` como menu de apps e Rofi no `drun` avulso.
 - Ghostty com tmux e zsh; yazi como gerenciador de arquivos no terminal.
