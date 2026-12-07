@@ -244,6 +244,82 @@ def groups(decisions):
     return list(out.items())
 
 
+def tree_maps(decisions):
+    """The parent tree of a set of decisions: `(by_id, children)`.
+
+    A decision whose parent is not in the set is a root.
+    """
+    by_id = {decision.id: decision for decision in decisions}
+    children = {}
+    for decision in decisions:
+        if decision.parent in by_id:
+            children.setdefault(decision.parent, []).append(decision)
+    return by_id, children
+
+
+def ancestors(decision, by_id):
+    """The parent chain from the root down to the decision's parent."""
+    out, seen, parent = [], set(), decision.parent
+    while parent in by_id and parent not in seen:
+        seen.add(parent)
+        node = by_id[parent]
+        out.append(node)
+        parent = node.parent
+    return list(reversed(out))
+
+
+def subtree_todo(decisions):
+    """How many decisions in each node's subtree still need review, keyed by id."""
+    ids = {decision.id for decision in decisions}
+    children = {}
+    for decision in decisions:
+        if decision.parent in ids:
+            children.setdefault(decision.parent, []).append(decision)
+
+    memo = {}
+
+    def count(identifier):
+        total = 0
+        for child in children.get(identifier, []):
+            total += (1 if needs_review(child) else 0) + count(child.id)
+        memo[identifier] = total
+        return total
+
+    for decision in decisions:
+        if decision.id not in memo:
+            count(decision.id)
+    return memo
+
+
+def tree_rows(decisions, filter_name):
+    """Depth-first rows of the parent tree under a filter, as `(decision, depth, in_filter)`.
+
+    A decision is visible when `matches` says so; an ancestor that does not match is kept as
+    context so a visible child stays attached to its parent. Roots and children keep file order.
+    """
+    by_id, children = tree_maps(decisions)
+    visible = {decision.id for decision in decisions if matches(decision, filter_name)}
+    keep = set(visible)
+    for decision in decisions:
+        if decision.id in visible:
+            for parent in ancestors(decision, by_id):
+                keep.add(parent.id)
+
+    rows = []
+
+    def walk(decision, depth):
+        if decision.id not in keep:
+            return
+        rows.append((decision, depth, decision.id in visible))
+        for child in children.get(decision.id, []):
+            walk(child, depth + 1)
+
+    for decision in decisions:
+        if decision.parent not in by_id:
+            walk(decision, 0)
+    return rows
+
+
 def data_files(data_dir=None):
     data_dir = Path(DATA_DIR if data_dir is None else data_dir)
     return sorted(data_dir.glob("*.jsonl"))

@@ -3,8 +3,11 @@
 Same standard as `redemoinho backlog`: brand colors from `brand/tokens.json`, keyboard only,
 `?`/footer hints, no window, and the files are read again when they change. The first level lists
 the data files, Enter opens a file, Enter on a decision opens every field; `a` approves and `r`
-rejects with a note. The review is appended to `docs/decisions/reviews.jsonl` by `decisions.py`,
-never written into the canonical JSONL.
+rejects with a note. Inside the detail, left and right walk the same file's queue, so the review
+runs as a list without going back; another file is another queue. The list draws the parent tree
+with the pending count of each subtree, and the detail shows the path and the children. The review
+is appended to `docs/decisions/reviews.jsonl` by `decisions.py`, never written into the canonical
+JSONL.
 
 The app follows the files: once every couple of seconds it compares the data files and the review
 ledger and reads again only when one of them changed. A decision edited after its review becomes
@@ -74,10 +77,16 @@ class NoteScreen(ModalScreen[str]):
 
 
 class DecisionScreen(Screen):
-    """Every field of one decision, in the file's words, with the review state and the note."""
+    """Every field of one decision, in the file's words, with the review state and the note.
+
+    Left and right walk the current file's queue without going back to the list; the queue is the
+    file's decisions under the active filter, and it never crosses into another JSONL.
+    """
 
     BINDINGS = [Binding("a", "approve", t("decisions.footer.approve")),
                 Binding("r", "reject", t("decisions.footer.reject")),
+                Binding("left", "previous", t("decisions.footer.previous"), priority=True),
+                Binding("right", "next", t("decisions.footer.next"), priority=True),
                 Binding("escape,q", "back", t("sessions.footer.back"))]
 
     def __init__(self, decision_id):
@@ -104,11 +113,20 @@ class DecisionScreen(Screen):
             self.app.pop_screen()
             return
         st, color = self.app.st, view.verdict_color(decision.verdict)
-        self.query_one("#head", Static).update(st.text(
+        same_file = [d for d in self.app.decisions if d.file == decision.file]
+        by_id, children = core.tree_maps(same_file)
+        todo = core.subtree_todo(same_file)
+        parts = [
             (f"{decision.id} · {view.verdict_word(decision.verdict)}\n", color, True),
             (f"{view.kind_word(decision.kind)} · {decision.topic} · {decision.source_label}",
-             "muted", False)))
-        self.query_one("#decision-text", Static).update(_text(st, view.detail_pairs(decision)))
+             "muted", False),
+        ]
+        path = " › ".join(node.id for node in core.ancestors(decision, by_id))
+        if path:
+            parts.append(("\n" + t("decisions.field.path", path=path), "muted", False))
+        self.query_one("#head", Static).update(st.text(*parts))
+        self.query_one("#decision-text", Static).update(_text(st, view.detail_pairs(
+            decision, by_id=by_id, children=children, pending_below=todo.get(decision.id, 0))))
 
     def action_approve(self):
         decision = self._current()
@@ -119,6 +137,42 @@ class DecisionScreen(Screen):
         decision = self._current()
         if decision is not None:
             self.app.ask_reject(decision)
+
+    def _neighbors(self):
+        """The previous and next decisions in this file's filtered queue, without wrapping or
+        leaving the file. The current decision may have just left the filter (approved or rejected
+        under `pending`); then the queue is scanned around its position in the file order."""
+        current = self._current()
+        if current is None:
+            return None, None
+        same_file = [d for d in self.app.decisions if d.file == current.file]
+        queue = [d for d in same_file if core.matches(d, self.app.filter_name)]
+        if current in queue:
+            index = queue.index(current)
+            return (queue[index - 1] if index > 0 else None,
+                    queue[index + 1] if index + 1 < len(queue) else None)
+        index = same_file.index(current)
+        before = next((d for d in reversed(same_file[:index])
+                       if core.matches(d, self.app.filter_name)), None)
+        after = next((d for d in same_file[index + 1:]
+                      if core.matches(d, self.app.filter_name)), None)
+        return before, after
+
+    def _move(self, step):
+        before, after = self._neighbors()
+        target = after if step > 0 else before
+        if target is None:
+            return
+        self.decision_id = target.id
+        self.fill()
+        self.query_one(VerticalScroll).scroll_home(animate=False)
+        self.app.follow(target.id)
+
+    def action_previous(self):
+        self._move(-1)
+
+    def action_next(self):
+        self._move(1)
 
     def action_back(self):
         if len(self.app.screen_stack) <= FLOOR:
@@ -139,6 +193,7 @@ class DecisionsScreen(Screen):
         super().__init__()
         self.file_name = file_name
         self.entries = []
+        self.focus_id = None
 
     def compose(self) -> ComposeResult:
         yield Static(id="head")
@@ -158,21 +213,32 @@ class DecisionsScreen(Screen):
     def fill(self):
         st, app = self.app.st, self.app
         entire = [d for d in app.decisions if d.file == self.file_name]
-        self.entries = [d for d in entire if core.matches(d, app.filter_name)]
+        tree = core.tree_rows(entire, app.filter_name)
+        _, children = core.tree_maps(entire)
+        todo = core.subtree_todo(entire)
+        self.entries = [decision for decision, _depth, _shown in tree]
         self.query_one("#head", Static).update(st.text(
             (self.file_name + "\n", "accent", True),
-            (view.counts_line(core.counts(entire)), "muted", False),
+            (view.document_line(entire), "muted", False),
             (" · " + t("decisions.filter.label", name=view.filter_word(app.filter_name)), "muted",
              False)))
         rows = []
-        for decision in self.entries:
-            title, detail = view.decision_line(decision)
-            rows.append(_row(st, title, detail, view.verdict_color(decision.verdict)))
+        for decision, depth, shown in tree:
+            title, detail = view.decision_line(
+                decision, depth=depth, children=len(children.get(decision.id, [])),
+                pending_below=todo.get(decision.id, 0), in_filter=shown)
+            color = view.verdict_color(decision.verdict) if shown else "muted"
+            rows.append(_row(st, title, "  " * depth + detail, color))
         empty = ("decisions.empty.pending" if app.filter_name == "pending"
                  else "decisions.empty.filter")
-        refill(self.query_one("#decisions", ListView), rows, _empty(st, empty))
+        box = self.query_one("#decisions", ListView)
+        refill(box, rows, _empty(st, empty))
+        if self.focus_id is not None:
+            index = next((i for i, d in enumerate(self.entries) if d.id == self.focus_id), None)
+            if index is not None:
+                box.index = index
         if self.is_current:
-            self.query_one("#decisions", ListView).focus()
+            box.focus()
 
     def _selected(self):
         box = self.query_one("#decisions", ListView)
@@ -201,7 +267,11 @@ class DecisionsScreen(Screen):
             self.app.pop_screen()
 
     def after_review(self, decision_id):
-        """Keep the cursor moving: under `all`, step to the next row; other filters refill it."""
+        """Keep the cursor moving: under `all`, step to the next row; other filters refill it.
+        With the detail on top, the detail owns the walk and the list stays on the reviewed row."""
+        if isinstance(self.app.screen, DecisionScreen):
+            self.focus_id = decision_id
+            return
         if self.app.filter_name == "pending":
             return
         index = next((i for i, d in enumerate(self.entries) if d.id == decision_id), None)
@@ -209,9 +279,17 @@ class DecisionsScreen(Screen):
         if index is not None and index + 1 < len(self.entries):
             box.index = index + 1
 
+    def follow(self, decision_id):
+        """Keep the list cursor on the decision the detail screen is showing."""
+        self.focus_id = decision_id
+        index = next((i for i, d in enumerate(self.entries) if d.id == decision_id), None)
+        if index is not None:
+            self.query_one("#decisions", ListView).index = index
+
     def on_list_view_selected(self, event):
         decision = self._selected()
         if decision is not None:
+            self.focus_id = decision.id
             self.app.push_screen(DecisionScreen(decision.id))
 
 
@@ -245,7 +323,7 @@ class DocumentsScreen(Screen):
         self.entries = app.visible_documents()
         self.query_one("#head", Static).update(st.text(
             (t("decisions.title") + "\n", "accent", True),
-            (view.counts_line(core.counts(app.decisions)), "muted", False),
+            (view.document_line(app.decisions), "muted", False),
             (" · " + t("decisions.filter.label", name=view.filter_word(app.filter_name)), "muted",
              False)))
         rows = []
@@ -353,6 +431,11 @@ class DecisionsApp(App):
         for screen in list(self.screen_stack):
             if hasattr(screen, "after_review"):
                 screen.after_review(decision_id)
+
+    def follow(self, decision_id):
+        for screen in list(self.screen_stack):
+            if hasattr(screen, "follow"):
+                screen.follow(decision_id)
 
     def approve(self, decision):
         self._record(decision, core.APPROVED, "")
