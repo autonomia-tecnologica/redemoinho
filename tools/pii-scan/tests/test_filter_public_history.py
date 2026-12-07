@@ -1,7 +1,8 @@
 """Testes do filter_public_history.py: reescrita de um repo git descartável.
 
 Nada aqui usa dado real: o repo é criado num diretório temporário, com autor fictício, uma
-imagem em `tools/photo-to-ascii/sample.jpg`, um `.zshrc` e um caminho pessoal fictício. O teste
+imagem em `tools/photo-to-ascii/sample.jpg`, a lista de falso positivo do corretor e um caminho
+pessoal fictício. O teste
 roda o `git filter-repo` de verdade e confere o resultado por contagem e por git, sem imprimir
 valor. Se o binário não estiver no PATH, o teste é pulado.
 """
@@ -44,7 +45,9 @@ class FilterPublicHistoryTest(unittest.TestCase):
         self.git("config", "commit.gpgsign", "false")
         self.write("tools/photo-to-ascii/sample.jpg", "imagem\n")
         self.write("docs/personal.md", "caminho /home/pessoa\n")
-        self.write("dotfiles/home/.zshrc", "export PESSOAL=1\n")
+        self.write(
+            "dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt", "frase pessoal\n"
+        )
         self.write("README.md", "texto comum\n")
         self.commit("commit inicial")
 
@@ -104,7 +107,7 @@ class FilterPublicHistoryTest(unittest.TestCase):
         self.assertEqual(readme, "caminho /home/exemplo\n")
         objects = self.git("rev-list", "--objects", "--all").stdout
         self.assertNotIn("tools/photo-to-ascii/sample.jpg", objects)
-        self.assertNotIn("dotfiles/home/.zshrc", objects)
+        self.assertNotIn("dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt", objects)
         self.assertIn("README.md", objects)
 
     def test_values_inside_the_clone_is_refused(self):

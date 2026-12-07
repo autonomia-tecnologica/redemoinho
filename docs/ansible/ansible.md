@@ -120,7 +120,7 @@ ordem de aplicação e pendências em [`vps.md`](vps.md). Teste:
 
 Roles `desktop_packages`, `desktop_dotfiles`, `desktop_theme`, `desktop_services` e `desktop_secrets`,
 com inventário em `instance/hosts/desktop/ansible/` (conexão `local`, papel `desktop`). Tags: `packages`,
-`dotfiles`, `zshrc`, `ui`, `theme`, `services`, `secrets`. Uso e comandos em
+`dotfiles`, `zshrc`, `ohmyzsh`, `ui`, `theme`, `services`, `secrets`. Uso e comandos em
 [`docs/ansible/desktop.md`](desktop.md). Regras: sem `become` fora do `pacman -S` (tag
 `packages`), `--check` não abre sudo, nada de `--force` nos links, segredo só por sops.
 

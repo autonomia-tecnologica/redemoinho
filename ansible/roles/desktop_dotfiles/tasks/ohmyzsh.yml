@@ -1,0 +1,9 @@
+# Oh My Zsh e dependencia do home/.zshrc, que o carrega de $ZSH/.oh-my-zsh.
+# O clone (rede) acontece aqui, na ansible: o dotfiles/ nao faz chamada de rede. So instala
+# quando falta; atualizar fica com o `omz update`, que e do dono, nao desta role.
+- name: Oh My Zsh instalado (clone raso, so quando falta)
+  when: desktop_dotfiles_ohmyzsh | bool
+  ansible.builtin.command:
+    argv: [git, clone, --depth=1, "{{ desktop_dotfiles_ohmyzsh_repo }}", "{{ desktop_dotfiles_ohmyzsh_dir }}"]
+    creates: "{{ desktop_dotfiles_ohmyzsh_dir }}/oh-my-zsh.sh"
+  tags: [ohmyzsh]

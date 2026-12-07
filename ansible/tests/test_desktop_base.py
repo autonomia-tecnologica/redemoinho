@@ -55,6 +55,18 @@ class Structure(unittest.TestCase):
         for tag in ("zshrc", "ui", "dotfiles"):
             self.assertIn(f"tags: [{tag}]", text)
 
+    def test_ohmyzsh_clones_only_when_missing_and_without_become(self):
+        role = ROLES / "desktop_dotfiles"
+        task = (role / "tasks" / "ohmyzsh.yml").read_text(encoding="utf-8")
+        self.assertIn("git, clone", task, "o clone usa argv em lista")
+        self.assertIn("creates:", task, "só clona quando falta")
+        self.assertIn("tags: [ohmyzsh]", task)
+        self.assertNotRegex(task, r"(?m)^\s+become:", "clone vai para $HOME, sem root")
+        self.assertIn("file: ohmyzsh.yml", (role / "tasks" / "main.yml").read_text(encoding="utf-8"))
+        defaults = yaml.safe_load((role / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        self.assertTrue(defaults["desktop_dotfiles_ohmyzsh"])
+        self.assertIn(".oh-my-zsh", defaults["desktop_dotfiles_ohmyzsh_dir"])
+
     def test_no_real_value_in_desktop_roles(self):
         for role in DESKTOP_ROLES:
             for path in (ROLES / role).rglob("*.yml"):

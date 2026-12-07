@@ -291,10 +291,10 @@ O desktop também roda pelo `redemoinho deploy`, com um comando só. O playbook 
 ```sh
 redemoinho deploy desktop                    # aplica (sem pacotes)
 redemoinho deploy desktop --check            # só mostra o que mudaria (--check --diff)
-redemoinho deploy desktop --tags <X>         # só um assunto (ex.: sway, zshrc, units)
+redemoinho deploy desktop --tags <X>         # só um assunto (ex.: sway, zshrc, ohmyzsh, units)
 ```
 
-Tags: `dotfiles` (com `link`, `zshrc`, `untrack_zshrc` e uma por assunto: `sway`, `waybar`, `yazi`,
+Tags: `dotfiles` (com `link`, `zshrc`, `ohmyzsh`, `untrack_zshrc` e uma por assunto: `sway`, `waybar`, `yazi`,
 `rofi`, `ghostty`, `nvim`, `micro`, `gtk`, `shell`, `session`), `env`, `files`, `nftables`, `units`,
 `alerts`, `stacks` e `theme`. Segredo nunca entra no playbook: o `.env` do Beszel é só o caminho
 `~/.config/beszel/.env`. A lista do que é aplicado está em [`../deploy.md`](deploy.md).
@@ -552,7 +552,8 @@ não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `pac
 |---|---|---|
 | `packages` | `desktop_packages` | lê `dotfiles/pkg/pkglist.txt`, descobre o que falta (`pacman -T`) e instala só isso (`-S --needed`, root); a lista AUR só avisa |
 | `dotfiles` | `desktop_dotfiles` | `dotfiles/bin/link-configs.sh` inteiro (público + instância; a instância vence) |
-| `zshrc` | `desktop_dotfiles` | só `.zshrc` (o real, em `instance/dotfiles/home/`) e `.zprofile` |
+| `zshrc` | `desktop_dotfiles` | só `.zshrc` (o público, em `dotfiles/home/.zshrc`; a instância só sobrepõe) e `.zprofile` |
+| `ohmyzsh` | `desktop_dotfiles` | clona `~/.oh-my-zsh` (`--depth=1`) só quando falta; atualizar é `omz update`. A rede fica aqui, não no `dotfiles/` |
 | `ui` | `desktop_dotfiles` | Sway, Waybar, dunst, GTK, Rofi e i3blocks (prefixo sem arquivo é ignorado) |
 | `theme` | `desktop_theme` | `redemoinho theme`, só quando `brand/tokens.json` mudou (carimbo em `~/.local/state/redemoinho/`) |
 | `services` | `desktop_services` | link das units de `ansible/files/desktop/systemd/` em `~/.config/systemd/user` e `enable`/`start` (`systemd --user`) |
@@ -567,6 +568,7 @@ cd ~/Repos/redemoinho/ansible
 INV=../instance/hosts/desktop/ansible/inventory
 ansible-playbook -i $INV playbooks/site.yml --check --diff               # simula tudo, sem sudo
 ansible-playbook -i $INV playbooks/site.yml --tags zshrc                 # só o shell
+ansible-playbook -i $INV playbooks/site.yml --tags ohmyzsh               # clone do oh-my-zsh (rede, sem sudo)
 ansible-playbook -i $INV playbooks/site.yml --tags dotfiles,ui,theme     # dotfiles e tema
 ansible-playbook -i $INV playbooks/site.yml --tags packages -K           # pacotes (pede a senha do sudo)
 ```

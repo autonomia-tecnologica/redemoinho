@@ -39,7 +39,7 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 | `dotfiles/pkg/pkglist.txt` · `pkglist-aur.txt` | snapshots dos pacotes instalados explicitamente nesta máquina (repositórios oficiais / AUR), escritos por `bin/pkg-snapshot.sh`; são definição da máquina e vivem no público |
 | `pkg/arch-base.txt` | pacotes Arch curados do desktop Redemoinho; o alvo, sem pacote de derivado |
 | [`docs/dotfiles/pkg/recommended-apps.md`](pkg/recommended-apps.md) | lista pública dos apps que compõem o desktop e o celular, por categoria e estado; declaração do ambiente, não inventário |
-| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `ansible/scripts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
+| `home/` | **o material público**: espelha o `$HOME`, e o destino de um arquivo é o caminho dele. Hoje: `home/.zshrc` (o shell: zsh + oh-my-zsh e o gosto da pessoa) e `home/.zprofile` (importa `environment.d` para o Sway); `home/.config/ghostty/` (fonte, `maximize`, `copy-on-select = both` para o Shift+arrastar copiar do TUI, o tema `redemoinho`); `home/.config/nvim/init.lua` (LSP do LanguageTool via `ltex-ls-plus`, apontando para `services/languagetool`) e `home/.config/nvim/ltex/` (regras desativadas e falsos positivos, por idioma; o dicionário pt-BR é pessoal e vive na instância); `home/.config/micro/` (o editor de escrita, com o tema `escrita`, o plugin de revisão e a impressão); `home/.config/sway/`, `waybar/`, `i3blocks/` e `rofi/` (o desktop compacto, cara de terminal, na paleta Redemoinho; Sway, Waybar e Rofi com arquivos gerados por `brand/theme/make_theme.py`); `home/.config/gtk-{3,4}.0/gtk.css` (GTK na paleta Luna); `home/.config/yazi/` (`yazi.toml`, `theme.toml` gerado, `package.toml`/`keymap.toml`, que fixam o plugin `mount` na tecla `M`, e `init.lua` + `plugins/uncommitted.yazi`, que escurece o nome do que não está commitado, inclusive ignorado); `home/.local/bin/redemoinho theme` (aplica o tema todo de uma vez); `home/.local/bin/gamer-session` (gamescope + Steam Big Picture do usuário `gamer`,, instalado em `/usr/local/bin` pelo `ansible/scripts/desktop/bin/setup-gamer.sh`); `home/.local/bin/vi` e `vim` (shims que dão `exec nvim "$@"`, para o yazi e programas que abrem o editor fora do shell) |
 | `home/.local/bin/xclip` · `home/.local/bin/xsel` | pontes do uso comum de xclip/xsel no X11 para o clipboard Wayland (seção *Clipboard*) |
 | `home/.local/bin/clipboard-menu` | seletor do histórico do clipboard no Rofi, em `Super+Shift+V` (seção *Clipboard*) |
 | `home/.config/systemd/user/cliphist.service` · `home/.config/systemd/user/wl-clip-persist.service` | histórico e persistência do clipboard Wayland, iniciados pelo Sway (seção *Clipboard*) |
@@ -70,17 +70,33 @@ coisa que nunca viaja, e nada aqui a toca.
 
 Escrever no cofre: `tools/secrets/request-secret.sh <chave>`.
 
-## O que é pessoal (vive na instância)
+## O shell (zsh + oh-my-zsh)
 
-O repo público é o do ambiente Redemoinho. Gosto e dado da pessoa não entram nele: aliases, caminhos de
-disco, PATH de agente, jogos e Wine, tema do oh-my-zsh, dicionário pessoal. Esses arquivos vivem em
-`instance/dotfiles/home/<mesmo caminho>` (a instância é privada e fica fora do git público) e o
-`bin/link-configs.sh` os linka no `$HOME`. O caso principal é o `.zshrc`, que vive só na instância.
+O `.zshrc` é público e vive em `home/.zshrc`; o `bin/link-configs.sh` o linka em `~/.zshrc`. Ele carrega
+o oh-my-zsh de `$ZSH/.oh-my-zsh` (tema `robbyrussell`, plugins `git` e `docker`), e o resto é o gosto da
+pessoa: aliases, caminhos de disco, PATH de agente, jogos e Wine. O pacote `zsh` está em
+`pkg/arch-base.txt`.
 
-No lugar dele o público oferece `shell/redemoinho.zsh`, com só o que as ferramentas do repo exigem: PATH
-de `~/.local/bin` (`waybar-top`, `sway-*`, `vi`/`vim`, `ai-agent`), `stty -ixon` (o Ctrl+S do micro) e o
-`fpath` das completions do atchi. A pessoa o importa uma vez, no `.zshrc` dela, antes do
-`source $ZSH/oh-my-zsh.sh` (o compinit precisa ver o `fpath`):
+O clone do oh-my-zsh é do Ansible, não do `dotfiles/`: a tag `ohmyzsh` da role `desktop_dotfiles` clona
+`https://github.com/ohmyzsh/ohmyzsh.git` em `~/.oh-my-zsh` só quando falta (`git clone --depth=1`). Depois
+disso quem atualiza é a pessoa, com `omz update`; o repo não mexe no clone que já existe. A rede fica na
+ansible porque o `dotfiles/` não faz chamada de rede. O `.zshrc` não cai calado num prompt sem tema se o
+clone faltar: ele avisa e segue, para um clone novo continuar utilizável antes do deploy.
+
+```sh
+redemoinho deploy desktop --tags ohmyzsh     # instala o clone que falta (sem sudo)
+```
+
+Sem Ansible, o passo é o mesmo à mão:
+
+```sh
+git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
+```
+
+O `shell/redemoinho.zsh` continua sendo o mínimo que as ferramentas do repo exigem: PATH de
+`~/.local/bin` (`waybar-top`, `sway-*`, `vi`/`vim`, `ai-agent`), `stty -ixon` (o Ctrl+S do micro) e o
+`fpath` das completions do atchi. O `.zshrc` público já traz as três linhas; quem escreve um `.zshrc`
+próprio importa o arquivo antes do `source $ZSH/oh-my-zsh.sh` (o compinit precisa ver o `fpath`):
 
 ```sh
 source ~/Repos/redemoinho/dotfiles/shell/redemoinho.zsh
@@ -92,6 +108,11 @@ raiz do checkout (o repo não define essa variável):
 ```sh
 source "$REDEMOINHO_ROOT/dotfiles/shell/redemoinho.zsh"
 ```
+
+O que continua fora do público é segredo e dado pessoal irredutível: o cofre
+(`instance/dotfiles/secrets.enc.yaml`), a chave age e o dicionário/falsos positivos do corretor
+(`instance/dotfiles/home/.config/nvim/ltex/`). Um `.zshrc` que a pessoa queira manter fora do repo ainda
+pode viver em `instance/dotfiles/home/.zshrc`; a instância vence no mesmo caminho.
 
 Depois de mudar algo na instância, rode `bin/link-configs.sh`; `--dry-run` mostra o que seria linkado de
 cada árvore, sem tocar no `$HOME`.
@@ -140,9 +161,10 @@ quando está pendurado (que é exatamente o que sobra ao mover um arquivo), e um
 symlink para o repo é substituído por um diretório real; sem isso, linkar dentro dele escreveria o
 symlink dentro do próprio repositório.
 
-Reinstalar o oh-my-zsh sobrescreve `~/.zshrc`; restaure o link rodando o script de novo. Mover um
-arquivo dentro de `home/`, ou mover o próprio `dotfiles/`, exige a mesma re-execução: os ponteiros
-seguem o caminho, não o arquivo.
+Reinstalar o oh-my-zsh sobrescreve `~/.zshrc`; restaure o link rodando o script de novo. O clone do
+oh-my-zsh em si não é linkado: quem o garante é a tag `ohmyzsh` da role `desktop_dotfiles` (só quando
+falta). Mover um arquivo dentro de `home/`, ou mover o próprio `dotfiles/`, exige a mesma
+re-execução: os ponteiros seguem o caminho, não o arquivo.
 
 ## Claude Code (`~/.claude`)
 
@@ -364,15 +386,19 @@ arquivo de `/etc` no repo.
 ## Bootstrap (máquina nova)
 
 ```sh
-sudo pacman -S --needed age sops
+sudo pacman -S --needed age sops zsh
 git clone https://github.com/org-exemplo/redemoinho.git ~/Repos/redemoinho
 # restore your age key to ~/.config/sops/age/keys.txt (chmod 600), then:
 cd ~/Repos/redemoinho/dotfiles
 bin/link-configs.sh          # points $HOME at this folder
 bin/apply-env.py             # writes the manifest's targets
+git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh   # or: redemoinho deploy desktop --tags ohmyzsh
 ```
 
-Depois dos dois, o yazi ainda precisa de `ya pkg install`: ele baixa (com rede) o plugin `mount`
+O `.zshrc` público já carrega o oh-my-zsh; sem o clone ele avisa no stderr e segue, então a ordem
+entre os passos não deixa a máquina sem shell.
+
+Depois do bootstrap, o yazi ainda precisa de `ya pkg install`: ele baixa (com rede) o plugin `mount`
 que o `home/.config/yazi/package.toml` fixa em `rev`/`hash`. O `$HOME/.config/yazi/plugins/` que o
 comando cria é estado da máquina, não versionado. O `ya pkg` reescreve o `package.toml` a cada
 `install`/`add`/`upgrade` (e não preserva comentário), então esse arquivo é dele.
