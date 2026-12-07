@@ -73,3 +73,8 @@
 {"decision": "arch-060", "fingerprint": "e2d4eec6581b7c2d3266e72b450fb1a8fccd4d80d60264eaa4d962f643caae5f", "note": null, "verdict": "approved"}
 {"decision": "arch-157", "fingerprint": "8790634a91948a6f3eb281dd893c104c8a366a92a4a360e69bccf2cdc724f012", "note": null, "verdict": "approved"}
 {"decision": "arch-156", "fingerprint": "58673072c496e852518c5d5453eb164054becb10c0d5bb636780c1d2a23b49f0", "note": "esse ja nao foi citado?", "verdict": "rejected"}
+{"decision": "arch-212", "fingerprint": "3dd49306ad9a3783224a5c18e1d597e169386c1648404af6282322fcdf8fcc07", "note": null, "verdict": "approved"}
+{"decision": "arch-006", "fingerprint": "bf8acd69d28e8610e2f49c29b3185e48e0c15586ccc84e3d87105b9d0fa2409d", "note": null, "verdict": "approved"}
+{"decision": "arch-008", "fingerprint": "b31086ba9f16db786b4231c9df582a6e3f37c10fa8a44b52c552dab18025107f", "note": null, "verdict": "approved"}
+{"decision": "arch-096", "fingerprint": "21928a5583e00e8b17b0b6ef6f619d9e02595ba6df521e48839c84a4cd3031c3", "note": null, "verdict": "approved"}
+{"decision": "arch-200", "fingerprint": "62c990f975e3608b46f4029cf83fec649d69dd6a429a894d202aa3839ef30954", "note": null, "verdict": "approved"}
