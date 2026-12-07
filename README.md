@@ -26,11 +26,6 @@ unit e configuração são públicos e leem o valor de lá, nunca copiado. O map
 [`docs/architecture.md`](docs/architecture.md); as decisões canônicas estão no
 [registro JSONL](docs/decisions/readme.md).
 
-O checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de
-trabalho separada. `~/Repos` guarda só este checkout; os repos e as ferramentas próprias da pessoa ficam em
-`instance/repos/` e `instance/tools/`, e os documentos pessoais em `~/Documents/Biblioteca`, nunca aqui. Os
-APKs instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthing), não em `~/Apps/`.
-
 ## Camadas
 
 Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descritivo do repo está em
