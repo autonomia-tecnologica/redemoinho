@@ -240,11 +240,14 @@ importar o `WAYLAND_DISPLAY` da sessão no gerenciador do systemd. Isso evita su
 socket Wayland; sem a sessão, elas não têm o que observar. Cada uma tem `Restart=on-failure`. Os
 pacotes `cliphist` e `wl-clip-persist` estão em `pkg/arch-base.txt`.
 
-O Ghostty permite OSC 52 (`clipboard-write = allow` e `clipboard-read = allow`): é o caminho nativo
-do OpenCode e de parte do Claude Code. O Claude Code dentro do `herdr` também copia por `xclip`; o
-wrapper em `~/.local/bin` tem precedência no PATH dos agentes e leva essa cópia ao mesmo clipboard
-Wayland. Assim os dois agentes leem e escrevem o mesmo clipboard, e o resto do desktop vê o mesmo
-conteúdo.
+O Ghostty permite **ler** por OSC 52 (`clipboard-read = allow`): é como o OpenCode lê o clipboard. A
+**escrita** fica em `clipboard-write = deny`: no Ghostty 1.4 (GTK) uma escrita por OSC 52 deixa o
+cache de formatos do GDK velho e o Ctrl+Shift+V para de colar, mesmo com o conteúdo no clipboard
+(`wl-paste` lê, o Ghostty não vê). Acontece no Sway também, não é só o Klipper do KDE; ver
+ghostty#13903 e ghostty#14932. O Claude Code dentro do `herdr` copia por `xclip`; o wrapper em
+`~/.local/bin` tem precedência no PATH dos agentes e leva essa cópia ao mesmo clipboard Wayland.
+Cópia de TUI que dependa só de OSC 52 não chega ao clipboard; selecionar com Shift+arrasto copia
+nativo.
 
 ### Aplicar e validar
 
