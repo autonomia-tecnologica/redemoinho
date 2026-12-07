@@ -1,12 +1,12 @@
 # Estado de decisões: relatório
 
-Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
+Nós: 1466 · decididos: 1401 · abertos: 65 · com freio em código: 63
 
 ## Erros de validação
 - nenhum
 
 ## Avisos
-33 (citação não literal; revisar se vale)
+246 (citação não literal; revisar se vale)
 
 ## Mesmo assunto com decisão em mais de um documento (candidatos a conflito)
 
@@ -302,7 +302,7 @@ Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
 - `cam-038` (camada:hosts, hard) Donos de efeito de hosts: scripts/ da máquina (escrita), tools/deploy-kit (plano de deploy), services.yaml (catálogo), render.py+gates.py (Caddy da casa), systemd/ (units). [docs/hosts/ARCH.md:34-40]
 - `cam-050` (camada:tools, hard) Donos de efeito de tools: jev.py é o único ponto de chamada externa (Jev), redemoinho-cli é dono de config e estado de ai-workspace, request-secret.sh grava o cofre. [docs/tools/ARCH.md:30-35]
 - `cam-064` (camada:dotfiles, hard) Donos de efeito de dotfiles: redemoinho theme (tema), link-configs.sh (ponteiros), manifest.yaml + apply-env.py (variável e segredo), pkg-snapshot.sh (pacotes). [docs/dotfiles/ARCH.md:23-29]
-- `cam-076` (camada:brand, hard) Donos de efeito de brand: tokens.json (cor, fonte única), SVG validado por make_*.py (ícones), make_wallpaper.py, make_icon_theme.py, kvaesitso_backup.py. [docs/brand/ARCH.md:33-39]
+- `cam-076` (camada:brand, hard) Donos de efeito de brand: tokens.json (cor, fonte única), SVG validado por make_*.py (ícones), make_wallpaper.py, make_icon_theme.py. [docs/brand/ARCH.md:33-39]
 - `cam-089` (camada:ansible, hard) Cada efeito tem role dono: firewall, bootstrap/base/ssh_lock, tailnet, secrets, stacks, checkout, roles desktop_* e vps_host, nas e nas_nut. [docs/ansible/ARCH.md:33-45]
 - `cam-100` (camada:workshop, hard) A recomendação de ferramenta ou insumo tem dono único: o arquivo da atividade em docs/workshop/<atividade>.md. [docs/workshop/ARCH.md:38-38]
 - `doc-007` (arch, hard) Cada efeito (escrever arquivo, formatar caminho, mostrar texto, chamar serviço externo) tem um único trecho de código que o produz, e o resto pede a ele. [docs/glossario.md:168-175]
@@ -850,7 +850,7 @@ Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
 
 ### saida-em-dist
 - `cam-072` (camada:brand, hard) A saída dos geradores vai para brand/dist/, fora do git, e a fonte vetorial é validada pelos make_*.py. [docs/brand/ARCH.md:13-15]
-- `cam3-050` (camada:brand, None) tokens.json e redemoinho.svg são a fonte; o artefato gerado fica em brand/dist/ e o que for adotado de vez entra no dotfiles/ ou por item próprio, sempre a partir dos tokens. [docs/brand/brand.md:184-188]
+- `cam3-050` (camada:brand, None) tokens.json e redemoinho.svg são a fonte; o artefato gerado fica em brand/dist/ e o que for adotado de vez entra no dotfiles/ ou por item próprio, sempre a partir dos tokens. [docs/brand/brand.md:177-178]
 - `cam3-088` (camada:brand, hard) tokens.json e redemoinho.svg são a fonte, o que é gerado mora em brand/dist/ fora do git e o consumidor não edita cópia adotada à mão. [docs/brand/RULES.md:132-137]
 - `doc-054` (outro, hard) Arquivo gerado em dist/ ou brand/dist/ não é fonte e não entra no lint. [docs/development.md:39-40]
 
@@ -1029,7 +1029,7 @@ Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
 
 ### teste-headless
 - `arq-116` (arch, hard) Coisas visuais são testadas no guest Arch mais Sway, headless; o desktop da pessoa não é ambiente de teste. [ARCH.md:395-395]
-- `doc-040` (outro, hard) O web-test abre página em Chromium headless isolado com perfil temporário e nunca usa o navegador, perfil, cache ou chaveiro pessoal. [docs/glossario.md:942-947]
+- `doc-040` (outro, hard) O web-test abre página em Chromium headless isolado com perfil temporário e nunca usa o navegador, perfil, cache ou chaveiro pessoal. [docs/glossario.md:937-937]
 - `doc-057` (outro, hard) Teste roda headless: sem janela, som, notificação ou navegador visível. [docs/development.md:63-63]
 - `har-065` (harness, hard) Teste roda headless: não abre janela, diálogo, som, notificação nem navegador visível no desktop da pessoa, e web usa Chromium headless. [docs/harness/HARNESS.md:156-157]
 
@@ -1097,7 +1097,6 @@ Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
 - `cam-059` [docs/dotfiles/ARCH.md:11-11]: A ficha lista 'tema aplicado' como responsabilidade de dotfiles/, mas o dono é tools/.../theme_cmd.py (linha 62), fora da camada.
 - `cam-060` [docs/dotfiles/ARCH.md:15-16]: O ARCH de ansible descreve roles com become: true por tarefa (desktop_packages, desktop_login), aceito se a pessoa dispara o deploy.
 - `cam-065` [docs/dotfiles/ARCH.md:30-30]: A tabela Config e estado (linha 39) lista como escritores a pessoa, tools/secrets/* e services/backup, e a raiz proíbe services/ de escrever em dotfiles/.
-- `cam-073` [docs/brand/ARCH.md:16-18]: Config de dispositivo dentro da camada de marca; a raiz descreve brand/ só como gerador de tema, ícones e prévias.
 - `cam-075` [docs/brand/ARCH.md:26-27]: brand/ também escreve fora de dist (copia ícones em hosts/vps/host/apps/static/).
 - `cam-077` [docs/brand/ARCH.md:39-39]: Integração externa (53) diz que ui/make_ui_icons.py copia ícones para hosts/vps/host/apps/static/, fora de dist.
 - `cam-087` [docs/ansible/ARCH.md:26-26]: Os roles firewall e desktop_firewall podem cortar acesso mas são declarados sem never (linhas 33 e 40), justificados por reversor de 120 s.
@@ -1167,10 +1166,9 @@ Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
 - `cam-092` (camada:ansible) A regra 'ação perigosa leva never' e a prática de desktop_login, desktop_system e firewall sem never (usando --tags e instância) não estão reconciliadas num único critério. [docs/ansible/ARCH.md:26-42]
 - `cam3-033` (camada:apps) A API do painel ainda não expõe métricas por máquina, cursor do histórico nem heartbeat de central sem sinal, e cada endpoint entra como item próprio só com teste. [docs/apps/painel.md:100-112]
 - `cam3-066` (camada:brand) A customização futura prevê trocar acento e fonte mexendo só em tokens.json, ficando fora o símbolo, o fundo escuro e as regras da página; nada disso está implementado. [docs/brand/DESIGN.md:463-473]
-- `cam3-074` (camada:brand) Permanecem abertos a validação do pacote Kvaesitso no aparelho, os dois placeholders de serviço sem logo oficial, o emulador Windows/macOS futuro e o fuzzing e os checksums do parser e dos logos. [docs/brand/ICONS.md:93-101]
 - `cam3-095` (camada:brand) O token monoespaçado da UI e a regeneração ficam para a sessão de temas. [docs/brand/RULES.md:187-189]
 - `cam3-096` (camada:brand) Bazarr e LanguageTool não publicam logo oficial vetorial e seguem com placeholder nosso até existir SVG com licença clara. [docs/brand/RULES.md:190-191]
-- `cam3-097` (camada:brand) Um desktop Redemoinho emulável fora do Arch é item futuro e não suporte nativo. [docs/brand/RULES.md:194-195]
+- `cam3-097` (camada:brand) Um desktop Redemoinho emulável fora do Arch é item futuro e não suporte nativo. [docs/brand/RULES.md:191-191]
 - `cam3-133` (camada:hosts) A API do painel que consome o plano é item separado, aplicar na VPS continua manual pelo deploy.sh e o runner novo não substitui firewall, segredos nem bootstrap.sh. [docs/hosts/deploy.md:80-84]
 - `cam3-136` (camada:hosts) O Caddy do desktop ainda existe só para a rota opencode., o dono dessa rota está aberto no item 393 e o estado ligado ou desligado diverge entre os docs, sem verificação no host. [docs/hosts/desktop.md:5-6]
 - `cam3-140` (camada:hosts) A VL805 está no grupo IOMMU 15 com 10 dispositivos, não sozinha; ACS no BIOS, outro slot ou pcie_acs_override são possibilidades, e o override é risco de segurança decidido pelo arquiteto. [docs/hosts/desktop.md:75-79]
@@ -1221,5 +1219,5 @@ Nós: 1470 · decididos: 1404 · abertos: 66 · com freio em código: 63
 
 ## Regras duras só em texto (sem freio em código)
 
-994 regras duras sem `enforced_by`.
+992 regras duras sem `enforced_by`.
 
