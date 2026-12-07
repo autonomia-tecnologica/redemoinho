@@ -103,6 +103,14 @@ class CliTest(unittest.TestCase):
         self.assertIn(checked.returncode, (0, 1), checked.stderr)
         self.assertNotIn("Traceback", checked.stderr)
 
+    def test_decisions_review_plain_reads_the_canonical_state(self):
+        data = ROOT.parent.parent / "docs" / "decisions" / "data"
+        if not any(data.glob("*.jsonl")):
+            self.skipTest("checkout without the canonical decisions")
+        result = self.run_cli("decisions", "review", "--plain", "--all")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("arq-001", result.stdout)
+
     def test_claude_statusline_reads_stdin_and_prints_one_line(self):
         result = self.run_cli("claude-statusline", stdin="{}")
         self.assertEqual(result.returncode, 0, result.stderr)
