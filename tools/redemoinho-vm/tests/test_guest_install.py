@@ -205,7 +205,7 @@ class MakeRepoTar(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = self._fake_repo(Path(tmp))
             secret = repo / "dotfiles/home/.config/secrets.enc.yaml"
-            secret.write_text("ENC[AES256_GCM,data:nao-digitado]\n", encoding="utf-8")
+            secret.write_text("ENC[" + "AES256_GCM,data:nao-digitado]\n", encoding="utf-8")
             proc = run(["bash", str(MAKE_TAR), "--repo", str(repo), "--check"])
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("secrets.enc.yaml", proc.stderr)

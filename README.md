@@ -131,7 +131,7 @@ roda:
 make lint      # ruff + shellcheck + mypy (pula ferramenta ausente)
 make test      # todas as suítes (ou make test-<pasta>)
 make check     # make secrets + make test
-make secrets   # gitleaks no histórico, se o binário existir
+make secrets   # gitleaks no histórico + pii-scan no modo gate (CPF/CNPJ e sops barram)
 make apks      # os APKs da suíte + iconpack em dist/ (SDK e chaves em $HOME)
 ```
 

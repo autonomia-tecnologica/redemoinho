@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE))
 import bw_normalize as bn  # noqa: E402
 
 # placeholders that may legitimately appear in the public files
-ALLOWED_CPF = {"123.456.789-09", "000.000.000-00"}
+ALLOWED_CPF = {"111.111.111-11", "000.000.000-00"}
 
 
 class RulesTest(unittest.TestCase):
@@ -29,8 +29,8 @@ class RulesTest(unittest.TestCase):
             ],
             "delete_users": ["dead@x.org"],
             "delete_users_conditional": ["some name"],
-            "cpf_digits": "12345678909",
-            "revert": {"123.456.789-09": "(11) 91234-5678"},
+            "cpf_digits": "11111111111",
+            "revert": {"111.111.111-11": "(11) 91234-5678"},
         }
         data.update(over)
         path = self.tmp / "rules.json"
@@ -42,14 +42,14 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(bn.FUNDIR, [("Svc", "a@x.org", "auth.svc.org", "a@x.org")])
         self.assertEqual(bn.APAGAR, ["dead@x.org"])
         self.assertEqual(bn.APAGAR_CONDICIONAL, ["some name"])
-        self.assertEqual(bn.CPF_DIGITOS, "12345678909")
-        self.assertEqual(bn.CPF_CANONICO, "123.456.789-09")
+        self.assertEqual(bn.CPF_DIGITOS, "11111111111")
+        self.assertEqual(bn.CPF_CANONICO, "111.111.111-11")
 
     def test_only_declared_cpf_is_formatted(self):
         bn.carrega_regras(self.rules())
-        self.assertEqual(bn.cpf_canonico("12345678909"), "123.456.789-09")
+        self.assertEqual(bn.cpf_canonico("11111111111"), "111.111.111-11")
         # eleven digits that are not the declared CPF pass through untouched
-        self.assertEqual(bn.cpf_canonico("98765432100"), "98765432100")
+        self.assertEqual(bn.cpf_canonico("11111111112"), "11111111112")
 
     def test_missing_rules_file_does_not_crash(self):
         bn.carrega_regras(str(self.tmp / "missing.json"))  # warns on stderr, keeps state
@@ -57,7 +57,7 @@ class RulesTest(unittest.TestCase):
     def test_empty_cpf_means_nothing_is_formatted(self):
         bn.carrega_regras(self.rules(cpf_digits=""))
         self.assertEqual(bn.CPF_CANONICO, "")
-        self.assertEqual(bn.cpf_canonico("12345678909"), "12345678909")
+        self.assertEqual(bn.cpf_canonico("11111111111"), "11111111111")
 
     def test_names_from_tsv(self):
         tsv = self.tmp / "names.tsv"

@@ -550,7 +550,8 @@ Aprofundar: [git-filter-repo](https://github.com/newren/git-filter-repo) e [`arc
 
 Ferramenta que procura segredos (chaves, tokens, senhas) no código e no histórico do Git. Roda no gancho
 de pré-commit (`.githooks/pre-commit`), no alvo `make secrets` e na CI, e bloqueia o commit se achar algo.
-O `.gitleaksignore` lista só fixtures de teste conhecidas.
+O `pii-scan` roda no mesmo gancho e no `make secrets` para CPF/CNPJ e artefato de sops; `make pii` é a
+auditoria estrita. O `.gitleaksignore` lista só fixtures de teste conhecidas.
 
 Aprofundar: [gitleaks](https://github.com/gitleaks/gitleaks) e [`development.md`](development.md).
 

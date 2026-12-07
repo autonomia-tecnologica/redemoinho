@@ -6,16 +6,19 @@ mensagens e autores de todos os refs). Nunca imprime o valor achado: a saída
 traz só onde (caminho, linha ou commit), a categoria e o tipo de ocorrência.
 
 Os padrões não vêm do código. Ficam num JSON fora do git: `--config`, ou a
-variável `PII_SCAN_CONFIG`, ou `~/.config/pii-scan/patterns.json`. O modelo com
-valores fictícios é `config.example.json`.
+variável `PII_SCAN_CONFIG`, ou `~/.config/pii-scan/patterns.json`. Sem esse arquivo,
+os detectores embutidos continuam valendo (é o caso da CI e de um clone novo). O modelo
+com valores fictícios é `config.example.json`.
 
 Categoria `sops`, fixa no código (vale mesmo sem config): nenhum artefato de sops/age sai,
-nem cifrado. Cobre valores `ENC[...]`, o bloco `sops:`, recipients `age1...`, chaves
-`AGE-SECRET-KEY-...`, e nomes de arquivo (`*.enc.yaml`, `.sops.yaml`, `*.age`), na árvore
-e no histórico. Citar a ferramenta em prosa não casa; só o artefato.
+nem cifrado. Cobre valores `ENC[...]`, o bloco `sops:`, chaves `AGE-SECRET-KEY-...` e nomes
+de arquivo (`*.enc.yaml`, `.sops.yaml`, `*.age`), na árvore e no histórico. Chave pública
+(`age1...`) não é segredo e não casa: o repo publica o recipient de destino do backup. Citar
+a ferramenta em prosa não casa; só o artefato.
 
 Categoria `imagem`, fixa no código: arquivo jpg/png/gif/webp na árvore ou no histórico.
-Imagem não é lida por regex; ela só sinaliza para revisão manual (a `allow` tira caminhos).
+Imagem não é lida por regex; ela só sinaliza para revisão manual (aviso por padrão, barra
+com `--strict`; a `allow` tira caminhos).
 
 Detectores embutidos (CPF e CNPJ com dígito verificador; RG, CEP, telefone, e-mail, chave PIX
 e placa): valem sem nenhum valor da pessoa. CPF e CNPJ válidos bloqueiam; os demais são aviso
@@ -50,7 +53,6 @@ IMAGE_CATEGORY = "imagem"
 # O texto do padrão não casa com ele mesmo (barra antes do colchete; chave partida em duas).
 SOPS_CONTENT = (
     r"ENC\[(AES256_GCM|[A-Z0-9_]+,data:)",
-    r"age1[0-9a-z]{58}",
     r"AGE-SECRET-KEY-" + "1",
     r"-----BEGIN AGE ENCRYPTED " + "FILE-----",
     r"^sops:$",
@@ -184,10 +186,13 @@ def builtin_patterns(enabled: set[str]) -> list[Pattern]:
     ]
 
 
-def load_config(path: Path) -> list[Pattern]:
+def load_config(path: Path, missing_ok: bool = False) -> list[Pattern]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
+        if missing_ok:
+            # Sem config da pessoa: os detectores embutidos continuam valendo (CI e clone novo).
+            return builtin_patterns(builtin_enabled({}))
         raise ConfigError(f"config ausente: {path} (modelo em tools/pii-scan/config.example.json)")
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise ConfigError(f"config ilegível ou JSON inválido: {path}")
@@ -216,13 +221,19 @@ def load_config(path: Path) -> list[Pattern]:
     return patterns
 
 
-def load_allow(path: Path) -> dict[str, list[re.Pattern[str]]]:
+def load_allow(path: Path, missing_ok: bool = False) -> dict[str, list[re.Pattern[str]]]:
     """Exceções por categoria (`"allow"`): literal ou regex removido da linha antes do casamento.
 
     Só vale para a categoria indicada. Ex.: o DNS do Tailscale (100.100.100.100) não é
     dado pessoal, mas casa a regex de `ip-tailnet`. Valida o mesmo arquivo que `load_config`.
+    Sem config da pessoa (`missing_ok`), não há exceção: os embutidos rodam puros.
     """
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        if missing_ok:
+            return {}
+        raise ConfigError(f"config ausente: {path} (modelo em tools/pii-scan/config.example.json)")
     raw = data.get("allow", {}) if isinstance(data, dict) else {}
     if not isinstance(raw, dict):
         raise ConfigError("'allow' deve ser um objeto categoria -> lista")
@@ -374,7 +385,8 @@ def scan_paths(repo: Path, history: bool = True, allows: dict | None = None) -> 
         if any(rx.search(p) for rx in SOPS_PATH_RX):
             found.add(Finding("caminho", p, SOPS_CATEGORY))
         elif _is_image(p, allows):
-            found.add(Finding("caminho", p, IMAGE_CATEGORY))
+            # Imagem não é lida por regex: fica como aviso para revisão; `--strict` barra.
+            found.add(Finding("caminho", p, IMAGE_CATEGORY, aviso=True))
     if not history:
         return found
     res = subprocess.run(
@@ -393,7 +405,7 @@ def scan_paths(repo: Path, history: bool = True, allows: dict | None = None) -> 
         elif any(rx.search(line) for rx in SOPS_PATH_RX):
             found.add(Finding("caminho-hist", f"{sha}:{line}", SOPS_CATEGORY))
         elif _is_image(line, allows):
-            found.add(Finding("caminho-hist", f"{sha}:{line}", IMAGE_CATEGORY))
+            found.add(Finding("caminho-hist", f"{sha}:{line}", IMAGE_CATEGORY, aviso=True))
     return found
 
 
@@ -435,9 +447,10 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     cfg = args.config or Path(os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG)
+    missing_ok = args.config is None and not os.environ.get(ENV_CONFIG)
     try:
-        patterns = load_config(cfg) + sops_patterns()
-        allows = load_allow(cfg)
+        patterns = load_config(cfg, missing_ok=missing_ok) + sops_patterns()
+        allows = load_allow(cfg, missing_ok=missing_ok)
     except ConfigError as exc:
         print(f"pii-scan: {exc}", file=sys.stderr)
         return 2
@@ -457,6 +470,11 @@ def main(argv: list[str] | None = None) -> int:
             if not args.no_history:
                 findings |= scan_history(repo, patterns, allows)
                 findings |= scan_meta(repo, patterns, allows)
+            if args.strict:
+                findings = {
+                    dataclasses.replace(f, aviso=False) if f.category == IMAGE_CATEGORY else f
+                    for f in findings
+                }
         except RuntimeError as exc:
             print(f"pii-scan: {exc}", file=sys.stderr)
             return 2

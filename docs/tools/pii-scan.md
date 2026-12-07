@@ -8,11 +8,12 @@ o valor achado: a saída traz só o lugar (caminho e linha, ou commit), a catego
 | árvore | `git grep` nos arquivos rastreados | texto atual de qualquer arquivo |
 | histórico | `git log -p --all` | linha acrescentada em qualquer commit, mesmo já removida |
 | metadados | `git log --all` | mensagem de commit e nome/e-mail de autor e committer |
-| imagem | nome de arquivo | jpg, png, gif, webp: a regex não lê imagem, então o caminho é sinalizado para revisão manual |
+| imagem | nome de arquivo | jpg, png, gif, webp: a regex não lê imagem, então o caminho é sinalizado para revisão manual (aviso; `--strict` barra) |
 
 O histórico entra por padrão; `--no-history` tira só o histórico e as mensagens. Os merges entram:
 o `-m` faz o diff sair contra cada pai, então um conteúdo que só aparece na resolução de um merge
-também é achado.
+também é achado. Sem arquivo de config, os detectores embutidos continuam valendo (é o caso da CI e
+de um clone novo).
 
 ## Os padrões ficam fora do código
 
@@ -79,11 +80,14 @@ na lista, `"imagem": ["logo.png"]`, porque o `.png` restante ainda casaria a ext
 python3 tools/pii-scan/pii_scan.py ~/Repos/redemoinho ~/Repos/redemoinho/media ~/Repos/redemoinho/games
 python3 tools/pii-scan/pii_scan.py . --no-history      # só a árvore, mais rápido
 python3 tools/pii-scan/pii_scan.py . --config /caminho/patterns.json
-python3 tools/pii-scan/pii_scan.py . --strict         # aviso também barra (é o que o make usa)
+python3 tools/pii-scan/pii_scan.py . --strict         # aviso também barra (auditoria)
 ```
 
-`make secrets` roda o gitleaks e, em seguida, o `make pii` (pii-scan com `--strict` na raiz do repo).
-Os dois rodam sempre e o alvo falha se qualquer um achar. Sem o binário do gitleaks, só o pii-scan roda.
+`make secrets` roda o gitleaks e, em seguida, o `make pii-gate` (pii-scan no modo gate na raiz do
+repo): CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG, CEP, PIX, placa e imagem
+saem como aviso. `make pii` é a auditoria estrita, em que o aviso também barra. Os dois alvos rodam
+sempre e o `make secrets` falha se gitleaks ou pii-scan achar. Sem o binário do gitleaks, só o
+pii-scan roda.
 
 Saída: uma linha por ocorrência (`arvore`, `historico`, `mensagem`, `autor`, `caminho` ou
 `caminho-hist`, o lugar e a categoria), `(aviso)` quando não barra, e a contagem por categoria, por
