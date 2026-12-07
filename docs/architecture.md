@@ -9,7 +9,7 @@ fila única, na ordem recomendada, com o que ele precisa decidir, rodar e avalia
 diffs relevantes). Decisão, validação e acesso dele passam por essa fila, nunca solta no chat.
 
 Quem usa o Redemoinho aparece em três papéis: **Pessoa atendida** (usa sem entender
-os detalhes), **Arquiteto** (usa com IA ou muda à mão; é o dono das decisões) e
+os detalhes), **Arquiteto** (usa com IA ou muda à mão; é o idealizador das decisões) e
 **Consultor** (implanta com IA para outra pessoa). Este arquivo é o contrato do arquiteto, e a sessão
 fala com ele no tom do `MANIFESTO.md`: técnico, transparente, direto e orientador. Orientar é
 explicar o termo ou apontar o [glossário](glossario.md), sem tratar o arquiteto como leigo. O que o arquiteto pede é encaixado aqui antes de virar
@@ -38,7 +38,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    ação com efeito mostra, antes de aplicar, o que muda, o risco e como voltar (`--check`, reversor,
    ficha de risco). Ninguém é obrigado a nada, mas o risco é sempre apresentado. Decisão de segurança
    é tomada às claras e fica escrita no estado canônico em [`docs/decisions/data/*.jsonl`](decisions/readme.md): se não está escrita, não existe.
-4. **Cadeia de custódia.** `MANIFESTO.md` (do dono; ninguém mais edita) → estado canônico de decisões
+4. **Cadeia de custódia.** `MANIFESTO.md` (do idealizador; ninguém mais edita) → estado canônico de decisões
    (`docs/decisions/data/*.jsonl`) → este mapa, `README.md`, harness e `docs/` → código e testes.
    O JSONL é a fonte de decisão; estes documentos são projeções e guias operacionais. Se divergirem,
    prevalece o registro e corrigem-se as projeções e a implementação.
@@ -46,10 +46,10 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    Como o estado inteiro é público, o sistema precisa continuar seguro mesmo que todos conheçam
    como ele funciona; a arquitetura aberta serve para medir o risco contra o modelo de ameaça. A
    segurança depende de autenticação e autorização correta no acesso à informação, com chaves,
-   senhas e frases-senha fora do repo. O dono assume o risco de expor a definição da própria rede. Coação física
-   contra o dono não faz parte do modelo de ameaça. O mapa do que só o dono sabe ou tem, com a
+   senhas e frases-senha fora do repo. O idealizador assume o risco de expor a definição da própria rede. Coação física
+   contra o idealizador não faz parte do modelo de ameaça. O mapa do que só o idealizador sabe ou tem, com a
    recuperação de cada item, está no [`SECURITY.md`](../SECURITY.md) (seção "A proteção está na chave").
-6. **Tudo integrado e sabido.** O dono usa a tecnologia a partir desta pasta e precisa saber onde
+6. **Tudo integrado e sabido.** O idealizador usa a tecnologia a partir desta pasta e precisa saber onde
    estão os dados dele, onde está o login e o que ele precisa fazer. A seção abaixo responde isso.
 
 ## Onde fica cada coisa
@@ -79,10 +79,10 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | Serviços (legado em dissolução) | `services/`: [`docs/services/services.md`](services/services.md) | um stack por pasta, rodando na máquina declarada em `ansible/files/`; o stack vira role em `ansible/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `redemoinho-cli` (a CLI `redemoinho`), `redemoinho-vm` (`redemoinho vm`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Ansible | `ansible/`: [`docs/ansible/ansible.md`](ansible/ansible.md) | playbooks, roles genéricos de deploy (cada um opt-in), `preflight` que falha sem a lista de features e `files/`/`scripts/` com a config e os scripts das máquinas; sem dado de máquina | embutir dado pessoal; rodar sem opt-in declarado na instância; conectar em máquina fora do comando da pessoa |
-| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `dev.txt`, `python.txt`, `android.txt`, `secrets.txt`, `cad.txt`) para testes/CI, Python, APK, cofre e 3D; cada pacote com a finalidade no comentário de cima, e só o que o dono aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do dono |
+| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `dev.txt`, `python.txt`, `android.txt`, `secrets.txt`, `cad.txt`) para testes/CI, Python, APK, cofre e 3D; cada pacote com a finalidade no comentário de cima, e só o que o idealizador aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do idealizador |
 | Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
 | Oficina | `docs/workshop/` (só documentação, sem pasta de topo): [`docs/workshop/workshop.md`](workshop/workshop.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
-| Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md` e `docs/architecture.md` | a visão do dono (o `MANIFESTO.md`, que só ele edita), resumo do projeto, segurança e arquitetura derivada | virar histórico ou diário |
+| Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md` e `docs/architecture.md` | a visão do idealizador (o `MANIFESTO.md`, que só ele edita), resumo do projeto, segurança e arquitetura derivada | virar histórico ou diário |
 
 Cada camada de código tem a documentação humana citada na tabela; `deps/` é um conjunto de arquivos
 por ecossistema e a automação e os documentos vivem na raiz. `services/` é legado em dissolução: o
@@ -133,7 +133,7 @@ Nomenclatura canônica de gente, equipamento e servidor, usada por `ansible/`, `
 
 | dimensão | papéis | definição |
 |---|---|---|
-| gente (acesso) | `admin` | dono do Redemoinho: controle total do ambiente e das decisões |
+| gente (acesso) | `admin` | idealizador do Redemoinho: controle total do ambiente e das decisões |
 | gente (acesso) | `guest` (visitante) | pessoa na rede com acesso restrito ao ambiente; uma credencial única (usuário + senha) |
 | equipamento | `desktop` | estação principal |
 | equipamento | `mobile` | celular (o A17 hoje) |
@@ -231,7 +231,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 - O que é útil mas não é a definição da rede (mídia, jogos e afins) mora num repo só,
   `redemoinho-extras`, com o clone de trabalho em `extras/`, repo aninhado fora do git do público
   (não é submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em
-  histórico, é irreversível e depende do dono.
+  histórico, é irreversível e depende do idealizador.
 - Freios: `HouseValues` (valor de `instance/redemoinho.conf` escrito em arquivo público),
   `VersionedSecrets` (arquivo de segredo versionado), o `gitleaks` no pre-commit e na CI, e o
   `tools/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
@@ -301,7 +301,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 | `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 | o que cada pasta XDG da home (`~/Documents` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | a regra do `~/Documents/Biblioteca` é uma recomendação; o resto da home segue em aberto | a pessoa decide; até lá a sessão não grava nada na home |
-| os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do dono, em aberto na fila do [`docs/decisions/readme.md`](decisions/readme.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o dono decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do dono |
+| os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do idealizador, em aberto na fila do [`docs/decisions/readme.md`](decisions/readme.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o idealizador decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do idealizador |
 | comentários de código em pt-BR (cerca de 141 arquivos) e textos da CLI ainda fixos no código | a regra mudou para comentário em inglês e texto exibido pelo i18n; reescrever tudo de uma vez seria fatia grande demais | retrofit ao tocar cada arquivo (comentário para inglês, texto para o i18n); a linha sai quando a lista zerar |
 | lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
 
