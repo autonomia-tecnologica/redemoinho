@@ -85,6 +85,7 @@ services:
     description: Filmes e séries
     port: 8096
     exposure: guest
+    auth_strip_headers: [Authorization]
     remote_user_map:
       header: Remote-Groups
       admin_group: admins

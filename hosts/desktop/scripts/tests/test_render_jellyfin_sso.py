@@ -66,6 +66,7 @@ def test_real_nas_caddy_jellyfin_has_forward_auth_and_remote_headers():
     assert "forward_auth 192.0.2.6:9091" in block
     assert "uri /api/authz/forward-auth" in block
     assert "copy_headers Remote-User Remote-Groups Remote-Name Remote-Email" in block
+    assert "header_up -Authorization" in block
     assert "@jellyfin_admin" in block
     assert "header Remote-Groups *admins*" in block
     assert "handle @jellyfin_admin" in block
