@@ -1,13 +1,16 @@
-"""`redemoinho decisions review`: the person's review of the canonical decisions.
+"""`redemoinho decisions review` and `redemoinho decisions digest`.
 
-With a terminal it opens the screen (`decisions_tui.py`, Textual, loaded only then); in a pipe or
-with `--plain` it prints the same state as text. Approving or rejecting writes an append-only review
-in `docs/decisions/reviews.jsonl`; the canonical JSONL is never edited here.
+Review: with a terminal it opens the screen (`decisions_tui.py`, Textual, loaded only then); in a
+pipe or with `--plain` it prints the same state as text. Approving or rejecting writes an append-only
+review in `docs/decisions/reviews.jsonl`; the screen can edit one field of the canonical JSONL after
+the whole state validates, and this command line never edits it.
 
     redemoinho decisions review [--plain] [--all | --pending | --approved | --rejected]
                                 [--topic TOPICO] [--file ARQUIVO]
+    redemoinho decisions digest
 
-Every word the person reads comes from i18n.
+Digest: prints the compact HARNESS.md generated from the decided harness scope; the installer uses
+the same renderer. Every word the person reads comes from i18n.
 """
 import sys
 
@@ -70,10 +73,28 @@ def _start_file(decisions, file_name):
     return None
 
 
+def _digest(data_dir):
+    try:
+        decisions = core.load_decisions(data_dir)
+    except core.ReviewError as refused:
+        print(t(refused.key, **refused.values), file=sys.stderr)
+        return 1
+    try:
+        print(core.render_harness(decisions), end="")
+    except core.ReviewError as refused:
+        print(t(refused.key, **refused.values), file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(rest, interactive=None, data_dir=None, reviews_path=None):
     args = list(rest)
     if args[:1] in (["-h"], ["--help"]):
         return _usage(0)
+    if args[:1] == ["digest"]:
+        if len(args) != 1:
+            return _usage()
+        return _digest(data_dir)
     if not args or args[0] != "review":
         return _usage()
     args = args[1:]

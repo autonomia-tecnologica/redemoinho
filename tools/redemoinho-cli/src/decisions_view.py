@@ -135,16 +135,16 @@ def plain(decisions, filter_name="pending"):
         rows = core.grouped_rows(group, filter_name)
         if not rows:
             continue
-        todo = core.subtree_todo(group)
+        pending = core.subtree_pending(group)
         shown = [decision for decision in group if core.matches(decision, filter_name)]
         out.append(f"{file_name}: {document_line(shown)}")
         for decision, depth, in_filter in rows:
             line = t("decisions.plain.item", id=decision.id,
                      verdict=verdict_word(decision.verdict), kind=kind_word(decision.kind),
                      topic=decision.topic, text=_short(decision.text))
-            if todo.get(decision.id):
+            if pending.get(decision.id):
                 line += " · " + t("decisions.decisions.pending_below",
-                                  count=todo.get(decision.id))
+                                  count=pending.get(decision.id))
             if not in_filter:
                 line += " · " + t("decisions.decisions.context")
             out.append("  " * depth + line)

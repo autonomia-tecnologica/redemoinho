@@ -215,8 +215,9 @@ class CliTests(unittest.TestCase):
         self.assertIn(t("config.harness.applied", path=str(self.harness)), applied.stdout)
         doctor = self.run_doctor()
         self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
-        lean = ROOT.parent.parent / "docs" / "harness" / "HARNESS.md"
-        self.assertEqual((self.harness / "HARNESS.md").read_bytes(), lean.read_bytes())
+        generated = installer.generated_harness()
+        self.assertEqual((self.harness / "HARNESS.md").read_text(encoding="utf-8"), generated)
+        self.assertLessEqual(len(generated.encode("utf-8")), 25_000)
         security = self.harness.parent / "security"
         for name in ("gate.py", "settings.json", "paths.py"):
             self.assertTrue((security / name).is_file(), f"missing security file: {name}")

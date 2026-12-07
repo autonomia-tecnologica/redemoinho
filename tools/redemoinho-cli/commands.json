@@ -49,7 +49,8 @@
       "description": "Revisa as decisões canônicas: aprovar ou reprovar com nota, na mesma tela do backlog",
       "builtin": true,
       "subcommands": {
-        "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)"
+        "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)",
+        "digest": "imprime o HARNESS.md gerado do escopo de harness do JSONL"
       }
     },
     "deploy": {

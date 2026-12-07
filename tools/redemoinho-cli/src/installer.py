@@ -27,6 +27,7 @@ from pathlib import Path
 
 import colors
 import completion
+import decisions
 import yaml_min
 import paths
 import lib
@@ -110,7 +111,9 @@ def find_bash():
 
 BASH = find_bash()
 SOURCE_FILE = "source.json"
-LEAN_HARNESS = next((folder / "HARNESS.md" for folder in (ROOT.parent.parent / "docs" / "harness", ROOT / "harness") if (folder / "HARNESS.md").is_file()), ROOT / "harness" / "HARNESS.md")
+# The old manual harness text stays in the source tree only because canonical records cite it;
+# the installer never copies it: HARNESS.md is generated from the JSONL state.
+HISTORICAL_HARNESS = "harness.md"
 # Installed next to the harness text: the gate and the helpers it imports, from this repository.
 POLICY_SOURCES = (
     ("security", "gate.py", "gate.py"),
@@ -248,6 +251,18 @@ def harness_source():
             if (path / "enforced.yaml").is_file():
                 return path
     return None
+
+
+def generated_harness():
+    """The HARNESS.md text generated from this checkout's canonical JSONL harness scope.
+
+    The manual file stopped being a source: the digest comes from `docs/decisions/data/` through
+    the same loader and validator the review screen uses. An invalid state raises OSError, so
+    nothing is installed over the previous copy."""
+    try:
+        return decisions.harness_digest()
+    except decisions.ReviewError as error:
+        raise OSError(t(error.key, **error.values)) from error
 
 
 def display(path):
@@ -818,16 +833,11 @@ class Assistant:
         self.ui.line(t("installer.harness.source", path=display(source)))
         files = harness_files(source) + [f"security/{name}" for name in security_files(source)]
         self.ui.line(t("installer.harness.files", files=", ".join(files)))
-        lean = LEAN_HARNESS
-        entry = lean if lean.is_file() else source / "HARNESS.md"
-        if not entry.is_file():
-            entry = source / "CLAUDE.md"
-        if entry.is_file():
-            text = entry.read_text(encoding="utf-8", errors="replace")
-            lines = text.splitlines()
-            if len(lines) > 60:
-                text = "\n".join(lines[:60]) + "\n…"
-            self.ui.line(t("installer.harness.content", file=entry.name, text=text))
+        text = generated_harness()
+        lines = text.splitlines()
+        if len(lines) > 60:
+            text = "\n".join(lines[:60]) + "\n…"
+        self.ui.line(t("installer.harness.content", file="HARNESS.md", text=text))
         self.ui.confirm("installer.harness.confirm_want")
         self.ui.confirm("installer.harness.confirm_agree")
         target = layout_root() / "harness"
@@ -1032,22 +1042,37 @@ def git_commit(path):
     return (result.stdout.strip() or None) if result.returncode == 0 else None
 
 
-def source_record(source, target):
-    """The lateral source.json: canonical source, its commit and both HARNESS.md hashes."""
+def text_sha256(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def source_record(source, target, source_harness_text=None):
+    """The lateral source.json: canonical source, its commit and both HARNESS.md hashes.
+
+    The installed HARNESS.md is generated from the JSONL state, so its hash is the record of the
+    current harness scope at install time. A legacy source file, when present, is still hashed so an
+    old copy can be compared; the generated text wins as the canonical reference."""
+    source_harness = Path(source) / "HARNESS.md"
+    if source_harness_text is not None:
+        source_hash = text_sha256(source_harness_text)
+    else:
+        source_hash = sha256_file(source_harness)
     return {
         "source": str(Path(source).resolve()),
         "commit": git_commit(source),
-        "source_sha256": sha256_file(Path(source) / "HARNESS.md"),
+        "source_sha256": source_hash,
         "installed_sha256": sha256_file(Path(target) / "HARNESS.md"),
+        "generated": source_harness_text is not None,
     }
 
 
 def harness_files(source):
-    """Text files of the canonical harness: only rule and declaration, never the mechanism."""
+    """Files of the installed harness text: HARNESS.md is generated, the rest comes from the source."""
     source = Path(source)
-    names = [name for name in ("HARNESS.md", "CLAUDE.md", "enforced.yaml", "ORIGEM.md", "session.example.json")
-             if (source / name).is_file()]
-    rules = source / "regras"
+    names = ["HARNESS.md"] + [name for name in
+                              ("CLAUDE.md", "enforced.yaml", "ORIGEM.md", "session.example.json")
+                              if (source / name).is_file()]
+    rules = source / "rules"
     if rules.is_dir():
         names.extend(f"rules/{path.name}" for path in sorted(rules.glob("*.md"))
                      if path.is_file())
@@ -1336,21 +1361,21 @@ def apply_shim(on_write=None):
 
 
 def copy_harness(source, target):
-    """Replace `target` with a copy of the canonical harness `source`, as the install does: the text
-    (`HARNESS.md`, `enforced.yaml`, `rules/`, `source.json`) in `target`, and the mechanism (gate,
-    policy files and the rendered `settings.json`) in `target.parent/"security"`. Returns the render
-    error text when settings.json could not be rendered, else None. Raises OSError when the copy
-    itself fails. Shared with `redemoinho harness update`, which refreshes the installed copy."""
+    """Replace `target` with the canonical harness: the source files (`enforced.yaml`, `rules/`)
+    plus the HARNESS.md generated from the JSONL state, and the mechanism (gate, policy files and the
+    rendered `settings.json`) in `target.parent/"security"`. Returns the render error text when
+    settings.json could not be rendered, else None. Raises OSError when the state is invalid or the
+    copy itself fails. Shared with `redemoinho harness update`, which refreshes the installed copy."""
     source, target = Path(source), Path(target)
     security = target.parent / "security"
-    lean = LEAN_HARNESS
+    harness_text = generated_harness()
     remove_path(target)
     shutil.copytree(source, target, symlinks=True)
-    if lean.is_file():
-        shutil.copy2(lean, target / "HARNESS.md")
+    remove_path(target / HISTORICAL_HARNESS)
+    (target / "HARNESS.md").write_text(harness_text, encoding="utf-8")
     remove_path(security)
     install_policy_files(security)
-    return _render_and_record(source, target, security)
+    return _render_and_record(source, target, security, harness_text)
 
 
 # The overlay's own record: the files it installed in the copy (relative paths). Lives in state/
@@ -1389,15 +1414,15 @@ def write_overlay_record(names):
     os.replace(tmp, path)
 
 
-def _overlay_names(source, lean):
-    """Relative paths (posix) the overlay writes: every file of `source` except source.json, and HARNESS.md
-    when the lean HARNESS.md exists (it replaces the source's one)."""
+def _overlay_names(source):
+    """Relative paths (posix) the overlay writes: every file of `source` except source.json, plus
+    HARNESS.md (generated from the state and written over the source's one, if any)."""
     names = set()
     for path in source.rglob("*"):
-        if path.is_file() and path.name != SOURCE_FILE:
-            names.add(path.relative_to(source).as_posix())
-    if lean.is_file():
-        names.add("HARNESS.md")
+        relative = path.relative_to(source).as_posix()
+        if path.is_file() and path.name != SOURCE_FILE and relative != HISTORICAL_HARNESS:
+            names.add(relative)
+    names.add("HARNESS.md")
     return sorted(names)
 
 
@@ -1418,10 +1443,10 @@ def overlay_harness(source, target):
     Returns the render error text or None. Raises OSError when a copy, a removal or the record fails."""
     source, target = Path(source), Path(target)
     security = target.parent / "security"
-    lean = LEAN_HARNESS
     if not source.is_dir():
         raise OSError(f"fonte do harness ausente: {source}")
-    written = _overlay_names(source, lean)
+    harness_text = generated_harness()
+    written = _overlay_names(source)
     if not written:
         raise OSError(f"fonte do harness sem arquivos: {source}")
     previous = read_overlay_record()
@@ -1429,14 +1454,16 @@ def overlay_harness(source, target):
     write_overlay_record(previous | set(written))
     target.mkdir(parents=True, exist_ok=True)
     for name in written:
-        origin = lean if name == "HARNESS.md" and lean.is_file() else source / name
-        _write_over(origin, target / name)
+        if name == "HARNESS.md":
+            _write_text_over(harness_text, target / name)
+        else:
+            _write_over(source / name, target / name)
     for name in stale:
         path = target / name
         if path.is_file() or path.is_symlink():
             path.unlink()
     install_policy_files(security)
-    warning = _render_and_record(source, target, security)
+    warning = _render_and_record(source, target, security, harness_text)
     write_overlay_record(set(written))
     return warning
 
@@ -1448,7 +1475,14 @@ def _write_over(source, destination):
     shutil.copy2(source, destination)
 
 
-def _render_and_record(source, target, security):
+def _write_text_over(text, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        os.chmod(destination, 0o644)   # HARNESS.md is installed read-only
+    destination.write_text(text, encoding="utf-8")
+
+
+def _render_and_record(source, target, security, harness_text=None):
     """Renders settings.json from the installed harness, writes its source.json and locks HARNESS.md."""
     rendered = subprocess.run(
         [sys.executable, str(security / "gate.py"), "render",
@@ -1458,7 +1492,8 @@ def _render_and_record(source, target, security):
     if rendered.returncode != 0:
         warning = (rendered.stderr or "").strip() or str(rendered.returncode)
     (target / SOURCE_FILE).write_text(
-        json.dumps(source_record(source, target), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        json.dumps(source_record(source, target, harness_text), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
     if (target / "HARNESS.md").is_file():
         os.chmod(target / "HARNESS.md", 0o444)
     return warning

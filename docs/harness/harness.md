@@ -1,4 +1,4 @@
-# HARNESS.md
+# HARNESS.md (histórico; o instalado é gerado do JSONL)
 
 Regras operacionais para a LLM, só com tópicos: o texto é enxuto de propósito para gastar menos token
 em toda sessão. Descrição e histórico em `rules/`; bloqueios em `enforced.yaml`. Caminho em crase é relativo à pasta do harness.
