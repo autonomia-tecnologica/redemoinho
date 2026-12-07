@@ -89,7 +89,7 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
   do público por conta própria, e o que sai do público também considera o remoto.
 - Mudança no público considera o local e o remoto juntos: a sessão prepara os dois (GitHub e NAS,
   quando houver) para não divergir, e o push é da pessoa.
-- O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
+- O que é útil mas não é a definição da rede (mídia, jogos e afins) mora num repo só,
   `redemoinho-extras`, com o clone de trabalho em `extras/`, fora do git do público (repo aninhado,
   não submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em histórico
   e depende do dono.
