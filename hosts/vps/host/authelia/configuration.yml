@@ -109,13 +109,14 @@ access_control:
         - 'group:guest'
       policy: one_factor
     # Streaming (streaming., exposure guest, login authelia): um fator, para admins e guests. O guest
-    # segue no acesso anônimo/`visitante` do Streaming; o admin usa o SSO do plugin Remote Auth
-    # (/sso/RemoteAuth/Login) e cai na conta `Fulano`, sem senha do Streaming. Fora da two_factor.
+    # cai no usuário `visitante` do Streaming; o admin cai em `rafael`, os dois pelo header confiável
+    # que o Caddy monta. `vpn` é o grupo real dos amigos no Authelia. Fora da two_factor.
     - domain:
         - 'streaming.{{ env "VPN_DOMAIN" }}'
       subject:
         - 'group:admins'
         - 'group:guest'
+        - 'group:vpn'
       policy: one_factor
     # Curinga: tudo o que não casou acima é admin com 2FA (deve ficar por último).
     - domain:

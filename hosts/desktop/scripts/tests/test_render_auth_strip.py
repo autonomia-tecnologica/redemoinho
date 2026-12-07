@@ -112,7 +112,7 @@ def test_real_catalog_strips_only_metrics(tmp_path):
     metrics_site = _site(text, "metrics")
     assert "\t\t\theader_up -Authorization\n" in metrics_site
     for svc in data["services"]:
-        if svc["name"] == "metrics" or svc["exposure"] == "local":
+        if svc["name"] in ("metrics", "streaming") or svc["exposure"] == "local":
             continue
         if svc["node"] != "nas":
             continue
