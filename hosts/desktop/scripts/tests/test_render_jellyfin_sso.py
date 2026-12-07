@@ -63,6 +63,10 @@ def test_real_nas_caddy_jellyfin_has_forward_auth_and_remote_headers():
     block = _nas_block()
     assert "bind 192.0.2.5" in block
     assert "route {" in block
+    assert "@jellyfin_public" in block
+    assert "path /System/Info/Public /QuickConnect/Enabled /Branding/Configuration /Users/Public" in block
+    assert "handle @jellyfin_public" in block
+    assert block.index("handle @jellyfin_public") < block.index("forward_auth")
     assert "forward_auth 192.0.2.6:9091" in block
     assert "uri /api/authz/forward-auth" in block
     assert "copy_headers Remote-User Remote-Groups Remote-Name Remote-Email" in block
