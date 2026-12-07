@@ -42,7 +42,7 @@ fica a mecânica que precisa de contexto.
 ## Prioridade
 
 - Campo `Prioridade: P0|P1|P2|P3`; item sem o campo, ou com valor inválido, vale `P2`.
-- Quatro pilares, prioridade permanente do dono, nessa ordem: 1) segurança, 2) arquitetura,
+- Quatro pilares, prioridade permanente do idealizador, nessa ordem: 1) segurança, 2) arquitetura,
   3) harness, 4) documentação. O resto vem depois, sempre.
 - `P0`: o objetivo do item é um dos quatro pilares (inclusive risco de dado, que é segurança); tocar um pilar de passagem não basta. `P1`:
   próximo passo do plano ou bloqueia o objetivo atual, fora dos pilares. `P2`: melhoria ou dívida sem

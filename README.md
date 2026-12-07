@@ -43,7 +43,7 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
 
 ## Documentos de base
 
-- `MANIFESTO.md`: a visão do dono, de onde o resto deriva; só ele edita. Em dúvida sobre o porquê
+- `MANIFESTO.md`: a visão do idealizador, de onde o resto deriva; só ele edita. Em dúvida sobre o porquê
   de uma regra, ele é a referência.
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
@@ -92,7 +92,7 @@ Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descr
 - O que é útil mas não é a definição da rede (mídia, jogos e afins) mora num repo só,
   `redemoinho-extras`, com o clone de trabalho em `extras/`, fora do git do público (repo aninhado,
   não submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em histórico
-  e depende do dono.
+  e depende do idealizador.
 - Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`) é o caminho principal, e
   `redemoinho deploy <host> --check` mostra o que muda antes de aplicar. `ansible/scripts/nas/deploy.py`,
   `ansible/scripts/vps/deploy.sh` e os `deploy_runner.py` são legado até uma fatia própria apagá-los.

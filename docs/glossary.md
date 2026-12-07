@@ -136,7 +136,7 @@ Aprofundar: [`../ARCH.md`](../ARCH.md), [`architecture.md`](architecture.md) e
 
 ### Arquiteto
 
-A pessoa que usa e é dona do Redemoinho. Decide segurança e arquitetura, sempre, e diz em cada assunto
+A pessoa que usa e é idealizadora do Redemoinho. Decide segurança e arquitetura, sempre, e diz em cada assunto
 quanto de abstração aceita deixar para a IA; a IA responde pelo código (implementa, testa, pesquisa e
 propõe) e o arquiteto decide se usa. Decisões, comandos e diffs chegam a ele pela fila do
 `redemoinho backlog`.
@@ -238,8 +238,8 @@ Aprofundar: [`ansible/ansible.md`](ansible/ansible.md).
 
 ### MANIFESTO.md
 
-O texto do dono na raiz do repo, a pedra fundamental de onde derivam o `ARCH.md`, o `README.md` e o
-resto da documentação. Só o dono edita; o repo o cita em texto, sem link. Em dúvida sobre o porquê de
+O texto do idealizador na raiz do repo, a pedra fundamental de onde derivam o `ARCH.md`, o `README.md` e o
+resto da documentação. Só o idealizador edita; o repo o cita em texto, sem link. Em dúvida sobre o porquê de
 uma regra, ele é a referência.
 
 Aprofundar: [`architecture.md`](architecture.md), seção "Princípio" (cadeia de custódia).
@@ -259,7 +259,7 @@ Aprofundar: [`harness/rules/sessoes.md`](harness/rules/sessoes.md).
 
 O sistema continua seguro mesmo que todos saibam como ele funciona, desde que ninguém tenha a chave.
 Como a definição da rede é pública, inclusive o código administrativo, a proteção do Redemoinho está
-nas chaves, senhas e frases-senha que só o dono sabe ou tem, fora do repo. Coação física contra o dono
+nas chaves, senhas e frases-senha que só o idealizador sabe ou tem, fora do repo. Coação física contra o idealizador
 fica fora do modelo de ameaça.
 
 Aprofundar: [`../SECURITY.md`](../SECURITY.md), seção "A proteção está na chave".
@@ -275,7 +275,7 @@ Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
 O `redemoinho-extras`: um repo só para o que é útil mas não é a definição da rede (mídia, jogos, o app
 de escrita Lauda e afins). O clone de trabalho fica em `extras/`, dentro do checkout e fora do git do
-repo público. Os clones antigos `media/` e `games/` ficam até a migração, que depende do dono.
+repo público. Os clones antigos `media/` e `games/` ficam até a migração, que depende do idealizador.
 
 Aprofundar: [`architecture.md`](architecture.md), seção "Instância e público".
 
@@ -290,7 +290,7 @@ Aprofundar: [`harness/rules/sessoes.md`](harness/rules/sessoes.md).
 ### Repo público
 
 Versão do repositório que vai ao GitHub. É o estado da rede: recebe toda a definição, inclusive o
-código administrativo com `sudo`, e nunca o dado do dono (dado pessoal, chave, senha e os valores da
+código administrativo com `sudo`, e nunca o dado individual (dado pessoal, chave, senha e os valores da
 casa, que ficam na instância). O push é da pessoa, e o histórico local nunca é enviado para ele.
 
 Aprofundar: [`../README.md`](../README.md), seção "Git, remote e deploy".

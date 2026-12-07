@@ -29,7 +29,7 @@ não estiver claro; não leia a pasta.
 
 ## Termos
 
-- **Arquiteto**: a pessoa dona do ambiente. Decide segurança e arquitetura, sempre, e diz em cada
+- **Arquiteto**: a pessoa idealizadora do ambiente. Decide segurança e arquitetura, sempre, e diz em cada
   assunto quanto de abstração aceita deixar para a IA; a IA responde pelo código e propõe, e ela
   decide se usa (`MANIFESTO.md`, itens 4 e 5).
 - **Ambiente de trabalho**: o conjunto que a pessoa usa: repositórios, pastas livres, o workspace, o
