@@ -179,8 +179,11 @@ class DecisionScreen(Screen):
         ]
         order = [item for item, _depth, _shown in core.grouped_rows(same_file, "all")]
         group = [item for item in order if item.topic == decision.topic]
-        position = t("decisions.field.position", index=group.index(decision) + 1,
-                     total=len(group))
+        position = (t("decisions.field.position", index=group.index(decision) + 1,
+                      total=len(group))
+                    + " · "
+                    + t("decisions.header.percent",
+                        percent=view.percentage(core.counts(same_file))))
         path = " › ".join(node.id for node in core.ancestors(decision, by_id))
         if path:
             parts.append(("\n" + t("decisions.field.path", path=path) + " · " + position,

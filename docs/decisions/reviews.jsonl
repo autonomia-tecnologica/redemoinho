@@ -98,3 +98,24 @@
 {"decision": "arch-052", "fingerprint": "d631b9e610bf37fda89e9da08e26aa6df8b5f107405be7ae67cb81f9dd1c2f48", "note": null, "verdict": "approved"}
 {"decision": "arch-053", "fingerprint": "bf22a824814b1e0d1ababf5a95c036879a5cd19471b286bd8c27d530094fea60", "note": null, "verdict": "approved"}
 {"decision": "arch-164", "fingerprint": "bdad4ab6fb56e1c3334a05abd093fc8a6440ea7189f7b5fd33cc679ca26094d7", "note": null, "verdict": "approved"}
+{"decision": "arch-054", "fingerprint": "f5d8fabde5377196d69640c18741254cfc537f52b7a3c1c835d2f0b8c8725cbb", "note": "Não faz sentido. Isso é mais um item genérico de que ações destrutivas devem ser confirmadas, apenas.", "verdict": "rejected"}
+{"decision": "arch-056", "fingerprint": "f1da1c73cafc83175c9b81472fc48641b11683eafa78689dcc9e2adddb95fd17", "note": null, "verdict": "approved"}
+{"decision": "arch-177", "fingerprint": "c890e48c49341ffbcb95b7d160d4f5794e48e5f1a2fad971752a2eede51b2be7", "note": "Desnecessário se o que já existe é claro", "verdict": "rejected"}
+{"decision": "arch-059", "fingerprint": "26f5bcb8bb4c5167ce53879e3871e174ee8bab370eb6297c315b7435febaaa61", "note": null, "verdict": "approved"}
+{"decision": "arch-059", "fingerprint": "26f5bcb8bb4c5167ce53879e3871e174ee8bab370eb6297c315b7435febaaa61", "note": "Desnecessário, é só ter um item genérico dizendo que o que é exibido para o usuário precisa estar na linguagem escolhida no i18n", "verdict": "rejected"}
+{"decision": "arch-197", "fingerprint": "380121dbe98d4e53d17f045bad0fa847743487ed4c0c92d763f80a6a7b8fbd1b", "note": "Se for pra falar de cli apenas, pode manter. o resto é redundate", "verdict": "rejected"}
+{"decision": "arch-061", "fingerprint": "81bfb9f20636a9ff9794d255c7909a34afd203c09d3f3aa0885d1ae290eed4d8", "note": null, "verdict": "approved"}
+{"decision": "arch-062", "fingerprint": "6fc7bede2f02aacec477e9eaacb523770c774d8ac785633a90f57a8796cf6e22", "note": "Nem sei que é isso, gambiarra arranca", "verdict": "rejected"}
+{"decision": "arch-063", "fingerprint": "f44993937316773d458af0477ab55946b5498ee73fabb2e082b1f82d01cfb43b", "note": "Tem certeza que não tem um item apenas que fala de backlog.jsonl?", "verdict": "rejected"}
+{"decision": "arch-176", "fingerprint": "bc7d4ab208f94acadf5307e70f3da55b35069aaf4ba2a863e3d325334c80e327", "note": null, "verdict": "approved"}
+{"decision": "arch-064", "fingerprint": "e233291583d270d5c06f8802216d49f5734289385f857b1e34314b470c984913", "note": null, "verdict": "approved"}
+{"decision": "arch-065", "fingerprint": "d3bf74a3beb7a5b7520a65eb043fd1108061af6b4ce4de11363256035721b36c", "note": null, "verdict": "approved"}
+{"decision": "arch-093", "fingerprint": "5532762e6dd4688768e826e50d387d11b1ad57c3cb52509fd0cf968c68580ba5", "note": null, "verdict": "approved"}
+{"decision": "arch-067", "fingerprint": "4c8c18c898f8ce24f4b3ed4a8fb93455aa9a760b07245fe5eea2942709b85be6", "note": null, "verdict": "approved"}
+{"decision": "arch-068", "fingerprint": "49042753fd580b374133f393e9a85924ab6495569fbe3002dc614255602e2224", "note": null, "verdict": "approved"}
+{"decision": "arch-070", "fingerprint": "6efcd93da27ca3fc928a3a7c1b3a56d3a0276f32b8f7c7f08217aa35429052bb", "note": null, "verdict": "approved"}
+{"decision": "arch-078", "fingerprint": "df1bcb824b7c02a3917abe11f9b3a7fb4b52291f104fe694ee0ff96a29fef025", "note": null, "verdict": "approved"}
+{"decision": "arch-074", "fingerprint": "e18c57aab8bf357f78a4c5a6d1f971acc1ffa8c90e31b2990d12b5d6e1543ac1", "note": "Não sei o que significa isso. pra mim lógica de lint e avaliacao é geral e não precisa de tanta explicacao assim", "verdict": "rejected"}
+{"decision": "arch-075", "fingerprint": "8e1ab3e7fde7b93bec3cead0b635c87360f4e1dcfe3bbd2fcc0b3044115de9e9", "note": "mt especifico para precisar registrar como decisao", "verdict": "rejected"}
+{"decision": "arch-076", "fingerprint": "1de99a63d88a8069fc74fa4a377571d2db35703e3fda07bb4941460d29574f7c", "note": "se o backlog nao eh commitado esse item nao faz sentdio, soh precisa dizer que tem que ser removido", "verdict": "rejected"}
+{"decision": "arch-077", "fingerprint": "374f47162cbbded76619e44eaace18df69152011f997729d59d7776f6bd4abd1", "note": null, "verdict": "approved"}
