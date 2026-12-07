@@ -165,6 +165,15 @@ class TreeTest(StateFixture):
         self.assertTrue(child_title.startswith("  · arq-002"))
         self.assertIn(t("decisions.decisions.pending_below", count=1), parent_detail)
 
+    def test_extra_ids_keep_a_filtered_out_node_in_the_tree(self):
+        self.write([record("arq-001", text="Aprovada."), record("arq-002", text="Pendente.")])
+        found = self.load()
+        core.record_review(self.reviews, found[0], core.APPROVED)
+        found[0].review = core.load_reviews(self.reviews)["arq-001"]
+        rows = core.tree_rows(found, "pending", extra_ids={"arq-001"})
+        self.assertEqual([(item.id, shown) for item, _depth, shown in rows],
+                         [("arq-001", False), ("arq-002", True)])
+
     def test_roots_are_counted_in_the_header_and_labelled_in_the_row(self):
         self.write([record("arq-001"), record("arq-002", parent="arq-001"), record("arq-003")])
         found = self.load()
@@ -327,7 +336,7 @@ class ScreenTest(StateFixture):
 
         self.drive(body)
 
-    def test_arrows_follow_the_pending_queue_after_a_review(self):
+    def test_arrows_follow_the_full_tree_after_a_review(self):
         self.write([record("arq-001", text="Primeira."), record("arq-002", text="Segunda.")])
 
         async def body(app, pilot):
@@ -340,6 +349,31 @@ class ScreenTest(StateFixture):
             await pilot.press("right")
             await pilot.pause(0.2)
             self.assertEqual(detail.decision_id, "arq-002")
+            await pilot.press("left")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-001")  # a árvore inteira continua no caminho
+
+        self.drive(body)
+
+    def test_the_walk_reaches_a_node_the_filter_hides_and_the_list_follows(self):
+        self.write([record("arq-001", text="Aprovada."), record("arq-002", text="Pendente.")])
+        core.record_review(self.reviews, self.load()[0], core.APPROVED)
+
+        async def body(app, pilot):
+            screen = app.screen
+            self.assertEqual([item.id for item in screen.entries], ["arq-002"])
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            detail = app.screen
+            self.assertEqual(detail.decision_id, "arq-002")
+            await pilot.press("left")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-001")
+            await pilot.press("escape")
+            await pilot.pause(0.2)
+            box = app.screen.query_one("#decisions")
+            self.assertIn("arq-001", [item.id for item in app.screen.entries])
+            self.assertEqual(app.screen.entries[box.index].id, "arq-001")
 
         self.drive(body)
 
