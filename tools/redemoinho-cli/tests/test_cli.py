@@ -137,8 +137,8 @@ class CompletionTest(unittest.TestCase):
     def setUp(self):
         self.commands = completion.load()
 
-    def run_completion(self, shell):
-        return subprocess.run([sys.executable, str(REDEMOINHO), "completion", shell],
+    def run_completion(self, shell, *extra):
+        return subprocess.run([sys.executable, str(REDEMOINHO), "completion", shell, *extra],
                               capture_output=True, text=True, check=False, timeout=60)
 
     def test_every_command_and_subcommand_is_in_every_shell(self):
@@ -178,6 +178,34 @@ class CompletionTest(unittest.TestCase):
         script = self.run_completion("fish").stdout
         check = subprocess.run([fish, "--no-execute"], input=script, capture_output=True, text=True)
         self.assertEqual(check.returncode, 0, check.stderr)
+
+    def test_body_defines_the_generated_function_without_registering_it(self):
+        for shell, registration in (("bash", "complete -F"), ("zsh", "compdef ")):
+            result = self.run_completion(shell, "--body")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(completion.GENERATED, result.stdout)
+            self.assertNotIn(registration, result.stdout)
+
+    def test_body_is_valid_in_its_shell(self):
+        for shell, command in (("bash", ["bash", "-n"]), ("zsh", ["zsh", "-n"])):
+            tool = shutil.which(command[0])
+            if not tool:
+                continue
+            body = self.run_completion(shell, "--body").stdout
+            check = subprocess.run([tool, *command[1:]], input=body,
+                                   capture_output=True, text=True)
+            self.assertEqual(check.returncode, 0, check.stderr)
+
+    def test_installer_shims_are_valid_in_their_shells(self):
+        for path, content in completion.shim_files().items():
+            with self.subTest(shim=path.name):
+                shell = "zsh" if path.name.startswith("_") else "bash"
+                tool = shutil.which(shell)
+                if not tool:
+                    continue
+                check = subprocess.run([tool, "-n"], input=content,
+                                       capture_output=True, text=True)
+                self.assertEqual(check.returncode, 0, f"{path.name}: {check.stderr}")
 
 
 if __name__ == "__main__":

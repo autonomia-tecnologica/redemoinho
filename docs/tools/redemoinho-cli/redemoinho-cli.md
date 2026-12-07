@@ -138,13 +138,20 @@ depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualiz
 
 ## Completion
 
-```sh
-redemoinho completion zsh  > ~/.local/share/zsh/site-functions/_redemoinho
-redemoinho completion bash > ~/.local/share/bash-completion/completions/redemoinho
-redemoinho completion fish > ~/.config/fish/completions/redemoinho.fish
-```
+`redemoinho harness install` (e `harness update`) grava um shim em cada shell que lê a árvore de
+`commands.json` a cada uso, com cache em `~/.cache/redemoinho/`:
 
-O texto é gerado de `commands.json` (nomes, descrições e `subcommands`), a fonte única.
+| shell | arquivo |
+|---|---|
+| zsh | `~/.local/share/zsh/site-functions/_redemoinho` |
+| bash | `~/.local/share/bash-completion/completions/redemoinho` |
+
+O shim não guarda comando nenhum: a árvore (nomes, descrições e `subcommands`) é a fonte única, lida
+pelo próprio CLI; quando `commands.json` muda, o completion muda no próximo Tab. O `fpath` do zsh e o
+`bash-completion` já apontam para essas pastas no dotfiles do repo.
+
+`redemoinho completion bash|zsh|fish` imprime o script estático (para inspecionar ou para um shell
+fora do dotfiles); `--body` imprime só a função gerada, que é o que o shim guarda em cache.
 
 ## Allowlist
 

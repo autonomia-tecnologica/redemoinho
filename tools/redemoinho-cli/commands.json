@@ -7,7 +7,7 @@
       "subcommands": {
         "install": "instala o harness e os hooks (passo a passo)",
         "remove": "desfaz a instalação a partir do manifesto",
-        "update": "leva harness, config, settings, hooks e o link ~/.local/bin/redemoinho do repo à cópia instalada (--dry-run só mostra)",
+        "update": "leva harness, config, settings, hooks, autocomplete e o link ~/.local/bin/redemoinho do repo à cópia instalada (--dry-run só mostra)",
         "config": "mostra a config efetiva"
       }
     },
