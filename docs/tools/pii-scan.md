@@ -239,7 +239,8 @@ pessoal) e, opcionalmente, `messages` (substituições extras em mensagem de com
 ```
 
 O roteiro remove do histórico, por caminho, a foto de pessoa de `tools/photo-to-ascii/` (jpg, png e
-pdf), o dicionário e o `hiddenFalsePositives.pt-BR` do ltex e o `.zshrc` público antigo. Mapeia
+pdf) e o dicionário e o `hiddenFalsePositives.pt-BR` do ltex. O `.zshrc` não está mais na lista: ele é
+versionado em `dotfiles/home/.zshrc` e publicado sanitizado (`$HOME` no lugar do nome de usuário). Mapeia
 autor e committer para `redemoinho <redemoinho@users.noreply.github.com>` e substitui o nome, o
 e-mail e o caminho pessoal também no conteúdo e nas mensagens. A saída mostra só contagem: commits
 antes e depois, identidades anonimizadas, textos remanescentes e caminhos removidos ainda presentes.

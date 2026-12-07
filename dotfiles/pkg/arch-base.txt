@@ -54,3 +54,4 @@ wl-clipboard
 xdg-user-dirs
 xdg-utils
 yazi
+zsh

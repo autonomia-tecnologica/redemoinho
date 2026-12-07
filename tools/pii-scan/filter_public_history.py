@@ -37,13 +37,15 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+# O `.zshrc` saiu desta lista: ele é versionado em `dotfiles/home/.zshrc` e publicado
+# sanitizado (`$HOME` no lugar do nome de usuário). O que resta aqui é dado que continua
+# fora do público.
 REMOVE_PATHS = (
     "tools/photo-to-ascii/sample.jpg",
     "tools/photo-to-ascii/sample-ascii.png",
     "tools/photo-to-ascii/sample-ascii.pdf",
     "dotfiles/home/.config/nvim/ltex/dictionary.pt-BR.txt",
     "dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt",
-    "dotfiles/home/.zshrc",
 )
 
 GENERIC_NAME = "redemoinho"

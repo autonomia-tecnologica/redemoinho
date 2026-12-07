@@ -20,6 +20,7 @@ para quando a tarefa pede aquilo (lint, build de APK, cofre/scan).
 | [`mitre-attack.txt`](../deps/mitre-attack.txt) | `make threat-model-fetch` (modelo de ameaça) | pacote bruto, não é pacman: o STIX 2.1 do MITRE ATT&CK (Enterprise e Mobile) na release fixa, com URL e sha256; baixa para `frameworks/mitre-attack/<versão>/`, fora do git |
 | [`secrets.txt`](../deps/secrets.txt) | cofre sops/age, `make secrets`, popup de segredo | sops, age, gitleaks, zenity |
 | [`vm.txt`](../deps/vm.txt) | catálogo, download e checksum do `redemoinho vm` | jq, curl, libarchive e o quickget 4.9.10 fixado (extraído sem root por `redemoinho vm deps`) |
+| [`ohmyzsh.txt`](../deps/ohmyzsh.txt) | clone do oh-my-zsh pela role `desktop_dotfiles` (tag `ohmyzsh`) | git clone raso de `https://github.com/ohmyzsh/ohmyzsh.git` (MIT), só quando falta; atualizar é `omz update` |
 
 Só pacote do repositório oficial do Arch entra nas listas de pacote (pacman). Pacote de pip entra em lista
 próprio (`cad.txt`), com versão exata e ambiente isolado, nunca no Python do sistema. O Android SDK

@@ -1,12 +1,17 @@
-# Dotfiles do desktop via `dotfiles/bin/link-configs.sh` (dono unico dos links em $HOME; o payload
-# publico e o da instancia, onde a instancia vence: e assim que o .zshrc real chega).
+# Dotfiles do desktop via `dotfiles/bin/link-configs.sh` (dono unico dos links em $HOME; os payloads
+# publico e da instancia concorrem, e a instancia vence no mesmo caminho quando existe).
 desktop_dotfiles_enabled: false
 desktop_dotfiles_required_vars: []
 desktop_home: "{{ lookup('env', 'HOME') }}"
 desktop_checkout: "{{ desktop_home }}/Repos/redemoinho"
 desktop_dotfiles_script: "{{ desktop_checkout }}/dotfiles/bin/link-configs.sh"
-# Tag `zshrc`: o shell. O .zshrc vem da instancia (instance/dotfiles/home/.zshrc).
+# Tag `zshrc`: o shell. O .zshrc vem do home/ publico (dotfiles/home/.zshrc); a instancia so
+# sobrepoe quando a pessoa quer um arquivo pessoal no mesmo caminho.
 desktop_dotfiles_zshrc: [.zshrc, .zprofile]
+# Tag `ohmyzsh`: o clone de que o .zshrc depende. A rede fica aqui, nao no dotfiles/.
+desktop_dotfiles_ohmyzsh: true
+desktop_dotfiles_ohmyzsh_repo: https://github.com/ohmyzsh/ohmyzsh.git
+desktop_dotfiles_ohmyzsh_dir: "{{ desktop_home }}/.oh-my-zsh"
 # Tag `ui`: sway, waybar, dunst, gtk e afins. Prefixo sem arquivo no payload e ignorado.
 desktop_dotfiles_ui:
   - .config/sway
