@@ -27,7 +27,7 @@ fica a mecânica que precisa de contexto.
 ## Escrita pela CLI e coordenação entre sessões
 
 - Várias sessões, de qualquer ferramenta, mexem no mesmo backlog ao mesmo tempo. Por isso a sessão
-  não edita o `BACKLOG.md` à mão: usa `redemoinho backlog add "Título" Campo=valor ...` (o id vem do
+  não edita o backlog à mão: usa `redemoinho backlog add "Título" Campo=valor ...` (o id vem do
   `Próximo id`, atribuído pelo código), `set N Campo valor`, `take N`, `release N` e `done N`.
 - Cada escrita trava o arquivo (flock na pasta de sessões do repo), relê sob a trava, grava por
   troca atômica e anota uma linha em `backlog.log` na mesma pasta. Se o arquivo mudou à mão no meio,
@@ -91,7 +91,7 @@ fica a mecânica que precisa de contexto.
 - Pela divisão arquiteta × IA: grande é da pessoa (arquiteta); implementação é da IA.
 - Grande (pergunta à pessoa, como decisão na fila): segurança; o que toca `ARCH.md` (regra dura de
   desenho, que mora lá) ou quebra o harness; irreversível ou externo: push, apagar dado, ação em repo alheio.
-- `BACKLOG.md` é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
+- backlog é controle do agente: não é lugar de regra dura. Decisão que não conflita com `ARCH.md`
   nem com o harness é da sessão.
 - Pequena: a sessão escolhe o padrão recomendado e registra no item ou no commit:
   `Decidido (pela sessão, por padrão): <decisão>, <motivo curto>`. A pessoa veta no PR.
@@ -101,7 +101,7 @@ fica a mecânica que precisa de contexto.
 - Campo `Status` do item: `ready`, `blocked` ou `done`. Só `ready` despacha.
 - `blocked: decisão X` quando depende de decisão grande; a sessão escreve a decisão na fila. Respondida a
   decisão, o item vai para `ready` (o `Decidido` registra a resposta).
-- `done` é transitório: o item sai do `BACKLOG.md` na hora de fechar (`redemoinho backlog done N`).
+- `done` é transitório: o item sai do backlog na hora de fechar (`redemoinho backlog done N`).
 - Em andamento não é status: é a reserva `Sessão:` (`take`), que a tela mostra como "em andamento".
 
 ## Refinamento em lote

@@ -67,6 +67,6 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
 
 ## Registro
 
-Pendência de freio em código vira item de `Segurança` no `BACKLOG.md`, como o
+Pendência de freio em código vira item de `Segurança` no backlog, como o
 [`HARNESS.md`](../../../harness/HARNESS.md) já determina. O checklist não é um segundo freio: ele só reúne
 a prova que a fatia precisa deixar.

@@ -17,7 +17,7 @@ instância.
   `--limit vps` para rodar um host por vez.
 - O NAS tem o role `nas` (repos, units, drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks e
   firewall) e o `nas_nut` (nobreak, desligado por padrão). O manifesto
-  `instance/hosts/nas/deploy.yaml` diz o que instalar; `instance/redemoinho.conf` diz os valores da casa
+  `instance/hosts/nas/deploy.yaml` diz o que instalar; `instance/redemoinho.conf` diz os valores pessoais
   (rede, domínio, caminhos, UIDs) e o `host_vars` diz os do host (`nas_media_mount`, `nas_apps_root`,
   `nas_firewall_src`, `nas_nut_*`). O role gera o `site.env`/`.env` de cada stack e os arquivos de
   `/etc` a partir do `redemoinho.conf`; o `.env` do host com segredo nunca é sobrescrito.

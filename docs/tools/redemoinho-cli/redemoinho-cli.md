@@ -54,7 +54,7 @@ Depois de mudar um valor que vai para uma máquina, rode o deploy (`redemoinho d
 O formato do `instance/redemoinho.conf`:
 
 ```yaml
-values:        # valores da casa (NAS, stacks, impressora, ...)
+values:        # valores pessoais (NAS, stacks, impressora, ...)
   DNS_LL: fe80::1
 env:           # valores que o apply-env lê como ${NOME}
   REDEMOINHO_LT_URL: https://languagetool.exemplo.test
@@ -74,7 +74,7 @@ ficam como estão.
 
 ## Backlog e sessões
 
-`redemoinho backlog` é a tela que a pessoa deixa aberta o tempo todo: as tarefas (`BACKLOG.md`) e as
+`redemoinho backlog` é a tela que a pessoa deixa aberta o tempo todo: as tarefas (`backlog/backlog.jsonl`) e as
 sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
@@ -112,9 +112,9 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
   de descartar; `discard --stale` lista as paradas e pede a mesma confirmação. Nada é apagado sozinho,
   e sem terminal o `discard` recusa.
 - A tela se atualiza sozinha: uma vez por segundo vê se algo mudou na pasta de sessões ou no
-  `BACKLOG.md` de cada repo e relê. Falha de comando aparece em vermelho e a sessão fica marcada no
+  `backlog/backlog.jsonl` de cada repo e relê. Falha de comando aparece em vermelho e a sessão fica marcada no
   menu, sem tirar você da tela.
-- O `BACKLOG.md` só muda pelos subcomandos `add`, `set`, `take`, `release` e `done`: trava o arquivo,
+- O backlog só muda pelos subcomandos `add`, `set`, `take`, `release` e `done`: trava o arquivo,
   relê, grava de uma vez e anota em `backlog.log`; o id novo vem do `Próximo id`. Item reservado por
   outra sessão (`Sessão:`) é recusado sem `--force`.
 - `--wait` sai com `0` tudo fechado, `10` decisão respondida, `20` tarefa falhou, `30` `--timeout`

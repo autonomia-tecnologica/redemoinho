@@ -2,7 +2,7 @@
 
 Régua: o `MANIFESTO.md` da raiz, que fica acima do `ARCH.md` na cadeia de custódia, e a descrição do
 README.
-Este documento é uma foto do dia; o que está em aberto mora no `BACKLOG.md` (fora do git), com os
+Este documento é uma foto do dia; o que está em aberto mora no backlog (fora do git), com os
 números citados abaixo.
 
 > Atualização posterior: `hosts/` foi dissolvido; a config da máquina está em `ansible/files/` e os

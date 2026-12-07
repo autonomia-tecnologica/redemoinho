@@ -9,7 +9,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   sessão estruturada, e o chat leva só uma linha apontando `redemoinho backlog` (ex.: "Deixei uma
   fila com 5 itens: abra `redemoinho backlog`.").
 - O contrato entre sessão e pessoa é só arquivo e linha de comando: `backlog/*.json`, o log, as
-  decisões, o `BACKLOG.md` (escrito pela CLI), `redemoinho backlog --check` e `--wait`. Nada dele
+  decisões, o backlog (escrito pela CLI), `redemoinho backlog --check` e `--wait`. Nada dele
   depende de uma ferramenta de sessão; como cada uma arma a espera está em "Por ferramenta", no fim.
 - A sessão é uma **fila única**: decisões, comandos e revisões de diff no mesmo lugar, já na ordem
   que a sessão recomenda. A sessão escolhe a ordem (o que faz sentido fazer primeiro) e diz o porquê em
@@ -18,7 +18,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - A pessoa deixa `redemoinho backlog` aberto. A tela tem três níveis, Enter desce e Esc sobe: os repos
   próprios (com tarefas, sessões, falhas e sessões paradas de cada um); o menu do repo, sempre o
   início mesmo com uma sessão só, com Sessões (o que falta decidir e rodar, falhas, tempo sem
-  atividade) e as tarefas em duas abas, Refinadas e Não refinadas (itens do `BACKLOG.md` por
+  atividade) e as tarefas em duas abas, Refinadas e Não refinadas (itens do backlog por
   prioridade e pilar, com tipo, tamanho, quem está com o item e o que o bloqueia); e a sessão ou o
   detalhe da tarefa. Com um repo só, ou com `--repo`,
   a tela começa no menu do repo. Dentro da sessão, a primeira aba é Resumo (o que rolou, o que decidir, o que
@@ -54,7 +54,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   `instance/repos/<nome>/`. Só repo próprio entra: pasta real (sem link), da pessoa, checkout git,
   direto em `instance/repos/`. Clone de terceiro mora fora dali e nunca é lido, para que texto alheio
   não chegue à sessão como se fosse tarefa.
-- O backlog de cada repo é o `BACKLOG.md` da raiz dele (gitignorado). A pasta de sessões do núcleo é
+- O backlog de cada repo é o backlog da raiz dele (gitignorado). A pasta de sessões do núcleo é
   `backlog/`; a de outro repo é `backlog/repos/<nome>/`, dentro do checkout do núcleo, para nunca criar
   pasta privada dentro de outro repo nem arriscar commit dela. Toda pasta da cadeia é 0700 e da pessoa.
 - A sessão descobre onde escrever com `redemoinho backlog --repo <nome> dir` (cria a pasta 0700 se

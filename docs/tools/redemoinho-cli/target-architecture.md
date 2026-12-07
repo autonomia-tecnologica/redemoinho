@@ -4,7 +4,7 @@ Desenho proposto por uma sessão de IA (modelo Opus) a pedido do arquiteto, que 
 `ARCH.md` da raiz), para a CLI crescer sem virar uma
 pasta de arquivos soltos e sem carregar dentro dela os comandos que gerenciam o ambiente. O estado
 atual está no [`architecture.md`](../architecture.md); este documento é o alvo, e a ordem da migração está nos itens
-364 a 369 do `BACKLOG.md`. Quando uma fatia fecha, o `docs/architecture.md` passa a descrever o novo estado.
+no backlog. Quando uma fatia fecha, o `docs/architecture.md` passa a descrever o novo estado.
 
 ## Ideia em uma frase
 
