@@ -34,6 +34,18 @@ class DecisionRecords(unittest.TestCase):
             nodes += len(lines)
         self.assertGreaterEqual(nodes, 1000, "decision extraction shrank unexpectedly")
 
+    def test_only_the_contract_node_cites_the_old_markdown_file(self):
+        for path in sorted(DATA.glob("*.jsonl")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if row["id"] == "arq-001":
+                    continue
+                for field in ("text", "quote", "contradicts_hint"):
+                    self.assertNotIn("ARCH.md", row.get(field) or "",
+                                     f"{row['id']} cita ARCH.md em {field}")
+
     def test_contract_is_explained_at_repository_root(self):
         self.assertTrue((ROOT / "ARCH.md").is_file())
         self.assertTrue((ROOT / "docs" / "decisions" / "readme.md").is_file())
