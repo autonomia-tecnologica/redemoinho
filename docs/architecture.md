@@ -140,7 +140,7 @@ Nomenclatura canônica de gente, equipamento e servidor, usada por `ansible/`, `
 | servidor | `gateway` | VPS pública: borda, Headscale, Authelia; dona de permitir ser `guest` numa rede alheia |
 | servidor | `nas` | servidor local |
 
-- O grupo antigo `amigos` vira `guest` (visitante); não há papel de gente além de `admin` e `guest`.
+- Os papéis de gente no acesso são `admin` e `guest`, com acesso restrito.
 - Ser `guest` em outra rede (e federar acesso entre Redemoinhos) é responsabilidade do `gateway`,
   não do `nas`.
 
