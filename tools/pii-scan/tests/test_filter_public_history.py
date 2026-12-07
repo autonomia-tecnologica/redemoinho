@@ -44,6 +44,7 @@ class FilterPublicHistoryTest(unittest.TestCase):
         self.git("config", "core.hooksPath", "/dev/null")
         self.git("config", "commit.gpgsign", "false")
         self.write("tools/photo-to-ascii/sample.jpg", "imagem\n")
+        self.write("tools/ai-workspace/docs/image.png", "imagem\n")
         self.write("docs/personal.md", "caminho /home/pessoa\n")
         self.write(
             "dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt", "frase pessoal\n"
@@ -107,6 +108,7 @@ class FilterPublicHistoryTest(unittest.TestCase):
         self.assertEqual(readme, "caminho /home/exemplo\n")
         objects = self.git("rev-list", "--objects", "--all").stdout
         self.assertNotIn("tools/photo-to-ascii/sample.jpg", objects)
+        self.assertNotIn("tools/ai-workspace/docs/image.png", objects)
         self.assertNotIn("dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt", objects)
         self.assertIn("README.md", objects)
 

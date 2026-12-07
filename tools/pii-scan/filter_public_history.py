@@ -44,6 +44,7 @@ REMOVE_PATHS = (
     "tools/photo-to-ascii/sample.jpg",
     "tools/photo-to-ascii/sample-ascii.png",
     "tools/photo-to-ascii/sample-ascii.pdf",
+    "tools/ai-workspace/docs/image.png",
     "dotfiles/home/.config/nvim/ltex/dictionary.pt-BR.txt",
     "dotfiles/home/.config/nvim/ltex/hiddenFalsePositives.pt-BR.txt",
 )
