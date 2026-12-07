@@ -226,13 +226,13 @@ class CommandTest(StateFixture):
 
 @unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 class ScreenTest(StateFixture):
-    def app(self):
+    def app(self, filter_name="pending"):
         import decisions_tui
         return decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
-                                          filter_name="pending", start_file="test.jsonl")
+                                          filter_name=filter_name, start_file="test.jsonl")
 
-    def drive(self, body):
-        app = self.app()
+    def drive(self, body, app=None):
+        app = self.app() if app is None else app
 
         async def run():
             async with app.run_test(size=(120, 40)) as pilot:
@@ -378,6 +378,61 @@ class ScreenTest(StateFixture):
             self.assertEqual(detail.decision_id, "arq-001")  # outro JSONL é outra fila
 
         self.drive(body)
+
+    def test_an_approved_parent_shown_as_context_keeps_its_green(self):
+        self.write([record("arq-001", text="Pai."),
+                    record("arq-002", text="Filho pendente.", parent="arq-001")])
+        core.record_review(self.reviews, self.load()[0], core.APPROVED)
+
+        async def body(app, pilot):
+            screen = app.screen
+            self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
+            row = screen.query_one("#decisions").children[0]
+            spans = row.query_one("Static").content.spans
+            self.assertIn(app.st._style(view.verdict_color(core.APPROVED), True),
+                          [str(span.style) for span in spans])
+
+        self.drive(body)
+
+    def test_arrows_remember_the_scroll_of_each_item(self):
+        self.write([record("arq-001", text="A" * 3000), record("arq-002", text="B" * 3000)])
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.3)
+            detail = app.screen
+            box = detail.query_one("VerticalScroll")
+            self.assertGreater(box.max_scroll_y, 10)
+            box.scroll_to(y=7, animate=False)
+            await pilot.pause(0.1)
+            self.assertEqual(round(box.scroll_y), 7)
+            await pilot.press("right")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-002")
+            self.assertEqual(round(box.scroll_y), 0)
+            box.scroll_to(y=4, animate=False)
+            await pilot.pause(0.1)
+            await pilot.press("left")
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-001")
+            self.assertEqual(round(box.scroll_y), 7)
+
+        self.drive(body)
+
+    def test_approving_under_all_keeps_the_cursor_on_the_same_row(self):
+        self.write([record("arq-001"), record("arq-002"), record("arq-003")])
+
+        async def body(app, pilot):
+            box = app.screen.query_one("#decisions")
+            await pilot.press("down")
+            await pilot.pause(0.1)
+            self.assertEqual(box.index, 1)
+            await pilot.press("a")
+            await pilot.pause(0.4)
+            self.assertEqual(box.index, 1)
+            self.assertEqual(app.screen.entries[box.index].id, "arq-002")
+
+        self.drive(body, self.app(filter_name="all"))
 
 
 if __name__ == "__main__":
