@@ -291,6 +291,39 @@ def subtree_todo(decisions):
     return memo
 
 
+def grouped_rows(decisions, filter_name, extra_ids=()):
+    """`tree_rows` reordered by topic, as `(decision, depth, in_filter)`.
+
+    All decisions of one topic stay together, in file order, so a review runs one context at a
+    time. The depth is counted only inside the topic, so a parent from another topic does not
+    indent the group. `extra_ids` works the same as in `tree_rows`.
+    """
+    rows = tree_rows(decisions, filter_name, extra_ids)
+    kept = {decision.id: shown for decision, _depth, shown in rows}
+    topics = []
+    for decision in decisions:
+        if decision.topic not in topics:
+            topics.append(decision.topic)
+
+    grouped = []
+    for topic in topics:
+        group = [decision for decision in decisions if decision.topic == topic and decision.id in kept]
+        if not group:
+            continue
+        ids = {decision.id for decision in group}
+        by_id = {decision.id: decision for decision in group}
+        for decision in group:
+            depth = 0
+            parent = decision.parent
+            seen = set()
+            while parent in ids and parent not in seen:
+                seen.add(parent)
+                depth += 1
+                parent = by_id[parent].parent
+            grouped.append((decision, depth, kept[decision.id]))
+    return grouped
+
+
 def tree_rows(decisions, filter_name, extra_ids=()):
     """Depth-first rows of the parent tree under a filter, as `(decision, depth, in_filter)`.
 

@@ -129,7 +129,7 @@ def plain(decisions, filter_name="pending"):
         out.append(t("decisions.plain.empty", filter=filter_word(filter_name)))
         return "\n".join(out)
     for file_name, group in core.groups(decisions):
-        rows = core.tree_rows(group, filter_name)
+        rows = core.grouped_rows(group, filter_name)
         if not rows:
             continue
         todo = core.subtree_todo(group)
