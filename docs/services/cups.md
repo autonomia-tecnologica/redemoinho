@@ -26,7 +26,7 @@ O NAS roda o clone `/srv/redemoinho` (atualizado por `python3 ansible/scripts/na
 
     ssh -t nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
 
-Os valores da casa (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.conf`; o role
+Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.conf`; o role
 `nas` gera `/etc/redemoinho/cups.env` no deploy. Os marcadores `<...>` do exemplo são placeholders.
 
 O `install.sh` é idempotente e faz, nesta ordem:

@@ -84,7 +84,7 @@ instância. As tags só estreitam. Detalhes, comandos e lacunas frente ao `deplo
 
 | o quê | onde |
 |---|---|
-| valores da casa que não são segredo | instância: `instance/redemoinho.conf` (um arquivo, também escrito por `redemoinho set`) |
+| valores pessoais que não são segredo | instância: `instance/redemoinho.conf` (um arquivo, também escrito por `redemoinho set`) |
 | marca, features, domínio, usuário, IP, caminhos | instância: `instance/ansible/inventory/{group_vars,host_vars}` |
 | versões e revisões travadas | instância: `instance/ansible/versions.lock.yml` |
 | segredo | cofre `instance/dotfiles/secrets.enc.yaml` (sops+age), nunca em `vars.yml` |
