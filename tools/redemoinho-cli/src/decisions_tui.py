@@ -92,6 +92,8 @@ class DecisionScreen(Screen):
     def __init__(self, decision_id):
         super().__init__()
         self.decision_id = decision_id
+        self.offsets = {}
+        self.shown_id = None
 
     def compose(self) -> ComposeResult:
         yield Static(id="head")
@@ -107,11 +109,21 @@ class DecisionScreen(Screen):
     def _current(self):
         return next((d for d in self.app.decisions if d.id == self.decision_id), None)
 
+    def _remember(self):
+        """Save the scroll of the item on screen before it leaves the view."""
+        if self.shown_id is not None:
+            self.offsets[self.shown_id] = self.query_one(VerticalScroll).scroll_y
+
     def fill(self):
         decision = self._current()
         if decision is None:
             self.app.pop_screen()
             return
+        box = self.query_one(VerticalScroll)
+        if self.shown_id == decision.id:
+            self.offsets[decision.id] = box.scroll_y
+        offset = self.offsets.get(decision.id, 0)
+        self.shown_id = decision.id
         st, color = self.app.st, view.verdict_color(decision.verdict)
         same_file = [d for d in self.app.decisions if d.file == decision.file]
         by_id, children = core.tree_maps(same_file)
@@ -127,6 +139,7 @@ class DecisionScreen(Screen):
         self.query_one("#head", Static).update(st.text(*parts))
         self.query_one("#decision-text", Static).update(_text(st, view.detail_pairs(
             decision, by_id=by_id, children=children, pending_below=todo.get(decision.id, 0))))
+        self.call_after_refresh(lambda: box.scroll_to(y=offset, animate=False))
 
     def action_approve(self):
         decision = self._current()
@@ -163,9 +176,9 @@ class DecisionScreen(Screen):
         target = after if step > 0 else before
         if target is None:
             return
+        self._remember()
         self.decision_id = target.id
         self.fill()
-        self.query_one(VerticalScroll).scroll_home(animate=False)
         self.app.follow(target.id)
 
     def action_previous(self):
@@ -227,7 +240,7 @@ class DecisionsScreen(Screen):
             title, detail = view.decision_line(
                 decision, depth=depth, children=len(children.get(decision.id, [])),
                 pending_below=todo.get(decision.id, 0), in_filter=shown)
-            color = view.verdict_color(decision.verdict) if shown else "muted"
+            color = view.verdict_color(decision.verdict)
             rows.append(_row(st, title, "  " * depth + detail, color))
         empty = ("decisions.empty.pending" if app.filter_name == "pending"
                  else "decisions.empty.filter")
@@ -267,17 +280,9 @@ class DecisionsScreen(Screen):
             self.app.pop_screen()
 
     def after_review(self, decision_id):
-        """Keep the cursor moving: under `all`, step to the next row; other filters refill it.
-        With the detail on top, the detail owns the walk and the list stays on the reviewed row."""
-        if isinstance(self.app.screen, DecisionScreen):
-            self.focus_id = decision_id
-            return
-        if self.app.filter_name == "pending":
-            return
-        index = next((i for i, d in enumerate(self.entries) if d.id == decision_id), None)
-        box = self.query_one("#decisions", ListView)
-        if index is not None and index + 1 < len(self.entries):
-            box.index = index + 1
+        """Keep the list on the reviewed row: the arrow keys own the walk, so the cursor and the
+        scroll do not jump after an approval or a rejection."""
+        self.focus_id = decision_id
 
     def follow(self, decision_id):
         """Keep the list cursor on the decision the detail screen is showing."""
