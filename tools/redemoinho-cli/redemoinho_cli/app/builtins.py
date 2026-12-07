@@ -47,8 +47,8 @@ def repo_root(root=None):
 
 
 def backlog_path(root=None):
-    """The monorepo BACKLOG.md; `root` is the CLI folder, two levels below the repo root."""
-    return repo_root(root) / "BACKLOG.md"
+    """The monorepo JSONL backlog; `root` is the CLI folder, two levels below the repo root."""
+    return repo_root(root) / "backlog" / "backlog.jsonl"
 
 
 def install_hooks_command(rest):

@@ -62,7 +62,7 @@ primeira vez sem `policy.hujson` em `stacks_render_outputs`. IPs da tailnet cont
 (placeholders `192.0.2.x`) em `host/compose.yaml`, `nftables/infra.nft` e `vps.yaml`.
 
 A VPS `<IP-publico-VPS>`, nó `<IP-tailnet>` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
-os serviços da casa ficam no Caddy do nó dono do host (NAS; o do desktop atende só `opencode.`). Esta pasta
+os serviços da casa ficam no Caddy do nó dono do host (NAS). Esta pasta
 é dona do estado-alvo da VPS: stack, policy, pessoas, deploy, firewall e units. Nada é aplicado
 sozinho: cada modo é um comando seu.
 

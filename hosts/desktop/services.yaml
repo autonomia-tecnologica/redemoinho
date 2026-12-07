@@ -2,9 +2,9 @@
 # nesta máquina; as apps da VPS, pessoas, grupos e tags são da hosts/vps/.
 #
 # Fonte única dos serviços: `scripts/render.py` (desta pasta) gera daqui o Caddyfile de cada nó
-# (`--node nas` gera desktop-nas.caddy, a entrada única da rede; sem --node sai desktop.caddy, legado).
-# Decisão do arquiteto (ARCH.md): o Caddy do NAS é a entrada; a alternativa cai na VPS; o desktop não
-# roda Caddy. Hoje todo serviço declara `node: nas`, salvo o opencode (legado do desktop, dono pendente).
+# (`--node nas` gera desktop-nas.caddy, a entrada única da rede).
+# Decisão do arquiteto (docs/architecture.md): o Caddy do NAS é a entrada; a alternativa cai na VPS; o desktop não
+# roda Caddy. Todo serviço declara `node: nas`.
 # hosts/vps/scripts/render.py LÊ este arquivo (um sentido só,
 # nunca o contrário) para a policy, os grants, o extra-records.json e o apps.json.
 # Nada da demanda fica fixo no código; mudou um serviço, muda aqui e roda o render.
@@ -237,17 +237,6 @@ services:
     login: none
     note: LanguageTool no NAS (services/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
 
-  - name: opencode
-    node: desktop
-    host: opencode
-    label: OpenCode
-    description: Sessões de IA
-    port: 49374
-    exposure: admin
-    header_up:
-      Authorization: "{env.OPENCODE_AUTHZ}"
-    note: Servidor web do OpenCode no desktop, em 127.0.0.1:49374. Login pelo Authelia (forward_auth two_factor do curinga da VPS) + gate de IP admin. Sem conta humana na UI; o Caddy injeta o Basic do próprio servidor a partir de OPENCODE_AUTHZ (~/.config/caddy/internal-auth.env, 0600, gerado por bin/opencode-auth.sh a partir do service.json do OpenCode), como o Syncthing do NAS.
-
   - name: netmap
     node: nas
     host: map
@@ -256,4 +245,3 @@ services:
     port: 8094
     exposure: admin
     note: Mapa textual da rede (services/netmap). Container caddy:2.11.9-alpine servindo services/netmap/app em 127.0.0.1:8094 do NAS; a página é gerada por build.py a partir deste catálogo, de people.yaml e de vps.yaml. Login pelo Authelia (forward_auth, admins) + gate de IP admin. Sem estado em tempo real; o isométrico (v2) fica para depois.
-

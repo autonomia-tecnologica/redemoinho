@@ -5,7 +5,7 @@ fatia de desktop da identidade. O alvo é **Sway sobre Arch Linux base**. Manjar
 qualquer outro derivado são compatibilidade, não dependência: nada aqui exige pacote, caminho ou
 comportamento que só exista neles. GNOME, KDE/Plasma e X11 não são suporte; o que existir deles é
 compatibilidade. As dependências de sistema do desktop estão declaradas em
-`dotfiles/pkg/arch-base.txt` (pacotes Arch, sem derivado). Ela não substitui `docs/brand/DESIGN.md` nem
+`dotfiles/pkg/arch-base.txt` (pacotes Arch, sem derivado). Ela não substitui `docs/brand/design.md` nem
 `brand/tokens.json`; ela diz como o desktop consome os dois. O **launcher Android** é outro assunto,
 em `../android/launchers.md`; o menu de apps do Sway está em `app-menu.md`. O contrato do desktop
 como IDE no SO, com a superfície e o que fica de fora, está em

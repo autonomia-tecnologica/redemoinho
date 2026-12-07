@@ -1,6 +1,6 @@
 # Serviços
 
-Índice dos serviços da casa. O contrato da camada está em [`ARCH.md`](ARCH.md); cada stack tem o
+Índice dos serviços da casa. O contrato da camada está em [`architecture.md`](../architecture.md); cada stack tem o
 próprio doc em `docs/services/` com subida, credencial, backup e verificação.
 
 | serviço | doc |

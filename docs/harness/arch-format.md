@@ -1,16 +1,17 @@
-# Formato do `ARCH.md`
+# Formato de `docs/architecture.md`
 
-O `ARCH.md` é o documento de arquitetura do repo: camadas, direção das dependências e dono de cada
-efeito. Este arquivo é o piso; o `ARCH.md` de cada repo preenche o conteúdo.
+`docs/architecture.md` é uma projeção de arquitetura do Redemoinho: camadas, direção das dependências e dono de cada
+efeito. As decisões canônicas moram em `docs/decisions/data/*.jsonl`; este arquivo registra a estrutura esperada desta projeção.
 
 ## Arquivo
 
-- Um `ARCH.md` na raiz do repo, versionado junto com o código (não é gitignored).
+- `docs/architecture.md` versionado em `docs/`; decisões e regras duras continuam no JSONL.
 - Escrito na língua do repo.
-- É ele que declara a língua do código: inglês por padrão; outra língua só como exceção declarada,
+- A projeção declara a língua do código: inglês por padrão; outra língua só como exceção declarada,
   com o motivo.
-- Onde código e documentação discordarem, o `ARCH.md` diz o que vale. Ou o código se corrige, ou a
-  divergência vira dívida em `## Dívidas conhecidas`, com o motivo.
+- Onde código e documentação discordarem sobre uma decisão registrada, o JSONL diz o que vale; atualize
+  a implementação e a documentação derivada. Divergência técnica ainda não decidida vira pergunta no
+  registro JSONL, não uma regra criada pela projeção.
 - Enxuto: camadas, direção, donos, dívidas. Não é documento de produto nem histórico.
 
 ## Seções mínimas
@@ -99,7 +100,7 @@ Uma tabela com dívida, motivo e direção da correção:
 
 ## Manutenção
 
-- Mudou camada, dono ou dívida, o `ARCH.md` muda no mesmo commit do código.
+- Mudou camada, dono ou dívida, `docs/architecture.md` muda no mesmo commit do código.
 - A migração que fecha uma dívida tira a linha daqui e a linha da allowlist do teste no mesmo commit.
-- Freio em teste quando der: o `ARCH.md` ausente, uma seção mínima faltando ou um módulo não citado
+- Freio em teste quando der: `docs/architecture.md` ausente, uma seção mínima faltando ou um módulo não citado
   devem reprovar. Sem freio possível, a lacuna fica declarada aqui.

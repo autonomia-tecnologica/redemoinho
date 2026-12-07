@@ -1,5 +1,3 @@
 {
-  "apps": "stream.redemoinho.apps",
-  "alertas": "stream.redemoinho.alerts",
-  "painel": "stream.redemoinho.painel"
+  "painel": "stream.redemoinho.panel"
 }

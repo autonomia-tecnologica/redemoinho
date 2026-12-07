@@ -23,11 +23,8 @@ class YamlMinTest(unittest.TestCase):
     def test_example_config_loads_and_roundtrips(self):
         cfg = yaml_min.loads(EXAMPLE.read_text(encoding="utf-8"))
         self.assertIs(cfg["manage"], True)
-        self.assertEqual(cfg["profiles"], {"claude": "claude",
-                                           "opencode": {"harness": "opencode", "command": "opencode"}})
+        self.assertEqual(cfg["profiles"], {"claude": "claude"})
         self.assertNotIn("claude-deepseek", cfg["profiles"])
-        for legacy in ("opencode-claude", "opencode-deepseek", "opencode-openrouter", "opencode-free"):
-            self.assertNotIn(legacy, cfg["profiles"])
         self.assertEqual(yaml_min.loads(yaml_min.dumps(cfg)), cfg)
 
     def test_example_config_has_only_the_headless_keys(self):

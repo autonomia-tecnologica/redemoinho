@@ -42,12 +42,10 @@ PATTERNS = {
 
 # (arquivo, trecho da linha, motivo). Só a linha que contém o trecho é aceita.
 EXCEPTIONS = (
-    ("docs/harness/regras/sessoes.md", "Exemplo: `2026-",
+    ("docs/harness/rules/sessions.md", "Exemplo: `2026-",
      "exemplo do formato de linha do log da sessão (timestamp ISO que o código gera)"),
     ("hosts/vps/host/apps/static/sw.js", 'const VERSION =',
      "versão do cache do service worker: valor funcional, o teste do app confere"),
-    ("apps/alertas/android/src/stream/redemoinho/alerts/Machines.java", "O hub manda",
-     "comentário que mostra o formato de timestamp que o hub emite"),
     ("tools/atchi/atchi/core/tables_types.py", "is not a date",
      "exemplo de data inválida que o validador deve recusar"),
 )

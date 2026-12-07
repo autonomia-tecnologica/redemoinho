@@ -74,9 +74,9 @@ apps:
 
 VPS_SUITE = VPS + """
 suite_apps:
-  - name: alertas
-    label: Alertas
-    description: Alertas da casa
+  - name: lauda
+    label: Lauda
+    description: Editor de texto
   - name: notas
     label: Notas
     description: Anotações
@@ -144,7 +144,7 @@ def test_real_routed_hosts_are_desktop_services():
         "transmission": "transmission", "radicale": "radicale",
         "syncthing": "syncthing", "vaultwarden": "vault", "languagetool": "languagetool",
         "ntfy": "ntfy", "adguard": "adguard", "uptime-kuma": "status", "metrics": "metrics",
-        "opencode": "opencode", "netmap": "map",
+        "netmap": "map",
     }
 
 
@@ -196,33 +196,33 @@ def test_rejects_app_host_clashing_with_service(tmp_path):
 
 def test_rejects_suite_apps_not_a_list(tmp_path):
     with pytest.raises(render.CatalogError, match="suite_apps"):
-        load(tmp_path, vps=VPS + "suite_apps: alertas\n")
+        load(tmp_path, vps=VPS + "suite_apps: lauda\n")
 
 
 def test_rejects_suite_app_item_not_a_map(tmp_path):
     with pytest.raises(render.CatalogError, match="mapa"):
-        load(tmp_path, vps=VPS + "suite_apps:\n  - alertas\n")
+        load(tmp_path, vps=VPS + "suite_apps:\n  - lauda\n")
 
 
 def test_rejects_suite_app_name_invalid(tmp_path):
     with pytest.raises(render.CatalogError, match="inválido"):
-        load(tmp_path, vps=VPS + "suite_apps:\n  - name: Alertas!\n")
+        load(tmp_path, vps=VPS + "suite_apps:\n  - name: Lauda!\n")
 
 
 def test_rejects_duplicate_suite_app_name(tmp_path):
-    vps = VPS + "suite_apps:\n  - name: alertas\n  - name: alertas\n"
+    vps = VPS + "suite_apps:\n  - name: lauda\n  - name: lauda\n"
     with pytest.raises(render.CatalogError, match="repetido"):
         load(tmp_path, vps=vps)
 
 
 def test_rejects_suite_app_with_unknown_group(tmp_path):
-    vps = VPS + "suite_apps:\n  - name: alertas\n    groups: [donos]\n"
+    vps = VPS + "suite_apps:\n  - name: lauda\n    groups: [donos]\n"
     with pytest.raises(render.CatalogError, match="groups"):
         load(tmp_path, vps=vps)
 
 
 def test_rejects_suite_app_blank_label(tmp_path):
-    vps = VPS + 'suite_apps:\n  - name: alertas\n    label: "  "\n'
+    vps = VPS + 'suite_apps:\n  - name: lauda\n    label: "  "\n'
     with pytest.raises(render.CatalogError, match="label"):
         load(tmp_path, vps=vps)
 
@@ -458,12 +458,12 @@ def test_apps_json_groups_people_and_tags(catalog):
 def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
     data = json.loads(render.render_apps(load(tmp_path, vps=VPS_SUITE), "2026-11-16"))
     by_name = {a["name"]: a for a in data["apps"]}
-    assert by_name["alertas"] == {
-        "name": "alertas",
-        "href": "redemoinho://alertas",
+    assert by_name["lauda"] == {
+        "name": "lauda",
+        "href": "redemoinho://lauda",
         "groups": ["admins"],
-        "label": "Alertas",
-        "description": "Alertas da casa",
+        "label": "Lauda",
+        "description": "Editor de texto",
     }
     assert by_name["notas"]["href"] == "redemoinho://notas"
     assert by_name["notas"]["groups"] == ["admins", "guest"]
@@ -475,8 +475,8 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
 def test_real_suite_apps_are_admins_with_redemoinho_links():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
-    # O Alertas saiu (o painel o substitui); nenhum app removido volta.
-    assert "alertas" not in by_name
+    # O painel não entra no portal; apps e alertas saíram do repo.
+    assert "painel" not in by_name
 
 
 # ---------------------------------------------------------------- escrita e CLI

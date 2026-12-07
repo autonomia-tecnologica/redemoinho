@@ -11,14 +11,14 @@ GITLEAKS ?= gitleaks
 PACMAN ?= pacman
 DEPS_FILE ?= deps/arch.txt
 ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
-APPS := apps/painel  # apps e alertas saíram na fatia 287; o painel substitui os dois
+APPS := apps/panel  # the former apps and alerts modules were consolidated here
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
 
 # Lint (deps/dev.txt). `make lint` roda a ferramenta que estiver no PATH e
 # imprime `skip` quando falta; ferramenta presente que reprova derruba o alvo.
-# mypy cobre só os módulos já tipados; a lista cresce no retrofit (ARCH.md).
+# mypy cobre só os módulos já tipados; a lista cresce no retrofit (docs/architecture.md).
 MYPY_FLAGS ?= --ignore-missing-imports
 MYPY_TARGETS ?= tools/redemoinho-cli/redemoinho
 SHELLCHECK_FLAGS ?= --severity=warning
@@ -50,7 +50,7 @@ SUITES := \
 	tools/atchi/atchi \
 	tools/waydroid-helper \
 	tools/desktop-vm \
-	tools/painel-enroll \
+	tools/panel-enroll \
 	tools/web-test \
 	tools/model3d \
 	tools/pii-scan \
@@ -80,7 +80,7 @@ SUITE_tools/redemoinho-cli := tools/redemoinho-cli
 SUITE_tools/atchi/atchi := tools/atchi/atchi
 SUITE_tools/waydroid-helper := tools/waydroid-helper
 SUITE_tools/desktop-vm := tools/desktop-vm
-SUITE_tools/painel-enroll := tools/painel-enroll
+SUITE_tools/panel-enroll := tools/panel-enroll
 SUITE_tools/web-test := tools/web-test
 SUITE_tools/model3d := tools/model3d
 SUITE_tools/pii-scan := tools/pii-scan

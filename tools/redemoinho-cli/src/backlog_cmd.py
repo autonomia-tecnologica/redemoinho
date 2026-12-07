@@ -275,7 +275,7 @@ def cmd_done(space, more, session, force, **_):
 def cmd_discard(space, more, hours, reader, interactive, **_):
     """Drops sessions the person no longer wants: lists what goes, asks for the typed word on a terminal,
     never alone. Without a terminal (an agent's shell) it refuses: discarding is the person's call; a
-    session removes its own finished file by itself (regras/sessoes.md)."""
+    session removes its own finished file by itself (rules/sessoes.md)."""
     words = list(more)
     if not interactive:
         print(t("backlog.discard.terminal"), file=sys.stderr)

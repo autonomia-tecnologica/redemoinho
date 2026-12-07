@@ -1,6 +1,6 @@
 """Tests for the forced harness mechanism: the Claude Code hook and the settings renderer.
 
-Every test builds a fixture harness (enforced.yaml, CLAUDE.md and regras/*.md) in a temporary
+Every test builds a fixture harness (enforced.yaml, CLAUDE.md and rules/*.md) in a temporary
 directory and points AT_HARNESS_DIR and AT_HARNESS_STATE at it, so neither the development harness
 nor the real cache is read or written. The hook is exercised as a child process with simulated
 stdin, the same way Claude Code invokes it."""
@@ -27,14 +27,14 @@ versao: 1
 itens:
   - id: F03
     regra: "Root uses pkexec, never sudo"
-    texto: regras/conversation.md
+    texto: rules/conversation.md
     tipo: deny
     alvo: Bash
     padrao: "sudo *"
 
   - id: F05
     regra: "No plaintext secret in the repo"
-    texto: regras/secrets.md
+    texto: rules/secrets.md
     tipo: deny
     alvo: "Write|Edit"
     padrao:
@@ -43,7 +43,7 @@ itens:
 
   - id: F07
     regra: "Read the harness before writing"
-    texto: regras/agents.md
+    texto: rules/agents.md
     tipo: lembrete
     alvo: "Write|Edit|NotebookEdit"
     failure: "open"
@@ -75,14 +75,14 @@ itens:
 
   - id: F07
     regra: "Read the harness before writing"
-    texto: regras/agents.md
+    texto: rules/agents.md
     tipo: lembrete
     alvo: "Write|Edit|NotebookEdit"
 """
 
 
 SECRETS = (".ssh", ".config/sops/age", ".config/painel", ".config/gh", ".config/sunshine/credentials")
-BRAKES = (".config/git/hooks", ".config/ai-workspace/state", ".config/systemd/user", ".config/opencode")
+BRAKES = (".config/git/hooks", ".config/ai-workspace/state", ".config/systemd/user")
 FIXTURE_LISTS = """
 listas:
   segredos:
@@ -96,7 +96,6 @@ listas:
     - "~/.config/ai-workspace/state/**"
     - "~/.config/ai-workspace/config.yaml"
     - "~/.config/systemd/user/**"
-    - "~/.config/opencode/**"
 """
 
 
@@ -193,7 +192,7 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("Read the rules before working.", context)
         self.assertIn("One slice at a time.", context)
         self.assertIn("## CLAUDE.md", context)
-        self.assertIn("## regras/agents.md", context)
+        self.assertIn("## rules/agents.md", context)
 
     def test_session_start_prefers_harness_md(self):
         (self.harness / "HARNESS.md").write_text("# HARNESS.md\n\nSingle file rule.\n",
@@ -203,7 +202,7 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("## HARNESS.md", context)
         self.assertIn("Single file rule.", context)
         self.assertNotIn("## CLAUDE.md", context)
-        self.assertNotIn("## regras/agents.md", context)
+        self.assertNotIn("## rules/agents.md", context)
 
     # 2 ---------------------------------------------------------------------------------------
     def test_user_prompt_submit_injects_reminder_from_f07(self):
@@ -212,7 +211,7 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(specific["hookEventName"], "UserPromptSubmit")
         context = specific["additionalContext"]
         self.assertIn("Read the harness before writing", context)
-        self.assertIn("regras/agents.md", context)
+        self.assertIn("rules/agents.md", context)
         self.assertIn("not read", context)
 
     def test_user_prompt_submit_reports_read_session(self):

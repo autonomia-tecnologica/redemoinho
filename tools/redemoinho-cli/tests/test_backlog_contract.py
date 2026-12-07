@@ -1,15 +1,15 @@
 """The session-person contract is tool-agnostic: files and the command line only.
 
-`docs/harness/regras/sessoes.md` and `regras/backlog.md` may name a session tool only inside their
+`docs/harness/rules/sessoes.md` and `rules/backlog.md` may name a session tool only inside their
 `## Por ferramenta` section; anywhere else the rule would only work for one tool.
 """
 import re
 import unittest
 from pathlib import Path
 
-RULES = Path(__file__).resolve().parents[3] / "docs" / "harness" / "regras"
-CONTRACT = (RULES / "sessoes.md", RULES / "backlog.md")
-TOOLS = re.compile(r"\b(?:Claude|OpenCode|Codex|SendMessage|Monitor|slash[- ]command)\b", re.I)
+RULES = Path(__file__).resolve().parents[3] / "docs" / "harness" / "rules"
+CONTRACT = (RULES / "sessions.md", RULES / "backlog.md")
+TOOLS = re.compile(r"\b(?:Claude|Codex|SendMessage|Monitor|slash[- ]command)\b", re.I)
 SECTION = "## Por ferramenta"
 
 
@@ -32,9 +32,9 @@ class ContractTest(unittest.TestCase):
             self.assertEqual(bad, [], "the contract must not depend on one session tool")
 
     def test_session_rules_say_how_each_tool_waits(self):
-        text = (RULES / "sessoes.md").read_text(encoding="utf-8")
+        text = (RULES / "sessions.md").read_text(encoding="utf-8")
         section = text[text.index(SECTION):]
-        for tool in ("Claude Code", "OpenCode", "Codex"):
+        for tool in ("Claude Code", "Codex"):
             self.assertIn(tool, section)
 
     def test_planted_tool_name_is_caught(self):

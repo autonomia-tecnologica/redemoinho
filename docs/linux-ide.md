@@ -6,7 +6,7 @@ O ambiente inteiro é a superfície: Sway, Waybar, bandeja, navegador e terminal
 
 Este documento formaliza o princípio, separa o que é SO do que é IDE, declara o que fica de fora e
 registra o que aproveitar de projetos de SO-como-IDE. Ele não instala nem configura nada: o contrato
-de camadas e donos de efeito continua no [`ARCH.md`](../ARCH.md), o ambiente aplicado continua em
+de camadas e donos de efeito continua no [`ARCH.md`](architecture.md), o ambiente aplicado continua em
 [`dotfiles/`](dotfiles/dotfiles.md) e a fatia visual do desktop continua em
 [`brand/desktop/`](brand/desktop/desktop.md).
 
@@ -48,7 +48,7 @@ O que uma IDE costuma oferecer e como o Redemoinho cobre hoje:
 | versionar | `git` no terminal | sem cliente gráfico obrigatório |
 | documentar | navegador, `man`, `README` | documentação é arquivo, não tela de produto |
 | status e alerta | Waybar, bandeja, dunst | estado vem por releitura, não por barramento (ver `ARCH.md`) |
-| sessão de IA | Herdr, OpenCode, Claude Code no terminal | a sessão roda na ferramenta da pessoa; o ambiente é o mesmo |
+| sessão de IA | Herdr, Claude Code no terminal | a sessão roda na ferramenta da pessoa; o ambiente é o mesmo |
 
 A fronteira é explícita: o SO continua geral e utilizável sem esse conjunto; a IDE no SO é um modo de
 uso, não um ambiente fechado. Se o ambiente só funcionar dentro de um app, ele deixou de ser IDE no SO e

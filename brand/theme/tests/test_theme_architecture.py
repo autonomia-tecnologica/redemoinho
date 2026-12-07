@@ -23,7 +23,7 @@ THEME = BRAND / "theme"
 # Um módulo por plataforma da lista do aceite.
 PLATFORMS = (
     "sway", "waybar", "ghostty", "gtk", "kde", "qt", "vlc", "firefox", "rofi",
-    "wofi", "yazi", "dunst", "herdr", "opencode", "claude", "web", "android",
+    "wofi", "yazi", "dunst", "herdr", "claude", "web", "android",
     "wallpaper", "preview",
 )
 

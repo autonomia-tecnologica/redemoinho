@@ -5,7 +5,7 @@ sessão do Authelia.
  da rede pessoal. Desde a 6.ª rodada o Caddy da VPS
 atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `jellyfin`,
 `sonarr`, `radarr`, `prowlarr`, `bazarr` e `transmission` pelo Caddy do NAS, e `calibre`,
-`immich` e os demais pelo Caddy do NAS; o Caddy do desktop atende só `opencode.` (`hosts/desktop/`). O deploy
+`immich` e os demais pelo Caddy do NAS. O deploy
 (cloud-init, nftables, fail2ban, segredos por pipe) é.
 
 ## Mapa
@@ -19,7 +19,7 @@ atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do 
 | `redis/redis.conf` | Redis da sessão: só `127.0.0.1:6379`, AOF com `appendfsync everysec` em `$VPN_ROOT/redis`, `noeviction`, `maxmemory 64mb`. A senha vem do `include /run/secrets/redis_requirepass.conf` (sem valor no repo). |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC, DERP embutido, `base_domain` `ts.<dominio>`. |
 | `headscale/policy.hujson` | Policy completa. **Gerada** por `scripts/render.py`; não editar à mão. |
-| `apps/` | App Python (stdlib) de aplicações, `Dockerfile` e testes. O dado é só `/api/apps` (lista filtrada pelo IP, em JSON); o front em `static/` (HTML, JS, CSS, `sw.js`, manifest, ícones) é estático, igual para todos, e é o mesmo do painel Android (`apps/painel`, aba Apps numa WebView). PWA instalável. |
+| `apps/` | App Python (stdlib) de aplicações, `Dockerfile` e testes. O dado é só `/api/apps` (lista filtrada pelo IP, em JSON); o front em `static/` (HTML, JS, CSS, `sw.js`, manifest, ícones) é estático, igual para todos, e é o mesmo do painel Android (`apps/panel`, aba Apps numa WebView). PWA instalável. |
 | `bin/node-map.sh` | Gera `node-map.json` (IP da tailnet -> user; nó com tag do catálogo `tags:` -> a tag) para o app. |
 | `bin/guest-add.sh` | Cria um visitante, rodado no desktop: usuário no Authelia (dentro do sops) e `people:` em `../people.yaml`; senha aleatória mostrada uma vez. |
 | `bin/guest-revoke.sh` | Tira um visitante, rodado no desktop: repo (`../people.yaml`) e, por SSH, apaga os nós, troca o `users.yml` e reinicia o Authelia. |
@@ -44,7 +44,7 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `hosts/deskt
 - Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render.py --domain` e `VPN_DOMAIN`.
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
-  **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `opencode` A para
+  **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `painel` A para
   `<IP-tailnet>` (desktop); os A antigos de serviços que saíram do desktop (`calibre`, `immich`,
   `at`) saem da Cloudflare; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
   tailnet). O `extra-records.json` traz um A por host, na tailnet.

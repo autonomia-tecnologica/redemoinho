@@ -30,14 +30,14 @@ def test_manifest_declares_the_desktop_state() -> None:
     units = {unit.name for unit in manifest.units}
     assert {
         "gamer-session.service",
-        "caddy-sync.timer",
         "backup-mount.service",
         "sunshine.service",
     } <= units
+    assert "caddy-sync.timer" not in units
     files = {item.name for item in manifest.files}
     assert {"nftables", "grub", "sunshine-conf"} <= files
     stacks = {stack.name: stack for stack in manifest.stacks}
-    assert stacks["caddy"].up is False
+    assert "caddy" not in stacks
     assert stacks["beszel"].env_file == f"{Path.home()}/.config/beszel/.env"
     assert {"syncthing", "gamescope", "steam"} <= {
         package.name for package in manifest.packages

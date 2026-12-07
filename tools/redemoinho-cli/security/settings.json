@@ -83,8 +83,7 @@
       "Edit(~/.config/git/hooks/**)",
       "Edit(~/.config/ai-workspace/state/**)",
       "Edit(~/.config/ai-workspace/config.yaml)",
-      "Edit(~/.config/systemd/user/**)",
-      "Edit(~/.config/opencode/**)"
+      "Edit(~/.config/systemd/user/**)"
     ]
   },
   "sandbox": {
@@ -106,8 +105,7 @@
         "~/.config/git/hooks",
         "~/.config/ai-workspace/state",
         "~/.config/ai-workspace/config.yaml",
-        "~/.config/systemd/user",
-        "~/.config/opencode"
+        "~/.config/systemd/user"
       ]
     },
     "network": {

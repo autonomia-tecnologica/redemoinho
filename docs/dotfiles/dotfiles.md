@@ -3,7 +3,7 @@
 Dono do ambiente de sistema desta máquina (hoje Manjaro; o alvo é Arch Linux base).
 Reproduz o estado do ambiente a partir de uma pasta: `clone → decrypt → apply`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
 
 O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície, sem app
 único de IDE) está em [`../linux-ide.md`](../linux-ide.md).
@@ -240,7 +240,7 @@ importar o `WAYLAND_DISPLAY` da sessão no gerenciador do systemd. Isso evita su
 socket Wayland; sem a sessão, elas não têm o que observar. Cada uma tem `Restart=on-failure`. Os
 pacotes `cliphist` e `wl-clip-persist` estão em `pkg/arch-base.txt`.
 
-O Ghostty permite **ler** por OSC 52 (`clipboard-read = allow`): é como o OpenCode lê o clipboard. A
+O Ghostty permite **ler** por OSC 52 (`clipboard-read = allow`): é como o Claude Code lê o clipboard. A
 **escrita** fica em `clipboard-write = deny`: no Ghostty 1.4 (GTK) uma escrita por OSC 52 deixa o
 cache de formatos do GDK velho e o Ctrl+Shift+V para de colar, mesmo com o conteúdo no clipboard
 (`wl-paste` lê, o Ghostty não vê). Acontece no Sway também, não é só o Klipper do KDE; ver
@@ -270,8 +270,8 @@ xclip -selection clipboard -o
 ```
 
 Na interface: `Super+Shift+V` abre o histórico; copie um texto e uma imagem e veja os dois no
-seletor. Copie no Claude Code (dentro do `herdr`) e cole no OpenCode, e o contrário; feche o app de
-origem depois de copiar e confira que o conteúdo continua no clipboard.
+seletor. Copie no Claude Code (dentro do `herdr`) e cole de volta; feche o app de origem depois de copiar
+e confira que o conteúdo continua no clipboard.
 
 Limitações da ponte: `xclip`/`xsel` só traduzem o uso comum. Opções avançadas do X11
 (transferência incremental, múltiplos alvos, `-filter`), a seleção `secondary` e o `-l` do xclip não

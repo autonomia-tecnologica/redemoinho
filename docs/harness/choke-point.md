@@ -1,7 +1,7 @@
 # Dono único por efeito (choke point)
 
-Regra deste projeto para quem cria ou move código. Vale junto com o `HARNESS.md` instalado, que vence
-em segurança, isolamento e no que ele já declara.
+Regra operacional derivada das decisões do projeto. `docs/decisions/data/*.jsonl` é a fonte canônica;
+`HARNESS.md` instalado é uma cópia distribuída e pode estar desatualizada.
 
 ## Regra
 

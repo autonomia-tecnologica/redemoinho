@@ -40,7 +40,6 @@ EXPECTED = {
     "yazi/theme.toml",
     "dunst/dunstrc",
     "herdr/redemoinho.toml",
-    "opencode/redemoinho.json",
     "claude/redemoinho.json",
     "web/tokens.css",
     "android/values/colors.xml",

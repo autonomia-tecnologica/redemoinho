@@ -22,7 +22,7 @@ import house_values
 import test_architecture
 
 ROOT = test_architecture.ROOT
-ARCH = ROOT / "ARCH.md"
+ARCH = ROOT / "docs" / "architecture.md"
 
 TABLE_HEADER = ("regra", "freio", "teste", "estado")
 SEPARATOR = re.compile(r":?-+:?")
@@ -305,7 +305,7 @@ class BrakeSelfTests(unittest.TestCase):
 
     def test_loose_layer_file_fails(self):
         problems = arch_rules.layer_shape_problems(
-            ["apps/solto.py", "apps/painel/build.py", "tools/x/tests/t.py"], {}
+            ["apps/solto.py", "apps/panel/build.py", "tools/x/tests/t.py"], {}
         )
         self.assertEqual(len(problems), 1, "\n".join(problems))
         self.assertIn("apps/solto.py", problems[0])
@@ -323,7 +323,7 @@ class BrakeSelfTests(unittest.TestCase):
 
     def test_obsolete_layer_allowlist_fails(self):
         problems = arch_rules.layer_shape_problems(
-            ["apps/painel/build.py"], {"apps/velho.py": "motivo"}
+            ["apps/panel/build.py"], {"apps/velho.py": "motivo"}
         )
         self.assertTrue(any("apps/velho.py" in problem for problem in problems))
 

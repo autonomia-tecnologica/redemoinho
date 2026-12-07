@@ -2,8 +2,8 @@
 
 Contrato: a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, continua
 `exported` e ganha um segundo intent-filter `VIEW` + `DEFAULT` + `BROWSABLE` com
-`data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app. `apps` e `alertas`
-saíram do build (o painel os substitui); a pasta-fonte fica só como referência.
+`data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app. O painel é o único
+app da suíte.
 
 Rodar da raiz da worktree (pasta `redemoinho/`):
     python3 -m unittest discover -s apps/shared/tests -v
@@ -20,7 +20,7 @@ APPS = HERE.parent.parent
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 SCHEME = "redemoinho"
-SLUGS = ("painel",)
+SLUGS = ("panel",)
 MANIFESTS = {slug: APPS / slug / "android" / "AndroidManifest.xml" for slug in SLUGS}
 
 ACTION_MAIN = "android.intent.action.MAIN"

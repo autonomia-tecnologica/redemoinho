@@ -123,29 +123,10 @@ REQUIRED = ("python3", "git", "claude")
 OPTIONAL = ("gh", "nvim", "micro")
 MANIFEST_VERSION = 1
 
-# Item 129: the provider list is exactly these two, in this canonical order (the first one marked
-# is the suggested default). `claude` runs the Claude Code harness; `opencode` runs the OpenCode
-# one. The OpenCode profile declares no `config` and no `model`: the server reads the person's
-# global OpenCode config, and the model/provider is chosen inside OpenCode.
-PROVIDERS = ("claude", "opencode")
-PROVIDER_PROFILES = {
-    "claude": "claude",
-    "opencode": {
-        "harness": "opencode",
-        "command": "opencode",
-    },
-}
-
-# Item 129: names from the earlier catalog, migrated once in an existing config. A legacy name is
-# touched only when its value is a profile of the OpenCode harness: the first one in this canonical
-# order keeps its value under `opencode` (when that key is absent), the others are removed. A
-# same-named profile of another harness is preserved.
-OPENCODE_PROFILE = "opencode"
-LEGACY_OPENCODE_NAMES = ("opencode-deepseek", "opencode-free", "opencode-claude",
-                         "opencode-openrouter", "openrouter")
-LEGACY_DEEPSEEK = "deepseek"
-LEGACY_DEEPSEEK_TARGET = OPENCODE_PROFILE
-LEGACY_DEEPSEEK_HOST = "deepseek.com"
+# Only Claude Code is a supported provider. `migrate_legacy_profiles` removes profiles of the
+# retired OpenCode harness from an existing config; ACP will be the next agent surface.
+PROVIDERS = ("claude",)
+PROVIDER_PROFILES = {"claude": "claude"}
 
 # Package names per manager; only shown to the person, never executed by the assistant.
 PACKAGE_NAMES = {
@@ -209,77 +190,36 @@ def example_config():
 
 
 def is_opencode_profile(profile):
-    """True for a profile of the OpenCode harness: the only values the legacy names are migrated from."""
-    if not isinstance(profile, dict):
+    """True for a profile that runs the retired OpenCode harness (mapping or command string)."""
+    command = None
+    if isinstance(profile, dict):
+        harness = profile.get("harness")
+        if isinstance(harness, str) and harness.strip() == "opencode":
+            return True
+        command = profile.get("command")
+    else:
+        command = profile
+    if not isinstance(command, str):
         return False
-    harness = profile.get("harness")
-    return isinstance(harness, str) and harness.strip() == "opencode"
-
-
-def _is_deepseek_command_line(line):
-    """True for the old Claude+DeepSeek command line (`claude ...deepseek...`)."""
-    if not isinstance(line, str):
+    parts = command.strip().split(maxsplit=1)
+    if not parts:
         return False
-    text = line.strip().lower()
-    if not re.match(r"^claude(?:\s|$)", text):
-        return False
-    return LEGACY_DEEPSEEK in text or LEGACY_DEEPSEEK_HOST in text
-
-
-def is_legacy_claude_deepseek(profile):
-    """True only for the old Claude+DeepSeek profile: the Claude harness pointed at DeepSeek.
-
-    Recognizes both old shapes: the map with the DeepSeek base URL in `settings` and the command
-    line (`claude ... --settings .../settings.deepseek.json`, or a DeepSeek base URL/class in the
-    line). A `deepseek` profile of another harness is not touched."""
-    if not isinstance(profile, dict):
-        return _is_deepseek_command_line(profile)
-    command = profile.get("command")
-    if _is_deepseek_command_line(command):
-        return True
-    if command is not None:
-        if not isinstance(command, str) or not re.match(r"^claude(?:\s|$)", command.strip()):
-            return False
-    settings = profile.get("settings")
-    if not isinstance(settings, dict):
-        return False
-    env = settings.get("env")
-    base_url = env.get("ANTHROPIC_BASE_URL") if isinstance(env, dict) else None
-    if not isinstance(base_url, str):
-        base_url = settings.get("base_url")
-    return isinstance(base_url, str) and LEGACY_DEEPSEEK_HOST in base_url.lower()
+    return parts[0].rsplit("/", 1)[-1] == "opencode"
 
 
 def migrate_legacy_profiles(profiles, agent):
-    """Apply the known legacy renames/removals to an existing config, in place.
+    """Remove profiles of the retired OpenCode harness from an existing config, in place.
 
-    A legacy OpenCode name (`opencode-*`, or the old `openrouter`) folds into one `opencode`: the
-    first one in the canonical order keeps its value under the canonical key when that key is
-    absent, and every other legacy OpenCode profile is removed. A same-named profile of another
-    harness is preserved, and an existing `opencode` is left as it is (it is already canonical).
-    `deepseek` is removed only when it is the old Claude+DeepSeek profile; `opencode` is created for
-    it when absent, so the `agent` that pointed there has a profile to open. Returns the applied
-    old->new map and the matching `agent`."""
+    Returns the removed names and the `agent` moved back to Claude when it pointed to one."""
     applied = {}
     if not isinstance(profiles, dict):
         return applied, agent
-    if OPENCODE_PROFILE not in profiles:
-        for old in LEGACY_OPENCODE_NAMES:
-            if is_opencode_profile(profiles.get(old)):
-                profiles[OPENCODE_PROFILE] = profiles.pop(old)
-                applied[old] = OPENCODE_PROFILE
-                break
-    for old in LEGACY_OPENCODE_NAMES:
-        if is_opencode_profile(profiles.get(old)):
-            del profiles[old]
-            applied[old] = OPENCODE_PROFILE
-    if LEGACY_DEEPSEEK in profiles and is_legacy_claude_deepseek(profiles[LEGACY_DEEPSEEK]):
-        del profiles[LEGACY_DEEPSEEK]
-        applied[LEGACY_DEEPSEEK] = LEGACY_DEEPSEEK_TARGET
-        if OPENCODE_PROFILE not in profiles:
-            profiles[OPENCODE_PROFILE] = copy.deepcopy(PROVIDER_PROFILES[OPENCODE_PROFILE])
+    for name in list(profiles):
+        if is_opencode_profile(profiles[name]):
+            del profiles[name]
+            applied[name] = "removed"
     if isinstance(agent, str) and agent in applied:
-        agent = applied[agent]
+        agent = "claude"
     return applied, agent
 
 
@@ -1156,11 +1096,11 @@ def source_record(source, target):
 def harness_files(source):
     """Text files of the canonical harness: only rule and declaration, never the mechanism."""
     source = Path(source)
-    names = [name for name in ("HARNESS.md", "CLAUDE.md", "enforced.yaml", "ORIGEM.md", "sessao.example.json")
+    names = [name for name in ("HARNESS.md", "CLAUDE.md", "enforced.yaml", "ORIGEM.md", "session.example.json")
              if (source / name).is_file()]
     rules = source / "regras"
     if rules.is_dir():
-        names.extend(f"regras/{path.name}" for path in sorted(rules.glob("*.md"))
+        names.extend(f"rules/{path.name}" for path in sorted(rules.glob("*.md"))
                      if path.is_file())
     return list(dict.fromkeys(names))
 
@@ -1448,7 +1388,7 @@ def apply_shim(on_write=None):
 
 def copy_harness(source, target):
     """Replace `target` with a copy of the canonical harness `source`, as the install does: the text
-    (`HARNESS.md`, `enforced.yaml`, `regras/`, `source.json`) in `target`, and the mechanism (gate,
+    (`HARNESS.md`, `enforced.yaml`, `rules/`, `source.json`) in `target`, and the mechanism (gate,
     policy files and the rendered `settings.json`) in `target.parent/"security"`. Returns the render
     error text when settings.json could not be rendered, else None. Raises OSError when the copy
     itself fails. Shared with `redemoinho harness update`, which refreshes the installed copy."""

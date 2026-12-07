@@ -5,7 +5,7 @@
 # (nunca altera nem remove o que você tem, e não volta com o que você já removeu).
 
 # Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
-# que vale além do item: ver `docs/harness/regras/backlog.md`.
+# que vale além do item: ver `docs/harness/rules/backlog.md`.
 decisions: ~/.config/ai-workspace/decisions.md
 
 # O workspace gerencia as opções do agente (settings gerada e hooks).
@@ -31,13 +31,6 @@ ask_gate: warn
 # traz só a parte do perfil (URL, modelos, flags, apiKeyHelper). Chave de acesso nunca entra aqui nem
 # na settings gerada: use um comando de cofre em `apiKeyHelper`.
 #
-# O catálogo tem dois perfis: `claude` (Claude Code) e `opencode` (OpenCode). O `opencode` sobe o
-# `opencode` sem nenhuma flag/settings/hook do Claude e sem `config` nem `model` próprios: o servidor
-# lê a config global do OpenCode e o modelo/provedor é escolhido dentro dele (`/model`,
-# `opencode auth login <provider>`). `config` continua opcional num perfil próprio, exportado como
-# `OPENCODE_CONFIG` (o OpenCode mescla com a config global).
+# O catálogo tem um perfil: `claude` (Claude Code).
 profiles:
   claude: claude
-  opencode:
-    harness: opencode
-    command: opencode

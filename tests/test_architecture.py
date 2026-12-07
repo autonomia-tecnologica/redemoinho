@@ -30,7 +30,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCH = ROOT / "ARCH.md"
+ARCH = ROOT / "docs" / "architecture.md"
 
 # Títulos exatos, nesta ordem (`~/.local/share/ai-workspace/harness/arch-format.md`).
 REQUIRED_SECTIONS = (
@@ -50,16 +50,17 @@ REQUIRED_SECTIONS = (
 # Pastas de código de topo que precisam aparecer na seção Camadas.
 CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "hosts", "services", "tools")
 
-# Fichas de camada: a raiz aponta e o detalhe mora na pasta.
-LAYER_DOCS = ("apps", "brand", "dotfiles", "hosts", "services", "tools", "workshop")
-
-# Núcleo que toda ficha de camada declara, além das seções próprias.
-LAYER_DOC_SECTIONS = (
-    "## Responsabilidade",
-    "## Proibido",
-    "## Donos de efeito",
-    "## Caminhos-chave",
-)
+# Human-readable indexes for the repository's main layers.
+LAYER_DOCS = {
+    "ansible": "ansible",
+    "apps": "apps",
+    "brand": "brand",
+    "dotfiles": "dotfiles",
+    "hosts": "hosts",
+    "services": "services",
+    "tools": "tools",
+    "workshop": "workshop",
+}
 
 # Import de módulo proibido por camada, na direção declarada no `ARCH.md`.
 FORBIDDEN_IMPORTS = {
@@ -86,7 +87,7 @@ IGNORED_PARTS = {
     "node_modules",
     "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
     "instance",
-    "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; ARCH.md)
+    "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; docs/architecture.md)
     "media",
     "games",
     "extras",
@@ -254,11 +255,11 @@ def size_problems(
 
 
 class ArchitectureDocument(unittest.TestCase):
-    """O `ARCH.md` existe, tem as seções mínimas e cobre as pastas de código."""
+    """A projeção de arquitetura existe, tem as seções mínimas e cobre as pastas de código."""
 
     def setUp(self):
         if not ARCH.is_file():
-            self.fail(f"ARCH.md ausente em {ROOT}")
+            self.fail(f"docs/architecture.md ausente em {ROOT}")
         self.text = ARCH.read_text(encoding="utf-8")
 
     def test_required_sections_in_order(self):
@@ -275,16 +276,13 @@ class ArchitectureDocument(unittest.TestCase):
 
 
 class LayerDocs(unittest.TestCase):
-    """Cada camada de código tem a ficha própria com o detalhe que saiu da raiz."""
+    """Each repository layer has a human-readable documentation index."""
 
-    def test_layer_docs_exist_with_core_sections(self):
-        for layer in LAYER_DOCS:
-            path = ROOT / "docs" / layer / "ARCH.md"
+    def test_layer_documentation_exists(self):
+        for layer, document in LAYER_DOCS.items():
+            path = ROOT / "docs" / layer / f"{document}.md"
             with self.subTest(layer=layer):
-                self.assertTrue(path.is_file(), f"docs/{layer}/ARCH.md ausente")
-                text = path.read_text(encoding="utf-8")
-                for title in LAYER_DOC_SECTIONS:
-                    self.assertIn(title, text, f"docs/{layer}/ARCH.md sem `{title}`")
+                self.assertTrue(path.is_file(), f"Missing human documentation: {path.relative_to(ROOT)}")
 
 
 class LayerImports(unittest.TestCase):

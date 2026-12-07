@@ -6,7 +6,7 @@ Esse projeto é um resultado de contínua frustração em balancear meu conhecim
 
 De qualquer forma, o aprendizado contido eu nunca teria em qualquer outro lugar.
 
-Esse MANIFESTO é para ser lido por humanos e por LLMs. Para não inflar contexto, não é esperado ser lido sempre. Contudo, é a pedra fundamental para construção da arquitetura (`ARCH.md`), o resumo do projeto (`README.md`) e as demais documentações (`docs`). Em dúvida, sempre recorrer aqui.
+Esse MANIFESTO é uma apresentação da visão do dono para pessoas. O `ARCH.md` explica o formato das decisões; as decisões canônicas ficam nos registros JSONL em `docs/decisions/data/`. O `README.md` resume o projeto e os demais arquivos em `docs/` são documentação humana.
 
 1) Esse projeto respeita o MANIFESTO.md do Autonomia Tecnológica.
 
@@ -22,7 +22,7 @@ Esse MANIFESTO é para ser lido por humanos e por LLMs. Para não inflar context
 7) Coisas importantes se perdem no tanto de texto que a IA gera. Por isso a minha interação com a IA precisa ser estruturada, e é para isso que o `redemoinho backlog` existe: eu continuo mandando texto aberto (em geral, pedidos), mas decisões, comandos e diffs para avaliar chegam melhor de forma estruturada, na fila.
 
 8) O tom da escrita é extremamente relevante. O texto aqui é um objeto técnico, não uma obra autoral, e quase tudo é gerado por IA, mas isso não dispensa um tom de voz bem definido. O tom é técnico, transparente, direto e orientador. Não usar travessões o tempo todo e dar preferência à forma padrão de escrita do português brasileiro. Por ser um código técnico dificilmente será necessário descrever pessoas por gênero, mas de qualquer forma, na dúvida, escrever palavras sem definir gênero (i.e.: pessoa em vez de homem ou mulher). Tudo o que é voltado aos humanos é em português brasileiro: interfaces, textos, documentação, mensagens, logs. O código é em inglês: nomes, comentários e identificadores. Estrangeirismos são por padrão escritos com itálico.
-9) A IA tende a me agradar, e isso é um viés que eu não quero. Prefiro que ela concorde menos e respeite mais os documentos estruturais: este MANIFESTO.md, o ARCH.md e o README.md. Quando um pedido meu conflitar com eles, ou quando o trabalho dela estiver aquém do que eles pedem, quero ouvir isso, com o motivo, e não uma validação. Avaliar o próprio trabalho como bom não é evidência: vale o que um teste, um freio ou uma fonte confirmam.
+9) A IA tende a me agradar, e isso é um viés que eu não quero. Prefiro que ela concorde menos e respeite os registros canônicos de decisão em JSONL. Quando um pedido meu conflitar com eles, ou quando o trabalho dela estiver aquém do que pedem, quero ouvir isso, com o motivo, e não uma validação. Avaliar o próprio trabalho como bom não é evidência: vale o que um teste, um freio ou uma fonte confirmam.
 
 ## Autonomia Tecnológica
 

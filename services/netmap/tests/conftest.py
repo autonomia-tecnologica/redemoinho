@@ -30,9 +30,9 @@ services:
     exposure: guest
     login: app
     note: app de celular.
-  - name: opencode
-    host: opencode
-    label: OpenCode
+  - name: lauda
+    host: lauda
+    label: Lauda
     port: 49374
     exposure: admin
   - name: sync

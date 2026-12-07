@@ -3,8 +3,8 @@
 Single source: `brand/tokens.json`. The command runs `brand/theme/make_theme.py` (writing `brand/dist/`), copies
 the generated files into `~/.config` (keeping a backup of any regular file it replaces), merges the Herdr,
 VLC and KDE fragments and reloads Sway, Waybar, Dunst and Herdr. Firefox is opt-in (`--firefox`): it only
-installs a `user.js` with the native theme and wallpaper preferences. The OpenCode and Claude Code themes
-are drop-in files; `cli.json` and `settings.json` stay with the person.
+installs a `user.js` with the native theme and wallpaper preferences. The Claude Code theme is a
+drop-in file; `settings.json` stays with the person.
 
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from), HERDR_CONFIG_PATH.
 """
@@ -129,8 +129,7 @@ class Theme:
         for src, dst in pairs:
             self.install_file(src, dst)
         self.restart_portal()
-        # OpenCode and Claude Code: drop-in themes; the file name is the theme slug.
-        self.install_file(dist / "opencode/redemoinho.json", cfg / "opencode/themes/redemoinho.json")
+        # Claude Code: drop-in theme; the file name is the theme slug.
         self.install_file(dist / "claude/redemoinho.json", home() / ".claude/themes/redemoinho.json")
         self.herdr()
         self.kde()

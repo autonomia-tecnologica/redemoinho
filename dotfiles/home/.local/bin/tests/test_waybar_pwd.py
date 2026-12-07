@@ -1,4 +1,4 @@
-"""Testes do waybar-pwd, sem Sway nem o banco real do OpenCode.
+"""Testes do waybar-pwd, sem Sway.
 
 Rode com: python3 -m unittest discover -s dotfiles/home/.local/bin/tests
 """
@@ -8,7 +8,6 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import os
-import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,52 +58,6 @@ class TitlePathTests(unittest.TestCase):
 class MarkupTests(unittest.TestCase):
     def test_escapes_pango_markup(self):
         self.assertEqual(mod.escape_markup("a & b <c>"), "a &amp; b &lt;c&gt;")
-
-
-class OpenCodeDirectoryTests(unittest.TestCase):
-    def make_db(self, root: Path) -> Path:
-        database = root / "opencode" / "opencode.db"
-        database.parent.mkdir(parents=True)
-        conn = sqlite3.connect(database)
-        conn.execute(
-            "CREATE TABLE session_v2 (title TEXT, directory TEXT, time_updated INTEGER)"
-        )
-        return database
-
-    def test_exact_title(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            project = root / "Repos" / "redemoinho"
-            project.mkdir(parents=True)
-            db = self.make_db(root)
-            conn = sqlite3.connect(db)
-            conn.execute("INSERT INTO session_v2 VALUES (?, ?, ?)", ("Caminho", str(project), 1))
-            conn.commit()
-            conn.close()
-            with mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp}):
-                self.assertEqual(mod.opencode_directory("OC | Caminho"), str(project))
-
-    def test_truncated_title_matches_prefix(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            project = root / "Repos" / "redemoinho"
-            project.mkdir(parents=True)
-            db = self.make_db(root)
-            conn = sqlite3.connect(db)
-            conn.execute(
-                "INSERT INTO session_v2 VALUES (?, ?, ?)",
-                ("Caminho atual no topo do Terminal", str(project), 1),
-            )
-            conn.commit()
-            conn.close()
-            with mock.patch.dict(os.environ, {"XDG_DATA_HOME": tmp}):
-                self.assertEqual(
-                    mod.opencode_directory("OC | Caminho atual no topo do Termi…"),
-                    str(project),
-                )
-
-    def test_without_session_title(self):
-        self.assertIsNone(mod.opencode_directory("OpenCode"))
 
 
 if __name__ == "__main__":

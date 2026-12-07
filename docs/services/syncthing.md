@@ -112,13 +112,13 @@ O Syncthing do desktop segue sem senha: escuta só em `127.0.0.1` e não aparece
 ## Checagem
 
     docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
-    bash hosts/nas/test-espelho.sh     # da raiz do repo, no desktop
+    bash hosts/nas/test-mirror.sh     # da raiz do repo, no desktop
 
 ## Pasta dist (/12/2026)
 
 Os APKs da suíte que vão ao celular: `painel.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
-`apps.apk` e `alertas.apk` saíram do build e do `dist/` (o painel os substitui). Cada
+`apps.apk` e `alertas.apk` saíram do build e do `dist/` (o painel é o único app). Cada
 `build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
 A pasta `Apps` antiga (id `temp`, só rótulo e caminhos renomeados) saiu do Syncthing, do
 NAS e do celular; a `dist/` entra com id novo.

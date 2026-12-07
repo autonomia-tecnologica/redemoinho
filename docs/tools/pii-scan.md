@@ -221,10 +221,10 @@ no checkout, no remoto ou na instância. Ele lê os valores sensíveis de um JSO
 `git filter-repo` e grava o mapa de commits antigo→novo fora do repo.
 
 ```sh
-git clone --no-local ~/Repos/redemoinho /tmp/opencode/filtro/repo
-python3 tools/pii-scan/filter_public_history.py /tmp/opencode/filtro/repo \
+git clone --no-local ~/Repos/redemoinho /tmp/pii/filtro/repo
+python3 tools/pii-scan/filter_public_history.py /tmp/pii/filtro/repo \
     --values /caminho/fora-do-repo/valores.json \
-    --map-out /tmp/opencode/filtro/commit-map
+    --map-out /tmp/pii/filtro/commit-map
 ```
 
 O JSON tem `authors` (nome e e-mail a anonimizar), `replace` (texto a substituir, como o caminho

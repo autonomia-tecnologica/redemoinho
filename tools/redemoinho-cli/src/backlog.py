@@ -1,10 +1,11 @@
-"""Parser for the BACKLOG.md format (docs/harness/regras/backlog.md): pure, it never writes.
+"""Parser for the backlog JSONL records (docs/harness/rules/backlog.md): pure, it never writes.
 
 Format 1 is the old one (title, `Descrição`, `Categoria`, the optional fields). Format 2 is declared by a
 `Formato: 2` line at the top and makes `Tipo` and `Pilar` mandatory too, with the tracker fields
 (`Tamanho`, `Sessão`, `Rótulos`, `Épico`) checked when present. Writing the file is `backlog_store.py`.
 """
 import re
+import json
 from pathlib import Path
 
 # Item: `### 1. Título` (old format) or `#### 1. Título` (inside an area).
@@ -15,14 +16,14 @@ AREA = re.compile(r"^###\s+(\S.*?)\s*$")
 # "a validar" is legacy: backlogs written before the section was dropped still carry it. Its items are
 # closed (not listed, their ids count as done), so the panel never shows them and no backlog turns "sem formato".
 SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"}
-# Escala do harness (docs/harness/regras/backlog.md): P0 blocks the current goal or is a safety/data risk,
+# Escala do harness (docs/harness/rules/backlog.md): P0 blocks the current goal or is a safety/data risk,
 # P1 is the plan's next step, P2 is improvement/debt without blocking, P3 is an idea/someday.
 PRIORITIES = ("P0", "P1", "P2", "P3")
 DEFAULT_PRIORITY = "P2"
-# Campo `Status` do harness (docs/harness/regras/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
+# Campo `Status` do harness (docs/harness/rules/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
 HARNESS_STATUS = ("ready", "blocked", "done")
-# Tracker fields of format 2 (docs/harness/regras/backlog.md). Values are pt-BR labels of the file.
+# Tracker fields of format 2 (docs/harness/rules/backlog.md). Values are pt-BR labels of the file.
 TYPES = ("bug", "feature", "chore", "arquitetura", "segurança", "doc")
 PILLARS = ("segurança", "arquitetura", "harness", "documentação", "nenhum")
 SIZES = ("P", "M", "G")
@@ -96,10 +97,52 @@ def document(path):
     them so a typo or a lost item is not mistaken for a delivery). "legacy": ids under the old
     "A validar" section (closed, not listed). "done": ids with `Status: done` (closed, not listed)."""
     try:
-        lines = Path(path).read_text(encoding="utf-8").splitlines()
-    except OSError:
+        target = Path(path)
+        lines = (lines_from_jsonl(target) if target.suffix == ".jsonl"
+                 else target.read_text(encoding="utf-8").splitlines())
+    except (OSError, ValueError, TypeError):
         return None
     return document_lines(lines)
+
+
+def lines_from_jsonl(path):
+    """Decode one metadata record and zero or more task records into the parser's working view."""
+    records = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    if any(not isinstance(row, dict) for row in records):
+        raise ValueError("invalid backlog record")
+    meta = [row for row in records if row.get("record") == "meta"]
+    if len(meta) != 1 or meta[0].get("schema") != 1 or not isinstance(meta[0].get("next_id"), int):
+        raise ValueError("invalid backlog metadata")
+    lines = ["Formato: 2", f"Próximo id: {meta[0]['next_id']}", "", "## Refinadas", ""]
+    for section in ("refinadas", "a refinar"):
+        if section == "a refinar":
+            lines.extend(["", "## A refinar", ""])
+        for row in records:
+            if row.get("record") != "task" or row.get("section") != section:
+                continue
+            if not isinstance(row.get("id"), int) or not isinstance(row.get("title"), str):
+                raise ValueError("invalid backlog task")
+            lines.append(f"### {row['id']}. {row['title']}")
+            fields = row.get("fields", {})
+            if not isinstance(fields, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in fields.items()):
+                raise ValueError("invalid backlog fields")
+            lines.extend(f"- {name}: {value}" for name, value in fields.items())
+            lines.append("")
+    return lines
+
+
+def jsonl_from_lines(lines, preserved=()):
+    """Encode the parser working view as JSONL, one metadata row and one row per open task."""
+    doc = document_lines(lines)
+    if doc is None or doc.get("next_id") is None:
+        raise ValueError("backlog has no next id")
+    records = [{"record": "meta", "schema": 1, "next_id": doc["next_id"]}]
+    for item in doc["items"]:
+        records.append({"record": "task", "id": item["id"], "title": item["title"],
+                        "section": "a refinar" if item["section"] == "refine" else "refinadas",
+                        "fields": item["fields"]})
+    records.extend(row for row in preserved if row.get("record") == "task" and row.get("section") == "outros")
+    return "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in records)
 
 
 def document_lines(lines):

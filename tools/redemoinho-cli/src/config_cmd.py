@@ -9,7 +9,7 @@
      kind, path and value; the identities already applied are kept in state/config-offered.json next
      to config.yaml, so a pattern the person removed does not come back.
   2. the installed harness (~/.local/share/ai-workspace/harness): drift.check() reports it and
-     installer.overlay_harness writes harness_source() over it: this checkout's docs/harness (regras/ included),
+     installer.overlay_harness writes harness_source() over it: this checkout's docs/harness (rules/ included),
      or the canonical source only when there is none. Only what the overlay installed before (state/
      harness-overlay.json) and the source no longer has is removed; enforced.yaml, source.json and extras stay.
   3. the installed security/ files (gate.py, paths.py, yaml_min.py, i18n/pt-BR.json): byte compare

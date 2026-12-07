@@ -24,7 +24,8 @@ os docs do repo já dizem; o que ainda não está definido aparece como "a defin
 | o quê | onde fica | se perder |
 |---|---|---|
 | chave privada do cofre (age) | `~/.config/sops/age/keys.txt`, fora de todo repo; é a única coisa que nunca viaja | o `instance/dotfiles/secrets.enc.yaml` fica ilegível; cópia da chave em lugar seguro: a definir pelo dono |
-| chave SSH de acesso às máquinas e a frase-senha | `~/.ssh/id_ed25519`, da pessoa; a sessão de IA não a tem | perde o acesso remoto; o acesso físico ao desktop e ao NAS continua; na VPS o caminho de volta é o console VNC da Contabo, e no pior caso recriar a máquina pelo deploy |
+| chave SSH pessoal e frase-senha | `~/.ssh/id_ed25519`, da pessoa; uso normal continua manual | perde o acesso remoto; o acesso físico ao desktop e ao NAS continua; na VPS o caminho de volta é o console VNC da Contabo, e no pior caso recriar a máquina pelo deploy |
+| chave SSH emergencial do agente | chave distinta fora do repo; proposta: `~/.ssh/redemoinho-emergency`, protegida por frase-senha e instalada em `authorized_keys` só durante a janela de acesso | revogar nos servidores e retirar a chave local; a ativação/revogação automática e a expiração ainda não estão implementadas |
 | senha do `sudo` | só na cabeça do dono; o deploy a pede uma vez e a guarda só em memória | recuperar pelo acesso físico à máquina |
 | senha do disco cifrado do NAS (LUKS) | digitada no console do KVM-over-IP, nunca gravada; segunda frase de recuperação fora do NAS (quando o NVMe cifrado entrar) | sem a frase principal nem a de recuperação o disco não abre; o backup tem cópia do cabeçalho |
 | chave da CA dos aparelhos e a frase-senha | no desktop, cifrada por frase-senha | não emite certificado de aparelho novo; a política de recuperação: a definir pelo dono |
@@ -55,7 +56,7 @@ fonte revisada em `tokens.json`, `redemoinho.svg` e no manifesto.
 
 ## Invariantes
 
-**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo. A exceção é risco aceito, e só o dono aceita: o risco é sempre apresentado a ele (o que muda, a chance e a volta) e a aceitação é registrada no `ARCH.md`. Ninguém é obrigado a nada, mas risco não aceito não entra.
+**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo. A exceção é risco aceito, e só o dono aceita: o risco é sempre apresentado a ele (o que muda, a chance e a volta) e a aceitação é registrada em `docs/decisions/data/*.jsonl`. Ninguém é obrigado a nada, mas risco não aceito não entra.
 
 **S2: Userland, sem escalada.** Identidade e desktop instalam e rodam em `$HOME`. Nada de
 `sudo`, `pkexec`, `doas`, unit de sistema, escrita em `/etc` ou `/usr`. Root é assunto da infra,
@@ -171,7 +172,7 @@ complementa o modelo da identidade acima; o da identidade continua dono do SVG, 
 instalador. Host, serviço, rota ou API nova só entra depois de citar esta seção, e o desenho da
 API do painel cita o modelo antes de nascer.
 
-Os papéis são os do `ARCH.md`: `admin` e `guest` para gente; `desktop`, `mobile` e `nas` para
+Os papéis são os de `docs/architecture.md`: `admin` e `guest` para gente; `desktop`, `mobile` e `nas` para
 equipamento; `gateway` e `nas` para servidor. `desktop` é a estação principal,
 `mobile` é o Android da casa (o A17 hoje), `nas` é o servidor local e `gateway` é a VPS pública.
 Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
@@ -193,16 +194,16 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 |---|---|---|---|
 | identidade `admin` | Authelia, tailnet, provedores de DNS e backup, chaves SSH, CA do painel | acesso total ao ambiente; comprometer a identidade é takeover | `admin` |
 | credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
-| `desktop` | estação principal, chaves SSH e CA, config do Caddy legado (só opencode; o desktop não roda Caddy, o NAS é a entrada) e do OpenCode, agente de IA, dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
-| `mobile` | Android da casa, apps de alerta e painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
+| `desktop` | estação principal, chaves SSH e CA, tooling do Caddy do NAS, agente de IA e dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
+| `mobile` | Android da casa, app painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
 | `nas` | discos, stacks, Biblioteca, Immich, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
 | `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |
 | tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
-| segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, senha do OpenCode, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
+| segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
 | backup | HD LUKS offline, B2 com crypt, cópia do repo e bancos do Authelia e do Headscale | última linha de recuperação depois de perda ou ransomware | `admin` e `nas` |
 | repositório e deploy | `hosts/`, `services/`, `apps/`, `brand/`, CI | muda produção; código de deploy roda com privilégio | `admin` |
-| alertas e histórico | ntfy, Uptime Kuma, Beszel, daemon do `desktop` e futuro histórico do painel | detecção e resposta; o histórico revela a rotina da casa | `admin` |
-| API do painel (futura) | endpoint na `gateway`, certificado de dispositivo e histórico de alertas | nova superfície de autenticação, de dado e de enrollment | `admin` e `gateway` |
+| alertas e histórico | ntfy, Uptime Kuma, Beszel, daemon do `desktop` e histórico do painel | detecção e resposta; o histórico revela a rotina da casa | `admin` |
+| API do painel | endpoint na `gateway`, certificado de dispositivo e histórico de alertas | nova superfície de autenticação, de dado e de enrollment | `admin` e `gateway` |
 
 ### Fronteiras de confiança
 
@@ -285,8 +286,8 @@ sessão, notificação e, no futuro, o certificado do painel.
 | id | tática | ameaça | prob. | impacto | mitigação existente | risco residual | dono |
 |---|---|---|---|---|---|---|---|
 | M-01 | Initial Access | APK falsificado ou atualização fora do repo instala app malicioso | média | alto | build assinado no repo, `allowBackup=false`, instalação manual e sem código dinâmico | sideload e loja de terceiro não têm atestação; médio, aberto | `admin` e `mobile` |
-| M-02 | Initial Access | app malicioso captura o deep link `redemoinho://` ou o retorno OAuth | média | alto | PKCE S256, redirect fixo em HTTPS, callback próprio e escopo mínimo | esquema customizado pode ser reivindicado; sem App Links verificado; alto, aberto | `admin` e `mobile` |
-| M-03 | Initial Access | aparelho perdido ou roubado com sessão válida | média | alto | `allowBackup=false`, biometria no painel futuro e sessão curta no app de alertas | sem bloqueio remoto nem atestação; alto, aberto | `admin` e `mobile` |
+| M-02 | Initial Access | app malicioso captura o deep link `redemoinho://` | média | alto | esquema customizado, host fixo e sem callback OAuth | esquema customizado pode ser reivindicado; sem App Links verificado; alto, aberto | `admin` e `mobile` |
+| M-03 | Initial Access | aparelho perdido ou roubado com sessão válida | média | alto | `allowBackup=false`, biometria no painel e certificado curto de aparelho | sem bloqueio remoto nem atestação; alto, aberto | `admin` e `mobile` |
 | M-04 | Execution | WebView do portal renderiza conteúdo hostil ou exploit do engine | média | alto | WebView só no portal fixo, HTTPS, CSP estrita e sem ponte JS no app | engine do WebView e XSS no portal; médio, aberto | `admin` e `mobile` |
 | M-05 | Execution | activity exportada aceita intent forjado e executa fluxo | média | médio | exportadas só launcher, deep link e callback; sem URL arbitrária em extra; `singleTask` no callback | superfície de intent continua aberta; baixo, aceito | `admin` e `mobile` |
 | M-06 | Persistence | app usa `BOOT_COMPLETED`, serviço em primeiro plano e autenticador para persistir | média | médio | só componentes do próprio pacote, serviço `specialUse` declarado e conta gerida pelo app | qualquer app pode pedir os mesmos poderes; o usuário instala; médio, aceito | `admin` e `mobile` |
@@ -296,7 +297,6 @@ sessão, notificação e, no futuro, o certificado do painel.
 | M-10 | Defense Evasion | APK reassinado com o mesmo pacote ou overlay engana o usuário | média | alto | assinatura própria, package id fixo, build reprodutível e conferência de hash no `dist/` | sem Play Integrity nem atestação de chave; médio, aberto | `admin` e `mobile` |
 | M-11 | Defense Evasion | notificação ou serviço em segundo plano é desligado e o alerta some | média | médio | heartbeat do `nas`, daemon de alertas no `desktop`, monitor no Kuma e histórico futuro na API | se o `mobile` e o `desktop` caem, ninguém vê; médio, aberto | `admin` e `mobile` |
 | M-12 | Credential Access | chave privada do certificado do painel é extraída do Keystore | baixa | alto | Keystore, biometria, sem backup, TTL de 180 dias e revogação pelo `desktop` | aparelho rootado ou SO comprometido; alto, aberto | `admin` e `mobile` |
-| M-13 | Credential Access | token OAuth do app de alertas é lido por app com acessibilidade, clipboard ou notificação | média | alto | PKCE, access token de 1 h, refresh de 30 dias com rotação, escopo restrito e sem token em log | acessibilidade e overlay no Android não são detectáveis pelo app; alto, aberto | `admin` e `mobile` |
 | M-14 | Discovery | app no `mobile` enumera nomes e serviços da tailnet | média | médio | ACL, portal filtrado, DNS interno e nenhuma varredura no app | nomes e 443 visíveis para nó na tailnet; baixo, aceito | `admin` e `mobile` |
 | M-15 | Discovery | histórico de alertas do painel revela rotina e estado da casa | média | médio | API só na tailnet, certificado de dispositivo, autorização por papel e retenção definida | metadado de alerta ainda é sensível; médio, aberto | `admin` e `gateway` |
 | M-16 | Lateral Movement | `mobile` de `admin` comprometido usa a tailnet para alcançar serviços | média | alto | ACL de `admin` é ampla por desenho; certificado do painel não dá shell; gate de IP | `admin` comprometido alcança 443 e 22; alto, aberto | `admin` e `mobile` |
@@ -328,9 +328,9 @@ de raiz abre todos os outros.
 
 ### API do painel
 
-O desenho da API do painel cita este modelo e não nasce antes dele. A API é uma fronteira nova:
-sai da tailnet para o `mobile`, guarda histórico de alertas e faz enrollment. Ela herda as linhas
-E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-13, M-15 e M-16 e precisa fechar o que segue.
+A API do painel é uma fronteira nova: sai da tailnet para o `mobile`, guarda histórico de alertas e
+faz enrollment. Ela herda as linhas E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-15 e M-16 e
+precisa fechar o que segue.
 
 - **Um endpoint só.** O `mobile` fala com a API do painel na `gateway`, atrás da tailnet. Ele não
   fala direto com Beszel, ntfy, portal ou Caddy de serviço; a API agrega e devolve o mínimo.
@@ -366,7 +366,7 @@ E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-13, M-15 e M-16 e precisa fech
 - Cada linha tem dono. Risco residual `Aberto` vira item de trabalho aberto com o id da ameaça;
   `Aceito` fica registrado aqui e é revisto na próxima mudança do ativo.
 - O modelo não guarda segredo, IP, domínio real nem nome de pessoa: ele usa os papéis do
-  `ARCH.md` e aponta o caminho do detalhe no README do host ou do stack.
+  `docs/architecture.md` e aponta o caminho do detalhe no README do host ou do stack.
 - A API do painel e qualquer API futura citam esta seção no próprio desenho e não
   substituem o modelo por uma lista de requisitos solta.
 

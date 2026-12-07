@@ -34,7 +34,7 @@ def test_loads_the_three_sources(tmp_path):
 def test_services_are_grouped_and_sorted_by_node(tmp_path):
     network = load(tmp_path)
     by_name = {node.name: node for node in network.nodes}
-    assert [svc.name for svc in by_name["desktop"].services] == ["opencode"]
+    assert [svc.name for svc in by_name["desktop"].services] == ["lauda"]
     assert [svc.name for svc in by_name["nas"].services] == ["jellyfin", "sync"]
     assert [svc.name for svc in by_name["gateway"].services] == ["apps", "painel"]
     assert by_name["nas"].tag == "tag:homenas"
@@ -51,9 +51,9 @@ def test_local_service_has_no_route(tmp_path):
 
 def test_default_login_and_gate(tmp_path):
     network = load(tmp_path)
-    opencode = next(svc for node in network.nodes for svc in node.services if svc.name == "opencode")
-    assert opencode.login == "authelia"
-    assert opencode.gate == "admin"
+    lauda = next(svc for node in network.nodes for svc in node.services if svc.name == "lauda")
+    assert lauda.login == "authelia"
+    assert lauda.gate == "admin"
 
 
 @pytest.mark.skipif(REAL_DATA is None, reason="defina NETMAP_DATA com a pasta de dados da instância")
@@ -79,7 +79,7 @@ def test_real_inputs_carry_the_netmap_entry():
         (CATALOG.replace("port: 8096", "port: 49374"), "porta 49374 já usada"),
         (CATALOG.replace("port: 22000\n    exposure: local", "port: 22000\n    exposure: local\n    login: authelia"), "exposure local não tem"),
         (CATALOG.replace("port: 49374\n    exposure: admin", "port: 49374\n    exposure: admin\n    login: none"), "exige `note`"),
-        (CATALOG.replace("host: jellyfin", "host: opencode"), "`host` repetido"),
+        (CATALOG.replace("host: jellyfin", "host: lauda"), "`host` repetido"),
     ],
 )
 def test_rejects_invalid_catalog(tmp_path, catalog, message):

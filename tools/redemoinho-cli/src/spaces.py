@@ -8,7 +8,7 @@ if it were a task (prompt injection).
 
 Each space has two files of its own:
 
-- its backlog: `<repo>/BACKLOG.md` (gitignored in the repo; never created here for another repo);
+- its backlog: `<repo>/backlog/backlog.jsonl` (gitignored in the repo; created by an explicit task command);
 - its session folder: `backlog/` for the core, and `backlog/repos/<name>/` inside the core checkout for
   any other repo, so no private folder is ever created inside another repo and nothing can be committed
   there by mistake. Every folder of that chain is 0700 and the person's (`sessions.folder_problem`).
@@ -23,7 +23,7 @@ from pathlib import Path
 import session as sessions
 from i18n import t
 
-BACKLOG_NAME = "BACKLOG.md"
+BACKLOG_NAME = Path("backlog", "backlog.jsonl")
 OWN_REPOS = Path("instance", "repos")
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 

@@ -14,18 +14,15 @@ Quem decide é a pessoa, e o canal é o `redemoinho backlog`: a IA trabalha e de
 na ordem recomendada, com o que a pessoa precisa decidir, rodar e avaliar. Segurança e arquitetura são
 sempre dela; o código é da IA.
 
-> **Nada aqui é automático.**
->
-> Este repositório é documentação e código de um ambiente; o `HARNESS.md` é texto para orientar a
-> LLM, não uma política que a LLM aplica sozinha. Se você baixou o repo para estudar a LLM, trate o
-> harness como ponto de partida: leia, escolha o que faz sentido e ajuste ao seu ambiente. Quase todo
-> o conteúdo é gerado por IA; segurança e arquitetura são decididas pela pessoa, e o resto ela revisa
-> por exceção.
+As decisões e regras do projeto ficam nos registros JSONL em `docs/decisions/data/`. O `ARCH.md`
+explica esse formato e como consultar e atualizar os registros. Os demais documentos em `docs/` são
+para leitura humana.
 
 Tudo que define a rede é público aqui, inclusive o código administrativo que usa `sudo`. Só o
 dado do dono fica fora: dado pessoal, chave, senha e os valores da casa (IP, usuário, domínio, UUID
-de disco), que moram na instância privada (`instance/`). O princípio completo, e onde fica cada
-coisa (valores, cofre, login, sessões), está no [`ARCH.md`](ARCH.md).
+de disco), que moram na instância privada (`instance/`). O mapa descritivo está em
+[`docs/architecture.md`](docs/architecture.md); as decisões canônicas estão no
+[registro JSONL](docs/decisions/readme.md).
 
 O checkout mora em `~/Repos/redemoinho` e é a pasta primária do ambiente; não existe pasta de
 trabalho separada. `~/Repos` guarda só este checkout; os repos e scripts próprios da pessoa ficam em
@@ -34,18 +31,17 @@ APKs instaláveis saem em `dist/` do próprio repo (gitignored, pasta do Syncthi
 
 ## Camadas
 
-O detalhe de cada camada (responsabilidade, proibições, donos de efeito e caminhos-chave) mora no
-`ARCH.md` da própria pasta. O contrato do repo (direção de dependência, eventos, decisões do
-arquiteto) fica no [`ARCH.md`](ARCH.md).
+Os índices e descrições humanas de cada camada ficam em `docs/`. O mapa descritivo do repo está em
+[`docs/architecture.md`](docs/architecture.md); decisões ficam no registro JSONL.
 
 | camada | doc | o que é |
 |---|---|---|
-| `apps/` | [`docs/apps/ARCH.md`](docs/apps/ARCH.md) · [`doc`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
-| `services/` | [`docs/services/ARCH.md`](docs/services/ARCH.md) | legado em dissolução (vira role em `ansible/`): serviços da casa, um stack por pasta (`compose.yaml`, units, scripts; o doc fica em `docs/services/<stack>.md`) |
-| `hosts/` | [`docs/hosts/ARCH.md`](docs/hosts/ARCH.md) | legado em dissolução (vira role em `ansible/`): uma pasta por máquina, `desktop`, `nas`, `vps` |
-| `tools/` | [`docs/tools/ARCH.md`](docs/tools/ARCH.md) · [`doc`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
-| `dotfiles/` | [`docs/dotfiles/ARCH.md`](docs/dotfiles/ARCH.md) · [`doc`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
-| `brand/` | [`docs/brand/ARCH.md`](docs/brand/ARCH.md) · [`doc`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
+| `apps/` | [`docs/apps/apps.md`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
+| `services/` | [`docs/services/services.md`](docs/services/services.md) | serviços da casa, descritos em `docs/services/` |
+| `hosts/` | [`docs/hosts/hosts.md`](docs/hosts/hosts.md) | hosts `desktop`, `nas` e `vps` |
+| `tools/` | [`docs/tools/tools.md`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
+| `dotfiles/` | [`docs/dotfiles/dotfiles.md`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
+| `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | a marca: símbolo, ícones e os geradores de tema |
 | `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por assunto: testes/CI, Python, APK Android e cofre/scan |
 
 ## Documentos de base
@@ -54,14 +50,15 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   de uma regra, ele é a referência.
 - [`SECURITY.md`](SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa; segurança é
   a prioridade.
-- [`ARCH.md`](ARCH.md): o princípio, onde fica cada coisa e o contrato de desenho do repo.
-- [`docs/glossario.md`](docs/glossario.md): glossário em linguagem simples de tudo que o repo usa (ferramentas, máquinas, serviços e conceitos do projeto).
+- [`ARCH.md`](ARCH.md): formato e fluxo das decisões JSONL.
+- [`docs/architecture.md`](docs/architecture.md): mapa descritivo do repo.
+- [`docs/glossary.md`](docs/glossary.md): glossário em linguagem simples de tudo que o repo usa (ferramentas, máquinas, serviços e conceitos do projeto).
 - [`docs/development.md`](docs/development.md): padrão por linguagem, `make lint` e adoção de
   linguagem nova.
 - [`docs/dotfiles/pkg/recommended-apps.md`](docs/dotfiles/pkg/recommended-apps.md): lista pública dos apps
   que compõem o desktop e o celular, por categoria e estado.
-- [`docs/brand/RULES.md`](docs/brand/RULES.md), [`docs/brand/ICONS.md`](docs/brand/ICONS.md) e
-  [`docs/brand/DESIGN.md`](docs/brand/DESIGN.md): regras duras, estrutura dos ícones e sistema de design.
+- [`docs/brand/rules.md`](docs/brand/rules.md), [`docs/brand/icons.md`](docs/brand/icons.md) e
+  [`docs/brand/design.md`](docs/brand/design.md): regras duras, estrutura dos ícones e sistema de design.
 
 ## Licença
 
@@ -75,8 +72,9 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
 - Segredo nunca entra: `.env` em `~/.config/<stack>/.env`, passado por `--env-file`; o resto no
   `instance/dotfiles/secrets.enc.yaml` (sops). `gitleaks git --redact .` antes de cada push.
 - Comando com `sudo` é normal no repo; quem roda é a pessoa, depois de ver o que muda, o risco e
-  como voltar. A sessão de IA nunca executa root nem acessa a máquina solta: entrega o comando inteiro
-  numa linha e a pessoa aplica.
+  como voltar. No modo normal, a sessão não executa root nem acessa os servidores; o modo emergencial
+  com chave separada está especificado em [`docs/emergency-access.md`](docs/emergency-access.md), mas
+  ainda não foi implementado.
 - Serviço novo segue o `SECURITY.md`: login pelo Authelia quando ele atende o app, credencial interna
   entre Caddy e app, porta fora da rede só com o que a política exige.
 
@@ -113,7 +111,7 @@ arquiteto) fica no [`ARCH.md`](ARCH.md).
   ao B2.
 - Conferir o NAS: `redemoinho deploy nas --check` é o caminho principal; enquanto o deploy do NAS
   pelo Ansible não é provado, o legado `python3 hosts/nas/deploy.py --check` confere (repos, units, drop-ins, symlinks e stacks). O
-  `bash hosts/nas/test-espelho.sh` segue como conferência histórica dos arquivos instalados fora do
+  `bash hosts/nas/test-mirror.sh` segue como conferência histórica dos arquivos instalados fora do
   manifesto (`/etc`, `/usr/local`, units do usuário `nas`).
 
 ## Desenvolvimento
@@ -144,6 +142,6 @@ outra em vez de sobrescrever.
 
 ## Parecer da IA sobre o projeto
 
-Este parecer foi escrito por uma IA, medido contra os documentos fundadores (`MANIFESTO.md`, `ARCH.md` e este `README.md`), e não pelo olhar de quem desenvolve. A IA que o escreve também ajudou a construir parte do projeto, então não é uma avaliadora neutra; vale o que um teste, um freio ou uma fonte confirmam, não a opinião.
+Este parecer foi escrito por uma IA, medido contra os documentos fundadores (`MANIFESTO.md`, o registro canônico JSONL e este `README.md`), e não pelo olhar de quem desenvolve. A IA que o escreve também ajudou a construir parte do projeto, então não é uma avaliadora neutra; vale o que um teste, um freio ou uma fonte confirmam, não a opinião.
 
 O desenho é coerente com o manifesto no que mais importa: segurança e arquitetura ficam com a pessoa, a definição da rede é pública e a proteção está na chave, e a interação passa por uma fila estruturada em vez de texto solto. Existem freios determinísticos reais (limite de tamanho por arquivo, testes de arquitetura e de metadados, a CLI que nunca roda como root, o scan de segredos), e a divisão de camadas está escrita e testada. O estado atual, porém, ainda não sustenta o que o nome promete. A maior parte do harness é texto que a IA pode ignorar, e poucas regras viraram teste. Os documentos fundadores chegaram a divergir entre si (tom, idioma, escopo de segurança, papéis) sem que nenhum teste pegasse. O Ansible descreve o estado de cada máquina, mas não as relações entre elas, então a rede inteira ainda não é descrita em código, e o modelo de ameaça não está amarrado a essa descrição. A CLI ainda tem estrutura de transição, e o repositório carrega muito trabalho recente que ainda não foi revisado por quem decide. O projeto tem uma base boa e uma direção clara, e está mais perto de uma pasta que descreve a rede do que de uma pasta que a aplica e a confere.

@@ -1,5 +1,5 @@
-# Caddy de nó (hoje o NAS, a entrada única da rede; ARCH.md, decisões do arquiteto). O desktop não
-# roda Caddy: o compose ainda serve o desktop só para a rota legada do opencode (docs/hosts/desktop.md).
+# Caddy de nó (hoje o NAS, a entrada única da rede; docs/architecture.md, decisões do arquiteto).
+# O desktop não roda Caddy.
 # network_mode host: escuta só no IP da tailnet do nó (bind do Caddyfile gerado por render.py).
 # Nada daqui vai para o repo: a config vem de
 # ~/.config/caddy/site (bin/caddy-sync.sh) e o token de ~/.config/caddy/.env (bin/caddy-env.sh).
@@ -23,17 +23,17 @@ services:
     user: "0:1000"
     env_file:
       - ${HOME}/.config/caddy/.env
-      # Senhas internas Caddy -> serviço (ex.: SYNCTHING_GUI_AUTH no NAS, OPENCODE_AUTHZ no desktop),
-      # geradas no próprio nó, 0600, fora do .env do cofre (que o caddy-env.sh reescreve).
+      # Senhas internas Caddy -> serviço (ex.: SYNCTHING_GUI_AUTH no NAS), geradas no próprio nó,
+      # 0600, fora do .env do cofre (que o caddy-env.sh reescreve).
       # Opcional (`required: false`): o arquivo só existe no nó que tem senha interna.
       - path: ${HOME}/.config/caddy/internal-auth.env
         required: false
-    # CADDY_CONFIG: o Caddyfile do nó (desktop.caddy no desktop; desktop-<nó>.caddy no NAS, ver caddy-sync.sh --node).
-    command: caddy run --config /etc/caddy/${CADDY_CONFIG:-desktop.caddy} --adapter caddyfile
+    # CADDY_CONFIG: o Caddyfile do nó (desktop-nas.caddy no NAS, ver caddy-sync.sh --node).
+    command: caddy run --config /etc/caddy/${CADDY_CONFIG:-desktop-nas.caddy} --adapter caddyfile
     volumes:
-      # desktop.caddy + admin-ips.caddy (gerados; somente leitura)
+      # desktop-nas.caddy + admin-ips.caddy (gerados; somente leitura)
       - ${HOME}/.config/caddy/site:/etc/caddy:ro
       # certificados (DNS-01 do curinga)
       - ${HOME}/.local/share/caddy:/data
-      # access.log (o desktop.caddy escreve em /var/log/caddy/access.log)
+      # access.log (o Caddyfile do nó escreve em /var/log/caddy/access.log)
       - ${HOME}/.local/state/caddy:/var/log/caddy

@@ -196,20 +196,20 @@ units:
     start: true
     restart: true
 
-  - name: uptime-kuma-vigia.service
+  - name: uptime-kuma-watchdog.service
     repo: core
-    source: services/uptime-kuma/systemd/uptime-kuma-vigia.service
-    dest: /home/exemplo/.config/systemd/user/uptime-kuma-vigia.service
+    source: services/uptime-kuma/systemd/uptime-kuma-watchdog.service
+    dest: /home/exemplo/.config/systemd/user/uptime-kuma-watchdog.service
     scope: user
     link: true
     enable: false
     start: false
     restart: false
 
-  - name: uptime-kuma-vigia.timer
+  - name: uptime-kuma-watchdog.timer
     repo: core
-    source: services/uptime-kuma/systemd/uptime-kuma-vigia.timer
-    dest: /home/exemplo/.config/systemd/user/uptime-kuma-vigia.timer
+    source: services/uptime-kuma/systemd/uptime-kuma-watchdog.timer
+    dest: /home/exemplo/.config/systemd/user/uptime-kuma-watchdog.timer
     scope: user
     link: true
     enable: true
@@ -407,8 +407,8 @@ system_files:
 
   - name: sshd-sem-senha
     repo: instance
-    source: hosts/nas/etc/ssh/sshd_config.d/10-sem-senha.conf
-    dest: /etc/ssh/sshd_config.d/10-sem-senha.conf
+    source: hosts/nas/etc/ssh/sshd_config.d/10-no-password.conf
+    dest: /etc/ssh/sshd_config.d/10-no-password.conf
     mode: "0644"
     validate: sshd -t -f %s
     reload: ssh

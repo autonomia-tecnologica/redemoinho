@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Recalcula o que o Caddy do nó lê e recarrega o container só quando algo mudou (NAS: --node nas;
-# o padrão desktop é legado, só para o opencode).
+# Recalcula o que o Caddy do nó lê e recarrega o container só quando algo mudou (NAS: --node nas).
 #
 #   1. render.py gera o Caddyfile do nó a partir de services.yaml (num stage temporário);
 #   2. gates.py calcula admin-ips.caddy a partir de `tailscale status --json` e dos grupos de

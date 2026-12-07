@@ -6,10 +6,8 @@ janelas, então o caminho não sai de /proc/<pid>/cwd. A resolução tenta, nest
 ordem:
 
   1. título que já é um caminho (idle do zsh: ~/Repos/redemoinho);
-  2. sessão do OpenCode aberta na janela (título "OC | <título>") -> diretório
-     salvo no banco do OpenCode;
-  3. o cwd do shell filho do cliente, casado com o título truncado;
-  4. /proc/<pid>/cwd para apps que não são terminais.
+  2. o cwd do shell filho do cliente, casado com o título truncado;
+  3. /proc/<pid>/cwd para apps que não são terminais.
 
 A saída é JSON no formato do módulo custom da Waybar. O caminho sai absoluto:
 "pwd" com a barra da raiz, não "~".
@@ -22,7 +20,6 @@ import glob
 import json
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -131,44 +128,6 @@ def title_path(name: str, roots: list[str]) -> str | None:
     return matches[0] if len(matches) == 1 else None
 
 
-def opencode_db() -> Path | None:
-    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    path = Path(base) / "opencode" / "opencode.db"
-    return path if path.is_file() else None
-
-
-def opencode_directory(name: str) -> str | None:
-    """Diretório da sessão cujo título a janela mostra ("OC | ...")."""
-    title = name[5:].strip() if name.startswith("OC | ") else ""
-    if not title:
-        return None
-    db = opencode_db()
-    if db is None:
-        return None
-    truncated = title.endswith("…")
-    prefix = title[:-1] if truncated else title
-    escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    try:
-        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=0.5)
-    except sqlite3.Error:
-        return None
-    try:
-        row = conn.execute(
-            "SELECT directory FROM session_v2 "
-            "WHERE title = ? OR title LIKE ? ESCAPE '\\' "
-            "ORDER BY (title = ?) DESC, time_updated DESC LIMIT 1",
-            (prefix, escaped + "%", prefix),
-        ).fetchone()
-    except sqlite3.Error:
-        return None
-    finally:
-        conn.close()
-    if not row or not row[0]:
-        return None
-    directory = row[0]
-    return directory if os.path.isdir(directory) else None
-
-
 def infer_from_siblings(tree: dict, node: dict, cache: dict[str, str]) -> str | None:
     """Último recurso: uma janela sem título de caminho, mas a única sem dono.
 
@@ -188,8 +147,6 @@ def infer_from_siblings(tree: dict, node: dict, cache: dict[str, str]) -> str | 
         if other.get("pid") != pid or other.get("id") == node.get("id"):
             continue
         path = cache.get(str(other.get("id")))
-        if not path:
-            path = opencode_directory((other.get("name") or "").strip())
         if not path:
             path = title_path((other.get("name") or "").strip(), list(dict.fromkeys(roots)))
         if not path:
@@ -253,17 +210,13 @@ def resolve(node: dict, cache: dict[str, str]) -> str | None:
     con_id = str(node.get("id", ""))
 
     if app_id == "com.mitchellh.ghostty":
-        directory = opencode_directory(name)
-        if directory:
-            cache[con_id] = directory
-            return directory
         roots = shell_cwds(pid) if isinstance(pid, int) else []
         directory = title_path(name, roots)
         if directory:
             cache[con_id] = directory
             return directory
-        # Título que não é caminho (comando rodando, tela inicial do OpenCode):
-        # repete o último caminho conhecido desta mesma janela.
+        # Título que não é caminho (comando rodando): repete o último caminho
+        # conhecido desta mesma janela.
         if con_id in cache and os.path.isdir(cache[con_id]):
             return cache[con_id]
         if len(roots) == 1:

@@ -4,7 +4,7 @@ Os ícones da rede Redemoinho: o símbolo (espiral), os ícones dos serviços e 
 interface da web/Android. Esta pasta é a regra: quem desenha um ícone novo segue o que está
 aqui.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
 
 ## Regra
 
@@ -45,7 +45,7 @@ do sistema.
 
 A identidade visual completa (princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
 componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-nwg-menu, Android, Web, Herdr, OpenCode, Claude Code)) está em `DESIGN.md`.
+nwg-menu, Android, Web, Herdr, Claude Code)) está em `design.md`.
 
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
@@ -63,7 +63,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | arquivo | o que é |
 |---|---|
 | `redemoinho.svg` | o símbolo: fonte de tudo. Editar só aqui |
-| `apps/alertas.svg` | ícone do app Alertas (o sino), na mesma grade dos ícones de serviço |
 | `services/own/*.svg` | os ícones de serviço nossos e os placeholders pendentes (grade navy/moon), validados por `services/make_services.py` |
 | `services/upstream/*.svg` | os logos oficiais de terceiro, verbatim, com sha256/licença/origem em `manifest.json` |
 | `docs/brand/services.md` | classificação, procedência e receita para adicionar ou trocar um logo |
@@ -112,7 +111,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 ## Como rodar
 
 - Aplicar tudo no desktop (gera, copia com backup e recarrega, inclusive o Herdr): `~/.local/bin/redemoinho theme` (ou `tools/redemoinho-cli/src/theme_cmd.py`); `--dry-run`, `--no-reload`, `--firefox` (tema e papel de parede nativos)
-- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`); no OpenCode, `Ctrl+P` → Open settings → Theme → `redemoinho` (ou `theme.name` em `~/.config/opencode/cli.json`). A status line do Claude usa `redemoinho claude-statusline` em `statusLine.command`.
+- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`). A status line do Claude usa `redemoinho claude-statusline` em `statusLine.command`.
 - Gerar os temas de plataforma (saída padrão `brand/dist/`, fora do git): `python3 brand/theme/make_theme.py`
 - Outra pasta: `python3 brand/theme/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` está atualizado: `python3 brand/theme/make_theme.py --check`
@@ -149,10 +148,9 @@ Saída de `brand/dist/`:
 - `rofi/redemoinho.rasi` e `wofi/style.css`
 - `yazi/theme.toml`
 - `herdr/redemoinho.toml` (fragmento `[theme]` mesclado pelo `herdr/install_herdr.py`)
-- `opencode/redemoinho.json` (tema V2 para `~/.config/opencode/themes/`)
 - `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
 - `web/tokens.css`
-- `android/values/colors.xml` e `android/Luna.java` (o artefato escuro dos dois APKs)
+- `android/values/colors.xml` e `android/Luna.java` (o artefato escuro do APK do painel)
 - `wallpapers/redemoinho-1080x2400.{svg,png}` (genérica) e `redemoinho-1080x2340.{svg,png}` (A17)
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `desktop/make_wallpaper.py`)
 - `preview.html`

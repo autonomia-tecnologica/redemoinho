@@ -90,7 +90,7 @@ conhece:
 ### Centro e direita
 
 O layout de panes é do Herdr, não do tema: `ui.toml` não cria painel, não divide terminal e não sobe
-agente. A convenção de uso do Redemoinho é o agente principal (`claude`, `opencode` ou `codex`) no
+agente. A convenção de uso do Redemoinho é o agente principal (`claude` ou `codex`) no
 centro do space e os subagentes em splits à direita, abertos pela pessoa quando precisar. A sidebar
 continua à esquerda, mostrando os spaces; ela não é uma UI do workspace nem um segundo painel
 de agentes.

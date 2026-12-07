@@ -5,7 +5,7 @@ brand tokens (`brand/dist/web/tokens.css`, read as data) and the one GLB the per
 default browser. The page polls `/api/state` and reloads when the file changes, so an AI session can
 regenerate the GLB and the person sees it at once. Nothing else is served: no directory listing, no
 other file, no write; a request whose Host header is not the loopback address is refused (DNS rebinding).
-This is the declared exception to "the CLI starts no server": see `docs/tools/redemoinho-cli/ARCH.md`.
+This is the declared exception to "the CLI starts no server": see `docs/tools/redemoinho-cli/redemoinho-cli.md`.
 """
 import argparse
 import http.server

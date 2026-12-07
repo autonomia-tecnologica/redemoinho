@@ -369,8 +369,7 @@ def _service_grants(catalog: dict) -> list[dict]:
     """Grants fora do admin (admin tem tudo, na policy).
 
     guest: 443 no Caddy do NAS (tag:homenas) e 443 no Caddy da VPS (apps); 443 no Caddy do desktop
-    (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`; tirou o último,
-    e trouxe o `opencode.` de volta).
+    (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`).
     desktop (tag:homedesktop): 443, a porta do Authelia na VPS (forward_auth) e SSH (deploy), só na tailnet.
     NAS (tag:homenas): 443, a porta do Authelia na VPS (forward_auth) e SSH só para a VPS (backup).
     desktop -> NAS: 443 (abre os apps do NAS), SSH e 22000 (Syncthing).
@@ -497,7 +496,7 @@ def render_apps(catalog: dict, generated_on: str) -> str:
 
     Os apps de `suite_apps` (APKs Android) entram com o deep link
     `redemoinho://<name>`; o front só os aceita no Android e o /api/apps deriva o ícone do host
-    do link (`redemoinho://alertas` -> `alertas`). O serviço de mesmo nome sai da lista
+    do link (`redemoinho://lauda` -> `lauda`). O serviço de mesmo nome sai da lista
     para o link web não competir com o APK.
     """
     suite_names = {app["name"] for app in catalog.get("suite_apps") or []}

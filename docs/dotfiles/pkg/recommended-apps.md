@@ -91,18 +91,15 @@ Estados usados nas tabelas:
 | app | papel | estado | motivo |
 |---|---|---|---|
 | Herdr | ferramenta de sessão dos agentes | em uso, fora do arch-base | atalho na Waybar (`ai-agent herdr`); o tema mescla o bloco `[theme]` no `config.toml` dele |
-| OpenCode | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/redemoinho-cli/`; o tema instala o drop-in dele |
 | Claude Code | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/redemoinho-cli/`; o `claude-settings` só remove `env` e `model` |
 
 ## Suíte Android
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| painel | app único da suíte: Início, Alertas, Apps e OpenCode | planejado | substitui `apps` e `alertas`, fala só com a API do painel e usa biometria e enrollment |
-| apps | página de aplicações da casa | em uso, sai com o painel | WebView do portal de apps; o painel assume a aba Apps |
-| alertas | alertas da casa pelo ntfy | em uso, sai com o painel | monitoramento e histórico; o painel assume a aba Alertas |
+| painel | app único da suíte: Início, Alertas e Apps | planejado | fala só com a API do painel e usa biometria e enrollment |
 | iconpack Redemoinho | pacote de ícones Android | em uso | gerado pela marca e copiado para `dist/` junto com os APKs |
-| Waydroid | Android no desktop | em uso, fora do arch-base | `tools/waydroid-helper` instala e abre os APKs da suíte para teste |
+| Waydroid | Android no desktop | em uso, fora do arch-base | `tools/waydroid-helper` instala e abre o APK da suíte para teste |
 | crossing | firmware dos dois ESP32-S3 (CircuitPython) | em uso (firmware, não APK) | teclado e mouse compartilhados com o notebook; o daemon Linux é fase 2 |
 
 ## Binários chamados pelo Sway e pela Waybar
@@ -122,7 +119,7 @@ Exceção aberta (a lista da tabela, campo `fora`):
 
 Fora da varredura (pendente): binários chamados pelos scripts de `dotfiles/home/.local/bin/`
 e de `dotfiles/home/.config/i3blocks/scripts/`, como `pkill`, `free`, `awk`, `sensors`, `udisksctl`,
-`lsblk`, `nwg-menu`, `python3`, `herdr`, `claude` e `opencode`. Ainda não estão mapeados.
+`lsblk`, `nwg-menu`, `python3`, `herdr` e `claude`. Ainda não estão mapeados.
 
 ## Recomendações futuras e decisões abertas
 

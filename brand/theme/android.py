@@ -1,7 +1,7 @@
 """Android: o artefato único dos APKs da suíte, só no tema escuro.
 
 Gera `values/colors.xml` (escuro) e `Luna.java` a partir de `platform.android.dark` e de
-`type`/`space`/`radius`/`bar`. O Redemoinho só suporta tema escuro (ARCH.md):
+`type`/`space`/`radius`/`bar`. O Redemoinho só suporta tema escuro (docs/architecture.md):
 não há `values-night` nem paleta clara. Gerador puro: devolve texto e não escreve arquivo.
 """
 from __future__ import annotations
@@ -83,7 +83,7 @@ def luna_java(tokens: dict) -> str:
         " * <p>",
         " * Único artefato Android dos APKs da suíte: o app de aplicações (WebView) e o Alertas",
         f" * consomem esta classe e o `colors.xml` gerado na mesma rodada. O tema é só o escuro",
-        f" * (ARCH.md, item 207); a fonte é {android['family']} e, sem ela, o sans do aparelho",
+        f" * (docs/architecture.md, item 207); a fonte é {android['family']} e, sem ela, o sans do aparelho",
         " * (sem TTF embarcado).",
         " */",
         "public final class Luna {",

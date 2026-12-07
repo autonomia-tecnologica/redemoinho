@@ -1,37 +1,30 @@
-# desktop: serviços, Caddy (legado), backup e alertas
+# desktop: serviços, backup e alertas
 
-O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`ARCH.md`), o
-desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O Caddy deste
-desktop (`caddy.service` e `caddy-sync.timer`) ainda existe só para a rota `opencode.` (servidor web do
-OpenCode, seção "OpenCode remoto"); o dono dessa rota é pergunta aberta (item 393), e a seção "Caddy do
-desktop" diz o estado. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
+O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
+o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
 `jellyfin.`, `sonarr.`, `radarr.`, `prowlarr.`, `bazarr.`, `transmission.`, `calibre.`, `radicale.` (Radicale), `syncthing.` (Syncthing) `immich.` e `languagetool.` pelo próprio Caddy (`desktop-nas.caddy`,
 `caddy-sync --node nas`); `map.`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `hosts/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
-DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `opencode` A `<IP-tailnet>` (desktop);
-`apps` A `<IP-tailnet>`; `vpn` e `auth` com o IP público da VPS (`<IP-publico-VPS>`).
+DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<IP-tailnet>`;
+`vpn` e `auth` com o IP público da VPS (`<IP-publico-VPS>`).
 
 Esta pasta é dona do que roda nesta máquina:
 
 - `services.yaml`: o catálogo dos serviços do desktop (host, porta, login, exposure, label).
-- `scripts/render.py`: gera o `desktop.caddy` a partir do catálogo (`--node NOME` gera o `desktop-NOME.caddy` só com os
-  serviços desse nó), e faz o lint de portas.
+- `scripts/render.py`: gera o Caddyfile do nó a partir do catálogo (`--node nas` gera `desktop-nas.caddy` só
+  com os serviços desse nó), e faz o lint de portas.
 - `scripts/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
 - `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
-- `bin/opencode-auth.sh`: grava `~/.config/caddy/internal-auth.env` (0600) com o `OPENCODE_AUTHZ` (Basic do
-  servidor web do OpenCode), lido do `service.json` do OpenCode.
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
 - `bin/iommu-groups.sh`: lista os grupos IOMMU (`/sys/kernel/iommu_groups`) e os dispositivos de cada um, sem root,
   e avisa (saída 1) quando a VL805 não está sozinha no grupo; diagnóstico do passthrough.
 - `etc/default/grub`: fonte versionada do `/etc/default/grub`, com `amd_iommu=on iommu=pt` e a VL805
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
-- `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário. No desktop é legado
-  (só o `opencode.`); no NAS o mesmo unit roda com `--node nas` (drop-in `hosts/nas/`), e esse uso fica.
-- `systemd/caddy.service`: sobe o container do Caddy (`docker compose up -d` em `services/caddy/`), no usuário; o link
-  em `~/.config/systemd/user/` aponta para cá (`systemctl --user link`).
+- `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário. O unit é instalado no
+  NAS com `--node nas` (drop-in `hosts/nas/`); o desktop não o usa.
 - `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
@@ -43,8 +36,6 @@ Esta pasta é dona do que roda nesta máquina:
   (`StartLimitBurst`): chave recusada não vira loop que enche o sshd do NAS. Para voltar:
   `systemctl --user reset-failed <unit>` e `start`.
 - `deploy.yaml`: caminhos da home escritos como `~/` (a home de quem roda); o manifesto não fixa usuário.
-- `systemd/opencode.service`: sobe o servidor do OpenCode no login se ele não estiver de pé; a
-  `ExecCondition` só deixa rodar quando `opencode service status` falha, então nunca reinicia um servidor vivo.
 - `bin/setup-gamer.sh`: mede o usuário `gamer`, a home do `user`, a biblioteca Steam compartilhada e as
   units; imprime o plano para a pessoa rodar com sudo (nunca eleva privilégio sozinho).
 - `systemd/gamer-session.service`: unit de sistema do VT2, com `PAMName=login` e `User=gamer`, que roda o
@@ -53,7 +44,7 @@ Esta pasta é dona do que roda nesta máquina:
   quando o gamescope sobe; o Sunshine deixa de rodar como `user`.
 - `etc/sunshine/`: `sunshine.conf` e `apps.json` do gamer (só "Steam Big Picture", sem Desktop, sem shell).
 
-O container do Caddy (compose, Dockerfile) é de `services/caddy/` (ver o README de lá). A VPS só
+O container do Caddy (compose, Dockerfile) é de `services/caddy/` e roda no NAS (ver o README de lá). A VPS só
 **lê** o `services.yaml` daqui (um sentido: `hosts/vps/scripts/render.py` gera a policy, os
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `hosts/vps/`: o único contato é ler `hosts/vps/people.yaml` como dado (grupos e tags), e o
@@ -86,20 +77,17 @@ pendrive na VL805.
 `1106:3483`, ocupa `06:00.0` e ficou no grupo IOMMU 15 com 10 dispositivos; o
 passthrough não está pronto sem isolamento.
 
-## Caddy do desktop
+## Caddy do NAS (tooling desta pasta)
 
-**Legado, em saída.** Pela decisão do arquiteto (`ARCH.md`) o desktop não roda Caddy. Este Caddy serve hoje
-só `opencode.`, e o estado de ligado ou desligado diverge entre os docs (aqui e em `docs/glossario.md`); não
-foi verificado no host. Nada foi desligado nem apagado: o dono novo da rota `opencode.` é a pergunta do
-item 393. Enquanto isso, o texto abaixo descreve como ele funciona.
+Pela decisão do arquiteto (`docs/architecture.md`) o desktop não roda Caddy: o Caddy roda no NAS, e o
+tooling que gera e instala a config dele mora em `hosts/desktop/`. O texto abaixo descreve esse tooling.
 
 Arquivos de `~/.config/caddy/` (fora do repo):
 
 | arquivo | conteúdo | quem grava |
 |---|---|---|
 | `.env` (0600) | `CLOUDFLARE_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
-| `internal-auth.env` (0600) | `OPENCODE_AUTHZ=Basic ...` (Basic do servidor do OpenCode) | `bin/opencode-auth.sh` |
-| `site/desktop.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
+| `site/desktop-nas.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
 
 Calibre (NAS) não tem gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
@@ -148,18 +136,18 @@ Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
     systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/caddy-sync.service \
       ~/Repos/redemoinho/hosts/desktop/systemd/caddy-sync.timer
     systemctl --user enable --now caddy-sync.timer                         # 3. timer: gates a cada 2 min
-    systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop.caddy)
+    systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop-nas.caddy)
     docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d          # 4. sobe o Caddy
 
 Sem a imagem (passo 1), a rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o
-`desktop.caddy` no `site/` (passo 3b), o Caddy não sobe.
+`desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
 
 Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de trocar a config):
 
     docker run --rm -e CLOUDFLARE_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-cf0.2.4 \
-      caddy validate --config /etc/caddy/desktop.caddy --adapter caddyfile
+      caddy validate --config /etc/caddy/desktop-nas.caddy --adapter caddyfile
 
-O `desktop.caddy` é gerado com `python3 -I hosts/desktop/scripts/render.py "$(mktemp -d)"`.
+O `desktop-nas.caddy` é gerado com `python3 -I hosts/desktop/scripts/render.py "$(mktemp -d)" --node nas`.
 
 ## Jellyfin: SSO pelo Authelia
 
@@ -249,28 +237,6 @@ O `Remote-User`/`Remote-Groups` só existem na requisição Caddy -> Jellyfin (o
 `forward_auth`); o segredo só no `header_up` do `reverse_proxy`. Nenhum dos dois é copiado para a
 resposta ao navegador, e o `desktop-nas.caddy` gerado não contém o valor do segredo.
 
-## OpenCode remoto
-
-O servidor web do OpenCode (`opencode serve`, que escuta só `127.0.0.1:49374`) é publicado em
-`opencode.<dominio>` pelo Caddy do desktop: login pelo Authelia (forward_auth `two_factor`, regra
-curinga da VPS), gate de IP admin (`admin-ips.caddy`) e o Basic do próprio servidor injetado pelo Caddy.
-
-Fluxo:
-
-    bash ~/Repos/redemoinho/hosts/desktop/bin/opencode-auth.sh              # 1. grava OPENCODE_AUTHZ em ~/.config/caddy/internal-auth.env (0600)
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d   # 2. recria o container para ler o env_file
-    opencode pair --url https://opencode.<dominio>                    # 3. pareia o cliente
-
-O script lê a senha de `~/.local/state/opencode/service.json` (0600, campo `password`) e monta
-`Basic base64("opencode:" + senha)`; nunca imprime o valor. A senha vive só nesse `service.json` do OpenCode
-(não duplicar no cofre). Se ela mudar, rode o script de novo e recrie o container; trocar a senha derruba as
-sessões web.
-
-Depois de reiniciar a máquina, a unit `systemd/opencode.service` sobe o servidor sozinha, sem abrir uma sessão:
-ligar uma vez com `systemctl --user link ~/Repos/redemoinho/hosts/desktop/systemd/opencode.service` +
-`systemctl --user enable opencode.service`. A senha continua no `service.json` do OpenCode e o
-`internal-auth.env` do Caddy não muda, a não ser que a senha mude, aí rode o `bin/opencode-auth.sh` de novo.
-
 ## Backup da VPS: saiu do desktop
 
 O backup diário da VPS roda no **NAS** (`services/backup/bin/backup-vps.sh`, na unit
@@ -281,7 +247,7 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 ## Daemon de alertas
 
 `bin/alerts-daemon.py` (Python stdlib; unit `--user` `alerts-daemon.service`, `Restart=always`) faz no desktop o que o
-APK antigo fazia no A17 (`apps/alertas/`, fora do build), com as mesmas regras:
+APK antigo fazia no A17 (removido do repo), com as mesmas regras:
 
 - Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
   (usuário `desktop`; `~nas/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
@@ -349,7 +315,7 @@ do `deploy.yaml`. O opt-in é a instância listar o role, não a tag.
     python3 -I hosts/desktop/scripts/render.py --lint          # toda porta publicada em services/* e hosts/* está no catálogo
     pytest hosts/desktop/scripts/tests                          # venv de scratch; pytest não vem no sistema
 
-Os testes cobrem o catálogo, o `desktop.caddy`, o lint, os grupos e IPs dos gates, a instalação
+Os testes cobrem o catálogo, o Caddyfile do nó, o lint, os grupos e IPs dos gates, a instalação
 atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify injetados, sem rede).
  tem testes próprios: as units e a config do Sunshine são lidas (usuário `gamer`, VT2,
 PAM, só o Steam na lista) e o `bin/setup-gamer.sh` roda com `getent`, `id`, `systemctl` e `sudo` de
@@ -365,7 +331,7 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 
 | serviço | onde está o bind | estado |
 |---|---|---|
-| Immich `2283` | `redemoinho-media/services/immich/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do desktop faz o proxy direto |
+| Immich `2283` | `redemoinho-media/services/immich/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do NAS faz o proxy direto |
 | Sonarr `8989`, Radarr `7878`, Prowlarr `9696`, Bazarr `6767`, Transmission RPC `9091` | `redemoinho-media/services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado) | em `127.0.0.1` |
 | Calibre `8080` | `redemoinho-media/services/calibre/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada) | em `127.0.0.1` |
 | Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
@@ -387,8 +353,7 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Sem chain `forward`: o Docker filtra o encaminhamento nas tabelas dele. Uma chain `drop` aqui derrubaria os
   containers (drop é final).
 - Containers que falam com serviços do host pelo gateway da bridge (`docker0`/`br-*`) **são bloqueados** na
-  `input` (diferente do NAS, que libera `br-*`). Hoje o único container de serviço do desktop é o `caddy`
-  (voltou com o `opencode.`).
+  `input` (diferente do NAS, que libera `br-*`).
 - Nomes por `iifname`, não `iif`: `tailscale0` pode não existir no boot quando o arquivo carrega.
 - `waydroid0`: DHCP/DNS do dnsmasq do Waydroid (UDP 53/67, TCP 53) liberados na `input`, porque o `accept` da tabela `inet lxc` é outra chain no mesmo hook e não salva do `policy drop`.
 - Waydroid: `waydroid.cfg` com `binder = anbox-binder` (idem `vnd` e `hw`), `auto_adb = True` e `persist.waydroid.suspend = false` em `[properties]`; depois `waydroid upgrade --offline`.
@@ -607,8 +572,8 @@ ansible-playbook -i $INV playbooks/site.yml --tags packages -K           # pacot
 ```
 
 Conflito (arquivo da pessoa no lugar do link) falha de propósito: o role nunca usa `--force`; resolva
-com `dotfiles/bin/link-configs.sh --force`. O `deploy.yaml` do desktop segue para as units de sistema e
-o Caddy até o Ansible cobrir isso (ver lacunas em `docs/ansible/ansible.md`).
+com `dotfiles/bin/link-configs.sh --force`. O `deploy.yaml` do desktop segue para as units de sistema até o Ansible cobrir
+isso (ver lacunas em `docs/ansible/ansible.md`).
 
 ## O que o `deploy.yaml` declara
 
@@ -618,7 +583,7 @@ sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo 
 
 | entrada | dono | nota |
 |---|---|---|
-| units `caddy.service`, `caddy-sync.service`, `caddy-sync.timer`, `alerts-daemon.service`, `backup-mount.service`, `spotdl-meta.service`, `opencode.service` | `desktop_services` | link em `~/.config/systemd/user`; o que liga é a lista da instância (`desktop_services_user`), hoje só o `caddy-sync.timer` |
+| units `alerts-daemon.service`, `backup-mount.service`, `spotdl-meta.service` | `desktop_services` | link em `~/.config/systemd/user`; o que liga é a lista da instância (`desktop_services_user`) |
 | unit `gamer-session.service` | `desktop_system` (tag `system`) | cópia em `/etc/systemd/system`, `enable` sem `start` |
 | unit `sunshine.service` (do usuário gamer) | `desktop_system` | cópia na home do gamer, desligada |
 | arquivo `nftables` | `desktop_firewall` (tag `firewall`) | ver "Firewall do desktop" |
