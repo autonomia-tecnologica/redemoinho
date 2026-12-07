@@ -503,6 +503,20 @@ class ScreenTest(StateFixture):
 
         self.drive(body)
 
+    def test_the_detail_shows_the_whole_text_without_ellipsis(self):
+        long_text = "Uma decisão completa, sem corte e sem três pontinhos. " * 8
+        self.write([record("arq-001", text=long_text)])
+
+        async def body(app, pilot):
+            await pilot.press("enter")
+            await pilot.pause(0.3)
+            row = app.screen.query_one("#fields").children[1]
+            content = row.query_one("Static").content.plain
+            self.assertIn("Uma decisão completa", content)
+            self.assertNotIn("…", content)
+
+        self.drive(body)
+
     def test_up_down_selects_a_field_and_enter_opens_the_editor(self):
         self.write([record("arq-001", text="Antes.")])
 

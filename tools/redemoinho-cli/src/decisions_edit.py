@@ -9,7 +9,6 @@ from pathlib import Path
 import decisions as core
 from i18n import t
 
-SHORT = 90
 LONG = {"text"}
 READ_ONLY = {"id", "source", "children", "review"}
 ROWS = (
@@ -30,11 +29,6 @@ ROWS = (
 )
 
 
-def short(value, size=SHORT):
-    text = " ".join(str(value or "").split())
-    return text if len(text) <= size else text[: size - 1] + "…"
-
-
 def field_value(decision, name, children=None):
     children = children or {}
     if name == "source":
@@ -44,16 +38,14 @@ def field_value(decision, name, children=None):
         return ("\n".join(f"{child.id} · {child.verdict}" for child in kids)
                 or t("decisions.field.leaf"))
     if name == "review":
-        if decision.review is None:
-            return decision.verdict
         return t(f"decisions.verdict.{decision.verdict}")
     value = getattr(decision, name)
     return "" if value is None else str(value)
 
 
 def rows(decision, children=None):
-    """(field, label, short value, editable) for every selectable field of the detail."""
-    return [(name, t(label), short(field_value(decision, name, children)), name not in READ_ONLY)
+    """(field, label, full value, editable) for every selectable field of the detail."""
+    return [(name, t(label), field_value(decision, name, children), name not in READ_ONLY)
             for name, label in ROWS]
 
 
