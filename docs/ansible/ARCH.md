@@ -49,7 +49,7 @@ arquiteto) fica no [`ARCH.md`](../../ARCH.md) da raiz; o uso está em [`ansible.
 
 | caminho | o que é |
 |---|---|
-| `ansible/ansible.cfg` | configuração pública: sem `inventory`, sem `become`, `roles_path` com os clones aninhados |
+| `ansible/ansible.cfg` | configuração pública: sem `inventory`, sem `become`; o inventário privado entra por `ANSIBLE_INVENTORY` |
 | `ansible/playbooks/site.yml` | preflight e o loop de features |
 | `ansible/roles/` | `desktop_*`, `nas`, `nas_nut`, `vps_host`, `preflight`, `bootstrap`, `base`, `checkout`, `firewall`, `stacks`, `secrets`, `tailnet`, `ssh_lock` |
 | `ansible/tests/` | suíte `unittest` (pula sem `ansible-playbook`) e fixtures de inventário |

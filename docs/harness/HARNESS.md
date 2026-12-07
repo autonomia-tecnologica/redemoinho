@@ -143,7 +143,7 @@ Termo ou motivo: `regras/glossary.md`, quando não estiver claro.
   sessão do ambiente, com as regras e os pontos dele. Pedido dela sobre um deles autoriza a sessão a
   trabalhar ali (ler, editar, testar, preparar); tudo que for remoto ou que só ela roda (push, deploy,
   acesso externo) vai para a fila.
-- Antes de perguntar, ler o `Decidido` do item e as decisões do arquiteto na extração `docs/decisoes/data/*.jsonl` (`tools/decisoes/validar.py --topic <assunto>` diz o vigente; a fonte é o `ARCH.md` (`## Decisões do arquiteto`) até o resolvedor existir); pergunta só o que não está lá.
+- Antes de perguntar, ler o `Decidido` do item e consultar `docs/decisoes/data/*.jsonl` com `python3 tools/decisoes/validar.py --topic <assunto>`; JSONL é a fonte canônica, Markdown é documentação e não substitui decisões.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
 

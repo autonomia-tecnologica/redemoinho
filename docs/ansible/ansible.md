@@ -1,9 +1,9 @@
 # ansible: Ansible do Redemoinho (parte pública)
 
-O deploy de uma máquina é Ansible, em duas metades: os **roles** genéricos ficam aqui (`ansible/`)
-e os **dados** (inventário, `host_vars`, variáveis reais, cofre) ficam na instância privada
-(`instance/ansible/`). A lógica do provedor de nuvem (cloud-init, bootstrap da VPS) e os playbooks
-são públicos; só o nome do provedor, o domínio, o IP e a credencial ficam na instância. Nada é aplicado sozinho: o comando é da pessoa e o
+O deploy de uma máquina é Ansible. Código, configuração e dependências ficam aqui (`ansible/`); os
+**dados privados** (inventário, `host_vars`, variáveis reais e cofre) ficam na instância
+(`instance/ansible/`). Playbooks e lógica do provedor são públicos; valores privados são passados
+por variáveis ou parâmetros. Nada é aplicado sozinho: o comando é da pessoa e o
 Ansible só conecta onde ela apontar. Os scripts legados da VPS (`hosts/vps/scripts/deploy.sh`,
 `deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por `ansible/` e saem depois da prova.
 
@@ -33,10 +33,10 @@ com `<role>_enabled: false`. Tags só estreitam o que roda.
 por exemplo, roda no deploy inteiro quando a instância lista o role, sem tag `never`.
 
 ```sh
-cd instance/ansible
-ansible-playbook ../../ansible/playbooks/site.yml --list-tasks --tags tailnet   # só lista
-ansible-playbook ../../ansible/playbooks/site.yml --check --tags base,checkout   # simula
-ansible-playbook ../../ansible/playbooks/site.yml --tags tailnet -K            # aplica (da pessoa)
+cd ansible
+ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --list-tasks --tags tailnet   # só lista
+ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --check --tags base,checkout   # simula
+ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --tags tailnet -K            # aplica (da pessoa)
 ```
 
 Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `checkout`, `base`, `secrets` -> `firewall` ->
@@ -69,10 +69,11 @@ comandos e lacunas frente ao `deploy.py` legado: [`docs/hosts/nas.md`](../hosts/
 | segredo | cofre `instance/dotfiles/secrets.enc.yaml` (sops+age), nunca em `vars.yml` |
 | nome do host | o papel (`vps`), nunca o nome da máquina |
 
-O role `secrets` lê o cofre no controlador com `lookup('community.sops.sops', ...)` (coleção em
-`instance/ansible/requirements.yml`, com faixa de versão) e grava arquivo 0400 (ou `.env` 0600) no
-host. Valor nunca vai em argv nem em variável de ambiente de tarefa, e toda tarefa que toca segredo
-tem `no_log: true`. Não há `ansible-vault`. As stacks leem `.env` em `~/.config/<stack>/` e o role
+O role `secrets` lê o cofre no controlador com `lookup('community.sops.sops', ...)` (coleção pinada
+em `ansible/requirements.yml`) e grava arquivo 0400 (ou `.env` 0600) no host. O preflight decifra
+as chaves necessárias antes de alterar a máquina; valores nunca vão em argv nem em variável de
+ambiente de tarefa, e toda tarefa que toca segredo tem `no_log: true`. `sops`, `age` e a chave age
+precisam estar disponíveis no controlador. Não há `ansible-vault`. As stacks leem `.env` em `~/.config/<stack>/` e o role
 `stacks` confere a existência dos arquivos antes do `compose up`. O role `stacks` não instala imagem
 sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
 

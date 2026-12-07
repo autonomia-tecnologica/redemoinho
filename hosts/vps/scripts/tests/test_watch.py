@@ -104,6 +104,7 @@ class WatchTest(unittest.TestCase):
             "VPN_DOWN": str(self.flags["VPN_DOWN"]),
             "AUTH_DOWN": str(self.flags["AUTH_DOWN"]),
             "STATE_DIR": str(self.state),
+            "NAS_IP": "192.0.2.5",
             "TOPIC_FILE": str(self.topic),
             "NTFY_URL": "https://ntfy.test",
             "SIGNAL_MAX": "900",

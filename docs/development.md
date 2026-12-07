@@ -1,7 +1,7 @@
 # Padrões de desenvolvimento
 
 Este é o padrão do repositório inteiro, não de uma pasta. A escolha de linguagem por contexto é decisão
-do arquiteto e está no [`ARCH.md`](../ARCH.md) (`## Decisões do arquiteto`): Python para scripts gerais e
+do arquiteto e está em [`docs/decisoes/data/*.jsonl`](decisoes/README.md): Python para scripts gerais e
 backend web; frontend em HTML, CSS e JavaScript puro, de preferência; Rust para código de desempenho;
 Kotlin para Android; bash permitido, mas desencorajado. Dependência é permitida em qualquer contexto,
 com a aprovação do dono e a finalidade declarada em `deps/` (ver [`deps.md`](deps.md)). Vale para código novo e para o que for
@@ -41,11 +41,11 @@ arquivo gerado (`dist/`, `brand/dist/`) não é fonte e não entra no lint.
 
 ## Adoção de linguagem nova
 
-Linguagem nova só entra quando o item declara o motivo, o `ARCH.md` registra a decisão e a fatia
+Linguagem nova só entra quando o item declara o motivo, o JSONL de arquitetura registra a decisão e a fatia
 entrega, na mesma rodada. Rust já está decidido para código de desempenho; o primeiro código Rust
 ainda cumpre os passos 2 a 6:
 
-1. o motivo no item e a decisão em `## Decisões do arquiteto` do `ARCH.md`;
+1. o motivo no item e a decisão vigente no JSONL de arquitetura;
 2. o toolchain em `deps/<assunto>.txt`, de pacote oficial do Arch (AUR só com motivo);
 3. o formatador e o linter em `deps/dev.txt`, com alvo no `make lint` e passo na CI;
 4. a entrada no `.editorconfig` (indentação, largura e fim de linha);

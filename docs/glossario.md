@@ -141,8 +141,8 @@ quanto de abstração aceita deixar para a IA; a IA responde pelo código (imple
 propõe) e o arquiteto decide se usa. Decisões, comandos e diffs chegam a ele pela fila do
 `redemoinho backlog`.
 
-Aprofundar: `MANIFESTO.md` (itens 4, 5 e 7) e [`../ARCH.md`](../ARCH.md), seção "Decisões do
-arquiteto".
+Aprofundar: `MANIFESTO.md` (itens 4, 5 e 7), [`../ARCH.md`](../ARCH.md) e o estado canônico em
+[`decisoes/README.md`](decisoes/README.md).
 
 ### Autonomia Tecnológica
 

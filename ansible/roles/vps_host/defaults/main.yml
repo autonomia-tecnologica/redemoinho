@@ -9,8 +9,6 @@ vps_host_required_vars:
   - vps_host_secrets_root
   - vps_host_admin_user
   - vps_host_nas_ip
-  - vps_host_backup_pubkey
-  - vps_host_backup_from
 # hosts/vps no clone da maquina (onde ficam host/ e cloud-init/).
 vps_host_src_dir: ""
 vps_host_vpn_root: /srv/vpn
@@ -19,7 +17,10 @@ vps_host_admin_user: ""
 # IP do NAS na tailnet (o vigia faz ping e o sudoers libera so essa linha).
 vps_host_nas_ip: ""
 # Lado da VPS do backup: chave publica do NAS (so a linha `ssh-... base64 comentario`, nunca a
-# privada) e o IP de onde ela pode entrar (`from=`). Ela so roda o script de backup, sem shell.
+# privada) e o IP de onde ela pode entrar (`from=`). Opcional ate a chave publica ser fornecida;
+# quando habilitado, o role exige os dois valores antes de qualquer alteracao.
+vps_host_backup_enabled: false
+vps_host_backup_required_vars: [vps_host_backup_pubkey, vps_host_backup_from]
 vps_host_backup_pubkey: ""
 vps_host_backup_from: ""
 vps_host_backup_dir: /srv/infra/backup

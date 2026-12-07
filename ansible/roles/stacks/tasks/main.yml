@@ -27,6 +27,7 @@
         - name: Render
           ansible.builtin.command:
             argv: "{{ ['python3', '-I', stacks_render_script, stacks_render_dir.path] + stacks_render_args }}"
+          environment: "{{ stacks_render_environment }}"
           delegate_to: localhost
           become: false
           changed_when: false

@@ -12,6 +12,8 @@
       ansible.builtin.include_role:
         name: preflight
         tasks_from: inventory.yml
+        apply:
+          tags: [always]
       tags: [always]
 
 - name: Preflight
@@ -22,6 +24,8 @@
     - name: Marca da instancia, features e variaveis obrigatorias
       ansible.builtin.include_role:
         name: preflight
+        apply:
+          tags: [always]
       tags: [always]
 
 - name: Features

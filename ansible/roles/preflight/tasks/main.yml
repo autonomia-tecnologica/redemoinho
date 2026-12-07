@@ -27,7 +27,10 @@
   ansible.builtin.include_role:
     name: "{{ item }}"
     tasks_from: required.yml
+    apply:
+      tags: [always]
   loop: "{{ redemoinho_features }}"
+  tags: [always]
 
 # `--tags X` com o role de X fora de `redemoinho_features` rodaria sem fazer nada e sairia "ok". O mapa
 # tag -> role vem do proprio role (as `tags: [...]` do tasks/main.yml), sem tabela nova. Sem `--tags`, nada muda.

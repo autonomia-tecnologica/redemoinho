@@ -199,6 +199,7 @@
 
     - name: Lado da VPS do backup (script, sudoers e chave do NAS so com comando forcado)
       tags: [vps_backup]
+      when: vps_host_backup_enabled | bool
       block:
         - name: Pasta do script
           ansible.builtin.file:

@@ -1,11 +1,10 @@
-# Sincroniza os artefatos do desktop para o servidor. O servidor nunca clona
-# repo: o desktop é a fonte; o role envia o público e o host real da instância por cima.
+# Sincroniza a definição pública do desktop para o servidor. O servidor nunca clona repo;
+# `instance/` contém valores e segredos, nunca arquivos de configuração executáveis.
 vps_sync_enabled: false
 vps_sync_src_public: "{{ playbook_dir }}/../../hosts/vps"
-vps_sync_src_instance: "{{ playbook_dir }}/../../instance/hosts/vps"
 vps_sync_dest: ""
 vps_sync_legacy: "{{ vps_sync_dest | dirname }}/contabo"
-# Só o que o servidor usa do checkout: host/ e cloud-init/.
+# Só o que o servidor usa do checkout público: host/ e cloud-init/.
 vps_sync_kinds: [host, cloud-init]
 # Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
 vps_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]

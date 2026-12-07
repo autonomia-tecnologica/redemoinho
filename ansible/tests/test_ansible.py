@@ -127,6 +127,13 @@ class PreflightFails(unittest.TestCase):
     def test_placeholder_required_var_fails(self):
         self.assertFails("inv_missing_var.yml", "probe_a_value")
 
+    def test_preflight_still_rejects_missing_var_with_role_tag(self):
+        result = run(SITE, FIXTURES / "inv_missing_var.yml", "--tags", "probe_a")
+        out = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, out)
+        self.assertIn("probe_a_value", out)
+        self.assertNotIn("PROBE-", out)
+
     def test_missing_required_var_names_only_the_variable(self):
         result = run(SITE, FIXTURES / "inv_no_marker.yml")
         self.assertNotIn("probe_a_value: x", result.stdout + result.stderr)
