@@ -8,8 +8,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Filosofia**.
   pessoa entender o risco, escolher o que delegar (inclusive à IA) e conseguir retroceder: ela usa o
   que entende e controla, sem depender de código que só a IA sabe manter. A ordem de prioridade do
   trabalho são os quatro pilares (`backlog.md`); o porquê está no `MANIFESTO.md`.
-- Menos código próprio é menos manutenção, menos superfície e mais tempo para o que a pessoa quer
-  desenvolver.
+- Menos código próprio é menos manutenção, menos superfície e mais tempo para o desenvolvimento.
 
 ## Componente maduro antes
 
