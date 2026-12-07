@@ -135,3 +135,17 @@
 {"decision": "brand-007", "fingerprint": "b2936cabbc1087ca204137148fe49fb718e917efd792c4ffa3e919addc1811e8", "note": null, "verdict": "approved"}
 {"decision": "brand-008", "fingerprint": "eec80d95350a031c2bb89a0d3a6f81f53c064a2b41b626fdda8bc423e6585ae5", "note": null, "verdict": "approved"}
 {"decision": "dec-002", "fingerprint": "82b9b31a16ad5c31b882dd72dd84dd64de7a3d0613972a1e21c0d4eadce0b13d", "note": null, "verdict": "approved"}
+{"decision": "brand-009", "fingerprint": "7de52e0ab4330d45a346e126a4fe5d38d6ce41be5dabf13fe875f7ad307b2c20", "note": null, "verdict": "approved"}
+{"decision": "arch-216", "fingerprint": "98eecf86377a65e81a27e547a39ad16a62701f0e3ce267b8dfb61684da81e42d", "note": null, "verdict": "approved"}
+{"decision": "arch-217", "fingerprint": "a9413d6d7d9184be7bf0775632e263d36607effc1ecb4346659822c22fa3bcb2", "note": null, "verdict": "approved"}
+{"decision": "arch-218", "fingerprint": "93566132aff8755847e19fc0be46af5e3cd8fc6f08e60f99cfef392c05862b51", "note": null, "verdict": "approved"}
+{"decision": "arch-219", "fingerprint": "f9b4b4e2b952c57a25e229ca117044760f1c71590f2d6368378811a7e78f58aa", "note": null, "verdict": "approved"}
+{"decision": "arch-220", "fingerprint": "3717427c834eec1573e938845f88a35df981d421895cd538efe5df04454b51de", "note": null, "verdict": "approved"}
+{"decision": "arch-221", "fingerprint": "575d801b457d76ec346162f43e6cb4d2b633cc6ab5bd466fc7f6a86f5b9fddf4", "note": null, "verdict": "approved"}
+{"decision": "arch-235", "fingerprint": "d077cc98cb1f0212421feef0bd0eef68038d7bf530c454e403c398f8f871ae52", "note": null, "verdict": "approved"}
+{"decision": "arch-222", "fingerprint": "25db0c2a57bcd42ef98e440d7c39dc286cd9e28d6a9150323792c555e94a78fc", "note": null, "verdict": "approved"}
+{"decision": "arch-223", "fingerprint": "f01354112dd69c925bffd788042665824dd12964d660f3816232cf7c9128d6a7", "note": null, "verdict": "approved"}
+{"decision": "arch-224", "fingerprint": "95905fbd532576ef29be4f4af878faae8fe04eff84c4dd3d5c05b4715af85a28", "note": null, "verdict": "approved"}
+{"decision": "arch-225", "fingerprint": "c383d7cc2d96bf68989c90f2539face5fab8991c369803ec3fa67fdac3b87b01", "note": null, "verdict": "approved"}
+{"decision": "arch-226", "fingerprint": "9b19f95bdbdda12379144864a6ff0eb5b2bd54c1c6291a1e15f694261378df81", "note": null, "verdict": "approved"}
+{"decision": "arch-227", "fingerprint": "dfcc65a67b86b3e0ad8f20d5d196b282e2fd9ddea4076f68beca1e1d66d52ed3", "note": null, "verdict": "approved"}
