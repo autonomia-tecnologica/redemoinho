@@ -628,6 +628,7 @@
   "decisions.field.pending_below.value": "{count}",
   "decisions.field.path": "trilha: {path}",
   "decisions.field.position": "item {index}/{total} do grupo",
+  "decisions.field.similar": "parecido com",
   "decisions.field.enforced": "aplicado por",
   "decisions.field.hint": "tensão",
   "decisions.field.review": "revisão",

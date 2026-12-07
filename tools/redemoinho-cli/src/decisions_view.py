@@ -75,7 +75,7 @@ def _child_line(child):
              text=_short(child.text, 70))
 
 
-def detail_pairs(decision, by_id=None, children=None, pending_below=None):
+def detail_pairs(decision, by_id=None, children=None, pending_below=None, similar=None):
     """Every field of a decision, in the screen and in the detail text, as (label, value)."""
     by_id = by_id or {}
     children = children or {}
@@ -114,6 +114,9 @@ def detail_pairs(decision, by_id=None, children=None, pending_below=None):
         pairs.append((t("decisions.field.review"), value))
     else:
         pairs.append((t("decisions.field.review"), t("decisions.verdict.pending")))
+    if similar:
+        pairs.append((t("decisions.field.similar"),
+                      "\n".join(f"{other} ({score:.2f})" for other, score in similar)))
     return pairs
 
 

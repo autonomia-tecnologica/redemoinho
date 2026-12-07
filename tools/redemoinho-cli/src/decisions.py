@@ -206,6 +206,21 @@ def needs_review(decision):
     return decision.verdict in (PENDING, STALE)
 
 
+def similar_hints(decisions, threshold=0.5):
+    """Ids of decisions on the same topic whose text is close, keyed by id.
+
+    The review screen uses it to warn before a second reading of the same idea.
+    """
+    validator = _validator()
+    rows = [{"id": decision.id, "topic": decision.topic, "text": decision.text}
+            for decision in decisions]
+    hints = {}
+    for first, second, score in validator.duplicate_pairs(rows, threshold):
+        hints.setdefault(first["id"], []).append((second["id"], score))
+        hints.setdefault(second["id"], []).append((first["id"], score))
+    return hints
+
+
 def file_matches(decision, wanted):
     return decision.file == wanted or decision.file.endswith(wanted)
 
