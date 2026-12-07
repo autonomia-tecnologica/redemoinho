@@ -138,12 +138,6 @@ PACKAGE_NAMES = {
     "brew": {"bash": "bash", "git": "git", "python3": "python", "gh": "gh", "nvim": "neovim", "micro": "micro"},
 }
 CLAUDE_INSTALLER = "curl -fsSL https://claude.ai/install.sh | bash"
-ZSH_BLOCK = """# >>> redemoinho >>>
-[ -f "$HOME/.local/share/ai-workspace/completions/redemoinho.zsh" ] && . "$HOME/.local/share/ai-workspace/completions/redemoinho.zsh"
-# <<< redemoinho <<<"""
-BASH_BLOCK = """# >>> redemoinho >>>
-[ -f "$HOME/.local/share/ai-workspace/completions/redemoinho.bash" ] && . "$HOME/.local/share/ai-workspace/completions/redemoinho.bash"
-# <<< redemoinho <<<"""
 
 
 class Aborted(Exception):
@@ -235,10 +229,6 @@ def generated_settings_dir():
     return paths.settings_dir()
 
 
-def completion_dir():
-    return layout_root() / "completions"
-
-
 def layout_root():
     """Root of the installed layout: the rule lives in `paths.layout_root()`."""
     return paths.layout_root()
@@ -284,15 +274,6 @@ def remove_path(path):
         path.unlink()
     elif path.is_dir():
         shutil.rmtree(path)
-
-
-def file_for_edit(path):
-    """A real file to append to. A symlink is followed only when the target is inside HOME."""
-    path = Path(path)
-    if path.is_symlink():
-        resolved = path.resolve()
-        return resolved if within(resolved, HOME) else None
-    return path
 
 
 def is_root():
@@ -624,16 +605,6 @@ class Assistant:
         path.write_text(content, encoding="utf-8")
         os.chmod(path, mode)
 
-    def append_block(self, path, block, marker=">>> redemoinho >>>"):
-        path = Path(path)
-        self.ensure_dir(path.parent)
-        existing = path.read_text(encoding="utf-8") if path.exists() else ""
-        if marker in existing:
-            return
-        self.manifest_for().record(path)
-        prefix = "" if not existing or existing.endswith("\n") else "\n"
-        path.write_text(existing + prefix + block + "\n", encoding="utf-8")
-
     def install(self):
         if is_root():
             self.ui.error(t("installer.root.refused"))
@@ -766,37 +737,15 @@ class Assistant:
             self.ui.warn(t("installer.cli.path_warning", dir=display(link.parent)))
 
     def install_completion(self):
+        """The shim each shell reads; the command tree stays in `commands.json`, never copied here."""
         self.ui.section(t("installer.completion.title"))
-        target_dir = completion_dir()
-        commands = completion.load()
-        files = {
-            "zsh": (target_dir / "redemoinho.zsh", completion.zsh_script(commands), ".zshrc", ZSH_BLOCK),
-            "bash": (target_dir / "redemoinho.bash", completion.bash_script(commands), ".bashrc", BASH_BLOCK),
-        }
-        shell = Path(os.environ.get("SHELL", "")).name
-        if shell in files:
-            installed, _content, rc_name, _block = files[shell]
-            self.ui.line(t("installer.completion.plan", shell=shell,
-                           file=display(installed), rc=display(HOME / rc_name)))
-        else:
-            self.ui.line(t("installer.completion.plan_unsupported", shell=shell or "?",
-                           dir=display(target_dir)))
+        files = completion.shim_files(HOME)
+        for path in files:
+            self.ui.line(t("installer.completion.plan", file=display(path)))
         self.ui.confirm("installer.completion.confirm")
-        for installed, content, _rc, _block in files.values():
-            self.write(installed, content)
-        if shell in files:
-            installed, _content, rc_name, block = files[shell]
-            rc = HOME / rc_name
-            target = file_for_edit(rc)
-            if target is None:
-                self.ui.warn(t("installer.completion.symlink_outside", file=display(rc)))
-            else:
-                self.append_block(target, block)
-                self.ui.ok(t("installer.completion.ok", shell=shell,
-                             file=display(installed), rc=display(rc)))
-        else:
-            self.ui.warn(t("installer.completion.unsupported", shell=shell or "?",
-                           dir=display(target_dir)))
+        for path, content in files.items():
+            self.write(path, content)
+            self.ui.ok(t("installer.completion.ok", file=display(path)))
 
     def install_config(self):
         """Ask the item 93/107 questions and seed/update only what was chosen.

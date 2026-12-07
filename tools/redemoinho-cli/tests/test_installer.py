@@ -147,10 +147,14 @@ class InstallerTest(unittest.TestCase):
                 for hook in group["hooks"]:
                     self.assertIn("security/gate.py", hook["command"])
         self.assertEqual(stat.S_IMODE((harness / "HARNESS.md").stat().st_mode), 0o444)
-        self.assertIn(">>> redemoinho >>>", (self.home / ".zshrc").read_text(encoding="utf-8"))
-        completions = self.home / ".local" / "share" / "ai-workspace" / "completions"
-        self.assertTrue((completions / "redemoinho.zsh").is_file())
-        self.assertTrue((completions / "redemoinho.bash").is_file())
+        zsh_completion = (self.home / ".local" / "share" / "zsh" / "site-functions" / "_redemoinho")
+        bash_completion = (self.home / ".local" / "share" / "bash-completion" / "completions"
+                           / "redemoinho")
+        self.assertTrue(zsh_completion.is_file())
+        self.assertTrue(bash_completion.is_file())
+        self.assertIn("completion zsh --body", zsh_completion.read_text(encoding="utf-8"))
+        self.assertIn("completion bash --body", bash_completion.read_text(encoding="utf-8"))
+        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "completions").exists())
         claude = self.home / ".claude" / "settings.json"
         self.assertTrue(claude.is_file(), "the Claude Code hooks must be registered")
         text = claude.read_text(encoding="utf-8")

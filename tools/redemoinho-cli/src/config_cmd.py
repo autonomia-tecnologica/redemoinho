@@ -2,7 +2,7 @@
 
 `redemoinho harness config` shows the effective config: the path of config.yaml and its text.
 
-`redemoinho harness update` compares five things with what this checkout ships and shows each drift:
+`redemoinho harness update` compares six things with what this checkout ships and shows each drift:
   1. config.yaml with config/config.example.yaml. Only what is missing is added, by exact text: a key,
      or an item of a list. Nothing the person has is changed or removed. The `profiles` block is
      personal and is never offered. Each change is identified by its
@@ -18,6 +18,9 @@
   4. the generated settings of each profile (lib.expected_profile_settings), when manage is on.
   5. the Claude Code hooks: the installer's own step (`redemoinho hooks install`), run against a
      temporary HOME, shows whether it would change ~/.claude/settings.json. Applying runs it for real.
+  6. the shell completion shims (`completion.shim_files`): byte compare with this checkout and write
+     them where zsh and bash read completions. The shim holds no command list; the tree is read from
+     commands.json on each use.
 
 With `--dry-run` it only shows. Without it, it prints the config diff, writes a backup of
 config.yaml before changing it, and fixes the rest. A second run changes nothing.
@@ -33,6 +36,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import completion
 import drift
 import installer
 import lib
@@ -549,6 +553,35 @@ def _hooks_step(apply):
     return 0, False
 
 
+def _completion_step(apply):
+    """The completion shim each shell reads; it is small and its content comes from this checkout."""
+    print(t("config.section.completion"))
+    drifted = []
+    for path, content in completion.shim_files().items():
+        try:
+            current = path.read_text(encoding="utf-8")
+        except OSError:
+            current = None
+        if current != content:
+            drifted.append((path, content))
+    if not drifted:
+        print(t("config.completion.none"))
+        return 0, False
+    for path, _content in drifted:
+        print(t("config.completion.drift", path=str(path)))
+    if not apply:
+        return 0, True
+    for path, content in drifted:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        except OSError as error:
+            print(t("config.completion.failed", path=str(path), error=str(error)))
+            return 1, True
+        print(t("config.completion.applied", path=str(path)))
+    return 0, False
+
+
 # --- commands -----------------------------------------------------------------------------------
 
 def show():
@@ -571,7 +604,7 @@ def show():
 def update(apply):
     status, remaining = 0, False
     for step in (_config_step, _harness_step, _security_step, _profiles_step, _hooks_step,
-                 links.step):
+                 _completion_step, links.step):
         code, step_remaining = step(apply)
         status = max(status, code)
         remaining = remaining or step_remaining

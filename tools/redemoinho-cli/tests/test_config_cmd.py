@@ -174,6 +174,24 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("reload", applied.stdout.lower())
         self.assertNotIn("recarregar", applied.stdout.lower())
 
+    def test_update_installs_the_completion_shims_and_is_idempotent(self):
+        zsh = self.home / ".local" / "share" / "zsh" / "site-functions" / "_redemoinho"
+        bash = self.home / ".local" / "share" / "bash-completion" / "completions" / "redemoinho"
+        shown = self.run_cli("update", "--dry-run")
+        self.assertIn(t("config.completion.drift", path=str(zsh)), shown.stdout)
+        self.assertIn(t("config.completion.drift", path=str(bash)), shown.stdout)
+        self.assertFalse(zsh.exists())
+        self.assertFalse(bash.exists())
+
+        applied = self.run_cli("update")
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertIn("completion zsh --body", zsh.read_text(encoding="utf-8"))
+        self.assertIn("completion bash --body", bash.read_text(encoding="utf-8"))
+        self.assertIn("commands.json", zsh.read_text(encoding="utf-8"))
+
+        again = self.run_cli("update", "--dry-run")
+        self.assertIn(t("config.completion.none"), again.stdout)
+
     def test_key_removed_by_the_person_stays_removed(self):
         self.config.write_text(without_line(EXAMPLE_TEXT, MISSING_KEY), encoding="utf-8")
         self.run_cli("update")
