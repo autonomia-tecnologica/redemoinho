@@ -322,8 +322,8 @@ UUID=$ROOT_UUID     /                ext4  defaults,noatime  0 1
 UUID=$BOOT_UUID     /boot            ext4  defaults,noatime  0 2
 UUID=$ESP_UUID      /boot/efi        vfat  umask=0077        0 2
 UUID=$PROT_UUID     /mnt/Protected   ext4  defaults,noatime  0 2
-UUID=$MEDIA_UUID    /mnt/Media       ext4  defaults,noatime,nofail 0 2
-/mnt/Protected/Apps /mnt/Media/Apps  none  bind,x-systemd.requires=mnt-Media.mount,x-systemd.requires-mounts-for=/mnt/Protected,nofail 0 0
+UUID=$MEDIA_UUID    /CAMINHO/DO/DISCO-DE-MIDIA       ext4  defaults,noatime,nofail 0 2
+/mnt/Protected/Apps /CAMINHO/DO/DISCO-DE-MIDIA/Apps  none  bind,x-systemd.requires=mnt-Media.mount,x-systemd.requires-mounts-for=/mnt/Protected,nofail 0 0
 UUID=$TORRENTS_UUID /mnt/Torrents    ext4  defaults,noatime,nofail 0 2
 /mnt/Torrents /srv/Torrents none bind,x-systemd.requires-mounts-for=/mnt/Torrents 0 0
 /swapfile           none             swap  sw                0 0
@@ -346,7 +346,7 @@ migração; elas saem no ajuste descrito abaixo, depois de conferir que as vers�
 O `/srv` e o `/var` antigos viram diretórios dentro do LV `system`, e o swap antigo vira o
 `/swapfile` de 8 GiB (sem hibernação); não replique as linhas antigas do fstab.
 
-O `APPS_ROOT` dos stacks continua `/mnt/Media/Apps`: o bind de `/mnt/Protected/Apps` por cima mantém os caminhos
+O `APPS_ROOT` dos stacks continua `/CAMINHO/DO/DISCO-DE-MIDIA/Apps`: o bind de `/mnt/Protected/Apps` por cima mantém os caminhos
 e os compose como estão e põe os dados dos serviços no LV cifrado. Se o `sdb` faltar, o bind não monta
 (`nofail`), mas os dados continuam em `/mnt/Protected/Apps` e voltam ao montar o disco.
 
@@ -360,7 +360,7 @@ No primeiro boot, confira o que abriu:
 
 ```sh
 lsblk -f
-findmnt / /boot /boot/efi /mnt/Protected /mnt/Media /mnt/Torrents /srv/Torrents
+findmnt / /boot /boot/efi /mnt/Protected /CAMINHO/DO/DISCO-DE-MIDIA /mnt/Torrents /srv/Torrents
 sudo cryptsetup status nvme_crypt
 systemctl --failed
 ```

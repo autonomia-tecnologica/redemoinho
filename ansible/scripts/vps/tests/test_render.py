@@ -188,6 +188,20 @@ def test_rejects_bad_vps_ip(tmp_path):
         load(tmp_path, vps=VPS.replace("192.0.2.6", "nao-e-ip"))
 
 
+def test_vps_ip_from_environment_overrides_placeholder(tmp_path, monkeypatch):
+    """O conf real vence o placeholder de vps.yaml na comparação com o Authelia."""
+    monkeypatch.setenv("VPS_TAILNET_IP", "192.0.2.20")
+    cat = load(tmp_path)
+    assert cat["vps_tailnet_ip"] == "192.0.2.20"
+    assert cat["authelia"]["upstream"] == "192.0.2.20:9091"
+
+
+def test_rejects_bad_vps_ip_from_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("VPS_TAILNET_IP", "nao-e-ip")
+    with pytest.raises(render.CatalogError, match="IPv4|VPS_TAILNET_IP"):
+        load(tmp_path)
+
+
 def test_rejects_app_name_clashing_with_service(tmp_path):
     vps = VPS.replace("name: apps", "name: webapp").replace("host: apps", "host: apps2")
     with pytest.raises(render.CatalogError, match="repetido"):

@@ -650,7 +650,7 @@ Aprofundar: [Docker](https://docs.docker.com/) e [`services/services.md`](servic
 Aplicação de mídia (streaming, livros, fotos e afins) mora no repo `redemoinho-extras`, em
 `extras/media/`, e não no núcleo. O catálogo extra entra no render com `--extra-catalog`.
 
-Aprofundar: [`extras/media/README.md`](../extras/media/README.md).
+Aprofundar: `extras/media/README.md`, no clone aninhado do `redemoinho-extras`.
 
 ### LanguageTool
 

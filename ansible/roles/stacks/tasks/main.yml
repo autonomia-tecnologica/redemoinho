@@ -108,7 +108,7 @@
         # O config-restart.sh herdou INFRA=/srv/infra do deploy legado (deploy.sh); o deploy
         # pelo Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/ansible/files/vps). Sem este
         # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
-        # policy.hujson muda, então a policy nova (rafael@) não entra.
+        # policy.hujson muda, então a policy nova (admin@) não entra.
         INFRA: "{{ stacks_src_dir }}"
         # O health do Authelia é no IP da tailnet (o compose não publica 127.0.0.1:9091).
         VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
