@@ -52,7 +52,7 @@ sources:
     description: configuração do Authelia (política de acesso, 2FA, regulação de tentativas, sessão)
     status: defined
     paths:
-      - ansible/files/vps/host/authelia/configuration.yml
+      - services/vps/edge/authelia/configuration.yml
   - id: firewall
     description: nftables de cada máquina e os roles de firewall
     status: defined
@@ -72,7 +72,7 @@ sources:
     description: SSH sem senha no NAS e o travamento do SSH na tailnet
     status: defined
     paths:
-      - ansible/files/nas/etc/ssh/sshd_config.d/10-no-password.conf
+      - ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf
       - ansible/roles/ssh_lock/defaults/main.yml
   - id: sudoers
     description: regras de sudo estreitas (NAS e VPS)
@@ -85,9 +85,10 @@ sources:
     description: stacks em compose (imagem, bind, rede, privilégio) e o daemon do Docker do NAS
     status: defined
     paths:
-      - ansible/files/vps/host/compose.yaml
+      - services/vps/edge/compose.yaml
       - ansible/files/vps/host/panel/compose.yaml
       - services/*/compose.yaml
+      - services/*/*/compose.yaml
       - ansible/files/nas/etc/docker/daemon.json
   - id: systemd-units
     description: units e timers versionados das máquinas e dos stacks
@@ -127,10 +128,10 @@ sources:
     paths:
       - apps/panel/android/AndroidManifest.xml
   - id: supply-chain
-    description: dependências declaradas e a CI (pacotes, pacote bruto do ATT&CK, workflow)
+    description: dependências declaradas e a CI (pacotes, pin do ATT&CK, workflow)
     status: defined
     paths:
-      - deps/*.txt
+      - deps/**/*.txt
       - .github/workflows/ci.yml
   - id: ai-harness
     description: bloqueios determinísticos do harness da sessão de IA

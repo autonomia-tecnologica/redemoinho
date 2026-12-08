@@ -90,7 +90,7 @@ Estados usados nas tabelas:
 
 | app | papel | estado | motivo |
 |---|---|---|---|
-| Claude Code | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/redemoinho-cli/`; o `claude-settings` só remove `env` e `model` |
+| Claude Code | agente de IA no terminal | em uso, fora do arch-base | adaptador em `tools/desktop/redemoinho-cli/`; o `claude-settings` só remove `env` e `model` |
 
 ## Suíte Android
 
@@ -98,7 +98,7 @@ Estados usados nas tabelas:
 |---|---|---|---|
 | painel | app único da suíte: Início, Alertas e Apps | planejado | fala só com a API do painel e usa biometria e enrollment |
 | iconpack Redemoinho | pacote de ícones Android | em uso | gerado pela marca e copiado para `dist/` junto com os APKs |
-| Waydroid | Android no desktop | em uso, fora do arch-base | `tools/waydroid-helper` instala e abre o APK da suíte para teste |
+| Waydroid | Android no desktop | em uso, fora do arch-base | `tools/desktop/redemoinho-cli/waydroid-helper` instala e abre o APK da suíte para teste |
 | crossing | firmware dos dois ESP32-S3 (CircuitPython) | em uso (firmware, não APK) | teclado e mouse compartilhados com o notebook; o daemon Linux é fase 2 |
 
 ## Binários chamados pelo Sway e pela Waybar

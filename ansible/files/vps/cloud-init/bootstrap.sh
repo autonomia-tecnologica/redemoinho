@@ -25,6 +25,10 @@
 set -euo pipefail
 
 INFRA=/srv/infra
+# The edge stack (compose + Authelia config) is staged in $INFRA/edge; the machine config it
+# mounts lives in $INFRA/host (MACHINE_CONFIG).
+EDGE="${EDGE:-$INFRA/edge}"
+export MACHINE_CONFIG="${MACHINE_CONFIG:-$INFRA/host}"
 VPN_ROOT=/srv/vpn
 SECRETS=/etc/infra/secrets
 NFT_DIR=/etc/infra/nftables
@@ -273,9 +277,9 @@ gen() {
   oidc_secret_pair "$SECRETS/headscale/headscale_oidc_client_secret" \
     "$SECRETS/authelia/headscale_oidc_client_secret_digest"
   # Clientes OIDC de mídia (fragmento de extras): o deploy copia o gerador como gen-extras.sh.
-  if [[ -f "$INFRA/host/authelia/gen-extras.sh" ]]; then
+  if [[ -f "$EDGE/authelia/gen-extras.sh" ]]; then
     # shellcheck source=/dev/null
-    . "$INFRA/host/authelia/gen-extras.sh"
+    . "$EDGE/authelia/gen-extras.sh"
   fi
   chmod 0400 "$SECRETS"/*/* 2>/dev/null || true
   # O snippet do Redis volta a 0444: ele é montado direto no container e o redis-server roda como
@@ -312,7 +316,7 @@ ensure_docker_chains() {
 up() {
   need_root
   ensure_docker_chains
-  cd "$INFRA/host"
+  cd "$EDGE"
   # Redis da sessão antes do Authelia. O force-recreate aplica o redis.conf e a senha
   # sem depender de o Compose detectar mudança no bind mount; o AOF guarda as sessões, então o
   # login sobrevive ao restart (por isso recriar o Redis não desloga ninguém).
@@ -383,7 +387,7 @@ lock_ssh() {
 }
 
 status() {
-  docker compose -f "$INFRA/host/compose.yaml" ps || true
+  docker compose -f "$EDGE/compose.yaml" ps || true
   nft list table inet infra | head -n 3 || true
   fail2ban-client status || true
   tailscale status --json 2>/dev/null | jq -r '"tailscale: " + (.BackendState // "?") + " tags=" + ((.Self.Tags // []) | join(","))' || true

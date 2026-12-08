@@ -1,14 +1,16 @@
-# /etc/sudoers.d/nas: sudo do usuario do deploy.
+# /etc/sudoers.d/<name>: sudo do usuario do deploy.
 #
 # Regra: tudo pede a senha dele (sudo interativo). Sem senha, so o que a automacao roda sem
 # terminal, em allowlist por comando. Aplicado pelo role `nas`, validado por `visudo -cf`.
-Defaults:nas timestamp_type=global
+# O nome vem de `nas_user` (instancia); o valor padrao do repo e `admin`.
+{% set u = nas_user | default('', true) or 'admin' %}
+Defaults:{{ u }} timestamp_type=global
 
-nas ALL=(ALL) ALL
+{{ u }} ALL=(ALL) ALL
 
 # SMART dos discos pelo vigia do Uptime Kuma (sem tty).
-nas ALL=(root) NOPASSWD: /usr/sbin/smartctl -H /dev/sd[a-z], \
+{{ u }} ALL=(root) NOPASSWD: /usr/sbin/smartctl -H /dev/sd[a-z], \
                           /usr/sbin/smartctl -H /dev/nvme[0-9]n[0-9]
 
 # Leitura da chave publica do hub Beszel a partir do desktop, sem tty.
-nas ALL=(root) NOPASSWD: /usr/bin/ssh-keygen -y -f {{ nas_apps_root }}/beszel/id_ed25519
+{{ u }} ALL=(root) NOPASSWD: /usr/bin/ssh-keygen -y -f {{ nas_apps_root }}/beszel/id_ed25519

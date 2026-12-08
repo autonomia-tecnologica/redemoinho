@@ -14,7 +14,7 @@ from threatmodel.fetch import SUMS, version_dir
 from threatmodel.pins import load_pins
 from threatmodel.sources import sources_problems
 
-PINS = load_pins(REPO / "deps" / "mitre-attack.txt")
+PINS = load_pins(REPO / "deps" / "pins" / "mitre-attack.txt")
 INVENTORY = yaml.safe_load((TOOL / "state-sources.yaml").read_text(encoding="utf-8"))
 
 

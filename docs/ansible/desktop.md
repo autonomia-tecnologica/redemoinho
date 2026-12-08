@@ -2,8 +2,8 @@
 
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
 o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
-`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.`, `adguard.` e `map.` pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`). Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
+`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.` e `adguard.` pelo próprio Caddy (`desktop-nas.caddy`,
+`caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do painel. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
 render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
@@ -12,6 +12,10 @@ DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<
 `vpn` e `auth` com o IP público da VPS (`<IP-publico-VPS>`).
 
 Esta pasta é dona do que roda nesta máquina:
+
+O login padrão é `admin` e o hostname real é `desktop` (o valor mora no `host_vars` da instância; o
+role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale, ver
+[`deploy.md`](deploy.md)). Os caminhos da home são escritos como `~/`; a definição não fixa usuário.
 
 - `services.yaml`: o catálogo dos serviços do desktop (host, porta, login, exposure, label).
 - `scripts/render.py`: gera o Caddyfile do nó a partir do catálogo (`--node nas` gera `desktop-nas.caddy` só
@@ -166,7 +170,7 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 APK antigo fazia no A17 (removido do repo), com as mesmas regras:
 
 - Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
-  (usuário `desktop`; `~nas/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
+  (usuário `desktop`; `~admin/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
   argv ou log daqui; criado como o `alerts-heartbeat`, ver `docs/services/ntfy.md`). E o tópico de fora, em
   `https://ntfy.sh`, com o tópico lido de `~/.config/alerts-app/public-topic` (fora do repo).
 - Heartbeat (`alerts-heartbeat`, só do NAS) nunca vira notificação; alimenta o vigia.

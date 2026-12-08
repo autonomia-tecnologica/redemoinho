@@ -11,22 +11,22 @@ Este documento diz o que a CLI protege, o que não protege hoje e o que é só a
 - **A ferramenta de sessão executa.** O Claude Code lê arquivos, escreve, roda comandos e usa
   ferramentas com as permissões da sua conta. A CLI não é dono desse processo nem da retomada.
 - **A CLI `redemoinho` organiza.** Lê e grava a config em `~/.config/ai-workspace`, gera as settings por
-  perfil em `$WS_STATE/settings`, instala o harness em `~/.local/share/ai-workspace/harness` e registra os
+  perfil em `$WS_STATE/settings`, instala a política em `~/.local/share/ai-workspace/harness` e registra os
   hooks do Claude Code. Nada impede o agente de escrever nesse plano de controle: não há política de
   capacidades.
-- **O harness deste repositório define a regra.** `docs/harness/HARNESS.md` guarda o texto e
-  `docs/harness/enforced.yaml` guarda os bloqueios forçados. A CLI copia essa regra para o harness
-  instalado; a cópia é somente leitura para o agente.
+- **A política deste repositório define a regra.** `docs/harness/enforced.yaml` guarda os bloqueios
+  forçados. A CLI copia essa política para a pasta instalada; o texto do harness foi retirado.
 
-## Harness: forçado e recomendado
+## Freio: forçado e inferência
 
-- **Forçado (código).** O gate (`security/gate.py`) injeta o `HARNESS.md` no início da sessão e nega
-  `Write`/`Edit`/`NotebookEdit` até o harness ser lido; o `deny` da settings gerada vem do `enforced.yaml`.
+- **Forçado (código).** O gate (`security/gate.py`) nega leitura de segredo e escrita em freio, e barra o
+  despacho de subagente sem item de backlog reservado; o `deny` da settings gerada vem do `enforced.yaml`.
   Este é o único tipo de freio que conta como barreira.
-- **Recomendado (texto).** O `HARNESS.md` que a LLM lê em cada sessão. É orientação: a LLM pode ignorá-la,
-  por erro, por instrução de outra fonte ou por contexto mal interpretado. Regra escrita não é proteção.
+- **Inferência (texto).** O texto de regra que a LLM lê em cada sessão saiu do ambiente. O que resta é
+  orientação: a LLM pode ignorá-la, por erro, por instrução de outra fonte ou por contexto mal interpretado.
+  Regra escrita não é proteção.
 - **Lacuna aberta.** Sem política de capacidades, a sessão não tem caixa: o agente lê e escreve o que a sua
-  conta permitir. O gate falha aberto: erro no hook ou `HARNESS.md` ausente não bloqueia.
+  conta permitir. A parte de segurança do gate falha fechada; o resto falha aberto.
 
 ## Não instale como LLM
 
@@ -77,8 +77,6 @@ pausado e é outra categoria de trabalho.
 
 - `deny` de `Bash`. A lista atual nega a categoria administrativa e escrita em `.env`, `*.pem` e `*.key`.
   Um comando diferente faz o mesmo efeito sem passar por ela.
-- Gate de leitura do harness. Obriga a ler o `HARNESS.md` antes de escrever, mas não restringe o quê nem
-  onde. Um `python` ou `node` liberado pelas permissões do Claude Code pode ler e escrever o que quiser.
 - Sem caixa por repo. A restrição de escrita ao próprio repo e a leitura só entre repos do mesmo grupo
   foram removidas junto com a política.
 
@@ -98,8 +96,8 @@ pausado e é outra categoria de trabalho.
   fora do repo não passam por motor nenhum: valem só as permissões do Claude Code por perfil (`acceptEdits`
   por padrão, nunca `bypassPermissions` por padrão) e o `deny` do `enforced.yaml`. O risco aceito é uma
   sessão alcançar qualquer coisa que a sua conta alcance.
-- **Segredos.** Nada impede a leitura de arquivos de segredo pelo agente; a regra é só texto no
-  `HARNESS.md`. A chave do provedor fica no cofre (`apiKeyHelper`) e nunca na settings gerada.
+- **Segredos.** O gate nega a leitura das listas `segredos` e a escrita nas `freios`; fora delas o risco é
+  da sessão. A chave do provedor fica no cofre (`apiKeyHelper`) e nunca na settings gerada.
 
 ## Falha aberta conhecida: a LLM gerencia a config
 

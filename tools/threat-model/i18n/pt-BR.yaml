@@ -128,7 +128,7 @@ entries:
   T1059.004: shell Unix em todos os hosts e containers
   T1059.005: sem Visual Basic/VBA nos hosts Linux
   T1059.006: Python presente nos hosts (CLI redemoinho, deploy, ferramentas)
-  T1059.007: JavaScript roda no navegador do desktop e no Node de ferramentas (Claude Code, web-test)
+  T1059.007: JavaScript roda no navegador do desktop e no Node de ferramentas (Claude Code, web-helper)
   T1059.008: CLI do roteador e aparelhos de rede; estado do roteador indefinido (dúvida)
   T1059.009: 'APIs de nuvem (Cloudflare, B2, GitHub, VPS) usadas com token; dúvida: estado das contas indefinido'
   T1059.010: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)

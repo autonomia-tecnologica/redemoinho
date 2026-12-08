@@ -1,7 +1,7 @@
 # Documentação do Redemoinho
 
 Este índice reúne a documentação escrita para pessoas. As decisões canônicas ficam nos registros
-JSONL em `decisions/data/`; o `ARCH.md` da raiz explica o formato e o fluxo desses registros.
+JSONL em `decisions/data/`; o formato e o fluxo desses registros estão em [`decisions/readme.md`](decisions/readme.md).
 
 Este é o índice da documentação. Tudo que descreve uma camada, um host, um serviço ou uma ferramenta
 mora em `docs/`; o código e os artefatos continuam na pasta da camada. A árvore abaixo é navegável
@@ -12,7 +12,7 @@ sem abrir arquivo por arquivo.
 - `MANIFESTO.md` (na raiz, só o dono edita): a pedra fundamental de onde derivam o `ARCH.md`, o
   `README.md` e o resto de `docs/`; em dúvida sobre o porquê de uma regra, ele é a referência.
 - [`README.md`](../README.md): o que é o Redemoinho, como rodar os testes e onde cada coisa mora.
-- [`ARCH.md`](../ARCH.md): formato e fluxo das decisões canônicas em JSONL.
+- [`ARCH.md`](../ARCH.md): entrada de arquitetura e segurança, em bullets.
 - [`architecture.md`](architecture.md): mapa descritivo do repo.
 - [`development.md`](development.md): padrão por linguagem, `make lint` e a regra de adoção de linguagem nova.
 - [`linux-ide.md`](linux-ide.md): o desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície).
@@ -34,7 +34,8 @@ sem abrir arquivo por arquivo.
 
 ### Detalhe por assunto
 
-- **apps**: [`crossing`](apps/crossing.md), [`panel`](apps/panel.md).
+- **apps**: [`crossing`](apps/crossing.md), [`panel`](apps/panel.md),
+  [`panel-pki`](apps/panel-pki.md), [`panel-enrollment`](apps/panel-enrollment.md).
 - **brand**: [`identity`](../brand/identity/readme.md), [`design`](brand/design.md),
   [`rules`](brand/rules.md), [`icons`](brand/icons.md), [`desktop`](brand/desktop/desktop.md),
   [`services`](brand/services.md), [`desktop/fuzz`](brand/desktop/fuzz.md).
@@ -52,14 +53,15 @@ sem abrir arquivo por arquivo.
     [`scripts`](ansible/vps/scripts.md).
 - **tools**: [`waydroid-helper`](tools/waydroid-helper.md),
   [`atchi`](tools/atchi/atchi.md), [`redemoinho-cli`](tools/redemoinho-cli/redemoinho-cli.md),
-  [`desktop-vm`](tools/desktop-vm.md), [`panel-enroll`](tools/panel-enroll.md).
+  [`redemoinho emulation`](tools/redemoinho-emulation.md).
 - **dotfiles**: [`dotfiles`](dotfiles/dotfiles.md), [`pkg/recommended-apps`](dotfiles/pkg/recommended-apps.md).
 - **workshop**: [`electronics`](workshop/electronics.md), [`soldering`](workshop/soldering.md).
 
 ## Harness
 
 Os documentos do harness servem como material de referência para pessoas. As regras canônicas
-estão nos registros JSONL; o mecanismo determinístico fica em `tools/redemoinho-cli/security/`.
+estão nos registros JSONL; o mecanismo determinístico fica em `tools/desktop/redemoinho-cli/security/`
+e a superfície de conversa é o [`forced-harness`](tools/forced-harness.md).
 
 - [`readme.md`](harness/readme.md): índice dessa documentação.
 - [`arch-format.md`](harness/arch-format.md): formato do mapa descritivo em `architecture.md`.
@@ -73,8 +75,8 @@ estão nos registros JSONL; o mecanismo determinístico fica em `tools/redemoinh
 O texto ao usuário é separado da lógica. Hoje só pt-BR é gerado; as traduções entram depois, geradas
 por IA, sem tocar a lógica.
 
-- `tools/redemoinho-cli/i18n/pt-BR.json`: textos da CLI `redemoinho`; outro locale entra como arquivo novo.
+- `tools/desktop/redemoinho-cli/i18n/pt-BR.json`: textos da CLI `redemoinho`; outro locale entra como arquivo novo.
 
 ## Dependências
 
-- [`deps`](deps.md): dependências por assunto (testes/CI, Python, APK Android e cofre/scan).
+- [`deps`](deps.md): dependências por ecossistema (pacotes Arch, pacote Python e pins buscados).

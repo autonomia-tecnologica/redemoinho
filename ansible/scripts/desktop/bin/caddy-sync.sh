@@ -60,6 +60,19 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
 cfg="$(basename "$(python3 -I "$here/render.py" "$stage" --node "$node" ${extra_args[@]+"${extra_args[@]}"})")"
+# Arquivos TLS que o Caddyfile referencia em /etc/caddy (cert/chave do servidor e CA
+# do client_auth do painel). Eles moram no site, instalados pelo role `panel`, e
+# entram no stage só para a validação; o install não os toca.
+if [[ -f "$stage/tls-files.txt" ]]; then
+  while IFS= read -r name; do
+    [[ -z "$name" ]] && continue
+    [[ -f "$site/$name" ]] || {
+      echo "caddy-sync: falta $site/$name (instale os arquivos TLS que o Caddyfile referencia)" >&2
+      exit 1
+    }
+    cp -p "$site/$name" "$stage/$name"
+  done < "$stage/tls-files.txt"
+fi
 tailscale status --json | python3 -I "$here/gates.py" gates --status - --people "$people" --out "$stage"
 
 # Token falso só para o validador: o Caddyfile lê {env.CLOUDFLARE_API_TOKEN} na hora de emitir cert.

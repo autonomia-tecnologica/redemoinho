@@ -34,6 +34,7 @@ help:
 generate:
 	$(PYTHON) $(BRAND)theme/make_theme.py
 	$(PYTHON) $(BRAND)apps/make_icons.py
+	$(PYTHON) $(BRAND)identity/autonomia/make_applications.py
 	$(PYTHON) $(BRAND)services/make_services.py
 	$(PYTHON) $(BRAND)desktop/make_icon_theme.py
 	$(PYTHON) $(BRAND)desktop/make_wallpaper.py
@@ -55,6 +56,7 @@ wordmark-check:
 check:
 	$(PYTHON) $(BRAND)theme/make_theme.py --check
 	$(PYTHON) $(BRAND)services/make_services.py --check
+	$(PYTHON) $(BRAND)identity/autonomia/make_applications.py --check
 	$(PYTHON) $(BRAND)desktop/make_icon_theme.py --check
 	$(PYTHON) $(BRAND)desktop/make_wallpaper.py --check
 	$(MAKE) --no-print-directory -f $(BRAND)Makefile identity-check

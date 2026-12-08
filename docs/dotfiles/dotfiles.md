@@ -68,7 +68,7 @@ O `instance/dotfiles/secrets.enc.yaml` é o cofre sops + age; mora na instância
 A chave privada do age mora em `~/.config/sops/age/keys.txt`, fora de todo repositório. É a única
 coisa que nunca viaja, e nada aqui a toca.
 
-Escrever no cofre: `tools/secrets/request-secret.sh <chave>`.
+Escrever no cofre: `redemoinho secrets request <chave>`.
 
 ## O shell (zsh + oh-my-zsh)
 

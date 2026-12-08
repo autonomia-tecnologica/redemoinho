@@ -37,8 +37,8 @@ ROOT = HERE.parents[1]
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="threat-model", description="modelo de ameaça")
-    parser.add_argument("--deps", type=Path, default=ROOT / "deps" / "mitre-attack.txt",
-                        help="arquivo de versões fixas (deps/mitre-attack.txt)")
+    parser.add_argument("--deps", type=Path, default=ROOT / "deps" / "pins" / "mitre-attack.txt",
+                        help="arquivo de versões fixas (deps/pins/mitre-attack.txt)")
     sub = parser.add_subparsers(dest="command", required=True)
     get = sub.add_parser("fetch", help="baixa o STIX fixado, confere o hash; idempotente")
     get.add_argument("--frameworks", type=Path, default=ROOT / "frameworks")

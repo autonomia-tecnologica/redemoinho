@@ -55,13 +55,14 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
 # Markdown só na raiz (MANIFESTO, README, ARCH, SECURITY) e em docs/. Entrada obsoleta reprova.
 MARKDOWN_ALLOWLIST = {
     "MANIFESTO.md": "visão do dono, de onde o resto deriva",
-    "ARCH.md": "contrato de desenho da raiz",
+    "ARCH.md": "entrada de arquitetura e segurança da raiz",
     "docs/architecture.md": "mapa descritivo do repositório",
     "README.md": "índice e entrada do projeto",
     "SECURITY.md": "modelo de ameaça do ambiente",
-    "AGENTS.md": "entrypoint dos agentes; só aponta para o README e o HARNESS.md",
+    "AGENTS.md": "entrypoint dos agentes; só aponta para o MANIFESTO, o ARCH e o README",
     "CLAUDE.md": "entrypoint exigido pelo Claude Code; só aponta para o AGENTS.md",
     "dotfiles/home/.claude/CLAUDE.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
+    "services/netmap/proto/README.md": "protótipo isolado do mapa isométrico; instruções ao lado do código",
 }
 
 # Caminho fixo de usuário ou de máquina. `/srv/` é caminho da máquina e o
@@ -70,7 +71,7 @@ MARKDOWN_ALLOWLIST = {
 # shell o `~` expande e não vira caminho fixo. Entrada obsoleta reprova.
 FIXED_PATH_ALLOWLIST = {
     "ansible/files/vps/cloud-init/bootstrap.sh": "cria o usuário admin da VPS em /home/admin",
-    "ansible/scripts/nas/test-mirror.sh": "compara as user units reais em /home/nas",
+    "ansible/scripts/nas/test-mirror.sh": "compara as user units reais em /home/admin",
     "services/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
     "services/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
     "ansible/scripts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
@@ -318,7 +319,7 @@ def fixed_path_problems(
 
 # Escrita por dono: o código escreve no próprio domínio. Literal de outra
 # camada em chamada de escrita (`write_text`, `open` em modo escrita, `cp`,
-# `install`, redirecionamento) reprova. O `tools/secrets` passa por caminho
+# `install`, redirecionamento) reprova. O `tools/desktop/redemoinho-cli/secrets` passa por caminho
 # dinâmico, não por literal. Entrada obsoleta reprova.
 WRITE_ALLOWLIST: dict[str, str] = {}
 LAYERS = {"apps", "brand", "dotfiles", "hosts", "services", "tools"}

@@ -26,7 +26,7 @@ itens:
     acao: "rodar o gitleaks no commit e o pii-scan nas linhas dos commits empurrados; bloquear se achar algo ou se o scan falhar"
     falha: "fechar"
     parametro: "gitleaks git --staged --redact no pre-commit; pii_scan.py --range <range> --summary no pre-push; binário ausente também bloqueia"
-    aplicacao: "os hooks estão em .githooks/; `make hooks` liga pre-commit e pre-push no clone"
+    aplicacao: "aplicado: `.git/hooks/pre-commit` e `pre-push` ligados a `.githooks/` com `make hooks`; o despachante global encadeia os dois"
 
   - id: F02
     regra: "Mensagem de commit sem coautoria nem rastro de ferramenta, com última linha AI Generated"
@@ -82,15 +82,6 @@ itens:
     padrao: "campo image sem tag exata, com latest, release ou tag só de major"
     falha: "reprovar"
     aplicacao: "pendente: sem conferência implementada"
-
-  - id: F07
-    regra: "Ler o harness antes de escrever"
-    texto: HARNESS.md
-    tipo: lembrete
-    alvo: "Write|Edit|NotebookEdit"
-    acao: "hoje: negar a escrita até o harness ser lido na sessão; decisão: fica como lembrete (ver ORIGEM.md, D1)"
-    falha: "abrir (erro não bloqueia)"
-    aplicacao: "aplicado: lembrete pelo hook do gate (abre em erro, por decisão)"
 
   - id: F08
     regra: "Chave de acesso nunca vive dentro do ambiente"

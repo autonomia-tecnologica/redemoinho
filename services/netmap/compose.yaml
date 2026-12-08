@@ -1,7 +1,7 @@
-# Mapa textual da rede, servido no NAS em 127.0.0.1:8094.
-# Container caddy:2.11.9-alpine só de arquivo estático: a página é o app/index.html versionado,
-# gerado por build.py a partir dos YAMLs do repo. Quem chega é o Caddy do NAS, com gate de IP
-# admin e Authelia (ansible/files/desktop/services.yaml, host map). Sem estado em tempo real.
+# Mapa textual da rede, servido no NAS em 127.0.0.1:8094, sem rota no Caddy desde o item 475
+# (o mapa vira tela do painel). Container caddy:2.11.9-alpine só de arquivo estático: a página é
+# app/index.html, artefato gerado por build.py a partir dos YAMLs do repo, fora do git.
+# Sem estado em tempo real.
 #
 # Subir, no NAS:  docker compose -f /srv/redemoinho/services/netmap/compose.yaml up -d
 # Ver services/netmap/README.md.

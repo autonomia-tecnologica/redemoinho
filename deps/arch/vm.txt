@@ -1,0 +1,10 @@
+# Dependências do `redemoinho vm`: o catálogo, o download e o checksum das imagens.
+# Não entram em `make deps`; o quickget é baixado pelo próprio `redemoinho vm deps`
+# (sem root) para ~/.local/share/redemoinho-vm/tools/quickemu-<versão>/ e o sha256 é
+# conferido contra `deps/pins/quickget.txt`. O motor QEMU+netns não depende daqui.
+# jq: lê o JSON das APIs que o quickget consulta (releases, URLs e hashes).
+jq
+# curl: baixa o pacote do quickget e as imagens do catálogo.
+curl
+# libarchive: `bsdtar` extrai usr/bin/quickget e usr/bin/quickemu do pacote .pkg.tar.zst.
+libarchive

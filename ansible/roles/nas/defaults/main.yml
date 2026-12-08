@@ -22,6 +22,8 @@ nas_firewall_src: ""
 nas_firewall_dest: /etc/nftables.conf
 # Home do usuario do deploy, onde ficam os .env dos stacks (~/.config/<stack>/.env). Vazio = o do usuario da conexao.
 nas_home: ""
+# Login padrao da maquina (valor da instancia; `admin`). O template do sudoers usa este nome.
+nas_user: ""
 # Valores usados pelos templates do role (`sudoers-nas.j2` e `docker-requires-media.conf.j2`).
 # Vazio = o manifesto nao usa o template correspondente; o role falha alto se usar e faltar.
 nas_apps_root: ""

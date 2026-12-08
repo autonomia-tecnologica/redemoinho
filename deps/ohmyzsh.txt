@@ -1,8 +1,0 @@
-# Oh My Zsh: tema, plugins e completions do shell interativo; o `home/.zshrc` público carrega
-# `$ZSH/.oh-my-zsh.sh` (ZSH=~/.oh-my-zsh). Não entra em `make deps`: é um clone git da role
-# `desktop_dotfiles` (tag `ohmyzsh`), raso e só quando falta, sem `become`. Atualizar é do dono,
-# com `omz update`; o repo não fixa commit para não brigar com ele.
-# Licença MIT, https://github.com/ohmyzsh/ohmyzsh. Alternativa sem ele: zsh puro com as
-# completions de `zsh-completions`, sem tema nem plugins.
-# Formato da linha: <url do repositório git>.
-https://github.com/ohmyzsh/ohmyzsh.git

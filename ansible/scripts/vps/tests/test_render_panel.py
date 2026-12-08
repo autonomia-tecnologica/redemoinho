@@ -1,7 +1,8 @@
-"""O painel no render da VPS: vps.yaml, extra-records e internal.caddy.
+"""O painel no render: serviço do catálogo no NAS, DNS e apps.json.
 
-O serviço não entra no Caddy da VPS: ele escuta TLS na tailnet e verifica o
-certificado de aparelho. O render só o declara no `vps.yaml` e no DNS interno.
+Depois do `arch-135` a API do painel é um serviço do catálogo do desktop no nó
+`nas`; o render da VPS só a enxerga pelo catálogo e não a põe no Caddy nem no
+portal. O A de `painel.<dominio>` aponta para o IP do NAS.
 """
 
 from __future__ import annotations
@@ -27,22 +28,29 @@ DESKTOP = """
 domain: example.test
 desktop_tailnet_ip: 192.0.2.8
 desktop_pc: desktop
+nodes:
+  desktop: 192.0.2.8
+  nas: 192.0.2.5
 authelia:
   upstream: 192.0.2.6:9091
 services:
-  - name: webapp
-    host: webapp
-    port: 8096
+  - name: panel-api
+    node: nas
+    host: painel
+    port: 8711
     exposure: guest
-    login: app
-    note: exceção testada.
+    login: none
+    app: false
+    note: mTLS no Caddy do NAS.
 """
 
 PEOPLE = """
 node_tags:
   desktop: "tag:homedesktop"
+  nas: "tag:homenas"
 tags:
   "tag:homedesktop": [admins]
+  "tag:homenas": [admins]
 people:
   - name: Fulano
     groups: [admins]
@@ -56,13 +64,6 @@ apps:
     port: 8700
 """
 
-PAINEL = """
-painel:
-  host: painel
-  port: 8710
-  bind: 192.0.2.6
-"""
-
 
 def _paths(tmp_path: Path, vps: str):
     desktop = tmp_path / "services.yaml"
@@ -74,19 +75,19 @@ def _paths(tmp_path: Path, vps: str):
     return desktop, people, vps_file
 
 
-def load(tmp_path: Path, vps: str = VPS + PAINEL):
+def load(tmp_path: Path, vps: str = VPS):
     return render.load_catalog(*_paths(tmp_path, vps))
 
 
-def test_real_vps_declares_the_panel():
+def test_real_vps_no_longer_declares_the_panel():
     catalog = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
-    assert catalog["painel"] == {"host": "painel", "port": 8710, "bind": "192.0.2.6"}
+    assert "painel" not in catalog
 
 
-def test_extra_records_points_the_panel_to_the_vps_tailnet(tmp_path):
+def test_extra_records_points_the_panel_to_the_nas(tmp_path):
     records = {r["name"]: r for r in json.loads(render.render_extra_records(load(tmp_path)))}
     assert records["painel.example.test"] == {
-        "name": "painel.example.test", "type": "A", "value": "192.0.2.6",
+        "name": "painel.example.test", "type": "A", "value": "192.0.2.5",
     }
 
 
@@ -94,38 +95,16 @@ def test_internal_caddy_does_not_proxy_the_panel(tmp_path):
     text = render.render_vps_caddy(load(tmp_path))
     assert "apps.example.test {" in text
     assert "painel.example.test {" not in text
-    assert "painel" in text  # o comentário diz por que ele não está aqui
 
 
-def test_panel_is_optional(tmp_path):
-    catalog = render.load_catalog(*_paths(tmp_path, VPS))
-    assert catalog["painel"] is None
-    names = [r["name"] for r in json.loads(render.render_extra_records(catalog))]
-    assert "painel.example.test" not in names
+def test_apps_json_does_not_list_the_panel(tmp_path):
+    data = json.loads(render.render_apps(load(tmp_path), "2026-12-01"))
+    assert "panel-api" not in {app["name"] for app in data["apps"]}
 
 
-def test_rejects_panel_bind_outside_the_tailnet(tmp_path):
-    with pytest.raises(render.CatalogError, match="bind"):
-        load(tmp_path, VPS + PAINEL.replace("192.0.2.6", "127.0.0.1"))
-
-
-def test_rejects_panel_port_invalid(tmp_path):
-    with pytest.raises(render.CatalogError, match="port"):
-        load(tmp_path, VPS + PAINEL.replace("port: 8710", "port: 0"))
-
-
-def test_rejects_panel_host_clashing_with_an_app(tmp_path):
-    with pytest.raises(render.CatalogError, match="repetido"):
-        load(tmp_path, VPS + PAINEL.replace("host: painel", "host: apps"))
-
-
-def test_rejects_panel_not_a_map(tmp_path):
-    with pytest.raises(render.CatalogError, match="mapa"):
-        load(tmp_path, VPS + "painel: painel\n")
-
-
-def test_main_real_inputs_write_panel_record(tmp_path):
+def test_main_real_inputs_write_panel_record_to_nas(tmp_path):
     out = tmp_path / "out"
     assert render.main([str(out), "--date", "2026-12-01"]) == 0
     records = {r["name"]: r["value"] for r in json.loads((out / "extra-records.json").read_text())}
-    assert records["painel.example.test"] == "192.0.2.6"
+    assert records["painel.example.test"] == "192.0.2.5"
+    assert "painel.example.test {" not in (out / "internal.caddy").read_text(encoding="utf-8")

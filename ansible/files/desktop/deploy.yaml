@@ -139,7 +139,7 @@ stacks:
   # Agente do Beszel: env_file so por caminho, fora do repo.
   - name: beszel
     repo: core
-    file: ansible/files/desktop/beszel/compose.yaml
+    file: services/desktop/beszel/compose.yaml
     project: beszel-desktop
     env_file: ~/.config/beszel/.env
 

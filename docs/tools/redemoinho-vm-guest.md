@@ -40,7 +40,7 @@ HOST[:TAG[:ro]]`), com uma tag 9p própria e montagem em `/mnt/<tag>`. O host co
 Se esta é a primeira vez com a pasta shared ou com pastas extras, reinstale o helper
 e a lib (root), porque `--shared` e `--mount` são argumentos novos:
 
-    cd ~/Repos/redemoinho/tools/redemoinho-vm
+    cd ~/Repos/redemoinho/tools/desktop/redemoinho-cli/vm
     sudo install -d /usr/local/lib/redemoinho-vm
     sudo install -m 644 redemoinho_vm_lib.py /usr/local/lib/redemoinho-vm/redemoinho_vm_lib.py
     sudo install -m 755 redemoinho-vm-net /usr/local/bin/redemoinho-vm-net
@@ -73,7 +73,7 @@ explicitamente por `--mount` (detalhes em “O que é suportado e o que não é�
 - O ISO do **Arch Linux base**: use `--from archlinux` (o catálogo baixa e confere o sha256) ou
   um arquivo local com `--iso`. Derivados
   Arch (EndeavourOS, Manjaro) funcionam por compatibilidade, mas não são o alvo.
-- KVM no host (`ls -l /dev/kvm`) e o `tools/redemoinho-vm/` já instalado, como no
+- KVM no host (`ls -l /dev/kvm`) e o `tools/desktop/redemoinho-cli/vm/` já instalado, como no
   [README do redemoinho vm](redemoinho-vm.md). A pasta shared exige a lib/helper novos
   (`--shared`); veja o comando de reinstalação acima.
 - Um usuário no guest (o `install-arch.sh` cria `redemoinho`) com senha para o
@@ -100,12 +100,12 @@ a criação/instalação. Para o alvo Arch Linux base, crie a `arch`:
 
    ```sh
    shared="$(redemoinho vm shared arch)"
-   bash tools/redemoinho-vm/guest/make-repo-tar.sh --out "$shared/repo.tar.gz"
-   cp tools/redemoinho-vm/guest/install-arch.sh "$shared/"
+   bash tools/desktop/redemoinho-cli/vm/guest/make-repo-tar.sh --out "$shared/repo.tar.gz"
+   cp tools/desktop/redemoinho-cli/vm/guest/install-arch.sh "$shared/"
    ```
 
    O `make-repo-tar.sh` roda no host, sem root e sem rede; leva só `brand/`, as configs/helpers de
-   desktop, `dotfiles/pkg/`, `Makefile`, `README.md` e `tools/redemoinho-vm/guest/`. Ele recusa
+   desktop, `dotfiles/pkg/`, `Makefile`, `README.md` e `tools/desktop/redemoinho-cli/vm/guest/`. Ele recusa
    segredo (inclusive dentro das pastas curadas), `.git`, `.sops.yaml`, venv, cache e arquivo
    acima de 20 MiB. O `repo.tar.gz` final passa de novo pela checagem.
 
@@ -164,7 +164,7 @@ extraia antes com `mkdir -p ~/Repos/redemoinho && tar -xzf /mnt/shared/repo.tar.
 ```sh
 redemoinho vm type "cd ~/Repos/redemoinho"
 redemoinho vm key enter
-redemoinho vm type "bash tools/redemoinho-vm/guest/provision-sway.sh --autostart"
+redemoinho vm type "bash tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh --autostart"
 redemoinho vm key enter
 ```
 
@@ -375,7 +375,7 @@ host.
   com `swaymsg -t get_outputs` e edite `~/.config/sway/guest.conf` (o arquivo é
   do guest; o repo não é alterado, e uma nova execução do provisionamento o
   preserva).
-- Os ícones `custom/vm`, Claude e OpenCode continuam na Waybar (fazem parte do
+- Os ícones `custom/vm` e Claude continuam na Waybar (fazem parte do
   visual do host), mas não têm alvo dentro do guest: não há `redemoinho vm` nem os
   agentes instalados ali. O resto da barra funciona.
 - A resolução inicial é 1920×1080, fixada no `guest.conf` do Sway. O
@@ -451,13 +451,13 @@ guest lê os mesmos arquivos. O `provision-sway.sh` continua aceitando `--repo` 
 ## Testes (no host, sem root)
 
 ```sh
-bash -n tools/redemoinho-vm/guest/provision-sway.sh
-bash -n tools/redemoinho-vm/guest/redemoinho-sway-guest
-bash -n tools/redemoinho-vm/guest/make-repo-tar.sh
-bash -n tools/redemoinho-vm/guest/install-arch.sh
-python3 -m unittest discover -s tools/redemoinho-vm/tests
-shellcheck -x tools/redemoinho-vm/guest/*.sh \
-  tools/redemoinho-vm/guest/redemoinho-sway-guest   # se estiver instalado
+bash -n tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh
+bash -n tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest
+bash -n tools/desktop/redemoinho-cli/vm/guest/make-repo-tar.sh
+bash -n tools/desktop/redemoinho-cli/vm/guest/install-arch.sh
+python3 -m unittest discover -s tools/desktop/redemoinho-cli/vm/tests
+shellcheck -x tools/desktop/redemoinho-cli/vm/guest/*.sh \
+  tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest   # se estiver instalado
 ```
 
 O teste `tests/test_provision_sway.py` confere sintaxe, `set -euo pipefail`, a

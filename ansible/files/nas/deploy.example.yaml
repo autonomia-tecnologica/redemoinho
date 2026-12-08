@@ -24,29 +24,29 @@ repos:
     path: /srv/redemoinho
     remote: https://github.com/org-exemplo/redemoinho.git
     branch: main
-    owner: nas
-    group: nas
+    owner: admin
+    group: admin
 
   - name: extras
     local: extras
     path: /srv/redemoinho-extras
     remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-extras.git
     branch: main
-    owner: nas
-    group: nas
+    owner: admin
+    group: admin
 
   - name: instance
     local: instance
     path: /srv/redemoinho-instancia
     remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-instancia.git
     branch: main
-    owner: nas
-    group: nas
+    owner: admin
+    group: admin
 
 # Units e stacks de mídia moram no fragmento
 # `extras/media/deploy.example.yaml`; este manifesto é só do núcleo.
 # Units instaladas como cópia (link: false) ou como link para o clone (link: true).
-# `scope: system` = root; `scope: user` = ~nas/.config/systemd/user.
+# `scope: system` = root; `scope: user` = ~admin/.config/systemd/user.
 # `restart: false` nas units disparadas por timer: o timer seguinte já pega a versão nova.
 units:
   - name: nas-dns-ll.service
@@ -133,11 +133,11 @@ units:
     start: true
     restart: true
 
-  # Units do usuário `nas`: link para o clone, como o README manda.
+  # Units do usuário `admin`: link para o clone, como o README manda.
   - name: caddy-sync.service
     repo: core
     source: ansible/files/desktop/systemd/caddy-sync.service
-    dest: /home/nas/.config/systemd/user/caddy-sync.service
+    dest: /home/admin/.config/systemd/user/caddy-sync.service
     scope: user
     link: true
     enable: false
@@ -147,7 +147,7 @@ units:
   - name: caddy-sync.timer
     repo: core
     source: ansible/files/desktop/systemd/caddy-sync.timer
-    dest: /home/nas/.config/systemd/user/caddy-sync.timer
+    dest: /home/admin/.config/systemd/user/caddy-sync.timer
     scope: user
     link: true
     enable: true
@@ -157,7 +157,7 @@ units:
   - name: uptime-kuma-watchdog.service
     repo: core
     source: services/uptime-kuma/systemd/uptime-kuma-watchdog.service
-    dest: /home/nas/.config/systemd/user/uptime-kuma-watchdog.service
+    dest: /home/admin/.config/systemd/user/uptime-kuma-watchdog.service
     scope: user
     link: true
     enable: false
@@ -167,7 +167,7 @@ units:
   - name: uptime-kuma-watchdog.timer
     repo: core
     source: services/uptime-kuma/systemd/uptime-kuma-watchdog.timer
-    dest: /home/nas/.config/systemd/user/uptime-kuma-watchdog.timer
+    dest: /home/admin/.config/systemd/user/uptime-kuma-watchdog.timer
     scope: user
     link: true
     enable: true
@@ -189,10 +189,10 @@ dropins:
   - name: caddy-sync-nas
     repo: core
     source: ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf
-    dest: /home/nas/.config/systemd/user/caddy-sync.service.d/nas.conf
+    dest: /home/admin/.config/systemd/user/caddy-sync.service.d/nas.conf
     scope: user
-    owner: nas
-    group: nas
+    owner: admin
+    group: admin
     mode: "0644"
     restart: false
 
@@ -337,7 +337,7 @@ stacks:
 
   - name: beszel
     repo: core
-    file: services/beszel/compose.yaml
+    file: services/nas/beszel/compose.yaml
     project: beszel
 
   - name: caddy

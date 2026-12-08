@@ -9,7 +9,7 @@
 # Texto sem dado. X-Sequence-ID fixo por evento (vps-down-<epoch da queda>, vps-up-<epoch da volta>). Se o
 # envio falhar, o evento fica pendente em STATE_DIR e é reenviado na próxima rodada.
 #
-# O tópico ntfy.sh fica em ~/.config/ntfy/public-topic (0600, dono nas; cópia do desktop, ansible/files/nas/README.md).
+# O tópico ntfy.sh fica em ~/.config/ntfy/public-topic (0600, dono admin; cópia do desktop, ansible/files/nas/README.md).
 # Nunca em argv nem impresso: vai para o curl por config em stdin. Estado: $STATE_DIR/state, sem segredo.
 #
 # Roda pela unit watch-vps.service (usuário nas), que chama `/usr/bin/bash <este arquivo>` (o Syncthing grava

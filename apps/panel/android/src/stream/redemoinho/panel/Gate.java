@@ -24,12 +24,22 @@ final class Gate {
         void failed(String reason);
     }
 
+    static final int OK = BiometricManager.BIOMETRIC_SUCCESS;
+    static final int NO_HARDWARE = BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE;
+    static final int HW_UNAVAILABLE = BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE;
+
     private static final byte[] CHALLENGE =
             "painel-unlock-v1".getBytes(StandardCharsets.US_ASCII);
 
     private Gate() {}
 
     static void unlock(Activity activity, Identity identity, Callback callback) {
+        unlock(activity, identity, R.string.gate_title, R.string.gate_subtitle, callback);
+    }
+
+    /** Mesmo gate, com título próprio para a etapa que explica e cria a chave de desbloqueio. */
+    static void unlock(Activity activity, Identity identity, int title, int subtitle,
+            Callback callback) {
         if (!available(activity)) {
             callback.failed(activity.getString(R.string.gate_unavailable));
             return;
@@ -42,8 +52,8 @@ final class Gate {
             return;
         }
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
-                .setTitle(activity.getString(R.string.gate_title))
-                .setSubtitle(activity.getString(R.string.gate_subtitle))
+                .setTitle(activity.getString(title))
+                .setSubtitle(activity.getString(subtitle))
                 .setNegativeButton(activity.getString(R.string.gate_cancel),
                         activity.getMainExecutor(),
                         (dialog, which) -> callback.failed(
@@ -79,14 +89,18 @@ final class Gate {
                 });
     }
 
-    private static boolean available(Activity activity) {
+    /** Resultado de canAuthenticate sem abrir prompt; a entrada usa para escolher o estado. */
+    static int status(Activity activity) {
         BiometricManager manager = activity.getSystemService(BiometricManager.class);
         if (manager == null) {
-            return true;  // sem a checagem, o próprio prompt devolve o erro
+            return OK;  // sem a checagem, o próprio prompt devolve o erro
         }
-        int result = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                 ? manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                 : manager.canAuthenticate();
-        return result == BiometricManager.BIOMETRIC_SUCCESS;
+    }
+
+    private static boolean available(Activity activity) {
+        return status(activity) == OK;
     }
 }

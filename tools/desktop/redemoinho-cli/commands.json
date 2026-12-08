@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "commands": {
+    "harness": {
+      "description": "Instala, remove e atualiza a política de segurança e os hooks do agente",
+      "builtin": true,
+      "subcommands": {
+        "install": "instala a política e os hooks (passo a passo)",
+        "remove": "desfaz a instalação a partir do manifesto",
+        "update": "leva política, config, settings, hooks, autocomplete e o link ~/.local/bin/redemoinho à cópia instalada (--dry-run só mostra)",
+        "config": "mostra a config efetiva"
+      }
+    },
+    "install": {
+      "description": "Instala a CLI: aponta ~/.local/bin/redemoinho para este checkout (--dry-run só mostra)",
+      "builtin": true
+    },
+    "hooks": {
+      "description": "Registra os hooks do gate nas settings do Claude Code",
+      "builtin": true,
+      "subcommands": {
+        "install": "registra os hooks do gate"
+      }
+    },
+    "doctor": {
+      "description": "Confere a cópia instalada contra o repositório",
+      "builtin": true
+    },
+    "backlog": {
+      "description": "Tela única de tarefas (backlog/backlog.jsonl) e sessões de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo)",
+      "builtin": true,
+      "subcommands": {
+        "spaces": "repos próprios com tarefas, sessões e falhas",
+        "list": "itens abertos por prioridade e pilar",
+        "check": "confere ciclos, dependências e campos",
+        "parallel": "ids que podem rodar em paralelo",
+        "show": "todos os campos de um item",
+        "dir": "onde ficam backlog/backlog.jsonl e a pasta de sessões do repo",
+        "add": "cria um item com o próximo id (trava o arquivo)",
+        "set": "muda um campo de um item (trava o arquivo)",
+        "take": "reserva um item para a sessão (--session ou REDEMOINHO_SESSION)",
+        "release": "libera a reserva",
+        "done": "fecha o item (sai do arquivo)",
+        "discard": "descarta uma sessão, ou as paradas (--stale), com confirmação digitada",
+        "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
+      }
+    },
+    "decisions": {
+      "description": "Revisa as decisões canônicas: aprovar ou reprovar com nota, na mesma tela do backlog",
+      "builtin": true,
+      "subcommands": {
+        "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)",
+        "digest": "imprime o HARNESS.md gerado do escopo de harness do JSONL",
+        "check": "valida o estado (sai 1 com erro)",
+        "summary": "imprime o relatório sem a árvore",
+        "report": "imprime o relatório completo",
+        "open": "lista as abertas prontas para decidir",
+        "topic": "mostra os nós decididos de um assunto",
+        "import": "normaliza a extração para docs/decisions/data"
+      }
+    },
+    "deploy": {
+      "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra, --login-user escolhe a conta da primeira rodada; a senha de administrador é pedida no terminal)",
+      "builtin": true,
+      "subcommands": {
+        "nas": "NAS (empurra a instância e aplica o playbook)",
+        "vps": "VPS (VPS)",
+        "desktop": "desktop (desktop, local)"
+      }
+    },
+    "emulation": {
+      "description": "Gera e abre a VM vitrine do desktop para Windows/macOS",
+      "builtin": true,
+      "subcommands": {
+        "build": "monta o artefato (base, disco, seed ISO e run.sh) fora do repo",
+        "run": "sobe o artefato gerado pelo build (VNC por padrão, sem janela)"
+      }
+    },
+    "vars": {
+      "description": "Valores da casa (não secretos): guarda, mostra e apaga",
+      "builtin": true,
+      "subcommands": {
+        "set": "guarda um valor (--export <arquivo> escreve no arquivo do deploy)",
+        "get": "mostra um valor",
+        "unset": "apaga um valor",
+        "list": "lista os valores"
+      }
+    },
+    "set": {
+      "description": "Guarda um valor da casa (atalho de `vars set`)",
+      "builtin": true,
+      "folder": "vars"
+    },
+    "get": {
+      "description": "Mostra um valor da casa (atalho de `vars get`)",
+      "builtin": true,
+      "folder": "vars"
+    },
+    "unset": {
+      "description": "Apaga um valor da casa (atalho de `vars unset`)",
+      "builtin": true,
+      "folder": "vars"
+    },
+    "theme": {
+      "description": "Gera e adota o tema Redemoinho no desktop",
+      "builtin": true
+    },
+    "claude-statusline": {
+      "description": "Status line do Claude Code (lê o JSON da sessão no stdin)",
+      "builtin": true
+    },
+    "completion": {
+      "description": "Imprime o completion do shell, gerado deste arquivo",
+      "builtin": true,
+      "subcommands": {
+        "bash": "completion para bash",
+        "zsh": "completion para zsh",
+        "fish": "completion para fish",
+        "install": "instala o shim de zsh e bash que lê a árvore a cada uso"
+      }
+    },
+    "atchi": {
+      "description": "Camada de produtividade para controle de LLMs",
+      "path": "tools/atchi/.venv/bin/atchi",
+      "fallback": [
+        "python3",
+        "-m",
+        "atchi"
+      ],
+      "cwd": "tools/atchi"
+    },
+    "3d": {
+      "description": "Opens a GLB in the browser, on a local viewer that reloads when the file changes: parts on and off, colors, wireframe, cut",
+      "builtin": true
+    },
+    "web-helper": {
+      "description": "Abre uma página num Chromium headless isolado (--dump-dom, --screenshot), sem tocar no perfil, cache ou chaveiro do desktop",
+      "builtin": true
+    },
+    "pii-scan": {
+      "description": "Varre repos git atrás de dado pessoal e relata arquivo:linha por categoria, sem imprimir o valor",
+      "builtin": true
+    },
+    "secrets": {
+      "description": "Grava o cofre cifrado da instância pelos scripts existentes do popup, importação e geração WireGuard",
+      "builtin": true,
+      "subcommands": {
+        "request": "abre o popup e grava os segredos informados",
+        "import": "importa um .conf WireGuard para o cofre",
+        "generate": "gera o par WireGuard e grava a chave privada"
+      }
+    },
+    "waydroid-helper": {
+      "description": "Instala e abre os APKs da suíte no Waydroid do desktop, sem root",
+      "builtin": true,
+      "subcommands": {
+        "status": "mostra o estado da sessão do Waydroid",
+        "install": "instala os APKs (--all ou --apk CAMINHO...)",
+        "list": "lista os apps instalados no Waydroid",
+        "launch": "abre um app pelo pacote ou slug",
+        "test": "instala e abre o APK da suíte"
+      }
+    },
+    "vm": {
+      "description": "Máquinas virtuais Redemoinho, com rede presa ao túnel WireGuard",
+      "path": "tools/desktop/redemoinho-cli/vm/redemoinho-vm",
+      "subcommands": {
+        "live": "abre um ISO sem disco (nada persiste)",
+        "install": "cria e instala uma VM em disco",
+        "start": "inicia uma VM já instalada",
+        "shared": "mostra a pasta compartilhada da VM",
+        "mounts": "lista ou remove pastas extras da VM",
+        "view": "reabre a janela da VM no ar",
+        "screenshot": "captura a tela do guest",
+        "click": "clique do ponteiro no guest",
+        "move": "move o ponteiro no guest",
+        "key": "envia uma tecla ou combo ao guest",
+        "type": "digita texto no guest",
+        "stop": "desliga a VM",
+        "status": "mostra a VM no ar",
+        "list": "lista as VMs",
+        "path": "mostra ou grava a pasta base das VMs"
+      }
+    }
+  }
+}

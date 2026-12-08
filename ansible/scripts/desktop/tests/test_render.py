@@ -33,7 +33,8 @@ def test_real_catalog_has_full_hosts():
     assert hosts == {
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool",
-        "adguard": "adguard", "netmap": "map",
+        "adguard": "adguard",
+        "panel-api": "painel",
     }
 
 
@@ -59,11 +60,11 @@ def test_real_catalog_metrics_is_internal_on_nas():
     assert "login" not in metrics
 
 
-def test_real_core_catalog_has_no_guest_services():
-    """Os serviços guest (mídia) moram no catálogo extra, fora do núcleo."""
+def test_real_core_catalog_has_only_the_panel_as_guest():
+    """O painel é guest (mTLS é a credencial); a mídia guest mora no catálogo extra."""
     data = render.load_catalog(REAL_CATALOG)
     guest = {s["host"] for s in data["services"] if s["exposure"] == "guest"}
-    assert guest == set()
+    assert guest == {"painel"}
 
 
 def test_real_catalog_guest_have_no_ip_gate():
@@ -515,7 +516,7 @@ def test_real_catalog_nodes_hold_the_agreed_services():
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
-    assert by_node["nas"] == {"radicale", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "ntfy", "adguard", "uptime-kuma", "metrics", "netmap"}
+    assert by_node["nas"] == {"radicale", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "ntfy", "adguard", "uptime-kuma", "metrics", "panel-api"}
     assert by_node.get("desktop", set()) == set()
 
 
@@ -582,9 +583,29 @@ def test_real_lint_ok():
     assert render.main(["--lint"]) == 0
 
 
+def test_real_nas_caddy_panel_terminates_mtls():
+    """painel.: o Caddy do NAS termina o mTLS e repassa o certificado em loopback."""
+    data = render.load_catalog(REAL_CATALOG)
+    text = render.render_desktop_caddy(data, "nas")
+    block = text.split("painel.example.test {", 1)[1].split("\n}\n", 1)[0]
+    assert "tls /etc/caddy/painel-server.pem /etc/caddy/painel-server.key" in block
+    assert "client_auth {" in block
+    assert "mode verify_if_given" in block
+    assert "trust_pool file /etc/caddy/painel-ca.pem" in block
+    assert "reverse_proxy 127.0.0.1:8711" in block
+    assert "header_up X-Painel-Client-Cert {http.request.tls.client.certificate_der_base64}" in block
+    assert "forward_auth" not in block
+    assert "admin-ips.caddy" not in block
+
+
+def test_real_nas_caddy_panel_files_sidecar(tmp_path):
+    """O sidecar lista os arquivos TLS que o caddy-sync precisa ter no stage."""
+    assert render.main([str(tmp_path), "--node", "nas"]) == 0
+    files = (tmp_path / render.TLS_FILES_NAME).read_text(encoding="utf-8").split()
+    assert files == ["painel-ca.pem", "painel-server.key", "painel-server.pem"]
+
+
 def test_real_nas_caddy_radicale_is_admin_authelia_loopback():
-    """radicale. (Radicale, 27/11/2026): gate de IP admin, forward_auth na VPS com Remote-User copiado
-    (o cliente não forja), e o upstream só no loopback do NAS."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
     assert "radicale.example.test {" in text

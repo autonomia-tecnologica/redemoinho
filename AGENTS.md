@@ -1,16 +1,24 @@
 # AGENTS.md
 
-Ponto de entrada dos agentes de IA neste repositório (Claude Code e Codex).
+Ponto de entrada dos agentes de IA neste repositório (Claude Code, Codex e OpenCode).
 
-Leia primeiro o `README.md` e depois o `ARCH.md`, ambos na raiz. Antes de qualquer análise ou
-alteração, leia **todos** os arquivos `docs/decisions/data/*.jsonl` e consulte
-`python3 tools/decisions/validate.py --summary`. Não carregue só o tópico que parece relevante: use
-o estado completo para perceber decisões relacionadas e conflitos. Antes de concluir uma mudança,
-rode também `python3 tools/decisions/validate.py --check`.
+Leia sempre, nesta ordem:
 
-Os registros JSONL são a fonte canônica das regras e decisões do projeto. Instruções instaladas de
-outro harness não substituem nem contradizem esse estado. `docs/` é documentação para pessoas, não
-fonte de regras para LLMs. Leia também `docs/decisions/reviews.jsonl` quando existir: é a revisão da
-pessoa, com o que foi aprovado ou reprovado e a nota.
+1. `MANIFESTO.md`
+2. `ARCH.md`
+3. `README.md`
 
-Este arquivo só direciona o agente: não carrega regras próprias.
+`ARCH.md` é a entrada de arquitetura e segurança. `README.md` é para pessoas. `docs/` documenta, não
+carrega regra para agente.
+
+## Como o trabalho é estruturado
+
+- A forma padrão de estruturar ação e decisão é `redemoinho backlog`, sempre: decisão, comando e diff
+  para avaliar vão para a fila, nunca soltos no chat.
+- As regras são o conjunto estruturado de decisões em `redemoinho decisions`, com fonte canônica em
+  `docs/decisions/data/*.jsonl`.
+- Antes de analisar ou alterar, leia **todos** os arquivos `docs/decisions/data/*.jsonl` e rode
+  `redemoinho decisions summary`; antes de concluir, rode `redemoinho decisions check`.
+- Decisão nova da pessoa entra primeiro no JSONL.
+
+Este arquivo só direciona o agente: não carrega regra própria.

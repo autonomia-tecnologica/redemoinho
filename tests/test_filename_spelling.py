@@ -20,7 +20,7 @@ PROJECT_WORDS = {
     "greetd", "gtk", "headless", "headscale", "ide", "iommu", "jev",
     "jsonl", "kuma", "languagetool", "lan", "makefile", "manifesto", "mitre", "mtls", "nas",
     "nft", "nftables", "nlu", "nwg", "ntfy", "pem", "pii", "pkg",
-    "pt", "br", "en", "us", "pyinstaller", "pyproject", "pytest", "radicale",
+    "pt", "br", "en", "us", "pyinstaller", "pyproject", "pytest", "quickget", "radicale",
     "readme", "redemoinho", "regreet", "rofi", "rofidmenu", "ruff", "smb", "spotdl", "sso",
     "quicksand", "wordmark", "woff2",
     "stignore", "svg", "syncthing", "systemd", "tui", "uptime", "vaultwarden", "vcs", "vimeo",

@@ -1,0 +1,5201 @@
+{
+  "version": 1,
+  "apps": [],
+  "values": {
+    "DOMAIN": {
+      "source": "instance/redemoinho.conf:DOMAIN",
+      "value": null
+    },
+    "NAS_LAN_IP": {
+      "source": "instance/redemoinho.conf:NAS_LAN_IP",
+      "value": null
+    },
+    "LAN_NET": {
+      "source": "instance/redemoinho.conf:LAN_NET",
+      "value": null
+    },
+    "LAN_GATEWAY": {
+      "source": null,
+      "value": null,
+      "note": "valor novo, a declarar na instância; hoje o gateway é do Deco"
+    },
+    "DESKTOP_LAN_IP": {
+      "source": "instance (NUT_CLIENT)",
+      "value": null
+    },
+    "TAILNET_IP_PC": {
+      "source": "instance/redemoinho.conf:TAILNET_IP_PC",
+      "value": null
+    },
+    "TAILNET_IP_NAS": {
+      "source": "instance/redemoinho.conf:TAILNET_IP_NAS",
+      "value": null
+    },
+    "VPS_TAILNET_IP": {
+      "source": "instance/redemoinho.conf:VPS_TAILNET_IP",
+      "value": null
+    },
+    "VPS_PUBLIC_IP": {
+      "source": "instance/redemoinho.conf:VPS_PUBLIC_IP",
+      "value": null
+    },
+    "WAN_PUBLIC_IP": {
+      "source": null,
+      "value": null,
+      "note": "IP público da casa; não existe no repo"
+    },
+    "MODEM_MGMT_IP": {
+      "source": null,
+      "value": null,
+      "note": "gerência do modem Huawei; desconhecida"
+    },
+    "TV_LAN_IP": {
+      "source": null,
+      "value": null,
+      "note": "reserva de DHCP da TV; desconhecida"
+    },
+    "MOBILE_TAILNET_IP": {
+      "source": "medido pelo Headscale",
+      "value": null
+    },
+    "KVM_TAILNET_IP": {
+      "source": null,
+      "value": null,
+      "note": "KVM ainda não instalado"
+    }
+  },
+  "entities": [
+    {
+      "id": "net:wan",
+      "kind": "network",
+      "role": "wan",
+      "name": "WAN",
+      "layer": [
+        "wan"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "wan",
+          "value": "ref:WAN_PUBLIC_IP"
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "icmp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "pedido do dono"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "link e IP público"
+        ]
+      },
+      "click": {
+        "label": "WAN",
+        "summary": "Enlace da provedora",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "wan",
+        "threats": [
+          "E-01",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "net:lan",
+      "kind": "network",
+      "role": "lan",
+      "name": "LAN",
+      "layer": [
+        "lan"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "lan",
+          "value": "ref:LAN_NET"
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "arp",
+          "dhcp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "instance/redemoinho.conf:LAN_NET"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "leases do Deco"
+        ]
+      },
+      "click": {
+        "label": "LAN",
+        "summary": "Rede local da casa",
+        "docs": [
+          "docs/services/cups.md"
+        ],
+        "icon": "lan",
+        "threats": [
+          "E-06",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "net:tailnet",
+      "kind": "network",
+      "role": "overlay",
+      "name": "Tailnet",
+      "layer": [
+        "overlay"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "tailnet",
+          "value": "100.64.0.0/10"
+        },
+        {
+          "family": "ipv6",
+          "scope": "tailnet",
+          "value": "fd7a:115c:a1e0::/48"
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "tailscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/config.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Tailnet",
+        "summary": "Overlay da casa",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "tailnet",
+        "threats": [
+          "E-05",
+          "E-21"
+        ]
+      }
+    },
+    {
+      "id": "provider",
+      "kind": "external",
+      "role": "provider",
+      "name": "Provedora",
+      "layer": [
+        "wan"
+      ],
+      "owner": "external",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "wan",
+          "value": "ref:WAN_PUBLIC_IP"
+        }
+      ],
+      "agents": [],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "icmp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "pedido do dono"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "contrato, link e gerência"
+        ]
+      },
+      "click": {
+        "label": "Provedora",
+        "summary": "Origem do enlace WAN",
+        "docs": [],
+        "icon": "provider",
+        "threats": [
+          "E-01",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "modem-huawei",
+      "kind": "asset",
+      "role": "modem",
+      "name": "Modem Huawei",
+      "layer": [
+        "wan",
+        "physical"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "mgmt",
+          "value": "ref:MODEM_MGMT_IP"
+        }
+      ],
+      "agents": [],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "icmp",
+          "upnp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "pedido do dono"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "bridge ou roteador",
+          "ONU separada ou integrada",
+          "UPnP, TR-064 e SNMP",
+          "porta e credencial de gerência"
+        ]
+      },
+      "click": {
+        "label": "Modem Huawei",
+        "summary": "Sem agente; só sonda",
+        "docs": [],
+        "icon": "modem",
+        "threats": [
+          "E-01",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "router-deco",
+      "kind": "asset",
+      "role": "router",
+      "name": "Roteador Deco",
+      "layer": [
+        "lan",
+        "physical"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "lan",
+          "value": "ref:LAN_GATEWAY"
+        }
+      ],
+      "agents": [],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "icmp",
+          "dns",
+          "dhcp",
+          "upnp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "pedido do dono"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "leases e clientes Wi-Fi",
+          "UPnP, TR-064 e SNMP",
+          "NAT, firewall e firmware",
+          "porta e credencial de gerência"
+        ]
+      },
+      "click": {
+        "label": "Roteador Deco",
+        "summary": "Gateway da LAN, sem agente",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "icon": "router",
+        "threats": [
+          "E-01",
+          "E-06",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "switch",
+      "kind": "asset",
+      "role": "switch",
+      "name": "Switch",
+      "layer": [
+        "physical"
+      ],
+      "owner": "admin",
+      "addresses": [],
+      "agents": [],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "arp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "modelo, gerência e portas"
+        ]
+      },
+      "click": {
+        "label": "Switch",
+        "summary": "Liga desktop e NAS",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "icon": "switch",
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "desktop",
+      "kind": "asset",
+      "role": "workstation",
+      "name": "Desktop",
+      "layer": [
+        "lan",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "lan",
+          "value": "ref:DESKTOP_LAN_IP"
+        },
+        {
+          "family": "ipv4",
+          "scope": "tailnet",
+          "value": "ref:TAILNET_IP_PC"
+        }
+      ],
+      "tags": [
+        "tag:homedesktop"
+      ],
+      "groups": [
+        "admins"
+      ],
+      "agents": [
+        {
+          "kind": "tailscale",
+          "installed": true
+        },
+        {
+          "kind": "beszel-agent",
+          "installed": true
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "beszel",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Desktop",
+        "summary": "Estação principal",
+        "docs": [
+          "docs/ansible/desktop.md"
+        ],
+        "icon": "desktop",
+        "threats": [
+          "E-08",
+          "E-14",
+          "E-34"
+        ]
+      }
+    },
+    {
+      "id": "nas",
+      "kind": "asset",
+      "role": "server",
+      "name": "NAS",
+      "layer": [
+        "lan",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "lan",
+          "value": "ref:NAS_LAN_IP"
+        },
+        {
+          "family": "ipv4",
+          "scope": "tailnet",
+          "value": "ref:TAILNET_IP_NAS"
+        }
+      ],
+      "tags": [
+        "tag:homenas"
+      ],
+      "groups": [
+        "admins"
+      ],
+      "agents": [
+        {
+          "kind": "tailscale",
+          "installed": true
+        },
+        {
+          "kind": "beszel-agent",
+          "installed": true
+        },
+        {
+          "kind": "caddy",
+          "installed": true
+        },
+        {
+          "kind": "uptime-kuma",
+          "installed": true
+        },
+        {
+          "kind": "adguard",
+          "installed": true
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "beszel",
+          "uptime-kuma",
+          "adguard"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NAS",
+        "summary": "Servidor da casa",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "icon": "nas",
+        "threats": [
+          "E-07",
+          "E-17",
+          "E-24",
+          "E-26"
+        ]
+      }
+    },
+    {
+      "id": "vps",
+      "kind": "asset",
+      "role": "server",
+      "name": "VPS",
+      "layer": [
+        "wan",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "wan",
+          "value": "ref:VPS_PUBLIC_IP"
+        },
+        {
+          "family": "ipv4",
+          "scope": "tailnet",
+          "value": "ref:VPS_TAILNET_IP"
+        }
+      ],
+      "tags": [
+        "tag:proxy"
+      ],
+      "groups": [
+        "admins"
+      ],
+      "agents": [
+        {
+          "kind": "tailscale",
+          "installed": true
+        },
+        {
+          "kind": "beszel-agent",
+          "installed": true
+        },
+        {
+          "kind": "caddy",
+          "installed": true
+        },
+        {
+          "kind": "headscale",
+          "installed": true
+        },
+        {
+          "kind": "authelia",
+          "installed": true
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "beszel",
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/vps.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "VPS",
+        "summary": "Borda pública e plano de controle",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "vps",
+        "threats": [
+          "E-03",
+          "E-05",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "mobile-a17",
+      "kind": "asset",
+      "role": "mobile",
+      "name": "Celular A17",
+      "layer": [
+        "lan",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "tailnet",
+          "value": "ref:MOBILE_TAILNET_IP"
+        }
+      ],
+      "agents": [
+        {
+          "kind": "tailscale",
+          "installed": true
+        },
+        {
+          "kind": "panel",
+          "installed": true
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "panel"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "docs/apps/panel.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "Wi-Fi em casa",
+          "bateria"
+        ]
+      },
+      "click": {
+        "label": "Celular A17",
+        "summary": "Aparelho que viaja",
+        "docs": [
+          "docs/apps/panel.md"
+        ],
+        "icon": "mobile",
+        "threats": [
+          "M-02",
+          "M-03",
+          "M-12",
+          "M-16"
+        ]
+      }
+    },
+    {
+      "id": "tv",
+      "kind": "asset",
+      "role": "tv",
+      "name": "TV",
+      "layer": [
+        "lan"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "lan",
+          "value": "ref:TV_LAN_IP"
+        }
+      ],
+      "agents": [],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "jellyfin",
+          "arp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "IP, modelo, Wi-Fi e firmware"
+        ]
+      },
+      "click": {
+        "label": "TV",
+        "summary": "Assiste Jellyfin na LAN",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "icon": "tv",
+        "threats": [
+          "E-06",
+          "M-01"
+        ]
+      }
+    },
+    {
+      "id": "printer",
+      "kind": "asset",
+      "role": "printer",
+      "name": "Impressora",
+      "layer": [
+        "physical"
+      ],
+      "owner": "admin",
+      "addresses": [],
+      "agents": [],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "cups"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "docs/services/cups.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "consumíveis e vida útil"
+        ]
+      },
+      "click": {
+        "label": "Impressora",
+        "summary": "USB no NAS",
+        "docs": [
+          "docs/services/cups.md"
+        ],
+        "icon": "printer",
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "ups",
+      "kind": "asset",
+      "role": "ups",
+      "name": "Nobreak",
+      "layer": [
+        "physical"
+      ],
+      "owner": "admin",
+      "addresses": [],
+      "agents": [
+        {
+          "kind": "nut",
+          "installed": true
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nut"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "saúde da bateria"
+        ]
+      },
+      "click": {
+        "label": "Nobreak",
+        "summary": "Energia do NAS e do desktop",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "icon": "ups",
+        "threats": [
+          "E-32",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "kvm",
+      "kind": "asset",
+      "role": "kvm",
+      "name": "KVM over IP",
+      "layer": [
+        "out-of-band",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "addresses": [
+        {
+          "family": "ipv4",
+          "scope": "tailnet",
+          "value": "ref:KVM_TAILNET_IP"
+        }
+      ],
+      "agents": [
+        {
+          "kind": "tailscale",
+          "installed": "unknown"
+        }
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "expected": "off",
+      "evidence": {
+        "declared": [
+          "docs/ansible/nas.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "não instalado"
+        ]
+      },
+      "click": {
+        "label": "KVM",
+        "summary": "Console fora de banda do NAS",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "icon": "kvm",
+        "threats": [
+          "E-13",
+          "E-14"
+        ]
+      }
+    },
+    {
+      "id": "group:admins",
+      "kind": "identity",
+      "role": "group",
+      "name": "Admins",
+      "layer": [
+        "identity"
+      ],
+      "owner": "admin",
+      "groups": [
+        "admins"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Admins",
+        "summary": "Controle total",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "admins",
+        "threats": [
+          "E-05",
+          "E-19"
+        ]
+      }
+    },
+    {
+      "id": "group:guest",
+      "kind": "identity",
+      "role": "group",
+      "name": "Visitantes",
+      "layer": [
+        "identity"
+      ],
+      "owner": "admin",
+      "groups": [
+        "guest"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Visitantes",
+        "summary": "Acesso restrito a 443 e mídia",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "guest",
+        "threats": [
+          "E-04",
+          "E-21",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "person:admin",
+      "kind": "identity",
+      "role": "person",
+      "name": "Administrador",
+      "layer": [
+        "identity"
+      ],
+      "owner": "admin",
+      "groups": [
+        "admins"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Administrador",
+        "summary": "Pessoa no papel admin",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "person",
+        "threats": [
+          "E-04",
+          "E-05"
+        ]
+      }
+    },
+    {
+      "id": "person:guest-1",
+      "kind": "identity",
+      "role": "person",
+      "name": "Visitante 1",
+      "layer": [
+        "identity"
+      ],
+      "owner": "guest",
+      "groups": [
+        "guest"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Visitante 1",
+        "summary": "Credencial única de guest",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "person",
+        "threats": [
+          "E-04",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "person:guest-2",
+      "kind": "identity",
+      "role": "person",
+      "name": "Visitante 2",
+      "layer": [
+        "identity"
+      ],
+      "owner": "guest",
+      "groups": [
+        "guest"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Visitante 2",
+        "summary": "Credencial única de guest",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "person",
+        "threats": [
+          "E-04",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "tag:homedesktop",
+      "kind": "identity",
+      "role": "tag",
+      "name": "tag:homedesktop",
+      "layer": [
+        "identity",
+        "overlay"
+      ],
+      "owner": "admin",
+      "groups": [
+        "admins"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "tag:homedesktop",
+        "summary": "Tag do desktop",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "tag",
+        "threats": [
+          "E-05"
+        ]
+      }
+    },
+    {
+      "id": "tag:homenas",
+      "kind": "identity",
+      "role": "tag",
+      "name": "tag:homenas",
+      "layer": [
+        "identity",
+        "overlay"
+      ],
+      "owner": "admin",
+      "groups": [
+        "admins"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/people.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "tag:homenas",
+        "summary": "Tag do NAS",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "tag",
+        "threats": [
+          "E-05"
+        ]
+      }
+    },
+    {
+      "id": "tag:proxy",
+      "kind": "identity",
+      "role": "tag",
+      "name": "tag:proxy",
+      "layer": [
+        "identity",
+        "overlay"
+      ],
+      "owner": "admin",
+      "groups": [
+        "admins"
+      ],
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "tag:proxy",
+        "summary": "Tag da VPS",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "tag",
+        "threats": [
+          "E-05",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "caddy-nas",
+      "kind": "service",
+      "role": "caddy",
+      "name": "Caddy do NAS",
+      "layer": [
+        "service",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": [
+          80,
+          443
+        ],
+        "exposure": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma",
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy do NAS",
+        "summary": "Entrada única de serviço",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "caddy",
+        "threats": [
+          "E-03",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "caddy-vps",
+      "kind": "service",
+      "role": "caddy",
+      "name": "Caddy da VPS",
+      "layer": [
+        "service",
+        "wan"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "vps",
+        "host": [
+          "vpn",
+          "auth",
+          "apps"
+        ],
+        "port": 443,
+        "exposure": "public"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/caddy/Caddyfile"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy da VPS",
+        "summary": "Borda pública",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "caddy",
+        "threats": [
+          "E-01",
+          "E-03",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "authelia",
+      "kind": "service",
+      "role": "auth",
+      "name": "Authelia",
+      "layer": [
+        "service",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "vps",
+        "host": "auth",
+        "port": 9091,
+        "exposure": "tailnet",
+        "login": "app"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "authelia",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Authelia",
+        "summary": "Login e OIDC",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "authelia",
+        "threats": [
+          "E-04",
+          "E-18",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "headscale",
+      "kind": "service",
+      "role": "overlay",
+      "name": "Headscale",
+      "layer": [
+        "service",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "vps",
+        "host": "vpn",
+        "port": [
+          8080,
+          443
+        ],
+        "exposure": "public",
+        "login": "oidc"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "tailscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/config.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Headscale",
+        "summary": "Plano de controle da tailnet",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "headscale",
+        "threats": [
+          "E-05",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "apps-portal",
+      "kind": "service",
+      "role": "app",
+      "name": "Portal de aplicações",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "vps",
+        "host": "apps",
+        "port": 8700,
+        "exposure": "guest",
+        "login": "none"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "apps-portal",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/vps.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Portal",
+        "summary": "Lista de APKs da suíte",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "apps",
+        "threats": [
+          "E-21",
+          "E-22",
+          "M-02"
+        ]
+      }
+    },
+    {
+      "id": "panel-api",
+      "kind": "service",
+      "role": "app",
+      "name": "API do painel",
+      "layer": [
+        "service",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "vps",
+        "host": "painel",
+        "port": 8710,
+        "exposure": "admin",
+        "login": "mtls"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "panel"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/vps.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "caminho de dados para Beszel e ntfy"
+        ]
+      },
+      "click": {
+        "label": "API do painel",
+        "summary": "Status e alertas com mTLS",
+        "docs": [
+          "docs/apps/panel.md"
+        ],
+        "icon": "panel",
+        "threats": [
+          "E-20",
+          "M-09",
+          "M-12",
+          "M-15"
+        ]
+      }
+    },
+    {
+      "id": "redis",
+      "kind": "service",
+      "role": "cache",
+      "name": "Redis da sessão",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "vps",
+        "port": 6379,
+        "exposure": "internal",
+        "login": "password"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "redis"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "services/vps/edge/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Redis",
+        "summary": "Sessão do Authelia",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "icon": "redis",
+        "threats": [
+          "E-18"
+        ]
+      }
+    },
+    {
+      "id": "vaultwarden",
+      "kind": "service",
+      "role": "app",
+      "name": "Vaultwarden",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "vault",
+        "port": 8222,
+        "exposure": "admin",
+        "login": "app",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Vaultwarden",
+        "summary": "Cofre de senhas",
+        "docs": [
+          "docs/services/vaultwarden.md"
+        ],
+        "icon": "vaultwarden",
+        "threats": [
+          "E-07",
+          "E-17",
+          "E-19",
+          "E-20"
+        ]
+      }
+    },
+    {
+      "id": "adguard",
+      "kind": "service",
+      "role": "dns",
+      "name": "AdGuard Home",
+      "layer": [
+        "service",
+        "lan",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "adguard",
+        "port": [
+          53,
+          3000
+        ],
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "adguard",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "AdGuard",
+        "summary": "DNS da casa",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "icon": "adguard",
+        "threats": [
+          "E-07",
+          "E-28"
+        ]
+      }
+    },
+    {
+      "id": "uptime-kuma",
+      "kind": "service",
+      "role": "monitor",
+      "name": "Uptime Kuma",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 3001,
+        "exposure": "internal",
+        "login": "app"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Uptime Kuma",
+        "summary": "Está de pé",
+        "docs": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "icon": "uptime-kuma",
+        "threats": [
+          "E-15",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "beszel",
+      "kind": "service",
+      "role": "monitor",
+      "name": "Beszel",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 8090,
+        "exposure": "internal",
+        "login": "app"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "beszel"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Beszel",
+        "summary": "Métricas e containers",
+        "docs": [
+          "docs/services/beszel.md"
+        ],
+        "icon": "beszel",
+        "threats": [
+          "E-07",
+          "E-15"
+        ]
+      }
+    },
+    {
+      "id": "ntfy",
+      "kind": "service",
+      "role": "notify",
+      "name": "ntfy",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 8093,
+        "exposure": "internal",
+        "login": "token"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "ntfy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "ntfy",
+        "summary": "Notificação push",
+        "docs": [
+          "docs/services/ntfy.md"
+        ],
+        "icon": "ntfy",
+        "threats": [
+          "E-29",
+          "M-20",
+          "M-25"
+        ]
+      }
+    },
+    {
+      "id": "radicale",
+      "kind": "service",
+      "role": "app",
+      "name": "Radicale",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "radicale",
+        "port": 5232,
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Radicale",
+        "summary": "Agenda e contatos",
+        "docs": [
+          "docs/services/radicale.md"
+        ],
+        "icon": "radicale",
+        "threats": [
+          "E-07",
+          "E-26"
+        ]
+      }
+    },
+    {
+      "id": "syncthing",
+      "kind": "service",
+      "role": "app",
+      "name": "Syncthing",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 8384,
+        "exposure": "internal",
+        "login": "app"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Syncthing",
+        "summary": "Sincronização de pastas",
+        "docs": [
+          "docs/services/syncthing.md"
+        ],
+        "icon": "syncthing",
+        "threats": [
+          "E-24",
+          "E-30"
+        ]
+      }
+    },
+    {
+      "id": "syncthing-sync",
+      "kind": "service",
+      "role": "sync",
+      "name": "Syncthing, protocolo",
+      "layer": [
+        "service",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 22000,
+        "exposure": "local",
+        "login": "none"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "syncthing"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Syncthing sync",
+        "summary": "Protocolo tcp:22000",
+        "docs": [
+          "docs/services/syncthing.md"
+        ],
+        "icon": "syncthing",
+        "threats": [
+          "E-24",
+          "E-30"
+        ]
+      }
+    },
+    {
+      "id": "languagetool",
+      "kind": "service",
+      "role": "app",
+      "name": "LanguageTool",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "languagetool",
+        "port": 8081,
+        "exposure": "admin",
+        "login": "none",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "LanguageTool",
+        "summary": "Corretor de texto",
+        "docs": [
+          "docs/services/languagetool.md"
+        ],
+        "icon": "languagetool",
+        "threats": [
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "netmap",
+      "kind": "service",
+      "role": "app",
+      "name": "Mapa da rede",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "map",
+        "port": 8094,
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Mapa",
+        "summary": "Nós, serviços e portas",
+        "docs": [
+          "docs/services/netmap.md"
+        ],
+        "icon": "netmap",
+        "threats": [
+          "E-21",
+          "E-22"
+        ]
+      }
+    },
+    {
+      "id": "cups",
+      "kind": "service",
+      "role": "print",
+      "name": "CUPS",
+      "layer": [
+        "service",
+        "lan"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 631,
+        "exposure": "local",
+        "login": "none"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "cups"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "docs/services/cups.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "CUPS",
+        "summary": "Impressora na LAN",
+        "docs": [
+          "docs/services/cups.md"
+        ],
+        "icon": "cups",
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "nut",
+      "kind": "service",
+      "role": "power",
+      "name": "NUT",
+      "layer": [
+        "service",
+        "lan"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "port": 3493,
+        "exposure": "local",
+        "login": "none"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nut"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NUT",
+        "summary": "Nobreak pela LAN",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "icon": "nut",
+        "threats": [
+          "E-06",
+          "E-32"
+        ]
+      }
+    },
+    {
+      "id": "ssh",
+      "kind": "service",
+      "role": "remote",
+      "name": "SSH",
+      "layer": [
+        "service",
+        "tailnet"
+      ],
+      "owner": "admin",
+      "service": {
+        "nodes": [
+          "desktop",
+          "nas",
+          "vps"
+        ],
+        "port": 22,
+        "exposure": "tailnet",
+        "login": "key"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "ssh"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "ansible/roles/ssh_lock/tasks/main.yml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "authorized_keys real"
+        ]
+      },
+      "click": {
+        "label": "SSH",
+        "summary": "Deploy e backup por chave",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "icon": "ssh",
+        "threats": [
+          "E-11",
+          "E-19"
+        ]
+      }
+    },
+    {
+      "id": "jellyfin",
+      "kind": "service",
+      "role": "media",
+      "name": "Jellyfin",
+      "layer": [
+        "service",
+        "lan"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "jellyfin",
+        "port": 8096,
+        "exposure": "guest",
+        "login": "authelia"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma",
+          "jellyfin"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Jellyfin",
+        "summary": "Filmes e séries",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "jellyfin",
+        "threats": [
+          "E-06",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "calibre",
+      "kind": "service",
+      "role": "media",
+      "name": "Calibre",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "calibre",
+        "port": 8080,
+        "exposure": "guest",
+        "login": "authelia"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Calibre",
+        "summary": "Biblioteca de livros",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "calibre",
+        "threats": [
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "immich",
+      "kind": "service",
+      "role": "media",
+      "name": "Immich",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "immich",
+        "port": 2283,
+        "exposure": "admin",
+        "login": "oidc",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Immich",
+        "summary": "Fotos e vídeos",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "immich",
+        "threats": [
+          "E-07",
+          "E-26"
+        ]
+      }
+    },
+    {
+      "id": "sonarr",
+      "kind": "service",
+      "role": "media",
+      "name": "Sonarr",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "sonarr",
+        "port": 8989,
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Sonarr",
+        "summary": "Gerência de séries",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "sonarr",
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "radarr",
+      "kind": "service",
+      "role": "media",
+      "name": "Radarr",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "radarr",
+        "port": 7878,
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Radarr",
+        "summary": "Gerência de filmes",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "radarr",
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "prowlarr",
+      "kind": "service",
+      "role": "media",
+      "name": "Prowlarr",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "prowlarr",
+        "port": 9696,
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Prowlarr",
+        "summary": "Indexadores",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "prowlarr",
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "bazarr",
+      "kind": "service",
+      "role": "media",
+      "name": "Bazarr",
+      "layer": [
+        "service"
+      ],
+      "owner": "admin",
+      "service": {
+        "node": "nas",
+        "host": "bazarr",
+        "port": 6767,
+        "exposure": "admin",
+        "login": "authelia",
+        "gate": "admin"
+      },
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "expected": "up",
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Bazarr",
+        "summary": "Legendas",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "icon": "bazarr",
+        "threats": [
+          "E-07"
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "r-provider-modem",
+      "from": "provider",
+      "to": "modem-huawei",
+      "layer": "wan",
+      "transport": "unknown",
+      "protocol": "unknown",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "icmp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [
+          "pedido do dono"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "meio físico"
+        ]
+      },
+      "click": {
+        "label": "Enlace WAN",
+        "summary": "Provedora até o modem",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "threats": [
+          "E-01",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "r-modem-router",
+      "from": "modem-huawei",
+      "to": "router-deco",
+      "layer": "physical",
+      "transport": "ethernet",
+      "protocol": "unknown",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "icmp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [
+          "pedido do dono"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "porta e NAT"
+        ]
+      },
+      "click": {
+        "label": "Modem para Deco",
+        "summary": "WAN do roteador",
+        "docs": [],
+        "threats": [
+          "E-01"
+        ]
+      }
+    },
+    {
+      "id": "r-router-switch",
+      "from": "router-deco",
+      "to": "switch",
+      "layer": "physical",
+      "transport": "ethernet",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "arp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "porta do switch"
+        ]
+      },
+      "click": {
+        "label": "Deco para switch",
+        "summary": "Distribuição cabeada",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-switch-desktop",
+      "from": "switch",
+      "to": "desktop",
+      "layer": "physical",
+      "transport": "ethernet",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "ethtool"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/etc/nftables.conf"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Switch para desktop",
+        "summary": "Cabo do desktop",
+        "docs": [
+          "docs/ansible/desktop.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-switch-nas",
+      "from": "switch",
+      "to": "nas",
+      "layer": "physical",
+      "transport": "ethernet",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "ethtool"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/nas/etc/nftables.conf"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Switch para NAS",
+        "summary": "Cabo do NAS",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-router-tv",
+      "from": "router-deco",
+      "to": "tv",
+      "layer": "physical",
+      "transport": "unknown",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "arp",
+          "dhcp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "ethernet ou Wi-Fi"
+        ]
+      },
+      "click": {
+        "label": "Deco para TV",
+        "summary": "Conexão da TV",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-wifi-mobile",
+      "from": "router-deco",
+      "to": "mobile-a17",
+      "layer": "physical",
+      "transport": "wifi",
+      "protocol": "none",
+      "port": null,
+      "auth": "unknown",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "dhcp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "SSID e associação real"
+        ]
+      },
+      "click": {
+        "label": "Wi-Fi para o A17",
+        "summary": "Associação sem agente",
+        "docs": [],
+        "threats": [
+          "M-16"
+        ]
+      }
+    },
+    {
+      "id": "r-router-kvm",
+      "from": "router-deco",
+      "to": "kvm",
+      "layer": "physical",
+      "transport": "ethernet",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "docs/ansible/nas.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "não instalado"
+        ]
+      },
+      "click": {
+        "label": "Deco para KVM",
+        "summary": "Rede do console",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-13"
+        ]
+      }
+    },
+    {
+      "id": "r-nas-printer",
+      "from": "nas",
+      "to": "printer",
+      "layer": "physical",
+      "transport": "usb",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "cups"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/cups.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NAS para impressora",
+        "summary": "USB",
+        "docs": [
+          "docs/services/cups.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-nas-ups",
+      "from": "nas",
+      "to": "ups",
+      "layer": "physical",
+      "transport": "usb",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nut"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NAS para nobreak",
+        "summary": "USB HID",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-32"
+        ]
+      }
+    },
+    {
+      "id": "r-ups-nas",
+      "from": "ups",
+      "to": "nas",
+      "layer": "physical",
+      "transport": "power",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nut"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Nobreak para NAS",
+        "summary": "Energia",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-32",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "r-ups-desktop",
+      "from": "ups",
+      "to": "desktop",
+      "layer": "physical",
+      "transport": "power",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nut"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Nobreak para desktop",
+        "summary": "Energia",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-32",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "r-ups-switch",
+      "from": "ups",
+      "to": "switch",
+      "layer": "physical",
+      "transport": "power",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "opcional"
+        ]
+      },
+      "click": {
+        "label": "Nobreak para switch",
+        "summary": "Energia opcional",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-32"
+        ]
+      }
+    },
+    {
+      "id": "r-ups-router",
+      "from": "ups",
+      "to": "router-deco",
+      "layer": "physical",
+      "transport": "power",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "opcional, com a ONU"
+        ]
+      },
+      "click": {
+        "label": "Nobreak para Deco",
+        "summary": "Energia opcional",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-32"
+        ]
+      }
+    },
+    {
+      "id": "r-kvm-nas",
+      "from": "kvm",
+      "to": "nas",
+      "layer": "physical",
+      "transport": "hdmi",
+      "protocol": "none",
+      "port": null,
+      "auth": "password",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "docs/ansible/nas.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "não instalado"
+        ]
+      },
+      "click": {
+        "label": "KVM para NAS",
+        "summary": "HDMI e USB HID",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-13",
+          "E-14"
+        ]
+      }
+    },
+    {
+      "id": "r-desktop-lan",
+      "from": "desktop",
+      "to": "net:lan",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "ethtool"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/etc/nftables.conf"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Desktop na LAN",
+        "summary": "enp7s0",
+        "docs": [
+          "docs/ansible/desktop.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-nas-lan",
+      "from": "nas",
+      "to": "net:lan",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "ethtool"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/nas/etc/nftables.conf"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NAS na LAN",
+        "summary": "enp3s0",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-tv-lan",
+      "from": "tv",
+      "to": "net:lan",
+      "layer": "lan",
+      "transport": "unknown",
+      "protocol": "none",
+      "port": null,
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "arp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "ethernet ou Wi-Fi"
+        ]
+      },
+      "click": {
+        "label": "TV na LAN",
+        "summary": "Rede da TV",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-desktop-tailnet",
+      "from": "desktop",
+      "to": "net:tailnet",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "udp",
+      "port": 41641,
+      "auth": "key",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Desktop na tailnet",
+        "summary": "tag:homedesktop",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-05"
+        ]
+      }
+    },
+    {
+      "id": "r-nas-tailnet",
+      "from": "nas",
+      "to": "net:tailnet",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "udp",
+      "port": 41641,
+      "auth": "key",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NAS na tailnet",
+        "summary": "tag:homenas",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-05"
+        ]
+      }
+    },
+    {
+      "id": "r-vps-tailnet",
+      "from": "vps",
+      "to": "net:tailnet",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "udp",
+      "port": 41641,
+      "auth": "key",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "VPS na tailnet",
+        "summary": "tag:proxy",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-05",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "r-mobile-tailnet",
+      "from": "mobile-a17",
+      "to": "net:tailnet",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "udp",
+      "port": 41641,
+      "auth": "key",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "docs/apps/panel.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "A17 na tailnet",
+        "summary": "Cliente do painel",
+        "docs": [
+          "docs/apps/panel.md"
+        ],
+        "threats": [
+          "M-16"
+        ]
+      }
+    },
+    {
+      "id": "r-kvm-tailnet",
+      "from": "kvm",
+      "to": "net:tailnet",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "udp",
+      "port": 41641,
+      "auth": "key",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "docs/ansible/nas.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "não instalado"
+        ]
+      },
+      "click": {
+        "label": "KVM na tailnet",
+        "summary": "Console só admin",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-13"
+        ]
+      }
+    },
+    {
+      "id": "r-lan-dhcp",
+      "from": "net:lan",
+      "to": "router-deco",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "udp",
+      "port": [
+        67,
+        68
+      ],
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "dhcp"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/cups.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "leases"
+        ]
+      },
+      "click": {
+        "label": "DHCP",
+        "summary": "Lease do Deco",
+        "docs": [
+          "docs/services/cups.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-lan-dns",
+      "from": "net:lan",
+      "to": "nas",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "udp",
+      "port": 53,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "adguard"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/adguard.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "DNS da LAN",
+        "summary": "AdGuard",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "threats": [
+          "E-07",
+          "E-28"
+        ]
+      }
+    },
+    {
+      "id": "r-lan-cups",
+      "from": "net:lan",
+      "to": "nas",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "tcp",
+      "port": 631,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "cups"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/cups.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "CUPS na LAN",
+        "summary": "Impressão por IP",
+        "docs": [
+          "docs/services/cups.md"
+        ],
+        "threats": [
+          "E-06"
+        ]
+      }
+    },
+    {
+      "id": "r-nas-desktop-nut",
+      "from": "nas",
+      "to": "desktop",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "tcp",
+      "port": 3493,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nut"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/nut.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NUT para desktop",
+        "summary": "Estado do nobreak",
+        "docs": [
+          "docs/services/nut.md"
+        ],
+        "threats": [
+          "E-32"
+        ]
+      }
+    },
+    {
+      "id": "r-tv-nas-jellyfin",
+      "from": "tv",
+      "to": "nas",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "tcp",
+      "port": 8096,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "jellyfin",
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "TV para Jellyfin",
+        "summary": "Streaming na LAN",
+        "docs": [
+          "extras/media/services.yaml"
+        ],
+        "threats": [
+          "E-06",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "r-desktop-nas-ssh",
+      "from": "desktop",
+      "to": "nas",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 22,
+      "auth": "key",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "ssh"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "authorized_keys real"
+        ]
+      },
+      "click": {
+        "label": "Desktop para NAS por SSH",
+        "summary": "Deploy e sshfs",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-11",
+          "E-19"
+        ]
+      }
+    },
+    {
+      "id": "r-desktop-nas-sync",
+      "from": "desktop",
+      "to": "nas",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 22000,
+      "auth": "key",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "syncthing"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Desktop para Syncthing",
+        "summary": "Protocolo tcp:22000",
+        "docs": [
+          "docs/services/syncthing.md"
+        ],
+        "threats": [
+          "E-24"
+        ]
+      }
+    },
+    {
+      "id": "r-desktop-nas-web",
+      "from": "desktop",
+      "to": "caddy-nas",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 443,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Desktop para Caddy",
+        "summary": "Abre os serviços do NAS",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "r-desktop-vps",
+      "from": "desktop",
+      "to": "vps",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": [
+        443,
+        9091,
+        22
+      ],
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Desktop para VPS",
+        "summary": "Caddy, Authelia e deploy",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-05",
+          "E-19"
+        ]
+      }
+    },
+    {
+      "id": "r-nas-vps",
+      "from": "nas",
+      "to": "vps",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": [
+        443,
+        9091,
+        22
+      ],
+      "auth": "key",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "tailscale",
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "NAS para VPS",
+        "summary": "Authelia e backup",
+        "docs": [
+          "docs/ansible/nas.md"
+        ],
+        "threats": [
+          "E-19"
+        ]
+      }
+    },
+    {
+      "id": "r-mobile-panel",
+      "from": "mobile-a17",
+      "to": "panel-api",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 8710,
+      "auth": "mtls",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "panel",
+          "tailscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/vps.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "revogação real"
+        ]
+      },
+      "click": {
+        "label": "A17 para API",
+        "summary": "TLS com certificado de aparelho",
+        "docs": [
+          "docs/apps/panel.md"
+        ],
+        "threats": [
+          "M-09",
+          "M-12",
+          "M-16"
+        ]
+      }
+    },
+    {
+      "id": "r-guest-proxy",
+      "from": "group:guest",
+      "to": "caddy-nas",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 443,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "acl-probe"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Guest para Caddy",
+        "summary": "Só 443 e mídia",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "threats": [
+          "E-04",
+          "E-21",
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "r-admin-all",
+      "from": "group:admins",
+      "to": "net:tailnet",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "unknown",
+      "port": null,
+      "auth": "key",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "acl-probe"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Admin na tailnet",
+        "summary": "Acesso total",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "threats": [
+          "E-05",
+          "E-19",
+          "M-16"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-authelia",
+      "from": "caddy-nas",
+      "to": "authelia",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 9091,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Authelia",
+        "summary": "forward_auth",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-18",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-vaultwarden",
+      "from": "caddy-nas",
+      "to": "vaultwarden",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8222,
+      "auth": "app",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Vaultwarden",
+        "summary": "Loopback do NAS",
+        "docs": [
+          "docs/services/vaultwarden.md"
+        ],
+        "threats": [
+          "E-07",
+          "E-20"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-adguard",
+      "from": "caddy-nas",
+      "to": "adguard",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 3000,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "adguard"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para AdGuard",
+        "summary": "Painel no loopback",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-radicale",
+      "from": "caddy-nas",
+      "to": "radicale",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 5232,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Radicale",
+        "summary": "Agenda e contatos",
+        "docs": [
+          "docs/services/radicale.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-languagetool",
+      "from": "caddy-nas",
+      "to": "languagetool",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8081,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para LanguageTool",
+        "summary": "Gate de IP",
+        "docs": [
+          "docs/services/languagetool.md"
+        ],
+        "threats": [
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-netmap",
+      "from": "caddy-nas",
+      "to": "netmap",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8094,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/desktop/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Mapa",
+        "summary": "Mapa textual",
+        "docs": [
+          "docs/services/netmap.md"
+        ],
+        "threats": [
+          "E-21"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-jellyfin",
+      "from": "caddy-nas",
+      "to": "jellyfin",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8096,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "jellyfin"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Jellyfin",
+        "summary": "Mídia para guest",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-calibre",
+      "from": "caddy-nas",
+      "to": "calibre",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8080,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Calibre",
+        "summary": "Biblioteca",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-23"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-immich",
+      "from": "caddy-nas",
+      "to": "immich",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 2283,
+      "auth": "oidc",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Immich",
+        "summary": "Fotos e vídeos",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-07",
+          "E-26"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-sonarr",
+      "from": "caddy-nas",
+      "to": "sonarr",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8989,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Sonarr",
+        "summary": "Séries",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-radarr",
+      "from": "caddy-nas",
+      "to": "radarr",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 7878,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Radarr",
+        "summary": "Filmes",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-prowlarr",
+      "from": "caddy-nas",
+      "to": "prowlarr",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 9696,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Prowlarr",
+        "summary": "Indexadores",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-bazarr",
+      "from": "caddy-nas",
+      "to": "bazarr",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 6767,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "extras/media/services.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Bazarr",
+        "summary": "Legendas",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-guest-vps",
+      "from": "group:guest",
+      "to": "caddy-vps",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 443,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "acl-probe"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Guest para VPS",
+        "summary": "Portal de apps",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "threats": [
+          "E-04",
+          "E-21",
+          "E-22"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-vps-authelia",
+      "from": "caddy-vps",
+      "to": "authelia",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 9091,
+      "auth": "session",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "services/vps/edge/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Authelia",
+        "summary": "Portal auth",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-04",
+          "E-18"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-vps-apps",
+      "from": "caddy-vps",
+      "to": "apps-portal",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8700,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "apps-portal"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "services/vps/edge/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para portal",
+        "summary": "apps.<dominio>",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-21",
+          "E-22"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-vps-headscale",
+      "from": "caddy-vps",
+      "to": "headscale",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 8080,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy",
+          "headscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "services/vps/edge/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Caddy para Headscale",
+        "summary": "vpn.<dominio>",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-03",
+          "E-05"
+        ]
+      }
+    },
+    {
+      "id": "r-headscale-authelia",
+      "from": "headscale",
+      "to": "authelia",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "https",
+      "port": 443,
+      "auth": "oidc",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "headscale",
+          "authelia"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/config.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Headscale para Authelia",
+        "summary": "OIDC",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-05",
+          "E-25"
+        ]
+      }
+    },
+    {
+      "id": "r-authelia-redis",
+      "from": "authelia",
+      "to": "redis",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "tcp",
+      "port": 6379,
+      "auth": "password",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "authelia",
+          "redis"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "services/vps/edge/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Authelia para Redis",
+        "summary": "Sessão",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-18"
+        ]
+      }
+    },
+    {
+      "id": "r-beszel-desktop",
+      "from": "beszel",
+      "to": "desktop",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 45876,
+      "auth": "key",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "beszel",
+          "tailscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Beszel para desktop",
+        "summary": "Agente",
+        "docs": [
+          "docs/services/beszel.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-beszel-vps",
+      "from": "beszel",
+      "to": "vps",
+      "layer": "overlay",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 45876,
+      "auth": "key",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "beszel",
+          "tailscale"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/headscale/policy.hujson"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Beszel para VPS",
+        "summary": "Agente",
+        "docs": [
+          "docs/services/beszel.md"
+        ],
+        "threats": [
+          "E-07"
+        ]
+      }
+    },
+    {
+      "id": "r-kuma-ntfy",
+      "from": "uptime-kuma",
+      "to": "ntfy",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "http",
+      "port": 8093,
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma",
+          "ntfy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Kuma para ntfy",
+        "summary": "Alerta push",
+        "docs": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "threats": [
+          "E-29",
+          "M-25"
+        ]
+      }
+    },
+    {
+      "id": "r-kuma-nas",
+      "from": "uptime-kuma",
+      "to": "nas",
+      "layer": "service",
+      "transport": "loopback",
+      "protocol": "http",
+      "port": [
+        443,
+        3000,
+        3001,
+        8090,
+        8093,
+        8384,
+        8081,
+        8094
+      ],
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 120
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Kuma para serviços do NAS",
+        "summary": "Monitores HTTP e TCP",
+        "docs": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "threats": [
+          "E-15"
+        ]
+      }
+    },
+    {
+      "id": "r-kuma-media",
+      "from": "uptime-kuma",
+      "to": "nas",
+      "layer": "lan",
+      "transport": "ethernet",
+      "protocol": "http",
+      "port": [
+        8096,
+        8080,
+        2283,
+        8989,
+        7878,
+        9696,
+        6767
+      ],
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "uptime-kuma"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "Kuma para mídia",
+        "summary": "Monitores de mídia",
+        "docs": [
+          "docs/services/uptime-kuma.md"
+        ],
+        "threats": [
+          "E-15"
+        ]
+      }
+    },
+    {
+      "id": "r-adguard-upstream",
+      "from": "adguard",
+      "to": "net:wan",
+      "layer": "wan",
+      "transport": "tunnel",
+      "protocol": "tcp",
+      "port": 853,
+      "auth": "none",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "adguard"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/adguard.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "AdGuard para upstream",
+        "summary": "DoT",
+        "docs": [
+          "docs/services/adguard.md"
+        ],
+        "threats": [
+          "E-28"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-nas-acme",
+      "from": "caddy-nas",
+      "to": "net:wan",
+      "layer": "wan",
+      "transport": "tunnel",
+      "protocol": "https",
+      "port": 443,
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [
+          "docs/services/caddy.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "ACME do NAS",
+        "summary": "DNS-01",
+        "docs": [
+          "docs/services/caddy.md"
+        ],
+        "threats": [
+          "E-02"
+        ]
+      }
+    },
+    {
+      "id": "r-caddy-vps-acme",
+      "from": "caddy-vps",
+      "to": "net:wan",
+      "layer": "wan",
+      "transport": "tunnel",
+      "protocol": "https",
+      "port": 443,
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "caddy"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 600
+      },
+      "evidence": {
+        "declared": [
+          "docs/ansible/vps/host.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": []
+      },
+      "click": {
+        "label": "ACME da VPS",
+        "summary": "DNS-01",
+        "docs": [
+          "docs/ansible/vps/host.md"
+        ],
+        "threats": [
+          "E-02"
+        ]
+      }
+    },
+    {
+      "id": "r-vps-public",
+      "from": "net:wan",
+      "to": "vps",
+      "layer": "wan",
+      "transport": "tunnel",
+      "protocol": "unknown",
+      "port": [
+        443,
+        3478,
+        41641
+      ],
+      "auth": "none",
+      "direction": "bidirectional",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [
+          "nmap"
+        ],
+        "last_seen": null,
+        "ttl_seconds": 300
+      },
+      "evidence": {
+        "declared": [
+          "SECURITY.md"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "porta aberta real"
+        ]
+      },
+      "click": {
+        "label": "Borda pública",
+        "summary": "443, 3478/udp e 41641/udp",
+        "docs": [
+          "SECURITY.md"
+        ],
+        "threats": [
+          "E-01",
+          "E-03",
+          "E-33"
+        ]
+      }
+    },
+    {
+      "id": "r-panel-data",
+      "from": "panel-api",
+      "to": "beszel",
+      "layer": "service",
+      "transport": "unknown",
+      "protocol": "http",
+      "port": 8090,
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/panel/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "a ACL atual não dá à VPS acesso ao NAS"
+        ]
+      },
+      "click": {
+        "label": "API para Beszel",
+        "summary": "Caminho de dados em aberto",
+        "docs": [
+          "docs/apps/panel.md"
+        ],
+        "threats": [
+          "E-25",
+          "M-15"
+        ]
+      }
+    },
+    {
+      "id": "r-panel-ntfy",
+      "from": "panel-api",
+      "to": "ntfy",
+      "layer": "service",
+      "transport": "unknown",
+      "protocol": "http",
+      "port": 8093,
+      "auth": "token",
+      "direction": "one-way",
+      "state": {
+        "value": "unknown",
+        "source": "none",
+        "measured_by": [],
+        "last_seen": null,
+        "ttl_seconds": 0
+      },
+      "evidence": {
+        "declared": [
+          "ansible/files/vps/host/panel/compose.yaml"
+        ],
+        "measured": [],
+        "inferred": [],
+        "unknown": [
+          "a ACL atual não dá à VPS acesso ao NAS"
+        ]
+      },
+      "click": {
+        "label": "API para ntfy",
+        "summary": "Histórico de alertas em aberto",
+        "docs": [
+          "docs/apps/panel.md"
+        ],
+        "threats": [
+          "E-25",
+          "M-15"
+        ]
+      }
+    }
+  ]
+}

@@ -37,6 +37,9 @@ ROADMAP.md
 # Artefato gerado com dado real (netmap): sai do git; o NAS gera com NETMAP_DATA.
 services/netmap/app/index.html
 
+# Demonstração do protótipo isométrico: regenerável do script.
+services/netmap/proto/out/
+
 # Frameworks baixados (ATT&CK em STIX, ~60 MB), uma pasta por fonte, como no repo metodologia;
 # vêm de pacote declarado em deps/ e nunca são versionados.
 /frameworks/

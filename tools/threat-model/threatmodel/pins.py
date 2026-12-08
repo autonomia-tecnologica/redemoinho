@@ -1,4 +1,4 @@
-"""Pinned ATT&CK packages declared in `deps/mitre-attack.txt`.
+"""Pinned ATT&CK packages declared in `deps/pins/mitre-attack.txt`.
 
 The deps file is the single source of the version, URL and sha256 of each STIX bundle. A file
 without the approval line, or a line outside the expected shape, is refused (fail closed).

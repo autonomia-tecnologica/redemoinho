@@ -1,0 +1,166 @@
+# Stack de borda da VPS: Caddy, Authelia, Headscale, o app de aplicações e o Redis da sessão.
+# A definição do serviço mora aqui (services/vps/edge/); a config da máquina que ele monta
+# (Caddyfile, Headscale, redis.conf) e o nftables ficam em ansible/files/vps/host/, montados por
+# MACHINE_CONFIG. O deploy copia esta pasta para /srv/infra/edge/ e o role `stacks` roda o compose
+# do checkout com MACHINE_CONFIG apontando para a config; o nome do projeto é `host` (namespace
+# dos containers existentes), venha o compose de onde vier.
+# A config do Authelia é do serviço e mora aqui, em ./authelia/.
+# Todos em rede do host. O Caddy da VPS atende só vpn., auth. e apps.; os serviços do
+# desktop são atendidos pelo Caddy do desktop (fora desta stack). O Headscale escuta só
+# em 127.0.0.1. O Authelia escuta só no IP da tailnet (192.0.2.6:9091): o Caddy da VPS (auth.)
+# e o forward_auth do desktop chamam esse IP; a internet fica fechada pelo nftables
+# (ansible/files/vps/host/nftables/infra.nft). Imagens com tag exata (README.md da raiz).
+
+name: host
+#
+# Dados e segredos ficam fora do repo, em VPN_ROOT (padrão /srv/vpn, dono root, 0700):
+#   $VPN_ROOT/caddy/            montada em /etc/caddy (Caddyfile copiado do repo + internal.caddy)
+#   $VPN_ROOT/caddy-data/       certificados do Caddy
+#   /etc/infra/secrets/         (SECRETS_ROOT, dono root, 0700; ver ansible/files/vps/cloud-init/bootstrap.sh)
+#     caddy/     cloudflare_dns01_token                   -> /run/secrets
+#     authelia/  authelia_* e headscale_oidc_client_secret_digest -> /secrets
+#     headscale/ headscale_oidc_client_secret                       -> /secrets
+#     beszel/    agent.env (BESZEL_KEY, gravado pelo deploy.sh)   -> env_file do beszel-agent
+#     redis/     requirepass.conf (derivado da senha pelo gen)    -> include do redis.conf
+#   /var/log/infra/caddy/       access.log do Caddy (JSON), lido pelo fail2ban
+#   $VPN_ROOT/authelia/         users.yml, db.sqlite3, notificações   -> /data
+#   $VPN_ROOT/headscale/        banco, chaves, extra-records.json     -> /var/lib/headscale
+#   $VPN_ROOT/redis/            AOF das sessões do Authelia (descartável) -> /data do redis
+#   $VPN_ROOT/apps/             apps.json (render.py) e node-map.json (bin/node-map.sh)
+#
+# Domínio: VPN_DOMAIN (padrão example.test). Ver docs/ansible/vps/host.md.
+
+services:
+  caddy:
+    build: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}
+    image: infra/caddy:2.11.9-cf0.2.4
+    container_name: caddy
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      VPN_DOMAIN: ${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      VPS_TAILNET_IP: ${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}
+    volumes:
+      - ${VPN_ROOT:-/srv/vpn}/caddy:/etc/caddy:ro
+      - ${VPN_ROOT:-/srv/vpn}/caddy-data:/data
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/caddy:/run/secrets:ro
+      - /var/log/infra/caddy:/var/log/caddy
+      # DNS público próprio: o DNS-01 consulta o SOA e o DNS da tailnet responde NOTIMP.
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy/resolv.conf:/etc/resolv.conf:ro
+
+  authelia:
+    image: authelia/authelia:4.39.28
+    container_name: authelia
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config", "/config/configuration.yml"]
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      # Mesmo valor de server.address em configuration.yml: só o IP da tailnet, sem todas as interfaces.
+      AUTHELIA_SERVER_ADDRESS: tcp://${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}:9091/
+      VPN_DOMAIN: ${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+    volumes:
+      - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./authelia/assets:/config/assets:ro
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/authelia:/secrets:ro
+      - ${VPN_ROOT:-/srv/vpn}/authelia:/data
+    depends_on:
+      # A sessão vive no Redis (session.redis em ./authelia/configuration.yml); sem ele o portal
+      # sobe mas o login não persiste. `service_healthy` espera o PONG antes de criar o Authelia.
+      redis:
+        condition: service_healthy
+
+  headscale:
+    image: headscale/headscale:0.29.7
+    container_name: headscale
+    restart: unless-stopped
+    network_mode: host
+    command: ["serve"]
+    environment:
+      # Sobrepõem config.yaml; o domínio sai daqui.
+      HEADSCALE_SERVER_URL: https://vpn.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      HEADSCALE_DNS_BASE_DOMAIN: ts.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      HEADSCALE_OIDC_ISSUER: https://auth.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+    volumes:
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/headscale/policy.hujson:/etc/headscale/policy.hujson:ro
+      - ${VPN_ROOT:-/srv/vpn}/headscale:/var/lib/headscale
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/headscale:/secrets:ro
+      - ${VPN_ROOT:-/srv/vpn}/run/headscale:/var/run/headscale
+
+  apps:
+    build: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/apps
+    image: infra/apps:0.4.0
+    container_name: apps
+    restart: unless-stopped
+    network_mode: host
+    command: ["--host", "127.0.0.1", "--port", "8700", "--data", "/data"]
+    volumes:
+      - ${VPN_ROOT:-/srv/vpn}/apps:/data:ro
+
+  # Proxy do socket do Docker, só leitura (containers e info), para o beszel-agent. Sem socket
+  # montado no agente. POST=0 bloqueia escrita mesmo com o socket aberto. Rede de bridge com a
+  # porta publicada só em 127.0.0.1: o agente (rede do host) fala com 127.0.0.1:2375.
+  docker-socket-proxy:
+    # Tag exata (README.md da raiz).
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: docker-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      INFO: "1"
+      POST: "0"
+    ports:
+      - "127.0.0.1:2375:2375"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # Agente do Beszel: só o agente; o hub é o do NAS (services/nas/beszel/). Escuta só no IP
+  # da tailnet da VPS (192.0.2.6:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
+  # Sem root: uid 65534 (nobody). Sem socket: os containers vêm do docker-socket-proxy (DOCKER_HOST).
+  # Chave (BESZEL_KEY, a linha pública do hub): o deploy grava ${SECRETS_ROOT}/beszel/agent.env por pipe.
+  beszel-agent:
+    # Mesma versão do hub e dos agentes do NAS e do desktop (tag exata, README.md da raiz).
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    user: "65534:65534"
+    env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/beszel/agent.env
+    environment:
+      TZ: "America/Sao_Paulo"
+      LISTEN: "${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}:45876"
+      DOCKER_HOST: "tcp://127.0.0.1:2375"
+    depends_on:
+      - docker-socket-proxy
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
+
+  # Redis da sessão do Authelia: a sessão sobrevive ao reinício do Authelia e da VPS.
+  # Rede do host, mas o redis.conf prende o socket em 127.0.0.1 (a internet e a tailnet não alcançam;
+  # o Authelia fala por loopback). Sem root: a própria imagem roda o redis-server como usuário `redis`.
+  # AOF (appendfsync everysec) em $VPN_ROOT/redis; a senha vem do snippet `requirepass` que o
+  # redis.conf inclui, montado :ro. Nenhum valor de senha neste arquivo.
+  redis:
+    image: redis:8.12.0-alpine
+    container_name: redis
+    restart: unless-stopped
+    network_mode: host
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/redis/requirepass.conf:/run/secrets/redis_requirepass.conf:ro
+      - ${VPN_ROOT:-/srv/vpn}/redis:/data
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
+    # A senha não vai em argv: o `REDISCLI_AUTH` vem do snippet por substituição de comando.
+    # `$$` é o escape do Compose para o `$` do shell do healthcheck.
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/redis_requirepass.conf) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

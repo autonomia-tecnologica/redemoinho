@@ -43,7 +43,7 @@ try:
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
     HAVE_CRYPTO = True
-except ImportError:  # pragma: no cover - dependência declarada em deps/arch.txt
+except ImportError:  # pragma: no cover - dependência declarada em deps/arch/core.txt
     HAVE_CRYPTO = False
 
 JAVAC = shutil.which("javac")
@@ -174,8 +174,11 @@ class SourceTests(unittest.TestCase):
         root = ET.fromstring(text)
         names = {item.get("name") for item in root.findall("string")}
         for name in ("tab_home", "tab_alerts", "tab_apps",
-                     "gate_title", "enroll_title", "nas_down",
-                     "alerts_channel", "alerts_public"):
+                     "gate_title", "gate_enroll_title", "enroll_title", "nas_down",
+                     "alerts_channel", "alerts_public",
+                     "entry_no_cert_title", "entry_pending_title",
+                     "entry_approved_title", "entry_ready_title",
+                     "entry_no_biometric_title", "entry_no_hardware_title"):
             with self.subTest(name=name):
                 self.assertIn(name, names)
         tabs = [ET.fromstring(text).find(f"string[@name='{name}']").text
@@ -200,10 +203,21 @@ class SourceTests(unittest.TestCase):
         main = read(SOURCE / "MainActivity.java")
         self.assertIn("WatchJob.schedule(this)", main)
 
-    def test_alerts_tab_reads_the_level_as_text(self):
+    def test_alerts_tab_reads_severity_and_state(self):
         tab = read(SOURCE / "AlertsTab.java")
         self.assertNotIn('optInt("level"', tab)
-        self.assertIn("AlertLevel.rank(", tab)
+        self.assertIn('optString("severity"', tab)
+        self.assertIn('optString("state"', tab)
+        self.assertIn("AlertLevel.colorRole(", tab)
+
+    def test_entry_does_not_prompt_before_the_state_is_clear(self):
+        main = read(SOURCE / "MainActivity.java")
+        self.assertIn("applyEntryState(false)", main)
+        self.assertNotIn("askBiometrics", main)
+        self.assertIn("EntryState.state(", main)
+        state = read(SOURCE / "EntryState.java")
+        self.assertIn("APPROVED_NEEDS_BIOMETRIC", state)
+        self.assertIn("NO_HARDWARE", state)
 
     def test_apps_tab_stays_inside_the_configured_host(self):
         web = read(SOURCE / "WebTab.java")
@@ -295,11 +309,11 @@ class JavaProbeTests(unittest.TestCase):
 
         csr_path = Path(self.tmp.name) / "celular.csr"
         csr_path.write_text(pem, encoding="utf-8")
-        sys.path.insert(0, str(ROOT / "tools/panel-enroll"))
-        import panel_enroll  # noqa: E402
+        sys.path.insert(0, str(ROOT / "apps/panel/backend"))
+        import pki  # noqa: E402
         ca_dir = Path(self.tmp.name) / "ca"
-        panel_enroll.init_ca(ca_dir, "senha-de-teste")
-        certificate, _ = panel_enroll.sign_csr(ca_dir, csr_path, "senha-de-teste", days=1)
+        pki.init_ca(ca_dir, "senha-de-teste")
+        certificate, _ = pki.sign_csr(ca_dir, csr_path, "senha-de-teste", days=1)
         self.assertEqual(
             certificate.public_key().public_bytes(
                 serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo),
@@ -319,18 +333,36 @@ class JavaProbeTests(unittest.TestCase):
                                  capture_output=True, text=True)
         self.assertIn("celular-de-teste", subject.stdout)
 
-    def test_alert_level_maps_each_text_to_its_rank(self):
+    def test_entry_state_machine_covers_each_step(self):
+        out = self.compile("entry", [SOURCE / "EntryState.java",
+                                     PROBES / "EntryStateProbe.java"])
+        lines = dict(line.split(":", 1) for line in self.run_java(out, "EntryStateProbe")
+                     .splitlines() if ":" in line)
+        self.assertEqual(lines["CHECKING"], "CHECKING/NONE/false/false")
+        self.assertEqual(lines["NO_CERT"], "NO_CERTIFICATE/ENROLL/false/true")
+        self.assertEqual(lines["REQUESTING"], "REQUESTING/NONE/false/true")
+        self.assertEqual(lines["PENDING"], "PENDING/CHECK/false/true")
+        self.assertEqual(lines["REQUEST_ERROR"], "REQUEST_ERROR/RETRY/false/true")
+        self.assertEqual(lines["REVOKED"], "REVOKED/REENROLL/false/true")
+        self.assertEqual(lines["EXPIRED"], "EXPIRED/RENEW/false/true")
+        self.assertEqual(lines["NEED_BIO"], "APPROVED_NEEDS_BIOMETRIC/ACTIVATE_BIOMETRIC/false/false")
+        self.assertEqual(lines["NO_BIO"], "NO_BIOMETRIC/OPEN_SETTINGS/false/false")
+        self.assertEqual(lines["NO_HARDWARE"], "NO_HARDWARE/ALERTS_ONLY/false/false")
+        self.assertEqual(lines["READY"], "READY/OPEN_PANEL/true/false")
+        self.assertEqual(lines["EXPIRING"], "EXPIRING/RENEW/true/false")
+
+    def test_alert_level_maps_severity_and_state_to_a_color_role(self):
         out = self.compile("level", [SOURCE / "AlertLevel.java",
                                      PROBES / "AlertLevelProbe.java"])
         lines = dict(line.split(":", 1) for line in self.run_java(out, "AlertLevelProbe")
                      .splitlines() if ":" in line)
-        self.assertEqual(lines["MIN"], "1")
-        self.assertEqual(lines["LOW"], "2")
-        self.assertEqual(lines["DEFAULT"], "3")
-        self.assertEqual(lines["HIGH"], "4")
-        self.assertEqual(lines["MAX"], "5")
-        self.assertEqual(lines["UNKNOWN"], "3")
-        self.assertEqual(lines["NULL"], "3")
+        self.assertEqual(lines["CRITICAL"], "bad")
+        self.assertEqual(lines["WARNING"], "warn")
+        self.assertEqual(lines["INFO"], "accent")
+        self.assertEqual(lines["RESOLVED"], "muted")
+        self.assertEqual(lines["ACKNOWLEDGED"], "warn")
+        self.assertEqual(lines["UNKNOWN"], "muted")
+        self.assertEqual(lines["NULL"], "muted")
 
     def test_envelope_roundtrip_and_tamper(self):
         out = self.compile("envelope", [SOURCE / "Envelope.java",

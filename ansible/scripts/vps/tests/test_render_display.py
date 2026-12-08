@@ -103,7 +103,6 @@ def test_real_labels_match_the_agreed_names():
         "radicale": ("Radicale", "Agenda, contatos e tarefas"),
         "vaultwarden": ("Vaultwarden", "Cofre de senhas"),
         "adguard": ("AdGuard", "DNS Seguro"),
-        "netmap": ("Mapa", "Nós, serviços e portas"),
     }
 
 

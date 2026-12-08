@@ -25,7 +25,7 @@ jobs:
       - name: Install dev tools
         run: >-
           pacman -S --needed --noconfirm
-          $(grep -vE '^[[:space:]]*(#|$)' deps/dev.txt | tr '\n' ' ')
+          $(grep -vE '^[[:space:]]*(#|$)' deps/arch/dev.txt | tr '\n' ' ')
       - name: Lint
         run: make lint
 
@@ -43,6 +43,8 @@ jobs:
             dir: .
           - name: apps/shared
             dir: apps/shared
+          - name: apps/panel/backend
+            dir: apps/panel/backend
           - name: brand/apps
             dir: brand/apps
           - name: brand/desktop
@@ -62,40 +64,38 @@ jobs:
           - name: dotfiles/bin
             dir: dotfiles/bin
           - name: services/backup
-            dir: services/backup
+            dir: tests/services/nas/backup
           - name: services/netmap
-            dir: services/netmap
+            dir: tests/services/nas/netmap
           - name: services/nut
-            dir: services/nut
+            dir: tests/services/nas/nut
           - name: services/uptime-kuma
-            dir: services/uptime-kuma
+            dir: tests/services/nas/uptime-kuma
           - name: ansible
-            dir: ansible
+            dir: tests/ansible
           - name: ansible/scripts/vps
             dir: ansible/scripts/vps
           - name: ansible/scripts/desktop
             dir: ansible/scripts/desktop
           - name: ansible/scripts/nas
             dir: ansible/scripts/nas
-          - name: tools/redemoinho-cli
-            dir: tools/redemoinho-cli
-          - name: tools/redemoinho-vm
-            dir: tools/redemoinho-vm
+          - name: tools/desktop/redemoinho-cli
+            dir: tools/desktop/redemoinho-cli
+          - name: tools/desktop/redemoinho-cli/vm
+            dir: tools/desktop/redemoinho-cli/vm
+          - name: tools/desktop/redemoinho-cli/emulation
+            dir: tools/desktop/redemoinho-cli/emulation
+          - name: tools/desktop/redemoinho-cli/3d
+            dir: tools/desktop/redemoinho-cli/3d
+          - name: tools/desktop/redemoinho-cli/web-helper
+            dir: tools/desktop/redemoinho-cli/web-helper
+          - name: tools/desktop/redemoinho-cli/waydroid-helper
+            dir: tools/desktop/redemoinho-cli/waydroid-helper
           - name: tools/atchi/atchi
             dir: tools/atchi/atchi
             pythonpath: ..
-          - name: tools/waydroid-helper
-            dir: tools/waydroid-helper
-          - name: tools/desktop-vm
-            dir: tools/desktop-vm
-          - name: tools/panel-enroll
-            dir: tools/panel-enroll
-          - name: tools/web-test
-            dir: tools/web-test
-          - name: tools/model3d
-            dir: tools/model3d
-          - name: tools/pii-scan
-            dir: tools/pii-scan
+          - name: tools/desktop/redemoinho-cli/pii-scan
+            dir: tools/desktop/redemoinho-cli/pii-scan
           - name: tools/bitwarden-helper
             dir: tools/bitwarden-helper
           - name: tools/threat-model

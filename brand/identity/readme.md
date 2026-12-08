@@ -35,6 +35,7 @@ A paleta legível por máquina está em [`palette.json`](palette.json).
 | caminho | o que é |
 |---|---|
 | `autonomia/` | símbolo e assinatura da AT, a partir do vetor oficial; `source/logo-official.svg` é a referência |
+| `autonomia/applications.py` | arte de aplicação da AT (avatar quadrado e wordmark) derivada do vetor oficial |
 | `redemoinho/` | símbolo e assinatura do Redemoinho, gerados pela fórmula em `symbol.py`; `wordmark.py` é a palavra contornada |
 | `typography/` | Quicksand (OFL), licença e o gerador da palavra contornada |
 | `palette.json` | as duas paletas de marca, com o contraste medido |
@@ -86,6 +87,10 @@ python3 brand/identity/redemoinho/make_logo.py --check
 # gerar ou conferir a assinatura da AT a partir do vetor oficial
 python3 brand/identity/autonomia/make_logo.py
 python3 brand/identity/autonomia/make_logo.py --check
+
+# gerar ou conferir a arte de aplicação da AT (PNG em brand/dist)
+python3 brand/identity/autonomia/make_applications.py
+python3 brand/identity/autonomia/make_applications.py --check
 
 # regerar a palavra contornada do Redemoinho (precisa de python-fonttools)
 python3 brand/identity/typography/make_wordmark.py

@@ -176,7 +176,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 ### Unix e outros
 
 - **pipe e pequenas ferramentas**: cada comando faz uma coisa, compõe por texto e devolve código de
-  saída; é o mesmo espírito de `tools/redemoinho-cli` e dos scripts de camada.
+  saída; é o mesmo espírito de `tools/desktop/redemoinho-cli` e dos scripts de camada.
 - **arquivo como contrato**: config declarativa, `Makefile`, `README` e `ARCH.md` valem mais que uma
   tela de configuração.
 - **leitura sob demanda**: sem barramento nem processo residente; sinal acorda, estado vem por

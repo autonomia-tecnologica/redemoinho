@@ -49,6 +49,9 @@ AUTHELIA_COPY_HEADERS = "Remote-User Remote-Groups Remote-Name Remote-Email"
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 # Nome de cabeçalho HTTP (token simples), para `auth_strip_headers`.
 HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
+# Nome de arquivo TLS montado em /etc/caddy (sem caminho, sem `..`).
+TLS_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+TLS_FILES_NAME = "tls-files.txt"
 # Variável de ambiente do token DNS-01 no desktop (vem de ~/.config/caddy/.env).
 CLOUDFLARE_ENV = "CLOUDFLARE_API_TOKEN"
 
@@ -76,6 +79,30 @@ def _check_text(where: str, svc: dict, key: str) -> None:
         value = svc[key]
         if not isinstance(value, str) or not value.strip():
             raise CatalogError(f"{where}: `{key}` precisa ser texto não vazio")
+
+
+def _validate_tls(name: str, svc: dict) -> None:
+    """`tls` opcional: cert/chave do servidor e CA do `client_auth`, por nome de arquivo.
+
+    Os arquivos vivem em `/etc/caddy` (montagem do site). O render não lê o
+    conteúdo: só declara o bloco, e o `caddy-sync` exige que os arquivos existam
+    antes de validar o Caddyfile.
+    """
+    tls = svc.get("tls")
+    if tls is None:
+        svc["tls"] = None
+        return
+    if not isinstance(tls, dict):
+        raise CatalogError(f"{name}: `tls` precisa ser um mapa")
+    unknown = set(tls) - {"cert", "key", "client_auth_ca"}
+    if unknown:
+        raise CatalogError(f"{name}: `tls` tem chave desconhecida: {', '.join(sorted(unknown))}")
+    for key, value in tls.items():
+        if not isinstance(value, str) or not TLS_FILE_RE.match(value):
+            raise CatalogError(f"{name}: `tls.{key}` precisa ser nome de arquivo em /etc/caddy")
+    if ("cert" in tls) != ("key" in tls):
+        raise CatalogError(f"{name}: `tls.cert` e `tls.key` andam juntos")
+    svc["tls"] = {key: tls[key] for key in ("cert", "key", "client_auth_ca") if key in tls}
 
 
 def _check_ipv4(key: str, value) -> None:
@@ -227,10 +254,10 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             raise CatalogError(f"{name}: `exposure` precisa ser {'|'.join(EXPOSURES)}")
         if exposure == "local":
             # Local não tem rota nem grant: não há login a aplicar (nem default).
-            if "login" in svc:
-                raise CatalogError(f"{name}: `login` não se aplica a exposure local")
-            if "auth_strip_headers" in svc:
-                raise CatalogError(f"{name}: `auth_strip_headers` não se aplica a exposure local")
+            forbidden = ("login", "auth_strip_headers", "tls", "app")
+            present = [key for key in forbidden if key in svc]
+            if present:
+                raise CatalogError(f"{name}: exposure local não aceita {', '.join(sorted(present))}")
             continue
 
         if exposure == "internal":
@@ -238,7 +265,7 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             # consumido no loopback do nó (pelo painel ou por outro serviço local).
             forbidden = (
                 "login", "host", "gate", "bypass_paths", "header_up", "basic_challenge",
-                "auth_strip_headers", "public_paths", "remote_user_map",
+                "auth_strip_headers", "public_paths", "remote_user_map", "tls", "app",
             )
             present = [key for key in forbidden if key in svc]
             if present:
@@ -271,6 +298,12 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
         if gate not in (None, *GATES):
             raise CatalogError(f"{name}: `gate` precisa ser {'|'.join(GATES)} ou ausente")
         svc["gate"] = gate
+
+        app_flag = svc.get("app", True)
+        if not isinstance(app_flag, bool):
+            raise CatalogError(f"{name}: `app` precisa ser booleano (true|false)")
+        svc["app"] = app_flag
+        _validate_tls(name, svc)
 
         bypass = svc.get("bypass_paths") or []
         if not isinstance(bypass, list) or not all(
@@ -431,6 +464,20 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
     out = [f"{fqdn(catalog, svc['host'])} {{"]
     out.append(f"\tbind {catalog['nodes'][svc['node']]}")
     out.append("\timport accesslog")
+    tls = svc.get("tls")
+    if tls:
+        cert_args = ""
+        if "cert" in tls:
+            cert_args = f" /etc/caddy/{tls['cert']} /etc/caddy/{tls['key']}"
+        if "client_auth_ca" in tls:
+            out.append(f"\ttls{cert_args} {{")
+            out.append("\t\tclient_auth {")
+            out.append("\t\t\tmode verify_if_given")
+            out.append(f"\t\t\ttrust_pool file /etc/caddy/{tls['client_auth_ca']}")
+            out.append("\t\t}")
+            out.append("\t}")
+        else:
+            out.append(f"\ttls{cert_args}")
 
     if svc["remote_user_map"]:
         mapping = svc["remote_user_map"]
@@ -567,12 +614,26 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
     return "\n".join(out)
 
 
+def _tls_files(catalog: dict, node: str | None = None) -> list[str]:
+    """Arquivos TLS (cert/chave/CA) que o Caddyfile do nó referencia em /etc/caddy."""
+    files: set[str] = set()
+    for svc in desktop_services(catalog, node):
+        tls = svc.get("tls") or {}
+        files.update(tls.values())
+    return sorted(files)
+
+
 def write_outputs(catalog: dict, out_dir: Path, node: str | None = None) -> list[Path]:
     node = node or catalog["desktop_pc"]
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / config_file_name(catalog, node)
     target.write_text(render_desktop_caddy(catalog, node), encoding="utf-8")
-    return [target]
+    written = [target]
+    tls_files = _tls_files(catalog, node)
+    if tls_files:
+        # Sidecar interno (o `caddy-sync` lê); não vai para o stdout do CLI.
+        (out_dir / TLS_FILES_NAME).write_text("\n".join(tls_files) + "\n", encoding="utf-8")
+    return written
 
 
 # ---------------------------------------------------------------- lint

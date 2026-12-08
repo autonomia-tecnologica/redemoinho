@@ -32,7 +32,7 @@ Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/re
 O `install.sh` é idempotente e faz, nesta ordem:
 
 1. `apt-get install` do que faltar: `cups` (2.4.10) e `printer-driver-brlaser` (6.2.7);
-2. põe o `nas` no grupo `lpadmin` (o admin é `lpadmin` por SSH);
+2. põe o `admin` no grupo `lpadmin` (o admin é `lpadmin` por SSH);
 3. instala os dois arquivos acima; guarda a primeira cópia do Debian do `cupsd.conf` em
    `/etc/cups/cupsd.conf.debian-orig`;
 4. `systemctl enable --now` e `restart` de `cups`; desliga o `cups-browsed` (vem com o `cups-filters` e

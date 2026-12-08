@@ -145,15 +145,16 @@ def test_real_core_routed_hosts_are_desktop_services():
     assert hosts == {
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool",
-        "adguard": "adguard", "netmap": "map",
+        "adguard": "adguard",
+        "panel-api": "painel",
     }
 
 
-def test_real_core_has_no_guest_services():
-    """Os serviços guest (mídia) moram no catálogo extra, não no núcleo."""
+def test_real_core_has_only_the_panel_as_guest():
+    """O painel é guest (mTLS é a credencial); a mídia guest mora no catálogo extra."""
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     guests = {s["host"] for s in render.routed(cat) if s["exposure"] == "guest"}
-    assert guests == set()
+    assert guests == {"painel"}
 
 
 def test_real_catalog_internal_services_are_not_routed():
@@ -186,6 +187,20 @@ def test_rejects_vps_ip_not_authelia(tmp_path):
 def test_rejects_bad_vps_ip(tmp_path):
     with pytest.raises(render.CatalogError, match="vps_tailnet_ip"):
         load(tmp_path, vps=VPS.replace("192.0.2.6", "nao-e-ip"))
+
+
+def test_vps_ip_from_environment_overrides_placeholder(tmp_path, monkeypatch):
+    """O conf real vence o placeholder de vps.yaml na comparação com o Authelia."""
+    monkeypatch.setenv("VPS_TAILNET_IP", "192.0.2.20")
+    cat = load(tmp_path)
+    assert cat["vps_tailnet_ip"] == "192.0.2.20"
+    assert cat["authelia"]["upstream"] == "192.0.2.20:9091"
+
+
+def test_rejects_bad_vps_ip_from_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("VPS_TAILNET_IP", "nao-e-ip")
+    with pytest.raises(render.CatalogError, match="IPv4|VPS_TAILNET_IP"):
+        load(tmp_path)
 
 
 def test_rejects_app_name_clashing_with_service(tmp_path):
@@ -490,6 +505,15 @@ def test_real_suite_apps_are_admins_with_redemoinho_links():
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
     # O painel não entra no portal; apps e alertas saíram do repo.
     assert "painel" not in by_name
+
+
+def test_real_apps_json_has_no_netmap():
+    """Item 475: o mapa saiu do catálogo; não é rota nem entrada do app."""
+    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    assert "netmap" not in {s["name"] for s in render.routed(cat)}
+    assert "netmap" not in {a["name"] for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
+    records = {r["name"] for r in json.loads(render.render_extra_records(cat))}
+    assert "map.example.test" not in records
 
 
 # ---------------------------------------------------------------- escrita e CLI

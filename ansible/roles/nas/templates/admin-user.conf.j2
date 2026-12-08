@@ -1,0 +1,5 @@
+# Gerado pelo role `nas`: o login padrao da maquina e o valor de `nas_user` da instancia.
+# Existe porque a unit de origem pode declarar outro usuario (ex.: a unit de serviço ainda diz
+# `nas`); o drop-in e o dono unico do `User=` no host, sem copia da unit.
+[Service]
+User={{ nas_user | default('admin', true) }}

@@ -1,0 +1,41 @@
+# Migracao convergente do usuario de login para `admin` (e do hostname do desktop para `desktop`).
+# Roda como root e e idempotente: a segunda rodada nao move home, nao recria usuario e nao refaz o
+# chown. Todos os valores que mudam por maquina vem da instancia (`admin_user_*` em host_vars).
+#
+# O que este role NAO muda de proposito: UID/GID de container (media 944, transmission 169 etc.) e
+# os dados que pertencem a eles. Chown cego em /mnt/Media quebraria os stacks; por isso o role so
+# toca a home e os caminhos listados em `admin_user_paths`.
+admin_user_enabled: false
+# `admin_user_name` tem o padrao publico (`admin`); `admin_user_from` e o nome antigo da maquina e
+# so existe na instancia. Sem ele o role nao liga (nem pede variavel): e assim que o fixture do NAS
+# roda o playbook sem valor pessoal.
+admin_user_required_vars: [admin_user_name]
+# Nome novo e nome antigo do login (a pessoa decide; o valor real mora na instancia).
+admin_user_name: admin
+admin_user_from: ""
+# Home antiga e nova. A nova e onde a home da conta antiga deve terminar.
+admin_user_from_home: ""
+admin_user_home: "/home/{{ admin_user_name }}"
+admin_user_shell: /bin/bash
+# Caminhos (arvores) que pertencem ao login antigo e passam para o novo: clones em /srv, configs.
+# Nunca inclua dado de container aqui (o dono numerico continua o mesmo).
+admin_user_paths: []
+# Grupos extras, alem dos grupos suplementares herdados da conta antiga (wheel, docker, media...).
+admin_user_extra_groups: []
+# Hostname real da maquina (desktop). Vazio = nao mexe.
+admin_user_hostname: ""
+# Nome no Tailscale/MagicDNS. Vazio = nao mexe.
+admin_user_tailscale_hostname: ""
+# Sobe o gerenciador de usuario no boot (necessario para as units --user do admin sem login aberto).
+admin_user_linger: true
+# false = so os arquivos (usado nos testes locais sem root).
+admin_user_manage_account: true
+# Remove a conta antiga no fim. Falso por padrao: a conta antiga e a rede de volta enquanto a nova
+# nao provou login, chave e sudo. Vire `true` na instancia depois dessa prova.
+admin_user_remove_old: false
+# Com as duas homes presentes (migracao interrompida), copia o que falta sem sobrescrever.
+admin_user_merge_homes: true
+# Sudoers que precisa existir para a conta nova antes da segunda rodada (a primeira ainda autentica
+# pela conta antiga). Vazio = a maquina usa o sudo padrao do grupo (wheel).
+admin_user_sudoers_source: ""
+admin_user_sudoers_dest: "/etc/sudoers.d/{{ admin_user_name }}"

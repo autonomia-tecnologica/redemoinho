@@ -1,11 +1,11 @@
 """Sessão do Authelia no Redis: compose, redis.conf, config e scripts.
 
-- compose.yaml: serviço `redis` (tag exata), rede do host, AOF em `$VPN_ROOT/redis`, `mem_limit`,
+- services/vps/edge/compose.yaml: serviço `redis` (tag exata), rede do host, AOF em `$VPN_ROOT/redis`, `mem_limit`,
   `no-new-privileges`, conf e snippet `requirepass` montados `:ro`, healthcheck que lê a senha do
   snippet (nunca em argv) e o Authelia esperando `service_healthy`.
 - `host/redis/redis.conf`: só loopback, AOF com `everysec`, `noeviction`, `include` do snippet
   (nenhum valor de senha no arquivo).
-- `host/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
+- `services/vps/edge/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
 - `bootstrap.sh`: `prepare` cria as pastas, `gen` gera o raw e deriva o snippet, `up` recria o
   Redis antes do Authelia; `deploy.sh` lista os dois gerados e `config-restart.sh` reinicia o
   Authelia quando a senha muda.
@@ -26,9 +26,9 @@ import yaml
 SCRIPTS = Path(__file__).resolve().parents[1]
 VPS = Path(__file__).resolve().parents[1].parents[1] / "files" / "vps"
 REPO = SCRIPTS.parents[2]
-COMPOSE = VPS / "host" / "compose.yaml"
+COMPOSE = REPO / "services" / "vps" / "edge" / "compose.yaml"
 REDIS_CONF = VPS / "host" / "redis" / "redis.conf"
-AUTHELIA_CONFIG = VPS / "host" / "authelia" / "configuration.yml"
+AUTHELIA_CONFIG = REPO / "services" / "vps" / "edge" / "authelia" / "configuration.yml"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
 CONFIG_RESTART = VPS / "cloud-init" / "config-restart.sh"
 DEPLOY = SCRIPTS / "deploy.sh"
@@ -83,7 +83,7 @@ def test_redis_restarts_and_has_limits_and_no_new_privileges(redis):
 
 def test_redis_mounts_conf_secret_and_data(redis):
     assert redis["volumes"] == [
-        "./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro",
+        "${MACHINE_CONFIG:?defina MACHINE_CONFIG}/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro",
         "${SECRETS_ROOT:-/etc/infra/secrets}/redis/requirepass.conf:/run/secrets/redis_requirepass.conf:ro",
         "${VPN_ROOT:-/srv/vpn}/redis:/data",
     ]

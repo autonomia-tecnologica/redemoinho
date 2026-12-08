@@ -12,20 +12,30 @@ política de segurança: [`SECURITY.md`](SECURITY.md).
 redemoinho                         # ajuda + comandos permitidos
 redemoinho --version | -V          # versão do checkout (git describe; "dev" fora do git)
 redemoinho list                    # nomes + descrições
-redemoinho harness install         # assistente de instalação: link da CLI, completion, config, harness e hooks
+redemoinho harness install         # assistente de instalação: link da CLI, completion, config, política e hooks
 redemoinho harness remove          # desfaz a instalação pelo manifesto
-redemoinho harness update          # leva config, harness, mecanismo (gate), settings e hooks do repo à cópia instalada
+redemoinho harness update          # leva config, política, mecanismo (gate), settings e hooks do repo à cópia instalada
 redemoinho harness update --dry-run   # só mostra o que mudaria
 redemoinho harness config          # mostra a config efetiva
 redemoinho hooks install           # registra os hooks do gate em ~/.claude/settings.json
 redemoinho doctor [--warn]         # confere a cópia instalada contra o repo
 redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard]
 redemoinho decisions review [--plain] [--all|--pending|--approved|--rejected] [--topic T] [--file F]
+redemoinho decisions digest        # imprime o HARNESS.md gerado do escopo de harness
+redemoinho decisions check|summary|report|open   # valida o estado JSONL e imprime o relatório
+redemoinho decisions topic T       # o que está vigente sobre um assunto
+redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]   # normaliza a extração
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
 redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion install      # grava o shim de zsh e bash
 redemoinho completion bash|zsh|fish
 redemoinho vm ...                  # máquinas virtuais Redemoinho
+redemoinho emulation build|run ... # VM vitrine do desktop para Windows/macOS
+redemoinho 3d <arquivo.glb>        # visualizador local do GLB (export.py/check.py são bibliotecas)
+redemoinho web-helper --url URL    # Chromium headless isolado (--dump-dom, --screenshot)
+redemoinho waydroid-helper ...     # APKs da suíte no Waydroid
+redemoinho pii-scan ...            # dado pessoal em árvore e histórico
+redemoinho secrets request|import|generate ...  # grava o cofre cifrado
 redemoinho atchi ...               # comando externo da allowlist
 ```
 
@@ -124,7 +134,7 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
 - Segurança: toda pasta de sessões é sua, modo 0700, sem symlink; os arquivos são comuns, seus,
   0600 e sem escrita de grupo ou outros; o resto é recusado com o comando para corrigir. Nunca `/tmp`.
   A sessão é só dado JSON: a sessão de IA nunca roda nada dela, quem roda é você, pela tela.
-- A tela usa o Textual (`python-textual`, em `deps/python.txt`). Sem ele, o comando diz como instalar e
+- A tela usa o Textual (`python-textual`, em `deps/arch/core.txt`). Sem ele, o comando diz como instalar e
   imprime o texto simples.
 
 ## Revisão das decisões
@@ -154,6 +164,22 @@ pelo próprio CLI; quando `commands.json` muda, o completion muda no próximo Ta
 `redemoinho completion bash|zsh|fish` imprime o script estático (para inspecionar ou para um shell
 fora do dotfiles); `--body` imprime só a função gerada, que é o que o shim guarda em cache.
 
+## Layout das pastas
+
+A árvore da CLI segue o comando que a pessoa roda:
+
+- `redemoinho <nome>` → `tools/desktop/redemoinho-cli/<nome>/`: script, testes e assets daquele comando
+  ficam dentro da pasta dele (`vm/`, `emulation/`, `3d/`, `web-helper/`, `waydroid-helper/`,
+  `pii-scan/`, `secrets/`).
+- Sinônimos (`set`, `get` e `unset`) não ganham pasta própria: o campo `folder` do `commands.json`
+  aponta para a pasta do dono (`vars/`).
+- `list`, `help` e `version` são meta do dispatcher e não contam como subcomando.
+- `redemoinho_cli/` guarda o dispatcher, com `base/` (stdlib, caminhos e i18n) e `app/` (allowlist,
+  builtins e `main.py`). O que ainda está em `src/` é dívida de migração; a pasta homônima é o destino.
+
+O freio é `tools/desktop/redemoinho-cli/tests/test_architecture.py::CommandFolderTest`: ele lê o
+`commands.json` e exige a pasta de cada comando, ignorando só os meta.
+
 ## Allowlist
 
 `commands.json` tem `schema: 1` e um objeto `commands`. Cada nome precisa casar
@@ -164,6 +190,7 @@ fora do dotfiles); `--body` imprime só a função gerada, que é o que o shim g
 | `description` | sim | texto mostrado em `list`, na ajuda e no completion |
 | `builtin` | não | `true` para comando interno (código de `src/`, sem `path`) |
 | `subcommands` | não | mapa nome para descrição dos subcomandos, usado pelo completion |
+| `folder` | não | pasta homônima do dono quando o comando é sinônimo (ex.: `set` → `vars`) |
 | `path` | sim, se não for `builtin` | caminho relativo à raiz do repo; arquivo existente e executável |
 | `fallback` | não | lista argv (ex.: `["python3", "-m", "atchi"]`), usada só quando `path` não existe |
 | `cwd` | não | diretório relativo à raiz, validado; o dispatcher faz `chdir` antes do exec |
@@ -189,21 +216,49 @@ partial match: `har` não casa `harness`.
    (mais `subcommands`); para externo, `path` e, se precisar, `fallback`/`cwd`.
 2. Comando interno: registre o handler em `COMMANDS` de `src/cli.py` e escreva o texto ao usuário em
    `i18n/pt-BR.json`.
-3. Abra a mudança para revisão. O `commands.json` é o único lugar que define nomes; não existe
+3. Crie `tools/desktop/redemoinho-cli/<nome>/` com scripts, testes e assets do comando; sinônimo declara a
+   pasta do dono no campo `folder` (`set` → `vars`).
+4. Abra a mudança para revisão. O `commands.json` é o único lugar que define nomes; não existe
    descoberta automática.
 
 ## Instalar
 
 ```sh
-python3 ~/Repos/redemoinho/tools/redemoinho-cli/redemoinho harness update
+python3 ~/Repos/redemoinho/tools/desktop/redemoinho-cli/redemoinho harness update
 ```
 
 Cria o link `~/.local/bin/redemoinho` e leva o harness à cópia instalada; `~/.local/bin` precisa estar
-no `PATH`. Primeira instalação numa máquina nova: `python3 tools/redemoinho-cli/redemoinho harness install`.
+no `PATH`. Primeira instalação numa máquina nova: `python3 tools/desktop/redemoinho-cli/redemoinho harness install`.
+
+## Dívidas conhecidas
+
+A regra de uma pasta por comando vale desde já, mas a migração dos comandos antigos está em
+andamento. O teste fixa a lista abaixo, com motivo, e ela só encolhe: pasta que já existe não pode
+continuar declarada como dívida.
+
+| pasta pendente | motivo |
+|---|---|
+| `atchi/` | extensão externa ainda declara `tools/atchi` como caminho |
+| `backlog/` | tela, store e sessões ainda em `src/backlog*.py` |
+| `claude-statusline/` | script ainda em `brand/desktop/claude-statusline.py` |
+| `completion/` | comando ainda em `src/completion.py` |
+| `decisions/` | revisão, validação e importação ainda em `src/decisions*.py` |
+| `deploy/` | casca do Ansible ainda em `src/deploy_cmd.py` e `src/deploy_vars.py` |
+| `doctor/` | conferência de drift ainda em `src/drift.py` |
+| `harness/` | instalador e config ainda em `src/installer.py` e `src/config_cmd.py` |
+| `hooks/` | registro de hooks ainda em `src/installer.py` |
+| `install/` | link da CLI ainda em `src/links.py` |
+| `theme/` | gerador do tema ainda em `src/theme_cmd.py` |
+| `vars/` | valores e os sinônimos ainda em `src/values_cmd.py` |
+
+`vm/`, `emulation/`, `3d/`, `web-helper/`, `waydroid-helper/`, `pii-scan/` e `secrets/` já saíram
+da dívida.
 
 ## Testes
 
 ```sh
-make test-tools/redemoinho-cli
-python3 -m py_compile tools/redemoinho-cli/redemoinho
+make test-tools/desktop/redemoinho-cli
+make test-tools/desktop/redemoinho-cli/vm
+make test-tools/desktop/redemoinho-cli/emulation
+python3 -m py_compile tools/desktop/redemoinho-cli/redemoinho
 ```

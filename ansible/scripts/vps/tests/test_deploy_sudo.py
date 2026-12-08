@@ -64,6 +64,7 @@ def fake_env(tmp_path: Path) -> dict[str, str]:
         "#!/usr/bin/env bash\n"
         f"printf '%s\\n' \"$@\" > '{argv_file}'\n"
         f"cat > '{in_file}'\n"
+        "printf '%s\\n' \"${FAKE_SSH_ERR:-}\" >&2\n"
         "case \"${@: -1}\" in *sudo*) exit \"${FAKE_SUDO_RC:-0}\" ;; esac\n"
         "exit \"${FAKE_SSH_RC:-0}\"\n",
         encoding="utf-8",
@@ -71,6 +72,7 @@ def fake_env(tmp_path: Path) -> dict[str, str]:
     fake.chmod(0o755)
     pub = tmp_path / "id.pub"
     pub.write_text("ssh-ed25519 AAAA teste\n", encoding="utf-8")
+    (tmp_path / "id").write_text("chave-privada-de-teste\n", encoding="utf-8")
     checkout = tmp_path / "checkout"
     (checkout / "instance").mkdir(parents=True)
     (checkout / "instance" / "redemoinho.conf").write_text(
@@ -148,6 +150,30 @@ def test_check_sudo_password_distinguishes_ssh_failure(fake_env) -> None:
     assert proc.returncode != 0
     assert "SSH" in proc.stderr
     assert "recusada" not in proc.stderr
+
+
+def test_check_sudo_password_names_unauthorized_key(fake_env) -> None:
+    env = dict(fake_env, FAKE_SSH_RC="1",
+               FAKE_SSH_ERR="admin@vps: Permission denied (publickey).")
+    proc = _run(env, "check_sudo_password")
+    assert proc.returncode != 0
+    assert "autorizada" in proc.stderr
+
+
+def test_check_sudo_password_names_tailnet_route(fake_env) -> None:
+    env = dict(fake_env, FAKE_SSH_RC="1",
+               FAKE_SSH_ERR="ssh: connect to host 198.51.100.10 port 22: Connection timed out")
+    proc = _run(env, "check_sudo_password")
+    assert proc.returncode != 0
+    assert "tailnet" in proc.stderr
+
+
+def test_check_sudo_password_names_missing_private_key(fake_env) -> None:
+    Path(fake_env["PUBKEY_FILE"]).with_suffix("").unlink()
+    env = dict(fake_env, FAKE_SSH_RC="1", FAKE_SSH_ERR="no such file")
+    proc = _run(env, "check_sudo_password")
+    assert proc.returncode != 0
+    assert "chave privada" in proc.stderr
 
 
 def test_check_sudo_password_passes_when_accepted(fake_env) -> None:

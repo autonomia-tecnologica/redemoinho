@@ -12,9 +12,9 @@ regras para LLMs. O `topic` é a chave de conflito: decisões sobre o mesmo assu
 | `data/*.jsonl` | o estado canônico ativo, enxuto: princípio, regra e restrição |
 | `archive/*.jsonl` | o que saiu do estado ativo; não é lido pelo validador nem pela tela |
 | `reviews.jsonl` | a revisão da pessoa: aprovação ou reprovação com nota, uma linha por revisão |
-| `../../ARCH.md` | explicação humana do formato e do fluxo |
-| `tools/decisions/validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
-| `tools/decisions/import.py` | ferramenta de importação das extrações para `data/` |
+| `../../ARCH.md` | entrada de arquitetura e segurança; o formato dos registros está neste documento |
+| `tools/desktop/redemoinho-cli/src/decisions_validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
+| `tools/desktop/redemoinho-cli/src/decisions_import.py` | ferramenta de importação das extrações para `data/` |
 | `tests/test_decisions.py` | o teste que roda a validação no estado versionado |
 
 ## Arquivos e prefixos
@@ -48,18 +48,18 @@ desatualizada e a tela pede de novo. Reprovar exige nota; aprovar não. A tela e
 ## Como usar
 
 ```sh
-python3 tools/decisions/validate.py --check                 # sai 1 se o estado tiver erro
-python3 tools/decisions/validate.py --open                  # abertas prontas para o arquiteto decidir
-python3 tools/decisions/validate.py --topic quem-roda-sudo  # o que está vigente sobre um assunto
-python3 tools/decisions/validate.py --summary               # contagens, conflitos, contradições e freios
-redemoinho decisions review                                 # a tela de revisão
-redemoinho decisions review --plain --all                   # o mesmo estado em texto
+redemoinho decisions check                 # sai 1 se o estado tiver erro
+redemoinho decisions open                  # abertas prontas para o arquiteto decidir
+redemoinho decisions topic quem-roda-sudo  # o que está vigente sobre um assunto
+redemoinho decisions summary               # contagens, conflitos, contradições e freios
+redemoinho decisions review                # a tela de revisão
+redemoinho decisions review --plain --all  # o mesmo estado em texto
 ```
 
-Agentes leem todos os arquivos JSONL antes de trabalhar; `--topic` é uma consulta pontual, não um
-substituto do estado completo. `--summary` agrupa tópicos repetidos para revisão de possíveis
-conflitos. O relatório completo sai com `--report`. Decisão nova entra primeiro no JSONL; documentos
-em Markdown são atualizados só para facilitar a leitura humana.
+Agentes leem todos os arquivos JSONL antes de trabalhar; `topic` é uma consulta pontual, não um
+substituto do estado completo. `summary` agrupa tópicos repetidos para revisão de possíveis
+conflitos. O relatório completo sai com `redemoinho decisions report`. Decisão nova entra primeiro no
+JSONL; documentos em Markdown são atualizados só para facilitar a leitura humana.
 
 ## Limites
 

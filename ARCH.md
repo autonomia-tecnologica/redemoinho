@@ -1,60 +1,99 @@
-# Decisões de arquitetura
+# Arquitetura
 
-Este arquivo explica como as decisões arquiteturais são registradas e mantidas. A fonte de verdade
-são os registros JSONL; este documento explica o formato e o fluxo, sem criar decisões paralelas.
+Entrada do repositório: leia antes de mexer. Resume a arquitetura e a segurança em bullets curtos. O
+detalhe fica em `docs/architecture.md` e as regras canônicas em `docs/decisions/data/*.jsonl`. Este
+arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
-## Registros canônicos
+## O que é
 
-Cada registro ocupa uma linha JSON em `docs/decisions/data/*.jsonl`. Os arquivos são separados por
-categoria. Cada registro tem um identificador e um tópico estáveis para permitir consultas,
-validação e detecção de conflitos. Os documentos em `docs/` são escritos para pessoas e podem
-explicar o estado atual; não são fonte de regras para LLMs.
+- Uma rede inteira em uma pasta: máquinas, serviços, apps, tema, regras e segurança declarados aqui.
+- A máquina é só o recipiente; o Ansible aplica e a CLI `redemoinho` gerencia.
+- O que a pessoa mudar à mão pode se perder na próxima aplicação, e isso é esperado.
+- A definição é pública; o dado individual fica em `instance/`, privada.
+- A proteção está na chave, não no código.
 
-## Campos dos registros
+## Ordem de leitura e fonte de verdade
 
-Todos os campos abaixo são obrigatórios. Use `null` quando um campo não se aplicar.
+- `MANIFESTO.md` → `docs/decisions/data/*.jsonl` → `ARCH.md` → `README.md` e `docs/` → código e testes.
+- O JSONL é a fonte; Markdown documenta e se corrige a partir dele, nunca o contrário.
+- `docs/` é para pessoas; não carrega regra para agente.
+- `SECURITY.md` é detalhe opcional: os invariantes de segurança estão aqui.
 
-| Campo | Significado |
-|---|---|
-| `id` | Identificador sequencial, como `arq-001`, único dentro do arquivo. |
-| `topic` | Chave estável em kebab-case para o assunto. Decisões sobre o mesmo assunto compartilham o tópico. |
-| `scope` | `manifesto`, `readme`, `arch`, `seguranca`, `harness`, `outro` ou `camada:<nome>`. |
-| `kind` | `principle`, `rule`, `constraint`, `fact` ou `question`. |
-| `status` | `decided` ou `open`; perguntas ficam sempre abertas. |
-| `strength` | `hard` ou `soft`; use `null` para fatos e perguntas. |
-| `text` | Decisão afirmativa, própria e autocontida. |
-| `quote` | Trecho curto que sustenta a decisão, ou `null`. |
-| `source` | Arquivo relativo à raiz do repositório e intervalo de linhas começando em 1. |
-| `parent` | Identificador de um registro mais geral no mesmo arquivo, ou `null`. |
-| `enforced_by` | Teste, hook, configuração ou código que aplica a decisão, ou `null`. |
-| `contradicts_hint` | Nota curta sobre tensão com outro registro, ou `null`. |
+## Camadas
 
-## Como atualizar decisões
+- `apps/`: app por pasta, plataforma em subpasta (`android/`, `linux/`).
+- `services/`: um stack por pasta, `services/<local>/<stack>/`.
+- `ansible/`: roles e playbooks que aplicam cada máquina; dados ficam na instância.
+- `tools/`: ferramentas avulsas, uma por pasta, incluindo a CLI `redemoinho`.
+- `dotfiles/`: ambiente do desktop; `home/` espelha o `$HOME`.
+- `brand/`: marca, tokens, ícones e geradores; é a montante das superfícies visuais.
+- `deps/`: dependências por ecossistema (`arch/`, `python/`, `pins/`).
+- `tests/`: freios de arquitetura, decisão, segurança e formato.
+- `instance/`: dado individual, fora do git público.
+- `docs/`: documentação humana e o mapa detalhado.
 
-1. Consulte o tópico antes de criar ou alterar uma decisão.
-2. Altere primeiro o registro JSONL aplicável. Reutilize o tópico quando o assunto for o mesmo.
-3. Mantenha os identificadores sequenciais e um objeto JSON válido por linha.
-4. Atualize documentação humana quando ela ajudar a explicar o estado atual.
-5. Sempre que possível, associe regras operacionais a um mecanismo de aplicação.
-6. Use `--summary` para revisar todos os registros que compartilham tópico e identificar possíveis
-   conflitos.
-7. Use `--check` antes de concluir a alteração.
+## Dependências
 
-`--summary` aponta tópicos repetidos como candidatos a conflito; ele não determina se duas frases se
-contradizem. Mantenha decisões relacionadas sob o mesmo tópico e preencha `contradicts_hint` quando
-restar uma tensão real. O validador confere estrutura e referências; a leitura do JSONL completo
-permite comparar o significado das decisões.
+- A direção é de cima para baixo; camada de baixo não importa camada de cima.
+- `brand/` é a montante; nenhum consumidor escreve nele.
+- `tools/` é folha; não importa `apps/`, `brand/`, `dotfiles/` nem `services/`.
+- `apps/` não importa `dotfiles/` nem `tools/`.
+- `services/` lê `dotfiles/`, nunca escreve, e não conhece `ansible/`.
+- Ciclo entre camadas é proibido; dentro da mesma camada, só import local com motivo no arquivo.
 
-## Consulta e validação
+## Dono único por efeito
 
-O validador fica em `tools/decisions/validate.py`:
+- Cada efeito (texto, arquivo, caminho, chamada externa, persistência, i18n) tem um dono no código.
+- O resto pede ao dono; não cria um segundo lugar que produz o mesmo efeito.
+- Antes de implementar, rode o grep do efeito e diga qual é o dono.
+- Se importar o dono custa caro, conserte o dono, não copie.
 
-```sh
-python3 tools/decisions/validate.py --check
-python3 tools/decisions/validate.py --open
-python3 tools/decisions/validate.py --topic <topic>
-python3 tools/decisions/validate.py --summary
-```
+## Segurança
 
-`--check` valida sintaxe JSONL, campos obrigatórios, identificadores, relações de pai e referências
-às fontes. O guia para pessoas está em [`docs/decisions/readme.md`](docs/decisions/readme.md).
+- Segurança vem antes de arquitetura, harness e documentação.
+- Segredo nunca em claro, no chat, em argv, em variável de ambiente ou em arquivo do repo.
+- Senhas, chaves e tokens: cofre sops na instância, aberto por chave fora do repo.
+- `sudo` é normal e é a pessoa que roda; a sessão de IA nunca é root nem acessa servidor.
+- Serviço da casa só na tailnet; exceções públicas são Authelia e os endpoints da VPN.
+- A IA não tem acesso solto: lê o repo, não lê o cofre, não publica e não faz push.
+- Freio é código: deny por padrão, falha fechada, allowlist que só encolhe.
+- Scan de segredo no commit e de PII no push; o achado diz onde, nunca o valor.
+- Toda ação com efeito mostra o que muda, o risco e como voltar; risco aceito fica registrado.
+
+## Sessão de IA e harness
+
+- A forma padrão de estruturar ação e decisão é `redemoinho backlog`: decisão, comando e diff vão
+  para a fila, sempre, nunca soltos no chat.
+- As regras são o conjunto de decisões em `redemoinho decisions`; consulte o estado completo antes
+  de trabalhar.
+- O controle determinístico é o `forced-harness`; texto de harness é inferência, não garantia.
+- `forced-harness` é a superfície única de conversa: TUI, ACP e ferramentas agnósticas.
+- Ele orquestra backlog, plano e tarefa, e chama Claude, Codex e OpenCode como subagentes.
+- O modelo padrão é DeepSeek Flash; modelo maior só para planejamento e a pedido da pessoa.
+- Subagente exige item de backlog `ready` com `Sessão:` desta sessão.
+- Teste nasce com o código e a IA roda a validação; teste roda headless.
+- O contrato entre sessão e pessoa é arquivo e CLI, igual para toda ferramenta.
+
+## Público e instância
+
+- O repo público recebe toda a definição, inclusive o que usa `sudo`.
+- `instance/` guarda só valor individual: `redemoinho.conf`, inventário, cofre e manifesto do NAS.
+- O que não é definição da rede mora em `redemoinho-extras`.
+- O desktop é a única máquina que clona; VPS e NAS recebem artefato do deploy.
+- Push, deploy e acesso remoto são da pessoa.
+
+## Operação
+
+- Código em inglês; texto para pessoas em pt-BR.
+- Commit termina com `AI Generated`, sem coautoria de ferramenta.
+- Arquivo-fonte até 600 linhas; acima disso, quebre em módulos.
+- `make lint`, `make test` e `make check` são a validação; a CI roda a mesma sequência.
+- Decisão nova entra primeiro no JSONL; documento é atualizado depois.
+- Mudou camada, dono ou dívida, o JSONL muda no mesmo commit.
+
+## Detalhe
+
+- `docs/architecture.md`: mapa completo, camadas, donos, eventos, ciclo de vida e dívidas.
+- `docs/tools/forced-harness.md`: papel, fronteira e ACP do app de controle determinístico.
+- `docs/decisions/readme.md`: formato e fluxo dos registros JSONL.
+- `SECURITY.md`: modelo de ameaça e invariantes em detalhe.

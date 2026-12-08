@@ -9,7 +9,7 @@
 # nunca o contrário) para a policy, os grants, o extra-records.json e o apps.json.
 # Nada da demanda fica fixo no código; mudou um serviço, muda aqui e roda o render.
 #
-# Cada serviço tem host próprio sob `domain` (app.<dominio>, map.<dominio>...).
+# Cada serviço tem host próprio sob `domain` (app.<dominio>, vault.<dominio>...).
 # Não há rota por path. DNS (à mão na Cloudflare, e extra-records na tailnet):
 # `*.<dominio>` aponta para o nó dono, o NAS (`nodes.nas`); `apps.` e vpn./auth. são da VPS.
 #
@@ -18,7 +18,7 @@
 #
 # Campos de `services`:
 #   name       nome curto, único (identificador de matcher no Caddy)
-#   host       rótulo DNS sob `domain`, único (radicale, vault, map...)
+#   host       rótulo DNS sob `domain`, único (radicale, vault, adguard...)
 #   port       porta do serviço no loopback do desktop (única entre os serviços)
 #   exposure   admin | guest | local | internal
 #                admin:  rota no Caddy do nó (`node`), com gate de IP de admin (admin-ips.caddy)
@@ -55,6 +55,12 @@
 #                reverse_proxy ao app segue com o cabeçalho). Motivo: o Authelia trata `Authorization`
 #                como credencial e responde 401 (text/plain, WWW-Authenticate) em vez de usar a
 #                sessão; o hub do Beszel manda seu token nesse cabeçalho. Só com login authelia.
+#   app        (opcional) `false` tira o serviço do `apps.json` do portal (ex.: API do painel, que
+#                é consumida pelo APK e não é app web). Padrão: true.
+#   tls        (opcional) mapa com `cert`, `key` e `client_auth_ca`, nomes de arquivo em
+#                `/etc/caddy` (montados no Caddy do nó). `cert`/`key` fixam o certificado do
+#                servidor; `client_auth_ca` liga o mTLS (`verify_if_given`) com essa CA e exige
+#                que o serviço repasse o certificado do cliente. O role dono instala os arquivos.
 #   label     (opcional) nome de exibição no app de aplicações, com a grafia do produto
 #                (ausente: o app mostra `name`)
 #   description (opcional) texto curto em pt-BR no app (~4 palavras); ausente: sem descrição
@@ -161,11 +167,20 @@ services:
     login: none
     note: LanguageTool no NAS (services/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
 
-  - name: netmap
+  - name: panel-api
     node: nas
-    host: map
-    label: Mapa
-    description: Nós, serviços e portas
-    port: 8094
-    exposure: admin
-    note: Mapa textual da rede (services/netmap). Container caddy:2.11.9-alpine servindo services/netmap/app em 127.0.0.1:8094 do NAS; a página é gerada por build.py a partir deste catálogo, de people.yaml e de vps.yaml. Login pelo Authelia (forward_auth, admins) + gate de IP admin. Sem estado em tempo real; o isométrico (v2) fica para depois.
+    host: painel
+    label: Painel
+    description: API do painel
+    port: 8711
+    exposure: guest
+    login: none
+    app: false
+    tls:
+      cert: painel-server.pem
+      key: painel-server.key
+      client_auth_ca: painel-ca.pem
+    header_up:
+      X-Painel-Client-Cert: "{http.request.tls.client.certificate_der_base64}"
+      X-Painel-Client-IP: "{remote_host}"
+    note: 'API do painel no NAS (arch-135; ansible/roles/panel). O Caddy do NAS termina o mTLS de aparelho com a CA do painel (verify_if_given, para o enrollment passar sem certificado) e repassa à API em 127.0.0.1:8711 o certificado (base64 DER) e o IP do cliente. A API só confia nos cabeçalhos vindos do loopback e reconfere cadeia, validade e revogação. Sem Authelia e sem gate de IP: o certificado é a credencial; a ACL da tailnet restringe quem chega ao 443. Fora do apps.json (`app: false`) porque quem consome é o APK.'

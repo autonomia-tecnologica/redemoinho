@@ -34,7 +34,7 @@ Se o transporte for outro (BLE ou cabo), muda só ele; o resto do desenho fica.
 | firmware do dongle do Mac (HID) | `firmware/` (o gate atual roda nele sem mudança) |
 | firmware do dongle do Linux (serial e ESP-NOW) | `firmware/` (segunda variante, a criar) |
 | daemon Linux (`evdev`, borda, serial) | `linux/` (a criar) |
-| superfície: módulo da Waybar e comando do `tools/redemoinho-cli` | `linux/` (a criar) |
+| superfície: módulo da Waybar e comando do `tools/desktop/redemoinho-cli` | `linux/` (a criar) |
 
 ## Fases
 

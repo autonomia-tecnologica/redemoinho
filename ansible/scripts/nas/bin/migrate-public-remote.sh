@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Migra o clone /srv/redemoinho do bare antigo para o repo público, uma vez, no NAS.
-# Roda como usuário `nas`, sem sudo. O repo é público, então o clone usa HTTPS anônimo, sem
+# Roda como usuário `admin`, sem sudo. O repo é público, então o clone usa HTTPS anônimo, sem
 # deploy key e sem core.sshCommand. O histórico público foi reescrito, então o clone antigo não
 # faz fast-forward para o `main` público: este script confere que está tudo limpo, busca o público
 # e faz um `reset --hard` único para o commit dele. Não é o deploy do dia a dia: depois desta

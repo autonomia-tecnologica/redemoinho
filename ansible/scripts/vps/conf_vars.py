@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print one value of `instance/redemoinho.conf` for the legacy VPS `deploy.sh`.
 
-The conf format has one owner, `tools/redemoinho-cli/src/values_cmd.py`; this wrapper reuses that
+The conf format has one owner, `tools/desktop/redemoinho-cli/src/values_cmd.py`; this wrapper reuses that
 reader instead of keeping a second parser. The instance root follows the CLI (`REDEMOINHO_ROOT` +
 `deploy.root`), so the legacy script and `redemoinho deploy` read the same file.
 
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-SRC = REPO / "tools" / "redemoinho-cli" / "src"
+SRC = REPO / "tools" / "desktop" / "redemoinho-cli" / "src"
 sys.path.insert(0, str(SRC))
 
 import values_cmd  # noqa: E402

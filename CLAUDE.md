@@ -1,3 +1,3 @@
 # CLAUDE.md
 
-Leia `AGENTS.md` na raiz deste repositório.
+Leia e siga `AGENTS.md` na raiz deste repositório.

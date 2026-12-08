@@ -17,7 +17,7 @@ Uso:
     python3 ansible/scripts/nas/deploy.py --rollback REV [--json]
 
 O schema comum (e o motor) mora em `tools/deploy-kit/deploy_kit/`. O `core` puxa do repo
-publico com deploy key; a migracao unica do bare antigo para o
+publico por HTTPS, sem deploy key; a migracao unica do bare antigo para o
 historico publico e `ansible/scripts/nas/bin/migrate-public-remote.sh`, rodada antes do
 primeiro apply.
 """

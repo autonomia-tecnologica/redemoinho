@@ -21,6 +21,6 @@ ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-b2.sh
 # o backup não quebra; o monitor "nas-backup" acusa em 26 h sem push). Token próprio do root em /etc/nas-backup/kuma (root:root 0600), nunca o da home do nas.
 Environment=KUMA_TOKEN_DIR=/etc/nas-backup/kuma
 # Variáveis do NAS (APPS_ROOT, VPS_SSH): ~/.config/backup/.env do usuário da unit (%h). Se a unit
-# passar a rodar como nas, o %h deixa de ser /root.
+# passar a rodar como admin, o %h deixa de ser /root.
 EnvironmentFile=-%h/.config/backup/.env
 -ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/uptime-kuma/bin/push.sh nas-backup up "nas-backup concluído"

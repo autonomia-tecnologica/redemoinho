@@ -1,7 +1,8 @@
 # waydroid-helper
 
 Instala e abre os APKs da suíte Redemoinho no Waydroid do desktop, sem root e sem `sudo`.
-O Waydroid roda como o usuário comum; nada aqui pede privilégio no host.
+O Waydroid roda como o usuário comum; nada aqui pede privilégio no host. O comando é
+`redemoinho waydroid-helper`; o script fica em `tools/desktop/redemoinho-cli/waydroid-helper/waydroid-apk.sh`.
 
 ## Pré-requisitos
 
@@ -14,12 +15,12 @@ O Waydroid roda como o usuário comum; nada aqui pede privilégio no host.
 ## Uso
 
 ```sh
-tools/waydroid-helper/waydroid-apk.sh status
-tools/waydroid-helper/waydroid-apk.sh install --all
-tools/waydroid-helper/waydroid-apk.sh install --apk dist/painel.apk
-tools/waydroid-helper/waydroid-apk.sh list
-tools/waydroid-helper/waydroid-apk.sh launch painel
-tools/waydroid-helper/waydroid-apk.sh test
+redemoinho waydroid-helper status
+redemoinho waydroid-helper install --all
+redemoinho waydroid-helper install --apk dist/painel.apk
+redemoinho waydroid-helper list
+redemoinho waydroid-helper launch painel
+redemoinho waydroid-helper test
 ```
 
 - `status`: mostra o estado da sessão. Não inicia nada.
@@ -31,7 +32,7 @@ tools/waydroid-helper/waydroid-apk.sh test
 
 O pacote de cada APK é lido do próprio arquivo com `aapt2 dump badging` (linha
 `package: name=`). Sem `aapt2` no `PATH`, o script usa o mapa de reserva
-[`packages.json`](../../tools/waydroid-helper/packages.json), com os pacotes reais dos manifestos:
+[`packages.json`](../../tools/desktop/redemoinho-cli/waydroid-helper/packages.json), com os pacotes reais dos manifestos:
 
 | slug | pacote |
 |---|---|
@@ -43,7 +44,7 @@ Variáveis: `WAYDROID` (binário), `APK_DIR` (pasta dos APKs), `AAPT2` (binário
 Se o `aapt2` do SDK não estiver no `PATH`, aponte o binário na hora de instalar:
 
 ```sh
-AAPT2=~/.local/opt/android/Sdk/build-tools/35.0.0/aapt2 tools/waydroid-helper/waydroid-apk.sh install --all
+AAPT2=~/.local/opt/android/Sdk/build-tools/35.0.0/aapt2 redemoinho waydroid-helper install --all
 ```
 
 ## O que dá para validar no desktop
@@ -68,7 +69,7 @@ O esquema `redemoinho://` é resolvido **dentro** do Android do Waydroid, não p
 link no navegador do host não chega ao container. Para testar o deep link:
 
 ```sh
-waydroid app launch stream.redemoinho.panel   # ou: ./waydroid-apk.sh launch painel
+waydroid app launch stream.redemoinho.panel   # ou: redemoinho waydroid-helper launch painel
 ```
 
 ou, de dentro do Waydroid, um `am start -a android.intent.action.VIEW -d redemoinho://panel`.
