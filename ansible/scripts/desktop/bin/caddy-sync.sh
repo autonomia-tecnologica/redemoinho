@@ -18,6 +18,17 @@
 # Roda como o próprio usuário (systemd --user, caddy-sync.timer). Sem SSH, sem root.
 set -euo pipefail
 
+# Valores da casa (domínio e IPs da tailnet) vêm do deploy em /etc/redemoinho/caddy.env,
+# gerado a partir de instance/redemoinho.conf. Sem o arquivo, o catálogo público (placeholders)
+# continua valendo; render.py só sobrepõe o que existir no ambiente.
+house_env="${CADDY_ENV_FILE:-/etc/redemoinho/caddy.env}"
+if [[ -r "$house_env" ]]; then
+  set -a
+  # shellcheck source=/dev/null
+  . "$house_env"
+  set +a
+fi
+
 node="desktop"
 while [[ $# -gt 0 ]]; do
   case "$1" in
