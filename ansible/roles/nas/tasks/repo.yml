@@ -59,7 +59,7 @@
 
 - name: "{{ repo.name }}: clone sujo"
   ansible.builtin.fail:
-    msg: "{{ repo.path }}: clone sujo; o deploy so avanca com pull --ff-only (arrume ou descarte as mudancas no host)"
+    msg: "{{ repo.path }}: clone sujo; o deploy espelha o remote (arrume ou descarte as mudancas no host)"
   when: nas_repo_git.stat.exists and nas_repo_dirty.stdout | trim | length > 0
 
 - name: "{{ repo.name }}: branch atual"
@@ -69,9 +69,18 @@
   check_mode: false
   when: nas_repo_git.stat.exists
 
+# O clone no servidor e espelho do que o desktop empurrou: busca antes de trocar de branch, porque
+# o branch do manifesto pode nao existir no clone antigo (o caso do core saindo de main para uma
+# branch de trabalho). Em --check o comando nao roda.
+- name: "{{ repo.name }}: busca o branch do manifesto"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", fetch, --prune, origin, "{{ repo.branch | default('main') }}"]
+  when: nas_repo_git.stat.exists
+  changed_when: false
+
 - name: "{{ repo.name }}: volta para o branch"
   ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", checkout, "{{ repo.branch | default('main') }}"]
+    argv: [git, -C, "{{ repo.path }}", checkout, -B, "{{ repo.branch | default('main') }}", "origin/{{ repo.branch | default('main') }}"]
   when:
     - nas_repo_git.stat.exists
     - nas_repo_branch.stdout | trim != (repo.branch | default('main'))
@@ -100,11 +109,19 @@
 
 - name: "{{ repo.name }}: avancaria (check)"
   ansible.builtin.debug:
-    msg: "{{ repo.name }}: o apply faz pull --ff-only ({{ nas_repo_local.stdout | trim | truncate(8, true, '') }} -> {{ nas_repo_remote.stdout.split()[0] | truncate(8, true, '') }})"
+    msg: "{{ repo.name }}: o apply espelha o remote ({{ nas_repo_local.stdout | trim | truncate(8, true, '') }} -> {{ nas_repo_remote.stdout.split()[0] | truncate(8, true, '') }}); commit local no servidor e descartado"
   when: ansible_check_mode and nas_repo_behind | bool
 
-- name: "{{ repo.name }}: avanca (pull --ff-only)"
+# O clone no servidor e espelho do que o desktop empurrou, nunca fonte: fetch + reset --hard.
+# Commit local no servidor nao e historico, e sobra; a fonte e o checkout do desktop.
+- name: "{{ repo.name }}: busca o remote"
   ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", pull, --ff-only, origin, "{{ repo.branch | default('main') }}"]
+    argv: [git, -C, "{{ repo.path }}", fetch, --prune, origin, "{{ repo.branch | default('main') }}"]
+  when: nas_repo_behind | bool
+  changed_when: true
+
+- name: "{{ repo.name }}: espelha o remote (reset --hard)"
+  ansible.builtin.command:
+    argv: [git, -C, "{{ repo.path }}", reset, --hard, FETCH_HEAD]
   when: nas_repo_behind | bool
   changed_when: true
