@@ -161,11 +161,28 @@
                     and admin_user_from not in admin_user_groups_resolved)
                 else []) }}
 
+    # Grupo que sumiu (por exemplo o antigo grupo primario renomeado) nao pode derrubar a rodada:
+    # o `user` so recebe nomes que existem no banco de grupos desta rodada.
+    - name: Banco de grupos da maquina
+      ansible.builtin.command:
+        argv: [getent, group]
+      register: admin_user_group_db
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Grupos finais que existem de fato
+      ansible.builtin.set_fact:
+        admin_user_groups_present: >-
+          {{ admin_user_groups_final
+             | select('in', admin_user_group_db.stdout_lines | map('regex_replace', ':.*$', '') | list)
+             | list }}
+
     - name: Conta nova com os grupos herdados
       ansible.builtin.user:
         name: "{{ admin_user_name }}"
         group: "{{ admin_user_name }}"
-        groups: "{{ admin_user_groups_final }}"
+        groups: "{{ admin_user_groups_present }}"
         append: true
         shell: "{{ admin_user_from_shell_resolved }}"
         home: "{{ admin_user_home }}"

@@ -172,12 +172,24 @@ class NasRole(unittest.TestCase):
         self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=2\n")
         self.assertEqual(changed(self.ok()), 0)
 
+    def test_local_commit_on_the_host_is_discarded_by_the_mirror(self):
+        self.ok()
+        host = self.lab.host["core"]
+        (host / "local.txt").write_text("sobra\n")
+        git(host, "add", "-A")
+        git(host, "commit", "-q", "-m", "estado local")
+        self.lab.publish("core", "conf/x.conf", "x=9\n")
+        self.ok()
+        self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=9\n")
+        self.assertNotIn("estado local", git(host, "log", "--oneline"))
+        self.assertFalse((host / "local.txt").exists())
+
     def test_check_diff_writes_nothing(self):
         self.ok()
         self.lab.publish("core", "conf/x.conf", "x=3\n")
         before = (self.lab.out / "dropin.d" / "x.conf").read_text()
         result = self.ok("--check", "--diff")
-        self.assertIn("pull --ff-only", result.stdout)
+        self.assertIn("espelha o remote", result.stdout)
         self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), before)
 
     def test_check_without_clone_stops_and_writes_nothing(self):
