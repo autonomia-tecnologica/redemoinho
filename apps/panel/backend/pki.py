@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local panel CA: device enrollment, server certificate and admin approval.
+"""Local panel CA: device enrollment and admin approval.
 
 The phone generates the ECDSA P-256 key and a PKCS#10 CSR. The desktop reads
 the CSR, checks the signature and issues the X.509 certificate with the local
@@ -299,11 +299,8 @@ def sign_csr(
     days: int = CERT_DAYS,
     out: Path | None = None,
     admin: bool = False,
-    server: bool = False,
 ) -> tuple[x509.Certificate, Path]:
     """Validate the CSR, show subject and SAN, issue the certificate into `issued/`."""
-    if admin and server:
-        raise EnrollError("um certificado não é admin e servidor ao mesmo tempo")
     ca_cert_path = directory / CA_CERT
     if not ca_cert_path.is_file():
         raise EnrollError(f"CA ausente em {directory}; rode `init` primeiro")
@@ -374,7 +371,7 @@ def sign_csr(
         )
         .add_extension(
             x509.ExtendedKeyUsage(
-                [ExtendedKeyUsageOID.SERVER_AUTH if server else ExtendedKeyUsageOID.CLIENT_AUTH]
+                [ExtendedKeyUsageOID.CLIENT_AUTH]
             ),
             critical=False,
         )
@@ -519,7 +516,10 @@ def approve_enrollment(
         headers={"Content-Type": "application/json", "Accept": "application/json"},
         method="POST",
     )
-    context = ssl.create_default_context(cafile=str(ca_file))
+    # O TLS da API é o do Caddy (Let's Encrypt), então a confiança padrão é a do
+    # sistema; `ca_file` só acrescenta a CA local, para o servidor de teste.
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=str(ca_file))
     context.load_cert_chain(str(admin_cert), str(admin_key))
     try:
         with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
@@ -529,7 +529,7 @@ def approve_enrollment(
         message = f"API recusou o pedido (HTTP {exc.code})"
         raise EnrollError(f"{message}: {detail}" if detail else message) from exc
     except (urllib.error.URLError, ssl.SSLError, OSError) as exc:
-        raise EnrollError(f"não consegui falar com a API em {url}") from exc
+        raise EnrollError(f"não consegui falar com a API em {url}: {exc}") from exc
     if len(raw) > 64 * 1024:
         raise EnrollError("resposta da API grande demais")
     try:

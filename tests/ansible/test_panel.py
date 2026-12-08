@@ -50,7 +50,8 @@ class PanelRole(unittest.TestCase):
         self.assertIn("panel_src_dir", text)
         self.assertIn("panel_deploy_dir", text)
         self.assertIn("painel-ca.pem", text)
-        self.assertIn("painel-server.key", text)
+        self.assertNotIn("{src: server.pem", text)
+        self.assertNotIn("{src: server.key", text)
         self.assertIn("no_log: true", text)
 
     def test_caddy_sync_requires_the_tls_files(self):

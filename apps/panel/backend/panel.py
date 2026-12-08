@@ -295,7 +295,7 @@ def make_handler(app: App):
             try:
                 self.connection.do_handshake()
             except (ssl.SSLError, OSError) as exc:
-                log(f"handshake recusado: {type(exc).__name__}")
+                log(f"handshake recusado: {type(exc).__name__}: {exc}")
                 self.close_connection = True
                 return
             self.connection.settimeout(self.timeout)

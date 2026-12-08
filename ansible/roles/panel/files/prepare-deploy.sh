@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Prepara o pacote da API do painel para o NAS, sem falar com o NAS.
 #
-# Gera/renova o certificado do servidor (SAN painel.<dominio>, serverAuth) e o
-# certificado de admin (CN painel-admin) com a CA de ~/.config/painel, monta o
-# modelo do upstream.env (Beszel e ntfy no loopback do NAS, sem token) e deixa o
-# pacote em instance/painel/deploy/. O role `panel` copia o pacote no deploy.
+# Gera o certificado de admin (CN painel-admin) com a CA de ~/.config/painel,
+# monta o modelo do upstream.env (Beszel e ntfy no loopback do NAS, sem token) e
+# deixa o pacote em instance/painel/deploy/. O role `panel` copia o pacote no
+# deploy. O TLS do servidor é o do Caddy (Let's Encrypt); a CA do painel só
+# valida o certificado de aparelho no client_auth.
 #
-# Uso: ansible/roles/panel/files/prepare-deploy.sh [dominio]
+# Uso: ansible/roles/panel/files/prepare-deploy.sh
 #
 # A passphrase da CA é pedida pelo admin.py no terminal; nada é impresso nem
 # gravado em argv, ambiente ou arquivo em claro.
@@ -27,9 +28,7 @@ command -v python3 >/dev/null 2>&1 || die "python3 não encontrado"
 [ -f "$ca_dir/ca.key" ] || die "chave da CA ausente em $ca_dir/ca.key"
 [ -f "$config" ] || die "config do app ausente em $config"
 
-domain=${1:-}
-if [ -z "$domain" ]; then
-  domain=$(python3 - "$config" <<'PY'
+host=$(python3 - "$config" <<'PY'
 import json
 import sys
 from urllib.parse import urlparse
@@ -37,12 +36,7 @@ from urllib.parse import urlparse
 print(urlparse(json.load(open(sys.argv[1], encoding="utf-8"))["api_url"]).hostname)
 PY
 )
-fi
-[ -n "$domain" ] || die "não consegui ler o domínio de $config"
-host="painel.$domain"
-
-echo "certificado do servidor ($host)" >&2
-python3 "$admin" --ca-dir "$ca_dir" server "$host"
+[ -n "$host" ] || die "não consegui ler o host da API de $config"
 
 echo "certificado de admin (CN painel-admin)" >&2
 python3 "$admin" --ca-dir "$ca_dir" admin
@@ -53,11 +47,11 @@ mkdir -p "$stage"
 umask 077
 install -m 0444 "$ca_dir/ca.pem" "$stage/ca.pem"
 install -m 0444 "$ca_dir/revoked.txt" "$stage/revoked.txt"
-install -m 0444 "$ca_dir/server.pem" "$stage/server.pem"
-install -m 0440 "$ca_dir/server.key" "$stage/server.key"
 if [ ! -f "$stage/upstream.env" ]; then
   cat > "$stage/upstream.env" <<EOF
-# Preencha os tokens fora do chat e deste arquivo; ele é privado (instance/).
+# URLs locais das fontes de leitura. Os tokens são provisionados pelo deploy/instância
+# quando os usuários de leitura existirem (itens 402/403); vazio = fonte unknown, nunca
+# uma tarefa de preenchimento manual. O arquivo é privado (instance/).
 PAINEL_BESZEL_URL=http://127.0.0.1:8090
 PAINEL_BESZEL_TOKEN=
 PAINEL_NTFY_URL=http://127.0.0.1:8093
@@ -66,19 +60,29 @@ EOF
   chmod 0440 "$stage/upstream.env"
 fi
 
+netmap_build="$repo/services/nas/netmap/build.py"
+netmap_model="$repo/docs/network/model.example.json"
+if [ -f "$netmap_build" ] && [ -f "$netmap_model" ] \
+   && python3 -I "$netmap_build" --model "$netmap_model" --panel-out "$stage/netmap.json" >/dev/null 2>&1; then
+  chmod 0644 "$stage/netmap.json"
+else
+  printf '{}\n' > "$stage/netmap.json"
+  chmod 0644 "$stage/netmap.json"
+  echo "aviso: netmap.json não gerou; o mapa fica vazio até o próximo prepare" >&2
+fi
+
 cat <<EOF
 
 Pacote pronto em $stage:
-  ca.pem revoked.txt server.pem server.key upstream.env
+  ca.pem revoked.txt upstream.env netmap.json
 
-1. Preencha PAINEL_BESZEL_TOKEN e PAINEL_NTFY_TOKEN em $stage/upstream.env.
-2. Aplique no NAS (o role copia o pacote e sobe o container):
+1. Aplique no NAS (o role copia o pacote e sobe o container):
    redemoinho deploy nas --tags panel
-3. O Caddy do NAS gera painel.$domain com mTLS no próximo caddy-sync:
+2. O Caddy do NAS serve $host com o certificado Let's Encrypt e mTLS no próximo caddy-sync:
    systemctl --user start caddy-sync.service
-4. No celular, faça o enrollment; no desktop, aprove com:
+3. No celular, faça o enrollment; no desktop, aprove com:
    python3 $admin approve <nonce> --csr celular.csr --config $config
-5. Confira: getent hosts painel.$domain deve devolver o IP da tailnet do NAS.
+4. Confira: getent hosts $host deve devolver o IP da tailnet do NAS.
 
 O pacote tem chave privada: ele fica em instance/ (privado) e não vai para o git.
 EOF

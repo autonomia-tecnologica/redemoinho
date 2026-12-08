@@ -1,5 +1,7 @@
 # Stack da API do painel na VPS: alternativa histórica. A API principal roda no
-# NAS (arch-135); este compose não é mais copiado pelo deploy da VPS.
+# NAS (arch-135); este compose não é mais copiado pelo deploy da VPS. O TLS de
+# servidor próprio foi aposentado (arch-296): o serviço atrás do Caddy usa o
+# curinga do Caddy e só a CA de enrollment é montada.
 #
 # `PAINEL_BIND` e `PAINEL_PORT` eram declarados em vps.yaml; ele não declara mais o
 # painel. A CA e a lista de revogação entram só leitura; o SQLite
@@ -23,8 +25,6 @@ services:
       TZ: "America/Sao_Paulo"
       PAINEL_BIND: "${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}"
       PAINEL_PORT: "8710"
-      PAINEL_TLS_CERT: "/certs/server.pem"
-      PAINEL_TLS_KEY: "/certs/server.key"
       PAINEL_CA: "/certs/ca.pem"
       PAINEL_REVOKED: "/certs/revoked.txt"
       PAINEL_DATA: "/data"

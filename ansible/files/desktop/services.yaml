@@ -57,10 +57,10 @@
 #                sessão; o hub do Beszel manda seu token nesse cabeçalho. Só com login authelia.
 #   app        (opcional) `false` tira o serviço do `apps.json` do portal (ex.: API do painel, que
 #                é consumida pelo APK e não é app web). Padrão: true.
-#   tls        (opcional) mapa com `cert`, `key` e `client_auth_ca`, nomes de arquivo em
-#                `/etc/caddy` (montados no Caddy do nó). `cert`/`key` fixam o certificado do
-#                servidor; `client_auth_ca` liga o mTLS (`verify_if_given`) com essa CA e exige
-#                que o serviço repasse o certificado do cliente. O role dono instala os arquivos.
+#   tls        (opcional) mapa com `client_auth_ca`, nome de arquivo em `/etc/caddy` (montado
+#                no Caddy do nó). Liga o mTLS (`verify_if_given`) com essa CA e exige que o
+#                serviço repasse o certificado do cliente. O certificado do servidor é único no
+#                ambiente (o curinga do Caddy), então `cert`/`key` são recusados (arch-296).
 #   label     (opcional) nome de exibição no app de aplicações, com a grafia do produto
 #                (ausente: o app mostra `name`)
 #   description (opcional) texto curto em pt-BR no app (~4 palavras); ausente: sem descrição
@@ -177,8 +177,6 @@ services:
     login: none
     app: false
     tls:
-      cert: painel-server.pem
-      key: painel-server.key
       client_auth_ca: painel-ca.pem
     header_up:
       X-Painel-Client-Cert: "{http.request.tls.client.certificate_der_base64}"

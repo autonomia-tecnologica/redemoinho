@@ -39,6 +39,22 @@ GUEST_TOOLS = (
 )
 
 
+def repo_with_instance(tmp_path: Path) -> Path:
+    """Repo de teste com os helpers que moram na instância (fora do checkout público)."""
+    repo = tmp_path / "repo"
+    bins = repo / "instance" / "dotfiles" / "home" / ".local" / "bin"
+    bins.mkdir(parents=True, exist_ok=True)
+    for name in ("redemoinho-theme", "redemoinho-vm-icon"):
+        path = bins / name
+        path.write_text("#!/bin/sh\n", encoding="utf-8")
+        path.chmod(0o755)
+    for name in ("dotfiles", "brand"):
+        link = repo / name
+        if not link.exists():
+            link.symlink_to(ROOT / name, target_is_directory=True)
+    return repo
+
+
 def run(args, env=None):
     return subprocess.run(
         args,
@@ -167,7 +183,7 @@ class OsReleaseTests(unittest.TestCase):
                     "bash",
                     str(SCRIPT),
                     "--repo",
-                    str(ROOT),
+                    str(repo_with_instance(tmp_path)),
                     "--dry-run",
                     "--skip-packages",
                     "--skip-theme",
@@ -192,7 +208,7 @@ class OsReleaseTests(unittest.TestCase):
                     "bash",
                     str(SCRIPT),
                     "--repo",
-                    str(ROOT),
+                    str(repo_with_instance(tmp_path)),
                     "--dry-run",
                     "--skip-packages",
                     "--skip-theme",
@@ -291,7 +307,8 @@ class AutostartTests(unittest.TestCase):
         env["REDEMOINHO_OS_RELEASE"] = str(os_release)
         env["PATH"] = f"{tmp_path / 'bin'}:{env.get('PATH', '')}"
         proc = run(
-            ["bash", str(SCRIPT), "--repo", str(ROOT), "--skip-packages", "--skip-theme", *extra],
+            ["bash", str(SCRIPT), "--repo", str(repo_with_instance(tmp_path)),
+             "--skip-packages", "--skip-theme", *extra],
             env=env,
         )
         return proc, home

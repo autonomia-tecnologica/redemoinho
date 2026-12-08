@@ -425,7 +425,10 @@ def shell_write_targets(text: str) -> list[tuple[int, str]]:
 
 
 def write_targets(base: Path, relative: str) -> list[tuple[int, str]]:
-    text = (base / relative).read_text(encoding="utf-8", errors="replace")
+    path = base / relative
+    if path.is_symlink() or not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace")
     if relative.endswith(".py"):
         return python_write_targets(text)
     if relative.endswith((".sh", ".bash")):

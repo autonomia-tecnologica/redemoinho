@@ -185,7 +185,9 @@ class ApiClient:
 
     def _context(self, cert: str | None):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        context.load_verify_locations(cafile=str(self.pki["ca"]))
+        # O TLS do servidor é do Caddy (no teste, uma CA própria); a CA do painel
+        # só importa para o certificado de cliente.
+        context.load_verify_locations(cafile=str(self.pki.get("tls_ca", self.pki["ca"])))
         context.check_hostname = True
         if cert:
             context.load_cert_chain(

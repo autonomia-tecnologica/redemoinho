@@ -77,10 +77,10 @@ role `panel` (`ansible/roles/panel`) instala em `/srv/painel/`:
 |---|---|
 | `/srv/painel/backend/` | cópia de `apps/panel/backend/` vinda do clone do NAS |
 | `/srv/painel/compose.yaml`, `Dockerfile` | container `infra/painel:0.2.0`, usuário 10002, `read_only`, `cap_drop: ALL` |
-| `/srv/painel/certs/` | `ca.pem`, `revoked.txt`, `server.pem` e `server.key` do pacote do desktop |
-| `/srv/painel/etc/upstream.env` | URLs de Beszel e ntfy (loopback) e tokens, fora do repo |
-| `/srv/painel/data/` | SQLite do histórico e da fila de enrollment |
-| `~/.config/caddy/site/painel-*.pem` | CA, certificado e chave do servidor para o Caddy do NAS |
+| `/srv/painel/certs/` | `ca.pem` e `revoked.txt` do pacote do desktop |
+| `/srv/painel/etc/upstream.env` | URLs de Beszel e ntfy (loopback); os tokens de leitura vêm do deploy/instância (402/403), vazio = fonte unknown |
+| `/srv/painel/data/` | SQLite do histórico e da fila de enrollment; `netmap.json` do dashboard |
+| `~/.config/caddy/site/painel-ca.pem` | CA do `client_auth` do Caddy do NAS |
 
 O container escuta só em `127.0.0.1:8711` (`PAINEL_TRUST_PROXY=1`). O Caddy do NAS atende
 `painel.<dominio>` na tailnet com `tls { client_auth { mode verify_if_given ... } }`, valida o
@@ -558,7 +558,7 @@ Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
-| `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `painel-ca.pem`, `painel-server.pem` e `painel-server.key`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); os TLS do painel vêm do role `panel` e não são espelhados. |
+| `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `painel-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do painel vem do role `panel` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
 | `painel` | `/srv/painel/compose.yaml`, `Dockerfile` e `backend/` (do role `panel`) | `/srv/painel/etc/upstream.env` (`0440`) | API do painel no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/painel/data`; CA e revogação em `/srv/painel/certs`. |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/nas/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do painel. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
@@ -609,8 +609,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 
 ## Segredos (só cito; nunca espelhado nem lido para este índice)
 
-- `/srv/painel/etc/upstream.env` (`root`, `0440`): URLs e tokens de leitura do Beszel e do ntfy da API do painel. Gerado em `instance/painel/deploy/` e copiado pelo role `panel`; nunca no repo.
-- `/srv/painel/certs/server.key` (`root`, `0440`) e `~admin/.config/caddy/site/painel-server.key` (`0640`, grupo `1000`): chave TLS do servidor do painel; a CA privada fica só no desktop.
+- `/srv/painel/etc/upstream.env` (`root`, `0440`): URLs do Beszel e do ntfy da API do painel. Os tokens de leitura são provisionados pelo deploy/instância quando os usuários de leitura existirem (itens 402/403); vazio deixa a fonte `unknown` e nunca é preenchimento manual. Gerado em `instance/painel/deploy/` e copiado pelo role `panel`; nunca no repo.
 - `/etc/nas-backup/rclone.conf` (`root`, `0600`): chave B2 `nas-backup` e senha do crypt. Origem:
   `docs/services/backup.md`, seção Credencial.
 - `~admin/.config/caddy/.env` (`0600`): token da Cloudflare. Fora do repo (`Biblioteca/Tecnologia/README.md`).
