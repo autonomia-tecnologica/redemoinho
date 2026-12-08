@@ -9,7 +9,8 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
   tag no `compose.yaml` e as duas pontas no mesmo dia (versões diferentes do Syncthing podem não conversar).
 - Dono `947:944` (grupo `media`). Sem auto-upgrade (`STNOUPGRADE=1` e `autoUpgradeIntervalH` 0).
 - **Config** (chave de API, device ID, senha da GUI): `~/Apps/syncthing/config`. Não vai para o repo.
-- **Dados**: `~/Apps/syncthing/Biblioteca` (disco B, sem cifra, como o Radicale) até o NVMe protegido.
+- **Dados**: `$APPS_ROOT/syncthing/Biblioteca` (`/CAMINHO/DO/DISCO-DE-MIDIA/Apps/syncthing/Biblioteca`, bind de
+  `/mnt/Protected/Apps/syncthing/Biblioteca`, no LV cifrado).
 - **Pasta** `biblioteca` (rótulo "Biblioteca"): `/data/Biblioteca` no container, tipo *send & receive*,
   compartilhada com `desktop` e com o próprio NAS. `ignorePerms` ligado: os arquivos recebidos ficam `0644`.
 - Device ID do NAS (público, não é segredo): `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
@@ -25,7 +26,7 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
   Endereços fixos: no NAS, o desktop é `tcp://<IP-tailnet>:22000`; no desktop, o NAS é
   `tcp://<IP-tailnet>:22000`. **O celular não usa a GUI**: ele entra como mais um nó na tailnet e disca
   `tcp://<IP-tailnet-do-NAS>:22000`, exatamente como o desktop; a GUI não participa da sincronização.
-- **ACL** (`ansible/scripts/vps/render.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
+- **ACL** (`tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
   O desktop disca; o grupo `admins` já alcança tudo (o celular da pessoa entra por aí). Um aparelho
   `guest` precisaria de grant próprio para `tag:homenas:22000`.
 - Se o Docker subir antes da tailnet, a publicação em `<IP-tailnet>` falha até o IP existir (o `restart:
@@ -42,7 +43,7 @@ para com erro); apagar subpasta ou arquivo apaga em todos.
 ## Pastas Códigos, Config e Infra (encerradas)
 
 Sincronizaram entre o desktop e o NAS (ids `codigos`, `config`, `infra`) até virarem o repo
-`redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por deploy key
+`redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por HTTPS público
 (`README.md` da raiz). Saíram dos dois nós e do
 `compose.yaml`. A última cópia ficou só no HD, em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (e no B2);
 a do NAS foi apagada, depois de igualar o HD a ela.
@@ -54,19 +55,19 @@ Biblioteca inteira, sem filtro (o NAS precisa de tudo para repassar ao celular c
 escolhe o que baixa no próprio `.stignore` (Syncthing-Fork: Pasta → Ignorar padrões). `stignore` é a fonte da cópia
 do desktop e do NAS, instalada à mão:
 
-    sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore   # NAS
-    cp ~/Repos/redemoinho/services/syncthing/stignore ~/Documents/Biblioteca/.stignore                                             # desktop
+    sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/nas/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore   # NAS
+    cp ~/Repos/redemoinho/services/nas/syncthing/stignore ~/Documents/Biblioteca/.stignore                                             # desktop
 
 Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que casa decide**. Para "só `.md`":
 `!**/*.md` e depois `*`; não use `!/**/` (vira `!/**/**` e inclui tudo).
 
 ## Subir / atualizar (no NAS)
 
-    docker compose -f /srv/redemoinho/services/syncthing/compose.yaml pull
-    docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
+    docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml pull
+    docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml up -d
 
 `/srv/redemoinho` é o clone do repo que o NAS roda: depois de editar `compose.yaml`, commit, push no
-repo público e `python3 ansible/scripts/nas/deploy.py --apply` no desktop; confira com `deploy.py --check`.
+repo público e `redemoinho deploy nas` no desktop; confira com `redemoinho deploy nas --check`.
 
 ## Configuração aplicada (pela API REST, fora do repo)
 
@@ -90,7 +91,7 @@ Feita, em `/rest/config` (com a chave de API lida de `config.xml`, nunca escrita
 
 A GUI do NAS tem usuário e senha próprios, guardados no `config.xml` (fora do repo). Desde o 401 ela
 não passa pelo Caddy nem pelo Authelia: escuta só em `127.0.0.1:8384` e é acessada por túnel SSH ou
-pelo nó da tailnet. Não existe mais `SYNCTHING_GUI_AUTH` no `~nas/.config/caddy/internal-auth.env`.
+pelo nó da tailnet. Não existe mais `SYNCTHING_GUI_AUTH` no `~admin/.config/caddy/internal-auth.env`.
 A sincronização do celular não depende disso: ela usa o protocolo em `tcp:22000`.
 
 Trocar a senha: gerar uma nova e aplicar no Syncthing por `PATCH /rest/config/gui`
@@ -103,8 +104,8 @@ senha: escuta só em `127.0.0.1` e não aparece o aviso.
 
 ## Checagem
 
-    docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
-    bash ansible/scripts/nas/test-mirror.sh     # da raiz do repo, no desktop
+    docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml config -q
+    bash tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh     # da raiz do repo, no desktop
 
 ## Pasta dist (/12/2026)
 
@@ -112,8 +113,9 @@ Os APKs da suíte que vão ao celular: `painel.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
 `apps.apk` e `alertas.apk` saíram do build e do `dist/` (o painel é o único app). Cada
 `build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
-A pasta `Apps` antiga (id `temp`, só rótulo e caminhos renomeados) saiu do Syncthing, do
-NAS e do celular; a `dist/` entra com id novo.
+O folder id é `apps` (legado) nos dois nós, com rótulo **Dist**; o caminho do desktop é
+`~/Repos/redemoinho/dist` e o do NAS é `/data/dist`. Não troque o id: é ele que liga os nós. O
+celular recebe o convite do NAS, que é a ponte; o desktop não tem o celular como device.
 
 | nó | caminho |
 |---|---|
@@ -140,6 +142,6 @@ Um comando por variável, no NAS, como o usuário do serviço. Troque o placehol
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/syncthing/.env -f /srv/redemoinho/services/syncthing/compose.yaml up -d
+    docker compose --env-file ~/.config/syncthing/.env -f /srv/redemoinho/services/nas/syncthing/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

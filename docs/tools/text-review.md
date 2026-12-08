@@ -11,7 +11,7 @@ app mantém lista de palavras.
 
 | peça | onde | o que faz com regras |
 |---|---|---|
-| LanguageTool 6.8 | NAS, `services/languagetool/compose.yaml` (`erikvl87/languagetool:6.8`), `127.0.0.1:8081`, `Java_Xmx` 1g, `pipelinePrewarming` | nenhuma regra própria; sem ngrams, sem `cacheSize`, sem `disabledRuleIds` |
+| LanguageTool 6.8 | NAS, `services/nas/languagetool/compose.yaml` (`erikvl87/languagetool:6.8`), `127.0.0.1:8081`, `Java_Xmx` 1g, `pipelinePrewarming` | nenhuma regra própria; sem ngrams, sem `cacheSize`, sem `disabledRuleIds` |
 | borda | Caddy do NAS, `languagetool.<dominio>`, `exposure: admin`, `login: none` (gate de IP admin, só tailnet) | nenhuma |
 | `review.py` (micro) | `instance/tools/text-review/` | lê o YAML pessoal e `nvim/ltex/`; filtra o dicionário e manda `disabledRules` |
 | plugin `escrita` (micro) | `dotfiles/home/.config/micro/plug/writing/` | manda o buffer inteiro ao `review.py --check` a cada pausa de 1 s |
@@ -140,10 +140,10 @@ Regras de fonte:
 
 | dado | onde | quem escreve | vai ao repo público? |
 |---|---|---|---|
-| código do proxy e testes | `services/languagetool/proxy/` (segundo container do mesmo stack) | a sessão | sim |
-| base pública: regras desligadas genéricas, termos técnicos estrangeiros comuns | `services/languagetool/rules.yaml` | a sessão, com revisão | sim |
+| código do proxy e testes | `services/nas/languagetool/proxy/` (segundo container do mesmo stack) | a sessão | sim |
+| base pública: regras desligadas genéricas, termos técnicos estrangeiros comuns | `services/nas/languagetool/rules.yaml` | a sessão, com revisão | sim |
 | regras pessoais: dicionário curado, falsos positivos, `avisos`, dicionários por contexto | `instance/`, levado ao NAS pelo deploy, montado só leitura | a pessoa e a sessão (a instância é escrita pela sessão) | não |
-| palavras adicionadas pelos apps (`/v2/words/add`) | pasta de dado do stack no NAS (`0600`, usuário `nas`), no backup | o proxy | não |
+| palavras adicionadas pelos apps (`/v2/words/add`) | pasta de dado do stack no NAS (`0600`, usuário `admin`), no backup | o proxy | não |
 
 O proxy relê os arquivos quando o `mtime` muda (um `stat` por requisição): palavra nova vale
 na hora, sem reiniciar nada.
@@ -174,12 +174,12 @@ valor no cofre e no `.env` do stack; nunca no repo.
 - O texto do dono passa pelo Caddy, pelo proxy e pelo LanguageTool, todos no NAS. TLS do Caddy no
   trecho do aparelho até o NAS, e a tailnet cifra por baixo. Entre Caddy, proxy e LanguageTool é
   loopback em claro, aceitável dentro da máquina.
-- Logs: o Caddy grava a URL no `access.log` (`root:nas 0640`); por isso só `POST`. O LanguageTool
+- Logs: o Caddy grava a URL no `access.log` (`root:admin 0640`); por isso só `POST`. O LanguageTool
   grava IP e tamanho; o texto só sai no log com `--verbose` e erro interno, e `inputLogging=no`
   bloqueia. O log do Docker não tem rotação no compose atual: limitar (`max-size`, `max-file`). O
   proxy nunca grava corpo de pedido nem de resposta.
 - Retenção: só memória (cache do LanguageTool e do proxy, com TTL); nada em disco, salvo swap.
-- Quem lê: root do NAS e o usuário `nas` (memória do processo e logs). Fica como hoje.
+- Quem lê: root do NAS e o usuário `admin` (memória do processo e logs). Fica como hoje.
 - `review.py` hoje: manda o documento inteiro a cada pausa, sem `inputLogging=no`, e o plugin grava
   o buffer em `~/.cache/escrita/check.md` (permissão padrão). Mudar: só parágrafo alterado, `POST`
   com `inputLogging=no`, recusar URL que não seja `https://`, texto por stdin em vez de arquivo (ou

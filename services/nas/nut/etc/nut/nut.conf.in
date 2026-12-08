@@ -1,0 +1,4 @@
+# gerado por redemoinho/services/nas/nut (bin/install.sh)
+# standalone: driver, upsd e upsmon na máquina que tem o cabo USB do nobreak.
+# netclient: só o upsmon, que lê o nobreak de outra máquina pela rede.
+MODE={{MODE}}

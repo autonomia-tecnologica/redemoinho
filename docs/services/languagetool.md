@@ -1,9 +1,9 @@
 # languagetool
 
 LanguageTool de texto para o editor, no NAS (saiu do desktop). Container
-próprio, `services/languagetool/compose.yaml`.
+próprio, `services/nas/languagetool/compose.yaml`.
 
-- Subir ou atualizar, no NAS: `docker compose -f /srv/redemoinho/services/languagetool/compose.yaml up -d`
+- Subir ou atualizar, no NAS: `docker compose -f /srv/redemoinho/services/nas/languagetool/compose.yaml up -d`
 - Porta no NAS: `127.0.0.1:8081` (loopback). Não publicada na LAN (firewall do NAS).
 - URL dos clientes: `https://languagetool.<dominio>` (Caddy do NAS, `ansible/files/desktop/services.yaml`,
   `exposure: admin`, `login: none`: só o gate de IP admin decide). Endpoint: `/v2/check`.

@@ -1,22 +1,22 @@
 # vps: a VPS (Headscale, Authelia, Caddy, apps e o Redis da sessão)
 
-> **LEGADO:** o `deploy.sh`, o `deploy_runner.py` e o `deploy.yaml` desta pasta são substituídos por
-> [`ansible/`](../ansible/ansible.md) (roles públicos; inventário, variáveis e provedor na instância).
-> Continuam no repo até o Ansible provar na VPS; só então uma fatia própria os apaga.
+> O deploy é `redemoinho deploy vps` (Ansible; roles públicos, inventário e valores na instância).
+> A lógica executável de render fica em `tools/desktop/redemoinho-cli/deploy/vps/`; os scripts de host
+> em `ansible/files/vps/`. Ver [`vps/scripts.md`](vps/scripts.md).
 
 ## Ansible (padrão da VPS)
 
 Features da VPS, na ordem (`instance/ansible/inventory/host_vars/vps/features.yml`): `bootstrap`,
 `checkout`, `base`, `secrets`, `vps_host`, `firewall`, `stacks`, `tailnet`, `ssh_lock`.
 
-| Antes (`bootstrap.sh` / `deploy.sh`) | Agora |
+| Antes (`bootstrap.sh` / script manual) | Agora |
 |---|---|
 | `create-admin` | role `bootstrap` (`--tags bootstrap`, 1.ª vez como root) |
 | `prepare`: pacotes, docker, tailscale, sshd só com chave, fail2ban, timer, pastas | roles `checkout` e `base` (`base_dirs`, `base_files`, `base_units` na instância) |
 | segredos do cofre e gerados (`gen`) | role `secrets` (sops no controlador) |
 | Caddyfile, senha do Redis, `requirepass.conf`, digests OIDC, `agent.env` do Beszel, vigia do NAS | role **`vps_host`**; backup é opt-in por `vps_host_backup_enabled` |
 | nftables com reversor de 120 s e confirmação por conexão nova | role `firewall` (tag `firewall`, sem `never`: roda no deploy inteiro quando a instância lista o role; a tag só estreita) |
-| `up` + `config-restart.sh`; `render.py` (policy, `internal.caddy`, `apps.json`, `extra-records.json`) | role `stacks` (render no controlador por `stacks_render_*`) |
+| `up` + `config-restart.sh`; `render_vps.py` (policy, `internal.caddy`, `apps.json`, `extra-records.json`) | role `stacks` (render no controlador por `stacks_render_*`) |
 | `join-tailnet` / `lock-ssh` | roles `tailnet` / `ssh_lock` (`--tags`, com `never`) |
 
 Só `bootstrap`, `tailnet` e `ssh_lock` levam tag `never` (podem tirar o acesso à máquina). O `firewall`
@@ -56,14 +56,15 @@ Opcionais: `vps_host_watch_topic_key`
 (tópico do ntfy no cofre; vazio = copiar `/etc/infra/secrets/alerts/public-topic` à mão) e
 `vps_host_beszel_env_file` (arquivo local com `BESZEL_KEY=`).
 
-Limites conhecidos: o `render.py` não tem opção de omitir o bloco `tests` da policy (o legado fazia isso
+Limites conhecidos: o `render_vps.py` não tem opção de omitir o bloco `tests` da policy (o legado fazia isso
 no primeiro deploy com `jq`); se o Headscale recusar a policy antes dos usuários existirem, aplique a
 primeira vez sem `policy.hujson` em `stacks_render_outputs`. IPs da tailnet continuam literais
-(placeholders `192.0.2.x`) em `host/compose.yaml`, `nftables/infra.nft` e `vps.yaml`.
+(placeholders `192.0.2.x`) em `services/vps/edge/compose.yaml`, `nftables/infra.nft` e `vps.yaml`.
 
 A VPS `<IP-publico-VPS>`, nó `<IP-tailnet>` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
 os serviços da casa ficam no Caddy do nó dono do host (NAS). Esta pasta
-é dona do estado-alvo da VPS: stack, policy, pessoas, deploy, firewall e units. Nada é aplicado
+é dona do estado-alvo da VPS: policy, pessoas, deploy, firewall e units; a definição do stack fica em
+`services/vps/edge/`. Nada é aplicado
 sozinho: cada modo é um comando seu.
 
 ## Mapa
@@ -74,8 +75,8 @@ sozinho: cada modo é um comando seu.
 | `cloud-init/bootstrap.sh` | Roda **na VPS** como root; comandos idempotentes (`create-admin`, `prepare`, `confirm-firewall`, `gen`, `up`, `join-tailnet`, `lock-ssh`, `status`). O `gen` também gera a senha do Redis da sessão. |
 | `cloud-init/config-restart.sh` | Reinicia Authelia e Headscale quando a config deles muda (o `compose up -d` sozinho não recria por bind mount). |
 | `cloud-init/units/` | `infra-sync.{service,timer}` (roda o `node-map.sh` a cada minuto) e `watch-nas.{service,timer}` (vigia do NAS). |
-| `host/` | A stack da VPS: Caddy, Authelia, Headscale, app `apps`, agente do Beszel, Redis da sessão, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. Ver [`vps/host.md`](vps/host.md). |
-| `scripts/` | `render.py` (policy, grants, `extra-records.json`, `apps.json`, `internal.caddy`), `deploy.sh`, `acl-probe.sh`, `guests.py` e `tests/`. Ver [`vps/scripts.md`](vps/scripts.md). |
+| `host/` | A config da máquina que a stack monta: `caddy/`, `headscale/`, `apps/`, `redis/`, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. A definição do stack e a config do Authelia estão em `services/vps/edge/`. Ver [`vps/host.md`](vps/host.md). |
+| `ansible/files/vps/bin/` e `cloud-init/` | scripts de host (bootstrap, config-restart, guest, node-map, vigia); a lógica de render/ACL mora em `tools/desktop/redemoinho-cli/deploy/vps/`. Ver [`vps/scripts.md`](vps/scripts.md). |
 | `vps.yaml` | Catálogo de apps da VPS (placeholder de IP `192.0.2.6`); o IP real vem de `instance/redemoinho.conf` (`VPS_TAILNET_IP`), passado ao render pelo deploy. |
 | `people.yaml` | Pessoas, grupos (`admins`, `guest`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |
 
@@ -83,12 +84,7 @@ sozinho: cada modo é um comando seu.
 
 - O render daqui **só lê** `ansible/files/desktop/services.yaml` (catálogo dos serviços da casa); o dono
   desse arquivo é `ansible/files/desktop/`. `vps.yaml` e `people.yaml` são desta pasta.
-- Deploy da VPS por SSH: `ansible/scripts/vps/deploy.sh --dry-run` (lista arquivos, policy e
-  presença das chaves, sem valores), depois `deploy.sh`. Ordem completa, segredos, firewall e o
-  roteiro de volta pelo console VNC: [`vps/scripts.md`](vps/scripts.md).
-- Manifesto e plano JSON: `ansible/files/vps/deploy.yaml` declara repos, units, drop-ins,
-  arquivos, stack e pacotes no schema comum (`tools/deploy-kit/deploy_kit/`). `scripts/deploy_runner.py
-  --plan --json` lê o estado real por `ssh vps`; `--offline` lista o manifesto sem transporte; e
-  `deploy.sh --dry-run --json` entrega o mesmo plano em JSON. O `--apply --json` do runner roda o
-  `deploy.sh` fixo (nenhum comando vem do manifesto). O detalhe do schema está em
-  [`../deploy.md`](deploy.md).
+- Deploy da VPS: `redemoinho deploy vps` (ou `--check` para simular). Ordem completa, segredos, firewall
+  e o roteiro de volta pelo console VNC: [`deploy.md`](deploy.md) e [`vps/scripts.md`](vps/scripts.md).
+- `ansible/files/vps/deploy.yaml` é a referência da máquina (repos, units, drop-ins, arquivos, stack e
+  pacotes); o role `vps_*` e o `bootstrap.sh` aplicam o que é declarado, e nenhum comando vem do manifesto.

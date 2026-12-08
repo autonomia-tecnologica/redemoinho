@@ -83,15 +83,6 @@ itens:
     falha: "reprovar"
     aplicacao: "pendente: sem conferência implementada"
 
-  - id: F07
-    regra: "Ler o harness antes de escrever"
-    texto: HARNESS.md
-    tipo: lembrete
-    alvo: "Write|Edit|NotebookEdit"
-    acao: "hoje: negar a escrita até o harness ser lido na sessão; decisão: fica como lembrete (ver ORIGEM.md, D1)"
-    falha: "abrir (erro não bloqueia)"
-    aplicacao: "aplicado: lembrete pelo hook do gate (abre em erro, por decisão)"
-
   - id: F08
     regra: "Chave de acesso nunca vive dentro do ambiente"
     texto: HARNESS.md

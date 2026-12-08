@@ -1,0 +1,37 @@
+# Syncthing do NAS (sincroniza a Biblioteca com o desktop). Container só dele
+# (regra do NAS: um serviço por container). Imagem oficial, tag exata (README.md da raiz).
+#
+# GUI: só em 127.0.0.1:8384 do NAS. Serviço `internal` no catálogo desde o 401: sem rota no Caddy e
+# sem Authelia. Acesso por túnel SSH/tailnet quando preciso.
+# Protocolo: $TAILNET_IP_NAS:22000 só na tailnet. Sem descoberta global, sem relay, sem NAT; os nós
+# (desktop e celular, os dois na tailnet) se conhecem por endereço fixo
+# (tcp://$TAILNET_IP_NAS:22000 e tcp://$TAILNET_IP_PC:22000). A GUI não participa da sincronização.
+# Config (chave de API, ids, senha da GUI): $APPS_ROOT/syncthing/config. Não vai para o repo.
+# Dados: $APPS_ROOT/syncthing/Biblioteca (= /CAMINHO/DO/DISCO-DE-MIDIA/Apps, bind de /mnt/Protected/Apps no LV cifrado).
+# APKs: $APPS_ROOT/syncthing/dist (a pasta `dist/` do repo no desktop).
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml up -d
+
+name: syncthing
+
+services:
+  syncthing:
+    image: syncthing/syncthing:2.1.7
+    restart: unless-stopped
+    # uid 947 (dono da config e dos dados, conta própria do Syncthing) e grupo media 944.
+    user: "947:944"
+    environment:
+      STHOMEDIR: /var/syncthing/config
+      STGUIADDRESS: 0.0.0.0:8384
+      STNOUPGRADE: "1"
+      TZ: "America/Sao_Paulo"
+    volumes:
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/syncthing/config:/var/syncthing/config
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/syncthing/Biblioteca:/data/Biblioteca
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/syncthing/dist:/data/dist
+    ports:
+      - "127.0.0.1:8384:8384"
+      - "${TAILNET_IP_NAS:?defina TAILNET_IP_NAS no .env do NAS}:22000:22000/tcp"
+    mem_limit: 768m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

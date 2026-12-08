@@ -96,12 +96,12 @@ diferente.
 Da raiz do repo:
 
 ```sh
-python3 brand/desktop/make_icon_theme.py                  # gera brand/dist/icon-theme/
-python3 brand/desktop/make_icon_theme.py --check          # confere sem escrever
-python3 brand/desktop/make_icon_theme.py --strict         # app opcional ausente vira erro
-python3 brand/desktop/make_icon_theme.py --only firefox   # só um app
-python3 brand/desktop/make_icon_theme.py --no-symbolic    # só o colorido
-make -C brand install-icons                       # gera e instala no usuário
+python3 apps/brand-generator/desktop/make_icon_theme.py                  # gera brand/dist/icon-theme/
+python3 apps/brand-generator/desktop/make_icon_theme.py --check          # confere sem escrever
+python3 apps/brand-generator/desktop/make_icon_theme.py --strict         # app opcional ausente vira erro
+python3 apps/brand-generator/desktop/make_icon_theme.py --only firefox   # só um app
+python3 apps/brand-generator/desktop/make_icon_theme.py --no-symbolic    # só o colorido
+make -C apps/brand-generator install-icons                       # gera e instala no usuário
 ```
 
 Saída esperada:

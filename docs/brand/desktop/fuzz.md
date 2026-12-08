@@ -1,13 +1,13 @@
 # Fuzzer do validador de SVG
 
-`fuzz_svg.py` exercita `check_vector` do `brand/desktop/make_icon_theme.py` a partir do
+`fuzz_svg.py` exercita `check_vector` do `apps/brand-generator/desktop/make_icon_theme.py` a partir do
 corpus pequeno em `corpus/`. Roda 300 iterações por padrão, com semente 194, e
-serve tanto ao `make -C brand check` (via `brand/desktop/tests/test_fuzz.py`, 120
+serve tanto ao `make -C apps/brand-generator check` (via `tests/brand/desktop/test_fuzz.py`, 120
 iterações) quanto a uma rodada maior na mão:
 
 ```sh
-python3 brand/desktop/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
-make -C brand fuzz FUZZ_ITERATIONS=5000
+python3 tests/brand/desktop/fuzz/fuzz_svg.py --iterations 1000 --seed 194
+make -C apps/brand-generator fuzz FUZZ_ITERATIONS=5000
 ```
 
 O contrato é falhar fechado: cada token hostil injetado precisa ser recusado com

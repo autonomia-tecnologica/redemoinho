@@ -1,5 +1,5 @@
 -- Grammar/spell checking: ltex-ls-plus talking to the LanguageTool container
--- (services/languagetool). The server URL comes from REDEMOINHO_LT_URL (see the note
+-- (services/nas/languagetool). The server URL comes from REDEMOINHO_LT_URL (see the note
 -- before the ltex setup below). Needs `ltex-ls-plus` on PATH
 -- (AUR: ltex-ls-plus-bin). Native LSP API, no plugins (nvim >= 0.11).
 

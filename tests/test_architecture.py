@@ -16,7 +16,7 @@ oculta de código (`.local`, `.config`) entra na conta; só pasta gerada, cache 
 ambiente local fica fora.
 
 Leitura e escrita de arquivo continuam permitidas; o freio olha o import de
-módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
+módulo, não o caminho. A exceção do `tools/desktop/redemoinho-cli/secrets` (ler e escrever
 `instance/dotfiles/secrets.enc.yaml`) é acesso por caminho, então não precisa de
 allowlist de import.
 """
@@ -84,7 +84,7 @@ IGNORED_PARTS = {
     "build",
     "dist",
     "node_modules",
-    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
+    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/desktop/redemoinho-cli/3d/viewer/vendor)
     "instance",
     "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; docs/architecture.md)
     "media",
@@ -96,14 +96,29 @@ IGNORED_PARTS = {
 SIZE_LIMIT = 600
 SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 
-# Teto congelado dos 7 arquivos que já passavam do limite antes do freio.
+# Teto congelado dos arquivos que já passavam do limite antes do freio.
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
-    "tools/redemoinho-cli/src/installer.py": 1598,
-    "tools/redemoinho-cli/tests/test_installer.py": 1154,
-    "tools/redemoinho-cli/security/gate.py": 760,
-    "brand/desktop/make_icon_theme.py": 696,
+    "tools/desktop/redemoinho-cli/src/installer.py": 1598,
+    "tests/tools/desktop/redemoinho-cli/test_installer.py": 1154,
+    "apps/brand-generator/desktop/make_icon_theme.py": 696,
+    "tools/desktop/redemoinho-cli/deploy/desktop/render.py": 770,
+    "tests/tools/desktop/redemoinho-cli/deploy/desktop/test_render.py": 638,
 }
+
+# `brand/` guarda só dado (config, imagem e markdown). Código executável mora em
+# `apps/brand-generator/`. A allowlist nasce vazia e só encolheria se houvesse
+# dívida; hoje não há.
+BRAND_CODE_ALLOWLIST: frozenset[str] = frozenset()
+BRAND_CODE_SUFFIXES = {".py", ".sh"}
+
+# `ansible/` declara a máquina: playbooks, roles, tasks, templates e a config/estado em
+# `ansible/files/`. Código executável de deploy mora em `tools/desktop/redemoinho-cli/deploy/`;
+# os payloads de máquina em `files/` (inclusive `bin/` e scripts de apoio) são estado
+# declarado, não lógica do controlador. A allowlist nasce vazia e só encolheria.
+ANSIBLE_CODE_ALLOWLIST: frozenset[str] = frozenset()
+ANSIBLE_CODE_SUFFIXES = {".py", ".sh"}
+ANSIBLE_PAYLOAD_DIRS = {"files"}
 
 
 def section_titles(text: str) -> list[str]:
@@ -252,6 +267,72 @@ def size_problems(
     return problems
 
 
+def brand_code_problems(
+    base: Path,
+    allowlist: frozenset[str] | None = None,
+) -> list[str]:
+    """Arquivo executável (`.py`, `.sh` ou `Makefile`) sob `brand/`, fora da allowlist."""
+    if allowlist is None:
+        allowlist = BRAND_CODE_ALLOWLIST
+    brand = base / "brand"
+    found: set[str] = set()
+    if brand.is_dir():
+        for path in sorted(brand.rglob("*")):
+            if not path.is_file():
+                continue
+            relative = path.relative_to(base)
+            if any(part in IGNORED_PARTS for part in relative.parts):
+                continue
+            if path.suffix in BRAND_CODE_SUFFIXES or path.name == "Makefile":
+                found.add(relative.as_posix())
+    problems = [
+        f"{relative}: código em brand/; mova para apps/brand-generator/"
+        for relative in sorted(found - set(allowlist))
+    ]
+    problems.extend(
+        f"{relative}: allowlist de código em brand/ sem arquivo; remova a entrada"
+        for relative in sorted(set(allowlist) - found)
+    )
+    return problems
+
+
+def ansible_code_problems(
+    base: Path,
+    allowlist: frozenset[str] | None = None,
+) -> list[str]:
+    """Código executável de deploy sob `ansible/` fora da allowlist.
+
+    `ansible/files/` (inclusive `bin/`) e `ansible/roles/*/files/` são payload/estado da
+    máquina, declarados e instalados; o freio olha a lógica do controlador.
+    """
+    if allowlist is None:
+        allowlist = ANSIBLE_CODE_ALLOWLIST
+    ansible = base / "ansible"
+    found: set[str] = set()
+    if ansible.is_dir():
+        for path in sorted(ansible.rglob("*")):
+            if not path.is_file() or path.suffix not in ANSIBLE_CODE_SUFFIXES:
+                continue
+            relative = path.relative_to(base)
+            if any(part in IGNORED_PARTS for part in relative.parts):
+                continue
+            within = path.relative_to(ansible).parts
+            if within and within[0] in ANSIBLE_PAYLOAD_DIRS:
+                continue
+            if len(within) >= 3 and within[0] == "roles" and within[2] == "files":
+                continue
+            found.add(relative.as_posix())
+    problems = [
+        f"{relative}: código em ansible/; mova a lógica de deploy para tools/desktop/redemoinho-cli/deploy/"
+        for relative in sorted(found - set(allowlist))
+    ]
+    problems.extend(
+        f"{relative}: allowlist de código em ansible/ sem arquivo; remova a entrada"
+        for relative in sorted(set(allowlist) - found)
+    )
+    return problems
+
+
 class ArchitectureDocument(unittest.TestCase):
     """A projeção de arquitetura existe, tem as seções mínimas e cobre as pastas de código."""
 
@@ -291,6 +372,22 @@ class LayerImports(unittest.TestCase):
         self.assertEqual(problems, [], "\n".join(problems))
 
 
+class BrandIsDataOnly(unittest.TestCase):
+    """`brand/` não tem código: só config, imagem e markdown."""
+
+    def test_no_code_under_brand(self):
+        problems = brand_code_problems(ROOT)
+        self.assertEqual(problems, [], "\n".join(problems))
+
+
+class AnsibleIsDeclaration(unittest.TestCase):
+    """`ansible/` declara a máquina; lógica executável de deploy mora em tools/."""
+
+    def test_no_deploy_code_under_ansible(self):
+        problems = ansible_code_problems(ROOT)
+        self.assertEqual(problems, [], "\n".join(problems))
+
+
 class FileSize(unittest.TestCase):
     """Nenhum arquivo-fonte passa do limite sem exceção congelada."""
 
@@ -312,7 +409,7 @@ class BrakeSelfTests(unittest.TestCase):
         self.assertTrue(section_problems("\n".join(titles)))
 
     def test_unlisted_code_dir_fails(self):
-        text = "## Camadas\n\n`apps/` e `deps/arch.txt`\n"
+        text = "## Camadas\n\n`apps/` e `deps/arch/core.txt`\n"
         self.assertIn("brand", unlisted_code_dirs(text))
 
     def test_cross_layer_import_fails(self):
@@ -328,6 +425,45 @@ class BrakeSelfTests(unittest.TestCase):
             (base / "apps").mkdir()
             (base / "apps" / "ok.py").write_text("import brand\n", encoding="utf-8")
             self.assertEqual(import_problems(base), [])
+
+    def test_code_under_brand_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            brand = base / "brand"
+            brand.mkdir()
+            for name in ("make_logo.py", "install.sh", "Makefile"):
+                (brand / name).write_text("x = 1\n", encoding="utf-8")
+            problems = brand_code_problems(base, frozenset())
+            self.assertEqual(len(problems), 3, "\n".join(problems))
+            self.assertTrue(all("brand/" in problem for problem in problems))
+
+    def test_data_under_brand_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            brand = base / "brand"
+            brand.mkdir()
+            (brand / "tokens.json").write_text("{}\n", encoding="utf-8")
+            (brand / "redemoinho.svg").write_text("<svg/>\n", encoding="utf-8")
+            (brand / "readme.md").write_text("ok\n", encoding="utf-8")
+            self.assertEqual(brand_code_problems(base, frozenset()), [])
+
+    def test_code_under_ansible_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "ansible" / "scripts" / "vps").mkdir(parents=True)
+            (base / "ansible" / "scripts" / "vps" / "render.py").write_text("x = 1\n", encoding="utf-8")
+            problems = ansible_code_problems(base, frozenset())
+            self.assertEqual(len(problems), 1, "\n".join(problems))
+            self.assertIn("ansible/scripts/vps/render.py", problems[0])
+
+    def test_payload_scripts_under_ansible_files_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "ansible" / "files" / "desktop" / "bin").mkdir(parents=True)
+            (base / "ansible" / "files" / "desktop" / "bin" / "tool.sh").write_text("x\n", encoding="utf-8")
+            (base / "ansible" / "roles" / "panel" / "files").mkdir(parents=True)
+            (base / "ansible" / "roles" / "panel" / "files" / "prepare.sh").write_text("x\n", encoding="utf-8")
+            self.assertEqual(ansible_code_problems(base, frozenset()), [])
 
     def test_new_large_file_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,2136 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+detection_strategies:
+- id: DET0001
+  name: Detect Access to Cloud Instance Metadata API (IaaS)
+  url: https://attack.mitre.org/detectionstrategies/DET0001
+- id: DET0002
+  name: Behavioral Detection of Publish/Subscribe Protocol Misuse for C2
+  url: https://attack.mitre.org/detectionstrategies/DET0002
+- id: DET0003
+  name: T1136.002 Detection Strategy - Domain Account Creation Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0003
+- id: DET0004
+  name: Detection Strategy for Hijack Execution Flow using Path Interception by PATH Environment Variable.
+  url: https://attack.mitre.org/detectionstrategies/DET0004
+- id: DET0005
+  name: Renamed Legitimate Utility Execution with Metadata Mismatch and Suspicious Path
+  url: https://attack.mitre.org/detectionstrategies/DET0005
+- id: DET0006
+  name: Detection Strategy for Network Boundary Bridging
+  url: https://attack.mitre.org/detectionstrategies/DET0006
+- id: DET0007
+  name: Detection of Domain Trust Discovery via API, Script, and CLI Enumeration
+  url: https://attack.mitre.org/detectionstrategies/DET0007
+- id: DET0008
+  name: Behavioral Detection of Remote Cloud Logins via Valid Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0008
+- id: DET0009
+  name: Supply-chain tamper in dependencies/dev-tools (manager→write/install→first-run→egress)
+  url: https://attack.mitre.org/detectionstrategies/DET0009
+- id: DET0010
+  name: Behavioral Detection of Event Triggered Execution Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0010
+- id: DET0011
+  name: Detecting Junk Data in C2 Channels via Behavioral Analysis
+  url: https://attack.mitre.org/detectionstrategies/DET0011
+- id: DET0012
+  name: Detection Strategy for VBA Stomping
+  url: https://attack.mitre.org/detectionstrategies/DET0012
+- id: DET0013
+  name: Detection of Local Browser Artifact Access for Reconnaissance
+  url: https://attack.mitre.org/detectionstrategies/DET0013
+- id: DET0014
+  name: Detection of Data Staging Prior to Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0014
+- id: DET0015
+  name: Detection Strategy for Exclusive Control
+  url: https://attack.mitre.org/detectionstrategies/DET0015
+- id: DET0016
+  name: Security Software Discovery Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0016
+- id: DET0017
+  name: Detection Strategy for Application Shimming via sdbinst.exe and Registry Artifacts (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0017
+- id: DET0018
+  name: Behavior-chain, platform-aware detection strategy for T1129 Shared Modules
+  url: https://attack.mitre.org/detectionstrategies/DET0018
+- id: DET0019
+  name: Detection Strategy for Stripped Payloads Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0019
+- id: DET0020
+  name: Detect Shell Configuration Modification for Persistence via Event-Triggered Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0020
+- id: DET0021
+  name: Behavioral Detection for Service Stop across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0021
+- id: DET0022
+  name: Detect Forced SMB/WebDAV Authentication via lure files and outbound NTLM
+  url: https://attack.mitre.org/detectionstrategies/DET0022
+- id: DET0023
+  name: Obfuscated Binary Unpacking Detection via Behavioral Patterns
+  url: https://attack.mitre.org/detectionstrategies/DET0023
+- id: DET0024
+  name: Detect Kerberos Ccache File Theft or Abuse (T1558.005)
+  url: https://attack.mitre.org/detectionstrategies/DET0024
+- id: DET0025
+  name: Detecting Electron Application Abuse for Proxy Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0025
+- id: DET0026
+  name: Windows Detection Strategy for T1547.012 - Print Processor DLL Persistence
+  url: https://attack.mitre.org/detectionstrategies/DET0026
+- id: DET0027
+  name: Detection of Web Protocol-Based C2 Over HTTP, HTTPS, or WebSockets
+  url: https://attack.mitre.org/detectionstrategies/DET0027
+- id: DET0028
+  name: Detect Excessive or Unauthorized Bandwidth Usage for Botnet, Proxyjacking, or Scanning Purposes
+  url: https://attack.mitre.org/detectionstrategies/DET0028
+- id: DET0029
+  name: Detect Persistence via Outlook Custom Forms Triggered by Malicious Email
+  url: https://attack.mitre.org/detectionstrategies/DET0029
+- id: DET0030
+  name: Detect Conditional Access Policy Modification in Identity and Cloud Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0030
+- id: DET0031
+  name: Invalid Code Signature Execution Detection via Metadata and Behavioral Context
+  url: https://attack.mitre.org/detectionstrategies/DET0031
+- id: DET0032
+  name: Detection Strategy for Hidden Files and Directories
+  url: https://attack.mitre.org/detectionstrategies/DET0032
+- id: DET0033
+  name: Detection Strategy for Accessibility Feature Hijacking via Binary Replacement or Registry Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0033
+- id: DET0034
+  name: Detection of Adversarial Process Discovery Behavior
+  url: https://attack.mitre.org/detectionstrategies/DET0034
+- id: DET0035
+  name: Detect Bidirectional Web Service C2 Channels via Process & Network Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0035
+- id: DET0036
+  name: Suspicious Device Registration via Entra ID or MFA Platform
+  url: https://attack.mitre.org/detectionstrategies/DET0036
+- id: DET0037
+  name: Detect Suspicious Access to Browser Credential Stores
+  url: https://attack.mitre.org/detectionstrategies/DET0037
+- id: DET0038
+  name: Detection Strategy for Hijack Execution Flow using Executable Installer File Permissions Weakness
+  url: https://attack.mitre.org/detectionstrategies/DET0038
+- id: DET0039
+  name: Detection Strategy for Dynamic Resolution across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0039
+- id: DET0040
+  name: Detection of Persistence Artifact Removal Across Host Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0040
+- id: DET0041
+  name: Detection of Lifecycle Policy Modifications for Triggered Deletion in IaaS Cloud Storage
+  url: https://attack.mitre.org/detectionstrategies/DET0041
+- id: DET0042
+  name: Detection Strategy for T1218.012 Verclsid Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0042
+- id: DET0043
+  name: Detection Strategy for System Location Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0043
+- id: DET0044
+  name: Detecting Malicious Browser Extensions Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0044
+- id: DET0045
+  name: Detection Strategy for Process Argument Spoofing on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0045
+- id: DET0046
+  name: Detection Strategy for T1497 Virtualization/Sandbox Evasion
+  url: https://attack.mitre.org/detectionstrategies/DET0046
+- id: DET0047
+  name: Detect Local Email Collection via Outlook Data File Access and Command Line Tooling
+  url: https://attack.mitre.org/detectionstrategies/DET0047
+- id: DET0048
+  name: Detect Remote Email Collection via Abnormal Login and Programmatic Access
+  url: https://attack.mitre.org/detectionstrategies/DET0048
+- id: DET0049
+  name: Behavioral Detection of Network History and Configuration Tampering
+  url: https://attack.mitre.org/detectionstrategies/DET0049
+- id: DET0050
+  name: Detect Persistence via Malicious Office Add-ins
+  url: https://attack.mitre.org/detectionstrategies/DET0050
+- id: DET0051
+  name: Detection Strategy for File/Path Exclusions
+  url: https://attack.mitre.org/detectionstrategies/DET0051
+- id: DET0052
+  name: Behavioral Detection Strategy for Abuse of Sudo and Sudo Caching
+  url: https://attack.mitre.org/detectionstrategies/DET0052
+- id: DET0053
+  name: Detect Obfuscated C2 via Network Traffic Analysis
+  url: https://attack.mitre.org/detectionstrategies/DET0053
+- id: DET0054
+  name: Internal Spearphishing via Trusted Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0054
+- id: DET0055
+  name: Detection strategy for Group Policy Discovery on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0055
+- id: DET0056
+  name: Detection Strategy for Subvert Trust Controls via Install Root Certificate.
+  url: https://attack.mitre.org/detectionstrategies/DET0056
+- id: DET0057
+  name: Detect Suspicious Access to securityd Memory for Credential Extraction
+  url: https://attack.mitre.org/detectionstrategies/DET0057
+- id: DET0058
+  name: 'Detection Strategy for Web Service: Dead Drop Resolver'
+  url: https://attack.mitre.org/detectionstrategies/DET0058
+- id: DET0059
+  name: Detection Strategy for Data Manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0059
+- id: DET0060
+  name: Detect Ingress Tool Transfers via Behavioral Chain
+  url: https://attack.mitre.org/detectionstrategies/DET0060
+- id: DET0061
+  name: Detect Default File Association Hijack via Registry & Execution Correlation on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0061
+- id: DET0062
+  name: Detection Strategy for Disable or Modify Linux Audit System Log
+  url: https://attack.mitre.org/detectionstrategies/DET0062
+- id: DET0063
+  name: Cross-Platform Behavioral Detection of Python Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0063
+- id: DET0064
+  name: Detection Strategy for Hijack Execution Flow through Path Interception by Unquoted Path
+  url: https://attack.mitre.org/detectionstrategies/DET0064
+- id: DET0065
+  name: Detection Strategy for Container Administration Command Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0065
+- id: DET0066
+  name: User Execution – Malicious Link (click → suspicious egress → download/write → follow-on activity)
+  url: https://attack.mitre.org/detectionstrategies/DET0066
+- id: DET0067
+  name: Detection Strategy for Ignore Process Interrupts
+  url: https://attack.mitre.org/detectionstrategies/DET0067
+- id: DET0068
+  name: Detection Strategy for T1505.004 - Malicious IIS Components
+  url: https://attack.mitre.org/detectionstrategies/DET0068
+- id: DET0069
+  name: Detect unauthorized or suspicious Hardware Additions (USB/Thunderbolt/Network)
+  url: https://attack.mitre.org/detectionstrategies/DET0069
+- id: DET0070
+  name: Detection Strategy for Phishing across platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0070
+- id: DET0071
+  name: Detection of Remote Data Staging Prior to Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0071
+- id: DET0072
+  name: Detect Logon Script Modifications and Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0072
+- id: DET0073
+  name: 'Detection Strategy for System Services: Systemctl'
+  url: https://attack.mitre.org/detectionstrategies/DET0073
+- id: DET0074
+  name: Detect Use of Stolen Web Session Cookies Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0074
+- id: DET0075
+  name: Internal Proxy Behavior via Lateral Host-to-Host C2 Relay
+  url: https://attack.mitre.org/detectionstrategies/DET0075
+- id: DET0076
+  name: Behavioral Detection of Visual Basic Execution (VBS/VBA/VBScript)
+  url: https://attack.mitre.org/detectionstrategies/DET0076
+- id: DET0077
+  name: Detection of Exfiltration Over Alternate Network Interfaces
+  url: https://attack.mitre.org/detectionstrategies/DET0077
+- id: DET0078
+  name: Behavioral Detection of Malicious Cloud API Scripting
+  url: https://attack.mitre.org/detectionstrategies/DET0078
+- id: DET0079
+  name: Detection of Remote Service Session Hijacking
+  url: https://attack.mitre.org/detectionstrategies/DET0079
+- id: DET0080
+  name: Exploit Public-Facing Application – multi-signal correlation (request → error → post-exploit process/egress)
+  url: https://attack.mitre.org/detectionstrategies/DET0080
+- id: DET0081
+  name: Detection of Proxy Execution via Trusted Signed Binaries Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0081
+- id: DET0082
+  name: Internal Website and System Content Defacement via UI or Messaging Modifications
+  url: https://attack.mitre.org/detectionstrategies/DET0082
+- id: DET0083
+  name: Container CLI and API Abuse via Docker/Kubernetes (T1059.013)
+  url: https://attack.mitre.org/detectionstrategies/DET0083
+- id: DET0084
+  name: 'Detection Strategy for Modify Cloud Compute Infrastructure: Delete Cloud Instance'
+  url: https://attack.mitre.org/detectionstrategies/DET0084
+- id: DET0085
+  name: Credential Dumping from SAM via Registry Dump and Local File Access
+  url: https://attack.mitre.org/detectionstrategies/DET0085
+- id: DET0086
+  name: Detect WMI Event Subscription for Persistence via WmiPrvSE Process and MOF Compilation
+  url: https://attack.mitre.org/detectionstrategies/DET0086
+- id: DET0087
+  name: Encrypted or Encoded File Payload Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0087
+- id: DET0088
+  name: Backup Software Discovery via CLI, Registry, and Process Inspection (T1518.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0088
+- id: DET0089
+  name: Behavioral Detection of Keylogging Activity Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0089
+- id: DET0090
+  name: Cross-host C2 via Removable Media Relay
+  url: https://attack.mitre.org/detectionstrategies/DET0090
+- id: DET0091
+  name: Detection Strategy for Dynamic API Resolution via Hash-Based Function Lookups
+  url: https://attack.mitre.org/detectionstrategies/DET0091
+- id: DET0092
+  name: Detection of Malicious or Unauthorized Software Extensions
+  url: https://attack.mitre.org/detectionstrategies/DET0092
+- id: DET0093
+  name: Behavioral Detection of User Discovery via Local and Remote Enumeration
+  url: https://attack.mitre.org/detectionstrategies/DET0093
+- id: DET0094
+  name: Cross-Platform Behavioral Detection of Scheduled Task/Job Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0094
+- id: DET0095
+  name: Detect Persistence via Malicious Outlook Rules
+  url: https://attack.mitre.org/detectionstrategies/DET0095
+- id: DET0096
+  name: Account Manipulation Behavior Chain Detection
+  url: https://attack.mitre.org/detectionstrategies/DET0096
+- id: DET0097
+  name: Detection of Application Window Enumeration via API or Scripting
+  url: https://attack.mitre.org/detectionstrategies/DET0097
+- id: DET0098
+  name: Detect abuse of Windows BITS Jobs for download, execution and persistence
+  url: https://attack.mitre.org/detectionstrategies/DET0098
+- id: DET0099
+  name: 'Detection Strategy for T1542.001 Pre-OS Boot: System Firmware'
+  url: https://attack.mitre.org/detectionstrategies/DET0099
+- id: DET0100
+  name: Behavioral Detection of Asynchronous Procedure Call (APC) Injection via Remote Thread Queuing
+  url: https://attack.mitre.org/detectionstrategies/DET0100
+- id: DET0101
+  name: Detection Strategy for Lua Scripting Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0101
+- id: DET0102
+  name: Behavioral Detection of Input Capture Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0102
+- id: DET0103
+  name: Behavioral Detection of Network Share Connection Removal via CLI and SMB Disconnects
+  url: https://attack.mitre.org/detectionstrategies/DET0103
+- id: DET0104
+  name: Detect Modification of Authentication Processes Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0104
+- id: DET0105
+  name: Post-Credential Dump Password Cracking Detection via Suspicious File Access and Hash Analysis Tools
+  url: https://attack.mitre.org/detectionstrategies/DET0105
+- id: DET0106
+  name: Behavioral Detection of PE Injection via Remote Memory Mapping
+  url: https://attack.mitre.org/detectionstrategies/DET0106
+- id: DET0107
+  name: Detection Strategy for Spearphishing Links
+  url: https://attack.mitre.org/detectionstrategies/DET0107
+- id: DET0108
+  name: Detection Strategy for Data Encoding in C2 Channels
+  url: https://attack.mitre.org/detectionstrategies/DET0108
+- id: DET0109
+  name: Detection Strategy for Plist File Modification (T1647)
+  url: https://attack.mitre.org/detectionstrategies/DET0109
+- id: DET0110
+  name: Setuid/Setgid Privilege Abuse Detection (Linux/macOS)
+  url: https://attack.mitre.org/detectionstrategies/DET0110
+- id: DET0111
+  name: Detect Unsecured Credentials Shared in Chat Messages
+  url: https://attack.mitre.org/detectionstrategies/DET0111
+- id: DET0112
+  name: Boot or Logon Initialization Scripts Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0112
+- id: DET0113
+  name: Detect AS-REP Roasting Attempts (T1558.004)
+  url: https://attack.mitre.org/detectionstrategies/DET0113
+- id: DET0114
+  name: Behavioral Detection of Local Group Enumeration Across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0114
+- id: DET0115
+  name: Detection Strategy for Spearphishing via a Service across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0115
+- id: DET0116
+  name: Detection Strategy for Safe Mode Boot Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0116
+- id: DET0117
+  name: Detection of Masqueraded Tasks or Services with Suspicious Naming and Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0117
+- id: DET0118
+  name: Exploitation of Remote Services – multi-platform lateral movement detection
+  url: https://attack.mitre.org/detectionstrategies/DET0118
+- id: DET0119
+  name: Detection Strategy for Steganographic Abuse in File & Script Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0119
+- id: DET0120
+  name: Account Access Removal via Multi-Platform Audit Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0120
+- id: DET0121
+  name: Detection Strategy for T1547.015 – Login Items on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0121
+- id: DET0122
+  name: Detect Abuse of Windows Time Providers for Persistence
+  url: https://attack.mitre.org/detectionstrategies/DET0122
+- id: DET0123
+  name: Detection of Data Exfiltration via Removable Media
+  url: https://attack.mitre.org/detectionstrategies/DET0123
+- id: DET0124
+  name: 'Behavior-chain detection for T1132.001 Data Encoding: Standard Encoding (Base64/Hex/MIME) across Windows, Linux, macOS, ESXi'
+  url: https://attack.mitre.org/detectionstrategies/DET0124
+- id: DET0125
+  name: Detect persistence via reopened application plist modification (macOS)
+  url: https://attack.mitre.org/detectionstrategies/DET0125
+- id: DET0126
+  name: Detection Strategy for SSH Key Injection in Authorized Keys
+  url: https://attack.mitre.org/detectionstrategies/DET0126
+- id: DET0127
+  name: Behavioral Detection of Masquerading Across Platforms via Metadata and Execution Discrepancy
+  url: https://attack.mitre.org/detectionstrategies/DET0127
+- id: DET0128
+  name: Detection Strategy for Hidden Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0128
+- id: DET0129
+  name: Domain Account Enumeration Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0129
+- id: DET0130
+  name: Detect Unauthorized Access to Cloud Secrets Management Stores
+  url: https://attack.mitre.org/detectionstrategies/DET0130
+- id: DET0131
+  name: Behavioral Detection Strategy for Exfiltration Over Alternative Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0131
+- id: DET0132
+  name: Detection of Mutex-Based Execution Guardrails Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0132
+- id: DET0133
+  name: IDE Tunneling Detection via Process, File, and Network Behaviors
+  url: https://attack.mitre.org/detectionstrategies/DET0133
+- id: DET0134
+  name: Detect Suspicious Access to Windows Credential Manager
+  url: https://attack.mitre.org/detectionstrategies/DET0134
+- id: DET0135
+  name: Detection of Mail Protocol-Based C2 Activity (SMTP, IMAP, POP3)
+  url: https://attack.mitre.org/detectionstrategies/DET0135
+- id: DET0136
+  name: 'Behavior-chain detection for T1134.005 Access Token Manipulation: SID-History Injection (Windows)'
+  url: https://attack.mitre.org/detectionstrategies/DET0136
+- id: DET0137
+  name: Detection Strategy for Disk Wipe via Direct Disk Access and Destructive Commands
+  url: https://attack.mitre.org/detectionstrategies/DET0137
+- id: DET0138
+  name: Detection of Malicious Code Execution via InstallUtil.exe
+  url: https://attack.mitre.org/detectionstrategies/DET0138
+- id: DET0139
+  name: Detection of Credential Harvesting via API Hooking
+  url: https://attack.mitre.org/detectionstrategies/DET0139
+- id: DET0140
+  name: Behavioral Detection of Malicious File Deletion
+  url: https://attack.mitre.org/detectionstrategies/DET0140
+- id: DET0141
+  name: Detect Time-Based Evasion via Sleep, Timer Loops, and Delayed Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0141
+- id: DET0142
+  name: Behavioral Detection of CLI Abuse on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0142
+- id: DET0143
+  name: Detection Strategy for Encrypted Channel via Symmetric Cryptography across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0143
+- id: DET0144
+  name: Detect Forged Kerberos Golden Tickets (T1558.001)
+  url: https://attack.mitre.org/detectionstrategies/DET0144
+- id: DET0145
+  name: Detection of Disabled or Modified System Firewalls across OS Platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0145
+- id: DET0146
+  name: Detection of Data Destruction Across Platforms via Mass Overwrite and Deletion Patterns
+  url: https://attack.mitre.org/detectionstrategies/DET0146
+- id: DET0147
+  name: Detection Strategy for Cloud Service Hijacking via SaaS Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0147
+- id: DET0148
+  name: Detection Strategy for Forged SAML Tokens
+  url: https://attack.mitre.org/detectionstrategies/DET0148
+- id: DET0149
+  name: Detection of Exfiltration Over Unencrypted Non-C2 Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0149
+- id: DET0150
+  name: Detection Strategy for File Creation or Modification of Boot Files
+  url: https://attack.mitre.org/detectionstrategies/DET0150
+- id: DET0151
+  name: Behavior-chain, platform-aware detection strategy for T1124 System Time Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0151
+- id: DET0152
+  name: 'Detection Strategy for Hijack Execution Flow: Dylib Hijacking'
+  url: https://attack.mitre.org/detectionstrategies/DET0152
+- id: DET0153
+  name: Detection Strategy for Exfiltration Over Webhook
+  url: https://attack.mitre.org/detectionstrategies/DET0153
+- id: DET0154
+  name: Detect Screensaver-Based Persistence via Registry and Execution Chains
+  url: https://attack.mitre.org/detectionstrategies/DET0154
+- id: DET0155
+  name: Detection Strategy for Modify Cloud Resource Hierarchy
+  url: https://attack.mitre.org/detectionstrategies/DET0155
+- id: DET0156
+  name: 'Detection Strategy for Resource Hijacking: SMS Pumping via SaaS Application Logs'
+  url: https://attack.mitre.org/detectionstrategies/DET0156
+- id: DET0157
+  name: Detect Kerberoasting Attempts (T1558.003)
+  url: https://attack.mitre.org/detectionstrategies/DET0157
+- id: DET0158
+  name: Detection of Msiexec Abuse for Local, Network, and DLL Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0158
+- id: DET0159
+  name: Detect Remote Access via USB Hardware (TinyPilot, PiKVM)
+  url: https://attack.mitre.org/detectionstrategies/DET0159
+- id: DET0160
+  name: Detection Strategy for Multi-Factor Authentication Request Generation (T1621)
+  url: https://attack.mitre.org/detectionstrategies/DET0160
+- id: DET0161
+  name: Password Policy Discovery – cross-platform behavior-chain analytics
+  url: https://attack.mitre.org/detectionstrategies/DET0161
+- id: DET0162
+  name: Socket-filter trigger → on-host raw-socket activity → reverse connection (T1205.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0162
+- id: DET0163
+  name: Detection Strategy for Network Address Translation Traversal
+  url: https://attack.mitre.org/detectionstrategies/DET0163
+- id: DET0164
+  name: Detection Strategy for Overwritten Process Arguments Masquerading
+  url: https://attack.mitre.org/detectionstrategies/DET0164
+- id: DET0165
+  name: Behavioral Detection of Command History Clearing
+  url: https://attack.mitre.org/detectionstrategies/DET0165
+- id: DET0166
+  name: Detection Strategy for T1505.002 - Transport Agent Abuse (Windows/Linux)
+  url: https://attack.mitre.org/detectionstrategies/DET0166
+- id: DET0167
+  name: Firmware Modification via Flash Tool or Corrupted Firmware Upload
+  url: https://attack.mitre.org/detectionstrategies/DET0167
+- id: DET0168
+  name: Virtualization/Sandbox Evasion via System Checks across Windows, Linux, macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0168
+- id: DET0169
+  name: Detection Strategy for Cloud Infrastructure Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0169
+- id: DET0170
+  name: Detection Strategy for Modify System Image on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0170
+- id: DET0171
+  name: Detection Strategy for Forged Web Cookies
+  url: https://attack.mitre.org/detectionstrategies/DET0171
+- id: DET0172
+  name: Behavior-chain, platform-aware detection strategy for T1127 Trusted Developer Utilities Proxy Execution (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0172
+- id: DET0173
+  name: Detection Strategy for Endpoint DoS via Service Exhaustion Flood
+  url: https://attack.mitre.org/detectionstrategies/DET0173
+- id: DET0174
+  name: Detection Strategy for Exploitation for Credential Access
+  url: https://attack.mitre.org/detectionstrategies/DET0174
+- id: DET0175
+  name: 'Detection Strategy for T1542.004 Pre-OS Boot: ROMMONkit'
+  url: https://attack.mitre.org/detectionstrategies/DET0175
+- id: DET0176
+  name: Drive-by Compromise — Behavior-based, Multi-platform Detection Strategy (T1189)
+  url: https://attack.mitre.org/detectionstrategies/DET0176
+- id: DET0177
+  name: Detect Persistence via Outlook Home Page Exploitation
+  url: https://attack.mitre.org/detectionstrategies/DET0177
+- id: DET0178
+  name: Behavioral Detection of Unauthorized VNC Remote Control Sessions
+  url: https://attack.mitre.org/detectionstrategies/DET0178
+- id: DET0179
+  name: Behavioral Detection of Permission Groups Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0179
+- id: DET0180
+  name: Detection Strategy for T1547.009 – Shortcut Modification (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0180
+- id: DET0181
+  name: Detection Strategy for SQL Stored Procedures Abuse via T1505.001
+  url: https://attack.mitre.org/detectionstrategies/DET0181
+- id: DET0182
+  name: Behavior-chain detection for T1135 Network Share Discovery across Windows, Linux, and macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0182
+- id: DET0183
+  name: Detection Strategy for Lateral Tool Transfer across OS platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0183
+- id: DET0184
+  name: Behavioral Detection of Indicator Removal Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0184
+- id: DET0185
+  name: 'Behavioral Detection Strategy for Use Alternate Authentication Material: Application Access Token (T1550.001)'
+  url: https://attack.mitre.org/detectionstrategies/DET0185
+- id: DET0186
+  name: Automated File and API Collection Detection Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0186
+- id: DET0187
+  name: Detect Disabled Windows Event Log
+  url: https://attack.mitre.org/detectionstrategies/DET0187
+- id: DET0188
+  name: Local Storage Discovery via Drive Enumeration and Filesystem Probing
+  url: https://attack.mitre.org/detectionstrategies/DET0188
+- id: DET0189
+  name: Detection Strategy for Indicator Removal from Tools - Post-AV Evasion Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0189
+- id: DET0190
+  name: Detect MFA Modification or Disabling Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0190
+- id: DET0191
+  name: 'Behavior-chain detection strategy for T1127.002 Trusted Developer Utilities Proxy Execution: ClickOnce (Windows)'
+  url: https://attack.mitre.org/detectionstrategies/DET0191
+- id: DET0192
+  name: Detection Strategy for Email Hiding Rules
+  url: https://attack.mitre.org/detectionstrategies/DET0192
+- id: DET0193
+  name: Detection Strategy for Stored Data Manipulation across OS Platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0193
+- id: DET0194
+  name: Detection of Malicious Control Panel Item Execution via control.exe or Rundll32
+  url: https://attack.mitre.org/detectionstrategies/DET0194
+- id: DET0195
+  name: Behavioral Detection of System Network Configuration Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0195
+- id: DET0196
+  name: Domain Fronting Behavior via Mismatched TLS SNI and HTTP Host Headers
+  url: https://attack.mitre.org/detectionstrategies/DET0196
+- id: DET0197
+  name: Behavior-chain, platform-aware detection strategy for T1125 Video Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0197
+- id: DET0198
+  name: Detect Abuse of Container APIs for Credential Access
+  url: https://attack.mitre.org/detectionstrategies/DET0198
+- id: DET0199
+  name: Detection Strategy for Virtual Machine Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0199
+- id: DET0200
+  name: Indirect Command Execution – Windows utility abuse behavior chain
+  url: https://attack.mitre.org/detectionstrategies/DET0200
+- id: DET0201
+  name: Detection Strategy for Hijack Execution Flow for DLLs
+  url: https://attack.mitre.org/detectionstrategies/DET0201
+- id: DET0202
+  name: Behavioral Detection of Windows Command Shell Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0202
+- id: DET0203
+  name: Detection Strategy for Ptrace-Based Process Injection on Linux
+  url: https://attack.mitre.org/detectionstrategies/DET0203
+- id: DET0204
+  name: Detection Strategy for T1547.010 – Port Monitor DLL Persistence via spoolsv.exe (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0204
+- id: DET0205
+  name: Detect XSL Script Abuse via msxsl and wmic
+  url: https://attack.mitre.org/detectionstrategies/DET0205
+- id: DET0206
+  name: Detection of Malicious Kubernetes CronJob Scheduling
+  url: https://attack.mitre.org/detectionstrategies/DET0206
+- id: DET0207
+  name: Detect LSA Authentication Package Persistence via Registry and LSASS DLL Load
+  url: https://attack.mitre.org/detectionstrategies/DET0207
+- id: DET0208
+  name: Endpoint Resource Saturation and Crash Pattern Detection Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0208
+- id: DET0209
+  name: Detection of Registry Query for Environmental Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0209
+- id: DET0210
+  name: Abuse of Domain Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0210
+- id: DET0211
+  name: Detection of Direct VM Console Access via Cloud-Native Methods
+  url: https://attack.mitre.org/detectionstrategies/DET0211
+- id: DET0212
+  name: Detection Strategy for T1505.005 – Terminal Services DLL Modification (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0212
+- id: DET0213
+  name: Detection Strategy for Data Transfer Size Limits and Chunked Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0213
+- id: DET0214
+  name: Detection Strategy for Embedded Payloads
+  url: https://attack.mitre.org/detectionstrategies/DET0214
+- id: DET0215
+  name: Detection of Multi-Platform File Encryption for Impact
+  url: https://attack.mitre.org/detectionstrategies/DET0215
+- id: DET0216
+  name: Detection Strategy for LC_LOAD_DYLIB Modification in Mach-O Binaries on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0216
+- id: DET0217
+  name: Detection Strategy for Extra Window Memory (EWM) Injection on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0217
+- id: DET0218
+  name: Detection Strategy for Hijack Execution Flow across OS platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0218
+- id: DET0219
+  name: Detection Strategy for Escape to Host
+  url: https://attack.mitre.org/detectionstrategies/DET0219
+- id: DET0220
+  name: Detection of USB-Based Data Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0220
+- id: DET0221
+  name: Behavioral Detection Strategy for T1123 Audio Capture Across Windows, Linux, macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0221
+- id: DET0222
+  name: Detecting MMC (.msc) Proxy Execution and Malicious COM Activation
+  url: https://attack.mitre.org/detectionstrategies/DET0222
+- id: DET0223
+  name: Detection of Adversary Abuse of Software Deployment Tools
+  url: https://attack.mitre.org/detectionstrategies/DET0223
+- id: DET0224
+  name: Detect Abuse of Component Object Model (T1559.001)
+  url: https://attack.mitre.org/detectionstrategies/DET0224
+- id: DET0225
+  name: Detect unauthorized LSASS driver persistence via LSA plugin abuse (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0225
+- id: DET0226
+  name: Detection Strategy for Masquerading via File Type Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0226
+- id: DET0227
+  name: Detection Strategy for Non-Standard Ports
+  url: https://attack.mitre.org/detectionstrategies/DET0227
+- id: DET0228
+  name: Detect Multi-Stage Command and Control Channels
+  url: https://attack.mitre.org/detectionstrategies/DET0228
+- id: DET0229
+  name: Enumeration of Global Address Lists via Email Account Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0229
+- id: DET0230
+  name: Detect Suspicious or Malicious Code Signing Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0230
+- id: DET0231
+  name: Behavioral Detection of Systemd Timer Abuse for Scheduled Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0231
+- id: DET0232
+  name: Detection Strategy for ESXi Administration Command
+  url: https://attack.mitre.org/detectionstrategies/DET0232
+- id: DET0233
+  name: Detection Strategy for Network Device Configuration Dump via Config Repositories
+  url: https://attack.mitre.org/detectionstrategies/DET0233
+- id: DET0234
+  name: Credential Dumping via Sensitive Memory and Registry Access Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0234
+- id: DET0235
+  name: Detecting Steganographic Command and Control via File + Network Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0235
+- id: DET0236
+  name: Detection Strategy for Spearphishing Attachment across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0236
+- id: DET0237
+  name: 'Detection Strategy for Boot or Logon Initialization Scripts: RC Scripts'
+  url: https://attack.mitre.org/detectionstrategies/DET0237
+- id: DET0238
+  name: Defacement via File and Web Content Modification Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0238
+- id: DET0240
+  name: Detection Strategy for Steal or Forge Authentication Certificates
+  url: https://attack.mitre.org/detectionstrategies/DET0240
+- id: DET0241
+  name: Detect Forged Kerberos Silver Tickets (T1558.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0241
+- id: DET0242
+  name: Suspicious Database Access and Dump Activity Across Environments (T1213.006)
+  url: https://attack.mitre.org/detectionstrategies/DET0242
+- id: DET0243
+  name: 'Detection Strategy for Weaken Encryption: Reduce Key Space on Network Devices'
+  url: https://attack.mitre.org/detectionstrategies/DET0243
+- id: DET0244
+  name: Detection Strategy for Login Hook Persistence on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0244
+- id: DET0245
+  name: Detection Strategy for Spearphishing Voice across OS platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0245
+- id: DET0246
+  name: Detection Strategy for MFA Interception via Input Capture and Smart Card Proxying
+  url: https://attack.mitre.org/detectionstrategies/DET0246
+- id: DET0247
+  name: Detection of Adversary Use of Unused or Unsupported Cloud Regions (IaaS)
+  url: https://attack.mitre.org/detectionstrategies/DET0247
+- id: DET0248
+  name: User Execution – Malicious Image (containers & IaaS) – pull/run → start → anomalous behavior (T1204.003)
+  url: https://attack.mitre.org/detectionstrategies/DET0248
+- id: DET0249
+  name: Behavior-chain detection for T1610 Deploy Container across Docker & Kubernetes control/node planes
+  url: https://attack.mitre.org/detectionstrategies/DET0249
+- id: DET0250
+  name: Detect Credential Discovery via Windows Registry Enumeration
+  url: https://attack.mitre.org/detectionstrategies/DET0250
+- id: DET0251
+  name: Behavioral Detection of Cloud Group Enumeration via API and CLI Access
+  url: https://attack.mitre.org/detectionstrategies/DET0251
+- id: DET0252
+  name: User-Initiated Malicious Library Installation via Package Manager (T1204.005)
+  url: https://attack.mitre.org/detectionstrategies/DET0252
+- id: DET0253
+  name: Detection of Systemd Service Creation or Modification on Linux
+  url: https://attack.mitre.org/detectionstrategies/DET0253
+- id: DET0254
+  name: Detection Strategy of Transmitted Data Manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0254
+- id: DET0255
+  name: Detection Strategy for Log Enumeration
+  url: https://attack.mitre.org/detectionstrategies/DET0255
+- id: DET0256
+  name: Detection Strategy for SSH Session Hijacking
+  url: https://attack.mitre.org/detectionstrategies/DET0256
+- id: DET0257
+  name: Detect Mark-of-the-Web (MOTW) Bypass via Container and Disk Image Files
+  url: https://attack.mitre.org/detectionstrategies/DET0257
+- id: DET0258
+  name: Linux Python Startup Hook Persistence via .pth and Customize Files (T1546.018)
+  url: https://attack.mitre.org/detectionstrategies/DET0258
+- id: DET0259
+  name: Remote Desktop Software Execution and Beaconing Detection
+  url: https://attack.mitre.org/detectionstrategies/DET0259
+- id: DET0260
+  name: Detection Strategy for Forged Web Credentials
+  url: https://attack.mitre.org/detectionstrategies/DET0260
+- id: DET0261
+  name: Detection of Local Data Staging Prior to Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0261
+- id: DET0262
+  name: Detection Strategy for Dynamic Resolution through DNS Calculation
+  url: https://attack.mitre.org/detectionstrategies/DET0262
+- id: DET0263
+  name: Detecting Bulk or Anomalous Access to Private Code Repositories via SaaS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0263
+- id: DET0264
+  name: Cross-Platform Detection of JavaScript Execution Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0264
+- id: DET0265
+  name: 'Detection Strategy for System Services: Launchctl'
+  url: https://attack.mitre.org/detectionstrategies/DET0265
+- id: DET0266
+  name: Behavioral Detection of Mailbox Data and Log Deletion for Anti-Forensics
+  url: https://attack.mitre.org/detectionstrategies/DET0266
+- id: DET0267
+  name: Resource Hijacking Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0267
+- id: DET0268
+  name: Detect Archiving via Library (T1560.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0268
+- id: DET0269
+  name: Behavioral Detection Strategy for Remote Service Logins and Post-Access Activity
+  url: https://attack.mitre.org/detectionstrategies/DET0269
+- id: DET0270
+  name: Detection of Domain or Tenant Policy Modifications via AD and Identity Provider
+  url: https://attack.mitre.org/detectionstrategies/DET0270
+- id: DET0271
+  name: Detect Domain Controller Authentication Process Modification (Skeleton Key)
+  url: https://attack.mitre.org/detectionstrategies/DET0271
+- id: DET0272
+  name: Detect Modification of Network Device Authentication via Patched System Images
+  url: https://attack.mitre.org/detectionstrategies/DET0272
+- id: DET0273
+  name: Detection Strategy for Encrypted Channel across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0273
+- id: DET0274
+  name: Boot or Logon Autostart Execution Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0274
+- id: DET0275
+  name: Detect Adversary Deobfuscation or Decoding of Files and Payloads
+  url: https://attack.mitre.org/detectionstrategies/DET0275
+- id: DET0276
+  name: Detection Strategy for Rogue Domain Controller (DCShadow) Registration and Replication Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0276
+- id: DET0277
+  name: Detection Strategy for Role Addition to Cloud Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0277
+- id: DET0278
+  name: Detection Strategy for T1542 Pre-OS Boot
+  url: https://attack.mitre.org/detectionstrategies/DET0278
+- id: DET0279
+  name: Detection Strategy for System Services across OS platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0279
+- id: DET0280
+  name: Behavior-Based Registry Modification Detection on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0280
+- id: DET0281
+  name: Detection Strategy for Compressed Payload Creation and Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0281
+- id: DET0282
+  name: 'Detection Strategy for System Binary Proxy Execution: Regsvr32'
+  url: https://attack.mitre.org/detectionstrategies/DET0282
+- id: DET0283
+  name: Behavior-chain detection for T1134 Access Token Manipulation on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0283
+- id: DET0284
+  name: Detection Strategy for Exfiltration to Text Storage Sites
+  url: https://attack.mitre.org/detectionstrategies/DET0284
+- id: DET0285
+  name: Multi-Event Behavioral Detection for DCOM-Based Remote Code Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0285
+- id: DET0286
+  name: Detection Strategy for Impersonation
+  url: https://attack.mitre.org/detectionstrategies/DET0286
+- id: DET0287
+  name: Exploitation for Client Execution – cross-platform behavior chain (browser/Office/3rd-party apps)
+  url: https://attack.mitre.org/detectionstrategies/DET0287
+- id: DET0288
+  name: Detect Gatekeeper Bypass via Quarantine Flag and Trust Control Manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0288
+- id: DET0289
+  name: Detection Strategy for Disable or Modify Cloud Log
+  url: https://attack.mitre.org/detectionstrategies/DET0289
+- id: DET0290
+  name: Cross-Platform Detection of Cron Job Abuse for Persistence and Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0290
+- id: DET0291
+  name: Detection of Cloud Service Dashboard Usage via GUI-Based Cloud Access
+  url: https://attack.mitre.org/detectionstrategies/DET0291
+- id: DET0292
+  name: Masquerading via Space After Filename - Behavioral Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0292
+- id: DET0293
+  name: Detect Hybrid Identity Authentication Process Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0293
+- id: DET0294
+  name: User Execution – Malicious File via download/open → spawn chain (T1204.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0294
+- id: DET0295
+  name: Behavioral Detection of Thread Execution Hijacking via Thread Suspension and Context Switching
+  url: https://attack.mitre.org/detectionstrategies/DET0295
+- id: DET0296
+  name: Detect Adversary-in-the-Middle via Network and Configuration Anomalies
+  url: https://attack.mitre.org/detectionstrategies/DET0296
+- id: DET0297
+  name: Detection Strategy for Disk Structure Wipe via Boot/Partition Overwrite
+  url: https://attack.mitre.org/detectionstrategies/DET0297
+- id: DET0298
+  name: Detect Archiving via Utility (T1560.001)
+  url: https://attack.mitre.org/detectionstrategies/DET0298
+- id: DET0299
+  name: Multi-Platform File and Directory Permissions Modification Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0299
+- id: DET0300
+  name: Detection Strategy for Reflective Code Loading
+  url: https://attack.mitre.org/detectionstrategies/DET0300
+- id: DET0301
+  name: Removable Media Execution Chain Detection via File and Process Activity
+  url: https://attack.mitre.org/detectionstrategies/DET0301
+- id: DET0302
+  name: Port-knock → rule/daemon change → first successful connect (T1205.001)
+  url: https://attack.mitre.org/detectionstrategies/DET0302
+- id: DET0303
+  name: Local Account Enumeration Across Host Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0303
+- id: DET0304
+  name: Detection Strategy for Endpoint DoS via Application or System Exploitation
+  url: https://attack.mitre.org/detectionstrategies/DET0304
+- id: DET0305
+  name: Detection of Group Policy Modifications via AD Object Changes and File Activity
+  url: https://attack.mitre.org/detectionstrategies/DET0305
+- id: DET0306
+  name: Detection of Unauthorized Network Firewall Rule Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0306
+- id: DET0307
+  name: Detect Access to Unsecured Credential Files Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0307
+- id: DET0308
+  name: Detection Strategy for Modify Cloud Compute Infrastructure
+  url: https://attack.mitre.org/detectionstrategies/DET0308
+- id: DET0309
+  name: Compromised software/update chain (installer/write → first-run/child → egress/signature anomaly)
+  url: https://attack.mitre.org/detectionstrategies/DET0309
+- id: DET0310
+  name: Suspicious Addition to Local or Domain Groups
+  url: https://attack.mitre.org/detectionstrategies/DET0310
+- id: DET0311
+  name: Detection for Spoofing Tool UI across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0311
+- id: DET0312
+  name: Detect Active Setup Persistence via StubPath Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0312
+- id: DET0313
+  name: Detection Strategy for HTML Smuggling via JavaScript Blob + Dynamic File Drop
+  url: https://attack.mitre.org/detectionstrategies/DET0313
+- id: DET0314
+  name: Detection Strategy for Network Sniffing Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0314
+- id: DET0315
+  name: Detect Persistence via Office Test Registry DLL Injection
+  url: https://attack.mitre.org/detectionstrategies/DET0315
+- id: DET0316
+  name: Detection Strategy for Disk Content Wipe via Direct Access and Overwrite
+  url: https://attack.mitre.org/detectionstrategies/DET0316
+- id: DET0318
+  name: Detection Strategy for Exfiltration to Code Repository
+  url: https://attack.mitre.org/detectionstrategies/DET0318
+- id: DET0319
+  name: Detection Strategy for T1136.003 - Cloud Account Creation across IaaS, IdP, SaaS, Office
+  url: https://attack.mitre.org/detectionstrategies/DET0319
+- id: DET0320
+  name: Detection of System Network Connections Discovery Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0320
+- id: DET0321
+  name: Detection Strategy for Hidden Virtual Instance Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0321
+- id: DET0322
+  name: Detection Strategy for Junk Code Obfuscation with Suspicious Execution Patterns
+  url: https://attack.mitre.org/detectionstrategies/DET0322
+- id: DET0323
+  name: 'Detection Strategy for T1542.002 Pre-OS Boot: Component Firmware'
+  url: https://attack.mitre.org/detectionstrategies/DET0323
+- id: DET0324
+  name: Detection Strategy for Polymorphic Code Mutation and Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0324
+- id: DET0325
+  name: External Proxy Behavior via Outbound Relay to Intermediate Infrastructure
+  url: https://attack.mitre.org/detectionstrategies/DET0325
+- id: DET0326
+  name: 'Behavior-chain detection for T1132.002 Data Encoding: Non-Standard Encoding across Windows, Linux, macOS, ESXi'
+  url: https://attack.mitre.org/detectionstrategies/DET0326
+- id: DET0327
+  name: Multi-event Detection Strategy for RDP-Based Remote Logins and Post-Access Activity
+  url: https://attack.mitre.org/detectionstrategies/DET0327
+- id: DET0328
+  name: Detection of Malicious Profile Installation via CMSTP.exe
+  url: https://attack.mitre.org/detectionstrategies/DET0328
+- id: DET0329
+  name: Behavioral Detection for T1490 - Inhibit System Recovery
+  url: https://attack.mitre.org/detectionstrategies/DET0329
+- id: DET0330
+  name: Detection Strategy for T1546.016 - Event Triggered Execution via Installer Packages
+  url: https://attack.mitre.org/detectionstrategies/DET0330
+- id: DET0331
+  name: Detection Strategy for ListPlanting Injection on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0331
+- id: DET0332
+  name: Detection Strategy for AutoHotKey & AutoIT Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0332
+- id: DET0333
+  name: Cross-Platform Detection of Scheduled Task/Job Abuse via `at` Utility
+  url: https://attack.mitre.org/detectionstrategies/DET0333
+- id: DET0334
+  name: Detection Strategy for T1525 – Implant Internal Image
+  url: https://attack.mitre.org/detectionstrategies/DET0334
+- id: DET0335
+  name: Detect Abuse of XPC Services (T1559.003)
+  url: https://attack.mitre.org/detectionstrategies/DET0335
+- id: DET0336
+  name: Detect Compromise of Host Software Binaries
+  url: https://attack.mitre.org/detectionstrategies/DET0336
+- id: DET0337
+  name: 'Detection Strategy for Modify Cloud Compute Infrastructure: Revert Cloud Instance'
+  url: https://attack.mitre.org/detectionstrategies/DET0337
+- id: DET0338
+  name: Behavioral Detection Strategy for Use Alternate Authentication Material (T1550)
+  url: https://attack.mitre.org/detectionstrategies/DET0338
+- id: DET0339
+  name: Detection Strategy for Weaken Encryption on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0339
+- id: DET0340
+  name: User Execution – Malicious Copy & Paste (browser/email → shell with obfuscated one-liner) – T1204.004
+  url: https://attack.mitre.org/detectionstrategies/DET0340
+- id: DET0341
+  name: Clipboard Data Access with Anomalous Context
+  url: https://attack.mitre.org/detectionstrategies/DET0341
+- id: DET0342
+  name: Detection of Suspicious Compiled HTML File Execution via hh.exe
+  url: https://attack.mitre.org/detectionstrategies/DET0342
+- id: DET0343
+  name: Direct Network Flood Detection across IaaS, Linux, Windows, and macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0343
+- id: DET0344
+  name: Detection Strategy for Fileless Storage via Registry, WMI, and Shared Memory
+  url: https://attack.mitre.org/detectionstrategies/DET0344
+- id: DET0345
+  name: Detection Strategy for Abuse Elevation Control Mechanism (T1548)
+  url: https://attack.mitre.org/detectionstrategies/DET0345
+- id: DET0346
+  name: Detect Screen Capture via Commands and API Calls
+  url: https://attack.mitre.org/detectionstrategies/DET0346
+- id: DET0347
+  name: Detection Strategy for Masquerading via Legitimate Resource Name or Location
+  url: https://attack.mitre.org/detectionstrategies/DET0347
+- id: DET0348
+  name: Detection Strategy for Exfiltration Over C2 Channel
+  url: https://attack.mitre.org/detectionstrategies/DET0348
+- id: DET0349
+  name: Detection Strategy for Content Injection
+  url: https://attack.mitre.org/detectionstrategies/DET0349
+- id: DET0350
+  name: Detecting Downgrade Attacks
+  url: https://attack.mitre.org/detectionstrategies/DET0350
+- id: DET0351
+  name: Unix-like File Permission Manipulation Behavioral Chain Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0351
+- id: DET0352
+  name: Detection Strategy for T1550.003 - Pass the Ticket (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0352
+- id: DET0353
+  name: Detection Strategy for Hidden User Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0353
+- id: DET0354
+  name: Behavior-chain detection for T1133 External Remote Services across Windows, Linux, macOS, Containers
+  url: https://attack.mitre.org/detectionstrategies/DET0354
+- id: DET0355
+  name: Detection Strategy for Email Bombing
+  url: https://attack.mitre.org/detectionstrategies/DET0355
+- id: DET0356
+  name: Endpoint DoS via OS Exhaustion Flood Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0356
+- id: DET0357
+  name: Behavioral Detection of Internet Connection Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0357
+- id: DET0358
+  name: Programmatic and Excessive Access to Confluence Documentation
+  url: https://attack.mitre.org/detectionstrategies/DET0358
+- id: DET0359
+  name: Multi-hop Proxy Behavior via Relay Node Chaining, Onion Routing, and Network Tunneling
+  url: https://attack.mitre.org/detectionstrategies/DET0359
+- id: DET0360
+  name: Behavioral Detection of Domain Group Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0360
+- id: DET0361
+  name: Detecting .NET COM Registration Abuse via Regsvcs/Regasm
+  url: https://attack.mitre.org/detectionstrategies/DET0361
+- id: DET0362
+  name: Detection Strategy for AppCert DLLs Persistence via Registry Injection
+  url: https://attack.mitre.org/detectionstrategies/DET0362
+- id: DET0363
+  name: Detection of Credential Dumping from LSASS Memory via Access and Dump Sequence
+  url: https://attack.mitre.org/detectionstrategies/DET0363
+- id: DET0364
+  name: Behavioral Detection Strategy for WMI Execution Abuse on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0364
+- id: DET0365
+  name: Detect Registry and Startup Folder Persistence (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0365
+- id: DET0366
+  name: Detection Strategy for Double File Extension Masquerading
+  url: https://attack.mitre.org/detectionstrategies/DET0366
+- id: DET0367
+  name: Detect Network Logon Script Abuse via Multi-Event Correlation on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0367
+- id: DET0368
+  name: Hardware Supply Chain Compromise Detection via Host Status & Boot Integrity Checks
+  url: https://attack.mitre.org/detectionstrategies/DET0368
+- id: DET0369
+  name: Detection Strategy for Event Triggered Execution via Trap (T1546.005)
+  url: https://attack.mitre.org/detectionstrategies/DET0369
+- id: DET0370
+  name: Recursive Enumeration of Files and Directories Across Privilege Contexts
+  url: https://attack.mitre.org/detectionstrategies/DET0370
+- id: DET0371
+  name: Detection Strategy for Debugger Evasion (T1622)
+  url: https://attack.mitre.org/detectionstrategies/DET0371
+- id: DET0372
+  name: Multi-Platform Detection Strategy for T1678 - Delay Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0372
+- id: DET0373
+  name: Detection Strategy for Addition of Email Delegate Permissions
+  url: https://attack.mitre.org/detectionstrategies/DET0373
+- id: DET0374
+  name: Detection Strategy for Serverless Execution (T1648)
+  url: https://attack.mitre.org/detectionstrategies/DET0374
+- id: DET0375
+  name: Detection Strategy for T1546.017 - Udev Rules (Linux)
+  url: https://attack.mitre.org/detectionstrategies/DET0375
+- id: DET0376
+  name: Behavioral Detection Strategy for Network Service Discovery Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0376
+- id: DET0377
+  name: Detection of Kernel/User-Level Rootkit Behavior Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0377
+- id: DET0378
+  name: Behavioral Detection of Obfuscated Files or Information
+  url: https://attack.mitre.org/detectionstrategies/DET0378
+- id: DET0379
+  name: Detect Evil Twin Wi-Fi Access Points on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0379
+- id: DET0380
+  name: Detection of Local Data Collection Prior to Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0380
+- id: DET0381
+  name: Detect Access and Decryption of Group Policy Preference (GPP) Credentials in SYSVOL
+  url: https://attack.mitre.org/detectionstrategies/DET0381
+- id: DET0382
+  name: Detection Strategy for Process Hollowing on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0382
+- id: DET0383
+  name: Detection Strategy for Masquerading via Account Name Similarity
+  url: https://attack.mitre.org/detectionstrategies/DET0383
+- id: DET0384
+  name: Behavioral Detection of Unix Shell Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0384
+- id: DET0385
+  name: Detect Access and Parsing of .bash_history Files for Credential Harvesting
+  url: https://attack.mitre.org/detectionstrategies/DET0385
+- id: DET0386
+  name: Cloud Account Enumeration via API, CLI, and Scripting Interfaces
+  url: https://attack.mitre.org/detectionstrategies/DET0386
+- id: DET0387
+  name: Detect ARP Cache Poisoning Across Linux, Windows, and macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0387
+- id: DET0388
+  name: Detection Strategy for T1548.002 – Bypass User Account Control (UAC)
+  url: https://attack.mitre.org/detectionstrategies/DET0388
+- id: DET0389
+  name: Behavioral Detection of DLL Injection via Windows API
+  url: https://attack.mitre.org/detectionstrategies/DET0389
+- id: DET0390
+  name: Linux Detection Strategy for T1547.013 - XDG Autostart Entries
+  url: https://attack.mitre.org/detectionstrategies/DET0390
+- id: DET0391
+  name: Detection Strategy for Runtime Data Manipulation.
+  url: https://attack.mitre.org/detectionstrategies/DET0391
+- id: DET0392
+  name: Multi-Platform Software Discovery Behavior Chain
+  url: https://attack.mitre.org/detectionstrategies/DET0392
+- id: DET0393
+  name: Detection Strategy for Temporary Elevated Cloud Access Abuse (T1548.005)
+  url: https://attack.mitre.org/detectionstrategies/DET0393
+- id: DET0394
+  name: Web Shell Detection via Server Behavior and File Execution Chains
+  url: https://attack.mitre.org/detectionstrategies/DET0394
+- id: DET0395
+  name: macOS AuthorizationExecuteWithPrivileges Elevation Prompt Detection
+  url: https://attack.mitre.org/detectionstrategies/DET0395
+- id: DET0396
+  name: Detect Access to macOS Keychain for Credential Theft
+  url: https://attack.mitre.org/detectionstrategies/DET0396
+- id: DET0397
+  name: Automated Exfiltration Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0397
+- id: DET0398
+  name: Detect Office Startup-Based Persistence via Macros, Forms, and Registry Hooks
+  url: https://attack.mitre.org/detectionstrategies/DET0398
+- id: DET0399
+  name: Detection Strategy for Scheduled Transfer and Recurrent Exfiltration Patterns
+  url: https://attack.mitre.org/detectionstrategies/DET0399
+- id: DET0400
+  name: Behavioral Detection of DNS Tunneling and Application Layer Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0400
+- id: DET0401
+  name: Detection Strategy for Launch Daemon Creation or Modification (macOS)
+  url: https://attack.mitre.org/detectionstrategies/DET0401
+- id: DET0402
+  name: Detection Strategy for Cloud Service Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0402
+- id: DET0403
+  name: Detection Strategy for Traffic Duplication via Mirroring in IaaS and Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0403
+- id: DET0404
+  name: Detect Winlogon Helper DLL Abuse via Registry and Process Artifacts on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0404
+- id: DET0405
+  name: Detection Strategy for LNK Icon Smuggling
+  url: https://attack.mitre.org/detectionstrategies/DET0405
+- id: DET0406
+  name: Detection Strategy for Extended Attributes Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0406
+- id: DET0407
+  name: Detection of Local Account Abuse for Initial Access and Persistence
+  url: https://attack.mitre.org/detectionstrategies/DET0407
+- id: DET0408
+  name: Detection Strategy for Reflection Amplification DoS (T1498.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0408
+- id: DET0409
+  name: Detection Strategy for T1550.002 - Pass the Hash (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0409
+- id: DET0410
+  name: Detection Strategy for Data from Network Shared Drive
+  url: https://attack.mitre.org/detectionstrategies/DET0410
+- id: DET0411
+  name: Detection Strategy for Hide Infrastructure
+  url: https://attack.mitre.org/detectionstrategies/DET0411
+- id: DET0412
+  name: Detect Access or Search for Unsecured Credentials Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0412
+- id: DET0413
+  name: Abuse of Information Repositories for Data Collection
+  url: https://attack.mitre.org/detectionstrategies/DET0413
+- id: DET0414
+  name: Detection of AppleScript-Based Execution on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0414
+- id: DET0415
+  name: Application Exhaustion Flood Detection Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0415
+- id: DET0416
+  name: Detection of File Transfer Protocol-Based C2 (FTP, FTPS, SMB, TFTP)
+  url: https://attack.mitre.org/detectionstrategies/DET0416
+- id: DET0417
+  name: Detection Strategy for Power Settings Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0417
+- id: DET0418
+  name: Windows DACL Manipulation Behavioral Chain Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0418
+- id: DET0419
+  name: Detection Strategy for Dynamic Resolution using Domain Generation Algorithms.
+  url: https://attack.mitre.org/detectionstrategies/DET0419
+- id: DET0420
+  name: Detect User Activity Based Sandbox Evasion via Input & Artifact Probing
+  url: https://attack.mitre.org/detectionstrategies/DET0420
+- id: DET0421
+  name: Detection Strategy for System Services Service Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0421
+- id: DET0422
+  name: Detection Strategy for IFEO Injection on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0422
+- id: DET0423
+  name: 'Detection Strategy for Modify Cloud Compute Infrastructure: Create Snapshot'
+  url: https://attack.mitre.org/detectionstrategies/DET0423
+- id: DET0424
+  name: Detection Strategy for Disable or Modify Cloud Firewall
+  url: https://attack.mitre.org/detectionstrategies/DET0424
+- id: DET0425
+  name: Suspicious Use of Web Services for C2
+  url: https://attack.mitre.org/detectionstrategies/DET0425
+- id: DET0426
+  name: Detection of Direct Volume Access for File System Evasion
+  url: https://attack.mitre.org/detectionstrategies/DET0426
+- id: DET0427
+  name: Detection Strategy for Hijack Execution Flow through Service Registry Premission Weakness.
+  url: https://attack.mitre.org/detectionstrategies/DET0427
+- id: DET0428
+  name: Detection Strategy for Bind Mounts on Linux
+  url: https://attack.mitre.org/detectionstrategies/DET0428
+- id: DET0429
+  name: Detect Modification of macOS Startup Items
+  url: https://attack.mitre.org/detectionstrategies/DET0429
+- id: DET0430
+  name: Detect Credentials Access from Password Stores
+  url: https://attack.mitre.org/detectionstrategies/DET0430
+- id: DET0431
+  name: Detection Strategy for Email Spoofing
+  url: https://attack.mitre.org/detectionstrategies/DET0431
+- id: DET0432
+  name: Detection Strategy for NTFS File Attribute Abuse (ADS/EAs)
+  url: https://attack.mitre.org/detectionstrategies/DET0432
+- id: DET0433
+  name: Detecting Code Injection via mavinject.exe (App-V Injector)
+  url: https://attack.mitre.org/detectionstrategies/DET0433
+- id: DET0434
+  name: Detection of Launch Agent Creation or Modification on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0434
+- id: DET0435
+  name: 'Detection Strategy for Hijack Execution Flow: Dynamic Linker Hijacking'
+  url: https://attack.mitre.org/detectionstrategies/DET0435
+- id: DET0436
+  name: Detection Strategy for Hijack Execution Flow through Services File Permissions Weakness.
+  url: https://attack.mitre.org/detectionstrategies/DET0436
+- id: DET0437
+  name: Detection of LSA Secrets Dumping via Registry and Memory Extraction
+  url: https://attack.mitre.org/detectionstrategies/DET0437
+- id: DET0438
+  name: Detect Archiving via Custom Method (T1560.003)
+  url: https://attack.mitre.org/detectionstrategies/DET0438
+- id: DET0439
+  name: Detection of Malware Relocation via Suspicious File Movement
+  url: https://attack.mitre.org/detectionstrategies/DET0439
+- id: DET0440
+  name: Detecting PowerShell Execution via SyncAppvPublishingServer.vbs Proxy Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0440
+- id: DET0441
+  name: Detection of Suspicious Scheduled Task Creation and Execution on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0441
+- id: DET0442
+  name: Detection Strategy for Subvert Trust Controls using SIP and Trust Provider Hijacking.
+  url: https://attack.mitre.org/detectionstrategies/DET0442
+- id: DET0443
+  name: Detection Strategy for Masquerading via Breaking Process Trees
+  url: https://attack.mitre.org/detectionstrategies/DET0443
+- id: DET0444
+  name: Detection of Command and Control Over Application Layer Protocols
+  url: https://attack.mitre.org/detectionstrategies/DET0444
+- id: DET0445
+  name: Detection of Proxy Infrastructure Setup and Traffic Bridging
+  url: https://attack.mitre.org/detectionstrategies/DET0445
+- id: DET0446
+  name: Credential Access via /etc/passwd and /etc/shadow Parsing
+  url: https://attack.mitre.org/detectionstrategies/DET0446
+- id: DET0447
+  name: T1136.001 Detection Strategy - Local Account Creation Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0447
+- id: DET0448
+  name: Detection Strategy for VDSO Hijacking on Linux
+  url: https://attack.mitre.org/detectionstrategies/DET0448
+- id: DET0449
+  name: 'Detection Strategy for Modify Cloud Compute Infrastructure: Create Cloud Instance'
+  url: https://attack.mitre.org/detectionstrategies/DET0449
+- id: DET0450
+  name: Detection Strategy for Kernel Modules and Extensions Autostart Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0450
+- id: DET0451
+  name: Detection Strategy for PowerShell Profile Persistence via profile.ps1 Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0451
+- id: DET0452
+  name: Detect Subversion of Trust Controls via Certificate, Registry, and Attribute Manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0452
+- id: DET0453
+  name: Detection Strategy for SNMP (MIB Dump) on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0453
+- id: DET0454
+  name: Detect Malicious Modification of Pluggable Authentication Modules (PAM)
+  url: https://attack.mitre.org/detectionstrategies/DET0454
+- id: DET0455
+  name: Abuse of PowerShell for Arbitrary Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0455
+- id: DET0456
+  name: Behavior-chain detection for T1134.002 Create Process with Token (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0456
+- id: DET0457
+  name: Detection of Non-Application Layer Protocols for C2
+  url: https://attack.mitre.org/detectionstrategies/DET0457
+- id: DET0458
+  name: Detection of Trust Relationship Modifications in Domain or Tenant Policies
+  url: https://attack.mitre.org/detectionstrategies/DET0458
+- id: DET0459
+  name: Detection Strategy for Build Image on Host
+  url: https://attack.mitre.org/detectionstrategies/DET0459
+- id: DET0460
+  name: Credential Stuffing Detection via Reused Breached Credentials Across Services
+  url: https://attack.mitre.org/detectionstrategies/DET0460
+- id: DET0461
+  name: Detection Strategy for Hidden File System Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0461
+- id: DET0462
+  name: Detect LLMNR/NBT-NS Poisoning and SMB Relay on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0462
+- id: DET0463
+  name: Brute Force Authentication Failures with Multi-Platform Log Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0463
+- id: DET0464
+  name: Behavioral Detection of Wi-Fi Discovery Activity
+  url: https://attack.mitre.org/detectionstrategies/DET0464
+- id: DET0465
+  name: Detection of Default Account Abuse Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0465
+- id: DET0466
+  name: Detection of Script-Based Proxy Execution via Signed Microsoft Utilities
+  url: https://attack.mitre.org/detectionstrategies/DET0466
+- id: DET0467
+  name: Detection Strategy for TLS Callback Injection via PE Memory Modification and Hollowing
+  url: https://attack.mitre.org/detectionstrategies/DET0467
+- id: DET0468
+  name: Detect DHCP Spoofing Across Linux, Windows, and macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0468
+- id: DET0469
+  name: Detection Strategy for Patch System Image on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0469
+- id: DET0470
+  name: Detecting Protocol or Service Impersonation via Anomalous TLS, HTTP Header, and Port Mismatch Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0470
+- id: DET0471
+  name: Detection of Tainted Content Written to Shared Storage
+  url: https://attack.mitre.org/detectionstrategies/DET0471
+- id: DET0472
+  name: Detect Malicious Password Filter DLL Registration
+  url: https://attack.mitre.org/detectionstrategies/DET0472
+- id: DET0473
+  name: Detect persistent or elevated container services via container runtime or cluster manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0473
+- id: DET0474
+  name: Environmental Keying Discovery-to-Decryption Behavioral Chain Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0474
+- id: DET0475
+  name: Detection Strategy for T1218.011 Rundll32 Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0475
+- id: DET0476
+  name: Email Collection via Local Email Access and Auto-Forwarding Behavior
+  url: https://attack.mitre.org/detectionstrategies/DET0476
+- id: DET0477
+  name: Behavioral Detection of WinRM-Based Remote Access
+  url: https://attack.mitre.org/detectionstrategies/DET0477
+- id: DET0478
+  name: User Execution – multi-surface behavior chain (documents/links → helper/unpacker → LOLBIN/child → egress)
+  url: https://attack.mitre.org/detectionstrategies/DET0478
+- id: DET0479
+  name: Detection Strategy for Hijack Execution Flow using the Windows COR_PROFILER.
+  url: https://attack.mitre.org/detectionstrategies/DET0479
+- id: DET0480
+  name: Detection of Credential Harvesting via Web Portal Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0480
+- id: DET0481
+  name: Windows COM Hijacking Detection via Registry and DLL Load Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0481
+- id: DET0482
+  name: 'Behavior-chain detection for T1134.001 Access Token Manipulation: Token Impersonation/Theft on Windows'
+  url: https://attack.mitre.org/detectionstrategies/DET0482
+- id: DET0483
+  name: Detection of System Service Discovery Commands Across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0483
+- id: DET0484
+  name: Multi-Platform Cloud Storage Exfiltration Behavior Chain
+  url: https://attack.mitre.org/detectionstrategies/DET0484
+- id: DET0485
+  name: Detection Strategy for Dynamic Resolution using Fast Flux DNS
+  url: https://attack.mitre.org/detectionstrategies/DET0485
+- id: DET0486
+  name: Detecting Odbcconf Proxy Execution of Malicious DLLs
+  url: https://attack.mitre.org/detectionstrategies/DET0486
+- id: DET0487
+  name: Distributed Password Spraying via Authentication Failures Across Multiple Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0487
+- id: DET0488
+  name: Detect abuse of Trusted Relationships (third-party and delegated admin access)
+  url: https://attack.mitre.org/detectionstrategies/DET0488
+- id: DET0489
+  name: 'Behavior-chain detection for T1134.004 Access Token Manipulation: Parent PID Spoofing (Windows)'
+  url: https://attack.mitre.org/detectionstrategies/DET0489
+- id: DET0490
+  name: Detection Strategy for Container and Resource Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0490
+- id: DET0491
+  name: Peripheral Device Enumeration via System Utilities and API Calls
+  url: https://attack.mitre.org/detectionstrategies/DET0491
+- id: DET0492
+  name: 'Detection Strategy for Modify Cloud Compute Infrastructure: Modify Cloud Compute Configurations'
+  url: https://attack.mitre.org/detectionstrategies/DET0492
+- id: DET0493
+  name: Detect Abuse of Inter-Process Communication (T1559)
+  url: https://attack.mitre.org/detectionstrategies/DET0493
+- id: DET0494
+  name: 'Detection Strategy for Weaken Encryption: Disable Crypto Hardware on Network Devices'
+  url: https://attack.mitre.org/detectionstrategies/DET0494
+- id: DET0495
+  name: Detection Strategy for Financial Theft
+  url: https://attack.mitre.org/detectionstrategies/DET0495
+- id: DET0496
+  name: Behavior-Chain Detection for Remote Access Tools (Tool-Agnostic)
+  url: https://attack.mitre.org/detectionstrategies/DET0496
+- id: DET0497
+  name: Detection of Defense Impairment through Disabled or Modified Tools across OS Platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0497
+- id: DET0498
+  name: Behavior‑chain detection for T1134.003 Make and Impersonate Token (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0498
+- id: DET0499
+  name: Behavioral Detection of Fallback or Alternate C2 Channels
+  url: https://attack.mitre.org/detectionstrategies/DET0499
+- id: DET0500
+  name: Detecting Abnormal SharePoint Data Mining by Privileged or Rare Users
+  url: https://attack.mitre.org/detectionstrategies/DET0500
+- id: DET0501
+  name: Detection Strategy for Compile After Delivery - Source Code to Executable Transformation
+  url: https://attack.mitre.org/detectionstrategies/DET0501
+- id: DET0502
+  name: Detection Strategy for Hidden Artifacts Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0502
+- id: DET0503
+  name: Behavioral Detection Strategy for Exfiltration Over Symmetric Encrypted Non-C2 Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0503
+- id: DET0504
+  name: Detect Abuse of Dynamic Data Exchange (T1559.002)
+  url: https://attack.mitre.org/detectionstrategies/DET0504
+- id: DET0505
+  name: Detection Strategy for Command Obfuscation
+  url: https://attack.mitre.org/detectionstrategies/DET0505
+- id: DET0506
+  name: Detecting Mshta-based Proxy Execution via Suspicious HTA or Script Invocation
+  url: https://attack.mitre.org/detectionstrategies/DET0506
+- id: DET0507
+  name: Detect browser session hijacking via privilege, handle access, and remote thread into browsers
+  url: https://attack.mitre.org/detectionstrategies/DET0507
+- id: DET0508
+  name: Behavioral Detection of Process Injection Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0508
+- id: DET0509
+  name: Detection of Web Session Cookie Theft via File, Memory, and Network Artifacts
+  url: https://attack.mitre.org/detectionstrategies/DET0509
+- id: DET0510
+  name: Detection Strategy for SVG Smuggling with Script Execution and Delivery Behavior
+  url: https://attack.mitre.org/detectionstrategies/DET0510
+- id: DET0511
+  name: Detection of Data Access and Collection from Removable Media
+  url: https://attack.mitre.org/detectionstrategies/DET0511
+- id: DET0512
+  name: Detection of Exfiltration Over Asymmetric Encrypted Non-C2 Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0512
+- id: DET0513
+  name: Detection of Cached Domain Credential Dumping via Local Hash Cache Access
+  url: https://attack.mitre.org/detectionstrategies/DET0513
+- id: DET0514
+  name: Detection Strategy for Exploitation for Privilege Escalation
+  url: https://attack.mitre.org/detectionstrategies/DET0514
+- id: DET0515
+  name: Detection Strategy for T1528 - Steal Application Access Token
+  url: https://attack.mitre.org/detectionstrategies/DET0515
+- id: DET0516
+  name: Behavioral Detection of Command and Scripting Interpreter Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0516
+- id: DET0517
+  name: Detection Strategy for Hijack Execution Flow through the AppDomainManager on Windows.
+  url: https://attack.mitre.org/detectionstrategies/DET0517
+- id: DET0518
+  name: Behavioral Detection of T1498 – Network Denial of Service Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0518
+- id: DET0519
+  name: Detect Persistence via Office Template Macro Injection or Registry Hijack
+  url: https://attack.mitre.org/detectionstrategies/DET0519
+- id: DET0520
+  name: Behavioral Detection of Log File Clearing on Linux and macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0520
+- id: DET0521
+  name: Behavioral Detection of Spoofed GUI Credential Prompts
+  url: https://attack.mitre.org/detectionstrategies/DET0521
+- id: DET0522
+  name: Detect Kerberos Ticket Theft or Forgery (T1558)
+  url: https://attack.mitre.org/detectionstrategies/DET0522
+- id: DET0523
+  name: Detect Code Signing Policy Modification (Windows & macOS)
+  url: https://attack.mitre.org/detectionstrategies/DET0523
+- id: DET0524
+  name: Traffic Signaling (Port-knock / magic-packet → firewall or service activation) – T1205
+  url: https://attack.mitre.org/detectionstrategies/DET0524
+- id: DET0525
+  name: System Discovery via Native and Remote Utilities
+  url: https://attack.mitre.org/detectionstrategies/DET0525
+- id: DET0526
+  name: Detect Archiving and Encryption of Collected Data (T1560)
+  url: https://attack.mitre.org/detectionstrategies/DET0526
+- id: DET0527
+  name: Right-to-Left Override Masquerading Detection via Filename and Execution Context
+  url: https://attack.mitre.org/detectionstrategies/DET0527
+- id: DET0528
+  name: Detecting Remote Script Proxy Execution via PubPrn.vbs
+  url: https://attack.mitre.org/detectionstrategies/DET0528
+- id: DET0529
+  name: Behavioral Detection of Native API Invocation via Unusual DLL Loads and Direct Syscalls
+  url: https://attack.mitre.org/detectionstrategies/DET0529
+- id: DET0530
+  name: Multi-Event Detection for SMB Admin Share Lateral Movement
+  url: https://attack.mitre.org/detectionstrategies/DET0530
+- id: DET0531
+  name: Detection Strategy for Additional Cloud Credentials in IaaS/IdP/SaaS
+  url: https://attack.mitre.org/detectionstrategies/DET0531
+- id: DET0532
+  name: Detection of Event Log Clearing on Windows via Behavioral Chain
+  url: https://attack.mitre.org/detectionstrategies/DET0532
+- id: DET0533
+  name: Detection Strategy for Poisoned Pipeline Execution via SaaS CI/CD Workflows
+  url: https://attack.mitre.org/detectionstrategies/DET0533
+- id: DET0534
+  name: TCC Database Manipulation via Launchctl and Unprotected SIP
+  url: https://attack.mitre.org/detectionstrategies/DET0534
+- id: DET0535
+  name: Detect Abuse of vSphere Installation Bundles (VIBs) for Persistent Access
+  url: https://attack.mitre.org/detectionstrategies/DET0535
+- id: DET0536
+  name: Detection Strategy for Wi-Fi Networks
+  url: https://attack.mitre.org/detectionstrategies/DET0536
+- id: DET0537
+  name: Behavioral detection for Supply Chain Compromise (package/update tamper → install → first-run)
+  url: https://attack.mitre.org/detectionstrategies/DET0537
+- id: DET0538
+  name: Detection Strategy for Protocol Tunneling accross OS platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0538
+- id: DET0539
+  name: Detection Strategy for Cloud Application Integration
+  url: https://attack.mitre.org/detectionstrategies/DET0539
+- id: DET0540
+  name: Multi-Platform Behavioral Detection for Compute Hijacking
+  url: https://attack.mitre.org/detectionstrategies/DET0540
+- id: DET0541
+  name: Detection Strategy for /proc Memory Injection on Linux
+  url: https://attack.mitre.org/detectionstrategies/DET0541
+- id: DET0542
+  name: Registry and LSASS Monitoring for Security Support Provider Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0542
+- id: DET0543
+  name: Detection Strategy for Encrypted Channel via Asymmetric Cryptography across OS Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0543
+- id: DET0544
+  name: Detection Strategy for Process Doppelgänging on Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0544
+- id: DET0545
+  name: Detection Strategy for Cloud Administration Command
+  url: https://attack.mitre.org/detectionstrategies/DET0545
+- id: DET0546
+  name: Detection of Abused or Compromised Cloud Accounts for Access and Persistence
+  url: https://attack.mitre.org/detectionstrategies/DET0546
+- id: DET0547
+  name: Detection Strategy for T1505 - Server Software Component
+  url: https://attack.mitre.org/detectionstrategies/DET0547
+- id: DET0548
+  name: Detection Strategy for Exfiltration Over Web Service
+  url: https://attack.mitre.org/detectionstrategies/DET0548
+- id: DET0549
+  name: Detect Suspicious Access to Private Key Files and Export Attempts Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0549
+- id: DET0550
+  name: Detecting Suspicious Access to CRM Data in SaaS Environments
+  url: https://attack.mitre.org/detectionstrategies/DET0550
+- id: DET0551
+  name: Password Guessing via Multi-Source Authentication Failure Correlation
+  url: https://attack.mitre.org/detectionstrategies/DET0551
+- id: DET0552
+  name: Detection of Windows Service Creation or Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0552
+- id: DET0553
+  name: 'Detection Strategy for Obfuscated Files or Information: Binary Padding'
+  url: https://attack.mitre.org/detectionstrategies/DET0553
+- id: DET0554
+  name: Detection of Bluetooth-Based Data Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0554
+- id: DET0555
+  name: Detection Strategy for Event Triggered Execution via emond on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0555
+- id: DET0556
+  name: 'Behavior-chain detection strategy for T1127.001 Trusted Developer Utilities Proxy Execution: MSBuild (Windows)'
+  url: https://attack.mitre.org/detectionstrategies/DET0556
+- id: DET0557
+  name: 'Detection Strategy for Event Triggered Execution: AppInit DLLs (Windows)'
+  url: https://attack.mitre.org/detectionstrategies/DET0557
+- id: DET0558
+  name: Detection Strategy for ESXi Hypervisor CLI Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0558
+- id: DET0559
+  name: Multi-Platform Shutdown or Reboot Detection via Execution and Host Status Events
+  url: https://attack.mitre.org/detectionstrategies/DET0559
+- id: DET0560
+  name: Detection of Valid Account Abuse Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0560
+- id: DET0561
+  name: Detect malicious IDE extension install/usage and IDE tunneling
+  url: https://attack.mitre.org/detectionstrategies/DET0561
+- id: DET0562
+  name: Multi-Platform Execution Guardrails Environmental Validation Detection Strategy
+  url: https://attack.mitre.org/detectionstrategies/DET0562
+- id: DET0563
+  name: Detection Strategy for Defense Impairment via Prevent Command History Logging across OS platforms.
+  url: https://attack.mitre.org/detectionstrategies/DET0563
+- id: DET0564
+  name: Detection Strategy for Hijack Execution Flow using Path Interception by Search Order Hijacking
+  url: https://attack.mitre.org/detectionstrategies/DET0564
+- id: DET0565
+  name: Detection Strategy for System Language Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0565
+- id: DET0566
+  name: Template Injection Detection - Windows
+  url: https://attack.mitre.org/detectionstrategies/DET0566
+- id: DET0567
+  name: Detecting Unauthorized Collection from Messaging Applications in SaaS and Office Environments
+  url: https://attack.mitre.org/detectionstrategies/DET0567
+- id: DET0568
+  name: Detection Strategy for Input Injection
+  url: https://attack.mitre.org/detectionstrategies/DET0568
+- id: DET0569
+  name: Detection Strategy for Downgrade System Image on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0569
+- id: DET0570
+  name: Detection Strategy for Exfiltration to Cloud Storage
+  url: https://attack.mitre.org/detectionstrategies/DET0570
+- id: DET0571
+  name: Detection of System Process Creation or Modification Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0571
+- id: DET0572
+  name: Suspicious RoleBinding or ClusterRoleBinding Assignment in Kubernetes
+  url: https://attack.mitre.org/detectionstrategies/DET0572
+- id: DET0573
+  name: Cross-Platform Detection of Data Transfer to Cloud Account
+  url: https://attack.mitre.org/detectionstrategies/DET0573
+- id: DET0574
+  name: Detection Strategy for Remote System Enumeration Behavior
+  url: https://attack.mitre.org/detectionstrategies/DET0574
+- id: DET0575
+  name: Detection Strategy for Netsh Helper DLL Persistence via Registry and Child Process Monitoring (Windows)
+  url: https://attack.mitre.org/detectionstrategies/DET0575
+- id: DET0576
+  name: Email Forwarding Rule Abuse Detection Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0576
+- id: DET0577
+  name: Detection Strategy for Hijack Execution Flow through the KernelCallbackTable on Windows.
+  url: https://attack.mitre.org/detectionstrategies/DET0577
+- id: DET0578
+  name: Detection Strategy for Cloud Storage Object Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0578
+- id: DET0579
+  name: Detection Strategy for Device Driver Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0579
+- id: DET0580
+  name: Detect Network Provider DLL Registration and Credential Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0580
+- id: DET0581
+  name: Detect One-Way Web Service Command Channels
+  url: https://attack.mitre.org/detectionstrategies/DET0581
+- id: DET0582
+  name: 'Detection Strategy for T1542.005 Pre-OS Boot: TFTP Boot'
+  url: https://attack.mitre.org/detectionstrategies/DET0582
+- id: DET0583
+  name: Detection Strategy for T1136 - Create Account across platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0583
+- id: DET0584
+  name: Detection Strategy for Resource Forking on macOS
+  url: https://attack.mitre.org/detectionstrategies/DET0584
+- id: DET0585
+  name: 'Behavior-chain detection strategy for T1127.003 Trusted Developer Utilities Proxy Execution: JamPlus (Windows)'
+  url: https://attack.mitre.org/detectionstrategies/DET0585
+- id: DET0586
+  name: Detection of NTDS.dit Credential Dumping from Domain Controllers
+  url: https://attack.mitre.org/detectionstrategies/DET0586
+- id: DET0587
+  name: Enumeration of User or Account Information Across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0587
+- id: DET0588
+  name: Detection of Remote Service Session Hijacking for RDP.
+  url: https://attack.mitre.org/detectionstrategies/DET0588
+- id: DET0589
+  name: Detect Modification of Authentication Process via Reversible Encryption
+  url: https://attack.mitre.org/detectionstrategies/DET0589
+- id: DET0590
+  name: Behavioral Detection of External Website Defacement across Platforms
+  url: https://attack.mitre.org/detectionstrategies/DET0590
+- id: DET0591
+  name: Cross-Platform Behavioral Detection of File Timestomping via Metadata Tampering
+  url: https://attack.mitre.org/detectionstrategies/DET0591
+- id: DET0592
+  name: Detection Strategy for Data from Configuration Repository on Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0592
+- id: DET0593
+  name: Detecting OS Credential Dumping via /proc Filesystem Access on Linux
+  url: https://attack.mitre.org/detectionstrategies/DET0593
+- id: DET0594
+  name: Detection of Unauthorized DCSync Operations via Replication API Abuse
+  url: https://attack.mitre.org/detectionstrategies/DET0594
+- id: DET0595
+  name: Detection Strategy for Exploitation for Stealth
+  url: https://attack.mitre.org/detectionstrategies/DET0595
+- id: DET0596
+  name: Behavioral Detection of Remote SSH Logins Followed by Post-Login Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0596
+- id: DET0597
+  name: Detect Unauthorized Access to Password Managers
+  url: https://attack.mitre.org/detectionstrategies/DET0597
+- id: DET0805
+  name: Detection of Code Repositories
+  url: https://attack.mitre.org/detectionstrategies/DET0805
+- id: DET0806
+  name: Detection of Determine Physical Locations
+  url: https://attack.mitre.org/detectionstrategies/DET0806
+- id: DET0807
+  name: Detection of Identify Roles
+  url: https://attack.mitre.org/detectionstrategies/DET0807
+- id: DET0808
+  name: Detection of Vulnerabilities
+  url: https://attack.mitre.org/detectionstrategies/DET0808
+- id: DET0809
+  name: Detection of CDNs
+  url: https://attack.mitre.org/detectionstrategies/DET0809
+- id: DET0810
+  name: Detection of Search Victim-Owned Websites
+  url: https://attack.mitre.org/detectionstrategies/DET0810
+- id: DET0811
+  name: Detection of Search Engines
+  url: https://attack.mitre.org/detectionstrategies/DET0811
+- id: DET0812
+  name: Detection of Social Media
+  url: https://attack.mitre.org/detectionstrategies/DET0812
+- id: DET0813
+  name: Detection of Credentials
+  url: https://attack.mitre.org/detectionstrategies/DET0813
+- id: DET0814
+  name: Detection of Email Addresses
+  url: https://attack.mitre.org/detectionstrategies/DET0814
+- id: DET0815
+  name: Detection of IP Addresses
+  url: https://attack.mitre.org/detectionstrategies/DET0815
+- id: DET0816
+  name: Detection of Threat Intel Vendors
+  url: https://attack.mitre.org/detectionstrategies/DET0816
+- id: DET0817
+  name: Detection of Scanning IP Blocks
+  url: https://attack.mitre.org/detectionstrategies/DET0817
+- id: DET0818
+  name: Detection of Firmware
+  url: https://attack.mitre.org/detectionstrategies/DET0818
+- id: DET0819
+  name: Detection of Network Topology
+  url: https://attack.mitre.org/detectionstrategies/DET0819
+- id: DET0820
+  name: Detection of Client Configurations
+  url: https://attack.mitre.org/detectionstrategies/DET0820
+- id: DET0821
+  name: Detection of Spearphishing Service
+  url: https://attack.mitre.org/detectionstrategies/DET0821
+- id: DET0822
+  name: Detection of Search Closed Sources
+  url: https://attack.mitre.org/detectionstrategies/DET0822
+- id: DET0823
+  name: Detection of Phishing for Information
+  url: https://attack.mitre.org/detectionstrategies/DET0823
+- id: DET0824
+  name: Detection of Upload Malware
+  url: https://attack.mitre.org/detectionstrategies/DET0824
+- id: DET0825
+  name: Detection of Drive-by Target
+  url: https://attack.mitre.org/detectionstrategies/DET0825
+- id: DET0826
+  name: Detection of Gather Victim Host Information
+  url: https://attack.mitre.org/detectionstrategies/DET0826
+- id: DET0827
+  name: Detection of Exploits
+  url: https://attack.mitre.org/detectionstrategies/DET0827
+- id: DET0828
+  name: Detection of Network Trust Dependencies
+  url: https://attack.mitre.org/detectionstrategies/DET0828
+- id: DET0829
+  name: Detection of Serverless
+  url: https://attack.mitre.org/detectionstrategies/DET0829
+- id: DET0830
+  name: Detection of Active Scanning
+  url: https://attack.mitre.org/detectionstrategies/DET0830
+- id: DET0831
+  name: Detection of Digital Certificates
+  url: https://attack.mitre.org/detectionstrategies/DET0831
+- id: DET0832
+  name: Detection of WHOIS
+  url: https://attack.mitre.org/detectionstrategies/DET0832
+- id: DET0833
+  name: Detection of Code Signing Certificates
+  url: https://attack.mitre.org/detectionstrategies/DET0833
+- id: DET0834
+  name: Detection of Upload Tool
+  url: https://attack.mitre.org/detectionstrategies/DET0834
+- id: DET0835
+  name: Detection of Email Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0835
+- id: DET0836
+  name: Detection of Malvertising
+  url: https://attack.mitre.org/detectionstrategies/DET0836
+- id: DET0837
+  name: Detection of Botnet
+  url: https://attack.mitre.org/detectionstrategies/DET0837
+- id: DET0838
+  name: Detection of Virtual Private Server
+  url: https://attack.mitre.org/detectionstrategies/DET0838
+- id: DET0839
+  name: Detection of Stage Capabilities
+  url: https://attack.mitre.org/detectionstrategies/DET0839
+- id: DET0840
+  name: Detection of Install Digital Certificate
+  url: https://attack.mitre.org/detectionstrategies/DET0840
+- id: DET0841
+  name: Detection of Gather Victim Identity Information
+  url: https://attack.mitre.org/detectionstrategies/DET0841
+- id: DET0842
+  name: Detection of Artificial Intelligence
+  url: https://attack.mitre.org/detectionstrategies/DET0842
+- id: DET0843
+  name: Detection of DNS
+  url: https://attack.mitre.org/detectionstrategies/DET0843
+- id: DET0844
+  name: Detection of Digital Certificates
+  url: https://attack.mitre.org/detectionstrategies/DET0844
+- id: DET0845
+  name: Detection of Malware
+  url: https://attack.mitre.org/detectionstrategies/DET0845
+- id: DET0846
+  name: Detection of Cloud Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0846
+- id: DET0847
+  name: Detection of Domain Properties
+  url: https://attack.mitre.org/detectionstrategies/DET0847
+- id: DET0848
+  name: Detection of Digital Certificates
+  url: https://attack.mitre.org/detectionstrategies/DET0848
+- id: DET0849
+  name: Detection of Identify Business Tempo
+  url: https://attack.mitre.org/detectionstrategies/DET0849
+- id: DET0850
+  name: Detection of Obtain Capabilities
+  url: https://attack.mitre.org/detectionstrategies/DET0850
+- id: DET0851
+  name: Detection of Social Media Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0851
+- id: DET0852
+  name: Detection of Tool
+  url: https://attack.mitre.org/detectionstrategies/DET0852
+- id: DET0853
+  name: Detection of Develop Capabilities
+  url: https://attack.mitre.org/detectionstrategies/DET0853
+- id: DET0854
+  name: Detection of Virtual Private Server
+  url: https://attack.mitre.org/detectionstrategies/DET0854
+- id: DET0855
+  name: Detection of Business Relationships
+  url: https://attack.mitre.org/detectionstrategies/DET0855
+- id: DET0856
+  name: Detection of Search Open Websites/Domains
+  url: https://attack.mitre.org/detectionstrategies/DET0856
+- id: DET0857
+  name: Detection of Employee Names
+  url: https://attack.mitre.org/detectionstrategies/DET0857
+- id: DET0858
+  name: Detection of Scan Databases
+  url: https://attack.mitre.org/detectionstrategies/DET0858
+- id: DET0859
+  name: Detection of Network Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0859
+- id: DET0860
+  name: Detection of Search Open Technical Databases
+  url: https://attack.mitre.org/detectionstrategies/DET0860
+- id: DET0861
+  name: Detection of Email Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0861
+- id: DET0862
+  name: Detection of DNS Server
+  url: https://attack.mitre.org/detectionstrategies/DET0862
+- id: DET0863
+  name: Detection of Domains
+  url: https://attack.mitre.org/detectionstrategies/DET0863
+- id: DET0864
+  name: Detection of Serverless
+  url: https://attack.mitre.org/detectionstrategies/DET0864
+- id: DET0865
+  name: Detection of Spearphishing Attachment
+  url: https://attack.mitre.org/detectionstrategies/DET0865
+- id: DET0866
+  name: Detection of Search Threat Vendor Data
+  url: https://attack.mitre.org/detectionstrategies/DET0866
+- id: DET0867
+  name: Detection of Vulnerability Scanning
+  url: https://attack.mitre.org/detectionstrategies/DET0867
+- id: DET0868
+  name: Detection of Wordlist Scanning
+  url: https://attack.mitre.org/detectionstrategies/DET0868
+- id: DET0869
+  name: Detection of Gather Victim Network Information
+  url: https://attack.mitre.org/detectionstrategies/DET0869
+- id: DET0870
+  name: Detection of Social Media Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0870
+- id: DET0871
+  name: Detection of Server
+  url: https://attack.mitre.org/detectionstrategies/DET0871
+- id: DET0872
+  name: Detection of Malware
+  url: https://attack.mitre.org/detectionstrategies/DET0872
+- id: DET0873
+  name: Detection of Establish Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0873
+- id: DET0874
+  name: Detection of Server
+  url: https://attack.mitre.org/detectionstrategies/DET0874
+- id: DET0875
+  name: Detection of Code Signing Certificates
+  url: https://attack.mitre.org/detectionstrategies/DET0875
+- id: DET0876
+  name: Detection of Compromise Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0876
+- id: DET0877
+  name: Detection of DNS/Passive DNS
+  url: https://attack.mitre.org/detectionstrategies/DET0877
+- id: DET0878
+  name: Detection of Spearphishing Link
+  url: https://attack.mitre.org/detectionstrategies/DET0878
+- id: DET0879
+  name: Detection of Cloud Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0879
+- id: DET0880
+  name: Detection of Purchase Technical Data
+  url: https://attack.mitre.org/detectionstrategies/DET0880
+- id: DET0881
+  name: Detection of SEO Poisoning
+  url: https://attack.mitre.org/detectionstrategies/DET0881
+- id: DET0882
+  name: Detection of Web Services
+  url: https://attack.mitre.org/detectionstrategies/DET0882
+- id: DET0883
+  name: Detection of Botnet
+  url: https://attack.mitre.org/detectionstrategies/DET0883
+- id: DET0884
+  name: Detection of Acquire Access
+  url: https://attack.mitre.org/detectionstrategies/DET0884
+- id: DET0885
+  name: Detection of Compromise Infrastructure
+  url: https://attack.mitre.org/detectionstrategies/DET0885
+- id: DET0886
+  name: Detection of Spearphishing Voice
+  url: https://attack.mitre.org/detectionstrategies/DET0886
+- id: DET0887
+  name: Detection of Hardware
+  url: https://attack.mitre.org/detectionstrategies/DET0887
+- id: DET0888
+  name: Detection of Software
+  url: https://attack.mitre.org/detectionstrategies/DET0888
+- id: DET0889
+  name: Detection of Network Security Appliances
+  url: https://attack.mitre.org/detectionstrategies/DET0889
+- id: DET0890
+  name: Detection of Gather Victim Org Information
+  url: https://attack.mitre.org/detectionstrategies/DET0890
+- id: DET0891
+  name: Detection of DNS Server
+  url: https://attack.mitre.org/detectionstrategies/DET0891
+- id: DET0892
+  name: Detection of Domains
+  url: https://attack.mitre.org/detectionstrategies/DET0892
+- id: DET0893
+  name: Detection of Link Target
+  url: https://attack.mitre.org/detectionstrategies/DET0893
+- id: DET0894
+  name: Detection of Exploits
+  url: https://attack.mitre.org/detectionstrategies/DET0894
+- id: DET0895
+  name: Detection of Acquire Infrastructure
+  url: https://attack.mitre.org/detectionstrategies/DET0895
+- id: DET0896
+  name: Detection of Web Services
+  url: https://attack.mitre.org/detectionstrategies/DET0896
+- id: DET0897
+  name: Detection of Selective Exclusion
+  url: https://attack.mitre.org/detectionstrategies/DET0897
+- id: DET0898
+  name: Detection of Spoofed User-Agent
+  url: https://attack.mitre.org/detectionstrategies/DET0898
+- id: DET0899
+  name: Detect Social Engineering
+  url: https://attack.mitre.org/detectionstrategies/DET0899
+- id: DET0900
+  name: Detection of Defense Impairment
+  url: https://attack.mitre.org/detectionstrategies/DET0900
+- id: DET0901
+  name: Detect Windows Firewall
+  url: https://attack.mitre.org/detectionstrategies/DET0901
+- id: DET0916
+  name: Detection of Generate Content
+  url: https://attack.mitre.org/detectionstrategies/DET0916
+- id: DET0917
+  name: Detection of Written Content
+  url: https://attack.mitre.org/detectionstrategies/DET0917
+- id: DET0918
+  name: Detection of Audio-Visual Content
+  url: https://attack.mitre.org/detectionstrategies/DET0918
+- id: DET0919
+  name: Detection of Query Public AI Services
+  url: https://attack.mitre.org/detectionstrategies/DET0919
+- id: DET0920
+  name: Detection Strategy for Invisible Unicode
+  url: https://attack.mitre.org/detectionstrategies/DET0920
+- id: DET0922
+  name: Detection of AI Result Poisoning
+  url: https://attack.mitre.org/detectionstrategies/DET0922
+- id: DET0926
+  name: Suspicious Acquisition and Use of Application-Specific Passwords
+  url: https://attack.mitre.org/detectionstrategies/DET0926
+- id: DET0927
+  name: Detect AI-Enabled Exfiltration
+  url: https://attack.mitre.org/detectionstrategies/DET0927
+- id: DET0937
+  name: Detection of Automated CAPTCHA
+  url: https://attack.mitre.org/detectionstrategies/DET0937
+- id: DET0938
+  name: Detection of Avoid CAPTCHA
+  url: https://attack.mitre.org/detectionstrategies/DET0938
+- id: DET0939
+  name: Detection of Anti-Automation Evasion
+  url: https://attack.mitre.org/detectionstrategies/DET0939
+- id: DET0941
+  name: Instruction Override with Unauthorized AI Activity
+  url: https://attack.mitre.org/detectionstrategies/DET0941
+- id: DET0942
+  name: Retrieved Instruction with Unauthorized Agent Action
+  url: https://attack.mitre.org/detectionstrategies/DET0942
+- id: DET0943
+  name: Adversarial Content Inducing Autonomous Defense Impairment
+  url: https://attack.mitre.org/detectionstrategies/DET0943

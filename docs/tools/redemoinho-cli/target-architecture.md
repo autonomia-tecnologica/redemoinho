@@ -3,7 +3,7 @@
 Desenho proposto por uma sessão de IA (modelo Opus) a pedido do arquiteto, que o aprovou (decisão no
 `ARCH.md` da raiz), para a CLI crescer sem virar uma
 pasta de arquivos soltos e sem carregar dentro dela os comandos que gerenciam o ambiente. O estado
-atual está no [`architecture.md`](../architecture.md); este documento é o alvo, e a ordem da migração está nos itens
+atual está no [`architecture.md`](../../architecture.md); este documento é o alvo, e a ordem da migração está nos itens
 no backlog. Quando uma fatia fecha, o `docs/architecture.md` passa a descrever o novo estado.
 
 ## Ideia em uma frase
@@ -15,7 +15,7 @@ pacote Python `redemoinho_cli/`, e o resto como **extensões** que moram fora do
 ## Árvore alvo
 
 ```
-tools/redemoinho-cli/
+tools/desktop/redemoinho-cli/
   redemoinho              # ~20 linhas: põe a pasta da CLI no sys.path e chama redemoinho_cli.app.main
   commands.json           # schema 2: comandos do núcleo + "extensions": [caminhos]
   i18n/  config/  security/   # sem mudança (security/ é instalado à parte)
@@ -48,7 +48,7 @@ tools/redemoinho-cli/
 - **Declaração:** `redemoinho-extension.json` na pasta da extensão (`schema`, `id`, `api`, `commands`
   com `entry: "modulo:funcao"`, `capabilities`). Dois tipos: `python` (padrão, mesmo processo) e `exec`
   (executável da própria árvore, como o `atchi` hoje).
-- **Descoberta:** o `commands.json` lista os caminhos (`"extensions": ["tools/model3d", ...]`), com as
+- **Descoberta:** o `commands.json` lista os caminhos (`"extensions": ["tools/desktop/redemoinho-cli/3d", ...]`), com as
   mesmas regras de hoje (relativo à raiz, nada escapa dela, sem glob e sem busca no `PATH`). Pasta
   ausente (extras não clonado) é pulada sem erro. Nome repetido, ou igual ao de um comando do núcleo,
   derruba só a extensão.
@@ -67,11 +67,11 @@ tools/redemoinho-cli/
 
 | núcleo | extensão |
 |---|---|
-| install, harness, hooks, doctor, completion, backlog, claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
+| install, harness, hooks, doctor, completion, backlog, claude-statusline, list, help, version | `3d` → `tools/desktop/redemoinho-cli/3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/desktop/redemoinho-cli/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
 
-Exemplo, `redemoinho 3d`: `tools/model3d/redemoinho-extension.json` mais `redemoinho_ext/{command,server}.py`;
+Exemplo, `redemoinho 3d`: `tools/desktop/redemoinho-cli/3d/redemoinho-extension.json` mais `redemoinho_ext/{command,server}.py`;
 o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves `view3d.*` do i18n e o
-`test_view3d_cmd.py` vão para `tools/model3d/`.
+`test_view3d_cmd.py` vão para `tools/desktop/redemoinho-cli/3d/`.
 
 ## Fatias (ordem e paralelismo)
 
@@ -80,7 +80,7 @@ o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves 
 2. `app/`: o dispatcher fica fino e os comandos internos são importados só quando rodam.
 3. Sessões em `features/backlog/` (a fatia que libera 360 a 362).
 4. `core/`: `lib.py` e `agents/`.
-5. Harness: `installer.py` (1598 linhas) e `config_cmd.py` (598) quebrados em módulos coesos (risco alto: instalação real; validar com `--dry-run`).
+5. Harness: `installer.py` (1598 linhas) quebrado em módulos coesos (risco alto: instalação real; validar com `--dry-run`); o `config_cmd.py` já foi quebrado, com o merge do texto em `config_merge.py` e as etapas em `config_cmd.py`.
 6. Backlog, statusline e completion para features e app.
 7. `ext/`: API, manifesto, loader, `commands.json` schema 2 e uma extensão de fixture nos testes.
 8. Piloto: `3d`.

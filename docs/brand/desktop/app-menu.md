@@ -16,7 +16,7 @@ os dois: o menu do Sway lê tema de ícones XDG; o launcher Android usa pacote d
 Instalar o tema de ícones:
 
 ```sh
-make -C brand install-icons
+make -C apps/brand-generator install-icons
 ```
 
 Conferir:

@@ -18,10 +18,11 @@
 # O bind mount não muda o container, então sem o reload a config nova não entra (visto).
 #
 # Variáveis (padrões da VPS; os testes apontam para diretórios temporários e para DOCKER/CURL falsos):
-#   INFRA, VPN_ROOT, SECRETS, CONFIG_STATE_DIR, DOCKER, CURL,
+#   INFRA, EDGE (config do serviço de borda), VPN_ROOT, SECRETS, CONFIG_STATE_DIR, DOCKER, CURL,
 #   AUTHELIA_HEALTH_URL, HEADSCALE_HEALTH_URL, HEALTH_TRIES, HEALTH_SLEEP
 
 : "${INFRA:=/srv/infra}"
+: "${EDGE:=$INFRA/edge}"
 : "${VPN_ROOT:=/srv/vpn}"
 : "${SECRETS:=/etc/infra/secrets}"
 : "${CONFIG_STATE_DIR:=$VPN_ROOT/.state}"
@@ -39,7 +40,7 @@ cr_files() {
   case "$1" in
     authelia)
       printf '%s\n' \
-        "$INFRA/host/authelia/configuration.yml" \
+        "$EDGE/authelia/configuration.yml" \
         "$VPN_ROOT/authelia/users.yml" \
         "$SECRETS/authelia/authelia_session_secret" \
         "$SECRETS/authelia/authelia_storage_key" \

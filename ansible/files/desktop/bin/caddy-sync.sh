@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Recalcula o que o Caddy do nó lê e recarrega o container só quando algo mudou (NAS: --node nas).
+#
+#   1. render.py (deploy/desktop) gera o Caddyfile do nó a partir de services.yaml (num stage temporário);
+#   2. gates.py (deploy/desktop) calcula admin-ips.caddy a partir de `tailscale status --json` e dos grupos de
+#      people.yaml (dado de ansible/files/vps/, só leitura);
+#   3. a imagem do Caddy valida o stage inteiro (se falhar, nada é trocado);
+#   4. install copia só os arquivos que mudaram para ~/.config/caddy/site (montado em /etc/caddy);
+#   5. se mudou algo e o container roda, `caddy reload` (sem reiniciar o container).
+#
+# `--node NOME` (padrão desktop) escolhe o nó do catálogo: o arquivo é desktop.caddy no desktop e
+# desktop-<NOME>.caddy nos outros. O Caddy do nó tem de montar o site e apontar CADDY_CONFIG para ele.
+#
+# Catálogo extra (mídia, extras/media/services.yaml): mesclado no núcleo com `--extra-catalog`.
+# Procura no checkout aninhado (`$repo/extras/...`) e no repo irmão do NAS (`$repo/../redemoinho-extras/...`);
+# `EXTRAS_CATALOG` sobrepõe. Ausente, o render segue só com o catálogo núcleo.
+#
+# Roda como o próprio usuário (systemd --user, caddy-sync.timer). Sem SSH, sem root.
+set -euo pipefail
+
+# Valores da casa (domínio e IPs da tailnet) vêm do deploy em /etc/redemoinho/caddy.env,
+# gerado a partir de instance/redemoinho.conf. Sem o arquivo, o catálogo público (placeholders)
+# continua valendo; render.py só sobrepõe o que existir no ambiente.
+house_env="${CADDY_ENV_FILE:-/etc/redemoinho/caddy.env}"
+if [[ -r "$house_env" ]]; then
+  set -a
+  # shellcheck source=/dev/null
+  . "$house_env"
+  set +a
+fi
+
+node="desktop"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --node) node="${2:?--node pede o nome do nó}"; shift 2 ;;
+    *) echo "uso: caddy-sync.sh [--node NOME]" >&2; exit 2 ;;
+  esac
+done
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"      # ansible/files/desktop
+repo="$(cd "$here/../../.." && pwd)"                          # raiz do checkout
+deploy="$repo/tools/desktop/redemoinho-cli/deploy/desktop"    # render.py e gates.py
+people="${PEOPLE_FILE:-$repo/ansible/files/vps/people.yaml}"     # dado; este script não importa nada de lá
+site="${CADDY_SITE_DIR:-$HOME/.config/caddy/site}"
+image="${CADDY_IMAGE:-infra/caddy:2.11.9-cf0.2.4}"
+container="${CADDY_CONTAINER:-caddy}"
+
+extra_catalog=""
+for candidate in "${EXTRAS_CATALOG:-}" \
+    "$repo/extras/media/services.yaml" \
+    "$repo/../redemoinho-extras/media/services.yaml"; do
+  if [[ -n "$candidate" && -f "$candidate" ]]; then
+    extra_catalog="$candidate"
+    break
+  fi
+done
+extra_args=()
+[[ -n "$extra_catalog" ]] && extra_args=(--extra-catalog "$extra_catalog")
+
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+
+cfg="$(basename "$(python3 -I "$deploy/render.py" "$stage" --node "$node" ${extra_args[@]+"${extra_args[@]}"})")"
+# Arquivos TLS que o Caddyfile referencia em /etc/caddy (cert/chave do servidor e CA
+# do client_auth do painel). Eles moram no site, instalados pelo role `panel`, e
+# entram no stage só para a validação; o install não os toca.
+if [[ -f "$stage/tls-files.txt" ]]; then
+  while IFS= read -r name; do
+    [[ -z "$name" ]] && continue
+    [[ -f "$site/$name" ]] || {
+      echo "caddy-sync: falta $site/$name (instale os arquivos TLS que o Caddyfile referencia)" >&2
+      exit 1
+    }
+    cp -p "$site/$name" "$stage/$name"
+  done < "$stage/tls-files.txt"
+fi
+tailscale status --json | python3 -I "$deploy/gates.py" gates --status - --people "$people" --out "$stage"
+
+# Token falso só para o validador: o Caddyfile lê {env.CLOUDFLARE_API_TOKEN} na hora de emitir cert.
+docker run --rm -e CLOUDFLARE_API_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -v"$stage":/etc/caddy:ro "$image" \
+  caddy validate --config "/etc/caddy/$cfg" --adapter caddyfile
+
+changed="$(python3 -I "$deploy/gates.py" install --stage "$stage" --dest "$site" --config "$cfg")"
+if [[ -z "$changed" ]]; then
+  echo "sem mudança nos gates"
+  exit 0
+fi
+echo "trocados: $changed"
+
+if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null || echo false)" == "true" ]]; then
+  docker exec "$container" caddy reload --config "/etc/caddy/$cfg" --adapter caddyfile
+  echo "caddy recarregado"
+else
+  echo "container $container parado: arquivos gravados, sem reload"
+fi

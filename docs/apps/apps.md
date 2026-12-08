@@ -3,9 +3,25 @@
 Apps com tela, um por pasta, com a plataforma em subpasta (`android/`, `linux/`). Android: Java puro,
 sem AndroidX e sem Gradle (`build.py` compila, assina e confere); os APKs saem em `dist/` na raiz do
 repo (gitignored), que o Syncthing leva ao celular. Linux: pacote Python com entry point próprio,
-serviço de usuário e superfície na Waybar mais o `tools/redemoinho-cli`.
+serviço de usuário e superfície na Waybar mais o `tools/desktop/redemoinho-cli`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](../../ARCH.md).
+
+## Catálogo único
+
+A lista de apps tem uma fonte só: `ansible/files/desktop/services.yaml` (núcleo) mais
+`extras/media/services.yaml` (extras), mesclados por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. O render gera
+`apps.json`; o portal em `ansible/files/vps/host/apps/` serve esse arquivo em `/api/apps`; o site e a
+WebView do painel (aba Apps) leem o mesmo JSON. Não existe lista de apps mantida à mão no site nem no
+app, e o `apps.json` filtrado é a única fonte de nome, descrição, link e ícone.
+
+O ícone é resolvido pelo host do link em `static/icons/` (núcleo em `brand/services/`, mídia em
+`extras/media/icons/`); sem SVG, o front cai na letra com cor derivada do nome. O Bazarr não publica
+logo oficial vetorial, só PNG, então continua com placeholder nosso na grade navy/moon, sem inventar
+licença de terceiro.
+
+O mapa da rede saiu do catálogo: `netmap` não é app, não tem rota `map.<dominio>` e não entra no
+`/api/apps`. O código em `services/nas/netmap/` fica para a tela do painel.
 
 | pasta | artefato | o que é |
 |---|---|---|
@@ -39,7 +55,7 @@ O portal (`ansible/files/vps/host/apps/`) lista os APKs avulsos de `suite_apps` 
 Quem abre o portal é a WebView do painel; link sem app segue para o navegador. O contrato é fixo
 entre o portal e os APKs: mudar o slug é mudar a pasta.
 
-`apps/shared/tests/test_intents.py` confere os manifestos (o `MAIN`/`LAUNCHER`, o `exported` e o
+`tests/apps/shared/test_intents.py` confere os manifestos (o `MAIN`/`LAUNCHER`, o `exported` e o
 filtro com scheme e host certos) sem Android SDK.
 
 ## Painel
@@ -47,12 +63,14 @@ filtro com scheme e host certos) sem Android SDK.
 O `painel.apk` é o app único da suíte: Início e Alertas são nativos e consomem só a API do painel;
 Apps abre o portal de `ansible/files/vps/host/apps/` numa WebView presa ao host configurado. O desbloqueio
 passa por `BiometricPrompt` com a chave `painel-gate` (`setUserAuthenticationRequired(true)`), e o
-enrollment gera o CSR PKCS#10 no aparelho e instala o certificado emitido em `tools/panel-enroll/`.
-Detalhe em [`panel`](panel.md).
+enrollment gera o CSR PKCS#10 no aparelho e instala o certificado emitido pela CA de
+`apps/panel/backend/`. A API e a CLI da CA vivem nesse mesmo pacote. Detalhe em [`panel`](panel.md).
+O caminho de enrollment, os pré-requisitos de CA, DNS e API e a conferência de cada etapa estão em
+[`panel-enrollment`](panel-enrollment.md); os comandos da CA estão em [`panel-pki`](panel-pki.md).
 
 ## Tema
 
-O painel consome o artefato Android gerado por `python3 brand/theme/make_theme.py`:
+O painel consome o artefato Android gerado por `python3 apps/brand-generator/theme/make_theme.py`:
 `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O `build.py` copia para o
 diretório temporário (e chama o gerador se o artefato faltar); cor, tipografia, grade e raio não se
 repetem no código do app.

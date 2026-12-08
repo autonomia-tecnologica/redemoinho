@@ -9,4 +9,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/Repos/redemoinho/ansible/scripts/desktop/bin/caddy-sync.sh
+ExecStart=%h/Repos/redemoinho/ansible/files/desktop/bin/caddy-sync.sh

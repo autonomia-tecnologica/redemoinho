@@ -8,17 +8,58 @@
 
     <string name="gate_title">Painel bloqueado</string>
     <string name="gate_subtitle">Confirme a biometria para abrir</string>
+    <string name="gate_enroll_title">Proteja o painel</string>
+    <string name="gate_enroll_subtitle">Confirme para criar a chave de desbloqueio</string>
     <string name="gate_unlock">Desbloquear</string>
     <string name="gate_cancel">Cancelar</string>
     <string name="gate_cancelled">Biometria cancelada.</string>
     <string name="gate_unavailable">Nenhuma biometria configurada neste aparelho.</string>
     <string name="gate_failed">Não deu para confirmar a biometria.</string>
     <string name="locked_title">Painel bloqueado</string>
+    <string name="locked_why">A chave deste aparelho só assina depois da biometria. O painel pede a confirmação para proteger as chaves e o certificado guardados aqui.</string>
     <string name="locked_body">Toque em Desbloquear e confirme a biometria.</string>
+
+    <string name="entry_checking_title">Conferindo este aparelho</string>
+    <string name="entry_checking_body">Lendo o certificado e a biometria antes de abrir o painel.</string>
+    <string name="entry_no_cert_title">Inscreva este aparelho</string>
+    <string name="entry_no_cert_body">O painel não usa senha. O certificado deste aparelho é a identidade, e a inscrição é aprovada no desktop.</string>
+    <string name="entry_enroll">Inscrever este aparelho</string>
+    <string name="entry_pending_title">Pedido enviado</string>
+    <string name="entry_pending_body">Aprove este aparelho no desktop. O app confere sozinho a cada 10 segundos.</string>
+    <string name="entry_pending_action">Ver pedido</string>
+    <string name="entry_requesting_title">Gerando o pedido</string>
+    <string name="entry_requesting_body">Gerando a chave no aparelho e falando com a API do painel.</string>
+    <string name="entry_request_error_title">Sem resposta da API do painel</string>
+    <string name="entry_request_error_body">Confira o Tailscale e se a API está no ar. Depois tente de novo.</string>
+    <string name="entry_retry">Tentar de novo</string>
+    <string name="entry_revoked_title">Aparelho revogado</string>
+    <string name="entry_revoked_body">O desktop revogou este aparelho. Inscreva de novo ou fale com o admin.</string>
+    <string name="entry_reenroll">Inscrever de novo</string>
+    <string name="entry_approved_title">Aparelho inscrito</string>
+    <string name="entry_approved_body">Agora proteja o app: a biometria destrava esta tela e a chave do aparelho só assina depois dela. A biometria não vai para o servidor.</string>
+    <string name="entry_activate">Ativar biometria</string>
+    <string name="entry_ready_title">Tudo pronto</string>
+    <string name="entry_ready_body">O app pede biometria ao abrir. Os alertas chegam com ele fechado, pela exceção do vigia.</string>
+    <string name="entry_open">Abrir o painel</string>
+    <string name="entry_expiring_title">Certificado vencendo</string>
+    <string name="entry_expiring_body">O certificado deste aparelho vence em %1$d dias. Renove para não perder o acesso.</string>
+    <string name="entry_expiring_lock">O certificado vence em %1$d dias.</string>
+    <string name="entry_expired_title">Certificado vencido</string>
+    <string name="entry_expired_body">O certificado venceu. O painel não abre até renovar.</string>
+    <string name="entry_renew">Renovar</string>
+    <string name="entry_no_biometric_title">Sem biometria cadastrada</string>
+    <string name="entry_no_biometric_body">Este aparelho não tem biometria cadastrada. Cadastre em Configurações e volte.</string>
+    <string name="entry_settings">Abrir configurações</string>
+    <string name="entry_no_settings">Este aparelho não abriu as configurações de biometria. Cadastre a biometria pelo sistema e volte.</string>
+    <string name="entry_no_hardware_title">Sem leitor biométrico</string>
+    <string name="entry_no_hardware_body">Este aparelho não tem leitor biométrico. O painel não abre aqui; os alertas continuam chegando.</string>
+    <string name="entry_alerts_only">Só receber alertas</string>
+    <string name="entry_apps">Abrir Apps</string>
 
     <string name="home_title">Início</string>
     <string name="home_nas">NAS</string>
     <string name="home_services">Serviços</string>
+    <string name="home_services_empty">Nenhum serviço na resposta da API.</string>
     <string name="nas_up">No ar</string>
     <string name="nas_down">Fora</string>
     <string name="home_updated">Atualizado às %1$s</string>
@@ -26,8 +67,32 @@
     <string name="home_refresh">Atualizar</string>
     <string name="home_loading">Lendo a API do painel…</string>
     <string name="home_enroll_title">Aparelho não inscrito</string>
-    <string name="home_enroll_body">A API do painel só responde a um certificado de aparelho. Inscreva este aparelho para começar.</string>
+    <string name="home_enroll_body">O Início lê o estado da casa pela API, e a API só responde ao certificado deste aparelho. Inscreva o aparelho para ver NAS e serviços.</string>
     <string name="home_enroll">Inscrever aparelho</string>
+
+    <string name="netmap_title">Mapa da rede</string>
+    <string name="netmap_loading">Lendo o mapa da rede…</string>
+    <string name="netmap_empty">O mapa ainda não tem nós. A API respondeu sem dados.</string>
+    <string name="netmap_updated">Atualizado às %1$s. %2$s</string>
+    <string name="netmap_tap">Toque um nó para ver os detalhes.</string>
+    <string name="netmap_a11y">Mapa isométrico da rede</string>
+    <string name="netmap_detail_meta">%1$s · %2$s</string>
+    <string name="netmap_since">Neste estado desde %1$s.</string>
+    <string name="netmap_since_none">Sem histórico de estado.</string>
+    <string name="netmap_address">Endereço: %1$s</string>
+    <string name="netmap_source">Origem: %1$s</string>
+    <string name="netmap_unknown">desconhecido</string>
+    <string name="netmap_docs">Documentação: %1$s</string>
+    <string name="netmap_threats">Ameaças: %1$s</string>
+    <string name="netmap_state_ok">no ar</string>
+    <string name="netmap_state_warn">atenção</string>
+    <string name="netmap_state_bad">falha</string>
+    <string name="netmap_state_unknown">desconhecido</string>
+    <string name="netmap_state_off">desligado</string>
+    <string name="netmap_state_maintenance">manutenção</string>
+    <string name="alerts_needs_cert_title">Alertas dependem do certificado</string>
+    <string name="alerts_needs_cert_body">O histórico vem da API do painel em mTLS. Inscreva o aparelho para ler os alertas aqui; o vigia também só lê depois do certificado.</string>
+    <string name="alerts_enroll">Inscrever aparelho</string>
 
     <string name="error_offline">Sem resposta da API do painel (VPS ou Tailscale).</string>
     <string name="error_tls">O certificado deste aparelho não foi aceito pela API.</string>
@@ -36,12 +101,13 @@
 
     <string name="alerts_title">Alertas</string>
     <string name="alerts_empty">Nenhum alerta no histórico.</string>
+    <string name="alerts_empty_body">Quando o vigia registrar um alerta, ele aparece aqui.</string>
     <string name="alerts_loading">Lendo o histórico…</string>
-    <string name="level_min">mínimo</string>
-    <string name="level_low">baixo</string>
-    <string name="level_default">normal</string>
-    <string name="level_high">alto</string>
-    <string name="level_max">máximo</string>
+    <string name="alerts_since">desde %1$s</string>
+    <string name="alerts_stale">Sem leitura recente; o estado é desconhecido.</string>
+    <string name="alert_state_open">aberto</string>
+    <string name="alert_state_acknowledged">reconhecido</string>
+    <string name="alert_state_resolved">resolvido</string>
 
     <string name="alerts_channel">Alertas do painel</string>
     <string name="alerts_channel_hint">Alertas novos do histórico do painel.</string>
@@ -49,7 +115,7 @@
     <string name="alerts_public">Novo alerta no painel</string>
 
     <string name="enroll_title">Inscrever aparelho</string>
-    <string name="enroll_body">O pedido gera a chave no Keystore e o CSR. Leve o texto abaixo ao desktop, rode tools/panel-enroll/panel_enroll.py sign e aprove pelo certificado de admin.</string>
+    <string name="enroll_body">O pedido gera a chave no Keystore e o CSR. Leve o texto abaixo ao desktop e aprove com o certificado de admin do painel.</string>
     <string name="enroll_device">Aparelho: %1$s</string>
     <string name="enroll_nonce">Nonce: %1$s</string>
     <string name="enroll_generate">Gerar pedido</string>
@@ -66,6 +132,7 @@
     <string name="enroll_back">Voltar</string>
 
     <string name="web_offline">Sem conexão com a VPN. Ligue o Tailscale e volte ao app.</string>
+    <string name="web_offline_title">Sem conexão</string>
     <string name="web_external">Link aberto no navegador.</string>
     <string name="web_missing">App não instalado neste aparelho.</string>
 </resources>

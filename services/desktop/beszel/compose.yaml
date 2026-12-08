@@ -1,0 +1,49 @@
+# Agente do Beszel no desktop: só agente, sem hub. O hub é o do NAS (services/nas/beszel/compose.yaml).
+# Escuta só no IP da tailnet do desktop (192.0.2.8:45876): o hub alcança pela ACL (grant tag:homenas ->
+# tag:homedesktop:45876, em tools/desktop/redemoinho-cli/deploy/vps/render_vps.py). Não responde fora da tailnet.
+#
+# Rede do host (network_mode: host), como o agente do NAS. Sem root: uid 1000 (desktop). Os containers vêm
+# do docker-socket-proxy (só leitura, 127.0.0.1:2375); o agente não monta socket (risco em docs/services/beszel.md).
+# Chave: BESZEL_KEY vem de ~/.config/beszel/.env (0600, fora do repo), a linha pública de id_ed25519 do hub.
+#
+# Subir: docker compose -f ~/Repos/redemoinho/services/desktop/beszel/compose.yaml \
+#          --env-file ~/.config/beszel/.env up -d
+# Ver docs/ansible/desktop.md (seção Agente do Beszel).
+
+name: beszel-desktop
+
+services:
+  # Proxy do socket do Docker, só leitura (containers e info), para o agente. Sem socket no agente.
+  # POST=0 bloqueia escrita; a porta publicada só em 127.0.0.1 (o agente está na rede do host).
+  docker-socket-proxy:
+    # Tag exata (README.md da raiz).
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      INFO: "1"
+      POST: "0"
+    ports:
+      - "127.0.0.1:2375:2375"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  beszel-agent:
+    # Mesma versão do hub e do agente do NAS (tag exata, README.md da raiz).
+    image: henrygd/beszel-agent:0.21.2
+    restart: unless-stopped
+    network_mode: host
+    # uid 1000; os containers vêm do docker-socket-proxy (DOCKER_HOST), sem grupo docker.
+    user: "1000:1000"
+    environment:
+      TZ: "America/Sao_Paulo"
+      LISTEN: "192.0.2.8:45876"
+      DOCKER_HOST: "tcp://127.0.0.1:2375"
+      KEY: "${BESZEL_KEY}"
+    depends_on:
+      - docker-socket-proxy
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]

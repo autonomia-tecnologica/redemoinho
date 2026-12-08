@@ -1,8 +1,8 @@
-# Deploy do NAS (substitui ansible/scripts/nas/deploy.py). Rodar da pasta pública `ansible/` com:
+# Deploy do NAS. Rodar da pasta pública `ansible/` com:
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml --check --diff
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml -K --diff               # aplica
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml -K --tags units,stacks  # seção
-# Tags: packages, repos, units, dropins, files, system, sudoers, symlinks, stacks, firewall, nut. Todas só
+# Tags: identity, packages, repos, units, dropins, files, system, sudoers, obsolete, symlinks, stacks, firewall, nut. Todas só
 # estreitam: o opt-in é a instancia (firewall: `nas_firewall_src`; NUT: `nas_nut_enabled: true`).
 # Opt-in: o play falha sem a marca da instancia e sem as variaveis obrigatorias (preflight).
 - name: Preflight do inventario
@@ -20,6 +20,9 @@
 - name: NAS
   hosts: nas
   gather_facts: false
+  vars:
+    # A home muda de lugar na migracao de usuario; o tmp remoto nao pode depender dela.
+    ansible_remote_tmp: "/tmp/.ansible-{{ ansible_user | default('remote') }}"
   tasks:
     - name: Fatos minimos (usuario, uid, home)
       ansible.builtin.setup:
@@ -48,12 +51,32 @@
       when: nas_nut_enabled | default(false) | bool
       tags: [always]
 
+    # Primeiro a conta de login: o resto do deploy escreve na home e nas units do usuario novo.
+    - name: Variaveis obrigatorias do usuario de login
+      ansible.builtin.include_role:
+        name: admin_user
+        tasks_from: required.yml
+      tags: [always]
+
+    - name: Usuario de login (migracao para admin)
+      ansible.builtin.include_role:
+        name: admin_user
+      vars:
+        # Sem `admin_user_from` nao ha migracao a fazer: o role fica desligado e o playbook segue.
+        admin_user_enabled: "{{ (admin_user_from | default('')) | length > 0 }}"
+      tags: [always, identity]
+
     - name: NAS (repos, units, drop-ins, arquivos, sudoers, symlinks, stacks)
       ansible.builtin.include_role:
         name: nas
       vars:
         nas_enabled: true
       tags: [always]
+
+    - name: API do painel no NAS (arch-135)
+      ansible.builtin.include_role:
+        name: panel
+      tags: [panel]
 
     - name: NUT do nobreak, desligado por padrao
       ansible.builtin.include_role:

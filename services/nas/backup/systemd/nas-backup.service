@@ -1,0 +1,26 @@
+[Unit]
+Description=Backup do NAS: tar do Radicale e do Vaultwarden, cópia do Syncthing, dos repos git e da VPS no HD, depois HD inteiro para o Backblaze B2
+Documentation=file:///srv/redemoinho/docs/services/backup.md
+# Sem o HD de backup montado, falha sem gravar nada (aparece em systemctl --failed).
+RequiresMountsFor=/mnt/Backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-radicale.sh
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-vaultwarden.sh
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-syncthing.sh
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-git.sh
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-vps.sh
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-b2.sh
+#: scripts só da cópia root:root instalada pelo deploy (hosts/nas/deploy.yaml, `files`).
+#: heartbeat no Uptime Kuma só se tudo acima passou (o "-" ignora falha do push: sem o Kuma,
+# o backup não quebra; o monitor "nas-backup" acusa em 26 h sem push). Token próprio do root em /etc/nas-backup/kuma (root:root 0600), nunca o da home do nas.
+Environment=KUMA_TOKEN_DIR=/etc/nas-backup/kuma
+# Variáveis do NAS (APPS_ROOT, VPS_SSH): ~/.config/backup/.env do usuário da unit (%h). Se a unit
+# passar a rodar como admin, o %h deixa de ser /root.
+EnvironmentFile=-%h/.config/backup/.env
+-ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/uptime-kuma/bin/push.sh nas-backup up "nas-backup concluído"

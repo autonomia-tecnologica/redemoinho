@@ -1,26 +1,38 @@
-# painel (API da VPS)
+# painel (API do painel)
 
-API do painel na VPS, atrás da tailnet. É o único ponto que o
-app do painel alcança: monitoramento do Beszel, histórico de alertas do ntfy e o estado
-do portal saem daqui. O cliente nunca recebe endpoint, token nem payload cru de outro
-serviço. Python puro (biblioteca padrão), SQLite no disco da VPS e TLS com verificação
-de certificado de aparelho.
+API do painel no NAS (registro `arch-135`), atrás do Caddy do NAS, com a VPS só
+como alternativa de leitura. É o único ponto que o app do painel alcança:
+monitoramento do Beszel, histórico de alertas do ntfy e o estado do portal saem
+daqui. O cliente nunca recebe endpoint, token nem payload cru de outro serviço.
+Python com biblioteca padrão no modo direto; o modo atrás do Caddy usa
+`cryptography` para reconferir o certificado repassado.
+
+O deploy principal é `redemoinho deploy nas` com o role `panel`; a VPS não é mais
+o alvo. O container da VPS em `ansible/files/vps/host/panel/` fica como
+alternativa histórica e não é mais copiado pelo deploy.
 
 ## Contrato
 
 Todas as rotas exigem mTLS, menos o enrollment. O certificado é o de aparelho, emitido
-pelo desktop com a CA de `tools/panel-enroll/` (cadeia, validade e revogação).
+pelo desktop com a CA de `apps/panel/backend/` (cadeia, validade e revogação). No NAS o
+Caddy termina o mTLS em `https://painel.<dominio>` (443) e repassa o certificado à API
+em loopback; no modo direto (teste/local) o serviço fala TLS na porta `8710`.
 
 | rota | certificado | resposta |
 |---|---|---|
 | `GET /api/status` | aparelho | `{"nas":"up|down","services":[{"name","state"}],"updated_at":"ISO-8601"}` |
-| `GET /api/alerts?limit=N` | aparelho | `{"alerts":[{"id","title","message","level","at"}]}` |
+| `GET /api/netmap` | aparelho | `{"version":1,"source":"netmap.json","nodes":[...],"edges":[...]}`; estado `ok|warn|bad|unknown|off|maintenance`, `since`, `click` e `source` por nó, sem token |
+| `GET /api/alerts?limit=N` | aparelho | `{"alerts":[{"schema","id","dedup_key","source","asset","kind","severity","title","message","since","observed_at","state","acknowledged_at","resolved_at","silenced_until","silence_reason","freshness","level","at"}]}` |
 | `POST /api/enroll` | nenhum (nonce) | `201 {"state":"pending"}` |
 | `GET /api/enroll/<nonce>` | nenhum (nonce) | `{"state":"pending|approved|denied","certificate":"PEM"|null}` |
 | `POST /api/enroll/<nonce>/approve` | admin | `200 {"state":"approved|denied"}` |
 
-- `limit` padrão 50, máximo 200. `level` vem da prioridade do ntfy: 1 `min`, 2 `low`,
-  3 `default`, 4 `high`, 5 `max`. `at` é ISO-8601 UTC, com `Z`.
+- `limit` padrão 50, máximo 200. O alerta segue o padrão operacional de
+  `docs/alerts/standard.md`: `severity` é `info|warning|critical`, `state` é
+  `open|acknowledged|resolved` e `freshness` é `current|stale|closed`. Uma fonte muda fica
+  `stale` e nunca vira `resolved`. `level` e `at` continuam na resposta para o cliente
+  antigo: `level` deriva da severidade (`critical` = `max`, `warning` = `high`, `info` =
+  `default`) e `at` é o `since` em ISO-8601 UTC, com `Z`.
 - `services` traz o próprio `painel` (`up`, o estado do portal desta API) e os sistemas
   do Beszel, menos o NAS, que tem campo próprio. Beszel fora do ar não derruba a API:
   `nas` vira `down`, a lista fica só com o `painel` e o histórico continua sendo servido.
@@ -48,141 +60,133 @@ pelo desktop com a CA de `tools/panel-enroll/` (cadeia, validade e revogação).
 
 A cadeia e a validade são conferidas pelo `ssl` no handshake (`CERT_OPTIONAL`, que
 deixa o enrollment passar sem certificado). A revogação é a lista `revoked.txt` da CA,
-relida quando muda; arquivo ilegível recusa todo aparelho (falha fechada). A CA privada
-nunca entra na VPS: só `ca.pem` e `revoked.txt`.
+relida quando muda; arquivo ilegível recusa todo aparelho (falha fechada). No modo
+atrás do Caddy, o Caddy usa `verify_if_given` com a CA do painel (o enrollment acontece sem
+certificado) e a API reconfere o certificado recebido em `X-Painel-Client-Cert` contra a mesma CA. A CA privada
+nunca sai do desktop: no NAS ficam só `ca.pem`, `revoked.txt`, o certificado do
+servidor e a chave do servidor.
 
 ## Fluxo de enrollment
 
 1. O celular gera a chave no Keystore e o CSR PKCS#10, escolhe o nonce e posta em
    `POST /api/enroll` (sem certificado). A API guarda `pending` no SQLite.
-2. O desktop recebe o CSR por fora, roda `tools/panel-enroll/panel_enroll.py sign
-   celular.csr` e obtém o certificado de 180 dias.
-3. O desktop aprova com o certificado de admin: `POST /api/enroll/<nonce>/approve`
-   com o PEM. A API guarda `approved` e devolve o certificado em
-   `GET /api/enroll/<nonce>`.
-4. O celular instala o certificado e passa a assinar as requisições. A revogação é
-   feita no desktop (`revoke SERIE`) e a lista é copiada para a VPS.
+2. O desktop recebe o CSR por fora e roda `apps/panel/backend/admin.py approve
+   <nonce> --csr celular.csr --url https://painel.<dominio>`: valida, assina
+   o certificado de 180 dias e envia o PEM em `POST /api/enroll/<nonce>/approve`
+   com `~/.config/painel/admin.pem` e `admin.key`. A API guarda `approved` e
+   devolve o certificado em `GET /api/enroll/<nonce>`.
+3. O celular instala o certificado e passa a assinar as requisições. A revogação é
+   feita no desktop (`admin.py revoke SERIE`) e a lista é reaplicada no NAS.
 
 A API não emite certificado nem guarda chave. O CSR fica na fila só para auditoria.
+O diagnóstico do caminho completo, com a conferência de DNS, porta, TLS e aprovação, está em
+[`docs/apps/panel-enrollment.md`](../../../apps/panel-enrollment.md).
 
 ## Arquivos
 
 | caminho | o que é |
 |---|---|
-| `panel.py` | servidor TLS, rotas, autorização e limites |
-| `store.py` | SQLite do histórico de alertas e da fila de enrollment |
-| `upstream.py` | leitura do ntfy e do Beszel (montagem e normalização) |
-| `compose.yaml` | stack de um container, rede do host, volumes e limites |
-| `Dockerfile` | `python:3.13.5-slim-bookworm`, usuário 10002, sem dependência |
-| `test_*.py` | suíte local com CA, certificados e stubs temporários |
+| `ansible/roles/panel/` | role do NAS: pacote, compose, certificados, `upstream.env` e TLS do Caddy |
+| `ansible/roles/panel/files/Dockerfile` | `python:3.13.5-slim-bookworm`, `cryptography` pinado, usuário 10002 |
+| `ansible/roles/panel/templates/compose.yaml.j2` | container em loopback, `read_only`, `cap_drop: ALL`, `PAINEL_TRUST_PROXY=1` |
+| `ansible/roles/panel/files/prepare-deploy.sh` | gera os certificados com `admin.py`, monta o `upstream.env` e o pacote |
+| `ansible/files/vps/host/panel/` | alternativa histórica da VPS; não é mais copiada pelo deploy |
+| `apps/panel/backend/api.py` | entrada do processo da API |
+| `apps/panel/backend/panel.py` | servidor, rotas, autorização, limites e os dois modos (TLS direto e proxy) |
+| `apps/panel/backend/proxy.py` | confere o certificado repassado pelo Caddy (cadeia, validade, `clientAuth`) |
+| `apps/panel/backend/revocation.py` | lista `revoked.txt` relida quando muda |
+| `apps/panel/backend/store.py` | SQLite do histórico de alertas e da fila de enrollment |
+| `apps/panel/backend/upstream.py` | leitura do ntfy e do Beszel (montagem e normalização) |
+| `apps/panel/backend/pki.py`, `hostcert.py`, `csr.py`, `admin.py` | CA local, certificados de host, parser único de CSR e CLI do desktop |
+| `tests/apps/panel/backend/` | suíte com CA, certificados, stubs, a API real e o teste de forja |
 
-Dados e segredos ficam fora do repo:
+Dados e segredos no NAS ficam fora do repo:
 
-| caminho na VPS | conteúdo |
+| caminho no NAS | conteúdo |
 |---|---|
-| `/srv/vpn/painel/painel.sqlite3` | histórico e fila (dono 10002) |
-| `/etc/infra/secrets/painel/ca.pem` | CA pública do painel (0444) |
-| `/etc/infra/secrets/painel/revoked.txt` | séries revogadas (0444) |
-| `/etc/infra/secrets/painel/server.pem` | certificado TLS do servidor (0444) |
-| `/etc/infra/secrets/painel/server.key` | chave TLS do servidor (0440, grupo 10002) |
-| `/etc/infra/secrets/painel/upstream.env` | URLs e tokens de Beszel e ntfy (0440) |
+| `/srv/painel/data/painel.sqlite3` | histórico e fila (dono 10002) |
+| `/srv/painel/certs/ca.pem` | CA pública do painel (0444) |
+| `/srv/painel/certs/revoked.txt` | séries revogadas (0444) |
+| `/srv/painel/certs/server.pem` | certificado TLS do servidor (0444) |
+| `/srv/painel/certs/server.key` | chave TLS do servidor (0440) |
+| `/srv/painel/etc/upstream.env` | URLs e tokens de Beszel e ntfy (0440) |
+| `~/.config/caddy/site/painel-*.pem` | CA, certificado e chave que o Caddy do NAS usa |
 
-## Deploy (na VPS, a cargo do <usuario>)
+## Deploy no NAS (aplicação da pessoa)
 
-Pré-requisitos no desktop: a CA já criada (`panel_enroll.py init`), um certificado de
-admin (CN `painel-admin`, assinado com `--admin`) e um certificado de servidor assinado pela mesma CA, com SAN
-`painel.<dominio>` e `serverAuth`. Exemplo do admin e do servidor:
-
-```sh
-umask 077
-openssl ecparam -name prime256v1 -genkey -noout -out ~/.config/painel/admin.key
-openssl req -new -key ~/.config/painel/admin.key -subj "/CN=painel-admin" \
-  -out ~/.config/painel/admin.csr
-python3 tools/panel-enroll/panel_enroll.py sign ~/.config/painel/admin.csr \
-  --admin --out ~/.config/painel/admin.pem
-openssl ecparam -name prime256v1 -genkey -noout -out ~/.config/painel/server.key
-openssl req -new -key ~/.config/painel/server.key -subj "/CN=painel.<dominio>" \
-  -out ~/.config/painel/server.csr
-printf 'subjectAltName=DNS:painel.<dominio>\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature\nextendedKeyUsage=serverAuth\n' \
-  > ~/.config/painel/server.ext
-openssl x509 -req -in ~/.config/painel/server.csr -CA ~/.config/painel/ca.pem \
-  -CAkey ~/.config/painel/ca.key -CAcreateserial -days 365 -sha256 \
-  -extfile ~/.config/painel/server.ext -out ~/.config/painel/server.pem
-```
-
-`upstream.env` (fora do repo, sem valor no chat) tem as duas fontes:
+Pré-requisitos no desktop: a CA já criada (`apps/panel/backend/admin.py init`),
+um certificado de admin (CN `painel-admin`) e um certificado de servidor assinado
+pela mesma CA, com SAN `painel.<dominio>` e `serverAuth`. O preparador gera os dois
+e deixa o pacote em `instance/painel/deploy/`:
 
 ```sh
-PAINEL_BESZEL_URL=            # vazio: o hub é interno (401); caminho do 398/400
-PAINEL_BESZEL_TOKEN=<token de leitura do hub>
-PAINEL_NTFY_URL=              # vazio: o ntfy é interno (401); caminho do 398/400
-PAINEL_NTFY_TOKEN=<token de leitura de alerts*>
+ansible/roles/panel/files/prepare-deploy.sh
 ```
 
-Antes do deploy, no desktop, rode o preparador (ele pede a passphrase da CA e deixa o pacote em
-`instance/painel/deploy/`):
+Ele grava `ca.pem`, `revoked.txt`, `server.pem`, `server.key` e o modelo de
+`upstream.env`. O `upstream.env` aponta para os serviços no loopback do NAS
+(`PAINEL_BESZEL_URL=http://127.0.0.1:8090` e
+`PAINEL_NTFY_URL=http://127.0.0.1:8093`); preencha só os tokens, fora do chat.
+
+No NAS, o role `panel` instala `/srv/painel/` e sobe o container em
+`127.0.0.1:8711` (proxy mode). O Caddy do NAS atende `painel.<dominio>` na
+tailnet, termina o mTLS com a CA do painel e repassa o certificado à API:
 
 ```sh
-ansible/files/vps/host/panel/prepare-deploy.sh
+redemoinho deploy nas --tags panel
+systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer também o faz
 ```
 
-Ele gera/renova o certificado do servidor com SAN `painel.<dominio>` e `serverAuth`, o certificado
-de admin (CN `painel-admin`), monta o modelo do `upstream.env` e imprime os comandos de cópia.
+O pacote fica em `instance/` (privado) e não vai para o git. O role copia os
+arquivos TLS para `~/.config/caddy/site/` (`painel-ca.pem`, `painel-server.pem`,
+`painel-server.key`); o `caddy-sync` valida o Caddyfile com eles antes de recarregar.
 
-Instalação e subida, na VPS (o `deploy.sh` já copiou `host/panel/` para
-`/srv/infra/host/panel/`; envie antes a CA, a lista, os dois arquivos TLS e o
-`upstream.env` por `scp`, fora do repo):
-
-```sh
-sudo install -d -m 0750 -o root -g 10002 /etc/infra/secrets/painel
-sudo install -m 0444 -o root -g 10002 ca.pem revoked.txt server.pem /etc/infra/secrets/painel/
-sudo install -m 0440 -o root -g 10002 server.key /etc/infra/secrets/painel/
-sudo install -m 0440 -o root -g 10002 upstream.env /etc/infra/secrets/painel/
-sudo install -d -m 0750 -o 10002 -g 10002 /srv/vpn/painel
-docker compose -f /srv/infra/host/panel/compose.yaml up -d --build
-docker logs --tail 20 painel
-```
-
-O DNS `painel.<dominio>` precisa de um registro A explícito para o IP da tailnet da VPS, tanto no
-`extra-records.json` do Headscale (clientes com o DNS da tailnet) quanto na Cloudflare (o curinga
-`*.<dominio>` aponta para o NAS e mandaria o celular para o host errado). O render gera o
-extra-record a partir de `painel.bind` em `vps.yaml`; a Cloudflare é à mão, como os outros registros.
-A porta é a mesma de `painel.port` (`8710`) e não passa pelo Caddy: o TLS e o mTLS são do serviço.
+O DNS `painel.<dominio>` aponta para o IP da tailnet do NAS, gerado no
+`extra-records.json` a partir de `nodes.nas` (`NAS_TAILNET_IP` na instância). O
+curinga `*.<dominio>` já aponta para o NAS; se existir um A explícito de `painel`
+na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP` na
+instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 Conferir, do desktop e do celular:
 
 ```sh
-getent hosts painel.<dominio>            # tem de devolver o IP da tailnet da VPS
-nc -vz painel.<dominio> 8710             # tem de abrir
-curl -sS --cacert ~/.config/painel/ca.pem https://painel.<dominio>:8710/api/status   # 401 sem certificado
+getent hosts painel.<dominio>            # tem de devolver o IP da tailnet do NAS
+nc -vz painel.<dominio> 443              # o Caddy do NAS atende a 443
+curl -sS --cacert ~/.config/painel/ca.pem https://painel.<dominio>/api/status   # 401 sem certificado
 ```
 
-Sem o container `painel` e sem o `8710` escutando, o app mostra "Sem resposta da API do painel (VPS ou
-Tailscale)"; não é falha do APK.
+Sem o container `painel` e sem a 443 do Caddy, o app mostra "Sem resposta da API do
+painel (NAS ou Tailscale)"; não é falha do APK.
 
 Teste rápido, do desktop na tailnet:
 
 ```sh
-# sem certificado: 401
-curl -sS --cacert ~/.config/painel/ca.pem https://painel.<dominio>:8710/api/status
+# sem certificado de aparelho: 401
+curl -sS --cacert ~/.config/painel/ca.pem https://painel.<dominio>/api/status
 # com o certificado do aparelho: 200
 curl -sS --cacert ~/.config/painel/ca.pem --cert celular.pem --key celular.key \
-  https://painel.<dominio>:8710/api/status
+  https://painel.<dominio>/api/status
 ```
 
-Renovar ou revogar: rode o `panel_enroll.py` e copie `revoked.txt` de novo. O caminho
-do arquivo é `PAINEL_REVOKED`; o serviço relê quando o `mtime` muda, sem restart.
+Renovar ou revogar: rode o `admin.py` e reaplique o role `panel` (ou copie
+`revoked.txt` para `/srv/painel/certs/`). O caminho do arquivo é `PAINEL_REVOKED`;
+o serviço relê quando o `mtime` muda, sem restart.
 
-## Dependência do deploy: caminho até Beszel e ntfy
+### Alternativa na VPS
 
-O hub do Beszel (`127.0.0.1:8090`) e o ntfy (`127.0.0.1:8093`) escutam só no loopback
-do NAS, e a policy não dá à VPS (`tag:proxy`) rota para `tag:homenas`. Para a API
-agregar os dois, o deploy precisa escolher e aplicar um caminho de leitura estreito:
-um grant só para essas portas com bind na tailnet do NAS, um túnel, ou uma rota
-dedicada no Caddy do NAS com token. Enquanto isso não existe, a API sobe e responde
-`nas: down` e o histórico que já estiver no SQLite; nada vaza e nada abre por conta
-desta fatia. O usuário e o token de leitura estão descritos em
-`docs/services/ntfy.md` e `docs/services/beszel.md`.
+`ansible/files/vps/host/panel/` continua no repo como alternativa histórica, mas
+O deploy não copia mais essa pasta para a VPS e o catálogo
+`stacks` não sobe o container. O modo direto (TLS no próprio serviço, porta 8710)
+continua testado em `tests/apps/panel/backend/test_proxy.py` e pode ser usado em
+bancada.
+
+## Beszel e ntfy no loopback do NAS
+
+No NAS a API lê o hub do Beszel (`127.0.0.1:8090`) e o ntfy (`127.0.0.1:8093`)
+no próprio loopback, com os tokens de leitura do `upstream.env`. A aresta
+`r-panel-data` do modelo deixa de atravessar a tailnet: a VPS não alcança essas
+portas e não precisa de grant. Se o Beszel estiver fora, a API responde `nas: down`
+e continua servindo o histórico que já está no SQLite.
 
 ## Segurança
 
@@ -195,7 +199,8 @@ desta fatia. O usuário e o token de leitura estão descritos em
 - CSR com CN de admin é recusado no enrollment (400). Quem lê o subject é `csr.py`, só
   com a biblioteca padrão; CN em qualquer codificação ASN.1 conta.
 - Certificado revogado responde 401 e vai para o log com a série. Lista de revogação
-  ilegível recusa todo mundo. Cadeia e validade são do handshake TLS.
+  ilegível recusa todo mundo. No modo direto a cadeia e a validade são do handshake TLS;
+  no modo proxy a API reconfere o certificado repassado contra a CA.
 - Retenção do histórico: 30 dias (`PAINEL_ALERT_RETENTION_DAYS`). Backup cifrado do
   `painel.sqlite3` segue a regra do NAS/VPS; o dado não sai da tailnet. Alerta que chega
   com a API e o ntfy fora no mesmo intervalo se perde: o cache do ntfy é de 24 h e a API
@@ -205,14 +210,17 @@ desta fatia. O usuário e o token de leitura estão descritos em
 ## Validação
 
 ```sh
-PYTHON=.venv/bin/python   # venv na raiz do repo (python3 -m venv .venv), como em deps/dev.txt
-$PYTHON -m pytest -q ansible/files/vps/host/panel
-$PYTHON -m pytest -q ansible/scripts/vps/tests
-$PYTHON ansible/scripts/vps/render.py /tmp/saida-painel
+PYTHON=.venv/bin/python   # venv na raiz do repo (python3 -m venv .venv), como em deps/arch/dev.txt
+$PYTHON -m pytest -q apps/panel/backend
+$PYTHON -m pytest -q tests/tools/desktop/redemoinho-cli/deploy/desktop/test_render.py
+$PYTHON -m pytest -q tests/tools/desktop/redemoinho-cli/deploy/vps/test_render_vps.py tests/tools/desktop/redemoinho-cli/deploy/vps/test_render_panel.py
+$PYTHON -m pytest -q tests/ansible/test_panel.py
 ```
 
 A suíte local gera CA e certificados temporários (aparelho, admin, outra CA e vencido),
 sobe a API em porta efêmera com stubs de ntfy e Beszel e confere: 401 sem certificado,
 401 com revogado, recusa de handshake para vencido e CA estranha, enrollment e
 aprovação, limites, níveis e ordem dos alertas, degradação com o Beszel fora, restart
-real do processo com o mesmo SQLite e ausência de endpoint direto.
+real do processo com o mesmo SQLite e ausência de endpoint direto. O modo proxy tem
+teste próprio: cabeçalho válido em loopback, forja de fora do loopback recusada, CA
+estranha, vencido, revogado e bind não-loopback recusado.

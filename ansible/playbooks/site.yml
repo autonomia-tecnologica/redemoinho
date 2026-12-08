@@ -31,6 +31,9 @@
 - name: Features
   hosts: all
   gather_facts: false
+  vars:
+    # A home muda de lugar na migracao de usuario; o tmp remoto nao pode depender dela.
+    ansible_remote_tmp: "/tmp/.ansible-{{ ansible_user | default('remote') }}"
   tasks:
     - name: Fatos minimos (distribuicao)
       ansible.builtin.setup:

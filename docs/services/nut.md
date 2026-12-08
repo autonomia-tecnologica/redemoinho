@@ -35,16 +35,16 @@ saídas não divide o nobreak. O APC costuma trazer o cabo na caixa; usado, conf
 
 | Na máquina | Fonte no repo | O que é |
 |---|---|---|
-| `/etc/nut/nut.conf` | `services/nut/etc/nut/nut.conf.in` | `MODE=standalone` (NAS) ou `netclient` (desktop) |
-| `/etc/nut/ups.conf` | `services/nut/etc/nut/ups.conf.in` | o nobreak: `usbhid-ups`, `port = auto`, atrasos de corte e religa (NAS) |
-| `/etc/nut/upsd.conf` | `services/nut/etc/nut/upsd.conf.in` | `LISTEN` do loopback e do `--listen` (NAS) |
-| `/etc/nut/upsd.users` | `services/nut/etc/nut/upsd.users.in` | usuários `upsmon` (primary) e `secondary` (NAS) |
-| `/etc/nut/upsmon.conf` | `services/nut/etc/nut/upsmon.conf.in` | `MONITOR`, desligamento e avisos no syslog e no `wall` |
+| `/etc/nut/nut.conf` | `services/nas/nut/etc/nut/nut.conf.in` | `MODE=standalone` (NAS) ou `netclient` (desktop) |
+| `/etc/nut/ups.conf` | `services/nas/nut/etc/nut/ups.conf.in` | o nobreak: `usbhid-ups`, `port = auto`, atrasos de corte e religa (NAS) |
+| `/etc/nut/upsd.conf` | `services/nas/nut/etc/nut/upsd.conf.in` | `LISTEN` do loopback e do `--listen` (NAS) |
+| `/etc/nut/upsd.users` | `services/nas/nut/etc/nut/upsd.users.in` | usuários `upsmon` (primary) e `secondary` (NAS) |
+| `/etc/nut/upsmon.conf` | `services/nas/nut/etc/nut/upsmon.conf.in` | `MONITOR`, desligamento e avisos no syslog e no `wall` |
 | `/etc/nut/secondary.pass` | gerado | senha do `secondary`, `0600 root` (só no NAS) |
 | `/etc/nut/ntfy.token` | gerado | token do ntfy, só escrita em `alerts*`, `0640 root:nut` (só no NAS) |
-| `/usr/local/sbin/redemoinho-nut-notify` | `services/nut/bin/nut-notify.sh` | o `NOTIFYCMD` do `upsmon`: publica o aviso no ntfy (só no NAS) |
-| (helper) | `services/nut/bin/ntfy-token.sh` | cria o publicador `nut` no ntfy do NAS e imprime só o token |
-| (instalador) | `services/nut/bin/install.sh` | pacote, arquivos, serviços e verificação |
+| `/usr/local/sbin/redemoinho-nut-notify` | `services/nas/nut/bin/nut-notify.sh` | o `NOTIFYCMD` do `upsmon`: publica o aviso no ntfy (só no NAS) |
+| (helper) | `services/nas/nut/bin/ntfy-token.sh` | cria o publicador `nut` no ntfy do NAS e imprime só o token |
+| (instalador) | `services/nas/nut/bin/install.sh` | pacote, arquivos, serviços e verificação |
 
 Os arquivos de config ficam `0640 root:nut`. As senhas nascem em `/dev/urandom` no `install.sh`, vivem
 só em `/etc/nut` e são reaproveitadas nas reexecuções; não entram no repo, no argv, no ambiente nem
@@ -64,11 +64,11 @@ O `install.sh` é idempotente. Ordem: NAS primeiro (o desktop precisa da senha q
 e `redemoinho deploy nas --tags files,firewall`). O `ntfy-token.sh` cria o publicador no ntfy e entrega o token
 **pelo pipe** ao instalador, sem o token aparecer no terminal:
 
-    ssh -t nas 'S=/srv/redemoinho/services/nut/bin; $S/ntfy-token.sh | sudo $S/install.sh --name nobreak --desc "APC BX1500BI-BR" --vendorid 051d --listen <ip-nas-lan> --ntfy-token-stdin'
+    ssh -t nas 'S=/srv/redemoinho/services/nas/nut/bin; $S/ntfy-token.sh | sudo $S/install.sh --name nobreak --desc "APC BX1500BI-BR" --vendorid 051d --listen <ip-nas-lan> --ntfy-token-stdin'
 
 **3. Desktop** (a senha do secondary vai do NAS para a entrada padrão do instalador):
 
-    ssh nas 'sudo cat /etc/nut/secondary.pass' | sudo ~/Repos/redemoinho/services/nut/bin/install.sh --mode netclient --name nobreak --server <ip-nas-lan> --pass-stdin
+    ssh nas 'sudo cat /etc/nut/secondary.pass' | sudo ~/Repos/redemoinho/services/nas/nut/bin/install.sh --mode netclient --name nobreak --server <ip-nas-lan> --pass-stdin
 
 O standalone: instala o pacote, recarrega a udev, guarda o original em `<arquivo>.orig` (uma vez),
 instala os arquivos, sobe `nut-driver@nobreak` (ou a unit `nut-driver` em pacote antigo), `nut-server`
@@ -135,7 +135,7 @@ Advanced → APM Configuration).
 ## Limites
 
 - Escrito e testado sem o nobreak ligado: a suíte cobre a geração dos arquivos
-  (`uv run --with pytest pytest services/nut/tests`). A primeira prova real do pacote, das
+  (`uv run --with pytest pytest tests/services/nas/nut`). A primeira prova real do pacote, das
   units e do driver é a verificação final do `install.sh`; se uma unit tiver nome diferente na versão
   instalada, ela falha ali e o script diz qual.
 - O aviso no desktop é o do `alerts-daemon`, não um `notify-send` do próprio NUT: se o daemon ou o

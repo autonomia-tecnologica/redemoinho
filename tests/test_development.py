@@ -43,7 +43,7 @@ class DevelopmentStandard(unittest.TestCase):
         self.assertIn("severity=warning", text)
 
     def test_dev_dependencies_are_listed(self):
-        lines = (ROOT / "deps/dev.txt").read_text(encoding="utf-8").splitlines()
+        lines = (ROOT / "deps/arch/dev.txt").read_text(encoding="utf-8").splitlines()
         tools = {
             line.strip()
             for line in lines
@@ -51,18 +51,51 @@ class DevelopmentStandard(unittest.TestCase):
         }
         self.assertEqual(tools, {"ruff", "mypy", "shellcheck", "aspell", "aspell-en"})
 
+    def test_dependency_files_are_per_ecosystem(self):
+        expected = {
+            "arch/android.txt",
+            "arch/core.txt",
+            "arch/dev.txt",
+            "arch/security.txt",
+            "arch/vm.txt",
+            "pins/mitre-attack.txt",
+            "pins/ohmyzsh.txt",
+            "pins/quickget.txt",
+            "python/cad.txt",
+        }
+        found = {
+            path.relative_to(ROOT / "deps").as_posix()
+            for path in (ROOT / "deps").rglob("*.txt")
+        }
+        self.assertEqual(found, expected)
+
     def test_every_dependency_says_what_it_is_for(self):
         """Owner's rule: external code enters only approved and declared with its purpose, so every
         package line in deps/ has a comment line right above it."""
         missing = []
-        for path in sorted((ROOT / "deps").glob("*.txt")):
+        for path in sorted((ROOT / "deps").rglob("*.txt")):
             previous = ""
             for line in path.read_text(encoding="utf-8").splitlines():
                 text = line.strip()
                 if text and not text.startswith("#") and not previous.startswith("#"):
-                    missing.append(f"{path.name}: {text}")
+                    missing.append(f"{path.relative_to(ROOT / 'deps')}: {text}")
                 previous = text
         self.assertEqual(missing, [], "package without a purpose comment above it")
+
+    def test_each_dependency_appears_only_once(self):
+        """deps/ is by ecosystem: a package (or pin) is declared in exactly one file."""
+        seen = {}
+        duplicated = []
+        for path in sorted((ROOT / "deps").rglob("*.txt")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                item = line.strip()
+                if not item or item.startswith("#"):
+                    continue
+                if item in seen:
+                    duplicated.append(f"{item}: {seen[item]} e {path}")
+                else:
+                    seen[item] = path
+        self.assertEqual(duplicated, [], "dependency declared in more than one file")
 
     def test_make_has_lint_target(self):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
@@ -71,10 +104,15 @@ class DevelopmentStandard(unittest.TestCase):
         for tool in ("ruff", "shellcheck", "mypy"):
             self.assertIn(tool, makefile)
 
+    def test_make_deps_reads_the_core_file(self):
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("DEPS_FILE ?= deps/arch/core.txt", makefile)
+
     def test_ci_runs_lint_before_tests(self):
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("make lint", ci)
         self.assertIn("make test-", ci)
+        self.assertIn("deps/arch/dev.txt", ci)
         self.assertRegex(ci, r"(?m)^\s+needs: lint$")
 
     def test_every_language_has_a_row(self):

@@ -70,46 +70,47 @@ public class EnrollActivity extends Activity {
     private View layout() {
         Luna.Palette pal = Luna.PALETTE;
         LinearLayout column = Ui.column(this);
-        int pad = Ui.dp(this, Luna.SPACE_16);
+        int pad = Ui.dp(this, Luna.SPACE_20);
         column.setPadding(pad, pad, pad, pad);
         column.setBackgroundColor(pal.bg);
 
-        column.addView(Ui.text(this, getString(R.string.enroll_title),
-                Luna.HEADING_SIZE, Luna.HEADING_WEIGHT, pal.text));
-        column.addView(Ui.text(this, getString(R.string.enroll_body),
-                Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted), Ui.block(this, Luna.SPACE_8));
-        column.addView(Ui.text(this, getString(R.string.enroll_device, Enroll.deviceName()),
-                Luna.BODY_SIZE, Luna.BODY_WEIGHT, pal.muted), Ui.block(this, Luna.SPACE_12));
+        column.addView(Ui.display(this, getString(R.string.enroll_title), pal.text));
+        column.addView(Ui.body(this, getString(R.string.enroll_body), pal.muted),
+                Ui.block(this, Luna.SPACE_12));
+        column.addView(Ui.caption(this,
+                getString(R.string.enroll_device, Enroll.deviceName()), pal.muted),
+                Ui.block(this, Luna.SPACE_8));
 
-        status = Ui.text(this, "", Luna.STATE_SIZE, Luna.STATE_WEIGHT, pal.text);
-        column.addView(status, Ui.block(this, Luna.SPACE_8));
+        status = Ui.state(this, "", pal.text);
+        column.addView(status, Ui.block(this, Luna.SPACE_16));
 
         generate = Ui.button(this, getString(R.string.enroll_generate), view -> generate());
         column.addView(generate, Ui.block(this, Luna.SPACE_12));
 
-        nonceView = Ui.text(this, "", Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted);
+        nonceView = Ui.caption(this, "", pal.muted);
         nonceView.setTextIsSelectable(true);
         column.addView(nonceView, Ui.block(this, Luna.SPACE_12));
 
         column.addView(Ui.label(this, getString(R.string.enroll_csr_title), pal.muted),
                 Ui.block(this, Luna.SPACE_12));
-        csrView = Ui.text(this, "", Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.text);
-        csrView.setTypeface(Typeface.MONOSPACE);
+        csrView = Ui.caption(this, "", pal.text);
+        csrView.setTypeface(Typeface.MONOSPACE);  // CSR é código: mono no conteúdo, papel caption
         csrView.setTextIsSelectable(true);
-        csrView.setBackground(Ui.outlined(this, pal.surface, pal.line));
+        csrView.setBackground(Ui.box(this, pal.surface, pal.line, Luna.RADIUS_CONTROL));
         int inner = Ui.dp(this, Luna.SPACE_8);
         csrView.setPadding(inner, inner, inner, inner);
         csrView.setVisibility(View.GONE);
         column.addView(csrView, Ui.block(this, Luna.SPACE_8));
 
-        copy = Ui.button(this, getString(R.string.enroll_copy), view -> copyCsr());
+        copy = Ui.buttonSecondary(this, getString(R.string.enroll_copy), view -> copyCsr());
         copy.setVisibility(View.GONE);
         column.addView(copy, Ui.block(this, Luna.SPACE_8));
-        check = Ui.button(this, getString(R.string.enroll_check), view -> poll());
+        check = Ui.buttonSecondary(this, getString(R.string.enroll_check), view -> poll());
         check.setVisibility(View.GONE);
         column.addView(check, Ui.block(this, Luna.SPACE_8));
 
-        TextView back = Ui.button(this, getString(R.string.enroll_back), view -> finish());
+        TextView back = Ui.buttonSecondary(this, getString(R.string.enroll_back),
+                view -> finish());
         back.setGravity(Gravity.CENTER);
         column.addView(back, Ui.block(this, Luna.SPACE_16));
 
@@ -162,6 +163,13 @@ public class EnrollActivity extends Activity {
                     schedulePoll();
                 });
             } catch (Exception e) {
+                try {
+                    JSONObject saved = vault.load();
+                    saved.put("state", "error");
+                    vault.save(saved);
+                } catch (Exception ignored) {
+                    // sem o estado selado, a tela ainda mostra o erro
+                }
                 runOnUiThread(() -> {
                     busy = false;
                     generate.setEnabled(true);

@@ -1,0 +1,10 @@
+# Variaveis obrigatorias do role `panel`. O preflight falha cedo e diz so o nome.
+- name: Variaveis obrigatorias do painel
+  ansible.builtin.assert:
+    that:
+      - vars[item] is defined
+      - vars[item] | string | length > 0
+    fail_msg: "Falta `{{ item }}` para a API do painel no NAS."
+    quiet: true
+  loop: "{{ panel_required_vars }}"
+  tags: [always]

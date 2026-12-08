@@ -8,14 +8,14 @@ target-version = "py312"
 line-length = 100
 
 # Pasta gerada, cache, instância privada e projeto aninhado com configuração
-# própria ficam fora. `tools/atchi` tem `pyproject.toml` e gate de lint dele.
+# própria ficam fora. `tools/desktop/atchi` tem `pyproject.toml` e gate de lint dele.
 extend-exclude = [
 	"instance",
 	"media",
 	"games",
 	"dist",
 	"brand/dist",
-	"tools/atchi",
+	"tools/desktop/atchi",
 ]
 
 [lint]
@@ -26,17 +26,17 @@ select = ["E4", "E7", "E9", "F", "W"]
 
 [lint.per-file-ignores]
 # Fachadas: reexportam `theme/` e `lib/svg_raster` para os pontos de entrada.
-"brand/theme/make_theme.py" = ["F401"]
-"brand/services/make_services.py" = ["F401"]
+"apps/brand-generator/theme/make_theme.py" = ["F401"]
+"apps/brand-generator/services/make_services.py" = ["F401"]
 
 # Legado anterior ao freio. Cada linha sai quando o arquivo for
 # tocado; a direção está na dívida do `docs/architecture.md`.
-"brand/theme/android.py" = ["F541"]
-"brand/theme/gtk3.py" = ["F841"]
-"brand/theme/tests/test_theme_assets.py" = ["F541"]
-"brand/theme/tests/test_tokens.py" = ["F541"]
-"dotfiles/home/.local/bin/tests/test_editor_shims.py" = ["F401"]
-"dotfiles/home/.local/bin/tests/test_gamer_session.py" = ["F401"]
+"apps/brand-generator/theme/android.py" = ["F541"]
+"apps/brand-generator/theme/gtk3.py" = ["F841"]
+"tests/brand/theme/test_theme_assets.py" = ["F541"]
+"tests/brand/theme/test_tokens.py" = ["F541"]
+"tests/dotfiles/home/.local/bin/test_editor_shims.py" = ["F401"]
+"tests/dotfiles/home/.local/bin/test_gamer_session.py" = ["F401"]
 "hosts/*/scripts/tests/*.py" = ["E741"]
-"tools/redemoinho-cli/tests/test_backlog.py" = ["F401"]
-"tools/redemoinho-cli/tests/test_installer.py" = ["F811", "F821", "F841"]
+"tests/tools/desktop/redemoinho-cli/test_backlog.py" = ["F401"]
+"tests/tools/desktop/redemoinho-cli/test_installer.py" = ["F811", "F821", "F841"]

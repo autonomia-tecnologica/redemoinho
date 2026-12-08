@@ -1,0 +1,411 @@
+# Convergencia do usuario de login para `admin` (e do hostname para o nome real da maquina).
+# Tudo aqui e idempotente: getent/stat leem, `creates`/`changed_when` guardam, e a segunda rodada sai
+# `changed=0`. Nada de `pause`, de comando interativo nem de chown em dado de container.
+- name: Usuario de login (migracao para admin)
+  when: admin_user_enabled | bool
+  tags: [always, identity]
+  block:
+    - name: Nome antigo do login declarado
+      ansible.builtin.assert:
+        that: admin_user_from | default('') | length > 0
+        fail_msg: >-
+          `admin_user` foi ligado sem `admin_user_from` (o nome antigo do login) no host_vars da
+          instancia; sem ele nao ha de onde migrar.
+        quiet: true
+
+    - name: Conta de origem no passwd
+      ansible.builtin.command:
+        argv: [getent, passwd, "{{ admin_user_from }}"]
+      register: admin_user_from_entry
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Conta de destino no passwd
+      ansible.builtin.command:
+        argv: [getent, passwd, "{{ admin_user_name }}"]
+      register: admin_user_new_entry
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Ha conta de origem ou de destino
+      ansible.builtin.assert:
+        that: admin_user_from_entry.rc == 0 or admin_user_new_entry.rc == 0
+        fail_msg: >-
+          Nenhuma das contas existe ({{ admin_user_from }} nem {{ admin_user_name }}); confira
+          `admin_user_from` no host_vars da instancia. Sem uma das duas nao ha de onde migrar.
+        quiet: true
+
+    # A migracao "aconteceu nesta rodada" quando a origem existe e o destino ainda nao. O playbook
+    # usa isso para encerrar a primeira rodada (a sessao SSH ainda e a antiga; a proxima e a nova).
+    - name: Marcador da primeira rodada
+      ansible.builtin.set_fact:
+        admin_user_migrated: "{{ admin_user_from_entry.rc == 0 and admin_user_new_entry.rc != 0 }}"
+
+    - name: Home e shell da conta de origem
+      ansible.builtin.set_fact:
+        admin_user_from_home_resolved: >-
+          {{ (admin_user_from_entry.stdout.split(':')[5] if admin_user_from_entry.rc == 0 else '')
+             or admin_user_from_home
+             or ('/home/' ~ admin_user_from) }}
+        admin_user_from_shell_resolved: >-
+          {{ (admin_user_from_entry.stdout.split(':')[6] if admin_user_from_entry.rc == 0 else '')
+             or admin_user_shell }}
+
+    - name: Grupos suplementares da conta de origem
+      ansible.builtin.command:
+        argv: [id, -Gn, "{{ admin_user_from }}"]
+      register: admin_user_from_groups
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: admin_user_from_entry.rc == 0
+
+    # O grupo primario antigo (normalmente o mesmo nome da conta) nao entra em `groups`: o usuario
+    # novo tem grupo primario proprio (`admin`). Os demais (wheel, docker, media...) sao preservados.
+    - name: Grupos que o usuario novo herda
+      ansible.builtin.set_fact:
+        admin_user_groups_resolved: >-
+          {{ (((admin_user_from_groups.stdout | default('')).split()
+               if admin_user_from_entry.rc == 0 else [])
+              | reject('equalto', admin_user_from)
+              | reject('equalto', admin_user_name)
+              | list)
+             + (admin_user_extra_groups | default([]))
+             | unique }}
+
+    - name: Home de origem
+      ansible.builtin.stat:
+        path: "{{ admin_user_from_home_resolved }}"
+      register: admin_user_old_home
+
+    - name: Home de destino
+      ansible.builtin.stat:
+        path: "{{ admin_user_home }}"
+      register: admin_user_new_home
+
+    # Caminho normal: a conta nova ainda nao existe e a home antiga vira a home nova. `creates` faz a
+    # segunda rodada pular sem tentar mover de novo.
+    - name: Move a home para o usuario novo
+      ansible.builtin.command:
+        argv: [mv, "{{ admin_user_from_home_resolved }}", "{{ admin_user_home }}"]
+        creates: "{{ admin_user_home }}"
+      become: true
+      when:
+        - admin_user_from_home_resolved != admin_user_home
+        - admin_user_old_home.stat.exists
+        - not admin_user_new_home.stat.exists
+        - admin_user_manage_account | bool
+
+    # Migracao interrompida com as duas homes: copia o que falta sem sobrescrever nada. `cp -an` e
+    # idempotente; `changed_when: false` evita anunciar mudanca que pode ser so leitura.
+    - name: Completa a home nova a partir da antiga
+      ansible.builtin.command:
+        argv: [cp, -a, --no-clobber, "{{ admin_user_from_home_resolved }}/.", "{{ admin_user_home }}/"]
+      become: true
+      changed_when: false
+      when:
+        - admin_user_merge_homes | bool
+        - admin_user_from_home_resolved != admin_user_home
+        - admin_user_old_home.stat.exists
+        - admin_user_new_home.stat.exists
+        - admin_user_manage_account | bool
+
+    - name: Grupo primario da conta de origem
+      ansible.builtin.command:
+        argv: [getent, group, "{{ admin_user_from }}"]
+      register: admin_user_old_group
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Grupo primario da conta nova
+      ansible.builtin.command:
+        argv: [getent, group, "{{ admin_user_name }}"]
+      register: admin_user_new_group
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # Renomear o grupo primario preserva o GID (no NAS, 1000). O Caddy escreve log `root:1000` e
+    # varios dados usam esse GID; criar um grupo novo com outro GID quebraria a leitura sem root.
+    - name: Grupo primario novo herda o GID do antigo
+      ansible.builtin.command:
+        argv: [groupmod, --new-name, "{{ admin_user_name }}", "{{ admin_user_from }}"]
+      become: true
+      when:
+        - admin_user_manage_account | bool
+        - admin_user_new_group.rc != 0
+        - admin_user_old_group.rc == 0
+        - admin_user_from != admin_user_name
+
+    - name: Grupo primario novo (quando nao havia grupo antigo)
+      ansible.builtin.group:
+        name: "{{ admin_user_name }}"
+        state: present
+      become: true
+      when:
+        - admin_user_manage_account | bool
+        - admin_user_new_group.rc != 0
+        - admin_user_old_group.rc != 0
+
+    # Se o grupo `admin` ja existia com outro GID, o antigo continua como grupo suplementar, para o
+    # GID 1000 (log do Caddy, dados) seguir acessivel.
+    - name: Grupos suplementares resolvidos
+      ansible.builtin.set_fact:
+        admin_user_groups_final: >-
+          {{ admin_user_groups_resolved
+             + ([admin_user_from]
+                if (admin_user_new_group.rc == 0 and admin_user_from != admin_user_name
+                    and admin_user_from not in admin_user_groups_resolved)
+                else []) }}
+
+    # Grupo que sumiu (por exemplo o antigo grupo primario renomeado) nao pode derrubar a rodada:
+    # o `user` so recebe nomes que existem no banco de grupos desta rodada.
+    - name: Banco de grupos da maquina
+      ansible.builtin.command:
+        argv: [getent, group]
+      register: admin_user_group_db
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Grupos finais que existem de fato
+      ansible.builtin.set_fact:
+        admin_user_groups_present: >-
+          {{ admin_user_groups_final
+             | select('in', admin_user_group_db.stdout_lines | map('regex_replace', ':.*$', '') | list)
+             | list }}
+
+    - name: Conta nova com os grupos herdados
+      ansible.builtin.user:
+        name: "{{ admin_user_name }}"
+        group: "{{ admin_user_name }}"
+        groups: "{{ admin_user_groups_present }}"
+        append: true
+        shell: "{{ admin_user_from_shell_resolved }}"
+        home: "{{ admin_user_home }}"
+        create_home: false
+        move_home: false
+        state: present
+      become: true
+      when: admin_user_manage_account | bool
+
+    # A conta nova precisa de sudo na segunda rodada; a primeira ainda autentica pela conta antiga.
+    # Copia as regras atuais trocando o nome, valida com `visudo -cf` e so entao grava. O role `nas`
+    # substitui pelo template e o `obsolete` apaga o arquivo antigo na rodada completa.
+    - name: Sudoers da conta antiga
+      ansible.builtin.stat:
+        path: "{{ admin_user_sudoers_source }}"
+      register: admin_user_sudoers_stat
+      when: admin_user_sudoers_source | length > 0
+
+    - name: Conteudo do sudoers da conta antiga
+      ansible.builtin.slurp:
+        src: "{{ admin_user_sudoers_source }}"
+      register: admin_user_sudoers_b64
+      become: true
+      when:
+        - admin_user_sudoers_source | length > 0
+        - admin_user_sudoers_stat.stat.exists | default(false)
+
+    - name: Sudoers da conta nova
+      ansible.builtin.copy:
+        content: >-
+          {{ (admin_user_sudoers_b64.content | b64decode)
+             | regex_replace('(?m)^' ~ (admin_user_from | regex_escape) ~ ' ', admin_user_name ~ ' ') }}
+        dest: "{{ admin_user_sudoers_dest }}"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+      become: true
+      ignore_errors: "{{ ansible_check_mode }}"
+      when:
+        - admin_user_sudoers_source | length > 0
+        - admin_user_sudoers_b64.content is defined
+
+    - name: Pasta .ssh da conta nova
+      ansible.builtin.file:
+        path: "{{ admin_user_home }}/.ssh"
+        state: directory
+        owner: "{{ admin_user_name }}"
+        group: "{{ admin_user_name }}"
+        mode: "0700"
+      become: true
+      when: admin_user_new_home.stat.exists or admin_user_migrated | bool
+
+    - name: Chave autorizada da conta nova
+      ansible.builtin.stat:
+        path: "{{ admin_user_home }}/.ssh/authorized_keys"
+      register: admin_user_new_key
+      when: admin_user_new_home.stat.exists or admin_user_migrated | bool
+
+    - name: Chave autorizada da conta antiga
+      ansible.builtin.stat:
+        path: "{{ admin_user_from_home_resolved }}/.ssh/authorized_keys"
+      register: admin_user_old_key
+      when: admin_user_from_home_resolved != admin_user_home
+
+    # A home movida ja leva a chave; isto cobre o caso de as duas homes existirem ao mesmo tempo.
+    - name: Copia a chave autorizada que faltava
+      ansible.builtin.copy:
+        src: "{{ admin_user_from_home_resolved }}/.ssh/authorized_keys"
+        dest: "{{ admin_user_home }}/.ssh/authorized_keys"
+        remote_src: true
+        owner: "{{ admin_user_name }}"
+        group: "{{ admin_user_name }}"
+        mode: "0600"
+      become: true
+      ignore_errors: "{{ ansible_check_mode }}"
+      when:
+        - admin_user_new_home.stat.exists or admin_user_migrated | bool
+        - admin_user_old_key.stat is defined
+        - admin_user_old_key.stat.exists | default(false)
+        - admin_user_new_key.stat is not defined or not (admin_user_new_key.stat.exists | default(false))
+
+    - name: Dono da home nova
+      ansible.builtin.file:
+        path: "{{ admin_user_home }}"
+        state: directory
+        recurse: true
+        follow: false
+        owner: "{{ admin_user_name }}"
+        group: "{{ admin_user_name }}"
+      become: true
+      when: admin_user_new_home.stat.exists or admin_user_migrated | bool
+
+    # So arvores do login. Dado de container (media/transmission) fica no UID numerico de proposito.
+    - name: Caminhos que pertencem ao login
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: admin_user_path_stat
+      loop: "{{ admin_user_paths }}"
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Dono dos caminhos do login
+      ansible.builtin.file:
+        path: "{{ item.item }}"
+        state: "{{ 'directory' if item.stat.isdir else 'file' }}"
+        recurse: "{{ item.stat.isdir }}"
+        follow: false
+        owner: "{{ admin_user_name }}"
+        group: "{{ admin_user_name }}"
+      become: true
+      loop: "{{ admin_user_path_stat.results | selectattr('stat.exists') | list }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Linger da conta nova
+      ansible.builtin.command:
+        argv: [loginctl, show-user, "{{ admin_user_name }}", -p, Linger, --value]
+      register: admin_user_linger_state
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: admin_user_manage_account | bool and admin_user_linger | bool
+
+    - name: Liga o systemd --user sem login aberto
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "{{ admin_user_name }}"]
+      become: true
+      changed_when: true
+      when:
+        - admin_user_manage_account | bool
+        - admin_user_linger | bool
+        - admin_user_linger_state.stdout | default('') | trim != 'yes'
+
+    - name: Hostname real da maquina
+      ansible.builtin.hostname:
+        name: "{{ admin_user_hostname }}"
+      become: true
+      when: admin_user_hostname | length > 0
+
+    - name: Binario do Tailscale
+      ansible.builtin.stat:
+        path: /usr/bin/tailscale
+      register: admin_user_tailscale_bin
+      when: admin_user_tailscale_hostname | length > 0
+
+    - name: Nome atual na tailnet
+      ansible.builtin.command:
+        argv: [tailscale, status, --json]
+      register: admin_user_tailscale_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when:
+        - admin_user_tailscale_hostname | length > 0
+        - admin_user_tailscale_bin.stat.exists | default(false)
+
+    - name: Nome atual na tailnet (leitura)
+      ansible.builtin.set_fact:
+        admin_user_tailscale_current: >-
+          {{ ((admin_user_tailscale_status.stdout | default('{}') | from_json).Self | default({})).HostName
+             | default('') }}
+      when:
+        - admin_user_tailscale_hostname | length > 0
+        - admin_user_tailscale_status.rc | default(1) == 0
+
+    # `tailscale set` troca so o hostname, sem refazer login nem derrubar a tailnet.
+    - name: Nome da maquina na tailnet/MagicDNS
+      ansible.builtin.command:
+        argv: [tailscale, set, "--hostname={{ admin_user_tailscale_hostname }}"]
+      become: true
+      changed_when: true
+      when:
+        - admin_user_tailscale_hostname | length > 0
+        - admin_user_tailscale_bin.stat.exists | default(false)
+        - admin_user_tailscale_current | default('') != admin_user_tailscale_hostname
+
+    # Ultimo passo e opt-in: a conta antiga fica como volta enquanto a nova nao provou login, chave e
+    # sudo. `remove: false` preserva a home antiga, que pode ser a copia de seguranca da migracao.
+    - name: Remove a conta antiga (opt-in)
+      ansible.builtin.user:
+        name: "{{ admin_user_from }}"
+        state: absent
+        remove: false
+      become: true
+      when:
+        - admin_user_manage_account | bool
+        - admin_user_remove_old | bool
+        - admin_user_from != admin_user_name
+        - admin_user_from_entry.rc == 0
+        - admin_user_new_entry.rc == 0
+
+    - name: Linger da conta antiga
+      ansible.builtin.command:
+        argv: [loginctl, show-user, "{{ admin_user_from }}", -p, Linger, --value]
+      register: admin_user_old_linger_state
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when:
+        - admin_user_manage_account | bool
+        - admin_user_from != admin_user_name
+        - admin_user_from_entry.rc == 0
+
+    # Sem isto o systemd --user antigo continua subindo timers (caddy-sync, backup) em paralelo ao
+    # `admin`, escrevendo os mesmos arquivos. Nao encerra a sessao da primeira rodada.
+    - name: Desliga o linger da conta antiga
+      ansible.builtin.command:
+        argv: [loginctl, disable-linger, "{{ admin_user_from }}"]
+      become: true
+      changed_when: true
+      when:
+        - admin_user_manage_account | bool
+        - admin_user_from != admin_user_name
+        - admin_user_from_entry.rc == 0
+        - (admin_user_old_linger_state.stdout | default('') | trim) == 'yes'
+
+    # A sessao da primeira rodada ainda e a conta antiga (SSH ou grafica) e os roles seguintes escrevem
+    # na home/units de `admin`. Encerra o host aqui, em qualquer tag, para nao tentar o resto com a
+    # identidade velha. A rodada seguinte, ja como `admin`, converge o resto; nao ha passo na maquina.
+    - name: Primeira rodada da migracao encerra antes dos roles do usuario
+      ansible.builtin.meta: end_host
+      when:
+        - not ansible_check_mode
+        - admin_user_migrated | bool
+        - ansible_facts['user_id'] | default('') != admin_user_name

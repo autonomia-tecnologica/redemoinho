@@ -32,4 +32,4 @@ python3 bw_normalize.py --apply        # executa
 
 Não redirecione `bw list items` para arquivo: seria o cofre inteiro em claro.
 
-Testes: `python3 -m unittest discover tools/bitwarden-helper/tests`.
+Testes: `python3 -m unittest discover -s tests/tools/desktop/bitwarden-helper`.

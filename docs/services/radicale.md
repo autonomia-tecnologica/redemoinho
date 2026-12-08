@@ -6,8 +6,8 @@ aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 
 - Imagem: `infra/radicale:3.9.2`, pacote `radicale==3.9.2` do PyPI (última estável).
   Versão nova: troque `RADICALE_VERSION` no `Dockerfile` e a tag `image` no `compose.yaml`.
-- Dados: `~/Apps/radicale` (disco B, sem cifra) até o NVMe protegido chegar; depois mudam
-  para a partição protegida. Dono `946:944` (grupo `media`).
+- Dados: `$APPS_ROOT/radicale` (`/CAMINHO/DO/DISCO-DE-MIDIA/Apps/radicale`, bind de `/mnt/Protected/Apps/radicale`,
+  no LV cifrado). Dono `946:944` (grupo `media`).
 - Escuta só em `127.0.0.1:5232` do NAS. O Caddy do NAS atende `radicale.<dominio>` (`login: authelia`).
 - Login: Authelia da VPS, em `one_factor` (regra `radicale.` em `ansible/files/vps/host/authelia/configuration.yml`),
   aceitando Basic para o DAVx⁵ e para o Thunderbird (`HeaderAuthorization`; o `basic_challenge` da
@@ -19,7 +19,7 @@ aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 ## Subir / atualizar (no NAS)
 
 ```sh
-docker compose -f /srv/redemoinho/services/radicale/compose.yaml up -d --build
+docker compose -f /srv/redemoinho/services/nas/radicale/compose.yaml up -d --build
 ```
 
 ## Configurar o DAVx⁵ (aparelho do <usuario>)
@@ -51,11 +51,11 @@ do NAS pôr `WWW-Authenticate: Basic realm="authelia"` na rota `radicale.` (só 
 
 ## Checagem
 
-    docker compose -f /srv/redemoinho/services/radicale/compose.yaml config -q
+    docker compose -f /srv/redemoinho/services/nas/radicale/compose.yaml config -q
     curl -s -o /dev/null -w '%{http_code}\n' https://radicale.<dominio>/   # sem credencial: 401 ou redirect
     curl -sD- -o /dev/null -X PROPFIND -H 'Accept: text/xml' https://radicale.<dominio>/ | grep -i www-authenticate
 
-- Backup do NAS: o tar do Radicale e o envio ao S3 são de `services/backup/` (unit `nas-backup`). Lista e estado: `docs/services/backup.md`.
+- Backup do NAS: o tar do Radicale e o envio ao S3 são de `services/nas/backup/` (unit `nas-backup`). Lista e estado: `docs/services/backup.md`.
 
 ## Variáveis no NAS
 
@@ -70,6 +70,6 @@ Um comando por variável, no NAS, como o usuário do serviço. Troque o placehol
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/radicale/.env -f /srv/redemoinho/services/radicale/compose.yaml up -d
+    docker compose --env-file ~/.config/radicale/.env -f /srv/redemoinho/services/nas/radicale/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

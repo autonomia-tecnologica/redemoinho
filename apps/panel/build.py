@@ -8,9 +8,9 @@ público, com placeholders, é `config.example.json` ao lado deste arquivo; sem 
 diz o que copiar. Os argumentos sobrepõem. Saída relativa (como `dist/painel.apk`) conta a partir da raiz do
 repo, nunca do diretório de onde o build roda.
 
-O tema escuro vem do artefato gerado por `brand/theme/make_theme.py` (Luna.java + values/colors.xml). O
+O tema escuro vem do artefato gerado por `apps/brand-generator/theme/make_theme.py` (Luna.java + values/colors.xml). O
 ícone é a espiral da marca. A CA pública do painel entra como `res/raw/ca.pem` quando `ca_file`
-aponta para um arquivo existente (o build da PKI é de `tools/panel-enroll/`); sem ela, o app usa a
+aponta para um arquivo existente (o build da PKI é de `apps/panel/backend/`); sem ela, o app usa a
 confiança do sistema e o mTLS só passa a valer com a CA embarcada.
 
 A chave de assinatura fica fora do repo (keystore_dir, 0700), criada na primeira vez. Guarde-a: um
@@ -46,6 +46,13 @@ PACKAGE = "stream.redemoinho.panel"
 PKG_DIR = Path(*PACKAGE.split("."))
 MIN_SDK = 29
 TARGET_SDK = 35
+
+# Sondas de Java puro (sem Android) que o `--probe` compila e roda com javac/java.
+PROBES = {
+    "EntryStateProbe": ("EntryState.java",),
+    "NetmapGeometryProbe": ("NetmapGeometry.java", "NetmapNode.java", "NetmapEdge.java",
+                            "NetmapState.java"),
+}
 
 
 def run(*cmd: str | Path) -> str:
@@ -83,7 +90,7 @@ def write_resources(res: Path, cfg: dict, ca: Path | None) -> None:
     )
     (res / "raw").mkdir(parents=True, exist_ok=True)
     placeholder = ("# CA do painel ausente no build; o app usa a confiança do sistema.\n"
-                   "# Rode tools/panel-enroll/panel_enroll.py init e gere o APK de novo.\n")
+                   "# Rode apps/panel/backend/admin.py init e gere o APK de novo.\n")
     if ca is not None and ca.is_file():
         shutil.copy2(ca, res / "raw" / "ca.pem")
     else:
@@ -138,6 +145,20 @@ def cache_dir() -> Path:
     path = base / "redemoinho-build"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def run_probes() -> int:
+    """Compila e roda as sondas de Java puro; não precisa do SDK nem do config do APK."""
+    with tempfile.TemporaryDirectory(prefix="painel-probe-", dir=cache_dir()) as tmp_name:
+        classes = Path(tmp_name) / "classes"
+        classes.mkdir()
+        for probe, sources in PROBES.items():
+            java_sources = [ANDROID / "src" / PKG_DIR / source for source in sources]
+            java_sources.append(ROOT / "tests" / "apps" / "panel" / "java" / f"{probe}.java")
+            run("javac", "--release", "17", "-encoding", "UTF-8", "-Xlint:-options",
+                "-d", classes, *java_sources)
+            print(run("java", "-cp", classes, f"{PACKAGE}.{probe}"), end="")
+    return 0
 
 
 def build(cfg: dict, ca: Path | None) -> Path:
@@ -201,7 +222,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path)
     parser.add_argument("--output")
     parser.add_argument("--ca", type=Path)
+    parser.add_argument("--probe", action="store_true",
+                        help="compila e roda as sondas de Java puro, sem build do APK")
     args = parser.parse_args(argv)
+    if args.probe:
+        return run_probes()
     cfg = load_config(find_config("panel", args.config))
     if args.output:
         cfg["output"] = args.output

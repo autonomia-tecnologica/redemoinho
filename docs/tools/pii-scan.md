@@ -25,7 +25,7 @@ O código não carrega nenhum valor real. Os padrões vêm de um JSON fora do gi
 
 Cada categoria é uma lista de entradas: texto (casamento literal, sem diferenciar maiúscula) ou
 `{"regex": "..."}`. A regex deve valer em ERE (o `git grep -E`) e em Python: use `[0-9]`, não `\d`.
-O modelo com valores fictícios é [`config.example.json`](../../tools/pii-scan/config.example.json); copie para o caminho
+O modelo com valores fictícios é [`config.example.json`](../../tools/desktop/redemoinho-cli/pii-scan/config.example.json); copie para o caminho
 acima e troque pelos seus valores. Não use o modelo como config real: os exemplos (domínio de teste,
 nome) acusariam o próprio repo.
 
@@ -77,11 +77,11 @@ na lista, `"imagem": ["logo.png"]`, porque o `.png` restante ainda casaria a ext
 ## Uso
 
 ```
-python3 tools/pii-scan/pii_scan.py ~/Repos/redemoinho ~/Repos/redemoinho/media ~/Repos/redemoinho/games
-python3 tools/pii-scan/pii_scan.py . --no-history      # só a árvore, mais rápido
-python3 tools/pii-scan/pii_scan.py . --config /caminho/patterns.json
-python3 tools/pii-scan/pii_scan.py . --strict         # aviso também barra (auditoria)
-python3 tools/pii-scan/pii_scan.py . --summary        # só o que barra; avisos na contagem
+redemoinho pii-scan ~/Repos/redemoinho ~/Repos/redemoinho/media ~/Repos/redemoinho/games
+redemoinho pii-scan . --no-history      # só a árvore, mais rápido
+redemoinho pii-scan . --config /caminho/patterns.json
+redemoinho pii-scan . --strict         # aviso também barra (auditoria)
+redemoinho pii-scan . --summary        # só o que barra; avisos na contagem
 ```
 
 `make secrets` roda o gitleaks e, em seguida, o `make pii-gate` (pii-scan no modo gate na raiz do
@@ -103,7 +103,7 @@ Limites: a árvore é só o que o `git grep` enxerga (arquivos rastreados, sem `
 ignorados); os embutidos leem os mesmos arquivos rastreados, sem binário; o nome de arquivo é impresso, então um caminho que contenha o dado aparece na saída, como
 lugar. Subrepos (`media/`, `games/`) não entram na varredura do pai: rode o script em cada um.
 
-Testes: `python3 -m unittest discover -s tools/pii-scan/tests`. Eles criam repos git temporários e
+Testes: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/pii-scan`. Eles criam repos git temporários e
 usam valores fictícios; não leem a config real.
 
 ## Ferramenta madura antes de detector próprio
@@ -210,8 +210,8 @@ cobre: pacotes Python `presidio-analyzer`, `presidio-image-redactor`, `tarja` e 
 modelo spaCy de português (`pt_core_news_md` ou `lg`); pacotes de sistema `tesseract` e
 `tesseract-data-por`. O `presidio-image-redactor` puxa ainda `opencv-python`, `pydicom`,
 `matplotlib`, `azure-ai-formrecognizer` e `python-gdcm`. A declaração fica em `deps/`: entradas em
-`deps/python.txt` e `deps/arch.txt` para o que tiver pacote Arch, ou um `deps/pii.txt` novo para o
-que só existir no PyPI, cada linha com a finalidade. O risco é o tamanho da instalação, a superfície
+`deps/arch/core.txt` (ou outro `deps/arch/<assunto>.txt`) para o que tiver pacote Arch, ou um
+`deps/python/pii.txt` novo para o que só existir no PyPI, cada linha com a finalidade. O risco é o tamanho da instalação, a superfície
 de dependência (incluindo o cliente Azure não usado) e a precisão de NER/OCR; nada disso foi testado
 com dado real.
 
@@ -225,13 +225,13 @@ com dado real.
   fixture.
 ## Reescrita do histórico público (ensaio do item 423)
 
-O roteiro `tools/pii-scan/filter_public_history.py` ensaia a reescrita num clone descartável, nunca
+O roteiro `tools/desktop/redemoinho-cli/pii-scan/filter_public_history.py` ensaia a reescrita num clone descartável, nunca
 no checkout, no remoto ou na instância. Ele lê os valores sensíveis de um JSON fora do repo, roda
 `git filter-repo` e grava o mapa de commits antigo→novo fora do repo.
 
 ```sh
 git clone --no-local ~/Repos/redemoinho /tmp/pii/filtro/repo
-python3 tools/pii-scan/filter_public_history.py /tmp/pii/filtro/repo \
+python3 tools/desktop/redemoinho-cli/pii-scan/filter_public_history.py /tmp/pii/filtro/repo \
     --values /caminho/fora-do-repo/valores.json \
     --map-out /tmp/pii/filtro/commit-map
 ```
@@ -268,5 +268,5 @@ ensaio não empurra, não apaga o repo antigo e não roda no checkout real: o pu
 remoto são da pessoa (379/424).
 
 O roteiro nunca imprime valor; o JSON de valores fica fora do repo e a checagem de vazamento é por
-comparação, sem ecoar o achado. Teste: `python3 -m unittest discover -s tools/pii-scan/tests`; ele
+comparação, sem ecoar o achado. Teste: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/pii-scan`; ele
 pula se o `git-filter-repo` não estiver instalado.
