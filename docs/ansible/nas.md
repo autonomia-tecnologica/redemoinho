@@ -622,7 +622,7 @@ aponta: nada de aplicação de mídia aqui.
 | `~/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
 | `~/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore-pastas ~/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
 
-O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`.
+O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`. O domínio e os IPs da tailnet vêm de `/etc/redemoinho/caddy.env`, gerado pelo role `nas` a partir do `instance/redemoinho.conf`; o catálogo público fica só com placeholders (`example.test`, `192.0.2.x`).
 
 ## Segredos (só cito; nunca espelhado nem lido para este índice)
 
