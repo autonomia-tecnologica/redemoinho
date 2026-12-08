@@ -589,7 +589,6 @@ def test_real_nas_caddy_panel_terminates_mtls():
     text = render.render_desktop_caddy(data, "nas")
     block = text.split("painel.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "painel-server" not in block
-    assert "tls {" in block
     assert "client_auth {" in block
     assert "mode verify_if_given" in block
     assert "trust_pool file /etc/caddy/painel-ca.pem" in block

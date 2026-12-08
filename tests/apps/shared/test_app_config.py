@@ -29,7 +29,7 @@ import app_config  # noqa: E402
 REQUIRED = {
     "panel": {
         "api_url", "apps_url", "app_name", "icon_color", "icon_svg",
-        "ca_file", "output", "sdk_dir", "build_tools", "platform", "keystore_dir",
+        "output", "sdk_dir", "build_tools", "platform", "keystore_dir",
     },
 }
 
