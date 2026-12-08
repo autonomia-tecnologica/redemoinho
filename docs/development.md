@@ -26,7 +26,7 @@ depois (`needs: lint`), um `make test-<pasta>` por suíte.
 
 | linguagem | padrão | formatação | teste | freio |
 |---|---|---|---|---|
-| Python | linguagem padrão de script geral e de backend web; PEP 8, biblioteca padrão antes de dependência (dependência só aprovada e declarada em `deps/`); type hint onde ajuda, não em tudo | 4 espaços, 100 colunas, UTF-8 e LF | `unittest` ou `pytest` em `<pasta do assunto>/tests`, na suíte da pasta | `ruff.toml` (`E4`, `E7`, `E9`, `F`, `W`); `mypy` nos alvos de `MYPY_TARGETS` |
+| Python | linguagem padrão de script geral e de backend web; PEP 8, biblioteca padrão antes de dependência (dependência só aprovada e declarada em `deps/`); type hint onde ajuda, não em tudo | 4 espaços, 100 colunas, UTF-8 e LF | `unittest` ou `pytest` em `tests/<pasta>` na raiz, na suíte da pasta | `ruff.toml` (`E4`, `E7`, `E9`, `F`, `W`); `mypy` nos alvos de `MYPY_TARGETS` |
 | Shell | desencorajado (não proibido): o que tem lógica vai para Python; bash com `set -euo pipefail`; POSIX `sh` só com o motivo no cabeçalho do script | 2 espaços, 100 colunas | teste na suíte da pasta quando há lógica; script de cola não ganha teste artificial | `.shellcheckrc` (`shell=bash`, severidade `warning`) |
 | Java (legado) | só `apps/panel`; código novo não nasce em Java | 4 espaços, 100 colunas | `apps/shared/tests/` | dívida de migração para Kotlin; fora do `make lint` |
 | JavaScript | frontend em HTML, CSS e JS puro, de preferência; ES2022, `"use strict"`, sem framework nem bundler (exceção só como dependência aprovada); front estático quando basta | 2 espaços, 100 colunas | teste na suíte da pasta quando houver lógica | sem linter no `make lint` hoje; se crescer, entra com o motivo no item |

@@ -135,7 +135,7 @@ Advanced → APM Configuration).
 ## Limites
 
 - Escrito e testado sem o nobreak ligado: a suíte cobre a geração dos arquivos
-  (`uv run --with pytest pytest services/nut/tests`). A primeira prova real do pacote, das
+  (`uv run --with pytest pytest tests/services/nas/nut`). A primeira prova real do pacote, das
   units e do driver é a verificação final do `install.sh`; se uma unit tiver nome diferente na versão
   instalada, ela falha ali e o script diz qual.
 - O aviso no desktop é o do `alerts-daemon`, não um `notify-send` do próprio NUT: se o daemon ou o

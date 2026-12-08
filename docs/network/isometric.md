@@ -263,11 +263,13 @@ medição.
 
 ### O que a API agrega e o que ainda não existe
 
-Hoje a API tem `GET /api/status` (NAS + serviços) e `GET /api/alerts`. O contrato acima exige três
-coisas novas: o grafo de ativos (do item 380), a máquina de estado por nó e o histórico de
-transições (tabela nova no SQLite). Enquanto o histórico não existir, `since` e a lista de
-transições ficam `null`/vazias e o painel de detalhe mostra "sem histórico". O protótipo usa dados
-de fixture; não é fonte de verdade.
+Hoje a API tem `GET /api/status` (NAS + serviços), `GET /api/alerts` e `GET /api/netmap` (o grafo
+desta tela). O `netmap.json` que alimenta o mapa é gerado no deploy a partir do modelo declarativo
+(`services/netmap/build.py --model <modelo> --panel-out <netmap.json>`); a API deriva `shape`,
+posição e estado, e junta a leitura viva. O histórico de transições ainda não existe em SQLite:
+enquanto ele não existir, `since` começa `null` e só registra a mudança vista enquanto o processo
+está de pé. Beszel e o histórico do ntfy (Kuma) são as fontes vivas ligadas; AdGuard e Headscale
+ainda não têm leitura e ficam `unknown`.
 
 ## Painel de detalhe do clique
 
@@ -488,9 +490,9 @@ container do netmap. O README curto ao lado diz como rodar.
   campo, e sem eles o detalhe não explica o porquê de um `off` ou `maintenance`.
 - `pos` manual (posição declarada que vence o layout) também não está no modelo; é proposta deste
   documento.
-- A API ainda não tem o grafo, a máquina de estado nem o histórico de transições; o contrato acima
-  é o alvo.
 - Huawei e Deco não têm agente: a fonte de estado deles (ICMP, SNMP ou inferência) não está
-  decidida, e até lá eles aparecem como `unknown` honesto.
+  decidida, e até lá aparecem como `unknown` honesto, com o `expected` do modelo preservado.
 - A identidade visual da provedora (nome, marca, se é uma placa ou um rótulo) é decisão da pessoa.
 - Os limiares de latência e perda são padrão; a pessoa ajusta na configuração da API.
+- O histórico persistente de transições e o zoom/pinça ainda não entraram; o app usa o ajuste que
+  cabe na tela e o detalhe abaixo do mapa.

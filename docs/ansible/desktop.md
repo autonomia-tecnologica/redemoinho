@@ -240,7 +240,7 @@ atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify inj
  tem testes próprios: as units e a config do Sunshine são lidas (usuário `gamer`, VT2,
 PAM, só o Steam na lista) e o `bin/setup-gamer.sh` roda com `getent`, `id`, `systemctl` e `sudo` de
 stub no PATH, sem criar usuário nem tocar em `/etc`.
-O backup da VPS tem os seus testes em `services/backup/tests/`.
+O backup da VPS tem os seus testes em `tests/services/nas/backup/`.
 
 O lint ignora `ansible/files/vps` (VPS). Os demais compose e `.service` são lidos.
 
@@ -491,7 +491,7 @@ isso (ver lacunas em `docs/ansible/ansible.md`).
 ## O que o `deploy.yaml` declara
 
 Cada entrada de `ansible/files/desktop/deploy.yaml` tem dono no Ansible (o role que aplica) ou fica marcada como
-fora do playbook, de propósito. O teste `ansible/tests/test_desktop.py` (`ManifestOwnership`) reprova entrada
+fora do playbook, de propósito. O teste `tests/ansible/test_desktop.py` (`ManifestOwnership`) reprova entrada
 sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo motor antigo até o item 327.
 
 | entrada | dono | nota |

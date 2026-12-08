@@ -65,7 +65,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 - **Valores reais:** só na instância, em um arquivo (`instance/redemoinho.conf`) mais o `host_vars` do
   inventário; o público usa `example.test`, `192.0.2.x` e `/CAMINHO/...` (o role recusa manifesto
   com `CAMINHO` ou `CHANGEME`).
-- Testes: `make test-ansible` (`ansible/tests/test_nas.py`: roda o role de verdade, local, com repos git e docker
+- Testes: `make test-ansible` (`tests/ansible/test_nas.py`: roda o role de verdade, local, com repos git e docker
   falsos).
 
 ### Lacunas frente ao `deploy.py` (por isso ele não foi removido)

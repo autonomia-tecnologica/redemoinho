@@ -113,8 +113,9 @@ Os APKs da suíte que vão ao celular: `painel.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
 `apps.apk` e `alertas.apk` saíram do build e do `dist/` (o painel é o único app). Cada
 `build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
-A pasta `Apps` antiga (id `temp`, só rótulo e caminhos renomeados) saiu do Syncthing, do
-NAS e do celular; a `dist/` entra com id novo.
+O folder id é `apps` (legado) nos dois nós, com rótulo **Dist**; o caminho do desktop é
+`~/Repos/redemoinho/dist` e o do NAS é `/data/dist`. Não troque o id: é ele que liga os nós. O
+celular recebe o convite do NAS, que é a ponte; o desktop não tem o celular como device.
 
 | nó | caminho |
 |---|---|

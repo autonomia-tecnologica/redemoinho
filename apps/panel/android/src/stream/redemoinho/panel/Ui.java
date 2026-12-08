@@ -2,6 +2,7 @@ package stream.redemoinho.panel;
 
 import android.content.Context;
 import android.graphics.Insets;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.util.TypedValue;
@@ -103,6 +104,26 @@ final class Ui {
     static TextView metric(Context context, CharSequence value, int color) {
         return role(context, value, Luna.METRIC_SIZE, Luna.METRIC_WEIGHT,
                 Luna.METRIC_LINE_HEIGHT, color);
+    }
+
+    /** Texto do Canvas no papel de corpo: o desenho não repete tamanho nem fonte. */
+    static void canvasBody(Paint paint, Context context) {
+        paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                Luna.BODY_SIZE, context.getResources().getDisplayMetrics()));
+        paint.setTypeface(Luna.typeface(Luna.BODY_WEIGHT));
+    }
+
+    /** Símbolo de estado do Canvas no papel de estado. */
+    static void canvasState(Paint paint, Context context) {
+        paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+                Luna.STATE_SIZE, context.getResources().getDisplayMetrics()));
+        paint.setTypeface(Luna.typeface(Luna.STATE_WEIGHT));
+    }
+
+    /** Halo de leitura do rótulo: mesma fonte do texto, só o traço de fundo. */
+    static void canvasHalo(Paint halo, Paint text) {
+        halo.setTextSize(text.getTextSize());
+        halo.setTypeface(text.getTypeface());
     }
 
     /** Papel `display` em CSS, para a página offline da WebView não repetir tamanho nem fonte. */

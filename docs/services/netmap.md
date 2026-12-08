@@ -28,12 +28,16 @@ continua aqui para essa tela e para gerar a página a partir do catálogo.
 | `netmap/render.py` | renderização do HTML estático |
 | `app/index.html` | página gerada; artefato fora do git, regenerado no NAS |
 | `compose.yaml` | container Caddy só de arquivo estático, no loopback do NAS |
-| `tests/` | parsing, render e `--check`, com fixtures em memória |
+| `tests/` (em `tests/services/nas/netmap/`) | parsing, render e `--check`, com fixtures em memória |
 
 ## Gerar e conferir
 
     python3 services/netmap/build.py            # regrava app/index.html
     python3 services/netmap/build.py --check    # falha se a versão gerada divergir dos YAMLs
+    python3 services/netmap/build.py --model docs/network/model.example.json --panel-out /tmp/netmap.json
+
+O `--model/--panel-out` gera o `netmap.json` que a API do painel lê em `GET /api/netmap`; a API
+deriva `shape`, posição e estado, e não precisa dos YAMLs.
 
 No NAS, o mapa lê o catálogo mesclado: passe `--extra-catalog <extras/media/services.yaml>` (pode
 repetir) para incluir os serviços de mídia; domínio e nós continuam vindo do catálogo núcleo. Sem o
@@ -45,7 +49,7 @@ produzem hoje. Divergência imprime o diff e sai com 1. Entrada inválida sai co
 Testes (headless, com fixtures em memória e o catálogo real):
 
     make test-services/netmap
-    pytest services/netmap/tests          # com o pytest do ambiente
+    pytest tests/services/nas/netmap      # com o pytest do ambiente
 
 A validação cruza as três fontes antes de renderizar:
 

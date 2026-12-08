@@ -414,7 +414,7 @@ class Netmap:
                 "vendor": _text(raw.get("vendor"), 80),
                 "address": _text(raw.get("address"), 120),
                 "position": position or None,
-                "reading": None,
+                "reading": raw.get("reading"),
                 "metrics": raw.get("metrics") if isinstance(raw.get("metrics"), dict) else None,
                 "services": raw.get("services") if isinstance(raw.get("services"), dict) else None,
                 "click": public_click(raw.get("click")),
@@ -515,3 +515,20 @@ def _public_reading(reading: dict) -> dict | None:
         "latency_ms": _number(reading.get("latency_ms")),
         "loss_pct": _number(reading.get("loss_pct")),
     }
+
+
+def snapshot_with_sources(graph: "Netmap", metrics, alerts_source, since: str,
+                          log) -> dict:
+    """Junta Beszel e Kuma ao grafo; fonte fora do ar só deixa o nó sem leitura."""
+    from upstream import UpstreamError
+
+    beszel = kuma = None
+    try:
+        beszel = metrics.status()
+    except UpstreamError as exc:
+        log(f"beszel indisponível para o mapa: {exc}")
+    try:
+        kuma = alerts_source.fetch(since)
+    except UpstreamError as exc:
+        log(f"ntfy indisponível para o mapa: {exc}")
+    return graph.snapshot(beszel=beszel, kuma=kuma)

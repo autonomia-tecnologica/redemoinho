@@ -94,7 +94,7 @@ Testar à mão (sem o timer):
     sudo -n /usr/sbin/smartctl -H /dev/sda | tail -n 2                     # PASSED, sem pedir senha
     bash /srv/redemoinho/services/uptime-kuma/bin/push.sh smart-sda up "teste"   # 0, depois de criar o monitor
 
-O teste do script roda sem root/NAS/rede: `bash services/uptime-kuma/tests/test_watchdog_smart.sh`.
+O teste do script roda sem root/NAS/rede: `bash tests/services/nas/uptime-kuma/test_watchdog_smart.sh`.
 
 ## Alerta único de máquina
 

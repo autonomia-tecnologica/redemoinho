@@ -17,7 +17,7 @@ pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
 | `ansible/roles/` | os roles genéricos, um por assunto, todos opt-in |
 | `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, catálogo, cloud-init) |
 | `ansible/scripts/<máquina>/` | os scripts do host (render, gates, deploy legado, testes da máquina) |
-| `ansible/tests/` | a suíte do próprio Ansible |
+| `tests/ansible/` | a suíte do próprio Ansible (espelho em `tests/` na raiz) |
 
 `ansible/files/` e `ansible/scripts/` são o antigo `hosts/`: a config da máquina não é uma camada à
 parte; ela é parte do `ansible/` e é aplicada pelos roles. A definição do serviço — `compose.yaml`,
@@ -120,7 +120,7 @@ Além dos roles comuns, a VPS tem o `vps_host` (`ansible/roles/vps_host/`): Cadd
 digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do backup. Tags `vps_host`,
 `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`; sem `never`. Mapa completo,
 ordem de aplicação e pendências em [`vps.md`](vps.md). Teste:
-`ansible/tests/test_vps_host.py`.
+`tests/ansible/test_vps_host.py`.
 
 ## Desktop
 
@@ -147,7 +147,7 @@ vale: defaults desligados e `<role>_required_vars`.
 
 ## Testes
 
-`make test-ansible` (`ansible/tests/`, `unittest`; pula sem `ansible-playbook`). Provam: inventário
+`make test-ansible` (`tests/ansible/`, `unittest`; pula sem `ansible-playbook`). Provam: inventário
 vazio ou sem marca reprova o preflight; com `features: [firewall]` só as tarefas do firewall existem;
 nenhuma tarefa de role fora da lista aparece; roles de teste (`debug`, conexão `local`) mostram que só
 a feature declarada roda; a ação perigosa não lista tarefa sem a tag.

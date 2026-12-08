@@ -2,8 +2,8 @@
 
 O `ARCH.md` declara `regra -> freio -> teste -> estado` na seção `## Freios`.
 Este arquivo roda os freios novos (taxonomia de pasta, markdown fora de
-`docs/`, caminho fixo, segredo versionado, valor da casa, tag de imagem e link
-relativo) e
+`docs/`, local dos testes, caminho fixo, segredo versionado, valor da casa, tag
+de imagem e link relativo) e
 confere o mapa: freio sem teste, teste sem regra e linha `texto` sem motivo
 reprovam. Só `unittest` e stdlib.
 """
@@ -19,8 +19,10 @@ from pathlib import Path
 
 import arch_rules
 import house_values
+import suite_location
 import test_architecture
 import test_instance_variables
+from suite_location import TESTS_ALLOWLIST  # noqa: F401  (o mapa de freios lê a allowlist daqui)
 
 ROOT = test_architecture.ROOT
 ARCH = ROOT / "docs" / "architecture.md"
@@ -192,6 +194,19 @@ class LayerShape(unittest.TestCase):
         )
 
 
+class TestsLocation(unittest.TestCase):
+    """Toda suíte mora em `tests/` na raiz, espelhando a pasta testada."""
+
+    def test_no_tests_dir_outside_root(self):
+        problems = suite_location.tests_location_problems(ROOT)
+        self.assertEqual(problems, [], "\n".join(problems))
+        self.assertEqual(
+            suite_location.misplaced_tests_dirs(ROOT),
+            set(TESTS_ALLOWLIST),
+            "allowlist de local de teste só encolhe",
+        )
+
+
 class FixedPaths(unittest.TestCase):
     """Caminho de usuário e /srv fora de ansible/files e ansible/scripts não ficam fixos no código."""
 
@@ -345,6 +360,51 @@ class BrakeSelfTests(unittest.TestCase):
     def test_layer_allowlist_without_reason_fails(self):
         problems = arch_rules.layer_shape_problems(["apps/a.py"], {"apps/a.py": " "})
         self.assertTrue(any("sem motivo" in problem for problem in problems))
+
+    def test_tests_dir_outside_root_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "brand" / "tests").mkdir(parents=True)
+            (base / "tests").mkdir()
+            problems = suite_location.tests_location_problems(base, {})
+            self.assertEqual(len(problems), 1, "\n".join(problems))
+            self.assertIn("brand/tests", problems[0])
+            self.assertIn("tests/brand/", problems[0])
+
+    def test_tests_in_root_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "tests" / "ansible").mkdir(parents=True)
+            self.assertEqual(suite_location.tests_location_problems(base, {}), [])
+
+    def test_allowlisted_tests_dir_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "apps" / "panel" / "tests").mkdir(parents=True)
+            allowlist = {"apps/panel/tests": "item 485, fatia 2"}
+            self.assertEqual(suite_location.tests_location_problems(base, allowlist), [])
+
+    def test_obsolete_tests_allowlist_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            problems = suite_location.tests_location_problems(
+                base, {"apps/panel/tests": "item 485, fatia 2"}
+            )
+            self.assertTrue(any("sem pasta" in problem for problem in problems))
+
+    def test_tests_allowlist_without_reason_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "apps" / "tests").mkdir(parents=True)
+            problems = suite_location.tests_location_problems(base, {"apps/tests": " "})
+            self.assertTrue(any("sem motivo" in problem for problem in problems))
+
+    def test_ignored_tests_dirs_stay_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for folder in ("extras/media", "instance/repos", ".venv/lib"):
+                (base / folder / "tests").mkdir(parents=True)
+            self.assertEqual(suite_location.misplaced_tests_dirs(base), set())
 
     def test_fixed_path_detected(self):
         with tempfile.TemporaryDirectory() as tmp:

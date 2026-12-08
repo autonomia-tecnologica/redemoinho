@@ -21,6 +21,7 @@ em loopback; no modo direto (teste/local) o serviço fala TLS na porta `8710`.
 | rota | certificado | resposta |
 |---|---|---|
 | `GET /api/status` | aparelho | `{"nas":"up|down","services":[{"name","state"}],"updated_at":"ISO-8601"}` |
+| `GET /api/netmap` | aparelho | `{"version":1,"source":"netmap.json","nodes":[...],"edges":[...]}`; estado `ok|warn|bad|unknown|off|maintenance`, `since`, `click` e `source` por nó, sem token |
 | `GET /api/alerts?limit=N` | aparelho | `{"alerts":[{"schema","id","dedup_key","source","asset","kind","severity","title","message","since","observed_at","state","acknowledged_at","resolved_at","silenced_until","silence_reason","freshness","level","at"}]}` |
 | `POST /api/enroll` | nenhum (nonce) | `201 {"state":"pending"}` |
 | `GET /api/enroll/<nonce>` | nenhum (nonce) | `{"state":"pending|approved|denied","certificate":"PEM"|null}` |
@@ -213,7 +214,7 @@ PYTHON=.venv/bin/python   # venv na raiz do repo (python3 -m venv .venv), como e
 $PYTHON -m pytest -q apps/panel/backend
 $PYTHON -m pytest -q ansible/scripts/desktop/tests/test_render.py
 $PYTHON -m pytest -q ansible/scripts/vps/tests/test_render.py ansible/scripts/vps/tests/test_render_panel.py
-$PYTHON -m pytest -q ansible/tests/test_panel.py
+$PYTHON -m pytest -q tests/ansible/test_panel.py
 ```
 
 A suíte local gera CA e certificados temporários (aparelho, admin, outra CA e vencido),
