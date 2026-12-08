@@ -5,7 +5,7 @@ desta pasta). Sem Dockerfile: a imagem oficial, com tag fixa.
 
 - Imagem: `vaultwarden/server:1.37.5` (a estável mais nova). Versão nova: troque a tag no `compose.yaml`
   e suba de novo; antes, leia as notas de versão (mudança de banco ou de variável).
-- Dados: `$APPS_ROOT/vaultwarden` (`/mnt/Media/Apps/vaultwarden`, bind de `/mnt/Protected/Apps/vaultwarden`,
+- Dados: `$APPS_ROOT/vaultwarden` (`/CAMINHO/DO/DISCO-DE-MIDIA/Apps/vaultwarden`, bind de `/mnt/Protected/Apps/vaultwarden`,
   no LV cifrado; SQLite, dono `948:944`, grupo `media`).
 - Acesso: `https://vault.<dominio>`, só de admin pela tailnet (gate de IP `admin-ips.caddy`, como os serviços com gate).
   Sem forward_auth: os apps do Bitwarden não passam pelo Authelia. Fora do gate, o Caddy responde 404.

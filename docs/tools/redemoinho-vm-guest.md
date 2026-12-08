@@ -4,7 +4,7 @@ Provisionamento reproduzível do desktop Redemoinho **dentro** da VM do
 [`redemoinho vm`](redemoinho-vm.md): Sway, Waybar, Ghostty, Rofi, Yazi, Firefox, o tema Luna e
 os helpers do desktop. Roda como usuário normal no guest **Arch Linux base**;
 Manjaro, EndeavourOS e outros derivados Arch são compatibilidade, não requisito.
-No provisionamento, o único passo com root é `sudo pacman`, que o Rafael aprova no
+No provisionamento, o único passo com root é `sudo pacman`, que a pessoa aprova no
 guest. **Nada aqui roda no host** (o `make-repo-tar.sh` roda no host, mas só lê o
 repo e grava o tarball).
 
@@ -67,7 +67,7 @@ explicitamente por `--mount` (detalhes em “O que é suportado e o que não é�
   [`redemoinho-vm.md`](redemoinho-vm.md), seção “redemoinho vm
   sem prompt de senha”. Sem ela, o fluxo para no prompt do pkexec.
 - Uma VM do `redemoinho vm` com Arch Linux base. A VM `eos` que já existe
-  (`/mnt/Media/VMs/eos`, `redemoinho vm list`) **serve**: é derivada Arch e o
+  (`/CAMINHO/DO/DISCO-DE-MIDIA/VMs/eos`, `redemoinho vm list`) **serve**: é derivada Arch e o
   provisionamento a aceita por compatibilidade. Não altere essa VM; para o alvo
   estrito (Arch base), crie uma VM `arch` (fluxo abaixo), já com a pasta shared.
 - O ISO do **Arch Linux base**: use `--from archlinux` (o catálogo baixa e confere o sha256) ou

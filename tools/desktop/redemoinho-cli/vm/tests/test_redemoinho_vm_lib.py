@@ -330,7 +330,7 @@ class Nomes(unittest.TestCase):
 
 class Base(unittest.TestCase):
     def test_ida_e_volta(self):
-        self.assertEqual(lib.base_dir(lib.base_json("/mnt/Media/VMs")), "/mnt/Media/VMs")
+        self.assertEqual(lib.base_dir(lib.base_json("/CAMINHO/DO/DISCO-DE-MIDIA/VMs")), "/CAMINHO/DO/DISCO-DE-MIDIA/VMs")
 
     def test_recusa_relativo_virgula_e_lixo(self):
         for bad in ("VMs", "/a,b"):

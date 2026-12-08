@@ -111,7 +111,7 @@
         # O config-restart.sh herdou INFRA=/srv/infra do deploy legado (deploy.sh); o deploy
         # pelo Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/ansible/files/vps). Sem este
         # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
-        # policy.hujson muda, então a policy nova (rafael@) não entra.
+        # policy.hujson muda, então a policy nova (admin@) não entra.
         INFRA: "{{ stacks_src_dir }}"
         # A config do Authelia e do servico, nao da maquina: mora em services/vps/edge/authelia.
         EDGE: "{{ stacks_src_dir }}/../../../services/vps/edge"
