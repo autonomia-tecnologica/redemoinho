@@ -164,6 +164,7 @@ class MakeRepoTar(unittest.TestCase):
             "apps/brand-generator/theme/make_theme.py": "# generator\n",
             "dotfiles/home/.config/sway/sway.conf": "# sway\n",
             "dotfiles/home/.local/bin/helper": "#!/bin/sh\n",
+            "instance/dotfiles/home/.local/bin/redemoinho-theme": "#!/bin/sh\n",
             "dotfiles/pkg/base.txt": "sway\n",
             "tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh": "#!/usr/bin/env bash\n",
             "tools/desktop/redemoinho-cli/vm/guest/install-arch.sh": "#!/usr/bin/env bash\n",
@@ -184,8 +185,9 @@ class MakeRepoTar(unittest.TestCase):
 
     def test_gera_tarball_curado_sem_proibidos(self):
         with tempfile.TemporaryDirectory() as tmp:
+            repo = self._fake_repo(Path(tmp))
             out = Path(tmp) / "repo.tar.gz"
-            proc = run(["bash", str(MAKE_TAR), "--repo", str(ROOT), "--out", str(out)])
+            proc = run(["bash", str(MAKE_TAR), "--repo", str(repo), "--out", str(out)])
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertTrue(out.is_file())
             with tarfile.open(out) as tar:
