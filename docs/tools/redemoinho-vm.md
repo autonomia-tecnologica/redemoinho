@@ -421,7 +421,7 @@ foi renomeado e serve à VM genérica. `surfshark_wireguard_addresses` não tem 
 
 ## Decisões por padrão
 
-- Netns + `wg` em vez de vpn-client local: o kill switch é o próprio desenho.
+- Netns + `wg` em vez de contêiner de VPN local: o kill switch é o próprio desenho.
 - Servidor genérico de menor carga no país, pela API pública.
 - Endereço do cofre (`surfshark_wireguard_addresses`); DNS `162.252.172.57`, conferir com o `.conf`.
 - Um prompt de pkexec por VM.

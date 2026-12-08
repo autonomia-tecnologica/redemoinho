@@ -48,7 +48,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 
 - **`.env` por stack, sem pasta na instância:** o role lê a config unificada
   `instance/redemoinho.conf` e escreve `~/.config/<stack>/site.env` (0600) sempre atualizado. O `.env`
-  do host (que pode guardar segredo, como a senha do banco do Photos) nunca é sobrescrito: quando
+  do host (que pode guardar segredo, como a senha do banco de um serviço) nunca é sobrescrito: quando
   existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome. `env_file:` do manifesto
   continua aceito como terceira fonte. Segredo de verdade vem do cofre (sops) ou do próprio host;
   nunca do repo público. O role confere, antes do `up -d`, variável vazia do compose e volume
@@ -107,10 +107,11 @@ python3 ansible/scripts/nas/deploy.py --rollback REV # checkout do rev em cada r
   o `sudoers` tem `timestamp_type=global`. Nenhum segredo entra no manifesto, em argv ou na saída.
 - Suíte: `make test-ansible/files/nas` (unittest, com runner falso; sem ssh, root ou Docker).
 
-Estado: o bare de `redemoinho-media` ainda não existe e o repo local não tem remote,
-por isso `remote: null` no manifesto; o `--apply` aborta antes de qualquer escrita enquanto esse
-remote não existir (preflight de todos os repos). Decisão do <usuario>: nome do bare antes de clonar
-em produção. O clone da instância (`redemoinho-instancia.git`) já existe e está no manifesto.
+Estado: o conteúdo de mídia saiu do repo `media` antigo para o `extras` (`extras/media/`), e o
+manifesto não declara mais o repo `media`. O bare de `redemoinho-media` e o clone local não são mais
+necessários; se a migração 353 ainda não estiver fechada, o que falta é remover o bare antigo e o
+checkout local depois de confirmar que nenhum stack/unit aponta para lá. O clone da instância
+(`redemoinho-instancia.git`) já existe e está no manifesto.
 
 O `core` (`/srv/redemoinho`) já declara o repo público por HTTPS no manifesto; enquanto
 a aplicação no NAS não for feita, o bare antigo ainda é o que atualiza produção. A ordem e o ponto de
@@ -168,14 +169,15 @@ O `ansible/scripts/nas/deploy.py` é legado e continua servindo de conferência 
 | `/etc/systemd/system/docker.service.d/requires-media.conf` | template público `ansible/roles/nas/templates/docker-requires-media.conf.j2`, preenchido por `nas_media_mount` | `redemoinho deploy nas --tags dropins` (sem reiniciar o Docker) | sim |
 | pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele) | não |
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 | nenhuma | `sudo /srv/redemoinho/services/cups/bin/install.sh` (instala o que faltar) | não |
-| `/usr/local/sbin/backup-mount` (link simbólico) | `redemoinho-media/services/photos/bin/backup-mount.sh` | no checkout de `redemoinho-media`: `sudo ln -s "$PWD/services/photos/bin/backup-mount.sh" /usr/local/sbin/backup-mount` | sim |
+| `/usr/local/sbin/backup-mount` (link simbólico) | ver `extras/media/docs/nas.md` (serviço de fotos) | no clone do extras | sim |
 | `/etc/fstab`, linha do `~` | (sem arquivo; a linha é esta) | `<uuid-disco> ~ ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
 | `/etc/crypttab`, linha `nvme_crypt` do NVMe | `ansible/files/nas/etc/crypttab` | depois do LUKS2 criado, trocar o placeholder pelo UUID real e `sudo install -m 0600 -o root -g root ansible/files/nas/etc/crypttab /etc/crypttab`; `sudo update-initramfs -u -k all` | não (template: o UUID é da máquina) |
 
 O `/etc/crypttab` do NAS tem a linha `nvme_crypt` do NVMe. O HD de backup (LUKS) continua fora dele de
 propósito: a senha é digitada à mão por `backup-mount` a cada boot. O desenho e o runbook estão em
 [Cifra do NVMe](#cifra-do-nvme-item-293-02122026). O `fstab` do sistema novo usa UUID do NVMe e dos discos de
-dados, com `/srv/Torrents` como bind de `/mnt/Torrents/Torrents`; `/var` e `/srv` viraram diretórios do LV `system`.
+dados: o `sda5` monta em `/mnt/Torrents`, com a raiz do sistema de arquivos dedicada aos torrents, e
+`/srv/Torrents` é um bind de `/mnt/Torrents`; `/var` e `/srv` viraram diretórios do LV `system`.
 
 ## Cifra do NVMe
 
@@ -196,7 +198,7 @@ certo confirmado por `lsblk`.
 |---|---|---|
 | Tabela do NVMe | GPT: `p1` 1 GiB ESP (vfat), `p2` 2 GiB `/boot` (ext4, em claro), `p3` o resto | firmware e GRUB leem kernel e initrd sem abrir LUKS; o initramfs abre o resto |
 | Cifra | LUKS2 com Argon2id em `p3`, label e mapper `nvme_crypt` | padrão do `cryptsetup`; a senha é digitada, nunca gravada |
-| LVM | VG `nas`, LV `system` (ext4, 80 GiB, `/`) e LV `protected` (ext4, o resto, `/mnt/Protected`) | ajustar tamanho sem refazer partição; `protected` separa Radicale, banco e miniaturas do Photos |
+| LVM | VG `nas`, LV `system` (ext4, 80 GiB, `/`) e LV `protected` (ext4, o resto, `/mnt/Protected`) | ajustar tamanho sem refazer partição; `protected` separa Radicale, banco e miniaturas de mídia |
 | Initramfs | `cryptsetup-initramfs` e a opção `initramfs` na linha do `crypttab` | o hook abre o LUKS antes do root; no Debian 13 a opção explícita garante a inclusão |
 | Destrave | senha no console físico (KVM-over-IP quando existir) | sem senha de rede; o KVM fica só na tailnet e no nobreak |
 | Recuperação | segunda passphrase no slot 1, fora do NAS; header backup no HD de backup | abre o disco se a senha principal se perder; nada disso fica no repo |
@@ -232,7 +234,8 @@ sudo cryptsetup isLuks /dev/nvme0n1p3 ||
 
 O `system` recebe o Debian inteiro (inclusive Docker e `/srv`); o `protected` recebe os dados sensíveis dos
 serviços. No NVMe de 256 GB, o `system` ficou com 80 GiB (≈62 GiB livres) e o `protected` com o resto (≈155 GiB).
-O disco de dados (`/srv/Torrents`) não entra aqui: ele fica no `sda5`.
+O disco de torrents não entra aqui: ele é o `sda5`, montado em `/mnt/Torrents`, e `/srv/Torrents` é um bind
+dele.
 
 ```sh
 sudo cryptsetup status nvme_crypt >/dev/null 2>&1 ||
@@ -278,7 +281,8 @@ binário no initramfs, e `KEYFILE_PATTERN` só serve para incluir keyfile, que n
 A cópia foi feita do próprio sistema em uso, sem live USB: parar o Docker e os timers, montar os destinos e
 copiar com o disco A ainda no ar. O rsync não usa `-x` de propósito: `/srv` e `/var` do disco A são partições
 separadas e precisam ser copiadas; os discos de dados e os sistemas de arquivos virtuais ficam de fora por
-`--exclude`. O `/srv/Torrents` não é copiado porque continua no `sda5`.
+`--exclude`. O conteúdo de `/srv/Torrents` não é copiado porque continua no `sda5`, que depois vira
+`/mnt/Torrents`.
 
 ```sh
 NEW=/mnt/new
@@ -321,7 +325,7 @@ UUID=$PROT_UUID     /mnt/Protected   ext4  defaults,noatime  0 2
 UUID=$MEDIA_UUID    /mnt/Media       ext4  defaults,noatime,nofail 0 2
 /mnt/Protected/Apps /mnt/Media/Apps  none  bind,x-systemd.requires=mnt-Media.mount,x-systemd.requires-mounts-for=/mnt/Protected,nofail 0 0
 UUID=$TORRENTS_UUID /mnt/Torrents    ext4  defaults,noatime,nofail 0 2
-/mnt/Torrents/Torrents /srv/Torrents none bind,x-systemd.requires-mounts-for=/mnt/Torrents 0 0
+/mnt/Torrents /srv/Torrents none bind,x-systemd.requires-mounts-for=/mnt/Torrents 0 0
 /swapfile           none             swap  sw                0 0
 EOF
 [ -e /swapfile ] || { fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile; }
@@ -335,8 +339,11 @@ exit
 ```
 
 Desmonte e reinicie escolhendo o NVMe no firmware. Mantenha o disco A como está até o primeiro boot e alguns
-dias de uso; ele é o ponto de volta. O `sda5` (Torrents) não é apagado: ele entra como `/mnt/Torrents` e o bind
-em `/srv/Torrents`. O `/srv` e o `/var` antigos viram diretórios dentro do LV `system`, e o swap antigo vira o
+dias de uso; ele é o ponto de volta. O `sda5` não é apagado: ele entra como `/mnt/Torrents`, com a raiz
+dedicada aos torrents, e o bind em `/srv/Torrents`. A raiz do `sda5` ainda tem as pastas do `/srv` antigo
+(`docker`, `redemoinho`, `redemoinho-media`, `redemoinho-extras` e `redemoinho-instancia`) como sobra da
+migração; elas saem no ajuste descrito abaixo, depois de conferir que as versões vivas estão no LV `system`.
+O `/srv` e o `/var` antigos viram diretórios dentro do LV `system`, e o swap antigo vira o
 `/swapfile` de 8 GiB (sem hibernação); não replique as linhas antigas do fstab.
 
 O `APPS_ROOT` dos stacks continua `/mnt/Media/Apps`: o bind de `/mnt/Protected/Apps` por cima mantém os caminhos
@@ -392,7 +399,7 @@ certo, nunca por chute.
   do NAS e acessível pela tailnet, com HDMI e USB HID conectados: sem o KVM, uma queda de energia deixa o NAS
   parado mesmo com a energia de volta.
 - O liga-sozinho do BIOS pode continuar ligado: ele só leva o NAS até o prompt. O serviço não volta sozinho.
-- O HD de backup continua manual: depois do boot, `sudo backup-mount` pede a senha do HD. O Photos e o timer de
+- O HD de backup continua manual: depois do boot, `sudo backup-mount` pede a senha do HD. O serviço de fotos e o timer de
   backup esperam `/mnt/Backup` montado, como hoje.
 - Reinício e desligamento também passam pelo prompt no próximo boot. O Uptime Kuma vai marcar o NAS como fora
   durante a janela sem senha; isso é esperado.
@@ -400,6 +407,81 @@ certo, nunca por chute.
 Validação desta preparação, sem NAS: `make test-ansible/files/nas` (ou `pytest ansible/scripts/nas/tests`) e `make test-root`. No
 NAS, depois da aplicação: `lsblk -f`, `cryptsetup luksDump`, boot parando no console do KVM e `cryptsetup open`
 com a passphrase de recuperação.
+
+### Ajuste do disco de torrents
+
+A raiz do `sda5` precisa ser só dos torrents. O conteúdo de `/mnt/Torrents/Torrents` sobe para
+`/mnt/Torrents`, o bind passa a ser `/mnt/Torrents -> /srv/Torrents` e as pastas do `/srv` antigo
+(`docker`, `redemoinho`, `redemoinho-media`, `redemoinho-extras`, `redemoinho-instancia`) saem do disco.
+O caminho dos serviços continua `/srv/Torrents`, então o cliente de torrents não precisa reaprender os downloads.
+
+Primeiro a parte reversível: parar o que usa `/srv/Torrents`, soltar o bind, mover os torrents para a raiz e
+ajustar o `fstab`. As guardas abortam se `/srv` estiver no mesmo disco, se o Docker usar
+`/mnt/Torrents` ou se as versões vivas não existirem.
+
+```sh
+sudo bash -s <<'EOF'
+set -euo pipefail
+MNT=/mnt/Torrents
+SRC=$MNT/Torrents
+BIND=/srv/Torrents
+
+findmnt -no TARGET "$BIND" | grep -qx "$BIND" || { echo "ERRO: $BIND não é o bind"; exit 1; }
+[ "$(findmnt -no MAJ:MIN "$BIND")" = "$(findmnt -no MAJ:MIN "$MNT")" ] || { echo "ERRO: $BIND não vem do mesmo disco"; exit 1; }
+[ "$(findmnt -no FSROOT "$BIND")" = "/Torrents" ] || { echo "ERRO: o bind não é de $SRC"; exit 1; }
+[ "$(stat -c %d /srv)" != "$(stat -c %d "$MNT")" ] || { echo "ERRO: /srv e $MNT no mesmo dispositivo"; exit 1; }
+docker info -f '{{.DockerRootDir}}' | grep -qv '^/mnt/Torrents/' || { echo "ERRO: Docker usa $MNT"; exit 1; }
+for d in docker redemoinho redemoinho-media redemoinho-extras redemoinho-instancia; do
+  test -d "/srv/$d" || { echo "ERRO: falta /srv/$d"; exit 1; }
+  if mountpoint -q "$MNT/$d"; then echo "ERRO: $MNT/$d é montagem"; exit 1; fi
+done
+if mountpoint -q "$SRC"; then echo "ERRO: $SRC é montagem"; exit 1; fi
+coll=$(comm -12 <(ls -A "$SRC" | sort) <(ls -A "$MNT" | grep -vx Torrents | sort))
+[ -z "$coll" ] || { echo "ERRO: nomes colidem: $coll"; exit 1; }
+
+ids=$(for c in $(docker ps -q); do
+  if docker inspect -f '{{range .Mounts}}{{println .Source}}{{end}}' "$c" | grep -qx /srv/Torrents; then echo "$c"; fi
+done)
+if [ -n "$ids" ]; then docker stop $ids; fi
+
+umount "$BIND"
+find "$SRC" -mindepth 1 -maxdepth 1 -exec mv -t "$MNT" -- {} +
+rmdir "$SRC"
+
+cp -a /etc/fstab /etc/fstab.bak
+sed -i -E 's#^/mnt/Torrents/Torrents([[:space:]]+)/srv/Torrents#/mnt/Torrents\1/srv/Torrents#' /etc/fstab
+grep -Eq '^/mnt/Torrents[[:space:]]+/srv/Torrents' /etc/fstab || { echo "ERRO: fstab não bateu"; exit 1; }
+systemctl daemon-reload
+mkdir -p /srv/Torrents
+mount /srv/Torrents
+if [ -n "$ids" ]; then docker start $ids; fi
+
+findmnt "$MNT"
+findmnt "$BIND"
+ls -A "$MNT"
+EOF
+```
+
+Depois de conferir que `/mnt/Torrents` tem os torrents e que `/srv` tem as versões vivas (`ls -la /srv`,
+`docker info`), remova as sobras do disco:
+
+```sh
+sudo bash -s <<'EOF'
+set -euo pipefail
+for d in docker redemoinho redemoinho-media redemoinho-extras redemoinho-instancia; do
+  test -d "/srv/$d" || { echo "FALTA /srv/$d; não apague nada"; exit 1; }
+  if mountpoint -q "/mnt/Torrents/$d"; then echo "/mnt/Torrents/$d é montagem"; exit 1; fi
+done
+rm -rf /mnt/Torrents/docker /mnt/Torrents/redemoinho \
+  /mnt/Torrents/redemoinho-media /mnt/Torrents/redemoinho-extras \
+  /mnt/Torrents/redemoinho-instancia
+ls -A /mnt/Torrents
+du -sh /mnt/Torrents
+EOF
+```
+
+O disco A deixa de ser um rollback completo do `/srv`: o sistema antigo ainda sobe, mas sem as pastas
+removidas. Se o rollback importar, copie essas pastas para outro lugar antes do `rm -rf`.
 
 ### Console de boot: KVM-over-IP
 
@@ -409,7 +491,7 @@ ao console da VPS. Requisitos que importam para este desenho:
 
 | requisito | motivo |
 |---|---|
-| HDMI 1080p60 de captura e USB HID | ver o prompt e digitar a passphrase; o NAS usa a iGPU (Quick Sync) para o Streaming |
+| HDMI 1080p60 de captura e USB HID | ver o prompt e digitar a passphrase; o NAS usa a iGPU (Quick Sync) para transcodificação de mídia |
 | Controle de power/reset (ATX) | ligar o NAS depois de queda sem ir até ele |
 | VNC ou WebRTC no navegador | o painel embute por WebView; VNC é o caminho mais curto (noVNC) |
 | Tailscale/WireGuard e nada de nuvem obrigatória | o console não pode depender de conta de terceiro nem de porta aberta |
@@ -487,16 +569,14 @@ Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `ansible/fil
 clone do repo público, dono `nas`, que o `deploy.py --apply` avança. Mudou
 compose ou arquivo montado: depois que a publicação do snapshot sanitizado atualizar o `main` público, rode `python3
 ansible/scripts/nas/deploy.py --apply` no desktop; ele faz o `pull --ff-only` e sobe só o stack que mudou. Os
-stacks de mídia (`books`, `photos`, `streaming` e `media`) vêm do clone do repo `redemoinho-media`.
+stacks de mídia moram no repo extras (`extras/media/services/`) e são documentados em
+`extras/media/docs/nas.md`; o manifesto do núcleo não cita aplicação de mídia.
+
 Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
 | `caddy` | `services/caddy/compose.yaml`, `Dockerfile` | `~nas/.config/caddy/.env` | Site em `~nas/.config/caddy/site/`: `desktop-nas.caddy` e `admin-ips.caddy`, gerados por `ansible/scripts/desktop/render.py` (`caddy-sync --node nas`); não espelhados aqui. |
-| `books` | `redemoinho-media/services/books/compose.yaml`, `Dockerfile` | nenhum | nenhuma |
-| `photos` | `redemoinho-media/services/photos/docker-compose.yml`, `README.md` | `~nas/.config/photos/.env`, `~nas/.config/photos/photos.json` | `photos.json` é gerado por `redemoinho-media/services/photos/render-config.sh` no desktop. |
-| `infra-desktop` (stack `services/media`) | `redemoinho-media/services/media/compose.yaml`, `media-env.sh`, `subtitles-init/10-animetosho.sh` | `~nas/.config/media/.env` | O nome do projeto ficou com o de quando a stack estava no desktop. |
-| `streaming` | `redemoinho-media/services/streaming/compose.yaml` | nenhum | nenhuma |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`; o Caddy do NAS atende `map.<dominio>` (`exposure: admin`, Authelia e gate de IP). A página é gerada por `services/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
@@ -508,72 +588,11 @@ Os containers e os projetos Compose em execução:
 | `syncthing` | `services/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack). Imagem `syncthing/syncthing:2.1.7`. GUI `internal` desde o 401 (sem Caddy/Authelia); o celular sincroniza pelo protocolo em `tcp:22000`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
 
-## Hardlink do Movie-manager/Series-manager
+## Serviços de mídia
 
-O *arr só importa por hardlink quando a raiz de download e a raiz de mídia estão no mesmo
-filesystem. O procedimento abaixo confere o filesystem e o import real, sem inventar caminho:
-`<download_root>` é o caminho de host montado no Movie-manager/Series-manager como pasta de download (o
-`/downloads` do container) e `<media_root>` é o caminho de host da raiz de mídia (`/movies` ou
-`/tv`). Os dois saem de `docker inspect` (abaixo). Nada aqui cria unit, root novo ou pasta fixa.
-
-```sh
-ssh nas "docker inspect movie-manager series-manager torrent-client --format '{{.Name}}{{range .Mounts}} {{.Source}}->{{.Destination}}{{end}}'"
-```
-
-### Prova de filesystem (o comando que o <usuario> aplica)
-
-Da raiz do repo no desktop, com os dois caminhos reais no lugar dos placeholders:
-
-```sh
-ssh nas 'bash -s -- <download_root> <media_root>' < ansible/scripts/nas/bin/hardlink-check.sh
-```
-
-O `hardlink-check.sh` não é instalado no NAS nem entra no `test-mirror.sh`: vai por `bash -s`, sem
-root e sem arquivo novo no servidor.
-
-O script cria `.hardlink-probe.<pid>` na raiz de download, faz o hardlink na raiz de mídia, imprime
-`stat -c '%d %i %h %n'` dos dois e apaga os dois arquivos. A conferência é esta:
-
-- `device` igual nas duas raízes; se sair `DIFERENTE: raízes em filesystems distintos`, o hardlink
-  não é possível entre elas e o import vai copiar.
-- as duas linhas do `stat` com o mesmo inode (`%i`) e `nlink` (`%h`) 2.
-- saída final `OK: hardlink no mesmo filesystem`; qualquer outra coisa é falha do item.
-
-A raiz de mídia precisa aceitar escrita pelo usuário `nas` (ou pelo grupo `media`, se o script rodar
-com esse grupo). O probe é um arquivo oculto, removido no fim mesmo com erro.
-
-### Import real e log
-
-1. No Movie-manager/Series-manager, Settings > Media Management > **Use Hardlinks instead of Copy** ligado, e Log
-   Level `Debug` em Settings > General.
-2. Faça um import de teste (Manual Import de um arquivo pequeno) e, antes de o *arr apagar a origem,
-   compare o arquivo importado com o original:
-
-```sh
-f='<media_root>/<pasta>/<arquivo>'; stat -c '%i %h %n' "$f"; find <download_root> -xdev -inum "$(stat -c '%i' "$f")" -print
-```
-
-O aceite é `nlink` 2 no importado e o `find` devolvendo o original na raiz de download. `nlink` 1 ou
-`find` vazio significa cópia (ou origem já apagada), não hardlink. O `stat` é a prova; o log só ajuda
-a ver o caminho escolhido:
-
-```sh
-ssh nas "docker logs movie-manager 2>&1 | grep -iE 'hardlink|copying|cross-device'"
-ssh nas "docker logs series-manager 2>&1 | grep -iE 'hardlink|copying|cross-device'"
-```
-
-`Hardlinking` confirma o modo; `Copying`, `cross-device link` ou nada de import apontam cópia. O log
-`Debug` do *arr é curto e some na rotação, então o `stat` vale mais que ele.
-
-Estado (`~/Documents/Biblioteca/Tecnologia/NAS.md`): o Torrent-client baixa no NVMe e a mídia mora
-no HDD do `~`. O esperado hoje é `device` diferente e cópia, não hardlink. Se o probe
-confirmar isso, o aceite não está atendido e a saída (mover a raiz de download para o
-mesmo filesystem da mídia, ou aceitar a cópia) é decisão do <usuario>; nenhuma alteração é feita por
-este procedimento.
-
-Validação sem NAS: `bash ansible/scripts/nas/tests/test_hardlink.sh` (cria dois nomes em `$HOME/.cache`,
-confere `stat -c '%i %h'` e o texto desta seção) e `make test-ansible/files/nas`. No NAS, depois do probe:
-`bash ansible/scripts/nas/test-mirror.sh`.
+Os stacks, units, segredos e o procedimento de hardlink dos serviços de mídia moram no repo
+`redemoinho-extras`, em `extras/media/` (documentação em `extras/media/docs/nas.md`). O núcleo só
+aponta: nada de aplicação de mídia aqui.
 
 ## Impressora (CUPS)
 
@@ -619,9 +638,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 - `~nas/.config/ntfy/beszel.token` (`0600`): token só de escrita em `alerts` (usuário `beszel`). Ver `docs/services/ntfy.md`.
 - `~nas/.config/caddy/internal-auth.env` (`0600`): sem `SYNCTHING_GUI_AUTH` desde o 401; a GUI do Syncthing
   é interna e usa a senha do próprio `config.xml`. Ver `docs/services/syncthing.md`, seção GUI interna.
-- `~nas/.config/photos/.env` e `~nas/.config/photos/photos.json` (`0600`): variáveis do compose e segredo do client OIDC.
-  Ver `redemoinho-media/services/photos/README.md`.
-- `~nas/.config/media/.env` (`0600`): variáveis da stack `media`. Fora do repo (`Biblioteca/Tecnologia/README.md`).
+- Segredos de mídia: ver `extras/media/docs/nas.md`.
 - `/etc/nas-backup/vps_backup_ed25519` (`root`, `0600`; `.pub` ao lado): chave SSH do backup da VPS, só do
   NAS. A VPS aceita só o comando forçado (`command=`, `from="<IP-tailnet>"`, `restrict`). `known_hosts_vps` é a chave
   pública da VPS, fixada. Ver `docs/services/backup.md`, seção Backup da VPS.
@@ -635,7 +652,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 - `~nas/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:nas 0640` (o Caddy roda com grupo 1000, `services/caddy/compose.yaml`; o usuário `nas` lê sem sudo, rotação incluída; ver `docs/services/caddy.md`).
 - `~nas/dryrun2.log`, `~nas/dryrun3.log`, `~nas/send1.log`: logs de rodadas de teste do backup, fora do
   repo. Apagar é decisão da pessoa.
-- Volumes e redes Docker (`photos_model-cache`, `backup_default` etc.): estado do Docker, não config.
+- Volumes e redes Docker dos serviços extraídos (cache de modelos, `backup_default` etc.): estado do Docker, não config.
 
 ## Padrão do Debian (não é config própria; sem espelho)
 

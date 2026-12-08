@@ -2,7 +2,7 @@
 # (regra do NAS: um serviço por container).
 #
 # Acesso: só admin pela tailnet. O Caddy do NAS atende vault.<dominio> com o gate de IP admin
-# (admin-ips.caddy, como o Photos). Sem forward_auth: os apps do Bitwarden não passam pelo Authelia.
+# (admin-ips.caddy, como um serviço admin com login OIDC). Sem forward_auth: os apps do Bitwarden não passam pelo Authelia.
 # Login: o do próprio Vaultwarden (senha mestra + TOTP nativo). Sem ADMIN_TOKEN: o painel /admin fica
 # desligado e nenhum segredo novo existe em disco.
 # Dados: $APPS_ROOT/vaultwarden (SQLite, dono 948:944). O backup é o da unit nas-backup

@@ -21,8 +21,8 @@ desktop_pc: desktop
 authelia:
   upstream: 192.0.2.6:9091
 services:
-  - name: streaming
-    host: streaming
+  - name: webapp
+    host: webapp
     port: 8096
     exposure: guest
     login: app
@@ -33,8 +33,8 @@ services:
     exposure: guest
     login: none
     note: exceção testada (serviço sem dado sensível de conta).
-  - name: series-manager
-    host: series-manager
+  - name: adminapp
+    host: adminapp
     port: 8989
     exposure: admin
     login: authelia
@@ -46,7 +46,7 @@ services:
     bypass_paths: [/sw.js, /icons/*]
     header_up:
       X-App-Gate: /run/secrets/app_gate
-  - name: torrent-client
+  - name: localapp
     port: 9091
     exposure: local
 """

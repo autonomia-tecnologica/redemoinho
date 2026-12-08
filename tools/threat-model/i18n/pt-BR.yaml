@@ -18,7 +18,7 @@ entries:
   T1003.006: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
   T1003.007: ler memória de processo pelo /proc nos hosts Linux
   T1003.008: /etc/shadow nos hosts Linux
-  T1005: dados locais nos hosts (Biblioteca, Photos, Vaultwarden, chaves do desktop)
+  T1005: dados locais nos hosts (Biblioteca, serviço de fotos, Vaultwarden, chaves do desktop)
   T1006: acesso direto a volume no ATT&CK só para Windows e aparelhos de rede; nos hosts Linux o equivalente exige root e cai em outras técnicas
   T1007: listar serviços (systemctl, docker ps) nos hosts Linux
   T1008: canais de reserva de C2 a partir dos hosts
@@ -277,7 +277,7 @@ entries:
   T1213.003: repos de código no GitHub e no NAS (instância privada redemoinho-instancia.git)
   T1213.004: sem software de CRM no ambiente
   T1213.005: 'sem Slack/Teams no ambiente; suposição: mensageiros do dono não são SaaS corporativo'
-  T1213.006: bancos dos serviços (SQLite do Vaultwarden, Postgres do Photos, Redis do Authelia)
+  T1213.006: bancos dos serviços (SQLite do Vaultwarden, Postgres de serviço de fotos, Redis do Authelia)
   T1216: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
   T1216.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
   T1216.002: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
@@ -384,7 +384,7 @@ entries:
   T1499.003: esgotamento da aplicação (Authelia, Headscale) na VPS
   T1499.004: exploit que derruba serviço ou host
   T1505: componentes de servidor (Caddy, apps web) nos hosts
-  T1505.001: 'bancos dos serviços (SQLite, Postgres do Photos) nos containers; dúvida: stored procedure em Postgres'
+  T1505.001: 'bancos dos serviços (SQLite, Postgres de serviço de fotos) nos containers; dúvida: stored procedure em Postgres'
   T1505.002: sem servidor de e-mail (transport agent) no ambiente
   T1505.003: web shell em app web do NAS ou da VPS
   T1505.004: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)

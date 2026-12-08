@@ -86,10 +86,14 @@ regulation:
   ban_time: 30m
 
 # Rotas com forward_auth do Caddy (login authelia no catálogo). As exceções vêm primeiro (a primeira
-# regra que casa vence): radicale (um fator) e books (guest). No fim, o curinga: qualquer outro
-# host do domínio é só group:admins com 2FA, então serviço admin novo não pede deploy da VPS.
-# vpn., auth. e apps. não usam forward_auth, então o curinga não os toca. Photos (login oidc) não
-# entra aqui: o gate dele é o client OIDC abaixo. test_host_drift.py confere contra o catálogo.
+# regra que casa vence): aqui só o radicale (um fator). Serviço guest com login authelia (mídia...) tem
+# a regra nominal no fragmento do repo extras (extras/media/authelia/access_control.yml); o deploy da
+# VPS mescla só o que faltar quando o extras está presente (`ansible/scripts/vps/deploy.sh`), sem
+# duplicar o que já estiver aqui. No fim, o curinga:
+# qualquer outro host do domínio é só group:admins com 2FA, então serviço admin novo não pede deploy da
+# VPS. vpn., auth. e apps. não usam forward_auth, então o curinga não os toca. Serviço com login oidc não
+# entra aqui: o gate dele é o client OIDC no fragmento de extras. test_host_drift.py confere contra o
+# catálogo.
 access_control:
   default_policy: deny
   rules:
@@ -99,24 +103,6 @@ access_control:
         - 'radicale.{{ env "VPN_DOMAIN" }}'
       subject:
         - 'group:admins'
-      policy: one_factor
-    # Books (books., exposure guest, login authelia): um fator, para admins e guests. Sem 2FA:
-    # o guest entra só com usuário e senha, como o cliente OIDC da tailnet. Fora da two_factor.
-    - domain:
-        - 'books.{{ env "VPN_DOMAIN" }}'
-      subject:
-        - 'group:admins'
-        - 'group:guest'
-      policy: one_factor
-    # Streaming (streaming., exposure guest, login authelia): um fator, para admins e guests. O guest
-    # cai no usuário `visitante` do Streaming; o admin cai em `rafael`, os dois pelo header confiável
-    # que o Caddy monta. `vpn` é o grupo real dos amigos no Authelia. Fora da two_factor.
-    - domain:
-        - 'streaming.{{ env "VPN_DOMAIN" }}'
-      subject:
-        - 'group:admins'
-        - 'group:guest'
-        - 'group:vpn'
       policy: one_factor
     # Curinga: tudo o que não casou acima é admin com 2FA (deve ficar por último).
     - domain:
@@ -144,7 +130,7 @@ identity_providers:
           id_token: 1h
           authorize_code: 1m
     authorization_policies:
-      # Photos (OIDC): 2FA e só group:admins. O built-in two_factor não filtra grupo,
+      # Cliente OIDC que exige 2FA e só group:admins. O built-in two_factor não filtra grupo,
       # por isso a policy é própria (com subject), como a vpn acima.
       admins_2fa:
         default_policy: deny
@@ -201,27 +187,5 @@ identity_providers:
           - authorization_code
         token_endpoint_auth_method: client_secret_basic
         consent_mode: implicit
-      # Photos (login OIDC, catálogo: login oidc). Segredo em claro só na VPS
-      # (/etc/infra/secrets/photos/oidc_client_secret, gen do bootstrap); aqui entra o digest.
-      # O app de celular volta pelo mobile-redirect do Photos (mobileOverrideEnabled, em
-      # redemoinho-media/services/photos/render-config.sh) e, por último, por app.photos:///oauth-callback.
-      - client_id: photos
-        client_name: Photos
-        client_secret: '{{ secret "/secrets/photos_oidc_client_secret_digest" }}'
-        public: false
-        authorization_policy: admins_2fa
-        redirect_uris:
-          - 'https://photos.{{ env "VPN_DOMAIN" }}/auth/login'
-          - 'https://photos.{{ env "VPN_DOMAIN" }}/user-settings'
-          - 'https://photos.{{ env "VPN_DOMAIN" }}/api/oauth/mobile-redirect'
-          - 'app.photos:///oauth-callback'
-        scopes:
-          - openid
-          - profile
-          - email
-        response_types:
-          - code
-        grant_types:
-          - authorization_code
-        token_endpoint_auth_method: client_secret_post
-        consent_mode: implicit
+      # Clientes OIDC de apps de mídia (fragmento do extras): o deploy da VPS mescla só os
+      # que faltarem, sem duplicar um client já declarado aqui.

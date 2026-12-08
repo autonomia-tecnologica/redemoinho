@@ -27,7 +27,9 @@
 : "${CONFIG_STATE_DIR:=$VPN_ROOT/.state}"
 : "${DOCKER:=docker}"
 : "${CURL:=curl}"
-: "${AUTHELIA_HEALTH_URL:=http://127.0.0.1:9091/api/health}"
+# O Authelia escuta só no IP da tailnet (compose: VPS_TAILNET_IP:9091); em 127.0.0.1
+# a porta não existe. O fallback local vale só para teste/ambiente sem tailnet.
+: "${AUTHELIA_HEALTH_URL:=http://${VPS_TAILNET_IP:-127.0.0.1}:9091/api/health}"
 : "${HEADSCALE_HEALTH_URL:=http://127.0.0.1:8080/health}"
 : "${HEALTH_TRIES:=30}"
 : "${HEALTH_SLEEP:=2}"

@@ -57,7 +57,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Headscale](#headscale)
 - [Instância](#instância)
 - [Inventário](#inventário)
-- [Streaming](#streaming)
+- [Serviço de mídia](#serviço-de-mídia)
 - [LAN](#lan)
 - [LanguageTool](#languagetool)
 - [LUKS](#luks)
@@ -645,13 +645,12 @@ a imagem precisa ter tag exata (por exemplo `vaultwarden/server:1.37.5`).
 
 Aprofundar: [Docker](https://docs.docker.com/) e [`services/services.md`](services/services.md).
 
-### Streaming
+### Serviço de mídia
 
-Servidor de mídia (filmes, séries e músicas) no NAS, acessível pelo Caddy. Ele faz parte dos stacks de
-mídia, que vêm do repo de extras (hoje o clone `media/`, que vai para `redemoinho-extras`), e não de
-`services/`.
+Aplicação de mídia (streaming, livros, fotos e afins) mora no repo `redemoinho-extras`, em
+`extras/media/`, e não no núcleo. O catálogo extra entra no render com `--extra-catalog`.
 
-Aprofundar: [`ansible/nas.md`](ansible/nas.md).
+Aprofundar: [`extras/media/README.md`](../extras/media/README.md).
 
 ### LanguageTool
 

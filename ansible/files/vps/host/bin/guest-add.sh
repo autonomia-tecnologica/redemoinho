@@ -38,6 +38,16 @@ AUTHELIA_IMAGE="authelia/authelia:4.39.28"
 GUESTS_PY="$scripts/guests.py"
 RENDER_PY="$scripts/render.py"
 
+# Catálogo extra (mídia): mesclado no núcleo para a policy não perder esses serviços.
+EXTRA_CATALOG="${EXTRA_CATALOG:-}"
+if [[ -z "$EXTRA_CATALOG" ]]; then
+  for candidate in "$repo/extras/media/services.yaml" "$repo/../redemoinho-extras/media/services.yaml"; do
+    [[ -f "$candidate" ]] && { EXTRA_CATALOG="$candidate"; break; }
+  done
+fi
+extra_args=()
+[[ -n "$EXTRA_CATALOG" && -f "$EXTRA_CATALOG" ]] && extra_args=(--extra-catalog "$EXTRA_CATALOG")
+
 die() { echo "guest-add: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
 
@@ -72,7 +82,8 @@ trap 'rm -rf "$tmp"' EXIT
 python3 -I "$GUESTS_PY" catalog-add --name "$name" --groups "$groups" < "$CATALOG" > "$tmp/people.yaml" \
   || die "não foi possível incluir $name em people: (nada gravado)"
 python3 -I "$RENDER_PY" "$tmp/render" --domain "$DOMAIN" --people "$tmp/people.yaml" \
-  --desktop-catalog "$DESKTOP_CATALOG" --vps "$VPS_CONFIG" >/dev/null \
+  --desktop-catalog "$DESKTOP_CATALOG" --vps "$VPS_CONFIG" \
+  ${extra_args[@]+"${extra_args[@]}"} >/dev/null \
   || die "render falhou com o catálogo novo (nada gravado)"
 
 if (( dry )); then

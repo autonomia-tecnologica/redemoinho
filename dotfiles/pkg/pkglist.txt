@@ -24,7 +24,6 @@ bluedevil
 breeze-gtk
 breeze5
 btrfs-progs
-books
 chromium
 clang
 cmake
@@ -91,8 +90,6 @@ inetutils
 install-grub
 intel-ucode
 inxi
-streaming-server
-streaming-web
 jfsutils
 jq
 kaccounts-providers

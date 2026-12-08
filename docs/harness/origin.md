@@ -106,7 +106,7 @@ Situações:
 | R79 | Harness/teste-de-karaoke | o padrão de teste de um projeto de karaokê | pessoal | fica fora | domínio pessoal |
 | R80 | Harness/rip-de-disco | rip copia o disco inteiro antes de converter; formato de guarda de áudio | pessoal | fica fora | domínio de mídia da pessoa |
 | R81 | Harness/capa-de-musica | capa é arquivo separado ao lado do áudio | pessoal | fica fora | domínio de mídia |
-| R82 | Harness/legenda-e-subtitles | legenda é de um gerenciador, o servidor só lê; regra de filme com idioma estrangeiro | pessoal | fica fora | domínio de mídia da pessoa |
+| R82 | Harness/legenda | legenda é de um gerenciador, o servidor só lê; regra de filme com idioma estrangeiro | pessoal | fica fora | domínio de mídia da pessoa |
 | R83 | Harness/karaoke-modo-festa | procedimento de pôr música num aparelho, com letra vinda da pessoa | pessoal | fica fora | domínio pessoal |
 | R84 | Harness/identificar-dvd-coletanea | identificar faixas de disco pelo áudio, sem OCR; regra de canal de áudio | pessoal | fica fora | domínio de mídia |
 | R85 | Harness/playlist-de-disco | playlist de disco nasce não listada e sem colaboradores | pessoal | fica fora | domínio pessoal |

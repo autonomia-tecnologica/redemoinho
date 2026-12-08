@@ -125,7 +125,7 @@ help:
 	@echo "  secrets                  gitleaks no histórico + pii-scan no modo gate (CPF/CNPJ e sops barram)"
 	@echo "  pii                      pii-scan estrito: aviso também barra (auditoria; lento)"
 	@echo "  pii-gate                 pii-scan no modo gate com resumo (o que make secrets usa)"
-	@echo "  hooks                    liga o pre-commit com gitleaks (F01) neste clone"
+	@echo "  hooks                    liga o pre-commit (gitleaks) e o pre-push (pii-scan) neste clone"
 	@echo "  lint                     ruff + shellcheck + mypy (pula ferramenta ausente)"
 	@echo "  check                    secrets + test"
 	@echo
@@ -230,23 +230,27 @@ secrets:
 		exit 1; \
 	fi
 
-# pii-scan no modo gate: CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG,
-# CEP, PIX, placa e imagem saem como aviso. Sem config da pessoa, valem os embutidos (CI).
+# pii-scan no modo gate na árvore: CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG,
+# CEP, PIX, placa e imagem saem como aviso. O histórico fica no `make pii`/gitleaks. Sem config da
+# pessoa, valem os embutidos (CI).
 pii-gate:
 	@echo "== pii-scan (gate)"
-	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --summary "$(ROOT)"
+	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --no-history --summary "$(ROOT)"
 
 # pii-scan em modo estrito (aviso também barra), com os padrões da pessoa e os embutidos.
 pii:
 	@echo "== pii-scan (estrito)"
 	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --strict "$(ROOT)"
 
-# Liga o pre-commit versionado (F01) neste clone. O despachante global do git encadeia em
-# `.git/hooks/pre-commit`, entao o link para `.githooks/pre-commit` basta.
+# Liga os hooks versionados (F01) neste clone. O despachante global do git encadeia em
+# `.git/hooks/<hook>`, entao os links para `.githooks/*` bastam.
 hooks:
 	@hooks="$$(git -C "$(ROOT)" rev-parse --path-format=absolute --git-common-dir)/hooks"; \
-	mkdir -p "$$hooks" && ln -sf "$(ROOT).githooks/pre-commit" "$$hooks/pre-commit" \
-	&& echo "pre-commit: $$hooks/pre-commit -> $(ROOT).githooks/pre-commit"
+	mkdir -p "$$hooks" \
+	&& ln -sf "$(ROOT).githooks/pre-commit" "$$hooks/pre-commit" \
+	&& ln -sf "$(ROOT).githooks/pre-push" "$$hooks/pre-push" \
+	&& echo "pre-commit: $$hooks/pre-commit -> $(ROOT).githooks/pre-commit" \
+	&& echo "pre-push:   $$hooks/pre-push -> $(ROOT).githooks/pre-push"
 
 check:
 	@status=0; \

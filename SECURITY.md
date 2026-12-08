@@ -196,7 +196,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 | credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
 | `desktop` | estação principal, chaves SSH e CA, tooling do Caddy do NAS, agente de IA e dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
 | `mobile` | Android da casa, app painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
-| `nas` | discos, stacks, Biblioteca, Photos, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
+| `nas` | discos, stacks, Biblioteca, fotos, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
 | `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |
 | tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
 | segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
@@ -212,7 +212,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 | internet para `gateway` | 80/443, 3478/udp e 41641/udp públicos | Caddy com rotas fixas, Headscale, rate limit, fail2ban, atualização automática e `nftables` com drop | a exposição pública continua necessária; não há WAF dedicado |
 | `gateway` para tailnet | login no Authelia, OIDC do Headscale, emissão de nó e ACL | OIDC com grupo, chave de nó de uso único e tag, ACL por grupo e tag, expiração de nó | sessão ou chave de `admin` roubada ainda emite nó |
 | tailnet para serviço da casa | Caddy do nó dono, `forward_auth`, gate de IP e ACL | ACL só em 443 e portas nomeadas; `forward_auth` no Authelia; gate de IP de `admin`; login do app quando existe | o Authelia é ponto único, e o `forward_auth` confia no header do Caddy |
-| LAN para `nas` e `desktop` | SSH, DNS, Streaming, IPP, Sunshine e WireGuard | firewall com drop, LAN mínima, Sunshine só da LAN e WireGuard do Tailscale | Streaming em 8096 e CUPS em 631 contornam o Caddy; qualquer aparelho da LAN alcança |
+| LAN para `nas` e `desktop` | SSH, DNS, streaming, IPP, Sunshine e WireGuard | firewall com drop, LAN mínima, Sunshine só da LAN e WireGuard do Tailscale | Streaming em 8096 e CUPS em 631 contornam o Caddy; qualquer aparelho da LAN alcança |
 | container para host | bind, volume, socket e rede do Docker | bind em loopback, firewall das bridges, socket `:ro` só no Beszel, `no-new-privileges` onde já há e imagem com tag exata | grupo docker é equivalente a root; não há user namespace remap |
 | usuário do `desktop` para root | sudo, polkit e unit de sistema | `sudoers` estreito no `nas` (pendente de aplicar), polkit só para o helper de VM e unit de usuário | até o `sudoers` estreito ser aplicado, o `nas` tem `NOPASSWD` amplo |
 | repositório para produção | deploy por SSH, hook de git e restauração | deploy declarativo, `--check` e `--apply`, testes, revisão, SSH pela tailnet e chave de backup com comando forçado | a estação que deploya é a mesma que guarda chave e CA |
@@ -248,8 +248,8 @@ existente, risco residual e dono.
 | E-03 | Initial Access | exploit em Caddy, Authelia, Headscale, ntfy ou portal expostos | média | alto | rotas mínimas, versões fixas, atualização automática na VPS, fail2ban e rate limit | sem WAF; janela entre CVE e atualização; médio, aberto | `admin` e `gateway` |
 | E-04 | Initial Access | força bruta, pulverização ou phishing contra o Authelia, inclusive a conta `guest` | média | médio | Argon2id, 2FA e passkey para `admin`, 3 tentativas por 2 min com ban de 30 min, `guest` só um fator em rotas de mídia | `guest` de um fator e credencial compartilhável; médio, aceito | `admin` e `gateway` |
 | E-05 | Initial Access | nó entra na tailnet com chave ou sessão roubada | baixa | alto | OIDC com grupo `vpn`, PKCE, chave de nó de uso único e 1 h, tag `proxy`, expiração de 180 dias e ACL | sessão de `admin` roubada emite nó; alto, aberto | `admin` e `gateway` |
-| E-06 | Initial Access | aparelho da LAN alcança Streaming em 8096 ou CUPS em 631 direto | média | médio | firewall só da LAN, login do Streaming, CUPS sem painel e SSH do `nas` só por chave | Streaming contorna Caddy e ACL; qualquer host da LAN alcança; médio, aceito | `admin` e `nas` |
-| E-07 | Execution | RCE num container de serviço (ntfy, Photos, *arr, Vaultwarden, Radicale ou portal) | média | alto | bind em loopback, não root onde o stack permite, credencial interna, socket `:ro` e firewall das bridges | container comprometido executa no host Docker e lê o volume; alto, aberto | `admin`, `nas` e `gateway` |
+| E-06 | Initial Access | aparelho da LAN alcança streaming em 8096 ou CUPS em 631 direto | média | médio | firewall só da LAN, login do serviço, CUPS sem painel e SSH do `nas` só por chave | streaming contorna Caddy e ACL; qualquer host da LAN alcança; médio, aceito | `admin` e `nas` |
+| E-07 | Execution | RCE num container de serviço (ntfy, serviço de mídia, Vaultwarden, Radicale ou portal) | média | alto | bind em loopback, não root onde o stack permite, credencial interna, socket `:ro` e firewall das bridges | container comprometido executa no host Docker e lê o volume; alto, aberto | `admin`, `nas` e `gateway` |
 | E-08 | Execution | execução no `desktop` por documento, navegador, dependência ou agente de IA | média | alto | userland, firewall, harness com allowlist, build sem rede e revisão | é a raiz de confiança; comprometer o usuário entrega chave, CA e deploy; alto, aberto | `admin` e `desktop` |
 | E-09 | Execution | script de build, hook ou CI executa contribuição maliciosa | baixa | alto | revisão, `gitleaks`, testes, build sem rede, versão fixa e CI headless | repo público e hook `post-receive` rodam com o dono do clone; médio, aberto | `admin` |
 | E-10 | Persistence | unit, timer, cron, container com `restart` ou hook de git instalado no host | média | alto | deploy declarativo, units versionadas, `--check` de drift, root exigido e inventário no README | root comprometido persiste sem dificuldade; alto, aberto | `admin` e host |
@@ -265,10 +265,10 @@ existente, risco residual e dono.
 | E-20 | Credential Access | chave da CA do painel ou certificado de dispositivo é roubado | baixa | alto | CA no `desktop` com passphrase e 0600, certificado no Keystore com biometria, TTL de 180 dias e revogação | `desktop` comprometido emite certificado; aparelho desbloqueado assina; alto, aberto | `admin`, `desktop` e `mobile` |
 | E-21 | Discovery | nó `guest` enumera tailnet, nomes e portas | alta | médio | ACL mínima, testes de negação na policy, gate de IP e DNS interno | nomes e 443 visíveis; baixo, aceito | `admin` e `gateway` |
 | E-22 | Discovery | portal ou mensagem de erro revela catálogo e grupos | média | baixo | portal filtra por IP e grupo, não devolve grupos, CSP e 404 sem detalhe | nomes de app visíveis para quem tem grupo; baixo, aceito | `admin` e `gateway` |
-| E-23 | Lateral Movement | `guest` ou aparelho de visitante pivota para serviço interno | média | alto | ACL só em 443, sem porta de host, Authelia e gate de IP | Streaming e Books são acessíveis por desenho; falha de app pode pivotar; médio, aceito | `admin` |
+| E-23 | Lateral Movement | `guest` ou aparelho de visitante pivota para serviço interno | média | alto | ACL só em 443, sem porta de host, Authelia e gate de IP | serviços de mídia são acessíveis por desenho; falha de app pode pivotar; médio, aceito | `admin` |
 | E-24 | Lateral Movement | container do `nas` alcança outro container, o host ou a LAN | média | alto | portas em loopback, firewall da bridge, rede do host só onde necessário e socket `:ro` | east-west entre stacks e saída para a LAN continua possível; alto, aberto | `admin` e `nas` |
 | E-25 | Lateral Movement | `gateway` comprometida alcança 22 e 9091 do `nas` e do `desktop`, ou forja `forward_auth` | baixa | alto | sem grant reverso da `gateway`, SSH travado na tailnet, backup com comando forçado e Authelia como único emissor de sessão | comprometer a `gateway` é comprometer a autenticação; alto, aberto | `admin` e `gateway` |
-| E-26 | Collection | coleta em massa de Biblioteca, Photos, mídia, cofre e agenda | média | alto | gate de IP, ACL, bind em loopback, backup cifrado, Vaultwarden com senha mestra e TOTP, LUKS2 no NVMe do `nas` (quando o disco chegar) | hoje o disco do `nas` não é cifrado; com o LUKS2 planejado o disco parado fica cifrado, mas root em execução lê tudo; alto, aberto | `admin` e `nas` |
+| E-26 | Collection | coleta em massa de Biblioteca, fotos, mídia, cofre e agenda | média | alto | gate de IP, ACL, bind em loopback, backup cifrado, Vaultwarden com senha mestra e TOTP, LUKS2 no NVMe do `nas` (quando o disco chegar) | hoje o disco do `nas` não é cifrado; com o LUKS2 planejado o disco parado fica cifrado, mas root em execução lê tudo; alto, aberto | `admin` e `nas` |
 | E-27 | Collection | segredo capturado em ambiente, argv, log ou histórico de shell | média | alto | `env_file` e `LoadCredential`, pipe por stdin, sem segredo em argv, log sem valor e `gitleaks` | ambiente do processo e memória são legíveis por root; médio, aceito | `admin` |
 | E-28 | Command and Control | reverse shell, DNS tunnel ou beacon de container ou host comprometido | média | alto | firewall de entrada, AdGuard com upstream Quad9 e DoT, imagem sem `latest`; a saída não é filtrada | saída aberta permite C2; não há proxy de saída nem detecção; alto, aberto | `admin` |
 | E-29 | Command and Control | uso do ntfy ou do tópico público como canal de comando ou spam | baixa | médio | `deny-all`, token por escopo, sem cadastro, sem login humano, sem anexo e tópico público só de heartbeat | o serviço público é aberto por desenho; o canal é de mão única; baixo, aceito | `admin` e `nas` |
@@ -324,7 +324,7 @@ de raiz abre todos os outros.
 | 5 | E-32: backup destrutivo | o espelho pode perder o que deveria salvar | testar retenção imutável e restauração com o NAS fora |
 | 6 | M-02, M-03 e M-12: `mobile` | o aparelho viaja e concentra sessão e certificado | App Links verificado, bloqueio remoto e atestação de chave |
 | 7 | E-23: `guest` no movimento lateral | é o acesso de menor confiança e o mais fácil de obter | reduzir o que `guest` alcança e testar a ACL contra abuso |
-| 8 | E-06: Streaming e CUPS na LAN | contornam o Caddy e a ACL | fechar o bind do Streaming e restringir CUPS por host |
+| 8 | E-06: streaming e CUPS na LAN | contornam o Caddy e a ACL | fechar o bind do streaming e restringir CUPS por host |
 
 ### API do painel
 
@@ -387,7 +387,7 @@ O que o projeto se compromete a fazer: confirmar o recebimento, reproduzir, corr
 registrar o teste que impede a volta e avisar quem consome os artefatos. Não há SLA contratual;
 há prioridade sobre qualquer trabalho de estética.
 
-Fora do escopo desta política de identidade: falha em app de terceiro (Streaming, Firefox etc.),
+Fora do escopo desta política de identidade: falha em app de terceiro (serviço de mídia, Firefox etc.),
 no pacote do Arch ou no kernel; o relato vai para o projeto certo. A infra da casa tem o modelo
 na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)** e o relato dela vai para o `admin`, pelo
 mesmo canal privado. Se o tema for o vetor da identidade, ele continua dentro do escopo.

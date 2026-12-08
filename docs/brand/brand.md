@@ -55,7 +55,7 @@ A fórmula do símbolo do Redemoinho, as curvas, os ângulos, a tipografia e as 
 `identity/typography/readme.md`. Os SVG de `identity/<marca>/svg/` são fonte versionada; o
 `make_logo.py` de cada marca prova que a fórmula ou o vetor oficial ainda os reproduz.
 
-saiu do projeto e da barra; o Torrent-client saiu do catálogo de ícones e de serviços.
+saiu do projeto e da barra; um cliente de mídia saiu do catálogo de ícones e de serviços.
 
 ## Identidade (Luna)
 
@@ -92,7 +92,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `DESIGN.md` | o sistema de design: regras, cor, tipografia, grade, componentes e plataformas |
 | `tokens.json` | fonte única legível por máquina: paleta, rampas, papéis (escuro é a identidade), tipografia, grade, movimento, terminal, plataformas e papel de parede |
 | `apps/make_icons.py` | gera os PNG, o favicon, as camadas do adaptativo e a prévia; recusa SVG fora da grade |
-| `services/make_services.py` | classifica os 15, valida a grade própria, compõe o logo oficial na placa, gera a grade de prévia, as máscaras e os PNG, e sincroniza o portal |
+| `services/make_services.py` | classifica os 8, valida a grade própria, compõe o logo oficial na placa, gera a grade de prévia, as máscaras e os PNG, e sincroniza o portal |
 | `lib/svg_raster.py` | único ponto do raster: SVG para PNG e leitura/escrita de PNG |
 | `services/service_preview.py` | folha da grade e das máscaras com as miniaturas de 16, 32 e 48 px |
 | `ui/make_ui_icons.py` | valida os ícones de interface e copia os SVG para `ansible/files/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
@@ -110,7 +110,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `desktop/make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `apps/tests/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
-| `services/tests/test_make_services.py` | testes dos serviços: 15 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
+| `services/tests/test_make_services.py` | testes dos serviços: 8 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
 | `ui/tests/test_ui_icons.py` | testes da interface: viewBox 24, traço 2, `currentColor`, sem hex/texto/filtro, cópia byte a byte e `--check` |
 | `desktop/tests/test_make_wallpaper.py` | testes do papel de parede (tamanho, canto navy, halo e opacidade do traço) |
 | `theme/tests/test_tokens.py` | paridade de `tokens.json` com o artefato Android (`Luna.java`/`colors.xml`) e `app.css`, contraste e cores do HTML/manifest |
@@ -135,7 +135,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 - Regerar a palavra contornada do Redemoinho (precisa de `python-fonttools`): `make -C brand wordmark`; conferir: `make -C brand wordmark-check`
 - Gerar os ícones: `python3 brand/apps/make_icons.py` (e `--out <pasta>`)
 - Gerar as prévias dos serviços: `python3 brand/services/make_services.py` (e `--out <pasta>`)
-- Conferir os 15 ícones de serviço, a grade e a cópia do portal: `python3 brand/services/make_services.py --check`
+- Conferir os 8 ícones de serviço, a grade e a cópia do portal: `python3 brand/services/make_services.py --check`
 - Copiar os ícones de interface para o portal: `python3 brand/ui/make_ui_icons.py` (e `--out <pasta>`)
 - Conferir a cópia dos ícones de interface byte a byte: `python3 brand/ui/make_ui_icons.py --check`
 - Gerar o papel de parede de desktop: `python3 brand/desktop/make_wallpaper.py` (e `--out <pasta>`)
@@ -175,7 +175,7 @@ Saída de `apps/make_icons.py`: `redemoinho-{16,32,48,180,192,512}.png`, `favico
 `waybar/redemoinho.png` (96 px, só o traço em fundo transparente para a Waybar) e
 `preview-masks.png` (círculo, squircle e quadrado arredondado, mais as miniaturas reais de 16, 32 e 48).
 
-Saída de `services/make_services.py` (em `brand/dist/services/`): `grid.png` (os 16 ícones (15 serviços
+Saída de `services/make_services.py` (em `brand/dist/services/`): `grid.png` (os 9 ícones (8 serviços
 e o símbolo) em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
 em vizinho mais próximo), `masks-<nome>.png` de cada serviço (círculo, squircle e quadrado
 arredondado, com as miniaturas de 16, 32 e 48), `svg/<nome>.svg` composto e `<nome>-512.png` de

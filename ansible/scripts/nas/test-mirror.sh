@@ -4,7 +4,7 @@
 # que o clone que o NAS roda (/srv/redemoinho) está no mesmo commit que este, sem mudança local, com o
 # origin no repo público e o `core.sshCommand` da deploy key.
 # Lê o NAS por `ssh nas` (só leitura: `sudo cat`). Não grava nada no NAS e não imprime conteúdo:
-# só o caminho e o veredito. Segredo (.env, rclone.conf, photos.json) não está na lista, de propósito.
+# só o caminho e o veredito. Segredo (.env, rclone.conf, credencial de app) não está na lista, de propósito.
 #
 # Uso (da raiz do repo, à mão):   bash ansible/scripts/nas/test-mirror.sh
 # Sai com 0 se tudo for igual; 1 se algo difere ou não pôde ser lido.
@@ -57,7 +57,7 @@ PAIRS=(
   "/etc/systemd/system/ntfy-heartbeat.timer|services/ntfy/systemd/ntfy-heartbeat.timer"
   "/etc/systemd/system/watch-vps.service|ansible/files/nas/systemd/watch-vps.service"
   "/etc/systemd/system/watch-vps.timer|ansible/files/nas/systemd/watch-vps.timer"
-  # Os stacks de mídia (media/photos) saíram para o repo `redemoinho-media` e não são espelhados aqui.
+  # Os stacks de mídia saíram para o repo `redemoinho-extras` e não são espelhados aqui.
   # cupsd.conf é renderizado do .in pelo install.sh (IP e rede da instância): não é cópia, fica fora.
   # usuário nas (systemd --user)
   "/home/nas/.config/systemd/user/caddy-sync.service|ansible/files/desktop/systemd/caddy-sync.service"

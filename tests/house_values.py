@@ -39,22 +39,34 @@ def _scalar(text: str) -> str:
 
 
 def load_house_values(path: Path) -> dict[str, str]:
-    """Pares `KEY: valor` da seção `values:` do arquivo, sem depender de PyYAML."""
+    """Pares `KEY: valor` da seção `values:` do arquivo, sem depender de PyYAML.
+
+    Só os filhos diretos de `values:` entram. Listas/mapas (ex.: `VPS_SUITE_APPS` com `name` e
+    `groups` aninhados) são estrutura e não identificam a casa; tratar seus itens como chave
+    faria `groups: [admins]` casar com qualquer arquivo público.
+    """
     if not path.is_file():
         return {}
     values: dict[str, str] = {}
     inside = False
+    key_indent: int | None = None
     for raw in path.read_text(encoding="utf-8").splitlines():
         if not raw.strip() or raw.lstrip().startswith("#"):
             continue
         if not raw.startswith((" ", "\t")):
             inside = raw.split("#", 1)[0].strip() == "values:"
+            key_indent = None
             continue
         if not inside or ":" not in raw:
             continue
+        indent = len(raw) - len(raw.lstrip())
+        if key_indent is None:
+            key_indent = indent
+        if indent != key_indent:
+            continue
         key, _, rest = raw.strip().partition(":")
         value = _scalar(rest)
-        if key and value:
+        if key and value and not value.startswith(("[", "{", "-")):
             values[key] = value
     return values
 

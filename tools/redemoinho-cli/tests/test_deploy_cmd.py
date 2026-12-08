@@ -15,6 +15,24 @@ ROOT = Path(__file__).resolve().parent.parent
 REDEMOINHO = ROOT / "redemoinho"
 SRC = ROOT / "src"
 
+# Fake house values: the VPS extra-vars are rendered from this conf, never from host_vars.
+HOUSE_CONF = """\
+values:
+  DOMAIN: example.test
+  VPS: 198.51.100.10
+  VPS_TAILNET_IP: 198.51.100.11
+  VPS_PUBLIC_IP: 198.51.100.12
+  TAILNET_IP_PC: 198.51.100.13
+  TAILNET_IP_NAS: 198.51.100.14
+  VPS_ADMIN_USERS: [alice]
+  VPS_GUEST_USERS: [bob, carol]
+  VPS_SUITE_APPS:
+    - name: demo
+      label: Demo
+      description: App de teste
+      groups: [admins]
+"""
+
 GIT = """#!/usr/bin/env bash
 # git -C <path> <subcomando> ...
 path="$2"; sub="$3"
@@ -34,6 +52,21 @@ printf '%s\\n' "$@" > "$LOG/ansible_argv"
 pwd > "$LOG/ansible_cwd"
 env | grep -E '^ANSIBLE_' | sort > "$LOG/ansible_env"
 env | cut -d= -f1 | sort > "$LOG/env_names"
+# Capture the extra-vars file before the CLI removes it (it only exists during the run).
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-e" ]; then
+    case "$arg" in
+      @*)
+        file="${arg#@}"
+        cp "$file" "$LOG/extra_vars"
+        stat -c %a "$file" > "$LOG/extra_vars_mode"
+        printf '%s' "$file" > "$LOG/extra_vars_path"
+        ;;
+    esac
+  fi
+  prev="$arg"
+done
 exit "${FAKE_ANSIBLE_RC:-0}"
 """
 SSH_ADD = """#!/usr/bin/env bash
@@ -59,6 +92,7 @@ class DeployCommandTest(unittest.TestCase):
         (self.checkout / "ansible/ansible.cfg").write_text("[defaults]\n")
         (self.checkout / "instance/ansible/inventory").mkdir(parents=True)
         (self.checkout / "instance/ansible/inventory/hosts.yml").write_text("all: {}\n")
+        (self.checkout / "instance/redemoinho.conf").write_text(HOUSE_CONF)
         # Desktop still uses the instance host folder (legacy layout).
         (self.checkout / "instance/hosts/desktop/ansible/inventory").mkdir(parents=True)
         (self.checkout / "instance/hosts/desktop/ansible/inventory/hosts.yml").write_text("all: {}\n")
@@ -88,6 +122,9 @@ class DeployCommandTest(unittest.TestCase):
 
     def ansible_argv(self):
         return (self.log / "ansible_argv").read_text().splitlines()
+
+    def extra_vars(self):
+        return json.loads((self.log / "extra_vars").read_text())
 
     # --- uso --------------------------------------------------------------------------------
     def test_help(self):
@@ -260,6 +297,56 @@ class DeployCommandTest(unittest.TestCase):
     def test_host_without_repos_never_touches_git_push(self):
         self.deploy("vps")
         self.assertEqual(self.calls(), ["ssh-add", "ansible-playbook"])
+
+    # --- valores da casa -> extra-vars ------------------------------------------------------
+    def test_vps_renders_the_conf_values_as_extra_vars(self):
+        result = self.deploy("vps")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.ansible_argv()
+        self.assertIn("-e", argv)
+        extra_path = argv[argv.index("-e") + 1]
+        self.assertTrue(extra_path.startswith("@"))
+        self.assertGreater(len(extra_path), 1)
+        values = self.extra_vars()
+        self.assertEqual(values["vps_domain"], "example.test")
+        self.assertEqual(values["ansible_host"], "198.51.100.11")
+        self.assertEqual(values["VPS_TAILNET_IP"], "198.51.100.11")
+        self.assertEqual(values["vps_public_ip"], "198.51.100.12")
+        self.assertEqual(values["vps_desktop_tailnet_ip"], "198.51.100.13")
+        self.assertEqual(values["vps_nas_tailnet_ip"], "198.51.100.14")
+        self.assertEqual(values["vps_admin_users"], ["alice"])
+        self.assertEqual(values["vps_guest_users"], ["bob", "carol"])
+        self.assertEqual([app["name"] for app in values["vps_suite_apps"]], ["demo"])
+
+    def test_extra_vars_file_is_outside_the_repo_and_private(self):
+        self.deploy("vps")
+        path = Path(self.ansible_argv()[self.ansible_argv().index("-e") + 1][1:])
+        self.assertNotIn(self.checkout, path.parents)
+        self.assertEqual((self.log / "extra_vars_mode").read_text().strip(), "600")
+        self.assertFalse(path.exists(), "o arquivo temporário sai depois do deploy")
+
+    def test_vps_missing_conf_key_stops_before_push_and_names_only_the_key(self):
+        (self.checkout / "instance/redemoinho.conf").write_text(
+            "values:\n  DOMAIN: example.test\n  VPS_TAILNET_IP: 198.51.100.11\n"
+        )
+        result = self.deploy("vps", FAKE_AHEAD_INSTANCE="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("VPS_PUBLIC_IP", result.stderr)
+        self.assertNotIn("push", " ".join(self.calls()))
+        self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_vps_broken_conf_fails_with_the_path(self):
+        (self.checkout / "instance/redemoinho.conf").write_text("values: [\n")
+        result = self.deploy("vps")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("redemoinho.conf", result.stderr)
+        self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_nas_does_not_need_the_vps_values(self):
+        (self.checkout / "instance/redemoinho.conf").unlink()
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("-e", self.ansible_argv())
 
     # --- config -----------------------------------------------------------------------------
     def test_config_moves_the_root_and_the_host_dir(self):

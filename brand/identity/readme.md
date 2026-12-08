@@ -73,7 +73,7 @@ Esta pasta só guarda marca própria. Os logos de aplicativos e serviços de ter
 são identidade da Redemoinho nem da AT.
 
 No status bar do desktop, as únicas logos de terceiro autorizadas são **terminal, Firefox, e-mail e
-pasta**. O **Herdr** saiu do projeto e da barra; o **Torrent-client** saiu do catálogo de ícones e de
+pasta**. O **Herdr** saiu do projeto e da barra; um cliente de mídia saiu do catálogo de ícones e de
 serviços.
 
 ## Comandos

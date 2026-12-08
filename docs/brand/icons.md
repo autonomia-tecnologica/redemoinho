@@ -48,7 +48,7 @@ que o menu não aplica.
 - `desktop/upstream/` guarda logo oficial versionado quando o pacote não instala o SVG; a entrada
   `upstream` exige `sha256` e o gerador recusa hash diferente.
 - `desktop/symbolic/` guarda o símbolo chapado desenhado por nós para app sem `-symbolic` oficial.
-- `manifest.json` (`services.items`) classifica os 15 serviços da casa: `own`, `upstream` (com
+- `manifest.json` (`services.items`) classifica os 8 serviços do núcleo: `own`, `upstream` (com
   `license`, `origin` e `sha256`) ou `pending` (sem logo oficial vetorial, com placeholder nosso).
 - `desktop/NOTICE.md` resume marcas e licenças; a marca continua do dono.
 - Nada de Papirus/Breeze como fonte: são restyle de terceiro. O oficial é o `hicolor` do pacote ou
@@ -74,7 +74,7 @@ python3 brand/desktop/make_icon_theme.py --only firefox
 
 ## Itens abertos
 
-- **192**: os 15 serviços classificados; terceiro com logo oficial em `services/upstream/`
+- **192**: os 8 serviços do núcleo classificados; terceiro com logo oficial em `services/upstream/`
   (origem/licença/sha256 no `manifest.json`), próprio em `services/own/` e pendente com placeholder.
 - **193**: emulador Windows/macOS (futuro).
 - **194**: fuzzing/checksums do parser e dos logos.

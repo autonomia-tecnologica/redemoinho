@@ -237,6 +237,26 @@ class HouseValues(unittest.TestCase):
         problems = house_values.house_value_problems(ROOT, _paths(), values)
         self.assertEqual(problems, [], "\n".join(problems))
 
+    def test_structured_values_do_not_become_house_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            conf = base / house_values.VALUES_FILE
+            conf.parent.mkdir(parents=True)
+            conf.write_text(
+                "values:\n"
+                "  DOMAIN: example.test\n"
+                "  VPS_SUITE_APPS:\n"
+                "    - name: demo\n"
+                "      groups: [admins]\n"
+                "  VPS_ADMIN_USERS: [alice]\n",
+                encoding="utf-8",
+            )
+            public = base / "public.md"
+            public.write_text("groups: [admins]\nname: demo\n", encoding="utf-8")
+            values = house_values.load_house_values(conf)
+            self.assertEqual(values, {"DOMAIN": "example.test"})
+            self.assertEqual(house_values.house_value_problems(base, ["public.md"], values), [])
+
 
 class WriteOwnership(unittest.TestCase):
     """Código escreve no próprio domínio, não na camada vizinha."""

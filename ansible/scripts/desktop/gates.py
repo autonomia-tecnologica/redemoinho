@@ -8,7 +8,7 @@ Uso:
 `gates` lê o status da tailnet (JSON do `tailscale status --json`) e os grupos de people.yaml
 (dado de ansible/files/vps/, só leitura; este script não importa nada de lá) e escreve uma linha
 `remote_ip <ips>` para o gate de admin. Sem nó no grupo: `192.0.2.1` (fecha o gate).
-Streaming, Books e Arquivos não têm gate de IP: não entram aqui.
+Serviço guest e serviço sem login do núcleo não têm gate de IP: não entram aqui.
 
 `install` copia para DEST só os arquivos que mudaram e imprime o nome deles (linha vazia = nada
 mudou). Só biblioteca padrão e PyYAML.

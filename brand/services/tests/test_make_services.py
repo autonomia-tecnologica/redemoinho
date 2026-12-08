@@ -39,10 +39,10 @@ class ManifestTests(unittest.TestCase):
         self.manifest = ms.load_manifest()
         self.items = ms.service_items(self.manifest)
 
-    def test_fifteen_classified(self):
-        self.assertEqual(len(self.items), 15)
+    def test_eight_classified(self):
+        self.assertEqual(len(self.items), 8)
         kinds = {kind: sum(1 for item in self.items if item["kind"] == kind) for kind in ms.KINDS}
-        self.assertEqual(kinds, {"own": 0, "upstream": 13, "pending": 2})
+        self.assertEqual(kinds, {"own": 0, "upstream": 7, "pending": 1})
 
     def test_ids_match_the_sources(self):
         ids = {item["id"] for item in self.items}
@@ -118,7 +118,7 @@ class ManifestTests(unittest.TestCase):
 class OwnValidationTests(unittest.TestCase):
     def test_every_own_and_pending_passes(self):
         paths = sorted(ms.OWN.glob("*.svg"))
-        self.assertEqual(len(paths), 2)
+        self.assertEqual(len(paths), 1)
         for path in paths:
             with self.subTest(path=path.name):
                 ms.validate_file(path)
@@ -222,21 +222,21 @@ class PortalTests(unittest.TestCase):
             self.assertIn(ms.NAVY, icon["text"])
 
     def test_portal_check_detects_drift(self):
-        target = self.portal / "subtitles.svg"
+        target = self.portal / "languagetool.svg"
         target.write_text("<svg/>", encoding="utf-8")
         try:
-            self.assertIn("diferente no portal: subtitles.svg", ms.check_portal(self.portal))
+            self.assertIn("diferente no portal: languagetool.svg", ms.check_portal(self.portal))
         finally:
             target.write_text(
-                next(icon["text"] for icon in ms.service_icons() if icon["id"] == "subtitles"),
+                next(icon["text"] for icon in ms.service_icons() if icon["id"] == "languagetool"),
                 encoding="utf-8",
             )
 
     def test_grid_size(self):
         from service_preview import grid_layout
 
-        width, height, rows = grid_layout(17)
-        self.assertEqual(rows, 3)
+        width, height, rows = grid_layout(9)
+        self.assertEqual(rows, 2)
         self.assertEqual(ms.png_size((self.out / "grid.png").read_bytes()), (width, height))
 
     def test_masks_are_png(self):

@@ -9,6 +9,10 @@ Layout: the playbooks and roles are the public `ansible/`; the instance (`<deplo
 supplies only inventory, `host_vars`, `group_vars` and the NAS manifest. `tools/` does not import
 `ansible/files/`; the playbook is run as a subprocess.
 
+The VPS house values (domain, IPs, users and suite apps) are read from `instance/redemoinho.conf`
+and passed as `-e @<temporary file>`; the instance host_vars keeps only structure. The temporary
+file is 0600, lives outside the repository and is removed after the playbook.
+
 Config (`~/.config/ai-workspace/config.yaml`), all optional:
 
     deploy:
@@ -33,7 +37,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import deploy_vars
 import lib
+import values_cmd
 from i18n import t
 
 PROGRAM = "redemoinho deploy"
@@ -157,6 +163,35 @@ def verify_repos(repos, paths, check):
     return 0
 
 
+def house_extra_vars():
+    """(extra-vars dict, error code): the VPS values rendered from `instance/redemoinho.conf`.
+
+    The instance root follows `redemoinho vars` (REDEMOINHO_ROOT + `deploy.root`), so the conf
+    is the same file the CLI writes. A missing key stops before the push and names only the key.
+    """
+    instance = values_cmd.instance_root()
+    conf = instance / values_cmd.FILE_NAME
+    try:
+        _, values = values_cmd.load_document(instance)
+        return deploy_vars.extra_vars(values), 0
+    except deploy_vars.MissingHouseValue as error:
+        warn("deploy.missing_house_value", path=str(conf), keys=", ".join(error.keys))
+    except deploy_vars.InvalidHouseValue as error:
+        warn("deploy.invalid_house_value", path=str(conf), key=error.key, expected=error.expected)
+    except ValueError:
+        warn("deploy.broken_conf", path=str(conf))
+    return None, 1
+
+
+def write_extra_vars(mapping):
+    """(path, error code): the temporary `-e @file`, or a clear failure when it cannot be written."""
+    try:
+        return deploy_vars.write_extra_vars(mapping), 0
+    except OSError:
+        warn("deploy.extra_vars_write_failed")
+        return None, 1
+
+
 def push_instance(repos, paths, check):
     """Push the instance so the host can `pull --ff-only`; a check never writes, so it only reports."""
     if "instance" not in repos:
@@ -204,6 +239,12 @@ def run(host, check, tags):
     if spec.get("ssh", True) and not agent_ready():
         warn("deploy.no_agent")
         return 1
+    # The VPS values live only in the conf; render them before touching git or the host.
+    extra = None
+    if host == "vps":
+        extra, code = house_extra_vars()
+        if code:
+            return code
     repos = [r for r in spec.get("repos", []) if r in REPOS]
     paths = {"instance": root / deploy_root, "core": root}
     code = verify_repos(repos, paths, check) or push_instance(repos, paths, check)
@@ -221,8 +262,21 @@ def run(host, check, tags):
     config = workdir / "ansible.cfg"
     if config.is_file():
         env["ANSIBLE_CONFIG"] = str(config)
+    extra_file = None
+    if extra is not None:
+        extra_file, code = write_extra_vars(extra)
+        if code:
+            return code
+        argv += ["-e", f"@{extra_file}"]
     say("deploy.running", host=host, mode=t("deploy.mode_check" if check else "deploy.mode_apply"))
-    return subprocess.run(argv, cwd=str(workdir), env=env, check=False).returncode
+    try:
+        return subprocess.run(argv, cwd=str(workdir), env=env, check=False).returncode
+    finally:
+        if extra_file is not None:
+            try:
+                extra_file.unlink()
+            except OSError:
+                pass
 
 
 def main(argv=None):

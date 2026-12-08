@@ -6,8 +6,8 @@ Este doc descreve o container do Caddy do NAS. Ele escuta só no IP da tailnet d
 `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP (`desktop-nas.caddy`). Quem decide o nó de
 cada host é o `node` do `ansible/files/desktop/services.yaml`.
 
-- NAS: o nó dono. Atende `streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`,
-  `books.`, `radicale.` e os demais do NAS.
+- NAS: o nó dono. Atende os hosts do catálogo núcleo (`radicale.`, `vault.`, `languagetool.`,
+  `adguard.`, `map.`) e, com `--extra-catalog`, os hosts de mídia do catálogo extra.
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`).
 - `vpn.`, `auth.` e `apps.` são da VPS; `painel.` também é da VPS, mas fala TLS direto com a API, sem Caddy.
 

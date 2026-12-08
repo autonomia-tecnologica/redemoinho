@@ -31,8 +31,6 @@ def test_real_catalog_has_full_hosts():
     data = render.load_catalog(REAL_CATALOG)
     hosts = {s["name"]: s["host"] for s in render.desktop_services(data)}
     assert hosts == {
-        "streaming": "streaming", "books": "books", "photos": "photos",
-        "series-manager": "series-manager", "movie-manager": "movie-manager", "indexer": "indexer", "subtitles": "subtitles",
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool",
         "adguard": "adguard", "netmap": "map",
@@ -61,18 +59,40 @@ def test_real_catalog_metrics_is_internal_on_nas():
     assert "login" not in metrics
 
 
-def test_real_catalog_guest_are_streaming_books_only():
+def test_real_core_catalog_has_no_guest_services():
+    """Os serviços guest (mídia) moram no catálogo extra, fora do núcleo."""
     data = render.load_catalog(REAL_CATALOG)
     guest = {s["host"] for s in data["services"] if s["exposure"] == "guest"}
-    assert guest == {"streaming", "books"}
+    assert guest == set()
 
 
 def test_real_catalog_guest_have_no_ip_gate():
-    """Streaming e books não têm gate de IP (a ACL da tailnet decide)."""
+    """Serviço guest não tem gate de IP (a ACL da tailnet decide)."""
     data = render.load_catalog(REAL_CATALOG)
     for svc in data["services"]:
         if svc["exposure"] == "guest":
             assert svc["gate"] is None, svc["name"]
+
+
+def test_extra_catalog_merges_guest_service_without_gate(tmp_path):
+    """O catálogo extra traz um guest genérico; o núcleo continua sem guest."""
+    extra = tmp_path / "extra.yaml"
+    extra.write_text(textwrap.dedent("""
+        services:
+          - name: guestapp
+            node: nas
+            host: guestapp
+            port: 8080
+            exposure: guest
+    """), encoding="utf-8")
+    core = write_catalog(tmp_path, MINIMAL.replace("desktop_pc: desktop\n",
+                                                   "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n"))
+    data = render.load_catalog(core, [extra])
+    guest = next(s for s in data["services"] if s["name"] == "guestapp")
+    assert guest["gate"] is None
+    assert guest["login"] == "authelia"
+    assert guest["node"] == "nas"
+    assert "guestapp.example.test" in render.render_desktop_caddy(data, "nas")
 
 
 def test_real_catalog_has_no_vps_or_people_keys():
@@ -80,16 +100,6 @@ def test_real_catalog_has_no_vps_or_people_keys():
     data = render.load_catalog(REAL_CATALOG)
     for key in ("apps", "people", "tags", "vps_tailnet_ip"):
         assert key not in data
-
-
-def test_real_catalog_photos_is_oidc_behind_admin_gate():
-    data = render.load_catalog(REAL_CATALOG)
-    photos = next(s for s in data["services"] if s["name"] == "photos")
-    assert photos["exposure"] == "admin"
-    assert photos["login"] == "oidc"
-    assert photos["gate"] == "admin"
-    assert photos["port"] == 2283
-    assert photos.get("note", "").strip()
 
 
 def test_real_catalog_vaultwarden_is_app_login_behind_admin_gate():
@@ -131,10 +141,10 @@ def test_rejects_unknown_exposure(tmp_path):
 
 
 def test_accepts_guest_with_authelia(tmp_path):
-    """Books: guest com login authelia (forward_auth, sem gate de IP)."""
+    """Serviço guest com login authelia (forward_auth, sem gate de IP)."""
     text = MINIMAL.replace("login: app", "login: authelia", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
-    jelly = next(s for s in data["services"] if s["name"] == "streaming")
+    jelly = next(s for s in data["services"] if s["name"] == "webapp")
     assert jelly["login"] == "authelia" and jelly["gate"] is None
 
 
@@ -144,23 +154,36 @@ def test_rejects_guest_with_oidc(tmp_path):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
-def test_real_catalog_books_is_guest_behind_authelia():
-    """Books: login pelo Authelia, exposure guest, sem gate de IP, no NAS."""
-    data = render.load_catalog(REAL_CATALOG)
-    books = next(s for s in data["services"] if s["name"] == "books")
-    assert books["exposure"] == "guest"
-    assert books["login"] == "authelia"
-    assert books["gate"] is None
-    assert books["node"] == "nas"
+def test_extra_catalog_rejects_duplicate_name(tmp_path):
+    extra = tmp_path / "extra.yaml"
+    extra.write_text("services:\n  - name: webapp\n    host: outro\n    port: 7000\n    exposure: admin\n",
+                     encoding="utf-8")
+    with pytest.raises(render.CatalogError, match="repetido"):
+        render.load_catalog(write_catalog(tmp_path), [extra])
 
 
-def test_nas_caddy_books_has_forward_auth(tmp_path):
-    """O Caddy do NAS põe forward_auth na rota do books (e não o deixa sem login)."""
-    data = render.load_catalog(REAL_CATALOG)
-    text = render.render_desktop_caddy(data, "nas")
-    block = text.split("books.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "forward_auth" in block
-    assert "/api/authz/forward-auth" in block
+def test_extra_catalog_rejects_duplicate_port(tmp_path):
+    extra = tmp_path / "extra.yaml"
+    extra.write_text("services:\n  - name: novo\n    host: novo\n    port: 8096\n    exposure: admin\n",
+                     encoding="utf-8")
+    with pytest.raises(render.CatalogError, match="já usada"):
+        render.load_catalog(write_catalog(tmp_path), [extra])
+
+
+def test_extra_catalog_rejects_duplicate_host(tmp_path):
+    extra = tmp_path / "extra.yaml"
+    extra.write_text("services:\n  - name: novo\n    host: webapp\n    port: 7000\n    exposure: admin\n",
+                     encoding="utf-8")
+    with pytest.raises(render.CatalogError, match="repetido"):
+        render.load_catalog(write_catalog(tmp_path), [extra])
+
+
+def test_extra_catalog_rejects_domain_or_nodes(tmp_path):
+    extra = tmp_path / "extra.yaml"
+    extra.write_text("domain: outro.test\nservices:\n  - name: novo\n    host: novo\n    port: 7000\n"
+                     "    exposure: admin\n", encoding="utf-8")
+    with pytest.raises(render.CatalogError, match="só pode trazer `services`"):
+        render.load_catalog(write_catalog(tmp_path), [extra])
 
 
 @pytest.mark.parametrize("login", ["none", "oidc", "app"])
@@ -201,12 +224,12 @@ def test_rejects_bypass_paths_on_admin_without_authelia(tmp_path):
 
 def test_accepts_admin_with_login_none_behind_ip_gate(tmp_path):
     """languagetool (29/11/2026): exposure admin sem login; o gate de IP admin é o que decide."""
-    text = MINIMAL.replace("  - name: series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: authelia",
-                           "  - name: series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: none\n    note: exceção testada", 1)
+    text = MINIMAL.replace("  - name: adminapp\n    host: adminapp\n    port: 8989\n    exposure: admin\n    login: authelia",
+                           "  - name: adminapp\n    host: adminapp\n    port: 8989\n    exposure: admin\n    login: none\n    note: exceção testada", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
-    series-manager = next(s for s in data["services"] if s["name"] == "series-manager")
-    assert series-manager["gate"] == "admin"
-    block = render.render_desktop_caddy(data).split("series-manager.example.test {", 1)[1].split("\n}\n", 1)[0]
+    adminapp = next(s for s in data["services"] if s["name"] == "adminapp")
+    assert adminapp["gate"] == "admin"
+    block = render.render_desktop_caddy(data).split("adminapp.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
     assert "forward_auth" not in block
     assert "reverse_proxy 127.0.0.1:8989" in block
@@ -225,7 +248,7 @@ def test_real_caddy_languagetool_is_admin_ip_gate_without_login():
 
 
 def test_rejects_duplicate_host(tmp_path):
-    text = MINIMAL.replace("host: series-manager", "host: streaming")
+    text = MINIMAL.replace("host: adminapp", "host: webapp")
     with pytest.raises(render.CatalogError, match="repetido"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -249,8 +272,8 @@ def test_rejects_authelia_upstream_without_ip(tmp_path):
 
 
 def test_oidc_admin_cannot_drop_admin_gate(tmp_path):
-    text = MINIMAL.replace("series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: authelia",
-                           "series-manager\n    host: series-manager\n    port: 8989\n    exposure: admin\n    login: oidc\n    note: exceção testada\n    gate: null", 1)
+    text = MINIMAL.replace("adminapp\n    host: adminapp\n    port: 8989\n    exposure: admin\n    login: authelia",
+                           "adminapp\n    host: adminapp\n    port: 8989\n    exposure: admin\n    login: oidc\n    note: exceção testada\n    gate: null", 1)
     with pytest.raises(render.CatalogError, match="exige o gate admin"):
         render.load_catalog(write_catalog(tmp_path, text))
 
@@ -285,7 +308,7 @@ def test_non_text_description_is_rejected(tmp_path):
 
 def test_desktop_caddy_one_site_per_host_and_no_apps(catalog):
     text = render.render_desktop_caddy(catalog)
-    for host in ("streaming.example.test {", "arquivos.example.test {", "series-manager.example.test {",
+    for host in ("webapp.example.test {", "arquivos.example.test {", "adminapp.example.test {",
                  "pwa.example.test {"):
         assert host in text
     assert "files.example.test" not in text
@@ -296,7 +319,7 @@ def test_desktop_caddy_one_site_per_host_and_no_apps(catalog):
 def test_desktop_caddy_binds_every_site_to_tailnet_ip(catalog):
     text = render.render_desktop_caddy(catalog)
     sites = [l for l in text.splitlines() if l.endswith(" {") and not l.startswith(("(", "\t"))]
-    assert len(sites) == 5  # curinga + streaming, arquivos, series-manager, pwa
+    assert len(sites) == 5  # curinga + webapp, arquivos, adminapp, pwa
     assert text.count("\n\tbind 192.0.2.8\n") == len(sites)
     assert "bind 0.0.0.0" not in text and "bind :443" not in text
 
@@ -319,14 +342,14 @@ def test_desktop_caddy_upstream_is_loopback(catalog):
 
 
 def test_desktop_caddy_admin_has_forward_auth_to_vps_tailnet_and_ip_gate(catalog):
-    block = render.render_desktop_caddy(catalog).split("series-manager.example.test {", 1)[1].split("\n}\n", 1)[0]
+    block = render.render_desktop_caddy(catalog).split("adminapp.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
     assert "forward_auth 192.0.2.6:9091" in block
     assert "uri /api/authz/forward-auth" in block
 
 
-def test_desktop_caddy_streaming_no_gate_no_forward_auth(catalog):
-    block = render.render_desktop_caddy(catalog).split("streaming.example.test {", 1)[1].split("\n}\n", 1)[0]
+def test_desktop_caddy_webapp_no_gate_no_forward_auth(catalog):
+    block = render.render_desktop_caddy(catalog).split("webapp.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "forward_auth" not in block
     assert "import admin-ips" not in block
     assert "respond 404" not in block
@@ -350,17 +373,8 @@ def test_desktop_caddy_bypass_pwa_then_gated_authelia_with_gate_header(catalog):
 
 def test_desktop_caddy_local_services_have_no_route(catalog):
     text = render.render_desktop_caddy(catalog)
-    assert "torrent-client" not in text
+    assert "localapp" not in text
     assert "reverse_proxy 127.0.0.1:9091" not in text
-
-
-def test_real_caddy_photos_has_gate_and_no_forward_auth():
-    """Photos está no NAS (item 102, eceff7d6): a rota é do Caddy do NAS, não do desktop.caddy."""
-    text = render.render_desktop_caddy(render.load_catalog(REAL_CATALOG), "nas")
-    block = text.split("photos.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "import admin-ips.caddy" in block
-    assert "forward_auth" not in block
-    assert "reverse_proxy 127.0.0.1:2283" in block
 
 
 def test_real_caddy_has_no_arquivos_nor_files_ips():
@@ -390,7 +404,7 @@ def test_main_writes_only_desktop_caddy(tmp_path):
 def test_main_domain_override(tmp_path):
     out = tmp_path / "out"
     render.main([str(out), "--catalog", str(write_catalog(tmp_path)), "--domain", "other.test"])
-    assert "streaming.other.test {" in (out / "desktop.caddy").read_text(encoding="utf-8")
+    assert "webapp.other.test {" in (out / "desktop.caddy").read_text(encoding="utf-8")
 
 
 def test_main_rejects_invalid_catalog(tmp_path):
@@ -401,10 +415,10 @@ def test_main_rejects_invalid_catalog(tmp_path):
 def test_main_real_catalog_renders(tmp_path):
     out = tmp_path / "out"
     assert render.main([str(out)]) == 0
-    assert "photos.example.test {" not in (out / "desktop.caddy").read_text(encoding="utf-8")
+    assert "languagetool.example.test {" not in (out / "desktop.caddy").read_text(encoding="utf-8")
     nas = tmp_path / "nas"
     assert render.main([str(nas), "--node", "nas"]) == 0
-    assert "photos.example.test {" in (nas / "desktop-nas.caddy").read_text(encoding="utf-8")
+    assert "languagetool.example.test {" in (nas / "desktop-nas.caddy").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- nós (--node)
@@ -420,7 +434,7 @@ def test_node_of_service_defaults_to_desktop_pc(tmp_path):
     data = render.load_catalog(write_catalog(tmp_path, TWO_NODES))
     nodes = {s["name"]: s["node"] for s in data["services"]}
     assert nodes["testnas"] == "nas"
-    assert nodes["streaming"] == "desktop"
+    assert nodes["webapp"] == "desktop"
 
 
 def test_rejects_desktop_pc_node_ip_different_from_tailnet_ip(tmp_path):
@@ -445,8 +459,8 @@ def test_node_render_binds_only_its_services(tmp_path):
     data = render.load_catalog(write_catalog(tmp_path, TWO_NODES))
     text = render.render_desktop_caddy(data, "nas")
     assert "testnas.example.test {\n\tbind 192.0.2.5\n" in text
-    assert "streaming.example.test" not in text
-    assert "series-manager.example.test" not in text
+    assert "webapp.example.test" not in text
+    assert "adminapp.example.test" not in text
     assert "*.example.test {\n\tbind 192.0.2.5\n" in text
     assert "192.0.2.8" not in text
     assert "# Nó nas" in text
@@ -455,7 +469,7 @@ def test_node_render_binds_only_its_services(tmp_path):
 def test_default_render_keeps_only_desktop_pc_services(tmp_path):
     data = render.load_catalog(write_catalog(tmp_path, TWO_NODES))
     text = render.render_desktop_caddy(data)
-    assert "streaming.example.test {\n\tbind 192.0.2.8\n" in text
+    assert "webapp.example.test {\n\tbind 192.0.2.8\n" in text
     assert "testnas" not in text
     assert text == render.render_desktop_caddy(data, "desktop")
 
@@ -487,7 +501,7 @@ def test_real_catalog_nodes_hold_the_agreed_services():
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
-    assert by_node["nas"] == {"streaming", "series-manager", "movie-manager", "indexer", "subtitles", "books", "radicale", "photos", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "ntfy", "adguard", "uptime-kuma", "metrics", "netmap"}
+    assert by_node["nas"] == {"radicale", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "ntfy", "adguard", "uptime-kuma", "metrics", "netmap"}
     assert by_node.get("desktop", set()) == set()
 
 

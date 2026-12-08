@@ -1,0 +1,33 @@
+#!/bin/sh
+# F01 (docs/harness/enforced.yaml): pii-scan antes do push, só nas linhas dos commits empurrados.
+# O pre-commit fica só com o gitleaks (rápido); a árvore inteira continua na CI e no `make pii`.
+# Falha fechada: achado bloqueante, scan que falha ou python3 ausente bloqueiam o push.
+# `--no-verify` pula este hook; a CI cobre o caso.
+set -eu
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "pre-push: python3 ausente; push bloqueado (pii-scan nao roda)" >&2
+  exit 1
+fi
+
+root="$(git rev-parse --show-toplevel)"
+zero=0000000000000000000000000000000000000000
+range=""
+
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    range="$range $local_sha --not --remotes=$1"
+  else
+    range="$range $remote_sha..$local_sha"
+  fi
+done
+
+if [ -z "$range" ]; then
+  exit 0
+fi
+
+if ! python3 "$root/tools/pii-scan/pii_scan.py" --range "$range" --summary "$root"; then
+  echo "pre-push: pii-scan achou dado pessoal nos commits empurrados; push bloqueado" >&2
+  exit 1
+fi

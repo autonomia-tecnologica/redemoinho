@@ -2,8 +2,10 @@
 
 Ferramentas da VPS e o deploy por SSH. Leem três entradas, cada uma com dono próprio:
 `../../desktop/services.yaml` (serviços do desktop; só leitura), `../people.yaml` (pessoas, grupos, tags)
-e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só biblioteca padrão e PyYAML;
-`deploy.sh` usa `ssh`, `tar`, `sops`, `jq` e `python3`.
+e `../vps.yaml` (catálogo de apps da VPS; os placeholders `192.0.2.x` não são valor da casa). Os
+valores reais (domínio, IPs, usuários e suite apps) vêm de `instance/redemoinho.conf`; `deploy.sh`
+os passa ao render pelo ambiente. O render usa só biblioteca padrão e PyYAML; `deploy.sh` usa `ssh`,
+`tar`, `sops`, `jq` e `python3`.
 
 - `render.py OUT_DIR [--desktop-catalog C] [--people P] [--vps V] [--domain D] [--date AAAA-MM-DD]`: valida as
   três entradas (o validador do catálogo do desktop é carregado de `../../desktop/scripts/render.py`, em
@@ -26,14 +28,17 @@ e `../vps.yaml` (IP da VPS na tailnet e apps da VPS). O render usa só bibliotec
     `node-map.sh` usa para pôr nós tagueados nos grupos.
 - O lint de portas (todo `compose.yaml` e `*.service` de `services/*` e `ansible/files/*` contra o catálogo) é do desktop:
   `python3 -I ansible/scripts/desktop/render.py --lint`.
-- `deploy.sh`: deploy da VPS por SSH (ver "Deploy").
+- `deploy.sh`: deploy da VPS por SSH (ver "Deploy"). Lê os valores da casa por `conf_vars.py`
+  (`instance/redemoinho.conf`), inclusive `VPS`, `DOMAIN` e `VPS_TAILNET_IP`.
+- `conf_vars.py [--json] CHAVE`: imprime um valor do conf único para o `deploy.sh`, reutilizando o
+  leitor da CLI; chave ausente sai com código 1 e só o nome, nunca o valor.
 - `tests/`:
   - `test_render.py`: entradas (pessoas, tags, IP da VPS, apps), saídas (internal.caddy, policy, grants,
     extra-records, apps.json) e a policy versionada. O `desktop.caddy` e o lint são testados em
     `../../desktop/scripts/tests/`.
   - `test_host_drift.py`: Authelia, Caddy e Headscale escritos à mão batem com o catálogo. Inclui a regra
-    two_factor (só `exposure admin` com `login authelia`; `oidc` fica de fora) e o client `photos` (redirect
-    URIs, `admins_2fa`, `client_secret_post`).
+    two_factor (só `exposure admin` com `login authelia`; `oidc` fica de fora) e os clientes OIDC do
+    núcleo. Os clientes e regras de mídia ficam no fragmento do repo extras.
   - `test_render_display.py`: label/description no apps.json, fallback para `name`, validação de `tags:`.
   - `test_host_bin.py`: node-map com tag (desktop -> admins), com headscale falso e `--dry-run`. O gate de IP de
     admin (`admin-ips.caddy`) é do desktop e está testado em `../../desktop/scripts/tests/test_gates.py`.
@@ -56,7 +61,7 @@ Na VPS, `../host/bin/node-map.sh` (mapa IP -> user para o app) roda a cada minut
 desktop por `ansible/scripts/desktop/gates.py`.
 
 Exposição do catálogo do desktop: `admin` (Authelia ou OIDC do próprio app, + gate de IP de admin), `guest`
-(sem gate de IP; a ACL da tailnet decide: guest e admins; `streaming` e `books`, ambos com login pelo Authelia e regra one_factor para admins e guest),
+(sem gate de IP; a ACL da tailnet decide: guest e admins; serviço guest com login authelia tem regra one_factor para admins e guest, no núcleo ou no fragmento de mídia),
 `local` (sem rota, sem grant). Os `apps` (VPS) têm rota no Caddy da VPS e não têm grant de porta.
 
 ## Guest
@@ -133,7 +138,8 @@ Ordem de uso:
    ao `tailscale up` por arquivo temporário em `/run` (apagado depois) e confere a tag.
 7. Confira a VPS: `curl -s https://vpn.<dominio>/health` (200) e, de fora,
    `nmap -Pn <IP-publico-VPS>` (só 80, 443, 3478/udp e 41641/udp).
-8. `deploy.sh --lock-ssh`: só roda se `ssh admin@<IP-tailnet> true` (IP do `vps.yaml`) funcionar. Troca a regra
+8. `deploy.sh --lock-ssh`: só roda se `ssh admin@<IP-tailnet> true` funcionar (IP de `VPS_TAILNET_IP`
+   em `instance/redemoinho.conf`). Troca a regra
    da 22 em `ssh.nft` para `tailscale0`, recarrega o nftables e põe `ListenAddress` no IP da tailnet. A
    sessão pela 22 pública cai no reload: abra uma sessão nova pela tailnet antes de sair.
 

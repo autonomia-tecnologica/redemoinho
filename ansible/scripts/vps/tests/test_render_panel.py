@@ -30,8 +30,8 @@ desktop_pc: desktop
 authelia:
   upstream: 192.0.2.6:9091
 services:
-  - name: streaming
-    host: streaming
+  - name: webapp
+    host: webapp
     port: 8096
     exposure: guest
     login: app

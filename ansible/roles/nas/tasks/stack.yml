@@ -80,7 +80,7 @@
     nas_stack_down: "{{ nas_stack_declared.stdout_lines | difference(nas_stack_running.stdout_lines) }}"
 
 # Trava antes do `up -d`: variavel sem valor vira string vazia e o Docker monta a pasta do compose
-# onde deveriam estar os dados (ja derrubou o photos). Montagem `:ro` do clone e legitima.
+# onde deveriam estar os dados (ja derrubou um servico de midia). Montagem `:ro` do clone e legitima.
 - name: "{{ s.name }}: configuracao resolvida"
   ansible.builtin.command:
     argv: "{{ nas_compose + ['config', '--format', 'json'] }}"

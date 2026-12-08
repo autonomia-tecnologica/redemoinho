@@ -31,7 +31,7 @@ services:
     image: rclone/rclone:1.76.0
     pull_policy: missing
     restart: "no"
-    # Root só para LER o HD inteiro (há pastas do Photos com modo 700, de outro uid). A única capacidade
+    # Root só para LER o HD inteiro (há pastas de serviço com modo 700, de outro uid). A única capacidade
     # dada é DAC_READ_SEARCH (ler e percorrer sem checar dono); nada é escrito no HD.
     user: "0:0"
     environment:

@@ -26,6 +26,10 @@ REAL_DESKTOP = INFRA / "desktop" / "services.yaml"
 REAL_PEOPLE = VPS / "people.yaml"
 REAL_VPS = VPS / "vps.yaml"
 REAL_POLICY = VPS / "host" / "headscale" / "policy.hujson"
+# Catálogo extra de mídia: fora do núcleo, no checkout aninhado. Ausente, os testes do núcleo
+# seguem sem ele.
+REAL_EXTRA_CATALOG = Path(__file__).resolve().parents[4] / "extras" / "media" / "services.yaml"
+REAL_EXTRA = [REAL_EXTRA_CATALOG] if REAL_EXTRA_CATALOG.is_file() else []
 
 DESKTOP = """
 domain: example.test
@@ -34,8 +38,8 @@ desktop_pc: desktop
 authelia:
   upstream: 192.0.2.6:9091
 services:
-  - name: streaming
-    host: streaming
+  - name: webapp
+    host: webapp
     port: 8096
     exposure: guest
     login: app
@@ -46,8 +50,8 @@ services:
     exposure: guest
     login: none
     note: exceção testada (serviço sem dado sensível de conta).
-  - name: series-manager
-    host: series-manager
+  - name: adminapp
+    host: adminapp
     port: 8989
     exposure: admin
     login: authelia
@@ -59,7 +63,7 @@ services:
     bypass_paths: [/sw.js, /icons/*]
     header_up:
       X-App-Gate: /run/secrets/app_gate
-  - name: torrent-client
+  - name: localapp
     port: 9091
     exposure: local
 """
@@ -135,22 +139,21 @@ def test_real_inputs_load():
     assert [p["name"] for p in cat["people"]] == ["Fulano", "carla", "lucas"]
 
 
-def test_real_routed_hosts_are_desktop_services():
+def test_real_core_routed_hosts_are_desktop_services():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     hosts = {s["name"]: s["host"] for s in render.routed(cat)}
     assert hosts == {
-        "streaming": "streaming", "books": "books", "photos": "photos",
-        "series-manager": "series-manager", "movie-manager": "movie-manager", "indexer": "indexer", "subtitles": "subtitles",
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool",
         "adguard": "adguard", "netmap": "map",
     }
 
 
-def test_real_guests_are_streaming_books_only():
+def test_real_core_has_no_guest_services():
+    """Os serviços guest (mídia) moram no catálogo extra, não no núcleo."""
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     guests = {s["host"] for s in render.routed(cat) if s["exposure"] == "guest"}
-    assert guests == {"streaming", "books"}
+    assert guests == set()
 
 
 def test_real_catalog_internal_services_are_not_routed():
@@ -186,13 +189,13 @@ def test_rejects_bad_vps_ip(tmp_path):
 
 
 def test_rejects_app_name_clashing_with_service(tmp_path):
-    vps = VPS.replace("name: apps", "name: streaming").replace("host: apps", "host: apps2")
+    vps = VPS.replace("name: apps", "name: webapp").replace("host: apps", "host: apps2")
     with pytest.raises(render.CatalogError, match="repetido"):
         load(tmp_path, vps=vps)
 
 
 def test_rejects_app_host_clashing_with_service(tmp_path):
-    vps = VPS.replace("host: apps", "host: streaming")
+    vps = VPS.replace("host: apps", "host: webapp")
     with pytest.raises(render.CatalogError, match="repetido"):
         load(tmp_path, vps=vps)
 
@@ -263,7 +266,7 @@ def test_desktop_validation_errors_come_through(tmp_path):
 def test_vps_caddy_has_only_apps(catalog):
     text = render.render_vps_caddy(catalog)
     assert "apps.example.test {" in text
-    for host in ("streaming", "arquivos", "series-manager", "pwa"):
+    for host in ("webapp", "arquivos", "adminapp", "pwa"):
         assert f"{host}.example.test" not in text
     assert "*." not in text  # o curinga é do desktop
 
@@ -402,8 +405,15 @@ def test_policy_tests_need_admin_and_friend(tmp_path):
 
 
 def test_committed_policy_matches_render():
-    """A policy versionada em host/headscale é a saída do render com os arquivos reais."""
-    catalog = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    """A policy versionada em host/headscale é a saída do render com os arquivos reais.
+
+    O catálogo extra (mídia) entra quando existe, como no deploy: a policy inclui as portas cruas
+    desses serviços, sem nome de aplicação no núcleo. Sem o extras no checkout, a policy versionada
+    (gerada com ele) não é comparável; o teste pula.
+    """
+    if not REAL_EXTRA:
+        pytest.skip("policy versionada inclui o catálogo extra; checkout sem extras/media")
+    catalog = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS, REAL_EXTRA)
     assert REAL_POLICY.read_text(encoding="utf-8") == render.render_policy(catalog)
 
 
@@ -415,8 +425,8 @@ def test_extra_records_services_to_desktop_apps_to_vps(catalog):
     names = [r["name"] for r in records]
     assert names == sorted(names)
     by_name = {r["name"]: r for r in records}
-    assert by_name["streaming.example.test"]["value"] == "192.0.2.8"
-    assert by_name["series-manager.example.test"]["value"] == "192.0.2.8"
+    assert by_name["webapp.example.test"]["value"] == "192.0.2.8"
+    assert by_name["adminapp.example.test"]["value"] == "192.0.2.8"
     assert by_name["apps.example.test"]["value"] == "192.0.2.6"
     assert all(r["type"] == "A" for r in records)
     assert "vpn.example.test" not in names and "auth.example.test" not in names
@@ -436,7 +446,7 @@ def test_extra_records_point_each_host_to_its_node_ip(tmp_path):
     people = people.replace('"tag:homedesktop": [admins]\n', '"tag:homedesktop": [admins]\n  "tag:homenas": [admins]\n')
     records = {r["name"]: r["value"] for r in json.loads(render.render_extra_records(load(tmp_path, desktop=desktop, people=people)))}
     assert records["testnas.example.test"] == "192.0.2.5"
-    assert records["streaming.example.test"] == "192.0.2.8"
+    assert records["webapp.example.test"] == "192.0.2.8"
     assert records["apps.example.test"] == "192.0.2.6"
 
 
@@ -450,8 +460,8 @@ def test_grants_fragment_matches_policy_grants(catalog):
 def test_apps_json_groups_people_and_tags(catalog):
     data = json.loads(render.render_apps(catalog, "2026-11-16"))
     by_name = {a["name"]: a for a in data["apps"]}
-    assert by_name["series-manager"]["groups"] == ["admins"]
-    assert by_name["streaming"]["groups"] == ["admins", "guest"]
+    assert by_name["adminapp"]["groups"] == ["admins"]
+    assert by_name["webapp"]["groups"] == ["admins", "guest"]
     assert "apps" not in by_name
     assert data["people"]["Fulano"] == ["admins"]
     assert data["people"]["joao"] == ["guest"]
@@ -472,7 +482,7 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
     assert by_name["notas"]["groups"] == ["admins", "guest"]
     # O app `apps` não lista a si mesmo; os serviços seguem com o link https.
     assert "apps" not in by_name
-    assert by_name["streaming"]["href"] == "https://streaming.example.test"
+    assert by_name["webapp"]["href"] == "https://webapp.example.test"
 
 
 def test_real_suite_apps_are_admins_with_redemoinho_links():
@@ -506,7 +516,7 @@ def test_main_domain_override(tmp_path):
     out = tmp_path / "out"
     render.main(_args(tmp_path, out, "--domain", "other.test", "--date", "2026-11-16"))
     assert "apps.other.test {" in (out / "internal.caddy").read_text(encoding="utf-8")
-    assert "streaming.other.test" in (out / "extra-records.json").read_text(encoding="utf-8")
+    assert "webapp.other.test" in (out / "extra-records.json").read_text(encoding="utf-8")
 
 
 def test_main_rejects_invalid_people(tmp_path):

@@ -12,6 +12,7 @@ units already read), so nobody edits them by hand and `redemoinho deploy` instal
 A name that looks like a secret is refused: the person keeps passwords in the vault on their own.
 Every write is atomic and the files are created with mode 0600.
 """
+import json
 import os
 import re
 import sys
@@ -62,8 +63,12 @@ def write_atomic(path, text):
         raise
 
 
-def load(root):
-    """(exports, values) read from the file; a missing file is empty, a broken one raises ValueError."""
+def load_document(root):
+    """(exports, values) with the YAML types; missing file is empty, broken file raises ValueError.
+
+    This is the reader for callers that need a structured value (a list of users or suite apps).
+    `load` is the text view used by the exported env files.
+    """
     path = root / FILE_NAME
     if not path.is_file():
         return {}, {}
@@ -76,7 +81,22 @@ def load(root):
     exports = data.get("exports") if isinstance(data.get("exports"), dict) else {}
     values = data.get("values") if isinstance(data.get("values"), dict) else {}
     return ({str(k): [str(i) for i in v] for k, v in exports.items() if isinstance(v, list)},
-            {str(k): "" if v is None else str(v) for k, v in values.items()})
+            dict(values))
+
+
+def _text(value):
+    """Text of a value: scalars as they are written, lists/maps as JSON (never a Python repr)."""
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return str(value)
+
+
+def load(root):
+    """(exports, values) as text: a missing file is empty, a broken one raises ValueError."""
+    exports, values = load_document(root)
+    return exports, {str(k): _text(v) for k, v in values.items()}
 
 
 def save(root, exports, values):
@@ -99,7 +119,7 @@ def save(root, exports, values):
     doc["values"] = values
     write_atomic(path, HEADER + yaml_min.dumps(doc))
     for name, keys in exports.items():
-        lines = "".join(f"{key}={values[key]}\n" for key in keys if key in values)
+        lines = "".join(f"{key}={_text(values[key])}\n" for key in keys if key in values)
         write_atomic(root / name, "# Gerado por `redemoinho set`; não edite à mão.\n" + lines)
 
 
@@ -146,7 +166,7 @@ def cmd_set(root, args):
     if export is not None and not valid_export(root, export):
         warn("vars.bad_export", path=export)
         return 2
-    exports, values = load(root)
+    exports, values = load_document(root)
     values[key] = value
     if export is not None:
         keys = exports.setdefault(export, [])
@@ -178,7 +198,7 @@ def cmd_unset(root, args):
     if len(args) != 1:
         warn("vars.usage_unset", program=PROGRAM)
         return 2
-    exports, values = load(root)
+    exports, values = load_document(root)
     if args[0] not in values:
         warn("vars.not_found", name=args[0])
         return 1

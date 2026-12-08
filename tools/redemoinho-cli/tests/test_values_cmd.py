@@ -63,6 +63,25 @@ class ValuesCommandTest(unittest.TestCase):
         self.assertIn("A:", text)
         self.assertIn("B:", text)
 
+    def test_set_keeps_structured_values(self):
+        conf = self.instance / "redemoinho.conf"
+        conf.write_text(
+            "values:\n"
+            "  VPS_ADMIN_USERS: [alice]\n"
+            "  VPS_SUITE_APPS:\n"
+            "    - name: demo\n"
+            "      groups: [admins]\n",
+            encoding="utf-8",
+        )
+        result = self.run_cli("set", "OUTRA", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = conf.read_text()
+        self.assertIn("- alice", text)
+        self.assertIn("name: demo", text)
+        self.assertIn("groups:", text)
+        self.assertEqual(self.run_cli("get", "OUTRA").stdout, "1\n")
+        self.assertIn('VPS_ADMIN_USERS=["alice"]', self.run_cli("vars", "list").stdout)
+
     def test_files_are_private(self):
         self.run_cli("set", "A", "1", "--export", "x.env")
         for path in (self.instance / "redemoinho.conf", self.instance / "x.env"):
