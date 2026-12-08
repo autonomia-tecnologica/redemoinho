@@ -178,6 +178,22 @@ def _load_people(path: Path) -> dict:
     return {"people": people, "tags": tags, "node_tags": node_tags}
 
 
+def _effective_vps_ip(vps: dict) -> str:
+    """IP da VPS: o `VPS_TAILNET_IP` do conf quando vier no ambiente, senão o de vps.yaml.
+
+    O `desktop.load_catalog` já troca o placeholder do Authelia pelo valor do ambiente; aqui a
+    comparação precisa usar o mesmo valor efetivo, não o placeholder público.
+    """
+    raw = os.environ.get("VPS_TAILNET_IP", "").strip()
+    if not raw:
+        return str(vps["vps_tailnet_ip"])
+    try:
+        ipaddress.IPv4Address(raw)
+    except ValueError as exc:
+        raise CatalogError(f"variável VPS_TAILNET_IP precisa conter um IPv4 válido: {raw!r}") from exc
+    return raw
+
+
 def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
                  extra_catalogs: list[Path] | None = None) -> dict:
     """Catálogo unido para o render da VPS. Levanta CatalogError com a primeira falha.
@@ -189,11 +205,13 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
     cat = desktop.load_catalog(desktop_path, extra_catalogs)
     vps = _load_vps(vps_path)
     people = _load_people(people_path)
+    vps_ip = _effective_vps_ip(vps)
 
     auth_host, _ = desktop.split_upstream(cat["authelia"]["upstream"])
-    if auth_host != str(vps["vps_tailnet_ip"]):
+    if auth_host != vps_ip:
         raise CatalogError(
-            "`authelia.upstream` (desktop) precisa usar o `vps_tailnet_ip` de vps.yaml (Authelia na VPS)"
+            "`authelia.upstream` (desktop) precisa usar o `VPS_TAILNET_IP` do conf "
+            "(ou o `vps_tailnet_ip` de vps.yaml; Authelia na VPS)"
         )
 
     names: set[str] = set()
@@ -211,10 +229,12 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
     if vps["painel"] is not None:
         desktop._check_name("painel `host`", vps["painel"]["host"], hosts)
 
-    cat["vps_tailnet_ip"] = str(vps["vps_tailnet_ip"])
+    cat["vps_tailnet_ip"] = vps_ip
     cat["apps"] = vps["apps"]
     cat["suite_apps"] = vps["suite_apps"]
     cat["painel"] = vps["painel"]
+    if cat["painel"] is not None:
+        cat["painel"]["bind"] = vps_ip
     cat["people"] = people["people"]
     cat["tags"] = people["tags"]
     cat["node_tags"] = people["node_tags"]
