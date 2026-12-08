@@ -65,6 +65,45 @@ def test_invalid_input_exits_2(tmp_path, capsys):
     assert "mapa inválido" in capsys.readouterr().err
 
 
+def test_extra_catalog_merges_only_services(tmp_path):
+    """`--extra-catalog` acrescenta a lista `services` sem trazer domínio nem nós do extra."""
+    out = tmp_path / "out"
+    base = args(out, tmp_path / "in")
+    extra = tmp_path / "extra.yaml"
+    extra.write_text(
+        "services:\n"
+        "  - name: extraapp\n"
+        "    node: nas\n"
+        "    host: extraapp\n"
+        "    port: 8100\n"
+        "    exposure: guest\n",
+        encoding="utf-8",
+    )
+    assert build.main([*base, "--extra-catalog", str(extra)]) == 0
+    text = (out / "index.html").read_text(encoding="utf-8")
+    assert "extraapp" in text
+    assert "example.test" in text
+
+
+def test_extra_catalog_rejects_domain_or_nodes(tmp_path, capsys):
+    base = args(tmp_path / "out", tmp_path / "in")
+    extra = tmp_path / "extra.yaml"
+    extra.write_text("domain: outro.test\nservices: []\n", encoding="utf-8")
+    assert build.main([*base, "--extra-catalog", str(extra)]) == 2
+    assert "só pode trazer `services`" in capsys.readouterr().err
+
+
+def test_extra_catalog_rejects_duplicate_port(tmp_path, capsys):
+    base = args(tmp_path / "out", tmp_path / "in")
+    extra = tmp_path / "extra.yaml"
+    extra.write_text(
+        "services:\n  - name: extraapp\n    host: extraapp\n    port: 8096\n    exposure: guest\n",
+        encoding="utf-8",
+    )
+    assert build.main([*base, "--extra-catalog", str(extra)]) == 2
+    assert "já usada" in capsys.readouterr().err
+
+
 @pytest.mark.skipif(
     not (VERSIONED.is_file() and os.environ.get("NETMAP_DATA")),
     reason="app/index.html é gerado no NAS; precisa de NETMAP_DATA",

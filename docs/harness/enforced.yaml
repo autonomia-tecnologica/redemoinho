@@ -19,14 +19,14 @@
 versao: 1
 itens:
   - id: F01
-    regra: "Scan de segredos antes de todo commit"
+    regra: "Scan de segredos no pre-commit (gitleaks) e PII no pre-push (diff empurrado)"
     texto: HARNESS.md
     tipo: hook
-    evento: "antes de commit"
-    acao: "rodar o scan de segredos do repo e bloquear se achar algo ou se o scan falhar"
+    evento: "antes de commit (gitleaks) e antes de push (pii-scan)"
+    acao: "rodar o gitleaks no commit e o pii-scan nas linhas dos commits empurrados; bloquear se achar algo ou se o scan falhar"
     falha: "fechar"
-    parametro: "gitleaks git --staged --redact; binário ausente também bloqueia"
-    aplicacao: "pendente: .githooks/pre-commit com gitleaks git --staged --redact está no repo; falta `make hooks` para ligar no clone"
+    parametro: "gitleaks git --staged --redact no pre-commit; pii_scan.py --range <range> --summary no pre-push; binário ausente também bloqueia"
+    aplicacao: "os hooks estão em .githooks/; `make hooks` liga pre-commit e pre-push no clone"
 
   - id: F02
     regra: "Mensagem de commit sem coautoria nem rastro de ferramenta, com última linha AI Generated"

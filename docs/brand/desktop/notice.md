@@ -32,7 +32,6 @@ manifesto.
 | Gwenview | GPL-2.0-or-later | apps.kde.org |
 | Spectacle | GPL-2.0-or-later | apps.kde.org |
 | Rofi | MIT | github.com/davatorium/rofi |
-| Books | GPL-3.0-or-later | books-ebook.com |
 
 As marcas citadas pertencem aos seus donos. O uso aqui é nominativo (identificar o app cujo logo
 oficial está sendo exibido), não endosso.
@@ -47,24 +46,16 @@ Cada arquivo continua sob a licença e a marca do dono; a licença abaixo é a d
 | serviço | tipo | licença | origem |
 |---|---|---|---|
 | AdGuard Home | oficial | GPL-3.0-only | `AdguardTeam/AdGuardHome`, `client_v2/public/assets/favicon.svg` |
-| Subtitles | pendente | GPL-3.0-only | `morpheus65535/subtitles` (só logo PNG; raster não é fonte) |
-| Books | oficial | GPL-3.0-only | `kovidgoyal/books`, `imgsrc/books.svg` |
-| Photos | oficial | AGPL-3.0-only | `photos-app/photos`, `design/photos-logo.svg` |
-| Streaming | oficial | CC-BY-SA-4.0 | `streaming/streaming-ux`, `branding/SVG/icon-transparent.svg` |
 | LanguageTool | pendente | LGPL-2.1-or-later | `languagetool-org/languagetool` (sem logo SVG) |
 | Métricas (Beszel) | oficial | MIT | `henrygd/beszel`, `internal/site/public/static/icon.svg` |
 | ntfy | oficial | Apache-2.0 | `binwiederhier/ntfy`, `web/src/img/ntfy.svg` |
-| Indexer | oficial | GPL-3.0-only | `Indexer/Indexer`, `Logo/Indexer.svg` |
-| Movie-manager | oficial | GPL-3.0-only | `Movie-manager/Movie-manager`, `Logo/Movie-manager.svg` |
 | Radicale | oficial | GPL-3.0-only | `Kozea/Radicale`, `radicale/web/internal_data/css/logo.svg` |
-| Series-manager | oficial | GPL-3.0-only | `Series-manager/Series-manager`, `Logo/Series-manager.svg` |
 | Syncthing | oficial | MPL-2.0 | `syncthing/syncthing`, `assets/logo-only.svg` |
 | Uptime Kuma | oficial | MIT | `louislam/uptime-kuma`, `public/icon.svg` |
 | Vaultwarden | oficial | AGPL-3.0-only | `dani-garcia/vaultwarden`, `resources/vaultwarden-icon.svg` |
 
-O Streaming é CC-BY-SA-4.0: a placa navy composta a partir do `icon-transparent.svg` é obra derivada
-e a cópia servida pelo portal carrega a mesma licença. Subtitles e LanguageTool ficam `pendente`: sem
-logo oficial vetorial não entram em `upstream/` e seguem com o placeholder próprio.
+LanguageTool fica `pendente`: sem logo oficial vetorial não entra em `upstream/` e segue com o
+placeholder próprio. Logos de mídia e suas licenças moram no repo extras (`extras/media/brand/`).
 
 Este arquivo não é aconselhamento jurídico. Antes de publicar um release com os ícones de
 terceiros, confira a licença de cada um e mantenha o aviso.

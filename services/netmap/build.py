@@ -8,7 +8,9 @@ Uso:
 
 Entradas (somente leitura), numa pasta de dados (`--data` ou `$NETMAP_DATA`) com
 services.yaml, people.yaml e vps.yaml: no NAS, a pasta da instância (`instance/hosts/...`).
-Cada arquivo também pode vir de `--catalog`, `--people` e `--vps`. Sem estado em tempo real e sem JavaScript.
+Cada arquivo também pode vir de `--catalog`, `--people` e `--vps`. `--extra-catalog` (repete) mescla
+só a lista `services` de um catálogo extra (ex.: extras/media/services.yaml) no núcleo; domínio e nós
+continuam vindo do núcleo. Sem estado em tempo real e sem JavaScript.
 
 Só biblioteca padrão e PyYAML.
 """
@@ -19,7 +21,10 @@ import argparse
 import difflib
 import os
 import sys
+import tempfile
 from pathlib import Path
+
+import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[1]
@@ -55,6 +60,30 @@ def resolve_inputs(args: argparse.Namespace) -> tuple[Path, Path, Path]:
     return paths["catalog"], paths["people"], paths["vps"]
 
 
+def merge_extra_services(catalog_path: Path, extra_paths: list[Path]) -> str:
+    """Catálogo núcleo com a lista `services` dos extras mesclada; devolve o YAML pronto.
+
+    O extra não define domínio, nós nem Authelia: isso é do núcleo. O `load_network` faz a
+    validação de nome/host/porta duplicados sobre o resultado.
+    """
+    catalog = yaml.safe_load(catalog_path.read_text(encoding="utf-8"))
+    if not isinstance(catalog, dict) or not isinstance(catalog.get("services"), list):
+        raise ValueError(f"catálogo inválido: {catalog_path}")
+    for extra_path in extra_paths:
+        extra = yaml.safe_load(extra_path.read_text(encoding="utf-8"))
+        if not isinstance(extra, dict) or not isinstance(extra.get("services"), list):
+            raise ValueError(f"{extra_path.name}: falta a lista `services`")
+        forbidden = [key for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "nodes",
+                                     "authelia", "internal_ports") if key in extra]
+        if forbidden:
+            raise ValueError(
+                f"{extra_path.name}: catálogo extra só pode trazer `services` "
+                f"(tire {', '.join(forbidden)})"
+            )
+        catalog["services"].extend(extra["services"])
+    return yaml.safe_dump(catalog, sort_keys=False, allow_unicode=True)
+
+
 def generate(catalog: Path, people: Path, vps: Path) -> str:
     """HTML da página, já validado."""
     return render_page(load_network(catalog, people, vps))
@@ -82,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="pasta de saída")
     parser.add_argument("--data", type=Path, help=f"pasta com os YAMLs (padrão: ${DATA_ENV})")
     parser.add_argument("--catalog", type=Path)
+    parser.add_argument("--extra-catalog", type=Path, action="append", default=[],
+                        help="catálogo extra (repete); mescla só a lista `services` no núcleo")
     parser.add_argument("--people", type=Path)
     parser.add_argument("--vps", type=Path)
     args = parser.parse_args(argv)
@@ -91,29 +122,45 @@ def main(argv: list[str] | None = None) -> int:
         print(f"netmap: {exc}", file=sys.stderr)
         return 2
 
+    merged: Path | None = None
     try:
-        expected = generate(args.catalog, args.people, args.vps)
-    except MapError as exc:
-        print(f"mapa inválido: {exc}", file=sys.stderr)
-        return 2
+        if args.extra_catalog:
+            text = merge_extra_services(args.catalog, args.extra_catalog)
+            fd, handle = tempfile.mkstemp(prefix="netmap-catalog-", suffix=".yaml")
+            os.close(fd)
+            merged = Path(handle)
+            merged.write_text(text, encoding="utf-8")
+            args.catalog = merged
 
-    target = args.out / OUTPUT_NAME
-    if args.check:
-        if not target.is_file():
-            print(f"mapa desatualizado: {target} não existe (rode build.py)", file=sys.stderr)
-            return 1
-        current = target.read_text(encoding="utf-8")
-        if current != expected:
-            print(f"mapa divergente: {target}", file=sys.stderr)
-            print(_diff(current, expected), file=sys.stderr)
-            return 1
-        print(f"mapa em dia: {target}")
+        try:
+            expected = generate(args.catalog, args.people, args.vps)
+        except MapError as exc:
+            print(f"mapa inválido: {exc}", file=sys.stderr)
+            return 2
+
+        target = args.out / OUTPUT_NAME
+        if args.check:
+            if not target.is_file():
+                print(f"mapa desatualizado: {target} não existe (rode build.py)", file=sys.stderr)
+                return 1
+            current = target.read_text(encoding="utf-8")
+            if current != expected:
+                print(f"mapa divergente: {target}", file=sys.stderr)
+                print(_diff(current, expected), file=sys.stderr)
+                return 1
+            print(f"mapa em dia: {target}")
+            return 0
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(expected, encoding="utf-8")
+        print(target)
         return 0
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(expected, encoding="utf-8")
-    print(target)
-    return 0
+    except ValueError as exc:
+        print(f"netmap: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        if merged is not None:
+            merged.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

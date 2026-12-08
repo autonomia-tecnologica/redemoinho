@@ -24,10 +24,18 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../ansible/scripts/vps
 vps="$(cd "$here/.." && pwd)"                        # .../ansible/files/vps
+repo="$(cd "$here/../../.." && pwd)"                     # raiz do checkout
 POLICY="${POLICY:-$vps/host/headscale/policy.hujson}"
 CATALOG="${CATALOG:-$vps/people.yaml}"
 DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
 VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
+# Catálogo extra de mídia (extras/media/services.yaml): entra no render quando existir.
+EXTRA_CATALOG="${EXTRA_CATALOG:-}"
+if [[ -z "$EXTRA_CATALOG" ]]; then
+  for candidate in "$repo/extras/media/services.yaml" "$repo/../redemoinho-extras/media/services.yaml"; do
+    [[ -f "$candidate" ]] && { EXTRA_CATALOG="$candidate"; break; }
+  done
+fi
 DOMAIN="${VPN_DOMAIN:-example.test}"
 VPS_SSH="${VPS_SSH:-deploy@vps.$DOMAIN}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
@@ -54,12 +62,13 @@ command -v jq >/dev/null || die "precisa de jq"
 
 # Rotas (desktop/services.yaml) e pessoas (people.yaml) pelo render.py: sem duplicar regra.
 catalog_info() {
-  python3 -I - "$vps/scripts" "$DESKTOP_CATALOG" "$CATALOG" "$VPS_CONFIG" <<'PY'
+  python3 -I - "$vps/scripts" "$DESKTOP_CATALOG" "$CATALOG" "$VPS_CONFIG" "$EXTRA_CATALOG" <<'PY'
 import sys, json
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 import render
-cat = render.load_catalog(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+extra = [Path(sys.argv[5])] if len(sys.argv) > 5 and sys.argv[5] else None
+cat = render.load_catalog(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), extra)
 out = {
     "domain": cat["domain"],
     "vps_ip": cat["vps_tailnet_ip"],

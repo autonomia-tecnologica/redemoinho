@@ -9,13 +9,16 @@
 # nunca o contrário) para a policy, os grants, o extra-records.json e o apps.json.
 # Nada da demanda fica fixo no código; mudou um serviço, muda aqui e roda o render.
 #
-# Cada serviço tem host próprio sob `domain` (streaming.<dominio>, series-manager.<dominio>...).
+# Cada serviço tem host próprio sob `domain` (app.<dominio>, map.<dominio>...).
 # Não há rota por path. DNS (à mão na Cloudflare, e extra-records na tailnet):
 # `*.<dominio>` aponta para o nó dono, o NAS (`nodes.nas`); `apps.` e vpn./auth. são da VPS.
 #
+# Serviços que não são da rede núcleo (mídia...) moram em `redemoinho-extras`, em `extras/media/`,
+# e entram por `--extra-catalog` no render.
+#
 # Campos de `services`:
 #   name       nome curto, único (identificador de matcher no Caddy)
-#   host       rótulo DNS sob `domain`, único (streaming, series-manager, at, arquivos...)
+#   host       rótulo DNS sob `domain`, único (radicale, vault, map...)
 #   port       porta do serviço no loopback do desktop (única entre os serviços)
 #   exposure   admin | guest | local | internal
 #                admin:  rota no Caddy do nó (`node`), com gate de IP de admin (admin-ips.caddy)
@@ -81,45 +84,6 @@ internal_ports:
     reason: proxy de socket só leitura do beszel-agent (rede do host); publicado só em 127.0.0.1, sem rota.
 
 services:
-  - name: streaming
-    node: nas
-    host: streaming
-    label: Streaming
-    description: Filmes e séries
-    port: 8096
-    exposure: guest
-    auth_strip_headers: [Authorization]
-    public_paths:
-      - /System/Info/Public
-      - /QuickConnect/Enabled
-      - /Branding/Configuration
-      - /Users/Public
-    remote_user_map:
-      header: Remote-Groups
-      admin_group: admins
-      admin: rafael
-      guest: visitante
-    note: Streaming no NAS (redemoinho-media/services/streaming); 8096 também na LAN (a TV não está na tailnet). Login pelo Authelia (forward_auth; regra one_factor para group:admins, group:guest e group:vpn). O Caddy do NAS copia Remote-User/Remote-Groups do forward_auth e troca o usuário; admin de `admins` cai em `rafael` e o resto em `visitante`; o plugin StreamingSecurity (Streaming 12) assina a sessão pelo header confiável. Sem gate de IP; a ACL da tailnet decide.
-
-  - name: books
-    node: nas
-    host: books
-    label: Books
-    description: Biblioteca de livros
-    port: 8080
-    exposure: guest
-    note: Books no NAS (redemoinho-media/services/books, container próprio). Login pelo Authelia (forward_auth; regra one_factor para group:admins e group:guest); sem --enable-auth (um login só). Sem gate de IP; a ACL da tailnet decide quem chega.
-
-  - name: photos
-    node: nas
-    host: photos
-    label: Photos
-    description: Fotos e vídeos
-    port: 2283
-    exposure: admin
-    login: oidc
-    note: redemoinho-media/services/photos, no NAS (dados no HD de backup em /mnt/Backup, sobe com `sudo backup-mount`). Publica só em 127.0.0.1:2283. Sem forward_auth (o app de celular do Photos não passa por ele); login OIDC do próprio Photos no Authelia (client `photos`), gate de IP admin-ips.caddy.
-
   - name: vaultwarden
     node: nas
     host: vault
@@ -186,38 +150,6 @@ services:
     port: 22000
     exposure: local
     note: protocolo do Syncthing (services/syncthing), publicado em 192.0.2.5:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.
-
-  - name: series-manager
-    node: nas
-    host: series-manager
-    label: Series-manager
-    description: Gerência de séries
-    port: 8989
-    exposure: admin
-
-  - name: movie-manager
-    node: nas
-    host: movie-manager
-    label: Movie-manager
-    description: Gerência de filmes
-    port: 7878
-    exposure: admin
-
-  - name: indexer
-    node: nas
-    host: indexer
-    label: Indexer
-    description: Indexadores
-    port: 9696
-    exposure: admin
-
-  - name: subtitles
-    node: nas
-    host: subtitles
-    label: Subtitles
-    description: Legendas
-    port: 6767
-    exposure: admin
 
   - name: languagetool
     node: nas

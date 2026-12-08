@@ -2,11 +2,13 @@
 """Gera os artefatos da VPS a partir do catálogo do desktop e de people.yaml / vps.yaml.
 
 Uso:
-    render.py OUT_DIR [--desktop-catalog CAMINHO] [--people CAMINHO] [--vps CAMINHO]
-                      [--domain DOMINIO] [--date AAAA-MM-DD]
+    render.py OUT_DIR [--desktop-catalog CAMINHO] [--extra-catalog CAMINHO] [--people CAMINHO]
+                      [--vps CAMINHO] [--domain DOMINIO] [--date AAAA-MM-DD]
 
 Entradas (donos diferentes, um sentido só):
     ansible/files/desktop/services.yaml  serviços do desktop. Este script só LÊ (nunca escreve nele).
+    --extra-catalog (repete)             catálogo extra (ex.: extras/media/services.yaml): só a lista
+                                         `services` é mesclada; domínio, nós e Authelia são do núcleo.
     ansible/files/vps/people.yaml     pessoas, grupos e tags (esta pasta).
     ansible/files/vps/vps.yaml        IP da VPS na tailnet e apps da VPS (esta pasta).
 
@@ -176,13 +178,15 @@ def _load_people(path: Path) -> dict:
     return {"people": people, "tags": tags, "node_tags": node_tags}
 
 
-def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path) -> dict:
+def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
+                 extra_catalogs: list[Path] | None = None) -> dict:
     """Catálogo unido para o render da VPS. Levanta CatalogError com a primeira falha.
 
-    Serviços vêm do desktop (validados pelo próprio validador de lá). Apps, IP da VPS, pessoas
-    e tags vêm desta pasta. Confere que o Authelia (catálogo do desktop) está no IP da VPS.
+    Serviços vêm do desktop (validados pelo próprio validador de lá), com a lista `services` dos
+    catálogos extras mesclada quando informada. Apps, IP da VPS, pessoas e tags vêm desta pasta.
+    Confere que o Authelia (catálogo do desktop) está no IP da VPS.
     """
-    cat = desktop.load_catalog(desktop_path)
+    cat = desktop.load_catalog(desktop_path, extra_catalogs)
     vps = _load_vps(vps_path)
     people = _load_people(people_path)
 
@@ -557,6 +561,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("out_dir", type=Path, help="pasta de saída")
     parser.add_argument("--desktop-catalog", type=Path, default=DEFAULT_DESKTOP_CATALOG,
                         help="catálogo do desktop (só leitura)")
+    parser.add_argument("--extra-catalog", type=Path, action="append", default=[],
+                        help="catálogo extra (repete); mescla só a lista `services` no núcleo")
     parser.add_argument("--people", type=Path, default=DEFAULT_PEOPLE, help="people.yaml")
     parser.add_argument("--vps", type=Path, default=DEFAULT_VPS, help="vps.yaml")
     parser.add_argument("--domain", help="sobrepõe `domain` do catálogo")
@@ -564,7 +570,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        catalog = load_catalog(args.desktop_catalog, args.people, args.vps)
+        catalog = load_catalog(args.desktop_catalog, args.people, args.vps, args.extra_catalog)
         apply_environment(catalog)
     except CatalogError as exc:
         print(f"catálogo inválido: {exc}", file=sys.stderr)

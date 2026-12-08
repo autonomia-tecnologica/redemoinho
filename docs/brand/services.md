@@ -1,19 +1,19 @@
 # Ícones de serviço
 
-A fonte dos 15 serviços da casa é dividida por procedência, e a classificação é a mesma do
+A fonte dos 8 serviços do catálogo núcleo é dividida por procedência, e a classificação é a mesma do
 `services.items` em `../manifest.json`:
 
-- `own/` guarda o que é nosso na grade navy/moon: hoje só os placeholders de Subtitles e
-  LanguageTool, que seguem `pendente`.
+- `own/` guarda o que é nosso na grade navy/moon: hoje só o placeholder de LanguageTool, que
+  segue `pendente`.
 - `upstream/` guarda o logo oficial de terceiro **verbatim**, como o projeto publica. O gerador não
   recolore, não redesenha e não traça por cima; ele só compõe a placa navy e centraliza o desenho na
   caixa de 72.
-- `pending` quer dizer que não existe logo oficial vetorial com licença clara: Subtitles só publica PNG
-  e o LanguageTool não tem o logo no repositório. Nesses dois casos vale o placeholder nosso, nunca
-  um raster.
+- `pending` quer dizer que não existe logo oficial vetorial com licença clara: o LanguageTool não
+  tem o logo no repositório. Nesse caso vale o placeholder nosso, nunca um raster.
 
-A tabela com licença, origem e sha256 de cada logo está em `../desktop/NOTICE.md` e no manifesto.
-O Streaming é CC-BY-SA-4.0: a composição na placa é obra derivada e carrega a mesma licença.
+A tabela com licença, origem e sha256 de cada logo está em `../desktop/notice.md` e no manifesto.
+Logo upstream com licença copyleft (ex.: CC-BY-SA) mantém a licença na composição derivada.
+Ícones de mídia saíram para o repo extras, em `extras/media/brand/`.
 
 ## Adicionar ou trocar um logo
 

@@ -76,7 +76,7 @@ sozinho: cada modo é um comando seu.
 | `cloud-init/units/` | `infra-sync.{service,timer}` (roda o `node-map.sh` a cada minuto) e `watch-nas.{service,timer}` (vigia do NAS). |
 | `host/` | A stack da VPS: Caddy, Authelia, Headscale, app `apps`, agente do Beszel, Redis da sessão, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. Ver [`vps/host.md`](vps/host.md). |
 | `scripts/` | `render.py` (policy, grants, `extra-records.json`, `apps.json`, `internal.caddy`), `deploy.sh`, `acl-probe.sh`, `guests.py` e `tests/`. Ver [`vps/scripts.md`](vps/scripts.md). |
-| `vps.yaml` | IP da VPS na tailnet e os apps que rodam nela. |
+| `vps.yaml` | Catálogo de apps da VPS (placeholder de IP `192.0.2.6`); o IP real vem de `instance/redemoinho.conf` (`VPS_TAILNET_IP`), passado ao render pelo deploy. |
 | `people.yaml` | Pessoas, grupos (`admins`, `guest`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |
 
 ## Entradas e deploy

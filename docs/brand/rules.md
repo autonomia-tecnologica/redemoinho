@@ -18,9 +18,9 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** app que não é nosso usa o logo oficial vetorial do próprio app, como ele publica.
   Não redesenhar, não traçar por cima, não recolorir, não trocar a forma.
-- **Hoje:** os 15 serviços estão classificados: 13 usam o logo oficial em
-  `brand/services/upstream/` (origem e licença no `manifest.json`) e
-  Subtitles e LanguageTool seguem `pendente`, com placeholder nosso, por não publicarem logo vetorial.
+- **Hoje:** os 8 serviços do núcleo estão classificados: 7 usam o logo oficial em
+  `brand/services/upstream/` (origem e licença no `manifest.json`) e LanguageTool segue `pendente`,
+  com placeholder nosso, por não publicar logo vetorial.
 - **Cobrança:** `brand/desktop/icons.json` exige `upstream` e `license` em toda entrada de
   terceiro; `manifest.json` (`services.items`) faz o mesmo para os serviços e cobra o `sha256`;
   `desktop/make_icon_theme.py` e `services/make_services.py` só aceitam SVG e preservam as cores do arquivo de origem.
@@ -209,17 +209,17 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 ## R19. Logo de terceiro só a autorizada
 
 - **Regra:** no status bar entram só as logos de terceiro autorizadas pelo dono: terminal, Firefox,
-  e-mail e pasta. Herdr não é mais suportado e não aparece na barra; Torrent-client não entra no
+  e-mail e pasta. Herdr não é mais suportado e não aparece na barra; cliente de mídia não entra no
   catálogo de ícones nem de serviços. Logo de app ou serviço continua sendo ícone de terceiro, não
   identidade da marca.
 - **Hoje:** a Waybar tem os quatro módulos; `brand/desktop/icons.json` e `brand/manifest.json` não
-  listam Torrent-client; `brand/herdr/` não existe.
+  listam cliente de mídia; `brand/herdr/` não existe.
 - **Cobrança:** revisão da Waybar e os testes de manifesto e de tema; a lista de logos autorizadas
   não cresce sem decisão do dono.
 
 ## O que está aberto
 
-1. **Ícones de serviço pendentes**: Subtitles e LanguageTool não publicam logo oficial vetorial; seguem
+1. **Ícones de serviço pendentes**: LanguageTool não publica logo oficial vetorial; segue
    com placeholder nosso até existir SVG com licença clara.
 2. **Android**: o adaptativo já usa o tamanho óptico da tela de apps; falta a revisão
    no aparelho.

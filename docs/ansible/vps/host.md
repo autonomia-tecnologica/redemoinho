@@ -3,9 +3,8 @@
 Stack que roda na VPS `<IP-publico-VPS>`: Caddy, Authelia, Headscale, o app de aplicações e o Redis da
 sessão do Authelia.
  da rede pessoal. Desde a 6.ª rodada o Caddy da VPS
-atende só `vpn.`, `auth.` e `apps.`; os serviços são atendidos pelo Caddy do nó dono do host: `streaming`,
-`series-manager`, `movie-manager`, `indexer` e `subtitles` pelo Caddy do NAS, e `books`,
-`photos` e os demais pelo Caddy do NAS. O deploy
+atende só `vpn.`, `auth.` e `apps.`; os serviços do catálogo núcleo são atendidos pelo Caddy do nó
+dono do host (o NAS), e os de mídia pelo mesmo Caddy, a partir do catálogo extra do repo extras. O deploy
 (cloud-init, nftables, fail2ban, segredos por pipe) é.
 
 ## Mapa
@@ -45,8 +44,8 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `ansible/scr
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
   **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `painel` A para
-  `<IP-tailnet>` (desktop); os A antigos de serviços que saíram do desktop (`books`, `photos`,
-  `at`) saem da Cloudflare; e `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
+  `<IP-tailnet>` (desktop); os A antigos de serviços que saíram do desktop saem da Cloudflare; e
+  `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
   tailnet). O `extra-records.json` traz um A por host, na tailnet.
 
 ## Rotas
@@ -57,10 +56,7 @@ dele (`node` do `services.yaml`): desktop (`desktop.caddy`, `<IP-tailnet>`) ou N
 
 | Host | Serviço (nó: desktop, NAS ou VPS) | Exposição | Login |
 |---|---|---|---|
-| `streaming` | Streaming `8096` (NAS) | guest (tailnet, sem gate de IP) | Authelia `one_factor` (admins e guest); o admin usa o SSO do plugin Remote Auth (`<usuario>`), o guest cai no `visitante`; a LAN `8096` segue no login normal |
-| `books` | Books `8080` | guest | app |
-| `photos` | Photos `2283` | admin, `admin-ips.caddy` | OIDC do Authelia (client `photos`, 2FA por `admins_2fa`); sem forward_auth |
-| `series-manager` `movie-manager` `indexer` `subtitles` | Series-manager `8989`, Movie-manager `7878`, Indexer `9696`, Subtitles `6767` (NAS) | admin | Authelia + 2FA |
+| serviços de mídia | catálogo extra `extras/media/services.yaml` | ver o extras | regra nominal no fragmento do extras |
 | `apps` | app de aplicações, um launcher (VPS, `127.0.0.1:8700`) | tailnet | sem login próprio: mostra só os apps liberados para o user do IP de origem |
 | `vpn` | Headscale, só `/ts2021 /key /machine/* /register/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204`; o resto é 404 | público | OIDC do Headscale |
 | `auth` | portal do Authelia | público | nenhum |
@@ -72,7 +68,7 @@ Caddy do desktop escuta no IP da tailnet do próprio desktop.
 
 Gate de IP: só o de admin, `admin-ips.caddy` (nós de `group:admins`), com uma linha `remote_ip ...`. Ele é
 gerado no desktop por `ansible/scripts/desktop/gates.py`, não aqui. Sem nó no grupo, a linha vira `192.0.2.1`
-(fecha por padrão). Streaming e Books não têm gate de IP: a porta é a tailnet e a ACL
+(fecha por padrão). Serviço guest não tem gate de IP: a porta é a tailnet e a ACL
 decide (`group:guest` e `group:admins`). Não há mais grupo `files` nem `files-ips.caddy`.
 
 Tags e grupos: `people.yaml` tem `tags:` (hoje `tag:homedesktop` e `tag:homenas` -> `admins`). O desktop
@@ -159,10 +155,7 @@ gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arqui
   o Headscale o lê).
 - `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`), gravado pelo `deploy.sh` a partir de
   `~/.config/beszel/.env` do desktop; o agente o lê como `env_file`.
-- `photos/`: `oidc_client_secret` (valor em claro do client `photos`, gerado pelo `gen`, só se faltar).
-  Só sai da VPS por pipe: o `redemoinho-media/services/photos/render-config.sh` (no desktop) lê e grava
-  `~/.config/photos/photos.json`, fora do repo. O digest `photos_oidc_client_secret_digest` (em `authelia/`)
-  é o que o Authelia lê.
+- Segredos de clientes OIDC de mídia: ver `extras/media/docs/` (gerados pelo fluxo do extras).
 
 O digest do cliente OIDC sai de `authelia crypto hash generate pbkdf2 --variant sha512`. O valor
 em claro não pode ir em argv (Biblioteca/Tecnologia/README.md): gera o digest a partir do arquivo.
@@ -174,7 +167,7 @@ consulta para achar a zona de `apps.<dominio>`.
 
 Authelia: `users.yml` fica em `$VPN_ROOT/authelia/users.yml` (fora do repo). Grupos usados:
 `vpn` (entra na tailnet), `admins` (2FA nas rotas admin) e `guest` (visitante, um fator nas rotas
-guest, como Books e Streaming). Exemplo (não é usuário real; hash `argon2id` com
+guest). Exemplo (não é usuário real; hash `argon2id` com
 `docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate argon2`):
 
 ```yaml
@@ -200,11 +193,7 @@ Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao vi
 
 ## Pendências fora desta fatia
 
-- **Streaming (NAS):** o usuário compartilhado `visitante` (10 Mbit/s por stream, 10% do upload) é configurado no próprio
-  Streaming, não aqui.
-- **Books:** `books-server` precisa de autenticação ou ficar só na tailnet (hoje sem login no
-  app; o catálogo marca login `app`).
-- **Photos:** publica só em `127.0.0.1:2283` (redemoinho-media/services/photos). Atendido pelo Caddy do desktop, direto (sem o salto pela VPS).
+- **Serviços de mídia:** configuração de conta, bind e limites: ver `extras/media/docs/`.
 - **Atualização do `node-map.json`:** o `infra-sync.timer` roda o `node-map.sh` a cada minuto.
   O gate de admin (`admin-ips.caddy`) é do desktop (`caddy-sync.timer`).
 
@@ -240,12 +229,10 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
 - Serviços no Caddy do desktop (6.ª rodada): o tráfego de serviço não passa pela VPS (~200 ms
   por trecho). O desktop chama o Authelia por IP da tailnet (`<IP-tailnet>:9091`), não por MagicDNS.
-- `streaming`, `books` e `arquivos` sem Authelia e sem gate de IP (a ACL da tailnet e o login do próprio app,
-  se houver). Só `at` e as
-  *arr usam forward_auth. `photos` (login `oidc`) não usa forward_auth: o app de celular não passa por ele;
-  o login é o OIDC do próprio Photos no Authelia, e o gate de IP admin continua na frente.
-  Histórico: mudou o `streaming` (Authelia one_factor + SSO do plugin Remote Auth) e o
-  `arquivos` saiu.
+- Serviço guest e `arquivos` sem Authelia e sem gate de IP (a ACL da tailnet e o login do próprio app,
+  se houver). Só `at` e os serviços admin usam forward_auth. Serviço `oidc` (mídia) não usa forward_auth:
+  o app de celular não passa por ele; o login é o OIDC do próprio app no Authelia, e o gate de IP admin
+  continua na frente. Histórico: o `arquivos` saiu.
 - Cabeçalho do IP de origem para o app: `X-VPN-Client-IP`, sobrescrito pelo Caddy (o cliente não
   forja).
 - Imagem do app: `python:3.13.5-slim-bookworm` (tag exata), usuário não-root.
@@ -256,7 +243,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - A VPS não gera mais `admin-ips.caddy` nem `files-ips.caddy` (`bin/admin-ips.sh` saiu; o `infra-sync.service`
   só roda o `node-map.sh`). O gate de admin é do desktop (`gates.py`). O grupo `files` saiu de `people.yaml`,
   do render, da policy e do `guest-add.sh`. `guest` continua com `tcp:443` para `tag:homedesktop` e `tag:proxy`.
-- Host `files` virou `arquivos` (`arquivos.<dominio>`, rótulo "Arquivos"). Streaming, Books e Arquivos sem gate
+- Host `files` virou `arquivos` (`arquivos.<dominio>`, rótulo "Arquivos"). Serviço guest e Arquivos sem gate
   de IP. O `apps.json` mostra Arquivos (`https://arquivos.<dominio>`) para `admins` e `guest`.
 - Validação:
   - `pytest` em `ansible/files/vps` (scripts/tests e host/apps): 120 passando. Antes: 120.

@@ -18,21 +18,20 @@ import app  # noqa: E402
 
 APPS = {
     "apps": [
-        {"name": "streaming", "href": "https://streaming.x.test", "groups": ["admins", "guest"]},
-        {"name": "books", "href": "https://books.x.test", "groups": ["admins", "guest"]},
+        {"name": "radicale", "href": "https://radicale.x.test", "groups": ["admins", "guest"]},
+        {"name": "vaultwarden", "href": "https://vault.x.test", "groups": ["admins", "guest"]},
         {"name": "filebrowser", "href": "https://files.x.test", "groups": ["admins", "guest"]},
-        {"name": "series-manager", "href": "https://series-manager.x.test", "groups": ["admins"]},
+        {"name": "adguard", "href": "https://adguard.x.test", "groups": ["admins"]},
         {"name": "at", "href": "https://at.x.test", "groups": ["admins"]},
     ],
     "people": {"Fulano": ["admins"], "joao": ["guest"], "sem-grupo": []},
 }
 NODES = {"192.0.2.1": "Fulano", "192.0.2.2": "joao", "192.0.2.3": "sem-grupo"}
 
-# Os 15 serviços do catálogo (ansible/files/desktop/services.yaml) com SVG em static/icons/.
+# Serviços do catálogo núcleo (ansible/files/desktop/services.yaml) com SVG em static/icons/.
 SERVICES = (
-    "streaming", "books", "photos", "vaultwarden", "adguard", "uptime-kuma", "metrics",
-    "ntfy", "radicale", "syncthing", "series-manager", "movie-manager", "indexer", "subtitles",
-    "languagetool",
+    "vaultwarden", "adguard", "uptime-kuma", "metrics",
+    "ntfy", "radicale", "syncthing", "languagetool",
 )
 # Interface: a mesma família em brand/ui/ e no fim das linhas do portal.
 UI_ICONS = ("search", "external-link", "chevron-right")
@@ -43,11 +42,11 @@ def names(client_ip: str) -> set[str]:
 
 
 def test_admin_sees_everything():
-    assert names("192.0.2.1") == {"streaming", "books", "filebrowser", "series-manager", "at"}
+    assert names("192.0.2.1") == {"radicale", "vaultwarden", "filebrowser", "adguard", "at"}
 
 
-def test_friend_sees_only_jf_cb_fl():
-    assert names("192.0.2.2") == {"streaming", "books", "filebrowser"}
+def test_friend_sees_only_guest_services():
+    assert names("192.0.2.2") == {"radicale", "vaultwarden", "filebrowser"}
 
 
 def test_unknown_ip_sees_nothing():
@@ -103,13 +102,13 @@ def test_api_returns_filtered_json(tmp_path):
         assert status == 200 and headers["Content-Type"].startswith("application/json")
         assert headers["Cache-Control"] == "no-store"
         items = json.loads(body)["apps"]
-        assert {i["name"] for i in items} == {"streaming", "books", "filebrowser"}
+        assert {i["name"] for i in items} == {"radicale", "vaultwarden", "filebrowser"}
         for i in items:
             assert set(i) == {"name", "label", "description", "href", "icon"}
             assert i["label"]  # cai no name sem label
         # Só os serviços que têm SVG da marca; filebrowser fica na letra.
         assert {i["name"]: i["icon"] for i in items} == {
-            "streaming": "streaming", "books": "books", "filebrowser": None,
+            "radicale": "radicale", "vaultwarden": "vaultwarden", "filebrowser": None,
         }
         _, _, stranger = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.4"})
         assert json.loads(stranger) == {"apps": []}
@@ -119,15 +118,15 @@ def test_api_returns_filtered_json(tmp_path):
 
 
 def test_api_label_and_description_blank_count_as_missing():
-    item = app.api_item({"name": "subtitles", "href": "https://b.test", "label": "  ", "description": ""})
-    assert item == {"name": "subtitles", "label": "subtitles", "description": None,
-                    "href": "https://b.test", "icon": "subtitles"}
+    item = app.api_item({"name": "plainapp", "href": "https://b.test", "label": "  ", "description": ""})
+    assert item == {"name": "plainapp", "label": "plainapp", "description": None,
+                    "href": "https://b.test", "icon": None}
     item = app.api_item({"name": "x", "href": "https://x.test", "label": "X", "description": " Legendas "})
     assert item["label"] == "X" and item["description"] == "Legendas"
 
 
 def test_api_icon_is_the_first_host_label():
-    assert app.api_item({"name": "streaming", "href": "https://streaming.example.test"})["icon"] == "streaming"
+    assert app.api_item({"name": "radicale", "href": "https://radicale.example.test"})["icon"] == "radicale"
     assert app.api_item({"name": "filebrowser", "href": "https://files.x.test"})["icon"] is None
     assert app.api_item({"name": "local", "href": "/sem-host"})["icon"] is None
     assert app.api_item({"name": "sem-link"})["icon"] is None
@@ -241,7 +240,7 @@ def test_static_files_are_served_without_data(tmp_path):
 
 def test_service_icons_are_the_brand_svgs_in_static_files():
     expected = {f"/icons/{name}.svg" for name in SERVICES}
-    assert len(expected) == 15
+    assert len(expected) == 8
     assert expected <= set(app.STATIC_FILES)
     for path in expected:
         filename, ctype, cache = app.STATIC_FILES[path]
@@ -254,7 +253,7 @@ def test_service_icons_are_the_brand_svgs_in_static_files():
 def test_ui_icons_are_the_brand_svgs_in_static_files():
     expected = {f"/icons/ui/{name}.svg" for name in UI_ICONS}
     assert expected <= set(app.STATIC_FILES)
-    brand = Path(__file__).resolve().parents[4] / "brand" / "ui"
+    brand = Path(__file__).resolve().parents[5] / "brand" / "ui"
     for name in UI_ICONS:
         path = f"/icons/ui/{name}.svg"
         filename, ctype, cache = app.STATIC_FILES[path]
@@ -267,7 +266,7 @@ def test_ui_icons_are_the_brand_svgs_in_static_files():
 def test_icon_is_served_and_unknown_or_traversal_is_404(tmp_path):
     server, url = _serve(tmp_path)
     try:
-        status, headers, body = _get_bytes(url + "icons/streaming.svg")
+        status, headers, body = _get_bytes(url + "icons/radicale.svg")
         assert status == 200
         assert headers["Content-Type"] == "image/svg+xml"
         assert headers["Cache-Control"] == "public, max-age=86400"

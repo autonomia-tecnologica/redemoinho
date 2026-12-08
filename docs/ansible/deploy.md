@@ -8,7 +8,7 @@ instância.
 | host | playbook público | inventário e valores | transporte |
 |---|---|---|---|
 | nas | `ansible/playbooks/nas.yml` | `instance/redemoinho.conf`, `instance/ansible/inventory` e `instance/hosts/nas/deploy.yaml` | `ssh nas` |
-| vps | `ansible/playbooks/site.yml` (`--limit vps`) | `instance/ansible/inventory` | `ssh vps` |
+| vps | `ansible/playbooks/site.yml` (`--limit vps`) | `instance/ansible/inventory` + `instance/redemoinho.conf` | `ssh vps` |
 | desktop | `ansible/playbooks/site.yml` | `instance/hosts/desktop/ansible/inventory` (legado em migração) | local |
 
 - `redemoinho deploy <host> --check` só simula (`--check --diff`); `--tags` estreita o que roda. A
@@ -22,7 +22,27 @@ instância.
   `nas_firewall_src`, `nas_nut_*`). O role gera o `site.env`/`.env` de cada stack e os arquivos de
   `/etc` a partir do `redemoinho.conf`; o `.env` do host com segredo nunca é sobrescrito.
 - A VPS usa o `site.yml` com as features listadas em
-  `instance/ansible/inventory/host_vars/vps/features.yml`; o valor real fica no `vars.yml` ao lado.
+  `instance/ansible/inventory/host_vars/vps/features.yml`. Os **valores da casa** não ficam no
+  `vars.yml`: `redemoinho deploy vps` lê a seção `values` de `instance/redemoinho.conf`, grava um
+  JSON 0600 fora do repositório e o passa ao playbook como `-e @arquivo`. O `host_vars` guarda só
+  estrutura (caminhos, listas de units/arquivos, catálogo, seleção de stacks).
+
+  | conf (`values`) | variável do Ansible |
+  |---|---|
+  | `DOMAIN` | `vps_domain` |
+  | `VPS_TAILNET_IP` | `ansible_host` e `VPS_TAILNET_IP` |
+  | `VPS_PUBLIC_IP` | `vps_public_ip` |
+  | `TAILNET_IP_PC` | `vps_desktop_tailnet_ip` |
+  | `TAILNET_IP_NAS` | `vps_nas_tailnet_ip` |
+  | `VPS_ADMIN_USERS` | `vps_admin_users` |
+  | `VPS_GUEST_USERS` | `vps_guest_users` |
+  | `VPS_SUITE_APPS` | `vps_suite_apps` |
+
+  Precedência: o extra-var vence `host_vars` e `group_vars`; por isso as chaves duplicadas saíram
+  do `vars.yml`. Chave ausente/vazia no host `vps` interrompe o deploy antes do push e da conexão,
+  citando só o nome da chave. O arquivo temporário é removido ao fim (inclusive no `--check`).
+  Rodar `ansible-playbook` da VPS à mão exige o mesmo `-e @`; o caminho suportado é a CLI.
+- O NAS continua lendo o `redemoinho.conf` dentro do role; ele não depende dessas extra-vars.
 
 ## Scripts legados
 
@@ -31,6 +51,15 @@ instância.
 (item 327 do backlog), depois de o `redemoinho deploy` provar nos três hosts. O `deploy.py` do NAS lê
 o mesmo manifesto e ainda serve de conferência (`--check`, `--apply`, `--rollback`), mas não aplica o
 drop-in que espera o disco nem o sudoers: isso é do role `nas`.
+
+O `deploy.sh` da VPS (legado) também lê o conf único, por `conf_vars.py`, que reutiliza o leitor da
+CLI: `VPS`, `DOMAIN` e `VPS_TAILNET_IP` (mais o IP público, os IPs do desktop/NAS e as listas de
+usuários/apps) vêm de `instance/redemoinho.conf`, não de variável de ambiente nem do `vps.yaml`.
+Chave faltando para o script com mensagem clara antes de qualquer SSH. Ele continua exportando
+`VPN_DOMAIN`/`VPS_TAILNET_IP` ao `bootstrap.sh up`, porque o compose da VPS interpola os dois.
+O `merge_extras.py` (regras/clientes de mídia do extras) é idempotente: identifica o que já está no
+núcleo por domínio/`client_id` e insere só o que falta, sem depender de comentário marcador; um
+núcleo que já tem as regras e o client OIDC de mídia passa sem duplicar.
 
 ## Schema do manifesto do NAS (`version: 1`)
 

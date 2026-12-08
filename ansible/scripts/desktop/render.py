@@ -2,8 +2,8 @@
 """Gera o Caddyfile de um nó a partir de services.yaml, ou checa portas (--lint).
 
 Uso:
-    render.py OUT_DIR [--node NOME] [--catalog CAMINHO] [--domain DOMINIO]
-    render.py --lint [--catalog CAMINHO] [--infra-dir CAMINHO]
+    render.py OUT_DIR [--node NOME] [--catalog CAMINHO] [--extra-catalog CAMINHO] [--domain DOMINIO]
+    render.py --lint [--catalog CAMINHO] [--extra-catalog CAMINHO] [--infra-dir CAMINHO]
 
 OUT_DIR recebe: desktop.caddy (sem --node, nó desktop: legado) ou desktop-<NOME>.caddy (ex.: nas, a entrada
 única da rede). O Caddy de cada nó roda no próprio nó (container, network_mode host) e escuta só no IP da
@@ -11,6 +11,10 @@ tailnet desse nó. --node
 gera só os serviços com `node: NOME` do catálogo, com bind no IP desse nó. Não gera nada da VPS: isso
 é ansible/scripts/vps/render.py, que LÊ este catálogo (um sentido só; este script não importa nada de
 ansible/files/vps/).
+
+--extra-catalog (repete) mescla só a lista `services` de um catálogo extra (ex.: extras/media/
+services.yaml) no catálogo núcleo. Domínio, `nodes`, `authelia` e `internal_ports` continuam vindo do
+núcleo; nome, host e porta duplicados entre núcleo e extra são erro.
 
 Só biblioteca padrão e PyYAML.
 """
@@ -88,14 +92,44 @@ def split_upstream(upstream: str) -> tuple[str, int]:
     return host, int(port)
 
 
-def load_catalog(path: Path) -> dict:
-    """Lê e valida services.yaml do desktop. Levanta CatalogError com a primeira falha."""
+def _read_yaml_map(path: Path) -> dict:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         raise CatalogError(f"não consegui ler {path}: {exc}") from exc
     if not isinstance(data, dict):
-        raise CatalogError("o catálogo precisa ser um mapa YAML na raiz")
+        raise CatalogError(f"{path.name} precisa ser um mapa YAML na raiz")
+    return data
+
+
+def _load_extra_services(path: Path, data: dict, names: set[str], hosts: set[str],
+                         ports: set[int]) -> list[dict]:
+    """Lê um catálogo extra e valida só a lista `services` contra o núcleo.
+
+    O extra não define domínio, nós nem Authelia: esses vêm do catálogo núcleo. Nome, host e
+    porta não podem repetir os do núcleo nem os de outro extra.
+    """
+    extra = _read_yaml_map(path)
+    forbidden = [key for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "nodes", "authelia",
+                                 "internal_ports") if key in extra]
+    if forbidden:
+        raise CatalogError(
+            f"{path.name}: catálogo extra só pode trazer `services` (tire {', '.join(forbidden)}); "
+            "domínio, nós e Authelia vêm do catálogo núcleo"
+        )
+    services = extra.get("services")
+    if not isinstance(services, list):
+        raise CatalogError(f"{path.name}: falta a lista `services`")
+    _validate_services(services, data, names, hosts, ports)
+    return services
+
+
+def load_catalog(path: Path, extra_catalogs: list[Path] | None = None) -> dict:
+    """Lê e valida services.yaml do desktop, mesclando `extra_catalogs` (só a lista `services`).
+
+    Levanta CatalogError com a primeira falha.
+    """
+    data = _read_yaml_map(path)
 
     for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "authelia", "services"):
         if key not in data:
@@ -124,6 +158,17 @@ def load_catalog(path: Path) -> dict:
     hosts: set[str] = set()
     ports: set[int] = set()
 
+    _validate_services(services, data, names, hosts, ports)
+    for extra_path in extra_catalogs or []:
+        services.extend(_load_extra_services(extra_path, data, names, hosts, ports))
+
+    data["internal_ports"] = _load_internal_ports(data.get("internal_ports"), ports)
+    return data
+
+
+def _validate_services(services: list, data: dict, names: set[str], hosts: set[str],
+                       ports: set[int]) -> None:
+    """Valida e normaliza a lista `services` contra o mapa núcleo (`domain`/`nodes`). Mutação in place."""
     for svc in services:
         if not isinstance(svc, dict):
             raise CatalogError("cada item de `services` precisa ser um mapa")
@@ -138,8 +183,8 @@ def load_catalog(path: Path) -> dict:
         ports.add(port)
 
         node = svc.get("node", data["desktop_pc"])
-        if not isinstance(node, str) or node not in nodes:
-            raise CatalogError(f"{name}: `node` precisa ser um de nodes ({', '.join(nodes)})")
+        if not isinstance(node, str) or node not in data["nodes"]:
+            raise CatalogError(f"{name}: `node` precisa ser um de nodes ({', '.join(data['nodes'])})")
         svc["node"] = node
 
         exposure = svc.get("exposure")
@@ -277,9 +322,6 @@ def load_catalog(path: Path) -> dict:
         else:
             svc["remote_user_map"] = None
 
-    data["internal_ports"] = _load_internal_ports(data.get("internal_ports"), ports)
-    return data
-
 
 def _load_internal_ports(internal, service_ports: set[int]) -> list[dict]:
     """`internal_ports`: portas sem rota (ex.: docker-socket-proxy) que o lint aceita só em loopback."""
@@ -337,7 +379,7 @@ def _header_value(value: str) -> str:
 
 
 def _remote_user_proxy(svc: dict, user: str, group: str) -> list[str]:
-    """reverse_proxy ao app com o usuário/grupo fixos que o plugin do Streaming confia."""
+    """reverse_proxy ao app com o usuário/grupo fixos que o plugin que confia no proxy."""
     return [
         f"\t\t\treverse_proxy {upstream(svc)} {{",
         f"\t\t\t\theader_up Remote-User {user}",
@@ -589,6 +631,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("out_dir", nargs="?", type=Path, help="pasta de saída")
     parser.add_argument("--lint", action="store_true", help="checa portas de services/* e ansible/files/* contra o catálogo")
     parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
+    parser.add_argument("--extra-catalog", type=Path, action="append", default=[],
+                        help="catálogo extra (repete); mescla só a lista `services` no núcleo")
     parser.add_argument("--infra-dir", type=Path, action="append",
                         help="pasta de stacks (repete; padrão: services e ansible/files)")
     parser.add_argument("--domain", help="sobrepõe `domain` do catálogo")
@@ -596,7 +640,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        catalog = load_catalog(args.catalog)
+        catalog = load_catalog(args.catalog, args.extra_catalog)
     except CatalogError as exc:
         print(f"catálogo inválido: {exc}", file=sys.stderr)
         return 2

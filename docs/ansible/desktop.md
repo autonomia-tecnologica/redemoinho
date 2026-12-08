@@ -2,8 +2,9 @@
 
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
 o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
-`streaming.`, `series-manager.`, `movie-manager.`, `indexer.`, `subtitles.`, `books.`, `radicale.` (Radicale), `syncthing.` (Syncthing) `photos.` e `languagetool.` pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`); `map.`. O nó de cada host é o `node` do `services.yaml`.
+`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.`, `adguard.` e `map.` pelo próprio Caddy (`desktop-nas.caddy`,
+`caddy-sync --node nas`). Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
+render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
@@ -29,10 +30,9 @@ Esta pasta é dona do que roda nesta máquina:
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
-- `torrents-mount` (sshfs dos downloads do NAS em `<montagem-da-midia>/Torrents`) e `torrent-client-tunnel` (túnel SSH
-  `127.0.0.1:9091` até o RPC do Torrent-client do NAS, que o Torrent-remote usa) saíram daqui: são mídia e moram no repo de
-  extras, em `extras/media/services/media/systemd/`. O ansible liga pela lista `desktop_services_user` da instância.
-  O desktop não baixa torrent nenhum. As duas e a `backup-mount` param depois de 5 falhas em 10 min
+- units de mídia (montagem/túnel do cliente de torrents) saíram daqui: moram no repo extras, em
+  `extras/media/services/media/systemd/`. O ansible liga pela lista `desktop_services_user` da instância.
+  O desktop não baixa torrent nenhum. Junto com a `backup-mount`, param depois de 5 falhas em 10 min
   (`StartLimitBurst`): chave recusada não vira loop que enche o sshd do NAS. Para voltar:
   `systemctl --user reset-failed <unit>` e `start`.
 - `deploy.yaml`: caminhos da home escritos como `~/` (a home de quem roda); o manifesto não fixa usuário.
@@ -90,22 +90,19 @@ Arquivos de `~/.config/caddy/` (fora do repo):
 | `site/desktop-nas.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
 
-Books (NAS) não tem gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
+Serviço guest não tem gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
 `admins`, em `ansible/files/vps/`) decide quem chega. O gate de admin segue a regra: nó com tag pertence à
 tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao usuário. Sem nó no grupo,
 o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
 
 Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia da
 VPS (`<IP-tailnet>:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
-Photos (`login: oidc`) faz o login OIDC direto no Authelia, sem `forward_auth` (o app de celular não
-atravessa `forward_auth`); Vaultwarden faz login no próprio app (`login: app`);
-LanguageTool não tem login (`login: none`, este atrás do gate de IP admin). Books (`books.`,
-`exposure: guest`, sem `login` no catálogo) tem regra `one_factor` no Authelia para `group:admins` e
-`group:guest` (um login só, sem `--enable-auth` no Books). Streaming (`streaming.`, `exposure: guest`,
-sem `login` no catálogo) também tem regra `one_factor` para admins e guest, com o SSO do plugin Remote
-Auth para o admin; ver "Streaming: SSO pelo Authelia". Radicale (`radicale.`, sem `login` no catálogo)
-tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth aceita Basic
-(HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`.
+serviço `oidc` faz o login direto no Authelia, sem `forward_auth`; Vaultwarden faz login no próprio app
+(`login: app`); LanguageTool não tem login (`login: none`, atrás do gate de IP admin). Serviço guest com
+login authelia tem regra `one_factor` própria no Authelia (admins e guest). Radicale (`radicale.`, sem
+`login` no catálogo) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
+aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`. As regras
+nominais de mídia ficam no fragmento do extras (`extras/media/authelia/access_control.yml`).
 
 `auth_strip_headers` (opcional, lista de cabeçalhos HTTP, só com `login` authelia): o render põe
 `header_up -<cabeçalho>` dentro do `forward_auth` desse serviço, e só nele; o `reverse_proxy` ao app
@@ -149,93 +146,12 @@ Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de tr
 
 O `desktop-nas.caddy` é gerado com `python3 -I ansible/scripts/desktop/render.py "$(mktemp -d)" --node nas`.
 
-## Streaming: SSO pelo Authelia
+## Serviços de mídia
 
-O Streaming roda no NAS (`redemoinho-media/services/streaming/`), mas a rota `streaming.<dominio>` é
-gerada daqui (`desktop-nas.caddy`, nó `nas`). O catálogo saiu de `login: app` para o padrão do Authelia:
-
-- `streaming.<dominio>` passa pelo Caddy do NAS, com `forward_auth` `one_factor` para `group:admins` e
-  `group:guest`, e chega ao Streaming.
-- Guest: depois do Authelia, cai na página normal do Streaming e entra no acesso anônimo/`visitante`
-  (sem conta por pessoa; o limite de 10 Mbit/s do `visitante` vale). O `Remote-User`/`Remote-Groups`
-  vão juntos na requisição, mas o plugin só age no endpoint de SSO.
-- Admin: abre `https://streaming.<dominio>/sso/RemoteAuth/Login` (atalho ou botão de SSO do Streaming) e
-  o plugin Remote Auth lê `Remote-User`/`Remote-Groups` e loga na conta `<usuario>`, sem a senha do
-  Streaming. O endpoint só responde quando a requisição passa pelo Caddy, que injeta o segredo.
-- LAN (`http://<ip-nas-lan>:8096`, TV e apps): fora do Caddy, sem `forward_auth`, o login é o normal
-  do Streaming. O endpoint de SSO na LAN responde 401 (falta o segredo do Caddy).
-
-### Pré-requisitos (fora deste repo)
-
-No Streaming (dados em `~/Apps/streaming/etc/streaming/`, no NAS):
-
-1. Instalar o plugin **Remote Auth** (repositório
-   `https://raw.githubusercontent.com/BlackDark/streaming-plugin-remoteauth/main/manifest.json` em
-   Dashboard > Plugins > Repositórios) e reiniciar o container.
-2. Em Dashboard > Plugins > Remote Auth:
-   - **Username Header**: `Remote-User`; **Groups Header**: `Remote-Groups`; **Groups Delimiter**: `,`.
-   - **Secret Header Name**: `X-Remote-Auth-Secret`; **Secret Header Value**: o valor de
-     `~nas/.config/caddy/site/streaming-sso-secret` (abaixo).
-   - **Admin Group**: `admins`; **Role Mapping**: `admins` com admin e todas as bibliotecas;
-     **Default Role** vazio (guest que chamar o endpoint leva 403); **Auto-create Users** desligado
-     (a conta `<usuario>` já existe; guest não ganha conta no Streaming).
-   - **Allow password login** ligado (híbrido): a LAN continua no login normal e o Infuse segue
-     funcionando. A senha do `<usuario>` no Streaming não é usada no dia a dia; deixe uma aleatória
-     (ou desconhecida) na conta.
-   - A conta Streaming tem de existir e se chamar exatamente `<usuario>` (o header é case-sensitive).
-3. Opcional: em Dashboard > Branding, um botão para `/sso/RemoteAuth/Login`, para o admin não
-   decorar a URL.
-4. Manter um admin local de emergência (conta com senha no cofre), fora do SSO.
-
-### Segredo do plugin (no NAS, nunca no repo)
-
-O arquivo `~nas/.config/caddy/site/streaming-sso-secret` (0600) é montado no Caddy do NAS como
-`/etc/caddy/streaming-sso-secret` (o `site/` já é montado em `/etc/caddy`). O catálogo só referencia o
-caminho: o `render.py` gera `header_up X-Remote-Auth-Secret {file./etc/caddy/streaming-sso-secret}` e
-o `desktop-nas.caddy` não contém o valor. Gerar uma vez, sem imprimir e sem quebra de linha:
-
-    ssh nas 'umask 077; mkdir -p ~/.config/caddy/site; test -s ~/.config/caddy/site/streaming-sso-secret || printf %s "$(openssl rand -hex 32)" > ~/.config/caddy/site/streaming-sso-secret; chmod 600 ~/.config/caddy/site/streaming-sso-secret'
-
-Para colar o mesmo valor no plugin (aparece só no terminal do <usuario>, não no repo):
-
-    ssh nas 'cat ~/.config/caddy/site/streaming-sso-secret'
-
-O arquivo é lido a cada requisição, então não é preciso recriar o container. Trocar o valor exige
-atualizar o plugin e o arquivo juntos.
-
-### Ordem de aplicação
-
-1. Segredo no NAS (o Caddy lê o arquivo a cada requisição).
-2. Plugin e conta `<usuario>` no Streaming (passos acima), com o segredo colado no plugin. Até aqui nada
-   muda no acesso.
-3. Authelia na VPS (`ansible/scripts/vps/deploy.sh`): só acrescenta a regra `one_factor` para
-   `streaming.`; como o Caddy do NAS ainda não manda `streaming.` para o `forward_auth`, nada muda no
-   acesso.
-4. Catálogo/Caddy no NAS: `python3 ansible/scripts/nas/deploy.py --apply` no desktop e
-   `ssh nas 'systemctl --user start caddy-sync.service'` (ou esperar o timer). A partir daqui o guest
-   entra pela regra `one_factor`.
-5. Verificação.
-
-Não inverta 3 e 4: se o Caddy passar a mandar `streaming.` para o Authelia antes da regra, o curinga
-`two_factor` (só `group:admins`) barra o guest. Se o catálogo for aplicado antes do plugin,
-`streaming.<dominio>` não cai: o Authelia pede o login (`one_factor`) e o Streaming mostra o login
-normal; só o SSO do admin fica indisponível até o plugin entrar. O guest continua entrando como
-`visitante`. O contrário (plugin antes do catálogo) também é seguro: o plugin só age no endpoint, que
-ainda não recebe o segredo do Caddy e responde 401.
-
-### Verificação
-
-    curl -sS -o /dev/null -w '%{http_code}\n' http://<ip-nas-lan>:8096/sso/RemoteAuth/Login   # 401: sem o segredo do Caddy
-    curl -sS -o /dev/null -w '%{http_code}\n' https://streaming.<dominio>/sso/RemoteAuth/Login    # 302 para auth.; logado, 200
-    docker logs streaming                                                                          # sem erro do plugin
-
-No navegador: como `carla` (guest), `https://streaming.<dominio>` cai no `visitante`; como `<usuario>`
-(admin), o endpoint de SSO entra na conta `<usuario>` sem senha do Streaming; na LAN, o `8096` segue no
-login normal.
-
-O `Remote-User`/`Remote-Groups` só existem na requisição Caddy -> Streaming (o `copy_headers` do
-`forward_auth`); o segredo só no `header_up` do `reverse_proxy`. Nenhum dos dois é copiado para a
-resposta ao navegador, e o `desktop-nas.caddy` gerado não contém o valor do segredo.
+Serviços de mídia moram em `redemoinho-extras`, em `extras/media/`: stack, units, docs e testes.
+O núcleo não cita aplicação de mídia; o catálogo extra (`extras/media/services.yaml`) entra no
+render do Caddy com `--extra-catalog`, e o SSO do servidor de mídia está em
+`extras/media/docs/media-sso.md`.
 
 ## Backup da VPS: saiu do desktop
 
@@ -331,13 +247,9 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 
 | serviço | onde está o bind | estado |
 |---|---|---|
-| Photos `2283` | `redemoinho-media/services/photos/docker-compose.yml`: `127.0.0.1:2283:2283` | em loopback; o Caddy do NAS faz o proxy direto |
-| Series-manager `8989`, Movie-manager `7878`, Indexer `9696`, Subtitles `6767`, Torrent-client RPC `9091` | `redemoinho-media/services/media/compose.yaml`, **no NAS** (no desktop o stack de mídia está desligado) | em `127.0.0.1` |
-| Books `8080` | `redemoinho-media/services/books/compose.yaml`, **no NAS** (no desktop a unit nativa está desligada) | em `127.0.0.1` |
+| serviços de mídia | ver `extras/media/` (stack próprio, fora do núcleo) | bind e exposição documentados no extras |
 | Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
 | LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
-| **Streaming `8096`** (NAS, não mais o desktop) | `redemoinho-media/services/streaming/compose.yaml` (NAS) | **`0.0.0.0:8096` (decisão do <usuario>)**, ver abaixo |
-| Torrent-client P2P | `redemoinho-media/services/media/compose.yaml` (NAS): **sem porta publicada**; o Torrent-client usa a rede do `vpn-client` (Surfshark) | todo o tráfego sai pela VPN, nada abre no roteador |
 | **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
 | KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (KDE Connect não usado, só fechado, não desinstalado) |
 
@@ -375,14 +287,9 @@ do Arch habilitada; o `ExecStop` da unit do Arch não apaga nada, então não h�
 - Desfazer: `pkexec sh -c 'nft delete table inet desktop; systemctl disable nftables'`. Backup do estado antes do
    em `/var/backups/desktop-119/` (`nftables.conf.antes`, `ruleset.antes.txt`).
 
-**Streaming em `0.0.0.0:8096`, agora no NAS.** O Streaming roda no NAS (`redemoinho-media/services/streaming/`),
-e não mais no desktop. Ele escuta na LAN de propósito, por causa da TV. Decisão: ele
-fecha o bind no próprio Streaming (Painel > Rede > endereços de bind), sem regra de nftables nova. Até lá, a
-LAN alcança o 8096 do NAS diretamente, contornando o Caddy e a ACL da VPS.
-
-**Torrent-client P2P.** Deixou de ser exceção pública: o Torrent-client roda na rede do `vpn-client`
-(`network_mode: service:vpn-client`) e a porta 51413 não é mais publicada nem aberta no roteador. O Surfshark não
-tem port forwarding, então chegam menos peers; em troca nada de P2P entra pela rede de casa.
+**Portas de mídia.** O bind, a exposição e o P2P dos serviços de mídia são documentados no repo
+extras (`extras/media/`), junto do stack. O núcleo não abre porta nova por causa de mídia; a 8096 da TV
+continua na LAN por decisão da pessoa, sem regra de nftables nova.
 
 ## Moonlight isolado: gamer em gamescope
 

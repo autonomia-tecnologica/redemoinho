@@ -26,8 +26,8 @@ DIGEST = "$argon2id$v=19$m=65536,t=3,p=4$AAAA$BBBB"
 SMALL = """\
 domain: example.test
 services:
-  - name: streaming
-    host: streaming
+  - name: webapp
+    host: webapp
     port: 8096
     exposure: guest
     login: app

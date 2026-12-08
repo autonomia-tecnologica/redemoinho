@@ -37,6 +37,16 @@ SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
 GUESTS_PY="$scripts/guests.py"
 RENDER_PY="$scripts/render.py"
 
+# Catálogo extra (mídia): mesclado no núcleo para a policy não perder esses serviços.
+EXTRA_CATALOG="${EXTRA_CATALOG:-}"
+if [[ -z "$EXTRA_CATALOG" ]]; then
+  for candidate in "$repo/extras/media/services.yaml" "$repo/../redemoinho-extras/media/services.yaml"; do
+    [[ -f "$candidate" ]] && { EXTRA_CATALOG="$candidate"; break; }
+  done
+fi
+extra_args=()
+[[ -n "$EXTRA_CATALOG" && -f "$EXTRA_CATALOG" ]] && extra_args=(--extra-catalog "$EXTRA_CATALOG")
+
 die() { echo "guest-revoke: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
 
@@ -73,7 +83,8 @@ esac
 # 2: catálogo sem o guest e render de teste.
 python3 -I "$GUESTS_PY" catalog-remove --name "$name" < "$CATALOG" > "$tmp/people.yaml"
 python3 -I "$RENDER_PY" "$tmp/render" --domain "$DOMAIN" --people "$tmp/people.yaml" \
-  --desktop-catalog "$DESKTOP_CATALOG" --vps "$VPS_CONFIG" >/dev/null \
+  --desktop-catalog "$DESKTOP_CATALOG" --vps "$VPS_CONFIG" \
+  ${extra_args[@]+"${extra_args[@]}"} >/dev/null \
   || die "render falhou sem $name (nada gravado; o catálogo teria zero guest?)"
 
 if (( dry )); then

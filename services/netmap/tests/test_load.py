@@ -35,11 +35,27 @@ def test_services_are_grouped_and_sorted_by_node(tmp_path):
     network = load(tmp_path)
     by_name = {node.name: node for node in network.nodes}
     assert [svc.name for svc in by_name["desktop"].services] == ["lauda"]
-    assert [svc.name for svc in by_name["nas"].services] == ["streaming", "sync"]
+    assert [svc.name for svc in by_name["nas"].services] == ["sync", "webapp"]
     assert [svc.name for svc in by_name["gateway"].services] == ["apps", "painel"]
     assert by_name["nas"].tag == "tag:homenas"
     assert by_name["nas"].groups == ("admins",)
     assert by_name["gateway"].tag is None
+
+
+def test_internal_service_has_no_route(tmp_path):
+    """Exposure internal (painel/monitor no loopback) entra no mapa sem host nem login."""
+    catalog = CATALOG + """  - name: monitor
+    node: nas
+    port: 3001
+    exposure: internal
+    note: painel interno no loopback.
+"""
+    network = load(tmp_path, catalog=catalog)
+    monitor = next(
+        svc for node in network.nodes for svc in node.services if svc.name == "monitor"
+    )
+    assert monitor.exposure == "internal"
+    assert monitor.host is None and monitor.login is None and monitor.gate is None
 
 
 def test_local_service_has_no_route(tmp_path):
@@ -79,7 +95,7 @@ def test_real_inputs_carry_the_netmap_entry():
         (CATALOG.replace("port: 8096", "port: 49374"), "porta 49374 já usada"),
         (CATALOG.replace("port: 22000\n    exposure: local", "port: 22000\n    exposure: local\n    login: authelia"), "exposure local não tem"),
         (CATALOG.replace("port: 49374\n    exposure: admin", "port: 49374\n    exposure: admin\n    login: none"), "exige `note`"),
-        (CATALOG.replace("host: streaming", "host: lauda"), "`host` repetido"),
+        (CATALOG.replace("host: webapp", "host: lauda"), "`host` repetido"),
     ],
 )
 def test_rejects_invalid_catalog(tmp_path, catalog, message):
@@ -104,7 +120,7 @@ def test_rejects_invalid_people(tmp_path, people, message):
 @pytest.mark.parametrize(
     ("vps", "message"),
     [
-        (VPS.replace("host: apps", "host: streaming"), "repete um serviço do catálogo"),
+        (VPS.replace("host: apps", "host: webapp"), "repete um serviço do catálogo"),
         (VPS.replace("bind: 192.0.2.2", "bind: 192.0.2.9"), "`bind` precisa ser o `vps_tailnet_ip`"),
     ],
 )

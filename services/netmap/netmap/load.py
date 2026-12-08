@@ -25,7 +25,7 @@ from .model import (
 )
 
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
-EXPOSURES = ("admin", "guest", "local")
+EXPOSURES = ("admin", "guest", "local", "internal")
 LOGINS = ("authelia", "oidc", "app", "none")
 DEFAULT_LOGIN = "authelia"
 GROUPS = ("admins", "guest")
@@ -141,9 +141,11 @@ def _parse_catalog(catalog: dict) -> dict:
         host = None
         login = None
         gate = None
-        if exposure == "local":
+        if exposure in ("local", "internal"):
             if "login" in raw or "host" in raw:
-                raise MapError(f"{where}: {name}: exposure local não tem `host` nem `login`")
+                raise MapError(
+                    f"{where}: {name}: exposure {exposure} não tem `host` nem `login`"
+                )
         else:
             host = _check_name(f"{where}: {name}", "`host`", raw.get("host"), hosts)
             login = raw.get("login", DEFAULT_LOGIN)

@@ -83,7 +83,7 @@ def test_friend_is_not_in_admin_gate(people_tags):
 
 
 def test_only_admin_gate_exists():
-    """Fatia 68: não há mais gate de arquivos; Arquivos, Streaming e Books não têm gate de IP."""
+    """Fatia 68: não há mais gate de arquivos; Serviço guest e serviço sem login do núcleo não têm gate de IP."""
     assert set(gates.GATE_GROUPS) == {"admin-ips.caddy"}
     assert gates.GATE_GROUPS["admin-ips.caddy"] == ("admins",)
 

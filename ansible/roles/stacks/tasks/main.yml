@@ -110,6 +110,8 @@
         # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
         # policy.hujson muda, então a policy nova (rafael@) não entra.
         INFRA: "{{ stacks_src_dir }}"
+        # O health do Authelia é no IP da tailnet (o compose não publica 127.0.0.1:9091).
+        VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
       when: stacks_config_restart_script | length > 0 and not ansible_check_mode
       changed_when: false
       tags: [restart]

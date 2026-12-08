@@ -168,16 +168,6 @@
       "license": "MIT",
       "upstream": "https://github.com/davatorium/rofi",
       "trademark": "Rofi contributors"
-    },
-    {
-      "id": "books",
-      "label": "Books",
-      "kind": "system",
-      "names": ["books", "books-gui"],
-      "required": false,
-      "license": "GPL-3.0-or-later",
-      "upstream": "https://books-ebook.com/",
-      "trademark": "Kovid Goyal"
     }
   ]
 }

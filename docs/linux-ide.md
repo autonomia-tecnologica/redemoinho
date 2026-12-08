@@ -60,7 +60,7 @@ virou IDE.
 |---|---|---|---|
 | Sway | compositor Wayland, layout, workspaces e atalhos | `dotfiles/home/.config/sway/` | sem X11, GNOME ou KDE/Plasma |
 | Waybar | barra de status, módulos e área de bandeja | `dotfiles/home/.config/waybar/` | uma barra só; sem segundo framework de barra |
-| bandeja | applets SNI de terceiro (ex.: `torrent-remote`) | config do app + módulo `tray` da Waybar | sem daemon de bandeja próprio; estado do sistema não mora aqui |
+| bandeja | applets SNI de terceiro (ex.: mensageiro ou cliente de arquivos) | config do app + módulo `tray` da Waybar | sem daemon de bandeja próprio; estado do sistema não mora aqui |
 | navegador | documentação, web apps, portais da casa | Firefox com tema e papel de parede nativos (sem CSS do Redemoinho) | navegador é superfície, não o shell do SO |
 | terminal | editor, build, git, testes e sessão de IA | Ghostty + tmux + zsh | sem terminal embutido em IDE |
 | nwg-menu | menu de apps, busca, categorias, fixados e energia | `nwg-menu/menu-start.css` gerado | sem script Python que remonta a lista a cada clique |

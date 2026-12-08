@@ -6,7 +6,7 @@ import html
 
 from .model import SOURCE_CATALOG, SOURCE_VPS_API, SOURCE_VPS_APP, NetworkMap, Node, Service
 
-EXPOSURE_LABELS = {"admin": "admin", "guest": "guest", "local": "local"}
+EXPOSURE_LABELS = {"admin": "admin", "guest": "guest", "local": "local", "internal": "interno"}
 LOGIN_LABELS = {
     "authelia": "Authelia",
     "oidc": "OIDC",
@@ -100,8 +100,8 @@ def _access(svc: Service) -> str:
         return _badge("app da VPS")
     if svc.source == SOURCE_VPS_API:
         return _badge("TLS direto na tailnet")
-    if svc.exposure == "local":
-        return _badge("local, sem rota")
+    if svc.exposure in ("local", "internal"):
+        return _badge(f"{EXPOSURE_LABELS[svc.exposure]}, sem rota")
     badges = [_badge(EXPOSURE_LABELS.get(svc.exposure or "", svc.exposure or ""), svc.exposure or "")]
     if svc.login:
         badges.append(_badge(LOGIN_LABELS.get(svc.login, svc.login)))
@@ -111,7 +111,7 @@ def _access(svc: Service) -> str:
 
 
 def _address(svc: Service, domain: str) -> str:
-    if svc.source == SOURCE_CATALOG and svc.exposure == "local":
+    if svc.source == SOURCE_CATALOG and svc.exposure in ("local", "internal"):
         return '<span class="address">loopback do nó</span>'
     if svc.host is None:
         return ""

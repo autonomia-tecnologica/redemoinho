@@ -1,6 +1,6 @@
 #!/bin/sh
-# F01 (docs/harness/enforced.yaml): scan de segredos e de dado pessoal antes de todo commit.
-# Falha fechada: achar segredo/PII, falhar o scan ou nao ter a ferramenta bloqueia o commit.
+# F01 (docs/harness/enforced.yaml): gitleaks antes do commit; o pii-scan fica no pre-push
+# (só nos commits empurrados) e na CI. Falha fechada: segredo achado ou ferramenta ausente bloqueia.
 # `--no-verify` pula este hook; o gitleaks e o pii-scan da CI cobrem esse caso.
 # Instalacao: `make hooks`.
 set -eu
@@ -11,15 +11,5 @@ if ! command -v gitleaks >/dev/null 2>&1; then
 fi
 if ! gitleaks git --staged --redact --no-banner; then
   echo "pre-commit: gitleaks achou segredo ou falhou; commit bloqueado" >&2
-  exit 1
-fi
-
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "pre-commit: python3 ausente; commit bloqueado (pii-scan nao roda)" >&2
-  exit 1
-fi
-root="$(git rev-parse --show-toplevel)"
-if ! python3 "$root/tools/pii-scan/pii_scan.py" --no-history --summary "$root"; then
-  echo "pre-commit: pii-scan achou CPF/CNPJ ou artefato de sops; commit bloqueado" >&2
   exit 1
 fi

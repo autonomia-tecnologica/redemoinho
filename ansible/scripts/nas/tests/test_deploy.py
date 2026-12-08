@@ -222,51 +222,24 @@ class ManifestTests(unittest.TestCase):
     def test_real_manifest_declares_nas_layers(self) -> None:
         manifest = load_manifest(HOSTS_NAS / "deploy.example.yaml", base=HOSTS_NAS.parents[2])
         self.assertEqual(manifest.ssh, "nas")
-        self.assertEqual([repo.name for repo in manifest.repos], ["core", "media", "extras", "instance"])
+        self.assertEqual([repo.name for repo in manifest.repos], ["core", "extras", "instance"])
         self.assertEqual(manifest.repo("core").path, "/srv/redemoinho")
         self.assertEqual(
             manifest.repo("core").remote,
             "https://github.com/org-exemplo/redemoinho.git",
         )
         self.assertIsNone(manifest.repo("core").ssh_key)
-        self.assertEqual(
-            manifest.repo("media").remote,
-            "/CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git",
-        )
         self.assertEqual(manifest.repo("instance").path, "/srv/redemoinho-instancia")
         self.assertEqual(manifest.repo("extras").path, "/srv/redemoinho-extras")
         self.assertEqual(manifest.repo("core").local, HOSTS_NAS.parents[2])
-
-        for kind in ("service", "timer"):
-            worker = next(
-                unit for unit in manifest.units if unit.name == f"subtitle-fix-worker.{kind}"
-            )
-            self.assertEqual(worker.repo.name, "extras")
-            self.assertEqual(
-                worker.source, f"media/services/media/systemd/subtitle-fix-worker.{kind}"
-            )
-
-        vpn-client = next(unit for unit in manifest.units if unit.name == "vpn-client-watch.service")
-        self.assertEqual(vpn-client.repo.name, "media")
-        self.assertEqual(
-            vpn-client.source, "services/media/systemd/vpn-client-watch.service"
-        )
-        self.assertEqual(vpn-client.dest, "/etc/systemd/system/vpn-client-watch.service")
 
         # O drop-in que espera o disco de mídia é gerado pelo role `nas` a partir de
         # `nas_media_mount`; não é entrada de manifesto (o valor real é da instância).
         self.assertNotIn("docker-requires-media", [drop.name for drop in manifest.dropins])
 
-        backup = next(link for link in manifest.symlinks if link.name == "backup-mount")
-        self.assertEqual(backup.repo.name, "media")
-        self.assertEqual(backup.dest, "/usr/local/sbin/backup-mount")
-
-        media = next(stack for stack in manifest.stacks if stack.name == "media")
-        self.assertEqual(media.repo.name, "media")
-        self.assertEqual(media.project, "infra-desktop")
-        # O `.env` do host (segredo) e o `site.env` gerado do `redemoinho.conf` entram pelo role; o
-        # manifesto nao precisa mais declarar `env_file`.
-        self.assertIsNone(media.env_file)
+        # O fragmento de mídia (units/stacks/symlinks) mora no extras; aqui só entram entradas do núcleo.
+        self.assertFalse(manifest.symlinks)
+        self.assertTrue(all(stack.repo.name == "core" for stack in manifest.stacks))
 
     def test_manifest_rejects_bad_values(self) -> None:
         base = textwrap.dedent(MANIFEST)

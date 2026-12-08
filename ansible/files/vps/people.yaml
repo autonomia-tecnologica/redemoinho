@@ -16,7 +16,7 @@
 
 # `node_tags`: nó do catálogo do desktop (`nodes` de services.yaml) -> tag que o nó tem na tailnet.
 # A policy usa a tag de cada nó para a porta crua de cada serviço (`raw_ports` em render.py): a
-# porta do Streaming do NAS é `tag:homenas:8096`, não `tag:homedesktop:8096`. Todo nó com rota
+# porta de um serviço do NAS é `tag:homenas:<porta>`, não `tag:homedesktop:<porta>`. Todo nó com rota
 # precisa de tag aqui, e a tag precisa estar em `tags`.
 node_tags:
   desktop: "tag:homedesktop"

@@ -524,7 +524,7 @@ Nada disso está implementado ainda.
 - `desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho theme` instala em `~/.local/bin/`.
 - `apps/make_icons.py`: ícones a partir de `redemoinho.svg`.
-- `services/make_services.py`: valida a grade dos 15 ícones de serviço e gera a grade/máscaras de prévia.
+- `services/make_services.py`: valida a grade dos 8 ícones de serviço e gera a grade/máscaras de prévia.
 - `ui/make_ui_icons.py`: valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
   portal; `--check` compara byte a byte.
 - `<pasta>/tests/`: cada pasta tem a própria suíte; `theme/tests/` cobre paridade tokens ↔ código, contraste e geração, e também cobra que as cópias adotadas no

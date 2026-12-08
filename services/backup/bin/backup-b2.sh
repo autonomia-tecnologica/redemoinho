@@ -11,10 +11,9 @@
 #     um arquivo apagado ou sobrescrito no HD fica recuperável por 90 dias, e um NAS invadido não destrói
 #     o backup dentro desse prazo.
 #
-# Exclusões: .Trash-1000/**, lost+found/**, Media/takeout-*.tgz, Produtividade/.git/**, mais o que o Photos
-#   regenera ou o banco vivo: Media/Photos/postgres/** (banco vivo: nunca cópia crua), library/thumbs/**,
-#   library/encoded-video/** e library/upload/** (passagem: o Photos move cada foto do celular para
-#   Media/Fotos/Celular, que sobe com Fotos). Sobe library/backups (dumps do próprio Photos).
+# Exclusões: .Trash-1000/**, lost+found/**, Media/takeout-*.tgz e Produtividade/.git/**. Exclusão
+#   específica de mídia (banco e regeneráveis de um serviço de fotos) mora em
+#   extras/media/docs/backup.md e entra pelo deploy do extras.
 #
 # Uso:  backup-b2.sh [--dry-run]
 set -euo pipefail
@@ -38,9 +37,15 @@ mountpoint -q "$HD" && [[ -d "$HD/Media" ]] || { echo "ERRO: HD de backup não m
 
 RC=(docker compose -f "$DIR/compose.yaml" run -T --rm --no-deps rclone)
 EXCL=(--exclude ".Trash-1000/**" --exclude "lost+found/**" --exclude "Media/takeout-*.tgz"
-      --exclude "Produtividade/.git/**"
-      --exclude "Media/Photos/postgres/**" --exclude "Media/Photos/library/thumbs/**"
-      --exclude "Media/Photos/library/encoded-video/**" --exclude "Media/Photos/library/upload/**")
+      --exclude "Produtividade/.git/**")
+# Exclusões de serviço (ex.: mídia) vêm de um arquivo fora do núcleo, instalado pelo deploy do extras.
+EXTRA_EXCLUDES="${EXTRA_EXCLUDES:-/etc/nas-backup/extra-excludes}"
+if [[ -f "$EXTRA_EXCLUDES" ]]; then
+  while IFS= read -r line; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    EXCL+=(--exclude "$line")
+  done < "$EXTRA_EXCLUDES"
+fi
 
 echo "==> HD inteiro -> $REMOTE (sync; o apagado fica escondido 90 dias)"
 # Memória: o container tem 2 GB (com 1 GB oscilou entre 600 e 800 MB). Com crypt, o B2 bufferiza cada arquivo até o cutoff e cada parte de

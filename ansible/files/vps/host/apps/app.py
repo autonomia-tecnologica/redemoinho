@@ -46,8 +46,11 @@ STATIC_FILES = {
     "/icon-maskable-512.png": ("icon-maskable-512.png", "image/png", "public, max-age=86400"),
     "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png", "public, max-age=86400"),
 }
-# Ícones dos serviços (brand/services/own/ e upstream/) e da interface (brand/ui/*.svg), copiados para
-# static/icons/: mapa fixo, sem caminho vindo da requisição, então `..` não alcança nada.
+# Ícones dos serviços do núcleo (brand/services/own/ e upstream/) e da interface (brand/ui/*.svg),
+# copiados para static/icons/: mapa fixo, sem caminho vindo da requisição, então `..` não alcança nada.
+# Ícones de serviços de mídia moram no repo extras (extras/media/icons/); o deploy da VPS copia
+# esse diretório para static/icons/ junto dos ícones do núcleo. Sem SVG, o front cai na letra/hue,
+# sem pedir um 404.
 ICONS_DIR = STATIC_DIR / "icons"
 STATIC_FILES.update({
     f"/icons/{path.relative_to(ICONS_DIR).as_posix()}": (
@@ -107,7 +110,7 @@ def api_item(app: dict) -> dict:
 
 
 def _icon(app: dict) -> str | None:
-    """Primeiro rótulo do host do link (`streaming.dominio` -> `streaming`).
+    """Primeiro rótulo do host do link (`app.dominio` -> `app`).
 
     O host nem sempre é o slug do serviço (ex.: `vault` no catálogo é `vaultwarden`): se não houver
     SVG com o rótulo do host, usa o `name` do catálogo, que é o nome do arquivo em static/icons/.

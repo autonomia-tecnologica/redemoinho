@@ -11,7 +11,7 @@
 #   confirm-firewall        cancela o reversor e grava o nftables no boot (só depois de um
 #                           ssh novo de fora ter funcionado; o deploy.sh faz isso)
 #   gen                     gera os segredos que não vêm do repo (só os que faltam), inclusive
-#                           os clientes OIDC do Headscale e do Photos, os digests deles e a senha
+#                           os clientes OIDC do núcleo, os digests deles e a senha
 #                           do Redis da sessão (com o snippet `requirepass`)
 #   up                      sobe o Redis da sessão, Authelia, Caddy, Headscale, apps e o agente do Beszel,
 #                           nessa ordem; depois reinicia
@@ -162,7 +162,7 @@ EOF
   # os segredos ficam em SECRETS, 0700.
   install -d -m0711 "$VPN_ROOT"
   install -d -m0755 "$VPN_ROOT"/{caddy,caddy-data,authelia,headscale,apps,redis,run/headscale}
-  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/photos" "$SECRETS/beszel" "$SECRETS/redis"
+  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/beszel" "$SECRETS/redis"
   install -d -m0755 /var/log/infra/caddy
 
   # fail2ban: jails e filtros do repo (lêem o access.log do Caddy).
@@ -272,9 +272,11 @@ gen() {
   # Cliente OIDC do Headscale: segredo em claro na VPS, digest para o Authelia.
   oidc_secret_pair "$SECRETS/headscale/headscale_oidc_client_secret" \
     "$SECRETS/authelia/headscale_oidc_client_secret_digest"
-  # Cliente OIDC do Photos: o segredo em claro sai só por pipe (redemoinho-media/services/photos/render-config.sh).
-  oidc_secret_pair "$SECRETS/photos/oidc_client_secret" \
-    "$SECRETS/authelia/photos_oidc_client_secret_digest"
+  # Clientes OIDC de mídia (fragmento de extras): o deploy copia o gerador como gen-extras.sh.
+  if [[ -f "$INFRA/host/authelia/gen-extras.sh" ]]; then
+    # shellcheck source=/dev/null
+    . "$INFRA/host/authelia/gen-extras.sh"
+  fi
   chmod 0400 "$SECRETS"/*/* 2>/dev/null || true
   # O snippet do Redis volta a 0444: ele é montado direto no container e o redis-server roda como
   # usuário `redis` (não-root). A pasta $SECRETS/redis continua 0700 root: só o arquivo precisa ser
@@ -283,8 +285,33 @@ gen() {
   echo "gen ok (valores não exibidos)"
 }
 
+# O firewall (nftables) pode rodar depois do Docker e deixar o daemon sem as cadeias
+# iptables dele (DOCKER-FORWARD). Sem elas, o compose falha ao criar a rede com
+# "No chain/target/match by that name". Um restart do Docker recria; só faz quando falta.
+ensure_docker_chains() {
+  local ipt
+  if command -v iptables-nft >/dev/null 2>&1; then
+    ipt=iptables-nft
+  elif command -v iptables >/dev/null 2>&1; then
+    ipt=iptables
+  else
+    return 0
+  fi
+  "$ipt" -S DOCKER-FORWARD >/dev/null 2>&1 && return 0
+  echo "docker: cadeia DOCKER-FORWARD ausente; reiniciando o docker"
+  systemctl restart docker
+  local i
+  for i in $(seq 1 30); do
+    docker info >/dev/null 2>&1 && break
+    sleep 1
+  done
+  "$ipt" -S DOCKER-FORWARD >/dev/null 2>&1 \
+    || die "docker não recriou DOCKER-FORWARD após restart"
+}
+
 up() {
   need_root
+  ensure_docker_chains
   cd "$INFRA/host"
   # Redis da sessão antes do Authelia. O force-recreate aplica o redis.conf e a senha
   # sem depender de o Compose detectar mudança no bind mount; o AOF guarda as sessões, então o
