@@ -42,64 +42,59 @@ jobs:
           - name: root
             dir: .
           - name: apps/shared
-            dir: apps/shared
+            dir: tests/apps/shared
           - name: apps/panel/backend
-            dir: apps/panel/backend
+            dir: tests/apps/panel/backend
           - name: brand/apps
-            dir: brand/apps
+            dir: tests/brand/apps
           - name: brand/desktop
-            dir: brand/desktop
+            dir: tests/brand/desktop
           - name: brand/identity
-            dir: brand/identity
+            dir: tests/brand/identity
           - name: brand/lib
-            dir: brand/lib
+            dir: tests/brand/lib
           - name: brand/services
-            dir: brand/services
+            dir: tests/brand/services
           - name: brand/theme
-            dir: brand/theme
+            dir: tests/brand/theme
           - name: brand/ui
-            dir: brand/ui
+            dir: tests/brand/ui
           - name: dotfiles
-            dir: dotfiles/home/.local/bin
+            dir: tests/dotfiles/home/.local/bin
           - name: dotfiles/bin
-            dir: dotfiles/bin
-          - name: services/backup
+            dir: tests/dotfiles/bin
+          - name: services/nas/backup
             dir: tests/services/nas/backup
-          - name: services/netmap
+          - name: services/nas/netmap
             dir: tests/services/nas/netmap
-          - name: services/nut
+          - name: services/nas/nut
             dir: tests/services/nas/nut
-          - name: services/uptime-kuma
+          - name: services/nas/uptime-kuma
             dir: tests/services/nas/uptime-kuma
           - name: ansible
             dir: tests/ansible
-          - name: ansible/scripts/vps
-            dir: ansible/scripts/vps
-          - name: ansible/scripts/desktop
-            dir: ansible/scripts/desktop
-          - name: ansible/scripts/nas
-            dir: ansible/scripts/nas
           - name: tools/desktop/redemoinho-cli
-            dir: tools/desktop/redemoinho-cli
+            dir: tests/tools/desktop/redemoinho-cli
+          - name: tools/desktop/redemoinho-cli/deploy
+            dir: tests/tools/desktop/redemoinho-cli/deploy
           - name: tools/desktop/redemoinho-cli/vm
-            dir: tools/desktop/redemoinho-cli/vm
+            dir: tests/tools/desktop/redemoinho-cli/vm
           - name: tools/desktop/redemoinho-cli/emulation
-            dir: tools/desktop/redemoinho-cli/emulation
+            dir: tests/tools/desktop/redemoinho-cli/emulation
           - name: tools/desktop/redemoinho-cli/3d
-            dir: tools/desktop/redemoinho-cli/3d
+            dir: tests/tools/desktop/redemoinho-cli/3d
           - name: tools/desktop/redemoinho-cli/web-helper
-            dir: tools/desktop/redemoinho-cli/web-helper
+            dir: tests/tools/desktop/redemoinho-cli/web-helper
           - name: tools/desktop/redemoinho-cli/waydroid-helper
-            dir: tools/desktop/redemoinho-cli/waydroid-helper
-          - name: tools/atchi/atchi
-            dir: tools/atchi/atchi
-            pythonpath: ..
+            dir: tests/tools/desktop/redemoinho-cli/waydroid-helper
+          - name: tools/desktop/atchi
+            dir: tests/tools/desktop/atchi
           - name: tools/desktop/redemoinho-cli/pii-scan
-            dir: tools/desktop/redemoinho-cli/pii-scan
-          - name: tools/bitwarden-helper
-            dir: tools/bitwarden-helper
-          - name: tools/threat-model
-            dir: tools/threat-model
+            dir: tests/tools/desktop/redemoinho-cli/pii-scan
+          - name: tools/desktop/bitwarden-helper
+            dir: tests/tools/desktop/bitwarden-helper
+          - name: tools/desktop/threat-model
+            dir: tests/tools/desktop/threat-model
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make
@@ -114,10 +109,10 @@ jobs:
           chown -R runner:runner "$GITHUB_WORKSPACE"
       - name: Brand generate
         if: startsWith(matrix.suite.name, 'brand/')
-        run: su runner -s /bin/bash -c "make -C brand generate"
+        run: su runner -s /bin/bash -c "make -C apps/brand-generator generate"
       - name: Brand check
         if: matrix.suite.name == 'brand/lib'
-        run: su runner -s /bin/bash -c "make -C brand check"
+        run: su runner -s /bin/bash -c "make brand-check"
       - name: Unit tests
         run: su runner -s /bin/bash -c "make test-${{ matrix.suite.name }}"
 

@@ -26,6 +26,8 @@ Esse MANIFESTO é uma apresentação da visão do idealizador para pessoas. O `A
 
 9) A IA tende a me agradar, e isso é um viés que eu não quero. Prefiro que ela concorde menos e respeite os registros canônicos de decisão em JSONL. Quando um pedido meu conflitar com eles, ou quando o trabalho dela estiver aquém do que pedem, quero ouvir isso, com o motivo, e não uma validação. Avaliar o próprio trabalho como bom não é evidência: vale o que um teste, um freio ou uma fonte confirmam.
 
+10) Por último e não menos importante: definições de onde vive o que é extremamente relevante. A tendência de IA criar arquivos nos locais que ela bem entende faz a gestão do repositório impossível. É preciso ter regras bem claras sobre onde vive o que para que a IA não crie arquivos Python onde ela bem entende. É esperado que a maior parte dos arquivos desse repositório sejam definições textuais e arquivos de configuração. Estado. O `redemoinho-cli` é a ferramenta principal e qualquer outro código precisa ter motivo claro da existência.
+
 ## Autonomia Tecnológica
 
 O Autonomia Tecnológica é a teoria: a ideia de que uma pessoa pode ter a própria tecnologia sob controle, sabendo onde estão os dados dela, quem tem a chave, o que roda nas máquinas e por quê, sem precisar virar especialista em tudo e sem entregar esse controle em troca de conveniência. Autonomia não é fazer tudo sozinho: é entender o risco, escolher o que delegar (inclusive para uma IA) e conseguir retroceder. A segurança vem antes, porque autonomia sem segurança é só exposição.

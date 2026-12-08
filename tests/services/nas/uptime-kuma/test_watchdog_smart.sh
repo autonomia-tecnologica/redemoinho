@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Teste do SMART no vigia do Uptime Kuma: services/uptime-kuma/bin/watchdog.sh.
+# Teste do SMART no vigia do Uptime Kuma: services/nas/uptime-kuma/bin/watchdog.sh.
 #
 # Roda sem root, sem NAS e sem rede: lsblk, sudo, smartctl, docker e push são stubs numa pasta
 # temporária. Cobre PASSED -> up, FAILED -> down, falha de sudo -> down com motivo, mais de um disco
@@ -11,7 +11,7 @@ set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../../../.." && pwd)"
-vigia="$repo/services/uptime-kuma/bin/watchdog.sh"
+vigia="$repo/services/nas/uptime-kuma/bin/watchdog.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/vigia-smart.XXXXXX")" || exit 1
 trap 'rm -rf "$tmp"' EXIT
 

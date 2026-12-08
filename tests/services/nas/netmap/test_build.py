@@ -12,7 +12,7 @@ import build
 from conftest import write_inputs
 
 REPO = Path(__file__).resolve().parents[4]
-VERSIONED = REPO / "services" / "netmap" / "app" / "index.html"
+VERSIONED = REPO / "services" / "nas" / "netmap" / "app" / "index.html"
 
 
 def args(out: Path, tmp_path: Path) -> list[str]:
@@ -110,5 +110,5 @@ def test_extra_catalog_rejects_duplicate_port(tmp_path, capsys):
 )
 def test_versioned_page_is_up_to_date():
     """O app/index.html do repo tem de refletir os YAMLs atuais (aceite do item 138)."""
-    assert VERSIONED.is_file(), "rode python3 services/netmap/build.py"
+    assert VERSIONED.is_file(), "rode python3 services/nas/netmap/build.py"
     assert build.main(["--check", "--data", os.environ["NETMAP_DATA"], "--out", str(VERSIONED.parent)]) == 0

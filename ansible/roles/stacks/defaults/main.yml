@@ -39,6 +39,7 @@ stacks_catalog:
     services: [beszel-agent]
     requires: [beszel/agent.env]
 # Script (no controlador) que renderiza policy, extra-records etc. Vazio = nao renderiza.
+# O padrao da instancia aponta para tools/desktop/redemoinho-cli/deploy/vps/render_vps.py.
 stacks_render_script: ""
 stacks_render_args: []
 stacks_render_environment: {}

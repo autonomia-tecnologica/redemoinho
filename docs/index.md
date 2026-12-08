@@ -24,7 +24,7 @@ sem abrir arquivo por arquivo.
 | camada | documentação | índice |
 |---|---|---|
 | `apps/` | [`apps/apps.md`](apps/apps.md) | [`docs/apps/apps.md`](apps/apps.md) |
-| `brand/` | [`brand/brand.md`](brand/brand.md) | [`docs/brand/brand.md`](brand/brand.md) |
+| `brand/` | [`brand/brand.md`](brand/brand.md) | [`docs/brand/brand.md`](brand/brand.md) (dado; código em `apps/brand-generator/`) |
 | `services/` | [`services/services.md`](services/services.md) | [`docs/services/services.md`](services/services.md) |
 | `tools/` | [`tools/tools.md`](tools/tools.md) | [`docs/tools/tools.md`](tools/tools.md) |
 | `ansible/` | [`ansible/ansible.md`](ansible/ansible.md) | [`docs/ansible/ansible.md`](ansible/ansible.md) |

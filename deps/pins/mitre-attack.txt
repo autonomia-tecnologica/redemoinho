@@ -1,8 +1,8 @@
 # Dados do MITRE ATT&CK em STIX 2.1: pin buscado (não é pacote do pacman nem do pip), fonte do
-# catálogo do modelo de ameaça (`tools/threat-model`). Não entra em `make deps`: baixe com
+# catálogo do modelo de ameaça (`tools/desktop/threat-model`). Não entra em `make deps`: baixe com
 # `make threat-model-fetch`, que grava em `frameworks/mitre-attack/<versão>/` (não versionado),
 # confere o sha256 e recusa divergência. Licença: termos de uso do ATT&CK (uso livre com o aviso de
-# copyright e a licença reproduzidos), em `tools/threat-model/attack-terms.txt`.
+# copyright e a licença reproduzidos), em `tools/desktop/threat-model/attack-terms.txt`.
 # Formato da linha: <arquivo> <versão> <url> sha256:<hash>; a versão é a tag fixa da release.
 # aprovado: fonte padrão do catálogo pela decisão do arquiteto no ARCH.md (release v20.1 de mitre-attack/attack-stix-data, hash conferido); atualizar a versão é decisão dele.
 # Matriz Enterprise: táticas, técnicas, subtécnicas, mitigações e estratégias de detecção.

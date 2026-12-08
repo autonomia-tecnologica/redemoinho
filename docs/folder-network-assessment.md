@@ -109,7 +109,7 @@ dependências entre categorias diferentes desfeitas; `redemoinho backlog check` 
   `~/Torrents`.
 - As três units que falam com o NAS por ssh param depois de 5 falhas em 10 minutos: chave recusada
   não vira mais um loop que enche o NAS.
-- Testes novos (`ansible/scripts/desktop/tests/test_deploy_plan.py`): reprovam home fixa no estado do
+- Testes novos (`tests/tools/desktop/redemoinho-cli/deploy/desktop/test_deploy_plan.py`): reprovam home fixa no estado do
   desktop, reprovam unit de ssh sem teto de reinício e conferem o `~` local e a recusa por ssh.
 - `docs/ansible/files/desktop.md` explica o teto e o `~`.
 - Validação: `ansible/scripts/desktop` 213 ok; `root` 70 ok; `ansible` 51 ok; `ansible/files/nas` 1 falha de

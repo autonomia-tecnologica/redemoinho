@@ -2,10 +2,15 @@
 
 **Uma rede inteira em uma pasta.**
 
-O redemoinho é a definição de estado de uma rede de pequeno porte: máquinas, serviços, aplicativos,
-identidade visual e regras de segurança, tudo declarado neste repositório. A máquina é só o
-recipiente: o Ansible aplica, a CLI `redemoinho` gerencia, e o que a pessoa mudar à mão pode se perder
-na próxima aplicação.
+O redemoinho é a definição de estado de uma rede doméstica de pequeno porte: máquinas, serviços,
+aplicativos, identidade visual e regras de segurança, tudo declarado neste repositório. A máquina é só
+o recipiente: o Ansible aplica, a CLI `redemoinho` gerencia, e o que a pessoa mudar à mão pode se
+perder na próxima aplicação.
+
+É para quem administra as próprias máquinas e quer a rede em um lugar só, versionada e revisável. Não
+é um aplicativo pronto: aplicar a definição muda máquinas e usa `sudo`, então quem não administra
+sistemas deve pedir a quem administra para explicar o que muda, em quais máquinas e como voltar. O
+[`docs/glossary.md`](docs/glossary.md) traduz os termos.
 
 A definição é pública, inclusive o código que usa `sudo`; a proteção está na chave. O dado individual
 mora em `instance/`, fora do git público. O projeto pratica a teoria do Autonomia Tecnológica,
@@ -36,7 +41,7 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 | `ansible/` | [`docs/ansible/ansible.md`](docs/ansible/ansible.md) | playbooks e roles; `files/` guarda a config das máquinas |
 | `tools/` | [`docs/tools/tools.md`](docs/tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta |
 | `dotfiles/` | [`docs/dotfiles/dotfiles.md`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
-| `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | a marca: símbolo, ícones, tema e geradores |
+| `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | dado da marca: tokens, símbolo, ícones e markdown; o código gerador mora em `apps/brand-generator/` |
 | `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por ecossistema: Arch, Python e pins |
 
 ## Documentos de base
@@ -65,9 +70,12 @@ Na raiz do repo, instale uma vez as dependências de sistema de [`deps/arch/core
 
 ```sh
 make deps
+make deps-ansible
 ```
 
-O alvo instala com `pacman` só se já for root; fora disso, imprime o comando e não eleva privilégio.
+O `make deps` instala com `pacman` só se já for root; fora disso, imprime o comando e não eleva
+privilégio. O `make deps-ansible` instala as coleções do Galaxy declaradas em
+[`ansible/requirements.yml`](ansible/requirements.yml); sem elas o deploy para no role `secrets`.
 Depois, a mesma sequência que a CI roda:
 
 ```sh

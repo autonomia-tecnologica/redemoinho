@@ -9,7 +9,7 @@ guest. **Nada aqui roda no host** (o `make-repo-tar.sh` roda no host, mas só l�
 repo e grava o tarball).
 
 O tema é o mesmo do host: `brand/tokens.json` (Luna), aplicado por
-`brand/desktop/install.sh` e `redemoinho-theme --no-reload`. Nenhum segredo é
+`apps/brand-generator/desktop/install.sh` e `redemoinho-theme --no-reload`. Nenhum segredo é
 copiado: o cofre `dotfiles/secrets.enc.yaml` (e o `sops`) fica no host. O repo entra
 no guest pela **pasta shared** da VM (QEMU 9p, tag `hostshare`), como um
 `repo.tar.gz` curado; não há clone pela rede nem ISO de seed.
@@ -42,7 +42,7 @@ e a lib (root), porque `--shared` e `--mount` são argumentos novos:
 
     cd ~/Repos/redemoinho/tools/desktop/redemoinho-cli/vm
     sudo install -d /usr/local/lib/redemoinho-vm
-    sudo install -m 644 redemoinho_vm_lib.py /usr/local/lib/redemoinho-vm/redemoinho_vm_lib.py
+    sudo install -m 644 redemoinho_vm*.py /usr/local/lib/redemoinho-vm/
     sudo install -m 755 redemoinho-vm-net /usr/local/bin/redemoinho-vm-net
 
 ## Decisão: o teste visual é headless
@@ -225,8 +225,8 @@ alcançar o NAS pela VPN.
 - Faz os ajustes de guest: output virtual `Virtual-1`, caminho absoluto do
   `waybar-top` e remove `pulseaudio` e `custom/temp` da Waybar (a VM não tem placa
   de áudio nem sensores).
-- Gera e aplica o tema Luna: `bash brand/desktop/install.sh`,
-  `redemoinho-theme --no-reload` e `python3 brand/make_wallpaper.py` (o
+- Gera e aplica o tema Luna: `bash apps/brand-generator/desktop/install.sh`,
+  `redemoinho-theme --no-reload` e `python3 apps/brand-generator/desktop/make_wallpaper.py` (o
   `make_theme.py` gera o papel de parede retrato do `tokens.json`; o
   `make_wallpaper.py` gera o 3840×2160 de desktop). O PNG é copiado para
   `~/.local/share/wallpapers/` para o `sway-wallpaper` funcionar mesmo com o
@@ -455,12 +455,12 @@ bash -n tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh
 bash -n tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest
 bash -n tools/desktop/redemoinho-cli/vm/guest/make-repo-tar.sh
 bash -n tools/desktop/redemoinho-cli/vm/guest/install-arch.sh
-python3 -m unittest discover -s tools/desktop/redemoinho-cli/vm/tests
+python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/vm
 shellcheck -x tools/desktop/redemoinho-cli/vm/guest/*.sh \
   tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest   # se estiver instalado
 ```
 
-O teste `tests/test_provision_sway.py` confere sintaxe, `set -euo pipefail`, a
+O teste `tests/tools/desktop/redemoinho-cli/vm/test_provision_sway.py` confere sintaxe, `set -euo pipefail`, a
 lista de pacotes (sem `systemctl enable` dos units estáticos), a recusa de
 `/etc/os-release` não-Arch e a aceitação de Arch base e de derivado (arquivo
 simulado por `REDEMOINHO_OS_RELEASE`), além de que o script não carrega caminho
@@ -468,15 +468,15 @@ de segredo. Também cobre o launcher: com um XWayland simulado o
 `spice-vdagent` sobe com `DISPLAY=:0`, sem o binário a sessão segue e entra no
 `sway`, e o launcher não força nem desliga o XWayland. Cobre ainda o
 `--autostart`: sem a flag o `~/.bash_profile` não é criado, com a flag o bloco do
-`tty1` aparece e rodar duas vezes não duplica. `tests/test_guest_install.py`
+`tty1` aparece e rodar duas vezes não duplica. `tests/tools/desktop/redemoinho-cli/vm/test_guest_install.py`
 cobre o `install-arch.sh` (particionamento, pacstrap, grub, identidade, fstab 9p,
 sem `eval`/segredo, e sem `systemctl enable` dos units estáticos) e o
 `make-repo-tar.sh` (tarball curado, recusa de segredo dentro das pastas e de
 arquivo acima de 20 MiB).
 
-Os testes do host (sem root) incluem `tests/test_redemoinho_vm_cli.py` (ajuda,
+Os testes do host (sem root) incluem `tests/tools/desktop/redemoinho-cli/vm/test_redemoinho_vm_cli.py` (ajuda,
 `--headless`, `screenshot`, `type --stdin`, pasta shared criada no `install`/`start`)
-e `tests/test_polkit_rule.py` (a regra cobre só `/usr/local/bin/redemoinho-vm-net` para
+e `tests/tools/desktop/redemoinho-cli/vm/test_polkit_rule.py` (a regra cobre só `/usr/local/bin/redemoinho-vm-net` para
 o grupo `wheel`).
 
 ## Limitações conhecidas do provisionamento

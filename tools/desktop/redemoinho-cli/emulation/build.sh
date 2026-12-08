@@ -126,7 +126,8 @@ need python3 "instale Python 3"
 [ -f "$repo_root/dotfiles/bin/link-configs.sh" ] \
   || die "link-configs.sh ausente em $repo_root/dotfiles/bin"
 [ -f "$repo_root/brand/tokens.json" ] || die "identidade ausente: $repo_root/brand/tokens.json"
-[ -f "$repo_root/brand/theme/make_theme.py" ] || die "gerador do tema ausente em $repo_root/brand"
+[ -f "$repo_root/apps/brand-generator/theme/make_theme.py" ] \
+  || die "gerador do tema ausente em $repo_root/apps/brand-generator"
 [ -f "$guest_dir/user-data.yaml" ] || die "modelo do cloud-init ausente: $guest_dir/user-data.yaml"
 
 out_abs=$(python3 -I "$lib" abspath --path "$out_base")
@@ -153,8 +154,8 @@ plano da VM Redemoinho (nada será escrito):
   checksum:   $checksum_source
   disco:      $disk_size (overlay qcow2; a imagem base não é alterada)
   pacotes:    $package_count de dotfiles/pkg/arch-base.txt
-  payload:    brand/, dotfiles/home/, dotfiles/bin/link-configs.sh,
-              dotfiles/pkg/arch-base.txt e guest/ do emulation
+  payload:    brand/, apps/brand-generator/, dotfiles/home/,
+              dotfiles/bin/link-configs.sh, dotfiles/pkg/arch-base.txt e guest/ do emulation
   passos:     curl -> sha256 -> qemu-img create -> cloud-init -> tar -> xorriso
   qemu-img:   create -f qcow2 -F qcow2 -b base.qcow2 disk.qcow2 $disk_size
   run:        cd "$artifact" && ./run.sh
@@ -209,11 +210,13 @@ python3 -I "$lib" render-user-data \
   --out "$work/seed/user-data" >/dev/null
 cp -- "$guest_dir/meta-data" "$work/seed/meta-data"
 
-say "montando o payload (brand/, dotfiles/ e glue da VM)"
+say "montando o payload (brand/, apps/brand-generator/, dotfiles/ e glue da VM)"
 stage="$work/payload"
 mkdir -p -- "$stage/Repos/redemoinho/dotfiles/bin" \
-  "$stage/Repos/redemoinho/dotfiles/pkg" "$stage/.desktop-vm"
+  "$stage/Repos/redemoinho/dotfiles/pkg" \
+  "$stage/Repos/redemoinho/apps" "$stage/.desktop-vm"
 cp -R -- "$repo_root/brand" "$stage/Repos/redemoinho/brand"
+cp -R -- "$repo_root/apps/brand-generator" "$stage/Repos/redemoinho/apps/brand-generator"
 cp -R -- "$repo_root/dotfiles/home" "$stage/Repos/redemoinho/dotfiles/home"
 cp -- "$repo_root/dotfiles/bin/link-configs.sh" "$stage/Repos/redemoinho/dotfiles/bin/"
 cp -- "$repo_root/dotfiles/pkg/arch-base.txt" "$stage/Repos/redemoinho/dotfiles/pkg/"
@@ -222,9 +225,8 @@ cp -- "$guest_dir/provision.sh" "$guest_dir/provision-user.sh" "$guest_dir/autol
 
 # O payload é o desktop, não o estado da máquina: fora cofre, snapshot de
 # pacotes, cache do Python e a suíte dos helpers.
-rm -rf -- "$stage/Repos/redemoinho/brand/dist" \
-  "$stage/Repos/redemoinho/dotfiles/home/.local/bin/tests"
-find "$stage/Repos/redemoinho/brand" -type d -name tests -prune -exec rm -rf {} +
+rm -rf -- "$stage/Repos/redemoinho/brand/dist"
+find "$stage/Repos/redemoinho/apps/brand-generator" -type d -name tests -prune -exec rm -rf {} +
 find "$stage" -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 tar -czf "$work/seed/payload.tar.gz" -C "$stage" .

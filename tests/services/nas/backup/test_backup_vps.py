@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[4]                  # raiz do checkout
-BACKUP_ROOT = REPO / "services" / "backup"                  # código do stack (services/<local>/<stack>)
+BACKUP_ROOT = REPO / "services" / "nas" / "backup"                  # código do stack (services/<local>/<stack>)
 BACKUP = BACKUP_ROOT / "bin" / "backup-vps.sh"
 REMOTE = BACKUP_ROOT / "bin" / "backup-vps-remote.py"
 RECIPIENT_FILE = BACKUP_ROOT / "vps-age-recipient.txt"

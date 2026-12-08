@@ -102,11 +102,22 @@
       register: vps_sync_stamp_slurp
       when: vps_sync_stamp_stat.stat.exists
 
+    - name: Arquivos-sentinela no destino
+      ansible.builtin.stat:
+        path: "{{ vps_sync_dest }}/{{ item }}"
+      loop: "{{ vps_sync_sentinels }}"
+      loop_control:
+        label: "{{ item }}"
+      register: vps_sync_sentinels_stat
+
     - name: Sincronizado?
       ansible.builtin.set_fact:
         vps_sync_uptodate: >-
-          {{ (vps_sync_stamp_slurp.content | default('') | b64decode | trim)
-             == vps_sync_archive_stat.stat.checksum }}
+          {{ ((vps_sync_stamp_slurp.content | default('') | b64decode | trim)
+              == vps_sync_archive_stat.stat.checksum)
+             and ((vps_sync_sentinels | length == 0)
+                  or (vps_sync_sentinels_stat.results
+                      | map(attribute='stat.exists') | list | min)) }}
 
     - name: Nada mudou; o selo pula a transferencia
       ansible.builtin.debug:
@@ -124,6 +135,15 @@
       when:
         - not (vps_sync_uptodate | bool)
         - not ansible_check_mode or vps_sync_dest_stat.stat.exists
+
+    - name: Serviços da VPS (compose da borda e configs)
+      ansible.builtin.copy:
+        src: "{{ vps_sync_services_src }}/"
+        dest: "{{ vps_sync_services_dest }}/"
+        owner: "{{ vps_sync_owner }}"
+        group: "{{ vps_sync_group }}"
+        mode: preserve
+      when: vps_sync_services_src | length > 0
 
     - name: Check mode com destino novo (seria criado e receberia o sync)
       ansible.builtin.debug:

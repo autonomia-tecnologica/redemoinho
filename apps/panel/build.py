@@ -8,7 +8,7 @@ público, com placeholders, é `config.example.json` ao lado deste arquivo; sem 
 diz o que copiar. Os argumentos sobrepõem. Saída relativa (como `dist/painel.apk`) conta a partir da raiz do
 repo, nunca do diretório de onde o build roda.
 
-O tema escuro vem do artefato gerado por `brand/theme/make_theme.py` (Luna.java + values/colors.xml). O
+O tema escuro vem do artefato gerado por `apps/brand-generator/theme/make_theme.py` (Luna.java + values/colors.xml). O
 ícone é a espiral da marca. A CA pública do painel entra como `res/raw/ca.pem` quando `ca_file`
 aponta para um arquivo existente (o build da PKI é de `apps/panel/backend/`); sem ela, o app usa a
 confiança do sistema e o mTLS só passa a valer com a CA embarcada.
@@ -154,7 +154,7 @@ def run_probes() -> int:
         classes.mkdir()
         for probe, sources in PROBES.items():
             java_sources = [ANDROID / "src" / PKG_DIR / source for source in sources]
-            java_sources.append(HERE / "tests" / "java" / f"{probe}.java")
+            java_sources.append(ROOT / "tests" / "apps" / "panel" / "java" / f"{probe}.java")
             run("javac", "--release", "17", "-encoding", "UTF-8", "-Xlint:-options",
                 "-d", classes, *java_sources)
             print(run("java", "-cp", classes, f"{PACKAGE}.{probe}"), end="")

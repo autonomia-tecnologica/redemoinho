@@ -61,7 +61,7 @@ done
 repo="$(readlink -f -- "$repo")"
 
 # Caminhos curados: o que o provision-sway.sh precisa para rodar no guest.
-paths=(brand dotfiles/home/.config dotfiles/home/.local/bin dotfiles/pkg Makefile
+paths=(brand apps/brand-generator dotfiles/home/.config dotfiles/home/.local/bin dotfiles/pkg Makefile
        tools/desktop/redemoinho-cli/vm/guest)
 # Helpers que moram na instância (redemoinho-theme, redemoinho-vm-icon): o guest os usa no
 # provisionamento, e a instância é privada mas não é segredo. Sem ela, o tarball segue.
@@ -74,7 +74,8 @@ fi
 for rel in "${paths[@]}"; do
   [[ -e "$repo/$rel" ]] || die "falta $rel no repo: $repo"
 done
-for rel in brand/tokens.json dotfiles/home/.config/sway \
+for rel in brand/tokens.json apps/brand-generator/theme/make_theme.py \
+           dotfiles/home/.config/sway \
            tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh tools/desktop/redemoinho-cli/vm/guest/install-arch.sh; do
   [[ -e "$repo/$rel" ]] || die "repo sem $rel; não é o Redemoinho?"
 done

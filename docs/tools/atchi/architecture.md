@@ -18,7 +18,7 @@ dívida.
 | Arranque | `atchi/core/boot.py`, `install*.py`, `licenses.py`, `atchi/vendor/` | criar a Pasta de Trabalho, instalar o artefato, licenças | apagar ou migrar dado de instância |
 | Superfícies | `atchi/ui/cli/`, `atchi/ui/ask*.py`, `words.py`, `atchi/__main__.py` | falar com o núcleo; imprimir o que ele respondeu | resolver caminho; escrever tabela por fora do núcleo |
 | Release | `release/`, `atchi.spec` | build, SBOM, piso de glibc; um artefato só: `atchi` | ser importado por `atchi/`; virar dependência de runtime |
-| Freios | `atchi/tests/` | provas executáveis | ser importado por código de produção |
+| Freios | `tests/tools/desktop/atchi/` | provas executáveis | ser importado por código de produção |
 
 ## Direção de dependência
 
@@ -109,6 +109,6 @@ e pastas de dados: um `.jsonl` antigo sem esquema é ignorado e mantido.
 
 - Mudou camada, dono ou dívida, este arquivo muda no mesmo commit; fechar uma
   dívida tira a linha daqui e da allowlist do freio no mesmo commit.
-- O freio é `atchi/tests/test_architecture.py`, por AST: reprova `ARCH.md` sem
+- O freio é `tests/tools/desktop/atchi/test_architecture.py`, por AST: reprova `ARCH.md` sem
   uma seção mínima, import proibido entre camadas, `urllib` fora de `jev.py` e
   escrita crua fora da allowlist.

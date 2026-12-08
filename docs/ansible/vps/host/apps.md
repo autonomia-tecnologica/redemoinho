@@ -7,7 +7,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo pai
 
 - Quem chega é identificado pelo IP da tailnet: o Caddy da VPS repassa
   `X-VPN-Client-IP`; `bin/node-map.sh` transforma o IP no usuário, e o `apps.json` (gerado por
-  `../scripts/render.py` a partir de `ansible/files/desktop/services.yaml` mais
+  `../../../../../tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` a partir de `ansible/files/desktop/services.yaml` mais
   `extras/media/services.yaml`) traz os grupos de cada app.
 - `/api/apps` é a única fonte de dado: devolve a lista já filtrada por grupo, em JSON. O front
   em `static/` (`index.html`, `app.js`, `app.css`, `sw.js`, manifest e ícones) é o mesmo para
@@ -20,7 +20,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo pai
   `name` do catálogo. Sem SVG, o front mostra a letra. O Bazarr não tem logo oficial vetorial,
   então usa placeholder nosso na grade navy/moon.
 - `static/icons/ui/` é a cópia byte a byte de `brand/ui/*.svg`, feita por
-  `python3 brand/ui/make_ui_icons.py`; o `--check` confere. São os ícones de interface: a lupa entra
+  `python3 apps/brand-generator/ui/make_ui_icons.py`; o `--check` confere. São os ícones de interface: a lupa entra
   inline no campo de busca e o `app.js` põe `external-link` (`https://`) ou `chevron-right`
   (`redemoinho://`) no fim de cada linha, decorativos (`aria-hidden`) e pintados pelo `currentColor`.
 
@@ -40,7 +40,7 @@ O `painel.apk` é o único app da suíte (a aba Apps abre este portal e a aba Al
 
 ```sh
 python3 app.py --port 8700 --data DIR   # DIR com apps.json e node-map.json
-python3 brand/ui/make_ui_icons.py           # atualiza static/icons/ui/ a partir de brand/ui/
+python3 apps/brand-generator/ui/make_ui_icons.py           # atualiza static/icons/ui/ a partir de brand/ui/
 pytest ansible/files/vps/host/apps
 ```
 

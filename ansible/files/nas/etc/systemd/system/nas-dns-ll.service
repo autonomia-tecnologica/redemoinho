@@ -1,4 +1,4 @@
-# Link-local fixo no enp3s0: endereço do DNS IPv6 da casa (AdGuard, services/adguard). O roteador anuncia
+# Link-local fixo no enp3s0: endereço do DNS IPv6 da casa (AdGuard, services/nas/adguard). O roteador anuncia
 # esse endereço como DNS IPv6 (RA); o link-local atual do NAS é outro e muda. Este endereço é fixo e
 # persiste após reboot. O valor vem da instância: /etc/redemoinho/nas-dns-ll.env define
 # DNS_LL (modelo: ansible/files/nas/examples/nas-dns-ll.env.example). `ip addr replace` é idempotente.

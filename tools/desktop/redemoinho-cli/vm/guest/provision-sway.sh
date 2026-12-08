@@ -398,16 +398,17 @@ EOF
 
 apply_theme() {
   (( skip_theme )) && { say "tema: pulado (--skip-theme)"; return 0; }
-  [[ -f "$repo/brand/desktop/install.sh" ]] || die "falta $repo/brand/desktop/install.sh"
+  [[ -f "$repo/apps/brand-generator/desktop/install.sh" ]] \
+    || die "falta $repo/apps/brand-generator/desktop/install.sh"
   if (( ! dry_run )); then
     [[ -x "$HOME/.local/bin/redemoinho-theme" ]] || die "falta ~/.local/bin/redemoinho-theme"
   fi
 
   say "tema: ícones Redemoinho"
   if (( dry_run )); then
-    printf 'guest: + (cd %q && bash brand/desktop/install.sh)\n' "$repo" >&2
+    printf 'guest: + (cd %q && bash apps/brand-generator/desktop/install.sh)\n' "$repo" >&2
   else
-    ( cd "$repo" && bash brand/desktop/install.sh )
+    ( cd "$repo" && bash apps/brand-generator/desktop/install.sh )
   fi
 
   say "tema: Luna (brand/tokens.json)"
@@ -417,9 +418,9 @@ apply_theme() {
   # make_wallpaper.py gera o 3840x2160 de desktop que o sway-wallpaper procura.
   say "tema: papel de parede"
   if (( dry_run )); then
-    printf 'guest: + (cd %q && python3 brand/make_wallpaper.py)\n' "$repo" >&2
+    printf 'guest: + (cd %q && python3 apps/brand-generator/desktop/make_wallpaper.py)\n' "$repo" >&2
   elif command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1; then
-    ( cd "$repo" && python3 brand/make_wallpaper.py >/dev/null ) \
+    ( cd "$repo" && python3 apps/brand-generator/desktop/make_wallpaper.py >/dev/null ) \
       || say "aviso: não gerei o papel de parede; sigo com o fundo sólido"
   else
     say "aviso: ImageMagick ausente; papel de parede fica no fundo sólido"

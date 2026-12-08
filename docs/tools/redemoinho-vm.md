@@ -135,7 +135,7 @@ Helper e biblioteca, copiados para o sistema (root-owned). Se mudar um dos dois,
 
     cd ~/Repos/redemoinho/tools/desktop/redemoinho-cli/vm
     sudo install -d /usr/local/lib/redemoinho-vm
-    sudo install -m 644 redemoinho_vm_lib.py /usr/local/lib/redemoinho-vm/redemoinho_vm_lib.py
+    sudo install -m 644 redemoinho_vm*.py /usr/local/lib/redemoinho-vm/
     sudo install -m 755 redemoinho-vm-net /usr/local/bin/redemoinho-vm-net
 
 O helper novo e a lib nova andam juntos: o helper chama `--iso`/`--disk`/`--shared`/`--mount`/
@@ -276,7 +276,8 @@ mesmo socket QMP do `stop`/`screenshot`, sem tocar no desktop do host:
   Sem `--layout`, nada muda; a tabela `br` é fechada na lib e recusa caractere fora do ASCII.
 - Sem VM no ar, os quatro param em “nenhuma VM no ar”; com a VM no ar mas o QMP fora do socket, o
   erro diz que o socket não respondeu. Nada de string arbitrária chega ao QEMU: nome de tecla,
-  botão e coordenadas saem de listas fechadas na `redemoinho_vm_lib.py`.
+  botão e coordenadas saem de listas fechadas nos módulos `redemoinho_vm_*.py`
+  (a entrada é a `redemoinho_vm_lib.py`).
 
 ### Pasta shared (o canal host ↔ guest)
 
@@ -380,8 +381,8 @@ detalhes e o fluxo completo estão no README do guest.
 
 Sem root:
 
-    python3 -I tools/desktop/redemoinho-cli/vm/tests/test_redemoinho_vm_lib.py -v
-    python3 -m unittest discover -s tools/desktop/redemoinho-cli/vm/tests
+    python3 -I -m unittest discover -s tests/tools/desktop/redemoinho-cli/vm -p 'test_redemoinho_vm*.py' -v
+    python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/vm
     shellcheck -x tools/desktop/redemoinho-cli/vm/redemoinho-vm tools/desktop/redemoinho-cli/vm/redemoinho-vm-net \
       tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh \
       tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest \

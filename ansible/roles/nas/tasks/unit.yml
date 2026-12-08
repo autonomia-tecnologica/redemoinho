@@ -12,7 +12,7 @@
     src: "{{ nas_repo_path[u.repo] }}/{{ u.source }}"
     dest: "{{ u.dest }}"
     state: link
-    # Troca o arquivo comum deixado pelo deploy antigo (deploy.py copiava).
+    # Troca o arquivo comum deixado pelo deploy antigo.
     force: true
   become: "{{ u.scope | default('system') == 'system' }}"
   register: nas_unit_link

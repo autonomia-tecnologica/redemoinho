@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tira um guest da rede. Roda no desktop. A parte da VPS
-# é feita por SSH, com o mesmo padrão do deploy.sh (sem segredo em argv).
+# é feita por SSH, com o mesmo padrão do deploy sem segredo em argv.
 #
 # Uso: guest-revoke.sh NOME [--sem-vps] [--dry-run]
 #   Faz, nesta ordem:
@@ -11,7 +11,7 @@
 #   5. na VPS, por SSH: apaga os nós de NOME no Headscale (corte imediato), envia o users.yml
 #      novo e roda o `up` da VPS (bootstrap.sh up), que reinicia o Authelia só porque users.yml
 #      mudou. Sem `docker restart` à mão. A conta do Headscale fica, sem nós.
-# A policy da VPS só muda no próximo deploy.sh; o corte não depende dela.
+# A policy da VPS só muda no próximo `redemoinho deploy vps`; o corte não depende dela.
 #
 # --sem-vps: só o lado do repo (passos 1 a 4). Os nós e o login continuam até o próximo deploy.
 # --dry-run: confere e mostra o plano; não grava nem fala com a VPS.
@@ -23,7 +23,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../ansible/files/vps/host/bin
 vps="$(cd "$here/../.." && pwd)"                     # .../ansible/files/vps
 repo="$(cd "$here/../../../../.." && pwd)"               # raiz do checkout
-scripts="$(cd "$here/../../../../scripts/vps" && pwd)"  # .../ansible/scripts/vps
+scripts="$(cd "$repo/tools/desktop/redemoinho-cli/deploy/vps" && pwd)"  # deploy/vps
 
 DOMAIN="${VPN_DOMAIN:-example.test}"
 SECRETS="${SECRETS:-$repo/instance/dotfiles/secrets.enc.yaml}"
@@ -35,7 +35,7 @@ POLICY_OUT="${POLICY_OUT:-$vps/host/headscale/policy.hujson}"
 VPS_SSH="${VPS_SSH:-deploy@vps.$DOMAIN}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
 GUESTS_PY="$scripts/guests.py"
-RENDER_PY="$scripts/render.py"
+RENDER_PY="$scripts/render_vps.py"
 
 # Catálogo extra (mídia): mesclado no núcleo para a policy não perder esses serviços.
 EXTRA_CATALOG="${EXTRA_CATALOG:-}"
@@ -113,7 +113,7 @@ cp "$tmp/render/policy.hujson" "$POLICY_OUT"
 echo "repo: $name saiu de people: e de users.yml; policy regenerada."
 
 if (( sem_vps )); then
-  echo "VPS não tocada (--sem-vps). Rode scripts/deploy.sh para cortar."
+  echo "VPS não tocada (--sem-vps). Rode `redemoinho deploy vps` para cortar."
   exit 0
 fi
 
@@ -134,4 +134,4 @@ sops --config "$SOPSCFG" -d --extract '["vpn_authelia_users_yml"]' "$SECRETS" \
 ssh_vps "sudo /srv/infra/cloud-init/bootstrap.sh up >/dev/null" \
   || die "nós apagados e users.yml enviado, mas o up da VPS falhou; rode o up de novo na VPS"
 echo "VPS: nós apagados, users.yml enviado, up rodado (Authelia reiniciado pelo manifesto). Tempo: $(( $(date +%s) - t0 )) s."
-echo "A policy da VPS só muda no próximo deploy.sh (o corte não depende dela)."
+echo "A policy da VPS só muda no próximo `redemoinho deploy vps` (o corte não depende dela)."

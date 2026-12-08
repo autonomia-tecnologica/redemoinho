@@ -5,12 +5,12 @@ sem AndroidX e sem Gradle (`build.py` compila, assina e confere); os APKs saem e
 repo (gitignored), que o Syncthing leva ao celular. Linux: pacote Python com entry point próprio,
 serviço de usuário e superfície na Waybar mais o `tools/desktop/redemoinho-cli`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](ARCH.md).
+Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](../../ARCH.md).
 
 ## Catálogo único
 
 A lista de apps tem uma fonte só: `ansible/files/desktop/services.yaml` (núcleo) mais
-`extras/media/services.yaml` (extras), mesclados por `ansible/scripts/vps/render.py`. O render gera
+`extras/media/services.yaml` (extras), mesclados por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. O render gera
 `apps.json`; o portal em `ansible/files/vps/host/apps/` serve esse arquivo em `/api/apps`; o site e a
 WebView do painel (aba Apps) leem o mesmo JSON. Não existe lista de apps mantida à mão no site nem no
 app, e o `apps.json` filtrado é a única fonte de nome, descrição, link e ícone.
@@ -21,7 +21,7 @@ logo oficial vetorial, só PNG, então continua com placeholder nosso na grade n
 licença de terceiro.
 
 O mapa da rede saiu do catálogo: `netmap` não é app, não tem rota `map.<dominio>` e não entra no
-`/api/apps`. O código em `services/netmap/` fica para a tela do painel.
+`/api/apps`. O código em `services/nas/netmap/` fica para a tela do painel.
 
 | pasta | artefato | o que é |
 |---|---|---|
@@ -55,7 +55,7 @@ O portal (`ansible/files/vps/host/apps/`) lista os APKs avulsos de `suite_apps` 
 Quem abre o portal é a WebView do painel; link sem app segue para o navegador. O contrato é fixo
 entre o portal e os APKs: mudar o slug é mudar a pasta.
 
-`apps/shared/tests/test_intents.py` confere os manifestos (o `MAIN`/`LAUNCHER`, o `exported` e o
+`tests/apps/shared/test_intents.py` confere os manifestos (o `MAIN`/`LAUNCHER`, o `exported` e o
 filtro com scheme e host certos) sem Android SDK.
 
 ## Painel
@@ -70,7 +70,7 @@ O caminho de enrollment, os pré-requisitos de CA, DNS e API e a conferência de
 
 ## Tema
 
-O painel consome o artefato Android gerado por `python3 brand/theme/make_theme.py`:
+O painel consome o artefato Android gerado por `python3 apps/brand-generator/theme/make_theme.py`:
 `brand/dist/android/Luna.java` e `values/colors.xml` (só o escuro). O `build.py` copia para o
 diretório temporário (e chama o gerador se o artefato faltar); cor, tipografia, grade e raio não se
 repetem no código do app.

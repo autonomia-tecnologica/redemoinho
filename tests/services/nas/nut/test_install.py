@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-STACK = Path(__file__).resolve().parents[4] / "services" / "nut"
+STACK = Path(__file__).resolve().parents[4] / "services" / "nas" / "nut"
 SCRIPT = STACK / "bin" / "install.sh"
 FILES = ["nut.conf", "ups.conf", "upsd.conf", "upsd.users", "upsmon.conf"]
 CLIENT_FILES = ["nut.conf", "upsmon.conf"]

@@ -126,7 +126,7 @@ da biometria só para explicar a entrada.
 Princípios: nada de prompt antes de o estado estar claro; cada tela explica o que vai acontecer
 antes do diálogo do sistema; a biometria é a última etapa e tem motivo visível; todo estado de falha
 tem uma ação; a exceção do vigia (`arch-134`, item 409) continua valendo. A máquina é
-`EntryState.java`, Java puro sem Android, coberta pela sonda `apps/panel/tests/java/EntryStateProbe.java`.
+`EntryState.java`, Java puro sem Android, coberta pela sonda `tests/apps/panel/java/EntryStateProbe.java`.
 
 ### Estados
 
@@ -210,7 +210,7 @@ onboarding consegue mostrar o estado, mas a validação no A17 continua bloquead
 
 ## Validação
 
-`python3 -m pytest -q apps/shared/tests` passou com 57 testes e 137 subtestes. A sonda nova
+`python3 -m pytest -q tests/apps/shared` passou com 57 testes e 137 subtestes. A sonda nova
 `EntryStateProbe` cobre os 12 estados e suas ações. Os testes de manifesto e de gate leem
 `AndroidManifest.xml`, `Gate.java`, `Identity.java` e `MainActivity.java`. `python3 -I
 apps/panel/build.py` compilou o APK com rc 0. A validação no aparelho A17 continua sendo da pessoa e

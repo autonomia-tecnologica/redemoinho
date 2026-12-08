@@ -87,10 +87,10 @@ criada na primeira vez. Guarde-a.
 ## Testes
 
 ```sh
-python3 -m pytest -q apps/shared/tests
+python3 -m pytest -q tests/apps/shared
 ```
 
-`apps/shared/tests/test_panel.py` cobre o manifesto (permissões, gate, enrollment), o contrato do
+`tests/apps/shared/test_panel.py` cobre o manifesto (permissões, gate, enrollment), o contrato do
 cliente (só a API do painel), o tema e o ícone gerados, a WebView (host do portal e link externo), o
 CSR (compilado com `javac`, conferido pelo `openssl` e assinado pela CA de `apps/panel/backend/`), o
 envelope AES-GCM e o handshake mTLS real contra um servidor Python que exige certificado de aparelho.
@@ -159,7 +159,7 @@ código contaminaria o app; o desenho não.
 
 Todo tamanho, peso, entrelinha, espaço, raio e cor vem de `Luna.java` e de `colors.xml`; nenhuma
 tela escreve valor literal. As telas chamam um papel por nome em `Ui.java`, e o teste de
-`apps/shared/tests/test_android_theme.py` reprova quem voltar a montar tamanho ou peso no lugar.
+`tests/apps/shared/test_android_theme.py` reprova quem voltar a montar tamanho ou peso no lugar.
 O CSR continua em fonte mono porque é código, mas o papel tipográfico é `caption`.
 
 ### Proposta de token (não aplicada)

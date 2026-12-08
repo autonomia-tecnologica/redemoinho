@@ -92,7 +92,7 @@ python3 -m venv ~/.local/share/redemoinho/cad-env && ~/.local/share/redemoinho/c
 | `viewer/` | a página do `redemoinho 3d`: `index.html`, `viewer.js`, `viewer.css`, `i18n/pt-BR.json` e `vendor/three/` (three.js r170 pinado, MIT: `three.module.js`, `GLTFLoader`, `OrbitControls`, `BufferGeometryUtils`, `RoomEnvironment`); o servidor é `tools/desktop/redemoinho-cli/src/view3d_cmd.py` |
 | `check.py` | o spec como teste: tamanhos, distâncias, alinhamento, interferência e faces coplanares (z-fighting); `export_glb(..., spec=...)` chama antes de gravar |
 | `export.py` | `named(shape, "nome", rgba, material="...", group="...", description="...")` e `export_glb(parts, "saida.glb")` |
-| `tests/` | testes do spec, do exportador e dos textos do visualizador (pulam sem build123d) |
+| `tests/tools/desktop/redemoinho-cli/3d/` | testes do spec, do exportador e dos textos do visualizador (pulam sem build123d) |
 
 Atualizar o three.js: trocar os seis arquivos de `viewer/vendor/three/` pelos do mesmo release em `three@<versão>`
 (build/three.module.js, examples/jsm/loaders/GLTFLoader.js, controls/OrbitControls.js, utils/BufferGeometryUtils.js,
@@ -103,4 +103,4 @@ environments/RoomEnvironment.js e LICENSE) e registrar a versão aqui.
 Escuta só em `127.0.0.1`, somente leitura; serve o viewer, os tokens e o único GLB nomeado (nenhum
 outro arquivo, nenhuma listagem); recusa `Host` que não seja o loopback (DNS rebinding). Não executa o
 modelo nem o script, só mostra o arquivo. O three.js está vendorizado e pinado (`tools/desktop/redemoinho-cli/3d/viewer/vendor/three`,
-r170, licença MIT ao lado): a página não carrega nada de CDN. Testes: `tools/desktop/redemoinho-cli/tests/test_view3d_cmd.py`.
+r170, licença MIT ao lado): a página não carrega nada de CDN. Testes: `tests/tools/desktop/redemoinho-cli/test_view3d_cmd.py`.

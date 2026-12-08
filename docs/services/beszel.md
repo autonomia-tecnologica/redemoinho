@@ -131,10 +131,10 @@ loopback do NAS é a pendência do 398/400; o contrato está em
   `desktop` (`host` <IP-tailnet>, porta 45876, `users` = `<usuario>@<dominio>`), com os mesmos alertas do `nas`
   (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
 - VPS: `services/vps/edge/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, sem grupo
-  docker; os containers vêm do `docker-socket-proxy` (`DOCKER_HOST=tcp://127.0.0.1:2375`, `:ro`, `POST=0`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo `deploy.sh`, a partir de
-  `~/.config/beszel/.env` do desktop. Grants da policy (`ansible/scripts/vps/render.py`): só `tag:homenas`
+  docker; os containers vêm do `docker-socket-proxy` (`DOCKER_HOST=tcp://127.0.0.1:2375`, `:ro`, `POST=0`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo role `vps_host`, a partir de
+  `~/.config/beszel/.env` do desktop. Grants da policy (`tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`): só `tag:homenas`
   alcança `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Guest e os demais nós não alcançam essa porta.
-- Pendente depois do deploy da VPS (`ansible/scripts/vps/deploy.sh --com-testes`): (1) confirmar o agente no ar
+- Pendente depois do deploy da VPS (`redemoinho deploy vps --tags stacks`): (1) confirmar o agente no ar
   (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` <IP-tailnet>, porta 45876,
   `users` = `<usuario>@<dominio>`), só depois do agente subir, senão o alerta de status dispara.
 

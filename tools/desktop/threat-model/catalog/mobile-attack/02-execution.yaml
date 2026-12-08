@@ -1,0 +1,103 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: mobile-attack
+  version: v20.1
+  file: mobile-attack.json
+  sha256: 632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json
+tactic:
+  id: TA0041
+  name: Execution
+  shortname: execution
+  url: https://attack.mitre.org/tactics/TA0041
+techniques:
+- id: T1575
+  name: Native API
+  tactics:
+  - TA0030
+  - TA0041
+  platforms:
+  - Android
+  mitigations: []
+  detection_strategies:
+  - DET0717
+  data_components:
+  - DC0021
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1575
+- id: T1603
+  name: Scheduled Task/Job
+  tactics:
+  - TA0028
+  - TA0041
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0707
+  data_components:
+  - DC0001
+  - DC0021
+  url: https://attack.mitre.org/techniques/T1603
+- id: T1623
+  name: Command and Scripting Interpreter
+  tactics:
+  - TA0041
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1002
+  - M1010
+  detection_strategies:
+  - DET0655
+  data_components:
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1623
+- id: T1623.001
+  name: Unix Shell
+  parent: T1623
+  tactics:
+  - TA0041
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1002
+  - M1010
+  detection_strategies:
+  - DET0607
+  data_components:
+  - DC0032
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1623/001
+- id: T1658
+  name: Exploitation for Client Execution
+  tactics:
+  - TA0041
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1001
+  - M1011
+  detection_strategies:
+  - DET0629
+  data_components:
+  - DC0018
+  - DC0032
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1658

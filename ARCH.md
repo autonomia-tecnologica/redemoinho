@@ -26,7 +26,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - `ansible/`: roles e playbooks que aplicam cada máquina; dados ficam na instância.
 - `tools/`: ferramentas avulsas, uma por pasta, incluindo a CLI `redemoinho`.
 - `dotfiles/`: ambiente do desktop; `home/` espelha o `$HOME`.
-- `brand/`: marca, tokens, ícones e geradores; é a montante das superfícies visuais.
+- `brand/`: dado da marca (tokens, ícones, manifesto e markdown); o código executável mora em `apps/brand-generator/`. É a montante das superfícies visuais.
 - `deps/`: dependências por ecossistema (`arch/`, `python/`, `pins/`).
 - `tests/`: freios de arquitetura, decisão, segurança e formato.
 - `instance/`: dado individual, fora do git público.
@@ -35,7 +35,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 ## Dependências
 
 - A direção é de cima para baixo; camada de baixo não importa camada de cima.
-- `brand/` é a montante; nenhum consumidor escreve nele.
+- `brand/` é dado e montante; nenhum consumidor escreve nele. O gerador fica em `apps/brand-generator/`.
 - `tools/` é folha; não importa `apps/`, `brand/`, `dotfiles/` nem `services/`.
 - `apps/` não importa `dotfiles/` nem `tools/`.
 - `services/` lê `dotfiles/`, nunca escreve, e não conhece `ansible/`.

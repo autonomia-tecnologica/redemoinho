@@ -19,21 +19,21 @@ família reprodutível da marca.
 - **Licença:** SIL Open Font License 1.1, em `quicksand-license.txt`.
 - **Origem:** Google Fonts / projeto Quicksand; a mesma família que os títulos do site da AT já usam.
 - **Uso na marca:** a palavra `redemoinho` é Quicksand 600, contornada em
-  `../redemoinho/wordmark.py`. O arquivo da fonte fica aqui só para reproduzir o contorno.
+  `apps/brand-generator/identity/redemoinho/wordmark.py`. O arquivo da fonte fica aqui só para reproduzir o contorno.
 - **Uso em texto:** quando a peça precisa de texto corrido ou título, Quicksand é a família da marca.
   A interface do Redemoinho (desktop, portal, APK) continua com a pilha mono/Google Sans de
   `brand/tokens.json`; a marca não troca a fonte da interface.
 
 ## Como a palavra contornada é gerada
 
-`make_wordmark.py` lê a Quicksand variável, instancia o peso 600, desenha cada letra de
+`apps/brand-generator/identity/typography/make_wordmark.py` lê a Quicksand variável, instancia o peso 600, desenha cada letra de
 `redemoinho`, soma o avanço da fonte e um tracking de −10 unidades (por 1000), e escreve
-`../redemoinho/wordmark.py` com os caminhos e a caixa de tinta. O módulo gerado é commitado; o logo
+`apps/brand-generator/identity/redemoinho/wordmark.py` com os caminhos e a caixa de tinta. O módulo gerado é commitado; o logo
 não precisa da fonte em tempo de renderização.
 
 ```sh
-python3 brand/identity/typography/make_wordmark.py
-python3 brand/identity/typography/make_wordmark.py --check
+python3 apps/brand-generator/identity/typography/make_wordmark.py
+python3 apps/brand-generator/identity/typography/make_wordmark.py --check
 ```
 
 O script usa `fontTools` (pacote Arch `python-fonttools`), uma dependência de **build** da marca.

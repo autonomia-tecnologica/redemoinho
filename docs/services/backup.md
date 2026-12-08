@@ -62,7 +62,7 @@ Quem puxa é o NAS (não o desktop). `bin/backup-vps.sh` roda como root pela uni
   `command="sudo -n /usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py --vpn-root /srv/vpn --secrets /etc/infra/secrets",from="<IP-tailnet>",restrict`
   (no `/home/admin/.ssh/authorized_keys` da VPS, linha com o comentário `nas-vps-backup`). Ou seja: qualquer comando
   pedido pelo NAS é trocado pelo backup; sem shell, sem pty, sem encaminhamento de porta, e só do IP do NAS na tailnet.
-- o lado remoto (`bin/backup-vps-remote.py`, instalado na VPS pelo `ansible/scripts/vps/deploy.sh` em
+- o lado remoto (`bin/backup-vps-remote.py`, instalado na VPS pelo `redemoinho deploy vps` em
   `/srv/infra/backup/`) escreve um tar.gz pela saída: os bancos do Headscale e do Authelia (snapshot pela API de backup
   do sqlite), `noise_private.key`, `derp_server_private.key`, o JWK do Authelia, `authelia_storage_key` (sem ela o TOTP
   guardado no banco não abre; decidido pelo <usuario>), `users.yml` e `MANIFEST.sha256`.
@@ -113,12 +113,12 @@ mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD d
 - `systemd/nas-backup.service` (oneshot, de sistema, `RequiresMountsFor=/mnt/Backup ~`) e
   `systemd/nas-backup.timer` (diário, 03:30, `Persistent=true`). Instalados em `/etc/systemd/system/` no NAS.
 - **Root nunca executa o checkout**: `/srv/redemoinho` é do `nas` e puxado do GitHub, então a unit
-  (`User=root`) roda só a cópia `root:root` instalada pelo `deploy.py` (`files` do `instance/hosts/nas/deploy.yaml`) em
+  (`User=root`) roda só a cópia `root:root` instalada pelo role `nas` (`files` do `instance/hosts/nas/deploy.yaml`) em
   `/usr/local/lib/redemoinho/`: `backup/bin/*.sh` (`0755`), `backup/compose.yaml`, `backup/vps-age-recipient.txt`
   (a chave age de destino também é confiança do root) e `uptime-kuma/bin/push.sh`. Depois de editar um script
-  no repo, o efeito no NAS só vem com `deploy.py --apply`. O token do Kuma do backup é do root, em
+  no repo, o efeito no NAS só vem com `redemoinho deploy nas`. O token do Kuma do backup é do root, em
   `/etc/nas-backup/kuma/push-nas-backup.token` (`root:root`, `0600`; `KUMA_TOKEN_DIR` da unit), copiado uma vez
-  do `nas` (não é versionado). Teste: `ansible/scripts/nas/tests/test_root_units.py` reprova unit `User=root` com
+  do `nas` (não é versionado). Teste: `tests/tools/desktop/redemoinho-cli/deploy/nas/test_root_units.py` reprova unit `User=root` com
   `ExecStart` dentro de `/srv/redemoinho*`.
 
 ## Subir e checar (no NAS)
@@ -162,7 +162,7 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
   6. **Limpeza**: `b2_delete_key` com a master (pela API); conferir com `b2_list_keys` que a chave não aparece;
      `sudo rm -rf` de `$d` e `$r` no NAS; apagar o arquivo com o `keyId`.
 
-- **Vaultwarden**: extrair o tar do dia em pasta vazia; parar o container (`docker compose -f /srv/redemoinho/services/vaultwarden/compose.yaml down`),
+- **Vaultwarden**: extrair o tar do dia em pasta vazia; parar o container (`docker compose -f /srv/redemoinho/services/nas/vaultwarden/compose.yaml down`),
   mover `~/Apps/vaultwarden` para o lado, extrair o tar em `~/Apps/vaultwarden`, `chown -R 948:944` e subir de novo.
   Conferir (o NAS não tem o binário `sqlite3`; usa o python): `python3 -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('pragma integrity_check').fetchone())" ~/Apps/vaultwarden/db.sqlite3` deve dar `('ok',)`.
 
@@ -173,7 +173,7 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
 -: `bin/backup-syncthing.sh` no lugar do envio direto do Syncthing; `Produtividade/` do HD
   congelado, marcado "a remover" em `docs/services/backup.md` (não apagado sem confirmação explícita do <usuario>).
 -: `bin/backup-vaultwarden.sh` na unit `nas-backup`, antes do `backup-syncthing.sh` e do `backup-b2.sh`.
--: `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`ansible/scripts/desktop/bin/`);
+-: `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`ansible/files/desktop/bin/`);
   os units `vps-backup.{service,timer}` do desktop saíram do repo. ACL: `tag:homenas` -> `tag:proxy:22` (só isso;
   `render.py`, teste `test_policy_homenas_ssh_only_to_proxy`, `policy.hujson` regenerado, deploy com `--com-testes`).
   A `authelia_storage_key` entrou no backup. Rodada completa do `nas-backup` (systemctl start, `Result=success`):

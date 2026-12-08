@@ -26,7 +26,7 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
   Endereços fixos: no NAS, o desktop é `tcp://<IP-tailnet>:22000`; no desktop, o NAS é
   `tcp://<IP-tailnet>:22000`. **O celular não usa a GUI**: ele entra como mais um nó na tailnet e disca
   `tcp://<IP-tailnet-do-NAS>:22000`, exatamente como o desktop; a GUI não participa da sincronização.
-- **ACL** (`ansible/scripts/vps/render.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
+- **ACL** (`tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`, `NAS_SYNC`): `tag:homedesktop` → `tag:homenas` em `tcp:22000`.
   O desktop disca; o grupo `admins` já alcança tudo (o celular da pessoa entra por aí). Um aparelho
   `guest` precisaria de grant próprio para `tag:homenas:22000`.
 - Se o Docker subir antes da tailnet, a publicação em `<IP-tailnet>` falha até o IP existir (o `restart:
@@ -55,19 +55,19 @@ Biblioteca inteira, sem filtro (o NAS precisa de tudo para repassar ao celular c
 escolhe o que baixa no próprio `.stignore` (Syncthing-Fork: Pasta → Ignorar padrões). `stignore` é a fonte da cópia
 do desktop e do NAS, instalada à mão:
 
-    sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore   # NAS
-    cp ~/Repos/redemoinho/services/syncthing/stignore ~/Documents/Biblioteca/.stignore                                             # desktop
+    sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/nas/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore   # NAS
+    cp ~/Repos/redemoinho/services/nas/syncthing/stignore ~/Documents/Biblioteca/.stignore                                             # desktop
 
 Regra do Syncthing para quem for filtrar (no celular): **a primeira regra que casa decide**. Para "só `.md`":
 `!**/*.md` e depois `*`; não use `!/**/` (vira `!/**/**` e inclui tudo).
 
 ## Subir / atualizar (no NAS)
 
-    docker compose -f /srv/redemoinho/services/syncthing/compose.yaml pull
-    docker compose -f /srv/redemoinho/services/syncthing/compose.yaml up -d
+    docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml pull
+    docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml up -d
 
 `/srv/redemoinho` é o clone do repo que o NAS roda: depois de editar `compose.yaml`, commit, push no
-repo público e `python3 ansible/scripts/nas/deploy.py --apply` no desktop; confira com `deploy.py --check`.
+repo público e `redemoinho deploy nas` no desktop; confira com `redemoinho deploy nas --check`.
 
 ## Configuração aplicada (pela API REST, fora do repo)
 
@@ -104,8 +104,8 @@ senha: escuta só em `127.0.0.1` e não aparece o aviso.
 
 ## Checagem
 
-    docker compose -f /srv/redemoinho/services/syncthing/compose.yaml config -q
-    bash ansible/scripts/nas/test-mirror.sh     # da raiz do repo, no desktop
+    docker compose -f /srv/redemoinho/services/nas/syncthing/compose.yaml config -q
+    bash tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh     # da raiz do repo, no desktop
 
 ## Pasta dist (/12/2026)
 
@@ -142,6 +142,6 @@ Um comando por variável, no NAS, como o usuário do serviço. Troque o placehol
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/syncthing/.env -f /srv/redemoinho/services/syncthing/compose.yaml up -d
+    docker compose --env-file ~/.config/syncthing/.env -f /srv/redemoinho/services/nas/syncthing/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

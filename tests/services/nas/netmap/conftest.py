@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
 SERVICES = ROOT / "services"
-SERVICE = SERVICES / "netmap"
+SERVICE = SERVICES / "nas" / "netmap"
 if str(SERVICE) not in sys.path:
     sys.path.insert(0, str(SERVICE))
 

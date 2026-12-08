@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[4] / "services" / "nut" / "bin" / "nut-notify.sh"
+SCRIPT = Path(__file__).resolve().parents[4] / "services" / "nas" / "nut" / "bin" / "nut-notify.sh"
 TOKEN = "tk_TesteDoNotificador0123456789"  # gitleaks:allow (token falso de teste)
 
 CURL = """#!/usr/bin/env bash

@@ -90,7 +90,7 @@ sozinho no console, sem senha e sem `sudo`; o Sway sobe no `tty1`.
 ```sh
 bash -n tools/desktop/redemoinho-cli/emulation/build.sh
 bash -n tools/desktop/redemoinho-cli/emulation/run.sh
-python3 -m unittest discover -s tools/desktop/redemoinho-cli/emulation/tests
+python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/emulation
 make test-tools/desktop/redemoinho-cli/emulation
 make test-root
 ```

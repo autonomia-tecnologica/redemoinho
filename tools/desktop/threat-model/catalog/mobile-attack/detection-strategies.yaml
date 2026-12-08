@@ -1,0 +1,393 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: mobile-attack
+  version: v20.1
+  file: mobile-attack.json
+  sha256: 632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json
+detection_strategies:
+- id: DET0598
+  name: Detection of Prevent Application Removal
+  url: https://attack.mitre.org/detectionstrategies/DET0598
+- id: DET0599
+  name: Detection of SMS Control
+  url: https://attack.mitre.org/detectionstrategies/DET0599
+- id: DET0600
+  name: Detection of Software Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0600
+- id: DET0601
+  name: Detection of System Information Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0601
+- id: DET0602
+  name: Detection of Call Log
+  url: https://attack.mitre.org/detectionstrategies/DET0602
+- id: DET0603
+  name: Detection of Device Lockout
+  url: https://attack.mitre.org/detectionstrategies/DET0603
+- id: DET0604
+  name: Detection of Compromise Hardware Supply Chain
+  url: https://attack.mitre.org/detectionstrategies/DET0604
+- id: DET0605
+  name: Detection of Account Access Removal
+  url: https://attack.mitre.org/detectionstrategies/DET0605
+- id: DET0606
+  name: Detection of Virtualization Solution
+  url: https://attack.mitre.org/detectionstrategies/DET0606
+- id: DET0607
+  name: Detection of Unix Shell
+  url: https://attack.mitre.org/detectionstrategies/DET0607
+- id: DET0608
+  name: Detection of Generate Traffic from Victim
+  url: https://attack.mitre.org/detectionstrategies/DET0608
+- id: DET0609
+  name: Detection of Match Legitimate Name or Location
+  url: https://attack.mitre.org/detectionstrategies/DET0609
+- id: DET0610
+  name: Detection of One-Way Communication
+  url: https://attack.mitre.org/detectionstrategies/DET0610
+- id: DET0611
+  name: Detection of Access Notifications
+  url: https://attack.mitre.org/detectionstrategies/DET0611
+- id: DET0612
+  name: Detection of Input Injection
+  url: https://attack.mitre.org/detectionstrategies/DET0612
+- id: DET0613
+  name: Detection of Dynamic Resolution
+  url: https://attack.mitre.org/detectionstrategies/DET0613
+- id: DET0614
+  name: Detection of Drive-By Compromise
+  url: https://attack.mitre.org/detectionstrategies/DET0614
+- id: DET0615
+  name: Detection of Exfiltration Over C2 Channel
+  url: https://attack.mitre.org/detectionstrategies/DET0615
+- id: DET0616
+  name: Detection of Virtualization/Sandbox Evasion
+  url: https://attack.mitre.org/detectionstrategies/DET0616
+- id: DET0617
+  name: Detection of Dead Drop Resolver
+  url: https://attack.mitre.org/detectionstrategies/DET0617
+- id: DET0618
+  name: Detection of Download New Code at Runtime
+  url: https://attack.mitre.org/detectionstrategies/DET0618
+- id: DET0619
+  name: Detection of Code Signing Policy Modification
+  url: https://attack.mitre.org/detectionstrategies/DET0619
+- id: DET0620
+  name: Detection of Web Protocols
+  url: https://attack.mitre.org/detectionstrategies/DET0620
+- id: DET0621
+  name: Detection of Stored Application Data
+  url: https://attack.mitre.org/detectionstrategies/DET0621
+- id: DET0622
+  name: Detection of Ptrace System Calls
+  url: https://attack.mitre.org/detectionstrategies/DET0622
+- id: DET0623
+  name: Detection of Adversary-in-the-Middle
+  url: https://attack.mitre.org/detectionstrategies/DET0623
+- id: DET0624
+  name: Detection of Remote Access Software
+  url: https://attack.mitre.org/detectionstrategies/DET0624
+- id: DET0625
+  name: Detection of System Checks
+  url: https://attack.mitre.org/detectionstrategies/DET0625
+- id: DET0626
+  name: Detection of URI Hijacking
+  url: https://attack.mitre.org/detectionstrategies/DET0626
+- id: DET0627
+  name: Detection of Endpoint Denial of Service
+  url: https://attack.mitre.org/detectionstrategies/DET0627
+- id: DET0628
+  name: Detection of Supply Chain Compromise
+  url: https://attack.mitre.org/detectionstrategies/DET0628
+- id: DET0629
+  name: Detection of Exploitation for Client Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0629
+- id: DET0630
+  name: Detection of Device Administrator Permissions
+  url: https://attack.mitre.org/detectionstrategies/DET0630
+- id: DET0631
+  name: Detection of Proxy Through Victim
+  url: https://attack.mitre.org/detectionstrategies/DET0631
+- id: DET0632
+  name: Detection of Process Injection
+  url: https://attack.mitre.org/detectionstrategies/DET0632
+- id: DET0633
+  name: Detection of Credentials from Password Store
+  url: https://attack.mitre.org/detectionstrategies/DET0633
+- id: DET0634
+  name: Detection of System Network Configuration Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0634
+- id: DET0635
+  name: Detection of Accounts
+  url: https://attack.mitre.org/detectionstrategies/DET0635
+- id: DET0636
+  name: Detection of System Network Connections Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0636
+- id: DET0637
+  name: Detection of Foreground Persistence
+  url: https://attack.mitre.org/detectionstrategies/DET0637
+- id: DET0638
+  name: Detection of File Deletion
+  url: https://attack.mitre.org/detectionstrategies/DET0638
+- id: DET0639
+  name: Detection of Network Denial of Service
+  url: https://attack.mitre.org/detectionstrategies/DET0639
+- id: DET0640
+  name: Detection of Hide Artifacts
+  url: https://attack.mitre.org/detectionstrategies/DET0640
+- id: DET0641
+  name: Detection of Encrypted Channel
+  url: https://attack.mitre.org/detectionstrategies/DET0641
+- id: DET0642
+  name: Detection of Abuse Elevation Control Mechanism
+  url: https://attack.mitre.org/detectionstrategies/DET0642
+- id: DET0643
+  name: Detection of Clipboard Data
+  url: https://attack.mitre.org/detectionstrategies/DET0643
+- id: DET0644
+  name: Detection of Software Packing
+  url: https://attack.mitre.org/detectionstrategies/DET0644
+- id: DET0645
+  name: Detection of Lockscreen Bypass
+  url: https://attack.mitre.org/detectionstrategies/DET0645
+- id: DET0646
+  name: Detection of SSL Pinning
+  url: https://attack.mitre.org/detectionstrategies/DET0646
+- id: DET0647
+  name: Detection of Event Triggered Execution
+  url: https://attack.mitre.org/detectionstrategies/DET0647
+- id: DET0648
+  name: Detection of Geofencing
+  url: https://attack.mitre.org/detectionstrategies/DET0648
+- id: DET0649
+  name: Detection of Compromise Application Executable
+  url: https://attack.mitre.org/detectionstrategies/DET0649
+- id: DET0650
+  name: Detection of Symmetric Cryptography
+  url: https://attack.mitre.org/detectionstrategies/DET0650
+- id: DET0651
+  name: Detection of Indicator Removal on Host
+  url: https://attack.mitre.org/detectionstrategies/DET0651
+- id: DET0652
+  name: Detection of Application Versioning
+  url: https://attack.mitre.org/detectionstrategies/DET0652
+- id: DET0653
+  name: Detection of Execution Guardrails
+  url: https://attack.mitre.org/detectionstrategies/DET0653
+- id: DET0654
+  name: Detection of Boot or Logon Initialization Scripts
+  url: https://attack.mitre.org/detectionstrategies/DET0654
+- id: DET0655
+  name: Detection of Command and Scripting Interpreter
+  url: https://attack.mitre.org/detectionstrategies/DET0655
+- id: DET0656
+  name: Detection of Steal Application Access Token
+  url: https://attack.mitre.org/detectionstrategies/DET0656
+- id: DET0657
+  name: Detection of Subvert Trust Controls
+  url: https://attack.mitre.org/detectionstrategies/DET0657
+- id: DET0658
+  name: Detection of SIM Card Swap
+  url: https://attack.mitre.org/detectionstrategies/DET0658
+- id: DET0659
+  name: Detection of Conceal Multimedia Files
+  url: https://attack.mitre.org/detectionstrategies/DET0659
+- id: DET0660
+  name: Detection of Data Manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0660
+- id: DET0661
+  name: Detection of Keylogging
+  url: https://attack.mitre.org/detectionstrategies/DET0661
+- id: DET0662
+  name: Detection of Impersonate SS7 Nodes
+  url: https://attack.mitre.org/detectionstrategies/DET0662
+- id: DET0663
+  name: Detection of Exploitation of Remote Services
+  url: https://attack.mitre.org/detectionstrategies/DET0663
+- id: DET0664
+  name: Detection of Keychain
+  url: https://attack.mitre.org/detectionstrategies/DET0664
+- id: DET0665
+  name: Detection of Exploitation for Privilege Escalation
+  url: https://attack.mitre.org/detectionstrategies/DET0665
+- id: DET0666
+  name: Detection of Exploitation for Initial Access
+  url: https://attack.mitre.org/detectionstrategies/DET0666
+- id: DET0667
+  name: Detection of Asymmetric Cryptography
+  url: https://attack.mitre.org/detectionstrategies/DET0667
+- id: DET0668
+  name: Detection of Screen Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0668
+- id: DET0669
+  name: Detection of Domain Generation Algorithms
+  url: https://attack.mitre.org/detectionstrategies/DET0669
+- id: DET0670
+  name: Detection of Archive Collected Data
+  url: https://attack.mitre.org/detectionstrategies/DET0670
+- id: DET0671
+  name: Detection of Data Destruction
+  url: https://attack.mitre.org/detectionstrategies/DET0671
+- id: DET0672
+  name: Detection of Web Service
+  url: https://attack.mitre.org/detectionstrategies/DET0672
+- id: DET0673
+  name: Detection of Audio Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0673
+- id: DET0674
+  name: Detection of Calendar Entries
+  url: https://attack.mitre.org/detectionstrategies/DET0674
+- id: DET0675
+  name: Detection of Location Tracking
+  url: https://attack.mitre.org/detectionstrategies/DET0675
+- id: DET0676
+  name: Detection of GUI Input Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0676
+- id: DET0677
+  name: Detection of Steganography
+  url: https://attack.mitre.org/detectionstrategies/DET0677
+- id: DET0678
+  name: Detection of Data Encrypted for Impact
+  url: https://attack.mitre.org/detectionstrategies/DET0678
+- id: DET0679
+  name: Detection of Contact List
+  url: https://attack.mitre.org/detectionstrategies/DET0679
+- id: DET0680
+  name: Detection of Security Software Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0680
+- id: DET0681
+  name: Detection of Protected User Data
+  url: https://attack.mitre.org/detectionstrategies/DET0681
+- id: DET0682
+  name: Detection of File and Directory Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0682
+- id: DET0683
+  name: Detection of Transmitted Data Manipulation
+  url: https://attack.mitre.org/detectionstrategies/DET0683
+- id: DET0684
+  name: Detection of Phishing
+  url: https://attack.mitre.org/detectionstrategies/DET0684
+- id: DET0685
+  name: Detection of Application Layer Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0685
+- id: DET0686
+  name: Detection of SMS Messages
+  url: https://attack.mitre.org/detectionstrategies/DET0686
+- id: DET0687
+  name: Detection of Impair Defenses
+  url: https://attack.mitre.org/detectionstrategies/DET0687
+- id: DET0688
+  name: Detection of Out of Band Data
+  url: https://attack.mitre.org/detectionstrategies/DET0688
+- id: DET0689
+  name: Detection of System Runtime API Hijacking
+  url: https://attack.mitre.org/detectionstrategies/DET0689
+- id: DET0690
+  name: Detection of Uninstall Malicious Application
+  url: https://attack.mitre.org/detectionstrategies/DET0690
+- id: DET0691
+  name: Detection of Replication Through Removable Media
+  url: https://attack.mitre.org/detectionstrategies/DET0691
+- id: DET0692
+  name: Detection of Process Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0692
+- id: DET0693
+  name: Detection of Disable or Modify Tools
+  url: https://attack.mitre.org/detectionstrategies/DET0693
+- id: DET0694
+  name: Detection of Hijack Execution Flow
+  url: https://attack.mitre.org/detectionstrategies/DET0694
+- id: DET0695
+  name: Detection of Video Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0695
+- id: DET0696
+  name: Detection of Network Service Scanning
+  url: https://attack.mitre.org/detectionstrategies/DET0696
+- id: DET0697
+  name: Detection of Abuse Accessibility Features
+  url: https://attack.mitre.org/detectionstrategies/DET0697
+- id: DET0698
+  name: Detection of Exfiltration Over Alternative Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0698
+- id: DET0699
+  name: Detection of User Evasion
+  url: https://attack.mitre.org/detectionstrategies/DET0699
+- id: DET0700
+  name: Detection of Bidirectional Communication
+  url: https://attack.mitre.org/detectionstrategies/DET0700
+- id: DET0701
+  name: Detection of Exfiltration Over Unencrypted Non-C2 Protocol
+  url: https://attack.mitre.org/detectionstrategies/DET0701
+- id: DET0702
+  name: Detection of Remote Device Management Services
+  url: https://attack.mitre.org/detectionstrategies/DET0702
+- id: DET0703
+  name: Detection of Call Control
+  url: https://attack.mitre.org/detectionstrategies/DET0703
+- id: DET0704
+  name: Detection of Compromise Software Dependencies and Development Tools
+  url: https://attack.mitre.org/detectionstrategies/DET0704
+- id: DET0705
+  name: Detection of Input Capture
+  url: https://attack.mitre.org/detectionstrategies/DET0705
+- id: DET0706
+  name: Detection of Non-Standard Port
+  url: https://attack.mitre.org/detectionstrategies/DET0706
+- id: DET0707
+  name: Detection of Scheduled Task/Job
+  url: https://attack.mitre.org/detectionstrategies/DET0707
+- id: DET0708
+  name: Detection of Internet Connection Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0708
+- id: DET0709
+  name: Detection of Wi-Fi Discovery
+  url: https://attack.mitre.org/detectionstrategies/DET0709
+- id: DET0710
+  name: Detection of Disguise Root/Jailbreak Indicators
+  url: https://attack.mitre.org/detectionstrategies/DET0710
+- id: DET0711
+  name: Detection of Broadcast Receivers
+  url: https://attack.mitre.org/detectionstrategies/DET0711
+- id: DET0712
+  name: Detection of Compromise Client Software Binary
+  url: https://attack.mitre.org/detectionstrategies/DET0712
+- id: DET0713
+  name: Detection of Data from Local System
+  url: https://attack.mitre.org/detectionstrategies/DET0713
+- id: DET0714
+  name: Detection of Suppress Application Icon
+  url: https://attack.mitre.org/detectionstrategies/DET0714
+- id: DET0715
+  name: Detection of Masquerading
+  url: https://attack.mitre.org/detectionstrategies/DET0715
+- id: DET0716
+  name: Detection of Linked Devices
+  url: https://attack.mitre.org/detectionstrategies/DET0716
+- id: DET0717
+  name: Detection of Native API
+  url: https://attack.mitre.org/detectionstrategies/DET0717
+- id: DET0718
+  name: Detection of Ingress Tool Transfer
+  url: https://attack.mitre.org/detectionstrategies/DET0718
+- id: DET0719
+  name: Detection of Hooking
+  url: https://attack.mitre.org/detectionstrategies/DET0719
+- id: DET0720
+  name: Detection of Obfuscated Files or Information
+  url: https://attack.mitre.org/detectionstrategies/DET0720
+- id: DET0721
+  name: Detection of Compromise Software Supply Chain
+  url: https://attack.mitre.org/detectionstrategies/DET0721
+- id: DET0940
+  name: Detection of Mobile Application Delivery Outside Authorized Distribution Channels
+  url: https://attack.mitre.org/detectionstrategies/DET0940

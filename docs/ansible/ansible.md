@@ -5,9 +5,10 @@ instância guarda **só valor**: a config unificada `instance/redemoinho.conf`, 
 o manifesto do NAS e o cofre. Não há playbook, role, compose, unit, configuração nem pasta por stack
 na instância; quando um arquivo público precisa de um dado da casa, o role lê o `redemoinho.conf` e gera
 no host o `.env`/`site.env` da stack ou o arquivo de `/etc` (`nas_media_mount`, `nas_apps_root`). Nada é aplicado sozinho: o comando é da
-pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
-(`ansible/scripts/vps/deploy.sh`, `deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por
-`ansible/` e saem depois da prova.
+pessoa e o Ansible só conecta onde ela apontar. `ansible/` só declara a máquina: playbook, role,
+task, template e a config/estado em `files/`. A lógica executável de deploy que os roles chamam no
+controlador mora em `tools/desktop/redemoinho-cli/deploy/`; os scripts de apoio de cada máquina ficam
+em `ansible/files/<máquina>/bin/`.
 
 ## Layout
 
@@ -15,11 +16,11 @@ pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
 |---|---|
 | `ansible/playbooks/` | os playbooks (`site.yml`, `nas.yml`) |
 | `ansible/roles/` | os roles genéricos, um por assunto, todos opt-in |
-| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, catálogo, cloud-init) |
-| `ansible/scripts/<máquina>/` | os scripts do host (render, gates, deploy legado, testes da máquina) |
+| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, catálogo, cloud-init e scripts de apoio em `bin/`) |
+| `tools/desktop/redemoinho-cli/deploy/` | a lógica executável de deploy chamada no controlador (render, gates, guests, sonda do NAS) |
 | `tests/ansible/` | a suíte do próprio Ansible (espelho em `tests/` na raiz) |
 
-`ansible/files/` e `ansible/scripts/` são o antigo `hosts/`: a config da máquina não é uma camada à
+`ansible/files/` é o antigo `hosts/`: a config da máquina não é uma camada à
 parte; ela é parte do `ansible/` e é aplicada pelos roles. A definição do serviço — `compose.yaml`,
 units e config do app, inclusive a variante que roda numa máquina — fica em
 `services/<local>/<stack>/` (`nas`, `desktop` ou `vps`);
@@ -83,8 +84,7 @@ disco de mídia e o sudoers vêm de templates do role, preenchidos por `nas_medi
 `nas_apps_root`. Tags `packages`, `repos`,
 `units`, `dropins`, `files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut`. O
 `firewall` só age com `nas_firewall_src` declarado; o `nut` só roda com `nas_nut_enabled: true` na
-instância. As tags só estreitam. Detalhes, comandos e lacunas frente ao `deploy.py` legado:
-[`docs/ansible/nas.md`](nas.md).
+instância. As tags só estreitam. Detalhes e comandos: [`docs/ansible/nas.md`](nas.md).
 
 ## Variáveis e segredos
 

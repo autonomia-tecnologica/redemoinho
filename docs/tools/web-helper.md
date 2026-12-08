@@ -74,5 +74,5 @@ dorme e escolhe o código de saída.
 ```sh
 make test-tools/desktop/redemoinho-cli/web-helper
 # ou
-python3 -m unittest discover -s tools/desktop/redemoinho-cli/web-helper/tests -p 'test_*.py'
+python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/web-helper -p 'test_*.py'
 ```

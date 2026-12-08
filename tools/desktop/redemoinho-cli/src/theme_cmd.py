@@ -1,6 +1,6 @@
 """`redemoinho theme`: generate the Redemoinho/Luna theme from `brand/tokens.json` and adopt it.
 
-Single source: `brand/tokens.json`. The command runs `brand/theme/make_theme.py` (writing `brand/dist/`), copies
+Single source: `brand/tokens.json`. The command runs `apps/brand-generator/theme/make_theme.py` (writing `brand/dist/`), copies
 the generated files into `~/.config` (keeping a backup of any regular file it replaces), merges the
 VLC and KDE fragments and reloads Sway, Waybar and Dunst. Firefox is opt-in (`--firefox`): it only
 installs a `user.js` with the native theme and wallpaper preferences. The Claude Code theme is a
@@ -40,6 +40,7 @@ class Theme:
     def __init__(self, root, dry_run=False, reload=True, firefox=False):
         self.root = Path(root)
         self.brand = self.root / "brand"
+        self.code = self.root / "apps" / "brand-generator"
         self.dist = self.brand / "dist"
         self.dry_run = dry_run
         self.reload = reload
@@ -80,7 +81,7 @@ class Theme:
 
     def merge(self, script, fragment, target, label):
         """Run one of the brand merge scripts (`desktop/install_vlc.py`)."""
-        argv = [sys.executable, str(self.brand / script), "--fragment", str(fragment),
+        argv = [sys.executable, str(self.code / script), "--fragment", str(fragment),
                 "--target", str(target)]
         if self.dry_run:
             argv.append("--dry-run")
@@ -91,13 +92,13 @@ class Theme:
     # --- steps ------------------------------------------------------------------------------
     def generate(self):
         self.say("theme.generating", dist=str(self.dist))
-        make_theme = [sys.executable, str(self.brand / "theme" / "make_theme.py")]
+        make_theme = [sys.executable, str(self.code / "theme" / "make_theme.py")]
         if self.dry_run:
             self.run(*make_theme)
         else:
             subprocess.run(make_theme, stdout=subprocess.DEVNULL, check=True)
         if shutil.which("rsvg-convert"):
-            make_icons = [sys.executable, str(self.brand / "apps" / "make_icons.py")]
+            make_icons = [sys.executable, str(self.code / "apps" / "make_icons.py")]
             if self.dry_run:
                 self.run(*make_icons)
             else:
@@ -248,9 +249,9 @@ class Theme:
                 self.say("theme.dunst_reloaded")
 
     def apply(self):
-        if not (self.brand / "theme" / "make_theme.py").is_file():
+        if not (self.code / "theme" / "make_theme.py").is_file():
             print(t("theme.error", program=PROGRAM,
-                    error=t("theme.no_make_theme", path=str(self.brand / "theme" / "make_theme.py"))),
+                    error=t("theme.no_make_theme", path=str(self.code / "theme" / "make_theme.py"))),
                   file=sys.stderr)
             return 1
         self.generate()

@@ -79,6 +79,8 @@ class Sync(unittest.TestCase):
         self.write(self.public / "host" / "only-public.txt", "publico")
         self.write(self.public / "host" / "bin" / "run.sh", "#!/bin/sh\n", mode=0o755)
         self.write(self.public / "cloud-init" / "unit.txt", "publico")
+        self.services = self.tmp / "repo" / "services" / "vps"
+        self.write(self.services / "edge" / "compose.yaml", "services: {}\n")
         self.write(self.public / "host" / "scripts" / "__pycache__" / "x.pyc", "cache")
         self.write(self.public / "host" / "scripts" / ".pytest_cache" / "v" / "cache" / "lastfailed", "{}")
         self.write(self.instance / "host" / "shared.txt", "instancia")
@@ -97,6 +99,9 @@ class Sync(unittest.TestCase):
                 "vps_sync_become": False,
                 "vps_sync_owner": self.user,
                 "vps_sync_group": self.group,
+                "vps_sync_sentinels": ["host/shared.txt"],
+                "vps_sync_services_src": str(self.tmp / "repo" / "services" / "vps"),
+                "vps_sync_services_dest": str(self.tmp / "srv" / "services" / "vps"),
             }},
             "vars": {"redemoinho_instance_marker": "fixture"},
         }}), encoding="utf-8")
@@ -142,6 +147,21 @@ class Sync(unittest.TestCase):
         self.assertEqual(changed(second), 0)
         self.assertIn("publicado", second.stdout)
         self.assertEqual(self.stamp(), before)
+
+    def test_services_tree_is_copied(self):
+        result = self.run_play()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        target = self.tmp / "srv" / "services" / "vps" / "edge" / "compose.yaml"
+        self.assertEqual(target.read_text(encoding="utf-8"), "services: {}\n")
+
+    def test_missing_sentinel_republishes(self):
+        first = self.run_play()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        (self.dest / "host" / "shared.txt").unlink()
+        result = self.run_play()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertGreaterEqual(changed(result), 1, "o selo não vale sem o sentinela")
+        self.assertTrue((self.dest / "host" / "shared.txt").exists())
 
     def test_change_republishes(self):
         self.assertEqual(self.run_play().returncode, 0)

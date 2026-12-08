@@ -117,6 +117,11 @@ HISTORICAL_HARNESS = "harness.md"
 # Installed next to the harness text: the gate and the helpers it imports, from this repository.
 POLICY_SOURCES = (
     ("security", "gate.py", "gate.py"),
+    ("security", "gate_common.py", "gate_common.py"),
+    ("security", "gate_dispatch.py", "gate_dispatch.py"),
+    ("security", "gate_security.py", "gate_security.py"),
+    ("security", "gate_ask.py", "gate_ask.py"),
+    ("security", "gate_render.py", "gate_render.py"),
     ("redemoinho_cli/base", "paths.py", "paths.py"),
     ("redemoinho_cli/base", "yaml_min.py", "yaml_min.py"),
     ("i18n", "pt-BR.json", "i18n/pt-BR.json"),
@@ -991,7 +996,8 @@ class Assistant:
 
 
 def install_policy_files(target):
-    """Copy the gate and its helpers (paths, yaml_min, i18n) into an installed `security/`.
+    """Copy the gate (with its `gate_*` modules) and its helpers (paths, yaml_min, i18n) into an
+    installed `security/`.
 
     Overwrites in place, so running it again leaves byte-identical files (idempotent). Returns the
     names that were actually present in this checkout, in declaration order.

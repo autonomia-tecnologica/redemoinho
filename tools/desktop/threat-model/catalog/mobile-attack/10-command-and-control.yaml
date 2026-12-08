@@ -1,0 +1,311 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: mobile-attack
+  version: v20.1
+  file: mobile-attack.json
+  sha256: 632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json
+tactic:
+  id: TA0037
+  name: Command and Control
+  shortname: command-and-control
+  url: https://attack.mitre.org/tactics/TA0037
+techniques:
+- id: T1437
+  name: Application Layer Protocol
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0685
+  data_components:
+  - DC0078
+  - DC0082
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1437
+- id: T1437.001
+  name: Web Protocols
+  parent: T1437
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0620
+  data_components:
+  - DC0082
+  - DC0085
+  - DC0112
+  url: https://attack.mitre.org/techniques/T1437/001
+- id: T1481
+  name: Web Service
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0672
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1481
+- id: T1481.001
+  name: Dead Drop Resolver
+  parent: T1481
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0617
+  data_components:
+  - DC0021
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1481/001
+- id: T1481.002
+  name: Bidirectional Communication
+  parent: T1481
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0700
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1481/002
+- id: T1481.003
+  name: One-Way Communication
+  parent: T1481
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0610
+  data_components:
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1481/003
+- id: T1509
+  name: Non-Standard Port
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0706
+  data_components:
+  - DC0021
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1509
+- id: T1521
+  name: Encrypted Channel
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0641
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1521
+- id: T1521.001
+  name: Symmetric Cryptography
+  parent: T1521
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0650
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1521/001
+- id: T1521.002
+  name: Asymmetric Cryptography
+  parent: T1521
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0667
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1521/002
+- id: T1521.003
+  name: SSL Pinning
+  parent: T1521
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0646
+  data_components:
+  - DC0021
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1521/003
+- id: T1544
+  name: Ingress Tool Transfer
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0718
+  data_components:
+  - DC0021
+  - DC0039
+  - DC0085
+  - DC0114
+  - DC0123
+  url: https://attack.mitre.org/techniques/T1544
+- id: T1616
+  name: Call Control
+  tactics:
+  - TA0034
+  - TA0035
+  - TA0037
+  platforms:
+  - Android
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0703
+  data_components:
+  - DC0021
+  - DC0061
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1616
+- id: T1637
+  name: Dynamic Resolution
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0613
+  data_components:
+  - DC0078
+  - DC0082
+  - DC0112
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1637
+- id: T1637.001
+  name: Domain Generation Algorithms
+  parent: T1637
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations: []
+  detection_strategies:
+  - DET0669
+  data_components:
+  - DC0078
+  - DC0085
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1637/001
+- id: T1644
+  name: Out of Band Data
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1011
+  detection_strategies:
+  - DET0688
+  data_components:
+  - DC0078
+  - DC0085
+  - DC0112
+  - DC0114
+  - DC0115
+  - DC0117
+  url: https://attack.mitre.org/techniques/T1644
+- id: T1663
+  name: Remote Access Software
+  tactics:
+  - TA0037
+  platforms:
+  - Android
+  - iOS
+  mitigations:
+  - M1011
+  - M1012
+  detection_strategies:
+  - DET0624
+  data_components:
+  - DC0078
+  - DC0082
+  - DC0114
+  url: https://attack.mitre.org/techniques/T1663

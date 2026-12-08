@@ -235,7 +235,7 @@ a tela principal não mostra; ele não vira a tela principal.
 
 - Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
   cor fixa, texto, filtro, imagem nem script. Fonte em `brand/ui/`, nome em inglês; o
-  `ui/make_ui_icons.py` valida a grade e copia para `ansible/files/vps/host/apps/static/icons/ui/`.
+  `apps/brand-generator/ui/make_ui_icons.py` valida a grade e copia para `ansible/files/vps/host/apps/static/icons/ui/`.
 - Família de interface desta fatia: `search`, `external-link` e `chevron-right`. `refresh`, `close` e
   `arrow-left` entram quando o front precisar. O portal usa a lupa inline no campo de busca e o ícone
   de destino no fim da linha (`external-link` para `https://`, `chevron-right` para `redemoinho://`),
@@ -293,7 +293,7 @@ Tema custom em `~/.claude/themes/redemoinho.json`
 (`{"name":"Redemoinho","base":"dark","overrides":{...}}`): acento `#8fd0f0`, texto `#e6f3fa`,
 apoio `#94aebf`, borda de entrada `#36566b`, ok/aviso/ruim do escuro, fundos de diff misturados
 ao fundo e as oito cores de subagente tiradas da paleta. A status line
-`brand/desktop/claude-statusline.py` (chamada por `redemoinho claude-statusline`)
+`apps/brand-generator/desktop/claude-statusline.py` (chamada por `redemoinho claude-statusline`)
 mostra modelo, repositório, branch e `ctx N%` em ANSI truecolor; campo ausente não quebra a
 linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
 
@@ -336,7 +336,7 @@ O VLC 3 é Qt via plugin GTK3 e herda o GTK, como Ark, Okular e Kdenlive; não g
 fragmento `brand/dist/vlc/redemoinho.conf` só cobre o que não herda: desliga a paleta escura própria
 (`qt-dark-palette=0`) e pinta o slider de volume com a família azul/glow (`qt-slider-colours`:
 `#1d5f8a`, `#2a7fb0`, `#5fb6e0`, `#8fd0f0` em RGB decimal): volume não é estado, então não usa
-vermelho. O `brand/desktop/install_vlc.py`
+vermelho. O `apps/brand-generator/desktop/install_vlc.py`
 mescla só essas chaves dentro de `[qt]` do `~/.config/vlc/vlcrc`, preserva comentários e as outras
 seções, faz backup e é idempotente.
 
@@ -451,7 +451,7 @@ gerador, o tema sai dele e ninguém digita hex.
 | terminal | Hack Nerd Font Mono 11 | padding 12/10 | nenhum | mudar ANSI à mão; fundo `#000` |
 | barra | Noto Sans 12 px; ícones Hack Nerd Font Propo 19 | 24 px em cima, 29 embaixo; padding 1–4; raio 6 | glifo da Nerd Font | painel ou widget fixo (R16); piscar; cor de estado sem motivo |
 | navegador | a do Firefox, com as cores do `userChrome.css` | a do Firefox | o oficial | reescrever o chrome; extensão assinada própria |
-| site/web | Noto Sans no desktop, Google Sans no Android (classe `android`) | raio 12/16; largura máxima 560; margem 16–20 | família `ui/` (24, traço 2, `currentColor`); favicon do `dist/` | hex solto no CSS; modo claro; emoji |
+| site/web | Noto Sans no desktop, Google Sans no Android (classe `android`) | raio 12/16; largura máxima 560; margem 16–20 | família `brand/ui/` (24, traço 2, `currentColor`); favicon do `dist/` | hex solto no CSS; modo claro; emoji |
 | app Android | Google Sans → Roboto | margem 20; alvo 48; raio 12/16; folha 24 | adaptativo navy/moon, `monochrome` para o sistema | cor nova no app; tema claro; tamanho fixo de texto |
 | ícone de app e widget | sem texto | grade 108, traço 7, zona segura de raio 33 | o próprio símbolo ou ícone de serviço | acento, estado, gradiente, sombra, contorno; widget fixo na tela principal |
 | impresso, camiseta, adesivo | Noto Sans (FOSS da pilha); título 600, corpo 400 | respiro de 1/4 do lado em volta do símbolo | símbolo em 1 ou 2 cores (abaixo) | girar, esticar, recolorir, pôr sobre foto sem placa |
@@ -515,28 +515,28 @@ Nada disso está implementado ainda.
 ## Arquivos e aplicação
 
 - `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas e o bloco `print` para papel e tecido claro).
-- `theme/make_theme.py`: CLI fina; o pacote `theme/` tem o núcleo e um gerador por plataforma que
+- `apps/brand-generator/theme/make_theme.py`: CLI fina; o pacote `apps/brand-generator/theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE com cores e fontes, Qt6ct,
   VLC, Firefox, Rofi, nwg-menu, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
-- `desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
+- `apps/brand-generator/desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho theme` chama.
-- `desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
+- `apps/brand-generator/desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho theme` instala em `~/.local/bin/`.
-- `apps/make_icons.py`: ícones a partir de `redemoinho.svg`.
-- `services/make_services.py`: valida a grade dos 8 ícones de serviço e gera a grade/máscaras de prévia.
-- `ui/make_ui_icons.py`: valida a família de interface (`ui/`, viewBox 24) e copia os SVG para o
+- `apps/brand-generator/apps/make_icons.py`: ícones a partir de `redemoinho.svg`.
+- `apps/brand-generator/services/make_services.py`: valida a grade dos 8 ícones de serviço e gera a grade/máscaras de prévia.
+- `apps/brand-generator/ui/make_ui_icons.py`: valida a família de interface (`brand/ui/`, viewBox 24) e copia os SVG para o
   portal; `--check` compara byte a byte.
-- `<pasta>/tests/`: cada pasta tem a própria suíte; `theme/tests/` cobre paridade tokens ↔ código, contraste e geração, e também cobra que as cópias adotadas no
+- `tests/brand/<pasta>/`: cada pasta tem a própria suíte; `tests/brand/theme/` cobre paridade tokens ↔ código, contraste e geração, e também cobra que as cópias adotadas no
   `dotfiles/` sejam idênticas ao `dist/`.
 
 Gerar e conferir:
 
 ```
-python3 brand/theme/make_theme.py
-python3 brand/theme/make_theme.py --check
-python3 brand/ui/make_ui_icons.py --check
-make -C brand test
+python3 apps/brand-generator/theme/make_theme.py
+python3 apps/brand-generator/theme/make_theme.py --check
+python3 apps/brand-generator/ui/make_ui_icons.py --check
+make -C apps/brand-generator test
 ```
 
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
@@ -567,7 +567,7 @@ cp brand/dist/kde/Redemoinho.colors ~/.local/share/color-schemes/
 # (o `redemoinho theme` escreve direto no kdeglobals)
 
 # VLC: mescla só as chaves [qt] no vlcrc (backup e idempotente)
-python3 brand/desktop/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
+python3 apps/brand-generator/desktop/install_vlc.py --fragment brand/dist/vlc/redemoinho.conf \
     --target ~/.config/vlc/vlcrc
 
 # Firefox: copiar user.js e chrome/userChrome.css para o perfil

@@ -3,7 +3,7 @@
 # chown. Todos os valores que mudam por maquina vem da instancia (`admin_user_*` em host_vars).
 #
 # O que este role NAO muda de proposito: UID/GID de container (media 944, transmission 169 etc.) e
-# os dados que pertencem a eles. Chown cego em /CAMINHO/DO/DISCO-DE-MIDIA quebraria os stacks; por isso o role so
+# os dados que pertencem a eles. Chown cego no disco de mídia quebraria os stacks; por isso o role so
 # toca a home e os caminhos listados em `admin_user_paths`.
 admin_user_enabled: false
 # `admin_user_name` tem o padrao publico (`admin`); `admin_user_from` e o nome antigo da maquina e

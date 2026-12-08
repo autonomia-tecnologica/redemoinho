@@ -1,4 +1,4 @@
-# Manifesto do host VPS (VPS). Schema comum em `tools/deploy-kit/deploy_kit/`.
+# Manifesto do host VPS. Schema YAML mantido como referência da máquina; o deploy é o Ansible.
 #
 # O `repo.path` e o diretorio da arvore sincronizada na VPS (`/srv/infra`) e
 # `repo.local` e a pasta correspondente neste checkout (`ansible/files/vps`), para
@@ -6,8 +6,7 @@
 # `services/vps/edge/` e o deploy o coloca em `/srv/infra/edge/`.
 #
 # Segredo nunca entra aqui: so caminho (`~/.config/...` ou `/etc/infra/secrets/...`).
-# `manage: false` porque o deploy da VPS continua sendo o `scripts/deploy.sh`
-# (sincroniza a arvore e chama o `bootstrap.sh`); o runner novo so planeja.
+# `manage: false` porque o deploy da VPS é o `redemoinho deploy vps` (Ansible).
 version: 1
 transport: ssh
 ssh: vps

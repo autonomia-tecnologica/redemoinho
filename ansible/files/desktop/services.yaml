@@ -1,11 +1,11 @@
 # Catálogo dos serviços do desktop (dono: ansible/files/desktop/). Só os serviços que rodam
 # nesta máquina; as apps da VPS, pessoas, grupos e tags são da ansible/files/vps/.
 #
-# Fonte única dos serviços: `scripts/render.py` (desta pasta) gera daqui o Caddyfile de cada nó
+# Fonte única dos serviços: `tools/desktop/redemoinho-cli/deploy/desktop/render.py` gera daqui o Caddyfile de cada nó
 # (`--node nas` gera desktop-nas.caddy, a entrada única da rede).
 # Decisão do arquiteto (docs/architecture.md): o Caddy do NAS é a entrada; a alternativa cai na VPS; o desktop não
 # roda Caddy. Todo serviço declara `node: nas`.
-# ansible/scripts/vps/render.py LÊ este arquivo (um sentido só,
+# tools/desktop/redemoinho-cli/deploy/vps/render_vps.py LÊ este arquivo (um sentido só,
 # nunca o contrário) para a policy, os grants, o extra-records.json e o apps.json.
 # Nada da demanda fica fixo no código; mudou um serviço, muda aqui e roda o render.
 #
@@ -98,7 +98,7 @@ services:
     port: 8222
     exposure: admin
     login: app
-    note: Vaultwarden no NAS (services/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Painel /admin desligado (sem ADMIN_TOKEN).
+    note: Vaultwarden no NAS (services/nas/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Painel /admin desligado (sem ADMIN_TOKEN).
 
   - name: adguard
     node: nas
@@ -107,7 +107,7 @@ services:
     description: DNS Seguro
     port: 3000
     exposure: admin
-    note: AdGuard Home no NAS (services/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
+    note: AdGuard Home no NAS (services/nas/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
 
   - name: uptime-kuma
     node: nas
@@ -115,7 +115,7 @@ services:
     description: Está de pé
     port: 3001
     exposure: internal
-    note: Uptime Kuma no NAS (services/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; os monitores e o painel o consomem no loopback do próprio NAS. O login próprio do Kuma fica como está (ver services/uptime-kuma/README.md).
+    note: Uptime Kuma no NAS (services/nas/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; os monitores e o painel o consomem no loopback do próprio NAS. O login próprio do Kuma fica como está (ver services/nas/uptime-kuma/README.md).
 
   - name: metrics
     node: nas
@@ -123,7 +123,7 @@ services:
     description: CPU, RAM, disco e containers
     port: 8090
     exposure: internal
-    note: Beszel no NAS (services/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Serviço interno, sem rota no Caddy e sem Authelia; o painel lê o hub no loopback do NAS com o token de leitura, sem header confiável do Authelia. O superusuário fica no NAS, fora do repo.
+    note: Beszel no NAS (services/nas/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Serviço interno, sem rota no Caddy e sem Authelia; o painel lê o hub no loopback do NAS com o token de leitura, sem header confiável do Authelia. O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
     node: nas
@@ -131,7 +131,7 @@ services:
     description: Notificações push
     port: 8093
     exposure: internal
-    note: ntfy no NAS (services/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o painel usam tokens próprios no loopback; nenhuma conta humana no ntfy.
+    note: ntfy no NAS (services/nas/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o painel usam tokens próprios no loopback; nenhuma conta humana no ntfy.
 
   - name: radicale
     node: nas
@@ -141,7 +141,7 @@ services:
     port: 5232
     exposure: admin
     basic_challenge: true
-    note: Radicale no NAS (services/radicale, container próprio); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.
+    note: Radicale no NAS (services/nas/radicale, container próprio); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.
 
   - name: syncthing
     node: nas
@@ -149,13 +149,13 @@ services:
     description: Sincronização de pastas
     port: 8384
     exposure: internal
-    note: Syncthing no NAS (services/syncthing, container próprio); primeira pasta, Documents/Biblioteca. GUI só em 127.0.0.1:8384 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; a GUI é acessada por túnel/tailnet quando preciso. O protocolo de sincronização é outro serviço (`syncthing-sync`, 22000) e não passa pelo Caddy; o celular na tailnet fala direto com o NAS em tcp:22000.
+    note: Syncthing no NAS (services/nas/syncthing, container próprio); primeira pasta, Documents/Biblioteca. GUI só em 127.0.0.1:8384 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; a GUI é acessada por túnel/tailnet quando preciso. O protocolo de sincronização é outro serviço (`syncthing-sync`, 22000) e não passa pelo Caddy; o celular na tailnet fala direto com o NAS em tcp:22000.
 
   - name: syncthing-sync
     node: nas
     port: 22000
     exposure: local
-    note: protocolo do Syncthing (services/syncthing), publicado em 192.0.2.5:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.
+    note: protocolo do Syncthing (services/nas/syncthing), publicado em 192.0.2.5:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.
 
   - name: languagetool
     node: nas
@@ -165,7 +165,7 @@ services:
     port: 8081
     exposure: admin
     login: none
-    note: LanguageTool no NAS (services/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
+    note: LanguageTool no NAS (services/nas/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
 
   - name: panel-api
     node: nas

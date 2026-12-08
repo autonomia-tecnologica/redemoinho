@@ -1,6 +1,6 @@
 # Chama o instalador ja testado (`install.sh`) em vez de reimplementa-lo. As senhas nascem no host e o
 # token do ntfy vai por pipe (nunca argv). So roda quando o stack mudou desde a ultima aplicacao: o
-# marcador guarda a revisao da instancia que tocou `services/nut`.
+# marcador guarda a revisao da instancia que tocou `services/nas/nut`.
 - name: NUT do nobreak
   when: nas_nut_enabled | bool
   become: true

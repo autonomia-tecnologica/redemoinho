@@ -5,9 +5,10 @@ A identidade visual do projeto, em duas camadas:
 - **`identity/`** é a marca própria: Autonomia Tecnológica (teoria) e Redemoinho (prática). Símbolo,
   assinatura horizontal, favicon, paleta e tipografia. É a fonte única da marca e o primeiro lugar a
   consultar. O índice está em [`identity/readme.md`](identity/readme.md).
-- **A raiz e as outras pastas** são o sistema de interface que consome a marca: `tokens.json`
-  (paleta, tipografia, grade e papéis do tema Luna), `redemoinho.svg` (ícone de app),
-  `theme/` (temas de plataforma), `apps/`, `services/`, `desktop/` e `ui/` (ícones).
+- **A raiz e as outras pastas** guardam o dado do sistema de interface: `tokens.json`
+  (paleta, tipografia, grade e papéis do tema Luna), `redemoinho.svg` (ícone de app), os ícones de
+  `services/`, `desktop/` e `ui/` e os arquivos de `identity/`. O código que gera tema, ícones e
+  prévias mora em `apps/brand-generator/`.
 
 O contrato humano da marca e da interface está em:
 [`docs/brand/brand.md`](../docs/brand/brand.md) (regra e índice),
@@ -27,12 +28,12 @@ O contrato humano da marca e da interface está em:
 ## Comandos
 
 ```sh
-make -C brand identity          # regera as assinaturas das duas marcas
-make -C brand identity-check    # confere contra a fórmula e o vetor oficial
-make -C brand generate          # temas, ícones e papel de parede em brand/dist
-make -C brand check             # confere dist, assinaturas e testes
-make -C brand test              # testes da identidade
+make -C apps/brand-generator identity          # regera as assinaturas das duas marcas
+make -C apps/brand-generator identity-check    # confere contra a fórmula e o vetor oficial
+make -C apps/brand-generator generate          # temas, ícones e papel de parede em brand/dist
+make -C apps/brand-generator check             # confere dist, assinaturas e testes
+make -C apps/brand-generator test              # testes da identidade
 ```
 
-A palavra do Redemoinho é gerada por `identity/typography/make_wordmark.py` (Quicksand, OFL;
-precisa de `python-fonttools`). O logo não depende da fonte em tempo de renderização.
+A palavra do Redemoinho é gerada por `apps/brand-generator/identity/typography/make_wordmark.py`
+(Quicksand, OFL; precisa de `python-fonttools`). O logo não depende da fonte em tempo de renderização.

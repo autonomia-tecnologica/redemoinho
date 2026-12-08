@@ -1,0 +1,105 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: mobile-attack
+  version: v20.1
+  file: mobile-attack.json
+  sha256: 632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json
+data_components:
+- id: DC0001
+  name: Scheduled Job Creation
+  url: https://attack.mitre.org/datacomponents/DC0001
+- id: DC0002
+  name: User Account Authentication
+  url: https://attack.mitre.org/datacomponents/DC0002
+- id: DC0016
+  name: Module Load
+  url: https://attack.mitre.org/datacomponents/DC0016
+- id: DC0018
+  name: Host Status
+  url: https://attack.mitre.org/datacomponents/DC0018
+- id: DC0021
+  name: OS API Execution
+  url: https://attack.mitre.org/datacomponents/DC0021
+- id: DC0032
+  name: Process Creation
+  url: https://attack.mitre.org/datacomponents/DC0032
+- id: DC0033
+  name: Process Termination
+  url: https://attack.mitre.org/datacomponents/DC0033
+- id: DC0034
+  name: Process Metadata
+  url: https://attack.mitre.org/datacomponents/DC0034
+- id: DC0035
+  name: Process Access
+  url: https://attack.mitre.org/datacomponents/DC0035
+- id: DC0038
+  name: Application Log Content
+  url: https://attack.mitre.org/datacomponents/DC0038
+- id: DC0039
+  name: File Creation
+  url: https://attack.mitre.org/datacomponents/DC0039
+- id: DC0040
+  name: File Deletion
+  url: https://attack.mitre.org/datacomponents/DC0040
+- id: DC0055
+  name: File Access
+  url: https://attack.mitre.org/datacomponents/DC0055
+- id: DC0059
+  name: File Metadata
+  url: https://attack.mitre.org/datacomponents/DC0059
+- id: DC0061
+  name: File Modification
+  url: https://attack.mitre.org/datacomponents/DC0061
+- id: DC0064
+  name: Command Execution
+  url: https://attack.mitre.org/datacomponents/DC0064
+- id: DC0078
+  name: Network Traffic Flow
+  url: https://attack.mitre.org/datacomponents/DC0078
+- id: DC0082
+  name: Network Connection Creation
+  url: https://attack.mitre.org/datacomponents/DC0082
+- id: DC0083
+  name: Cloud Service Enumeration
+  url: https://attack.mitre.org/datacomponents/DC0083
+- id: DC0085
+  name: Network Traffic Content
+  url: https://attack.mitre.org/datacomponents/DC0085
+- id: DC0112
+  name: API Calls
+  url: https://attack.mitre.org/datacomponents/DC0112
+- id: DC0113
+  name: Network Communication
+  url: https://attack.mitre.org/datacomponents/DC0113
+- id: DC0114
+  name: Application Permission
+  url: https://attack.mitre.org/datacomponents/DC0114
+- id: DC0115
+  name: Protected Configuration
+  url: https://attack.mitre.org/datacomponents/DC0115
+- id: DC0116
+  name: Permissions Request
+  url: https://attack.mitre.org/datacomponents/DC0116
+- id: DC0117
+  name: System Notifications
+  url: https://attack.mitre.org/datacomponents/DC0117
+- id: DC0118
+  name: System Settings
+  url: https://attack.mitre.org/datacomponents/DC0118
+- id: DC0119
+  name: Application Assets
+  url: https://attack.mitre.org/datacomponents/DC0119
+- id: DC0123
+  name: Application State
+  url: https://attack.mitre.org/datacomponents/DC0123

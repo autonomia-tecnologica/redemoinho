@@ -20,14 +20,14 @@ Roda no NAS (`ssh nas`), container próprio, `network_mode: host`. Imagem
 
 ## Arquivos
 
-- `compose.yaml`: o stack, conferido pelo `python3 ansible/scripts/nas/deploy.py --check`.
+- `compose.yaml`: o stack, conferido pelo `redemoinho deploy nas --check`.
 - `AdGuardHome.yaml` não é espelhado: é gerado e reescrito pelo AdGuard (sem usuário: `users: []`).
   Vive em `~/Apps/adguard/conf/` (dono 950:944).
 - Dados: `~/Apps/adguard/{conf,work}`. Sem segredo: o painel não tem login próprio (ver Painel).
 
 ## Subir e conferir (no NAS)
 
-    docker compose -f /srv/redemoinho/services/adguard/compose.yaml up -d
+    docker compose -f /srv/redemoinho/services/nas/adguard/compose.yaml up -d
     docker logs --tail 20 adguard-adguard-1
 
 ## Dependências já feitas no NAS
@@ -63,6 +63,6 @@ Um comando por variável, no NAS, como o usuário do serviço. Troque o placehol
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/adguard/.env -f /srv/redemoinho/services/adguard/compose.yaml up -d
+    docker compose --env-file ~/.config/adguard/.env -f /srv/redemoinho/services/nas/adguard/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

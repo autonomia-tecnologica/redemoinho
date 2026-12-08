@@ -1,0 +1,150 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+mitigations:
+- id: M1013
+  name: Application Developer Guidance
+  url: https://attack.mitre.org/mitigations/M1013
+- id: M1015
+  name: Active Directory Configuration
+  url: https://attack.mitre.org/mitigations/M1015
+- id: M1016
+  name: Vulnerability Scanning
+  url: https://attack.mitre.org/mitigations/M1016
+- id: M1017
+  name: User Training
+  url: https://attack.mitre.org/mitigations/M1017
+- id: M1018
+  name: User Account Management
+  url: https://attack.mitre.org/mitigations/M1018
+- id: M1019
+  name: Threat Intelligence Program
+  url: https://attack.mitre.org/mitigations/M1019
+- id: M1020
+  name: SSL/TLS Inspection
+  url: https://attack.mitre.org/mitigations/M1020
+- id: M1021
+  name: Restrict Web-Based Content
+  url: https://attack.mitre.org/mitigations/M1021
+- id: M1022
+  name: Restrict File and Directory Permissions
+  url: https://attack.mitre.org/mitigations/M1022
+- id: M1024
+  name: Restrict Registry Permissions
+  url: https://attack.mitre.org/mitigations/M1024
+- id: M1025
+  name: Privileged Process Integrity
+  url: https://attack.mitre.org/mitigations/M1025
+- id: M1026
+  name: Privileged Account Management
+  url: https://attack.mitre.org/mitigations/M1026
+- id: M1027
+  name: Password Policies
+  url: https://attack.mitre.org/mitigations/M1027
+- id: M1028
+  name: Operating System Configuration
+  url: https://attack.mitre.org/mitigations/M1028
+- id: M1029
+  name: Remote Data Storage
+  url: https://attack.mitre.org/mitigations/M1029
+- id: M1030
+  name: Network Segmentation
+  url: https://attack.mitre.org/mitigations/M1030
+- id: M1031
+  name: Network Intrusion Prevention
+  url: https://attack.mitre.org/mitigations/M1031
+- id: M1032
+  name: Multi-factor Authentication
+  url: https://attack.mitre.org/mitigations/M1032
+- id: M1033
+  name: Limit Software Installation
+  url: https://attack.mitre.org/mitigations/M1033
+- id: M1034
+  name: Limit Hardware Installation
+  url: https://attack.mitre.org/mitigations/M1034
+- id: M1035
+  name: Limit Access to Resource Over Network
+  url: https://attack.mitre.org/mitigations/M1035
+- id: M1036
+  name: Account Use Policies
+  url: https://attack.mitre.org/mitigations/M1036
+- id: M1037
+  name: Filter Network Traffic
+  url: https://attack.mitre.org/mitigations/M1037
+- id: M1038
+  name: Execution Prevention
+  url: https://attack.mitre.org/mitigations/M1038
+- id: M1039
+  name: Environment Variable Permissions
+  url: https://attack.mitre.org/mitigations/M1039
+- id: M1040
+  name: Behavior Prevention on Endpoint
+  url: https://attack.mitre.org/mitigations/M1040
+- id: M1041
+  name: Encrypt Sensitive Information
+  url: https://attack.mitre.org/mitigations/M1041
+- id: M1042
+  name: Disable or Remove Feature or Program
+  url: https://attack.mitre.org/mitigations/M1042
+- id: M1043
+  name: Credential Access Protection
+  url: https://attack.mitre.org/mitigations/M1043
+- id: M1044
+  name: Restrict Library Loading
+  url: https://attack.mitre.org/mitigations/M1044
+- id: M1045
+  name: Code Signing
+  url: https://attack.mitre.org/mitigations/M1045
+- id: M1046
+  name: Boot Integrity
+  url: https://attack.mitre.org/mitigations/M1046
+- id: M1047
+  name: Audit
+  url: https://attack.mitre.org/mitigations/M1047
+- id: M1048
+  name: Application Isolation and Sandboxing
+  url: https://attack.mitre.org/mitigations/M1048
+- id: M1049
+  name: Antivirus/Antimalware
+  url: https://attack.mitre.org/mitigations/M1049
+- id: M1050
+  name: Exploit Protection
+  url: https://attack.mitre.org/mitigations/M1050
+- id: M1051
+  name: Update Software
+  url: https://attack.mitre.org/mitigations/M1051
+- id: M1052
+  name: User Account Control
+  url: https://attack.mitre.org/mitigations/M1052
+- id: M1053
+  name: Data Backup
+  url: https://attack.mitre.org/mitigations/M1053
+- id: M1054
+  name: Software Configuration
+  url: https://attack.mitre.org/mitigations/M1054
+- id: M1055
+  name: Do Not Mitigate
+  url: https://attack.mitre.org/mitigations/M1055
+- id: M1056
+  name: Pre-compromise
+  url: https://attack.mitre.org/mitigations/M1056
+- id: M1057
+  name: Data Loss Prevention
+  url: https://attack.mitre.org/mitigations/M1057
+- id: M1060
+  name: Out-of-Band Communications Channel
+  url: https://attack.mitre.org/mitigations/M1060

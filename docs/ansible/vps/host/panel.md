@@ -9,7 +9,7 @@ Python com biblioteca padrão no modo direto; o modo atrás do Caddy usa
 
 O deploy principal é `redemoinho deploy nas` com o role `panel`; a VPS não é mais
 o alvo. O container da VPS em `ansible/files/vps/host/panel/` fica como
-alternativa histórica e não é mais copiado pelo `ansible/scripts/vps/deploy.sh`.
+alternativa histórica e não é mais copiado pelo deploy.
 
 ## Contrato
 
@@ -98,7 +98,7 @@ O diagnóstico do caminho completo, com a conferência de DNS, porta, TLS e apro
 | `apps/panel/backend/store.py` | SQLite do histórico de alertas e da fila de enrollment |
 | `apps/panel/backend/upstream.py` | leitura do ntfy e do Beszel (montagem e normalização) |
 | `apps/panel/backend/pki.py`, `hostcert.py`, `csr.py`, `admin.py` | CA local, certificados de host, parser único de CSR e CLI do desktop |
-| `apps/panel/backend/tests/` | suíte com CA, certificados, stubs, a API real e o teste de forja |
+| `tests/apps/panel/backend/` | suíte com CA, certificados, stubs, a API real e o teste de forja |
 
 Dados e segredos no NAS ficam fora do repo:
 
@@ -175,9 +175,9 @@ o serviço relê quando o `mtime` muda, sem restart.
 ### Alternativa na VPS
 
 `ansible/files/vps/host/panel/` continua no repo como alternativa histórica, mas
-`ansible/scripts/vps/deploy.sh` não copia mais essa pasta para a VPS e o catálogo
+O deploy não copia mais essa pasta para a VPS e o catálogo
 `stacks` não sobe o container. O modo direto (TLS no próprio serviço, porta 8710)
-continua testado em `apps/panel/backend/tests/test_proxy.py` e pode ser usado em
+continua testado em `tests/apps/panel/backend/test_proxy.py` e pode ser usado em
 bancada.
 
 ## Beszel e ntfy no loopback do NAS
@@ -212,8 +212,8 @@ e continua servindo o histórico que já está no SQLite.
 ```sh
 PYTHON=.venv/bin/python   # venv na raiz do repo (python3 -m venv .venv), como em deps/arch/dev.txt
 $PYTHON -m pytest -q apps/panel/backend
-$PYTHON -m pytest -q ansible/scripts/desktop/tests/test_render.py
-$PYTHON -m pytest -q ansible/scripts/vps/tests/test_render.py ansible/scripts/vps/tests/test_render_panel.py
+$PYTHON -m pytest -q tests/tools/desktop/redemoinho-cli/deploy/desktop/test_render.py
+$PYTHON -m pytest -q tests/tools/desktop/redemoinho-cli/deploy/vps/test_render_vps.py tests/tools/desktop/redemoinho-cli/deploy/vps/test_render_panel.py
 $PYTHON -m pytest -q tests/ansible/test_panel.py
 ```
 

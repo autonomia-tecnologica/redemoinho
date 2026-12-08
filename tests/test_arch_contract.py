@@ -208,7 +208,7 @@ class TestsLocation(unittest.TestCase):
 
 
 class FixedPaths(unittest.TestCase):
-    """Caminho de usuário e /srv fora de ansible/files e ansible/scripts não ficam fixos no código."""
+    """Caminho de usuário e /srv fora de ansible/files não ficam fixos no código."""
 
     def test_no_fixed_user_path(self):
         paths = _paths()
