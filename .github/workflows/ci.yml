@@ -104,7 +104,7 @@ jobs:
       - name: Install dependencies
         run: make deps
       - name: Install test tools
-        run: pacman -S --needed --noconfirm age sops
+        run: pacman -S --needed --noconfirm age sops openssh
       - name: Prepare runner
         run: |
           useradd --create-home --shell /bin/bash runner
