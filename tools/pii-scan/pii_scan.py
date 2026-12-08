@@ -34,6 +34,7 @@ import dataclasses
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -368,8 +369,9 @@ def scan_builtin_tree(repo: Path, patterns: list[Pattern], allows: dict | None =
     return found
 
 
-def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
-    """Linhas acrescentadas em qualquer commit de qualquer ref, com commit:caminho:linha.
+def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None,
+                 revs: list[str] | None = None) -> set[Finding]:
+    """Linhas acrescentadas nos commits de `revs` (ou em todos), com commit:caminho:linha.
 
     `-m` faz os merges mostrarem o diff contra cada pai: sem ele, o conteúdo que só entra
     na resolução de um merge ficaria fora da varredura.
@@ -378,8 +380,8 @@ def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None
     allows = allows or {}
     groups, singles = _literal_groups(patterns)
     proc = subprocess.Popen(
-        _git(repo, "log", "--all", "-p", "-m", "-U0", "--no-color", "--no-ext-diff",
-             "--format=%x1e%H", "--"),
+        _git(repo, "log", *(revs if revs is not None else ["--all"]), "-p", "-m", "-U0",
+             "--no-color", "--no-ext-diff", "--format=%x1e%H", "--"),
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         text=True, encoding="utf-8", errors="replace",
     )
@@ -412,25 +414,28 @@ def _is_image(path: str, allows: dict) -> bool:
     return IMAGE_EXT_RX.search(_without_allowed(path, IMAGE_CATEGORY, allows)) is not None
 
 
-def scan_paths(repo: Path, history: bool = True, allows: dict | None = None) -> set[Finding]:
-    """Nome de arquivo de sops/age e de imagem, na árvore (git ls-files) e em qualquer revisão."""
+def scan_paths(repo: Path, history: bool = True, allows: dict | None = None,
+               revs: list[str] | None = None) -> set[Finding]:
+    """Nome de arquivo de sops/age e de imagem, na árvore (git ls-files) e em revisões."""
     found: set[Finding] = set()
     allows = allows or {}
-    res = subprocess.run(_git(repo, "ls-files", "-z"), capture_output=True)
-    if res.returncode != 0:
-        raise RuntimeError(f"git ls-files falhou no repo {repo}")
-    for p in res.stdout.decode("utf-8", errors="replace").split("\0"):
-        if not p:
-            continue
-        if any(rx.search(p) for rx in SOPS_PATH_RX):
-            found.add(Finding("caminho", p, SOPS_CATEGORY))
-        elif _is_image(p, allows):
-            # Imagem não é lida por regex: fica como aviso para revisão; `--strict` barra.
-            found.add(Finding("caminho", p, IMAGE_CATEGORY, aviso=True))
+    if revs is None:
+        res = subprocess.run(_git(repo, "ls-files", "-z"), capture_output=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"git ls-files falhou no repo {repo}")
+        for p in res.stdout.decode("utf-8", errors="replace").split("\0"):
+            if not p:
+                continue
+            if any(rx.search(p) for rx in SOPS_PATH_RX):
+                found.add(Finding("caminho", p, SOPS_CATEGORY))
+            elif _is_image(p, allows):
+                # Imagem não é lida por regex: fica como aviso para revisão; `--strict` barra.
+                found.add(Finding("caminho", p, IMAGE_CATEGORY, aviso=True))
     if not history:
         return found
     res = subprocess.run(
-        _git(repo, "log", "--all", "-m", "--name-only", "--no-renames", "--format=%x1e%h", "--"),
+        _git(repo, "log", *(revs if revs is not None else ["--all"]), "-m", "--name-only",
+             "--no-renames", "--format=%x1e%h", "--"),
         capture_output=True,
     )
     if res.returncode != 0:
@@ -449,13 +454,15 @@ def scan_paths(repo: Path, history: bool = True, allows: dict | None = None) -> 
     return found
 
 
-def scan_meta(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
+def scan_meta(repo: Path, patterns: list[Pattern], allows: dict | None = None,
+              revs: list[str] | None = None) -> set[Finding]:
     """Mensagens de commit e nomes/e-mails de autor e committer."""
     found: set[Finding] = set()
     allows = allows or {}
     groups, singles = _literal_groups(patterns)
     res = subprocess.run(
-        _git(repo, "log", "--all", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e", "--"),
+        _git(repo, "log", *(revs if revs is not None else ["--all"]),
+             "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e", "--"),
         capture_output=True,
     )
     if res.returncode != 0:
@@ -481,11 +488,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("repos", nargs="*", default=["."], help="repos a varrer (padrão: pasta atual)")
     ap.add_argument("--config", type=Path, help=f"JSON de padrões (padrão: ${ENV_CONFIG} ou {DEFAULT_CONFIG})")
     ap.add_argument("--no-history", action="store_true", help="só a árvore, sem histórico nem mensagens")
+    ap.add_argument("--range", dest="revs",
+                    help="escaneia só as linhas introduzidas pelas revisões do range (ex.: origin/main..HEAD)")
     ap.add_argument("--strict", action="store_true",
                     help="avisos (telefone, e-mail, rg, cep, pix, placa) também barram")
     ap.add_argument("--summary", action="store_true",
                     help="mostra só o que barra; avisos ficam na contagem")
     args = ap.parse_args(argv)
+    revs = shlex.split(args.revs) if args.revs else None
 
     cfg = args.config or Path(os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG)
     missing_ok = args.config is None and not os.environ.get(ENV_CONFIG)
@@ -505,12 +515,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"pii-scan: não é repo git: {name}", file=sys.stderr)
             return 2
         try:
-            findings = scan_tree(repo, patterns, allows)
-            findings |= scan_builtin_tree(repo, patterns, allows)
-            findings |= scan_paths(repo, history=not args.no_history, allows=allows)
-            if not args.no_history:
-                findings |= scan_history(repo, patterns, allows)
-                findings |= scan_meta(repo, patterns, allows)
+            if revs is not None:
+                findings = scan_paths(repo, history=True, allows=allows, revs=revs)
+                findings |= scan_history(repo, patterns, allows, revs=revs)
+                findings |= scan_meta(repo, patterns, allows, revs=revs)
+            else:
+                findings = scan_tree(repo, patterns, allows)
+                findings |= scan_builtin_tree(repo, patterns, allows)
+                findings |= scan_paths(repo, history=not args.no_history, allows=allows)
+                if not args.no_history:
+                    findings |= scan_history(repo, patterns, allows)
+                    findings |= scan_meta(repo, patterns, allows)
             if args.strict:
                 findings = {
                     dataclasses.replace(f, aviso=False) if f.category == IMAGE_CATEGORY else f

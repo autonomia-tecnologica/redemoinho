@@ -93,7 +93,7 @@ def sha256(path: pathlib.Path) -> str:
 
 def validate_manifest(data: dict, own_dir: pathlib.Path = OWN,
                       upstream_dir: pathlib.Path = UPSTREAM) -> None:
-    """Confere a classificação dos 15, a licença/origem e o arquivo de cada item."""
+    """Confere a classificação dos 8, a licença/origem e o arquivo de cada item."""
     services = data.get("services")
     if not isinstance(services, dict):
         raise ValueError("manifesto: falta o bloco services")
@@ -339,7 +339,7 @@ def validate_plate(text: str, name: str = "<svg>") -> None:
 # --------------------------------------------------------------------------- #
 
 def service_icons(data: dict | None = None) -> list[dict]:
-    """Os 15 serviços prontos para a grade e o portal, na ordem do id."""
+    """Os 8 serviços prontos para a grade e o portal, na ordem do id."""
     icons: list[dict] = []
     for item in service_items(data):
         ident, kind = item["id"], item["kind"]
@@ -419,7 +419,7 @@ def safe_zone_radius(text: str) -> float:
 # --------------------------------------------------------------------------- #
 
 def build(out: pathlib.Path = DEFAULT_OUT, portal: pathlib.Path | None = PORTAL) -> list[pathlib.Path]:
-    """Valida os 15 serviços e gera a grade, as máscaras, os PNG e a cópia do portal."""
+    """Valida os 8 serviços e gera a grade, as máscaras, os PNG e a cópia do portal."""
     require_rsvg()
     symbol_text = SYMBOL.read_text(encoding="utf-8")
     validate_text(symbol_text, SYMBOL.name)

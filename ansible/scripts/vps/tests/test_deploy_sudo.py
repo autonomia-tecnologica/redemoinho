@@ -71,6 +71,23 @@ def fake_env(tmp_path: Path) -> dict[str, str]:
     fake.chmod(0o755)
     pub = tmp_path / "id.pub"
     pub.write_text("ssh-ed25519 AAAA teste\n", encoding="utf-8")
+    checkout = tmp_path / "checkout"
+    (checkout / "instance").mkdir(parents=True)
+    (checkout / "instance" / "redemoinho.conf").write_text(
+        "values:\n"
+        "  VPS: 198.51.100.10\n"
+        "  DOMAIN: example.test\n"
+        "  VPS_TAILNET_IP: 198.51.100.11\n"
+        "  VPS_PUBLIC_IP: 198.51.100.12\n"
+        "  TAILNET_IP_PC: 198.51.100.13\n"
+        "  TAILNET_IP_NAS: 198.51.100.14\n"
+        "  VPS_ADMIN_USERS: [alice]\n"
+        "  VPS_GUEST_USERS: [bob]\n"
+        "  VPS_SUITE_APPS: []\n",
+        encoding="utf-8",
+    )
+    config = tmp_path / "config.yaml"
+    config.write_text("manage: false\n", encoding="utf-8")
     env = dict(os.environ)
     env.update(
         PATH=f"{bindir}{os.pathsep}{env['PATH']}",
@@ -79,6 +96,8 @@ def fake_env(tmp_path: Path) -> dict[str, str]:
         SUDO_PW=SECRET,
         ARGV_FILE=str(argv_file),
         IN_FILE=str(in_file),
+        REDEMOINHO_ROOT=str(checkout),
+        AT_WS_CONFIG=str(config),
     )
     env.pop("FAKE_RC", None)
     env.pop("FAKE_SSH_RC", None)
@@ -102,7 +121,7 @@ def test_sudo_cmd_sends_password_as_first_stdin_line(fake_env, tmp_path) -> None
     stdin = Path(fake_env["IN_FILE"]).read_text(encoding="utf-8")
     argv = Path(fake_env["ARGV_FILE"]).read_text(encoding="utf-8")
     assert stdin == SECRET + "\n"
-    assert "sudo -k -S -p '' /srv/infra/cloud-init/bootstrap.sh status" in argv
+    assert "sudo -k -S -p '' env VPN_DOMAIN=example.test VPS_TAILNET_IP=198.51.100.11 /srv/infra/cloud-init/bootstrap.sh status" in argv
     assert SECRET not in argv
 
 

@@ -34,12 +34,10 @@ enviar qualquer coisa (o `backup-syncthing.sh` também confere o HD antes do `--
 - **`rclone sync`**: o B2 fica igual ao HD. O que some do HD some do B2, mas **escondido** (`hide`), não
   apagado: a regra do bucket (`daysFromHidingToDeleting: 90`) apaga o escondido depois de 90 dias. Arquivo
   sobrescrito guarda a versão anterior pelo mesmo prazo.
-- Exclusões: `.Trash-1000/**`, `lost+found/**`, `Media/takeout-*.tgz`, `Produtividade/.git/**`. Mais as do
-  Photos: `Media/Photos/postgres/**` (banco vivo, nunca cópia crua),
-  `Media/Photos/library/thumbs/**`, `Media/Photos/library/encoded-video/**` (regeneráveis) e
-  `Media/Photos/library/upload/**` (só passagem: o Photos move cada foto do celular para
-  `Media/Fotos/Celular/<rótulo>/`, que sobe junto com `Fotos`). Sobe `Media/Photos/library/backups/` (dumps que o
-  próprio Photos gera).
+- Exclusões: `.Trash-1000/**`, `lost+found/**`, `Media/takeout-*.tgz`, `Produtividade/.git/**`. Exclusão
+  específica de mídia (banco e arquivos regeneráveis de um serviço de fotos) mora em
+  `extras/media/docs/backup.md`; o deploy do extras instala `/etc/nas-backup/extra-excludes`, que este
+  script lê quando existe. Aqui o serviço é genérico.
 - Tamanho: ~110 GB. Custo: US$ 6,95/TB/mês por GB guardado, 10 GB grátis (~US$ 0,70/mês).
 
 ## Credencial do NAS
@@ -109,7 +107,7 @@ mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD d
   - `radicale-tar`: a imagem já construída do Radicale (`infra/radicale:3.9.2`), com `entrypoint: tar`,
     uid `946:944`, sem rede, sem capacidades.
   - `rclone`: `rclone/rclone:1.76.0` (última estável, lançada). Root só para
-    ler o HD (há pastas do Photos com modo 700 de outro uid), com `cap_drop: ALL` e só `DAC_READ_SEARCH`.
+    ler o HD (há pastas de serviço com modo 700 de outro uid), com `cap_drop: ALL` e só `DAC_READ_SEARCH`.
     O HD entra `:ro`.
 - `bin/backup-syncthing.sh` roda no host (root), não no container: só lê `~/Apps/syncthing` e escreve no HD.
 - `systemd/nas-backup.service` (oneshot, de sistema, `RequiresMountsFor=/mnt/Backup ~`) e

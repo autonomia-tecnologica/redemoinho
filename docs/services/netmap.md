@@ -30,6 +30,10 @@ nó (v2, com Kuma e Beszel) fica para depois.
     python3 services/netmap/build.py            # regrava app/index.html
     python3 services/netmap/build.py --check    # falha se o versionado divergir dos YAMLs
 
+No NAS, o mapa lê o catálogo mesclado: passe `--extra-catalog <extras/media/services.yaml>` (pode
+repetir) para incluir os serviços de mídia; domínio e nós continuam vindo do catálogo núcleo. Sem o
+extras, o mapa mostra só o núcleo.
+
 `--check` roda a validação inteira e compara byte a byte o `app/index.html` com o que os YAMLs
 produzem hoje. Divergência imprime o diff e sai com 1. Entrada inválida sai com 2.
 

@@ -27,14 +27,6 @@ repos:
     owner: nas
     group: nas
 
-  - name: media
-    local: ../redemoinho-media
-    path: /srv/redemoinho-media
-    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-media.git
-    branch: main
-    owner: nas
-    group: nas
-
   - name: extras
     local: extras
     path: /srv/redemoinho-extras
@@ -51,6 +43,8 @@ repos:
     owner: nas
     group: nas
 
+# Units e stacks de mídia moram no fragmento
+# `extras/media/deploy.example.yaml`; este manifesto é só do núcleo.
 # Units instaladas como cópia (link: false) ou como link para o clone (link: true).
 # `scope: system` = root; `scope: user` = ~nas/.config/systemd/user.
 # `restart: false` nas units disparadas por timer: o timer seguinte já pega a versão nova.
@@ -138,40 +132,6 @@ units:
     enable: true
     start: true
     restart: true
-
-  - name: vpn-client-watch.service
-    repo: media
-    source: services/media/systemd/vpn-client-watch.service
-    dest: /etc/systemd/system/vpn-client-watch.service
-    scope: system
-    owner: root
-    group: root
-    mode: "0644"
-    enable: true
-    start: true
-    restart: true
-
-  # subtitle-fix (extras/media/tools): fila de legendas no NAS, usuário nas. Só o link para o clone;
-  # enable/start ficam à mão (docs/ansible/files/nas.md).
-  - name: subtitle-fix-worker.service
-    repo: extras
-    source: media/services/media/systemd/subtitle-fix-worker.service
-    dest: /home/nas/.config/systemd/user/subtitle-fix-worker.service
-    scope: user
-    link: true
-    enable: false
-    start: false
-    restart: false
-
-  - name: subtitle-fix-worker.timer
-    repo: extras
-    source: media/services/media/systemd/subtitle-fix-worker.timer
-    dest: /home/nas/.config/systemd/user/subtitle-fix-worker.timer
-    scope: user
-    link: true
-    enable: false
-    start: false
-    restart: false
 
   # Units do usuário `nas`: link para o clone, como o README manda.
   - name: caddy-sync.service
@@ -366,14 +326,7 @@ sudoers:
     template: sudoers-nas.j2
     var: nas_apps_root
 
-# Symlinks fora do systemd.
-symlinks:
-  - name: backup-mount
-    repo: media
-    source: services/photos/bin/backup-mount.sh
-    dest: /usr/local/sbin/backup-mount
-    scope: system
-
+# Symlinks fora do systemd: os de mídia (ex.: backup-mount) moram no fragmento do extras.
 # Stacks Compose. `up: false` = só declarado (o backup roda pela unit, não por `up`).
 # `env_file` vai como `--env-file`; `build: true` acrescenta `--build` ao `up -d`.
 stacks:
@@ -433,23 +386,3 @@ stacks:
     file: services/backup/compose.yaml
     project: backup
     up: false
-
-  - name: books
-    repo: media
-    file: services/books/compose.yaml
-    project: books
-
-  - name: photos
-    repo: media
-    file: services/photos/docker-compose.yml
-    project: photos
-
-  - name: streaming
-    repo: media
-    file: services/streaming/compose.yaml
-    project: streaming
-
-  - name: media
-    repo: media
-    file: services/media/compose.yaml
-    project: infra-desktop

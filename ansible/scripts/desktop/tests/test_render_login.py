@@ -26,9 +26,9 @@ def test_missing_login_defaults_to_authelia(tmp_path):
     """Item 270: `login` ausente é authelia; o Caddy gera o forward_auth."""
     text = MINIMAL.replace("    exposure: admin\n    login: authelia\n", "    exposure: admin\n", 1)
     data = render.load_catalog(write_catalog(tmp_path, text))
-    series-manager = next(s for s in data["services"] if s["name"] == "series-manager")
-    assert series-manager["login"] == "authelia"
-    block = render.render_desktop_caddy(data).split("series-manager.example.test {", 1)[1].split("\n}\n", 1)[0]
+    adminapp = next(s for s in data["services"] if s["name"] == "adminapp")
+    assert adminapp["login"] == "authelia"
+    block = render.render_desktop_caddy(data).split("adminapp.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "forward_auth 192.0.2.6:9091" in block
     assert "/api/authz/forward-auth" in block
 
@@ -53,8 +53,8 @@ def test_login_exception_with_note_is_accepted(tmp_path, login):
         1,
     )
     data = render.load_catalog(write_catalog(tmp_path, text))
-    series-manager = next(s for s in data["services"] if s["name"] == "series-manager")
-    assert series-manager["login"] == login
+    adminapp = next(s for s in data["services"] if s["name"] == "adminapp")
+    assert adminapp["login"] == login
 
 
 def test_rejects_login_on_local_service(tmp_path):
@@ -78,7 +78,7 @@ def test_real_catalog_exceptions_are_explicit_with_note():
         s["name"]: s for s in data["services"]
         if s["exposure"] not in ("local", "internal") and s["login"] != "authelia"
     }
-    assert set(exceptions) == {"photos", "vaultwarden", "languagetool"}
+    assert set(exceptions) == {"vaultwarden", "languagetool"}
     for name, svc in exceptions.items():
         assert svc.get("note", "").strip(), name
 

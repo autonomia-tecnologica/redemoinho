@@ -11,6 +11,10 @@
 # `--node NOME` (padrão desktop) escolhe o nó do catálogo: o arquivo é desktop.caddy no desktop e
 # desktop-<NOME>.caddy nos outros. O Caddy do nó tem de montar o site e apontar CADDY_CONFIG para ele.
 #
+# Catálogo extra (mídia, extras/media/services.yaml): mesclado no núcleo com `--extra-catalog`.
+# Procura no checkout aninhado (`$repo/extras/...`) e no repo irmão do NAS (`$repo/../redemoinho-extras/...`);
+# `EXTRAS_CATALOG` sobrepõe. Ausente, o render segue só com o catálogo núcleo.
+#
 # Roda como o próprio usuário (systemd --user, caddy-sync.timer). Sem SSH, sem root.
 set -euo pipefail
 
@@ -29,10 +33,22 @@ site="${CADDY_SITE_DIR:-$HOME/.config/caddy/site}"
 image="${CADDY_IMAGE:-infra/caddy:2.11.9-cf0.2.4}"
 container="${CADDY_CONTAINER:-caddy}"
 
+extra_catalog=""
+for candidate in "${EXTRAS_CATALOG:-}" \
+    "$repo/extras/media/services.yaml" \
+    "$repo/../redemoinho-extras/media/services.yaml"; do
+  if [[ -n "$candidate" && -f "$candidate" ]]; then
+    extra_catalog="$candidate"
+    break
+  fi
+done
+extra_args=()
+[[ -n "$extra_catalog" ]] && extra_args=(--extra-catalog "$extra_catalog")
+
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
-cfg="$(basename "$(python3 -I "$here/render.py" "$stage" --node "$node")")"
+cfg="$(basename "$(python3 -I "$here/render.py" "$stage" --node "$node" ${extra_args[@]+"${extra_args[@]}"})")"
 tailscale status --json | python3 -I "$here/gates.py" gates --status - --people "$people" --out "$stage"
 
 # Token falso só para o validador: o Caddyfile lê {env.CLOUDFLARE_API_TOKEN} na hora de emitir cert.

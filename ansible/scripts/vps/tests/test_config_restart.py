@@ -231,6 +231,15 @@ def test_change_in_authelia_files_restarts_only_authelia(env_tree, target):
     assert path.name in result.stdout
 
 
+def test_authelia_health_uses_tailnet_ip(env_tree):
+    """O compose publica o Authelia só no IP da tailnet; 127.0.0.1:9091 não existe."""
+    result = _restart_changed(env_tree, VPS_TAILNET_IP="100.64.0.2")
+    assert result.returncode == 0, result.stderr
+    curls = [c for c in _calls(env_tree) if c.startswith("curl")]
+    assert any("100.64.0.2:9091/api/health" in c for c in curls), curls
+    assert not any("127.0.0.1:9091" in c for c in curls), curls
+
+
 def test_change_names_only_the_changed_file(env_tree):
     assert _restart_changed(env_tree).returncode == 0
     (env_tree["vpn"] / "authelia" / "users.yml").write_text("users: {x: 1}\n")

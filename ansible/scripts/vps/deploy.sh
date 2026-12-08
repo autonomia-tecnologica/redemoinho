@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy da VPS (VPS, tailnet 192.0.2.6) por SSH; a 22 pública está fechada.
+# Deploy da VPS (IPs do conf único) por SSH; a 22 pública está fechada.
 # Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/; o que roda na VPS
 # é ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
 #
@@ -25,7 +25,11 @@
 #   --com-testes      (com o modo padrão) envia a policy com o bloco `tests`. Sem a flag,
 #                      o primeiro deploy sobe sem `tests`: eles citam users e nós que ainda não existem.
 #
-# Variáveis (opcionais): VPS, ADMIN_USER, ROOT_USER, VPN_DOMAIN, PUBKEY_FILE, SECRETS_FILE, BESZEL_ENV_FILE.
+# Valores da casa: DOMAIN, VPS, VPS_TAILNET_IP, VPS_PUBLIC_IP, TAILNET_IP_PC, TAILNET_IP_NAS,
+# VPS_ADMIN_USERS, VPS_GUEST_USERS e VPS_SUITE_APPS vêm de instance/redemoinho.conf, nunca do
+# ambiente nem de vps.yaml. O deploy falha claro quando uma chave falta.
+#
+# Variáveis (opcionais, caminho/conta): ADMIN_USER, ROOT_USER, PUBKEY_FILE, SECRETS_FILE, BESZEL_ENV_FILE.
 #
 # Segredos: as chaves de SECRET_MAP vêm de instance/dotfiles/secrets.enc.yaml (sops+age). Tudo chega à
 # VPS por pipe (stdin do ssh). Nenhum valor passa por argv, nem aparece na saída. Chave nova
@@ -40,10 +44,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"        # .../ansible/script
 vps="$(cd "$here/../../files/vps" && pwd)"                # .../ansible/files/vps
 repo="$(cd "$here/../../.." && pwd)"                         # raiz do checkout (tem dotfiles/)
 
-VPS="${VPS:-192.0.2.6}"
 ADMIN_USER="${ADMIN_USER:-admin}"
 ROOT_USER="${ROOT_USER:-root}"
-DOMAIN="${VPN_DOMAIN:-example.test}"
 TS_HOSTNAME="${TS_HOSTNAME:-vps}"
 PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/id_ed25519.pub}"
 # Todo ssh do script usa só a chave de PUBKEY_FILE (a privada é a pública sem .pub).
@@ -66,6 +68,19 @@ GENERATED=(authelia_session_secret authelia_storage_key authelia_reset_jwt_secre
 die() { echo "deploy: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
 
+# Leitura do conf único (instance/redemoinho.conf). O dono do formato é a CLI; o helper só
+# reutiliza o leitor dela. Sem a chave, para antes de qualquer ssh e cita só o nome.
+conf_value() {
+  local key="$1" mode="$2" value
+  if ! value="$(python3 -I "$here/conf_vars.py" ${mode:+"$mode"} "$key" 2>&1)"; then
+    die "${value:-falta \`$key\` em instance/redemoinho.conf (nada foi aplicado)}"
+  fi
+  [[ -n "$value" ]] || die "falta \`$key\` em instance/redemoinho.conf (nada foi aplicado)"
+  printf '%s' "$value"
+}
+conf_var() { conf_value "$1" ""; }
+conf_json() { conf_value "$1" "--json"; }
+
 # Senha do sudo do admin: pedida uma vez, só em memória (ver cabeçalho).
 SUDO_PW=""
 ask_sudo_password() {
@@ -87,8 +102,12 @@ check_sudo_password() {
 }
 # `-k` força o sudo a pedir de novo: o timestamp do `sudo -v` não pode fazer o sudo ignorar a
 # primeira linha e mandar a senha para o tar/segredo. A senha é a primeira linha, sempre.
-# Comando remoto com sudo, sem dados no stdin.
-sudo_cmd() { printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -k -S -p '' $1"; }
+# O compose da VPS interpola VPN_DOMAIN/VPS_TAILNET_IP (valores do conf, não segredo); o
+# `sudo -k` não leva o ambiente local, então eles vão no argv remoto do `env`.
+sudo_cmd() {
+  local envs="VPN_DOMAIN=$DOMAIN VPS_TAILNET_IP=$VPS_TAILNET_IP"
+  printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -k -S -p '' env $envs $1"
+}
 # Comando remoto com sudo que recebe dados no stdin (stdin de cat): a senha vem antes dos dados.
 sudo_pipe() { { printf '%s\n' "$SUDO_PW"; cat; } | ssh_admin "sudo -k -S -p '' $1"; }
 
@@ -112,9 +131,20 @@ if (( json )) && [[ "$mode" != dry ]]; then
   die "--json só vale com --dry-run (plano JSON fora do shell: deploy_runner.py)"
 fi
 
+# Valores da casa, do conf único. `--help` já saiu acima; todo modo real precisa deles.
+VPS="$(conf_var VPS)"
+DOMAIN="$(conf_var DOMAIN)"
+VPS_TAILNET_IP="$(conf_var VPS_TAILNET_IP)"
+VPS_PUBLIC_IP="$(conf_var VPS_PUBLIC_IP)"
+TAILNET_IP_PC="$(conf_var TAILNET_IP_PC)"
+TAILNET_IP_NAS="$(conf_var TAILNET_IP_NAS)"
+VPS_ADMIN_USERS_JSON="$(conf_json VPS_ADMIN_USERS)"
+VPS_GUEST_USERS_JSON="$(conf_json VPS_GUEST_USERS)"
+VPS_SUITE_APPS_JSON="$(conf_json VPS_SUITE_APPS)"
+
 ssh_admin() { ssh "$ADMIN_USER@$VPS" "$@"; }
-# IP da tailnet (vps.yaml): o nome vps.ts.<dominio> cai no wildcard do DNS e aponta para o desktop.
-ts_host() { sed -n 's/^vps_tailnet_ip: *\([0-9.]*\).*/\1/p' "$vps/vps.yaml"; }
+# IP da tailnet do conf; o nome vps.ts.<dominio> cai no wildcard do DNS e aponta para o desktop.
+ts_host() { printf '%s' "$VPS_TAILNET_IP"; }
 
 # Monta a árvore que vai para a VPS, em um diretório temporário (sem segredos).
 stage_tree() {
@@ -139,7 +169,13 @@ stage_tree() {
     install -d -m0755 "$out/srv/infra/host/apps/static/icons"
     cp -a "$extra_media/icons/." "$out/srv/infra/host/apps/static/icons/"
   fi
-  python3 -I "$here/render.py" "$gen" --domain "$DOMAIN" ${extra_args[@]+"${extra_args[@]}"} >/dev/null
+  # O render lê os mesmos valores do conf (inclusive IP público e usuários); assim o vps.yaml
+  # público fica só como catálogo/placeholder e nada da casa vaza para o artefato.
+  VPN_DOMAIN="$DOMAIN" VPS_TAILNET_IP="$VPS_TAILNET_IP" VPS_PUBLIC_IP="$VPS_PUBLIC_IP" \
+  DESKTOP_TAILNET_IP="$TAILNET_IP_PC" NAS_TAILNET_IP="$TAILNET_IP_NAS" \
+  VPN_ADMIN_USERS_JSON="$VPS_ADMIN_USERS_JSON" VPN_GUEST_USERS_JSON="$VPS_GUEST_USERS_JSON" \
+  VPS_SUITE_APPS_JSON="$VPS_SUITE_APPS_JSON" \
+    python3 -I "$here/render.py" "$gen" --domain "$DOMAIN" ${extra_args[@]+"${extra_args[@]}"} >/dev/null
   if (( com_testes )); then
     cp "$gen/policy.hujson" "$out/srv/infra/host/headscale/policy.hujson"
   else

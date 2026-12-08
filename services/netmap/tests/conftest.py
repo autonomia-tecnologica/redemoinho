@@ -21,10 +21,10 @@ nodes:
 authelia:
   upstream: 192.0.2.2:9091
 services:
-  - name: streaming
+  - name: webapp
     node: nas
-    host: streaming
-    label: Streaming
+    host: webapp
+    label: Webapp
     description: Filmes e séries
     port: 8096
     exposure: guest

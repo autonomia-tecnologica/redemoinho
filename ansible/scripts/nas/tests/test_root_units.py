@@ -37,7 +37,7 @@ class RootUnitTests(unittest.TestCase):
     def test_detector_flags_checkout_execstart(self) -> None:
         bad = "[Service]\nUser=root\nExecStart=/usr/bin/bash /srv/redemoinho/x.sh\n"
         self.assertEqual(len(root_unit_violations(bad)), 1)
-        self.assertEqual(len(root_unit_violations("[Service]\nExecStart=/srv/redemoinho-media/a.sh\n")), 1)
+        self.assertEqual(len(root_unit_violations("[Service]\nExecStart=/srv/redemoinho-extras/a.sh\n")), 1)
         self.assertEqual(len(root_unit_violations("[Service]\nUser=root\n-ExecStart=/bin/sh /srv/redemoinho/p.sh\n")), 1)
         self.assertEqual(root_unit_violations("[Service]\nUser=nas\nExecStart=/srv/redemoinho/x.sh\n"), [])
         ok = "[Service]\nUser=root\nExecStart=/usr/bin/bash /usr/local/lib/redemoinho/x.sh\n"

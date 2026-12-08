@@ -29,16 +29,16 @@ desktop_pc: desktop
 authelia:
   upstream: 192.0.2.6:9091
 services:
-  - name: streaming
-    host: streaming
+  - name: webapp
+    host: webapp
     port: 8096
     exposure: guest
     login: app
     note: exceção testada (login do próprio app).
-    label: Streaming
+    label: Webapp
     description: Filmes e séries
-  - name: series-manager
-    host: series-manager
+  - name: adminapp
+    host: adminapp
     port: 8989
     exposure: admin
     login: authelia
@@ -85,29 +85,22 @@ def _apps(catalog: dict) -> dict:
 
 def test_label_and_description_copied_to_apps_json(tmp_path):
     by_name = _apps(_load(tmp_path))
-    assert by_name["streaming"]["label"] == "Streaming"
-    assert by_name["streaming"]["description"] == "Filmes e séries"
+    assert by_name["webapp"]["label"] == "Webapp"
+    assert by_name["webapp"]["description"] == "Filmes e séries"
 
 
 def test_missing_label_is_omitted_so_the_app_falls_back_to_name(tmp_path):
-    series-manager = _apps(_load(tmp_path))["series-manager"]
-    assert "label" not in series-manager and "description" not in series-manager
-    assert series-manager["name"] == "series-manager"
+    adminapp = _apps(_load(tmp_path))["adminapp"]
+    assert "label" not in adminapp and "description" not in adminapp
+    assert adminapp["name"] == "adminapp"
 
 
 def test_real_labels_match_the_agreed_names():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     got = {a["name"]: (a.get("label"), a.get("description")) for a in _apps(cat).values()}
     assert got == {
-        "subtitles": ("Subtitles", "Legendas"),
-        "books": ("Books", "Biblioteca de livros"),
-        "photos": ("Photos", "Fotos e vídeos"),
-        "streaming": ("Streaming", "Filmes e séries"),
         "languagetool": ("LanguageTool", "Corretor de textos"),
-        "indexer": ("Indexer", "Indexadores"),
-        "movie-manager": ("Movie-manager", "Gerência de filmes"),
         "radicale": ("Radicale", "Agenda, contatos e tarefas"),
-        "series-manager": ("Series-manager", "Gerência de séries"),
         "vaultwarden": ("Vaultwarden", "Cofre de senhas"),
         "adguard": ("AdGuard", "DNS Seguro"),
         "netmap": ("Mapa", "Nós, serviços e portas"),
@@ -117,7 +110,7 @@ def test_real_labels_match_the_agreed_names():
 
 def test_blank_label_is_rejected(tmp_path):
     with pytest.raises(render.CatalogError, match="label"):
-        _load(tmp_path, desktop=DESKTOP.replace("label: Streaming", 'label: "  "'))
+        _load(tmp_path, desktop=DESKTOP.replace("label: Webapp", 'label: "  "'))
 
 
 def test_non_text_description_is_rejected(tmp_path):

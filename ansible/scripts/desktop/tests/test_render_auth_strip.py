@@ -94,7 +94,7 @@ def test_strip_is_not_applied_to_other_services(tmp_path):
     text = _render(tmp_path, HUB + PLAIN)
     assert text.count("header_up -Authorization") == 1
     assert "header_up -" not in _site(text, "plain")
-    assert "header_up -" not in _site(text, "series-manager")
+    assert "header_up -" not in _site(text, "adminapp")
 
 
 def test_multiple_headers_emit_one_line_each(tmp_path):
@@ -104,17 +104,11 @@ def test_multiple_headers_emit_one_line_each(tmp_path):
     assert "\t\t\theader_up -X-Api-Key\n" in site
 
 
-def test_real_catalog_strips_authorization_only_where_declared(tmp_path):
-    """No catálogo real, só o streaming declara o campo (o metrics virou interno no 401)."""
+def test_real_catalog_has_no_declared_auth_strip():
+    """No catálogo núcleo nenhum serviço declara o campo; ele vive no catálogo extra (mídia)."""
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert text.count("header_up -Authorization") == 2
-    streaming_site = _site(text, "streaming")
-    assert "\t\t\theader_up -Authorization\n" in streaming_site
-    for svc in render.desktop_services(data, "nas"):
-        if svc["name"] == "streaming":
-            continue
-        assert "header_up -" not in _site(text, svc["host"]), svc["name"]
+    assert "header_up -" not in text
 
 
 # ---------------------------------------------------------------- validação

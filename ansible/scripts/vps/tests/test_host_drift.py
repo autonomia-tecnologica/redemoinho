@@ -1,9 +1,8 @@
 """Confere que os arquivos escritos à mão da host/ batem com o catálogo.
 
-- Authelia: os hosts da regra two_factor são exatamente os serviços exposure admin com
-  login authelia (o forward_auth). Serviço com login oidc (Photos) não entra na regra.
-- Authelia: o client OIDC `photos` bate com o catálogo (host, redirect URIs, policy
-  admins_2fa com group:admins, client_secret_post, scopes).
+- Authelia: os hosts das exceções `one_factor` são exatamente os serviços exposure guest com
+  login authelia (mais o radicale) — no núcleo e no fragmento do repo extras. Serviço com login
+  oidc não entra na regra two_factor.
 - Caddy: o vpn. só libera os caminhos do plano; auth. aponta para o Authelia.
 - Authelia: o client `alerts-app` (App Alertas) é público, com PKCE S256, PAR obrigatório,
   form_post e só os escopos do plano (sem openid); o forward-auth aceita Bearer.
@@ -17,36 +16,59 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
 import render  # noqa: E402
 
-HOST = Path(__file__).resolve().parents[1].parents[1] / "files" / "vps" / "host"
+ROOT = Path(__file__).resolve().parents[4]
+HOST = SCRIPTS.parents[1] / "files" / "vps" / "host"
 CATALOG = render.load_catalog(
-    Path(__file__).resolve().parents[1].parents[1] / "files" / "desktop" / "services.yaml",
-    Path(__file__).resolve().parents[1].parents[1] / "files" / "vps" / "people.yaml",
-    Path(__file__).resolve().parents[1].parents[1] / "files" / "vps" / "vps.yaml",
+    SCRIPTS.parents[1] / "files" / "desktop" / "services.yaml",
+    SCRIPTS.parents[1] / "files" / "vps" / "people.yaml",
+    SCRIPTS.parents[1] / "files" / "vps" / "vps.yaml",
+    [ROOT / "extras" / "media" / "services.yaml"] if (ROOT / "extras" / "media" / "services.yaml").is_file() else None,
 )
 
+# Regras nominais de serviços fora do núcleo (mídia): fragmento no repo extras.
+EXTRA_RULES_FILE = ROOT / "extras" / "media" / "authelia" / "access_control.yml"
+HAS_EXTRA_CATALOG = (ROOT / "extras" / "media" / "services.yaml").is_file()
 
-def _access_rules() -> list[tuple[set[str], str]]:
-    """(hosts, policy) de cada regra de access_control do Authelia."""
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
-    rule = text.split("access_control:", 1)[1].split("identity_providers:", 1)[0]
+
+def _rules_from_text(text: str) -> list[tuple[set[str], str, list[str]]]:
+    """(hosts, policy, subjects) de cada regra em um trecho de `rules:` do Authelia."""
     out = []
-    for block in rule.split("- domain:")[1:]:
+    for block in text.split("- domain:")[1:]:
         hosts = set(re.findall(r"'([a-z]+|\*)\.\{\{ env \"VPN_DOMAIN\" \}\}'", block))
         policy = re.search(r"policy: (\w+)", block).group(1)
-        out.append((hosts, policy))
+        subjects = re.findall(r"'group:([a-z]+)'", block)
+        out.append((hosts, policy, subjects))
     return out
+
+
+def _core_rules() -> list[tuple[set[str], str, list[str]]]:
+    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    rule = text.split("access_control:", 1)[1].split("identity_providers:", 1)[0]
+    return _rules_from_text(rule)
+
+
+def _extra_rules() -> list[tuple[set[str], str, list[str]]]:
+    if not EXTRA_RULES_FILE.is_file():
+        return []
+    return _rules_from_text(EXTRA_RULES_FILE.read_text(encoding="utf-8"))
+
+
+def _access_rules() -> list[tuple[set[str], str, list[str]]]:
+    return _core_rules() + _extra_rules()
 
 
 def test_authelia_wildcard_two_factor_is_last_and_only_two_factor_rule():
     """Curinga *.dominio, só admins com 2FA, por último: serviço admin novo não pede deploy da VPS."""
-    rules = _access_rules()
-    assert rules[-1] == ({"*"}, "two_factor")
-    assert [p for _, p in rules].count("two_factor") == 1
+    rules = _core_rules()
+    assert rules[-1][:2] == ({"*"}, "two_factor")
+    assert [p for _, p, _ in _access_rules()].count("two_factor") == 1
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("'*.{{", 1)[1].split("identity_providers:", 1)[0]
     assert "'group:admins'" in block and "group:guest" not in block
@@ -54,54 +76,39 @@ def test_authelia_wildcard_two_factor_is_last_and_only_two_factor_rule():
 
 def test_authelia_exceptions_match_catalog():
     """Antes do curinga, só as exceções: radicale (admin, um fator) e o que é guest com login authelia."""
-    rules = _access_rules()
-    exceptions = set().union(*(h for h, _ in rules[:-1]))
+    if HAS_EXTRA_CATALOG and not EXTRA_RULES_FILE.is_file():
+        pytest.skip("extras tem catálogo de mídia mas não o fragmento de access_control")
+    rules = _core_rules()
+    exceptions = set().union(*(h for h, _, _ in rules[:-1])) | set().union(*(h for h, _, _ in _extra_rules()))
     guest_authelia = {
         s["host"] for s in CATALOG["services"]
         if s["exposure"] == "guest" and s["login"] == "authelia"
     }
     assert exceptions == {"radicale"} | guest_authelia
-    assert all(p == "one_factor" for _, p in rules[:-1])
+    assert all(p == "one_factor" for _, p, _ in rules[:-1] + _extra_rules())
 
 
 def test_authelia_guest_authelia_services_are_one_factor():
-    """Todo guest com login authelia (Books e Streaming) tem regra one_factor própria."""
+    """Todo guest com login authelia tem regra one_factor própria, para admins e guests."""
     rules = _access_rules()
     guest_authelia = {
         s["host"] for s in CATALOG["services"]
         if s["exposure"] == "guest" and s["login"] == "authelia"
     }
-    assert guest_authelia == {"books", "streaming"}
     for host in guest_authelia:
-        assert [(h, p) for h, p in rules if host in h] == [({host}, "one_factor")]
-
-
-def test_authelia_books_one_factor_matches_guest_catalog():
-    """Books (exposure guest, login authelia): one_factor para admins e guests."""
-    rules = _access_rules()
-    books_rules = [(h, p) for h, p in rules if "books" in h]
-    assert books_rules == [({"books"}, "one_factor")]
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
-    block = text.split("books.{{", 1)[1].split("- domain:", 1)[0]
-    assert "'group:admins'" in block and "'group:guest'" in block
-
-
-def test_authelia_streaming_one_factor_matches_catalog():
-    """Streaming: guest com login authelia, one_factor para admins e guests."""
-    rules = _access_rules()
-    assert [(h, p) for h, p in rules if "streaming" in h] == [({"streaming"}, "one_factor")]
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
-    block = text.split("streaming.{{", 1)[1].split("- domain:", 1)[0]
-    assert "'group:admins'" in block and "'group:guest'" in block
-    assert "policy: one_factor" in block
+        matching = [(h, p, s) for h, p, s in rules if host in h]
+        assert len(matching) == 1, (host, matching)
+        matched_hosts, policy, subjects = matching[0]
+        assert matched_hosts == {host}
+        assert policy == "one_factor"
+        assert {"admins", "guest"} <= set(subjects), (host, subjects)
 
 
 def test_authelia_two_factor_rule_excludes_oidc_services():
-    """Photos (login oidc) não passa por forward_auth: não pode estar na regra two_factor."""
+    """Serviço com login oidc não passa por forward_auth: não pode estar na regra two_factor."""
     text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     rule = text.split("access_control:", 1)[1].split("identity_providers:", 1)[0]
     oidc = {s["host"] for s in CATALOG["services"] if s.get("login") == "oidc"}
-    assert oidc == {"photos"}
     assert not any(f"{h}." in rule for h in oidc)
 
 
@@ -130,30 +137,6 @@ def _oidc_client(client_id: str) -> dict:
     data = yaml.safe_load(flat)
     clients = data["identity_providers"]["oidc"]["clients"]
     return next(c for c in clients if c["client_id"] == client_id)
-
-
-def test_authelia_photos_client_matches_catalog():
-    photos = next(s for s in CATALOG["services"] if s["name"] == "photos")
-    client = _oidc_client("photos")
-    domain = CATALOG["domain"]
-    assert client["redirect_uris"] == [
-        f"https://{photos['host']}.{domain}/auth/login",
-        f"https://{photos['host']}.{domain}/user-settings",
-        f"https://{photos['host']}.{domain}/api/oauth/mobile-redirect",
-        "app.photos:///oauth-callback",
-    ]
-    assert client["scopes"] == ["openid", "profile", "email"]
-    assert client["authorization_policy"] == "admins_2fa"
-    assert client["token_endpoint_auth_method"] == "client_secret_post"
-    assert client["public"] is False
-    assert client["client_secret"] == "SECRET:/secrets/photos_oidc_client_secret_digest"
-
-
-def test_authelia_photos_policy_is_two_factor_for_admins():
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
-    block = text.split("admins_2fa:", 1)[1].split("clients:", 1)[0]
-    assert "policy: two_factor" in block
-    assert "'group:admins'" in block
 
 
 def test_authelia_portal_port_matches_catalog():
@@ -195,8 +178,8 @@ def test_authelia_listens_only_on_tailnet_ip():
     config = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
     assert f'address: "tcp://{tailnet}:9091/"' in config
     nft = (HOST / "nftables" / "infra.nft").read_text(encoding="utf-8")
-    public = [l for l in nft.splitlines() if "9091" in l]
-    assert all("tailscale0" in l or l.strip().startswith("#") for l in public)
+    public = [line for line in nft.splitlines() if "9091" in line]
+    assert all("tailscale0" in line or line.strip().startswith("#") for line in public)
 
 
 def test_caddy_vps_auth_upstream_is_authelia_tailnet_ip():
@@ -227,7 +210,7 @@ def test_caddy_uses_own_public_resolv_conf():
 
 def test_caddy_vpn_site_allows_only_plan_paths():
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    line = next(l for l in text.splitlines() if l.startswith("\t@headscale path"))
+    line = next(line for line in text.splitlines() if line.startswith("\t@headscale path"))
     allowed = set(line.split("path", 1)[1].split())
     assert allowed == {
         "/ts2021", "/key", "/machine/*", "/register/*", "/oidc/*", "/derp*",
@@ -237,7 +220,7 @@ def test_caddy_vpn_site_allows_only_plan_paths():
 
 def test_caddy_blocks_api_metrics_debug_swagger():
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    line = next(l for l in text.splitlines() if l.startswith("\t@blocked path"))
+    line = next(line for line in text.splitlines() if line.startswith("\t@blocked path"))
     assert set(line.split("path", 1)[1].split()) == {"/api/*", "/metrics", "/debug/*", "/swagger*"}
 
 
@@ -296,4 +279,3 @@ def test_caddy_auth_bridge_turns_form_post_into_app_redirect():
     assert "stream.redemoinho.alerts:/oauth2redirect?" in bridge
     assert "no-store" in bridge
     assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy {$VPS_TAILNET_IP}:9091")
-

@@ -143,6 +143,20 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("sem ocorrência", out)
 
+    def test_range_scans_only_pushed_commits(self):
+        (self.repo / "seg.txt").write_text(f"{HOME}\n", encoding="utf-8")
+        commit(self.repo, "sujo")
+        (self.repo / "ok.txt").write_text("ok\n", encoding="utf-8")
+        commit(self.repo, "limpo")
+
+        code, out, err = self.run_scan("--range", "HEAD~1..HEAD")
+        self.assertEqual(code, 0, err)
+
+        code, out, err = self.run_scan("--range", "HEAD~1")
+        self.assertEqual(code, 1, err)
+        self.assertIn("historico", out)
+        self.assert_no_value(out, err)
+
     def test_no_history_ignora_historico(self):
         f = self.repo / "seg.txt"
         f.write_text(f"{EMAIL}\n", encoding="utf-8")
