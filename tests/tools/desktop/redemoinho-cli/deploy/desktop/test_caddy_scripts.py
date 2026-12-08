@@ -132,8 +132,7 @@ def sync_env(tmp_path):
     site.mkdir()
     # O role `panel` instala os TLS do painel no site; o caddy-sync os copia
     # para o stage antes de validar (conteúdo não importa: o docker é stub).
-    for name in ("painel-ca.pem", "painel-server.pem", "painel-server.key"):
-        (site / name).write_text("stub\n", encoding="utf-8")
+    (site / "painel-ca.pem").write_text("stub\n", encoding="utf-8")
     _stub(bindir, "tailscale", f'cat "{status}"\n')
     _stub(bindir, "docker", f"""
 echo "$*" >> "{docker_log}"

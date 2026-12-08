@@ -195,7 +195,7 @@ final class Identity {
         KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(alias,
                 KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
-                .setDigests(KeyProperties.DIGEST_SHA256);
+                .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_NONE);
         if (biometric) {
             builder.setUserAuthenticationRequired(true);
             builder.setInvalidatedByBiometricEnrollment(false);

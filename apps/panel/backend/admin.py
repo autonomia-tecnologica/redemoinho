@@ -10,7 +10,6 @@ Usage:
     admin.py init
     admin.py sign device.csr [--days 180] [--out PATH] [--admin]
     admin.py approve NONCE --csr device.csr --url https://painel.<dominio>:8710
-    admin.py server painel.<dominio> [--days 365] [--force]
     admin.py admin [--days 180] [--force]
     admin.py revoke SERIAL
     admin.py verify device.pem [--ca ca.pem]
@@ -76,7 +75,7 @@ def _api_url(args: argparse.Namespace) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="admin.py",
-        description="CA local do painel: init, sign, approve, server, admin, revoke e verify.",
+        description="CA local do painel: init, sign, approve, admin, revoke e verify.",
     )
     parser.add_argument("--ca-dir", type=Path, help="pasta da CA (padrão: ~/.config/painel)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -101,14 +100,8 @@ def build_parser() -> argparse.ArgumentParser:
     approve.add_argument("--days", type=int, default=pki.CERT_DAYS, help="validade em dias")
     approve.add_argument("--admin-cert", type=Path, help="certificado de admin")
     approve.add_argument("--admin-key", type=Path, help="chave do certificado de admin")
-    approve.add_argument("--ca", type=Path, help="CA que assina o servidor da API")
-
-    server = commands.add_parser(
-        "server", help="gera chave, CSR e certificado do servidor (SAN e serverAuth)"
-    )
-    server.add_argument("hostname", help="nome do servidor, ex.: painel.<dominio>")
-    server.add_argument("--days", type=int, default=pki.SERVER_DAYS, help="validade em dias")
-    server.add_argument("--force", action="store_true", help="regenera se já existe")
+    approve.add_argument("--ca", type=Path,
+                         help="CA extra de confiança no TLS da API (teste local)")
 
     admin = commands.add_parser(
         "admin", help="gera chave, CSR e certificado de admin (CN painel-admin)"
@@ -176,32 +169,18 @@ def run(args: argparse.Namespace) -> int:
         print(f"  API:        {document['state']}")
         return 0
 
-    if args.command in ("server", "admin"):
-        if args.command == "server":
-            cert_file = directory / "server.pem"
-            if cert_file.exists() and not args.force:
-                certificate = pki.load_certificate(cert_file)
-                print(f"certificado já existe: {cert_file} (use --force para regenerar)")
-                return 0
-            certificate, path = hostcert.ensure_host_certificate(
-                directory,
-                args.hostname,
-                ask_passphrase(confirm=False),
-                days=args.days,
-                force=args.force,
-            )
-        else:
-            cert_file = directory / "admin.pem"
-            if cert_file.exists() and not args.force:
-                certificate = pki.load_certificate(cert_file)
-                print(f"certificado já existe: {cert_file} (use --force para regenerar)")
-                return 0
-            certificate, path = hostcert.ensure_admin_certificate(
-                directory,
-                ask_passphrase(confirm=False),
-                days=args.days,
-                force=args.force,
-            )
+    if args.command == "admin":
+        cert_file = directory / "admin.pem"
+        if cert_file.exists() and not args.force:
+            certificate = pki.load_certificate(cert_file)
+            print(f"certificado já existe: {cert_file} (use --force para regenerar)")
+            return 0
+        certificate, path = hostcert.ensure_admin_certificate(
+            directory,
+            ask_passphrase(confirm=False),
+            days=args.days,
+            force=args.force,
+        )
         _print_certificate(path, certificate)
         return 0
 

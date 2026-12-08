@@ -161,6 +161,8 @@ stage_tree() {
   mkdir -p "$out/srv/infra/host" "$out/srv/infra/cloud-init" "$out/srv/vpn/caddy" \
            "$out/srv/vpn/apps" "$out/srv/vpn/headscale" "$gen"
   cp -a "$vps/host/." "$out/srv/infra/host/"
+  # O painel agora roda no NAS; a VPS não leva a alternativa manual de host/panel.
+  rm -rf "$out/srv/infra/host/panel"
   cp -a "$vps/cloud-init/." "$out/srv/infra/cloud-init/"
   if [[ -f "$extra_media/authelia/access_control.yml" && -f "$extra_media/authelia/oidc-clients.yml" ]]; then
     python3 -I "$here/merge_extras.py" "$out/srv/infra/host/authelia/configuration.yml" \

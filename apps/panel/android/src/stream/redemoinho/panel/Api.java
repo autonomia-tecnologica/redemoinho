@@ -1,7 +1,5 @@
 package stream.redemoinho.panel;
 
-import android.content.Context;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -103,18 +101,6 @@ final class Api {
             return new Reply(code, body);
         } finally {
             connection.disconnect();
-        }
-    }
-
-    /** CA pública do painel embarcada no build; null pede a confiança do sistema. */
-    static InputStream ca(Context context) {
-        try (InputStream raw = context.getResources().openRawResource(R.raw.ca)) {
-            byte[] bytes = readBytes(raw);
-            String text = new String(bytes, StandardCharsets.UTF_8);
-            return text.contains("BEGIN CERTIFICATE")
-                    ? new ByteArrayInputStream(bytes) : null;
-        } catch (IOException e) {
-            return null;
         }
     }
 

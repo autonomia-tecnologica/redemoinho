@@ -1,9 +1,8 @@
-"""Host certificates of the panel: server TLS and desktop admin.
+"""Desktop admin certificate of the panel.
 
-The CA library is `pki.py`; this module owns the key/CSR generation for the two
-certificates the deploy needs. The CA private key never leaves the desktop
-store. The server key is unencrypted so the API can start unattended, with file
-mode 0600.
+The CA library is `pki.py`; this module owns the key/CSR generation for the
+admin certificate that approves enrollment. The server TLS is the Caddy
+wildcard, not a certificate from this CA.
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ import csr as csrlib
 from pki import (
     ADMIN_DAYS,
     CA_CERT,
-    SERVER_DAYS,
     EnrollError,
     _ensure_dir,
     _write_private,
@@ -53,7 +51,6 @@ def _certified_host(
     prefix: str,
     days: int,
     admin: bool,
-    server: bool,
     force: bool,
 ) -> tuple[x509.Certificate, Path]:
     directory = Path(directory)
@@ -87,33 +84,11 @@ def _certified_host(
             days=days,
             out=cert_file,
             admin=admin,
-            server=server,
         )
     except Exception:
         key_file.unlink(missing_ok=True)
         raise
     return certificate, path
-
-
-def ensure_host_certificate(
-    directory: Path,
-    common_name: str,
-    passphrase: str,
-    *,
-    days: int = SERVER_DAYS,
-    force: bool = False,
-) -> tuple[x509.Certificate, Path]:
-    """Server certificate for `common_name`: SAN, serverAuth, unencrypted key."""
-    return _certified_host(
-        directory,
-        common_name,
-        passphrase,
-        prefix="server",
-        days=days,
-        admin=False,
-        server=True,
-        force=force,
-    )
 
 
 def ensure_admin_certificate(
@@ -131,6 +106,5 @@ def ensure_admin_certificate(
         prefix="admin",
         days=days,
         admin=True,
-        server=False,
         force=force,
     )

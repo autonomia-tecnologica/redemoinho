@@ -9,6 +9,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -163,6 +164,7 @@ public class EnrollActivity extends Activity {
                     schedulePoll();
                 });
             } catch (Exception e) {
+                Log.e("Painel", "enrollment: falha ao falar com " + Config.API_BASE, e);
                 try {
                     JSONObject saved = vault.load();
                     saved.put("state", "error");
@@ -239,6 +241,7 @@ public class EnrollActivity extends Activity {
                     });
                 }
             } catch (Exception e) {
+                Log.e("Painel", "enrollment: consulta falhou em " + Config.API_BASE, e);
                 runOnUiThread(() -> {
                     busy = false;
                     status.setText(getString(R.string.enroll_error));
@@ -281,7 +284,7 @@ public class EnrollActivity extends Activity {
 
     private synchronized Api api() throws Exception {
         if (api == null) {
-            api = new Api(Config.API_BASE, Tls.context(null, null, Api.ca(this)));
+            api = new Api(Config.API_BASE, Tls.context(null, null, null));
         }
         return api;
     }
