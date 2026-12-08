@@ -4,3 +4,5 @@
 5c80cff002b5a028862145d84b827140bb9d4a2e:at/tests/test_hooks.py:aws-access-token:133
 # Fixture de teste do hook de segredos (chave AWS falsa de exemplo); a pasta at/ ja nao existe no HEAD
 8bb723a43be4b9661af46c2633254ff7621f749d:at/tests/test_hooks.py:aws-access-token:133
+# Fixture de teste do hook de segredos (chave AWS falsa) no commit que criou at/tests/test_hooks.py
+716ff63672b920a8ab40f7c40799793408b049fb:at/tests/test_hooks.py:aws-access-token:133

@@ -230,11 +230,12 @@ secrets:
 		exit 1; \
 	fi
 
-# pii-scan no modo gate: CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG,
-# CEP, PIX, placa e imagem saem como aviso. Sem config da pessoa, valem os embutidos (CI).
+# pii-scan no modo gate na árvore: CPF/CNPJ válidos e artefato de sops barram; e-mail, telefone, RG,
+# CEP, PIX, placa e imagem saem como aviso. O histórico fica no `make pii`/gitleaks. Sem config da
+# pessoa, valem os embutidos (CI).
 pii-gate:
 	@echo "== pii-scan (gate)"
-	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --summary "$(ROOT)"
+	@$(PYTHON) "$(ROOT)tools/pii-scan/pii_scan.py" --no-history --summary "$(ROOT)"
 
 # pii-scan em modo estrito (aviso também barra), com os padrões da pessoa e os embutidos.
 pii:
