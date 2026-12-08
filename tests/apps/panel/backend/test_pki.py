@@ -272,44 +272,16 @@ class SignTest(CliTestCase):
         self.assertEqual(out.read_text(encoding="utf-8"), "não sobrescreve")
 
 
-class HostCertificateTest(CliTestCase):
+class AdminCertificateTest(CliTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.assertEqual(self.init_ca().returncode, 0)
 
-    def test_server_certificate_has_san_and_server_auth(self):
+    def test_server_is_not_a_command(self):
         result = self.run_cli("server", "painel.test")
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        certificate = pki.load_certificate(self.config / "server.pem")
-        san = certificate.extensions.get_extension_for_class(
-            x509.SubjectAlternativeName).value
-        self.assertEqual(san.get_values_for_type(x509.DNSName), ["painel.test"])
-        eku = certificate.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
-        self.assertIn(ExtendedKeyUsageOID.SERVER_AUTH, eku)
-        self.assertNotIn(ExtendedKeyUsageOID.CLIENT_AUTH, eku)
-        self.assertEqual(stat.S_IMODE((self.config / "server.key").stat().st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE((self.config / "server.pem").stat().st_mode), 0o644)
-
-    def test_server_certificate_for_ip_uses_ip_san(self):
-        result = self.run_cli("server", "127.0.0.1")
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        certificate = pki.load_certificate(self.config / "server.pem")
-        san = certificate.extensions.get_extension_for_class(
-            x509.SubjectAlternativeName).value
-        self.assertEqual([str(item) for item in san.get_values_for_type(x509.IPAddress)],
-                         ["127.0.0.1"])
-
-    def test_server_is_not_regenerated_without_force(self):
-        self.assertEqual(self.run_cli("server", "painel.test").returncode, 0)
-        before = (self.config / "server.pem").read_bytes()
-
-        again = self.run_cli("server", "painel.test")
-
-        self.assertEqual(again.returncode, 0, again.stderr)
-        self.assertIn("já existe", again.stdout)
-        self.assertEqual((self.config / "server.pem").read_bytes(), before)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.config / "server.pem").exists())
 
     def test_admin_certificate_has_admin_cn_and_client_auth(self):
         result = self.run_cli("admin")

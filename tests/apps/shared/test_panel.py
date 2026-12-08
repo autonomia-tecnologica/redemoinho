@@ -140,13 +140,14 @@ class SourceTests(unittest.TestCase):
         self.assertIn("BiometricPrompt", gate)
         self.assertIn("CryptoObject", gate)
 
-    def test_client_uses_mtls_and_pinned_ca(self):
+    def test_client_uses_mtls_with_system_trust(self):
         tls = read(SOURCE / "Tls.java")
         self.assertIn("X509ExtendedKeyManager", tls)
         self.assertIn("SSLContext", tls)
         api = read(SOURCE / "Api.java")
         self.assertIn("setSSLSocketFactory", api)
-        self.assertIn("R.raw.ca", api)
+        # O TLS do servidor é o do Caddy (Let's Encrypt): confiança do sistema.
+        self.assertNotIn("R.raw.ca", api)
 
     def test_app_only_talks_to_the_panel_api(self):
         text = read(SOURCE / "Api.java")
@@ -242,7 +243,8 @@ class BuildScriptTests(unittest.TestCase):
         self.assertIn("brand_foreground(", text)
         self.assertIn("--min-sdk-version", text)
         self.assertIn("apksigner", text)
-        self.assertIn('"raw"', text)  # CA do painel embarcada como res/raw/ca.pem
+        self.assertNotIn("--ca", text)  # sem certificado do painel no APK
+        self.assertNotIn("ca_file", text)
         self.assertIn("cache_dir()", text)  # build fora de /tmp
 
     def test_config_declares_the_panel_api_and_single_artifact(self):

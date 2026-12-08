@@ -82,7 +82,8 @@ def test_role_installs_package_certs_and_caddy_tls():
     assert "panel_src_dir" in tasks
     assert "panel_deploy_dir" in tasks
     assert "painel-ca.pem" in tasks
-    assert "painel-server.key" in tasks
+    assert "{src: server.pem" not in tasks
+    assert "{src: server.key" not in tasks
     assert "no_log: true" in tasks
 
 

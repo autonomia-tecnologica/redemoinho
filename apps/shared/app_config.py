@@ -5,7 +5,7 @@ fica em `instance/apps/<app>/config.json`, privado e fora do git público. O bui
 ordem: `--config`, a variável `REDEMOINHO_<APP>_CONFIG`, `instance/apps/<app>/config.json`. Se nenhuma
 existir, sai com erro dizendo o caminho e o modelo.
 
-Valores que variam por máquina (`sdk_dir`, `keystore_dir`, `topic_file`, `ca_file`) são escritos com
+Valores que variam por máquina (`sdk_dir`, `keystore_dir`, `topic_file`) são escritos com
 `~` ou `$VAR` na config e expandidos aqui; nenhum caminho pessoal entra no repo.
 """
 

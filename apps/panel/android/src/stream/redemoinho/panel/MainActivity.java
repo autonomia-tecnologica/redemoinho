@@ -8,8 +8,10 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -550,6 +552,11 @@ public class MainActivity extends Activity {
     }
 
     private View scroll(View inner) {
+        // A view da aba é reaproveitada entre trocas: sai do ScrollView anterior
+        // antes de entrar no novo, senão o addView recusa o pai antigo.
+        if (inner.getParent() instanceof ViewGroup) {
+            ((ViewGroup) inner.getParent()).removeView(inner);
+        }
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Luna.PALETTE.bg);
         scroll.setFillViewport(true);
@@ -575,7 +582,7 @@ public class MainActivity extends Activity {
     private synchronized Api api() throws Exception {
         if (api == null) {
             api = new Api(Config.API_BASE,
-                    Tls.context(identity.store(), Identity.DEVICE_ALIAS, Api.ca(this)));
+                    Tls.context(identity.store(), Identity.DEVICE_ALIAS, null));
         }
         return api;
     }
@@ -628,6 +635,7 @@ public class MainActivity extends Activity {
                     home.show(reply.body);
                 });
             } catch (Exception e) {
+                Log.e("Painel", "status: falha em " + Config.API_BASE, e);
                 if (revokedBy(e)) {
                     markRevoked();
                 }
@@ -662,6 +670,7 @@ public class MainActivity extends Activity {
                     home.showMap(reply.body);
                 });
             } catch (Exception e) {
+                Log.e("Painel", "netmap: falha em " + Config.API_BASE, e);
                 if (revokedBy(e)) {
                     markRevoked();
                 }
@@ -699,6 +708,7 @@ public class MainActivity extends Activity {
                     alertas.show(reply.body);
                 });
             } catch (Exception e) {
+                Log.e("Painel", "alerts: falha em " + Config.API_BASE, e);
                 if (revokedBy(e)) {
                     markRevoked();
                 }

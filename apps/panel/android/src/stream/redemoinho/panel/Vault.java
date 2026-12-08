@@ -63,6 +63,9 @@ final class Vault {
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                     .setKeySize(256)
+                    // IV é gerado por SecureRandom em Envelope.seal; o AndroidKeyStore
+                    // proíbe nonce do chamador a menos que isto esteja desligado.
+                    .setRandomizedEncryptionRequired(false)
                     .build());
             generator.generateKey();
         }

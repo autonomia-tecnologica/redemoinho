@@ -82,8 +82,10 @@ def _check_text(where: str, svc: dict, key: str) -> None:
 
 
 def _validate_tls(name: str, svc: dict) -> None:
-    """`tls` opcional: cert/chave do servidor e CA do `client_auth`, por nome de arquivo.
+    """`tls` opcional: só a CA do `client_auth`, por nome de arquivo.
 
+    O certificado do servidor é único no ambiente: o curinga `*.<dominio>` do
+    Caddy (Let's Encrypt/DNS-01), então serviço não declara `cert`/`key`.
     Os arquivos vivem em `/etc/caddy` (montagem do site). O render não lê o
     conteúdo: só declara o bloco, e o `caddy-sync` exige que os arquivos existam
     antes de validar o Caddyfile.
@@ -94,15 +96,18 @@ def _validate_tls(name: str, svc: dict) -> None:
         return
     if not isinstance(tls, dict):
         raise CatalogError(f"{name}: `tls` precisa ser um mapa")
-    unknown = set(tls) - {"cert", "key", "client_auth_ca"}
+    forbidden = set(tls) & {"cert", "key"}
+    if forbidden:
+        raise CatalogError(
+            f"{name}: `tls.{sorted(forbidden)[0]}` não é permitido; o ambiente usa um único "
+            "curinga do Caddy (arch-296)")
+    unknown = set(tls) - {"client_auth_ca"}
     if unknown:
         raise CatalogError(f"{name}: `tls` tem chave desconhecida: {', '.join(sorted(unknown))}")
     for key, value in tls.items():
         if not isinstance(value, str) or not TLS_FILE_RE.match(value):
             raise CatalogError(f"{name}: `tls.{key}` precisa ser nome de arquivo em /etc/caddy")
-    if ("cert" in tls) != ("key" in tls):
-        raise CatalogError(f"{name}: `tls.cert` e `tls.key` andam juntos")
-    svc["tls"] = {key: tls[key] for key in ("cert", "key", "client_auth_ca") if key in tls}
+    svc["tls"] = {"client_auth_ca": tls["client_auth_ca"]} if "client_auth_ca" in tls else None
 
 
 def _check_ipv4(key: str, value) -> None:
@@ -466,18 +471,12 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
     out.append("\timport accesslog")
     tls = svc.get("tls")
     if tls:
-        cert_args = ""
-        if "cert" in tls:
-            cert_args = f" /etc/caddy/{tls['cert']} /etc/caddy/{tls['key']}"
-        if "client_auth_ca" in tls:
-            out.append(f"\ttls{cert_args} {{")
-            out.append("\t\tclient_auth {")
-            out.append("\t\t\tmode verify_if_given")
-            out.append(f"\t\t\ttrust_pool file /etc/caddy/{tls['client_auth_ca']}")
-            out.append("\t\t}")
-            out.append("\t}")
-        else:
-            out.append(f"\ttls{cert_args}")
+        out.append("\ttls {")
+        out.append("\t\tclient_auth {")
+        out.append("\t\t\tmode verify_if_given")
+        out.append(f"\t\t\ttrust_pool file /etc/caddy/{tls['client_auth_ca']}")
+        out.append("\t\t}")
+        out.append("\t}")
 
     if svc["remote_user_map"]:
         mapping = svc["remote_user_map"]

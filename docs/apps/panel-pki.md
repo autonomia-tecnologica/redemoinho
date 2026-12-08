@@ -28,13 +28,16 @@ O certificado é emitido para a chave que veio no CSR. O aparelho precisa gerar
 uma chave nova se a antiga for revogada: o `sign` recusa qualquer CSR cuja chave
 case com um certificado revogado.
 
-O preparo do deploy também usa a CLI para o certificado do servidor e o de
-admin, sem `openssl` para emitir certificado:
+O preparo do deploy usa a CLI só para o certificado de admin, sem `openssl` para
+emitir certificado:
 
 ```sh
-python3 apps/panel/backend/admin.py server painel.<dominio>
 python3 apps/panel/backend/admin.py admin
 ```
+
+O certificado TLS do servidor não vem desta CA: é o curinga Let's Encrypt do
+Caddy, o mesmo de todos os serviços. A CA local existe para o enrollment do
+aparelho (e para o certificado de admin que aprova o pedido).
 
 ## Comandos
 
@@ -53,7 +56,6 @@ python3 apps/panel/backend/admin.py revoke 4F2A9C11D8E3706B5A1C0D9E8F7A6B5C
 | `init` | cria a CA ECDSA P-256, a pasta `0700` e a chave cifrada `0600`; recusa se já existe CA |
 | `sign CSR` | valida a assinatura do CSR, mostra subject e SAN antes de assinar, recusa chave de aparelho revogado e emite certificado de 180 dias com `clientAuth`. CSR com CN `painel-admin` só é assinado com `--admin` |
 | `approve NONCE --csr CSR` | assina o CSR como `sign` e envia o PEM para `POST /api/enroll/<nonce>/approve` com o certificado de admin; `--url` ou `--config` informam a API |
-| `server HOST` | gera `server.key`, `server.csr` e `server.pem` com SAN do host e `serverAuth`; `--force` regenera |
 | `admin` | gera `admin.key`, `admin.csr` e `admin.pem` com CN `painel-admin` e `clientAuth` |
 | `revoke SERIE` | grava a série em `revoked.txt`; recusa série que esta CA não emitiu |
 | `verify CERT` | confere cadeia, validade e revogação; `--ca` aponta outra CA pública |
@@ -69,7 +71,6 @@ PEM e DER; `sign` também. `--ca-dir` troca a pasta da CA.
 | `ca.key` | chave privada ECDSA P-256, PKCS#8 cifrada pela passphrase | `0600` |
 | `ca.pem` | certificado público da CA (raiz de confiança da API) | `0644` |
 | `issued/<serie>.pem` | cópia dos certificados emitidos | `0644` |
-| `server.key`, `server.pem` | chave e certificado TLS do servidor | `0600`, `0644` |
 | `admin.key`, `admin.pem` | chave e certificado de admin | `0600`, `0644` |
 | `revoked.txt` | lista local de séries revogadas, uma por linha | `0600` |
 

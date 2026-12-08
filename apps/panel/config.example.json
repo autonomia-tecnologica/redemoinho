@@ -4,7 +4,6 @@
   "app_name": "Painel",
   "icon_color": "#10304b",
   "icon_svg": "brand/redemoinho.svg",
-  "ca_file": "~/.config/painel/ca.pem",
   "output": "dist/painel.apk",
   "sdk_dir": "~/.local/opt/android/Sdk",
   "build_tools": "35.0.0",
