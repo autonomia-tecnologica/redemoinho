@@ -2,21 +2,21 @@
 """Gera o APK do painel (Android), sem Gradle e sem AndroidX: aapt2, javac, d8, zipalign, apksigner.
 
 O app único da suíte (Início, Alertas e Apps). Tudo o que é da demanda (URL da API, URL do portal,
-nome, cor e SVG do ícone, CA do painel, saída, SDK) vem da config do app:
+nome, cor e SVG do ícone, saída, SDK) vem da config do app:
 `instance/apps/panel/config.json` (real, privada), ou REDEMOINHO_PAINEL_CONFIG, ou --config. O modelo
 público, com placeholders, é `config.example.json` ao lado deste arquivo; sem config, o build para e
 diz o que copiar. Os argumentos sobrepõem. Saída relativa (como `dist/painel.apk`) conta a partir da raiz do
 repo, nunca do diretório de onde o build roda.
 
 O tema escuro vem do artefato gerado por `apps/brand-generator/theme/make_theme.py` (Luna.java + values/colors.xml). O
-ícone é a espiral da marca. A CA pública do painel entra como `res/raw/ca.pem` quando `ca_file`
-aponta para um arquivo existente (o build da PKI é de `apps/panel/backend/`); sem ela, o app usa a
-confiança do sistema e o mTLS só passa a valer com a CA embarcada.
+ícone é a espiral da marca. O servidor fala com o certificado Let's Encrypt do Caddy, então o app
+usa a confiança do sistema; a CA do painel só existe para emitir o certificado de aparelho, que vai
+no Keystore e é apresentado no mTLS.
 
 A chave de assinatura fica fora do repo (keystore_dir, 0700), criada na primeira vez. Guarde-a: um
 APK assinado com outra chave não instala por cima do anterior.
 
-Uso: build.py [--config CAMINHO] [--output CAMINHO] [--ca CA.pem]
+Uso: build.py [--config CAMINHO] [--output CAMINHO]
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def resolve_output(value: str) -> Path:
     return path if path.is_absolute() else ROOT / path
 
 
-def write_resources(res: Path, cfg: dict, ca: Path | None) -> None:
+def write_resources(res: Path, cfg: dict) -> None:
     (res / "values").mkdir(parents=True, exist_ok=True)
     (res / "values" / "icon.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
@@ -88,13 +88,6 @@ def write_resources(res: Path, cfg: dict, ca: Path | None) -> None:
         '</adaptive-icon>\n',
         encoding="utf-8",
     )
-    (res / "raw").mkdir(parents=True, exist_ok=True)
-    placeholder = ("# CA do painel ausente no build; o app usa a confiança do sistema.\n"
-                   "# Rode apps/panel/backend/admin.py init e gere o APK de novo.\n")
-    if ca is not None and ca.is_file():
-        shutil.copy2(ca, res / "raw" / "ca.pem")
-    else:
-        (res / "raw" / "ca.pem").write_text(placeholder, encoding="utf-8")
 
 
 def ensure_private_dir(path: Path) -> None:
@@ -161,7 +154,7 @@ def run_probes() -> int:
     return 0
 
 
-def build(cfg: dict, ca: Path | None) -> Path:
+def build(cfg: dict) -> Path:
     sdk = Path(cfg["sdk_dir"])
     tools = sdk / "build-tools" / cfg["build_tools"]
     android_jar = sdk / "platforms" / cfg["platform"] / "android.jar"
@@ -176,7 +169,7 @@ def build(cfg: dict, ca: Path | None) -> Path:
         tmp = Path(tmp_name)
         res = tmp / "res"
         shutil.copytree(ANDROID / "res", res)
-        write_resources(res, cfg, ca)
+        write_resources(res, cfg)
         src = tmp / "src"
         shutil.copytree(ANDROID / "src", src)
         copy_theme(res, src)  # Luna.java + values/colors.xml (escuro) gerados pelo dono do tema
@@ -221,7 +214,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", type=Path)
     parser.add_argument("--output")
-    parser.add_argument("--ca", type=Path)
     parser.add_argument("--probe", action="store_true",
                         help="compila e roda as sondas de Java puro, sem build do APK")
     args = parser.parse_args(argv)
@@ -230,11 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(find_config("panel", args.config))
     if args.output:
         cfg["output"] = args.output
-    ca = args.ca if args.ca else Path(cfg["ca_file"]).expanduser()
-    if ca is not None and not ca.is_file():
-        print(f"aviso: CA do painel ausente em {ca}; o APK usa a confiança do sistema", file=sys.stderr)
-        ca = None
-    out = build(cfg, ca)
+    out = build(cfg)
     print(f"APK: {out} ({out.stat().st_size // 1024} KiB)")
     return 0
 

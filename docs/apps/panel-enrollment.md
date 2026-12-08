@@ -73,26 +73,25 @@ usa o certificado de admin. O comando de aprovação e os demais estão em
 | `GET /api/enroll/<nonce>` | nenhum | 200 com `state` e `certificate`, 404 nonce desconhecido |
 | `POST /api/enroll/<nonce>/approve` | admin (`painel-admin`) | 200 `approved` ou `denied`, 403 sem admin, 409 já decidido |
 
-O Caddy do NAS usa `client_auth` com `require_and_verify` e a CA do painel. A API recebe o
-certificado do aparelho em `X-Painel-Client-Cert` (base64 DER), só aceita o cabeçalho vindo de
-127.0.0.1 e reconfere cadeia, validade e revogação; a revogação é a lista `revoked.txt`. No modo
-direto (teste/local) o serviço fala TLS na 8710. Um certificado de outra CA ou vencido não passa
-no Caddy, então o app vê falha de TLS, não 401.
+O Caddy do NAS serve `painel.<dominio>` com o certificado curinga Let's Encrypt que já usa em todos
+os serviços, e liga `client_auth` com `verify_if_given` na CA do painel: o enrollment passa sem
+certificado e as rotas de aparelho levam o certificado da CA. A API recebe o certificado do
+aparelho em `X-Painel-Client-Cert` (base64 DER), só aceita o cabeçalho vindo de 127.0.0.1 e
+reconfere cadeia, validade e revogação; a revogação é a lista `revoked.txt`. Um certificado de
+outra CA ou vencido não passa no Caddy, então o app vê falha de TLS, não 401.
 
 ## Pré-requisitos no servidor
 
 | item | valor esperado | sem ele |
 |---|---|---|
 | CA pública em `/srv/painel/certs/ca.pem` | `ca.pem` da CA local do desktop | o Caddy não confia no aparelho e o app não completa o enrollment |
-| certificado do servidor | SAN `painel.<dominio>`, `serverAuth`, assinado pela mesma CA | o app recusa o TLS por nome ou cadeia |
-| chave do servidor | `server.key` em `/srv/painel/certs` e no site do Caddy | o Caddy não sobe a rota |
+| TLS do servidor | o curinga `*.<dominio>` do Caddy (Let's Encrypt), o mesmo dos outros serviços | o app recusa o TLS por nome ou cadeia |
 | certificado de admin | CN `painel-admin`, `clientAuth`, na mesma CA | a aprovação responde 403 |
 | `revoked.txt` | lista da CA, mesmo que vazia com cabeçalho | a API trata como lista ausente, não como erro |
 | `upstream.env` | URLs de Beszel/ntfy no loopback e tokens, fora do repo | a API sobe, mas `nas` fica `down` e o histórico fica vazio |
 | container `painel` | escutando em `127.0.0.1:8711` no NAS | o Caddy responde 502 e o app não completa o enrollment |
 | Caddy do NAS | `painel.<dominio>` na 443 com `client_auth` | o app não alcança a API |
 | DNS | A de `painel.<dominio>` para o IP da tailnet do NAS | o pedido vai para o host errado |
-| CA embarcada no APK | `res/raw/ca.pem` com a mesma CA do servidor | o app usa a confiança do sistema e recusa a CA privada |
 
 ## Onde o fluxo quebra
 
@@ -103,8 +102,8 @@ Causa provável, medida no ambiente:
 - o Caddy do NAS ainda não regerou `desktop-nas.caddy` com a rota `painel.<dominio>` e o
   `client_auth` (`systemctl --user start caddy-sync.service`);
 - o A de `painel.<dominio>` ainda aponta para a VPS, não para o IP da tailnet do NAS;
-- o pacote `instance/painel/deploy/` não existe ou está incompleto: falta `ca.pem`, `revoked.txt`,
-  `server.pem`, `server.key` ou `upstream.env`.
+- o pacote `instance/painel/deploy/` não existe ou está incompleto: falta `ca.pem`, `revoked.txt`
+  ou `upstream.env`.
 
 Causa provável, de documentação:
 
@@ -115,8 +114,7 @@ Causa provável, de documentação:
 
 Hipóteses, que os comandos abaixo separam:
 
-- o APK instalado foi gerado antes do `admin.py init`, sem a CA embarcada;
-- o certificado do servidor tem SAN de outro nome ou não foi copiado para o site do Caddy;
+- o Caddy do NAS ainda não tem o certificado curinga carregado (log do TLS);
 - firewall ou tailnet bloqueiam a 443 do NAS;
 - o certificado do aparelho foi emitido por outra CA, expirou ou foi revogado;
 - a biometria do aparelho não é forte o bastante para o gate (não é o caso quando Apps abre).
@@ -130,11 +128,10 @@ pessoa quiser aprovar o pedido.
 # 1. VPN: o aparelho e o desktop precisam estar na tailnet.
 tailscale status
 
-# 2. CA e certificados do desktop.
-ls -l ~/.config/painel/ca.pem ~/.config/painel/server.pem \
-      ~/.config/painel/admin.pem ~/.config/painel/revoked.txt
-openssl x509 -in ~/.config/painel/server.pem -noout -subject -ext subjectAltName
-# esperado: CN painel.<dominio> e SAN DNS:painel.<dominio>
+# 2. CA e certificado de admin do desktop (o TLS do servidor é o do Caddy).
+ls -l ~/.config/painel/ca.pem ~/.config/painel/admin.pem ~/.config/painel/revoked.txt
+curl -sS -o /dev/null -w '%{http_code}\n' https://painel.<dominio>/api/status
+# esperado: 401 (TLS público ok, sem certificado de aparelho)
 
 # 3. DNS: o A precisa apontar para o IP da tailnet do NAS.
 getent hosts painel.<dominio>

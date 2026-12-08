@@ -61,7 +61,7 @@ public class WatchJob extends JobService {
             return;
         }
         try {
-            SSLContext tls = Tls.context(identity.store(), Identity.DEVICE_ALIAS, Api.ca(this));
+            SSLContext tls = Tls.context(identity.store(), Identity.DEVICE_ALIAS, null);
             Api.Reply reply = new Api(Config.API_BASE, tls).alerts(Config.ALERT_LIMIT);
             if (reply.code != 200) {
                 return;

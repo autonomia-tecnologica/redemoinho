@@ -588,7 +588,7 @@ def test_real_nas_caddy_panel_terminates_mtls():
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
     block = text.split("painel.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "tls /etc/caddy/painel-server.pem /etc/caddy/painel-server.key" in block
+    assert "painel-server" not in block
     assert "client_auth {" in block
     assert "mode verify_if_given" in block
     assert "trust_pool file /etc/caddy/painel-ca.pem" in block
@@ -602,7 +602,7 @@ def test_real_nas_caddy_panel_files_sidecar(tmp_path):
     """O sidecar lista os arquivos TLS que o caddy-sync precisa ter no stage."""
     assert render.main([str(tmp_path), "--node", "nas"]) == 0
     files = (tmp_path / render.TLS_FILES_NAME).read_text(encoding="utf-8").split()
-    assert files == ["painel-ca.pem", "painel-server.key", "painel-server.pem"]
+    assert files == ["painel-ca.pem"]
 
 
 def test_real_nas_caddy_radicale_is_admin_authelia_loopback():

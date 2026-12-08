@@ -315,6 +315,7 @@ class RestoreEntriesTests(unittest.TestCase):
         browser = self.entry("firefox", "6", "right")
         with mock.patch.object(mod, "run_swaymsg", return_value=self.completed()) as run, \
                 mock.patch.object(mod, "restore_outputs", return_value=("DP-2", "DP-1")), \
+                mock.patch.object(mod, "skip_reason", return_value=None), \
                 mock.patch.object(mod, "launch", return_value=True) as launch:
             self.assertEqual(
                 mod._restore_entries([terminal, browser], None, False), 0
@@ -358,6 +359,7 @@ class RestoreEntriesTests(unittest.TestCase):
         terminal = self.entry("ghostty", "2", "left")
         with mock.patch.object(mod, "run_swaymsg") as run, \
                 mock.patch.object(mod, "restore_outputs", return_value=("DP-2", "DP-1")), \
+                mock.patch.object(mod, "skip_reason", return_value=None), \
                 mock.patch.object(mod, "launch", return_value=True) as launch, \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
             mod._restore_entries([terminal], None, True)

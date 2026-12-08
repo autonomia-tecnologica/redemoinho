@@ -1,7 +1,7 @@
 # API do painel no NAS (arch-135). Desligado por padrão: a instância liga com
 # `panel_enabled: true` e declara os caminhos. O role instala o pacote, o compose,
-# os certificados (CA/servidor/revogação) e o `upstream.env`; o Caddy do NAS
-# termina o mTLS e fala com a API em loopback.
+# a CA de revogação e o `upstream.env`; o Caddy do NAS termina o mTLS com o
+# certificado Let's Encrypt e fala com a API em loopback.
 panel_enabled: false
 panel_required_vars: [panel_src_dir, panel_root, panel_port, panel_bind]
 # Clone do repo público no NAS; o pacote da API é copiado daqui.
@@ -13,7 +13,7 @@ panel_image: infra/painel:0.2.0
 panel_docker_cmd: docker
 # Pacote preparado no desktop pelo `prepare-deploy.sh` (instance, fora do git).
 panel_deploy_dir: "{{ playbook_dir }}/../../instance/painel/deploy"
-# Site do Caddy do NAS (montado em /etc/caddy). O Caddyfile gerado referencia os
-# arquivos por nome (`painel-ca.pem`, `painel-server.pem`, `painel-server.key`).
+# Site do Caddy do NAS (montado em /etc/caddy). O Caddyfile gerado referencia só
+# `painel-ca.pem` (CA do client_auth); o certificado do servidor é o do Caddy.
 panel_caddy_site: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/caddy/site"
 panel_caddy_group: "1000"

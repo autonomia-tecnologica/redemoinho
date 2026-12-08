@@ -97,7 +97,7 @@ O diagnóstico do caminho completo, com a conferência de DNS, porta, TLS e apro
 | `apps/panel/backend/revocation.py` | lista `revoked.txt` relida quando muda |
 | `apps/panel/backend/store.py` | SQLite do histórico de alertas e da fila de enrollment |
 | `apps/panel/backend/upstream.py` | leitura do ntfy e do Beszel (montagem e normalização) |
-| `apps/panel/backend/pki.py`, `hostcert.py`, `csr.py`, `admin.py` | CA local, certificados de host, parser único de CSR e CLI do desktop |
+| `apps/panel/backend/pki.py`, `hostcert.py`, `csr.py`, `admin.py` | CA local de enrollment, certificado de admin, parser único de CSR e CLI do desktop |
 | `tests/apps/panel/backend/` | suíte com CA, certificados, stubs, a API real e o teste de forja |
 
 Dados e segredos no NAS ficam fora do repo:
@@ -107,10 +107,8 @@ Dados e segredos no NAS ficam fora do repo:
 | `/srv/painel/data/painel.sqlite3` | histórico e fila (dono 10002) |
 | `/srv/painel/certs/ca.pem` | CA pública do painel (0444) |
 | `/srv/painel/certs/revoked.txt` | séries revogadas (0444) |
-| `/srv/painel/certs/server.pem` | certificado TLS do servidor (0444) |
-| `/srv/painel/certs/server.key` | chave TLS do servidor (0440) |
 | `/srv/painel/etc/upstream.env` | URLs e tokens de Beszel e ntfy (0440) |
-| `~/.config/caddy/site/painel-*.pem` | CA, certificado e chave que o Caddy do NAS usa |
+| `~/.config/caddy/site/painel-ca.pem` | CA do enrollment que o Caddy do NAS usa no `client_auth` |
 
 ## Deploy no NAS (aplicação da pessoa)
 
@@ -123,7 +121,7 @@ e deixa o pacote em `instance/painel/deploy/`:
 ansible/roles/panel/files/prepare-deploy.sh
 ```
 
-Ele grava `ca.pem`, `revoked.txt`, `server.pem`, `server.key` e o modelo de
+Ele grava `ca.pem`, `revoked.txt` e o modelo de
 `upstream.env`. O `upstream.env` aponta para os serviços no loopback do NAS
 (`PAINEL_BESZEL_URL=http://127.0.0.1:8090` e
 `PAINEL_NTFY_URL=http://127.0.0.1:8093`); preencha só os tokens, fora do chat.
@@ -138,8 +136,8 @@ systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer tamb
 ```
 
 O pacote fica em `instance/` (privado) e não vai para o git. O role copia os
-arquivos TLS para `~/.config/caddy/site/` (`painel-ca.pem`, `painel-server.pem`,
-`painel-server.key`); o `caddy-sync` valida o Caddyfile com eles antes de recarregar.
+a CA para `~/.config/caddy/site/painel-ca.pem`; o `caddy-sync` valida o Caddyfile com ela
+antes de recarregar. O certificado do servidor é o curinga Let's Encrypt do Caddy.
 
 O DNS `painel.<dominio>` aponta para o IP da tailnet do NAS, gerado no
 `extra-records.json` a partir de `nodes.nas` (`NAS_TAILNET_IP` na instância). O
