@@ -1,17 +1,17 @@
-"""O freio de arquitetura: as regras de `ARCH.md`, lidas por AST.
+"""O freio de arquitetura: as regras de `architecture.md`, lidas por AST.
 
-`ARCH.md` declara as camadas, a direção das dependências, o dono de cada efeito e
+`architecture.md` declara as camadas, a direção das dependências, o dono de cada efeito e
 o que pode falar com a rede. Até aqui isso valia só por revisão; este arquivo
 transforma cada promessa em prova sobre o código que viaja:
 
-- `ARCH.md` existe e tem as seções mínimas;
+- `architecture.md` existe e tem as seções mínimas;
 - nenhum módulo de `atchi/` importa `release` ou `tests`;
 - a direção entre as camadas não se inverte;
 - `urllib` só aparece em `core/jev.py`;
 - a escrita crua de arquivo só acontece na allowlist: o espelho das dívidas.
 
 A allowlist não é uma licença para esquecer: fechar uma dívida tira a linha de
-`ARCH.md` e a entrada daqui no mesmo commit.
+`architecture.md` e a entrada daqui no mesmo commit.
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = ROOT / "atchi"
-ARCH = ROOT.parents[1] / "docs" / "tools" / "atchi" / "ARCH.md"
+ARCH = ROOT.parents[1] / "docs" / "tools" / "atchi" / "architecture.md"
 
-# As seções que `ARCH.md` precisa ter. O título e o nível são a interface: um
+# As seções que `architecture.md` precisa ter. O título e o nível são a interface: um
 # leitor procura por eles, e o freio não adivinha um sinônimo.
 SECTIONS = (
     "## Camadas",
@@ -43,7 +43,7 @@ SECTIONS = (
 # `urllib` é a porta da rede, e o Jev é o único que a atravessa.
 NETWORK_OWNER = PRODUCT / "core" / "jev.py"
 
-# As exceções de escrita crua, espelhando as dívidas de `ARCH.md`.
+# As exceções de escrita crua, espelhando as dívidas de `architecture.md`.
 RAW_WRITES = {
     PRODUCT / "core" / "io.py",   # a própria porta atômica
     PRODUCT / "core" / "boot.py",  # a nota de boas-vindas, antes de haver pasta
@@ -59,7 +59,7 @@ FORBIDDEN = {
 }
 
 # As dívidas declaradas: um módulo pode importar a camada que a tabela acima
-# proíbe, e o motivo está em `ARCH.md`.
+# proíbe, e o motivo está em `architecture.md`.
 DEBT = {
     (PRODUCT / "core" / "assist.py", "nlu"),
     (PRODUCT / "core" / "jev.py", "nlu"),
@@ -100,7 +100,7 @@ def layer(path: Path) -> str | None:
 
 class TheDocument(unittest.TestCase):
     def test_arch_md_exists_and_carries_the_minimum_sections(self):
-        self.assertTrue(ARCH.is_file(), "ARCH.md is missing")
+        self.assertTrue(ARCH.is_file(), "architecture.md is missing")
         text = ARCH.read_text(encoding="utf-8")
         for section in SECTIONS:
             with self.subTest(section=section):
