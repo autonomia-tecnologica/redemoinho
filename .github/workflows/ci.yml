@@ -103,12 +103,14 @@ jobs:
           persist-credentials: false
       - name: Install dependencies
         run: make deps
+      - name: Install test tools
+        run: pacman -S --needed --noconfirm age sops
       - name: Prepare runner
         run: |
           useradd --create-home --shell /bin/bash runner
           chown -R runner:runner "$GITHUB_WORKSPACE"
       - name: Brand generate
-        if: startsWith(matrix.suite.name, 'brand/')
+        if: startsWith(matrix.suite.name, 'brand/') || matrix.suite.name == 'tools/desktop/redemoinho-cli'
         run: su runner -s /bin/bash -c "make -C apps/brand-generator generate"
       - name: Brand check
         if: matrix.suite.name == 'brand/lib'

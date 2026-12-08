@@ -70,9 +70,8 @@ def test_container_is_not_root_and_copies_the_backend():
 
 
 def test_vps_deploy_no_longer_stages_the_panel():
-    text = VPS_DEPLOY_SH.read_text(encoding="utf-8")
-    assert "apps/panel/backend" not in text
-    assert 'rm -rf "$out/srv/infra/host/panel"' in text
+    # O script legado de ansible/scripts saiu; o deploy da VPS é o de tools/.
+    assert not VPS_DEPLOY_SH.exists()
     vps = yaml.safe_load(VPS_YAML.read_text(encoding="utf-8"))
     assert "painel" not in vps
 
