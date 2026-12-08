@@ -13,8 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-VPS = Path(__file__).resolve().parents[3] / "files" / "vps"
-CONF = VPS / "host" / "authelia" / "configuration.yml"
+REPO = Path(__file__).resolve().parents[4]
+CONF = REPO / "services" / "vps" / "edge" / "authelia" / "configuration.yml"
 
 
 def _block(text: str, top: str) -> list[str]:

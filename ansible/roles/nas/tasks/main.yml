@@ -89,6 +89,10 @@
       ansible.builtin.import_tasks: sudoers.yml
       tags: [sudoers]
 
+    - name: Caminhos obsoletos
+      ansible.builtin.import_tasks: obsolete.yml
+      tags: [obsolete]
+
     - name: Symlinks
       ansible.builtin.import_tasks: symlinks.yml
       tags: [symlinks]

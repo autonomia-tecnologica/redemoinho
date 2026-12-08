@@ -16,7 +16,7 @@ oculta de código (`.local`, `.config`) entra na conta; só pasta gerada, cache 
 ambiente local fica fora.
 
 Leitura e escrita de arquivo continuam permitidas; o freio olha o import de
-módulo, não o caminho. A exceção do `tools/secrets` (ler e escrever
+módulo, não o caminho. A exceção do `tools/desktop/redemoinho-cli/secrets` (ler e escrever
 `instance/dotfiles/secrets.enc.yaml`) é acesso por caminho, então não precisa de
 allowlist de import.
 """
@@ -84,7 +84,7 @@ IGNORED_PARTS = {
     "build",
     "dist",
     "node_modules",
-    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
+    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/desktop/redemoinho-cli/3d/viewer/vendor)
     "instance",
     "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; docs/architecture.md)
     "media",
@@ -99,9 +99,9 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 # Teto congelado dos 7 arquivos que já passavam do limite antes do freio.
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
-    "tools/redemoinho-cli/src/installer.py": 1598,
-    "tools/redemoinho-cli/tests/test_installer.py": 1154,
-    "tools/redemoinho-cli/security/gate.py": 760,
+    "tools/desktop/redemoinho-cli/src/installer.py": 1598,
+    "tools/desktop/redemoinho-cli/tests/test_installer.py": 1154,
+    "tools/desktop/redemoinho-cli/security/gate.py": 760,
     "brand/desktop/make_icon_theme.py": 696,
 }
 
@@ -312,7 +312,7 @@ class BrakeSelfTests(unittest.TestCase):
         self.assertTrue(section_problems("\n".join(titles)))
 
     def test_unlisted_code_dir_fails(self):
-        text = "## Camadas\n\n`apps/` e `deps/arch.txt`\n"
+        text = "## Camadas\n\n`apps/` e `deps/arch/core.txt`\n"
         self.assertIn("brand", unlisted_code_dirs(text))
 
     def test_cross_layer_import_fails(self):

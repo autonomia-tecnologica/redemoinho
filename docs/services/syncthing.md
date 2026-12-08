@@ -9,7 +9,8 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
   tag no `compose.yaml` e as duas pontas no mesmo dia (versões diferentes do Syncthing podem não conversar).
 - Dono `947:944` (grupo `media`). Sem auto-upgrade (`STNOUPGRADE=1` e `autoUpgradeIntervalH` 0).
 - **Config** (chave de API, device ID, senha da GUI): `~/Apps/syncthing/config`. Não vai para o repo.
-- **Dados**: `~/Apps/syncthing/Biblioteca` (disco B, sem cifra, como o Radicale) até o NVMe protegido.
+- **Dados**: `$APPS_ROOT/syncthing/Biblioteca` (`/mnt/Media/Apps/syncthing/Biblioteca`, bind de
+  `/mnt/Protected/Apps/syncthing/Biblioteca`, no LV cifrado).
 - **Pasta** `biblioteca` (rótulo "Biblioteca"): `/data/Biblioteca` no container, tipo *send & receive*,
   compartilhada com `desktop` e com o próprio NAS. `ignorePerms` ligado: os arquivos recebidos ficam `0644`.
 - Device ID do NAS (público, não é segredo): `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
@@ -42,7 +43,7 @@ para com erro); apagar subpasta ou arquivo apaga em todos.
 ## Pastas Códigos, Config e Infra (encerradas)
 
 Sincronizaram entre o desktop e o NAS (ids `codigos`, `config`, `infra`) até virarem o repo
-`redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por deploy key
+`redemoinho`: versionamento pelo git, com o repo público no GitHub e o NAS puxando por HTTPS público
 (`README.md` da raiz). Saíram dos dois nós e do
 `compose.yaml`. A última cópia ficou só no HD, em `/mnt/Backup/Syncthing/{Códigos,Config,Infra}/`, como arquivo (e no B2);
 a do NAS foi apagada, depois de igualar o HD a ela.
@@ -90,7 +91,7 @@ Feita, em `/rest/config` (com a chave de API lida de `config.xml`, nunca escrita
 
 A GUI do NAS tem usuário e senha próprios, guardados no `config.xml` (fora do repo). Desde o 401 ela
 não passa pelo Caddy nem pelo Authelia: escuta só em `127.0.0.1:8384` e é acessada por túnel SSH ou
-pelo nó da tailnet. Não existe mais `SYNCTHING_GUI_AUTH` no `~nas/.config/caddy/internal-auth.env`.
+pelo nó da tailnet. Não existe mais `SYNCTHING_GUI_AUTH` no `~admin/.config/caddy/internal-auth.env`.
 A sincronização do celular não depende disso: ela usa o protocolo em `tcp:22000`.
 
 Trocar a senha: gerar uma nova e aplicar no Syncthing por `PATCH /rest/config/gui`

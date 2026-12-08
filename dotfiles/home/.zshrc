@@ -137,8 +137,5 @@ alias ccstrata='claude --settings ~/.claude/settings.strata.json'
 # Blender (portable install in ~/.local/opt)
 alias blender="$HOME/.local/opt/blender-4.5.15-linux-x64/blender"
 
-# opencode
-export PATH=$HOME/.opencode/bin:$PATH
-
 # Ctrl+S é salvar no micro, não XOFF. Sem isto, o terminal “congela” ao salvar.
 stty -ixon 2>/dev/null

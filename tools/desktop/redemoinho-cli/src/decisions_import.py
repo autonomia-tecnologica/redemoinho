@@ -1,0 +1,103 @@
+"""Import extracted decisions into versioned state and normalize their sources.
+
+The extraction is created in the session's private backlog area. This module
+reads `.jsonl` files, normalizes `source.file` to a repository-relative path,
+converts a single source line (`22`) to a range (`22-22`), and drops nodes whose
+source is not tracked by git. The result is versioned under
+`docs/decisions/data/`.
+
+The caller passes the source folder, the destination folder and the repository
+root, so this module holds no script paths of its own.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+OUTPUT_NAMES = {
+    "arq": "architecture",
+    "cam": "layers",
+    "cam3": "layer-3",
+    "dec": "decisions",
+    "doc": "documentation",
+    "har": "harness",
+    "raiz": "root",
+    "reg": "rules",
+    "sec": "security",
+    "svc": "services",
+}
+
+
+def tracked(files: set[str], root) -> set[str]:
+    """Return paths tracked by git from a set of repository-relative paths."""
+    if not files:
+        return set()
+    result = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "--", *sorted(files)],
+        cwd=Path(root), capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return set(files)
+    # `ls-files --error-unmatch` stops at the first missing path, so check each path.
+    kept = set()
+    for rel in files:
+        check = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", rel],
+            cwd=Path(root), capture_output=True, text=True,
+        )
+        if check.returncode == 0:
+            kept.add(rel)
+    return kept
+
+
+def normalize(row: dict) -> dict:
+    source = row.get("source")
+    if not isinstance(source, dict):
+        return row
+    rel = str(source.get("file", ""))
+    if rel.startswith("harness/"):
+        rel = "docs/" + rel
+    source["file"] = rel
+    lines = str(source.get("lines", ""))
+    if lines.isdigit():
+        source["lines"] = f"{lines}-{lines}"
+    return row
+
+
+def import_decisions(src, dest, root, only=None):
+    """Normalize `src/*.jsonl` into `dest`, keeping only git-tracked sources.
+
+    `only` is an optional set of file prefixes (without `.jsonl`). Returns the
+    per-file counts and the totals the command prints.
+    """
+    src = Path(src)
+    dest = Path(dest)
+    root = Path(root)
+    wanted = set(only) if only else None
+    dest.mkdir(parents=True, exist_ok=True)
+    total = dropped = kept = 0
+    per_file = []
+    for path in sorted(src.glob("*.jsonl")):
+        output_name = OUTPUT_NAMES.get(path.stem, path.stem)
+        if wanted is not None and path.stem not in wanted and output_name not in wanted:
+            continue
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        seen = {(row.get("source") or {}).get("file", "") for row in rows}
+        seen = {("docs/" + rel if rel.startswith("harness/") else rel) for rel in seen}
+        alive = tracked(seen, root)
+        out = []
+        for row in rows:
+            row = normalize(row)
+            rel = (row.get("source") or {}).get("file", "")
+            if rel not in alive:
+                dropped += 1
+                continue
+            out.append(row)
+        body = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in out)
+        (dest / f"{output_name}.jsonl").write_text(body, encoding="utf-8")
+        total += len(out)
+        kept += 1
+        per_file.append((path.name, len(out), len(rows)))
+    return {"files": kept, "nodes": total, "dropped": dropped, "per_file": per_file}

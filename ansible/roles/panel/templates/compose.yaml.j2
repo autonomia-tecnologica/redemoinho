@@ -1,0 +1,39 @@
+# API do painel no NAS (arch-135). Um container, rede do host, escuta so em
+# 127.0.0.1:{{ panel_port }}. O Caddy do NAS termina o mTLS e repassa o
+# certificado do aparelho em loopback; a API nao abre porta na tailnet.
+#
+# `upstream.env` (0440) traz os tokens de Beszel e ntfy; o container le a CA e a
+# lista de revogacao em /certs (somente leitura) e o SQLite em /data.
+name: painel
+
+services:
+  painel:
+    build: .
+    image: {{ panel_image }}
+    container_name: painel
+    restart: unless-stopped
+    network_mode: host
+    env_file: "{{ panel_root }}/etc/upstream.env"
+    environment:
+      TZ: "America/Sao_Paulo"
+      PAINEL_BIND: "{{ panel_bind }}"
+      PAINEL_PORT: "{{ panel_port }}"
+      PAINEL_TRUST_PROXY: "1"
+      PAINEL_PROXY_HEADER: "X-Painel-Client-Cert"
+      PAINEL_PROXY_CLIENT_IP_HEADER: "X-Painel-Client-IP"
+      PAINEL_CA: "/certs/ca.pem"
+      PAINEL_REVOKED: "/certs/revoked.txt"
+      PAINEL_DATA: "/data"
+      PAINEL_NAS_SYSTEM: "nas"
+      PAINEL_NTFY_TOPIC: "alerts"
+      PAINEL_ALERT_RETENTION_DAYS: "30"
+      PAINEL_POLL_SECONDS: "60"
+    volumes:
+      - "{{ panel_root }}/certs:/certs:ro"
+      - "{{ panel_root }}/data:/data"
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

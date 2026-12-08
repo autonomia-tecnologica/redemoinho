@@ -27,7 +27,7 @@ if [ -z "$range" ]; then
   exit 0
 fi
 
-if ! python3 "$root/tools/pii-scan/pii_scan.py" --range "$range" --summary "$root"; then
+if ! python3 "$root/tools/desktop/redemoinho-cli/pii-scan/pii_scan.py" --range "$range" --summary "$root"; then
   echo "pre-push: pii-scan achou dado pessoal nos commits empurrados; push bloqueado" >&2
   exit 1
 fi

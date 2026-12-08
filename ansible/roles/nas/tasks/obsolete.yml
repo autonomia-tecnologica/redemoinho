@@ -1,0 +1,22 @@
+# Remove caminhos que a definicao abandonou (ex.: o sudoers antigo), mas so quando o substituto ja
+# esta no host: `requires` e a guarda que impede ficar sem sudo entre uma rodada e outra.
+- name: Substituto do caminho obsoleto existe
+  ansible.builtin.stat:
+    path: "{{ item.requires }}"
+  register: nas_obsolete_requires
+  loop: "{{ nas_m.obsolete | default([]) }}"
+  loop_control:
+    loop_var: item
+    label: "{{ item.path }}"
+
+- name: Remove o caminho obsoleto
+  ansible.builtin.file:
+    path: "{{ item.item.path }}"
+    state: absent
+  become: true
+  loop: "{{ nas_obsolete_requires.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when:
+    - item.stat.exists | default(false)
+    - not ansible_check_mode

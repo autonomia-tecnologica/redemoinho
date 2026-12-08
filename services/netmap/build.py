@@ -37,6 +37,7 @@ DIFF_LINES = 60
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from netmap.load import MapError, load_network  # noqa: E402
+from netmap.panel import write_panel  # noqa: E402
 from netmap.render import render_page  # noqa: E402
 
 
@@ -115,7 +116,20 @@ def main(argv: list[str] | None = None) -> int:
                         help="catálogo extra (repete); mescla só a lista `services` no núcleo")
     parser.add_argument("--people", type=Path)
     parser.add_argument("--vps", type=Path)
+    parser.add_argument("--model", type=Path, help="modelo declarativo para gerar o netmap.json")
+    parser.add_argument("--panel-out", type=Path, help="destino do netmap.json do painel")
     args = parser.parse_args(argv)
+    if args.model or args.panel_out:
+        if not args.model or not args.panel_out:
+            print("netmap: --model e --panel-out andam juntos", file=sys.stderr)
+            return 2
+        try:
+            target = write_panel(args.model, args.panel_out)
+        except (OSError, ValueError) as exc:
+            print(f"netmap: {exc}", file=sys.stderr)
+            return 2
+        print(target)
+        return 0
     try:
         args.catalog, args.people, args.vps = resolve_inputs(args)
     except ValueError as exc:

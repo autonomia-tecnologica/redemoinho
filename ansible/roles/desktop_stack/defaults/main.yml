@@ -12,5 +12,5 @@ desktop_stack_selected: []
 # Catalogo: `compose` relativo ao checkout; `env_file` fora do repo (passado com --env-file).
 desktop_stack_catalog:
   beszel:
-    compose: ansible/files/desktop/beszel/compose.yaml
+    compose: services/desktop/beszel/compose.yaml
     env_file: "{{ desktop_home }}/.config/beszel/.env"

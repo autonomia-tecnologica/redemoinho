@@ -1,8 +1,9 @@
 # Arquitetura do repositório
 
 Mapa descritivo do Redemoinho para pessoas: camadas, dependências, donos de efeitos e organização do
-repositório. As decisões canônicas ficam em `docs/decisions/data/*.jsonl`; este mapa não cria regras
-nem substitui os registros. Os índices das camadas também ficam em `docs/`.
+repositório. A entrada é o `ARCH.md` da raiz, em bullets; este mapa é o detalhe. As decisões canônicas
+ficam em `docs/decisions/data/*.jsonl`; este mapa não cria regras nem substitui os registros. Os
+índices das camadas também ficam em `docs/`.
 
 A interação do arquiteto com a sessão acontece em `redemoinho backlog`: a IA trabalha e deixa ali uma
 fila única, na ordem recomendada, com o que ele precisa decidir, rodar e avaliar (decisões, comandos e
@@ -10,11 +11,12 @@ diffs relevantes). Decisão, validação e acesso dele passam por essa fila, nun
 
 Quem usa o Redemoinho aparece em três papéis: **Pessoa atendida** (usa sem entender
 os detalhes), **Arquiteto** (usa com IA ou muda à mão; é o idealizador das decisões) e
-**Consultor** (implanta com IA para outra pessoa). Este arquivo é o contrato do arquiteto, e a sessão
-fala com ele no tom do `MANIFESTO.md`: técnico, transparente, direto e orientador. Orientar é
-explicar o termo ou apontar o [glossário](glossario.md), sem tratar o arquiteto como leigo. O que o arquiteto pede é encaixado aqui antes de virar
-código; se o pedido conflitar com uma seção deste documento, a sessão **para e avisa** antes de
-executar, apontando a seção e a decisão em conflito. Conflito não se resolve em silêncio.
+**Consultor** (implanta com IA para outra pessoa). A entrada do contrato é o `ARCH.md`; aqui fica o
+detalhe, e a sessão fala com o arquiteto no tom do `MANIFESTO.md`: técnico, transparente, direto e
+orientador. Orientar é explicar o termo ou apontar o [glossário](glossario.md), sem tratar o arquiteto
+como leigo. O que o arquiteto pede é encaixado no estado canônico antes de virar código; se o pedido
+conflitar com uma seção deste documento, a sessão **para e avisa** antes de executar, apontando a seção
+e a decisão em conflito. Conflito não se resolve em silêncio.
 
 ## Princípio
 
@@ -58,8 +60,8 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 |---|---|---|
 | a definição da rede (máquinas, regras, apps, tema, configuração e firmware dos aparelhos, regras de IA) | este repositório, público; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
 | valores pessoais (IP, usuário, domínio, UUID de disco, impressora) | `instance/redemoinho.conf`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
-| senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](glossario.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/secrets/` grava cifrado |
-| login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `ansible/files/vps/host/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
+| senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](glossario.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/desktop/redemoinho-cli/secrets/` grava cifrado |
+| login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `services/vps/edge/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
 | senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](glossario.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
 | chave SSH pessoal | `~/.ssh/id_ed25519`, da pessoa; uso normal é manual | a pessoa |
 | chave SSH emergencial do agente | chave distinta em `~/.ssh/`, fora do repo; ausente dos servidores até ativação explícita e revogável por CLI | a pessoa ativa e revoga |
@@ -74,20 +76,21 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Marca | `brand/`: [`docs/brand/brand.md`](brand/brand.md) | gerar tema, ícones e prévias de `tokens.json` e dos SVG-fonte; saída em `brand/dist/` | pintar tela de app; falar com serviço externo |
-| Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca | instalar no aparelho; guardar dado do usuário |
+| Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca; o backend do painel (API, PKI e CLI da CA) fica em `apps/panel/backend/` | instalar no aparelho; guardar dado do usuário |
 | Ambiente | `dotfiles/`: [`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); gravar segredo em claro |
-| Serviços (legado em dissolução) | `services/`: [`docs/services/services.md`](services/services.md) | um stack por pasta, rodando na máquina declarada em `ansible/files/`; o stack vira role em `ansible/` | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
-| Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `redemoinho-cli` (a CLI `redemoinho`), `redemoinho-vm` (`redemoinho vm`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
+| Serviços | `services/`: [`docs/services/services.md`](services/services.md) | a definição do serviço por local (`nas`, `desktop`, `vps`), inclusive a variante por máquina; a máquina que o `ansible/` declara aplica | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
+| Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `desktop/redemoinho-cli` (a CLI `redemoinho`, com `vm/` e `emulation/`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Ansible | `ansible/`: [`docs/ansible/ansible.md`](ansible/ansible.md) | playbooks, roles genéricos de deploy (cada um opt-in), `preflight` que falha sem a lista de features e `files/`/`scripts/` com a config e os scripts das máquinas; sem dado de máquina | embutir dado pessoal; rodar sem opt-in declarado na instância; conectar em máquina fora do comando da pessoa |
-| Dependências | `deps/` | arquivos por ecossistema (`arch.txt`, `dev.txt`, `python.txt`, `android.txt`, `secrets.txt`, `cad.txt`) para testes/CI, Python, APK, cofre e 3D; cada pacote com a finalidade no comentário de cima, e só o que o idealizador aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do idealizador |
+| Dependências | `deps/` | arquivos por ecossistema (`arch/`, `python/` e `pins/`): pacotes Arch, pacote Python e pins buscados por URL/sha256 ou git; cada pacote com a finalidade no comentário de cima, e só o que o idealizador aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do idealizador |
 | Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
 | Oficina | `docs/workshop/` (só documentação, sem pasta de topo): [`docs/workshop/workshop.md`](workshop/workshop.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md` e `docs/architecture.md` | a visão do idealizador (o `MANIFESTO.md`, que só ele edita), resumo do projeto, segurança e arquitetura derivada | virar histórico ou diário |
 
 Cada camada de código tem a documentação humana citada na tabela; `deps/` é um conjunto de arquivos
-por ecossistema e a automação e os documentos vivem na raiz. `services/` é legado em dissolução: o
-stack vira role genérico em `ansible/`, e o valor real vai para a instância. A config de máquina já
-mora em `ansible/files/` (estado) e `ansible/scripts/` (scripts), com os roles aplicando. A lista pública de apps recomendados do
+por ecossistema e a automação e os documentos vivem na raiz. `services/` guarda a definição do serviço
+por local (`nas`, `desktop`, `vps`), inclusive o compose e a variante por máquina; a config da máquina
+fica em `ansible/files/` (estado) e os scripts em `ansible/scripts/`, com os roles aplicando. O valor
+real continua na instância. A lista pública de apps recomendados do
 desktop e do celular mora em [`docs/dotfiles/pkg/recommended-apps.md`](dotfiles/pkg/recommended-apps.md);
 ela declara o conjunto do ambiente e não substitui o alvo de pacotes
 [`dotfiles/pkg/arch-base.txt`](../dotfiles/pkg/arch-base.txt).
@@ -102,7 +105,7 @@ ela declara o conjunto do ambiente e não substitui o alvo de pacotes
   `brand/services/own/`, `brand/services/upstream/` e `brand/ui/`; não importa código de outra camada.
 - `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `ansible/`.
 - `tools/` não importa `apps/`, `brand/`, `dotfiles/` nem `services/`; é folha. Exceções de
-  caminho: `tools/secrets` lê e escreve `instance/dotfiles/secrets.enc.yaml`; `tools/redemoinho-vm`
+  caminho: `tools/desktop/redemoinho-cli/secrets` lê e escreve `instance/dotfiles/secrets.enc.yaml`; `tools/desktop/redemoinho-cli/vm`
   lê a chave WireGuard do mesmo cofre (nunca a escreve) e o `redemoinho` a chama em `commands.json`.
 - `apps/` não importa `dotfiles/` nem `tools/`.
 - Camada de baixo não importa camada de cima. Ciclo entre camadas é proibido; ciclo dentro da mesma
@@ -116,7 +119,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 |---|---|---|
 | cor e tema | `brand/tokens.json` + `brand/theme/make_theme.py` ([`docs/brand/brand.md`](brand/brand.md)) | muda o token; roda `redemoinho theme` |
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos `make_*.py` de cada pasta ([`docs/brand/brand.md`](brand/brand.md)) | edita o SVG; roda o validador |
-| tema aplicado | `tools/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | `redemoinho theme` |
+| tema aplicado | `tools/desktop/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/apps.md`](apps/apps.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/atchi/atchi/core/jev.py` (Jev) e o doc de cada stack em `docs/services/<stack>.md` ([`docs/tools/tools.md`](tools/tools.md), [`docs/services/services.md`](services/services.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
@@ -124,7 +127,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`ansible/scripts/` | resolve com a raiz da camada; não monta string com `/home/...` |
 | id do backlog | backlog local, não versionado (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o doc da camada em `docs/` | não nasce no meio da lógica |
-| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/redemoinho-cli` ([`docs/tools/tools.md`](tools/tools.md)) | a pessoa edita a config; a ferramenta escreve o estado |
+| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/desktop/redemoinho-cli` ([`docs/tools/tools.md`](tools/tools.md)) | a pessoa edita a config; a ferramenta escreve o estado |
 
 ## Papéis
 
@@ -180,7 +183,7 @@ mensagem. Detalhe nas fichas de [`ansible/`](ansible/ansible.md) e [`services/`]
 ## Ciclo de vida do agente
 
 A sessão roda na ferramenta da pessoa (Claude Code ou Codex) e nunca abre janela. Quem
-prepara arquivos é `tools/redemoinho-cli` (configuração, caminhos, backlog, regras); a ferramenta
+prepara arquivos é `tools/desktop/redemoinho-cli` (configuração, caminhos, backlog, regras); a ferramenta
 externa é dona de id de sessão, retomada e fim. `dotfiles/` entrega o ambiente que a sessão usa; o
 `docs/architecture.md` e o backlog local entregam o desenho e o trabalho aberto.
 
@@ -190,7 +193,7 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 ## Adaptadores de agente
 
-`tools/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude e Codex) passa por ele, não
+`tools/desktop/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude e Codex) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
 que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
 
@@ -235,7 +238,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   histórico, é irreversível e depende do idealizador.
 - Freios: `HouseValues` (valor de `instance/redemoinho.conf` escrito em arquivo público),
   `VersionedSecrets` (arquivo de segredo versionado), o `gitleaks` no pre-commit e na CI, e o
-  `tools/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
+  `tools/desktop/redemoinho-cli/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
 - Publicar é ato da pessoa: a sessão prepara local e remoto juntos (GitHub e NAS, para não
   divergirem) e o push é do <usuario>. A instância nunca publica por conta própria, e o histórico
   local com dado real nunca é empurrado para o público.
@@ -249,12 +252,12 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `brand/tokens.json` | `brand/` | a pessoa |
 | `brand/dist/` (gerado, fora do git) | `brand/*/make_*.py` | `redemoinho theme` e os geradores |
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
-| `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/secrets/*` e `services/backup` |
+| `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/desktop/redemoinho-cli/secrets/*` e `services/backup` |
 | `ansible/files/<máquina>/*.yaml` | `render.py` do host | a pessoa |
-| `instance/redemoinho.conf` (valores pessoais que não são segredo) | `tools/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
-| `~/.config/ai-workspace/config.yaml` | `tools/redemoinho-cli` | a pessoa |
-| `~/.config/ai-workspace/state/` | `tools/redemoinho-cli` | a ferramenta |
-| backlog local (não versionado) | `tools/redemoinho-cli`, ids globais | a sessão principal |
+| `instance/redemoinho.conf` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
+| `~/.config/ai-workspace/config.yaml` | `tools/desktop/redemoinho-cli` | a pessoa |
+| `~/.config/ai-workspace/state/` | `tools/desktop/redemoinho-cli` | a ferramenta |
+| backlog local (não versionado) | `tools/desktop/redemoinho-cli`, ids globais | a sessão principal |
 | `ARCH.md` | a pessoa (arquiteta) | a sessão propõe; a pessoa decide |
 | `dotfiles/pkg/pkglist*.txt` | `dotfiles/bin/pkg-snapshot.sh` | `dotfiles/bin/pkg-snapshot.sh` |
 | `dotfiles/pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
@@ -291,9 +294,9 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
   de `P0`, a ordem segue o pilar mais alto que o item toca.
 - `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`); não
   é seção nem ordem.
-- O parser do `tools/redemoinho-cli` lê o JSONL; a sessão não escreve direto.
+- O parser do `tools/desktop/redemoinho-cli` lê o JSONL; a sessão não escreve direto.
 - O backlog só é escrito por `redemoinho backlog add|set|take|release|done` (dono:
-  `tools/redemoinho-cli/src/backlog_store.py`): trava, relê, id pelo código, reserva por sessão.
+  `tools/desktop/redemoinho-cli/src/backlog_store.py`): trava, relê, id pelo código, reserva por sessão.
 
 ## Dívidas conhecidas
 
@@ -338,7 +341,7 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | arquivo-fonte até 600 linhas | `tests/test_architecture.py::FileSize` | `test_no_source_file_over_limit` | allowlist: SIZE_EXCEPTIONS |
 | valor da casa (`instance/redemoinho.conf`) fora do público | `tests/test_arch_contract.py::HouseValues` | `test_no_house_value_in_public` | ok |
 | instância guarda só valor, nunca definição copiada | `tests/test_instance_variables.py::InstanceVariablesOnly` | `test_instance_keeps_only_values` | ok |
-| dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
+| dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/desktop/redemoinho-cli/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
 | pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
 | raiz de camada só com pastas | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
 | markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |

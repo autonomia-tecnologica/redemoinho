@@ -2,7 +2,8 @@
 #
 # O `repo.path` e o diretorio da arvore sincronizada na VPS (`/srv/infra`) e
 # `repo.local` e a pasta correspondente neste checkout (`ansible/files/vps`), para
-# que `host/compose.yaml` vire `/srv/infra/host/compose.yaml`.
+# que a config da maquina vire `/srv/infra/host/...`. O compose da borda vem de
+# `services/vps/edge/` e o deploy o coloca em `/srv/infra/edge/`.
 #
 # Segredo nunca entra aqui: so caminho (`~/.config/...` ou `/etc/infra/secrets/...`).
 # `manage: false` porque o deploy da VPS continua sendo o `scripts/deploy.sh`
@@ -16,6 +17,15 @@ repos:
   - name: core
     local: ansible/files/vps
     path: /srv/infra
+    remote: null
+    branch: main
+    owner: root
+    group: root
+    manage: false
+
+  - name: edge
+    local: services/vps/edge
+    path: /srv/infra/edge
     remote: null
     branch: main
     owner: root
@@ -139,11 +149,11 @@ files:
     mode: "0644"
 
 stacks:
-  # A subida e do `bootstrap.sh up` (docker compose em /srv/infra/host); o
+  # A subida e do `bootstrap.sh up` (docker compose em /srv/infra/edge); o
   # manifesto so declara o stack para o plano do painel.
   - name: infra
-    repo: core
-    file: host/compose.yaml
+    repo: edge
+    file: compose.yaml
     project: host
     up: false
 

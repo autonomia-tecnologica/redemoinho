@@ -43,7 +43,7 @@ def env_tree(tmp_path: Path) -> dict:
     infra = tmp_path / "srv" / "infra"
     vpn = tmp_path / "srv" / "vpn"
     secrets = tmp_path / "etc" / "secrets"
-    _write(infra / "host" / "authelia" / "configuration.yml", "server: {}\n")
+    _write(infra / "edge" / "authelia" / "configuration.yml", "server: {}\n")
     _write(infra / "host" / "headscale" / "config.yaml", "listen_addr: x\n")
     _write(infra / "host" / "headscale" / "policy.hujson", '{"acls": []}\n')
     _write(vpn / "authelia" / "users.yml", "users: {}\n")
@@ -209,7 +209,7 @@ def test_change_in_headscale_files_restarts_only_headscale(env_tree, target):
 @pytest.mark.parametrize(
     "target",
     [
-        "host/authelia/configuration.yml",
+        "edge/authelia/configuration.yml",
         "vpn/authelia/users.yml",
         "secrets/authelia/authelia_session_secret",
         "secrets/authelia/authelia_oidc_hmac_secret",
@@ -220,7 +220,8 @@ def test_change_in_headscale_files_restarts_only_headscale(env_tree, target):
 def test_change_in_authelia_files_restarts_only_authelia(env_tree, target):
     assert _restart_changed(env_tree).returncode == 0
     _reset_log(env_tree)
-    base = {"host": env_tree["infra"] / "host", "vpn": env_tree["vpn"], "secrets": env_tree["secrets"]}
+    base = {"host": env_tree["infra"] / "host", "edge": env_tree["infra"] / "edge",
+            "vpn": env_tree["vpn"], "secrets": env_tree["secrets"]}
     root, _, rest = target.partition("/")
     path = base[root] / rest
     path.write_text("novo conteudo\n")

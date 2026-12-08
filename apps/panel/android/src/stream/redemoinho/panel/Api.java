@@ -56,6 +56,10 @@ final class Api {
         return get("/api/status");
     }
 
+    Reply netmap() throws IOException, JSONException {
+        return get("/api/netmap");
+    }
+
     Reply alerts(int limit) throws IOException, JSONException {
         return get("/api/alerts?limit=" + limit);
     }

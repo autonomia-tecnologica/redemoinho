@@ -149,7 +149,7 @@ Authelia e Headscale leem a config só na subida, e o `compose up -d` não recri
 o conteúdo de um bind mount muda. Por isso o `bootstrap.sh up` chama `restart_changed`
 (`../cloud-init/config-restart.sh`) depois do compose:
 
-- Authelia: `host/authelia/configuration.yml`, `users.yml` (em `/srv/vpn/authelia/`) e os segredos e digest
+- Authelia: `services/vps/edge/authelia/configuration.yml`, `users.yml` (em `/srv/vpn/authelia/`) e os segredos e digest
   em `/etc/infra/secrets/authelia/` que ele lê, inclusive `authelia_redis_password` (senha do Redis da
   sessão,: mudou, o Authelia reinicia e passa a usar a senha nova).
 - Headscale: `host/headscale/config.yaml`, `policy.hujson` e `headscale_oidc_client_secret`.

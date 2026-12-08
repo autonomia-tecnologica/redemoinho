@@ -16,7 +16,7 @@ poucos, por tática.
 ## Peças e fluxo
 
 ```
-deps/mitre-attack.txt ──fetch──▶ frameworks/mitre-attack/<versão>/*.json   (não versionado)
+deps/pins/mitre-attack.txt ──fetch──▶ frameworks/mitre-attack/<versão>/*.json   (não versionado)
                                         │ import (confere sha256 e versão)
                                         ▼
                        tools/threat-model/catalog/<domínio>/*.yaml      (gerado, versionado)
@@ -28,7 +28,7 @@ i18n/pt-BR.yaml ─────────┘                           └─�
 
 | peça | o que é | quem escreve |
 |---|---|---|
-| `deps/mitre-attack.txt` | pacote bruto declarado: arquivo, versão (tag fixa), URL da release e sha256, com a linha de aprovação | a pessoa aprova; a sessão propõe |
+| `deps/pins/mitre-attack.txt` | pin buscado declarado: arquivo, versão (tag fixa), URL da release e sha256, com a linha de aprovação | a pessoa aprova; a sessão propõe |
 | `frameworks/mitre-attack/<versão>/` | o STIX 2.1 baixado e o `SHA256SUMS`; não versionado (o Enterprise tem 55 MB) | `make threat-model-fetch` |
 | `tools/threat-model/catalog/` | catálogo derivado e compacto, um arquivo por tática | `make threat-model-catalog`; nunca à mão |
 | `tools/threat-model/state-sources.yaml` | inventário das fontes de estado que as regras podem ler | a sessão, revisado pelo arquiteto |
@@ -50,7 +50,7 @@ python3 tools/threat-model/cli.py evaluate         # JSON do levantador, por té
 python3 tools/threat-model/cli.py report           # relatório pt-BR do estado e das traduções
 ```
 
-O `fetch` é o único passo com rede. Abre só as URLs do `deps/mitre-attack.txt` (HTTPS) e grava em
+O `fetch` é o único passo com rede. Abre só as URLs do `deps/pins/mitre-attack.txt` (HTTPS) e grava em
 `frameworks/mitre-attack/<versão>/`. Arquivo presente com o hash certo não é baixado de novo;
 arquivo presente com outro hash é recusado e fica como está (a pessoa apaga se quiser baixar de
 novo); download com hash divergente é descartado e a mensagem mostra o hash calculado. Os hosts
@@ -309,7 +309,7 @@ teste reprova caminho que não existe. Resumo:
 | ACL da tailnet | definida | `ansible/files/vps/host/headscale/policy.hujson`, `config.yaml` |
 | Caddy da VPS | definida | `ansible/files/vps/host/caddy/Caddyfile` |
 | Caddy do NAS | parcial | gerado do catálogo pelo render, não versionado |
-| Authelia | definida | `ansible/files/vps/host/authelia/configuration.yml` |
+| Authelia | definida | `services/vps/edge/authelia/configuration.yml` |
 | firewall | definida | `nftables` da VPS, do NAS e do desktop; roles `firewall` e `desktop_firewall` |
 | fail2ban, SSH, sudoers | definida | `ansible/files/vps/host/fail2ban/`, `sshd_config.d`, role `ssh_lock`, sudoers dos roles |
 | containers | definida | `compose.yaml` dos stacks, `daemon.json` do NAS |
@@ -318,7 +318,7 @@ teste reprova caminho que não existe. Resumo:
 | login do desktop | definida | greetd, PAM, Sunshine |
 | backup | parcial | rotinas do NAS; o lado do B2 (retenção, escopo da chave) não é estado |
 | app Android | definida | `apps/panel/android/AndroidManifest.xml` |
-| cadeia de suprimentos | definida | `deps/*.txt`, `.github/workflows/ci.yml` |
+| cadeia de suprimentos | definida | `deps/**/*.txt`, `.github/workflows/ci.yml` |
 | harness da IA | definida | `docs/harness/enforced.yaml` |
 
 Lacunas que já se veem (status `undefined` no inventário):

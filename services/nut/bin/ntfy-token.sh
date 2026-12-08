@@ -6,7 +6,7 @@
 #   ssh -t nas '/srv/redemoinho/services/nut/bin/ntfy-token.sh \
 #     | sudo /srv/redemoinho/services/nut/bin/install.sh ... --ntfy-token-stdin'
 #
-# Roda no NAS como o usuário `nas` (que fala com o docker), a partir do stack do ntfy
+# Roda no NAS como o usuário `admin` (que fala com o docker), a partir do stack do ntfy
 # (services/ntfy/README.md, seção Contas e tokens). A senha da conta é aleatória, nunca impressa, e
 # ninguém a usa: o acesso é pelo token. Cada execução cria um token novo (o anterior segue válido até
 # `ntfy token remove`); o usuário e a permissão são criados uma vez.

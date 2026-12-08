@@ -1,6 +1,6 @@
 """Agente do Beszel na VPS: compose, bootstrap e deploy batem com o combinado.
 
-- compose.yaml (ansible/files/vps/host): só o agente; LISTEN no IP da tailnet da VPS (vps.yaml), porta
+- compose.yaml (services/vps/edge): só o agente; LISTEN no IP da tailnet da VPS (vps.yaml), porta
   45876 (a mesma da policy, render.BESZEL_AGENT); uid sem root; sem socket nem grupo docker
   (docker-socket-proxy só leitura, POST=0, em 127.0.0.1:2375); mem_limit; no-new-privileges; chave por env_file fora do repo (nenhum valor no arquivo).
 - bootstrap.sh: o `up` sobe o beszel-agent e o `prepare` cria a pasta do segredo.
@@ -29,7 +29,7 @@ import render  # noqa: E402
 
 VPS = Path(__file__).resolve().parents[1].parents[1] / "files" / "vps"
 REPO = SCRIPTS.parents[2]
-COMPOSE = VPS / "host" / "compose.yaml"
+COMPOSE = REPO / "services" / "vps" / "edge" / "compose.yaml"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
 DEPLOY = SCRIPTS / "deploy.sh"
 SECRETS = REPO / "instance" / "dotfiles" / "secrets.enc.yaml"
@@ -45,7 +45,7 @@ def agent():
 
 def test_agent_image_is_exact_tag_same_as_hub_and_other_agents(agent):
     assert agent["image"] == "henrygd/beszel-agent:0.21.2"
-    for other in (REPO / "services/beszel/compose.yaml", REPO / "ansible/files/desktop/beszel/compose.yaml"):
+    for other in (REPO / "services/nas/beszel/compose.yaml", REPO / "services/desktop/beszel/compose.yaml"):
         assert "henrygd/beszel-agent:0.21.2" in other.read_text(encoding="utf-8")
 
 

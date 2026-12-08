@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Deploy da VPS (IPs do conf único) por SSH; a 22 pública está fechada.
-# Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/; o que roda na VPS
-# é ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
+# Roda no desktop. O estado-alvo está em ../cloud-init/ e ../host/ (config da máquina) e em
+# services/vps/edge/ (o compose da borda e a config do Authelia); o que roda na VPS é
+# ../cloud-init/bootstrap.sh (copiado para /srv/infra/cloud-init/).
 #
 # Modos (um por execução):
 #   --dry-run          lista arquivos e chaves de segredo (sem valores). Não toca a VPS.
@@ -92,11 +93,38 @@ ask_sudo_password() {
   SUDO_PW="$pw"
   unset pw
 }
+# Diz por que o SSH falhou; o stderr do ssh é a fonte, não um palpite. Nunca imprime a senha.
+ssh_failure() {
+  local err="$1" key="${PUBKEY_FILE%.pub}" detail
+  detail="$(printf '%s\n' "$err" | sed -n '$p')"
+  if [[ ! -f "$key" ]]; then
+    printf 'a chave privada %s não existe (PUBKEY_FILE=%s)' "$key" "$PUBKEY_FILE"
+  elif grep -qi 'permission denied (publickey' <<<"$err"; then
+    printf 'a chave %s não está autorizada para %s@%s (authorized_keys do admin)' \
+      "$key" "$ADMIN_USER" "$VPS"
+  elif grep -qi 'host key verification failed' <<<"$err"; then
+    printf 'a host key de %s não confere com o known_hosts (confira ~/.ssh/known_hosts)' "$VPS"
+  elif grep -qi 'connection timed out\|no route to host\|network is unreachable' <<<"$err"; then
+    printf 'a VPS não respondeu em %s:22 pela tailnet (confira a tailnet e o IP)' "$VPS"
+  elif grep -qi 'connection refused' <<<"$err"; then
+    printf 'o sshd de %s recusou a conexão em :22 (serviço parado ou porta fechada)' "$VPS"
+  elif grep -qi 'no such identity\|no such file' <<<"$err"; then
+    printf 'o ssh não achou a identidade %s' "$key"
+  elif [[ -n "$detail" ]]; then
+    printf 'o ssh respondeu: %s' "$detail"
+  else
+    printf 'o ssh não deu detalhe; confira a chave %s e a rota até %s' "$key" "$VPS"
+  fi
+}
 # Confere a senha antes de qualquer passo: senha errada para aqui, sem tocar na VPS.
+# BatchMode=yes garante que a checagem é só por chave: sem chave válida ela falha na hora, em
+# vez de pedir senha no terminal e confundir a causa.
 check_sudo_password() {
+  local err
   [[ -n "$SUDO_PW" ]] || die "senha do sudo não informada"
-  ssh_admin true >/dev/null 2>&1 \
-    || die "SSH para $ADMIN_USER@$VPS falhou (chave/rota), não é a senha (nada gravado)"
+  if ! err="$(ssh -o BatchMode=yes "$ADMIN_USER@$VPS" true 2>&1 >/dev/null)"; then
+    die "SSH para $ADMIN_USER@$VPS falhou: $(ssh_failure "$err") (nada gravado)"
+  fi
   printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -S -p '' -v" >/dev/null 2>&1 \
     || die "senha do sudo de $ADMIN_USER recusada pela VPS (nada gravado)"
 }
@@ -154,16 +182,22 @@ stage_tree() {
   local extra_catalog="$extra_media/services.yaml"
   local extra_args=()
   [[ -f "$extra_catalog" ]] && extra_args=(--extra-catalog "$extra_catalog")
-  mkdir -p "$out/srv/infra/host" "$out/srv/infra/cloud-init" "$out/srv/vpn/caddy" \
+  mkdir -p "$out/srv/infra/host" "$out/srv/infra/edge" "$out/srv/infra/cloud-init" "$out/srv/vpn/caddy" \
            "$out/srv/vpn/apps" "$out/srv/vpn/headscale" "$gen"
   cp -a "$vps/host/." "$out/srv/infra/host/"
+  # A API do painel roda no NAS (arch-135). O host/panel fica no repo só como
+  # alternativa e não vai no artefato da VPS.
+  rm -rf "$out/srv/infra/host/panel"
+  # The edge stack (compose and Authelia config) lives in services/vps/edge/. Stage it beside the
+  # machine files; the compose mounts them through MACHINE_CONFIG.
+  cp -a "$repo/services/vps/edge/." "$out/srv/infra/edge/"
   cp -a "$vps/cloud-init/." "$out/srv/infra/cloud-init/"
   if [[ -f "$extra_media/authelia/access_control.yml" && -f "$extra_media/authelia/oidc-clients.yml" ]]; then
-    python3 -I "$here/merge_extras.py" "$out/srv/infra/host/authelia/configuration.yml" \
+    python3 -I "$here/merge_extras.py" "$out/srv/infra/edge/authelia/configuration.yml" \
       "$extra_media/authelia/access_control.yml" "$extra_media/authelia/oidc-clients.yml"
   fi
   if [[ -f "$extra_media/authelia/gen.sh" ]]; then
-    install -m0755 "$extra_media/authelia/gen.sh" "$out/srv/infra/host/authelia/gen-extras.sh"
+    install -m0755 "$extra_media/authelia/gen.sh" "$out/srv/infra/edge/authelia/gen-extras.sh"
   fi
   if [[ -d "$extra_media/icons" ]]; then
     install -d -m0755 "$out/srv/infra/host/apps/static/icons"

@@ -3,7 +3,7 @@
 
 Fontes:
 - NAS: `ssh nas` roda `curl -sN` no loopback do ntfy (127.0.0.1:8093) com um token SÓ DE LEITURA em `alerts*`
-  (`~nas/.config/ntfy/desktop.token`). O token é lido e usado dentro do NAS; nunca sai dele nem aparece em argv
+  (`~admin/.config/ntfy/desktop.token`). O token é lido e usado dentro do NAS; nunca sai dele nem aparece em argv
   ou log daqui (vai ao curl por `-K -`, pela entrada padrão).
 - Tópico de fora: `https://ntfy.sh/<tópico>/json`, com o tópico lido de `~/.config/alerts-app/public-topic`.
 

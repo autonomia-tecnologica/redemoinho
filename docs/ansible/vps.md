@@ -59,11 +59,12 @@ Opcionais: `vps_host_watch_topic_key`
 Limites conhecidos: o `render.py` não tem opção de omitir o bloco `tests` da policy (o legado fazia isso
 no primeiro deploy com `jq`); se o Headscale recusar a policy antes dos usuários existirem, aplique a
 primeira vez sem `policy.hujson` em `stacks_render_outputs`. IPs da tailnet continuam literais
-(placeholders `192.0.2.x`) em `host/compose.yaml`, `nftables/infra.nft` e `vps.yaml`.
+(placeholders `192.0.2.x`) em `services/vps/edge/compose.yaml`, `nftables/infra.nft` e `vps.yaml`.
 
 A VPS `<IP-publico-VPS>`, nó `<IP-tailnet>` (`tag:proxy`) da tailnet. Atende só `vpn.`, `auth.` e `apps.`;
 os serviços da casa ficam no Caddy do nó dono do host (NAS). Esta pasta
-é dona do estado-alvo da VPS: stack, policy, pessoas, deploy, firewall e units. Nada é aplicado
+é dona do estado-alvo da VPS: policy, pessoas, deploy, firewall e units; a definição do stack fica em
+`services/vps/edge/`. Nada é aplicado
 sozinho: cada modo é um comando seu.
 
 ## Mapa
@@ -74,7 +75,7 @@ sozinho: cada modo é um comando seu.
 | `cloud-init/bootstrap.sh` | Roda **na VPS** como root; comandos idempotentes (`create-admin`, `prepare`, `confirm-firewall`, `gen`, `up`, `join-tailnet`, `lock-ssh`, `status`). O `gen` também gera a senha do Redis da sessão. |
 | `cloud-init/config-restart.sh` | Reinicia Authelia e Headscale quando a config deles muda (o `compose up -d` sozinho não recria por bind mount). |
 | `cloud-init/units/` | `infra-sync.{service,timer}` (roda o `node-map.sh` a cada minuto) e `watch-nas.{service,timer}` (vigia do NAS). |
-| `host/` | A stack da VPS: Caddy, Authelia, Headscale, app `apps`, agente do Beszel, Redis da sessão, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. Ver [`vps/host.md`](vps/host.md). |
+| `host/` | A config da máquina que a stack monta: `caddy/`, `headscale/`, `apps/`, `redis/`, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. A definição do stack e a config do Authelia estão em `services/vps/edge/`. Ver [`vps/host.md`](vps/host.md). |
 | `scripts/` | `render.py` (policy, grants, `extra-records.json`, `apps.json`, `internal.caddy`), `deploy.sh`, `acl-probe.sh`, `guests.py` e `tests/`. Ver [`vps/scripts.md`](vps/scripts.md). |
 | `vps.yaml` | Catálogo de apps da VPS (placeholder de IP `192.0.2.6`); o IP real vem de `instance/redemoinho.conf` (`VPS_TAILNET_IP`), passado ao render pelo deploy. |
 | `people.yaml` | Pessoas, grupos (`admins`, `guest`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |

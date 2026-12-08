@@ -1,6 +1,6 @@
 # Vigia do NAS para o Uptime Kuma: containers unhealthy, HD de backup e SMART, por push.
-# Usuário nas. Chama o script com /usr/bin/bash: o Syncthing grava 0644, então exec direto falha (203/EXEC).
-# O SMART usa a regra estreita de /etc/sudoers.d/nas (sudo -n smartctl -H). Ver services/uptime-kuma/README.md.
+# Usuário admin. Chama o script com /usr/bin/bash: o Syncthing grava 0644, então exec direto falha (203/EXEC).
+# O SMART usa a regra estreita de /etc/sudoers.d/admin (sudo -n smartctl -H). Ver services/uptime-kuma/README.md.
 [Unit]
 Description=Vigia do NAS para o Uptime Kuma (containers, HD e SMART, por push)
 After=docker.service network-online.target
@@ -8,5 +8,5 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=nas
+User=admin
 ExecStart=/usr/bin/bash /srv/redemoinho/services/uptime-kuma/bin/watchdog.sh

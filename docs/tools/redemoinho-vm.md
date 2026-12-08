@@ -7,7 +7,7 @@ disco. Cada VM tem a pasta shared padrão; pastas extras do host entram explicit
 (uma tag 9p cada) e o guest as monta em `/mnt/<tag>`.
 
 O catálogo de imagens e o download ficam com o **quickget** (MIT, release fixada em
-[`deps/vm.txt`](../../deps/vm.txt), extraído sem root): `redemoinho vm catalog` lista os sistemas,
+[`deps/pins/quickget.txt`](../../deps/pins/quickget.txt), extraído sem root): `redemoinho vm catalog` lista os sistemas,
 `fetch` baixa e confere o sha256, e `live <os>` abre o sistema direto, sem criar VM. O motor
 (QEMU+netns, kill switch, QMP e shared) continua próprio: o quickemu não tem netns/WireGuard, nem o
 QMP fechado de `type`/`click`/`screenshot`, nem a pasta shared por VM como padrão. O quickget é só
@@ -76,7 +76,7 @@ catálogo, download e checksum.
 
 O catálogo é o do [quickget](https://github.com/quickemu-project/quickemu) (MIT): ~95 sistemas,
 com releases e edições do projeto. O quickget entra **só** como catálogo, baixador e conferência de
-checksum; a release e o sha256 ficam fixados em [`deps/vm.txt`](../../deps/vm.txt) e o
+checksum; a release e o sha256 ficam fixados em [`deps/pins/quickget.txt`](../../deps/pins/quickget.txt) e o
 `redemoinho vm deps` baixa o pacote do GitHub, confere o sha256 e extrai `quickget` e `quickemu`
 (só porque o quickget procura o quickemu ao iniciar) para
 `~/.local/share/redemoinho-vm/tools/quickemu-<versão>/`, sem root e sem instalar no sistema.
@@ -133,7 +133,7 @@ Pacotes (`wireguard-tools` para o `wg`, `virt-viewer` para o `remote-viewer`,
 
 Helper e biblioteca, copiados para o sistema (root-owned). Se mudar um dos dois, rode de novo:
 
-    cd ~/Repos/redemoinho/tools/redemoinho-vm
+    cd ~/Repos/redemoinho/tools/desktop/redemoinho-cli/vm
     sudo install -d /usr/local/lib/redemoinho-vm
     sudo install -m 644 redemoinho_vm_lib.py /usr/local/lib/redemoinho-vm/redemoinho_vm_lib.py
     sudo install -m 755 redemoinho-vm-net /usr/local/bin/redemoinho-vm-net
@@ -146,7 +146,7 @@ comandos acima, com root).
 
 O quickget não precisa de root: depois dos pacotes, rode `redemoinho vm deps` uma vez (ou deixe o
 primeiro `catalog`/`fetch`/`live` baixar). Ele fica em `~/.local/share/redemoinho-vm/tools/` e a
-release/hashes são conferidos contra `deps/vm.txt`.
+release/hashes são conferidos contra `deps/pins/quickget.txt`.
 
 Limpeza da versão antiga (depois de instalar a nova):
 
@@ -213,7 +213,7 @@ plano. Pode fechar a janela e o terminal sem desligar a VM.
   releases, edições e archs daquele sistema.
 - `fetch <os> [release] [edition]`: baixa a imagem em `<base>/isos/` (sha256 conferido) e imprime
   o caminho do ISO; não sobe VM.
-- `deps`: instala/atualiza o quickget fixado em `deps/vm.txt`, sem root.
+- `deps`: instala/atualiza o quickget fixado em `deps/pins/quickget.txt`, sem root.
 - `live <arquivo.iso|os> [release] [edition] [--ram R] [--cpus N] [--headless]`: ISO local ou
   sistema do catálogo, sem disco (nada persiste). `live tails` baixa e abre o Tails.
 - `install <nome> [--iso <arquivo> | --from <os>] [--release R] [--edition E] --disk-size <N>G
@@ -380,20 +380,20 @@ detalhes e o fluxo completo estão no README do guest.
 
 Sem root:
 
-    python3 -I tools/redemoinho-vm/tests/test_redemoinho_vm_lib.py -v
-    python3 -m unittest discover -s tools/redemoinho-vm/tests
-    shellcheck -x tools/redemoinho-vm/redemoinho-vm tools/redemoinho-vm/redemoinho-vm-net \
-      tools/redemoinho-vm/guest/provision-sway.sh \
-      tools/redemoinho-vm/guest/redemoinho-sway-guest \
-      tools/redemoinho-vm/guest/make-repo-tar.sh \
-      tools/redemoinho-vm/guest/install-arch.sh \
-      tools/redemoinho-vm/guest/mount-host.sh
-    bash -n tools/redemoinho-vm/redemoinho-vm tools/redemoinho-vm/redemoinho-vm-net \
-      tools/redemoinho-vm/guest/provision-sway.sh \
-      tools/redemoinho-vm/guest/redemoinho-sway-guest \
-      tools/redemoinho-vm/guest/make-repo-tar.sh \
-      tools/redemoinho-vm/guest/install-arch.sh \
-      tools/redemoinho-vm/guest/mount-host.sh
+    python3 -I tools/desktop/redemoinho-cli/vm/tests/test_redemoinho_vm_lib.py -v
+    python3 -m unittest discover -s tools/desktop/redemoinho-cli/vm/tests
+    shellcheck -x tools/desktop/redemoinho-cli/vm/redemoinho-vm tools/desktop/redemoinho-cli/vm/redemoinho-vm-net \
+      tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh \
+      tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest \
+      tools/desktop/redemoinho-cli/vm/guest/make-repo-tar.sh \
+      tools/desktop/redemoinho-cli/vm/guest/install-arch.sh \
+      tools/desktop/redemoinho-cli/vm/guest/mount-host.sh
+    bash -n tools/desktop/redemoinho-cli/vm/redemoinho-vm tools/desktop/redemoinho-cli/vm/redemoinho-vm-net \
+      tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh \
+      tools/desktop/redemoinho-cli/vm/guest/redemoinho-sway-guest \
+      tools/desktop/redemoinho-cli/vm/guest/make-repo-tar.sh \
+      tools/desktop/redemoinho-cli/vm/guest/install-arch.sh \
+      tools/desktop/redemoinho-cli/vm/guest/mount-host.sh
 
 ## Validação com root
 
@@ -460,7 +460,7 @@ foi renomeado e serve à VM genérica. `surfshark_wireguard_addresses` não tem 
   por pipe e não aparece em `ps`/log; o erro do `type` não repete o caractere recusado.
 - O teste visual do guest (`redemoinho-vm-guest.md`) é headless por decisão do arquiteto: o desktop da
   pessoa não é ambiente de teste.
-- Quickget só como catálogo, download e checksum (MIT, release fixada em `deps/vm.txt`, sem root);
+- Quickget só como catálogo, download e checksum (MIT, release fixada em `deps/pins/quickget.txt`, sem root);
   o motor QEMU+netns, o kill switch, o QMP e a shared continuam próprios. O quickemu entra no pacote
   só porque o quickget o procura ao iniciar; ele não é o motor.
 - Tails usa a API `tails.net` no lugar do `tails.boum.org` do quickget 4.9.10 (que não resolve).

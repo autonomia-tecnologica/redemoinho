@@ -15,12 +15,16 @@ pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
 |---|---|
 | `ansible/playbooks/` | os playbooks (`site.yml`, `nas.yml`) |
 | `ansible/roles/` | os roles genéricos, um por assunto, todos opt-in |
-| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, compose, catálogo, cloud-init) |
+| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, catálogo, cloud-init) |
 | `ansible/scripts/<máquina>/` | os scripts do host (render, gates, deploy legado, testes da máquina) |
 | `ansible/tests/` | a suíte do próprio Ansible |
 
 `ansible/files/` e `ansible/scripts/` são o antigo `hosts/`: a config da máquina não é uma camada à
-parte; ela é parte do `ansible/` e é aplicada pelos roles.
+parte; ela é parte do `ansible/` e é aplicada pelos roles. A definição do serviço — `compose.yaml`,
+units e config do app, inclusive a variante que roda numa máquina — fica em
+`services/<local>/<stack>/` (`nas`, `desktop` ou `vps`);
+`ansible/files/<máquina>/` guarda só o que é da máquina (cloud-init, units do sistema, `/etc`,
+`services.yaml`, nftables e scripts de apoio).
 
 ## Como optar (opt-in)
 
@@ -70,6 +74,8 @@ do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
 `instance/redemoinho.conf`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
+O role público `admin_user` roda antes (`--tags identity` na primeira vez) e converge o login para
+`admin` com GID, home, chave, sudoers e dono dos clones preservados; ver [`deploy.md`](deploy.md).
 Os dados são o manifesto `instance/hosts/nas/deploy.yaml`, o `host_vars` em
 `instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.conf` (o role gera
 a partir dela o `site.env` de cada stack e os arquivos de valor do host). O drop-in que espera o

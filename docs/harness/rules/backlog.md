@@ -78,8 +78,7 @@ fica a mecânica que precisa de contexto.
 - Cada decisão tem `topic` estável, estado, texto e evidência conforme `ARCH.md`.
   Alterações de decisão são registradas como novos eventos no JSONL, sem sobrescrever o histórico.
 - Só entra decisão da pessoa que valha além do item; o que vale só para o item fica no `Decidido` dele.
-- Antes de implementar, consulte o estado vigente com `redemoinho decisoes --topic <topic>` (ou
-  `python3 tools/decisions/validate.py --topic <topic>` enquanto a CLI não oferece o comando).
+- Antes de implementar, consulte o estado vigente com `redemoinho decisions topic <topic>`.
 
 ## Ciclo
 

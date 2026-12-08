@@ -14,8 +14,9 @@ import stream.redemoinho.luna.Luna;
 /**
  * Aba Alertas: o histórico persistido pela API ({@code GET /api/alerts}).
  *
- * Cada alerta traz id, título, mensagem, nível (prioridade do ntfy, 1 a 5) e o instante UTC. O
- * nível vira cor da paleta; o texto é do serviço, não do app.
+ * Cada alerta segue o esquema do padrão operacional: título, mensagem, ativo, estado e desde quando.
+ * A cor é derivada de {@code severity} e {@code state} por {@link AlertLevel}; a palavra do estado
+ * acompanha a cor. A leitura é somente leitura: a aba não reconhece nem resolve alerta.
  */
 final class AlertsTab {
 
@@ -28,12 +29,10 @@ final class AlertsTab {
         Luna.Palette pal = Luna.PALETTE;
         this.activity = activity;
         root = Ui.column(activity);
-        int pad = Ui.dp(activity, Luna.SPACE_16);
+        int pad = Ui.dp(activity, Luna.SPACE_20);
         root.setPadding(pad, pad, pad, pad);
-        root.addView(Ui.text(activity, activity.getString(R.string.alerts_title),
-                Luna.HEADING_SIZE, Luna.HEADING_WEIGHT, pal.text));
-        note = Ui.text(activity, activity.getString(R.string.alerts_loading),
-                Luna.BODY_SIZE, Luna.BODY_WEIGHT, pal.muted);
+        root.addView(Ui.display(activity, activity.getString(R.string.alerts_title), pal.text));
+        note = Ui.state(activity, activity.getString(R.string.alerts_loading), pal.muted);
         root.addView(note, Ui.block(activity, Luna.SPACE_12));
         list = Ui.column(activity);
         root.addView(list, Ui.block(activity, Luna.SPACE_8));
@@ -51,22 +50,39 @@ final class AlertsTab {
         note.setVisibility(View.VISIBLE);
     }
 
-    void fail(String message) {
+    void fail(String message, Runnable retry) {
         Luna.Palette pal = Luna.PALETTE;
         list.removeAllViews();
-        note.setText(message);
+        note.setText(Ui.DOT + message);
         note.setTextColor(pal.bad);
         note.setVisibility(View.VISIBLE);
+        if (retry != null) {
+            list.addView(Ui.buttonSecondary(activity,
+                    activity.getString(R.string.entry_retry), view -> retry.run()),
+                    Ui.block(activity, Luna.SPACE_12));
+        }
+    }
+
+    /** Sem certificado a aba explica por que depende dele e leva ao enrollment. */
+    void needsCert(Runnable openEnroll) {
+        list.removeAllViews();
+        note.setVisibility(View.GONE);
+        LinearLayout box = Ui.empty(activity,
+                activity.getString(R.string.alerts_needs_cert_title),
+                activity.getString(R.string.alerts_needs_cert_body));
+        TextView action = Ui.buttonSecondary(activity,
+                activity.getString(R.string.alerts_enroll), view -> openEnroll.run());
+        box.addView(action, Ui.block(activity, Luna.SPACE_16));
+        list.addView(box);
     }
 
     void show(JSONObject body) {
-        Luna.Palette pal = Luna.PALETTE;
         list.removeAllViews();
         JSONArray alerts = body.optJSONArray("alerts");
         if (alerts == null || alerts.length() == 0) {
-            note.setText(activity.getString(R.string.alerts_empty));
-            note.setTextColor(pal.muted);
-            note.setVisibility(View.VISIBLE);
+            note.setVisibility(View.GONE);
+            list.addView(Ui.empty(activity, activity.getString(R.string.alerts_empty),
+                    activity.getString(R.string.alerts_empty_body)));
             return;
         }
         note.setVisibility(View.GONE);
@@ -81,52 +97,62 @@ final class AlertsTab {
     private View card(JSONObject alert) {
         Luna.Palette pal = Luna.PALETTE;
         LinearLayout card = Ui.card(activity);
-        card.addView(Ui.text(activity, alert.optString("title", ""),
-                Luna.TITLE_SIZE, Luna.TITLE_WEIGHT, pal.text));
-        int level = AlertLevel.rank(alert.optString("level", "default"));
+        card.addView(Ui.title(activity, alert.optString("title", ""), pal.text));
+        String severity = alert.optString("severity", "");
+        String state = alert.optString("state", "open");
+        int color = roleColor(AlertLevel.colorRole(severity, state));
         LinearLayout meta = Ui.row(activity);
-        meta.addView(Ui.text(activity, activity.getString(levelName(level)),
-                Luna.LABEL_SIZE, Luna.LABEL_WEIGHT, levelColor(level)));
+        meta.addView(Ui.state(activity, Ui.DOT + stateName(state), color));
         TextView spacer = new TextView(activity);
         meta.addView(spacer, new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
-        meta.addView(Ui.text(activity, time(alert.optString("at", "")),
-                Luna.CAPTION_SIZE, Luna.CAPTION_WEIGHT, pal.muted));
+        meta.addView(Ui.caption(activity, when(alert), pal.muted));
         card.addView(meta, Ui.block(activity, Luna.SPACE_8));
         String message = alert.optString("message", "");
         if (!message.isEmpty()) {
-            card.addView(Ui.text(activity, message, Luna.BODY_SIZE, Luna.BODY_WEIGHT, pal.muted),
+            card.addView(Ui.body(activity, message, pal.muted),
                     Ui.block(activity, Luna.SPACE_8));
+        }
+        if ("stale".equals(alert.optString("freshness", ""))) {
+            card.addView(Ui.caption(activity, activity.getString(R.string.alerts_stale),
+                    pal.warn), Ui.block(activity, Luna.SPACE_8));
         }
         return card;
     }
 
-    private int levelColor(int level) {
+    /** Papel de Luna vira cor da paleta; nenhum valor literal no app. */
+    private int roleColor(String role) {
         Luna.Palette pal = Luna.PALETTE;
-        if (level >= 5) {
+        if ("bad".equals(role)) {
             return pal.bad;
         }
-        if (level == 4) {
+        if ("warn".equals(role)) {
             return pal.warn;
         }
-        if (level == 3) {
+        if ("accent".equals(role)) {
             return pal.accent;
         }
         return pal.muted;
     }
 
-    private int levelName(int level) {
-        switch (level) {
-            case 1:
-                return R.string.level_min;
-            case 2:
-                return R.string.level_low;
-            case 4:
-                return R.string.level_high;
-            case 5:
-                return R.string.level_max;
-            default:
-                return R.string.level_default;
+    private int stateName(String state) {
+        if ("acknowledged".equals(state)) {
+            return R.string.alert_state_acknowledged;
         }
+        if ("resolved".equals(state)) {
+            return R.string.alert_state_resolved;
+        }
+        return R.string.alert_state_open;
+    }
+
+    /** Ativo e desde quando, com o texto do padrão; alerta antigo cai no campo legado. */
+    private String when(JSONObject alert) {
+        String stamp = time(alert.optString("since", alert.optString("at", "")));
+        String asset = alert.optString("asset", "");
+        if (stamp.isEmpty()) {
+            return asset;
+        }
+        String since = activity.getString(R.string.alerts_since, stamp);
+        return asset.isEmpty() ? since : asset + " · " + since;
     }
 
     private String time(String iso) {

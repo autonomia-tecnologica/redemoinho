@@ -103,11 +103,11 @@ FAKE_MAKEFILE = (
     "SUITES := \\\n"
     "\troot \\\n"
     "\tbrand \\\n"
-    "\ttools/web-test\n"
+    "\ttools/desktop/redemoinho-cli/web-helper\n"
     "\n"
     "SUITE_root := .\n"
     "SUITE_brand := brand\n"
-    "SUITE_tools/web-test := tools/web-test\n"
+    "SUITE_tools/desktop/redemoinho-cli/web-helper := tools/desktop/redemoinho-cli/web-helper\n"
 )
 
 FAKE_CI = """\
@@ -125,8 +125,8 @@ jobs:
             dir: .
           - name: brand
             dir: brand
-          - name: tools/web-test
-            dir: tools/web-test
+          - name: tools/desktop/redemoinho-cli/web-helper
+            dir: tools/desktop/redemoinho-cli/web-helper
     steps:
       - name: Unit tests
         run: make test-${{ matrix.suite.name }}
@@ -155,21 +155,21 @@ class ParitySelfTests(unittest.TestCase):
     def test_parsers_read_fake_pair(self):
         self.assertEqual(
             self.suites,
-            {"root": ".", "brand": "brand", "tools/web-test": "tools/web-test"},
+            {"root": ".", "brand": "brand", "tools/desktop/redemoinho-cli/web-helper": "tools/desktop/redemoinho-cli/web-helper"},
         )
         self.assertEqual(
             self.matrix,
-            [("root", "."), ("brand", "brand"), ("tools/web-test", "tools/web-test")],
+            [("root", "."), ("brand", "brand"), ("tools/desktop/redemoinho-cli/web-helper", "tools/desktop/redemoinho-cli/web-helper")],
         )
 
     def test_clean_pair_passes(self):
         self.assertEqual(parity_problems(self.suites, self.matrix), [])
 
     def test_suite_missing_in_ci_fails(self):
-        matrix = [pair for pair in self.matrix if pair[0] != "tools/web-test"]
+        matrix = [pair for pair in self.matrix if pair[0] != "tools/desktop/redemoinho-cli/web-helper"]
         problems = parity_problems(self.suites, matrix)
         self.assertEqual(len(problems), 1, "\n".join(problems))
-        self.assertIn("tools/web-test", problems[0])
+        self.assertIn("tools/desktop/redemoinho-cli/web-helper", problems[0])
         self.assertIn("falta na matriz do CI", problems[0])
 
     def test_extra_suite_in_ci_fails(self):
@@ -179,7 +179,7 @@ class ParitySelfTests(unittest.TestCase):
         self.assertIn("desktop", problems[0])
 
     def test_dir_mismatch_fails(self):
-        matrix = [("root", "."), ("brand", "brand/x"), ("tools/web-test", "tools/web-test")]
+        matrix = [("root", "."), ("brand", "brand/x"), ("tools/desktop/redemoinho-cli/web-helper", "tools/desktop/redemoinho-cli/web-helper")]
         problems = parity_problems(self.suites, matrix)
         self.assertEqual(len(problems), 1, "\n".join(problems))
         self.assertIn("SUITE_brand", problems[0])

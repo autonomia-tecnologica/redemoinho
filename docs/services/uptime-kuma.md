@@ -27,16 +27,16 @@ Depois:
 
 Sem Authelia desde o 401. O `disableAuth` continua até o item 403 (login próprio e API key só leitura); o
 painel só é alcançável no loopback do NAS. A conta `admin` existe por exigência do primeiro acesso; a senha
-fica em `~nas/.config/uptime-kuma/admin.pass` (0600, nunca impressa) e só serve para mudar configuração.
+fica em `~admin/.config/uptime-kuma/admin.pass` (0600, nunca impressa) e só serve para mudar configuração.
 
 ## Tokens (no NAS, fora do repo; nunca impressos)
 
-Diretório `~nas/.config/uptime-kuma/` (0700). Um arquivo por monitor Push, `push-<nome>.token` (0600), com o token da
+Diretório `~admin/.config/uptime-kuma/` (0700). Um arquivo por monitor Push, `push-<nome>.token` (0600), com o token da
 URL de push que o Kuma mostra. O `bin/push.sh` lê `push-<nome>.token`. O SMART usa um monitor por disco físico
 (`smart-<disco>`, com os nomes do `lsblk -dn -o NAME,TYPE`: `sda`, `nvme0n1`...), logo um `push-smart-<disco>.token`
 para cada disco.
 
-Usuário do ntfy para a notificação (feito): só escrita em `alerts`, token em `~nas/.config/uptime-kuma/ntfy.token`
+Usuário do ntfy para a notificação (feito): só escrita em `alerts`, token em `~admin/.config/uptime-kuma/ntfy.token`
 (0600). Mesmo passo do `alerts-heartbeat` (`docs/services/ntfy.md`):
 
     C="docker compose -f /srv/redemoinho/services/ntfy/compose.yaml run --rm -T"
@@ -70,7 +70,7 @@ atual (`tag:homenas` só fala com `tag:proxy:22`); o "nó fora" do desktop vem d
 
 ## Vigia do NAS (containers, HD e SMART)
 
-`bin/watchdog.sh` roda a cada 5 min (`uptime-kuma-watchdog.timer`, usuário `nas`) e empurra:
+`bin/watchdog.sh` roda a cada 5 min (`uptime-kuma-watchdog.timer`, usuário `admin`) e empurra:
 
 - `containers`: algum container do NAS está unhealthy;
 - `hd`: `/mnt/Backup/Media` está montado;
@@ -131,9 +131,9 @@ administrador (linha de `nas-backup.service` em `docs/ansible/files/nas.md`, com
   reinstalada pelo <usuario>/sessão principal; `daemon-reload` ok. Container `uptime-kuma-uptime-kuma-1` no ar, versão 2.5.12,
   `Custom hostname: 127.0.0.1` (confirma `UPTIME_KUMA_HOST`).
 - Login: `disableAuth` = True no Kuma (confirmado no `getSettings`); serviço interno, só loopback. O login
-  próprio é o item 403. Conta `admin` criada no primeiro acesso; senha em `~nas/.config/uptime-kuma/admin.pass`
+  próprio é o item 403. Conta `admin` criada no primeiro acesso; senha em `~admin/.config/uptime-kuma/admin.pass`
   (0600, nunca impressa), só para mudar configuração.
-- Tokens no NAS (0600, em `~nas/.config/uptime-kuma/`): `ntfy.token`, `push-nas-backup.token`, `push-containers.token`,
+- Tokens no NAS (0600, em `~admin/.config/uptime-kuma/`): `ntfy.token`, `push-nas-backup.token`, `push-containers.token`,
   `push-hd.token` e um `push-smart-<disco>.token` por disco físico.
 - Aceite:
   - loopback `http://127.0.0.1:3001/` = 302 (redirect de setup/entry page), `/dashboard` = 200;

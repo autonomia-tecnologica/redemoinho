@@ -10,7 +10,7 @@ repo, nunca do diretório de onde o build roda.
 
 O tema escuro vem do artefato gerado por `brand/theme/make_theme.py` (Luna.java + values/colors.xml). O
 ícone é a espiral da marca. A CA pública do painel entra como `res/raw/ca.pem` quando `ca_file`
-aponta para um arquivo existente (o build da PKI é de `tools/panel-enroll/`); sem ela, o app usa a
+aponta para um arquivo existente (o build da PKI é de `apps/panel/backend/`); sem ela, o app usa a
 confiança do sistema e o mTLS só passa a valer com a CA embarcada.
 
 A chave de assinatura fica fora do repo (keystore_dir, 0700), criada na primeira vez. Guarde-a: um
@@ -83,7 +83,7 @@ def write_resources(res: Path, cfg: dict, ca: Path | None) -> None:
     )
     (res / "raw").mkdir(parents=True, exist_ok=True)
     placeholder = ("# CA do painel ausente no build; o app usa a confiança do sistema.\n"
-                   "# Rode tools/panel-enroll/panel_enroll.py init e gere o APK de novo.\n")
+                   "# Rode apps/panel/backend/admin.py init e gere o APK de novo.\n")
     if ca is not None and ca.is_file():
         shutil.copy2(ca, res / "raw" / "ca.pem")
     else:

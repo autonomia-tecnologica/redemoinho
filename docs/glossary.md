@@ -168,7 +168,7 @@ Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 Regra de organização: cada efeito (escrever um arquivo, formatar um caminho, mostrar um texto ao
 usuário, chamar um serviço externo) tem um único trecho de código que o produz, e o resto pede a ele.
 Assim uma mudança fica num lugar só e não se espalha. Na CLI `redemoinho`, por exemplo, o texto ao
-usuário sai só de `tools/redemoinho-cli/src/i18n.py`.
+usuário sai só de `tools/desktop/redemoinho-cli/src/i18n.py`.
 
 Aprofundar: [`harness/choke-point.md`](harness/choke-point.md).
 
@@ -393,10 +393,10 @@ Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 ### WireGuard
 
 Protocolo de VPN usado para túneis entre máquinas. No repo aparece nos scripts de geração e importação
-de chave (`tools/secrets/generate-wireguard-key.sh` e `import-wireguard-conf.sh`); as chaves reais ficam
+de chave (`tools/desktop/redemoinho-cli/secrets/generate-wireguard-key.sh` e `import-wireguard-conf.sh`); as chaves reais ficam
 na instância, nunca no repo.
 
-Aprofundar: [`../tools/secrets/generate-wireguard-key.sh`](../tools/secrets/generate-wireguard-key.sh).
+Aprofundar: [`../tools/desktop/redemoinho-cli/secrets/generate-wireguard-key.sh`](../tools/desktop/redemoinho-cli/secrets/generate-wireguard-key.sh).
 
 ## Automação e deploy
 
@@ -597,7 +597,7 @@ Aprofundar: [`services/adguard.md`](services/adguard.md).
 
 Porta de login: antes de um serviço de admin abrir, o Authelia pede usuário e segundo fator. Roda na
 VPS, e o Caddy consulta a ele (`forward_auth`) antes de repassar o pedido. A configuração mora em
-`ansible/files/vps/host/authelia/`.
+`services/vps/edge/authelia/`.
 
 Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
@@ -662,7 +662,8 @@ Aprofundar: [`services/languagetool.md`](services/languagetool.md).
 ### Mapa da rede
 
 Página estática que lista nós, serviços e portas da casa, lendo os YAMLs do repo. Não tem estado em
-tempo real: é um retrato do que está declarado. Roda no NAS e só o admin na tailnet a acessa.
+tempo real: é um retrato do que está declarado. Saiu da rota e do catálogo; o mapa vira tela do
+painel.
 
 Aprofundar: [`services/netmap.md`](services/netmap.md).
 
@@ -721,7 +722,7 @@ Aprofundar: [`services/vaultwarden.md`](services/vaultwarden.md).
 ### Arch Linux
 
 Distribuição Linux que é o alvo do desktop: a instalação base mínima, e o resto vem do repo. O
-`deps/arch.txt` lista os pacotes de sistema necessários, e o `make deps` os instala quando a pessoa
+`deps/arch/core.txt` lista os pacotes de sistema necessários, e o `make deps` os instala quando a pessoa
 tem permissão de root.
 
 Aprofundar: [Arch Linux](https://wiki.archlinux.org/).
@@ -750,7 +751,7 @@ Aprofundar: [`ansible/desktop.md`](ansible/desktop.md) e [Flatpak](https://flatp
 
 ### Pacman
 
-Gerenciador de pacotes do Arch: instala, atualiza e remove programas. O `deps/arch.txt` lista o que o
+Gerenciador de pacotes do Arch: instala, atualiza e remove programas. O `deps/arch/core.txt` lista o que o
 repo precisa, e o `make deps` roda `pacman -S --needed` só quando já é root; fora disso, imprime o
 comando.
 
@@ -866,18 +867,19 @@ Ele conversa com a API do painel, e o celular se cadastra nela por um certificad
 
 Aprofundar: [`apps/panel.md`](apps/panel.md).
 
-### painel-enroll
+### painel-pki
 
 Autoridade certificadora local do desktop, que emite o certificado de 180 dias do celular a partir do
-pedido (CSR) que ele gera. Os comandos são `init`, `sign`, `revoke` e `verify`, e a chave da CA é cifrada
-com senha.
+pedido (CSR) que ele gera e entrega o certificado pela API com o certificado de admin. Os comandos
+são `init`, `sign`, `approve`, `server`, `admin`, `revoke` e `verify`, e a chave da CA é cifrada com
+senha. O código mora em `apps/panel/backend/`.
 
-Aprofundar: [`tools/panel-enroll.md`](tools/panel-enroll.md).
+Aprofundar: [`apps/panel-pki.md`](apps/panel-pki.md).
 
 ### Pedido de segredo
 
 Ferramenta que abre um popup para a pessoa digitar um segredo e o grava cifrado em
-`instance/dotfiles/secrets.enc.yaml`. Fica em `tools/secrets/request-secret.sh`.
+`instance/dotfiles/secrets.enc.yaml`. O comando é `redemoinho secrets request`.
 
 Aprofundar: [`development.md`](development.md).
 
@@ -891,14 +893,15 @@ Aprofundar: [`development.md`](development.md) e [pytest](https://docs.pytest.or
 ### Python
 
 Linguagem em que a maior parte dos scripts e ferramentas do repo está escrita (a CLI `redemoinho`, os
-testes, os runners de deploy). A versão e as bibliotecas estão listadas em `deps/python.txt`.
+testes, os runners de deploy). A versão e as bibliotecas estão listadas em `deps/arch/core.txt` e
+`deps/python/cad.txt`.
 
 Aprofundar: [`deps.md`](deps.md) e [Python](https://docs.python.org/).
 
 ### redemoinho CLI
 
 Comando único do ambiente, `redemoinho`: um despachante que só roda os nomes listados em `commands.json`.
-Ele cuida do harness e dos ganchos, do `doctor`, do backlog e do tema. Fica em `tools/redemoinho-cli/`.
+Ele cuida do harness e dos ganchos, do `doctor`, do backlog e do tema. Fica em `tools/desktop/redemoinho-cli/`.
 
 Aprofundar: [`tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
 

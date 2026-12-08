@@ -25,6 +25,8 @@ import render  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]
 HOST = SCRIPTS.parents[1] / "files" / "vps" / "host"
+COMPOSE = ROOT / "services" / "vps" / "edge" / "compose.yaml"
+AUTHELIA = ROOT / "services" / "vps" / "edge" / "authelia"
 CATALOG = render.load_catalog(
     SCRIPTS.parents[1] / "files" / "desktop" / "services.yaml",
     SCRIPTS.parents[1] / "files" / "vps" / "people.yaml",
@@ -49,7 +51,7 @@ def _rules_from_text(text: str) -> list[tuple[set[str], str, list[str]]]:
 
 
 def _core_rules() -> list[tuple[set[str], str, list[str]]]:
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     rule = text.split("access_control:", 1)[1].split("identity_providers:", 1)[0]
     return _rules_from_text(rule)
 
@@ -69,7 +71,7 @@ def test_authelia_wildcard_two_factor_is_last_and_only_two_factor_rule():
     rules = _core_rules()
     assert rules[-1][:2] == ({"*"}, "two_factor")
     assert [p for _, p, _ in _access_rules()].count("two_factor") == 1
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("'*.{{", 1)[1].split("identity_providers:", 1)[0]
     assert "'group:admins'" in block and "group:guest" not in block
 
@@ -106,7 +108,7 @@ def test_authelia_guest_authelia_services_are_one_factor():
 
 def test_authelia_two_factor_rule_excludes_oidc_services():
     """Serviço com login oidc não passa por forward_auth: não pode estar na regra two_factor."""
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     rule = text.split("access_control:", 1)[1].split("identity_providers:", 1)[0]
     oidc = {s["host"] for s in CATALOG["services"] if s.get("login") == "oidc"}
     assert not any(f"{h}." in rule for h in oidc)
@@ -129,7 +131,7 @@ def test_catalog_default_login_is_authelia_and_exceptions_have_note():
 
 def _oidc_client(client_id: str) -> dict:
     import yaml
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     # Resolve o template como o Authelia faria: VPN_DOMAIN vira o domínio do catálogo e
     # cada `secret "<caminho>"` vira `SECRET:<caminho>` (o valor real não está no repo).
     flat = re.sub(r'\{\{\s*env "VPN_DOMAIN"\s*\}\}', CATALOG["domain"], text)
@@ -140,7 +142,7 @@ def _oidc_client(client_id: str) -> dict:
 
 
 def test_authelia_portal_port_matches_catalog():
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     upstream = CATALOG["authelia"]["upstream"]
     assert upstream.endswith(":9091")
     assert f'address: "tcp://{CATALOG["vps_tailnet_ip"]}:9091/"' in text
@@ -148,16 +150,16 @@ def test_authelia_portal_port_matches_catalog():
 
 def test_authelia_assets_are_mounted_and_configured():
     """Logo/favicon da marca: asset_path no YAML e o diretório montado no compose."""
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     assert "theme: dark" in text
     # asset_path é do bloco `server:` do Authelia, não de topo.
     server = text.split("\nserver:", 1)[1].split("\nlog:", 1)[0]
     assert "  asset_path: '/config/assets/'" in server
-    compose = (HOST / "compose.yaml").read_text(encoding="utf-8")
+    compose = COMPOSE.read_text(encoding="utf-8")
     authelia = compose.split("  authelia:", 1)[1].split("\n  headscale:", 1)[0]
     assert "./authelia/assets:/config/assets:ro" in authelia
     for name in ("logo.png", "favicon.ico"):
-        assert (HOST / "authelia" / "assets" / name).is_file(), name
+        assert (AUTHELIA / "assets" / name).is_file(), name
 
 
 def test_authelia_forward_auth_is_on_vps_tailnet_ip():
@@ -169,13 +171,13 @@ def test_authelia_forward_auth_is_on_vps_tailnet_ip():
 def test_authelia_listens_only_on_tailnet_ip():
     """Authelia escuta só no IP da tailnet (compose e configuration.yml), nunca em 0.0.0.0 nem
     loopback; a internet fica fechada pelo nftables (9091 fora das regras públicas)."""
-    text = (HOST / "compose.yaml").read_text(encoding="utf-8")
+    text = COMPOSE.read_text(encoding="utf-8")
     tailnet = CATALOG["vps_tailnet_ip"]
     assert "AUTHELIA_SERVER_ADDRESS: tcp://${VPS_TAILNET_IP" in text
     assert f"{tailnet}:9091" == CATALOG["authelia"]["upstream"]
     authelia = text.split("  authelia:", 1)[1].split("\n  headscale:", 1)[0]
     assert "0.0.0.0" not in authelia
-    config = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    config = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     assert f'address: "tcp://{tailnet}:9091/"' in config
     nft = (HOST / "nftables" / "infra.nft").read_text(encoding="utf-8")
     public = [line for line in nft.splitlines() if "9091" in line]
@@ -198,10 +200,10 @@ def test_caddy_vps_has_no_wildcard_and_no_desktop_secret():
 
 def test_caddy_uses_own_public_resolv_conf():
     """DNS-01 precisa do SOA: o DNS da tailnet responde NOTIMP, então o Caddy não usa o resolv.conf do host."""
-    compose = (HOST / "compose.yaml").read_text(encoding="utf-8")
-    assert "./caddy/resolv.conf:/etc/resolv.conf:ro" in compose
+    compose = COMPOSE.read_text(encoding="utf-8")
+    assert "${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy/resolv.conf:/etc/resolv.conf:ro" in compose
     caddy = compose.split("  caddy:", 1)[1].split("\n  authelia:", 1)[0]
-    assert "./caddy/resolv.conf:/etc/resolv.conf:ro" in caddy
+    assert "${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy/resolv.conf:/etc/resolv.conf:ro" in caddy
     resolv = (HOST / "caddy" / "resolv.conf").read_text(encoding="utf-8")
     assert "nameserver 1.1.1.1" in resolv
     assert "nameserver 1.0.0.1" in resolv
@@ -235,7 +237,7 @@ def test_headscale_config_matches_plan_values():
 
 
 def test_authelia_forward_auth_accepts_basic_and_bearer():
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("HeaderAuthorization", 1)[1].split("CookieSession", 1)[0]
     schemes = re.findall(r"^\s+- (Basic|Bearer)$", block, re.MULTILINE)
     assert schemes == ["Basic", "Bearer"]
@@ -264,7 +266,7 @@ def test_authelia_alerts_app_client_matches_plan():
 
 
 def test_authelia_alerts_app_lifespan_refresh_is_30_days():
-    text = (HOST / "authelia" / "configuration.yml").read_text(encoding="utf-8")
+    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     block = text.split("alerts_app:", 1)[1].split("authorization_policies:", 1)[0]
     assert "refresh_token: 30d" in block
     assert "access_token: 1h" in block

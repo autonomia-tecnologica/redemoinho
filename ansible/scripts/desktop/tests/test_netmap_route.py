@@ -1,4 +1,8 @@
-"""Teste da rota do mapa da rede no catálogo real."""
+"""O mapa da rede não é serviço do catálogo: ele vira tela do painel (item 475).
+
+O código em `services/netmap/` fica para o painel; o catálogo não declara `netmap`, então o
+render não gera `map.<dominio>` e o `apps.json` não lista o mapa.
+"""
 
 from __future__ import annotations
 
@@ -13,19 +17,9 @@ import render  # noqa: E402
 from catalog_fixtures import REAL_CATALOG  # noqa: E402
 
 
-def test_real_catalog_netmap_is_admin_authelia_on_nas():
-    """Item 138: mapa textual da rede no NAS, em 127.0.0.1:8094, atrás do Authelia e do gate admin."""
+def test_real_catalog_has_no_netmap_route():
     data = render.load_catalog(REAL_CATALOG)
-    netmap = next(s for s in data["services"] if s["name"] == "netmap")
-    assert netmap["host"] == "map"
-    assert netmap["node"] == "nas"
-    assert netmap["port"] == 8094
-    assert netmap["exposure"] == "admin"
-    assert netmap["login"] == "authelia"
+    assert "netmap" not in {s["name"] for s in data["services"]}
+    assert "map" not in {s.get("host") for s in data["services"]}
     text = render.render_desktop_caddy(data, "nas")
-    assert "map.example.test {" in text
-    block = text.split("map.example.test {", 1)[1].split("\n}\n", 1)[0]
-    assert "bind 192.0.2.5" in block
-    assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.6:9091" in block
-    assert "reverse_proxy 127.0.0.1:8094" in block
+    assert "map.example.test {" not in text

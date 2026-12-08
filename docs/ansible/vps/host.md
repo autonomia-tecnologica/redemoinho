@@ -11,10 +11,10 @@ dono do host (o NAS), e os de mídia pelo mesmo Caddy, a partir do catálogo ext
 
 | Caminho | O que é |
 |---|---|
-| `compose.yaml` | Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (`<IP-tailnet>:45876`) e o Redis da sessão `redis:8.12.0-alpine` (`127.0.0.1:6379`). Rede do host. |
+| `compose.yaml` (em `services/vps/edge/`) | A definição do stack: Caddy (imagem local `infra/caddy:2.11.9-cf0.2.4`), Authelia `4.39.28`, Headscale `0.29.7`, app `apps`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (`<IP-tailnet>:45876`) e o Redis da sessão `redis:8.12.0-alpine` (`127.0.0.1:6379`). Rede do host. O compose e a config do Authelia moram em `services/vps/edge/`; os caminhos abaixo são a config da máquina que ele monta por `MACHINE_CONFIG`. |
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/cloudflare@v0.2.4`. |
 | `caddy/Caddyfile` | `vpn.`, `auth.` e `import internal.caddy` (que traz só `apps.`). Sem curinga: o `*.<dominio>` é do desktop. |
-| `authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local. Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
+| `services/vps/edge/authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local. Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
 | `redis/redis.conf` | Redis da sessão: só `127.0.0.1:6379`, AOF com `appendfsync everysec` em `$VPN_ROOT/redis`, `noeviction`, `maxmemory 64mb`. A senha vem do `include /run/secrets/redis_requirepass.conf` (sem valor no repo). |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC, DERP embutido, `base_domain` `ts.<dominio>`. |
 | `headscale/policy.hujson` | Policy completa. **Gerada** por `scripts/render.py`; não editar à mão. |
@@ -37,7 +37,7 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `ansible/scr
 
 ## Domínio
 
-- Padrão `<dominio>`. Em `compose.yaml`, `VPN_DOMAIN` (default esse valor) entra no
+- Padrão `<dominio>`. Em `services/vps/edge/compose.yaml`, `VPN_DOMAIN` (default esse valor) entra no
   Caddy, no Authelia (template) e no Headscale (`HEADSCALE_*`). Os arquivos `config.yaml` e
   `policy.hujson` trazem o valor padrão.
 - Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render.py --domain` e `VPN_DOMAIN`.
@@ -109,7 +109,7 @@ O Authelia guardava a sessão em memória: qualquer `docker restart authelia` (o
 config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta para
 `127.0.0.1:6379`:
 
-- `redis` no `compose.yaml`: `network_mode: host`, mas o `redis/redis.conf` prende o socket em
+- `redis` no `services/vps/edge/compose.yaml`: `network_mode: host`, mas o `redis/redis.conf` prende o socket em
   `127.0.0.1`, nem a internet (nftables) nem a tailnet (sem grant para 6379) alcançam. `mem_limit:
   128m`, `no-new-privileges`, sem root (a imagem roda o `redis-server` como usuário `redis`).
 - Dado em `$VPN_ROOT/redis` (`/data`), com AOF (`appendonly yes`, `appendfsync everysec`, sem RDB):
@@ -127,7 +127,7 @@ config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta
 
 ## Agente do Beszel
 
-- `beszel-agent` no `compose.yaml`: `network_mode: host`, `LISTEN: <IP-tailnet>:45876` (o IP da tailnet da VPS,
+- `beszel-agent` no `services/vps/edge/compose.yaml`: `network_mode: host`, `LISTEN: <IP-tailnet>:45876` (o IP da tailnet da VPS,
   `vps_tailnet_ip` em `../vps.yaml`), `user: 65534:65534` (sem root), `group_add: ["988"]` (o grupo docker desta
   VPS, só para ler o socket), socket `:ro`, `mem_limit: 128m`, `no-new-privileges`.
 - Chave: `BESZEL_KEY` (a linha pública do hub) vai para `/etc/infra/secrets/beszel/agent.env` (0400, root), que é o
@@ -201,7 +201,7 @@ Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao vi
 
 Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
-- `docker compose -f compose.yaml config -q`: ok.
+- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config -q`: ok.
 - Build `caddy/Dockerfile`: ok, `caddy list-modules` mostra `dns.providers.cloudflare`.
 - (histórico, antes) `caddy validate` com `Caddyfile` + `internal.caddy` + os gates gerados
   pela VPS na época: `Valid configuration`.
@@ -220,7 +220,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `caddy validate` com a imagem `infra/caddy:2.11.9-cf0.2.4`: `desktop.caddy` (com `admin-ips.caddy` de teste
   e token fictício de 40 caracteres) e `Caddyfile` + `internal.caddy` gerados
   (com o token de teste em `/run/secrets/cloudflare_dns01_token`): `Valid configuration` nos dois.
-- `docker compose -f compose.yaml config -q`: ok.
+- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config -q`: ok.
 - `scripts/acl-probe.sh --dry-run`: 0 FALHA.
 - Não rodado: `headscale policy check`, `authelia validate-config` e o resto que depende de
   VPS ou desktop real (e deploy).
@@ -295,7 +295,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `pytest ansible/scripts/vps/tests`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
 - `python3 -I ansible/scripts/desktop/render.py --lint`: ok.
 - `bash -n` em `deploy.sh` e `bootstrap.sh`: ok (`shellcheck` não está instalado na máquina).
-- `docker compose -f compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
+- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
   Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
 - `deploy.sh --dry-run`: lista `BESZEL_KEY [presente]` e o passo `beszel (agent.env)`; nada enviado à VPS.
 
@@ -305,7 +305,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   caso em `test_config_restart.py`).
 - `python3 -I ansible/scripts/desktop/render.py --lint`: ok.
 - `bash -n` em `bootstrap.sh`, `config-restart.sh` e `deploy.sh`: ok (`shellcheck` não está instalado).
-- `docker compose -f compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
+- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
   healthcheck com `$$(...)` (o Compose entrega `$(...)` ao shell do container, conferido num `compose run`
   descartável).
 - `authelia validate-config` (imagem `4.39.28` local, `X_AUTHELIA_CONFIG_FILTERS=template`, segredos de

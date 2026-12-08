@@ -6,7 +6,7 @@
 #   - hd:         o HD de backup está montado (/mnt/Backup com Media/, como o nas-backup exige)
 # - smart-<disco>: SMART de cada disco físico (sudo -n smartctl -H /dev/<disco>)
 #
-# Roda a cada 5 min pela unit uptime-kuma-watchdog.service (usuário nas). Cada item vai num monitor Push do
+# Roda a cada 5 min pela unit uptime-kuma-watchdog.service (usuário admin). Cada item vai num monitor Push do
 # Kuma com token próprio (bin/push.sh). O SMART usa a regra estreita de /etc/sudoers.d/nas: só
 # `smartctl -H /dev/sdX` (e NVMe) roda sem senha; falta de sudo/smartctl vira item down, sem parar os
 # outros. Sai com 1 se algum push falhou (a unit marca a falha).

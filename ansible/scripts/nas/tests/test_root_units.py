@@ -39,7 +39,7 @@ class RootUnitTests(unittest.TestCase):
         self.assertEqual(len(root_unit_violations(bad)), 1)
         self.assertEqual(len(root_unit_violations("[Service]\nExecStart=/srv/redemoinho-extras/a.sh\n")), 1)
         self.assertEqual(len(root_unit_violations("[Service]\nUser=root\n-ExecStart=/bin/sh /srv/redemoinho/p.sh\n")), 1)
-        self.assertEqual(root_unit_violations("[Service]\nUser=nas\nExecStart=/srv/redemoinho/x.sh\n"), [])
+        self.assertEqual(root_unit_violations("[Service]\nUser=admin\nExecStart=/srv/redemoinho/x.sh\n"), [])
         ok = "[Service]\nUser=root\nExecStart=/usr/bin/bash /usr/local/lib/redemoinho/x.sh\n"
         self.assertEqual(root_unit_violations(ok), [])
 

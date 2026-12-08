@@ -1,5 +1,5 @@
 // Barra superior do Sway: uma linha só, com o caminho da janela focada.
-// O caminho vem do waybar-pwd (pwd do terminal, sessão do OpenCode ou /proc).
+// O caminho vem do waybar-pwd (pwd do terminal ou /proc).
 // A barra de baixo continua sendo a config.jsonc; o estilo é o mesmo style.css.
 {
   "name": "top",

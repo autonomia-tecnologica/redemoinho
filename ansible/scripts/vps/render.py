@@ -120,30 +120,7 @@ def _load_vps(path: Path) -> dict:
         desktop._check_text(f"suite_app {app['name']}", app, "description")
         app["groups"] = groups
     data["suite_apps"] = suite_apps
-    data["painel"] = _load_painel(data, data["vps_tailnet_ip"])
     return data
-
-
-def _load_painel(data: dict, vps_ip: str) -> dict | None:
-    """API do painel: TLS direto na tailnet, sem Caddy na frente.
-
-    `host` vira `painel.<dominio>` no extra-records; `bind` tem de ser o IP da VPS na
-    tailnet (é o que a policy libera e o que o container escuta).
-    """
-    painel = data.get("painel")
-    if painel is None:
-        return None
-    if not isinstance(painel, dict):
-        raise CatalogError("vps.yaml: `painel` precisa ser um mapa")
-    desktop._check_name("painel `host`", painel.get("host"), set())
-    port = painel.get("port")
-    if not isinstance(port, int) or not 1 <= port <= 65535:
-        raise CatalogError("painel: `port` precisa ser inteiro de 1 a 65535")
-    if painel.get("bind") != vps_ip:
-        raise CatalogError(
-            f"painel: `bind` precisa ser o `vps_tailnet_ip` ({vps_ip}), não {painel.get('bind')!r}"
-        )
-    return {"host": painel["host"], "port": port, "bind": painel["bind"]}
 
 
 def _load_people(path: Path) -> dict:
@@ -178,6 +155,22 @@ def _load_people(path: Path) -> dict:
     return {"people": people, "tags": tags, "node_tags": node_tags}
 
 
+def _effective_vps_ip(vps: dict) -> str:
+    """IP da VPS: o `VPS_TAILNET_IP` do conf quando vier no ambiente, senão o de vps.yaml.
+
+    O `desktop.load_catalog` já troca o placeholder do Authelia pelo valor do ambiente; aqui a
+    comparação precisa usar o mesmo valor efetivo, não o placeholder público.
+    """
+    raw = os.environ.get("VPS_TAILNET_IP", "").strip()
+    if not raw:
+        return str(vps["vps_tailnet_ip"])
+    try:
+        ipaddress.IPv4Address(raw)
+    except ValueError as exc:
+        raise CatalogError(f"variável VPS_TAILNET_IP precisa conter um IPv4 válido: {raw!r}") from exc
+    return raw
+
+
 def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
                  extra_catalogs: list[Path] | None = None) -> dict:
     """Catálogo unido para o render da VPS. Levanta CatalogError com a primeira falha.
@@ -189,11 +182,13 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
     cat = desktop.load_catalog(desktop_path, extra_catalogs)
     vps = _load_vps(vps_path)
     people = _load_people(people_path)
+    vps_ip = _effective_vps_ip(vps)
 
     auth_host, _ = desktop.split_upstream(cat["authelia"]["upstream"])
-    if auth_host != str(vps["vps_tailnet_ip"]):
+    if auth_host != vps_ip:
         raise CatalogError(
-            "`authelia.upstream` (desktop) precisa usar o `vps_tailnet_ip` de vps.yaml (Authelia na VPS)"
+            "`authelia.upstream` (desktop) precisa usar o `VPS_TAILNET_IP` do conf "
+            "(ou o `vps_tailnet_ip` de vps.yaml; Authelia na VPS)"
         )
 
     names: set[str] = set()
@@ -208,13 +203,10 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
         desktop._check_name(f"{app['name']}: `host`", app.get("host"), hosts)
         desktop._check_text(app["name"], app, "label")
         desktop._check_text(app["name"], app, "description")
-    if vps["painel"] is not None:
-        desktop._check_name("painel `host`", vps["painel"]["host"], hosts)
 
-    cat["vps_tailnet_ip"] = str(vps["vps_tailnet_ip"])
+    cat["vps_tailnet_ip"] = vps_ip
     cat["apps"] = vps["apps"]
     cat["suite_apps"] = vps["suite_apps"]
-    cat["painel"] = vps["painel"]
     cat["people"] = people["people"]
     cat["tags"] = people["tags"]
     cat["node_tags"] = people["node_tags"]
@@ -271,8 +263,6 @@ def apply_environment(catalog: dict) -> None:
     vps_ip = os.environ.get("VPS_TAILNET_IP")
     if vps_ip:
         catalog["authelia"]["upstream"] = f"{vps_ip}:{_authelia_port(catalog)}"
-        if catalog.get("painel"):
-            catalog["painel"]["bind"] = vps_ip
 
     for env_name, group in (("VPN_ADMIN_USERS_JSON", "admins"), ("VPN_GUEST_USERS_JSON", "guest")):
         users = _environment_json(env_name, None)
@@ -333,8 +323,8 @@ def render_vps_caddy(catalog: dict) -> str:
         "# Gerado por ansible/scripts/vps/render.py a partir de vps.yaml. Não editar à mão.",
         "# Importado pelo Caddyfile da VPS. Só os apps da VPS (apps.<dominio>); os serviços do",
         "# desktop são atendidos pelo Caddy do desktop (desktop.caddy, ansible/files/desktop/).",
-        "# O painel (painel.<dominio>, item 285) não entra aqui: o serviço fala TLS direto na",
-        "# tailnet e verifica o certificado de aparelho.",
+        "# O painel (painel.<dominio>, arch-135) não entra aqui: o Caddy do NAS termina",
+        "# o mTLS e a API roda no próprio NAS.",
         "",
     ]
     for app in sorted(catalog["apps"], key=lambda a: a["host"]):
@@ -469,10 +459,11 @@ def render_policy(catalog: dict) -> str:
 
 
 def render_extra_records(catalog: dict) -> str:
-    """Um A por host: serviço do desktop -> IP do nó dele (`nodes`); apps da VPS -> vps_tailnet_ip.
+    """Um A por host: serviço do catálogo -> IP do nó dele (`nodes`); apps da VPS -> vps_tailnet_ip.
 
-    O painel não é app do Caddy: o A aponta para o IP da tailnet da VPS, onde o
-    próprio serviço escuta em TLS.
+    O painel é um serviço do catálogo no nó `nas` (arch-135): o A de
+    `painel.<dominio>` sai daqui como qualquer outro serviço, apontando para o
+    NAS, e não mais para a VPS.
     """
     records = [
         {"name": _fqdn(catalog, s["host"]), "type": "A", "value": catalog["nodes"][s["node"]]}
@@ -482,11 +473,6 @@ def render_extra_records(catalog: dict) -> str:
         {"name": _fqdn(catalog, a["host"]), "type": "A", "value": catalog["vps_tailnet_ip"]}
         for a in catalog["apps"]
     ]
-    painel = catalog.get("painel")
-    if painel is not None:
-        records.append(
-            {"name": _fqdn(catalog, painel["host"]), "type": "A", "value": catalog["vps_tailnet_ip"]}
-        )
     records.sort(key=lambda r: r["name"])
     return json.dumps(records, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
@@ -509,6 +495,8 @@ def render_apps(catalog: dict, generated_on: str) -> str:
     for svc in sorted(routed(catalog), key=lambda s: s["name"]):
         if svc["name"] in suite_names:
             continue  # o APK da suíte substitui a entrada web do mesmo serviço
+        if svc.get("app") is False:
+            continue  # serviço consumido por APK (API do painel), não app web do portal
         groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "guest"]
         apps.append({
             "name": svc["name"],

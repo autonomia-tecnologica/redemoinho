@@ -22,6 +22,14 @@ COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")
 FIXED_DP = re.compile(r"\bdp\(\s*[1-9]\d*\s*\)")
 FIXED_TEXT_SIZE = re.compile(r"setTextSize\([^,]+,\s*[1-9]\d*\s*\)")
 FIXED_RADIUS = re.compile(r"setCornerRadius\(\s*[1-9]\d*\s*\)")
+TYPO_TOKEN = re.compile(
+    r"\bLuna\.(?:BASE|DISPLAY|SECTION|TITLE|BODY|LABEL|CAPTION|STATE|METRIC|BUTTON|"
+    r"HEADING|HERO)_(?:SIZE|WEIGHT|LINE_HEIGHT|TRACKING)\b"
+)
+RAW_TEXT_STYLE = re.compile(
+    r"\bsetTextSize\(|\bsetLetterSpacing\(|\bsetTypeface\(\s*Luna\.typeface"
+)
+ROLE_HELPERS = ("display", "heading", "title", "body", "label", "caption", "state", "metric")
 
 APP_THEMES = (
     ("panel", "PainelTheme", APPS / "panel"),
@@ -74,6 +82,20 @@ class NoFixedDesignValueTests(unittest.TestCase):
                 self.assertNotRegex(text, FIXED_DP)
                 self.assertNotRegex(text, FIXED_TEXT_SIZE)
                 self.assertNotRegex(text, FIXED_RADIUS)
+
+    def test_screens_call_named_luna_roles_not_raw_type(self):
+        ui = read(PAINEL_SRC / "stream/redemoinho/panel/Ui.java")
+        for role in ROLE_HELPERS:
+            with self.subTest(role=role):
+                self.assertIn(f"static TextView {role}(", ui)
+        self.assertIn("static TextView button(", ui)
+        for path in sorted(PAINEL_SRC.rglob("*.java")):
+            if path.name == "Ui.java":
+                continue
+            text = read(path)
+            with self.subTest(path=path.name):
+                self.assertNotRegex(text, TYPO_TOKEN)
+                self.assertNotRegex(text, RAW_TEXT_STYLE)
 
     def test_window_background_is_dark_and_generated(self):
         for app, style, folder in APP_THEMES:

@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de admin_user
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: admin_user
+    preflight_required: "{{ admin_user_required_vars }}"

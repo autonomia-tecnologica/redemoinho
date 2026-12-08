@@ -23,8 +23,8 @@ theme = redemoinho
 
 # Copiar de dentro de um TUI. O Claude Code em fullscreen escreve o clipboard
 # por dois caminhos: xclip e OSC 52. O xclip é traduzido para o clipboard
-# Wayland pelo wrapper ~/.local/bin/xclip; o OSC 52 é o caminho nativo do
-# OpenCode e de parte do Claude Code.
+# Wayland pelo wrapper ~/.local/bin/xclip; o OSC 52 é o caminho nativo de parte
+# do Claude Code.
 #
 # `clipboard-write = deny` é de propósito. No Ghostty 1.4 (GTK) uma escrita por
 # OSC 52 deixa o cache de formatos do GDK velho e o Ctrl+Shift+V para de colar,
@@ -33,12 +33,12 @@ theme = redemoinho
 # ghostty#14932. Com `deny`, a cópia do TUI que dependa só de OSC 52 não chega
 # ao clipboard; selecionar com Shift+arrasto copia nativo e resolve.
 #
-# `clipboard-read = allow` fica: o OpenCode lê o clipboard por OSC 52, e o
+# `clipboard-read = allow` fica: o Claude Code lê o clipboard por OSC 52, e o
 # default (`ask`) abriria um pedido de permissão a cada cola.
 clipboard-write = deny
 clipboard-read = allow
 
-# Selecionar já copia. Num TUI que captura o mouse (Claude Code, OpenCode), o
+# Selecionar já copia. Num TUI que captura o mouse (como o Claude Code), o
 # arrasto sem Shift vai para o app e não cria seleção nativa do Ghostty; a
 # seleção que existe é a do app, e o clipboard fica com o valor antigo. Com
 # `mouse-shift-capture = false` (o default), Shift+arrastar cria a seleção

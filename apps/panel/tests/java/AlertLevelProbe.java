@@ -1,7 +1,7 @@
 package stream.redemoinho.panel;
 
 /**
- * Sonda de teste (não entra no APK): mapeia cada nível de texto da API.
+ * Sonda de teste (não entra no APK): mapeia severidade e estado para o papel de cor de Luna.
  *
  * Uso: java stream.redemoinho.panel.AlertLevelProbe
  */
@@ -10,12 +10,12 @@ public final class AlertLevelProbe {
     private AlertLevelProbe() {}
 
     public static void main(String[] args) {
-        System.out.println("MIN:" + AlertLevel.rank("min"));
-        System.out.println("LOW:" + AlertLevel.rank("low"));
-        System.out.println("DEFAULT:" + AlertLevel.rank("default"));
-        System.out.println("HIGH:" + AlertLevel.rank("high"));
-        System.out.println("MAX:" + AlertLevel.rank("max"));
-        System.out.println("UNKNOWN:" + AlertLevel.rank("urgente"));
-        System.out.println("NULL:" + AlertLevel.rank(null));
+        System.out.println("CRITICAL:" + AlertLevel.colorRole("critical", "open"));
+        System.out.println("WARNING:" + AlertLevel.colorRole("warning", "open"));
+        System.out.println("INFO:" + AlertLevel.colorRole("info", "open"));
+        System.out.println("RESOLVED:" + AlertLevel.colorRole("critical", "resolved"));
+        System.out.println("ACKNOWLEDGED:" + AlertLevel.colorRole("warning", "acknowledged"));
+        System.out.println("UNKNOWN:" + AlertLevel.colorRole("urgente", "open"));
+        System.out.println("NULL:" + AlertLevel.colorRole(null, null));
     }
 }

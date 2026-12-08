@@ -49,7 +49,7 @@ enviar qualquer coisa (o `backup-syncthing.sh` também confere o HD antes do `--
 - A chave fica só em `/etc/nas-backup/rclone.conf` no NAS (`root:root`, `0600`, dentro de `/etc/nas-backup`
   `0700`). A cópia de origem é `~/.config/backup/rclone-nas.conf` no desktop (`0600`, fora do repo).
   A senha do crypt vai já ofuscada.
-- A **MASTER key** da conta B2 não fica guardada em disco (saiu do `instance/dotfiles/secrets.enc.yaml`). Para restaurar, gerar uma master nova no painel do B2 (a antiga deixa de valer) e entrar com ela pelo popup (`tools/secrets/request-secret.sh b2_restore_key_id b2_restore_key`); apagar do sops depois.
+- A **MASTER key** da conta B2 não fica guardada em disco (saiu do `instance/dotfiles/secrets.enc.yaml`). Para restaurar, gerar uma master nova no painel do B2 (a antiga deixa de valer) e entrar com ela pelo popup (`redemoinho secrets request b2_restore_key_id b2_restore_key`); apagar do sops depois.
   Ela não está no NAS nem em claro. Serve para criar bucket, regra e chaves (a do NAS, e as temporárias de
   restauração da seção "Restaurar") e para apagar essas chaves depois.
 

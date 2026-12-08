@@ -44,7 +44,7 @@ class ParsePins(unittest.TestCase):
 
 class RepoPins(unittest.TestCase):
     def test_repo_deps_file_pins_both_matrices_at_the_decided_release(self):
-        pins = load_pins(REPO / "deps" / "mitre-attack.txt")
+        pins = load_pins(REPO / "deps" / "pins" / "mitre-attack.txt")
         self.assertEqual([p.name for p in pins], ["enterprise-attack.json", "mobile-attack.json"])
         self.assertEqual({p.version for p in pins}, {"v20.1"})
 

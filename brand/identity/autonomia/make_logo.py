@@ -86,6 +86,21 @@ def symbol_svg(color: str = PURPLE, on_color: str = WHITE) -> str:
     return "\n".join(lines)
 
 
+def paths() -> tuple[list[str], list[str]]:
+    """The official ribbon and wordmark paths, for the application art."""
+    return _paths()
+
+
+def disc(color: str) -> str:
+    """The official disc as one flat circle."""
+    return _circle(color)
+
+
+def fill(path_data: list[str], color: str) -> list[str]:
+    """Paint a set of official paths in one flat colour."""
+    return _fill(path_data, color)
+
+
 def logo_svg(color: str = PURPLE, word_color: str | None = None,
              on_color: str = WHITE) -> str:
     word_color = word_color or color

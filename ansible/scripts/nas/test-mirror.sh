@@ -60,11 +60,11 @@ PAIRS=(
   # Os stacks de mídia saíram para o repo `redemoinho-extras` e não são espelhados aqui.
   # cupsd.conf é renderizado do .in pelo install.sh (IP e rede da instância): não é cópia, fica fora.
   # usuário nas (systemd --user)
-  "/home/nas/.config/systemd/user/caddy-sync.service|ansible/files/desktop/systemd/caddy-sync.service"
-  "/home/nas/.config/systemd/user/caddy-sync.timer|ansible/files/desktop/systemd/caddy-sync.timer"
-  "/home/nas/.config/systemd/user/caddy-sync.service.d/nas.conf|ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf"
-  "/home/nas/.config/systemd/user/uptime-kuma-watchdog.service|services/uptime-kuma/systemd/uptime-kuma-watchdog.service"
-  "/home/nas/.config/systemd/user/uptime-kuma-watchdog.timer|services/uptime-kuma/systemd/uptime-kuma-watchdog.timer"
+  "/home/admin/.config/systemd/user/caddy-sync.service|ansible/files/desktop/systemd/caddy-sync.service"
+  "/home/admin/.config/systemd/user/caddy-sync.timer|ansible/files/desktop/systemd/caddy-sync.timer"
+  "/home/admin/.config/systemd/user/caddy-sync.service.d/nas.conf|ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf"
+  "/home/admin/.config/systemd/user/uptime-kuma-watchdog.service|services/uptime-kuma/systemd/uptime-kuma-watchdog.service"
+  "/home/admin/.config/systemd/user/uptime-kuma-watchdog.timer|services/uptime-kuma/systemd/uptime-kuma-watchdog.timer"
   # dado (não é código): o .stignore da pasta Biblioteca do Syncthing, instalado à mão
   "${NAS_MEDIA_ROOT:?defina NAS_MEDIA_ROOT: raiz do disco de mídia no NAS (docs/ansible/nas.md)}/Apps/syncthing/Biblioteca/.stignore|services/syncthing/stignore"
 )

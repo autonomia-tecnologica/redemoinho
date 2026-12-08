@@ -90,15 +90,15 @@ class ReadmeTests(unittest.TestCase):
     def test_mapper_and_fstab_match_crypttab(self) -> None:
         target = crypttab_entries()[0][0]
         self.assertIn(f"/dev/mapper/{target}", self.text)
-        self.assertIn("/dev/nas/sistema", self.text)
-        self.assertIn("/dev/nas/protegida", self.text)
+        self.assertIn("/dev/nas/system", self.text)
+        self.assertIn("/dev/nas/protected", self.text)
         self.assertRegex(
             self.text,
-            r"/dev/nas/sistema\s+/\s+ext4\s+defaults,noatime\s+0 1",
+            r"UUID=\$ROOT_UUID\s+/\s+ext4\s+defaults,noatime\s+0 1",
         )
         self.assertRegex(
             self.text,
-            r"/dev/nas/protegida\s+/mnt/Protegida\s+ext4\s+defaults,noatime\s+0 2",
+            r"UUID=\$PROT_UUID\s+/mnt/Protected\s+ext4\s+defaults,noatime\s+0 2",
         )
 
     def test_boot_is_clear_because_grub_cannot_open_luks2_argon2(self) -> None:
