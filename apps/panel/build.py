@@ -47,6 +47,13 @@ PKG_DIR = Path(*PACKAGE.split("."))
 MIN_SDK = 29
 TARGET_SDK = 35
 
+# Sondas de Java puro (sem Android) que o `--probe` compila e roda com javac/java.
+PROBES = {
+    "EntryStateProbe": ("EntryState.java",),
+    "NetmapGeometryProbe": ("NetmapGeometry.java", "NetmapNode.java", "NetmapEdge.java",
+                            "NetmapState.java"),
+}
+
 
 def run(*cmd: str | Path) -> str:
     res = subprocess.run([str(c) for c in cmd], check=True, text=True,
@@ -140,6 +147,20 @@ def cache_dir() -> Path:
     return path
 
 
+def run_probes() -> int:
+    """Compila e roda as sondas de Java puro; não precisa do SDK nem do config do APK."""
+    with tempfile.TemporaryDirectory(prefix="painel-probe-", dir=cache_dir()) as tmp_name:
+        classes = Path(tmp_name) / "classes"
+        classes.mkdir()
+        for probe, sources in PROBES.items():
+            java_sources = [ANDROID / "src" / PKG_DIR / source for source in sources]
+            java_sources.append(HERE / "tests" / "java" / f"{probe}.java")
+            run("javac", "--release", "17", "-encoding", "UTF-8", "-Xlint:-options",
+                "-d", classes, *java_sources)
+            print(run("java", "-cp", classes, f"{PACKAGE}.{probe}"), end="")
+    return 0
+
+
 def build(cfg: dict, ca: Path | None) -> Path:
     sdk = Path(cfg["sdk_dir"])
     tools = sdk / "build-tools" / cfg["build_tools"]
@@ -201,7 +222,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path)
     parser.add_argument("--output")
     parser.add_argument("--ca", type=Path)
+    parser.add_argument("--probe", action="store_true",
+                        help="compila e roda as sondas de Java puro, sem build do APK")
     args = parser.parse_args(argv)
+    if args.probe:
+        return run_probes()
     cfg = load_config(find_config("panel", args.config))
     if args.output:
         cfg["output"] = args.output

@@ -118,7 +118,7 @@ packages:  [...]      # nome ou {name, optional}
 
 ## Testes
 
-- `make test-ansible` (`ansible/tests`: preflight, roles `nas`, `nas_nut`, `vps_*` e desktop).
+- `make test-ansible` (`tests/ansible`: preflight, roles `nas`, `nas_nut`, `vps_*` e desktop).
 - `make test-ansible/scripts/nas` (`ansible/scripts/nas/tests`: `deploy.py` legado, sem SSH).
 - `pytest ansible/scripts/vps/tests` e `pytest ansible/scripts/desktop/tests`.
 

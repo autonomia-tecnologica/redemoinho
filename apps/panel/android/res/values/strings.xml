@@ -69,6 +69,27 @@
     <string name="home_enroll_title">Aparelho não inscrito</string>
     <string name="home_enroll_body">O Início lê o estado da casa pela API, e a API só responde ao certificado deste aparelho. Inscreva o aparelho para ver NAS e serviços.</string>
     <string name="home_enroll">Inscrever aparelho</string>
+
+    <string name="netmap_title">Mapa da rede</string>
+    <string name="netmap_loading">Lendo o mapa da rede…</string>
+    <string name="netmap_empty">O mapa ainda não tem nós. A API respondeu sem dados.</string>
+    <string name="netmap_updated">Atualizado às %1$s. %2$s</string>
+    <string name="netmap_tap">Toque um nó para ver os detalhes.</string>
+    <string name="netmap_a11y">Mapa isométrico da rede</string>
+    <string name="netmap_detail_meta">%1$s · %2$s</string>
+    <string name="netmap_since">Neste estado desde %1$s.</string>
+    <string name="netmap_since_none">Sem histórico de estado.</string>
+    <string name="netmap_address">Endereço: %1$s</string>
+    <string name="netmap_source">Origem: %1$s</string>
+    <string name="netmap_unknown">desconhecido</string>
+    <string name="netmap_docs">Documentação: %1$s</string>
+    <string name="netmap_threats">Ameaças: %1$s</string>
+    <string name="netmap_state_ok">no ar</string>
+    <string name="netmap_state_warn">atenção</string>
+    <string name="netmap_state_bad">falha</string>
+    <string name="netmap_state_unknown">desconhecido</string>
+    <string name="netmap_state_off">desligado</string>
+    <string name="netmap_state_maintenance">manutenção</string>
     <string name="alerts_needs_cert_title">Alertas dependem do certificado</string>
     <string name="alerts_needs_cert_body">O histórico vem da API do painel em mTLS. Inscreva o aparelho para ler os alertas aqui; o vigia também só lê depois do certificado.</string>
     <string name="alerts_enroll">Inscrever aparelho</string>

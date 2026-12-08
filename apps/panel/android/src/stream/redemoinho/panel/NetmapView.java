@@ -32,7 +32,6 @@ final class NetmapView extends View {
     private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final float density;
-    private final float scaledDensity;
 
     private NetmapGraph graph = NetmapGraph.empty();
     private NetmapGeometry.Projection projection;
@@ -42,7 +41,6 @@ final class NetmapView extends View {
     NetmapView(Context context) {
         super(context);
         density = getResources().getDisplayMetrics().density;
-        scaledDensity = getResources().getDisplayMetrics().scaledDensity;
         setBackgroundColor(Luna.PALETTE.bg);
         setFocusable(true);
         setClickable(true);
@@ -208,8 +206,7 @@ final class NetmapView extends View {
         stroke.setPathEffect(null);
         text.setStyle(Paint.Style.FILL);
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTextSize(scaledDensity * 13f);
-        text.setTypeface(Luna.typeface(Luna.STATE_WEIGHT));
+        Ui.canvasState(text, getContext());
         text.setColor(solid ? Luna.PALETTE.bg : Luna.PALETTE.muted);
         canvas.drawText(NetmapState.glyph(node.state), cx, cy + dp(4f), text);
     }
@@ -221,12 +218,10 @@ final class NetmapView extends View {
         float y = anchor[1] + dp(22f);
         text.setStyle(Paint.Style.FILL);
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTextSize(scaledDensity * 13f);
-        text.setTypeface(Luna.typeface(Luna.BODY_WEIGHT));
+        Ui.canvasBody(text, getContext());
         halo.setStyle(Paint.Style.STROKE);
         halo.setTextAlign(Paint.Align.CENTER);
-        halo.setTextSize(scaledDensity * 13f);
-        halo.setTypeface(text.getTypeface());
+        Ui.canvasHalo(halo, text);
         halo.setColor(Luna.PALETTE.bg);
         halo.setStrokeWidth(dp(4f));
         canvas.drawText(node.label, x, y, halo);

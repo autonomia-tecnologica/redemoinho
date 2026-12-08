@@ -71,12 +71,12 @@ def _endpoint(value: object) -> str | None:
     return text.split(" ", 1)[0]
 
 
-def _addresses(entity: dict) -> str | None:
+def _addresses(model: dict, entity: dict) -> str | None:
     """Primeiro endereço resolvido; `ref:` sem valor não vira texto público."""
     for address in entity.get("addresses") or []:
         if isinstance(address, dict):
-            value = address.get("value")
-            if isinstance(value, str) and value and not value.startswith("ref:"):
+            value = _resolve(model, address.get("value"))
+            if value:
                 return value
     return None
 
@@ -119,7 +119,7 @@ def build_panel_document(model: dict, generated_at: str | None = None) -> dict:
             "expected": str(entity.get("expected") or "up"),
             "layer": entity.get("layer") if isinstance(entity.get("layer"), list) else [],
             "vendor": _text(entity.get("vendor"), 80),
-            "address": _addresses(entity),
+            "address": _addresses(model, entity),
             "click": _click(entity),
             "capabilities": [item for item in entity.get("capabilities") or []
                              if isinstance(item, str)][:20],

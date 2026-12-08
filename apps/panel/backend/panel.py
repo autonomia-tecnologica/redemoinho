@@ -48,7 +48,7 @@ from urllib.parse import unquote, urlsplit
 
 from csr import ADMIN_CN, PEM_CSR_RE, csr_common_names
 from limit import RateLimiter
-from netmap import Limits, Netmap, NetmapError
+from netmap import Limits, Netmap, NetmapError, snapshot_with_sources
 from proxy import (
     PROXY_CLIENT_IP_HEADER_DEFAULT,
     PROXY_HEADER_DEFAULT,
@@ -156,8 +156,7 @@ class Config:
             netmap_stale_hard_s=number("PAINEL_NETMAP_STALE_HARD_S", 900.0, float),
             netmap_latency_warn_ms=number("PAINEL_NETMAP_LATENCY_WARN_MS", 150.0, float),
             netmap_loss_warn_pct=number("PAINEL_NETMAP_LOSS_WARN_PCT", 1.0, float),
-            netmap_loss_bad_pct=number("PAINEL_NETMAP_LOSS_BAD_PCT", 50.0, float),
-            enroll_per_minute=number("PAINEL_ENROLL_PER_MINUTE", 10, int),
+            netmap_loss_bad_pct=number("PAINEL_NETMAP_LOSS_BAD_PCT", 50.0, float),            enroll_per_minute=number("PAINEL_ENROLL_PER_MINUTE", 10, int),
             enroll_pending_max=number("PAINEL_ENROLL_PENDING_MAX", 100, int),
             poll_seconds=number("PAINEL_POLL_SECONDS", 60, int),
             timeout=number("PAINEL_TIMEOUT", 5.0, float),
@@ -188,17 +187,10 @@ class App:
             config.beszel_url, config.beszel_token, config.nas_system, config.timeout
         )
         self.limiter = RateLimiter(config.enroll_per_minute)
-        self.netmap = Netmap(
-            config.netmap_file,
-            Limits(
-                fresh_s=config.netmap_fresh_s,
-                stale_warn_s=config.netmap_stale_warn_s,
-                stale_hard_s=config.netmap_stale_hard_s,
-                latency_warn_ms=config.netmap_latency_warn_ms,
-                loss_warn_pct=config.netmap_loss_warn_pct,
-                loss_bad_pct=config.netmap_loss_bad_pct,
-            ),
-        )
+        self.netmap = Netmap(config.netmap_file, Limits(
+            config.netmap_fresh_s, config.netmap_stale_warn_s, config.netmap_stale_hard_s,
+            config.netmap_latency_warn_ms, config.netmap_loss_warn_pct,
+            config.netmap_loss_bad_pct))
         self._ingest_lock = threading.Lock()
 
     def ingest(self) -> int:
@@ -245,17 +237,8 @@ class App:
 
     def netmap_snapshot(self) -> dict:
         """Grafo com estado vivo; a falta de uma fonte vira `unknown`, nunca `ok`."""
-        beszel = None
-        try:
-            beszel = self.metrics.status()
-        except UpstreamError as exc:
-            log(f"beszel indisponível para o mapa: {exc}")
-        kuma = None
-        try:
-            kuma = self.alerts_source.fetch(self.config.ntfy_since)
-        except UpstreamError as exc:
-            log(f"ntfy indisponível para o mapa: {exc}")
-        return self.netmap.snapshot(beszel=beszel, kuma=kuma)
+        return snapshot_with_sources(self.netmap, self.metrics, self.alerts_source,
+                                     self.config.ntfy_since, log)
 
 
 def utc_now() -> str:

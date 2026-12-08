@@ -98,7 +98,7 @@ Resultado do ensaio: arquivo decifrou; o tar tem os 8 arquivos esperados (`db/au
 `integrity_check` = ok; o banco do Authelia tem `totp_configurations` e o do Headscale tem `nodes` (6 linhas). A
 restauração numa VPS de teste **não** foi feita (fica para quando precisar; o passo 5 é o roteiro).
 
-Testes: `services/backup/tests/test_backup_vps.py` (age e sqlite de verdade, ssh substituído por stub que exige não
+Testes: `tests/services/nas/backup/test_backup_vps.py` (age e sqlite de verdade, ssh substituído por stub que exige não
 mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD desmontado e a retenção).
 
 ## Stack

@@ -87,7 +87,9 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md` e `docs/architecture.md` | a visão do idealizador (o `MANIFESTO.md`, que só ele edita), resumo do projeto, segurança e arquitetura derivada | virar histórico ou diário |
 
 Cada camada de código tem a documentação humana citada na tabela; `deps/` é um conjunto de arquivos
-por ecossistema e a automação e os documentos vivem na raiz. `services/` guarda a definição do serviço
+por ecossistema e a automação e os documentos vivem na raiz. Toda suíte mora em `tests/` na raiz,
+espelhando a pasta testada (`tests/ansible/`, `tests/services/<local>/<stack>/`), e roda pelo
+`make test-<suíte>`. `services/` guarda a definição do serviço
 por local (`nas`, `desktop`, `vps`), inclusive o compose e a variante por máquina; a config da máquina
 fica em `ansible/files/` (estado) e os scripts em `ansible/scripts/`, com os roles aplicando. O valor
 real continua na instância. A lista pública de apps recomendados do
@@ -304,6 +306,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 |---|---|---|
 | `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
 | 7 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
+| suítes fora de `tests/` na raiz (allowlist congelada em `tests/suite_location.py`) | o item 485 migra camada por camada (fatia 2 e fatia 3); mover todas de uma vez seria fatia grande demais | mover a suíte junto com a fatia da camada; a allowlist só encolhe e a linha sai quando a pasta some |
 | o que cada pasta XDG da home (`~/Documents` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | a regra do `~/Documents/Biblioteca` é uma recomendação; o resto da home segue em aberto | a pessoa decide; até lá a sessão não grava nada na home |
 | os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do idealizador, em aberto na fila do [`docs/decisions/readme.md`](decisions/readme.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o idealizador decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do idealizador |
 | comentários de código em pt-BR (cerca de 141 arquivos) e textos da CLI ainda fixos no código | a regra mudou para comentário em inglês e texto exibido pelo i18n; reescrever tudo de uma vez seria fatia grande demais | retrofit ao tocar cada arquivo (comentário para inglês, texto para o i18n); a linha sai quando a lista zerar |
@@ -344,6 +347,7 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/desktop/redemoinho-cli/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
 | pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
 | raiz de camada só com pastas | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
+| toda suíte em `tests/` na raiz, espelhando a pasta testada | `tests/test_arch_contract.py::TestsLocation` | `test_no_tests_dir_outside_root` | allowlist: TESTS_ALLOWLIST |
 | markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |
 | caminho fixo de usuário e `/srv` fora de `ansible/files/` e `ansible/scripts/` | `tests/test_arch_contract.py::FixedPaths` | `test_no_fixed_user_path` | allowlist: FIXED_PATH_ALLOWLIST |
 | segredo em claro versionado | `tests/test_arch_contract.py::VersionedSecrets` | `test_no_versioned_secret` | allowlist: SECRET_ALLOWLIST |

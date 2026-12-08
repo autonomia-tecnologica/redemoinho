@@ -151,7 +151,7 @@ class SourceTests(unittest.TestCase):
     def test_app_only_talks_to_the_panel_api(self):
         text = read(SOURCE / "Api.java")
         paths = set(re.findall(r'"(/api[^"]*)"', text))
-        self.assertEqual(paths, {"/api/status", "/api/alerts?limit=",
+        self.assertEqual(paths, {"/api/status", "/api/netmap", "/api/alerts?limit=",
                                  "/api/enroll", "/api/enroll/"})
         for path in java_sources():
             with self.subTest(name=path.name):

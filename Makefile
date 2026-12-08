@@ -106,7 +106,7 @@ TEST_TARGETS := $(addprefix test-,$(SUITES))
 # pasta da suíte. O runner é `pytest` quando algum arquivo de teste importa
 # pytest; `unittest discover` no resto.
 define run_suite
-set -eu; suite='$(SUITE_$(1))'; tests=tests; extra='$(IMPORT_PATH_$(1))'; \
+set -eu; suite='$(1)'; tests=tests; extra='$(IMPORT_PATH_$(1))'; \
 if [ -n "$$extra" ]; then export PYTHONPATH='$(ROOT)'"$$extra$${PYTHONPATH:+:$$PYTHONPATH}"; fi; \
 case "$$suite" in \
 	tests/*) dir='$(ROOT)'; tests="$$suite" ;; \
