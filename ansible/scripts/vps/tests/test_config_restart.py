@@ -233,10 +233,10 @@ def test_change_in_authelia_files_restarts_only_authelia(env_tree, target):
 
 def test_authelia_health_uses_tailnet_ip(env_tree):
     """O compose publica o Authelia só no IP da tailnet; 127.0.0.1:9091 não existe."""
-    result = _restart_changed(env_tree, VPS_TAILNET_IP="100.64.0.2")
+    result = _restart_changed(env_tree, VPS_TAILNET_IP="192.0.2.10")
     assert result.returncode == 0, result.stderr
     curls = [c for c in _calls(env_tree) if c.startswith("curl")]
-    assert any("100.64.0.2:9091/api/health" in c for c in curls), curls
+    assert any("192.0.2.10:9091/api/health" in c for c in curls), curls
     assert not any("127.0.0.1:9091" in c for c in curls), curls
 
 
