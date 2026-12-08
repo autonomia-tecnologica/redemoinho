@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import os
 import re
 import sys
 from pathlib import Path
@@ -124,12 +125,46 @@ def _load_extra_services(path: Path, data: dict, names: set[str], hosts: set[str
     return services
 
 
+def _env_overrides(data: dict) -> None:
+    """Troca os placeholders do catálogo público pelos valores da casa, se vierem no ambiente.
+
+    O deploy grava `/etc/redemoinho/caddy.env` a partir de `instance/redemoinho.conf`; o
+    `caddy-sync.sh` do nó carrega esse arquivo. Sem as variáveis, o catálogo público continua
+    valendo (exemplo/teste). O catálogo em si não guarda IP ou domínio da casa.
+    """
+    def text(name: str) -> str | None:
+        value = os.environ.get(name, "").strip()
+        return value or None
+
+    domain = text("VPN_DOMAIN") or text("CADDY_DOMAIN")
+    if domain:
+        data["domain"] = domain
+    desktop_ip = text("DESKTOP_TAILNET_IP")
+    if desktop_ip:
+        data["desktop_tailnet_ip"] = desktop_ip
+        nodes = data.get("nodes")
+        pc = data.get("desktop_pc")
+        if isinstance(nodes, dict) and pc:
+            nodes[pc] = desktop_ip
+    nas_ip = text("NAS_TAILNET_IP")
+    if nas_ip:
+        nodes = data.get("nodes")
+        if isinstance(nodes, dict) and "nas" in nodes:
+            nodes["nas"] = nas_ip
+    vps_ip = text("VPS_TAILNET_IP")
+    if vps_ip and isinstance(data.get("authelia"), dict):
+        upstream = data["authelia"].get("upstream")
+        if isinstance(upstream, str) and ":" in upstream:
+            data["authelia"]["upstream"] = f"{vps_ip}:{upstream.rsplit(':', 1)[1]}"
+
+
 def load_catalog(path: Path, extra_catalogs: list[Path] | None = None) -> dict:
     """Lê e valida services.yaml do desktop, mesclando `extra_catalogs` (só a lista `services`).
 
     Levanta CatalogError com a primeira falha.
     """
     data = _read_yaml_map(path)
+    _env_overrides(data)
 
     for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "authelia", "services"):
         if key not in data:

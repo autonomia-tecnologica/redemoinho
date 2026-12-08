@@ -401,6 +401,20 @@ def test_main_writes_only_desktop_caddy(tmp_path):
     assert sorted(p.name for p in out.iterdir()) == ["desktop.caddy"]
 
 
+def test_env_overrides_replace_catalog_placeholders(tmp_path, monkeypatch):
+    """O catálogo público é placeholder; o deploy passa os valores da casa pelo ambiente."""
+    core = write_catalog(tmp_path, TWO_NODES)
+    monkeypatch.setenv("VPN_DOMAIN", "casa.example")
+    monkeypatch.setenv("DESKTOP_TAILNET_IP", "192.0.2.10")
+    monkeypatch.setenv("NAS_TAILNET_IP", "192.0.2.11")
+    monkeypatch.setenv("VPS_TAILNET_IP", "192.0.2.12")
+    data = render.load_catalog(core)
+    assert data["domain"] == "casa.example"
+    assert data["nodes"]["desktop"] == "192.0.2.10"
+    assert data["nodes"]["nas"] == "192.0.2.11"
+    assert data["authelia"]["upstream"] == "192.0.2.12:9091"
+
+
 def test_main_domain_override(tmp_path):
     out = tmp_path / "out"
     render.main([str(out), "--catalog", str(write_catalog(tmp_path)), "--domain", "other.test"])

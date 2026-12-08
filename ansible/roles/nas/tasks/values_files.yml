@@ -56,6 +56,26 @@
   become: "{{ nas_values_become | bool }}"
   diff: false
 
+- name: Valores do Caddy do NAS (caddy.env)
+  when:
+    - nas_values.DOMAIN is defined
+    - nas_values.TAILNET_IP_PC is defined
+    - nas_values.TAILNET_IP_NAS is defined
+    - nas_values.VPS_TAILNET_IP is defined
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas` a partir de instance/redemoinho.conf.
+      VPN_DOMAIN={{ nas_values.DOMAIN }}
+      DESKTOP_TAILNET_IP={{ nas_values.TAILNET_IP_PC }}
+      NAS_TAILNET_IP={{ nas_values.TAILNET_IP_NAS }}
+      VPS_TAILNET_IP={{ nas_values.VPS_TAILNET_IP }}
+    dest: "{{ nas_etc_root }}/redemoinho/caddy.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+  diff: false
+
 - name: Pasta do vigia da VPS
   ansible.builtin.file:
     path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/watch-vps"

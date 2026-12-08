@@ -194,6 +194,29 @@ def test_sync_node_nas_writes_node_file_and_reloads_it(sync_env):
     assert "/etc/caddy/desktop-nas.caddy" in log
 
 
+def test_sync_reads_house_env_file(sync_env, tmp_path):
+    """O domínio/IPs da casa vêm do caddy.env gerado do instance/redemoinho.conf."""
+    sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
+    env_file = tmp_path / "caddy.env"
+    env_file.write_text(
+        "VPN_DOMAIN=casa.example\n"
+        "DESKTOP_TAILNET_IP=192.0.2.18\n"
+        "NAS_TAILNET_IP=192.0.2.19\n"
+        "VPS_TAILNET_IP=192.0.2.20\n",
+        encoding="utf-8",
+    )
+    proc = subprocess.run(
+        ["bash", str(SYNC_SCRIPT), "--node", "nas"],
+        env=_env(sync_env["bindir"], PEOPLE_FILE=str(sync_env["people"]),
+                 CADDY_SITE_DIR=str(sync_env["site"]), CADDY_ENV_FILE=str(env_file)),
+        capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    text = (sync_env["site"] / "desktop-nas.caddy").read_text(encoding="utf-8")
+    assert "bind 192.0.2.19" in text
+    assert "casa.example" in text
+
+
 def test_sync_unknown_option_is_refused(sync_env):
     proc = subprocess.run(
         ["bash", str(SYNC_SCRIPT), "--foo"],
